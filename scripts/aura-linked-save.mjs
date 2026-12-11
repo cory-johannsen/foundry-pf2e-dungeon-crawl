@@ -85,9 +85,15 @@ export function evaluatePriorState({ target, priorState, source }) {
       // spell's). Every condition item of the slug is scanned.
       if (priorState.taggedBy) {
         const conditions = Array.from(actor?.itemTypes?.condition ?? actor?.conditions ?? []);
+        // #1785: `sameSource` also requires the flag's actor id to be the creature using the
+        // ability (a Slowed from another creature's gaze is not "slowed by my gaze").
+        const sourceId = source?.actor?.id ?? null;
         return {
           affected: conditions.some(
-            (c) => (c?.slug ?? c?.system?.slug) === priorState.slug && c?.flags?.[MODULE_ID]?.sourceFamily === priorState.taggedBy,
+            (c) =>
+              (c?.slug ?? c?.system?.slug) === priorState.slug &&
+              sourceFamilyOf(c) === priorState.taggedBy &&
+              (!priorState.sameSource || (!!sourceId && sourceActorOf(c) === sourceId)),
           ),
         };
       }
@@ -162,6 +168,16 @@ export async function resolveBlockDurations(block, roll) {
  * this turn. `state` is the agent turn state ({ usedOnTargets }). */
 export function oncePerTurnGuard(state, abilityName, targetId) {
   return { allowed: !(state?.usedOnTargets?.[abilityName] ?? []).includes(targetId) };
+}
+
+/**
+ * #1785: the once-per-round-per-target limit (Focused Gaze): `lastRound` is the combat round the
+ * ability last resolved against the target (the ability memory's value, null when never), `currentRound`
+ * the round now. Pure.
+ */
+export function roundGuard(lastRound, currentRound) {
+  if (lastRound === null || lastRound === undefined) return { allowed: true };
+  return { allowed: lastRound !== currentRound };
 }
 
 /** A copy of `state` with `targetId` recorded as used for `abilityName`. */

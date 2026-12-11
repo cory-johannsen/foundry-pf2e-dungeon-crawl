@@ -41,7 +41,7 @@
 import { AGENT_MELEE_REACH_SQUARES } from "./agent-candidates.mjs";
 import { atRiskItems } from "./liquid-items.mjs";
 import { findNpcAbilityOverride } from "./npc-ability-overrides.mjs";
-import { findAuraLinkedAbility, resolveSiblingCheck } from "./npc-aura-linked-abilities.mjs";
+import { findAuraLinkedAbility, resolveSiblingCheck, resolveBaseSave } from "./npc-aura-linked-abilities.mjs";
 import { findAreaMoveAbility } from "./npc-area-move-abilities.mjs";
 import { findSustainedAbility } from "./npc-sustained-abilities.mjs";
 import { targetingExcludes } from "./sustained-effects.mjs";
@@ -1104,9 +1104,19 @@ export function parseSaveAbility(item, { siblings, auraEntries } = {}) {
   // and the executor-picked single target).
   const reviewed = findReviewedEntry(item, renderPlain(html), check.type, { auraEntries });
   if (reviewed) {
+    // #1785: an entry whose "not already affected" branch saves against a sibling aura (Focused Gaze)
+    // carries `baseSave: { siblingName, type }`; it resolves to that aura's type, DC and roll options
+    // here. While the aura cannot be read (missing, no DC, a different save) the entry does not apply and
+    // the ability stays as the plain parse leaves it (reportOnly: resolved by hand), never a guessed DC.
+    let baseSave = null;
+    if (reviewed.descriptor.baseSave) {
+      baseSave = resolveBaseSave(reviewed.descriptor.baseSave, siblings ?? item?.actor?.items ?? item?.parent?.items ?? [], { parseCheck, item });
+      if (!baseSave) return descriptor;
+    }
     return {
       ...descriptor,
       ...reviewed.descriptor,
+      ...(baseSave ? { baseSave } : {}),
       family: reviewed.family,
       mode: "auto",
       reportReasons: [],
