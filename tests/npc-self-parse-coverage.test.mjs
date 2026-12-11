@@ -105,10 +105,10 @@ describe('npc self-buff/heal parser coverage (#934)', () => {
     expect(entries).toHaveLength(711);
   });
 
-  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 57 selfHeal / 17 allyEffectArea / 16 allyEffectSingle / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 1 dyingFeed / 24 timedSelfState / 8 ownState / 24 rage / 517 not offered', () => {
+  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 57 selfHeal / 17 allyEffectArea / 19 allyEffectSingle / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 1 dyingFeed / 24 timedSelfState / 8 ownState / 24 rage / 514 not offered', () => {
     const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, corpseTempHp: 0, corpseExtractBones: 0, dyingFeed: 0, timedSelfState: 0, ownState: 0, rage: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 57, allyEffectArea: 17, allyEffectSingle: 16, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, dyingFeed: 1, timedSelfState: 24, ownState: 8, rage: 24, none: 517 });
+    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 57, allyEffectArea: 17, allyEffectSingle: 19, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, dyingFeed: 1, timedSelfState: 24, ownState: 8, rage: 24, none: 514 });
   });
 
   it("matches every entry's snapshot classification", () => {
@@ -292,7 +292,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     const rows = liveRows.filter((r) => r.ability === 'Abandon Body');
     expect(rows).toHaveLength(3);
     for (const r of rows) expect(r.family).toBe('selfHeal');
-    expect(golden.shapeCounts.statefulResource).toBe(4); // #1671: -4 (Forced Regeneration is modeled)
+    expect(golden.shapeCounts.statefulResource).toBe(1); // #1671: -4 (Forced Regeneration is modeled); #1673: -3 (the three Interpose rows are modeled)
   });
 
   it('every Undying Myth row in the slice is handledElsewhere by the undyingMyth handler (#1675)', () => {
@@ -412,12 +412,12 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     const by = (a) => ranked.find((g) => g.ability === a);
     expect(by('Forced Regeneration')).toBeUndefined(); // #1671: modeled (selfHeal + regenerationActive)
     expect(by('Stitch Skin')).toBeUndefined(); // #1672: modeled (selfHeal + abilityUsedSince)
-    expect(by('Interpose').ticket).toBe(1673);
+    expect(by('Interpose')).toBeUndefined(); // #1673: modeled (ally-single table, bond-target)
     expect(by('Abandon Body')).toBeUndefined(); // #1674: modeled (selfHeal + inhabitingBody; run by the inhabit family)
     expect(by('Undying Myth')).toBeUndefined(); // #1675: handled by the death-cancel reaction (handledElsewhere)
     expect(by('Chromatic Aegis')).not.toHaveProperty('ticket');
     expect(by('Chromatic Aegis').neverOffered).toBe('a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)');
-    expect(ranked).toHaveLength(2);
+    expect(ranked).toHaveLength(1) // #1673: Interpose is modeled; only Chromatic Aegis remains;
     expect(golden.shapeTickets.statefulResource).toBe(1585);
   });
 
@@ -453,7 +453,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(golden.shapeTickets.requirementPredicate).toBe(1586);
     expect(golden.remainder.ranked.find((g) => g.ability === 'Rage')).toBeUndefined(); // #1668: modeled
     expect(golden.remainder.ranked.find((g) => g.ability === 'Fanatical Frenzy').ticket).toBe(1586);
-    expect(golden.remainder.ranked.find((g) => g.ability === 'Interpose').ticket).toBe(1673);
+    expect(golden.remainder.ranked.find((g) => g.ability === 'Interpose')).toBeUndefined(); // #1673: modeled
   });
 });
 

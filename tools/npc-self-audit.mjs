@@ -160,7 +160,6 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   // docs/superpowers/specs/2026-12-04-stateful-resource-screen-design.md).
   "Forced Regeneration": 1671,
   "Stitch Skin": 1672,
-  Interpose: 1673,
   "Abandon Body": 1674,
   "Chromatic Aegis": Object.freeze({
     neverOffered: "a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)",

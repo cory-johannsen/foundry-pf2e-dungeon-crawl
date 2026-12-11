@@ -98,11 +98,11 @@ This plan builds on #1759's plan (`docs/superpowers/plans/2026-12-10-single-ally
 **Files:**
 - Modify: `tests/fixtures/npc-self-ability-audit.json`, `tests/npc-self-parse-coverage.test.mjs`, `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1: Write failing test:** the coverage ratchet expects the three Interpose rows modeled (`statefulResource` lowered by three) and the four bond-lifecycle abilities listed unmodeled.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3:** Regenerate the audit with `node tools/npc-self-audit.mjs`; comment on #1585 that the three rows are modeled and name #2011/#2012.
-- [ ] **Step 4: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 5:** Run the `update-architecture-docs` skill (new `bond.mjs` imported by `dungeon-combat.mjs`); fetch `origin/main`; bump `module.json` (patch); commit `#1673: Interpose on a bond record (vX.Y.Z)`.
+- [x] **Step 1: Write failing test:** the coverage ratchet expects the three Interpose rows modeled (`statefulResource` lowered by three) and the four bond-lifecycle abilities listed unmodeled.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3:** Regenerate the audit with `node tools/npc-self-audit.mjs`; comment on #1585 that the three rows are modeled and name #2011/#2012.
+- [x] **Step 4: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 5:** Run the `update-architecture-docs` skill (new `bond.mjs` imported by `dungeon-combat.mjs`); fetch `origin/main`; bump `module.json` (patch); commit `#1673: Interpose on a bond record (vX.Y.Z)`.
 
 ### Gate
 
