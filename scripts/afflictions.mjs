@@ -262,7 +262,29 @@ export async function enterStage(target, marker, stage, deps) {
   await writeMarker(marker, record, { name: `${def.name} (Stage ${stage})`, description: `<p>${esc(stageDef.text)}</p>` });
   const suffix = def.manualStages ? " (apply by hand)" : "";
   await deps.post?.(`<p><strong>${esc(target.name)}</strong>: ${esc(def.name)}, stage ${stage}. ${esc(stageDef.text)}${suffix}</p>`);
+  if (stageDef.outcome) await runStageOutcome(target, def, stageDef.outcome, deps);
   return { applied, damaged };
+}
+
+/**
+ * #1666: a stage's `outcome`. Only "death" exists: `deps.killTarget(target)` defeats an NPC
+ * (`"defeated"`) or raises a player character to Dying (`"dying"`, whispered to the GM, whose
+ * call it stays), and returns `null` when the target is already dead. A throw or an unknown
+ * outcome warns and never undoes the stage.
+ */
+async function runStageOutcome(target, def, outcome, deps) {
+  try {
+    if (outcome !== "death") {
+      console.warn(`${MODULE_ID} | #1666: unknown stage outcome "${outcome}" on ${def.name} ignored`);
+      return;
+    }
+    const result = await deps.killTarget?.(target);
+    if (result === "dying") {
+      await deps.whisper?.(`<p>${esc(target.name)} has died of ${esc(def.name)}: Dying applied; the GM decides whether it stands.</p>`);
+    }
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1666: the death outcome of ${def.name} failed:`, err?.message);
+  }
 }
 
 /** Ends the affliction: removes the conditions it applied and the marker. */

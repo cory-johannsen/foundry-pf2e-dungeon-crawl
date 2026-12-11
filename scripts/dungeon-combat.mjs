@@ -25175,6 +25175,18 @@ async function afflictionDeps(combat) {
     },
     post: (html) => ChatMessage.create({ content: html }),
     whisper: whisperGmContent,
+    // #1666: stage 4 of Black Apoxia. A player character is raised to Dying (the GM decides whether it
+    // stands); an NPC goes to 0 HP and through the normal defeat path (death reactions, corpse record).
+    killTarget: async (target) => {
+      if (target.isDefeated) return null;
+      if (target.actor?.type === "character") {
+        await target.actor.increaseCondition("dying");
+        return "dying";
+      }
+      await target.actor.update({ "system.attributes.hp.value": 0 });
+      await applyDefeatIfReducedToZero(target);
+      return "defeated";
+    },
   };
 }
 
