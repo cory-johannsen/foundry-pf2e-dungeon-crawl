@@ -61,11 +61,11 @@
 - Produces (pure unless stated): `chooseWardType(opponentStrikeTypes: string[][]): "acid" | "cold" | "electricity" | "fire"` (most opponents with a Strike of that type, ties in that listed order, none → fire); `neverFallAvailable(actor, worldTime): boolean`, `markNeverFall(actor, worldTime): Promise<void>`; `noteDamageSource(targetActorId, { attackerCombatantId, damageTypes, kind }): void`, `takeDamageSource(targetActorId): object | null`, `clearDamageSources(): void` (in-memory map); `validateTriggerTable(raw): { entries, problems }`, `matchTriggerEntry(entries, item): entry | null` (by `descriptionHash` from `npc-prose-table.mjs:36`), `loadTriggerTable()`, `getTriggerTable()`, `setTriggerTable(entries)` (the shape of `scripts/npc-swallow.mjs`).
 - Entry: `{ key, name, descriptionHash, trigger, subject?, healFormula?, tempHp?, effects?: [{ uuid, to: "target" | "alliesInEmanation" | "self" }], save?: { stat, dc, enemiesOnly?: boolean }, resistance?: { amount, types, until: "nextTurn" }, frequencyKind: "flag-day" | "item", notes?: string[], reviewer, fixture: { name, cost, descriptionHash } }`.
 
-- [ ] **Step 1: Write failing tests:** `chooseWardType` cases (cold majority, none, tie), `neverFallAvailable` at 0 s, 86 399 s and 86 400 s after use, the source map round trip (take clears it, a second take is null, `clearDamageSources` empties), the validator rejects an unknown trigger, a missing hash, a non-numeric DC.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-trigger-abilities.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the exports above.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1699: trigger-ability helpers and damage-source note`.
+- [x] **Step 1: Write failing tests:** `chooseWardType` cases (cold majority, none, tie), `neverFallAvailable` at 0 s, 86 399 s and 86 400 s after use, the source map round trip (take clears it, a second take is null, `clearDamageSources` empties), the validator rejects an unknown trigger, a missing hash, a non-numeric DC.
+- [x] **Step 2: Run** `npx vitest run tests/npc-trigger-abilities.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the exports above.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1699: trigger-ability helpers and damage-source note`.
 
 ### Task 2: Reviewed table, schema and slice fixture
 
