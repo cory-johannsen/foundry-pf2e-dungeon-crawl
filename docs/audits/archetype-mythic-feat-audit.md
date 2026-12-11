@@ -2,7 +2,7 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats with an archetype or mythic trait and no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#998)
 
-Counts: override: 2, partial: 195, unsupported: 384, mythicPointExcluded: 41
+Counts: override: 2, partial: 189, unsupported: 390, mythicPointExcluded: 41
 
 Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs archetype-mythic`
 
@@ -13,7 +13,7 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs arch
 | Imprison Foe | imprison-foe | 1 |  | shape: sequence |
 | Scout's Charge | scouts-charge | 2 |  | shape: sequence |
 
-## partial (195)
+## partial (189)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -23,12 +23,10 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs arch
 | Shield Spell Reinforcement | shield-spell-reinforcement | free |  | requirement outside the closed set |
 | A Hush Falls Over the World | a-hush-falls-over-the-world | 1 |  | requirement outside the closed set |
 | Abscission Shards | abscission-shards | 1 |  | requirement outside the closed set |
-| Aegis for the Innocent | aegis-for-the-innocent | 1 |  | requirement outside the closed set |
 | Aether Blast | aether-blast | 1 |  | requirement outside the closed set |
 | Aldori Parry | aldori-parry | 1 |  | requirement outside the closed set |
 | All Returns To Slumber | all-returns-to-slumber | 1 |  | requirement outside the closed set |
 | Aphet Flash | aphet-flash | 1 |  | requirement outside the closed set |
-| Athlete's Ally | athletes-ally | 1 | 1 | requirement outside the closed set |
 | Battlefield Agility | battlefield-agility | 1 |  | requirement outside the closed set |
 | Bear Hug | bear-hug | 1 |  | requirement outside the closed set |
 | Benefactor's Wings | benefactors-wings | 1 |  | requirement outside the closed set |
@@ -174,7 +172,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs arch
 | Polished Distraction | polished-distraction | 2 |  | requirement outside the closed set |
 | Reach for the Sky | reach-for-the-sky | 2 |  | requirement outside the closed set |
 | Scout's Pounce | scouts-pounce | 2 |  | requirement outside the closed set |
-| Shining Glory | shining-glory | 2 | 1 | requirement outside the closed set |
 | Skyseeker | skyseeker | 2 |  | requirement outside the closed set |
 | Slay | slay | 2 |  | requirement outside the closed set |
 | Sonic Strafe | sonic-strafe | 2 |  | requirement outside the closed set |
@@ -193,8 +190,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs arch
 | Vengeful Spirit Deck | vengeful-spirit-deck | 2 |  | requirement outside the closed set |
 | Whirling Knockdown | whirling-knockdown | 2 |  | requirement outside the closed set |
 | Work Yourself Up | work-yourself-up | 2 |  | requirement outside the closed set |
-| Writhing Runelord Weapon | writhing-runelord-weapon | 2 | 1 | requirement outside the closed set |
-| Army of One | army-of-one | 3 | 1 | requirement outside the closed set |
 | Avalanche Strike | avalanche-strike | 3 |  | requirement outside the closed set |
 | Cross the Final Horizon | cross-the-final-horizon | 3 |  | requirement outside the closed set |
 | Death Dive | death-dive | 3 |  | requirement outside the closed set |
@@ -208,12 +203,11 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs arch
 | Spinning Release | spinning-release | 3 |  | requirement outside the closed set |
 | Storm of Claws | storm-of-claws | 3 |  | requirement outside the closed set |
 | Strafing Breath | strafing-breath | 3 |  | requirement outside the closed set |
-| Throw and Catch | throw-and-catch | 3 | 1 | requirement outside the closed set |
 | Trampling Charge | trampling-charge | 3 |  | requirement outside the closed set |
 | Unwind Death | unwind-death | 3 |  | requirement outside the closed set |
 | Whirling Clobber | whirling-clobber | 3 |  | requirement outside the closed set |
 
-## unsupported (384)
+## unsupported (390)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -289,6 +283,8 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs arch
 | Wisteria-and-Peony Reunion | wisteria-and-peony-reunion | free |  | has a trigger |
 | A Tale To Believe In | a-tale-to-believe-in | 1 |  | no 'Choose a target within N feet.' sentence |
 | Acknowledge Fan | acknowledge-fan | 1 |  | has a Special/other labelled block |
+| Aegis for the Innocent | aegis-for-the-innocent | 1 |  | no 'Choose a target within N feet.' sentence |
+| Athlete's Ally | athletes-ally | 1 | 1 | no 'Choose a target within N feet.' sentence |
 | Bat Form | bat-form | 1 |  | has a frequency |
 | Beastmaster's Call | beastmasters-call | 1 |  | has a frequency |
 | Beguiling Aura | beguiling-aura | 1 |  | has a frequency |
@@ -539,6 +535,7 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs arch
 | Shared Tide | shared-tide | 2 |  | no 'Choose a target within N feet.' sentence |
 | Shark Attack | shark-attack | 2 |  | no plain 'Make a Strike.' sentence |
 | Sheltering Pulse | sheltering-pulse | 2 |  | no 'Choose a target within N feet.' sentence |
+| Shining Glory | shining-glory | 2 | 1 | no 'Choose a target within N feet.' sentence |
 | Sing to the Steel | sing-to-the-steel | 2 |  | no plain 'Make a Strike.' sentence |
 | Slayer's Strike | slayers-strike | 2 |  | no plain 'Make a Strike.' sentence |
 | Snap Out of It! (Pathfinder Agent) | snap-out-of-it-pathfinder-agent | 2 |  | no 'Choose a target within N feet.' sentence |
@@ -571,7 +568,9 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs arch
 | Wrath Against the Divine | wrath-against-the-divine | 2 |  | no plain 'Make a Strike.' sentence |
 | Wrath of the First Ghoul | wrath-of-the-first-ghoul | 2 |  | has a frequency |
 | Wrath of the Hold | wrath-of-the-hold | 2 |  | no 'Choose a target within N feet.' sentence |
+| Writhing Runelord Weapon | writhing-runelord-weapon | 2 | 1 | no plain 'Make a Strike.' sentence |
 | Aerial Flash | aerial-flash | 3 |  | no plain 'Make a Strike.' sentence |
+| Army of One | army-of-one | 3 | 1 | no plain 'Make a Strike.' sentence |
 | Ashen Veil | ashen-veil | 3 |  | no 'Choose a target within N feet.' sentence |
 | Be Right Back | be-right-back | 3 |  | has a frequency |
 | Bolera's Interrogation | boleras-interrogation | 3 |  | has a frequency |
@@ -593,6 +592,7 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs arch
 | Scattering Shout | scattering-shout | 3 |  | no 'Choose a target within N feet.' sentence |
 | Sense Alignment | sense-alignment | 3 |  | no 'Choose a target within N feet.' sentence |
 | Surprise Snare | surprise-snare | 3 |  | no 'Choose a target within N feet.' sentence |
+| Throw and Catch | throw-and-catch | 3 | 1 | no plain 'Make a Strike.' sentence |
 | Tidal Wave | tidal-wave | 3 |  | no plain 'Make a Strike.' sentence |
 | Timeline-Splitting Spell | timeline-splitting-spell | 3 |  | has a frequency |
 | To War! | to-war | 3 |  | has a frequency |
