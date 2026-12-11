@@ -57,11 +57,11 @@
 - `rageEnds({ entry, record, now, enemiesPerceived, unconscious, combatEnded }): "duration" | "noPerceivedEnemies" | "unconscious" | "combatEnd" | null`, honoring `entry.endsWhen`.
 - `concentrateBanDrops(entry, item): boolean`: true for a concentrate-trait item that is not Seek and not rage-trait (and, for `exceptSeekRageAndCast`, not Casting a Spell); false for a missing trait list.
 
-- [ ] **Step 1: Write failing tests:** the validator accepts a full entry and rejects an unknown end condition, a missing hash, a negative number and `endsWhen` without `duration`; `applyTempHp` for current below, equal and above the grant; `tempHpAfterRage` removes a rage's own temp HP and keeps a larger foreign value; `rageEnds` for each condition and for one the entry does not list; `concentrateBanDrops` for Seek, a rage-trait action, a concentrate spell cast (Divine Frenzy allowed, others dropped), a missing trait list; `rageMarkerRules` builds the AC delta, the damage bonus and the Speed bonus for a sample entry.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-rage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the module (hand validator mirroring the schema; the loader fetches `data/npc-rage-abilities.json` like the carry/swallow loaders).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1668: rage table module`.
+- [x] **Step 1: Write failing tests:** the validator accepts a full entry and rejects an unknown end condition, a missing hash, a negative number and `endsWhen` without `duration`; `applyTempHp` for current below, equal and above the grant; `tempHpAfterRage` removes a rage's own temp HP and keeps a larger foreign value; `rageEnds` for each condition and for one the entry does not list; `concentrateBanDrops` for Seek, a rage-trait action, a concentrate spell cast (Divine Frenzy allowed, others dropped), a missing trait list; `rageMarkerRules` builds the AC delta, the damage bonus and the Speed bonus for a sample entry.
+- [x] **Step 2: Run** `npx vitest run tests/npc-rage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the module (hand validator mirroring the schema; the loader fetches `data/npc-rage-abilities.json` like the carry/swallow loaders).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1668: rage table module`.
 
 ### Task 2: The table, the slice and the cross-check
 

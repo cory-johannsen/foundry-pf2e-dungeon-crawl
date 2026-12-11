@@ -1,0 +1,100 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-rage-abilities.json (#1668)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "dice": {
+      "type": "object",
+      "required": ["formula", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "formula": { "type": "string", "pattern": "^[1-9][0-9]?d[1-9][0-9]?([+-][0-9]+)?$" },
+        "type": { "type": "string", "minLength": 1 }
+      }
+    },
+    "modifierType": { "enum": ["untyped", "status", "circumstance", "item"] },
+    "requirement": {
+      "type": "object",
+      "required": ["type", "slug"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "enum": ["notHasCondition", "hasCondition"] },
+        "slug": { "type": "string", "minLength": 1 }
+      }
+    },
+    "damage": {
+      "type": "object",
+      "required": ["applies"],
+      "additionalProperties": false,
+      "properties": {
+        "applies": { "enum": ["melee", "strike", "weapon"] },
+        "weaponMatch": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "bonus": { "type": "integer", "minimum": 1 },
+        "dice": { "$ref": "#/definitions/dice" },
+        "persistent": { "$ref": "#/definitions/dice" }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "required": ["key", "name", "descriptionHash", "cost", "requirements", "tempHp", "ac", "concentrateBan", "noVoluntaryStop", "endsWhen", "durationSeconds", "fatiguedAfter", "cooldown", "reviewer"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*\\|[a-z0-9][a-z0-9-]*$" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "cost": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "requirements": { "type": "array", "items": { "$ref": "#/definitions/requirement" } },
+        "tempHp": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "integer", "minimum": 0 },
+            { "type": "object", "required": ["formula"], "additionalProperties": false, "properties": { "formula": { "enum": ["level+con"] } } }
+          ]
+        },
+        "ac": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "object", "required": ["delta"], "additionalProperties": false, "properties": { "delta": { "type": "integer" }, "type": { "$ref": "#/definitions/modifierType" } } },
+            { "type": "object", "required": ["absolute"], "additionalProperties": false, "properties": { "absolute": { "type": "integer", "minimum": 1 } } }
+          ]
+        },
+        "speedBonusFeet": { "type": "integer", "minimum": 1 },
+        "damage": { "type": "array", "items": { "$ref": "#/definitions/damage" } },
+        "absoluteStrikes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["weaponMatch", "formula"],
+            "additionalProperties": false,
+            "properties": {
+              "weaponMatch": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+              "formula": { "type": "string", "pattern": "^[1-9][0-9]?d[1-9][0-9]?([+-][0-9]+)?$" }
+            }
+          }
+        },
+        "weakness": {
+          "type": "array",
+          "items": { "type": "object", "required": ["type", "value"], "additionalProperties": false, "properties": { "type": { "type": "string", "minLength": 1 }, "value": { "type": "integer", "minimum": 1 } } }
+        },
+        "modifiers": {
+          "type": "array",
+          "items": { "type": "object", "required": ["selector", "type", "value"], "additionalProperties": false, "properties": { "selector": { "type": "string", "minLength": 1 }, "type": { "$ref": "#/definitions/modifierType" }, "value": { "type": "number" } } }
+        },
+        "concentrateBan": { "enum": ["none", "all", "exceptSeek", "exceptSeekAndRage", "exceptSeekRageAndCast"] },
+        "noVoluntaryStop": { "type": "boolean" },
+        "endsWhen": { "type": "array", "minItems": 1, "items": { "enum": ["duration", "noPerceivedEnemies", "unconscious", "combatEnd"] }, "contains": { "enum": ["duration"] } },
+        "durationSeconds": { "type": "integer", "minimum": 1 },
+        "fatiguedAfter": { "type": "boolean" },
+        "cooldown": { "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^([1-9][0-9]*|[1-9][0-9]?d[1-9][0-9]?\\*[1-9][0-9]*)$" }] },
+        "reviewer": { "type": "string", "minLength": 10 }
+      }
+    }
+  }
+}
