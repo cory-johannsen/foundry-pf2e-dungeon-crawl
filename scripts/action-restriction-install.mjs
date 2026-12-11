@@ -6,7 +6,8 @@
  * reaction-intercept.mjs. Every handler is fail-open: an exception allows the
  * message. `preCreateChatMessage` returns `false` only for a definite block.
  */
-import { classifyRoll, decideRoll } from "./action-restriction.mjs";
+import { classifyRoll, decideRoll, decideSpeech } from "./action-restriction.mjs";
+import { speechMarkerOf } from "./steal-breath.mjs";
 import { restrictionFor } from "./save-outcome-hooks.mjs";
 import { isExcludedFromAutoPlay, isModuleCombat, partyActorIds, isActiveGmClient } from "./dungeon-combat.mjs";
 
@@ -35,8 +36,8 @@ export function createRestrictionHandlers(deps) {
     }
   };
 
-  /** The restricted human-driven combatant that sent `message`, or null. */
-  function restrictedSender(message) {
+  /** The live human-driven module-combat combatant that sent `message`, or null. */
+  function humanSender(message) {
     const sceneId = message.speaker?.scene;
     const tokenId = message.speaker?.token;
     const actorId = message.speaker?.actor;
@@ -46,9 +47,15 @@ export function createRestrictionHandlers(deps) {
     const combatant = combat.combatants.find((c) => (tokenId ? c.tokenId === tokenId : c.actor?.id === actorId));
     if (!combatant || combatant.isDefeated || !combatant.actor) return null;
     if (!excluded(combatant, partyIds())) return null;
-    const restriction = restrictionOf(combatant.actor);
-    if (!restriction) return null;
-    return { combat, combatant, restriction };
+    return { combat, combatant };
+  }
+
+  /** The restricted human-driven combatant that sent `message`, or null. */
+  function restrictedSender(message) {
+    const sender = humanSender(message);
+    if (!sender) return null;
+    const restriction = restrictionOf(sender.combatant.actor);
+    return restriction ? { ...sender, restriction } : null;
   }
 
   const gmIds = () => ChatMessage.getWhisperRecipients("GM").map((u) => u.id);
@@ -80,8 +87,59 @@ export function createRestrictionHandlers(deps) {
     }
   }
 
-  /** preCreateChatMessage. Returns false to cancel, otherwise undefined. */
+  /** preCreateChatMessage. Returns false to cancel, otherwise undefined. The #987 restriction gate and
+   * the #1664 speech gate are independent: either may cancel. */
   function onPreCreate(message) {
+    if (onPreCreateRestriction(message) === false) return false;
+    return onPreCreateSpeech(message);
+  }
+
+  /**
+   * #1664: a creature under a live Steal Breath marker can't speak, so its auditory roll is blocked
+   * (advisory mode lets it through with a notice). A GM is never blocked; the marker's deletion is the
+   * escape hatch. Unclassifiable rolls and a sender with no marker are never touched.
+   */
+  function onPreCreateSpeech(message) {
+    try {
+      if (!deps.speechMarkerFor) return;
+      const sender = humanSender(message);
+      if (!sender) return;
+      const { combatant } = sender;
+      if (!deps.speechMarkerFor(combatant.actor)) return;
+      const { label, speech } = classifyRoll(message);
+      const decision = decideSpeech({ speech, markerLive: true, isGm: !!game.user?.isGM, label });
+      if (!decision.block) return;
+      const logBase = { actorId: combatant.actor.id, actorName: combatant.name ?? combatant.actor.name, ability: "Steal Breath", label };
+      const user = game.user?.id;
+      if (modeNow() === "warn") {
+        Promise.resolve()
+          .then(async () => {
+            await ChatMessage.create({
+              content: `<p>Steal Breath: ${esc(decision.reason)}; this roll was allowed because the table is set to advisory.</p>`,
+              whisper: user ? [user] : [],
+            });
+            postRestrictionLog("advisory", logBase);
+          })
+          .catch((err) => log.error?.(`${MODULE_ID} | #1664: could not post the advisory notices:`, err?.message));
+        return;
+      }
+      Promise.resolve()
+        .then(async () => {
+          await ChatMessage.create({
+            content: `<p>Your roll was blocked: ${esc(decision.reason)}. Ask the GM if you think this is wrong.</p>`,
+            whisper: user ? [user] : [],
+          });
+          postRestrictionLog("blocked", logBase);
+        })
+        .catch((err) => log.error?.(`${MODULE_ID} | #1664: could not post the block notices:`, err?.message));
+      return false;
+    } catch (err) {
+      log.error?.(`${MODULE_ID} | #1664: speech gate failed (roll allowed):`, err?.message);
+    }
+  }
+
+  /** The #987 restriction half of preCreateChatMessage. Returns false to cancel, otherwise undefined. */
+  function onPreCreateRestriction(message) {
     try {
       const sender = restrictedSender(message);
       if (!sender) return;
@@ -195,6 +253,7 @@ export function createRestrictionHandlers(deps) {
 export function installActionRestriction() {
   const h = createRestrictionHandlers({
     game, ChatMessage, restrictionFor, isModuleCombat, isExcludedFromAutoPlay, partyActorIds, isActiveGmClient,
+    speechMarkerFor: speechMarkerOf, // #1664
     enforcementMode: () => game.settings.get(MODULE_ID, "restrictionEnforcement"),
   });
   Hooks.on("preCreateChatMessage", (message) => h.onPreCreate(message));
