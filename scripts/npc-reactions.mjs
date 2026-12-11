@@ -410,6 +410,20 @@ export const REACTION_DEFS = Object.freeze([
     policy: always,
     free: true,
   }),
+  // #1669: Blood Frenzy and Poison Frenzy, a free action that starts a rage from the reviewed table
+  // (data/npc-rage-abilities.json, `triggered` entries). `decision: true`: the AI chooses Use or Decline even
+  // when it is the only option, and every fallback declines.
+  Object.freeze({
+    id: "frenzy",
+    label: "Frenzy",
+    match: /^(Blood Frenzy|Poison Frenzy)\b/i,
+    triggers: ["ownDamageDealt"],
+    kind: "frenzy",
+    priority: 5,
+    policy: always,
+    free: true,
+    decision: true,
+  }),
   Object.freeze({
     id: "responsive-recovery",
     label: "Responsive Recovery",

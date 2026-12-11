@@ -87,11 +87,11 @@
 - Consumes: #1699's `collectOwnEventOptions(combat, reactor, trigger, ctx)` with `ctx = { target, damageTypes, damaged, ... }`, `emitOwnEvent`; Task 1's flag; Task 2's entries, `describeFrenzy`, `startRage`.
 - Produces: for a `frenzy` def the collector adds an option only when `rageEntryFor(item, table)` is a `triggered` entry, the entry's `trigger` matches the event (bleed type and a living target, or the roll option on), the reactor is not Fatigued and has no live `module-rage` marker and the frenzy is not on cooldown; its `ctx` carries `entry`; the executor re-checks those facts and runs `startRage`, returning `{ performed, text, tone }`; the resolver passes `describe: (o) => describeFrenzy(o.ctx.entry)` to `decideReaction`.
 
-- [ ] **Step 1: Write failing tests** (stub combat as `dungeon-combat-own-event-reactions.test.mjs` from #1699 does): every Review Focus offer and not-offer case for both abilities; accept starts one frenzy and the reaction stays unused; decline, timeout and no service start nothing; the candidate summaries; a second damage instance after the frenzy started offers nothing.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-frenzy-reaction.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the def, the collector branch and the executor; the ticket gets a comment recording the persistent-bleed limitation.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-own-event-reactions.test.mjs tests/npc-rage*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1669: offer triggered frenzies as a free decision`.
+- [x] **Step 1: Write failing tests** (stub combat as `dungeon-combat-own-event-reactions.test.mjs` from #1699 does): every Review Focus offer and not-offer case for both abilities; accept starts one frenzy and the reaction stays unused; decline, timeout and no service start nothing; the candidate summaries; a second damage instance after the frenzy started offers nothing.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-frenzy-reaction.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the def, the collector branch and the executor; the ticket gets a comment recording the persistent-bleed limitation.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-own-event-reactions.test.mjs tests/npc-rage*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1669: offer triggered frenzies as a free decision`.
 
 ### Task 4: Audit and release
 

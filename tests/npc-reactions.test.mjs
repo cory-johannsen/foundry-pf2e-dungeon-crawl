@@ -26,7 +26,7 @@ describe("REACTION_DEFS", () => {
         "swat-projectile", "twisting-tail", "wing-deflection", "wing-rebuff",
         "all-this-has-happened-before", "warning-howl", "spring-upon-prey", "rise-up",
         "golden-luck", "reality-twist", "abrogation-of-consequences", "cats-luck", "shift-fate",
-        "distracting-frolic", "free-mind", "slough-skin",
+        "distracting-frolic", "free-mind", "slough-skin", "frenzy", // #1669
         "capture-spell", "canceling-rune", "reflect-spell", "retune", "counterspell", "alter-dweomer", // #1021
         "nimble-dodge", "retributive-strike", "flash-of-grandeur", // #962
         "slink", "crumble", "overwhelming-light", // #1027
@@ -44,7 +44,7 @@ describe("REACTION_DEFS", () => {
         "counteractForSelf", "counteractRedirect", "counterCasting", "traditionPreEffect", "allyProtect",
         "escapeMove", "burrowAway", "counteractEffect",
         "allyProtectChoice", "selfChoice", "allyFree" /* #1030 */, "scuttleAway" /* #1156 */,
-        "freeCancelDefeat", "healOnKill", "killAura", "ownStrikeEffect", "wardedCasting", "curseOnDamage" /* #1699 */]).toContain(def.kind);
+        "freeCancelDefeat", "healOnKill", "killAura", "ownStrikeEffect", "wardedCasting", "curseOnDamage" /* #1699 */, "frenzy" /* #1669 */]).toContain(def.kind);
       expect(typeof def.priority).toBe("number");
       expect(typeof def.policy).toBe("function");
     }

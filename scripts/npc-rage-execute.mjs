@@ -13,6 +13,8 @@ import {
   rageEnds, rageDismissible, descriptorFromRageEntry, describeRage, concentrateBanDrops, describeBan,
 } from "./npc-rage.mjs";
 import { CANDIDATE_TYPE_CLASS, FEAT_KIND_CLASS } from "./form-state.mjs";
+import { isLivingActor } from "./npc-reactions-death.mjs";
+import { rollOptionIsOn } from "./npc-prose-toggle.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -43,6 +45,27 @@ export function rageCandidate(combat, combatant, item, deps) {
     return null;
   }
   return { descriptor: descriptorFromRageEntry(entry), entry };
+}
+
+const hasCondition = (actor, slug) => Array.from(actor?.conditions ?? []).some((c) => c?.slug === slug);
+
+/**
+ * #1669: the triggered frenzy `item` offers for the creature's own `ownDamageDealt` event `ctx` (`{ target,
+ * damageTypes, damaged }`), or null. Needs a reviewed `triggered` entry, damage actually dealt, the entry's
+ * damage type (Blood Frenzy: bleed, to a living target) or roll option (Poison Frenzy: Consume Poison on), no
+ * Fatigued and no live rage or frenzy. Persistent bleed is not attributed to its source, so a tick of it never
+ * fires this; only damage the creature's own Strike or ability dealt does. Re-run at execution.
+ */
+export function frenzyEntryFor(actor, item, ctx) {
+  const entry = rageEntryFor(item);
+  const t = entry?.triggered ? entry.trigger : null;
+  if (!t || !(ctx?.damaged > 0)) return null;
+  if (t.damageType && !(ctx.damageTypes ?? []).includes(t.damageType)) return null;
+  if (t.targetLiving && !isLivingActor(ctx.target?.actor)) return null;
+  if (t.requiresRollOption && !rollOptionIsOn(actor, { kind: "rollOption", domain: "all", option: t.requiresRollOption })) return null;
+  if (hasCondition(actor, "fatigued")) return null;
+  if (rageRecordOf(actor) || (actor?.itemTypes?.effect ?? []).some((e) => e.flags?.[MODULE_ID]?.[RAGE_FLAG])) return null;
+  return entry;
 }
 
 /** The self entries for a rage-family item: the start entry (when it fits the actions left) and, while this
