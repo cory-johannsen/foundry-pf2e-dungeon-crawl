@@ -42,6 +42,7 @@ import { recognizeCollectBrain, describeCorpseCollect, describeBrainSecure } fro
 import { recognizeCorpseTargeting, describeCorpseTargeting } from "./npc-corpse-targeting-parse.mjs";
 import { corpseEntryFor, descriptorFromCorpseEntry } from "./npc-corpse-table.mjs"; // #1685
 import { timedEntryFor, descriptorFromTimedEntry, describeTimedSelfState } from "./npc-timed-self-state.mjs"; // #1743
+import { ownStateEntryFor, descriptorFromOwnStateEntry } from "./npc-own-state.mjs"; // #1686
 import { recognizeDyingAbility, describeDyingAbility } from "./npc-dying-abilities.mjs";
 
 const CONDITION_SET = new Set(KNOWN_CONDITION_SLUGS);
@@ -610,6 +611,9 @@ function parseUnsafe(item) {
   // teleport entry is the movement parser's (npc-move-parse.mjs), never offered here.
   const timedEntry = timedEntryFor(null, item);
   if (timedEntry) return timedEntry.teleport || timedEntry.cost !== cost ? null : descriptorFromTimedEntry(timedEntry);
+  // #1686: a reviewed own-state ability (pinned by name and description hash; the action count must match too).
+  const ownEntry = ownStateEntryFor(item);
+  if (ownEntry) return ownEntry.cost === cost ? descriptorFromOwnStateEntry(ownEntry, item) : null;
   const blocks = splitAbilityBlocks(html);
   if (blocks.trigger != null || blocks.other) return null;
   // A Frequency paragraph must also be the structured system.frequency.

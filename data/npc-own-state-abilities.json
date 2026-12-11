@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "note": "#1686: reviewed own-state ability entries (every pf2e 8.7.2 text of Dueling Dance, Aldori Parry with a Requirement line, Twin Parry (4 texts), Chug, No Retreat (the active one) and Overtake Soul in tests/fixtures/npc-own-state-slice.json). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name and its action count equals cost; changed text disables it. requirements are the closed predicate set of scripts/npc-own-state.mjs (plus the existing handFree and wielding); parryTracked marks the effects that end when the requirement stops holding. The items left out and why are LEFT_OUT in scripts/npc-own-state.mjs.",
+  "entries": [
+    {
+      "key": "own-state|dueling-dance",
+      "name": "Dueling Dance",
+      "descriptionHash": "0fc647d1f9405f",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "oneHandedWeaponHandFree"
+        }
+      ],
+      "effect": {
+        "kind": "linkedEffect",
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.lWciVCnKhwp8cF6E"
+      },
+      "parryTracked": false,
+      "reviewer": "#1686 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-own-state-slice.json): Vorens; requirement wields a one-handed melee weapon and his other hand is free; +2 circumstance bonus to AC until the start of his next turn, no \"as long as\" clause so no lifecycle. The item's own selfEffect names Effect: Dueling Dance lWciVCnKhwp8cF6E (bestiary-effects; FlatModifier ac circumstance +2, 1 round, turn-start), so the entry links it (the plan expected no linked effect)",
+      "fixture": {
+        "name": "Dueling Dance",
+        "cost": 1,
+        "descriptionHash": "0fc647d1f9405f"
+      }
+    },
+    {
+      "key": "own-state|aldori-parry-jamandi",
+      "name": "Aldori Parry",
+      "descriptionHash": "0cdddfd600a0bf",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "onlyWielding",
+          "name": "aldori dueling sword"
+        },
+        {
+          "type": "handFree"
+        }
+      ],
+      "effect": {
+        "kind": "linkedEffect",
+        "uuid": "Compendium.pf2e.feat-effects.Item.1nCwQErK6hpkNvfw"
+      },
+      "parryTracked": true,
+      "reviewer": "#1686 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-own-state-slice.json): Jamandi Aldori; requirement wields only an Aldori dueling sword and her other hand is free; +2 circumstance bonus to her AC until the start of her next turn as long as she continues to meet the requirement. The text links 1nCwQErK6hpkNvfw, which is feat-effects \"Effect: Dueling Parry\" labelled Effect: Aldori Parry (FlatModifier ac circumstance +2, 1 round, turn-start). Rhenei and Thisnabel's Aldori Parry texts have no Requirement line and are not in the table",
+      "fixture": {
+        "name": "Aldori Parry",
+        "cost": 1,
+        "descriptionHash": "0cdddfd600a0bf"
+      }
+    },
+    {
+      "key": "own-state|twin-parry-dmiri",
+      "name": "Twin Parry",
+      "descriptionHash": "12d55f89d68942",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "wieldingTwoMelee"
+        }
+      ],
+      "effect": {
+        "kind": "twinParry",
+        "plainUuid": "Compendium.pf2e.feat-effects.Item.eu2HidLHaGKe4MPn",
+        "parryUuid": "Compendium.pf2e.feat-effects.Item.EDpjey6SCdvIYqEc"
+      },
+      "parryTracked": true,
+      "reviewer": "#1686 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-own-state-slice.json): Dmiri Yoltosha; requirement wielding two melee weapons, one in each hand; +1 circumstance bonus to AC until the start of her next turn, or +2 if either weapon has the parry trait; loses it if she no longer meets the requirement. Links eu2HidLHaGKe4MPn (feat-effects Effect: Twin Parry, ac circumstance +1) and EDpjey6SCdvIYqEc (Effect: Twin Parry (Parry Trait), ac circumstance +2), both 1 round turn-start, chosen at use by a held weapon's parry trait",
+      "fixture": {
+        "name": "Twin Parry",
+        "cost": 1,
+        "descriptionHash": "12d55f89d68942"
+      }
+    },
+    {
+      "key": "own-state|twin-parry-ilora",
+      "name": "Twin Parry",
+      "descriptionHash": "0d57aef434be36",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "wieldingTwoMelee"
+        }
+      ],
+      "effect": {
+        "kind": "linkedEffect",
+        "uuid": "Compendium.pf2e.feat-effects.Item.eu2HidLHaGKe4MPn"
+      },
+      "parryTracked": true,
+      "reviewer": "#1686 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-own-state-slice.json): Ilora Nuski; requirement wields two melee weapons, one in each hand; +1 circumstance bonus to AC until the start of her next turn, lost if she no longer meets the requirements. The text has no parry-trait clause and links only eu2HidLHaGKe4MPn (Effect: Twin Parry, +1), so the entry applies that effect always (the plan expected the +2 choice here)",
+      "fixture": {
+        "name": "Twin Parry",
+        "cost": 1,
+        "descriptionHash": "0d57aef434be36"
+      }
+    },
+    {
+      "key": "own-state|twin-parry-prince",
+      "name": "Twin Parry",
+      "descriptionHash": "0684ea535a90ba",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "wieldingTwoMelee"
+        }
+      ],
+      "effect": {
+        "kind": "linkedEffect",
+        "uuid": "Compendium.pf2e.feat-effects.Item.eu2HidLHaGKe4MPn"
+      },
+      "parryTracked": true,
+      "reviewer": "#1686 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-own-state-slice.json): The Prince of Wolves; requirement wielding two melee weapons, each in a different hand; +1 circumstance bonus to AC until the start of his next turn as long as he continues to meet the requirement. Links only eu2HidLHaGKe4MPn (Effect: Twin Parry, +1); no parry-trait clause, so no +2 choice",
+      "fixture": {
+        "name": "Twin Parry",
+        "cost": 1,
+        "descriptionHash": "0684ea535a90ba"
+      }
+    },
+    {
+      "key": "own-state|twin-parry-ameon",
+      "name": "Twin Parry",
+      "descriptionHash": "08b450eb9d3ae0",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "wieldingTwoMelee"
+        }
+      ],
+      "effect": {
+        "kind": "acEffect",
+        "bonus": 2,
+        "type": "circumstance",
+        "until": "nextTurn"
+      },
+      "parryTracked": true,
+      "reviewer": "#1686 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-own-state-slice.json): Ameon Trask; no Requirements line; he uses his two short swords to parry: +2 circumstance bonus to AC until the start of his next turn, lost if he no longer wields a weapon in each hand (read as two wielded melee weapons, the short swords). The text links no effect, so the entry carries the +2 circumstance AC itself",
+      "fixture": {
+        "name": "Twin Parry",
+        "cost": 1,
+        "descriptionHash": "08b450eb9d3ae0"
+      }
+    },
+    {
+      "key": "own-state|chug",
+      "name": "Chug",
+      "descriptionHash": "12bf369def4cb5",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "wielding",
+          "name": "flagon"
+        }
+      ],
+      "effect": {
+        "kind": "linkedEffect",
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.zBbmuudbWY8FaOwZ",
+        "condition": {
+          "slug": "clumsy",
+          "value": 1,
+          "minutes": 1
+        }
+      },
+      "parryTracked": false,
+      "reviewer": "#1686 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-own-state-slice.json): Crooked Coffin Brewer; requirement holding a flagon of ale (the creature's item is named Flagon, carried worn, with Flagon melee Strikes, so the existing wielding check is by the name \"flagon\"; \"flagon of ale\" would never match the real sheet); the brewer Interacts to quickly quaff the flagon's contents (the Interact is this one action; the Flagon item itself is not consumed). For 1 minute +2 item bonus to Athletics checks, damage rolls and saving throws against fear (effect zBbmuudbWY8FaOwZ bestiary-effects \"Effect: Chug\": FlatModifier item +2 on athletics and damage, +2 on saving-throw with the fear predicate, 1 minute), but becomes Clumsy 1. The effect has no Clumsy rule, so the entry adds Clumsy 1 for 1 minute. Not parsed by the regex path because the effect prose says Interacts and names Clumsy, which the linked effect does not grant",
+      "fixture": {
+        "name": "Chug",
+        "cost": 1,
+        "descriptionHash": "12bf369def4cb5"
+      }
+    },
+    {
+      "key": "own-state|no-retreat",
+      "name": "No Retreat",
+      "descriptionHash": "0a33cb68f86ac0",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "hpBelow",
+          "value": 12,
+          "enemyAdjacent": true
+        }
+      ],
+      "effect": {
+        "kind": "heal",
+        "formula": "2d6"
+      },
+      "parryTracked": false,
+      "frequency": {
+        "max": 1,
+        "per": "day"
+      },
+      "reviewer": "#1686 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-own-state-slice.json): Dark Talon Kobold; frequency once per day (the item's own system.frequency); requirement adjacent to at least one enemy and fewer than 12 Hit Points; regains @Damage[2d6[healing]]. The other six No Retreat items are passive and have different text",
+      "fixture": {
+        "name": "No Retreat",
+        "cost": 1,
+        "descriptionHash": "0a33cb68f86ac0"
+      }
+    },
+    {
+      "key": "own-state|overtake-soul",
+      "name": "Overtake Soul",
+      "descriptionHash": "0928711b0cbaa0",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "noAttackActionThisTurn"
+        }
+      ],
+      "effect": {
+        "kind": "killSave",
+        "save": "fortitude",
+        "dc": 39,
+        "traits": [
+          "damaging-effect"
+        ],
+        "tempHp": 10,
+        "effectUuid": "Compendium.pf2e.bestiary-effects.Item.xiOi7btey4AS6jhe",
+        "target": "grabbedLiving"
+      },
+      "parryTracked": false,
+      "reviewer": "#1686 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-own-state-slice.json): Agent of the Gray Queen; requirement hasn't used an action with the attack trait yet this turn; consumes the soul of a living creature it has Grabbed, which must succeed at a Fortitude DC 39 (damaging-effect) save or instantly die (traits death divine incapacitation); if it dies the astradaemon gains 10 temporary Hit Points. Links xiOi7btey4AS6jhe (bestiary-effects Effect: Overtake Soul: TempHP 10, unlimited duration), applied to the user on a kill",
+      "fixture": {
+        "name": "Overtake Soul",
+        "cost": 1,
+        "descriptionHash": "0928711b0cbaa0"
+      }
+    }
+  ]
+}

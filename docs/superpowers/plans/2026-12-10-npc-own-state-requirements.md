@@ -75,11 +75,11 @@
 - Entry: `{ key, name, descriptionHash, cost, requirements: Predicate[], effect: { kind: "acEffect", bonus, until: "nextTurn" } | { kind: "linkedEffect", uuid } | { kind: "twinParry", plainUuid, parryUuid } | { kind: "heal", formula } | { kind: "killSave" }, parryTracked: boolean, frequency?: {...}, reviewer }`.
 - Produces: `validateOwnStateTable(raw)`, `loadOwnStateTable()`, `getOwnStateTable()`, `setOwnStateTable(entries)`, `ownStateEntryFor(item, table): entry | null`, `descriptorFromOwnStateEntry(entry)`.
 
-- [ ] **Step 1: Write failing tests:** each real item matches exactly one entry (the four Twin Parry texts distinct) and a one-word change does not; every linked-effect UUID in the item text appears in its entry; the six left-out items have no entry and appear in the listed-out test with reasons; No Retreat's amount equals its `@Damage[2d6[healing]]`; the validator rejects an unknown effect kind and a missing hash.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-own-state-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** and enter the entries by reading each real text; find out why Chug is not parsed today and make its entry cover it.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1686: reviewed own-state table`.
+- [x] **Step 1: Write failing tests:** each real item matches exactly one entry (the four Twin Parry texts distinct) and a one-word change does not; every linked-effect UUID in the item text appears in its entry; the six left-out items have no entry and appear in the listed-out test with reasons; No Retreat's amount equals its `@Damage[2d6[healing]]`; the validator rejects an unknown effect kind and a missing hash.
+- [x] **Step 2: Run** `npx vitest run tests/npc-own-state-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** and enter the entries by reading each real text; find out why Chug is not parsed today and make its entry cover it.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1686: reviewed own-state table`.
 
 ### Task 3: Offer and execution
 
