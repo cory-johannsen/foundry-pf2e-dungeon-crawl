@@ -73,8 +73,8 @@ import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
-import { loadTriggerTable, getTriggerTable, matchTriggerEntry, takeDamageSource, neverFallOffer, useNeverFall, splitFreeOptions, executeTriggerAbility } from "./npc-trigger-abilities.mjs"; // #1699
-import { emitOwnEvent, beginOwnDamage, applyTrackedDamage, finishOwnDamage, hasOffGuard, damageTypesOfRoll } from "./npc-own-event.mjs"; // #1699
+import { loadTriggerTable, getTriggerTable, matchTriggerEntry, takeDamageSource, clearDamageSources, neverFallOffer, useNeverFall, splitFreeOptions, executeTriggerAbility } from "./npc-trigger-abilities.mjs"; // #1699
+import { emitOwnEvent, beginOwnDamage, applyTrackedDamage, finishOwnDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll } from "./npc-own-event.mjs"; // #1699
 import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
 import { applyEventHistory } from "./npc-event-history-apply.mjs"; // #1688
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
@@ -12714,7 +12714,12 @@ async function emitOwnSpellCast(combatant) {
   await emitOwnEvent(combatant?.combat, combatant, "ownSpellCast", {}, ownEventDeps());
 }
 
-/** #1699: `entry.cast(spell, opts)`, then the caster's `ownSpellCast`. */
+/**
+ * #1699: `entry.cast(spell, opts)`, then the caster's `ownSpellCast`.
+ * Known gap: PF2e's SpellcastingEntry#cast resolves void (no cast/cancel
+ * signal), so a cancelled or declined cast still emits ownSpellCast; the
+ * castInnateSpell sites can check `cast.cast` because that wrapper returns one.
+ */
 async function castSpellEntry(combatant, entry, spell, opts) {
   const cast = await entry.cast(spell, opts);
   await emitOwnSpellCast(combatant);
@@ -14237,14 +14242,18 @@ export async function rollAndApplyStrike(combat, combatant, target) {
           shieldBlocked = !!shieldBlock;
           const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0 }); // #962/#1386/#1030 (AI attacker, awaitable)
           const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage }); // #1699
-          await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, {
-            damage: finalRoll,
-            token: target.token,
-            outcome,
-            ...(shieldBlock ? { shieldBlockRequest: true } : {}),
-          }, protection));
-          await applyDefeatIfReducedToZero(target);
-          await finishDamageBy(combat, tracked, outcome); // #1699
+          await withOwnDamage(tracked, async () => { // #1699: a throw drops the damage-source note
+            await withOwnDamage(tracked, async () => { // #1699: a throw drops the damage-source note
+              await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, {
+                damage: finalRoll,
+                token: target.token,
+                outcome,
+                ...(shieldBlock ? { shieldBlockRequest: true } : {}),
+              }, protection));
+              await applyDefeatIfReducedToZero(target);
+              await finishDamageBy(combat, tracked, outcome); // #1699
+            });
+          });
           // Critical specialization's own Note (#36) only ever lands on the
           // DAMAGE message strike.damage() just created above, not the
           // attack-roll message `outcome` was read from -- see
@@ -19720,14 +19729,16 @@ async function rollAndApplyStrikeAtVariant(
             shieldBlocked = !!shieldBlock;
             const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0 }); // #962/#1386/#1030 (AI attacker, awaitable)
             const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage }); // #1699
-            await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, {
-              damage: finalRoll,
-              token: target.token,
-              outcome,
-              ...(shieldBlock ? { shieldBlockRequest: true } : {}),
-            }, protection));
-            await applyDefeatIfReducedToZero(target);
-            await finishDamageBy(combat, tracked, outcome); // #1699
+            await withOwnDamage(tracked, async () => { // #1699: a throw drops the damage-source note
+              await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, {
+                damage: finalRoll,
+                token: target.token,
+                outcome,
+                ...(shieldBlock ? { shieldBlockRequest: true } : {}),
+              }, protection));
+              await applyDefeatIfReducedToZero(target);
+              await finishDamageBy(combat, tracked, outcome); // #1699
+            });
           }
           // See rollAndApplyStrike's identical comment -- the crit-spec
           // Note (#36) only ever lands on this damage message, not the
@@ -19811,13 +19822,15 @@ export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker
         : damageRoll; // failure: full damage, unscaled
   // #1699: with an attacker in scope the source is noted before the damage and its own-event triggers follow.
   const tracked = beginDamageBy(attacker, target, scaled, "save");
-  await applyTrackedDamage(tracked, () => target.actor.applyDamage({
-    damage: scaled,
-    token: target.token,
-    outcome,
-  }));
-  await applyDefeatIfReducedToZero(target);
-  if (attacker) await finishDamageBy(null, tracked, outcome);
+  await withOwnDamage(tracked, async () => { // a throw drops the damage-source note
+    await applyTrackedDamage(tracked, () => target.actor.applyDamage({
+      damage: scaled,
+      token: target.token,
+      outcome,
+    }));
+    await applyDefeatIfReducedToZero(target);
+    if (attacker) await finishDamageBy(null, tracked, outcome);
+  });
 }
 
 /** #1120: injectable deps for the spellshape rider (tests). */
@@ -23653,6 +23666,7 @@ export async function computeNpcProseEntries(combat, combatant, actionsRemaining
 
 /** #984: combat-end -- every prose toggle still on is turned off. */
 export async function endProseTogglesAtCombatEnd(combat) {
+  clearDamageSources(); // #1699: no damage-source note outlives the fight
   const deps = await proseDeps();
   await endProseToggles(combat, deps);
   await endForms(combat, deps); // #1077

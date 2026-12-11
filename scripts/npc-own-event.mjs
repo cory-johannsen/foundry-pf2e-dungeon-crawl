@@ -142,10 +142,40 @@ export function beginOwnDamage(attacker, target, { damageTypes = [], kind = "sav
   return t;
 }
 
+/**
+ * Drops the note this tracked damage wrote when the damage or defeat step threw,
+ * so a later untracked death of the target does not read a stale killer. A note
+ * from a DIFFERENT attacker is put back; idempotent (no-op once dropped).
+ */
+export function abortOwnDamage(t) {
+  try {
+    const targetId = t?.target?.actor?.id;
+    if (!t?.noted || !targetId) return;
+    t.noted = false;
+    const left = takeDamageSource(targetId);
+    if (left && left.attackerCombatantId !== t.attacker?.id) noteDamageSource(targetId, left);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1699: dropping a damage source failed:`, err?.message ?? err);
+  }
+}
+
+/** Runs `fn` (damage, defeat handling, finish); a throw anywhere in it drops the note, then rethrows. */
+export async function withOwnDamage(t, fn) {
+  try {
+    return await fn();
+  } catch (err) {
+    abortOwnDamage(t);
+    throw err;
+  }
+}
+
 /** Runs `applyFn` (the damage call) for the tracked damage, then measures the HP it removed. */
 export async function applyTrackedDamage(t, applyFn) {
   try {
     return await applyFn();
+  } catch (err) {
+    abortOwnDamage(t);
+    throw err;
   } finally {
     const after = hpPool(t.target?.actor);
     t.damaged = t.hpBefore !== null && after !== null ? Math.max(0, t.hpBefore - after) : 0;
@@ -160,11 +190,7 @@ export async function applyTrackedDamage(t, applyFn) {
  */
 export async function finishOwnDamage(combat, t, outcome, deps) {
   try {
-    const targetId = t.target?.actor?.id;
-    if (t.noted && targetId) {
-      const left = takeDamageSource(targetId);
-      if (left && left.attackerCombatantId !== t.attacker?.id) noteDamageSource(targetId, left);
-    }
+    abortOwnDamage(t);
     if (!(t.damaged > 0) || !t.attacker) return;
     const ctx = { target: t.target, damageTypes: t.damageTypes, offGuardBefore: t.offGuardBefore, damaged: t.damaged, outcome };
     if (t.kind === "strike") await emitOwnEvent(combat, t.attacker, "ownStrikeHit", ctx, deps);
