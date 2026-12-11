@@ -76,11 +76,11 @@
 **Interfaces:**
 - Produces: one entry per distinct item text of the ten rows named in Global Constraints (the slice is built from the installed pf2e packs, because `tests/fixtures/npc-self-ability-slice.json` has only the self-effect items and not every Divine Weapon or Volcanic Purge text).
 
-- [ ] **Step 1: Write failing tests:** each real item matches exactly its entry and a one-word change matches none; every dice figure, effect UUID, table range, persistent formula and breath slug equals the item's text and link; each entry's compendium effect (where `effectUuid` is set) carries the rules the findings list (a mismatch fails); Shackling Cold and Necrotic Infusion have no entry and are asserted in a `LEFT_OUT` list with their reasons; the validator accepts the shipped table.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-spell-weapon-riders-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Write the table** from the slice; read each Divine Weapon text for its own linked effect; record in each `reviewer` what the effect already carries.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1700: reviewed spell weapon rider table`.
+- [x] **Step 1: Write failing tests:** each real item matches exactly its entry and a one-word change matches none; every dice figure, effect UUID, table range, persistent formula and breath slug equals the item's text and link; each entry's compendium effect (where `effectUuid` is set) carries the rules the findings list (a mismatch fails); Shackling Cold and Necrotic Infusion have no entry and are asserted in a `LEFT_OUT` list with their reasons; the validator accepts the shipped table.
+- [x] **Step 2: Run** `npx vitest run tests/npc-spell-weapon-riders-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Write the table** from the slice; read each Divine Weapon text for its own linked effect; record in each `reviewer` what the effect already carries.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1700: reviewed spell weapon rider table`.
 
 ### Task 3: Offer and apply the riders
 

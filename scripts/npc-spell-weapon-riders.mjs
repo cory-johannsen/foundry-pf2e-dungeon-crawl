@@ -14,6 +14,13 @@ import { splitmix32, seedFromString } from "./prng.mjs";
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 export const RIDER_FAMILIES = Object.freeze(["breach", "linkedEffect", "divineWeapon", "volcanicPurge"]);
+/** Items deliberately never offered, with why (the audit reads this list). */
+export const LEFT_OUT = Object.freeze([
+  { name: "Shackling Cold", reason: "its text does not define who is 'affected' by a spell, and its two texts differ in duration (one has none)" },
+  { name: "Necrotic Infusion", reason: "an ally effect granted when Harm restores Hit Points to one undead creature, with no spell-target hook in the module" },
+  { name: "Divine Weapon", reason: "Sister Maeri's text is a Reaction (it spends her reaction, and the own-event surface only fires free actions); Eteleon's is a character feat handled by #1343" },
+]);
+
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v.length > 0;
 
