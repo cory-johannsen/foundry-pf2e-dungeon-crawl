@@ -111,11 +111,11 @@
 **Files:**
 - Modify: `tests/fixtures/npc-self-ability-audit.json` (regenerate with `node tools/npc-self-audit.mjs`), `tests/npc-self-parse-coverage.test.mjs`, `docs/architecture.md` (only if a new `scripts/` file was added), `module.json`
 
-- [ ] **Step 1: Write failing test:** the coverage ratchet expects the accepted rows modeled and the five left-out abilities listed with their reasons and owner #1685.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3:** Regenerate the audit; comment on #1586 that the exception rows are modeled and list the left-out ones.
-- [ ] **Step 4: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 5:** Run `update-architecture-docs` (new `npc-corpse-table.mjs`); fetch `origin/main`; bump `module.json` (patch); commit `#1685: corpse family exceptions (vX.Y.Z)`.
+- [x] **Step 1: Write failing test:** the coverage ratchet expects the accepted rows modeled and the five left-out abilities listed with their reasons and owner #1685.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3:** Regenerate the audit; comment on #1586 that the exception rows are modeled and list the left-out ones.
+- [x] **Step 4: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 5:** Run `update-architecture-docs` (new `npc-corpse-table.mjs`); fetch `origin/main`; bump `module.json` (patch); commit `#1685: corpse family exceptions (vX.Y.Z)`.
 
 ### Gate
 
