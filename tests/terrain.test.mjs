@@ -52,6 +52,18 @@ describe("terrainAt (#973)", () => {
     expect(terrainAt(bad, { x: 0, y: 0, elevation: 0 }).kinds.size).toBe(0);
   });
 
+  it("#1843: a forbidden zone is accepted and every zone carries its Region's id", () => {
+    const scene = { regions: [{ id: "reg1", behaviors: [{ type: "pf2e-dungeon-crawl.terrain", system: { kind: "forbidden" } }], testPoint: () => true }] };
+    const at = terrainAt(scene, { x: 0, y: 0, elevation: 0 });
+    expect(at.kinds).toEqual(new Set(["forbidden"]));
+    expect(at.zones[0].regionId).toBe("reg1");
+  });
+
+  it("#1843: a disabled forbidden behavior is ignored", () => {
+    const scene = { regions: [{ id: "reg1", behaviors: [{ type: "pf2e-dungeon-crawl.terrain", disabled: true, system: { kind: "forbidden" } }], testPoint: () => true }] };
+    expect(terrainAt(scene, { x: 0, y: 0, elevation: 0 }).kinds.size).toBe(0);
+  });
+
   it("exposes zone parameters (appliesToModes, excludeSourceTokenId, balanceDC)", () => {
     const scene = { regions: [{ behaviors: [{ type: "pf2e-dungeon-crawl.terrain", system: { kind: "uneven", balanceDC: 18, appliesToModes: ["fly"], excludeSourceTokenId: "t1" } }], testPoint: () => true }] };
     expect(terrainAt(scene, { x: 0, y: 0, elevation: 0 }).zones).toEqual([{ kind: "uneven", balanceDC: 18, appliesToModes: ["fly"], excludeSourceTokenId: "t1", submerged: false }]);

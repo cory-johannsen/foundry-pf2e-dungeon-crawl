@@ -11,7 +11,7 @@
  */
 
 export const TERRAIN_BEHAVIOR_TYPE = "pf2e-dungeon-crawl.terrain";
-export const TERRAIN_KINDS = Object.freeze(["water", "lava", "chasm", "rubble", "stone", "climbable", "ceiling", "uneven", "forest"]);
+export const TERRAIN_KINDS = Object.freeze(["water", "lava", "chasm", "rubble", "stone", "climbable", "ceiling", "uneven", "forest", "forbidden"]);
 
 const listOf = (collection) => Array.from(collection?.contents ?? collection ?? []);
 
@@ -69,6 +69,8 @@ export function terrainAt(scene, point, mode = null) {
         kinds.add(system.kind);
         zones.push({
           kind: system.kind,
+          // #1843: which Region the zone came from, so a mover starting inside a forbidden zone may leave it.
+          ...(region.id ? { regionId: region.id } : {}),
           balanceDC: system.balanceDC ?? null,
           appliesToModes: system.appliesToModes?.length ? [...system.appliesToModes] : null,
           excludeSourceTokenId: system.excludeSourceTokenId ?? null,

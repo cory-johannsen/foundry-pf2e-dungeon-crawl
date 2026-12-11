@@ -55,11 +55,11 @@
 **Interfaces:**
 - Produces: `buildCellCost(terrainContext, mode, actor, elevation, { tokenId, footprint, startCell })`; zones `{ kind, regionId, ... }`.
 
-- [ ] **Step 1: Write failing tests:** `Infinity` for forbidden in each of the five modes (including climb with a `climbable` zone and swim in water); a path routes around a zone (use `findPath` with the cost function); a path exists from a start inside a zone and cannot enter a different forbidden zone; a footprint touching a zone is barred; `regionId` appears on zones.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/terrain-modes.test.mjs tests/terrain.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** `Infinity` for forbidden in each of the five modes (including climb with a `climbable` zone and swim in water); a path routes around a zone (use `findPath` with the cost function); a path exists from a start inside a zone and cannot enter a different forbidden zone; a footprint touching a zone is barred; `regionId` appears on zones.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/terrain-modes.test.mjs tests/terrain.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "feat: a forbidden Terrain kind barred in every movement mode (Refs #1843)"
