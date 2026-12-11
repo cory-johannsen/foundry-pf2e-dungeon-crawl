@@ -3,19 +3,26 @@
  * emanation" (Drench) can put out. No generator in scripts/ places torches or
  * braziers, and no spell executor creates a lasting fire Region (the only
  * MeasuredTemplates this module creates are hidden, short-lived attack
- * cones), so population is data-driven:
+ * cones), so population is data-driven (#1594: a placed fire spell area is
+ * read, not created):
  *  (a) a token or tile carrying `flags.pf2e-dungeon-crawl.fireSource =
  *      { kind, magical?, spellRank?, casterDc?, lit?, restoreLight? }`;
  *  (b) an untagged token whose light matches FIRE_LIGHT_CONFIG (a warm hue
  *      with a torch/flame animation) -- a reviewed table, not a guess;
  *  (c) spell fires registered through `registerSpellFire` (stored on the
- *      scene), for a future spell executor that leaves a lasting fire area.
+ *      scene), for fires a GM tags by hand;
+ *  (d) #1594: scene Regions PF2e placed for a fire-trait spell area (see
+ *      `spellFireRegionSources`).
  *
  * Source: { id, kind, sceneId, position: {x, y} (top-left pixel of its
- * square), tokenId?, tileId?, regionId?, magical, spellRank?, casterDc?, lit }.
+ * square), width, height (cells), cells?: [{ gx, gy }] (the squares a Region
+ * covers; absent = the whole width x height box), tokenId?, tileId?,
+ * regionId?, magical, spellRank?, casterDc?, lit }.
  * Pure over scene-like objects; Foundry documents are only touched through
  * `update`, `setFlag` and `deleteEmbeddedDocuments`.
  */
+import { resolveSpellOrigin } from "./magical-darkness.mjs";
+
 const MODULE_ID = "pf2e-dungeon-crawl";
 const FLAG = "fireSource";
 const SPELL_FIRES_FLAG = "spellFires";
@@ -108,12 +115,102 @@ export function fireSourcesOnScene(scene) {
       lit: true,
     });
   }
+  const registeredRegionIds = new Set(out.filter((s) => s.regionId).map((s) => s.regionId));
+  for (const source of spellFireRegionSources(scene)) {
+    if (!registeredRegionIds.has(source.regionId)) out.push(source);
+  }
+  return out;
+}
+
+/** Most grid squares a Region's bounding box may hold before the box is used whole (#1594). */
+export const REGION_CELL_CAP = 400;
+
+/** Pixel bounds `{ x0, y0, x1, y1 }` of a Region: its `bounds` rectangle, else the union of its shapes' extents; null when neither is readable. */
+function regionPixelBounds(region) {
+  const b = region?.bounds;
+  if ([b?.x, b?.y, b?.width, b?.height].every(Number.isFinite)) return { x0: b.x, y0: b.y, x1: b.x + b.width, y1: b.y + b.height };
+  let box = null;
+  for (const shape of listOf(region?.shapes)) {
+    const x = Number(shape?.x);
+    const y = Number(shape?.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    // circle/cone/emanation reach `radius` (an emanation more by its token base), a line `length`: a safe superset.
+    const reach = Number(shape.radius ?? shape.length ?? 0);
+    const w = Number(shape.width ?? 0);
+    const h = Number(shape.height ?? 0);
+    const r = shape.type === "rectangle" ? { x0: x, y0: y, x1: x + w, y1: y + h } : { x0: x - reach, y0: y - reach, x1: x + reach + (shape.type === "emanation" ? w : 0), y1: y + reach + (shape.type === "emanation" ? h : 0) };
+    if (![r.x0, r.y0, r.x1, r.y1].every(Number.isFinite)) continue;
+    box = box ? { x0: Math.min(box.x0, r.x0), y0: Math.min(box.y0, r.y0), x1: Math.max(box.x1, r.x1), y1: Math.max(box.y1, r.y1) } : r;
+  }
+  return box;
+}
+
+/**
+ * #1594: one `spellFire` source per scene Region that PF2e placed for a
+ * fire-trait spell area (`flags.pf2e.origin.type === "spell"`, traits include
+ * "fire"; unlike darkness an absent type is not accepted). Rank and caster DC
+ * come from `resolveSpellOrigin`; an unresolved one is left off the source so
+ * the counteract reports "by hand". `cells` are the grid squares whose center
+ * `region.testPoint` contains, within the Region's bounding box; a box over
+ * REGION_CELL_CAP squares (or no square found) is used whole, with no `cells`.
+ * Read-only; never throws (an unreadable Region is skipped with a warning).
+ *
+ * Limit: only a PLACED area makes a Region (the chat card's "place area"
+ * button, SpellPF2e.placeTemplate); this module's AI spell casts resolve
+ * their targets themselves and place none, so an AI NPC's lasting fire is not
+ * seen here (it stays on `registerSpellFire`).
+ */
+export function spellFireRegionSources(scene, { gridSize = scene?.grid?.size ?? 100 } = {}) {
+  const out = [];
+  for (const region of listOf(scene?.regions)) {
+    try {
+      const origin = region?.flags?.pf2e?.origin;
+      if (!origin || origin.type !== "spell" || !Array.isArray(origin.traits) || !origin.traits.includes("fire")) continue;
+      const box = regionPixelBounds(region);
+      if (!box) continue;
+      const gx0 = Math.floor(box.x0 / gridSize + REACH_EPSILON);
+      const gy0 = Math.floor(box.y0 / gridSize + REACH_EPSILON);
+      const gx1 = Math.max(gx0, Math.ceil(box.x1 / gridSize - REACH_EPSILON) - 1);
+      const gy1 = Math.max(gy0, Math.ceil(box.y1 / gridSize - REACH_EPSILON) - 1);
+      const boxW = gx1 - gx0 + 1;
+      const boxH = gy1 - gy0 + 1;
+      let cells = null;
+      if (boxW * boxH <= REGION_CELL_CAP && typeof region.testPoint === "function") {
+        cells = [];
+        for (let gy = gy0; gy <= gy1; gy += 1) {
+          for (let gx = gx0; gx <= gx1; gx += 1) {
+            if (region.testPoint({ x: (gx + 0.5) * gridSize, y: (gy + 0.5) * gridSize, elevation: 0 })) cells.push({ gx, gy });
+          }
+        }
+      }
+      const resolved = resolveSpellOrigin(region);
+      const source = {
+        id: `region:${region.id}`, kind: "spellFire", sceneId: scene.id ?? null, regionId: region.id,
+        position: { x: gx0 * gridSize, y: gy0 * gridSize }, width: boxW, height: boxH,
+        magical: true,
+        ...(Number.isFinite(resolved?.rank) ? { spellRank: resolved.rank } : {}),
+        ...(Number.isFinite(resolved?.dc) ? { casterDc: resolved.dc } : {}),
+        lit: true,
+      };
+      if (cells?.length) {
+        const gxs = cells.map((c) => c.gx);
+        const gys = cells.map((c) => c.gy);
+        const minX = Math.min(...gxs);
+        const minY = Math.min(...gys);
+        Object.assign(source, { position: { x: minX * gridSize, y: minY * gridSize }, width: Math.max(...gxs) - minX + 1, height: Math.max(...gys) - minY + 1, cells });
+      }
+      out.push(source);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1594: ignoring an unreadable fire spell Region:`, err?.message ?? err);
+    }
+  }
   return out;
 }
 
 /**
- * Registers a lasting spell fire on the scene: `{ regionId?, position,
- * magical?, spellRank?, casterDc? }`. Returns the resulting source.
+ * Registers a lasting spell fire on the scene, for fires a GM tags by hand
+ * (a placed fire spell area is detected without it, #1594): `{ regionId?,
+ * position, magical?, spellRank?, casterDc? }`. Returns the resulting source.
  */
 export async function registerSpellFire(scene, source) {
   const existing = scene.getFlag?.(MODULE_ID, SPELL_FIRES_FLAG);
@@ -139,6 +236,14 @@ export function fireSourcesInEmanation(sources, center, feet, { gridSize = 100, 
   };
   return sources.filter((s) => {
     if (!s.lit) return false;
+    if (s.cells) {
+      // #1594: a Region covers only its listed squares.
+      return s.cells.some((c) => {
+        const cx = gap(center.x, center.width ?? 1, c.gx * gridSize, 1);
+        const cy = gap(center.y, center.height ?? 1, c.gy * gridSize, 1);
+        return Math.max(cx, cy) <= squares + REACH_EPSILON;
+      });
+    }
     const dx = gap(center.x, center.width ?? 1, s.position.x, s.width ?? 1);
     const dy = gap(center.y, center.height ?? 1, s.position.y, s.height ?? 1);
     return Math.max(dx, dy) <= squares + REACH_EPSILON;
@@ -152,6 +257,17 @@ export function isOversizedFire(source) {
 
 const cellOf = (pixel, gridSize) => Math.floor(pixel / gridSize + REACH_EPSILON);
 const cellSpan = (size) => Math.max(1, Math.ceil((size ?? 1) - REACH_EPSILON));
+
+/** #1594: the squares a source covers: a Region's listed `cells`, else its width x height box from `(sx0, sy0)`. */
+function* sourceCells(s, sx0, sy0) {
+  if (s.cells) {
+    yield* s.cells;
+    return;
+  }
+  for (let gx = sx0; gx < sx0 + cellSpan(s.width); gx += 1) {
+    for (let gy = sy0; gy < sy0 + cellSpan(s.height); gy += 1) yield { gx, gy };
+  }
+}
 
 /**
  * #1592: the grid squares on or within `squares` (default 1 = 5 ft) of a
@@ -170,13 +286,11 @@ export function fireSquaresNear(sources, token, { gridSize = 100, squares = 1 } 
     if (!s.lit || isOversizedFire(s)) continue;
     const sx0 = cellOf(s.position.x, gridSize);
     const sy0 = cellOf(s.position.y, gridSize);
-    for (let gx = sx0; gx < sx0 + cellSpan(s.width); gx += 1) {
-      for (let gy = sy0; gy < sy0 + cellSpan(s.height); gy += 1) {
-        if (gx < tx0 - squares || gx > tx1 + squares || gy < ty0 - squares || gy > ty1 + squares) continue;
-        const key = `${gx},${gy}`;
-        if (!out.has(key)) out.set(key, { gx, gy, x: gx * gridSize, y: gy * gridSize, fires: [] });
-        out.get(key).fires.push(s);
-      }
+    for (const { gx, gy } of sourceCells(s, sx0, sy0)) {
+      if (gx < tx0 - squares || gx > tx1 + squares || gy < ty0 - squares || gy > ty1 + squares) continue;
+      const key = `${gx},${gy}`;
+      if (!out.has(key)) out.set(key, { gx, gy, x: gx * gridSize, y: gy * gridSize, fires: [] });
+      out.get(key).fires.push(s);
     }
   }
   const own = (c) => (c.gx >= tx0 && c.gx <= tx1 && c.gy >= ty0 && c.gy <= ty1 ? 0 : 1);
@@ -189,6 +303,7 @@ export function fireSourcesInSquare(sources, { gx, gy }, { gridSize = 100 } = {}
     if (!s.lit) return false;
     const sx0 = cellOf(s.position.x, gridSize);
     const sy0 = cellOf(s.position.y, gridSize);
+    if (s.cells) return s.cells.some((c) => c.gx === gx && c.gy === gy);
     return gx >= sx0 && gx < sx0 + cellSpan(s.width) && gy >= sy0 && gy < sy0 + cellSpan(s.height);
   });
 }
@@ -196,13 +311,20 @@ export function fireSourcesInSquare(sources, { gx, gy }, { gridSize = 100 } = {}
 /**
  * Puts a source out. Tagged token -> light off (previous values kept in
  * `restoreLight` so a GM can undo), `lit: false`; tagged tile -> `lit:
- * false`; spell fire -> its Region deleted and registration dropped; a
+ * false`; spell fire -> its Region deleted and registration dropped; a detected
+ * fire spell Region (`region:` id) -> the Region deleted; a
  * hazard (or an unlit source) is never modified. Never throws.
  */
 export async function extinguish(scene, source) {
   try {
     if (!source?.lit) return { extinguished: false, note: `${source?.kind ?? "fire"} is not lit` };
     if (source.kind === "hazard") return { extinguished: false, note: "a hazard with the fire trait is not put out automatically; adjudicate it by hand" };
+    if (source.id.startsWith("region:")) {
+      // #1594: a detected fire spell Region has no registration to drop; the Region is the fire.
+      if (!scene.regions?.get?.(source.regionId)) return { extinguished: false, note: "the fire's Region is gone" };
+      await scene.deleteEmbeddedDocuments("Region", [source.regionId]);
+      return { extinguished: true };
+    }
     if (source.id.startsWith("spell:")) {
       if (source.regionId) await scene.deleteEmbeddedDocuments("Region", [source.regionId]);
       const rawId = source.id.slice("spell:".length);

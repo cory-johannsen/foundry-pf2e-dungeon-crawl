@@ -49,11 +49,11 @@
 - Produces in `fire-sources.mjs`: `spellFireRegionSources(scene, { gridSize = 100 } = {}): Source[]` where each source is `{ id: "region:<regionId>", kind: "spellFire", sceneId, regionId, position: { x, y } (top-left pixel of the bounding cell), width, height (cells), cells: Array<{ gx, gy }>, magical: true, spellRank?, casterDc?, lit: true }`; `fireSourcesOnScene` appends them and drops one whose `regionId` equals a registered spell fire's `regionId`.
 - `fireSourcesInEmanation` treats a source with `cells` as in range when any cell is within range by the existing square-gap rule; sources without `cells` behave as before.
 
-- [ ] **Step 1: Write failing tests:** a fire-trait spell Region with castRank 3 and a stubbed caster (`fromUuidSync` stub returning an item whose `spellcasting.statistic.dc.value` is 28) becomes one source with `spellRank: 3`, `casterDc: 28`, `magical: true`, `lit: true`; darkness Region and non-spell fire Region ignored; unresolved actor gives no `casterDc` key; the cells of a 10-ft burst Region on a 5-ft grid (stub `testPoint`) are the 4x4 block the circle contains; in range at the edge and out one cell further; a registered fire with the same `regionId` counts once; a throwing Region is skipped and the rest are read; the cell cap falls back to the bounding box.
-- [ ] **Step 2: Run** `npx vitest run tests/fire-sources-spell-regions.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** `resolveSpellOrigin` (and make `findMagicalDarknessAreasAt` use it), `spellFireRegionSources`, and the `cells` test in `fireSourcesInEmanation`. Add a comment at the Region scan stating the AI-cast limit from the findings.
-- [ ] **Step 4: Run** the new test plus `npx vitest run tests/fire-sources*.test.mjs tests/magical-darkness*.test.mjs tests/npc-prose-execute-fire.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1594: detect fire spell Regions as fire sources`.
+- [x] **Step 1: Write failing tests:** a fire-trait spell Region with castRank 3 and a stubbed caster (`fromUuidSync` stub returning an item whose `spellcasting.statistic.dc.value` is 28) becomes one source with `spellRank: 3`, `casterDc: 28`, `magical: true`, `lit: true`; darkness Region and non-spell fire Region ignored; unresolved actor gives no `casterDc` key; the cells of a 10-ft burst Region on a 5-ft grid (stub `testPoint`) are the 4x4 block the circle contains; in range at the edge and out one cell further; a registered fire with the same `regionId` counts once; a throwing Region is skipped and the rest are read; the cell cap falls back to the bounding box.
+- [x] **Step 2: Run** `npx vitest run tests/fire-sources-spell-regions.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** `resolveSpellOrigin` (and make `findMagicalDarknessAreasAt` use it), `spellFireRegionSources`, and the `cells` test in `fireSourcesInEmanation`. Add a comment at the Region scan stating the AI-cast limit from the findings.
+- [x] **Step 4: Run** the new test plus `npx vitest run tests/fire-sources*.test.mjs tests/magical-darkness*.test.mjs tests/npc-prose-execute-fire.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1594: detect fire spell Regions as fire sources`.
 
 ### Task 2: Put a detected fire out
 
@@ -65,11 +65,11 @@
 - Consumes: the `region:` source from Task 1.
 - Produces: `extinguish(scene, source)` for an id starting `region:` deletes `scene.regions.get(source.regionId)` (through `scene.deleteEmbeddedDocuments("Region", [id])`, as the spell branch does) and returns `{ extinguished: true }`; a missing Region returns `{ extinguished: false, note: "the fire's Region is gone" }`; it never throws.
 
-- [ ] **Step 1: Write failing tests:** a successful counteract path in the `extinguishFires` executor (rng stubbed to succeed, `counteractFireSource` unchanged) deletes the Region; a failed counteract (rng fails) leaves it and notes the result; an unresolved DC gives the existing "by hand" note and deletes nothing; a missing Region gives the note; the `registerSpellFire` doc comment now reads "for fires a GM tags by hand".
-- [ ] **Step 2: Run** `npx vitest run tests/fire-sources-spell-regions.test.mjs tests/npc-prose-execute-fire.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the branch before the generic token/tile path and the comment change.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/counteract.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1594: Drench removes a counteracted fire spell Region`.
+- [x] **Step 1: Write failing tests:** a successful counteract path in the `extinguishFires` executor (rng stubbed to succeed, `counteractFireSource` unchanged) deletes the Region; a failed counteract (rng fails) leaves it and notes the result; an unresolved DC gives the existing "by hand" note and deletes nothing; a missing Region gives the note; the `registerSpellFire` doc comment now reads "for fires a GM tags by hand".
+- [x] **Step 2: Run** `npx vitest run tests/fire-sources-spell-regions.test.mjs tests/npc-prose-execute-fire.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the branch before the generic token/tile path and the comment change.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/counteract.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1594: Drench removes a counteracted fire spell Region`.
 
 ### Task 3: Spell list note, architecture, release
 
@@ -77,9 +77,9 @@
 - Create: `docs/superpowers/notes/2026-12-10-lasting-fire-spell-regions.md`
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Re-run the fire-spell scan against `/srv/foundry/data/Data/systems/pf2e/packs` (fire trait, an `area`, a non-instant duration) and write the note: the final list, which area shapes `shapeDataFromEffectArea` can place, the AI-cast limit from the findings, and what the verifier must place by hand.
-- [ ] **Step 2: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 3:** Run the `update-architecture-docs` skill for the new import edge; fetch `origin/main`; bump `module.json` (patch); commit `#1594: lasting fire spell detection (vX.Y.Z)`.
+- [x] **Step 1:** Re-run the fire-spell scan against `/srv/foundry/data/Data/systems/pf2e/packs` (fire trait, an `area`, a non-instant duration) and write the note: the final list, which area shapes `shapeDataFromEffectArea` can place, the AI-cast limit from the findings, and what the verifier must place by hand.
+- [x] **Step 2: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 3:** Run the `update-architecture-docs` skill for the new import edge; fetch `origin/main`; bump `module.json` (patch); commit `#1594: lasting fire spell detection (vX.Y.Z)`.
 
 ### Gate
 

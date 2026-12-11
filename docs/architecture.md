@@ -303,6 +303,10 @@ before the regex grammar. `allyMatchesBuffFilter` in `dungeon-combat.mjs` gains 
 `alignmentTrait`, `traitGroup` and `living` filters. `npc-ally-area-apply.mjs` (no imports,
 injected deps) writes the per-ally immunity windows and runs Healing Pulse's single shared heal,
 called from a thin `applyNpcAllyEffect`.
+#1594 adds lasting-fire spell detection: `fire-sources.mjs` imports `resolveSpellOrigin` (rank and DC of
+a placed spell area's origin) from `magical-darkness.mjs`, which `findMagicalDarknessAreasAt` now also
+uses. `fireSourcesOnScene` appends one `spellFire` source per fire-trait spell Region, carrying the
+grid cells it covers, and `extinguish` deletes the Region on a successful counteract.
 #1592 adds the single-square Drench: `npc-prose-execute.mjs` now imports `isOversizedFire` from the
 leaf `fire-sources.mjs` (no imports of its own), which also gains `fireSquaresNear` and
 `fireSourcesInSquare`; `dungeon-combat.mjs` wires both into `proseDeps`. The two Water Wisp entries
@@ -1670,6 +1674,7 @@ graph LR
   scripts_feat_action_shapes_mjs --> scripts_kinetic_requires_mjs
   scripts_feat_action_shapes_mjs --> scripts_spellshape_state_mjs
   scripts_feat_action_shapes_mjs --> scripts_feat_action_allowlist_mjs
+  scripts_fire_sources_mjs --> scripts_magical_darkness_mjs
   scripts_firearm_state_mjs --> scripts_npc_self_parse_mjs
   scripts_flanking_indicator_mjs --> scripts_placement_mjs
   scripts_flash_web_mjs --> scripts_area_move_mjs

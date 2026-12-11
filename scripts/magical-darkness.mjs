@@ -41,6 +41,22 @@ function spellDcOf(item) {
 }
 
 /**
+ * #1594: the rank and caster DC of the spell that placed `region` (its
+ * `flags.pf2e.origin`, shared by darkness and fire spell areas), as `{ name,
+ * rank, dc }`; `null` when the Region carries no origin. `rank` and `dc` are
+ * null when a step cannot be resolved. The trait and type filters stay with
+ * the caller.
+ */
+export function resolveSpellOrigin(region) {
+  const origin = region?.flags?.pf2e?.origin;
+  if (!origin || typeof origin !== "object") return null;
+  const actor = resolveSync(origin.actor);
+  const item = actor ? resolveSync(origin.uuid) ?? actor.items?.get?.(String(origin.uuid ?? "").split(".").pop()) ?? null : null;
+  const rank = originRank(origin, item);
+  return { name: origin.name ?? region.name ?? null, rank, dc: rank == null ? null : spellDcOf(item) };
+}
+
+/**
  * Every darkness-trait spell area whose shape contains `point` (`{x, y,
  * elevation?}` in scene pixels), as `{ id, name, rank, dc, remove }` in scene
  * order. `id` lets a caller tell one area from another (entered vs. already
@@ -54,13 +70,12 @@ export function findMagicalDarknessAreasAt(scene, point) {
       if (!origin || !Array.isArray(origin.traits) || !origin.traits.includes("darkness")) continue;
       if (origin.type !== undefined && origin.type !== "spell") continue;
       if (!region.testPoint?.(point)) continue;
-      const actor = resolveSync(origin.actor);
-      const item = actor ? resolveSync(origin.uuid) ?? actor.items?.get?.(String(origin.uuid ?? "").split(".").pop()) ?? null : null;
-      const rank = originRank(origin, item);
-      const dc = rank == null ? null : spellDcOf(item);
+      const resolved = resolveSpellOrigin(region);
+      const rank = resolved?.rank ?? null;
+      const dc = resolved?.dc ?? null;
       found.push({
         id: region.id ?? region.name ?? null,
-        name: origin.name ?? region.name ?? "magical darkness",
+        name: resolved?.name ?? "magical darkness",
         rank: rank ?? 0,
         dc,
         remove: async () => region.delete(),
