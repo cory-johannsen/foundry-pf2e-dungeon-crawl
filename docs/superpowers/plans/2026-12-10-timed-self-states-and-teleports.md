@@ -57,11 +57,11 @@
 - Produces: `validateTimedTable(raw): { entries, problems }`, `loadTimedTable()`, `getTimedTable()`, `setTimedTable(entries)`; `timedEntryFor(actor, item, table): entry | null`; `durationRounds(entry, actor, roll): number | null`; `lockedOut(actor, entryKey, worldTime): boolean`, `lockoutStamp(entryKey, worldTime, seconds)`; `teleportPreconditionHolds(entry, { terrainKinds, lightLevel }): boolean`; `buildShedArmorEffect()`, `buildMoonbeamFlyEffect()`.
 - Entry shape: `{ key, name, descriptionHash, effect: { uuid } | { module: "shedArmor" | "moonbeamFly" }, duration: { kind: "dice" | "fixed" | "statedCap" | "breath", value? }, earlyEnd?: { cost: 0 }, recharge?: { formula }, lockoutSeconds?, setup?: { flags: {...} }, teleport?: { feet, moonlightFeet?, extras }, heldBy: [] }`.
 
-- [ ] **Step 1: Write failing tests:** every real item in the slice validates and matches its entry; a one-word text change does not; `durationRounds` for a dice duration, a stated cap, the breath rule (Con 0, +3, -1); `lockedOut` before and after the stamp; precondition cases for forest and for dim/dark; the audit test fails for a slice item with no entry and no recorded exclusion.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-timed-self-state.test.mjs tests/npc-timed-self-state-audit.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Build the slice from the pf2e packs (the pinned 8.7.2 data; see #1909) and the table from it; Wyrmwraith's two flag values come from the actors' own stats.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** every real item in the slice validates and matches its entry; a one-word text change does not; `durationRounds` for a dice duration, a stated cap, the breath rule (Con 0, +3, -1); `lockedOut` before and after the stamp; precondition cases for forest and for dim/dark; the audit test fails for a slice item with no entry and no recorded exclusion.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-timed-self-state.test.mjs tests/npc-timed-self-state-audit.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Build the slice from the pf2e packs (the pinned 8.7.2 data; see #1909) and the table from it; Wyrmwraith's two flag values come from the actors' own stats.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-timed-self-state.mjs data tests
 git commit -m "feat: reviewed timed self-state table and rules (Refs #1743)"

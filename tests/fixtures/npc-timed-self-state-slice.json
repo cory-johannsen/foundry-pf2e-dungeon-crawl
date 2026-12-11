@@ -1,0 +1,800 @@
+{
+ "source": "pf2e 8.7.2 compiled packs (every NPC actor): action items named Ectoplasmic Form, Death Gasp, Shed Armor, Ride the Moonbeams, Forest Step or Shadow Step (#1743). Used as the table oracle and the audit population.",
+ "effects": {
+  "5x0XpNftvx9uGbXt": {
+   "name": "Effect: Death Gasp (Etioling)",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 8
+   }
+  },
+  "eoIEdBBzgyChUmB9": {
+   "name": "Effect: Ride the Moonbeams",
+   "duration": {
+    "expiry": "turn-end",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   }
+  },
+  "lyeRL7khixdlJsaf": {
+   "name": "Effect: Death Gasp",
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   }
+  },
+  "QMcmhifNQOPguv2t": {
+   "name": "Effect: Ectoplasmic Form (Physical)",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   }
+  }
+ },
+ "entries": [
+  {
+   "pack": "pathfinder-bestiary-3",
+   "actor": "Angheuvore Flesh-Gnawer",
+   "name": "Death Gasp",
+   "item": {
+    "type": "action",
+    "name": "Death Gasp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The angheuvore draws in a deep breath and holds it, temporarily suspending their biological processes and becoming undead.</p>\n<p>The angheuvore gains the undead trait and becomes immune to bleed, death effects, disease, @UUID[Compendium.pf2e.conditionitems.Item.Paralyzed], poison, and sleep. Any such effects the angheuvore is currently suffering from are suspended, but take effect again once they take a breath.</p>\n<p>Death Gasp lasts as long as the angheuvore holds their breath (up to 8 rounds).</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Death Gasp]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-3",
+   "actor": "Etioling Blightmage",
+   "name": "Death Gasp",
+   "item": {
+    "type": "action",
+    "name": "Death Gasp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The etioling draws in a deep breath and holds it, temporarily suspending their biological processes and becoming undead.</p>\n<p>The etioling gains the undead and incorporeal traits and becomes immune to bleed, death effects, disease, @UUID[Compendium.pf2e.conditionitems.Item.Paralyzed], poison, and sleep. Any such effects the etioling is currently suffering from are suspended, but take effect again once they take a breath. They gain a fly Speed of 25 feet, resistance 10 to all damage (except force, ghost touch, or vitality; double this resistance vs. non-magical) while they hold their breath.They can't cast spells during this time.</p>\n<p>Death Gasp lasts as long as the etioling blightmage holds their breath (up to 8 rounds).</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Death Gasp (Etioling)]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "night-of-the-gray-death-bestiary",
+   "actor": "Gray Gardener Enforcer",
+   "name": "Death Gasp",
+   "item": {
+    "type": "action",
+    "name": "Death Gasp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The Gray Gardener enforcer draws in a deep breath and holds it, temporarily suspending their biological processes and becoming undead. The Gray Gardener enforcer gains the undead trait and becomes immune to bleed, death effects, disease, @UUID[Compendium.pf2e.conditionitems.Item.Paralyzed], poison, and sleep. Any such effects the Gray Gardener is currently suffering from are suspended but take effect again once they take a breath. Death Gasp lasts as long as the Gray Gardener enforcer holds their breath.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Death Gasp]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-3",
+   "actor": "Gurgist Mauler",
+   "name": "Death Gasp",
+   "item": {
+    "type": "action",
+    "name": "Death Gasp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The gurgist draws in a deep breath and holds it, temporarily suspending their biological processes and becoming undead.</p>\n<p>The gurgist gains the undead trait and becomes immune to bleed, death effects, disease, @UUID[Compendium.pf2e.conditionitems.Item.Paralyzed], poison, and sleep. Any such effects the gurgist is currently suffering from are suspended, but take effect again once they take a breath.</p>\n<p>Death Gasp lasts as long as the gurgist holds their breath (up to 9 rounds).</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Death Gasp]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-1-bestiary",
+   "actor": "Iloise (5-6)",
+   "name": "Death Gasp",
+   "item": {
+    "type": "action",
+    "name": "Death Gasp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "selected": {},
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Iloise draws in a deep breath and holds it, temporarily suspending her biological processes and becoming undead. She gains the undead trait and becomes immune to bleed, death effects, disease, @UUID[Compendium.pf2e.conditionitems.Item.Paralyzed], and poison. Any such effects she is currently suffering from are suspended. Death Gasp lasts as long as she holds her breath.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Death Gasp]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-1-bestiary",
+   "actor": "Iloise (7-8)",
+   "name": "Death Gasp",
+   "item": {
+    "type": "action",
+    "name": "Death Gasp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "selected": {},
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Iloise draws in a deep breath and holds it, temporarily suspending her biological processes and becoming undead. She gains the undead trait and becomes immune to bleed, death effects, disease, @UUID[Compendium.pf2e.conditionitems.Item.Paralyzed], and poison. Any such effects she is currently suffering from are suspended. Death Gasp lasts as long as she holds her breath.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Death Gasp]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "book-of-the-dead-bestiary",
+   "actor": "Jitterbone Contortionist",
+   "name": "Death Gasp",
+   "item": {
+    "type": "action",
+    "name": "Death Gasp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The jitterbone draws in a deep breath and holds it, temporarily suspending their biological processes and becoming undead. The jitterbone gains the undead trait and becomes immune to bleed, death effects, disease, @UUID[Compendium.pf2e.conditionitems.Item.Paralyzed], poison, and sleep. Any such effects the jitterbone is currently inflicted with are suspended but take effect again once they take a breath.</p>\n<p>Death Gasp lasts as long as the jitterbone holds their breath (up to 8 rounds).</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Death Gasp]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-3",
+   "actor": "Lifeleecher Brawler",
+   "name": "Death Gasp",
+   "item": {
+    "type": "action",
+    "name": "Death Gasp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The lifeleecher draws in a deep breath and holds it, temporarily suspending their biological processes and becoming undead.</p>\n<p>The lifeleecher gains the undead trait and becomes immune to bleed, death effects, disease, @UUID[Compendium.pf2e.conditionitems.Item.Paralyzed], poison, and sleep. Any such effects the angheuvore is currently suffering from are suspended, but take effect again once they take a breath.</p>\n<p>Death Gasp lasts as long as the lifeleecher holds their breath (up to 11 rounds).</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Death Gasp]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "book-of-the-dead-bestiary",
+   "actor": "Relictner Eroder",
+   "name": "Death Gasp",
+   "item": {
+    "type": "action",
+    "name": "Death Gasp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The relictner draws in a deep breath and holds it, temporarily suspending their biological processes and becoming undead. The relictner gains the undead trait and becomes immune to bleed, death effects, disease, @UUID[Compendium.pf2e.conditionitems.Item.Paralyzed], poison, and sleep. Any such effects the relictner is currently inflicted with are suspended but take effect again once they take a breath.</p>\n<p>Death Gasp lasts as long as the relictner holds their breath (up to 12 rounds).</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Death Gasp]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "book-of-the-dead-bestiary",
+   "actor": "Shadern Immolator",
+   "name": "Death Gasp",
+   "item": {
+    "type": "action",
+    "name": "Death Gasp",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The shadern draws in a deep breath and holds it, temporarily suspending their biological processes and becoming undead. The shadern gains the undead trait and becomes immune to bleed, death effects, disease, @UUID[Compendium.pf2e.conditionitems.Item.Paralyzed], poison, and sleep. Any such effects the shadern is currently inflicted with are suspended but take effect again once they take a breath.</p>\n<p>Death Gasp lasts as long as the shadern holds their breath (up to 8 rounds).</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Death Gasp]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Elder Wyrmwraith",
+   "name": "Ectoplasmic Form",
+   "item": {
+    "type": "action",
+    "name": "Ectoplasmic Form",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Ectoplasmic Form (Physical)",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Ectoplasmic Form (Physical)"
+     },
+     "description": {
+      "value": "<p>An elder wyrmwraith can push through the ectoplasmic veil to temporarily assume a physical form made of ectoplasm. The elder wyrmwraith loses the incorporeal trait for [[/gmr 1d4 #Duration Physical Form]]{1d4 rounds}, though they can return to their incorporeal form as a free action before then. Once this ability ends, the elder wyrmwraith can't use this ability again for [[/gmr 1d4 #Recharge Ectoplasmatic Form]]{1d4 rounds}. While in their ectoplasmic form, the elder wyrmwraith's AC increases to 52 and they gain 125 temporary Hit Points. They lose their immunity to precision damage and all of their resistances. Their melee Strikes deal slashing and piercing damage, respectively, instead of void damage.</p>"
+     },
+     "rules": [
+      {
+       "key": "Immunity",
+       "predicate": [
+        {
+         "not": "self:effect:ectoplasmic-form-physical"
+        }
+       ],
+       "type": "precision"
+      },
+      {
+       "doubleVs": [
+        "non-magical"
+       ],
+       "exceptions": [
+        "force",
+        "ghost-touch",
+        "vitality"
+       ],
+       "key": "Resistance",
+       "predicate": [
+        {
+         "not": "self:effect:ectoplasmic-form-physical"
+        }
+       ],
+       "type": "all-damage",
+       "value": 25
+      },
+      {
+       "key": "ActiveEffectLike",
+       "mode": "add",
+       "path": "flags.system.ectoplasmicFormAC",
+       "value": 52
+      },
+      {
+       "key": "ActiveEffectLike",
+       "mode": "add",
+       "path": "flags.system.ectoplasmicFormTempHP",
+       "value": 125
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Wyrmwraith",
+   "name": "Ectoplasmic Form",
+   "item": {
+    "type": "action",
+    "name": "Ectoplasmic Form",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Ectoplasmic Form (Physical)",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Ectoplasmic Form (Physical)"
+     },
+     "description": {
+      "value": "<p>A wyrmwraith can push through the ectoplasmic veil to temporarily assume a physical form made of ectoplasm. The wyrmwraith loses the incorporeal trait for [[/gmr 1d4 #Duration Physical Form]]{1d4 rounds}, though they can return to their incorporeal form as a free action before then. Once this ability ends, the wyrmwraith can't use this ability again for [[/gmr 1d4 #Recharge Ectoplasmatic Form]]{1d4 rounds}. While in their ectoplasmic form, the wyrmwraith's AC increases to 43 and they gain 100 temporary Hit Points. They lose their immunity to precision damage and all of their resistances. Their melee Strikes deal slashing and piercing damage, respectively, instead of void damage.</p>"
+     },
+     "rules": [
+      {
+       "key": "Immunity",
+       "predicate": [
+        {
+         "not": "self:effect:ectoplasmic-form-physical"
+        }
+       ],
+       "type": "precision"
+      },
+      {
+       "doubleVs": [
+        "non-magical"
+       ],
+       "exceptions": [
+        "force",
+        "ghost-touch",
+        "vitality"
+       ],
+       "key": "Resistance",
+       "predicate": [
+        {
+         "not": "self:effect:ectoplasmic-form-physical"
+        }
+       ],
+       "type": "all-damage",
+       "value": 20
+      },
+      {
+       "key": "ActiveEffectLike",
+       "mode": "add",
+       "path": "flags.system.ectoplasmicFormAC",
+       "value": 43
+      },
+      {
+       "key": "ActiveEffectLike",
+       "mode": "add",
+       "path": "flags.system.ectoplasmicFormTempHP",
+       "value": 100
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-2",
+   "actor": "Zomok",
+   "name": "Forest Step",
+   "item": {
+    "type": "action",
+    "name": "Forest Step",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "healing",
+       "primal",
+       "teleportation"
+      ]
+     },
+     "frequency": {
+      "max": 3,
+      "per": "day",
+      "value": 3
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> three times per day</p><hr /><p><strong>Effect</strong> The zomok teleports itself with the effects of a 5th-rank @UUID[Compendium.pf2e.spells-srd.Item.Translocate] spell, but the zomok must begin and end the teleportation effect in forest terrain. The zomok regains @Damage[10d10[healing]] Hit Points during this teleportation. Creatures swallowed by the zomok are left behind.</p>\n<p>The zomok can't use Forest Step again for [[/gmr 1d6+1 #Recharge Forest Step]]{1d6+1 rounds}.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "revenge-of-the-runelords-bestiary",
+   "actor": "Bittersweet Sister",
+   "name": "Ride the Moonbeams",
+   "item": {
+    "type": "action",
+    "name": "Ride the Moonbeams",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "manipulate",
+       "occult",
+       "teleportation"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The moon hag teleports themself and any items they're wearing and holding to another space within 30 feet, or 60 feet if they're in moonlight. They then gain a 25-foot fly Speed until the end of their next turn. If the moon hag is in the air when the effect ends, they float to the ground, taking no falling damage.</p>\n<p>Any time they're outside of the oubliette or in area <strong>C7</strong> they are in moonlight.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actor": "Moon Hag",
+   "name": "Ride the Moonbeams",
+   "item": {
+    "type": "action",
+    "name": "Ride the Moonbeams",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "manipulate",
+       "occult",
+       "teleportation"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "selfEffect": {
+      "name": "Effect: Ride the Moonbeams",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Ride the Moonbeams"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The moon hag teleports themself and any items they're wearing and holding to another space within 30 feet, or 60 feet if they're in moonlight. They then gain a 25-foot fly Speed until the end of their next turn. If the moon hag is in the air when the effect ends, they float to the ground, taking no falling damage.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "wardens-of-wildwood-bestiary",
+   "actor": "Avathrael Realmshaper",
+   "name": "Shadow Step",
+   "item": {
+    "type": "action",
+    "name": "Shadow Step",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "arcane",
+       "healing",
+       "teleportation"
+      ]
+     },
+     "frequency": {
+      "max": 2,
+      "per": "day"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> twice per day</p>\n<hr />\n<p><strong>Effect</strong> Avathrael teleports with the effects of a 4th-rank @UUID[Compendium.pf2e.spells-srd.Item.Translocate] spell, but Avathrael must begin and end the teleportation effect in an area of dim light or darkness. If they use 2 actions to activate this ability, Avathrael also regains @Damage[8d10[healing]] Hit Points. Avathrael can't use Shadow Step again for [[/gmr 1d4 #Recharge Shadow Step]]{1d4 rounds}.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actor": "Betobeto-San",
+   "name": "Shadow Step",
+   "item": {
+    "type": "action",
+    "name": "Shadow Step",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "occult",
+       "shadow",
+       "teleportation"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> A bright light source reveals the betobeto-san.</p>\n<p><strong>Requirements</strong> The betobeto-san isn't already within an area of bright light.</p>\n<hr />\n<p><strong>Effect</strong> The betobeto-san Steps briefly into the Shadow Plane and then back again, appearing up to 30 feet away from where they began.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "fists-of-the-ruby-phoenix-bestiary",
+   "actor": "Shadow Yai",
+   "name": "Shadow Step",
+   "item": {
+    "type": "action",
+    "name": "Shadow Step",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "primal",
+       "shadow",
+       "teleportation"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The shadow yai is in an area of dim light or darkness or is standing in the shadow of any Large or larger object</p>\n<hr />\n<p><strong>Effect</strong> The shadow yai instantly teleports to another location that's in dim light or darkness or to a space that's in the shadow of any Large or larger object within 60 feet.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "feybound-bestiary",
+   "actor": "Svartalfar First Blade",
+   "name": "Shadow Step",
+   "item": {
+    "type": "action",
+    "name": "Shadow Step",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The svartalfar first blade fades into shadow, Strides up to twice its Speed, and reforms. This movement doesn't trigger reactions, but the svartalfar killer must begin and end in an area of dim light or darkness.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "feybound-bestiary",
+   "actor": "Svartalfar Killer",
+   "name": "Shadow Step",
+   "item": {
+    "type": "action",
+    "name": "Shadow Step",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The svartalfar killer fades into shadow, Strides up to twice its Speed, and reforms. This movement doesn't trigger reactions, but the svartalfar killer must begin and end in an area of dim light or darkness.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "feybound-bestiary",
+   "actor": "Svartalfar Shadowskein",
+   "name": "Shadow Step",
+   "item": {
+    "type": "action",
+    "name": "Shadow Step",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The svartalfar shadowskein fades into shadow, Strides up to twice its Speed, and reforms. This movement doesn't trigger reactions, but the svartalfar killer must begin and end in an area of dim light or darkness.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "actor": "Troll Warleader",
+   "name": "Shed Armor",
+   "item": {
+    "type": "action",
+    "name": "Shed Armor",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The warleader cuts their armor loose from their flesh. They immediately heal @Damage[60[healing]]{60 Hit Points} in a surge of regeneration as they grow twisted limbs and malformed faces.</p>\n<p>Without their armor, the warleader's AC drops to 26 but they gain @UUID[Compendium.pf2e.bestiary-ability-glossary-srd.Item.All-Around Vision] from the new faces.</p>\n<p>Putting the armor back on takes 10 minutes, and this ability can't be used again until 1 hour has passed.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "option": "shed-armor",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "shed-armor"
+       ],
+       "selector": "ac",
+       "value": -3
+      },
+      {
+       "key": "GrantItem",
+       "predicate": [
+        "shed-armor"
+       ],
+       "uuid": "Compendium.pf2e.bestiary-ability-glossary-srd.Item.All-Around Vision"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

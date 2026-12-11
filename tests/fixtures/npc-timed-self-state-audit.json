@@ -1,0 +1,159 @@
+{
+ "source": "tests/fixtures/npc-timed-self-state-slice.json x data/npc-timed-self-states.json",
+ "rows": [
+  {
+   "actor": "Angheuvore Flesh-Gnawer",
+   "name": "Death Gasp",
+   "descriptionHash": "09f275cf69e306",
+   "entryKey": "death-gasp-angheuvore-flesh-gnawer",
+   "leftOut": null
+  },
+  {
+   "actor": "Etioling Blightmage",
+   "name": "Death Gasp",
+   "descriptionHash": "1d3616881518e2",
+   "entryKey": "death-gasp-etioling-blightmage",
+   "leftOut": null
+  },
+  {
+   "actor": "Gray Gardener Enforcer",
+   "name": "Death Gasp",
+   "descriptionHash": "159e387b2f25ff",
+   "entryKey": "death-gasp-gray-gardener-enforcer",
+   "leftOut": null
+  },
+  {
+   "actor": "Gurgist Mauler",
+   "name": "Death Gasp",
+   "descriptionHash": "09f4fa3ffdba7d",
+   "entryKey": "death-gasp-gurgist-mauler",
+   "leftOut": null
+  },
+  {
+   "actor": "Iloise (5-6)",
+   "name": "Death Gasp",
+   "descriptionHash": "1e2c6013300fc4",
+   "entryKey": "death-gasp-iloise",
+   "leftOut": null
+  },
+  {
+   "actor": "Iloise (7-8)",
+   "name": "Death Gasp",
+   "descriptionHash": "1e2c6013300fc4",
+   "entryKey": "death-gasp-iloise",
+   "leftOut": null
+  },
+  {
+   "actor": "Jitterbone Contortionist",
+   "name": "Death Gasp",
+   "descriptionHash": "14a957d965def1",
+   "entryKey": "death-gasp-jitterbone-contortionist",
+   "leftOut": null
+  },
+  {
+   "actor": "Lifeleecher Brawler",
+   "name": "Death Gasp",
+   "descriptionHash": "132794e9d1f500",
+   "entryKey": "death-gasp-lifeleecher-brawler",
+   "leftOut": null
+  },
+  {
+   "actor": "Relictner Eroder",
+   "name": "Death Gasp",
+   "descriptionHash": "0c50a346bfe50f",
+   "entryKey": "death-gasp-relictner-eroder",
+   "leftOut": null
+  },
+  {
+   "actor": "Shadern Immolator",
+   "name": "Death Gasp",
+   "descriptionHash": "048dd3bd980c03",
+   "entryKey": "death-gasp-shadern-immolator",
+   "leftOut": null
+  },
+  {
+   "actor": "Elder Wyrmwraith",
+   "name": "Ectoplasmic Form",
+   "descriptionHash": "13b23ce7f87150",
+   "entryKey": "ectoplasmic-form-elder-wyrmwraith",
+   "leftOut": null
+  },
+  {
+   "actor": "Wyrmwraith",
+   "name": "Ectoplasmic Form",
+   "descriptionHash": "1798e65b3ef66e",
+   "entryKey": "ectoplasmic-form-wyrmwraith",
+   "leftOut": null
+  },
+  {
+   "actor": "Zomok",
+   "name": "Forest Step",
+   "descriptionHash": "1bb1ca962cc924",
+   "entryKey": "forest-step-zomok",
+   "leftOut": null
+  },
+  {
+   "actor": "Bittersweet Sister",
+   "name": "Ride the Moonbeams",
+   "descriptionHash": "1c5c607a81204b",
+   "entryKey": null,
+   "leftOut": "adds an adventure-specific moonlight sentence (the oubliette and area C7) the module cannot read"
+  },
+  {
+   "actor": "Moon Hag",
+   "name": "Ride the Moonbeams",
+   "descriptionHash": "0cbc1cad6a5e72",
+   "entryKey": "ride-the-moonbeams-moon-hag",
+   "leftOut": null
+  },
+  {
+   "actor": "Avathrael Realmshaper",
+   "name": "Shadow Step",
+   "descriptionHash": "110fdfb9376a86",
+   "entryKey": "shadow-step-avathrael-realmshaper",
+   "leftOut": null
+  },
+  {
+   "actor": "Betobeto-San",
+   "name": "Shadow Step",
+   "descriptionHash": "103f8c688db2c5",
+   "entryKey": null,
+   "leftOut": "a reaction triggered by a bright light source; a different ability"
+  },
+  {
+   "actor": "Shadow Yai",
+   "name": "Shadow Step",
+   "descriptionHash": "0a19bd29f7651f",
+   "entryKey": null,
+   "leftOut": "also allows the shadow of a Large or larger object and has a Requirements line; a different ability"
+  },
+  {
+   "actor": "Svartalfar First Blade",
+   "name": "Shadow Step",
+   "descriptionHash": "172509c867c0d9",
+   "entryKey": null,
+   "leftOut": "a 2-action Stride of twice its Speed that doesn't trigger reactions, not a teleport"
+  },
+  {
+   "actor": "Svartalfar Killer",
+   "name": "Shadow Step",
+   "descriptionHash": "06cd008e81fcbe",
+   "entryKey": null,
+   "leftOut": "a 2-action Stride of twice its Speed that doesn't trigger reactions, not a teleport"
+  },
+  {
+   "actor": "Svartalfar Shadowskein",
+   "name": "Shadow Step",
+   "descriptionHash": "0e0cc728d794fd",
+   "entryKey": null,
+   "leftOut": "a 2-action Stride of twice its Speed that doesn't trigger reactions, not a teleport"
+  },
+  {
+   "actor": "Troll Warleader",
+   "name": "Shed Armor",
+   "descriptionHash": "1dac1d382c39c6",
+   "entryKey": "shed-armor-troll-warleader",
+   "leftOut": null
+  }
+ ]
+}
