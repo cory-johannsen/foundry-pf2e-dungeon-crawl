@@ -231,3 +231,21 @@ export function hpBelow(actor, value) {
 export function anyWeaponHasTrait(heldItems, trait) {
   return occupying(heldItems).some((i) => isWeapon(i) && (i.system?.traits?.value ?? []).includes(trait));
 }
+
+/**
+ * #1686 (removable): real bestiary sheets (Jamandi Aldori, Vorens) carry their weapon as `carryType: "worn"`,
+ * `handsHeld: 0`, next to a `melee` Strike, so the held-items model alone never sees them wielding anything.
+ * When the actor holds NOTHING at all (no item with a hand held), its single worn non-ranged melee weapon is
+ * read as a one-handed held weapon with the other hand free (the sheet shows both hands empty). Not applied
+ * when anything is held, with several worn melee weapons, or for `wieldingTwoMelee`. Remove when the sheets
+ * carry real held state.
+ * @param {object[]} heldItems the items with carryType held; @param {object[]} allItems every item on the actor
+ */
+export function withWornMeleeFallback(heldItems, allItems) {
+  const held = heldItems ?? [];
+  if (occupying(held).length) return held;
+  const worn = Array.from(allItems ?? []).filter((i) => isWeapon(i) && i.system?.equipped?.carryType === "worn" && isMelee(i));
+  if (worn.length !== 1) return held;
+  const w = worn[0];
+  return [{ type: "weapon", name: w.name, isRanged: false, system: w.system, handsHeld: 1 }];
+}

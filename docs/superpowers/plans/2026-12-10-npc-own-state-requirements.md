@@ -90,11 +90,11 @@
 **Interfaces:**
 - Twin Parry picks `parryUuid` when `anyWeaponHasTrait(held, "parry")`, else `plainUuid`; effects expire at the start of the creature's next turn as #1759's single-effect lifecycle does; a repeat use replaces the previous parry effect.
 
-- [ ] **Step 1: Write failing tests:** offer and execute cases for Dueling Dance, Aldori Parry, Twin Parry (+1 and +2), Chug (duration 1 minute, Clumsy present, flagon kept), No Retreat (once per day); a requirement that stops holding between offer and execution refuses with nothing spent.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-own-state-offer.test.mjs tests/npc-own-state-execute.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1686: parries, Chug, Dueling Dance and No Retreat`.
+- [x] **Step 1: Write failing tests:** offer and execute cases for Dueling Dance, Aldori Parry, Twin Parry (+1 and +2), Chug (duration 1 minute, Clumsy present, flagon kept), No Retreat (once per day); a requirement that stops holding between offer and execution refuses with nothing spent.
+- [x] **Step 2: Run** `npx vitest run tests/npc-own-state-offer.test.mjs tests/npc-own-state-execute.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1686: parries, Chug, Dueling Dance and No Retreat`.
 
 ### Task 4: Parry lifecycle hook
 
