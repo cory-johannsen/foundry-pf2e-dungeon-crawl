@@ -18,10 +18,9 @@ const MODULE_ID = "pf2e-dungeon-crawl";
  * the combat-end sweep must not remove a 1 minute bonus early (#1249). The value is the entry's `abilitySlug`. */
 export const GATED_SELF_FLAG = "gatedSelfEffect";
 
-/** The gate kinds the executor can run now. Swig and Silver Sustenance (item and coin gates) are wired; the terrain
- * facts (Rebuild, Wallow's amounts) and the temp-HP / immunity effects (Wallow, Jury-Rig) are #1744 Task 3's, which
- * extends this list (an entry is offered only when its gate kind is wired AND its gate holds). */
-export const WIRED_GATE_KINDS = Object.freeze(["item", "coins"]);
+/** The gate kinds the executor can run: item and coins (Swig, Silver Sustenance, Task 2), terrain (Rebuild) and none
+ * (Wallow, Jury-Rig, Task 3). An entry is offered only when its gate kind is wired AND its gate holds. */
+export const WIRED_GATE_KINDS = Object.freeze(["item", "coins", "terrain", "none"]);
 
 /** True when the executor can run `entry` (its gate kind is in WIRED_GATE_KINDS). */
 export function entryWired(entry) {
@@ -183,6 +182,8 @@ const FAIL = (reason) => ({ ok: false, reason });
 export function evaluateGate(entry, facts) {
   const g = entry?.gate;
   if (!g) return FAIL("no gate");
+  // An entry with an immunity window (Jury-Rig) is unavailable while the actor is inside one.
+  if (entry.immunityMinutes && facts?.immune === true) return FAIL("inside its immunity window");
   switch (g.kind) {
     case "none": return { ok: true };
     case "item": {
@@ -219,6 +220,19 @@ export function wallowAmounts(entry, facts) {
   return enhanced
     ? { formula: entry.amounts.enhanced, dcReduction: entry.enhancedDcReduction ?? 0 }
     : { formula: entry.amounts.base, dcReduction: 0 };
+}
+
+/** The room tags a token's `flags.pf2e-dungeon-crawl.terrain` carries (#1393 writes the string "mud" for a swamp
+ * room; a list is accepted too): lower-case strings, [] for anything else. */
+export function roomTagsFromFlag(value) {
+  const list = Array.isArray(value) ? value : [value];
+  return list.filter((v) => typeof v === "string" && v.length > 0).map((v) => v.toLowerCase());
+}
+
+/** The temp HP the effect source itself grants (its first numeric TempHP rule), or null. */
+export function tempHpOfEffect(source) {
+  const rule = (source?.system?.rules ?? []).find((r) => r?.key === "TempHP" && typeof r.value === "number");
+  return rule ? rule.value : null;
 }
 
 // ---- Facts and consumption from the actor's own items (the item and coin gates, #1744 Task 2) ----

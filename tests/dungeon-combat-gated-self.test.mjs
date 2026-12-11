@@ -5,7 +5,8 @@ import { validateGatedTable, setGatedTable } from '../scripts/npc-gated-self.mjs
 import { installGlobals } from './helpers/feat-execution-fixture.mjs';
 
 // #1744 Task 2: Swig and Silver Sustenance (the item and coin gates), against the real pf2e 8.7.2 items and the
-// reviewed table. The terrain-gated and ungated entries (Rebuild, Wallow, Jury-Rig) are Task 3's: not offered yet.
+// reviewed table. The terrain-gated and ungated entries (Rebuild, Wallow, Jury-Rig) are tested in
+// dungeon-combat-gated-terrain.test.mjs (Task 3).
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8'));
 const SLICE = load('tests/fixtures/npc-gated-self-slice.json');
 const TABLE = validateGatedTable(load('data/npc-gated-self-abilities.json')).entries;
@@ -233,21 +234,14 @@ describe('Silver Sustenance (#1744)', () => {
   });
 });
 
-describe('the terrain-gated and ungated entries are held back until Task 3 (#1744)', () => {
-  const inventory = [whiskey(), silverPieces(50)];
-  it.each([['Rebuild', 'Desecrated Guardian'], ['Wallow', 'Fattened War Pig'], ['Jury-Rig', 'Capstan Swabbie']])('%s is never offered, and a forged candidate does nothing', async (name, actor) => {
-    const item = realItem(name, actor);
-    const w = world(item, { inventory, hp: 5 });
-    expect(await offered(w)).toEqual([]);
+describe('a gated-table ability never falls through to the generic parser (#1744)', () => {
+  it('Rebuild with no rubble nearby is not offered and nothing else is offered in its place', async () => {
+    const item = realItem('Rebuild', 'Desecrated Guardian');
+    const w = world(item, { inventory: [whiskey(), silverPieces(50)] });
+    w.combat.scene.regions = [];
+    expect(await computeNpcSelfEntries(w.combat, w.npc, 3)).toEqual([]);
     expect(await gatedSelfCandidate(w.combat, w.npc, item)).toBeNull();
     expect(await executeNpcSelfCandidate(w.combat, w.npc, cand(item))).toEqual({ performed: false });
     expect(w.actor.applyDamage).not.toHaveBeenCalled();
-    expect(w.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
-    expect(w.items).toHaveLength(2);
-  });
-  it('a gated-table ability never falls through to the generic parser even when held back', async () => {
-    const item = realItem('Rebuild', 'Desecrated Guardian');
-    const w = world(item, { inventory });
-    expect(await computeNpcSelfEntries(w.combat, w.npc, 3)).toEqual([]);
   });
 });

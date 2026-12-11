@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
-import { validateGatedTable, gatedEntryFor, setGatedTable, evaluateGate, wallowAmounts, entryWired, LEFT_OUT } from "../scripts/npc-gated-self.mjs";
+import { validateGatedTable, gatedEntryFor, setGatedTable, evaluateGate, wallowAmounts, entryWired, roomTagsFromFlag, tempHpOfEffect, LEFT_OUT } from "../scripts/npc-gated-self.mjs";
 
 // #1744 Task 1: the reviewed gated self-ability table (Swig, Silver Sustenance, Rebuild, Wallow, Jury-Rig),
 // pinned per item by descriptionHash, against the real pf2e 8.7.2 items (tests/fixtures/npc-gated-self-slice.json).
@@ -139,8 +139,9 @@ describe("each entry states the gate, effect and amounts its own text names", ()
     expect(textOf(jury)).toContain("Compendium.pf2e.bestiary-effects.Item.Effect: Jury-Rig");
     expect(slice.effectsByName["bestiary-effects|Effect: Jury-Rig"]).toBe(idOf(entryOfHash(jury.descriptionHash).effectUuid));
   });
-  it("only the item and coin gates are wired by Task 2; terrain-gated and ungated entries wait for Task 3", () => {
-    expect(entries.filter(entryWired).map((e) => e.key).sort()).toEqual(["gated-self|silver-sustenance", "gated-self|swig-cultist", "gated-self|swig-dockhand"]);
+  it("every gate kind is wired (item and coins by Task 2, terrain and none by Task 3), so every entry is", () => {
+    expect(entries.filter(entryWired).map((e) => e.key).sort()).toEqual(entries.map((e) => e.key).sort());
+    expect(entryWired({ gate: { kind: "moonlight" } })).toBe(false);
   });
 });
 
@@ -311,5 +312,27 @@ describe("the left-out and excluded texts", () => {
   it("the Magnegor's Wallow is a different ability (a move that rolls over foes) sharing the name", () => {
     expect(byName("Wallow (Magnegor)").reason).toMatch(/different ability/);
     expect(plain(slice.leftOut.find((f) => f.name === "Wallow"))).toMatch(/rolls on its spine-covered back/);
+  });
+});
+
+describe("Task 3 pure helpers (#1744)", () => {
+  const jury = entries.find((e) => e.key === "gated-self|jury-rig");
+  it("an immunity window (Jury-Rig) fails the gate while the actor is inside one, and passes otherwise", () => {
+    expect(evaluateGate(jury, { immune: true })).toMatchObject({ ok: false });
+    expect(evaluateGate(jury, { immune: false }).ok).toBe(true);
+    expect(evaluateGate(jury, undefined).ok).toBe(true);
+  });
+  it("roomTagsFromFlag reads the #1393 string (or a list) as lower-case tags and anything else as none", () => {
+    expect(roomTagsFromFlag("mud")).toEqual(["mud"]);
+    expect(roomTagsFromFlag(["Peat", 3, ""])).toEqual(["peat"]);
+    expect(roomTagsFromFlag(null)).toEqual([]);
+    expect(roomTagsFromFlag(undefined)).toEqual([]);
+    expect(roomTagsFromFlag({ a: 1 })).toEqual([]);
+  });
+  it("tempHpOfEffect reads the first numeric TempHP rule only", () => {
+    expect(tempHpOfEffect({ system: { rules: [{ key: "TempHP", value: 10 }] } })).toBe(10);
+    expect(tempHpOfEffect({ system: { rules: [{ key: "TempHP", value: "@item.badge.value" }] } })).toBeNull();
+    expect(tempHpOfEffect({ system: { rules: [] } })).toBeNull();
+    expect(tempHpOfEffect(null)).toBeNull();
   });
 });

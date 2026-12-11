@@ -90,11 +90,11 @@ git commit -m "feat: AI actors use Swig and Silver Sustenance (Refs #1744)"
 - Modify: `scripts/dungeon-combat.mjs` (`terrainKindsAround`, Rebuild heal, Wallow temp HP and the persistent-damage flat check, Jury-Rig effect), `scripts/npc-gated-self.mjs`
 - Test: `tests/dungeon-combat-gated-terrain.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** Rebuild per the Review Focus terrain cases, heals 8d6; Wallow amounts per terrain and the once-per-round limit, temp HP written and removed at effect end only if unchanged, and the flat check run for one persistent acid, fire or mental effect (use the recovery handling the worker confirms); Jury-Rig applies `Effect: Jury-Rig` once and is refused while its immunity is present; a missing compendium effect is logged, nothing spent.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-gated-terrain.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus Task 2's. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** Rebuild per the Review Focus terrain cases, heals 8d6; Wallow amounts per terrain and the once-per-round limit, temp HP written and removed at effect end only if unchanged, and the flat check run for one persistent acid, fire or mental effect (use the recovery handling the worker confirms); Jury-Rig applies `Effect: Jury-Rig` once and is refused while its immunity is present; a missing compendium effect is logged, nothing spent.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-gated-terrain.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus Task 2's. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: Rebuild, Wallow and Jury-Rig (Refs #1744)"

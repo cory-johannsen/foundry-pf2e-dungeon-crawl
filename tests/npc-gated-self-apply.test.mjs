@@ -117,10 +117,79 @@ describe("applyGatedSelf", () => {
     expect(d.consume).not.toHaveBeenCalled();
     expect(d.heal).not.toHaveBeenCalled();
   });
-  it("an entry whose gate kind is not wired yet is refused outright", async () => {
-    const rebuild = TABLE.find((e) => e.key === "gated-self|rebuild");
+  it("an entry with an unknown gate kind is refused outright", async () => {
+    const odd = { ...TABLE.find((e) => e.key === "gated-self|rebuild"), gate: { kind: "moonlight" } };
     const d = make({ readFacts: vi.fn(() => ({ items: [], coinsSp: 0, terrainKinds: new Set(["rubble"]), roomTags: [] })) });
-    expect(await applyGatedSelf(ctx(rebuild), d)).toEqual({ performed: false });
+    expect(await applyGatedSelf(ctx(odd), d)).toEqual({ performed: false });
     expect(d.heal).not.toHaveBeenCalled();
+  });
+});
+
+describe("applyGatedSelf: Task 3 entries (terrain, amounts, immunity)", () => {
+  const rebuild = TABLE.find((e) => e.key === "gated-self|rebuild");
+  const wallow = TABLE.find((e) => e.key === "gated-self|wallow");
+  const jury = TABLE.find((e) => e.key === "gated-self|jury-rig");
+  const make = (over = {}) => ({
+    readFacts: vi.fn(() => ({ items: [], coinsSp: 0, terrainKinds: new Set(), roomTags: [], immune: false })),
+    prepareEffect: vi.fn(async () => ({ system: { rules: [{ key: "TempHP", value: 10 }] } })),
+    consume: vi.fn(async () => true), removeStale: vi.fn(async () => {}), createEffect: vi.fn(async () => true),
+    heal: vi.fn(async () => ({ performed: true, healed: 20 })),
+    rollTotal: vi.fn(async () => 6), grantTempHp: vi.fn(async () => {}),
+    recoverPersistent: vi.fn(async () => ({ text: "flat check 15 vs DC 14: recovers" })), recordImmunity: vi.fn(async () => {}),
+    ...over,
+  });
+  const ctx = (entry) => ({ item: { name: entry.name }, entry });
+  it("Rebuild: refused without a rubble or stone kind (or with unreadable terrain), heals 8d6 with one", async () => {
+    for (const terrainKinds of [new Set(["water"]), null]) {
+      const d = make({ readFacts: vi.fn(() => ({ terrainKinds })) });
+      expect(await applyGatedSelf(ctx(rebuild), d)).toEqual({ performed: false });
+      expect(d.heal).not.toHaveBeenCalled();
+    }
+    const d = make({ readFacts: vi.fn(() => ({ terrainKinds: new Set(["stone"]) })) });
+    expect(await applyGatedSelf(ctx(rebuild), d)).toMatchObject({ performed: true, healed: 20 });
+    expect(d.heal).toHaveBeenCalledWith("8d6");
+    expect(d.prepareEffect).not.toHaveBeenCalled();
+  });
+  it("Wallow: rolls the tier's dice, creates the effect with the total, grants the temp HP, runs the flat check with the reduction", async () => {
+    const d = make({ readFacts: vi.fn(() => ({ terrainKinds: new Set(["water"]), roomTags: [] })) });
+    const r = await applyGatedSelf(ctx(wallow), d);
+    expect(d.rollTotal).toHaveBeenCalledWith("2d8");
+    expect(d.createEffect).toHaveBeenCalledWith(expect.anything(), { badgeTotal: 6 });
+    expect(d.grantTempHp).toHaveBeenCalledWith(6);
+    expect(d.recoverPersistent).toHaveBeenCalledWith({ types: ["acid", "fire", "mental"], count: 1, dcReduction: 1 });
+    expect(r.text).toMatch(/6 temporary HP/);
+    expect(r.text).toMatch(/recovers/);
+    expect(d.recordImmunity).not.toHaveBeenCalled();
+  });
+  it("Wallow on dry ground: 1d8 and no DC reduction; a roll that cannot be made refuses with nothing created", async () => {
+    const d = make();
+    await applyGatedSelf(ctx(wallow), d);
+    expect(d.rollTotal).toHaveBeenCalledWith("1d8");
+    expect(d.recoverPersistent.mock.calls[0][0].dcReduction).toBe(0);
+    const bad = make({ rollTotal: vi.fn(async () => { throw new Error("x"); }) });
+    expect(await applyGatedSelf(ctx(wallow), bad)).toEqual({ performed: false });
+    expect(bad.createEffect).not.toHaveBeenCalled();
+  });
+  it("Wallow: an effect that failed to land grants no temp HP and no flat-check text hides the failure", async () => {
+    const d = make({ createEffect: vi.fn(async () => false) });
+    const r = await applyGatedSelf(ctx(wallow), d);
+    expect(d.grantTempHp).not.toHaveBeenCalled();
+    expect(r.gmNote).toMatch(/Wallow/);
+  });
+  it("Jury-Rig: the effect's own TempHP 10 is granted and the 1 hour window recorded; inside the window it is refused", async () => {
+    const d = make();
+    const r = await applyGatedSelf(ctx(jury), d);
+    expect(r.performed).toBe(true);
+    expect(d.grantTempHp).toHaveBeenCalledWith(10);
+    expect(d.recordImmunity).toHaveBeenCalledWith(3600);
+    const busy = make({ readFacts: vi.fn(() => ({ immune: true })) });
+    expect(await applyGatedSelf(ctx(jury), busy)).toEqual({ performed: false });
+    expect(busy.createEffect).not.toHaveBeenCalled();
+    expect(busy.recordImmunity).not.toHaveBeenCalled();
+  });
+  it("Jury-Rig with a missing effect records nothing", async () => {
+    const d = make({ prepareEffect: vi.fn(async () => null) });
+    expect(await applyGatedSelf(ctx(jury), d)).toEqual({ performed: false });
+    expect(d.recordImmunity).not.toHaveBeenCalled();
   });
 });

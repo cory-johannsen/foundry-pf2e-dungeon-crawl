@@ -94,7 +94,7 @@ import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
 import { applyAllyArea } from "./npc-ally-area-apply.mjs"; // #1758
 import { loadMarkedTable, getMarkedTable, markedEntryFor, legalFoes, allyAudience, markEffectsToRemove, MARKED_BY_FLAG, MARK_CASTER_FLAG } from "./npc-marked-target.mjs"; // #1760
 import { applyMarkedTarget } from "./npc-marked-target-apply.mjs"; // #1760
-import { loadGatedTable, getGatedTable, gatedEntryFor, entryWired, evaluateGate, gateFactsFromItems, consumptionPlan, describeGate, GATED_SELF_FLAG } from "./npc-gated-self.mjs"; // #1744
+import { loadGatedTable, getGatedTable, gatedEntryFor, entryWired, evaluateGate, gateFactsFromItems, consumptionPlan, describeGate, roomTagsFromFlag, GATED_SELF_FLAG } from "./npc-gated-self.mjs"; // #1744
 import { applyGatedSelf } from "./npc-gated-self-apply.mjs"; // #1744
 import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, degreesForTargets, outcomesFor, immunityToWrite, toDegree, marksOf, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
@@ -16321,28 +16321,73 @@ function markedTargetEntry(item, { entry, target, audience = [] }) {
 
 /**
  * #1744: the reviewed gated self ability `item` as `{ entry }` when `combatant` can use it right now, else null: the
- * item has a table entry whose gate kind is wired (Task 3 wires the terrain and ungated ones), its frequency is
- * not spent and it is recharged, and the gate holds against the actor's live facts. Re-resolved by the executor.
+ * item has a table entry whose gate kind is wired, its frequency is not spent (a once-per-round frequency is the
+ * one-round recharge instead: the use count is never restored) and it is recharged, and the gate holds against the
+ * actor's live facts. Re-resolved by the executor.
  */
 export async function gatedSelfCandidate(combat, combatant, item) {
   const entry = gatedEntryFor(item, await loadGatedTable());
   if (!entry || !entryWired(entry)) return null;
   const uses = item.system?.frequency?.value;
-  if (typeof uses === "number" && uses <= 0) return null;
+  if (typeof uses === "number" && uses <= 0 && item.system?.frequency?.per !== "round") return null;
   if (!isAbilityRecharged(combat, combatant.id, actionItemSlug(item))) return null;
-  return evaluateGate(entry, readGateFacts(combat, combatant)).ok ? { entry } : null;
+  return evaluateGate(entry, await readGateFacts(combat, combatant, entry, item)).ok ? { entry } : null;
 }
 
-/** #1744: the gate facts of `combatant`'s actor: its items and silver (npc-gated-self.mjs reads them), no terrain yet (Task 3). */
-export function readGateFacts(_combat, combatant) {
+/**
+ * #1744: the Region kinds in `combatant`'s own cells and every cell within `squares` of them (a Set), read from the
+ * scene's Regions (terrain.mjs terrainAt at each cell centre, the token's elevation); null when the scene cannot be
+ * read, so a gate that needs it fails.
+ */
+export function terrainKindsAround(combat, combatant, squares = 1) {
+  try {
+    const scene = combat?.scene;
+    const doc = combatant?.token?.document ?? combatant?.token;
+    if (!scene || !doc) return null;
+    const size = scene.grid?.size ?? 100;
+    const gx0 = Math.round((doc.x ?? 0) / size);
+    const gy0 = Math.round((doc.y ?? 0) / size);
+    const w = Math.max(1, Math.round(doc.width ?? 1));
+    const h = Math.max(1, Math.round(doc.height ?? 1));
+    const kinds = new Set();
+    for (let gx = gx0 - squares; gx < gx0 + w + squares; gx++) {
+      for (let gy = gy0 - squares; gy < gy0 + h + squares; gy++) {
+        const point = { x: (gx + 0.5) * size, y: (gy + 0.5) * size, elevation: doc.elevation ?? 0 };
+        for (const kind of terrainAt(scene, point).kinds) kinds.add(kind);
+      }
+    }
+    return kinds;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * #1744: the gate facts of `combatant`'s actor for `entry`: its items and silver (npc-gated-self.mjs reads them),
+ * the terrain it needs (a terrain gate: its own `withinSquares` ring; Wallow's amounts: its own cells only, a
+ * neighbouring Region is not "in" the area), the room tags (the token's `flags.pf2e-dungeon-crawl.terrain`, which
+ * #1393's encounter placement writes as "mud" for a swamp room), and whether it is inside the entry's immunity window.
+ */
+export function readGateFacts(combat, combatant, entry = null, item = null) {
   const items = combatant?.actor?.items;
   const list = Array.isArray(items) ? items : Array.isArray(items?.contents) ? items.contents : null;
-  return { ...gateFactsFromItems(list), terrainKinds: null, roomTags: [] };
+  const squares = entry?.gate?.kind === "terrain" ? entry.gate.withinSquares : entry?.amounts ? 0 : null;
+  const tokenDoc = combatant?.token?.document ?? combatant?.token;
+  return {
+    ...gateFactsFromItems(list),
+    terrainKinds: squares === null ? null : terrainKindsAround(combat, combatant, squares),
+    roomTags: roomTagsFromFlag(tokenDoc?.flags?.[MODULE_ID]?.terrain),
+    immune: entry?.immunityMinutes && item ? hasAbilityImmunity(combatant?.actor, actionItemSlug(item)) : false,
+  };
 }
 
 /** #1744: the vocabulary entry for an offered gated self ability (family `gatedSelf`). */
 function gatedSelfEntry(item, { entry }) {
-  const does = [entry.effectUuid ? "gains its effect" : null, entry.heal ? `regains ${entry.heal} HP` : null].filter(Boolean).join(" and ");
+  const does = [
+    entry.amounts ? `gains ${entry.amounts.base} temporary HP (${entry.amounts.enhanced} in ${[...entry.enhancedWhen.terrain, ...entry.enhancedWhen.roomTags].join(", ")}), then flat-checks to recover from one persistent ${entry.persistentRecovery?.types.join("/")} effect` : entry.effectUuid ? "gains its effect" : null,
+    entry.heal ? `regains ${entry.heal} HP` : null,
+    entry.immunityMinutes ? `then immune for ${entry.immunityMinutes} minutes` : null,
+  ].filter(Boolean).join(" and ");
   return {
     itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "gatedSelf", cost: entry.cost, traits: featGatingTraits(item),
     hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
@@ -24974,6 +25019,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     const result = await applyNpcGatedSelf(combat, combatant, item, live);
     if (!result.performed) return result;
     await postNpcSelfUsage(item);
+    if (item.system?.frequency?.per === "round") await setAbilityRecharge(combat, combatant.id, actionItemSlug(item), "1"); // once per round: back next round
     return { ...result, attacks: 0 };
   }
   // #1761: a reviewed check-and-debuff ability (the foes, their range, hearing and immunity are re-resolved live;
@@ -25687,7 +25733,7 @@ async function applyNpcCheckVsDc(combat, combatant, item, { entry, targets }) {
 async function applyNpcGatedSelf(combat, combatant, item, { entry }) {
   const actor = combatant.actor;
   const deps = {
-    readFacts: () => readGateFacts(combat, combatant),
+    readFacts: () => readGateFacts(combat, combatant, entry, item),
     prepareEffect: async (uuid) => {
       try {
         const effect = await fromUuid(uuid);
@@ -25719,8 +25765,10 @@ async function applyNpcGatedSelf(combat, combatant, item, { entry }) {
       const stale = (actor.itemTypes?.effect ?? []).filter((e) => e.flags?.[MODULE_ID]?.[GATED_SELF_FLAG] === entry.abilitySlug).map((e) => e.id);
       if (stale.length) await actor.deleteEmbeddedDocuments("Item", stale);
     },
-    createEffect: async (source) => {
+    createEffect: async (source, { badgeTotal } = {}) => {
       try {
+        // Wallow: the dice were rolled here, so the effect's formula badge (read by its TempHP rule) holds the total.
+        if (badgeTotal !== undefined) source.system.badge = { ...(source.system.badge ?? { type: "formula", evaluate: true, reevaluate: null }), value: String(badgeTotal) };
         await actor.createEmbeddedDocuments("Item", [source]);
         return true;
       } catch (err) {
@@ -25729,8 +25777,43 @@ async function applyNpcGatedSelf(combat, combatant, item, { entry }) {
       }
     },
     heal: (formula) => applyNpcSelfHeal(combatant, item, { params: { formula } }),
+    rollTotal: async (formula) => {
+      const roll = await new Roll(formula).evaluate();
+      await roll.toMessage?.({ flavor: `${item.name}: ${formula} temporary Hit Points` });
+      return roll.total;
+    },
+    grantTempHp: (amount) => writeLargerTempHp(actor, amount),
+    recoverPersistent: (spec) => recoverFromPersistent(combatant, item, spec),
+    recordImmunity: async (seconds) => {
+      const now = globalThis.game?.time?.worldTime ?? 0;
+      const live = Object.fromEntries(Object.entries(actor.flags?.[MODULE_ID]?.abilityImmunity ?? {}).filter(([, until]) => typeof until === "number" && until > now));
+      await actor.setFlag(MODULE_ID, "abilityImmunity", { ...live, [actionItemSlug(item)]: now + seconds });
+    },
   };
   return applyGatedSelf({ item, entry }, deps);
+}
+
+/**
+ * #1744: Wallow's "immediate flat check to recover from a single source of persistent acid, fire, or mental damage".
+ * The module has no recovery handling of its own (PF2e rolls the flat check itself at the end of the creature's turn
+ * and cannot take a reduced DC), so one persistent-damage condition of the first listed type present is checked:
+ * its own DC (15, or 10 once assisted) less `dcReduction`; a success removes it. Returns `{ text }` or null (none).
+ */
+async function recoverFromPersistent(combatant, item, { types, dcReduction = 0 }) {
+  const actor = combatant.actor;
+  const conditions = Array.from(actor.itemTypes?.condition ?? actor.conditions ?? []).filter((c) => (c?.slug ?? c?.system?.slug) === "persistent-damage");
+  const found = types.map((type) => conditions.find((c) => c.system?.persistent?.damageType === type)).find(Boolean);
+  if (!found) return null;
+  const type = found.system.persistent.damageType;
+  const dc = (Number(found.system.persistent.dc) || 15) - dcReduction;
+  const flat = new Roll("1d20");
+  await flat.evaluate();
+  await flat.toMessage?.({ flavor: `${item.name}: flat check DC ${dc} to recover from persistent ${type} damage` });
+  const total = Number(flat.total);
+  if (!Number.isFinite(total)) throw new Error("no flat check total");
+  if (total < dc) return { text: `flat check ${total} vs DC ${dc}: still suffering persistent ${type} damage` };
+  await actor.deleteEmbeddedDocuments("Item", [found.id]);
+  return { text: `flat check ${total} vs DC ${dc}: recovers from persistent ${type} damage` };
 }
 
 /** #1684: applies a reviewed drain (npc-drain-apply.mjs holds the logic; this builds its deps from the module's helpers). */
