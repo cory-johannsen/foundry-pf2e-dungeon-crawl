@@ -72,11 +72,11 @@
 **Interfaces:**
 - Produces: a shared constant module for tools, `tools/lib/art-paths.mjs`, exporting `ART_ROOT = "modules/art"`, `ART_DIR`, `PACK_DIR` and the art module id, imported by the build, check, token-art and migrate tools instead of their local strings; the build writes the packs array into `modules/art/module.json`; the actor art prefix is `ART_PREFIX`.
 
-- [ ] **Step 1: Write failing tests:** repoint each existing test at the new layout (ART_DIR, pack dir, the art `module.json` `packs`); a new `tests/module-manifests.test.mjs` asserts both manifests parse, the code manifest has no `packs`, the `requires` entry id and manifest URL match the art manifest, each `download` contains its own version and tag form, and the code `version` and art `version` are semver.
-- [ ] **Step 2: Run** `npx vitest run tests/creature-art*.test.mjs tests/*creature-art-pack.test.mjs tests/module-manifests.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement:** `git mv` both trees, write the art manifest, move the pack list, add the shared constants and switch every tool's paths; run `npm run packs:build` once (needs `PF2E_SYSTEM_PACKS_DIR`) so the compiled packs carry the new actor art prefix, and commit the regenerated art module packs in this same task (a minor-scope exception to "only at batch boundaries": the prefix changes for every actor).
-- [ ] **Step 4: Run** the same command plus `npm run packs:check -- --strict`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1992: move creature art and packs into the art module`.
+- [x] **Step 1: Write failing tests:** repoint each existing test at the new layout (ART_DIR, pack dir, the art `module.json` `packs`); a new `tests/module-manifests.test.mjs` asserts both manifests parse, the code manifest has no `packs`, the `requires` entry id and manifest URL match the art manifest, each `download` contains its own version and tag form, and the code `version` and art `version` are semver.
+- [x] **Step 2: Run** `npx vitest run tests/creature-art*.test.mjs tests/*creature-art-pack.test.mjs tests/module-manifests.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement:** `git mv` both trees, write the art manifest, move the pack list, add the shared constants and switch every tool's paths; run `npm run packs:build` once (needs `PF2E_SYSTEM_PACKS_DIR`) so the compiled packs carry the new actor art prefix, and commit the regenerated art module packs in this same task (a minor-scope exception to "only at batch boundaries": the prefix changes for every actor).
+- [x] **Step 4: Run** the same command plus `npm run packs:check -- --strict`. Expected: PASS.
+- [x] **Step 5: Commit** `#1992: move creature art and packs into the art module`.
 
 ### Task 3: World migration of stored art paths
 

@@ -15,10 +15,11 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { ART_DIR as ART_REL } from "./lib/art-paths.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = process.env.ART_MIGRATE_ROOT ? resolve(process.env.ART_MIGRATE_ROOT) : resolve(__dirname, "..");
-const ART_DIR = resolve(root, "assets/creature-art");
+const ART_DIR = resolve(root, ART_REL);
 const DATA_PATH = resolve(root, "data/creature-art.json");
 const GENERATOR_PATH = resolve(root, "tools/generate-token-art.mjs");
 const DRY_RUN = process.argv.includes("--dry-run");
@@ -86,7 +87,7 @@ for (const basename of newRelativePath.keys()) {
   else currentPath.set(basename, found[0]);
 }
 if (missing.length) {
-  console.error(`${missing.length} creature-art.json entries reference files that exist nowhere under assets/creature-art (first 20): ${missing.slice(0, 20).join(", ")}`);
+  console.error(`${missing.length} creature-art.json entries reference files that exist nowhere under ${ART_REL} (first 20): ${missing.slice(0, 20).join(", ")}`);
 }
 if (duplicated.length) {
   console.error(`${duplicated.length} referenced files exist at more than one path -- resolve manually, nothing was moved (first 20):\n  ${duplicated.slice(0, 20).join("\n  ")}`);
@@ -165,7 +166,7 @@ if (DRY_RUN) {
 
 // --- Step 3: rewrite generate-token-art.mjs's per-entry dir: strings ------
 const generatorSource = readFileSync(GENERATOR_PATH, "utf8");
-const entryLinePattern = /\{ id: '([^']+)', file: '([^']+)', dir: 'assets\/creature-art'/g;
+const entryLinePattern = new RegExp(`\\{ id: '([^']+)', file: '([^']+)', dir: '${ART_REL}'`, "g");
 let rewrittenCount = 0;
 let unmatchedFiles = [];
 const rewrittenSource = generatorSource.replace(entryLinePattern, (fullMatch, _id, file) => {
@@ -176,8 +177,8 @@ const rewrittenSource = generatorSource.replace(entryLinePattern, (fullMatch, _i
     return fullMatch; // no corresponding creature-art.json entry yet -- stays flat, per spec
   }
   rewrittenCount += 1;
-  const newDir = `assets/creature-art/${dirname(newRelative)}`;
-  return fullMatch.replace("dir: 'assets/creature-art'", `dir: '${newDir}'`);
+  const newDir = `${ART_REL}/${dirname(newRelative)}`;
+  return fullMatch.replace(`dir: '${ART_REL}'`, `dir: '${newDir}'`);
 });
 
 if (DRY_RUN) {

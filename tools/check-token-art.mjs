@@ -30,9 +30,10 @@ import { execFileSync } from 'node:child_process';
 import { readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { ART_DIR } from './lib/art-paths.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const dirs = ['assets/tokens', 'assets/icons', 'assets/creature-art'].map((d) => join(root, d));
+const dirs = ['assets/tokens', 'assets/icons', ART_DIR].map((d) => join(root, d));
 const PY = join(root, '.venv/bin/python3');
 
 /**

@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 // #628: the per-source layout is enforced in CI, not just by the validator
 // script, so art added by out-of-repo tooling can't land flat.
 const root = resolve(import.meta.dirname, "..");
-const ART_DIR = resolve(root, "assets/creature-art");
+const ART_DIR = resolve(root, "modules/art/assets/creature-art");
 const entries = JSON.parse(readFileSync(resolve(root, "data/creature-art.json"), "utf8"));
 const HINT = "run `npm run art:normalize`";
 
@@ -46,12 +46,12 @@ describe("creature-art layout (#628)", () => {
     expect(bad).toEqual([]);
   });
 
-  it(`no .webp sits directly in assets/creature-art/ (${HINT})`, () => {
+  it(`no .webp sits directly in modules/art/assets/creature-art/ (${HINT})`, () => {
     const flat = readdirSync(ART_DIR).filter((f) => f.endsWith(".webp") && statSync(resolve(ART_DIR, f)).isFile());
     expect(flat).toEqual([]);
   });
 
-  it(`every .webp under assets/creature-art/ is referenced by an entry, so no orphan survives a move (${HINT})`, () => {
+  it(`every .webp under modules/art/assets/creature-art/ is referenced by an entry, so no orphan survives a move (${HINT})`, () => {
     const referenced = new Set(entries.map((e) => e.art));
     const orphans = readdirSync(ART_DIR, { recursive: true })
       .map((f) => f.split("\\").join("/"))

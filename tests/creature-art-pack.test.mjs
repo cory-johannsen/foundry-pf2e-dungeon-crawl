@@ -3,12 +3,13 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = new URL("..", import.meta.url).pathname;
-const PACK_DIR = join(ROOT, "packs", "generated-creature-art");
+const ART_ROOT = join(ROOT, "modules", "art");
+const PACK_DIR = join(ART_ROOT, "packs", "generated-creature-art");
 const SOURCE_DIR = join(PACK_DIR, "_source");
 
 describe("shipped generated-creature-art pack", () => {
   it("declares one pack per source book under packs/generated-creature-art/<slug>", () => {
-    const mod = JSON.parse(readFileSync(join(ROOT, "module.json"), "utf8"));
+    const mod = JSON.parse(readFileSync(join(ART_ROOT, "module.json"), "utf8"));
     const art = mod.packs.filter((p) => p.path.startsWith("packs/generated-creature-art/"));
     expect(art.length).toBeGreaterThan(0);
     const names = new Set();
@@ -23,9 +24,9 @@ describe("shipped generated-creature-art pack", () => {
   });
 
   it("each declared pack has a compiled LevelDB, and _source is non-empty", () => {
-    const mod = JSON.parse(readFileSync(join(ROOT, "module.json"), "utf8"));
+    const mod = JSON.parse(readFileSync(join(ART_ROOT, "module.json"), "utf8"));
     const art = mod.packs.filter((p) => p.path.startsWith("packs/generated-creature-art/"));
-    const missing = art.filter((p) => !existsSync(join(ROOT, p.path, "CURRENT"))).map((p) => p.path);
+    const missing = art.filter((p) => !existsSync(join(ART_ROOT, p.path, "CURRENT"))).map((p) => p.path);
     expect(missing).toEqual([]);
     expect(readdirSync(SOURCE_DIR).filter((f) => f.endsWith(".json")).length).toBeGreaterThan(0);
   });

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkCreatureArtPack } from "../tools/check-creature-art-pack.mjs";
 
-const ART = "modules/pf2e-dungeon-crawl/assets/creature-art/";
+const ART = "modules/pf2e-dungeon-crawl-art/assets/creature-art/";
 let root, artPath, sourceDir;
 
 beforeEach(() => {

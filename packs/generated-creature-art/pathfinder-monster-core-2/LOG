@@ -1,5 +1,0 @@
-2026/12/01-12:26:04.226922 7f04d57fa6c0 Delete type=3 #1
-2026/12/01-12:26:04.919659 7f04bea0d6c0 Level-0 table #5: started
-2026/12/01-12:26:04.992938 7f04bea0d6c0 Level-0 table #5: 4494862 bytes OK
-2026/12/01-12:26:04.999320 7f04bea0d6c0 Delete type=0 #3
-2026/12/01-12:26:05.000523 7f04bea0d6c0 Manual compaction at level-0 from '!actors!02Kmrg8ohsG9KkXX' @ 72057594037927935 : 1 .. '!actors.items!zRRjmvEbqxxjOBn5.ymApeJr8ZiUS6OhX' @ 0 : 0; will stop at (end)

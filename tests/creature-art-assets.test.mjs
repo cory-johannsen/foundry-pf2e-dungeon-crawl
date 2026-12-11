@@ -12,7 +12,7 @@ import { dirname, resolve } from 'node:path';
  */
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..');
-const ART_DIR = resolve(root, 'assets/creature-art');
+const ART_DIR = resolve(root, 'modules/art/assets/creature-art');
 
 const creatureArt = JSON.parse(readFileSync(resolve(root, 'data/creature-art.json'), 'utf8'));
 
