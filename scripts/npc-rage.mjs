@@ -14,9 +14,19 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 export const RAGE_MARKER_SLUG = "module-rage";
 export const RAGE_FLAG = "rage";
 export const END_CONDITIONS = Object.freeze(["duration", "noPerceivedEnemies", "unconscious", "combatEnd"]);
-/** What a raging creature may still do among concentrate actions: `all` bans every one; the rest keep Seek,
- * rage-trait actions and Casting a Spell as named. */
-export const CONCENTRATE_BANS = Object.freeze(["none", "all", "exceptSeek", "exceptSeekAndRage", "exceptSeekRageAndCast"]);
+/** What a raging creature may still do among concentrate actions, as the item's own text words it: `none` has
+ * no ban, `all` bans every concentrate action, the rest keep exactly Seek, rage-trait actions and/or Casting a
+ * Spell. */
+const BAN_ALLOWS = Object.freeze({
+  none: null,
+  all: [],
+  exceptSeek: ["seek"],
+  exceptRage: ["rage"],
+  exceptSeekAndRage: ["seek", "rage"],
+  exceptSeekAndCast: ["seek", "cast"],
+  exceptSeekRageAndCast: ["seek", "rage", "cast"],
+});
+export const CONCENTRATE_BANS = Object.freeze(Object.keys(BAN_ALLOWS));
 const APPLIES = Object.freeze(["melee", "strike", "weapon"]);
 const REQUIREMENT_TYPES = Object.freeze(["notHasCondition", "hasCondition"]);
 const DICE_RE = /^[1-9]\d?d[1-9]\d?([+-]\d+)?$/;
@@ -41,6 +51,8 @@ function damageProblems(d, i) {
   if (!APPLIES.includes(d.applies)) p.push(`${where}.applies must be one of ${APPLIES.join("/")}`);
   if (d.applies === "weapon" ? !SLUG_RE.test(String(d.weaponMatch)) : d.weaponMatch !== undefined) p.push(`${where}.weaponMatch is required for (and only for) a weapon`);
   if (d.bonus !== undefined && !posInt(d.bonus)) p.push(`${where}.bonus must be a positive integer`);
+  if (d.damageType !== undefined && !(typeof d.damageType === "string" && d.damageType && d.bonus !== undefined)) p.push(`${where}.damageType needs a bonus`);
+  if (d.agileHalved !== undefined && !(d.agileHalved === true && d.bonus !== undefined)) p.push(`${where}.agileHalved must be true and needs a bonus`);
   if (d.dice !== undefined) p.push(...diceProblems(d.dice, `${where}.dice`));
   if (d.persistent !== undefined) p.push(...diceProblems(d.persistent, `${where}.persistent`));
   if (d.bonus === undefined && d.dice === undefined && d.persistent === undefined) p.push(`${where} needs a bonus, dice or persistent damage`);
@@ -53,12 +65,13 @@ function entryProblems(e) {
   if (!/^[a-z0-9][a-z0-9-]*\|[a-z0-9][a-z0-9-]*$/.test(String(e.key))) p.push("key must be <ability-slug>|<creature-slug>");
   if (typeof e.name !== "string" || !e.name) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
-  if (!(Number.isInteger(e.cost) && e.cost >= 1 && e.cost <= 3)) p.push("cost must be 1-3");
+  if (!(Number.isInteger(e.cost) && e.cost >= 0 && e.cost <= 3)) p.push("cost must be 0-3");
+  if (typeof e.startsRage !== "boolean") p.push("startsRage must be a boolean");
   if (!Array.isArray(e.requirements) || !e.requirements.every((r) => isObj(r) && REQUIREMENT_TYPES.includes(r.type) && typeof r.slug === "string" && r.slug)) p.push(`requirements must list ${REQUIREMENT_TYPES.join("/")} predicates with a condition slug`);
   const t = e.tempHp;
   if (!(t === null || nonNegInt(t) || (isObj(t) && t.formula === "level+con"))) p.push("tempHp must be a non-negative integer, { formula: \"level+con\" } or null");
   const ac = e.ac;
-  if (!(ac === null || (isObj(ac) && ((isNum(ac.delta) && Number.isInteger(ac.delta) && ac.delta !== 0 && ac.absolute === undefined) || (posInt(ac.absolute) && ac.delta === undefined)) && (ac.type === undefined || MODIFIER_TYPES.includes(ac.type))))) p.push("ac must be null, { delta, type? } or { absolute }");
+  if (!(ac === null || (isObj(ac) && (Number.isInteger(ac.delta) && ac.delta !== 0 || (ac.delta === undefined && posInt(ac.absolute))) && (ac.absolute === undefined || posInt(ac.absolute)) && (ac.type === undefined || MODIFIER_TYPES.includes(ac.type))))) p.push("ac must be null, { delta, absolute?, type? } or { absolute }");
   if (e.speedBonusFeet !== undefined && !posInt(e.speedBonusFeet)) p.push("speedBonusFeet must be a positive integer");
   if (e.damage !== undefined) {
     if (!Array.isArray(e.damage)) p.push("damage must be an array");
@@ -177,17 +190,16 @@ const isSeek = (item) => String(item?.slug ?? item?.name ?? "").toLowerCase() ==
  * `{ cast: true }` for a cast candidate whose spell lacks the trait) unless the entry keeps it. A missing
  * trait list keeps the item. */
 export function concentrateBanDrops(entry, item, { cast = false } = {}) {
-  const ban = entry?.concentrateBan;
-  if (!ban || ban === "none" || !item) return false;
+  const allows = BAN_ALLOWS[entry?.concentrateBan];
+  if (!allows || !item) return false;
   const traits = traitsOf(item);
   const spell = cast || item.type === "spell";
   if (!Array.isArray(traits) && !spell) return false;
   const concentrate = spell || traits.includes("concentrate");
   if (!concentrate) return false;
-  if (ban === "all") return true;
-  if (isSeek(item)) return false;
-  if (spell && ban === "exceptSeekRageAndCast") return false;
-  if ((ban === "exceptSeekAndRage" || ban === "exceptSeekRageAndCast") && Array.isArray(traits) && traits.includes("rage")) return false;
+  if (allows.includes("seek") && isSeek(item)) return false;
+  if (allows.includes("cast") && spell) return false;
+  if (allows.includes("rage") && Array.isArray(traits) && traits.includes("rage")) return false;
   return true;
 }
 
@@ -201,7 +213,8 @@ const tag = (rule) => ({ ...rule, slug: RAGE_MARKER_SLUG });
 function damageRules(d) {
   const selector = d.applies === "melee" ? "melee-strike-damage" : d.applies === "weapon" ? `${d.weaponMatch}-damage` : "strike-damage";
   const out = [];
-  if (d.bonus !== undefined) out.push(tag({ key: "FlatModifier", selector, type: "untyped", value: d.bonus }));
+  if (d.bonus !== undefined) out.push(tag({ key: "FlatModifier", selector, type: "untyped", value: d.bonus, ...(d.damageType ? { damageType: d.damageType } : {}) }));
+  if (d.agileHalved) out.push(tag({ key: "AdjustModifier", selector, mode: "multiply", predicate: ["item:trait:agile"], priority: 95, value: 0.5 }));
   if (d.dice) {
     const [, n, die] = /^(\d+)(d\d+)/.exec(d.dice.formula);
     out.push(tag({ key: "DamageDice", selector, diceNumber: Number(n), dieSize: die, damageType: d.dice.type }));
@@ -219,11 +232,31 @@ function damageRules(d) {
 export function rageMarkerRules(entry) {
   const rules = [];
   const ac = entry?.ac;
-  if (ac?.absolute !== undefined) rules.push(tag({ key: "ActiveEffectLike", mode: "override", path: "system.attributes.ac.value", value: ac.absolute }));
-  else if (ac?.delta !== undefined) rules.push(tag({ key: "FlatModifier", selector: "ac", type: ac.type ?? "untyped", value: ac.delta }));
-  if (entry?.speedBonusFeet) rules.push(tag({ key: "FlatModifier", selector: "all-speeds", type: "status", value: entry.speedBonusFeet }));
+  // The text's own AC (`absolute`) is what the delta works out to against the creature's base AC (a test checks
+  // that against the real actor); the delta is what the rule applies, so an elite or weak creature stays right.
+  if (ac?.delta !== undefined) rules.push(tag({ key: "FlatModifier", selector: "ac", type: ac.type ?? "untyped", value: ac.delta }));
+  else if (ac?.absolute !== undefined) rules.push(tag({ key: "ActiveEffectLike", mode: "override", path: "system.attributes.ac.value", value: ac.absolute }));
+  if (entry?.speedBonusFeet) rules.push(tag({ key: "FlatModifier", selector: "land-speed", type: "status", value: entry.speedBonusFeet }));
   for (const d of entry?.damage ?? []) rules.push(...damageRules(d));
   for (const w of entry?.weakness ?? []) rules.push(tag({ key: "Weakness", type: w.type, value: w.value }));
   for (const m of entry?.modifiers ?? []) rules.push(tag({ key: "FlatModifier", selector: m.selector, type: m.type, value: m.value }));
   return rules;
 }
+
+/** Every ability name of this family. The audit treats a row with one of these names as accounted for only
+ * when it matches a table entry or is listed in LEFT_OUT_RAGE: a new text of an old name fails the audit test. */
+export const RAGE_ABILITY_NAMES = Object.freeze([
+  "Rage", "Tainted Rage", "Celestial Rage", "Armag's Rage", "Badger Rage", "Ruinous Rage", "Tempest Rage",
+  "Divine Frenzy", "Renewed Vigor", "Drunken Rage", "Fanatical Frenzy", "Scent of Blood",
+]);
+
+/** Rows of this family reviewed and left out (owned by #1586): each needs a requirement the self-ability
+ * grammar cannot evaluate, so offering it would have the AI rage when it should not. Pinned by hash. */
+export const LEFT_OUT_RAGE = Object.freeze([
+  { name: "Fanatical Frenzy", actor: "Cultist", descriptionHash: "1c7ae9be4f4e7a", owner: 1586, reason: "requires that the creature has taken damage (no predicate reads it) and has no rules of its own" },
+  { name: "Fanatical Frenzy", actor: "Groetus's Chosen (3-4)", descriptionHash: "1e296f6319823b", owner: 1586, reason: "requires that the creature has taken damage (no predicate reads it) and has no rules of its own" },
+  { name: "Fanatical Frenzy", actor: "Vaggas the Fanatic", descriptionHash: "0a61c0a830ff7b", owner: 1586, reason: "requires that the creature has taken damage (no predicate reads it) and has no rules of its own" },
+  { name: "Fanatical Frenzy", actor: "Weak Div Worshipper", descriptionHash: "1e296f6319823b", owner: 1586, reason: "requires that the creature has taken damage (no predicate reads it) and has no rules of its own" },
+  { name: "Drunken Rage", actor: "Drunkard", descriptionHash: "0d98c7b5323cc0", owner: 1586, reason: "requires that the creature is drunk and ends when it sobers up (the module tracks neither)" },
+  { name: "Scent of Blood", actor: "Beast Eidolon", descriptionHash: "15841c69d9f118", owner: 1586, reason: "requires a creature within scent range taking bleed damage (no predicate reads it)" },
+]);

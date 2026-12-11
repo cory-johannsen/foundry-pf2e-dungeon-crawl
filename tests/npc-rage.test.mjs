@@ -7,7 +7,7 @@ import { descriptionHash } from '../scripts/npc-prose-table.mjs';
 
 // #1668: the pure half of the NPC rage and frenzy family (the table, the marker's rules, the temp HP and end rules).
 const base = () => ({
-  key: 'rage|sample', name: 'Rage', descriptionHash: '0123456789abcd', cost: 1,
+  key: 'rage|sample', name: 'Rage', descriptionHash: '0123456789abcd', cost: 1, startsRage: true,
   requirements: [{ type: 'notHasCondition', slug: 'fatigued' }],
   tempHp: 9, ac: { delta: -1 }, speedBonusFeet: 10,
   damage: [{ applies: 'melee', bonus: 8 }],
@@ -34,6 +34,8 @@ describe('validateRageTable', () => {
     };
     expect(valid(e).problems).toEqual([]);
     expect(valid({ ...base(), tempHp: null, ac: null }).problems).toEqual([]);
+    expect(valid({ ...base(), ac: { delta: -2, absolute: 33 }, cost: 0, startsRage: false }).problems).toEqual([]);
+    expect(valid({ ...base(), damage: [{ applies: 'melee', bonus: 6, damageType: 'electricity' }, { applies: 'melee', bonus: 12, agileHalved: true }] }).problems).toEqual([]);
   });
   it('rejects an unknown end condition, a missing hash and a negative number', () => {
     expect(valid({ ...base(), endsWhen: ['duration', 'soberUp'] }).problems.join()).toMatch(/endsWhen/);
@@ -49,6 +51,7 @@ describe('validateRageTable', () => {
     expect(valid({ ...base(), concentrateBan: 'sometimes' }).problems.join()).toMatch(/concentrateBan/);
     expect(valid({ ...base(), cooldown: 'soon' }).problems.join()).toMatch(/cooldown/);
     expect(valid({ ...base(), requirements: [{ type: 'isDrunk' }] }).problems.join()).toMatch(/requirements/);
+    expect(valid({ ...base(), startsRage: undefined }).problems.join()).toMatch(/startsRage/);
   });
   it('drops a duplicate key or name and hash and keeps the rest', () => {
     const second = { ...base(), key: 'rage|other', descriptionHash: 'abcdefabcdef01' };
@@ -143,6 +146,18 @@ describe('concentrateBanDrops', () => {
     expect(concentrateBanDrops(ban('exceptSeekRageAndCast'), { type: 'spell', name: 'Fireball', system: { traits: { value: ['concentrate'] } } })).toBe(false);
     expect(concentrateBanDrops(ban('exceptSeekAndRage'), { type: 'spell', name: 'Fireball', system: { traits: { value: ['concentrate'] } } })).toBe(true);
   });
+  it('exceptSeekAndCast keeps a cast and Seek but drops a rage-trait action; exceptRage drops Seek', () => {
+    expect(concentrateBanDrops(ban('exceptSeekAndCast'), { type: 'spell', name: 'Bolt', system: { traits: { value: [] } } })).toBe(false);
+    expect(concentrateBanDrops(ban('exceptSeekAndCast'), item(['concentrate'], 'Seek'))).toBe(false);
+    expect(concentrateBanDrops(ban('exceptSeekAndCast'), item(['concentrate', 'rage']))).toBe(true);
+    expect(concentrateBanDrops(ban('exceptRage'), item(['concentrate'], 'Seek'))).toBe(true);
+    expect(concentrateBanDrops(ban('exceptRage'), item(['concentrate', 'rage']))).toBe(false);
+  });
+  it('a cast candidate whose spell lacks the trait still counts as a concentrate action', () => {
+    expect(concentrateBanDrops(ban('exceptSeekAndRage'), { type: 'spell', name: 'Bolt', system: { traits: { value: ['fire'] } } })).toBe(true);
+    expect(concentrateBanDrops(ban('exceptSeekAndRage'), { name: 'Bolt', system: { traits: { value: ['fire'] } } }, { cast: true })).toBe(true);
+    expect(concentrateBanDrops(ban('exceptSeekAndRage'), { name: 'Claw', system: { traits: { value: ['fire'] } } })).toBe(false);
+  });
   it('exceptSeek drops a rage-trait concentrate action; all drops Seek too; none drops nothing', () => {
     expect(concentrateBanDrops(ban('exceptSeek'), item(['concentrate', 'rage']))).toBe(true);
     expect(concentrateBanDrops(ban('exceptSeek'), item(['concentrate'], 'Seek'))).toBe(false);
@@ -167,7 +182,7 @@ describe('rageMarkerRules', () => {
     const rules = rageMarkerRules(base());
     expect(rules).toContainEqual({ key: 'FlatModifier', selector: 'ac', type: 'untyped', value: -1, slug: 'module-rage' });
     expect(rules).toContainEqual({ key: 'FlatModifier', selector: 'melee-strike-damage', type: 'untyped', value: 8, slug: 'module-rage' });
-    expect(rules).toContainEqual({ key: 'FlatModifier', selector: 'all-speeds', type: 'status', value: 10, slug: 'module-rage' });
+    expect(rules).toContainEqual({ key: 'FlatModifier', selector: 'land-speed', type: 'status', value: 10, slug: 'module-rage' });
     expect(JSON.stringify(rules)).not.toMatch(/self:effect:rage/);
   });
   it('builds absolute AC, weapon and dice damage, persistent dice, weakness and modifiers', () => {
@@ -180,6 +195,12 @@ describe('rageMarkerRules', () => {
       modifiers: [{ selector: 'will', type: 'untyped', value: -2 }, { selector: 'spell-dc', type: 'status', value: 2 }],
     });
     expect(rules).toContainEqual({ key: 'ActiveEffectLike', mode: 'override', path: 'system.attributes.ac.value', value: 27, slug: 'module-rage' });
+    // a delta wins over the text's own absolute AC (the rule stays right for an elite or weak creature)
+    expect(rageMarkerRules({ ...base(), ac: { delta: -2, absolute: 27 } })).toContainEqual({ key: 'FlatModifier', selector: 'ac', type: 'untyped', value: -2, slug: 'module-rage' });
+    expect(rageMarkerRules({ ...base(), ac: { delta: -1, type: 'status' } })).toContainEqual({ key: 'FlatModifier', selector: 'ac', type: 'status', value: -1, slug: 'module-rage' });
+    const typed = rageMarkerRules({ ...base(), damage: [{ applies: 'melee', bonus: 6, damageType: 'electricity' }, { applies: 'melee', bonus: 2, agileHalved: true }] });
+    expect(typed).toContainEqual({ key: 'FlatModifier', selector: 'melee-strike-damage', type: 'untyped', value: 6, damageType: 'electricity', slug: 'module-rage' });
+    expect(typed).toContainEqual({ key: 'AdjustModifier', selector: 'melee-strike-damage', mode: 'multiply', predicate: ['item:trait:agile'], priority: 95, value: 0.5, slug: 'module-rage' });
     expect(rules).toContainEqual({ key: 'FlatModifier', selector: 'spear-damage', type: 'untyped', value: 4, slug: 'module-rage' });
     expect(rules).toContainEqual({ key: 'DamageDice', selector: 'spear-damage', diceNumber: 2, dieSize: 'd6', damageType: 'bleed', category: 'persistent', slug: 'module-rage' });
     expect(rules).toContainEqual({ key: 'DamageDice', selector: 'strike-damage', diceNumber: 1, dieSize: 'd4', damageType: 'electricity', slug: 'module-rage' });

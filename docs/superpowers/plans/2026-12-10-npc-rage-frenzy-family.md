@@ -73,11 +73,11 @@
 - One entry per distinct item text of the accepted abilities (25 texts; Fanatical Frenzy, the Drunkard's Drunken Rage and Scent of Blood are not entries). `key`: `<ability-slug>|<creature-slug>`; `descriptionHash` from `descriptionHash(item.system.description.value)`; `reviewer` states the text was read against the real item.
 - `npc-rage-slice.json`: `{ source, entries: [{ pack, actor, name, item }] }` for every accepted row, copying each item including its real `system.rules`.
 
-- [ ] **Step 1: Write failing tests:** the table validates; every slice item matches exactly one entry and a one-word text change does not; the slice has no accepted-ability item without an entry (completeness) and the three left-out abilities have none; the cross-check passes for each entry against its item's own rules where both carry the value and reports the entry, field and both values on a mismatch.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-rage-table.test.mjs tests/npc-rage-crosscheck.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement:** extract the slice from the pack JSON, then hand-enter the entries from each real text (the findings list the variation). Where an item's rules disagree with its text, the text wins and the disagreement is noted in `reviewer`.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1668: reviewed rage table and slice`.
+- [x] **Step 1: Write failing tests:** the table validates; every slice item matches exactly one entry and a one-word text change does not; the slice has no accepted-ability item without an entry (completeness) and the three left-out abilities have none; the cross-check passes for each entry against its item's own rules where both carry the value and reports the entry, field and both values on a mismatch.
+- [x] **Step 2: Run** `npx vitest run tests/npc-rage-table.test.mjs tests/npc-rage-crosscheck.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement:** extract the slice from the pack JSON, then hand-enter the entries from each real text (the findings list the variation). Where an item's rules disagree with its text, the text wins and the disagreement is noted in `reviewer`.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1668: reviewed rage table and slice`.
 
 ### Task 3: Offer, start and cooldown
 

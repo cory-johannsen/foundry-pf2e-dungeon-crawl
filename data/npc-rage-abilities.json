@@ -1,0 +1,883 @@
+{
+  "version": 1,
+  "note": "#1668: hand-entered numbers for the NPC rage and frenzy family, one entry per distinct item text, pinned by descriptionHash. The marker effect is module-rage; see scripts/npc-rage.mjs.",
+  "entries": [
+    {
+      "key": "rage|bolar-of-stonemoor",
+      "name": "Rage",
+      "descriptionHash": "030f84c9cacf86",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": 3,
+      "ac": {
+        "delta": -1
+      },
+      "damage": [
+        {
+          "applies": "melee",
+          "bonus": 2
+        }
+      ],
+      "concentrateBan": "none",
+      "noVoluntaryStop": false,
+      "endsWhen": [
+        "duration",
+        "noPerceivedEnemies",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": "10",
+      "reviewer": "Text read against the real pf2e item (Bolar Of Stonemoor). no concentrate ban in the text."
+    },
+    {
+      "key": "celestial-rage|grace-the-rhino-owano",
+      "name": "Celestial Rage",
+      "descriptionHash": "1aa06c26712a79",
+      "cost": 2,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": 20,
+      "ac": {
+        "delta": -1
+      },
+      "speedBonusFeet": 10,
+      "weakness": [
+        {
+          "type": "unholy",
+          "value": 10
+        }
+      ],
+      "concentrateBan": "exceptRage",
+      "noVoluntaryStop": false,
+      "endsWhen": [
+        "duration",
+        "noPerceivedEnemies",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": "10",
+      "reviewer": "Text read against the real pf2e item (Grace \"The Rhino\" Owano). the text allows only rage-trait concentrate actions (no Seek exception); the divine spell the text says she casts as part of the action is not performed (an owner flag), and the temp HP lasts until the rage ends."
+    },
+    {
+      "key": "tainted-rage|corrupted-retainer",
+      "name": "Tainted Rage",
+      "descriptionHash": "16f95c326d7bd0",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": 5,
+      "ac": {
+        "delta": -1
+      },
+      "damage": [
+        {
+          "applies": "melee",
+          "bonus": 2
+        }
+      ],
+      "concentrateBan": "exceptSeekAndRage",
+      "noVoluntaryStop": false,
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": null,
+      "reviewer": "Text read against the real pf2e item (Corrupted Retainer). lasts 1 minute or until unconscious; no cooldown stated."
+    },
+    {
+      "key": "drunken-rage|drunken-brawler",
+      "name": "Drunken Rage",
+      "descriptionHash": "038d8c550b86ab",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": 4,
+      "ac": {
+        "delta": -1
+      },
+      "damage": [
+        {
+          "applies": "weapon",
+          "weaponMatch": "fist",
+          "bonus": 1
+        }
+      ],
+      "concentrateBan": "exceptSeekAndRage",
+      "noVoluntaryStop": false,
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": true,
+      "cooldown": "10",
+      "reviewer": "Text read against the real pf2e item (Drunken Brawler). temp HP 4 is from the text (the item's rules carry none); ends fatigued, loses the rage's temp HP, 1 minute before raging again."
+    },
+    {
+      "key": "tainted-rage|horba",
+      "name": "Tainted Rage",
+      "descriptionHash": "0979b21f3e2c7e",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": 5,
+      "ac": {
+        "delta": -1
+      },
+      "damage": [
+        {
+          "applies": "melee",
+          "bonus": 2
+        }
+      ],
+      "concentrateBan": "exceptSeekAndRage",
+      "noVoluntaryStop": false,
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": null,
+      "reviewer": "Text read against the real pf2e item (Horba). lasts 1 minute or until unconscious; no cooldown stated."
+    },
+    {
+      "key": "rage|kharostan",
+      "name": "Rage",
+      "descriptionHash": "059dd951d6dfb7",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": 30,
+      "ac": {
+        "delta": -1
+      },
+      "damage": [
+        {
+          "applies": "melee",
+          "bonus": 12
+        }
+      ],
+      "concentrateBan": "exceptSeekAndRage",
+      "noVoluntaryStop": false,
+      "endsWhen": [
+        "duration",
+        "noPerceivedEnemies",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": "10",
+      "reviewer": "Text read against the real pf2e item (Kharostan)."
+    },
+    {
+      "key": "rage|zashathal-head-taker",
+      "name": "Rage",
+      "descriptionHash": "11455f6f111239",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": 20,
+      "ac": {
+        "delta": -1
+      },
+      "damage": [
+        {
+          "applies": "melee",
+          "bonus": 12
+        }
+      ],
+      "concentrateBan": "exceptSeekAndRage",
+      "noVoluntaryStop": false,
+      "endsWhen": [
+        "duration",
+        "noPerceivedEnemies",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": "10",
+      "reviewer": "Text read against the real pf2e item (Zashathal Head-Taker). the item's rule is strike-damage 12, the text says melee attacks: the text wins."
+    },
+    {
+      "key": "renewed-vigor|zashathal-head-taker",
+      "name": "Renewed Vigor",
+      "descriptionHash": "1efa40970c62be",
+      "cost": 1,
+      "startsRage": false,
+      "requirements": [],
+      "tempHp": 12,
+      "ac": null,
+      "concentrateBan": "none",
+      "noVoluntaryStop": false,
+      "endsWhen": [
+        "duration"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": null,
+      "reviewer": "Text read against the real pf2e item (Zashathal Head-Taker). temp HP only, no rage and no marker; not offered while the creature already holds that much temp HP."
+    },
+    {
+      "key": "rage|akiros-ismort",
+      "name": "Rage",
+      "descriptionHash": "00186c2c2718fb",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": 6,
+      "ac": {
+        "delta": -1
+      },
+      "damage": [
+        {
+          "applies": "melee",
+          "bonus": 2
+        }
+      ],
+      "concentrateBan": "all",
+      "noVoluntaryStop": false,
+      "endsWhen": [
+        "duration",
+        "noPerceivedEnemies",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": "10",
+      "reviewer": "Text read against the real pf2e item (Akiros Ismort). 'can't use other actions with the concentrate trait': no Seek exception in the text."
+    },
+    {
+      "key": "rage|amiri-level-1-kingmaker",
+      "name": "Rage",
+      "descriptionHash": "01f97e383fa1ea",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": {
+        "formula": "level+con"
+      },
+      "ac": {
+        "delta": -1
+      },
+      "damage": [
+        {
+          "applies": "melee",
+          "bonus": 2,
+          "agileHalved": true
+        }
+      ],
+      "concentrateBan": "exceptSeekAndRage",
+      "noVoluntaryStop": true,
+      "endsWhen": [
+        "duration",
+        "noPerceivedEnemies",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": "10",
+      "reviewer": "Text read against the real pf2e item (Amiri (Level 1, Kingmaker)). the item's 'not ranged' predicate (a thrown weapon with the Raging Thrower feat) is read as melee."
+    },
+    {
+      "key": "armags-rage|armag-twice-born",
+      "name": "Armag's Rage",
+      "descriptionHash": "16a8ea9fa0132e",
+      "cost": 0,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": null,
+      "ac": {
+        "delta": -1,
+        "type": "status"
+      },
+      "modifiers": [
+        {
+          "selector": "damage",
+          "type": "status",
+          "value": 6
+        }
+      ],
+      "concentrateBan": "none",
+      "noVoluntaryStop": false,
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": true,
+      "cooldown": null,
+      "reviewer": "Text read against the real pf2e item (Armag Twice-Born). a free action; the extra Attack of Opportunity reaction is not modeled (an owner flag); fatigued afterwards."
+    },
+    {
+      "key": "rage|kargstaad",
+      "name": "Rage",
+      "descriptionHash": "0c7f6a0d102ddc",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": 25,
+      "ac": {
+        "delta": -1
+      },
+      "damage": [
+        {
+          "applies": "weapon",
+          "weaponMatch": "rock",
+          "bonus": 12
+        },
+        {
+          "applies": "weapon",
+          "weaponMatch": "hatchet",
+          "bonus": 6
+        }
+      ],
+      "concentrateBan": "exceptSeekAndRage",
+      "noVoluntaryStop": false,
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": null,
+      "reviewer": "Text read against the real pf2e item (Kargstaad). no end or cooldown stated beyond the effect's 1 minute."
+    },
+    {
+      "key": "rage|villamor-koth",
+      "name": "Rage",
+      "descriptionHash": "19790b16bc00a2",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": 19,
+      "ac": {
+        "delta": -2,
+        "absolute": 33
+      },
+      "damage": [
+        {
+          "applies": "melee",
+          "bonus": 12,
+          "agileHalved": true
+        }
+      ],
+      "concentrateBan": "none",
+      "noVoluntaryStop": true,
+      "endsWhen": [
+        "duration",
+        "noPerceivedEnemies",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": null,
+      "reviewer": "Text read against the real pf2e item (Villamor Koth). AC 33 is the text's absolute; the item rule is a -2 delta (35 base), which gives 33."
+    },
+    {
+      "key": "rage|charau-ka-butcher",
+      "name": "Rage",
+      "descriptionHash": "0b6cf4d9b6f457",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": {
+        "formula": "level+con"
+      },
+      "ac": {
+        "delta": -1
+      },
+      "damage": [
+        {
+          "applies": "melee",
+          "bonus": 2,
+          "agileHalved": true
+        }
+      ],
+      "concentrateBan": "exceptSeekAndRage",
+      "noVoluntaryStop": true,
+      "endsWhen": [
+        "duration",
+        "noPerceivedEnemies",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": "10",
+      "reviewer": "Text read against the real pf2e item (Charau-ka Butcher)."
+    },
+    {
+      "key": "tempest-rage|akki-level-2",
+      "name": "Tempest Rage",
+      "descriptionHash": "18d88b22cbe96d",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": 5,
+      "ac": null,
+      "damage": [
+        {
+          "applies": "strike",
+          "dice": {
+            "formula": "1d4",
+            "type": "electricity"
+          }
+        }
+      ],
+      "concentrateBan": "exceptSeekAndRage",
+      "noVoluntaryStop": false,
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": "1d10*10",
+      "reviewer": "Text read against the real pf2e item (Akki (Level 2)). 1d4 electricity on weapon Strikes (the item's rules are empty); recharge is 1d10 minutes, rolled in rounds."
+    },
+    {
+      "key": "rage|akki-level-8",
+      "name": "Rage",
+      "descriptionHash": "1d303395c727c4",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": 12,
+      "ac": null,
+      "damage": [
+        {
+          "applies": "melee",
+          "bonus": 6,
+          "damageType": "electricity"
+        }
+      ],
+      "concentrateBan": "exceptSeek",
+      "noVoluntaryStop": false,
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": "10",
+      "reviewer": "Text read against the real pf2e item (Akki (Level 8)). no AC penalty in the text; the 1 minute wait is stated for gaining the temp HP again, applied here to the whole Rage."
+    },
+    {
+      "key": "badger-rage|giant-badger",
+      "name": "Badger Rage",
+      "descriptionHash": "081dca88d8eae6",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": null,
+      "ac": {
+        "delta": -1,
+        "absolute": 17
+      },
+      "damage": [
+        {
+          "applies": "weapon",
+          "weaponMatch": "jaws",
+          "bonus": 4
+        },
+        {
+          "applies": "weapon",
+          "weaponMatch": "claw",
+          "bonus": 2
+        }
+      ],
+      "absoluteStrikes": [
+        {
+          "weaponMatch": "jaws",
+          "formula": "1d8+8"
+        },
+        {
+          "weaponMatch": "claw",
+          "formula": "1d6+6"
+        }
+      ],
+      "concentrateBan": "exceptSeek",
+      "noVoluntaryStop": false,
+      "endsWhen": [
+        "duration",
+        "noPerceivedEnemies",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": "10",
+      "reviewer": "Text read against the real pf2e item (Giant Badger). AC 17 and the Strike damage are the text's absolutes; the item rules' -1 and +4/+2 deltas give them from the base creature (a test checks the arithmetic)."
+    },
+    {
+      "key": "divine-frenzy|sibyl",
+      "name": "Divine Frenzy",
+      "descriptionHash": "0a24cda3d393db",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": null,
+      "ac": null,
+      "modifiers": [
+        {
+          "selector": "perception",
+          "type": "untyped",
+          "value": -2
+        },
+        {
+          "selector": "will",
+          "type": "untyped",
+          "value": -2
+        },
+        {
+          "selector": "spell-dc",
+          "type": "status",
+          "value": 2
+        },
+        {
+          "selector": "spell-attack-roll",
+          "type": "status",
+          "value": 2
+        }
+      ],
+      "concentrateBan": "exceptSeekAndCast",
+      "noVoluntaryStop": true,
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": null,
+      "reviewer": "Text read against the real pf2e item (Sibyl). the text allows Casting a Spell and Seeking only (no rage-trait exception)."
+    },
+    {
+      "key": "rage|ragewight-3-4",
+      "name": "Rage",
+      "descriptionHash": "17232edd31a8fa",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": 8,
+      "ac": {
+        "delta": -1
+      },
+      "damage": [
+        {
+          "applies": "strike",
+          "bonus": 2
+        }
+      ],
+      "concentrateBan": "none",
+      "noVoluntaryStop": false,
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": null,
+      "reviewer": "Text read against the real pf2e item (Ragewight (3-4))."
+    },
+    {
+      "key": "rage|ragewight-5-6",
+      "name": "Rage",
+      "descriptionHash": "0b353d0e90aa5c",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": 10,
+      "ac": {
+        "delta": -1
+      },
+      "damage": [
+        {
+          "applies": "strike",
+          "bonus": 2
+        }
+      ],
+      "concentrateBan": "none",
+      "noVoluntaryStop": false,
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": null,
+      "reviewer": "Text read against the real pf2e item (Ragewight (5-6))."
+    },
+    {
+      "key": "rage|recon-scout",
+      "name": "Rage",
+      "descriptionHash": "086c36799077b1",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": 9,
+      "ac": {
+        "delta": -1
+      },
+      "speedBonusFeet": 10,
+      "damage": [
+        {
+          "applies": "melee",
+          "bonus": 8
+        }
+      ],
+      "concentrateBan": "exceptSeekAndRage",
+      "noVoluntaryStop": false,
+      "endsWhen": [
+        "duration",
+        "noPerceivedEnemies",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": "10",
+      "reviewer": "Text read against the real pf2e item (Recon Scout)."
+    },
+    {
+      "key": "ruinous-rage|rage-rider",
+      "name": "Ruinous Rage",
+      "descriptionHash": "0a06c8a0d1f881",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": null,
+      "ac": {
+        "delta": -2,
+        "absolute": 27
+      },
+      "damage": [
+        {
+          "applies": "weapon",
+          "weaponMatch": "spear",
+          "bonus": 4,
+          "persistent": {
+            "formula": "2d6",
+            "type": "bleed"
+          }
+        }
+      ],
+      "absoluteStrikes": [
+        {
+          "weaponMatch": "spear",
+          "formula": "2d6+15"
+        }
+      ],
+      "concentrateBan": "exceptSeek",
+      "noVoluntaryStop": false,
+      "endsWhen": [
+        "duration",
+        "noPerceivedEnemies",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": "10",
+      "reviewer": "Text read against the real pf2e item (Rage Rider). AC 27 and spear 2d6+15 are the text's absolutes; the item rules' -2 and +4 deltas give them from the base creature (a test checks the arithmetic)."
+    },
+    {
+      "key": "rage|hryngar-rager",
+      "name": "Rage",
+      "descriptionHash": "131095c948c20b",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": 9,
+      "ac": {
+        "delta": -1
+      },
+      "speedBonusFeet": 10,
+      "damage": [
+        {
+          "applies": "melee",
+          "bonus": 8
+        }
+      ],
+      "concentrateBan": "exceptSeekAndRage",
+      "noVoluntaryStop": false,
+      "endsWhen": [
+        "duration",
+        "noPerceivedEnemies",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": "10",
+      "reviewer": "Text read against the real pf2e item (Hryngar Rager)."
+    },
+    {
+      "key": "rage|orc-raider",
+      "name": "Rage",
+      "descriptionHash": "12e3125f292040",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "tempHp": {
+        "formula": "level+con"
+      },
+      "ac": null,
+      "damage": [
+        {
+          "applies": "melee",
+          "bonus": 2,
+          "agileHalved": true
+        }
+      ],
+      "concentrateBan": "exceptSeekAndRage",
+      "noVoluntaryStop": true,
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": false,
+      "cooldown": "10",
+      "reviewer": "Text read against the real pf2e item (Orc Raider). no AC penalty in the text or the item rules; the text's wait is for the temp HP, applied here to the whole Rage."
+    }
+  ]
+}
