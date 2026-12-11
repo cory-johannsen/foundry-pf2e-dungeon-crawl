@@ -9,6 +9,7 @@
  */
 
 import { timedEffectDuration } from "./save-outcome-effects.mjs";
+import { immunitySourceKey } from "./npc-ability-immunity-record.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const FALLBACK_ICON = "icons/svg/shield.svg";
@@ -77,7 +78,7 @@ export function resolveImmunityContext(combat, itemId, targetId) {
   const sourceActor = owner?.actor ?? null;
   const item = sourceActor?.items?.get?.(itemId) ?? null;
   if (!sourceActor || !item) return null;
-  return { targetActor, sourceActor, item };
+  return { targetActor, sourceActor, item, sourceKey: immunitySourceKey(sourceActor, owner.token ?? owner.tokenDocument) };
 }
 
 /**
