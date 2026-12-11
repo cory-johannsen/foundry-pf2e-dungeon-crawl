@@ -146,8 +146,8 @@
 - Modify: `tools/npc-self-audit.mjs` (`SCREEN_ABILITY_TICKETS`: the built abilities leave #1688; My Turn!, Heart Break, Painted Replica, Revealing Hypothesis, Parasitic Rejuvenation, Eye Pluck, Tooth Tug become `neverOffered` with their reasons; Wicked Bite's row names #1701), `tests/fixtures/npc-self-ability-audit.json` (regenerated), `docs/architecture.md`, `module.json`
 - Test: `tests/npc-self-audit.test.mjs`, `tests/npc-self-parse-coverage.test.mjs`
 
-- [ ] **Step 1: Write failing tests:** the built abilities classify `handledElsewhere`; the left-out ones keep their `neverOffered` reasons; Wicked Bite's owner is #1701.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the audit edits; regenerate the golden (`UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`) and review the diff (only these rows move). Run the `update-architecture-docs` skill (new `scripts/creature-events.mjs` and `scripts/npc-event-history.mjs`). Fetch `origin/main` and bump `module.json` past the highest version there. Comment on #1688 listing every left-out ability with its reason.
-- [ ] **Step 4: Run** the full suite once: `npx vitest run`. Expected: PASS (later rebases run only the targeted tests above).
-- [ ] **Step 5: Commit** `#1688: audit rows, architecture doc and version bump`. Open the PR with "Refs #1688, stays open"; after merge the ticket moves to `verification` for a live playtest of Rime Shield after a long Fly and Rampant Growth.
+- [x] **Step 1: Write failing tests:** the built abilities classify `handledElsewhere`; the left-out ones keep their `neverOffered` reasons; Wicked Bite's owner is #1701.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the audit edits; regenerate the golden (`UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`) and review the diff (only these rows move). Run the `update-architecture-docs` skill (new `scripts/creature-events.mjs` and `scripts/npc-event-history.mjs`). Fetch `origin/main` and bump `module.json` past the highest version there. Comment on #1688 listing every left-out ability with its reason.
+- [x] **Step 4: Run** the full suite once: `npx vitest run`. Expected: PASS (later rebases run only the targeted tests above).
+- [x] **Step 5: Commit** `#1688: audit rows, architecture doc and version bump`. Open the PR with "Refs #1688, stays open"; after merge the ticket moves to `verification` for a live playtest of Rime Shield after a long Fly and Rampant Growth.
