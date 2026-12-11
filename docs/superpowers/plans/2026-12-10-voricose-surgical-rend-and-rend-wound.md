@@ -45,12 +45,12 @@
 **Interfaces:**
 - Produces: a second `NPC_STRIKE_OVERRIDES` entry `{ name: "Surgical Rend", text, review, descriptor: { shape: "rend", params: { limb: "claw", wound } } }`; `findStrikeOverride(voricoseItem)` returns it and `findStrikeOverride(interlocutorItem)` returns the Interlocutor's.
 
-- [ ] **Step 1: Write failing tests:** in `tests/dungeon-combat-surgical-rend.test.mjs`, `it("the Voricose's item matches its own entry, limb claw", ...)` and `it("the two Surgical Rend items do not match each other's entry", ...)` using the real Voricose text (from the slice fixture) and the Interlocutor's `SURGICAL` constant; `it("a Voricose Surgical Rend wounds a living target and not an undead one", ...)` through the existing execution harness of that file with the Voricose text; the long-tail coverage test expects two `Surgical Rend` entries.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-surgical-rend.test.mjs tests/npc-strike-long-tail-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the entry (`review`: "Monster Core 2, Stolen Fate Voricose: Rend with the claw, same wound as the Interlocutor's; excluded-trait list approved on #1763"), add the real Voricose item to the long-tail overrides fixture, update the coverage assertion to a count map.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Audit.** Move the Voricose's `Surgical Rend` row in group J of `tools/npc-self-audit.mjs` from unmodeled to modeled (update the group note that #1763 wrote), regenerate (`UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`), review that only that row moves, then run `npx vitest run tests/npc-self-parse-coverage.test.mjs tests/npc-self-audit.test.mjs`. Expected: PASS.
-- [ ] **Step 6: Commit** `#2049: Voricose Surgical Rend entry`.
+- [x] **Step 1: Write failing tests:** in `tests/dungeon-combat-surgical-rend.test.mjs`, `it("the Voricose's item matches its own entry, limb claw", ...)` and `it("the two Surgical Rend items do not match each other's entry", ...)` using the real Voricose text (from the slice fixture) and the Interlocutor's `SURGICAL` constant; `it("a Voricose Surgical Rend wounds a living target and not an undead one", ...)` through the existing execution harness of that file with the Voricose text; the long-tail coverage test expects two `Surgical Rend` entries.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-surgical-rend.test.mjs tests/npc-strike-long-tail-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the entry (`review`: "Monster Core 2, Stolen Fate Voricose: Rend with the claw, same wound as the Interlocutor's; excluded-trait list approved on #1763"), add the real Voricose item to the long-tail overrides fixture, update the coverage assertion to a count map.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Audit.** Move the Voricose's `Surgical Rend` row in group J of `tools/npc-self-audit.mjs` from unmodeled to modeled (update the group note that #1763 wrote), regenerate (`UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`), review that only that row moves, then run `npx vitest run tests/npc-self-parse-coverage.test.mjs tests/npc-self-audit.test.mjs`. Expected: PASS.
+- [x] **Step 6: Commit** `#2049: Voricose Surgical Rend entry`.
 
 ### Task 2: No double die for an attacker with its own rule
 
@@ -61,11 +61,11 @@
 **Interfaces:**
 - Produces: `attackerAddsWoundDie(actor): boolean` in `scripts/surgical-wound.mjs`, true when any of `actor.items` has a `system.rules` entry with `key === "DamageDice"` whose `predicate` (flat or nested in `and`/`or`/`not` arrays) contains the string `target:effect:surgical-rend`; false for a missing actor or malformed rules. `handleDamageRollForWound` resolves the attacker (see Planner decisions) and returns before `woundFollowUp` when `attackerAddsWoundDie(attacker)`.
 
-- [ ] **Step 1: Write failing tests:** `attackerAddsWoundDie` for an actor with the rule, with a different DamageDice predicate, with a non-DamageDice rule carrying the string, with no items, with `null`; in the damage-hook test, a wounded target and a card whose attacker has the rule gets no `applyDamage` follow-up, the same card with an attacker without the rule gets exactly one, and an unresolvable attacker gets one (fail open).
-- [ ] **Step 2: Run** `npx vitest run tests/surgical-wound.test.mjs tests/surgical-wound-damage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the helper and the hook change.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#2049: skip the wound follow-up when the attacker's own rule adds the die`.
+- [x] **Step 1: Write failing tests:** `attackerAddsWoundDie` for an actor with the rule, with a different DamageDice predicate, with a non-DamageDice rule carrying the string, with no items, with `null`; in the damage-hook test, a wounded target and a card whose attacker has the rule gets no `applyDamage` follow-up, the same card with an attacker without the rule gets exactly one, and an unresolvable attacker gets one (fail open).
+- [x] **Step 2: Run** `npx vitest run tests/surgical-wound.test.mjs tests/surgical-wound-damage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the helper and the hook change.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#2049: skip the wound follow-up when the attacker's own rule adds the die`.
 
 ### Task 3: No wound die on Rend
 
@@ -77,10 +77,10 @@
 - Consumes: Task 2's hook shape.
 - Produces: `rollStrikeDamage(strike, { target, outcome, createMessage, options })` passing `options` through to `strike.damage`/`strike.critical` only when non-empty; `isRendCard(message): boolean` true when `message.flags.pf2e.context.options` includes `"pf2edc:rend"`.
 
-- [ ] **Step 1: Live check (before code):** confirm `options` passed to `strike.damage({ target, createMessage: true, options: ["pf2edc:rend"] })` appears in `message.flags.pf2e.context.options` (read-only against the live world through the `foundry-rest` skill, or read pf2e 8.7.2's `StrikeData` damage params in the installed system). Record the result in the PR body. If it does not, implement the in-memory marker fallback from Planner decisions instead of the roll option.
-- [ ] **Step 2: Write failing tests:** `rollStrikeDamage` forwards `options` only when given and keeps the 3-key args shape otherwise (the #1284 behavior: never forwards `outcome`); `executeRend` calls the strike with `options: ["pf2edc:rend"]`; in the hook test a Rend-marked card against a wounded target gets no follow-up while an unmarked Strike card on the same target does; Rend on an unwounded living target still creates the wound effect.
-- [ ] **Step 3: Run** `npx vitest run tests/strike-damage.test.mjs tests/surgical-wound-damage.test.mjs tests/dungeon-combat-surgical-rend.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** the option, the helper, the executor change and the hook skip (checked before `woundFollowUp`).
-- [ ] **Step 5: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-strike*.test.mjs tests/flurry-of-blows*.test.mjs tests/defensive-advance*.test.mjs` (the other `rollStrikeDamage` callers). Expected: PASS.
-- [ ] **Step 6: Release.** Fetch `origin/main` and bump `module.json` past the highest version there; run the full suite once (`npx vitest run`, expected PASS; later rebases run only targeted tests); open the PR with "Refs #2049, stays open". After merge the ticket moves to `verification` for a live check on the GM client after a world reload: a Voricose Surgical Rend on a living target wounds it, then a Voricose Strike and a player Strike on that target add one die each, and a second Rend adds none.
-- [ ] **Step 7: Commit** `#2049: Rend damage cards get no wound die (v<new version>)`.
+- [x] **Step 1: Live check (before code):** confirm `options` passed to `strike.damage({ target, createMessage: true, options: ["pf2edc:rend"] })` appears in `message.flags.pf2e.context.options` (read-only against the live world through the `foundry-rest` skill, or read pf2e 8.7.2's `StrikeData` damage params in the installed system). Record the result in the PR body. If it does not, implement the in-memory marker fallback from Planner decisions instead of the roll option.
+- [x] **Step 2: Write failing tests:** `rollStrikeDamage` forwards `options` only when given and keeps the 3-key args shape otherwise (the #1284 behavior: never forwards `outcome`); `executeRend` calls the strike with `options: ["pf2edc:rend"]`; in the hook test a Rend-marked card against a wounded target gets no follow-up while an unmarked Strike card on the same target does; Rend on an unwounded living target still creates the wound effect.
+- [x] **Step 3: Run** `npx vitest run tests/strike-damage.test.mjs tests/surgical-wound-damage.test.mjs tests/dungeon-combat-surgical-rend.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** the option, the helper, the executor change and the hook skip (checked before `woundFollowUp`).
+- [x] **Step 5: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-strike*.test.mjs tests/flurry-of-blows*.test.mjs tests/defensive-advance*.test.mjs` (the other `rollStrikeDamage` callers). Expected: PASS.
+- [x] **Step 6: Release.** Fetch `origin/main` and bump `module.json` past the highest version there; run the full suite once (`npx vitest run`, expected PASS; later rebases run only targeted tests); open the PR with "Refs #2049, stays open". After merge the ticket moves to `verification` for a live check on the GM client after a world reload: a Voricose Surgical Rend on a living target wounds it, then a Voricose Strike and a player Strike on that target add one die each, and a second Rend adds none.
+- [x] **Step 7: Commit** `#2049: Rend damage cards get no wound die (v<new version>)`.

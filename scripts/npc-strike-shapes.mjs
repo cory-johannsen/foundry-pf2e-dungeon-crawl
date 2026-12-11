@@ -996,6 +996,24 @@ export const NPC_STRIKE_OVERRIDES = Object.freeze([
       }),
     }),
   }),
+  // #2049: the Stolen Fate Voricose's Surgical Rend -- the same Rend + wound with its own
+  // wording. Its "+1d6" is added by the Voricose's own DamageDice rule on its Strikes (no
+  // module follow-up, see attackerAddsWoundDie); the wound effect is the Interlocutor's.
+  Object.freeze({
+    name: "Surgical Rend",
+    text: "This functions as the Rend ability, dealing claw damage. In addition, if the target is a living creature with organs and muscle, the interlocutor opens a precise wound. Until the creature is restored to its maximum Hit Points, thus closing the wound, Strikes against the creature deal 1d6 extra precision damage.",
+    review: "Monster Core 2, Stolen Fate Voricose: Rend with the claw, same wound as the Interlocutor's; excluded-trait list approved on #1763.",
+    descriptor: Object.freeze({
+      shape: "rend",
+      params: Object.freeze({
+        limb: "claw",
+        wound: Object.freeze({
+          effectName: "Effect: Surgical Rend",
+          excludedTraits: Object.freeze(["undead", "construct", "ooze", "plant", "fungus", "elemental", "incorporeal"]),
+        }),
+      }),
+    }),
+  }),
   // #1763: Sixfold Flurry -- up to two longsword and four fist Strikes, each at a
   // different target, plus a circumstance bonus to AC for the Strikes not taken.
   Object.freeze({

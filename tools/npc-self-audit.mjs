@@ -159,9 +159,7 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
   I: Object.freeze({ owner: 1743, abilities: Object.freeze([
     "Forest Step",
   ]) }),
-  J: Object.freeze({ owner: 1763, abilities: Object.freeze([
-    "Surgical Rend",
-  ]) }),
+  // #2049: group J (Surgical Rend) is gone: both the Interlocutor's and the Voricose's are modeled strike overrides now.
 });
 
 /** #1584: the per-ability owners for the characterLinkedEffect screen (spec

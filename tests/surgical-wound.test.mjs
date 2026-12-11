@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { hasOrgansAndMuscle, woundShouldRemain, woundEffects, removeHealedWounds, SURGICAL_WOUND_EXCLUDED_TRAITS } from "../scripts/surgical-wound.mjs";
+import { REND_ROLL_OPTION, isRendCard, markRendDamage, attackerAddsWoundDie, hasOrgansAndMuscle, woundShouldRemain, woundEffects, removeHealedWounds, SURGICAL_WOUND_EXCLUDED_TRAITS } from "../scripts/surgical-wound.mjs";
 
 const MID = "pf2e-dungeon-crawl";
 const actorWith = (traits, extra = {}) => ({ system: { traits: { value: traits } }, ...extra });
@@ -54,5 +54,49 @@ describe("removeHealedWounds (#1763)", () => {
     const a = actor({ value: 19, max: 20 }, [wound("w")]);
     expect(await removeHealedWounds(a)).toBe(0);
     expect(a.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+});
+
+describe("attackerAddsWoundDie (#2049)", () => {
+  const rule = (predicate, key = "DamageDice") => ({ key, predicate });
+  const withRules = (...rules) => ({ items: [{ system: { rules } }] });
+  it("true for a DamageDice rule predicated on the wound effect, flat or nested", () => {
+    expect(attackerAddsWoundDie(withRules(rule(["target:effect:surgical-rend"])))).toBe(true);
+    expect(attackerAddsWoundDie(withRules(rule([{ and: [{ or: ["x", "target:effect:surgical-rend"] }] }])))).toBe(true);
+    expect(attackerAddsWoundDie(withRules(rule([{ not: "target:effect:surgical-rend" }])))).toBe(true);
+  });
+  it("false for a different DamageDice predicate or a non-DamageDice rule", () => {
+    expect(attackerAddsWoundDie(withRules(rule(["target:effect:other"])))).toBe(false);
+    expect(attackerAddsWoundDie(withRules(rule(["target:effect:surgical-rend"], "FlatModifier")))).toBe(false);
+  });
+  it("false for no items, malformed rules, no actor", () => {
+    expect(attackerAddsWoundDie({ items: [] })).toBe(false);
+    expect(attackerAddsWoundDie({})).toBe(false);
+    expect(attackerAddsWoundDie({ items: [{ system: { rules: "x" } }, { system: {} }, null, { system: { rules: [null, { key: "DamageDice" }] } }] })).toBe(false);
+    expect(attackerAddsWoundDie(null)).toBe(false);
+  });
+});
+
+describe("isRendCard (#2049)", () => {
+  const card = (options, extra = {}) => ({ flags: { pf2e: { origin: { actor: "Actor.att" }, context: { options, target: { token: "Scene.s.Token.tok" } } } }, ...extra });
+  it("true when the roll options carry the Rend marker", () => {
+    expect(REND_ROLL_OPTION).toBe("pf2edc:rend");
+    expect(isRendCard(card(["item:type:melee", "pf2edc:rend"]))).toBe(true);
+  });
+  it("false for a plain Strike card, a card with no options array, and no message", () => {
+    expect(isRendCard(card(["item:type:melee"]))).toBe(false);
+    expect(isRendCard(card(undefined))).toBe(false);
+    expect(isRendCard({})).toBe(false);
+    expect(isRendCard(null)).toBe(false);
+  });
+  it("fallback: a live in-memory mark for the same attacker and target token matches, released it does not", () => {
+    const release = markRendDamage("att", "tok");
+    expect(isRendCard(card(["item:type:melee"]))).toBe(true);
+    expect(isRendCard(card(["item:type:melee"], { speaker: {} }))).toBe(true);
+    const other = card(["item:type:melee"]);
+    other.flags.pf2e.context.target.token = "Scene.s.Token.other";
+    expect(isRendCard(other)).toBe(false);
+    release();
+    expect(isRendCard(card(["item:type:melee"]))).toBe(false);
   });
 });

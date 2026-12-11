@@ -31,6 +31,7 @@ describe("woundFollowUp (#1763)", () => {
 
 describe("handleDamageRollForWound (#1763)", () => {
   let target;
+  let attacker;
   beforeEach(() => {
     target = { ...wounded, applyDamage: vi.fn(async () => {}), name: "Target" };
     class DamageRoll {
@@ -45,7 +46,9 @@ describe("handleDamageRollForWound (#1763)", () => {
     globalThis.CONFIG = { Dice: { rolls: [DamageRoll] } };
     globalThis.game = { users: { activeGM: { isSelf: true } } };
     globalThis.ChatMessage = { create: vi.fn(async () => {}) };
-    globalThis.fromUuidSync = vi.fn(() => ({ actor: target, id: "target-token" }));
+    attacker = null;
+    globalThis.fromUuidSync = vi.fn((uuid) => (uuid === "Actor.attacker" ? attacker : { actor: target, id: "target-token" }));
+    globalThis.game.actors = { get: () => null };
   });
   const msg = (card, id) => ({ id, ...structuredClone(card) });
 
@@ -56,6 +59,53 @@ describe("handleDamageRollForWound (#1763)", () => {
     expect(target.applyDamage).toHaveBeenCalledTimes(1);
     expect(target.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ outcome: "success", damage: expect.objectContaining({ formula: "(1d6[precision])[slashing]" }) }));
     expect(globalThis.ChatMessage.create).toHaveBeenCalledTimes(1);
+  });
+
+  describe("an attacker whose own rule adds the die (#2049)", () => {
+    const own = { items: [{ system: { rules: [{ key: "DamageDice", predicate: ["target:effect:surgical-rend"] }] } }] };
+    const fromAttacker = (id) => {
+      const m = msg(fx.success, id);
+      m.flags.pf2e.origin = { actor: "Actor.attacker" };
+      return m;
+    };
+    it("gets no module follow-up", async () => {
+      attacker = own;
+      await handleDamageRollForWound(fromAttacker("a1"));
+      expect(target.applyDamage).not.toHaveBeenCalled();
+    });
+    it("an attacker without the rule gets exactly one", async () => {
+      attacker = { items: [{ system: { rules: [{ key: "DamageDice", predicate: ["target:effect:other"] }] } }] };
+      await handleDamageRollForWound(fromAttacker("a2"));
+      expect(target.applyDamage).toHaveBeenCalledTimes(1);
+    });
+    it("an unresolvable attacker gets one (fails open)", async () => {
+      attacker = null;
+      await handleDamageRollForWound(fromAttacker("a3"));
+      expect(target.applyDamage).toHaveBeenCalledTimes(1);
+    });
+    it("resolves the attacker from the context actor id too", async () => {
+      globalThis.game.actors = { get: (id) => (id === "att1" ? own : null) };
+      const m = msg(fx.success, "a4");
+      m.flags.pf2e.context.actor = "att1";
+      await handleDamageRollForWound(m);
+      expect(target.applyDamage).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("a Rend damage card (#2049)", () => {
+    it("gets no follow-up on a wounded target, but the same card without the marker does", async () => {
+      const rend = msg(fx.success, "r1");
+      rend.flags.pf2e.context.options.push("pf2edc:rend");
+      await handleDamageRollForWound(rend);
+      expect(target.applyDamage).not.toHaveBeenCalled();
+      await handleDamageRollForWound(msg(fx.success, "r2"));
+      expect(target.applyDamage).toHaveBeenCalledTimes(1);
+    });
+    it("a card with no options array does not throw and is left alone", async () => {
+      const m = msg(fx.success, "r3");
+      delete m.flags.pf2e.context.options;
+      await expect(handleDamageRollForWound(m)).resolves.toBeUndefined();
+    });
   });
 
   it("doubles on a critical hit", async () => {

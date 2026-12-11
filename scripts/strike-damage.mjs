@@ -7,7 +7,8 @@
  * critical hit. This helper picks the right function and never forwards
  * `outcome`. Zero imports so any module can use it.
  */
-export function rollStrikeDamage(strike, { target, outcome, createMessage = true } = {}) {
-  const args = { target, createMessage };
+export function rollStrikeDamage(strike, { target, outcome, createMessage = true, options } = {}) {
+  // #2049: extra roll options (e.g. Rend's marker) reach the damage card's context only when given.
+  const args = { target, createMessage, ...(options?.length ? { options } : {}) };
   return outcome === "criticalSuccess" ? strike.critical(args) : strike.damage(args);
 }
