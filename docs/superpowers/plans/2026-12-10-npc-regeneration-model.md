@@ -58,11 +58,11 @@
   - `isFastHealingCard(message, { localize }): { type: "fast-healing" | "regeneration" } | null`: per the recognition rule in the findings.
   - `dyingCap(actor): number | null`: `3` when `isRegenerationActive(actor)`, else `null`.
 
-- [ ] **Step 1: Write failing tests:** the helpers for the Review Focus cases with stub actors and a card built from the system source's exact flavor (both `type`s) and from a plain chat message; `deactivatesOn` for listed, unlisted, bare number and no `deactivatedBy`; `dyingCap` 3 and null.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-regeneration.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the helpers (no Foundry imports; `localize` injected).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1671: regeneration helpers`.
+- [x] **Step 1: Write failing tests:** the helpers for the Review Focus cases with stub actors and a card built from the system source's exact flavor (both `type`s) and from a plain chat message; `deactivatesOn` for listed, unlisted, bare number and no `deactivatedBy`; `dyingCap` 3 and null.
+- [x] **Step 2: Run** `npx vitest run tests/npc-regeneration.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the helpers (no Foundry imports; `localize` injected).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1671: regeneration helpers`.
 
 ### Task 2: Apply the turn-start card
 
