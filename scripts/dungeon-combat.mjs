@@ -80,6 +80,7 @@ import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-hist
 import { wieldingTwoMelee, oneHandedWeaponHandFree, onlyWielding, hpBelow, loadOwnStateTable, ownStateEntryFor, withWornMeleeFallback } from "./npc-own-state.mjs"; // #1686
 import { applyOwnState, isApplicableOwnState, describeOwnState, recheckParry, isLivingTarget } from "./npc-own-state-apply.mjs"; // #1686
 import { applyEventHistory } from "./npc-event-history-apply.mjs"; // #1688
+import { applyNearbyCreature } from "./npc-nearby-creature-apply.mjs"; // #1687
 import { loadNearbyTable, matchNearbyEntry, nearbyCreaturesFor, pickNearest, describeNearbyEntry } from "./npc-nearby-creature.mjs"; // #1687
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
@@ -23930,6 +23931,15 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     await postNpcSelfUsage(item);
     return { ...result, attacks: 0 };
   }
+  // #1687: a reviewed nearby-creature ability (the creature and its state are re-resolved live).
+  if (candidate.family === "nearbyCreature") {
+    const live = await nearbyCandidate(combat, combatant, item);
+    if (!live || (live.entry.rider ? live.hit.id : null) !== (candidate.targetId ?? null)) return { performed: false };
+    const result = await applyNpcNearbyCreature(combat, combatant, item, live);
+    if (!result.performed) return result;
+    await postNpcSelfUsage(item);
+    return { ...result, attacks: 0 };
+  }
   const descriptor = parseSelfAbility(item);
   // #1062: Secure Brain is a synthetic entry built from the Collect Brain item.
   if (candidate.family === "brainSecure") {
@@ -24240,6 +24250,43 @@ async function applyNpcEventHistory(combat, combatant, item, entry, candidate) {
     },
   };
   return applyEventHistory({ combat, combatant, item, entry, target, damagedIds: candidate.damagedIds ?? [], slug }, deps);
+}
+
+/**
+ * #1687: applies a reviewed nearby-creature entry (npc-nearby-creature-apply.mjs holds the logic; this builds its
+ * Foundry-touching deps from the helpers the precedent families use). `live` is the `nearbyCandidate` result.
+ */
+async function applyNpcNearbyCreature(combat, combatant, item, { entry, hit }) {
+  const target = entry.rider ? combatantById(combat, hit.id) : null;
+  const deps = {
+    heal: (formula) => applyNpcSelfHeal(combatant, item, { params: { formula } }),
+    rollSave: (saveTarget, descriptor) => rollNpcAbilitySave(combatant, saveTarget, item, descriptor),
+    rollDamage: async (formula, damageType) => {
+      const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+      return new DamageRollClass(`(${formula})[${damageType}]`).evaluate();
+    },
+    applyBasicSave: (roll, outcome, saveTarget) => applyBasicSaveDamage(roll, outcome, saveTarget, combatant),
+    raiseCondition: async (actor, condition, value) => {
+      const existing = actor.getCondition?.(condition) ?? null;
+      const current = existing?.value ?? 0;
+      if (existing && current >= value) return { applied: false };
+      await actor.increaseCondition(condition, { value: existing ? value - current : value });
+      return { applied: true };
+    },
+    createEffect: async (uuid) => {
+      try {
+        const effect = await fromUuid(uuid);
+        if (typeof effect?.toObject !== "function") return false;
+        await combatant.actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect, combatant)]);
+        return true;
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1687: applying ${item.name}'s effect failed:`, err?.message);
+        return false;
+      }
+    },
+    grantTempHp: writeLargerTempHp,
+  };
+  return applyNearbyCreature({ combatant, item, entry, hit, target }, deps);
 }
 
 // --- #984: prose-table NPC abilities ----------------------------------------
