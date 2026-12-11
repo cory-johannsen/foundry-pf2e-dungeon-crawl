@@ -188,13 +188,18 @@ export const NPC_ABILITY_OVERRIDES = Object.freeze([
     save: "fortitude",
     // Kurobozu (Bestiary 3). Reviewer note: "Regardless of the result" the
     // creature is exposed to black apoxia; the degree blocks add Sickened 2
-    // (failure) and Unconscious plus suffocating (critical failure). Not
-    // modeled, so GM-noted (#1103 owner decision, the #1097 gmNoted
-    // exception): "can't speak for 1 minute" (success, failure, critical
-    // failure), the carrion-reeking breath, and the Requirements block
-    // (adjacent to a living creature that is Paralyzed, Slowed, Stunned or
-    // Unconscious). The requirement is also a target filter, so the AI never
-    // offers it against anyone else, and the shape is adjacency (5 ft).
+    // (failure) and Unconscious plus suffocating (critical failure).
+    // #1664: "can't speak for 1 minute" (success, failure, critical failure)
+    // and the carrion-reeking breath (every result) are the cantSpeak outcome,
+    // a module marker effect (steal-breath.mjs): an AI target drops its
+    // auditory actions, a player's auditory rolls are gated. Verbal components
+    // are not modeled (the pf2e packs carry none): the rule is the `auditory`
+    // trait on the spell or action. The Requirements block (adjacent to a
+    // living creature that is Paralyzed, Slowed, Stunned or Unconscious) is
+    // enforced by the target filter and the 5 ft shape, so the AI never offers
+    // it against anyone else; `requirementsNoted` is kept only because the
+    // parser (npc-ability-parse.mjs, the gated-item check) rejects a gated
+    // ability unless its override says the requirement is handled.
     verifiedText: [
       "The kurobozu is adjacent to a living creature that is Paralyzed, Slowed, Stunned, or Unconscious",
       "Regardless of the result, the creature is exposed to black apoxia and its breath reeks of carrion for 1 minute.",
@@ -209,20 +214,16 @@ export const NPC_ABILITY_OVERRIDES = Object.freeze([
       targetFilter: { excludeTraits: [], excludeNames: [], livingOnly: true, requiresAnyCondition: ["paralyzed", "slowed", "stunned", "unconscious"] },
       degrees: {
         criticalSuccess: degree([], {
-          effects: [expose("black apoxia")],
-          gmNote: "Steal Breath: its breath reeks of carrion for 1 minute (the module does not track it). Requirement: the kurobozu must be adjacent to a living creature that is Paralyzed, Slowed, Stunned, or Unconscious (the module filters targets by those conditions).",
+          effects: [expose("black apoxia"), { kind: "cantSpeak", durationSeconds: 60, restrictsSpeech: false }],
         }),
         success: degree([], {
-          effects: [expose("black apoxia")],
-          gmNote: "Steal Breath: the creature can't speak for 1 minute and its breath reeks of carrion for 1 minute (not enforced by the module).",
+          effects: [expose("black apoxia"), { kind: "cantSpeak", durationSeconds: 60, restrictsSpeech: true }],
         }),
         failure: degree([cond("sickened", 2)], {
-          effects: [expose("black apoxia")],
-          gmNote: "Steal Breath: the creature can't speak for 1 minute and its breath reeks of carrion for 1 minute (not enforced by the module).",
+          effects: [expose("black apoxia"), { kind: "cantSpeak", durationSeconds: 60, restrictsSpeech: true }],
         }),
         criticalFailure: degree([cond("sickened", 2), cond("unconscious")], {
-          effects: [{ kind: "breath", holdBreath: false, suffocating: true, escape: null }, expose("black apoxia")],
-          gmNote: "Steal Breath: the creature can't speak for 1 minute and its breath reeks of carrion for 1 minute (not enforced by the module).",
+          effects: [{ kind: "breath", holdBreath: false, suffocating: true, escape: null }, expose("black apoxia"), { kind: "cantSpeak", durationSeconds: 60, restrictsSpeech: true }],
         }),
       },
     },

@@ -43,6 +43,11 @@
  *                         (#1663; reviewed override only -- Flash Web. Creates the module marker effect that
  *                         locks Sickened until the creature Escapes (flash-web.mjs); the Sickened 1 itself is the
  *                         degree's ordinary condition.)
+ *   cantSpeak           { durationSeconds, restrictsSpeech }
+ *                         (#1664; reviewed override only -- Steal Breath. Creates the module marker effect
+ *                         "Steal Breath" (steal-breath.mjs): the carrion breath for 1 minute, and when
+ *                         `restrictsSpeech` the creature can't speak, so an AI target drops auditory actions
+ *                         and a player's auditory rolls are gated.)
  * `dc: null` means "the ability's own DC" (filled in when applied).
  */
 
@@ -382,6 +387,7 @@ export function describeOutcomeEffect(effect) {
       const skill = effect.skill ? effect.skill[0].toUpperCase() + effect.skill.slice(1) : "the target's highest skill";
       return `Steal Knowledge: -${effect.magnitude}/+${effect.magnitude} to ${skill}`;
     }
+    case "cantSpeak": return effect.restrictsSpeech === true ? "can't speak for 1 minute" : "its breath reeks of carrion for 1 minute";
     case "flashWeb": return `can't reduce Sickened until it Escapes (DC ${effect.escapeDc ?? 20})`;
     case "unveilSecret": return "can't reduce Frightened for 1 minute or until the dragon reveals the secret (a reaction: roll twice, take the lower)";
     case "expose": return `exposed to ${effect.affliction}`;
