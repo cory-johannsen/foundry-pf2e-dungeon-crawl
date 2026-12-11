@@ -201,6 +201,20 @@ inside the #959 death-reaction seam (and in the system-defeat fallback) as a fre
 action that never marks the reaction used, so Ferocity and Final Spite stay
 available for a later drop. `tools/npc-self-audit.mjs` reads the table to mark
 those rows `handledElsewhere`.
+#1688 adds the per-creature event log: `creature-events.mjs` (a `creatureEvents`
+combat flag: the current and previous turn's actions per combatant, plus the HP of
+creatures it held at its last turn end; pure `buildEvent` and the predicates
+`lastActionWas`, `usedAbilityRecently`, `heldCreatureTookDamage`),
+`npc-event-history.mjs` (reviewed table `data/npc-event-history-abilities.json`,
+pinned per item by `descriptionHash`, schema
+`data/schema/npc-event-history-abilities.schema.json`, plus the `LEFT_OUT` list of
+abilities reviewed and never offered) and `npc-event-history-apply.mjs` (injected-deps
+executor and the `endsOnHealing` hook pair). `dungeon-combat.mjs` writes the log at
+the one `recordLastAction` funnel, offers the entries beside `swallowCandidate`
+(`eventHistoryCandidate`) and executes them in `applyNpcEventHistory`;
+`module.mjs` snapshots held-creature HP in the `updateCombat` hook and registers the
+`preUpdateActor`/`updateActor` pair. `tools/npc-self-audit.mjs` reads the table and
+`LEFT_OUT`.
 #1249 adds `vool-stake-pick.mjs` (reviewed entry `data/vool-stake-pick.json`):
 the text-pinned match for Vool's wooden stake pick, the critical-failure break
 rule, the `pickBroken` flag and persistent effect, and the break/clear
@@ -870,6 +884,7 @@ graph LR
     scripts_counteract_mjs["counteract.mjs"]
     scripts_cover_calc_mjs["cover-calc.mjs"]
     scripts_cover_indicator_mjs["cover-indicator.mjs"]
+    scripts_creature_events_mjs["creature-events.mjs"]
     scripts_curse_panel_mjs["curse-panel.mjs"]
     scripts_curse_mjs["curse.mjs"]
     scripts_defensive_advance_logic_mjs["defensive-advance-logic.mjs"]
@@ -925,6 +940,8 @@ graph LR
     scripts_npc_corpse_targeting_parse_mjs["npc-corpse-targeting-parse.mjs"]
     scripts_npc_dispel_mjs["npc-dispel.mjs"]
     scripts_npc_dying_abilities_mjs["npc-dying-abilities.mjs"]
+    scripts_npc_event_history_apply_mjs["npc-event-history-apply.mjs"]
+    scripts_npc_event_history_mjs["npc-event-history.mjs"]
     scripts_npc_hear_command_parse_mjs["npc-hear-command-parse.mjs"]
     scripts_npc_innate_cast_mjs["npc-innate-cast.mjs"]
     scripts_npc_move_parse_mjs["npc-move-parse.mjs"]
@@ -1191,6 +1208,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_ability_parse_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_move_parse_mjs
   scripts_dungeon_combat_mjs --> scripts_undying_myth_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_event_history_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_event_history_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_swallow_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_carry_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_move_trailing_mjs
@@ -1242,6 +1261,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_prose_abilities_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_prose_toggle_mjs
   scripts_dungeon_combat_mjs --> scripts_ability_memory_mjs
+  scripts_dungeon_combat_mjs --> scripts_creature_events_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_prose_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_aura_source_mjs
   scripts_dungeon_combat_mjs --> scripts_fire_sources_mjs
@@ -1491,6 +1511,7 @@ graph LR
   scripts_module_mjs --> scripts_loot_to_stash_mjs
   scripts_module_mjs --> scripts_npc_random_table_mjs
   scripts_module_mjs --> scripts_npc_spell_outcome_mjs
+  scripts_module_mjs --> scripts_npc_event_history_apply_mjs
   scripts_module_mjs --> scripts_npc_ability_parse_mjs
   scripts_module_mjs --> scripts_encounter_scene_mjs
   scripts_module_mjs --> scripts_force_presets_mjs
@@ -1585,6 +1606,8 @@ graph LR
   scripts_npc_carry_mjs --> scripts_area_move_mjs
   scripts_npc_corpse_table_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_dispel_mjs --> scripts_counteract_mjs
+  scripts_npc_event_history_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_event_history_mjs --> scripts_creature_events_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_trample_mjs
   scripts_npc_move_trailing_mjs --> scripts_npc_trample_mjs

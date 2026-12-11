@@ -16,11 +16,11 @@
   },
   "shapeCounts": {
     "characterLinkedEffect": 37,
-    "conditionalRider": 77,
-    "handledElsewhere": 53,
+    "conditionalRider": 66,
+    "handledElsewhere": 66,
     "multiStep": 17,
     "notSelfBuff": 97,
-    "requirementPredicate": 102,
+    "requirementPredicate": 100,
     "selfEffectOutsideGrammar": 37,
     "statefulResource": 11,
     "strikeRider": 45,
@@ -54,10 +54,7 @@
         "creatureCount": 10,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "tickets": [
-          1688,
-          1701
-        ]
+        "ticket": 1701
       },
       {
         "ability": "Drink Essence",
@@ -156,9 +153,8 @@
       {
         "ability": "Rime Shield",
         "creatureCount": 4,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1688
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Volcanic Purge",
@@ -551,9 +547,8 @@
       {
         "ability": "Soulfire Inhalation",
         "creatureCount": 2,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1688
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Splintered Ground",
@@ -1147,9 +1142,8 @@
       {
         "ability": "Consume Thoughts",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1688
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Crush Chitin",
@@ -1289,9 +1283,8 @@
       {
         "ability": "Drain Dreams",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1688
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Drain Light",
@@ -1402,21 +1395,19 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1688
+        "neverOffered": "a critical failure's sight penalty lasts until full HP or a healing spell and blinds when every eye is damaged; the module has no per-eye state"
       },
       {
         "ability": "Feast on Illness",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1688
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Feed on Blood",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1688
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Feed on Despair",
@@ -1592,7 +1583,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1688
+        "neverOffered": "it needs Hold the Heart active with its bloodstone and a recharge on Hold the Heart, which the module does not model"
       },
       {
         "ability": "Heart Ripper",
@@ -1722,9 +1713,8 @@
       {
         "ability": "Keep Up With Me!",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1688
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Kharnas's Blessing",
@@ -1856,7 +1846,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1688
+        "neverOffered": "its effect applies only if the creature performs an activity similar to an earlier one, and similarity to an earlier activity cannot be evaluated"
       },
       {
         "ability": "Nature's Patient Healing",
@@ -1939,7 +1929,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1688
+        "neverOffered": "it needs a creature to have died while engulfed, and the module has no engulf model"
       },
       {
         "ability": "Paired Spikes",
@@ -1957,16 +1947,15 @@
       {
         "ability": "Paracountess's Parry",
         "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1688
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Parasitic Rejuvenation",
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1688
+        "neverOffered": "it needs damage from wraithvine venom specifically; the log records that a held creature lost HP, not the source, and reading any damage would be a house simplification"
       },
       {
         "ability": "Parry Dance",
@@ -2067,9 +2056,8 @@
       {
         "ability": "Rampant Growth",
         "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1688
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Ravenous Breath Weapon",
@@ -2174,7 +2162,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1688
+        "neverOffered": "its precision damage rider applies to a single marked creature until another is targeted, which the module does not track"
       },
       {
         "ability": "Revert Form",
@@ -2577,7 +2565,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1688
+        "neverOffered": "losing a tooth adds a flat check to Cast a Spell the module cannot enforce on the creature's casts, plus a Thievery-versus-Fortitude check"
       },
       {
         "ability": "Totems of the Past",
@@ -2801,7 +2789,6 @@
     },
     "Consume Soul": 1701,
     "Consume Stone": 1686,
-    "Consume Thoughts": 1688,
     "Crimson Shroud": 1747,
     "Crush Chitin": 1684,
     "Damned Restoration": 1759,
@@ -2820,7 +2807,6 @@
     "Divine Weapon": 1700,
     "Don Mask": 1748,
     "Drain Blood": 1684,
-    "Drain Dreams": 1688,
     "Drain Light": 1744,
     "Drain Qi": 1684,
     "Drain Thoughts": 1684,
@@ -2835,12 +2821,12 @@
     "Engaging Duel": 1760,
     "Enraging Whistle": 1758,
     "Evoke Fault": 1760,
-    "Eye Pluck": 1688,
+    "Eye Pluck": {
+      "neverOffered": "a critical failure's sight penalty lasts until full HP or a healing spell and blinds when every eye is damaged; the module has no per-eye state"
+    },
     "Fanatical Frenzy": 1668,
     "Feast": 1685,
-    "Feast on Illness": 1688,
     "Feed": 1688,
-    "Feed on Blood": 1688,
     "Feed on Despair": 1687,
     "Feed on Magic": 1687,
     "Feed on Sorrow": 1687,
@@ -2860,7 +2846,9 @@
     "Guiding Words": 1760,
     "Harden Chitin": 1747,
     "Healing Pulse": 1758,
-    "Heart Break": 1688,
+    "Heart Break": {
+      "neverOffered": "it needs Hold the Heart active with its bloodstone and a recharge on Hold the Heart, which the module does not model"
+    },
     "Hobgoblin Phalanx": 1747,
     "Hunt Prey": 1760,
     "Hunt Will": 1760,
@@ -2878,7 +2866,6 @@
     "Inspiring Display": 1758,
     "Interpose": 1673,
     "Jury-Rig": 1744,
-    "Keep Up With Me!": 1688,
     "Kharnas's Blessing": 1761,
     "Lantern of Hope": 1758,
     "Lawbringer": 1760,
@@ -2893,7 +2880,9 @@
     "Metabolize Mutagen": 1743,
     "Monologue": 1747,
     "Mortal Reflection": 1684,
-    "My Turn!": 1688,
+    "My Turn!": {
+      "neverOffered": "its effect applies only if the creature performs an activity similar to an earlier one, and similarity to an earlier activity cannot be evaluated"
+    },
     "Nature's Patient Healing": {
       "neverOffered": "requires a natural environment (scene adjudication)"
     },
@@ -2910,10 +2899,13 @@
       "neverOffered": "a unique self-destruct (200 temp HP, a steam aura, then it explodes and dies)"
     },
     "Overtake Soul": 1686,
-    "Painted Replica": 1688,
+    "Painted Replica": {
+      "neverOffered": "it needs a creature to have died while engulfed, and the module has no engulf model"
+    },
     "Pallid Curse": 1699,
-    "Paracountess's Parry": 1688,
-    "Parasitic Rejuvenation": 1688,
+    "Parasitic Rejuvenation": {
+      "neverOffered": "it needs damage from wraithvine venom specifically; the log records that a held creature lost HP, not the source, and reading any damage would be a house simplification"
+    },
     "Pilgrim's Ward": 1759,
     "Pinpoint Weakness": 1760,
     "Plunderer's Command": 1759,
@@ -2932,7 +2924,6 @@
       "neverOffered": "only in the Lower Vault of Droskar's Crucible (a named location)"
     },
     "Raise Defenses": 1759,
-    "Rampant Growth": 1688,
     "Read the Cards": [
       1699,
       1701
@@ -2952,9 +2943,10 @@
       "neverOffered": "adventure-specific: Skurg must be in the Final Herald's space"
     },
     "Restore My Masterpiece": 1686,
-    "Revealing Hypothesis": 1688,
+    "Revealing Hypothesis": {
+      "neverOffered": "its precision damage rider applies to a single marked creature until another is targeted, which the module does not track"
+    },
     "Ride the Moonbeams": 1743,
-    "Rime Shield": 1688,
     "Ruinous Rage": 1668,
     "Sage's Analysis": 1760,
     "Sanguine Rain": 1762,
@@ -2991,7 +2983,6 @@
     },
     "Soul Gorge": 1685,
     "Soul Lock": 1685,
-    "Soulfire Inhalation": 1688,
     "Spotlight": 1759,
     "Stay in the Fight!": 1758,
     "Sting of the Lash": 1759,
@@ -3012,7 +3003,9 @@
     "There, There": 1684,
     "Thrash": 1613,
     "Thus Always to Tyrants": 1699,
-    "Tooth Tug": 1688,
+    "Tooth Tug": {
+      "neverOffered": "losing a tooth adds a flat check to Cast a Spell the module cannot enforce on the creature's casts, plus a Thievery-versus-Fortitude check"
+    },
     "Twin Parry": 1686,
     "Unbelievable Connection": 1744,
     "Undying Myth": 1675,
@@ -3029,10 +3022,7 @@
       1758
     ],
     "Water Healing": 1744,
-    "Wicked Bite": [
-      1688,
-      1701
-    ],
+    "Wicked Bite": 1701,
     "Word of Advice": 1759,
     "Word of Caution": 1759,
     "Word of Heroism": 1759,
@@ -4043,8 +4033,11 @@
       "ability": "Feast on Illness",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "eventHistory"
+      ]
     },
     {
       "creature": "Skurg",
@@ -4249,8 +4242,11 @@
       "ability": "Soulfire Inhalation",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "eventHistory"
+      ]
     },
     {
       "creature": "Vitalia",
@@ -4583,8 +4579,11 @@
       "ability": "Paracountess's Parry",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "eventHistory"
+      ]
     },
     {
       "creature": "Xoxren Killiani",
@@ -4981,32 +4980,44 @@
       "ability": "Rime Shield",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "eventHistory"
+      ]
     },
     {
       "creature": "Rime Dragon (Adult, Spellcaster)",
       "ability": "Rime Shield",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "eventHistory"
+      ]
     },
     {
       "creature": "Rime Dragon (Ancient, Spellcaster)",
       "ability": "Rime Shield",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "eventHistory"
+      ]
     },
     {
       "creature": "Rime Dragon (Young, Spellcaster)",
       "ability": "Rime Shield",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "eventHistory"
+      ]
     },
     {
       "creature": "Shroudwing",
@@ -5496,16 +5507,22 @@
       "ability": "Rampant Growth",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "eventHistory"
+      ]
     },
     {
       "creature": "Void Zombie",
       "ability": "Feed on Blood",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "eventHistory"
+      ]
     },
     {
       "creature": "Vrykolakas Ancient",
@@ -5560,8 +5577,11 @@
       "ability": "Consume Thoughts",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "eventHistory"
+      ]
     },
     {
       "creature": "Cecaelia Trapper",
@@ -6582,8 +6602,11 @@
       "ability": "Keep Up With Me!",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "eventHistory"
+      ]
     },
     {
       "creature": "Drunkard",
@@ -7869,8 +7892,11 @@
       "ability": "Drain Dreams",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "eventHistory"
+      ]
     },
     {
       "creature": "Risen Runelord Alaznist",
@@ -8353,8 +8379,11 @@
       "ability": "Soulfire Inhalation",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "eventHistory"
+      ]
     },
     {
       "creature": "Ndede",
