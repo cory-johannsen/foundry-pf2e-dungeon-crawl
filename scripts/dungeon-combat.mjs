@@ -73,6 +73,8 @@ import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
+import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
+import { applyEventHistory } from "./npc-event-history-apply.mjs"; // #1688
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
@@ -168,6 +170,10 @@ import { dropFormRestricted, formExecutionRefusal, formNote, formRestrictsStrike
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { rollOptionIsOn } from "./npc-prose-toggle.mjs"; // #1394
 import { getAbilityMemory, setAbilityMemory, clearAbilityMemory, clearAllAbilityMemory } from "./ability-memory.mjs";
+import {
+  buildEvent, appendEvent, rollTurn, snapshotHeld, getCreatureLog, setCreatureLog, clearCreatureEvents,
+  lastActionWas, usedAbilityRecently, heldCreatureTookDamage,
+} from "./creature-events.mjs"; // #1688
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
 import { auraCenterPoint, candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
 import { extinguish as extinguishFireSource, fireSourcesInEmanation, fireSourcesOnScene } from "./fire-sources.mjs";
@@ -8191,6 +8197,21 @@ function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
     case "abilityUsedSince":
       // #1672: the per-combat ability memory (ability-memory.mjs); no combat context -> false.
       return getAbilityMemory(ctx.combat, ctx.combatantId, predicate.memory) === predicate.state;
+    // #1688: the creature event log (creature-events.mjs); ctx.events overrides the combat flag.
+    case "lastActionWas":
+      return lastActionWas(eventsOfCtx(ctx), predicate, {
+        conditionsOf: (id) => Array.from(combatantById(ctx.combat, id)?.actor?.conditions ?? []).map((c) => c.slug),
+        traitsOf: (id) => Array.from(combatantById(ctx.combat, id)?.actor?.system?.traits?.value ?? []),
+      });
+    case "usedAbilityRecently":
+      return usedAbilityRecently(eventsOfCtx(ctx), predicate, { round: ctx.combat?.round ?? 0, worldTime: globalThis.game?.time?.worldTime ?? 0 });
+    case "heldCreatureTookDamage": {
+      const held = heldCreaturesOf(ctx.combat, ctx.combatantId)[predicate.source] ?? [];
+      return heldCreatureTookDamage(eventsOfCtx(ctx), predicate, {
+        heldIds: held.map((c) => c.id),
+        hpOf: (id) => combatantById(ctx.combat, id)?.actor?.system?.attributes?.hp?.value,
+      });
+    }
     case "handFree": {
       const hands = heldItemsOf(actor).reduce((n, i) => n + (Number(i.system.equipped.handsHeld) || 0), 0);
       return hands < 2;
@@ -8234,6 +8255,77 @@ function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
       );
     default:
       return false;
+  }
+}
+
+/** #1688: the creature log an evaluator context names: `ctx.events`, else the combatant's own in the combat flag. */
+const eventsOfCtx = (ctx) => ctx.events ?? getCreatureLog(ctx.combat, ctx.combatantId);
+
+/** #1688: the creatures `combatantId` holds right now, `{ swallowed: Combatant[], grabbed: Combatant[] }`
+ * (the `swallows` records naming it as swallower; the live grab record). */
+export function heldCreaturesOf(combat, combatantId) {
+  const holder = combatantById(combat, combatantId);
+  const swallowed = Object.entries(readSwallows(combat))
+    .filter(([, r]) => r?.swallowerId === combatantId)
+    .map(([id]) => combatantById(combat, id))
+    .filter(Boolean);
+  const grab = holder ? currentGrabTarget(combat, holder) : null;
+  return { swallowed, grabbed: grab?.target ? [grab.target] : [] };
+}
+
+/** #1688: the funnel's write -- the event an executed candidate left, appended to the combatant's log.
+ * Never throws (the log is advisory; a failed write must not stall the turn). */
+async function recordCreatureEvent(combat, combatant, candidate, executionResult, { strikeRecords, move }) {
+  try {
+    const log = getCreatureLog(combat, combatant.id);
+    const item = candidate.itemId ? Array.from(combatant.actor?.items ?? []).find((i) => i.id === candidate.itemId) : null;
+    const event = buildEvent(candidate, executionResult, {
+      round: combat.round ?? 0,
+      index: log.current.length,
+      worldTime: globalThis.game?.time?.worldTime ?? 0,
+      name: item?.name ?? null,
+      strikeRecords,
+      move,
+    });
+    if (event) await setCreatureLog(combat, combatant.id, appendEvent(log, event));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1688: recording the creature event failed:`, err?.message ?? err);
+  }
+}
+
+/** #1688: the feet an npcMove walked: the squares of `steps` reached (a disrupted move stops at `here`). */
+export function walkedFeet(steps, { disrupted = false, here = null, gridDistanceFt = 5 } = {}) {
+  let walked = steps ?? [];
+  if (disrupted) {
+    const idx = walked.findIndex((c) => here && c.gx === here.gx && c.gy === here.gy);
+    walked = idx >= 0 ? walked.slice(0, idx + 1) : [];
+  }
+  return walked.length * gridDistanceFt;
+}
+
+/**
+ * #1688: a turn change (the updateCombat hook). The combatant whose turn just ended snapshots the HP of the
+ * creatures it holds (`heldHpAtTurnEnd`, the baseline of "has taken damage since the end of its last turn");
+ * the combatant whose turn starts rolls its log (current -> previous). Never throws.
+ */
+export async function runCreatureEventsTurnChange(combat, changes) {
+  if (!combat || (changes?.turn === undefined && changes?.round === undefined)) return;
+  try {
+    if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
+    const previousId = combat.previous?.combatantId ?? null;
+    if (previousId && combatantById(combat, previousId)) {
+      const held = heldCreaturesOf(combat, previousId);
+      const hpById = Object.fromEntries(
+        [...held.swallowed, ...held.grabbed]
+          .map((c) => [c.id, c.actor?.system?.attributes?.hp?.value])
+          .filter(([, hp]) => typeof hp === "number"),
+      );
+      await setCreatureLog(combat, previousId, snapshotHeld(getCreatureLog(combat, previousId), hpById));
+    }
+    const current = combat.combatant ?? null;
+    if (current?.id) await setCreatureLog(combat, current.id, rollTurn(getCreatureLog(combat, current.id)));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1688: creature event turn change failed:`, err?.message ?? err);
   }
 }
 
@@ -9016,6 +9108,12 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
             summary: describeNpcSelfAbility(swallow.descriptor, { swallow: { targetName, dc: swallow.dc } }),
           });
         }
+        continue;
+      }
+      // #1688: a reviewed history ability (its text is in the table) is offered only by its own gate.
+      const history = await eventHistoryCandidate(combat, combatant, item);
+      if (history || matchEventEntry(getEventTable(), item)) {
+        if (history && history.entry.cost <= actionsRemaining) entries.push(eventHistoryEntry(combat, combatant, item, history));
         continue;
       }
       const descriptor = parseSelfAbility(item);
@@ -15280,6 +15378,84 @@ async function swallowCandidate(combat, combatant, item) {
   return { descriptor, target: grab.target, grab, dc };
 }
 
+/**
+ * #1688: whether `item` is a reviewed event-history ability (npc-event-history.mjs) whose history holds right
+ * now: `{ entry, targetId, damagedIds }` or null. The entry's predicates are read against the creature's event
+ * log, its frequency must not be spent and there must be something to gain (a heal needs HP missing, Soulfire
+ * Inhalation a creature damaged, a rider its live target, Keep Up With Me! an eligible ally). Re-resolved live by
+ * the executor. A changed description (hash mismatch) is not an entry, so is never offered.
+ */
+export async function eventHistoryCandidate(combat, combatant, item) {
+  const entry = matchEventEntry(await loadEventTable(), item);
+  if (!entry) return null;
+  const actor = combatant.actor;
+  const ctx = { combat, combatantId: combatant.id };
+  if (!entry.requirements.every((p) => npcSelfRequirementHolds(p, actor, [], ctx))) return null;
+  const log = getCreatureLog(combat, combatant.id);
+  const last = log.current.at(-1);
+  if (entry.frequency) {
+    const uses = item.system?.frequency?.value;
+    if (typeof uses === "number" && uses <= 0) return null;
+    const window = { round: "turn", minute: "minute" }[entry.frequency.per];
+    if (window && npcSelfRequirementHolds({ type: "usedAbilityRecently", name: item.name, window }, actor, [], ctx)) return null;
+  }
+  const hp = actor?.system?.attributes?.hp;
+  const hpMissing = typeof hp?.value === "number" && hp.value < hp.max;
+  const damagedIds = last?.damagedIds ?? [];
+  if (entry.heal?.perDamaged && !damagedIds.length) return null;
+  if (entry.rider?.kind === "healConditions" && !hpMissing) return null; // Rampant Growth: HP missing
+  const slug = actionItemSlug(item);
+  let effectSlug = null;
+  if (entry.effect) {
+    const effect = await fromUuid(entry.effect.uuid);
+    if (!effect) return null;
+    effectSlug = effect.slug;
+    if (entry.rider?.kind !== "allyEffect" && actorAlreadyHasEffectFrom(actor, item, effectSlug)) return null;
+  }
+  let targetId = null;
+  if (entry.rider?.kind === "condition" || entry.rider?.kind === "saveOutcomes") {
+    // the rider's target is the last action's first target, still standing and not immune
+    const target = combatantById(combat, last?.targetIds?.[0]);
+    if (!target || target.isDefeated || !target.actor || hasAbilityImmunity(target.actor, slug)) return null;
+    targetId = target.id;
+  } else if (entry.rider?.kind === "allyEffect") {
+    // the nearest eligible ally in range, never one carrying an excluded trait (a troop)
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    const descriptor = { family: "allyEffectSingle", params: { rangeFeet: entry.rider.rangeFeet, targetFilter: "creature" } };
+    const ally = resolveAllyBuffTargets(combat, combatant, descriptor, item, effectSlug)
+      .filter((c) => !entry.rider.excludeTraits.some((t) => Array.from(c.actor?.system?.traits?.value ?? []).includes(t)))
+      .map((c) => ({ c, d: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) }))
+      .sort((a, b) => a.d - b.d || String(a.c.id).localeCompare(String(b.c.id)))[0]?.c;
+    if (!ally) return null;
+    targetId = ally.id;
+  }
+  return { entry, targetId, damagedIds };
+}
+
+/** #1688: the vocabulary entry for an offered event-history ability (family `eventHistory`). */
+function eventHistoryEntry(combat, combatant, item, { entry, targetId, damagedIds }) {
+  const who = (id) => { const c = combatantById(combat, id); return c?.name ?? c?.actor?.name ?? id; };
+  const parts = [];
+  if (entry.effect) parts.push(entry.rider?.kind === "allyEffect" ? `gives ${who(targetId)} its effect` : "gains its effect");
+  if (entry.tempHp) parts.push(`${entry.tempHp} temporary HP`);
+  if (entry.heal?.perDamaged) parts.push(`regains ${entry.heal.perDamaged * damagedIds.length} HP (${entry.heal.perDamaged} per creature damaged, the excess as temporary HP)`);
+  else if (entry.heal) parts.push(`regains ${entry.heal.formula} HP`);
+  const r = entry.rider;
+  if (r?.kind === "condition") parts.push(`${who(targetId)} becomes ${r.slug} ${r.value}${r.endsOnHealing ? " until it receives healing" : ""}`);
+  if (r?.kind === "healConditions") parts.push(`removes ${r.remove.join(" and ")}${r.reduce ? ` and lowers ${r.reduce.slug} by ${r.reduce.by}` : ""}`);
+  if (r?.kind === "saveOutcomes") {
+    const fail = r.outcomes.failure;
+    parts.push(`${who(targetId)} makes a DC ${r.dc} ${r.save} save; on a failure it becomes ${fail.condition.slug} ${fail.condition.value}${fail.heal ? ` and the user regains ${fail.heal} HP` : ""}`);
+  }
+  return {
+    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "eventHistory", cost: entry.cost, traits: featGatingTraits(item),
+    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(entry.frequency),
+    targetId, affectedIds: targetId ? [targetId] : [],
+    summary: `${item.name}: ${parts.join("; ")}`,
+  };
+}
+
 /** #1421: an @Damage formula as one DamageRoll formula (a comma list is a group). */
 function swallowDamageFormula(damage) {
   return String(damage).includes(",") ? `{${damage}}` : String(damage);
@@ -17212,6 +17388,11 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
   if (planned.kind === "move") {
     const walk = await walkNpcMoveSteps(combat, combatant, planned.walk.start, planned.walk.waypoint.steps, gridSize, { suppressReactions });
     result.moveStatus = walk.disrupted ? "disrupted" : "moved";
+    // #1688: the mode and feet this move covered, for the creature event log.
+    result.move = {
+      mode: planned.budget.mode,
+      feet: walkedFeet(planned.walk.waypoint.steps, { disrupted: walk.disrupted, here: tokenCell(combatant.token, gridSize), gridDistanceFt }),
+    };
     if (carry.carrying) await finishCarry(combat, combatant, { start: planned.walk.start, gridSize });
     // #1037: damage along the path actually walked (a disrupted move stops
     // where the token did), the starting square included.
@@ -23041,6 +23222,15 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     return applyNpcSwallowWhole(combat, combatant, item, live.descriptor, candidate);
   }
   await loadCorpseTable(); // #1685
+  // #1688: a reviewed event-history ability (the history and its target are re-resolved live).
+  if (candidate.family === "eventHistory") {
+    const live = await eventHistoryCandidate(combat, combatant, item);
+    if (!live || (live.targetId ?? null) !== (candidate.targetId ?? null)) return { performed: false };
+    const result = await applyNpcEventHistory(combat, combatant, item, live.entry, live);
+    if (!result.performed) return result;
+    await postNpcSelfUsage(item);
+    return { ...result, attacks: 0 };
+  }
   const descriptor = parseSelfAbility(item);
   // #1062: Secure Brain is a synthetic entry built from the Collect Brain item.
   if (candidate.family === "brainSecure") {
@@ -23119,14 +23309,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     }
   }
 
-  try {
-    await item.toMessage?.();
-  } catch (err) {
-    console.warn(`#934: posting ${item.name}'s usage card failed:`, err.message);
-  }
-  if (item.system.frequency && item.system.frequency.value > 0) {
-    await item.update({ "system.frequency.value": item.system.frequency.value - 1 });
-  }
+  await postNpcSelfUsage(item);
   await setAbilityRecharge(combat, combatant.id, actionItemSlug(item), descriptor.rechargeFormula);
   // #1672: using the ability spends the memory its abilityUsedSince requirement read.
   for (const p of memoryRequirements) await clearAbilityMemory(combat, combatant.id, p.memory);
@@ -23138,6 +23321,76 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   }
   if (descriptor.glowRider) notes.push(`If it had Gone Dark, its glow reignites (not automated).`);
   return { ...result, attacks: 0, ...(notes.length ? { gmNote: notes.join("\n") } : {}) };
+}
+
+/** #934: the shared tail of an npcSelf use: the item's usage card, then one frequency use spent. */
+async function postNpcSelfUsage(item) {
+  try {
+    await item.toMessage?.();
+  } catch (err) {
+    console.warn(`#934: posting ${item.name}'s usage card failed:`, err.message);
+  }
+  if (item.system.frequency && item.system.frequency.value > 0) {
+    await item.update({ "system.frequency.value": item.system.frequency.value - 1 });
+  }
+}
+
+/**
+ * #1688: applies a reviewed event-history entry (npc-event-history-apply.mjs holds the logic; this builds its
+ * Foundry-touching deps from the helpers the precedent families use). `candidate` is the live
+ * `eventHistoryCandidate` result.
+ */
+async function applyNpcEventHistory(combat, combatant, item, entry, candidate) {
+  const target = combatantById(combat, candidate.targetId);
+  const slug = actionItemSlug(item);
+  const deps = {
+    createEffect: async (recipient, uuid) => {
+      try {
+        const effect = await fromUuid(uuid);
+        if (typeof effect?.toObject !== "function") return false;
+        await recipient.actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect, recipient)]);
+        return true;
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1688: applying ${item.name}'s effect failed:`, err?.message);
+        return false;
+      }
+    },
+    grantTempHp: async (actor, amount) => {
+      const existing = actor.system?.attributes?.hp?.temp ?? 0;
+      const next = largerTempHp(existing, amount);
+      if (next !== existing) await actor.update({ "system.attributes.hp.temp": next });
+    },
+    heal: (formula) => applyNpcSelfHeal(combatant, item, { params: { formula } }),
+    conditionValue: (actor, condition) => actor.getCondition?.(condition)?.value ?? 0,
+    raiseCondition: async (actor, condition, value, flags = null) => {
+      const existing = actor.getCondition?.(condition) ?? null;
+      const current = existing?.value ?? 0;
+      if (existing && current >= value) return { applied: false };
+      const made = await actor.increaseCondition(condition, { value: existing ? value - current : value });
+      for (const [key, flagValue] of Object.entries(flags ?? {})) await made?.setFlag?.(MODULE_ID, key, flagValue);
+      return { applied: true };
+    },
+    removeCondition: (actor, condition) => actor.decreaseCondition(condition, { forceRemove: true }),
+    lowerCondition: async (actor, condition, by) => {
+      for (let i = 0; i < by && actor.getCondition?.(condition); i += 1) await actor.decreaseCondition(condition);
+    },
+    rollSave: (saveTarget, descriptor) => rollNpcAbilitySave(combatant, saveTarget, item, descriptor),
+    recordExpiry: recordNpcAbilityExpiry,
+    now: () => globalThis.game?.time?.worldTime ?? 0,
+    writeImmunity: async (immuneTarget, seconds) => {
+      try {
+        const now = globalThis.game?.time?.worldTime ?? 0;
+        const live = Object.fromEntries(
+          Object.entries(immuneTarget.actor.flags?.[MODULE_ID]?.abilityImmunity ?? {}).filter(([, until]) => typeof until === "number" && until > now),
+        );
+        await immuneTarget.actor.setFlag(MODULE_ID, "abilityImmunity", { ...live, [slug]: now + seconds });
+        await mirrorImmunity({ targetActor: immuneTarget.actor, sourceActor: combatant.actor, item, window: secondsWindow(now + seconds, () => now) });
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1688: recording ${item.name}'s immunity failed:`, err?.message);
+      }
+    },
+  };
+  return applyEventHistory({ combat, combatant, item, entry, target, damagedIds: candidate.damagedIds ?? [], slug }, deps);
 }
 
 // --- #984: prose-table NPC abilities ----------------------------------------
@@ -23255,6 +23508,7 @@ export async function endProseTogglesAtCombatEnd(combat) {
   await endProseToggles(combat, deps);
   await endForms(combat, deps); // #1077
   await clearAllAbilityMemory(combat); // #1672
+  await clearCreatureEvents(combat); // #1688
 }
 
 // --- #983: NPC summon/conjure execution ------------------------------------
@@ -26727,6 +26981,8 @@ export async function applyAgentDecision(
   // and agentLog (recordAgentAction below). Stays undefined when the
   // branch found nothing to act on (target gone).
   let executionResult;
+  // #1688: how far a Stride moved (strideByPosture returns only a status string).
+  let strideMove = null;
   // #920: who this action is hostile against, resolved under the same
   // detection filter every executor below uses -- ends any Antagonize floor
   // those combatants hold on this one once the action is really taken.
@@ -26764,7 +27020,11 @@ export async function applyAgentDecision(
       );
       target = hazard ? { token: { x: hazard.x, y: hazard.y } } : null;
     }
+    const strideFrom = { x: combatant.token.x, y: combatant.token.y };
     executionResult = await strideByPosture(combat, combatant, candidate.posture, target);
+    // #1688: the log records how far the Stride went (straight-line squares between start and end).
+    const gridFt = combat.scene?.grid?.distance ?? 5;
+    strideMove = { mode: "land", feet: chebyshevSquares(strideFrom, { x: combatant.token.x, y: combatant.token.y }, combat.scene?.grid?.size ?? 100) * gridFt };
   } else if (candidate.type === "seek") {
     // #616: matrix/conditions refresh inside performSeek, so the next
     // getPendingAgentTurn (below) rebuilds candidates from the new matrix.
@@ -27175,6 +27435,13 @@ export async function applyAgentDecision(
   await recordAgentAction(combat, combatant, candidate, executionResult, rationale, "model", recordInfo);
 
   if (hostileIds.length) await clearAntagonizeOnHostileAction(combat, combatant, hostileIds);
+
+  // #1688: the one write funnel of the creature event log.
+  await recordCreatureEvent(combat, combatant, candidate, executionResult, {
+    // KNOWN GAP (#1688): a Strike executor reports only an outcome string, so a hit fully absorbed by resistance still logs as damaged.
+    strikeRecords: strikeRecordsOf(candidate, executionResult),
+    move: strideMove,
+  });
 
   const turnState = getAgentTurnState(combat, combatantId);
   const nextTurnState = recordLastAction(applyCandidateToTurnState(turnState, applied), {

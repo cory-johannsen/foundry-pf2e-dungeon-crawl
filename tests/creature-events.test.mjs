@@ -1,0 +1,303 @@
+// tests/creature-events.test.mjs
+import { describe, it, expect } from "vitest";
+import {
+  buildEvent, appendEvent, rollTurn, snapshotHeld, emptyLog,
+  lastActionWas, usedAbilityRecently, heldCreatureTookDamage,
+  getCreatureLog, setCreatureLog, clearCreatureEvents,
+} from "../scripts/creature-events.mjs";
+import { lastActionSatisfies } from "../scripts/npc-strike-shapes.mjs";
+import { initAgentTurnState, recordLastAction, lastActionTypeOf } from "../scripts/agent-candidates.mjs";
+
+// #1688: the per-creature event log and the three history predicates over it.
+
+function fakeCombat() {
+  const flags = {};
+  return {
+    flags,
+    getFlag: (_m, key) => flags[key],
+    setFlag: async (_m, key, value) => { flags[key] = value; },
+    unsetFlag: async (_m, key) => { delete flags[key]; },
+  };
+}
+const meta = (extra = {}) => ({ round: 1, index: 0, worldTime: 1000, ...extra });
+const strike = (slug, outcome, targetId = "pc", extra = {}) => ({ slug, targetId, outcome, ...extra });
+const strikeEvent = (records, extra = {}) =>
+  buildEvent({ type: "strike", actionSlug: records.at(-1).slug, targetId: records.at(-1).targetId }, records.at(-1).outcome, meta({ strikeRecords: records, ...extra }));
+const logOf = (...events) => events.reduce(appendEvent, emptyLog());
+const noCtx = { conditionsOf: () => [], traitsOf: () => [] };
+
+describe("buildEvent (#1688)", () => {
+  it("a Strike: outcome, target, limb and damaged from the strike records", () => {
+    const event = strikeEvent([strike("feeding-tendril", "success")]);
+    expect(event).toEqual({
+      round: 1, index: 0, worldTime: 1000, kind: "strike", name: "feeding-tendril", outcome: "success",
+      targetIds: ["pc"], damagedIds: ["pc"], limb: "feeding-tendril",
+    });
+  });
+  it("a missed Strike damaged nobody", () => {
+    const event = strikeEvent([strike("jaws", "failure")]);
+    expect(event).toMatchObject({ outcome: "failure", damagedIds: [] });
+  });
+  it("a hit the record marks as dealing no damage is a success, not damaged", () => {
+    const event = strikeEvent([strike("jaws", "success", "pc", { damaged: false })]);
+    expect(event).toMatchObject({ outcome: "success", damagedIds: [] });
+  });
+  it("a multi-Strike records its final Strike (as lastAction does): outcome, limb, target", () => {
+    const event = buildEvent(
+      { type: "multiStrike", targetId: "a" }, null,
+      meta({ strikeRecords: [strike("claw", "criticalSuccess", "a"), strike("jaws", "failure", "b")] }),
+    );
+    expect(event).toMatchObject({ kind: "strike", outcome: "failure", limb: "jaws", targetIds: ["b"], damagedIds: [] });
+  });
+  it("a Strike-plus npcMove is a strike entry", () => {
+    const event = buildEvent({ type: "npcMove", kind: "strike", name: "Pounce" }, { performed: true }, meta({ strikeRecords: [strike("claw", "success")] }));
+    expect(event.kind).toBe("strike");
+  });
+  it("a Fly records its mode and feet", () => {
+    const event = buildEvent({ type: "npcMove", kind: "move", name: "Fly" }, { performed: true, move: { mode: "fly", feet: 45 } }, meta());
+    expect(event).toMatchObject({ kind: "move", name: "Fly", move: { mode: "fly", feet: 45 } });
+  });
+  it("a stride takes its move from the funnel's measurement", () => {
+    const event = buildEvent({ type: "stride", posture: "approach" }, "moved", meta({ move: { mode: "land", feet: 25 } }));
+    expect(event).toMatchObject({ kind: "move", move: { mode: "land", feet: 25 } });
+  });
+  it("a stride that did not move records nothing", () => {
+    expect(buildEvent({ type: "stride", posture: "approach" }, "no-speed", meta())).toBeNull();
+  });
+  it("an ability is named from the funnel's resolved item name", () => {
+    const event = buildEvent({ type: "npcSelf", itemId: "i1" }, { performed: true }, meta({ name: "Arcane Strike" }));
+    expect(event).toMatchObject({ kind: "ability", name: "Arcane Strike", targetIds: [], damagedIds: [] });
+  });
+  it("an ability is named from candidate.name when the funnel gave none", () => {
+    expect(buildEvent({ type: "npcAbility", name: "Frightful Presence", affectedIds: ["a"] }, { performed: true }, meta())).toMatchObject({
+      kind: "ability", name: "Frightful Presence", targetIds: ["a"],
+    });
+  });
+  it("a breath weapon damaged every target that did not critically succeed", () => {
+    const event = buildEvent(
+      { type: "breathWeapon", itemId: "i1", affectedIds: ["a", "b", "c"] },
+      [{ targetId: "a", outcome: "failure" }, { targetId: "b", outcome: "criticalSuccess" }, { targetId: "c", outcome: "success" }],
+      meta({ name: "Soulfire Breath" }),
+    );
+    expect(event).toMatchObject({ kind: "ability", name: "Soulfire Breath", targetIds: ["a", "b", "c"], damagedIds: ["a", "c"] });
+  });
+  it("an executor-reported damagedIds is used as is", () => {
+    const event = buildEvent({ type: "npcAbility", name: "Burst", affectedIds: ["a", "b"] }, { performed: true, damagedIds: ["b"] }, meta());
+    expect(event.damagedIds).toEqual(["b"]);
+  });
+  it("a cast records kind cast and its target", () => {
+    const event = buildEvent({ type: "cast", spellId: "s", targetId: "t" }, { outcome: "failure" }, meta({ name: "Fireball" }));
+    expect(event).toMatchObject({ kind: "cast", name: "Fireball", targetIds: ["t"] });
+  });
+  it("a skipped or empty result records nothing", () => {
+    expect(buildEvent({ type: "strike", actionSlug: "claw", targetId: "pc" }, { skipped: "target out of reach" }, meta())).toBeNull();
+    expect(buildEvent({ type: "cast", spellId: "s", targetId: "t" }, undefined, meta())).toBeNull();
+  });
+});
+
+describe("log lifetime (#1688)", () => {
+  const e = (name, extra = {}) => ({ round: 1, index: 0, worldTime: 0, kind: "ability", name, targetIds: [], damagedIds: [], ...extra });
+  it("appendEvent adds to the current turn without mutating", () => {
+    const log = emptyLog();
+    const next = appendEvent(log, e("A"));
+    expect(log.current).toEqual([]);
+    expect(next.current).toHaveLength(1);
+  });
+  it("rollTurn: current becomes previous; the turn after that it is gone", () => {
+    const one = rollTurn(logOf(e("A")));
+    expect(one.previous.map((x) => x.name)).toEqual(["A"]);
+    expect(one.current).toEqual([]);
+    const two = rollTurn(one);
+    expect(two.previous).toEqual([]);
+  });
+  it("rollTurn keeps the held-HP snapshot", () => {
+    const rolled = rollTurn(snapshotHeld(emptyLog(), { g: 12 }));
+    expect(rolled.heldHpAtTurnEnd).toEqual({ g: 12 });
+  });
+  it("snapshotHeld replaces the whole snapshot", () => {
+    const log = snapshotHeld(snapshotHeld(emptyLog(), { g: 12 }), { h: 3 });
+    expect(log.heldHpAtTurnEnd).toEqual({ h: 3 });
+  });
+  it("the flag helpers round-trip per combatant and clear at combat end", async () => {
+    const combat = fakeCombat();
+    expect(getCreatureLog(combat, "c1")).toEqual(emptyLog());
+    await setCreatureLog(combat, "c1", logOf(e("A")));
+    await setCreatureLog(combat, "c2", logOf(e("B")));
+    expect(getCreatureLog(combat, "c1").current[0].name).toBe("A");
+    expect(getCreatureLog(combat, "c2").current[0].name).toBe("B");
+    await clearCreatureEvents(combat);
+    expect(getCreatureLog(combat, "c1")).toEqual(emptyLog());
+    expect(combat.flags.creatureEvents).toBeUndefined();
+  });
+  it("tolerates a missing combat", async () => {
+    expect(getCreatureLog(null, "c1")).toEqual(emptyLog());
+    await clearCreatureEvents(null);
+  });
+});
+
+describe("lastActionWas (#1688)", () => {
+  const fly = (feet, mode = "fly") => buildEvent({ type: "npcMove", kind: "move", name: "Fly" }, { performed: true, move: { mode, feet } }, meta());
+  const rime = { kind: "move", mode: "fly", minFeet: 40 };
+  it("a Fly of 40 ft satisfies Rime Shield; 35 ft does not", () => {
+    expect(lastActionWas(logOf(fly(40)), rime, noCtx)).toBe(true);
+    expect(lastActionWas(logOf(fly(45)), rime, noCtx)).toBe(true);
+    expect(lastActionWas(logOf(fly(35)), rime, noCtx)).toBe(false);
+  });
+  it("a 40 ft move in land mode is not a Fly", () => {
+    expect(lastActionWas(logOf(fly(40, "land")), rime, noCtx)).toBe(false);
+  });
+  it("an empty log, or a move with no recorded distance, is false", () => {
+    expect(lastActionWas(emptyLog(), rime, noCtx)).toBe(false);
+    const bare = buildEvent({ type: "npcMove", kind: "move", name: "Fly" }, { performed: true }, meta());
+    expect(lastActionWas(logOf(bare), rime, noCtx)).toBe(false);
+  });
+  it("an action two back is not the last action", () => {
+    const log = logOf(fly(40), strikeEvent([strike("claw", "success")]));
+    expect(lastActionWas(log, rime, noCtx)).toBe(false);
+    expect(lastActionWas(log, { kind: "strike" }, noCtx)).toBe(true);
+  });
+  it("the previous turn's last entry is not the last action", () => {
+    expect(lastActionWas(rollTurn(logOf(fly(40))), rime, noCtx)).toBe(false);
+  });
+  it("name matches slug-normalized (Arcane Strike, Soulfire Breath)", () => {
+    const arcane = buildEvent({ type: "npcSelf" }, { performed: true }, meta({ name: "Arcane Strike" }));
+    expect(lastActionWas(logOf(arcane), { name: "Arcane Strike" }, noCtx)).toBe(true);
+    expect(lastActionWas(logOf(arcane), { name: "arcane-strike" }, noCtx)).toBe(true);
+    expect(lastActionWas(logOf(arcane), { name: "Soulfire Breath" }, noCtx)).toBe(false);
+  });
+  it("a missed Strike fails success; a hit passes; the wrong limb fails", () => {
+    const feed = { kind: "strike", limb: "feeding tendril", success: true };
+    expect(lastActionWas(logOf(strikeEvent([strike("feeding-tendril", "success")])), feed, noCtx)).toBe(true);
+    expect(lastActionWas(logOf(strikeEvent([strike("feeding-tendril", "criticalSuccess")])), feed, noCtx)).toBe(true);
+    expect(lastActionWas(logOf(strikeEvent([strike("feeding-tendril", "failure")])), feed, noCtx)).toBe(false);
+    expect(lastActionWas(logOf(strikeEvent([strike("claw", "success")])), feed, noCtx)).toBe(false);
+  });
+  it("success versus damaged: a fully resisted hit is a success, not damaged", () => {
+    const resisted = logOf(strikeEvent([strike("jaws", "success", "pc", { damaged: false })]));
+    expect(lastActionWas(resisted, { kind: "strike", limb: "jaws", success: true }, noCtx)).toBe(true);
+    expect(lastActionWas(resisted, { kind: "strike", limb: "jaws", success: true, damaged: true }, noCtx)).toBe(false);
+    const hit = logOf(strikeEvent([strike("jaws", "success")]));
+    expect(lastActionWas(hit, { kind: "strike", limb: "jaws", success: true, damaged: true }, noCtx)).toBe(true);
+  });
+  it("the target filter reads the first target's condition (Feast on Illness)", () => {
+    const feast = { kind: "strike", limb: "pseudopod", success: true, target: { condition: "sickened" } };
+    const log = logOf(strikeEvent([strike("pseudopod", "success", "pc")]));
+    expect(lastActionWas(log, feast, { conditionsOf: (id) => (id === "pc" ? ["sickened"] : []), traitsOf: () => [] })).toBe(true);
+    expect(lastActionWas(log, feast, { conditionsOf: () => ["frightened"], traitsOf: () => [] })).toBe(false);
+    expect(lastActionWas(log, feast, noCtx)).toBe(false);
+  });
+  it("the target filter reads a trait", () => {
+    const log = logOf(strikeEvent([strike("claw", "success", "pc")]));
+    expect(lastActionWas(log, { target: { trait: "undead" } }, { conditionsOf: () => [], traitsOf: () => ["undead"] })).toBe(true);
+    expect(lastActionWas(log, { target: { trait: "undead" } }, noCtx)).toBe(false);
+  });
+  it("a bare predicate is true for any last action; an unknown field never passes silently", () => {
+    expect(lastActionWas(logOf(fly(10)), {}, noCtx)).toBe(true);
+    expect(lastActionWas(logOf(fly(10)), { kind: "cast" }, noCtx)).toBe(false);
+  });
+
+  describe("agrees with lastActionSatisfies for the same Strike cases", () => {
+    const cases = [
+      { label: "hit", records: [strike("claw", "success")] },
+      { label: "critical hit", records: [strike("claw", "criticalSuccess")] },
+      { label: "miss", records: [strike("claw", "failure")] },
+      { label: "critical miss", records: [strike("claw", "criticalFailure")] },
+      { label: "other limb", records: [strike("jaws", "success")] },
+      { label: "multi-Strike ending on a miss", records: [strike("claw", "success"), strike("claw", "failure")] },
+      { label: "multi-Strike ending on a hit", records: [strike("claw", "failure"), strike("claw", "success")] },
+    ];
+    const pairs = [
+      [{ kind: "strike" }, [{ type: "lastActionWasStrike" }]],
+      [{ kind: "strike", success: true }, [{ type: "lastStrikeHit" }]],
+      [{ kind: "strike", limb: "claw" }, [{ type: "lastStrikeLimb", value: "claw" }]],
+      [{ kind: "strike", limb: "claws", success: true }, [{ type: "lastStrikeLimb", value: "claw" }, { type: "lastStrikeHit" }]],
+      [{ kind: "strike", damaged: true }, [{ type: "lastActionDealtDamage" }]],
+    ];
+    for (const c of cases) {
+      for (const [mine, theirs] of pairs) {
+        it(`${c.label}: ${JSON.stringify(mine)}`, () => {
+          const turn = recordLastAction(initAgentTurnState(), { type: "strike", strikeRecords: c.records });
+          const expected = lastActionSatisfies(turn.lastAction, theirs);
+          expect(lastActionWas(logOf(strikeEvent(c.records)), mine, noCtx)).toBe(expected);
+        });
+      }
+    }
+    it("a non-Strike last action satisfies neither", () => {
+      const turn = recordLastAction(initAgentTurnState(), { type: lastActionTypeOf({ type: "npcSelf" }) });
+      expect(lastActionSatisfies(turn.lastAction, [{ type: "lastActionWasStrike" }])).toBe(false);
+      const arcane = buildEvent({ type: "npcSelf" }, { performed: true }, meta({ name: "Arcane Strike" }));
+      expect(lastActionWas(logOf(arcane), { kind: "strike" }, noCtx)).toBe(false);
+    });
+  });
+});
+
+describe("usedAbilityRecently (#1688)", () => {
+  const ability = (name, worldTime) => buildEvent({ type: "npcSelf" }, { performed: true }, meta({ name, worldTime }));
+  const at = (worldTime) => ({ round: 3, worldTime });
+  it("turn: this turn's entries only", () => {
+    const log = logOf(ability("Rend", 0));
+    expect(usedAbilityRecently(log, { name: "Rend", window: "turn" }, at(10))).toBe(true);
+    expect(usedAbilityRecently(rollTurn(log), { name: "Rend", window: "turn" }, at(10))).toBe(false);
+  });
+  it("lastTurn: the previous turn's entries only", () => {
+    const log = logOf(ability("Rend", 0));
+    expect(usedAbilityRecently(log, { name: "Rend", window: "lastTurn" }, at(10))).toBe(false);
+    expect(usedAbilityRecently(rollTurn(log), { name: "Rend", window: "lastTurn" }, at(10))).toBe(true);
+    expect(usedAbilityRecently(rollTurn(rollTurn(log)), { name: "Rend", window: "lastTurn" }, at(10))).toBe(false);
+  });
+  it("minute: just inside 60 s counts, just outside does not", () => {
+    const log = logOf(ability("Rend", 1000));
+    expect(usedAbilityRecently(log, { name: "Rend", window: "minute" }, at(1059))).toBe(true);
+    expect(usedAbilityRecently(log, { name: "Rend", window: "minute" }, at(1060))).toBe(true);
+    expect(usedAbilityRecently(log, { name: "Rend", window: "minute" }, at(1061))).toBe(false);
+  });
+  it("minute covers the previous turn too; an entry with no worldTime never matches", () => {
+    const log = rollTurn(logOf(ability("Rend", 1000)));
+    expect(usedAbilityRecently(log, { name: "Rend", window: "minute" }, at(1030))).toBe(true);
+    const bare = { round: 1, index: 0, kind: "ability", name: "Rend", targetIds: [], damagedIds: [] };
+    expect(usedAbilityRecently(logOf(bare), { name: "Rend", window: "minute" }, at(1))).toBe(false);
+  });
+  it("only ability entries of that name count", () => {
+    const log = logOf(strikeEvent([strike("rend", "success")]), ability("Other", 0));
+    expect(usedAbilityRecently(log, { name: "Rend", window: "turn" }, at(1))).toBe(false);
+  });
+  it("an unknown window is false", () => {
+    expect(usedAbilityRecently(logOf(ability("Rend", 0)), { name: "Rend", window: "week" }, at(1))).toBe(false);
+  });
+});
+
+describe("heldCreatureTookDamage (#1688)", () => {
+  const predicate = { source: "swallowed", noOtherAction: true };
+  const hp = (map) => (id) => map[id];
+  const action = { round: 1, index: 0, worldTime: 0, kind: "ability", name: "Bite", targetIds: [], damagedIds: [] };
+  it("damage after the turn-end snapshot counts", () => {
+    const log = snapshotHeld(emptyLog(), { g: 20 });
+    expect(heldCreatureTookDamage(log, predicate, { heldIds: ["g"], hpOf: hp({ g: 14 }) })).toBe(true);
+  });
+  it("no change, or healing, since the snapshot does not count (damage before it is already in it)", () => {
+    const log = snapshotHeld(emptyLog(), { g: 14 });
+    expect(heldCreatureTookDamage(log, predicate, { heldIds: ["g"], hpOf: hp({ g: 14 }) })).toBe(false);
+    expect(heldCreatureTookDamage(log, predicate, { heldIds: ["g"], hpOf: hp({ g: 18 }) })).toBe(false);
+  });
+  it("a second action this turn blocks it", () => {
+    const log = appendEvent(snapshotHeld(emptyLog(), { g: 20 }), action);
+    expect(heldCreatureTookDamage(log, predicate, { heldIds: ["g"], hpOf: hp({ g: 5 }) })).toBe(false);
+  });
+  it("a creature held after the snapshot has none and gives no damage", () => {
+    const log = snapshotHeld(emptyLog(), { g: 20 });
+    expect(heldCreatureTookDamage(log, predicate, { heldIds: ["late"], hpOf: hp({ late: 1 }) })).toBe(false);
+  });
+  it("a creature no longer held (left) does not count", () => {
+    const log = snapshotHeld(emptyLog(), { g: 20 });
+    expect(heldCreatureTookDamage(log, predicate, { heldIds: [], hpOf: hp({ g: 1 }) })).toBe(false);
+  });
+  it("any one of several held creatures suffices; an unreadable HP is false", () => {
+    const log = snapshotHeld(emptyLog(), { a: 10, b: 10 });
+    expect(heldCreatureTookDamage(log, predicate, { heldIds: ["a", "b"], hpOf: hp({ a: 10, b: 9 }) })).toBe(true);
+    expect(heldCreatureTookDamage(log, predicate, { heldIds: ["a"], hpOf: hp({}) })).toBe(false);
+  });
+  it("survives the turn rollover (the snapshot is taken at the end of the previous turn)", () => {
+    const log = rollTurn(snapshotHeld(emptyLog(), { g: 20 }));
+    expect(heldCreatureTookDamage(log, predicate, { heldIds: ["g"], hpOf: hp({ g: 19 }) })).toBe(true);
+  });
+});

@@ -11,6 +11,7 @@ import { parseTrample } from "../scripts/npc-trample.mjs";
 import { parseStrikePlusAbility } from "../scripts/npc-strike-shapes.mjs";
 import { matchProseEntry } from "../scripts/npc-prose-table.mjs";
 import { undyingMythEntryFor } from "../scripts/undying-myth.mjs";
+import { matchEventEntry, LEFT_OUT as EVENT_LEFT_OUT } from "../scripts/npc-event-history.mjs";
 
 const PARSERS = {
   summon: parseSummonAbility,
@@ -231,28 +232,12 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Blood in the Water": 1687,
   "Siphon Blood": 1687,
   "Consume Essence": 1687,
-  "Paracountess's Parry": 1688,
-  "My Turn!": 1688,
-  "Heart Break": 1688,
-  "Revealing Hypothesis": 1688,
-  "Painted Replica": 1688,
-  "Parasitic Rejuvenation": 1688,
-  "Rampant Growth": 1688,
   "Hunter's Onslaught": 1760,
   // #1587: the conditionalRider screen (spec
   // docs/superpowers/specs/2026-12-07-conditional-rider-screen-design.md).
   // An array lists every owning ticket, ascending (an ability in two groups).
-  "Rime Shield": 1688,
   "Suck Blood": 1688,
-  "Soulfire Inhalation": 1688,
   "Feed": 1688,
-  "Feed on Blood": 1688,
-  "Feast on Illness": 1688,
-  "Eye Pluck": 1688,
-  "Tooth Tug": 1688,
-  "Consume Thoughts": 1688,
-  "Drain Dreams": 1688,
-  "Keep Up With Me!": 1688,
   "Warded Casting": 1699,
   "Pallid Curse": 1699,
   "Blood Soak": 1699,
@@ -280,13 +265,15 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Grasping Tendrils": 1702,
   "Restorative Familiar": 1702,
   "Fungal Possession": 1702,
-  "Wicked Bite": Object.freeze([1688, 1701]),
+  "Wicked Bite": 1701, // #1688 built none of it (the table has no Wicked Bite entry)
   "Debilitating Strike": Object.freeze([1699, 1701]),
   "Precise Debilitations": Object.freeze([1699, 1701]),
   "Read the Cards": Object.freeze([1699, 1701]),
   "Warning Hoot": Object.freeze([1699, 1758]),
   "Shelyn's Thanks": Object.freeze([1699, 1758]),
   "Ancestral Response": Object.freeze([1699, 1758]),
+  // #1688: abilities the event-history table reviewed and left out, each with its reason.
+  ...Object.fromEntries(EVENT_LEFT_OUT.map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),
   "Raise Bone Wall": Object.freeze({ neverOffered: "only in the Lower Vault of Droskar's Crucible (a named location)" }),
   "Nature's Patient Healing": Object.freeze({ neverOffered: "requires a natural environment (scene adjudication)" }),
   "Grab Debris": Object.freeze({ neverOffered: "requires its nest or another environment rich with debris" }),
@@ -352,7 +339,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser
  * that throws counts as not matching. */
-export function handlersFor(item, proseEntries, undyingTable) {
+export function handlersFor(item, proseEntries, undyingTable, eventTable) {
   const handlers = [];
   for (const [name, parse] of Object.entries(PARSERS)) {
     try {
@@ -370,6 +357,12 @@ export function handlersFor(item, proseEntries, undyingTable) {
   // table (scripts/undying-myth.mjs) in the death-reaction seam, not a self ability.
   try {
     if (undyingMythEntryFor(item, undyingTable)) handlers.push("undyingMyth");
+  } catch {
+    // not matched
+  }
+  // #1688: the reviewed event-history table (scripts/npc-event-history.mjs) offers its abilities by history.
+  try {
+    if (matchEventEntry(eventTable, item)) handlers.push("eventHistory");
   } catch {
     // not matched
   }
@@ -435,8 +428,8 @@ const PATTERNS = [
 
 /** Why `parseSelfAbility` does not offer `item`. Ordered: handledElsewhere,
  * then the pattern table; `unclassified` only if nothing matched. */
-export function classifyRemainder(item, proseEntries, undyingTable) {
-  const handlers = handlersFor(item, proseEntries, undyingTable);
+export function classifyRemainder(item, proseEntries, undyingTable, eventTable) {
+  const handlers = handlersFor(item, proseEntries, undyingTable, eventTable);
   if (handlers.length) return { shape: "handledElsewhere", blockedBy: null, handlers };
   const html = String(item?.system?.description?.value ?? "");
   const text = renderPlain(html);
@@ -455,11 +448,11 @@ export function classifyRemainder(item, proseEntries, undyingTable) {
 /** One golden-audit row for a slice entry. Offered rows carry the family and
  * the deterministic summary the reasoning model sees; not-offered rows carry
  * the classifier's shape (and handlers, when another parser claims them). */
-export function auditRow(entry, proseEntries, undyingTable) {
+export function auditRow(entry, proseEntries, undyingTable, eventTable) {
   const descriptor = parseSelfAbility(entry.item);
   const base = { creature: entry.actor, ability: entry.name };
   if (descriptor) return { ...base, family: descriptor.family, summary: describeNpcSelfAbility(descriptor) };
-  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable);
+  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable);
   return { ...base, family: null, summary: null, shape, blockedBy, ...(handlers ? { handlers } : {}) };
 }
 

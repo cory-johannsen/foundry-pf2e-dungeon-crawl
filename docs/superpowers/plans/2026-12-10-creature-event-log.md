@@ -72,11 +72,11 @@
   - `lastActionWas(log, predicate, { conditionsOf, traitsOf }): boolean`, `usedAbilityRecently(log, predicate, { round, worldTime }): boolean`, `heldCreatureTookDamage(log, predicate, { heldIds, hpOf }): boolean`
   - (impure, in the same file) `getCreatureLog(combat, combatantId)`, `setCreatureLog(combat, combatantId, log)`, `clearCreatureEvents(combat)`; the flag is `creatureEvents` `{ [combatantId]: CreatureLog }`.
 
-- [ ] **Step 1: Write failing tests:** every Review Focus predicate case (including the Strike cases cross-checked against `lastActionSatisfies` from `npc-strike-shapes.mjs` for agreement), the lifetime and window cases, `buildEvent` for a Strike (outcome and targets from `strikeRecordsOf`-shaped records), a Fly (`move`), an ability named from `candidate.name`, a cast.
-- [ ] **Step 2: Run** `npx vitest run tests/creature-events.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the exports above; the flag helpers mirror `ability-memory.mjs`.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1688: creature event log and history predicates`.
+- [x] **Step 1: Write failing tests:** every Review Focus predicate case (including the Strike cases cross-checked against `lastActionSatisfies` from `npc-strike-shapes.mjs` for agreement), the lifetime and window cases, `buildEvent` for a Strike (outcome and targets from `strikeRecordsOf`-shaped records), a Fly (`move`), an ability named from `candidate.name`, a cast.
+- [x] **Step 2: Run** `npx vitest run tests/creature-events.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the exports above; the flag helpers mirror `ability-memory.mjs`.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1688: creature event log and history predicates`.
 
 ### Task 2: Wire the log into combat
 
@@ -88,11 +88,11 @@
 - Consumes: Task 1 exports.
 - Produces: after each executed candidate the actor's log holds its event; at a turn change the previous combatant's `heldHpAtTurnEnd` holds each held creature's HP (swallowed via the `swallows` flag, grabbed via `currentGrabTarget`) and the log rolls over when that creature's next turn starts; `npcSelfRequirementHolds(predicate, actor, opponents, ctx)` with cases `lastActionWas`, `usedAbilityRecently`, `heldCreatureTookDamage`.
 
-- [ ] **Step 1: Write failing tests** (stub combat as `dungeon-combat-npc-self-execution.test.mjs` does): a Strike, a Stride-with-fly of 45 ft and a Soulfire-Breath-like save ability each leave the right event (with `damagedIds`); a turn change snapshots held HP; the rollover keeps one previous turn; combat end clears; the evaluator cases answer from the log.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-creature-events.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the wiring; add `damagedIds` / `move` to only those executor results that lack them (read each executor's return before editing).
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-execution.test.mjs tests/npc-strike-shapes*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1688: write the creature event log from the action funnel`.
+- [x] **Step 1: Write failing tests** (stub combat as `dungeon-combat-npc-self-execution.test.mjs` does): a Strike, a Stride-with-fly of 45 ft and a Soulfire-Breath-like save ability each leave the right event (with `damagedIds`); a turn change snapshots held HP; the rollover keeps one previous turn; combat end clears; the evaluator cases answer from the log.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-creature-events.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the wiring; add `damagedIds` / `move` to only those executor results that lack them (read each executor's return before editing).
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-execution.test.mjs tests/npc-strike-shapes*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1688: write the creature event log from the action funnel`.
 
 ### Task 3: Reviewed table
 
@@ -103,11 +103,11 @@
 **Interfaces:**
 - Entry: `{ key, name, descriptionHash, cost, requirements: Predicate[], effect?: { uuid }, tempHp?: number, heal?: { formula } | { perDamaged: 10, excessAsTempHp: true, tempHpMinutes: 1 }, rider?: { kind: "condition", slug, value, endsOnHealing?: true } | { kind: "saveOutcomes", save, dc, immunityMinutes?, outcomes: {...} } | { kind: "allyEffect", rangeFeet: 30, excludeTraits: ["troop"] } | { kind: "healConditions", remove: string[], reduce: { slug: "enfeebled", by: 2 } }, frequency?: { max, per }, reviewer, fixture: { name, cost, descriptionHash } }`.
 
-- [ ] **Step 1: Write failing tests:** each of the real texts in the fixture (copied from `tests/fixtures/npc-self-ability-slice.json`: the nine abilities' 14 texts plus Parasitic Rejuvenation, Eye Pluck, Tooth Tug, My Turn!, Heart Break, Painted Replica, Revealing Hypothesis) matches exactly its own entry and a one-word change matches none; every heal formula, DC, damage figure and effect UUID equals the item's own `@Damage` / `@Check` / `@UUID`; Rime Shield's four entries differ by temp HP and each matches only its own text; the left-out items have no entry and appear in a `LEFT_OUT` list with their reasons; the validator rejects an unknown predicate or rider kind and a missing hash.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-event-history-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Write the table and module** by reading each fixture text; confirm the Drill Sergeant's effect `TMxGd734w9od0C8O` and Furnerico's `jjSMbM3FCI3gLXCz` exist in the installed pf2e packs and record that in each `reviewer`.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1688: reviewed event-history ability table`.
+- [x] **Step 1: Write failing tests:** each of the real texts in the fixture (copied from `tests/fixtures/npc-self-ability-slice.json`: the nine abilities' 14 texts plus Parasitic Rejuvenation, Eye Pluck, Tooth Tug, My Turn!, Heart Break, Painted Replica, Revealing Hypothesis) matches exactly its own entry and a one-word change matches none; every heal formula, DC, damage figure and effect UUID equals the item's own `@Damage` / `@Check` / `@UUID`; Rime Shield's four entries differ by temp HP and each matches only its own text; the left-out items have no entry and appear in a `LEFT_OUT` list with their reasons; the validator rejects an unknown predicate or rider kind and a missing hash.
+- [x] **Step 2: Run** `npx vitest run tests/npc-event-history-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Write the table and module** by reading each fixture text; confirm the Drill Sergeant's effect `TMxGd734w9od0C8O` and Furnerico's `jjSMbM3FCI3gLXCz` exist in the installed pf2e packs and record that in each `reviewer`.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1688: reviewed event-history ability table`.
 
 ### Task 4: Offer the entries
 
@@ -118,11 +118,11 @@
 **Interfaces:**
 - Produces: `async function eventHistoryCandidate(combat, combatant, item): { entry, targetId, damagedIds } | null` (re-resolved live by the executor) and vocabulary entries with `family: "eventHistory"`, `targetId` (the last action's target, or the chosen ally for Keep Up With Me!), `affectedIds`, `summary`.
 
-- [ ] **Step 1: Write failing tests:** each entry offered exactly when its history holds and its cost fits, not offered when the log is empty or stale or the frequency is spent, not offered at full HP for the heal entries (Rampant Growth, Soulfire when nothing to gain still offers temp HP: offered when at least one creature was damaged), Keep Up With Me! picks the nearest eligible ally within 30 ft and never a troop, Drain Dreams respects once per round.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-event-history-vocabulary.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** it, reading the log through `getCreatureLog` and passing `ctx` to `npcSelfRequirementHolds`.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-vocabulary.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1688: offer event-history abilities`.
+- [x] **Step 1: Write failing tests:** each entry offered exactly when its history holds and its cost fits, not offered when the log is empty or stale or the frequency is spent, not offered at full HP for the heal entries (Rampant Growth, Soulfire when nothing to gain still offers temp HP: offered when at least one creature was damaged), Keep Up With Me! picks the nearest eligible ally within 30 ft and never a troop, Drain Dreams respects once per round.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-event-history-vocabulary.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** it, reading the log through `getCreatureLog` and passing `ctx` to `npcSelfRequirementHolds`.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-vocabulary.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1688: offer event-history abilities`.
 
 ### Task 5: Execute the entries
 
@@ -134,11 +134,11 @@
 - Consumes: Task 4 `eventHistoryCandidate`; `applyNpcSelfHeal`, `rollNpcAbilitySave`, `agentSelfEffectSource`, `applyNpcAllyEffect`, `scheduleConditionRemoval`, the `abilityImmunity` flag write (as `applyNpcAllyHeal`, `dungeon-combat.mjs:21700s`).
 - Produces: `applyNpcEventHistory(...) : { performed, healed?, text, tone, target?, gmNote? }`.
 
-- [ ] **Step 1: Write failing tests:** the Review Focus execution cases for each entry (effect-only: Parry, Rime Shield with its four temp HP values keeping a larger one, Feast on Illness; Soulfire 10 per damaged creature and excess to temp HP for 1 minute; Feed on Blood's Drained 1 flagged and removed on the target's next healing but not by damage; Keep Up With Me! effect on the ally; Rampant Growth heal plus removal of Fatigued and Slowed and Enfeebled −2; Consume Thoughts at all four degrees with the immunity; Drain Dreams at all four degrees, +1 on an already Stupefied target, cap 5); a stale history or target at execution aborts with nothing spent; frequency decremented once; the usage card posted.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-event-history-execution.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** `applyNpcEventHistory` and the hook; the shared tail of `executeNpcSelfCandidate` (card, frequency, recharge) is reused, not copied.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-execution.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1688: execute event-history abilities`.
+- [x] **Step 1: Write failing tests:** the Review Focus execution cases for each entry (effect-only: Parry, Rime Shield with its four temp HP values keeping a larger one, Feast on Illness; Soulfire 10 per damaged creature and excess to temp HP for 1 minute; Feed on Blood's Drained 1 flagged and removed on the target's next healing but not by damage; Keep Up With Me! effect on the ally; Rampant Growth heal plus removal of Fatigued and Slowed and Enfeebled −2; Consume Thoughts at all four degrees with the immunity; Drain Dreams at all four degrees, +1 on an already Stupefied target, cap 5); a stale history or target at execution aborts with nothing spent; frequency decremented once; the usage card posted.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-event-history-execution.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** `applyNpcEventHistory` and the hook; the shared tail of `executeNpcSelfCandidate` (card, frequency, recharge) is reused, not copied.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-execution.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1688: execute event-history abilities`.
 
 ### Task 6: Audit, architecture and release
 
@@ -146,8 +146,8 @@
 - Modify: `tools/npc-self-audit.mjs` (`SCREEN_ABILITY_TICKETS`: the built abilities leave #1688; My Turn!, Heart Break, Painted Replica, Revealing Hypothesis, Parasitic Rejuvenation, Eye Pluck, Tooth Tug become `neverOffered` with their reasons; Wicked Bite's row names #1701), `tests/fixtures/npc-self-ability-audit.json` (regenerated), `docs/architecture.md`, `module.json`
 - Test: `tests/npc-self-audit.test.mjs`, `tests/npc-self-parse-coverage.test.mjs`
 
-- [ ] **Step 1: Write failing tests:** the built abilities classify `handledElsewhere`; the left-out ones keep their `neverOffered` reasons; Wicked Bite's owner is #1701.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the audit edits; regenerate the golden (`UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`) and review the diff (only these rows move). Run the `update-architecture-docs` skill (new `scripts/creature-events.mjs` and `scripts/npc-event-history.mjs`). Fetch `origin/main` and bump `module.json` past the highest version there. Comment on #1688 listing every left-out ability with its reason.
-- [ ] **Step 4: Run** the full suite once: `npx vitest run`. Expected: PASS (later rebases run only the targeted tests above).
-- [ ] **Step 5: Commit** `#1688: audit rows, architecture doc and version bump`. Open the PR with "Refs #1688, stays open"; after merge the ticket moves to `verification` for a live playtest of Rime Shield after a long Fly and Rampant Growth.
+- [x] **Step 1: Write failing tests:** the built abilities classify `handledElsewhere`; the left-out ones keep their `neverOffered` reasons; Wicked Bite's owner is #1701.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the audit edits; regenerate the golden (`UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`) and review the diff (only these rows move). Run the `update-architecture-docs` skill (new `scripts/creature-events.mjs` and `scripts/npc-event-history.mjs`). Fetch `origin/main` and bump `module.json` past the highest version there. Comment on #1688 listing every left-out ability with its reason.
+- [x] **Step 4: Run** the full suite once: `npx vitest run`. Expected: PASS (later rebases run only the targeted tests above).
+- [x] **Step 5: Commit** `#1688: audit rows, architecture doc and version bump`. Open the PR with "Refs #1688, stays open"; after merge the ticket moves to `verification` for a live playtest of Rime Shield after a long Fly and Rampant Growth.

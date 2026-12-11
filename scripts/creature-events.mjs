@@ -1,0 +1,225 @@
+// scripts/creature-events.mjs
+// #1688: a per-creature event log for "history" abilities (Rime Shield after a
+// Fly, Soulfire Inhalation after Soulfire Breath, Rampant Growth after the
+// swallowed creature took damage, ...). One entry per executed action, written
+// from the single funnel in dungeon-combat.mjs (applyAgentDecision), kept for
+// the creature's current and previous turn, stored as a combat flag shaped like
+// ability-memory.mjs (`{ [combatantId]: CreatureLog }`) so it goes away with the
+// combat; `clearCreatureEvents` is for a combat that is reused.
+//
+//   CreatureLog = { current: Event[], previous: Event[], heldHpAtTurnEnd: { [creatureId]: hp } }
+//   Event = { round, index, worldTime, kind: "strike" | "move" | "ability" | "cast" | "other", name,
+//             outcome?, targetIds, damagedIds, limb?, move?: { mode, feet } }
+//
+// Everything above the flag helpers is pure.
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+const FLAG = "creatureEvents";
+const HIT = new Set(["success", "criticalSuccess"]);
+const MINUTE_SECONDS = 60;
+
+export const emptyLog = () => ({ current: [], previous: [], heldHpAtTurnEnd: {} });
+
+const slug = (value) => String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+// Matches npc-strike-shapes.mjs's limb comparison, so both predicates agree.
+const normLimb = (value) => String(value ?? "").toLowerCase().replace(/[-_]+/g, " ").replace(/s\b/g, "").trim();
+
+const STRIKE_TYPES = new Set(["strike", "multiStrike", "npcStrike"]);
+const ABILITY_TYPES = new Set(["npcAbility", "breathWeapon", "npcSelf", "feat", "areaMove", "npcSummon", "solidifyMist", "escapeMist"]);
+
+function kindOf(candidate) {
+  const type = candidate?.type;
+  if (STRIKE_TYPES.has(type) || (type === "npcMove" && candidate.kind === "strike")) return "strike";
+  if (type === "stride" || type === "npcMove") return "move";
+  if (String(type ?? "").startsWith("cast")) return "cast";
+  if (ABILITY_TYPES.has(type)) return "ability";
+  return "other";
+}
+
+const unique = (ids) => [...new Set(ids.filter((id) => id != null))];
+
+/**
+ * The event an executed candidate leaves, or null when nothing happened (no
+ * result, a skipped result, a stride that did not move).
+ * `strikeRecords` are strikeRecordsOf-shaped (`{ slug, targetId, outcome, damaged? }`; `damaged: false`
+ * marks a hit that dealt nothing); `name` is the resolved item name; `move` overrides the result's own.
+ */
+export function buildEvent(candidate, executionResult, { round = 0, index = 0, worldTime = 0, name = null, strikeRecords = [], move = null } = {}) {
+  if (!candidate) return null;
+  const kind = kindOf(candidate);
+  if (kind === "strike") {
+    // lastAction.strike is the action's final Strike; the event describes the same one.
+    const last = (strikeRecords ?? []).filter((r) => r && r.outcome !== undefined).at(-1);
+    if (!last) return null;
+    const hit = HIT.has(last.outcome);
+    return {
+      round, index, worldTime, kind, name: name ?? last.slug ?? candidate.name ?? candidate.actionSlug ?? "strike",
+      outcome: last.outcome ?? undefined,
+      targetIds: unique([last.targetId]),
+      damagedIds: hit && last.damaged !== false ? unique([last.targetId]) : [],
+      ...(last.slug ? { limb: last.slug } : {}),
+    };
+  }
+  if (executionResult == null || executionResult.skipped) return null;
+  const event = { round, index, worldTime, kind, name: name ?? candidate.name ?? candidate.slug ?? candidate.type, targetIds: [], damagedIds: [] };
+  if (kind === "move") {
+    if (typeof executionResult === "string" && executionResult !== "moved" && executionResult !== "disrupted") return null;
+    const moved = move ?? executionResult?.move ?? null;
+    if (moved) event.move = { mode: moved.mode, feet: moved.feet };
+    return event;
+  }
+  event.targetIds = unique(candidate.affectedIds ?? (candidate.targetId ? [candidate.targetId] : []));
+  if (Array.isArray(executionResult?.damagedIds)) event.damagedIds = unique(executionResult.damagedIds);
+  // A breath weapon's executor rolls damage for every target whose save was not a critical success.
+  else if (candidate.type === "breathWeapon" && Array.isArray(executionResult)) {
+    event.damagedIds = unique(executionResult.filter((o) => o?.outcome && o.outcome !== "criticalSuccess").map((o) => o.targetId));
+  }
+  if (kind === "cast" && typeof executionResult?.outcome === "string") event.outcome = executionResult.outcome;
+  return event;
+}
+
+export const appendEvent = (log, event) => ({ ...normalize(log), current: [...normalize(log).current, event] });
+
+/** The creature's next turn starts: this turn becomes the previous turn, the one before is dropped. */
+export function rollTurn(log) {
+  const l = normalize(log);
+  return { current: [], previous: l.current, heldHpAtTurnEnd: l.heldHpAtTurnEnd };
+}
+
+/** The creature's turn ended: the HP of each creature it holds, replacing the last snapshot. */
+export const snapshotHeld = (log, hpById) => ({ ...normalize(log), heldHpAtTurnEnd: { ...(hpById ?? {}) } });
+
+function normalize(log) {
+  return {
+    current: Array.isArray(log?.current) ? log.current : [],
+    previous: Array.isArray(log?.previous) ? log.previous : [],
+    heldHpAtTurnEnd: log?.heldHpAtTurnEnd && typeof log.heldHpAtTurnEnd === "object" ? log.heldHpAtTurnEnd : {},
+  };
+}
+
+/** `lastActionWas`: the previous action of this turn satisfies every given field. */
+export function lastActionWas(log, predicate, { conditionsOf = null, traitsOf = null } = {}) {
+  const last = normalize(log).current.at(-1);
+  if (!last) return false;
+  const p = predicate ?? {};
+  if (p.kind !== undefined && last.kind !== p.kind) return false;
+  if (p.name !== undefined && slug(last.name) !== slug(p.name)) return false;
+  if (p.mode !== undefined || p.minFeet !== undefined) {
+    if (!last.move) return false;
+    if (p.mode !== undefined && last.move.mode !== p.mode) return false;
+    if (p.minFeet !== undefined && !(last.move.feet >= p.minFeet)) return false;
+  }
+  if (p.limb !== undefined && normLimb(last.limb) !== normLimb(p.limb)) return false;
+  if (p.success === true && !HIT.has(last.outcome)) return false;
+  if (p.damaged === true && !(last.damagedIds?.length > 0)) return false;
+  if (p.target) {
+    const targetId = last.targetIds?.[0];
+    if (targetId == null) return false;
+    if (p.target.condition !== undefined) {
+      const conditions = typeof conditionsOf === "function" ? conditionsOf(targetId) : null;
+      if (!conditions || ![...conditions].includes(p.target.condition)) return false;
+    }
+    if (p.target.trait !== undefined) {
+      const traits = typeof traitsOf === "function" ? traitsOf(targetId) : null;
+      if (!traits || ![...traits].includes(p.target.trait)) return false;
+    }
+  }
+  return true;
+}
+
+/** `usedAbilityRecently`: an `ability` entry of that name in the window (minute = within 60 s of `worldTime`). */
+export function usedAbilityRecently(log, predicate, { worldTime = 0 } = {}) {
+  const l = normalize(log);
+  const want = slug(predicate?.name);
+  const named = (entries) => entries.filter((e) => e?.kind === "ability" && slug(e.name) === want);
+  switch (predicate?.window) {
+    case "turn":
+      return named(l.current).length > 0;
+    case "lastTurn":
+      return named(l.previous).length > 0;
+    case "minute":
+      return named([...l.previous, ...l.current]).some((e) => typeof e.worldTime === "number" && worldTime - e.worldTime <= MINUTE_SECONDS);
+    default:
+      return false;
+  }
+}
+
+/** `heldCreatureTookDamage`: a held creature has fewer HP than at the end of the creature's last turn. */
+export function heldCreatureTookDamage(log, predicate, { heldIds = [], hpOf = () => undefined } = {}) {
+  const l = normalize(log);
+  if (predicate?.noOtherAction === true && l.current.length > 0) return false;
+  return (heldIds ?? []).some((id) => {
+    const before = l.heldHpAtTurnEnd[id];
+    const now = hpOf(id);
+    return typeof before === "number" && typeof now === "number" && now < before;
+  });
+}
+
+// --- the predicate vocabulary (for the reviewed table's validator) -------------
+
+/** The closed set of requirement predicate kinds this module evaluates. */
+export const PREDICATE_TYPES = Object.freeze(["lastActionWas", "usedAbilityRecently", "heldCreatureTookDamage"]);
+
+const EVENT_KINDS = ["strike", "move", "ability", "cast", "other"];
+const WINDOWS = ["turn", "lastTurn", "minute"];
+const HELD_SOURCES = ["swallowed", "grabbed"];
+const isStr = (v) => typeof v === "string" && v.length > 0;
+
+/** The problems with one predicate object (`{ type, ...fields }`); [] when it is valid. */
+export function predicateProblems(p) {
+  if (p === null || typeof p !== "object" || Array.isArray(p)) return ["predicate must be an object"];
+  const out = [];
+  const only = (allowed) => {
+    for (const k of Object.keys(p)) if (k !== "type" && !allowed.includes(k)) out.push(`${p.type}: unknown field ${JSON.stringify(k)}`);
+  };
+  switch (p.type) {
+    case "lastActionWas": {
+      only(["kind", "name", "minFeet", "mode", "limb", "success", "damaged", "target"]);
+      if (p.kind !== undefined && !EVENT_KINDS.includes(p.kind)) out.push(`lastActionWas: kind must be one of ${EVENT_KINDS.join("/")}`);
+      for (const k of ["name", "mode", "limb"]) if (p[k] !== undefined && !isStr(p[k])) out.push(`lastActionWas: ${k} must be a non-empty string`);
+      if (p.minFeet !== undefined && !(typeof p.minFeet === "number" && p.minFeet > 0)) out.push("lastActionWas: minFeet must be a positive number");
+      for (const k of ["success", "damaged"]) if (p[k] !== undefined && p[k] !== true) out.push(`lastActionWas: ${k} must be true`);
+      if (p.target !== undefined) {
+        const t = p.target;
+        if (t === null || typeof t !== "object" || Array.isArray(t) || !(t.condition !== undefined || t.trait !== undefined)) out.push("lastActionWas: target needs a condition or trait");
+        else {
+          for (const k of Object.keys(t)) if (!["condition", "trait"].includes(k)) out.push(`lastActionWas: unknown target field ${JSON.stringify(k)}`);
+          for (const k of ["condition", "trait"]) if (t[k] !== undefined && !isStr(t[k])) out.push(`lastActionWas: target.${k} must be a non-empty string`);
+        }
+      }
+      const given = Object.keys(p).filter((k) => k !== "type");
+      if (!given.length) out.push("lastActionWas: needs at least one field");
+      if ((p.minFeet !== undefined) !== (p.mode !== undefined)) out.push("lastActionWas: minFeet and mode go together");
+      return out;
+    }
+    case "usedAbilityRecently":
+      only(["name", "window"]);
+      if (!isStr(p.name)) out.push("usedAbilityRecently: name required");
+      if (!WINDOWS.includes(p.window)) out.push(`usedAbilityRecently: window must be one of ${WINDOWS.join("/")}`);
+      return out;
+    case "heldCreatureTookDamage":
+      only(["source", "noOtherAction"]);
+      if (!HELD_SOURCES.includes(p.source)) out.push(`heldCreatureTookDamage: source must be one of ${HELD_SOURCES.join("/")}`);
+      if (p.noOtherAction !== true) out.push("heldCreatureTookDamage: noOtherAction must be true");
+      return out;
+    default:
+      return [`unknown predicate type ${JSON.stringify(p.type)} (${PREDICATE_TYPES.join("/")})`];
+  }
+}
+
+// --- the combat flag (impure) ---------------------------------------------------
+
+export function getCreatureLog(combat, combatantId) {
+  const stored = combat?.getFlag?.(MODULE_ID, FLAG) ?? {};
+  return normalize(stored[combatantId]);
+}
+
+export async function setCreatureLog(combat, combatantId, log) {
+  const stored = combat.getFlag(MODULE_ID, FLAG) ?? {};
+  await combat.setFlag(MODULE_ID, FLAG, { ...stored, [combatantId]: normalize(log) });
+}
+
+export async function clearCreatureEvents(combat) {
+  if (!combat?.getFlag?.(MODULE_ID, FLAG)) return;
+  await combat.unsetFlag(MODULE_ID, FLAG);
+}

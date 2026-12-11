@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { parseSelfAbility } from '../scripts/npc-self-parse.mjs';
 import { validateProseTable } from '../scripts/npc-prose-table.mjs';
+import { validateEventTable } from '../scripts/npc-event-history.mjs';
 import { handlersFor, classifyRemainder, GAP_SHAPES, NON_GAP_SHAPES, auditRow, buildAudit, ratchetViolations, SCREENED_SHAPES, isOwned } from '../tools/npc-self-audit.mjs';
 
 const { entries } = JSON.parse(readFileSync(new URL('./fixtures/npc-self-ability-slice.json', import.meta.url), 'utf8'));
@@ -170,5 +171,27 @@ describe('auditRow / buildAudit / ratchetViolations (#1024)', () => {
     const changed = rows.map((r, i) => (i === idx ? { ...r, summary: `${r.summary}; x` } : r));
     expect(ratchetViolations(changed, rows, floor)).toEqual([`changed: ${rows[idx].creature}: ${rows[idx].ability}`]);
     expect(ratchetViolations(rows, rows, floor)).toEqual([]);
+  });
+});
+
+describe('handlersFor with the event-history table (#1688)', () => {
+  const table = validateEventTable(JSON.parse(readFileSync(new URL('../data/npc-event-history-abilities.json', import.meta.url), 'utf8'))).entries;
+  const slice = JSON.parse(readFileSync(new URL('./fixtures/npc-event-history-slice.json', import.meta.url), 'utf8')).entries;
+  const asItem = (f) => ({ name: f.name, type: 'action', system: f.item.system });
+
+  it('names eventHistory as the handler of each of the 13 built texts, and of nothing without the table', () => {
+    for (const f of slice) {
+      expect(handlersFor(asItem(f), [], undefined, table)).toContain('eventHistory');
+      expect(handlersFor(asItem(f), [], undefined, undefined)).not.toContain('eventHistory');
+    }
+  });
+  it('a changed description is not handled', () => {
+    const f = slice[0];
+    const item = asItem(f);
+    item.system = { ...item.system, description: { value: `${item.system.description.value} changed` } };
+    expect(handlersFor(item, [], undefined, table)).not.toContain('eventHistory');
+  });
+  it('classifyRemainder reports such a row as handledElsewhere with eventHistory', () => {
+    expect(classifyRemainder(asItem(slice[0]), [], undefined, table)).toMatchObject({ shape: 'handledElsewhere', handlers: expect.arrayContaining(['eventHistory']) });
   });
 });

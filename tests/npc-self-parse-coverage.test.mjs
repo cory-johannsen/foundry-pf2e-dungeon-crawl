@@ -5,6 +5,7 @@ import { parseSelfAbility } from '../scripts/npc-self-parse.mjs';
 import { validateProseTable } from '../scripts/npc-prose-table.mjs';
 import { validateUndyingMythTable } from '../scripts/undying-myth.mjs';
 import { validateCorpseTable, setCorpseTable, LEFT_OUT_CORPSE_ABILITIES } from '../scripts/npc-corpse-table.mjs';
+import { validateEventTable, LEFT_OUT as EVENT_LEFT_OUT } from '../scripts/npc-event-history.mjs';
 import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, SCREEN_ABILITY_TICKETS, UNMODELED_TARGET_GROUPS, isOwned } from '../tools/npc-self-audit.mjs';
 
 // #934: the spec's data-driven coverage audit. The fixture is every active
@@ -42,7 +43,10 @@ const undyingTable = validateUndyingMythTable(
 ).entries;
 // #1685: the reviewed corpse exceptions are part of what the parser offers.
 setCorpseTable(validateCorpseTable(JSON.parse(readFileSync(new URL('../data/npc-corpse-abilities.json', import.meta.url), 'utf8'))).entries);
-const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable));
+const eventTable = validateEventTable(
+  JSON.parse(readFileSync(new URL('../data/npc-event-history-abilities.json', import.meta.url), 'utf8')),
+).entries;
+const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable));
 if (process.env.UPDATE_NPC_SELF_AUDIT) {
   let existingTickets = {};
   let existingAbilityTickets = SCREEN_ABILITY_TICKETS;
@@ -122,15 +126,15 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
 
   it('the conditionalRider abilities each name their owners (#1587)', () => {
     const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'conditionalRider').map((r) => r.ability))];
-    expect(abilities).toHaveLength(47);
+    expect(abilities).toHaveLength(40); // #1688: seven moved to handledElsewhere
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
-    expect(t['Wicked Bite']).toEqual([1688, 1701]);
+    expect(t['Wicked Bite']).toBe(1701); // #1688 built none of it: Wicked Bite stays with #1701
     expect(t['Warning Hoot']).toEqual([1699, 1758]);
     expect(t['Precise Debilitations']).toEqual([1699, 1701]);
     expect(t.Thrash).toBe(1613);
     expect(t['Inspiring Display']).toBe(1758);
-    expect(t['Rime Shield']).toBe(1688);
+    expect(t['Rime Shield']).toBeUndefined(); // #1688: handled by the event-history family
     expect(t['Volcanic Purge']).toBe(1700);
     expect(t['Grasping Tendrils']).toBe(1702);
     expect(t['Drink Blood']).toBe(1684);
@@ -245,6 +249,27 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     }
   });
 
+  it('the nine built event-history abilities are handledElsewhere by the eventHistory handler (#1688)', () => {
+    const built = ["Paracountess's Parry", 'Rime Shield', 'Soulfire Inhalation', 'Feed on Blood', 'Feast on Illness', 'Keep Up With Me!', 'Rampant Growth', 'Consume Thoughts', 'Drain Dreams'];
+    for (const name of built) {
+      const rows = liveRows.filter((r) => r.ability === name);
+      expect(rows.length, name).toBeGreaterThan(0);
+      for (const r of rows) {
+        expect(r.shape, `${r.creature} ${name}`).toBe('handledElsewhere');
+        expect(r.handlers).toContain('eventHistory');
+      }
+      expect(golden.abilityTickets[name], name).toBeUndefined();
+    }
+  });
+
+  it('the seven left-out event-history abilities stay never-offered with the table reasons (#1688)', () => {
+    expect(EVENT_LEFT_OUT).toHaveLength(7);
+    for (const { name, reason } of EVENT_LEFT_OUT) {
+      expect(golden.abilityTickets[name], name).toEqual({ neverOffered: reason });
+      expect(liveRows.filter((r) => r.ability === name).every((r) => r.family === null), name).toBe(true);
+    }
+  });
+
   it('the statefulResource abilities map to #1671/#1673-#1675, Chromatic Aegis is never offered (#1585)', () => {
     const ranked = golden.remainder.ranked.filter((x) => x.shape === 'statefulResource');
     const by = (a) => ranked.find((g) => g.ability === a);
@@ -259,29 +284,29 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(golden.shapeTickets.statefulResource).toBe(1585);
   });
 
-  it('the requirementPredicate abilities map to #1684-#1688 / #1760, 14 are never offered (#1586)', () => {
+  it('the requirementPredicate abilities map to #1684-#1687 / #1760, 19 are never offered (#1586, #1688)', () => {
     const ranked = golden.remainder.ranked.filter((x) => x.shape === 'requirementPredicate');
     const owners = {};
     const never = [];
     for (const g of ranked) {
       if (typeof g.neverOffered === 'string') { expect(g).not.toHaveProperty('ticket'); never.push(g.ability); } else (owners[g.ticket] ??= []).push(g.ability);
     }
-    expect(Object.keys(owners).sort()).toEqual(['1684', '1685', '1686', '1687', '1688', '1760']);
+    expect(Object.keys(owners).sort()).toEqual(['1684', '1685', '1686', '1687', '1760']);
     expect(owners[1684]).toHaveLength(13);
     expect(owners[1685]).toHaveLength(2); // #1685: Consume Flesh and Absorb Memories remain (the left-out variants)
     expect(owners[1686]).toHaveLength(12);
     expect(owners[1687]).toHaveLength(7);
-    expect(owners[1688]).toHaveLength(7);
+    expect(owners[1688]).toBeUndefined(); // #1688 built two and left five out as never offered
     expect(owners[1760]).toEqual(["Hunter's Onslaught"]);
-    expect(never).toHaveLength(14);
-    expect(ranked).toHaveLength(56);
+    expect(never).toHaveLength(19);
+    expect(ranked).toHaveLength(54);
     const by = (a) => ranked.find((g) => g.ability === a);
     expect(by('Drink Blood').ticket).toBe(1684);
     expect(by('Consume Flesh').ticket).toBe(1685);
     expect(by('Twin Parry').ticket).toBe(1686);
     expect(by('Consume Stone').ticket).toBe(1686);
     expect(by('Feed on Despair').ticket).toBe(1687);
-    expect(by('My Turn!').ticket).toBe(1688);
+    expect(by('My Turn!').neverOffered).toMatch(/similarity/);
     expect(by('Raise Bone Wall').neverOffered).toMatch(/Droskar/);
     expect(golden.shapeTickets.requirementPredicate).toBe(1586);
     expect(golden.remainder.ranked.find((g) => g.ability === 'Rage').ticket).toBe(1668);
