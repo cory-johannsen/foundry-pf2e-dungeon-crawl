@@ -46,6 +46,11 @@ const DRAIN_EFFECT_RE = new RegExp(
     String.raw`Critical Failure As success, but ${doomedLink("\\d+")}\.$`,
 );
 
+// #1685: Soul Feeding (Shroudwing) -- an adjacent dying creature saves or its dying rises by 1 and the user heals.
+const FEED_REQUIREMENT_RE = /^The shroudwing is adjacent to a dying creature$/;
+const FEED_EFFECT_RE =
+  /^The shroudwing attempts to devour the dying creature['’]s soul\. The creature must attempt a @Check\[will\|dc:(\d+)\] save or their dying condition increases by 1 and the shroudwing regains @Damage\[(\d+d\d+)\[healing\]\] Hit Points\.$/;
+
 const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
 const OWNER = String.raw`(?:the )?[A-Za-z]+(?: [A-Za-z]+)?`;
 
@@ -76,6 +81,10 @@ export function recognizeDyingAbility(item, helpers) {
   const text = strip(blocks.effect);
 
   if (blocks.frequency == null && blocks.requirements != null) {
+    if (FEED_REQUIREMENT_RE.test(strip(blocks.requirements))) {
+      const f = FEED_EFFECT_RE.exec(text);
+      return f ? { family: "dyingFeed", params: { save: "will", dc: Number(f[1]), adjacentFeet: 5, dyingIncrease: 1, healFormula: f[2] } } : null;
+    }
     if (!DRAIN_REQUIREMENT_RE.test(strip(blocks.requirements))) return null;
     const m = DRAIN_EFFECT_RE.exec(text);
     return m ? buildDrain(m) : null;
@@ -112,13 +121,14 @@ function buildDrain(m) {
 /** The deterministic consequences text shown to the reasoning model and in
  * the public announcement. */
 export function dyingStakes(descriptor) {
+  if (descriptor.family === "dyingFeed") return `raises dying by ${descriptor.params.dyingIncrease} on a failed Will DC ${descriptor.params.dc} save and heals ${descriptor.params.healFormula}`;
   if (descriptor.family === "dyingDrain") return "raises Doomed (death risk) and may cause an unrestorable death";
   return `traps the soul; body turns to dust (Fort DC ${descriptor.params?.dc})`;
 }
 
 /** The one-line summary for one dying target. */
 export function describeDyingAbility(descriptor, { targetName = "a creature", side = "creature", dying = 1 } = {}) {
-  const verb = descriptor.family === "dyingDrain" ? "devour the soul of" : "trap the soul of";
+  const verb = descriptor.family === "dyingTrap" ? "trap the soul of" : "devour the soul of";
   return `${verb} ${targetName} (${side}, dying ${dying}): ${dyingStakes(descriptor)}`;
 }
 

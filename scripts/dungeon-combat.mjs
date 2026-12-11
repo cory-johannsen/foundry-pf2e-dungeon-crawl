@@ -8675,7 +8675,7 @@ export function resolveDyingTargets(combat, combatant, descriptor, { cap = DYING
     if (c.id === combatant.id || c.isDefeated || !c.token) continue;
     const dying = conditionValue(c.actor, "dying");
     if (!(dying > 0)) continue;
-    if (descriptor.family === "dyingDrain") {
+    if (descriptor.family === "dyingDrain" || descriptor.family === "dyingFeed") {
       if (chebyshevSquares(combatant.token, c.token, gridSize) > Math.floor(descriptor.params.adjacentFeet / (combat.scene?.grid?.distance ?? 5))) continue;
     } else {
       if (actorLevelOf(c.actor) > descriptor.params.levelCap) continue;
@@ -8730,7 +8730,8 @@ function dyingEntries(combat, combatant, descriptor, base) {
   if (descriptor.family === "dyingTrap" && !(readTrapSoulGems(combatant.actor, globalThis.game?.time?.worldTime, descriptor.params.gems).used < descriptor.params.gems)) return [];
   const entries = [];
   for (const t of resolveDyingTargets(combat, combatant, descriptor)) {
-    const policy = soulPolicyFor(combat, t.combatant.actor, base.slug);
+    // #1685: Soul Feeding is not one of the soul-confirm abilities (#1188 guards Drain Soul and Trap Soul).
+    const policy = descriptor.family === "dyingFeed" ? "offer" : soulPolicyFor(combat, t.combatant.actor, base.slug);
     if (policy === "hide") continue;
     const summary = describeNpcSelfAbility(descriptor, { targetName: t.combatant.name ?? t.combatant.actor?.name ?? t.combatant.id, side: t.side, dying: t.dying });
     entries.push({
@@ -9026,7 +9027,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       const slug = actionItemSlug(item);
       if (!isAbilityRecharged(combat, combatant.id, slug)) continue;
       const traits = item.system?.traits?.value ?? [];
-      if (descriptor.family === "dyingDrain" || descriptor.family === "dyingTrap") {
+      if (descriptor.family === "dyingDrain" || descriptor.family === "dyingTrap" || descriptor.family === "dyingFeed") {
         // #1064: one entry per eligible dying creature (either side).
         entries.push(...dyingEntries(combat, combatant, descriptor, {
           itemId: item.id, slug, name: item.name, cost: descriptor.cost, traits: featGatingTraits(item),
@@ -22777,6 +22778,73 @@ async function applyNpcDrainSoul(combat, combatant, item, descriptor, candidate)
 }
 
 
+/**
+ * #1685: Soul Feeding. The adjacent dying target is re-resolved from the live
+ * board (stale, not dying or out of reach: nothing spent). A failed or
+ * critically failed Will save raises its dying by `dyingIncrease` (a creature
+ * that reaches the death threshold, 4 less its doomed, dies through the same
+ * killCombatant path Drain Soul uses) and only then does the user heal; a
+ * success changes nothing. A condition change that throws is a GM note and no
+ * heal. The usage card is posted by the caller.
+ */
+async function applyNpcSoulFeeding(combat, combatant, item, descriptor, candidate) {
+  const found = resolveDyingTargets(combat, combatant, descriptor, { cap: Infinity }).find((t) => t.combatant.id === candidate.targetId);
+  if (!found) return { performed: false };
+  const target = found.combatant;
+  const { params } = descriptor;
+  const outcome = await rollNpcAbilitySave(combatant, target, item, {
+    save: params.save, dc: params.dc, traits: [...(item.system?.traits?.value ?? [])], rollOptions: [],
+  });
+  const base = { ability: item.name, target: target.id, attacks: 0 };
+  if (!outcome) {
+    return {
+      ...base, performed: true, tone: "neutral", degree: null, healed: 0, died: false,
+      text: `Will DC ${params.dc}: no save result`,
+      gmNote: `${target.name}: ${item.name}'s Will save produced no result -- resolve by hand`,
+    };
+  }
+  const failed = outcome === "failure" || outcome === "criticalFailure";
+  let dying = conditionValue(target.actor, "dying");
+  let died = false;
+  let healed = 0;
+  let gmNote;
+  if (failed) {
+    try {
+      for (let i = 0; i < params.dyingIncrease; i += 1) await target.actor.increaseCondition("dying");
+      dying = conditionValue(target.actor, "dying");
+      died = dying >= DYING_DEATH_VALUE - conditionValue(target.actor, "doomed");
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1685: raising ${target.name}'s dying failed:`, err?.message);
+      gmNote = `${target.name}: could not raise dying (${err?.message}) -- apply ${item.name}'s dying +${params.dyingIncrease} and ${combatant.name}'s ${params.healFormula} healing by hand`;
+    }
+    if (!gmNote) {
+      if (died) {
+        try {
+          await killCombatant(target);
+        } catch (err) {
+          console.error(`${MODULE_ID} | #1685: applying ${target.name}'s death failed:`, err?.message);
+          gmNote = `${target.name}: ${item.name} brought it to dying ${dying} but the death could not be applied (${err?.message}) -- mark it dead by hand`;
+        }
+      }
+      const heal = await applyNpcSelfHeal(combatant, item, { params: { formula: params.healFormula } });
+      healed = heal.performed ? heal.healed : 0;
+      if (!heal.performed) gmNote = [gmNote, `${combatant.name}: could not apply ${item.name}'s ${params.healFormula} healing -- apply by hand`].filter(Boolean).join("\n");
+    }
+  }
+  const opponent = isOpponentTarget(combat, combatant, target);
+  return {
+    ...base,
+    performed: true,
+    degree: outcome,
+    dying,
+    healed,
+    died,
+    tone: failed && !gmNote ? (opponent ? "success" : "failure") : "neutral",
+    text: `${target.name} Will DC ${params.dc}: ${SAVE_OUTCOME_TEXT[outcome]}${failed ? `; dying ${dying}, ${combatant.name} regains ${healed} HP${died ? `; ${target.name} dies` : ""}` : "; unaffected"}`,
+    ...(gmNote ? { gmNote } : {}),
+  };
+}
+
 const SOUL_RETURN_DONE_FLAG = "soulReturnDone";
 
 /** Restores one drained creature: its dead state is removed, Doomed dropped,
@@ -22992,10 +23060,12 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
 
   // #1064: the dying-creature abilities spend no item frequency (Trap Soul's is
   // per gem, tracked on a flag) and have no recharge; they post the usage card.
-  if (descriptor.family === "dyingDrain" || descriptor.family === "dyingTrap") {
+  if (descriptor.family === "dyingDrain" || descriptor.family === "dyingTrap" || descriptor.family === "dyingFeed") {
     const dyingResult = descriptor.family === "dyingDrain"
       ? await applyNpcDrainSoul(combat, combatant, item, descriptor, candidate)
-      : await applyNpcTrapSoul(combat, combatant, item, descriptor, candidate);
+      : descriptor.family === "dyingFeed"
+        ? await applyNpcSoulFeeding(combat, combatant, item, descriptor, candidate)
+        : await applyNpcTrapSoul(combat, combatant, item, descriptor, candidate);
     if (!dyingResult.performed) return dyingResult;
     try {
       await item.toMessage?.();

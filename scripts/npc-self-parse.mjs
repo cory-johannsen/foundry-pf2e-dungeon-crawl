@@ -776,7 +776,7 @@ export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSu
   // #1176: a Tinker entry names its target, DC and mode.
   if (descriptor.family === "checkHeal") return describeCheckHeal(descriptor.params, { mode: "heal", targetName: "an adjacent construct or hazard", dc: "?", ...checkHeal });
   // #1064: the dying-creature families describe one dying target.
-  if (descriptor.family === "dyingDrain" || descriptor.family === "dyingTrap") return describeDyingAbility(descriptor, { targetName: targetName ?? undefined, side: side ?? undefined, dying: dying ?? undefined });
+  if (descriptor.family === "dyingDrain" || descriptor.family === "dyingTrap" || descriptor.family === "dyingFeed") return describeDyingAbility(descriptor, { targetName: targetName ?? undefined, side: side ?? undefined, dying: dying ?? undefined });
   // #1063: the corpse-targeting families describe themselves.
   const targeting = describeCorpseTargeting(descriptor, { blast });
   if (targeting) return targeting;

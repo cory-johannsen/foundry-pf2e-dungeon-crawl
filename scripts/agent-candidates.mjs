@@ -1882,7 +1882,7 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
       index,
       // #1062: a held brain is secured promptly.
       // #1063: an infused corpse is released before anything else.
-      rank: entry.family === 'corpseRelease' ? -2e9 : entry.family === 'brainSecure' ? -1e9 : entry.family === 'areaHeal' ? -(entry.score ?? 0) : entry.family === 'dyingDrain' || entry.family === 'dyingTrap' ? 0.9 - (entry.dyingScore ?? 0) / 1000 : entry.family === 'selfHeal' || entry.family === 'allyHeal' ? (entry.hpFraction ?? 1) : 1 + (entry.tier ?? 2),
+      rank: entry.family === 'corpseRelease' ? -2e9 : entry.family === 'brainSecure' ? -1e9 : entry.family === 'areaHeal' ? -(entry.score ?? 0) : entry.family === 'dyingDrain' || entry.family === 'dyingTrap' || entry.family === 'dyingFeed' ? 0.9 - (entry.dyingScore ?? 0) / 1000 : entry.family === 'selfHeal' || entry.family === 'allyHeal' ? (entry.hpFraction ?? 1) : 1 + (entry.tier ?? 2),
       entry: {
         type: 'npcSelf', family: entry.family, itemId: entry.itemId, slug: entry.slug, name: entry.name,
         cost: entry.cost, targetId: entry.targetId ?? null, traits: entry.traits ?? [], summary: entry.summary,

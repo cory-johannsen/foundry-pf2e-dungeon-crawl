@@ -100,11 +100,11 @@
 **Interfaces:**
 - `applyOne` handles `{ kind: "increaseCondition", slug, by }` (calls `actor.increaseCondition(slug)` `by` times; dying raised past max dies through the module's existing dying handling) and `{ kind: "selfHeal", formula }` (heals the source actor through `applyNpcSelfHeal`'s mechanics, capped at max HP); the override descriptor puts both on the failure and critical failure degrees and nothing on success.
 
-- [ ] **Step 1: Write failing tests:** the Review Focus Soul Feeding cases; the override matches only the Shroudwing's real text; the new kinds do nothing for an unknown condition slug or a destroyed target and never throw.
-- [ ] **Step 2: Run** `npx vitest run tests/soul-feeding.test.mjs tests/save-outcome*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1685: Soul Feeding`.
+- [x] **Step 1: Write failing tests:** the Review Focus Soul Feeding cases; the override matches only the Shroudwing's real text; the new kinds do nothing for an unknown condition slug or a destroyed target and never throw.
+- [x] **Step 2: Run** `npx vitest run tests/soul-feeding.test.mjs tests/save-outcome*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1685: Soul Feeding`.
 
 ### Task 5: Audit, docs, release
 
