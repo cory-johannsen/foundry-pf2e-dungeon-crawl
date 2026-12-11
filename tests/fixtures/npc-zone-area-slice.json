@@ -1,0 +1,308 @@
+{
+ "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every row and distinct text of Conductive Downpour, Sanguine Rain, Catchy Slogan, Technology Control and Chaotic Spawning, and the linked Conductive Downpour effect (#1762)",
+ "abilities": {
+  "Conductive Downpour": [
+   {
+    "pack": "pathfinder-monster-core",
+    "actors": [
+     "Island Oni"
+    ],
+    "item": {
+     "type": "action",
+     "name": "Conductive Downpour",
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 2
+      },
+      "traits": {
+       "value": [
+        "electricity",
+        "primal",
+        "water"
+       ]
+      },
+      "frequency": null,
+      "selfEffect": null,
+      "description": {
+       "value": "<p>The island oni fires a bolt of lightning into the air, which immediately roils with dark clouds. Rain falls in a @Template[emanation|distance:60]{60-foot radius emanation}, centered on the oni, for 1 minute, filling the air and pooling on the ground.</p>\n<p>Creatures in the aura gain weakness 10 to electricity, and the entire area is greater difficult terrain for Flying creatures, and difficult terrain for creatures on the ground or Climbing, unless they also have a swim Speed.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Conductive Downpour]</p>"
+      }
+     }
+    }
+   }
+  ],
+  "Sanguine Rain": [
+   {
+    "pack": "extinction-curse-bestiary",
+    "actors": [
+     "Vitalia"
+    ],
+    "item": {
+     "type": "action",
+     "name": "Sanguine Rain",
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 2
+      },
+      "traits": {
+       "rarity": "common",
+       "value": [
+        "occult"
+       ]
+      },
+      "frequency": {
+       "max": 1,
+       "per": "day",
+       "value": 1
+      },
+      "selfEffect": null,
+      "description": {
+       "value": "<p><strong>Frequency</strong> once per day</p>\n<hr />\n<p><strong>Effect</strong> The vitalia pumps copious amounts of blood into the air, creating a cascading rain of vital fluids in a @Template[emanation|distance:15].</p>\n<p>All creatures in the area are @UUID[Compendium.pf2e.conditionitems.Item.Concealed] from one another. A creature that benefits from consuming blood (such as bloodseekers or vampires) gains fast healing 10 while in the area. While in the area, a creature taking persistent bleed damage cannot end that condition, even if it spends actions to attempt a flat check to do so.</p>\n<p>The rain lasts for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Sanguine Rain]</p>"
+      }
+     }
+    }
+   }
+  ],
+  "Catchy Slogan": [
+   {
+    "pack": "pfs-season-7-bestiary",
+    "actors": [
+     "Violent Crowd"
+    ],
+    "item": {
+     "type": "action",
+     "name": "Catchy Slogan",
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 1
+      },
+      "traits": {
+       "value": [
+        "auditory",
+        "emotion",
+        "linguistic"
+       ]
+      },
+      "frequency": null,
+      "selfEffect": null,
+      "description": {
+       "value": "<p>All the hazards in a @Template[type:emanation|distance:30] gain a +1 status bonus to attack rolls and damage rolls for 1 round.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Catchy Slogan]</p>"
+      }
+     }
+    }
+   },
+   {
+    "pack": "pfs-season-7-bestiary",
+    "actors": [
+     "Unruly Crowd"
+    ],
+    "item": {
+     "type": "action",
+     "name": "Catchy Slogan",
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 1
+      },
+      "traits": {
+       "value": [
+        "auditory",
+        "emotion",
+        "linguistic"
+       ]
+      },
+      "frequency": null,
+      "selfEffect": null,
+      "description": {
+       "value": "<p>All the hazards in a @Template[type:emanation|distance:30] gain a +1 status bonus to attack rolls and damage rolls for 1 round.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Catchy Slogan]</p>"
+      }
+     }
+    }
+   },
+   {
+    "pack": "pfs-season-7-bestiary",
+    "actors": [
+     "Rowdy Crowd"
+    ],
+    "item": {
+     "type": "action",
+     "name": "Catchy Slogan",
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 1
+      },
+      "traits": {
+       "value": [
+        "auditory",
+        "emotion",
+        "linguistic"
+       ]
+      },
+      "frequency": null,
+      "selfEffect": null,
+      "description": {
+       "value": "<p>All the hazards in a @Template[type:emanation|distance:30] gain a +1 status bonus to attack rolls and damage rolls for 1 round.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Catchy Slogan]</p>"
+      }
+     }
+    }
+   },
+   {
+    "pack": "pfs-season-7-bestiary",
+    "actors": [
+     "Murderous Crowd"
+    ],
+    "item": {
+     "type": "action",
+     "name": "Catchy Slogan",
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 1
+      },
+      "traits": {
+       "value": [
+        "auditory",
+        "emotion",
+        "linguistic"
+       ]
+      },
+      "frequency": null,
+      "selfEffect": null,
+      "description": {
+       "value": "<p>All the hazards in a @Template[type:emanation|distance:30] gain a +1 status bonus to attack rolls and damage rolls for 1 round.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Catchy Slogan]</p>"
+      }
+     }
+    }
+   }
+  ],
+  "Technology Control": [
+   {
+    "pack": "pfs-season-1-bestiary",
+    "actors": [
+     "Synthetic Khismar (7-8)"
+    ],
+    "item": {
+     "type": "action",
+     "name": "Technology Control",
+     "system": {
+      "actionType": {
+       "value": "free"
+      },
+      "actions": {
+       "value": null
+      },
+      "traits": {
+       "rarity": "common",
+       "value": [
+        "concentrate"
+       ]
+      },
+      "frequency": {
+       "max": 1,
+       "per": "turn",
+       "value": 1
+      },
+      "selfEffect": null,
+      "description": {
+       "value": "<p><strong>Frequency</strong> once per turn</p>\n<p><strong>Range</strong> 100 feet</p>\n<hr />\n<p><strong>Effect</strong> Synthetic Khismar chooses the target of one technological construct or hazard; if this would cause the technological construct or hazard to attack a creature it would not normally attack, it takes a -2 circumstance penalty to its attack rolls and DCs against that creature.</p>"
+      }
+     }
+    }
+   },
+   {
+    "pack": "pfs-season-1-bestiary",
+    "actors": [
+     "Synthetic Khismar (5-6)"
+    ],
+    "item": {
+     "type": "action",
+     "name": "Technology Control",
+     "system": {
+      "actionType": {
+       "value": "free"
+      },
+      "actions": {
+       "value": null
+      },
+      "traits": {
+       "rarity": "common",
+       "value": [
+        "concentrate"
+       ]
+      },
+      "frequency": {
+       "max": 1,
+       "per": "turn",
+       "value": 1
+      },
+      "selfEffect": null,
+      "description": {
+       "value": "<p><strong>Frequency</strong> once per turn</p>\n<p><strong>Range</strong> 100 feet</p>\n<hr />\n<p><strong>Effect</strong> Synthetic Khismar chooses the target of one technological construct or hazard; if this would cause the technological construct or hazard to attack a creature it would not normally attack, it takes a -2 circumstance penalty to its attack rolls and DCs against that creature.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Technology Control]</p>"
+      }
+     }
+    }
+   }
+  ],
+  "Chaotic Spawning": [
+   {
+    "pack": "pathfinder-monster-core",
+    "actors": [
+     "Vescavor Queen"
+    ],
+    "item": {
+     "type": "action",
+     "name": "Chaotic Spawning",
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 3
+      },
+      "traits": {
+       "value": []
+      },
+      "frequency": null,
+      "selfEffect": null,
+      "description": {
+       "value": "<p>The vescavor queen strengthens her swarms. All vescavor swarms within @Template[emanation|distance:100]{100 feet} become Huge and @UUID[Compendium.pf2e.conditionitems.Item.Quickened] for 1 minute. Vescavor swarms can only use the extra action each round for the Ravenous Bites action.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Chaotic Spawning]</p>"
+      }
+     }
+    }
+   }
+  ]
+ },
+ "effects": {
+  "5Todv39Zj63IyQCZ": {
+   "name": "Effect: Conductive Downpour",
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "rules": [
+    {
+     "key": "Weakness",
+     "type": "electricity",
+     "value": 10
+    }
+   ]
+  }
+ }
+}

@@ -659,5 +659,47 @@
       "cost": 1,
       "descriptionHash": "03c266e2c6484e"
     }
+  },
+  {
+    "key": "conductive-downpour|island-oni",
+    "name": "Conductive Downpour",
+    "source": "pathfinder-monster-core",
+    "cost": 2,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "createZone",
+        "shape": "emanation",
+        "distanceFeet": 60,
+        "center": "self",
+        "terrain": {
+          "kind": "rubble",
+          "levels": {
+            "fly": 2,
+            "land": 1,
+            "climb": 1
+          },
+          "exemptIfSpeed": "swim"
+        },
+        "effect": {
+          "uuid": "Compendium.pf2e.bestiary-effects.Item.5Todv39Zj63IyQCZ",
+          "who": "any"
+        },
+        "duration": 60,
+        "followsSource": true
+      }
+    ],
+    "limitations": [
+      "The text's 'unless they also have a swim Speed' is read as exempting every mode (the Island Oni itself has a fly and a swim Speed and so pays nothing in its own storm); a flyer with a swim Speed pays nothing",
+      "The oni is itself a creature in the aura, so it also gains the weakness (it is immune to electricity, so the weakness never applies)",
+      "Weakness 10 to electricity is the system's own Effect: Conductive Downpour, given on entering and removed on leaving, expiry, the oni's defeat or combat end"
+    ],
+    "summary": "Conductive Downpour: a 60-foot rain emanation around it for 1 minute, moving with it; every creature in it gains weakness 10 to electricity, and the area is greater difficult terrain for flying and difficult terrain for ground or climbing movement (not for a creature with a swim Speed)",
+    "reviewer": "#1762 worker, read against the real pf2e 8.7.2 item (pathfinder-monster-core/island-oni.json; 1 row, 1 text; 2 actions, no frequency): 60-foot emanation centered on the oni for 1 minute (60 s, followsSource: the text calls it the aura); 'Creatures in the aura gain weakness 10 to electricity' (Effect: Conductive Downpour, id 5Todv39Zj63IyQCZ, one Weakness electricity 10 rule, unlimited duration, so the zone's enter/exit sync and removal bound it; who any); 'greater difficult terrain for Flying creatures (levels fly 2), and difficult terrain for creatures on the ground or Climbing (land 1, climb 1), unless they also have a swim Speed' (exemptIfSpeed swim). Terrain kind rubble is only the zone's carrier: with levels the cost comes solely from levels per mode.",
+    "fixture": {
+      "name": "Conductive Downpour",
+      "cost": 2,
+      "descriptionHash": "118c47cd98937b"
+    }
   }
 ]

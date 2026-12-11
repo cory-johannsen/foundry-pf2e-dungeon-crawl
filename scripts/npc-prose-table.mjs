@@ -26,6 +26,10 @@ export const FORM_BASE_PACKS = Object.freeze(["pf2e.spell-effects", "pf2e.bestia
 export const FORM_RESTRICTS = Object.freeze(["melee-attack", "ranged-attack", "cast-spell", "activate-item", "manipulate-action"]);
 export const LINKED_EFFECT_UUID_RE = /^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$/;
 export const PROSE_DURATION_KEYWORDS = Object.freeze(["untilStartOfNextTurn", "untilEndOfNextTurn", "untilToggledOff"]);
+/** #1762: who a zone's creature effect reaches (mirrors ZONE_EFFECT_WHO in prose-zones.mjs; a test keeps them equal). */
+export const PROSE_ZONE_EFFECT_WHO = Object.freeze(["any", "notSource", "foes", "allies"]);
+const ZONE_MODES = ["land", "fly", "swim", "burrow", "climb"];
+const ZONE_EXEMPT_SPEEDS = ["fly", "swim", "climb", "burrow"];
 const TERRAIN_KINDS = ["water", "lava", "chasm", "rubble", "stone", "climbable", "ceiling", "uneven"];
 const REQUIREMENT_RE = new RegExp(`^(?:(?:not)?HasCondition:[a-z][a-z-]*|inForm(?::[a-z][a-z0-9-]*)?|notInForm|onTerrain:(?:${TERRAIN_KINDS.join("|")}))$`);
 /** #1774: a recharge is a dice formula like "2d6" (rolled in rounds). */
@@ -91,6 +95,13 @@ function validateStep(step, where, problems) {
       if (step.obscure !== undefined) {
         if (!isObj(step.obscure) || typeof step.obscure.blocksSight !== "boolean") problems.push(`${where}: obscure.blocksSight must be boolean`);
       }
+      // #1762: a creature effect synced to the zone's occupants; only a terrain zone carries one.
+      if (step.effect !== undefined) {
+        const ef = step.effect;
+        if (step.terrain === undefined) problems.push(`${where}: effect only applies to a terrain zone`);
+        if (!isObj(ef) || Object.keys(ef).some((k) => !["uuid", "who"].includes(k)) || !LINKED_EFFECT_UUID_RE.test(String(ef.uuid ?? ""))) problems.push(`${where}: effect must be { uuid: Compendium.pf2e.bestiary-effects.Item.<id>, who? }`);
+        else if (ef.who !== undefined && !PROSE_ZONE_EFFECT_WHO.includes(ef.who)) problems.push(`${where}: effect.who must be one of ${PROSE_ZONE_EFFECT_WHO.join("/")}`);
+      }
       if (step.terrain === undefined) break;
       if (!isObj(t)) problems.push(`${where}: terrain required`);
       else {
@@ -99,6 +110,9 @@ function validateStep(step, where, problems) {
         if (t.balanceDC !== undefined && t.kind !== "uneven") problems.push(`${where}: balanceDC only applies to uneven terrain`);
         if (t.appliesToModes !== undefined && !(Array.isArray(t.appliesToModes) && t.appliesToModes.length && t.appliesToModes.every((m) => ["land", "fly", "swim", "burrow", "climb"].includes(m)))) problems.push(`${where}: terrain.appliesToModes invalid`);
         if (t.excludeSource !== undefined && typeof t.excludeSource !== "boolean") problems.push(`${where}: terrain.excludeSource must be boolean`);
+        // #1762: a difficulty level (1 difficult, 2 greater) per movement mode, and a Speed that exempts its owner.
+        if (t.levels !== undefined && !(isObj(t.levels) && Object.keys(t.levels).length && Object.entries(t.levels).every(([m, v]) => ZONE_MODES.includes(m) && Number.isInteger(v) && v >= 0 && v <= 2))) problems.push(`${where}: terrain.levels must map land/fly/swim/burrow/climb to 0, 1 or 2`);
+        if (t.exemptIfSpeed !== undefined && !ZONE_EXEMPT_SPEEDS.includes(t.exemptIfSpeed)) problems.push(`${where}: terrain.exemptIfSpeed must be one of ${ZONE_EXEMPT_SPEEDS.join("/")}`);
       }
       break;
     }

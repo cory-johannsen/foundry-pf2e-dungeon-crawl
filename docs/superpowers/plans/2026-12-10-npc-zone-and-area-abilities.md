@@ -87,11 +87,11 @@ git commit -m "feat: zone creature effects synced on enter and exit (Refs #1762)
 - Modify: `data/npc-prose-abilities.json` (the Conductive Downpour entry: `createZone` step with `distanceFeet: 60`, `duration: 60`, `followsSource: true`, `effect`, terrain `levels` and `exemptIfSpeed`; pinned `descriptionHash`), `scripts/npc-prose-table.mjs` (validator accepts the new step fields), `scripts/npc-prose-execute.mjs` (`createZone` case passes `effect`)
 - Test: `tests/npc-prose-conductive-downpour.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** the real item matches the entry and a one-word change does not; the table validator accepts `effect`, `levels`, `exemptIfSpeed` and rejects an unknown `who`; executing the entry creates a 60-ft following zone with the weakness effect on occupants and the terrain fields; the audit lists Sanguine Rain, Catchy Slogan, Technology Control and Chaotic Spawning with what is missing.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-prose-conductive-downpour.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Take the effect uuid and text from the pf2e packs (pinned 8.7.2; see #1909).
-- [ ] **Step 4: Run to verify pass:** same command plus the existing prose tests (`tests/npc-prose*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the real item matches the entry and a one-word change does not; the table validator accepts `effect`, `levels`, `exemptIfSpeed` and rejects an unknown `who`; executing the entry creates a 60-ft following zone with the weakness effect on occupants and the terrain fields; the audit lists Sanguine Rain, Catchy Slogan, Technology Control and Chaotic Spawning with what is missing.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-prose-conductive-downpour.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Take the effect uuid and text from the pf2e packs (pinned 8.7.2; see #1909).
+- [x] **Step 4: Run to verify pass:** same command plus the existing prose tests (`tests/npc-prose*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts data tests
 git commit -m "feat: NPCs use Conductive Downpour (Refs #1762)"

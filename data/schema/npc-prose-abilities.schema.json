@@ -236,7 +236,31 @@
                 },
                 "excludeSource": {
                   "type": "boolean"
+                },
+                "levels": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "additionalProperties": false,
+                  "properties": {
+                    "land": { "type": "integer", "minimum": 0, "maximum": 2 },
+                    "fly": { "type": "integer", "minimum": 0, "maximum": 2 },
+                    "swim": { "type": "integer", "minimum": 0, "maximum": 2 },
+                    "burrow": { "type": "integer", "minimum": 0, "maximum": 2 },
+                    "climb": { "type": "integer", "minimum": 0, "maximum": 2 }
+                  }
+                },
+                "exemptIfSpeed": {
+                  "enum": ["fly", "swim", "climb", "burrow"]
                 }
+              }
+            },
+            "effect": {
+              "type": "object",
+              "required": ["uuid"],
+              "additionalProperties": false,
+              "properties": {
+                "uuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$" },
+                "who": { "enum": ["any", "notSource", "foes", "allies"] }
               }
             },
             "duration": {
