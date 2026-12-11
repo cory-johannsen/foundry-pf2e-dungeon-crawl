@@ -1,0 +1,71 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-corpse-abilities.json (#1685)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "traits": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "corpse": {
+      "type": "object",
+      "required": ["maxAgeSeconds", "oncePerCorpse"],
+      "additionalProperties": false,
+      "properties": {
+        "maxAgeSeconds": { "type": ["integer", "null"], "minimum": 1 },
+        "minSize": { "enum": ["tiny", "sm", "med", "lg", "huge", "grg"] },
+        "requireTraits": { "$ref": "#/definitions/traits" },
+        "orNames": { "$ref": "#/definitions/traits" },
+        "excludeTraits": { "$ref": "#/definitions/traits" },
+        "sameSpace": { "type": "boolean" },
+        "allowNonFlesh": { "type": "boolean" },
+        "oncePerCorpse": { "type": "boolean" }
+      }
+    },
+    "effect": {
+      "oneOf": [
+        {
+          "type": "object", "required": ["kind", "formula"], "additionalProperties": false,
+          "properties": { "kind": { "const": "heal" }, "formula": { "type": "string", "pattern": "^[1-9]\\d?d[1-9]\\d?([+-]\\d+)?$" } }
+        },
+        {
+          "type": "object", "required": ["kind", "amount"], "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "tempHp" },
+            "amount": { "type": "integer", "minimum": 1 },
+            "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\." },
+            "durationSeconds": { "type": "integer", "minimum": 1 }
+          }
+        },
+        {
+          "type": "object", "required": ["kind", "tempHp", "tempHpSeconds", "quickenedRestrictTo"], "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "extractBones" },
+            "tempHp": { "type": "integer", "minimum": 1 },
+            "tempHpSeconds": { "type": "integer", "minimum": 1 },
+            "quickenedRestrictTo": { "$ref": "#/definitions/traits" }
+          }
+        }
+      ]
+    },
+    "entry": {
+      "type": "object",
+      "required": ["key", "name", "descriptionHash", "cost", "corpse", "effect", "destroysCorpse", "reviewer"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "cost": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "corpse": { "$ref": "#/definitions/corpse" },
+        "effect": { "$ref": "#/definitions/effect" },
+        "destroysCorpse": { "type": "boolean" },
+        "reviewer": { "type": "string", "minLength": 10 }
+      }
+    }
+  }
+}

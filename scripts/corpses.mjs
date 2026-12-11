@@ -124,13 +124,14 @@ function squaresBetween(a, b, gridSize) {
  * trait are excluded unless `allowNonFlesh` (#1063: Font of Death takes any
  * creature that died). `measure(snapshot, from)` may replace the default
  * square measurement. #1685 filters: `minSize` (that size or larger; a record
- * without a known size never passes), `requireTraits` (any of),
+ * without a known size never passes), `requireTraits` (any of; `orNames` is an
+ * alternative to it, a substring of the record's name -- "another ore louse"),
  * `excludeTraits` and `sameSpace` (the footprints overlap, no gap squares).
  */
 export function corpsesNear(
   tokens,
   from,
-  { adjacent = false, withinFeet = null, maxAgeSeconds = Infinity, now, gridSize = 100, gridDistanceFt = 5, measure = null, allowNonFlesh = false, includePcs = pcCorpsesEnabled(), minSize = null, requireTraits = null, excludeTraits = null, sameSpace = false } = {},
+  { adjacent = false, withinFeet = null, maxAgeSeconds = Infinity, now, gridSize = 100, gridDistanceFt = 5, measure = null, allowNonFlesh = false, includePcs = pcCorpsesEnabled(), minSize = null, requireTraits = null, orNames = null, excludeTraits = null, sameSpace = false } = {},
 ) {
   if (!Number.isFinite(now)) return [];
   const limitSquares = adjacent ? 1 : withinFeet != null ? withinFeet / gridDistanceFt : null;
@@ -146,7 +147,12 @@ export function corpsesNear(
       if (have < 0 || have < SIZE_ORDER.indexOf(minSize)) continue;
     }
     const traits = record.traits ?? [];
-    if (requireTraits?.length && !requireTraits.some((t) => traits.includes(t))) continue;
+    if (requireTraits?.length || orNames?.length) {
+      const name = String(record.name ?? "").toLowerCase();
+      const hasTrait = !!requireTraits?.some((t) => traits.includes(t));
+      const hasName = !!orNames?.some((n) => name.includes(String(n).toLowerCase()));
+      if (!hasTrait && !hasName) continue;
+    }
     if (excludeTraits?.length && excludeTraits.some((t) => traits.includes(t))) continue;
     const age = now - record.diedAtWorldTime;
     if (age < 0 || age > maxAgeSeconds) continue;

@@ -72,3 +72,16 @@ describe('corpsesNear filters (#1685)', () => {
     expect(corpsesNear(tokens, from, { ...base, minSize: null, requireTraits: null, excludeTraits: null, sameSpace: false })).toHaveLength(2);
   });
 });
+
+describe('orNames (#1685, Ore Louse)', () => {
+  it('a corpse passes on a required trait OR a name substring, and neither fails', () => {
+    const tokens = [
+      tok('metal', 100, 0, rec({ name: 'Iron Golem', traits: ['metal'] })),
+      tok('louse', 100, 0, rec({ name: 'Ore Louse', traits: ['beast'] })),
+      tok('plain', 100, 0, rec({ name: 'Goblin', traits: ['humanoid'] })),
+    ];
+    const opts = { ...base, requireTraits: ['metal'], orNames: ['ore louse'] };
+    expect(ids(corpsesNear(tokens, from, opts)).sort()).toEqual(['louse', 'metal']);
+    expect(ids(corpsesNear(tokens, from, { ...base, orNames: ['ore louse'] }))).toEqual(['louse']);
+  });
+});

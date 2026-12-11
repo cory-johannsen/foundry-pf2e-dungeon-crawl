@@ -1,0 +1,386 @@
+{
+ "version": 1,
+ "note": "#1685: the real pf2e 8.7.2 items for the corpse-family exceptions (accepted, Soul Feeding, and the five left out).",
+ "entries": [
+  {
+   "name": "Consume Organ",
+   "role": "accepted",
+   "descriptionHash": "05ad3e7aa369e2",
+   "actors": [
+    "Valmar",
+    "Umasi"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Consume Organ",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The umasi is adjacent to the corpse of a Small or larger creature that died within the last minute</p>\n<hr />\n<p><strong>Effect</strong> The umasi harvests and consumes a vital organ from the corpse, gaining [[/r 15 #Temporary Hit Points]]{15 temporary Hit Points} and a +1 status bonus to attack and damage rolls for 10 minutes. They can gain this benefit only once from any given corpse.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Consume Organ]</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Consume Living Metal",
+   "role": "accepted",
+   "descriptionHash": "03774793f8d99d",
+   "actors": [
+    "Ore Louse"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Consume Living Metal",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The ore louse is adjacent to a creature that died within the last hour and had the metal trait or was another ore louse</p>\n<hr />\n<p><strong>Effect</strong> An ore louse can replenish its health by eating the remains of its kin or a once-living metal creature. The ore louse feasts upon the corpse, regaining @Damage[3d6[healing]] Hit Points. The ore louse can regain Hit Points from a given corpse only once.</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Consume Flesh",
+   "role": "accepted",
+   "descriptionHash": "13299954dbf57f",
+   "actors": [
+    "Augrael"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Consume Flesh",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> Augrael is adjacent to the corpse of an undead creature that was destroyed within the last hour.</p>\n<hr />\n<p><strong>Effect</strong> Augrael devours a chunk of the destroyed undead creature and regains @Damage[2d6[healing]] Hit Points.</p>\n<p>He can regain Hit Points from any given corpse only once.</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Consume Flesh",
+   "role": "accepted",
+   "descriptionHash": "1cb884dd8b1b4c",
+   "actors": [
+    "Dread Leshy Ghoul",
+    "Leshy Ghoul"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Consume Flesh",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The ghoul is adjacent to the corpse of a creature that died within the last hour</p><hr /><p><strong>Effect</strong> The ghoul devours a chunk of the corpse and regains @Damage[3d6[healing]] Hit Points.</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Consume Flesh",
+   "role": "accepted",
+   "descriptionHash": "15adb492a977e5",
+   "actors": [
+    "Ghoul Stalker (BB)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Consume Flesh",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p>The ghoul devours a chunk of a creature that died within the last hour and regains @Damage[1d6[healing]] Hit Points.</p>\n<p>The ghoul can regain Hit Points from a given body only once.</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Consume Flesh",
+   "role": "accepted",
+   "descriptionHash": "0a752839bee47b",
+   "actors": [
+    "Zeal-damned Ghoul"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Consume Flesh",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The ghoul is adjacent to the corpse of an evil or chaotic creature that died within the last hour.</p>\n<hr />\n<p><strong>Effect</strong> The ghoul devours a chunk of the corpse and regains @Damage[6d6[healing]] Hit Points. It can regain Hit Points from any given corpse only once.</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Extract Bones",
+   "role": "accepted",
+   "descriptionHash": "125b14900cf406",
+   "actors": [
+    "Klacktel"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Extract Bones",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> A Small or larger dead body is in the klacktel's space</p><hr /><p><strong>Effect</strong> The klacktel destroys the corpse and adds its bones to its body, gaining 50 temporary HP for 1 hour and becoming @UUID[Compendium.pf2e.conditionitems.Item.Quickened] for 1 round. It can use the extra action to Stride.</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Soul Feeding",
+   "role": "soulFeeding",
+   "descriptionHash": "02a0c07203a110",
+   "actors": [
+    "Shroudwing"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Soul Feeding",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "death",
+       "divine",
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The shroudwing is adjacent to a dying creature</p><hr /><p><strong>Effect</strong> The shroudwing attempts to devour the dying creature's soul. The creature must attempt a @Check[will|dc:18] save or their dying condition increases by 1 and the shroudwing regains @Damage[2d8[healing]] Hit Points.</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Absorb Memories",
+   "role": "leftOut",
+   "descriptionHash": "190813e91a67c7",
+   "actors": [
+    "Leng Ghoul"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Absorb Memories",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The Leng ghoul is adjacent to the corpse of a creature that retains flesh on its bones</p><hr /><p><strong>Effect</strong> The Leng ghoul devours a chunk of the corpse and regains @Damage[6d6[healing]] Hit Points. At the same time, they also absorb some of the memories stored in the flesh from when the corpse was alive, gaining a +1 status bonus to all skill checks for 10 minutes.</p>\n<p>The Leng ghoul can immediately attempt an Occultism check to learn one non-secret memory the corpse had when it was alive (use the standard DC for the creature's level). The exact memory learned is determined by the GM but is typically something of use to the Leng ghoul. The memory can't be one the creature was trying to keep secret unless the check was a critical success.</p>\n<p>A Leng ghoul can Absorb Memories from any given corpse only once.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Absorb Memories]</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Consume Flesh",
+   "role": "leftOut",
+   "descriptionHash": "0ee31894bf3e53",
+   "actors": [
+    "Yurgak"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Consume Flesh",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The ghoul is adjacent to the corpse of a creature that died within the last hour.</p>\n<hr />\n<p><strong>Effect</strong> The ghoul devours a chunk of the corpse and regains @Damage[7d6[healing]] Hit Points. It can regain Hit Points from any given corpse only once.</p>\n<p>She also absorbs a portion of the memories once possessed by the creature she fed upon, potentially revealing secrets held by the flesh at the GM's discretion, and also gains a +1 status bonus to all skill checks for 1 minute.</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Consume Flesh",
+   "role": "leftOut",
+   "descriptionHash": "0ac47cefd7f718",
+   "actors": [
+    "Canker Cultist"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Consume Flesh",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The Canker cultist is adjacent to the corpse of a creature that died within the last hour, or is carrying a specially prepared lump of decaying flesh.</p>\n<hr />\n<p><strong>Effect</strong> The Canker cultist devours a chunk of the corpse or the lump of decaying flesh and regains Hit Points. They regain @Damage[1d6[healing]] Hit Points from consuming the flesh of a creature that died within the last hour, and @Damage[2d6[healing]] Hit Points from the lump.</p>\n<p>The cultist can regain Hit Points from any given corpse only once.</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Consume Flesh",
+   "role": "leftOut",
+   "descriptionHash": "0d02f444ac0f14",
+   "actors": [
+    "Kanker"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Consume Flesh",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The ghast is adjacent to the corpse of a creature that died within the last hour.</p>\n<hr />\n<p><strong>Effect</strong> The ghast devours a chunk of the corpse and regains @Damage[7d6[healing]] Hit Points.</p>\n<p>It can regain Hit Points from any given corpse only once.</p>\n<p>Kanker can Consume Flesh from the trough of gore in the northern alcove of his laboratory (area <strong>J12</strong>) if he's adjacent to it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "name": "Consume Flesh",
+   "role": "leftOut",
+   "descriptionHash": "0e8bbffdacc871",
+   "actors": [
+    "Ghast Cultist"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Consume Flesh",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The ghast is adjacent to the corpse of a creature that died within the last hour.</p>\n<hr />\n<p><strong>Effect</strong> The ghast devours a chunk of the corpse and regains @Damage[5d6[healing]] Hit Points.</p>\n<p>It can regain Hit Points from any given corpse only once.</p>\n<p>A ghast cultist can also scoop up a handful of maggots to feed upon if they're adjacent to the large bowl in the middle of area <strong>J1</strong>.</p>"
+     }
+    }
+   }
+  }
+ ]
+}

@@ -70,11 +70,11 @@
 - Entry: `{ key, name, descriptionHash, cost, corpse: { maxAgeSeconds, minSize, requireTraits, excludeTraits, sameSpace, oncePerCorpse } | null, effect: { kind: "heal", formula } | { kind: "tempHp", amount, effectUuid?, durationSeconds? } | { kind: "extractBones", tempHp, tempHpSeconds, quickenedRestrictTo }, destroysCorpse: boolean, reviewer }`.
 - Produces: `validateCorpseTable(raw)`, `loadCorpseTable()`, `getCorpseTable()`, `setCorpseTable(entries)`, `corpseEntryFor(item, table): entry | null`, `descriptorFromCorpseEntry(entry): descriptor` (the same shape `parseSelfAbility` returns with `family: "selfHeal"` or the temp-HP/effect families already used by corpse rows, `requirements: [{ type: "corpseNear", ... }]`).
 
-- [ ] **Step 1: Write failing tests:** the validator accepts the seven entries and rejects an unknown effect kind, a missing hash and a negative amount; each real item matches exactly one entry and a one-word change does not; the five left-out items have no entry and appear in the listed-out test with their reasons; amounts equal the item's `@Damage[...]`/`[[/r 15 ...]]` values.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-corpse-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the loader and enter the entries by reading each real text.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1685: reviewed corpse exception table`.
+- [x] **Step 1: Write failing tests:** the validator accepts the seven entries and rejects an unknown effect kind, a missing hash and a negative amount; each real item matches exactly one entry and a one-word change does not; the five left-out items have no entry and appear in the listed-out test with their reasons; amounts equal the item's `@Damage[...]`/`[[/r 15 ...]]` values.
+- [x] **Step 2: Run** `npx vitest run tests/npc-corpse-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the loader and enter the entries by reading each real text.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1685: reviewed corpse exception table`.
 
 ### Task 3: Parser precedence and execution
 

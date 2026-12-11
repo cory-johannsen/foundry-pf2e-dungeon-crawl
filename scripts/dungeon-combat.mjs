@@ -8603,6 +8603,7 @@ function eligibleCorpsesFor(combat, combatant, descriptor, slug) {
     gridDistanceFt,
     minSize: descriptor.corpse.minSize ?? null,
     requireTraits: descriptor.corpse.requireTraits ?? null,
+    orNames: descriptor.corpse.orNames ?? null,
     excludeTraits: descriptor.corpse.excludeTraits ?? null,
     sameSpace: !!descriptor.corpse.sameSpace,
     allowNonFlesh: !!descriptor.corpse.allowNonFlesh,
