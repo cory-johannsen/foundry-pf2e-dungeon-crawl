@@ -102,10 +102,10 @@ describe('npc self-buff/heal parser coverage (#934)', () => {
     expect(entries).toHaveLength(711);
   });
 
-  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 57 selfHeal / 16 allyEffectArea / 16 allyEffectSingle / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 1 dyingFeed / 24 timedSelfState / 8 ownState / 24 rage / 518 not offered', () => {
+  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 57 selfHeal / 17 allyEffectArea / 16 allyEffectSingle / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 1 dyingFeed / 24 timedSelfState / 8 ownState / 24 rage / 517 not offered', () => {
     const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, corpseTempHp: 0, corpseExtractBones: 0, dyingFeed: 0, timedSelfState: 0, ownState: 0, rage: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 57, allyEffectArea: 16, allyEffectSingle: 16, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, dyingFeed: 1, timedSelfState: 24, ownState: 8, rage: 24, none: 518 });
+    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 57, allyEffectArea: 17, allyEffectSingle: 16, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, dyingFeed: 1, timedSelfState: 24, ownState: 8, rage: 24, none: 517 });
   });
 
   it("matches every entry's snapshot classification", () => {
@@ -225,10 +225,10 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     const golden_set = [...new Set(golden.rows.filter((r) => r.shape === 'unmodeledTarget').map((r) => r.ability))].sort();
     const groups = Object.values(UNMODELED_TARGET_GROUPS);
     const all = groups.flatMap((g) => g.abilities);
-    expect(all).toHaveLength(73); // #1759: Word of Heroism, Word of Caution, the four Commands, Sting of the Lash, Medic! and Damned Restoration are modeled; #1760: Denounce, Guiding Words, Davai! and Magnificent…! are modeled (marked-target table); #1758: six ally-area abilities are modeled; #1743: Forest Step is a reviewed teleport now; #1747: Hunter's Precision, Imbue Righteousness, Monologue and Hobgoblin Phalanx are modeled
+    expect(all).toHaveLength(71); // #1762: Conductive Downpour and Scraping Clamor are modeled; #1759: Word of Heroism, Word of Caution, the four Commands, Sting of the Lash, Medic! and Damned Restoration are modeled; #1760: Denounce, Guiding Words, Davai! and Magnificent…! are modeled (marked-target table); #1758: six ally-area abilities are modeled; #1743: Forest Step is a reviewed teleport now; #1747: Hunter's Precision, Imbue Righteousness, Monologue and Hobgoblin Phalanx are modeled
     expect(new Set(all).size).toBe(all.length);
     expect([...all].sort()).toEqual(golden_set);
-    expect(Object.values(UNMODELED_TARGET_GROUPS).map((g) => g.abilities.length)).toEqual([11, 19, 12, 12, 6, 1, 6, 4, 2]);
+    expect(Object.values(UNMODELED_TARGET_GROUPS).map((g) => g.abilities.length)).toEqual([11, 19, 12, 12, 6, 1, 4, 4, 2]);
     for (const a of golden_set) expect(isOwned(golden.abilityTickets[a])).toBe(true);
     const t = golden.abilityTickets;
     expect(t['No Quarter!']).toBe(1758); // #1758: Dire Warning, Battle Cry and the others are modeled; the left-out texts keep the ticket

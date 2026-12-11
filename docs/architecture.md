@@ -303,6 +303,14 @@ before the regex grammar. `allyMatchesBuffFilter` in `dungeon-combat.mjs` gains 
 `alignmentTrait`, `traitGroup` and `living` filters. `npc-ally-area-apply.mjs` (no imports,
 injected deps) writes the per-ally immunity windows and runs Healing Pulse's single shared heal,
 called from a thin `applyNpcAllyEffect`.
+#1762 adds NPC zone and area abilities: `zone-effect-region-behavior.mjs` (no imports; a third
+Region behavior beside the terrain and trigger ones, forwarding Foundry 14 token enter and exit
+events to a handler) is imported by `prose-zones.mjs` (the handler `onZoneEffectEvent`, which
+gives and removes a creature effect tagged `zoneEffect.regionId`, with injected deps; removal on
+expiry, source defeat and combat end goes through `removeZone`) and by `module.mjs` (registration
+and wiring). Terrain zones gain `levels` and `exemptIfSpeed`. Conductive Downpour is a
+`data/npc-prose-abilities.json` entry, and Scraping Clamor an entry in #1758's ally-area table with
+the new `audience: "all"`.
 #1760 adds the NPC marked-target abilities: `npc-marked-target.mjs` (reviewed table
 `data/npc-marked-target-abilities.json`, pinned per item by `descriptionHash`, schema
 `data/schema/npc-marked-target-abilities.schema.json`; imports only `npc-prose-table.mjs`) holds
@@ -1146,6 +1154,7 @@ graph LR
     scripts_vicious_swing_mjs["vicious-swing.mjs"]
     scripts_vool_stake_pick_mjs["vool-stake-pick.mjs"]
     scripts_warshard_weapon_mjs["warshard-weapon.mjs"]
+    scripts_zone_effect_region_behavior_mjs["zone-effect-region-behavior.mjs"]
   end
   subgraph "Puzzle / trap / skill-challenge / treasure mechanics"
     scripts_choice_set_mjs["choice-set.mjs"]
@@ -1733,6 +1742,7 @@ graph LR
   scripts_module_mjs --> scripts_world_macros_mjs
   scripts_module_mjs --> scripts_terrain_region_behavior_mjs
   scripts_module_mjs --> scripts_trigger_region_behavior_mjs
+  scripts_module_mjs --> scripts_zone_effect_region_behavior_mjs
   scripts_module_mjs --> scripts_game_clock_mjs
   scripts_module_mjs --> scripts_time_of_day_mjs
   scripts_module_mjs --> scripts_light_adapter_mjs
@@ -1855,6 +1865,7 @@ graph LR
   scripts_player_initiative_hooks_mjs --> scripts_dungeon_combat_mjs
   scripts_prose_zones_mjs --> scripts_aura_linked_save_mjs
   scripts_prose_zones_mjs --> scripts_trigger_rune_mjs
+  scripts_prose_zones_mjs --> scripts_zone_effect_region_behavior_mjs
   scripts_puzzle_mechanics_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_puzzle_mjs --> scripts_skill_critical_failure_flavor_mjs
   scripts_reaction_intercept_core_mjs --> scripts_npc_reactions_mjs

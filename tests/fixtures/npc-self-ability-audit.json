@@ -1,8 +1,8 @@
 {
-  "offeredCount": 193,
-  "notOfferedCount": 518,
+  "offeredCount": 194,
+  "notOfferedCount": 517,
   "familyCounts": {
-    "allyEffectArea": 16,
+    "allyEffectArea": 17,
     "allyEffectSingle": 16,
     "allyHeal": 5,
     "areaHeal": 4,
@@ -21,14 +21,14 @@
   "shapeCounts": {
     "characterLinkedEffect": 8,
     "conditionalRider": 27,
-    "handledElsewhere": 155,
+    "handledElsewhere": 156,
     "multiStep": 13,
     "notSelfBuff": 97,
     "requirementPredicate": 57,
     "selfEffectOutsideGrammar": 19,
     "statefulResource": 4,
     "strikeRider": 45,
-    "unmodeledTarget": 93
+    "unmodeledTarget": 91
   },
   "remainder": {
     "ranked": [
@@ -886,8 +886,8 @@
       {
         "ability": "Conductive Downpour",
         "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1762
       },
       {
@@ -1886,13 +1886,6 @@
         "ticket": 1586
       },
       {
-        "ability": "Scraping Clamor",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1762
-      },
-      {
         "ability": "Scream of Despair",
         "creatureCount": 1,
         "shape": "notSelfBuff",
@@ -2534,7 +2527,6 @@
     "Sage's Analysis": 1760,
     "Sanguine Rain": 1762,
     "Scent of Blood": 1586,
-    "Scraping Clamor": 1762,
     "Self-Repair": {
       "neverOffered": "a hazard routine, not an NPC action: Aethusa's Prison heals, then the hazard deactivates and resets"
     },
@@ -2952,10 +2944,8 @@
     {
       "creature": "Washboard Dog Tough",
       "ability": "Scraping Clamor",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 creatures within 30 ft, foes included (): effect"
     },
     {
       "creature": "Zeal-damned Ghoul",
@@ -5934,8 +5924,11 @@
       "ability": "Conductive Downpour",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "prose"
+      ]
     },
     {
       "creature": "Jah-Tohl",

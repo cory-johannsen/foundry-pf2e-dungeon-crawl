@@ -64,7 +64,7 @@ describe("prose-ability inventory (#984)", () => {
 
   it("the proposed first batch (expressible, not yet shipped) is recorded for the owner and not in the table", () => {
     const proposed = entries.filter((e) => e.expressible === "yes" && !e.shipped).map((e) => e.ability).sort();
-    expect(proposed).toEqual(["Conductive Downpour", "Ground Manipulation", "Vanish into the Wilds"]);
+    expect(proposed).toEqual(["Ground Manipulation", "Vanish into the Wilds"]) // #1762: Conductive Downpour shipped;
     for (const name of proposed) expect(table.some((t) => t.name === name), name).toBe(false);
   });
 });

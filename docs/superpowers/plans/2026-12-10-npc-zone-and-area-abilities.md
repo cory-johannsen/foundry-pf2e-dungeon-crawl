@@ -115,12 +115,12 @@ git commit -m "feat: NPCs use Scraping Clamor (Refs #1762)"
 
 ### Task 5: Vocabulary, audit, architecture, version, PR
 
-- [ ] **Step 1:** Add `tests/npc-zone-area-vocabulary.test.mjs` asserting both entries are described to the model (the zone's radius, effect and terrain cost; the clamor's audience).
-- [ ] **Step 2:** Regenerate the self-ability audit fixture rows (`unmodeledTarget` to modeled for the two; the four left out keep their class with the recorded reason) and review the diff.
-- [ ] **Step 3:** Run `update-architecture-docs` (new `scripts/zone-effect-region-behavior.mjs`, imported by `module.mjs`; `prose-zones.mjs` edges) and commit its output.
-- [ ] **Step 4:** `npx vitest run` Expected: PASS.
-- [ ] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
-- [ ] **Step 6: PR.** Body says "Refs #1762" (no closing keyword) and records the Foundry 14 event names. It needs a live check (a Conductive Downpour with a creature walking in and out, a flyer's movement cost; a Scraping Clamor), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open. A new Region behavior needs a world reload after deploy.
+- [x] **Step 1:** Add `tests/npc-zone-area-vocabulary.test.mjs` asserting both entries are described to the model (the zone's radius, effect and terrain cost; the clamor's audience).
+- [x] **Step 2:** Regenerate the self-ability audit fixture rows (`unmodeledTarget` to modeled for the two; the four left out keep their class with the recorded reason) and review the diff.
+- [x] **Step 3:** Run `update-architecture-docs` (new `scripts/zone-effect-region-behavior.mjs`, imported by `module.mjs`; `prose-zones.mjs` edges) and commit its output.
+- [x] **Step 4:** `npx vitest run` Expected: PASS.
+- [x] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 6: PR.** Body says "Refs #1762" (no closing keyword) and records the Foundry 14 event names. It needs a live check (a Conductive Downpour with a creature walking in and out, a flyer's movement cost; a Scraping Clamor), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open. A new Region behavior needs a world reload after deploy.
 ```bash
 git add docs scripts data tests module.json
 git commit -m "feat: zone and area ability vocabulary, audit rows, architecture; bump version for #1762"

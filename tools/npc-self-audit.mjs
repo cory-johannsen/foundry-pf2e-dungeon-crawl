@@ -128,8 +128,6 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
   ]) }),
   F: Object.freeze({ owner: 1762, abilities: Object.freeze([
     "Sanguine Rain",
-    "Conductive Downpour",
-    "Scraping Clamor",
     "Catchy Slogan",
     "Technology Control",
     "Chaotic Spawning",
