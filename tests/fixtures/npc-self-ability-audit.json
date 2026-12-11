@@ -14,12 +14,12 @@
   "shapeCounts": {
     "characterLinkedEffect": 37,
     "conditionalRider": 77,
-    "handledElsewhere": 47,
+    "handledElsewhere": 53,
     "multiStep": 17,
     "notSelfBuff": 97,
     "requirementPredicate": 108,
     "selfEffectOutsideGrammar": 37,
-    "statefulResource": 17,
+    "statefulResource": 11,
     "strikeRider": 45,
     "unmodeledTarget": 130
   },
@@ -79,8 +79,8 @@
       {
         "ability": "Undying Myth",
         "creatureCount": 6,
-        "shape": "statefulResource",
-        "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1675
       },
       {
@@ -7853,16 +7853,22 @@
       "ability": "Undying Myth",
       "family": null,
       "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "undyingMyth"
+      ]
     },
     {
       "creature": "Belimarius",
       "ability": "Undying Myth",
       "family": null,
       "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "undyingMyth"
+      ]
     },
     {
       "creature": "Czaresia",
@@ -7893,8 +7899,11 @@
       "ability": "Undying Myth",
       "family": null,
       "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "undyingMyth"
+      ]
     },
     {
       "creature": "Natbakh",
@@ -7909,8 +7918,11 @@
       "ability": "Undying Myth",
       "family": null,
       "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "undyingMyth"
+      ]
     },
     {
       "creature": "Risen Runelord Karzoug",
@@ -8641,16 +8653,22 @@
       "ability": "Undying Myth",
       "family": null,
       "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "undyingMyth"
+      ]
     },
     {
       "creature": "Verex-That-Was",
       "ability": "Undying Myth",
       "family": null,
       "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "undyingMyth"
+      ]
     },
     {
       "creature": "Arboreal Sapstriker",

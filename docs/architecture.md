@@ -191,6 +191,16 @@ store. Its first users are the Skitterstitch and Skinstitch: Stitch Skin is an
 ordinary `selfHeal` gated by the predicate, and Flay is a reviewed
 `NPC_STRIKE_OVERRIDES` entry on the new `strikeWithBleedOnDamage` shape that sets
 the memory on a hit.
+#1675 adds `undying-myth.mjs` (reviewed table `data/npc-undying-myth.json`, pinned
+per item by `descriptionHash`, schema `data/schema/npc-undying-myth.schema.json`):
+the Mythic Point helpers for NPCs (`mythic-points.mjs` stays character-only; an NPC
+spend writes `system.resources.mythicPoints.value`, re-reads it and falls back to a
+`mythicSpent` flag when the write did not stick), the heal amount (`fixed` or
+`halfMax`) and the offer. `dungeon-combat.mjs`'s `runFreeDeathCancels` runs it first
+inside the #959 death-reaction seam (and in the system-defeat fallback) as a free
+action that never marks the reaction used, so Ferocity and Final Spite stay
+available for a later drop. `tools/npc-self-audit.mjs` reads the table to mark
+those rows `handledElsewhere`.
 #1249 adds `vool-stake-pick.mjs` (reviewed entry `data/vool-stake-pick.json`):
 the text-pinned match for Vool's wooden stake pick, the critical-failure break
 rule, the `pickBroken` flag and persistent effect, and the break/clear
@@ -985,6 +995,7 @@ graph LR
     scripts_text_hash_mjs["text-hash.mjs"]
     scripts_trigger_region_behavior_mjs["trigger-region-behavior.mjs"]
     scripts_trigger_rune_mjs["trigger-rune.mjs"]
+    scripts_undying_myth_mjs["undying-myth.mjs"]
     scripts_unveil_secret_mjs["unveil-secret.mjs"]
     scripts_vicious_swing_logic_mjs["vicious-swing-logic.mjs"]
     scripts_vicious_swing_mjs["vicious-swing.mjs"]
@@ -1178,6 +1189,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_aura_linked_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ability_parse_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_move_parse_mjs
+  scripts_dungeon_combat_mjs --> scripts_undying_myth_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_swallow_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_carry_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_move_trailing_mjs
@@ -1741,6 +1753,7 @@ graph LR
   scripts_ui_skill_challenge_dialog_mjs --> scripts_room_description_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_dungeon_sound_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_audio_mjs
+  scripts_undying_myth_mjs --> scripts_npc_prose_table_mjs
   scripts_vicious_swing_mjs --> scripts_dungeon_combat_mjs
   scripts_vicious_swing_mjs --> scripts_force_hostility_mjs
   scripts_vicious_swing_mjs --> scripts_defensive_advance_logic_mjs

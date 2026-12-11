@@ -142,6 +142,7 @@ const GROUPS = [
         "scripts/metal-items.mjs",
         "scripts/npc-self-parse.mjs",
         "scripts/ability-memory.mjs",
+        "scripts/undying-myth.mjs",
         "scripts/npc-ally-heal-parse.mjs",
         "scripts/npc-hear-command-parse.mjs",
         "scripts/hear-and-understand.mjs",

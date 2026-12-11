@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "note": "#1675: reviewed Undying Myth variants (every real pf2e 8.7.2 creature item, 15 items in 12 distinct texts). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. heal.shape fixed is the literal @Damage[N[healing]] amount; halfMax is floor(max Hit Points / 2), for the literal '50% of ... maximum Hit Points' wording and the floor(@actor.system.attributes.hp.max/2) formula. key is undying-myth|<creature slug>; a text shared by several creatures has one entry keyed by the first creature or the generic 'creature'.",
+  "entries": [
+    {
+      "key": "undying-myth|creature",
+      "name": "Undying Myth",
+      "descriptionHash": "104c37014aae4c",
+      "heal": {
+        "shape": "halfMax"
+      },
+      "reviewer": "#1675 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-undying-myth-slice.json): Amnerion, Risen Runelord Aethusa II, Risen Runelord Jurah (one shared text); remains standing and conscious, recovers 50% of its maximum Hit Points"
+    },
+    {
+      "key": "undying-myth|ancient-one",
+      "name": "Undying Myth",
+      "descriptionHash": "0c2374e9dc2ebb",
+      "heal": {
+        "shape": "halfMax"
+      },
+      "reviewer": "#1675 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-undying-myth-slice.json): Ancient One, Ancient One (The Ashen Man's Anger) (one shared text); remains conscious, recovers 50% of their maximum Hit Points"
+    },
+    {
+      "key": "undying-myth|areelu-vorlesh",
+      "name": "Undying Myth",
+      "descriptionHash": "1c4b506971aa19",
+      "heal": {
+        "shape": "fixed",
+        "amount": 200
+      },
+      "reviewer": "#1675 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-undying-myth-slice.json): Areelu Vorlesh; @Damage[200[healing]]"
+    },
+    {
+      "key": "undying-myth|baolen",
+      "name": "Undying Myth",
+      "descriptionHash": "19de48166d53f5",
+      "heal": {
+        "shape": "halfMax"
+      },
+      "reviewer": "#1675 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-undying-myth-slice.json): Baolen; recovers 50% of his maximum Hit Points"
+    },
+    {
+      "key": "undying-myth|belimarius",
+      "name": "Undying Myth",
+      "descriptionHash": "0c2c965afe11ab",
+      "heal": {
+        "shape": "fixed",
+        "amount": 175
+      },
+      "reviewer": "#1675 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-undying-myth-slice.json): Belimarius; @Damage[175[healing]]"
+    },
+    {
+      "key": "undying-myth|lythazossa",
+      "name": "Undying Myth",
+      "descriptionHash": "08df585d81b26e",
+      "heal": {
+        "shape": "fixed",
+        "amount": 140
+      },
+      "reviewer": "#1675 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-undying-myth-slice.json): Lythazossa; would be destroyed, remains active, @Damage[140[healing]]"
+    },
+    {
+      "key": "undying-myth|oliphaunt-of-jandelay",
+      "name": "Undying Myth",
+      "descriptionHash": "15377aa6b43e72",
+      "heal": {
+        "shape": "halfMax"
+      },
+      "reviewer": "#1675 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-undying-myth-slice.json): Oliphaunt of Jandelay; @Damage[(floor(@actor.system.attributes.hp.max/2))[healing]], 50% of its maximum Hit Points"
+    },
+    {
+      "key": "undying-myth|risen-runelord-alaznist",
+      "name": "Undying Myth",
+      "descriptionHash": "185dc58046c593",
+      "heal": {
+        "shape": "fixed",
+        "amount": 193
+      },
+      "reviewer": "#1675 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-undying-myth-slice.json): Risen Runelord Alaznist; @Damage[193[healing]]"
+    },
+    {
+      "key": "undying-myth|runelord-xanderghul",
+      "name": "Undying Myth",
+      "descriptionHash": "1b631766c6ee27",
+      "heal": {
+        "shape": "halfMax"
+      },
+      "reviewer": "#1675 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-undying-myth-slice.json): Runelord Xanderghul; no Trigger line, expends all remaining Mythic Points when he would die, recovers 50% of his maximum Hit Points"
+    },
+    {
+      "key": "undying-myth|the-ashen-man",
+      "name": "Undying Myth",
+      "descriptionHash": "067b7044745ab1",
+      "heal": {
+        "shape": "halfMax"
+      },
+      "reviewer": "#1675 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-undying-myth-slice.json): The Ashen Man; recovers 50% of his maximum Hit Points"
+    },
+    {
+      "key": "undying-myth|verex-that-was",
+      "name": "Undying Myth",
+      "descriptionHash": "17b0ff27f8ba0b",
+      "heal": {
+        "shape": "halfMax"
+      },
+      "reviewer": "#1675 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-undying-myth-slice.json): Verex-That-Was; @Damage[(floor(@actor.system.attributes.hp.max/2))[healing]], 50% of its maximum Hit Points"
+    },
+    {
+      "key": "undying-myth|yig",
+      "name": "(Mythic) Undying Myth",
+      "descriptionHash": "04a4ae3b2b3e9b",
+      "heal": {
+        "shape": "fixed",
+        "amount": 250
+      },
+      "reviewer": "#1675 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-undying-myth-slice.json): Yig (the item is named (Mythic) Undying Myth); @Damage[250[healing]]"
+    }
+  ]
+}
