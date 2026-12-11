@@ -136,10 +136,10 @@ git commit -m "feat: timed self-state vocabulary and audit rows (Refs #1743)"
 
 ### Task 6: Architecture docs, full suite, version bump, PR
 
-- [ ] **Step 1:** Run `update-architecture-docs` (new `scripts/npc-timed-self-state.mjs`, imported by `npc-self-parse.mjs` and `dungeon-combat.mjs`) and commit.
-- [ ] **Step 2:** `npx vitest run` Expected: PASS.
-- [ ] **Step 3:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
-- [ ] **Step 4: PR.** Body says "Refs #1743" (no closing keyword) and lists the light and terrain sources used. It needs a live check (a Wyrmwraith's Ectoplasmic Form and early end; a Troll Warleader's Shed Armor; a Zomok's Forest Step in a forest Region), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
+- [x] **Step 1:** Run `update-architecture-docs` (new `scripts/npc-timed-self-state.mjs`, imported by `npc-self-parse.mjs` and `dungeon-combat.mjs`) and commit.
+- [x] **Step 2:** `npx vitest run` Expected: PASS.
+- [x] **Step 3:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 4: PR.** Body says "Refs #1743" (no closing keyword) and lists the light and terrain sources used. It needs a live check (a Wyrmwraith's Ectoplasmic Form and early end; a Troll Warleader's Shed Armor; a Zomok's Forest Step in a forest Region), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add docs module.json
 git commit -m "chore: architecture docs and version bump for #1743"
