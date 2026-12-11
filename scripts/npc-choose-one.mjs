@@ -209,14 +209,15 @@ export function matchChooseOneEntry(entries, item) {
 // --- pure helpers ---------------------------------------------------------------------------------------------
 
 /**
- * The options an entry offers right now: one per option, plus `both` (every option, one save) when the jaws Strike
- * was a critical hit and the entry has more than one option (a Wicked Bite). A debilitation never has `both`.
+ * The options an entry offers right now: one per option, except that a critical jaws hit on a Wicked Bite (more than
+ * one option) offers only `both` (every option, one save): the printed text of every Wicked Bite says a critical hit
+ * applies both effects, so the single options are not offered then. A debilitation never has `both`.
  * Each: `{ key, label, optionIds }`.
  */
 export function expandOptions(entry, { critical = false } = {}) {
   const options = (entry?.options ?? []).map((o) => ({ key: o.key, label: o.label, optionIds: [o.key] }));
   if (critical && entry?.kind === "wickedBite" && options.length > 1) {
-    options.push({ key: "both", label: options.map((o) => o.label).join(" and "), optionIds: options.map((o) => o.key) });
+    return [{ key: "both", label: options.map((o) => o.label).join(" and "), optionIds: options.map((o) => o.key) }];
   }
   return options;
 }
