@@ -203,6 +203,7 @@ const GROUPS = [
         "scripts/terrain-region-behavior.mjs",
         "scripts/trigger-rune.mjs",
         "scripts/trigger-region-behavior.mjs",
+        "scripts/zone-effect-region-behavior.mjs",
         "scripts/self-effect-denylist.mjs",
         "scripts/self-effect-summary.mjs",
         "scripts/feat-effect-choices.mjs",

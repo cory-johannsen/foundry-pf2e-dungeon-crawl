@@ -51,11 +51,11 @@
 **Interfaces:**
 - Produces: zone terrain `{ kind, levels?: { fly?: number, land?: number, climb?: number, swim?: number, burrow?: number }, exemptIfSpeed?: "swim" | "fly" | "climb" | "burrow" }`.
 
-- [ ] **Step 1: Write failing tests:** a zone with `levels: { fly: 2, land: 1, climb: 1 }` costs a flyer 3, a land mover 2, a climber 2, a burrower 1 (no entry); `exemptIfSpeed: "swim"` makes an actor with a swim Speed pay 1; an actor ignoring difficult terrain pays per `difficultExtra`; existing zone shapes produce identical costs (snapshot a few).
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/terrain-modes-levels.test.mjs tests/prose-zones.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement** inside the existing `terrain.zones` loop in `buildCellCost`, next to the `appliesToModes` branch.
-- [ ] **Step 4: Run to verify pass:** same command plus `tests/terrain-modes*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** a zone with `levels: { fly: 2, land: 1, climb: 1 }` costs a flyer 3, a land mover 2, a climber 2, a burrower 1 (no entry); `exemptIfSpeed: "swim"` makes an actor with a swim Speed pay 1; an actor ignoring difficult terrain pays per `difficultExtra`; existing zone shapes produce identical costs (snapshot a few).
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/terrain-modes-levels.test.mjs tests/prose-zones.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement** inside the existing `terrain.zones` loop in `buildCellCost`, next to the `appliesToModes` branch.
+- [x] **Step 4: Run to verify pass:** same command plus `tests/terrain-modes*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: zone terrain levels and exemptIfSpeed (Refs #1762)"
@@ -71,11 +71,11 @@ git commit -m "feat: zone terrain levels and exemptIfSpeed (Refs #1762)"
 **Interfaces:**
 - Produces: `buildZoneEffectRegionBehaviorType()`, `registerZoneEffectRegionBehavior(config?)`, `setZoneEffectHandler(fn)`, `ZONE_EFFECT_BEHAVIOR_TYPE`; `onZoneEffectEvent({ event: "enter" | "exit", region, tokenDocument }, deps)`; `whoMatches(who, sourceTokenId, tokenDocument, dispositionOf): boolean`.
 
-- [ ] **Step 1: Write failing tests:** the behavior forwards `enter` and `exit` to the handler and never throws; entering gives the effect once with the `zoneEffect.regionId` flag, leaving removes it; `who` set members; creation applies to tokens already inside; removing the zone removes the effect from every holder; the effect is not tagged `agentSelfEffect`.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/zone-effect-region-behavior.test.mjs tests/prose-zones-effect.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Confirm the Foundry 14 event constants and the initial-occupants API; record both in the PR.
-- [ ] **Step 4: Run to verify pass:** same command plus `tests/trigger-region-behavior*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the behavior forwards `enter` and `exit` to the handler and never throws; entering gives the effect once with the `zoneEffect.regionId` flag, leaving removes it; `who` set members; creation applies to tokens already inside; removing the zone removes the effect from every holder; the effect is not tagged `agentSelfEffect`.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/zone-effect-region-behavior.test.mjs tests/prose-zones-effect.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Confirm the Foundry 14 event constants and the initial-occupants API; record both in the PR.
+- [x] **Step 4: Run to verify pass:** same command plus `tests/trigger-region-behavior*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts module.json tests
 git commit -m "feat: zone creature effects synced on enter and exit (Refs #1762)"
@@ -87,11 +87,11 @@ git commit -m "feat: zone creature effects synced on enter and exit (Refs #1762)
 - Modify: `data/npc-prose-abilities.json` (the Conductive Downpour entry: `createZone` step with `distanceFeet: 60`, `duration: 60`, `followsSource: true`, `effect`, terrain `levels` and `exemptIfSpeed`; pinned `descriptionHash`), `scripts/npc-prose-table.mjs` (validator accepts the new step fields), `scripts/npc-prose-execute.mjs` (`createZone` case passes `effect`)
 - Test: `tests/npc-prose-conductive-downpour.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** the real item matches the entry and a one-word change does not; the table validator accepts `effect`, `levels`, `exemptIfSpeed` and rejects an unknown `who`; executing the entry creates a 60-ft following zone with the weakness effect on occupants and the terrain fields; the audit lists Sanguine Rain, Catchy Slogan, Technology Control and Chaotic Spawning with what is missing.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-prose-conductive-downpour.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Take the effect uuid and text from the pf2e packs (pinned 8.7.2; see #1909).
-- [ ] **Step 4: Run to verify pass:** same command plus the existing prose tests (`tests/npc-prose*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the real item matches the entry and a one-word change does not; the table validator accepts `effect`, `levels`, `exemptIfSpeed` and rejects an unknown `who`; executing the entry creates a 60-ft following zone with the weakness effect on occupants and the terrain fields; the audit lists Sanguine Rain, Catchy Slogan, Technology Control and Chaotic Spawning with what is missing.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-prose-conductive-downpour.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Take the effect uuid and text from the pf2e packs (pinned 8.7.2; see #1909).
+- [x] **Step 4: Run to verify pass:** same command plus the existing prose tests (`tests/npc-prose*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts data tests
 git commit -m "feat: NPCs use Conductive Downpour (Refs #1762)"
@@ -103,11 +103,11 @@ git commit -m "feat: NPCs use Conductive Downpour (Refs #1762)"
 - Modify: `data/npc-ally-area-effects.json` (Scraping Clamor entry: 30 ft, `includeSelf: true`, `audience: "all"`, the system effect, pinned hash), `scripts/npc-ally-area-table.mjs` (validator and descriptor accept `audience`), `scripts/dungeon-combat.mjs` (`resolveAllyBuffTargets` adds opponents in range and line of sight when `params.audience === "all"`)
 - Test: `tests/dungeon-combat-scraping-clamor.test.mjs` (new)
 
-- [ ] **Step 1: If `scripts/npc-ally-area-table.mjs` is not on `origin/main`, stop and tell the dispatcher; do not rebuild #1758.**
-- [ ] **Step 2: Write failing tests:** the effect reaches foes, allies and the caster within 30 ft and none beyond; it expires at the start of the NPC's next turn; a changed description disables the entry; `audience` unset behaves as before for every other entry.
-- [ ] **Step 3: Run to verify failure:** `npx vitest run tests/dungeon-combat-scraping-clamor.test.mjs` Expected: FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify pass:** same command plus #1758's tests. Expected: PASS. Commit:
+- [x] **Step 1: If `scripts/npc-ally-area-table.mjs` is not on `origin/main`, stop and tell the dispatcher; do not rebuild #1758.**
+- [x] **Step 2: Write failing tests:** the effect reaches foes, allies and the caster within 30 ft and none beyond; it expires at the start of the NPC's next turn; a changed description disables the entry; `audience` unset behaves as before for every other entry.
+- [x] **Step 3: Run to verify failure:** `npx vitest run tests/dungeon-combat-scraping-clamor.test.mjs` Expected: FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify pass:** same command plus #1758's tests. Expected: PASS. Commit:
 ```bash
 git add scripts data tests
 git commit -m "feat: NPCs use Scraping Clamor (Refs #1762)"
@@ -115,12 +115,12 @@ git commit -m "feat: NPCs use Scraping Clamor (Refs #1762)"
 
 ### Task 5: Vocabulary, audit, architecture, version, PR
 
-- [ ] **Step 1:** Add `tests/npc-zone-area-vocabulary.test.mjs` asserting both entries are described to the model (the zone's radius, effect and terrain cost; the clamor's audience).
-- [ ] **Step 2:** Regenerate the self-ability audit fixture rows (`unmodeledTarget` to modeled for the two; the four left out keep their class with the recorded reason) and review the diff.
-- [ ] **Step 3:** Run `update-architecture-docs` (new `scripts/zone-effect-region-behavior.mjs`, imported by `module.mjs`; `prose-zones.mjs` edges) and commit its output.
-- [ ] **Step 4:** `npx vitest run` Expected: PASS.
-- [ ] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
-- [ ] **Step 6: PR.** Body says "Refs #1762" (no closing keyword) and records the Foundry 14 event names. It needs a live check (a Conductive Downpour with a creature walking in and out, a flyer's movement cost; a Scraping Clamor), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open. A new Region behavior needs a world reload after deploy.
+- [x] **Step 1:** Add `tests/npc-zone-area-vocabulary.test.mjs` asserting both entries are described to the model (the zone's radius, effect and terrain cost; the clamor's audience).
+- [x] **Step 2:** Regenerate the self-ability audit fixture rows (`unmodeledTarget` to modeled for the two; the four left out keep their class with the recorded reason) and review the diff.
+- [x] **Step 3:** Run `update-architecture-docs` (new `scripts/zone-effect-region-behavior.mjs`, imported by `module.mjs`; `prose-zones.mjs` edges) and commit its output.
+- [x] **Step 4:** `npx vitest run` Expected: PASS.
+- [x] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 6: PR.** Body says "Refs #1762" (no closing keyword) and records the Foundry 14 event names. It needs a live check (a Conductive Downpour with a creature walking in and out, a flyer's movement cost; a Scraping Clamor), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open. A new Region behavior needs a world reload after deploy.
 ```bash
 git add docs scripts data tests module.json
 git commit -m "feat: zone and area ability vocabulary, audit rows, architecture; bump version for #1762"

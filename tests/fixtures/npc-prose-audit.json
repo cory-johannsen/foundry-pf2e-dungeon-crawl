@@ -679,6 +679,7 @@
    "descriptionHash": "118c47cd98937b",
    "category": "zone",
    "expressible": "yes",
+   "shipped": true,
    "text": "The island oni fires a bolt of lightning into the air, which immediately roils with dark clouds. Rain falls in a 60-foot radius emanation, centered on the oni, for 1 minute, filling the air and pooling on the ground. Creatures in the aura gain weakness 10 to electricity, and the entire area is greater difficult terrain for Flying creatures, and difficult terrain for creatures on the ground or Clim"
   },
   {

@@ -8,18 +8,25 @@ class StringField extends Field {}
 class NumberField extends Field {}
 class ArrayField extends Field { constructor(element, options) { super(options); this.element = element; } }
 class BooleanField extends Field {}
+class SchemaField extends Field { constructor(fields, options) { super(options); this.fields = fields; } }
 
 beforeEach(() => {
   globalThis.foundry = {
-    data: { fields: { StringField, NumberField, ArrayField, BooleanField }, regionBehaviors: { RegionBehaviorType: class {} } },
+    data: { fields: { StringField, NumberField, ArrayField, BooleanField, SchemaField }, regionBehaviors: { RegionBehaviorType: class {} } },
     abstract: { TypeDataModel: class {} },
   };
 });
 
 describe("TerrainRegionBehaviorType (#973, #984)", () => {
+  it("#1762: defines optional levels (per mode) and exemptIfSpeed", () => {
+    const schema = buildTerrainRegionBehaviorType().defineSchema();
+    expect(Object.keys(schema.levels.fields).sort()).toEqual(["burrow", "climb", "fly", "land", "swim"]);
+    expect(schema.exemptIfSpeed.options.initial).toBeNull();
+  });
+
   it("defines the kind (every vocabulary kind, incl. uneven) plus the zone parameters", () => {
     const schema = buildTerrainRegionBehaviorType().defineSchema();
-    expect(Object.keys(schema).sort()).toEqual(["appliesToModes", "balanceDC", "excludeSourceTokenId", "kind", "submerged"]);
+    expect(Object.keys(schema).sort()).toEqual(["appliesToModes", "balanceDC", "excludeSourceTokenId", "exemptIfSpeed", "kind", "levels", "submerged"]);
     // #1201: a water Region can start creatures holding their breath; off by default.
     expect(schema.submerged.options).toMatchObject({ required: false, nullable: false, initial: false });
     expect(schema.kind.options.choices).toEqual(TERRAIN_KINDS);

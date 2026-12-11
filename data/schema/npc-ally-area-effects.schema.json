@@ -33,6 +33,7 @@
         "cost": { "type": "integer", "minimum": 0, "maximum": 3 },
         "distanceFeet": { "type": "integer", "minimum": 1 },
         "includeSelf": { "type": "boolean" },
+        "audience": { "const": "all" },
         "filters": { "type": "array", "items": { "$ref": "#/definitions/filter" } },
         "effectUuid": { "$ref": "#/definitions/effectUuid" },
         "immunityWindow": {

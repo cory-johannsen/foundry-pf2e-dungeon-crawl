@@ -29,6 +29,8 @@ const HEAL_RE = /^(?:\d+|\d+d\d+(?:\+\d+)?)$/;
 const EFFECT_UUID_RE = /^Compendium\.pf2e\.(?:bestiary|equipment|other)-effects\.Item\.[A-Za-z0-9]{16}$/;
 const ALIGNMENTS = ["good", "evil", "lawful", "chaotic"];
 const WINDOW_TARGETS = ["benefited", "self"];
+/** #1762: the one reviewed audience beyond allies: every creature in the area, foes included (Scraping Clamor). */
+const AUDIENCES = ["all"];
 
 const noExtra = (o, allowed, where, p) => {
   for (const k of Object.keys(o)) if (!allowed.includes(k)) p.push(`${where}: unknown field ${JSON.stringify(k)}`);
@@ -69,13 +71,14 @@ function filterProblems(f) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "distanceFeet", "includeSelf", "filters", "effectUuid", "immunityWindow", "heal", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "distanceFeet", "includeSelf", "audience", "filters", "effectUuid", "immunityWindow", "heal", "reviewer", "fixture"], "entry", p);
   if (!/^ally-area\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be ally-area|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
   if (!(Number.isInteger(e.cost) && e.cost >= 0 && e.cost <= 3)) p.push("cost must be an integer 0-3 (0 is a free action)");
   if (!posInt(e.distanceFeet)) p.push("distanceFeet must be a positive integer");
   if (typeof e.includeSelf !== "boolean") p.push("includeSelf must be a boolean");
+  if (e.audience !== undefined && !AUDIENCES.includes(e.audience)) p.push(`audience must be ${AUDIENCES.map((a) => JSON.stringify(a)).join("/")} when present (omit it for allies only)`);
   if (!Array.isArray(e.filters)) p.push("filters must be a list");
   else e.filters.forEach((f, i) => p.push(...filterProblems(f).map((m) => `filters[${i}]: ${m}`)));
   if (e.effectUuid !== undefined && !EFFECT_UUID_RE.test(String(e.effectUuid))) p.push("effectUuid must be a Compendium.pf2e.bestiary-effects (or equipment/other-effects) item link by id");
@@ -170,6 +173,7 @@ export function allyAreaEntryFor(item, table = getAllyAreaTable()) {
  * screen (an unlimited duration, a `target:` predicate) does not apply to it. */
 export function descriptorFromEntry(entry, item = null) {
   const params = { shape: "emanation", distanceFeet: entry.distanceFeet, includeSelf: entry.includeSelf, filters: entry.filters.map((f) => ({ ...f })) };
+  if (entry.audience) params.audience = entry.audience;
   if (entry.effectUuid) params.effectUuid = entry.effectUuid;
   if (entry.immunityWindow) params.immunityWindow = { ...entry.immunityWindow };
   if (entry.heal) params.heal = { ...entry.heal };

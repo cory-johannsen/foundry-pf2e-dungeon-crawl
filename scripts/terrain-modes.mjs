@@ -47,6 +47,14 @@ function difficultExtra(actor, level) {
   return normal || greater ? 0 : 1;
 }
 
+/** #1762: does `actor` really have a Speed of `type` (`land` is `speed.value`,
+ * the rest are `speed.otherSpeeds[].type`)? */
+function hasRealSpeed(actor, type) {
+  const speed = actor?.system?.attributes?.speed;
+  if (type === "land") return Number(speed?.value) > 0;
+  return Array.isArray(speed?.otherSpeeds) && speed.otherSpeeds.some((s) => s?.type === type);
+}
+
 /**
  * `(cell) => cost` for a mover in `mode` at `elevation`. `terrainContext` is
  * makeTerrainContext's result (never null here -- callers pass nothing in a
@@ -69,6 +77,13 @@ export function buildCellCost(terrainContext, mode, actor, elevation, { tokenId 
     let uneven = false;
     for (const zone of terrain.zones ?? [...terrain.kinds].map((kind) => ({ kind }))) {
       if (zone.excludeSourceTokenId && zone.excludeSourceTokenId === tokenId) continue;
+      if (zone.levels) {
+        // #1762: a per-mode difficulty level is a pure cost zone like appliesToModes
+        // (a mode with no entry pays nothing; a creature with the exempt Speed pays nothing).
+        if (zone.exemptIfSpeed && hasRealSpeed(actor, zone.exemptIfSpeed)) continue;
+        scopedExtra = Math.max(scopedExtra, difficultExtra(actor, zone.levels[mode]));
+        continue;
+      }
       if (zone.appliesToModes) {
         // A mode-scoped zone is a pure cost zone for exactly the listed modes
         // (a flyer pays for Conjure Storm although it ignores plain rubble).

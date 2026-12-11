@@ -8478,7 +8478,8 @@ export function allyMatchesBuffFilter(filter, allyActor, actor, ctx = null) {
  * distance) with line of sight, passing every subject filter, and not
  * already carrying the effect (same origin item or same effect slug). An
  * area includes the actor itself only when the text says "themself and".
- * Opponents are never candidates -- and, unlike a damaging area, standing in
+ * Opponents are never candidates (except for a reviewed `audience: "all"`
+ * area, #1762) -- and, unlike a damaging area, standing in
  * the shape costs nothing: this never avoids enemies in the radius.
  */
 export function resolveAllyBuffTargets(combat, combatant, descriptor, item, effectSlug) {
@@ -8497,6 +8498,8 @@ export function resolveAllyBuffTargets(combat, combatant, descriptor, item, effe
   const pool = combatantAllies(combat, combatant).filter(
     (c) => c.actor && !actorHasCondition(c.actor, "unconscious") && !actorHasCondition(c.actor, "dying"),
   );
+  // #1762: audience "all" (Scraping Clamor, "all creatures within 30 feet") adds the standing opponents; unset is allies only.
+  if (isArea && params.audience === "all") pool.push(...combatantOpponents(combat, combatant).filter((c) => c.actor && !actorHasCondition(c.actor, "unconscious") && !actorHasCondition(c.actor, "dying")));
   if (isArea && params.includeSelf) pool.unshift(combatant);
   return pool.filter((c) => {
     if (c !== combatant) {

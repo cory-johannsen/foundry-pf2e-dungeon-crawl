@@ -1,5 +1,5 @@
 {
- "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of Dire Warning, No Quarter!, Battle Cry, Reminder of Doom, Call to Action, Call to Blood, Lantern of Hope, Recount Epic, Enraging Whistle, Inspired Recitation and Healing Pulse across all packs (#1758); the left-out texts; the same-name items that are other abilities; the linked effects and the traits of the actors the entries were reviewed against",
+ "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of Dire Warning, No Quarter!, Battle Cry, Reminder of Doom, Call to Action, Call to Blood, Lantern of Hope, Recount Epic, Enraging Whistle, Inspired Recitation and Healing Pulse (#1758) and Scraping Clamor (#1762) across all packs (#1758); the left-out texts; the same-name items that are other abilities; the linked effects and the traits of the actors the entries were reviewed against",
  "entries": [
   {
    "pack": "strength-of-thousands-bestiary",
@@ -353,6 +353,38 @@
      "selfEffect": null,
      "description": {
       "value": "<p>The lantern archon shines as a beacon of hope.</p>\n<p>Good allies within @Template[emanation|distance:30]{30 feet} gain a +3 status bonus to damage rolls and to saving throws against @UUID[Compendium.pf2e.spells-srd.Item.Wave of Despair].</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Lantern of Hope (Gestalt)]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "agents-of-edgewatch-bestiary",
+   "name": "Scraping Clamor",
+   "descriptionHash": "05fe6386aebdc8",
+   "actors": [
+    "Washboard Dog Tough"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Scraping Clamor",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory",
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The Washboard Dog scrapes their weapon up and down their washboard shield, making such a clatter that it's hard to hear anything over the din. Until the beginning of the Washboard Dog tough's next turn, all creatures within 30 feet gain a +1 circumstance bonus to any saves to resist auditory spells or abilities.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Scraping Clamor]</p>"
      }
     }
    }
@@ -891,6 +923,26 @@
      "value": 2
     }
    ]
+  },
+  "wcNGbhwn3AuamtsX": {
+   "name": "Effect: Scraping Clamor",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "auditory"
+     ],
+     "selector": "saving-throw",
+     "type": "circumstance",
+     "value": 1
+    }
+   ]
   }
  },
  "actors": {
@@ -1108,6 +1160,16 @@
    ],
    "languages": [],
    "level": 2
+  },
+  "Washboard Dog Tough (agents-of-edgewatch-bestiary)": {
+   "traits": [
+    "human",
+    "humanoid"
+   ],
+   "languages": [
+    "common"
+   ],
+   "level": 7
   }
  }
 }

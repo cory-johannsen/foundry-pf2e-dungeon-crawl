@@ -200,6 +200,7 @@ async function runStep(step, ctx) {
         gridDistance: grid.distance ?? 5,
         terrain: step.terrain,
         obscure: step.obscure,
+        effect: step.effect,
         durationSeconds: step.duration === "untilToggledOff" ? null : step.duration,
         followsSource: step.followsSource,
         sourceTokenId: combatant.token?.id ?? combatant.tokenId ?? null,
