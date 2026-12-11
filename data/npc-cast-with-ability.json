@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "note": "#1748: reviewed cast-with-ability entries (the only pf2e 8.7.2 texts of Don Mask (Iruxi Masked Mummer) and Telepathic Ballad (Love Siktempora), in tests/fixtures/npc-cast-with-ability-slice.json). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. donMask: one option per built mask, each a named offer; the spell (spellUuid, by compendium id; overlayIds picks a spell variant, Blazing Bolt's 2-or-3-action one) is embedded on a temporary primal innate entry at spell.rank with spell.dc as its derived DC, cast as a chat card (resolution card: the module does not resolve the spell's attack, save or area), then removed; the boon is module-authored (npc-cast-with-ability.mjs BOONS) for boonSeconds with its own castWithAbility flag, Fatigued (endCondition) when it ends, and lockoutSeconds is the world-time frequency. ballad: one option per anthem (spellSlugs lists the compendium cantrip and the pre-remaster name the real creature carries), then allyEffectUuid is applied for effectRounds rounds to every ally in the emanationFeet emanation. The masks left out and why are LEFT_OUT in scripts/npc-cast-with-ability.mjs. Only donMask is wired until #1748 Task 3 (WIRED_KINDS).",
+  "entries": [
+    {
+      "key": "cast-with-ability|don-mask",
+      "name": "Don Mask",
+      "abilitySlug": "don-mask",
+      "kind": "donMask",
+      "descriptionHash": "04d34d53f0f2e9",
+      "cost": 3,
+      "lockoutSeconds": 600,
+      "boonSeconds": 60,
+      "endCondition": "fatigued",
+      "spell": {
+        "tradition": "primal",
+        "rank": 5,
+        "dc": 27,
+        "resolution": "card"
+      },
+      "options": [
+        {
+          "key": "fiery-akkarok",
+          "mask": "Fiery Akkarok",
+          "spellSlug": "blazing-bolt",
+          "spellUuid": "Compendium.pf2e.spells-srd.Item.ZxHC7V7HtjUsB8zH",
+          "overlayIds": [
+            "hqiwae0wgehycnex"
+          ],
+          "boon": "akkarok"
+        },
+        {
+          "key": "hazi-zephyr-borne",
+          "mask": "Hazi Zephyr-Borne",
+          "spellSlug": "wall-of-wind",
+          "spellUuid": "Compendium.pf2e.spells-srd.Item.it4ZsAi6XgvGcodc",
+          "boon": "hazi"
+        },
+        {
+          "key": "nessek",
+          "mask": "Nessek, the Wave Dancer",
+          "spellSlug": "slither",
+          "spellUuid": "Compendium.pf2e.spells-srd.Item.xFp4EwVcYwSG336t",
+          "boon": "nessek"
+        },
+        {
+          "key": "zalok",
+          "mask": "Zalok",
+          "spellSlug": "hydraulic-torrent",
+          "spellUuid": "Compendium.pf2e.spells-srd.Item.Y3G6Y6EDgCY0s3fq",
+          "boon": "zalok"
+        }
+      ],
+      "reviewer": "claude (#1748 Task 1), against pf2e 8.7.2: the spell, boon, rank, DC, frequency and Fatigued sentences of the one real text",
+      "fixture": {
+        "name": "Don Mask",
+        "cost": 3,
+        "descriptionHash": "04d34d53f0f2e9"
+      }
+    },
+    {
+      "key": "cast-with-ability|telepathic-ballad",
+      "name": "Telepathic Ballad",
+      "abilitySlug": "telepathic-ballad",
+      "kind": "ballad",
+      "descriptionHash": "031e50f4dcf8bd",
+      "cost": 1,
+      "emanationFeet": 200,
+      "options": [
+        {
+          "key": "courageous-anthem",
+          "anthem": "Courageous Anthem",
+          "spellSlugs": [
+            "courageous-anthem",
+            "inspire-courage"
+          ],
+          "allyEffectUuid": "Compendium.pf2e.bestiary-effects.Item.uFi8GhPkYY3ti40N",
+          "effectRounds": 1
+        },
+        {
+          "key": "rallying-anthem",
+          "anthem": "Rallying Anthem",
+          "spellSlugs": [
+            "rallying-anthem",
+            "inspire-defense"
+          ],
+          "allyEffectUuid": "Compendium.pf2e.bestiary-effects.Item.MKC2ne315YiCUiWd",
+          "effectRounds": 1
+        }
+      ],
+      "reviewer": "claude (#1748 Task 1), against pf2e 8.7.2: the anthem, 200-foot emanation and +2 sentences of the one real text and its two Love Siktempora effects",
+      "fixture": {
+        "name": "Telepathic Ballad",
+        "cost": 1,
+        "descriptionHash": "031e50f4dcf8bd"
+      }
+    }
+  ]
+}

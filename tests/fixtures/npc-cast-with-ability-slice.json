@@ -1,0 +1,623 @@
+{
+  "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): the only text of Don Mask (Iruxi Masked Mummer, pathfinder-npc-core) and of Telepathic Ballad (Love Siktempora, pathfinder-bestiary-3) on npc actors across all packs (#1748: 1 row and 1 text each), their linked effects (Effect: Don Mask, Inspire Courage and Inspire Defense (Love Siktempora)), the seven spells they name and the two creatures own strikes and spellcasting",
+  "entries": [
+    {
+      "pack": "pathfinder-npc-core",
+      "name": "Don Mask",
+      "descriptionHash": "04d34d53f0f2e9",
+      "actors": [
+        "Iruxi Masked Mummer"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Don Mask",
+        "system": {
+          "actionType": {
+            "value": "action"
+          },
+          "actions": {
+            "value": 3
+          },
+          "traits": {
+            "value": [
+              "primal"
+            ]
+          },
+          "frequency": {
+            "max": 1,
+            "per": "PT10M"
+          },
+          "selfEffect": {
+            "name": "Effect: Don Mask",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Don Mask"
+          },
+          "description": {
+            "value": "<p><strong>Frequency</strong> once per 10 minutes</p><hr /><p><strong>Effect</strong> The mummer dons a ceremonial skull mask, calling an ancestral spirit to come to their aid. The spirit answers with a spell the mummer can cast as a primal innate spell (5th rank, DC 27) as part of the Don Mask activity. The mummer also gains a primal boon that lasts for 1 minute. After the minute is over or the mask is removed, the spell and boon end if either is still active, and the mummer is @UUID[Compendium.pf2e.conditionitems.Item.Fatigued]. The most common legendary spirits the masks can invoke are:</p><ul><li><p><strong>Fiery Akkarok</strong> (tyrannosaurus mask)</p><ul><li><strong>Spell</strong> @UUID[Compendium.pf2e.spells-srd.Item.Blazing Bolt] (3-action version)</li><li><strong>Boon</strong> The mummer's melee Strikes deal an additional 2d6 fire damage.</li></ul></li><li><p><strong>Hazi Zephyr-Borne</strong> (griffon or iruxi mask)</p><ul><li><strong>Spell</strong> @UUID[Compendium.pf2e.spells-srd.Item.Wall of Wind]</li><li><strong>Boon</strong> The mummer gains a fly Speed of 20 feet.</li></ul></li><li><p><strong>King of Storms</strong> (roc or horned dragon mask)</p><ul><li><strong>Spell</strong> @UUID[Compendium.pf2e.spells-srd.Item.Howling Blizzard]</li><li><strong>Boon</strong> The mummer gains the @UUID[Compendium.pf2e.bestiary-ability-glossary-srd.Item.Reactive Strike] reaction that can be used only with their tail.</li></ul></li><li><p><strong>Nessek, the Wave Dancer</strong> (mosasaur mask)</p><ul><li><strong>Spell</strong> @UUID[Compendium.pf2e.spells-srd.Item.Slither]</li><li><strong>Boon</strong> The mummer's claw Strikes deal an additional 2d4 persistent bleed damage.</li></ul></li><li><p><strong>Zalok, Who was Called to Black Harbor</strong> (naga or spinosaurus mask)</p><ul><li><strong>Spell</strong> @UUID[Compendium.pf2e.spells-srd.Item.Hydraulic Torrent]</li><li><strong>Boon</strong> The mummer gains a +10-foot status bonus to their land Speed and swim Speed.</li></ul></li></ul>"
+          },
+          "rules": []
+        }
+      }
+    },
+    {
+      "pack": "pathfinder-bestiary-3",
+      "name": "Telepathic Ballad",
+      "descriptionHash": "031e50f4dcf8bd",
+      "actors": [
+        "Love Siktempora"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Telepathic Ballad",
+        "system": {
+          "actionType": {
+            "value": "action"
+          },
+          "actions": {
+            "value": 1
+          },
+          "traits": {
+            "rarity": "common",
+            "value": [
+              "emotion",
+              "mental",
+              "occult"
+            ]
+          },
+          "frequency": null,
+          "selfEffect": null,
+          "description": {
+            "value": "<p>The love siktempora casts @UUID[Compendium.pf2e.spells-srd.Item.Courageous Anthem] or @UUID[Compendium.pf2e.spells-srd.Item.Rallying Anthem]. It increases the area to a @Template[emanation|distance:200] and increases the status bonuses the cantrip provides to +2.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Inspire Courage (Love Siktempora)]</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Inspire Defense (Love Siktempora)]</p>"
+          },
+          "rules": []
+        }
+      }
+    }
+  ],
+  "leftOut": [],
+  "effects": {
+    "Nwgp2UbfTXHxuInm": {
+      "pack": "bestiary-effects",
+      "name": "Effect: Don Mask",
+      "duration": {
+        "expiry": "turn-start",
+        "sustained": false,
+        "unit": "minutes",
+        "value": 1
+      },
+      "rules": [
+        {
+          "choices": [
+            {
+              "label": "PF2E.NPCAbility.IruxiMaskedMummer.DonMask.Akkarok",
+              "value": "akkarok"
+            },
+            {
+              "label": "PF2E.NPCAbility.IruxiMaskedMummer.DonMask.Hazi",
+              "value": "hazi"
+            },
+            {
+              "label": "PF2E.NPCAbility.IruxiMaskedMummer.DonMask.KingOfStorms",
+              "value": "king-of-storms"
+            },
+            {
+              "label": "PF2E.NPCAbility.IruxiMaskedMummer.DonMask.Nessek",
+              "value": "nessek"
+            },
+            {
+              "label": "PF2E.NPCAbility.IruxiMaskedMummer.DonMask.Zalok",
+              "value": "zalok"
+            }
+          ],
+          "key": "ChoiceSet",
+          "label": "PF2E.NPCAbility.IruxiMaskedMummer.DonMask.Prompt",
+          "rollOption": "don-mask"
+        },
+        {
+          "damageType": "fire",
+          "diceNumber": 2,
+          "dieSize": "d6",
+          "key": "DamageDice",
+          "predicate": [
+            "don-mask:akkarok"
+          ],
+          "selector": "melee-strike-damage"
+        },
+        {
+          "key": "BaseSpeed",
+          "predicate": [
+            "don-mask:hazi"
+          ],
+          "selector": "fly",
+          "value": 20
+        },
+        {
+          "key": "GrantItem",
+          "predicate": [
+            "don-mask:king-of-storms"
+          ],
+          "uuid": "Compendium.pf2e.bestiary-ability-glossary-srd.Item.Reactive Strike"
+        },
+        {
+          "damageType": "bleed",
+          "diceNumber": 2,
+          "dieSize": "d4",
+          "key": "DamageDice",
+          "predicate": [
+            "don-mask:nessek"
+          ],
+          "selector": "claw-damage"
+        },
+        {
+          "key": "FlatModifier",
+          "predicate": [
+            "don-mask:zalok"
+          ],
+          "selector": [
+            "land-speed",
+            "swim-speed"
+          ],
+          "type": "status",
+          "value": 10
+        }
+      ]
+    },
+    "uFi8GhPkYY3ti40N": {
+      "pack": "bestiary-effects",
+      "name": "Effect: Inspire Courage (Love Siktempora)",
+      "duration": {
+        "expiry": "turn-start",
+        "sustained": false,
+        "unit": "unlimited",
+        "value": -1
+      },
+      "rules": [
+        {
+          "key": "FlatModifier",
+          "selector": [
+            "attack",
+            "damage"
+          ],
+          "type": "status",
+          "value": 2
+        },
+        {
+          "key": "FlatModifier",
+          "predicate": [
+            "fear"
+          ],
+          "selector": "saving-throw",
+          "type": "status",
+          "value": 2
+        }
+      ]
+    },
+    "MKC2ne315YiCUiWd": {
+      "pack": "bestiary-effects",
+      "name": "Effect: Inspire Defense (Love Siktempora)",
+      "duration": {
+        "expiry": "turn-start",
+        "sustained": false,
+        "unit": "rounds",
+        "value": 1
+      },
+      "rules": [
+        {
+          "key": "FlatModifier",
+          "label": "Inspire Defense",
+          "selector": [
+            "ac",
+            "saving-throw"
+          ],
+          "type": "status",
+          "value": 2
+        },
+        {
+          "key": "Resistance",
+          "type": "physical",
+          "value": 4
+        }
+      ]
+    }
+  },
+  "effectsByName": {
+    "bestiary-effects|Effect: Don Mask": "Nwgp2UbfTXHxuInm",
+    "bestiary-effects|Effect: Inspire Courage (Love Siktempora)": "uFi8GhPkYY3ti40N",
+    "bestiary-effects|Effect: Inspire Defense (Love Siktempora)": "MKC2ne315YiCUiWd"
+  },
+  "spells": {
+    "ZxHC7V7HtjUsB8zH": {
+      "pack": "spells-srd",
+      "file": "spells/spells/rank-2/blazing-bolt.json",
+      "name": "Blazing Bolt",
+      "slug": "blazing-bolt",
+      "rank": 2,
+      "time": "1 to 3",
+      "target": {
+        "value": "1 or more creatures"
+      },
+      "area": null,
+      "range": {
+        "value": "60 feet"
+      },
+      "save": null,
+      "damage": [],
+      "duration": {
+        "sustained": false,
+        "value": ""
+      },
+      "traits": [
+        "attack",
+        "concentrate",
+        "fire",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "primal"
+      ],
+      "overlays": {
+        "hqiwae0wgehycnex": {
+          "time": {
+            "value": "2 or 3"
+          },
+          "target": {
+            "value": "2 or more creatures"
+          },
+          "damage": [
+            "4d6"
+          ]
+        },
+        "wlrbtv7c5shfmdh1": {
+          "time": {
+            "value": "1"
+          },
+          "target": {
+            "value": "1 creature"
+          },
+          "damage": [
+            "2d6"
+          ]
+        }
+      }
+    },
+    "it4ZsAi6XgvGcodc": {
+      "pack": "spells-srd",
+      "file": "spells/spells/rank-3/wall-of-wind.json",
+      "name": "Wall of Wind",
+      "slug": "wall-of-wind",
+      "rank": 3,
+      "time": "3",
+      "target": {
+        "value": ""
+      },
+      "area": null,
+      "range": {
+        "value": "120 feet"
+      },
+      "save": {
+        "basic": false,
+        "statistic": "fortitude"
+      },
+      "damage": [],
+      "duration": {
+        "sustained": false,
+        "value": "1 minute"
+      },
+      "traits": [
+        "air",
+        "concentrate",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "primal"
+      ],
+      "overlays": {}
+    },
+    "xxWhyl81w3ckslAU": {
+      "pack": "spells-srd",
+      "file": "spells/spells/rank-5/howling-blizzard.json",
+      "name": "Howling Blizzard",
+      "slug": "howling-blizzard",
+      "rank": 5,
+      "time": "2",
+      "target": {
+        "value": ""
+      },
+      "area": {
+        "type": "cone",
+        "value": 60
+      },
+      "range": {
+        "value": ""
+      },
+      "save": {
+        "basic": true,
+        "statistic": "reflex"
+      },
+      "damage": [
+        "10d6"
+      ],
+      "duration": {
+        "sustained": false,
+        "value": ""
+      },
+      "traits": [
+        "air",
+        "cold",
+        "concentrate",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "primal"
+      ],
+      "overlays": {
+        "ZxbNsu1w4bhR2fCe": {
+          "time": null,
+          "target": null,
+          "damage": []
+        },
+        "wUTd1CuL1B5jIquK": {
+          "time": {
+            "value": "3"
+          },
+          "target": null,
+          "damage": []
+        }
+      }
+    },
+    "xFp4EwVcYwSG336t": {
+      "pack": "spells-srd",
+      "file": "spells/spells/rank-5/slither.json",
+      "name": "Slither",
+      "slug": "slither",
+      "rank": 5,
+      "time": "3",
+      "target": {
+        "value": ""
+      },
+      "area": {
+        "type": "burst",
+        "value": 20
+      },
+      "range": {
+        "value": "120 feet"
+      },
+      "save": {
+        "basic": false,
+        "statistic": "reflex"
+      },
+      "damage": [
+        "3d6",
+        "1d6"
+      ],
+      "duration": {
+        "sustained": false,
+        "value": "1 minute"
+      },
+      "traits": [
+        "concentrate",
+        "manipulate",
+        "shadow"
+      ],
+      "traditions": [
+        "arcane",
+        "occult"
+      ],
+      "overlays": {}
+    },
+    "Y3G6Y6EDgCY0s3fq": {
+      "pack": "spells-srd",
+      "file": "spells/spells/rank-4/hydraulic-torrent.json",
+      "name": "Hydraulic Torrent",
+      "slug": "hydraulic-torrent",
+      "rank": 4,
+      "time": "2",
+      "target": {
+        "value": ""
+      },
+      "area": {
+        "type": "line",
+        "value": 60
+      },
+      "range": {
+        "value": ""
+      },
+      "save": {
+        "basic": true,
+        "statistic": "fortitude"
+      },
+      "damage": [
+        "8d6"
+      ],
+      "duration": {
+        "sustained": false,
+        "value": ""
+      },
+      "traits": [
+        "concentrate",
+        "manipulate",
+        "water"
+      ],
+      "traditions": [
+        "primal"
+      ],
+      "overlays": {}
+    },
+    "IAjvwqgiDr3qGYxY": {
+      "pack": "spells-srd",
+      "file": "spells/focus/courageous-anthem.json",
+      "name": "Courageous Anthem",
+      "slug": "courageous-anthem",
+      "rank": 1,
+      "time": "1",
+      "target": {
+        "value": ""
+      },
+      "area": {
+        "type": "emanation",
+        "value": 60
+      },
+      "range": {
+        "value": ""
+      },
+      "save": null,
+      "damage": [],
+      "duration": {
+        "sustained": false,
+        "value": "1 round"
+      },
+      "traits": [
+        "bard",
+        "cantrip",
+        "composition",
+        "concentrate",
+        "emotion",
+        "mental"
+      ],
+      "traditions": [],
+      "overlays": {}
+    },
+    "bH0kPuf7UKxRvi2P": {
+      "pack": "spells-srd",
+      "file": "spells/focus/rallying-anthem.json",
+      "name": "Rallying Anthem",
+      "slug": "rallying-anthem",
+      "rank": 2,
+      "time": "1",
+      "target": {
+        "value": ""
+      },
+      "area": {
+        "type": "emanation",
+        "value": 60
+      },
+      "range": {
+        "value": ""
+      },
+      "save": null,
+      "damage": [],
+      "duration": {
+        "sustained": false,
+        "value": "1 round"
+      },
+      "traits": [
+        "bard",
+        "cantrip",
+        "composition",
+        "concentrate",
+        "emotion",
+        "mental"
+      ],
+      "traditions": [],
+      "overlays": {}
+    }
+  },
+  "creatures": {
+    "Love Siktempora": {
+      "level": 16,
+      "entries": [
+        {
+          "name": "Occult Innate Spells",
+          "prepared": "innate",
+          "tradition": "occult",
+          "spelldc": {
+            "dc": 37,
+            "value": 29
+          }
+        },
+        {
+          "name": "Bard Composition Spells",
+          "prepared": "focus",
+          "tradition": "occult",
+          "spelldc": {
+            "dc": 37,
+            "value": 29
+          }
+        }
+      ],
+      "spells": [
+        {
+          "name": "Air Walk (Constant)",
+          "slug": "air-walk",
+          "entry": "Occult Innate Spells",
+          "rank": 4
+        },
+        {
+          "name": "Blink",
+          "slug": "blink",
+          "entry": "Occult Innate Spells",
+          "rank": 4
+        },
+        {
+          "name": "Dimension Door (At Will)",
+          "slug": "dimension-door",
+          "entry": "Occult Innate Spells",
+          "rank": 4
+        },
+        {
+          "name": "Inspire Defense",
+          "slug": "inspire-defense",
+          "entry": "Bard Composition Spells",
+          "rank": 2
+        },
+        {
+          "name": "Inspire Courage",
+          "slug": "inspire-courage",
+          "entry": "Bard Composition Spells",
+          "rank": 1
+        },
+        {
+          "name": "Lingering Composition",
+          "slug": "lingering-composition",
+          "entry": "Bard Composition Spells",
+          "rank": 1
+        }
+      ]
+    },
+    "Iruxi Masked Mummer": {
+      "level": 9,
+      "strikes": [
+        {
+          "name": "Tail",
+          "slug": "tail",
+          "traits": [
+            "finesse",
+            "sweep",
+            "unarmed"
+          ]
+        },
+        {
+          "name": "Claw",
+          "slug": "claw",
+          "traits": [
+            "agile",
+            "finesse",
+            "unarmed",
+            "versatile-p"
+          ]
+        },
+        {
+          "name": "Spectral Roar",
+          "slug": "spectral-roar",
+          "traits": [
+            "primal",
+            "sonic"
+          ]
+        }
+      ],
+      "spellcastingEntries": []
+    }
+  },
+  "scan": {
+    "Don Mask": {
+      "rows": 1,
+      "texts": 1
+    },
+    "Telepathic Ballad": {
+      "rows": 1,
+      "texts": 1
+    }
+  }
+}

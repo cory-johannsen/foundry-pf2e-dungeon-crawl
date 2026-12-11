@@ -57,11 +57,11 @@
 **Interfaces:**
 - Produces: `validateCastTable(raw): { entries, problems }`, `loadCastTable()`, `getCastTable()`, `setCastTable(entries)`; `castEntryFor(actor, item, table): entry | null`; `expandOptions(entry): Option[]` with `Option = { key, label, spellSlug, rank, dc, boon?, anthem?, allyEffectUuid? }`; `lockedOut` / `lockoutStamp` (see decisions); `boonEffectSource(option)`.
 
-- [ ] **Step 1: Write failing tests:** every real item in the slice matches its entry and a one-word change does not; `expandOptions` for Don Mask yields five labelled "Don Mask: <mask>" options with rank 5 and DC 27 and for Ballad two anthem options; `lockedOut` false before use, true for 599 s after, false at 600 s; `boonEffectSource` for each mask has the spec's rule elements and a 1-minute duration; the audit test fails for an unreviewed variant and lists a mask left out.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-cast-with-ability.test.mjs tests/npc-cast-with-ability-audit.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Build the slice and table from the pf2e packs (pinned 8.7.2; see #1909).
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** every real item in the slice matches its entry and a one-word change does not; `expandOptions` for Don Mask yields five labelled "Don Mask: <mask>" options with rank 5 and DC 27 and for Ballad two anthem options; `lockedOut` false before use, true for 599 s after, false at 600 s; `boonEffectSource` for each mask has the spec's rule elements and a 1-minute duration; the audit test fails for an unreviewed variant and lists a mask left out.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-cast-with-ability.test.mjs tests/npc-cast-with-ability-audit.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Build the slice and table from the pf2e packs (pinned 8.7.2; see #1909).
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-cast-with-ability.mjs data tests
 git commit -m "feat: reviewed cast-with-ability table and rules (Refs #1748)"
