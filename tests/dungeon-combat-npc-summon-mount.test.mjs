@@ -126,6 +126,20 @@ describe("Phantom Mount gates (#1069)", () => {
     expect(await entriesOf(setup({ sceneTokens: crowd() }))).toHaveLength(0);
   });
 
+  it("#1843: is not offered when every adjacent 2x2 area touches a forbidden zone, and is offered when only some do", async () => {
+    const region = (gx0, gx1) => ({
+      id: "A", getFlag: () => undefined,
+      behaviors: [{ type: "pf2e-dungeon-crawl.terrain", system: { kind: "forbidden" } }],
+      testPoint: ({ x }) => Math.floor(x / 100) >= gx0 && Math.floor(x / 100) <= gx1,
+    });
+    const all = setup();
+    all.combat.scene.regions = [region(0, 20)];
+    expect(await entriesOf(all)).toHaveLength(0);
+    const some = setup();
+    some.combat.scene.regions = [region(0, 4)];
+    expect(await entriesOf(some)).toHaveLength(1);
+  });
+
   it("is not offered when a wall cuts the only adjacent areas", async () => {
     const ctx = setup({ sceneTokens: crowd().filter((t) => !(t.x >= 600 && t.x <= 700 && t.y >= 500 && t.y <= 600)) });
     expect(await entriesOf(ctx)).toHaveLength(1);

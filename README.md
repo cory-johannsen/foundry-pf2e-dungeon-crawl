@@ -170,6 +170,22 @@ Regions behaves exactly as before; generated dungeons do not place any.
   Acrobatics Balance check, with a Balance DC) and `forest`. `forest` has no
   movement cost or other effect: it only satisfies Forest Step's precondition
   (see below).
+- **Keeping the AI out of solid art (`forbidden`).** A battle map whose walls and
+  solid areas exist only in the art has no Foundry walls for the pathfinder to
+  see. Draw a normal Region over each such area (Region tool in the scene
+  controls, any shape), add the **Dungeon Crawl Terrain** behavior and set its
+  kind to `forbidden`. AI-controlled creatures then never enter the Region on
+  foot, flying, swimming, burrowing or climbing, and a creature's route goes
+  around it (or the AI reports that the target was unreachable because of a
+  forbidden zone when no way around exists). The module's own placements also
+  skip it: teleport destinations, the end of a push or pull (the creature stops
+  at the last square outside), squares where a carried or swallowed creature is
+  set down, summoned creatures and a Phantom Steed. A creature already standing
+  inside a forbidden Region may walk out of that Region, but cannot enter a
+  different one. Players are never restricted or warned: their token drags are
+  untouched. The module draws no overlay; Foundry's Regions layer shows the
+  zones to the GM, and the Region visibility setting decides what players see.
+  The Region is saved with the scene like any other, so it needs no migration.
 - Difficult terrain also comes from PF2e's own *Environment Feature* behavior and
   Foundry's *Modify Movement Cost* behavior; the highest applies. Flyers,
   swimmers and burrowers ignore it, and a creature that ignores difficult

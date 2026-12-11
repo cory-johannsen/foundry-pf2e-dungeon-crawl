@@ -108,7 +108,7 @@ import { findMagicalDarknessAreasAt } from "./magical-darkness.mjs";
 import { visibilityBetween, movementLightFacts, readLightSources } from "./light-adapter.mjs"; // #1424
 import { flatCheckDcFor, lightAt } from "./light-model.mjs"; // #1424
 import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
-import { buildCellCost } from "./terrain-modes.mjs";
+import { buildCellCost, forbiddenZoneCheck } from "./terrain-modes.mjs";
 import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier, describeTrampleResult, TRAMPLE_OUTCOME_TEXT } from "./npc-trample.mjs";
 import { parseStrikePlusAbility, describeStrikePlus, lastActionSatisfies } from "./npc-strike-shapes.mjs";
 import { hasOrgansAndMuscle, woundEffects, removeHealedWounds, parseDamageCard, woundFollowUp, precisionFormula, attackerAddsWoundDie, isRendCard, markRendDamage, REND_ROLL_OPTION } from "./surgical-wound.mjs";
@@ -9114,6 +9114,7 @@ export function resolvePuppeteerSubjects(combat, combatant, params) {
         return cell.gx >= o.gx && cell.gx < o.gx + (c.token.width ?? 1) && cell.gy >= o.gy && cell.gy < o.gy + (c.token.height ?? 1);
       });
     const start = tokenCell(token, gridSize);
+    const isForbidden = forbiddenCellChecker(combat, token, { startExempt: true }); // #1843
     let best = null;
     for (const [dx, dy] of EIGHT_DIRECTIONS) {
       let cell = start;
@@ -9121,7 +9122,7 @@ export function resolvePuppeteerSubjects(combat, combatant, params) {
       while (steps < maxSteps) {
         const next = { gx: cell.gx + dx, gy: cell.gy + dy };
         if (bounds && (next.gx < bounds.gx0 || next.gy < bounds.gy0 || next.gx > bounds.gx1 || next.gy > bounds.gy1)) break;
-        if (isBlocked(cell, next) || occupied(next)) break;
+        if (isBlocked(cell, next) || occupied(next) || isForbidden?.(next)) break;
         cell = next;
         steps += 1;
       }
@@ -9669,7 +9670,7 @@ function mountSpotContext(combat, combatant) {
   const occupied = Array.from(combat.scene?.tokens ?? []).map((t) => footprint(t, grid));
   const isBlocked = sceneWallBlockedEdges(combat);
   const bounds = sceneBounds(combat, grid);
-  return { summoner, occupied, isBlocked, bounds };
+  return { summoner, occupied, isBlocked, bounds, isForbidden: forbiddenCellChecker(combat, combatant.token) }; // #1843
 }
 
 /**
@@ -12313,6 +12314,9 @@ async function pullTokenTowardWithSteps(combat, source, target, distanceSquares)
   const occupants = otherCombatantFootprints(combat, target, gridSize);
   const waypoint = walkPath(path, toward, distanceSquares, 1, occupants, moverFootprint);
   if (!waypoint) return { movedSquares: 0, steps: [] };
+  // #1843: a pull stops at the last allowed cell, as it does at a wall.
+  waypoint.steps = stepsBeforeForbidden(waypoint.steps, forbiddenCellChecker(combat, target.token, { startExempt: true }), moverFootprint);
+  if (!waypoint.steps.length) return { movedSquares: 0, steps: [] };
   await walkTokenThroughSteps(target.token, waypoint.steps, gridSize);
   if (!preReported)
     await reportMoveOverlap({
@@ -12366,6 +12370,8 @@ export async function moveTokenBy(combat, target, direction, distanceSquares) {
   const occupants = otherCombatantFootprints(combat, target, gridSize);
   const waypoint = walkPath(path, goal, distanceSquares, 0, occupants, moverFootprint);
   if (!waypoint) return { movedSquares: 0 };
+  waypoint.steps = stepsBeforeForbidden(waypoint.steps, forbiddenCellChecker(combat, target.token, { startExempt: true }), moverFootprint); // #1843
+  if (!waypoint.steps.length) return { movedSquares: 0 };
   await walkTokenThroughSteps(target.token, waypoint.steps, gridSize);
   return { movedSquares: waypoint.steps.length };
 }
@@ -12414,6 +12420,7 @@ function forcedMoveContext(combat, source, target) {
     bounds: sceneBounds(combat, gridSize),
     isBlocked: forcedStepBlocked(movementBlockedEdges(combat, target), footprint(target.token, gridSize)),
     occupants: otherCombatantFootprints(combat, target, gridSize),
+    isForbidden: forbiddenCellChecker(combat, target.token, { startExempt: true }), // #1843
   };
 }
 
@@ -16653,10 +16660,12 @@ async function placeSwallowedExit(combat, victim, swallower, record, gridSize) {
   const occupants = otherCombatantFootprints(combat, victim, gridSize);
   const bounds = sceneBounds(combat, gridSize);
   const wallBlocked = sceneWallBlockedEdges(combat);
+  const isForbidden = forbiddenCellChecker(combat, victim.token); // #1843
   const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
   const isFree = (cell, { w, h }, { ignoreWalls = false } = {}) => {
     if (bounds && (cell.gx < bounds.gx0 || cell.gy < bounds.gy0 || cell.gx + w - 1 > bounds.gx1 || cell.gy + h - 1 > bounds.gy1)) return false;
     if (cellOccupied(cell, occupants, { gw: w, gh: h })) return false;
+    if (isForbidden?.(cell, { gw: w, gh: h })) return false;
     if (ignoreWalls) return true;
     const a = { gx: clamp(cell.gx, carrierFp.gx, carrierFp.gx + carrierFp.gw - 1), gy: clamp(cell.gy, carrierFp.gy, carrierFp.gy + carrierFp.gh - 1) };
     const b = { gx: clamp(a.gx, cell.gx, cell.gx + w - 1), gy: clamp(a.gy, cell.gy, cell.gy + h - 1) };
@@ -17196,10 +17205,12 @@ export async function finishCarry(combat, combatant, { start = null, gridSize = 
     if (own >= 0) occupants.splice(own, 1);
     const bounds = sceneBounds(combat, gridSize);
     const wallBlocked = sceneWallBlockedEdges(combat);
+    const isForbidden = forbiddenCellChecker(combat, captive.token); // #1843
     const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
     const isFree = (cell, { w, h }) => {
       if (bounds && (cell.gx < bounds.gx0 || cell.gy < bounds.gy0 || cell.gx + w - 1 > bounds.gx1 || cell.gy + h - 1 > bounds.gy1)) return false;
       if (cellOccupied(cell, occupants, { gw: w, gh: h })) return false;
+      if (isForbidden?.(cell, { gw: w, gh: h })) return false;
       // The two nearest squares of the carrier and the placed token: no wall between them.
       const a = { gx: clamp(cell.gx, carrierFp.gx, carrierFp.gx + carrierFp.gw - 1), gy: clamp(cell.gy, carrierFp.gy, carrierFp.gy + carrierFp.gh - 1) };
       const b = { gx: clamp(a.gx, cell.gx, cell.gx + w - 1), gy: clamp(a.gy, cell.gy, cell.gy + h - 1) };
@@ -17378,6 +17389,38 @@ function buildMoverCellCost(combat, combatant, mode) {
     console.error(`${MODULE_ID} | #973: terrain context failed; pathing without terrain:`, err?.message ?? err);
     return undefined;
   }
+}
+
+/**
+ * #1843: `(cell, footprint) => boolean` -- is a placement of `token`'s size at `cell` inside a GM-drawn
+ * forbidden zone? `null` when the scene has no terrain Regions (callers then run their literal old path).
+ * `startExempt` (forced moves) leaves the zone the token already stands in passable.
+ */
+function forbiddenCellChecker(combat, token, { startExempt = false } = {}) {
+  try {
+    const gridSize = combat?.scene?.grid?.size ?? 100;
+    const ctx = makeTerrainContext(combat?.scene, gridSize);
+    if (!ctx) return null;
+    return forbiddenZoneCheck(ctx, Number(token?.elevation) || 0, {
+      startCell: startExempt ? tokenCell(token, gridSize) : null,
+      footprint: footprint(token, gridSize),
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** #1843: `steps` cut off at the first one that lands in a forbidden zone (a forced move stops at the last allowed cell). */
+function stepsBeforeForbidden(steps, isForbidden, fp) {
+  if (!isForbidden) return steps;
+  const at = steps.findIndex((cell) => isForbidden(cell, fp));
+  return at < 0 ? steps : steps.slice(0, at);
+}
+
+/** #1843: the `accept` predicate a spawn's free-spot search also honours, or undefined with no forbidden zones to avoid. */
+function forbiddenSpotAccept(combat, token) {
+  const isForbidden = forbiddenCellChecker(combat, token);
+  return isForbidden ? (spot) => !isForbidden(spot, { gw: spot.gw ?? 1, gh: spot.gh ?? 1 }) : undefined;
 }
 
 /** The terrain kind that stopped a route only terrain blocked: the first
@@ -17684,6 +17727,7 @@ function planNpcTeleport(combat, combatant, posture, target, rangeSquares, { des
   const targetCell = tokenCell(target.token, gridSize);
   const bounds = sceneBounds(combat, gridSize);
   const occupants = otherCombatantFootprints(combat, combatant, gridSize);
+  const isForbidden = forbiddenCellChecker(combat, me); // #1843
   const current = chebyshevSquares(me, target.token, gridSize);
   if (posture === "next-to" && current <= MELEE_REACH_SQUARES) return null;
   if (posture !== "next-to" && posture !== "away-from") return null;
@@ -17702,6 +17746,7 @@ function planNpcTeleport(combat, combatant, posture, target, rangeSquares, { des
       const distance = chebyshevSquares(positionAt(cell, me, gridSize), target.token, gridSize);
       if (posture === "next-to" ? distance > MELEE_REACH_SQUARES : distance <= current) continue;
       if (cellOccupied(cell, occupants, moverFootprint)) continue;
+      if (isForbidden?.(cell, moverFootprint)) continue;
       const jump = Math.max(Math.abs(dx), Math.abs(dy));
       const straightness = dx * dx + dy * dy;
       const key = posture === "next-to"
@@ -19124,13 +19169,15 @@ function planDimensionalAmbush(combat, combatant, item, descriptor, target) {
   const bounds = sceneBounds(combat, gridSize);
   const occupants = otherCombatantFootprints(combat, combatant, gridSize);
   const walls = sceneWallBlockedEdges(combat);
+  const isForbidden = forbiddenCellChecker(combat, me); // #1843
   const cell = planAmbushDestination({
     start,
     rangeSquares: Math.floor(rangeFeet / gridDistanceFt),
     isCandidate: (c) => chebyshevSquares(positionAt(c, me, gridSize), target.token, gridSize) <= action.reachSquares + REACH_EPSILON,
     isFree: (c) =>
       !(bounds && (c.gx < bounds.gx0 || c.gy < bounds.gy0 || c.gx + moverFootprint.gw - 1 > bounds.gx1 || c.gy + moverFootprint.gh - 1 > bounds.gy1)) &&
-      !cellOccupied(c, occupants, moverFootprint),
+      !cellOccupied(c, occupants, moverFootprint) &&
+      !isForbidden?.(c, moverFootprint),
     isVisible: (c) => sightLineClear(start, c, walls) && sightLineClear(c, targetCell, walls),
   });
   return cell ? { cell, action, toggle, spell: found.spell } : null;
@@ -26223,6 +26270,7 @@ async function applyCreatureSummon(combat, combatant, item, descriptor, candidat
         expiresAtWorldTime: duration.seconds ? worldTime + duration.seconds : null,
         persistsUntil: duration.persistsUntil,
         summonerInitiative: typeof combatant.initiative === "number" ? combatant.initiative : null,
+        accept: forbiddenSpotAccept(combat, combatant.token), // #1843: never beside the summoner inside a forbidden zone
       },
       { api, combat },
     );

@@ -56,13 +56,13 @@ export function activeMountOf(combat, riderCombatant) {
  * split by a wall, and that the area touches the summoner without a wall
  * between. `isBlocked(a, b)` is the module's wall predicate on {gx,gy}.
  */
-export function findMountSpot({ occupied = [], summoner, isBlocked = () => false, bounds = null }) {
-  const accept = mountSpotAccept({ summoner, isBlocked, bounds });
+export function findMountSpot({ occupied = [], summoner, isBlocked = () => false, bounds = null, isForbidden = null }) {
+  const accept = mountSpotAccept({ summoner, isBlocked, bounds, isForbidden });
   return freeSpot({ occupied, gx: summoner.gx, gy: summoner.gy, gw: 2, gh: 2, maxRing: 2, accept });
 }
 
 /** The predicate findMountSpot applies (also handed to spawnCreatures). */
-export function mountSpotAccept({ summoner, isBlocked = () => false, bounds = null }) {
+export function mountSpotAccept({ summoner, isBlocked = () => false, bounds = null, isForbidden = null }) {
   const cellsOf = (f) => {
     const out = [];
     for (let gx = f.gx; gx < f.gx + f.gw; gx += 1) for (let gy = f.gy; gy < f.gy + f.gh; gy += 1) out.push({ gx, gy });
@@ -71,6 +71,7 @@ export function mountSpotAccept({ summoner, isBlocked = () => false, bounds = nu
   const summonerCells = cellsOf(summoner);
   return (spot) => {
     const cells = cellsOf(spot);
+    if (isForbidden?.(spot, { gw: spot.gw, gh: spot.gh })) return false; // #1843: the 2x2 never touches a forbidden zone
     if (bounds && cells.some((c) => c.gx < bounds.gx0 || c.gy < bounds.gy0 || c.gx > bounds.gx1 || c.gy > bounds.gy1)) return false;
     const at = (gx, gy) => ({ gx: spot.gx + gx, gy: spot.gy + gy });
     const internal = [[at(0, 0), at(1, 0)], [at(0, 1), at(1, 1)], [at(0, 0), at(0, 1)], [at(1, 0), at(1, 1)]];

@@ -56,6 +56,43 @@ function hasRealSpeed(actor, type) {
   return Array.isArray(speed?.otherSpeeds) && speed.otherSpeeds.some((s) => s?.type === type);
 }
 
+/** #1843: ids of the forbidden Regions covering any square of the `footprint` at `cell` (empty with no cell). */
+function forbiddenRegionsUnder(terrainContext, cell, footprint, elevation, mode = null) {
+  const ids = new Set();
+  if (!cell) return ids;
+  for (let fx = 0; fx < footprint.gw; fx += 1) {
+    for (let fy = 0; fy < footprint.gh; fy += 1) {
+      try {
+        for (const zone of terrainContext.at({ gx: cell.gx + fx, gy: cell.gy + fy }, elevation, mode).zones ?? []) {
+          if (zone.kind === "forbidden" && zone.regionId) ids.add(zone.regionId);
+        }
+      } catch { /* a failed read leaves nothing exempt */ }
+    }
+  }
+  return ids;
+}
+
+/**
+ * #1843: `(cell, fp?) => boolean`, true when any square of the footprint at `cell` lies in a forbidden
+ * zone. A placement site (teleport, summon, carry, swallow exit) calls it bare; a forced move passes
+ * `startCell` so the zone(s) the creature already stands in do not bar it. A failed read is not forbidden.
+ */
+export function forbiddenZoneCheck(terrainContext, elevation = 0, { startCell = null, footprint = { gw: 1, gh: 1 } } = {}) {
+  const startZones = forbiddenRegionsUnder(terrainContext, startCell, footprint, elevation);
+  return (cell, fp = footprint) => {
+    for (let fx = 0; fx < fp.gw; fx += 1) {
+      for (let fy = 0; fy < fp.gh; fy += 1) {
+        try {
+          for (const zone of terrainContext.at({ gx: cell.gx + fx, gy: cell.gy + fy }, elevation).zones ?? []) {
+            if (zone.kind === "forbidden" && !(zone.regionId && startZones.has(zone.regionId))) return true;
+          }
+        } catch { /* a failed read is not forbidden */ }
+      }
+    }
+    return false;
+  };
+}
+
 /**
  * `(cell) => cost` for a mover in `mode` at `elevation`. `terrainContext` is
  * makeTerrainContext's result (never null here -- callers pass nothing in a
@@ -68,19 +105,7 @@ function hasRealSpeed(actor, type) {
  */
 export function buildCellCost(terrainContext, mode, actor, elevation, { tokenId = actor?.tokenId ?? null, footprint = { gw: 1, gh: 1 }, isEnemyOf = null, startCell = null } = {}) {
   const rules = MODE_RULES[mode] ?? MODE_RULES.land;
-  // #1843: the forbidden zones the mover's start footprint is inside stay passable for this move.
-  const startZones = new Set();
-  if (startCell) {
-    for (let fx = 0; fx < footprint.gw; fx += 1) {
-      for (let fy = 0; fy < footprint.gh; fy += 1) {
-        try {
-          for (const zone of terrainContext.at({ gx: startCell.gx + fx, gy: startCell.gy + fy }, elevation, mode).zones ?? []) {
-            if (zone.kind === "forbidden" && zone.regionId) startZones.add(zone.regionId);
-          }
-        } catch { /* a failed read leaves nothing exempt */ }
-      }
-    }
-  }
+  const startZones = forbiddenRegionsUnder(terrainContext, startCell, footprint, elevation, mode);
   const costOfCell = (cell) => {
     let terrain;
     try {

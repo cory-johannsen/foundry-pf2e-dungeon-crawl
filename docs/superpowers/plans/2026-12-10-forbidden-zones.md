@@ -90,11 +90,11 @@ git commit -m "feat: AI movement honors forbidden zones and explains the block (
 **Interfaces:**
 - Produces: `forbiddenCellChecker(combat): ((cell, footprint) => boolean) | null`.
 
-- [ ] **Step 1: Write failing tests**, one per site: teleport never picks a forbidden destination; a push stops at the last allowed cell; a pull stops short of a zone; a carried captive is not placed in a zone (and the grab releases with the GM note when that leaves no open square); a summon spawns on the nearest non-forbidden square; a scene with no terrain Regions behaves exactly as before.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-forbidden-placements.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement**, recording the final site list in the PR body (every site checked, and any left out with the reason).
-- [ ] **Step 4: Run to verify pass:** same command plus `tests/npc-carry-move.test.mjs` and the push/pull/teleport suites. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**, one per site: teleport never picks a forbidden destination; a push stops at the last allowed cell; a pull stops short of a zone; a carried captive is not placed in a zone (and the grab releases with the GM note when that leaves no open square); a summon spawns on the nearest non-forbidden square; a scene with no terrain Regions behaves exactly as before.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-forbidden-placements.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement**, recording the final site list in the PR body (every site checked, and any left out with the reason).
+- [x] **Step 4: Run to verify pass:** same command plus `tests/npc-carry-move.test.mjs` and the push/pull/teleport suites. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: teleport, push, carry and summon placements skip forbidden zones (Refs #1843)"
