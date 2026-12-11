@@ -44,7 +44,7 @@ describe("a requirement-gated Focus Gaze with a basic sibling save (#1795)", () 
   it("is refused with no entry at all (a basic sibling and a Requirements block, nothing reviewed)", () => {
     expect(parseSaveAbility(focus(), { siblings: [aura()], auraEntries: [] })).toBeNull();
   });
-  it("a corrected spelling ("fery" to "fiery") disables the entry until re-reviewed", () => {
+  it('a corrected spelling (fery to fiery) disables the entry until re-reviewed', () => {
     const changed = focus();
     changed.system.description.value = changed.system.description.value.replace("fery eyes", "fiery eyes");
     expect(parseSaveAbility(changed, { siblings: [aura()], auraEntries: [entry()] })).toBeNull();
