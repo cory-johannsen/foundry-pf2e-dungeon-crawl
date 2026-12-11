@@ -363,3 +363,23 @@ describe("obscure zones, onTerrain requirement and recharge (#1774)", () => {
     }
   });
 });
+
+describe("assumeForm suspends (#1556)", () => {
+  const both = (entry) => ({ hand: validateProseEntry(entry), schema: ajvValidate([entry]) });
+  const form = (over = {}) => ({ op: "assumeForm", slug: "vapor-form", name: "Vapor Form", rules: [{ key: "BaseSpeed", selector: "fly", value: 10 }], dismissCost: 1, ...over });
+  const entryWith = (step) => ({ ...base(), requirements: [], steps: [step] });
+
+  it("accepts suspends fast-healing", () => {
+    const ok = both(entryWith(form({ suspends: ["fast-healing"] })));
+    expect(ok.hand).toEqual([]);
+    expect(ok.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
+  });
+
+  it("rejects an unlisted value, an empty list and a non-list", () => {
+    for (const suspends of [["regeneration"], [], "fast-healing"]) {
+      const r = both(entryWith(form({ suspends })));
+      expect(r.hand.join(), JSON.stringify(suspends)).toMatch(/suspends/);
+      expect(r.schema, JSON.stringify(suspends)).toBe(false);
+    }
+  });
+});

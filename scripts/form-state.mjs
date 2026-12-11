@@ -16,6 +16,50 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 const FLAG = "form";
 const LEAVING = new Set();
 
+/**
+ * #1556: a form can suspend the actor's own fast healing. The PF2e rule elements honor
+ * `ignored` on the rule source, so suspending is `ignored: true` on the item's own
+ * `system.rules[i]` (npc-regeneration.mjs skips ignored rules, so no tick is applied).
+ * Each affected item also carries `flags.<module>.suspendedBy` so a sweep can find
+ * suspended rules whose form record is gone.
+ */
+const SUSPENDED_BY = "suspendedBy";
+
+/** `{ item, indexes }[]` for the actor's own, not-yet-ignored fast healing rules (regeneration is left alone). */
+export function fastHealingRules(actor) {
+  const found = [];
+  for (const doc of Array.from(actor?.items?.values?.() ?? [])) {
+    const rules = doc?.system?.rules;
+    if (!Array.isArray(rules)) continue;
+    const indexes = [];
+    rules.forEach((r, i) => { if (r?.key === "FastHealing" && r.type === "fast-healing" && !r.ignored) indexes.push(i); });
+    if (indexes.length) found.push({ item: doc, indexes });
+  }
+  return found;
+}
+
+/** Sets `ignored` on those rules; returns the record `{ itemId, ruleIndexes }[]` of what it suspended. */
+export async function suspendRules(actor) {
+  const record = [];
+  for (const { item, indexes } of fastHealingRules(actor)) {
+    const rules = item.system.rules.map((r, i) => (indexes.includes(i) ? { ...r, ignored: true } : r));
+    await item.update({ "system.rules": rules, [`flags.${MODULE_ID}.${SUSPENDED_BY}`]: true });
+    record.push({ itemId: item.id, ruleIndexes: indexes });
+  }
+  return record;
+}
+
+/** Un-ignores exactly the recorded rules (a missing item is skipped; a rule the GM ignored by hand was never recorded). */
+export async function restoreSuspended(actor, suspended) {
+  for (const { itemId, ruleIndexes } of Array.isArray(suspended) ? suspended : []) {
+    const item = actor?.items?.get?.(itemId);
+    const rules = item?.system?.rules;
+    if (!item || !Array.isArray(rules)) continue;
+    const next = rules.map((r, i) => (ruleIndexes.includes(i) && r?.ignored ? { ...r, ignored: false } : r));
+    await item.update({ "system.rules": next, [`flags.${MODULE_ID}.-=${SUSPENDED_BY}`]: null });
+  }
+}
+
 /** The embedded effect item's id: the last segment of the record's uuid. */
 export function formEffectId(record) {
   const uuid = record?.effectUuid;

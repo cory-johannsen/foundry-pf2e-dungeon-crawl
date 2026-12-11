@@ -49,11 +49,11 @@
 **Interfaces:**
 - Produces: `fastHealingRules(actor): { item, indexes }[]` (rules with `key === "FastHealing"`, `type === "fast-healing"`, not already ignored); `suspendRules(actor): Promise<{ itemId, ruleIndexes }[]>`; `restoreSuspended(actor, suspended): Promise<void>`.
 
-- [ ] **Step 1: Write failing tests:** the validator accepts `suspends: ["fast-healing"]` and rejects `["regeneration"]` and a non-list; `fastHealingRules` finds fast healing and not regeneration (`type: "regeneration"`) and skips an already-ignored rule; `suspendRules` writes `ignored: true` on exactly those rules (and a `suspendedBy` item flag) and returns the record; `restoreSuspended` clears them, skips a deleted item, and leaves a hand-ignored rule alone; an actor with none writes nothing.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-prose-table.test.mjs tests/form-state-suspends.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Confirm the pf2e `ignored` behavior as noted above.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the validator accepts `suspends: ["fast-healing"]` and rejects `["regeneration"]` and a non-list; `fastHealingRules` finds fast healing and not regeneration (`type: "regeneration"`) and skips an already-ignored rule; `suspendRules` writes `ignored: true` on exactly those rules (and a `suspendedBy` item flag) and returns the record; `restoreSuspended` clears them, skips a deleted item, and leaves a hand-ignored rule alone; an actor with none writes nothing.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-prose-table.test.mjs tests/form-state-suspends.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Confirm the pf2e `ignored` behavior as noted above.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: assumeForm suspends fast healing helpers (Refs #1556)"
