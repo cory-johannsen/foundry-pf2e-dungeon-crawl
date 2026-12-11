@@ -54,11 +54,11 @@
 **Interfaces:**
 - `corpsesNear(tokens, from, opts)` gains `minSize: "tiny"|"sm"|"med"|"lg"|"huge"|"grg" | null`, `requireTraits: string[] | null` (any of), `excludeTraits: string[] | null`, `sameSpace: boolean` (with `adjacent`/`withinFeet` still the distance gate; `sameSpace` requires zero gap squares). `eligibleCorpsesFor(combat, combatant, descriptor, slug)` passes the descriptor's `corpse` filters through (`descriptor.corpse.minSize`, `requireTraits`, `excludeTraits`, `sameSpace`, `maxAgeSeconds`, `oncePerCorpse`).
 
-- [ ] **Step 1: Write failing tests:** every filter's pass/fail per the Review Focus, combined filters, a record with no `size` never passes `minSize`, defaults leave existing behavior unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/corpses-filters.test.mjs tests/corpses*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1685: corpse filters`.
+- [x] **Step 1: Write failing tests:** every filter's pass/fail per the Review Focus, combined filters, a record with no `size` never passes `minSize`, defaults leave existing behavior unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/corpses-filters.test.mjs tests/corpses*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1685: corpse filters`.
 
 ### Task 2: Table, slice and loader
 

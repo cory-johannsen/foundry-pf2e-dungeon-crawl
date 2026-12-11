@@ -8601,6 +8601,11 @@ function eligibleCorpsesFor(combat, combatant, descriptor, slug) {
     now: globalThis.game?.time?.worldTime,
     gridSize,
     gridDistanceFt,
+    minSize: descriptor.corpse.minSize ?? null,
+    requireTraits: descriptor.corpse.requireTraits ?? null,
+    excludeTraits: descriptor.corpse.excludeTraits ?? null,
+    sameSpace: !!descriptor.corpse.sameSpace,
+    allowNonFlesh: !!descriptor.corpse.allowNonFlesh,
   }).filter((c) => c.tokenId !== combatant.token?.id && !(descriptor.corpse.oncePerCorpse && isConsumedBy(c.record, eater, slug)));
 }
 
