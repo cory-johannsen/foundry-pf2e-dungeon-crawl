@@ -71,11 +71,11 @@ git commit -m "feat: zone terrain levels and exemptIfSpeed (Refs #1762)"
 **Interfaces:**
 - Produces: `buildZoneEffectRegionBehaviorType()`, `registerZoneEffectRegionBehavior(config?)`, `setZoneEffectHandler(fn)`, `ZONE_EFFECT_BEHAVIOR_TYPE`; `onZoneEffectEvent({ event: "enter" | "exit", region, tokenDocument }, deps)`; `whoMatches(who, sourceTokenId, tokenDocument, dispositionOf): boolean`.
 
-- [ ] **Step 1: Write failing tests:** the behavior forwards `enter` and `exit` to the handler and never throws; entering gives the effect once with the `zoneEffect.regionId` flag, leaving removes it; `who` set members; creation applies to tokens already inside; removing the zone removes the effect from every holder; the effect is not tagged `agentSelfEffect`.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/zone-effect-region-behavior.test.mjs tests/prose-zones-effect.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Confirm the Foundry 14 event constants and the initial-occupants API; record both in the PR.
-- [ ] **Step 4: Run to verify pass:** same command plus `tests/trigger-region-behavior*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the behavior forwards `enter` and `exit` to the handler and never throws; entering gives the effect once with the `zoneEffect.regionId` flag, leaving removes it; `who` set members; creation applies to tokens already inside; removing the zone removes the effect from every holder; the effect is not tagged `agentSelfEffect`.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/zone-effect-region-behavior.test.mjs tests/prose-zones-effect.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Confirm the Foundry 14 event constants and the initial-occupants API; record both in the PR.
+- [x] **Step 4: Run to verify pass:** same command plus `tests/trigger-region-behavior*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts module.json tests
 git commit -m "feat: zone creature effects synced on enter and exit (Refs #1762)"

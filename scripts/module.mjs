@@ -201,7 +201,7 @@ import {
 import { sustainedEffectsMenuItem } from "./sustained-effects-dialog.mjs"; // #1624 #1625 #1628
 import { bindDismissCard } from "./aura-linked-save.mjs"; // #1097
 import { handleRepairForTinker, clearTinkerLimit } from "./npc-check-heal.mjs"; // #1176
-import { registerProseZoneHooks } from "./prose-zones.mjs";
+import { registerProseZoneHooks, configureZoneEffects, onZoneEffectEvent } from "./prose-zones.mjs";
 import { registerAreaMoveHooks } from "./area-move.mjs";
 import { onEscapeMessage as onFlashWebEscapeMessage } from "./flash-web.mjs";
 import { onFastHealingCard, applyHealing as applyRegenerationHealing, advanceDeactivation, clearRegenerationAtCombatEnd } from "./npc-regeneration.mjs"; // #1671
@@ -244,6 +244,7 @@ import { DefaultGenerator } from "./default-generator.mjs";
 import { ensureWorldMacros } from "./world-macros.mjs";
 import { registerTerrainRegionBehavior } from "./terrain-region-behavior.mjs";
 import { registerTriggerRegionBehavior } from "./trigger-region-behavior.mjs"; // #1611
+import { registerZoneEffectRegionBehavior, setZoneEffectHandler } from "./zone-effect-region-behavior.mjs"; // #1762
 import {
   ROOM_KIND_TIME_COST_DEFAULTS,
   isValidRoomKindTimeCostUpdate,
@@ -272,6 +273,12 @@ Hooks.once("init", () => {
     registerTriggerRegionBehavior();
   } catch (err) {
     console.error(`${MODULE_ID} | #1611: registering the Trigger Region behavior failed:`, err?.message ?? err);
+  }
+  // #1762: the Zone Effect Region behavior (creature effects synced on enter and exit); wired below, at module load.
+  try {
+    registerZoneEffectRegionBehavior();
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1762: registering the Zone Effect Region behavior failed:`, err?.message ?? err);
   }
   // #1992: set once the old creature-art prefix was rewritten to the art module's.
   game.settings.register(MODULE_ID, ART_MIGRATED_SETTING, {
@@ -1337,6 +1344,24 @@ registerPlayerInitiativeHooks(Hooks);
 /** #984: prose-ability zones follow, expire with, and are cleaned up after
  * their source (prose-zones.mjs; active GM only, handled inside). */
 registerProseZoneHooks(Hooks);
+{
+  // #1762: zone creature effects. The deps keep prose-zones.mjs free of combat code; each effect is
+  // flagged with its region id (never agentSelfEffect) and found again by that flag.
+  const regionIdOf = (item) => item?.getFlag?.(MODULE_ID, "zoneEffect")?.regionId ?? item?.flags?.[MODULE_ID]?.zoneEffect?.regionId;
+  const zoneEffectDeps = {
+    isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM,
+    fromUuid: (uuid) => fromUuid(uuid),
+    createEffectOn: (actor, source) => actor.createEmbeddedDocuments("Item", [source]),
+    holdsEffect: (actor, regionId) => actor.items.some((i) => regionIdOf(i) === regionId),
+    removeEffectFrom: async (actor, regionId) => {
+      const ids = actor.items.filter((i) => regionIdOf(i) === regionId).map((i) => i.id);
+      if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
+    },
+    dispositionOf: (tokenId, scene) => scene?.tokens?.get?.(tokenId)?.disposition ?? 0,
+  };
+  configureZoneEffects(zoneEffectDeps);
+  setZoneEffectHandler((args) => onZoneEffectEvent(args, zoneEffectDeps));
+}
 registerAreaMoveHooks(Hooks); // #1104: Solidify Mist endings
 // #1078: a deployed halo is recalled on defeat, token deletion and combat end; a dangling flag is swept at turn start.
 registerAuraSourceHooks(Hooks);

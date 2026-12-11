@@ -16,7 +16,8 @@
   "documentTypes": {
     "RegionBehavior": {
       "terrain": {},
-      "trigger": {}
+      "trigger": {},
+      "zoneEffect": {}
     }
   },
   "esmodules": [

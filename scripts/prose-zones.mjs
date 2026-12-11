@@ -15,10 +15,11 @@
 
 import { roundTurnReached } from "./aura-linked-save.mjs";
 import { TRIGGER_BEHAVIOR_TYPE } from "./trigger-rune.mjs";
+import { ZONE_EFFECT_BEHAVIOR_TYPE } from "./zone-effect-region-behavior.mjs"; // #1762
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const TERRAIN_BEHAVIOR_TYPE = `${MODULE_ID}.terrain`;
-export { TRIGGER_BEHAVIOR_TYPE };
+export { TRIGGER_BEHAVIOR_TYPE, ZONE_EFFECT_BEHAVIOR_TYPE };
 const ZONE_FLAG = "zone";
 
 /** Pixels from a token's center to the edge of an emanation/burst. */
@@ -38,11 +39,15 @@ export function buildZoneRegionData({
   // #1611: a trigger zone (Entangling Rune) carries the trigger behavior and a
   // rune state instead of terrain, and may outlive its source.
   behavior = "terrain", rune = null, persistsWithoutSource = false,
+  // #1762: a creature effect synced to the zone's occupants (`{ uuid, who }`), carried by a
+  // second behavior beside the terrain one.
+  effect = null, zoneEffectRegistered = true,
 }) {
   const trigger = behavior === "trigger";
   // #1774: an obscuring cloud (Ink Cloud) is a behavior-less Region; its zone
   // flag carries `obscuring`, read by obscuring-zones.mjs for visibility.
   const obscuring = !trigger && !!obscure;
+  const hasEffect = !trigger && !obscuring && !!effect;
   const radius = zoneRadiusPx({ shape, distanceFeet, gridSize, gridDistance, tokenRadiusPx });
   const { excludeSource, ...terrainParams } = terrain ?? {};
   const system = {
@@ -54,7 +59,10 @@ export function buildZoneRegionData({
     color: trigger ? "#8f3a6a" : obscuring ? "#4a5568" : terrain?.kind === "uneven" ? "#7a6a1e" : "#3a5f8f",
     visibility: 2,
     shapes: [{ type: "circle", x: center.x, y: center.y, radius, hole: false }],
-    behaviors: obscuring || !behaviorRegistered ? [] : trigger ? [{ type: TRIGGER_BEHAVIOR_TYPE, name, system: {} }] : [{ type: TERRAIN_BEHAVIOR_TYPE, name, system }],
+    behaviors: [
+      ...(obscuring || !behaviorRegistered ? [] : trigger ? [{ type: TRIGGER_BEHAVIOR_TYPE, name, system: {} }] : hasEffect && !terrain ? [] : [{ type: TERRAIN_BEHAVIOR_TYPE, name, system }]),
+      ...(hasEffect && zoneEffectRegistered ? [{ type: ZONE_EFFECT_BEHAVIOR_TYPE, name, system: {} }] : []),
+    ],
     flags: {
       [MODULE_ID]: {
         [ZONE_FLAG]: {
@@ -67,6 +75,7 @@ export function buildZoneRegionData({
           expiresAtRoundTurn,
           followsSource: !!followsSource,
           ...(trigger ? { rune, persistsWithoutSource: !!persistsWithoutSource } : obscuring ? { obscuring: { blocksSight: !!obscure.blocksSight } } : { terrain: system }),
+          ...(hasEffect ? { effect: { uuid: effect.uuid, who: effect.who ?? "any" } } : {}),
         },
       },
     },
@@ -78,7 +87,7 @@ export function buildZoneRegionData({
  * expiry). Returns `{ regionId }`; throws when the Region can't be created
  * (the caller reports it and spends nothing).
  */
-export async function createZone(scene, params, { worldTime = globalThis.game?.time?.worldTime ?? 0, behaviorRegistered } = {}) {
+export async function createZone(scene, params, { worldTime = globalThis.game?.time?.worldTime ?? 0, behaviorRegistered, zoneEffectRegistered, zoneEffectDeps = effectDeps } = {}) {
   const trigger = params?.behavior === "trigger";
   // #1774: an obscuring cloud has no behavior, so registration is irrelevant.
   if (params?.obscure && !trigger) {
@@ -87,24 +96,126 @@ export async function createZone(scene, params, { worldTime = globalThis.game?.t
     if (!region?.id) throw new Error("the Region was not created");
     return { regionId: region.id, behaviorRegistered: true };
   }
+  const hasEffect = !trigger && !!params?.effect;
+  if (hasEffect && !ZONE_EFFECT_WHO.includes(params.effect.who ?? "any")) throw new Error(`the zone effect "who" ${params.effect.who} is not recognized`);
+  const effectRegistered = zoneEffectRegistered ?? !!globalThis.CONFIG?.RegionBehavior?.dataModels?.[ZONE_EFFECT_BEHAVIOR_TYPE];
+  // A zone effect without its behavior could never sync on enter and exit: refuse rather than half-apply it.
+  if (hasEffect && !effectRegistered) throw new Error("the zone effect Region behavior is not registered");
   const registered = behaviorRegistered ?? !!globalThis.CONFIG?.RegionBehavior?.dataModels?.[trigger ? TRIGGER_BEHAVIOR_TYPE : TERRAIN_BEHAVIOR_TYPE];
   // A trigger zone without its behavior could never fire: refuse rather than
   // leave an inert Region (the caller reports it and spends nothing).
   if (trigger && !registered) throw new Error("the trigger Region behavior is not registered");
-  const data = buildZoneRegionData({ ...params, worldTime, behaviorRegistered: registered });
+  const data = buildZoneRegionData({ ...params, worldTime, behaviorRegistered: registered, zoneEffectRegistered: effectRegistered });
   const [region] = await scene.createEmbeddedDocuments("Region", [data]);
   if (!region?.id) throw new Error("the Region was not created");
+  if (hasEffect) await applyEffectToOccupants(scene, region, zoneEffectDeps);
   return { regionId: region.id, behaviorRegistered: registered };
 }
 
-export async function removeZone(scene, regionId) {
+export async function removeZone(scene, regionId, deps = effectDeps) {
   try {
-    if (!regionId || !scene?.regions?.get?.(regionId)) return false;
+    const region = regionId ? scene?.regions?.get?.(regionId) : null;
+    if (!region) return false;
+    if (zoneOf(region)?.effect) await stripEffectFromHolders(scene, regionId, deps);
     await scene.deleteEmbeddedDocuments("Region", [regionId]);
     return true;
   } catch (err) {
     console.warn(`${MODULE_ID} | #984: removing zone ${regionId} failed:`, err?.message);
     return false;
+  }
+}
+
+/* ---- #1762: zone creature effects, synced on enter and exit ---- */
+
+/** The `who` predicate vocabulary, relative to the zone's source token. */
+export const ZONE_EFFECT_WHO = Object.freeze(["any", "notSource", "foes", "allies"]);
+
+/** Injected by module.mjs (`configureZoneEffects`) so this file imports no combat code:
+ * `{ fromUuid, createEffectOn(actor, source), holdsEffect(actor, regionId), removeEffectFrom(actor, regionId),
+ * dispositionOf(tokenId, scene), isActiveGM? }`. Without it, effects are neither given nor removed. */
+let effectDeps = null;
+export function configureZoneEffects(deps) {
+  effectDeps = deps ?? null;
+}
+
+/** Whether `tokenDocument` receives a zone effect with this `who`: any; notSource (not the zone's
+ * source); foes (a different disposition from the source's); allies (the source's disposition, source
+ * excluded). An unknown value matches nobody. */
+export function whoMatches(who, sourceTokenId, tokenDocument, dispositionOf) {
+  const kind = who ?? "any";
+  if (kind === "any") return true;
+  const isSource = !!sourceTokenId && tokenDocument?.id === sourceTokenId;
+  if (kind === "notSource") return !isSource;
+  if (kind !== "foes" && kind !== "allies") return false;
+  if (isSource) return false;
+  const scene = tokenDocument?.parent;
+  const same = dispositionOf(tokenDocument?.id, scene) === dispositionOf(sourceTokenId, scene);
+  return kind === "allies" ? same : !same;
+}
+
+/** The effect item data for one region: a copy of the compendium effect carrying its own
+ * `zoneEffect.regionId` flag -- deliberately NOT `agentSelfEffect`, which the combat-end sweep
+ * removes (#1249); zone removal (including combat end) is what takes it off. Pure. */
+export function zoneEffectSource(doc, regionId) {
+  const data = typeof doc?.toObject === "function" ? doc.toObject() : { ...doc };
+  delete data._id;
+  return { ...data, flags: { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], zoneEffect: { regionId } } } };
+}
+
+async function giveEffect(region, zone, tokenDocument, deps) {
+  const actor = tokenDocument?.actor;
+  if (!actor || deps.holdsEffect(actor, region.id)) return;
+  if (!whoMatches(zone.effect.who, zone.sourceTokenId, tokenDocument, deps.dispositionOf)) return;
+  const doc = await deps.fromUuid(zone.effect.uuid);
+  if (!doc) return;
+  await deps.createEffectOn(actor, zoneEffectSource(doc, region.id));
+}
+
+/** Foundry 14 region token enter / exit: the effect is given on enter (never twice) and removed on exit. */
+export async function onZoneEffectEvent({ event, region, tokenDocument }, deps = effectDeps) {
+  try {
+    const zone = zoneOf(region);
+    if (!deps || !zone?.effect || !tokenDocument?.actor) return;
+    if (deps.isActiveGM && !deps.isActiveGM()) return; // only the active GM client writes the effect
+    if (event === "enter") await giveEffect(region, zone, tokenDocument, deps);
+    else if (event === "exit") await deps.removeEffectFrom(tokenDocument.actor, region.id);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1762: zone effect ${event} failed:`, err?.message);
+  }
+}
+
+const tokensOf = (scene) => Array.from(scene?.tokens?.contents ?? scene?.tokens ?? []);
+
+/** Gives the effect to every token already inside a freshly created zone (the scene's tokens whose
+ * center `region.testPoint` accepts, the same call terrain.mjs makes). */
+async function applyEffectToOccupants(scene, region, deps) {
+  if (!deps) return;
+  const zone = zoneOf(region);
+  const grid = scene?.grid?.size ?? 100;
+  for (const token of tokensOf(scene)) {
+    try {
+      const point = {
+        x: (token.x ?? 0) + ((token.width ?? 1) * grid) / 2,
+        y: (token.y ?? 0) + ((token.height ?? 1) * grid) / 2,
+        elevation: token.elevation ?? 0,
+      };
+      if (region.testPoint?.(point)) await giveEffect(region, zone, token, deps);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1762: applying a zone effect to ${token?.id} failed:`, err?.message);
+    }
+  }
+}
+
+/** Removes the zone's effect from every actor on the scene that holds it (zone expiry, source
+ * defeat or deletion, combat end -- every path goes through removeZone). */
+async function stripEffectFromHolders(scene, regionId, deps) {
+  if (!deps) return;
+  for (const token of tokensOf(scene)) {
+    try {
+      if (token.actor) await deps.removeEffectFrom(token.actor, regionId);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1762: removing a zone effect from ${token?.id} failed:`, err?.message);
+    }
   }
 }
 
