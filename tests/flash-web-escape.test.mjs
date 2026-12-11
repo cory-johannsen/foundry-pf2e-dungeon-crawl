@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { escapeWebCandidates, executeEscapeWeb, freeFromWeb, onEscapeMessage, flashWebMarkerOf, FLASH_WEB_FLAG } from "../scripts/flash-web.mjs";
+import { escapeDegreeFromRoll, escapeWebCandidates, executeEscapeWeb, freeFromWeb, onEscapeMessage, flashWebMarkerOf, FLASH_WEB_FLAG } from "../scripts/flash-web.mjs";
 import { buildNpcSummonVocabulary, buildNpcSummonCandidates } from "../scripts/npc-summon-vocabulary.mjs";
 import { timedEffectDuration } from "../scripts/save-outcome-effects.mjs";
 import { cleanupAgentSelfEffects } from "../scripts/dungeon-combat.mjs";
@@ -146,5 +146,51 @@ describe("combat-end cleanup (#1663)", () => {
     const actor = actorWith([marker()]);
     await cleanupAgentSelfEffects({ combatants: [{ actor }] });
     expect(actor.deleteEmbeddedDocuments).toHaveBeenCalledWith("Item", ["m1"]);
+  });
+});
+
+// #2062: Escape is an attack roll, so with no target the card has no outcome and the roll total
+// is compared to the marker's own DC.
+describe("an Escape card with no outcome (#2062)", () => {
+  const rollOf = (total, natural) => ({ total, dice: natural == null ? [] : [{ faces: 20, results: [{ result: natural, active: true }] }] });
+  const bare = (actor, roll, over = {}) => ({ actor, rolls: roll ? [roll] : [], flags: { pf2e: { context: { options: ["action:escape"], outcome: null, ...over } } } });
+
+  it("escapeDegreeFromRoll: the total against the DC, then a natural 20 or 1 shifts one step", () => {
+    expect(escapeDegreeFromRoll(rollOf(30), 20)).toBe("criticalSuccess");
+    expect(escapeDegreeFromRoll(rollOf(20), 20)).toBe("success");
+    expect(escapeDegreeFromRoll(rollOf(19), 20)).toBe("failure");
+    expect(escapeDegreeFromRoll(rollOf(10), 20)).toBe("criticalFailure");
+    expect(escapeDegreeFromRoll(rollOf(15, 20), 20)).toBe("success"); // nat 20 raises a failure
+    expect(escapeDegreeFromRoll(rollOf(25, 20), 20)).toBe("criticalSuccess");
+    expect(escapeDegreeFromRoll(rollOf(21, 1), 20)).toBe("failure"); // nat 1 lowers a success
+    expect(escapeDegreeFromRoll(rollOf(35, 1), 20)).toBe("success");
+    expect(escapeDegreeFromRoll(null, 20)).toBeNull();
+    expect(escapeDegreeFromRoll(rollOf(20), NaN)).toBeNull();
+  });
+  it("frees a marked player whose roll total beats the marker's DC, the reported case (nat 20, no target)", async () => {
+    const free = vi.fn(async () => {});
+    const actor = actorWith([marker()]);
+    await onEscapeMessage(bare(actor, rollOf(17, 20)), { isActiveGm: () => true, free });
+    expect(free).toHaveBeenCalledWith(actor);
+  });
+  it("leaves the web when the total misses the DC, or the card has no roll", async () => {
+    const free = vi.fn(async () => {});
+    const actor = actorWith([marker()]);
+    await onEscapeMessage(bare(actor, rollOf(12, 8)), { isActiveGm: () => true, free });
+    await onEscapeMessage(bare(actor, null), { isActiveGm: () => true, free });
+    expect(free).not.toHaveBeenCalled();
+  });
+  it("uses the marker's own DC, not a fixed 20", async () => {
+    const free = vi.fn(async () => {});
+    const actor = actorWith([marker({ flags: { [MODULE]: { [FLASH_WEB_FLAG]: { escapeDc: 25 } } } })]);
+    await onEscapeMessage(bare(actor, rollOf(22, 10)), { isActiveGm: () => true, free });
+    expect(free).not.toHaveBeenCalled();
+    await onEscapeMessage(bare(actor, rollOf(25, 10)), { isActiveGm: () => true, free });
+    expect(free).toHaveBeenCalledTimes(1);
+  });
+  it("an outcome the system did fill still wins over the roll", async () => {
+    const free = vi.fn(async () => {});
+    await onEscapeMessage(bare(actorWith([marker()]), rollOf(40), { outcome: "failure" }), { isActiveGm: () => true, free });
+    expect(free).not.toHaveBeenCalled();
   });
 });

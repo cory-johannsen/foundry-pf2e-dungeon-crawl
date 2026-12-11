@@ -104,10 +104,34 @@ export async function freeFromWeb(actor) {
   }
 }
 
+/** The Escape DC a marker carries (the AI's Escape rolls against the same one). */
+const webDcOf = (marker) => markerFlag(marker)?.escapeDc ?? 20;
+
+const DEGREES = ["criticalFailure", "failure", "success", "criticalSuccess"];
+
+/**
+ * #2062: the degree of an Escape roll against `dc`, for a card with no outcome of its
+ * own (Escape is an attack roll, so the system only fills `outcome` when a target gives
+ * it a DC). The total against the DC, then a natural 20 raises it one step and a natural
+ * 1 lowers it one (PF2e's rule). `null` when the card carries no readable roll.
+ */
+export function escapeDegreeFromRoll(roll, dc) {
+  const total = Number(roll?.total);
+  if (!Number.isFinite(total) || !Number.isFinite(dc)) return null;
+  let step = total >= dc + 10 ? 3 : total >= dc ? 2 : total > dc - 10 ? 1 : 0;
+  const d20 = (roll?.dice ?? []).find((d) => d?.faces === 20);
+  const natural = Number(d20?.results?.find((r) => r?.active !== false)?.result ?? d20?.total);
+  if (natural === 20) step = Math.min(3, step + 1);
+  else if (natural === 1) step = Math.max(0, step - 1);
+  return DEGREES[step];
+}
+
 /**
  * `createChatMessage` on the active GM's client: a player character that succeeds at
  * the system Escape action (roll option `action:escape`, outcome success or critical
  * success) while it carries a Flash Web marker is freed. Any other message is ignored.
+ * #2062: with no target the card has no `outcome`; the roll total is then compared to the
+ * marker's own `escapeDc` (the same DC an AI creature's Escape rolls against).
  * AI creatures never reach this: their Escape is executeEscapeWeb.
  */
 export async function onEscapeMessage(message, { isActiveGm, free = freeFromWeb } = {}) {
@@ -115,9 +139,11 @@ export async function onEscapeMessage(message, { isActiveGm, free = freeFromWeb 
     if (!isActiveGm?.()) return;
     const context = message?.flags?.pf2e?.context;
     if (!Array.isArray(context?.options) || !context.options.includes("action:escape")) return;
-    if (context.outcome !== "success" && context.outcome !== "criticalSuccess") return;
     const actor = message.token?.actor ?? message.actor ?? null;
-    if (!flashWebMarkerOf(actor)) return;
+    const marker = flashWebMarkerOf(actor);
+    if (!marker) return;
+    const outcome = context.outcome ?? escapeDegreeFromRoll(message.rolls?.[0] ?? message.rolls?.find?.(Boolean), webDcOf(marker));
+    if (outcome !== "success" && outcome !== "criticalSuccess") return;
     await free(actor);
   } catch (err) {
     console.error(`${MODULE_ID} | #1663: handling an Escape roll failed:`, err?.message ?? err);
