@@ -202,9 +202,21 @@ describe("counteractFireSource", () => {
 describe("shipped Drench entries", () => {
   const table = JSON.parse(readFileSync(new URL("../data/npc-prose-abilities.json", import.meta.url), "utf8"));
   const drenches = table.filter((e) => e.name === "Drench");
-  it("six reviewed variants validate, each with its own hash and radius", () => {
+  it("six reviewed emanation variants validate, each with its own hash and radius", () => {
+    const radius = drenches.filter((e) => e.steps[0].radiusFeet !== undefined);
     expect(validateProseTable(table).problems).toEqual([]);
-    expect(drenches.map((e) => e.steps[0].radiusFeet).sort((a, b) => a - b)).toEqual([5, 5, 5, 5, 10, 20]);
-    expect(new Set(drenches.map((e) => e.fixture.descriptionHash)).size).toBe(6);
+    expect(radius.map((e) => e.steps[0].radiusFeet).sort((a, b) => a - b)).toEqual([5, 5, 5, 5, 10, 20]);
+    expect(new Set(radius.map((e) => e.fixture.descriptionHash)).size).toBe(6);
+  });
+
+  // #1592: the Water Wisp and Weak Water Wisp texts differ, so each has its own pinned entry.
+  it("the two single-square wisp entries are pinned to the real item texts", () => {
+    const wisps = drenches.filter((e) => e.steps[0].squareFeet === 5);
+    expect(wisps.map((e) => e.key).sort()).toEqual(["drench|water-wisp", "drench|weak-water-wisp"]);
+    expect(wisps.every((e) => e.steps.length === 1 && e.cost === 1 && e.requirements.length === 0)).toBe(true);
+    const hash = Object.fromEntries(wisps.map((e) => [e.key, e.fixture.descriptionHash]));
+    expect(hash["drench|water-wisp"]).toBe(descriptionHash("<p>The wisp puts out all fires in a single 5-foot square. They extinguish non-magical fire of that size or smaller automatically and attempt to counteract magical fires (counteract modifier [[/r 1d20+6 #Counteract]]{+6}).</p>"));
+    expect(hash["drench|weak-water-wisp"]).toBe(descriptionHash("<p>The wisp puts out all fires in a single 5-foot square.</p>\n<p>It extinguishes non-magical fire of that size or smaller automatically and attempts to counteract magical fires (counteract modifier [[/r 1d20+6 #Counteract]]{+6}).</p>"));
+    expect(hash["drench|water-wisp"]).not.toBe(hash["drench|weak-water-wisp"]);
   });
 });

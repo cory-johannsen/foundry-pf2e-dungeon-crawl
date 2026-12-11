@@ -82,10 +82,10 @@
 **Interfaces:**
 - Entry shape: copy `drench|water-mephit` (`source: "pathfinder-monster-core-2"`, `cost: 1`, `requirements: []`, `steps: [{ op: "extinguishFires", squareFeet: 5 }]`, `limitations` naming that only registered fire sources are put out and that a non-magical fire larger than one square is skipped, `summary: "Drench: put out all fires in a single 5-foot square (non-magical ones that size or smaller automatically, magical ones by a counteract check)"`, a `reviewer` line, `fixture: { name: "Drench", cost: 1, descriptionHash }`). Each hash is `descriptionHash(item.system.description.value)` of its own real item (the two wordings differ).
 
-- [ ] **Step 1: Write failing tests:** the audit/coverage tests demand both entries (add the Weak Water Wisp item to the slice the coverage test reads once its text is found; see Planner findings).
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-coverage.test.mjs tests/npc-prose-long-tail-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Add** the two entries and update the fixtures and lists the tests name.
-- [ ] **Step 4: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 1: Write failing tests:** the audit/coverage tests demand both entries (add the Weak Water Wisp item to the slice the coverage test reads once its text is found; see Planner findings).
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-coverage.test.mjs tests/npc-prose-long-tail-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Add** the two entries and update the fixtures and lists the tests name.
+- [x] **Step 4: Run** `npx vitest run`. Expected: PASS.
 - [ ] **Step 5:** confirm with `update-architecture-docs` that no import edge changed (expected: none); fetch `origin/main`, bump `module.json` (patch); commit `#1592: Water Wisp and Weak Water Wisp Drench (vX.Y.Z)`.
 
 ### Gate

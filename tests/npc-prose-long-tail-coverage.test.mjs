@@ -11,8 +11,8 @@ const table = load("data/npc-prose-abilities.json");
 
 const LONG_TAIL_OPS = ["extinguishFires", "deployAuraSource"];
 const longTailEntries = table.filter((e) => e.steps.some((s) => LONG_TAIL_OPS.includes(s.op)));
-/** Six Drench variants (emanation 5/5/5/5/10/20 ft) and Direct Halo. Only increases. */
-const MIN_LONG_TAIL_ENTRIES = 7;
+/** Six Drench variants (emanation 5/5/5/5/10/20 ft), the two single-square wisps (#1592) and Direct Halo. Only increases. */
+const MIN_LONG_TAIL_ENTRIES = 9;
 
 describe("prose long-tail ratchet (#1078)", () => {
   it("every served audit group has a matching table entry (name + hash)", () => {
@@ -32,7 +32,7 @@ describe("prose long-tail ratchet (#1078)", () => {
 
   it("a changed description disables exactly that entry (stale hash), not its siblings", () => {
     const drench = longTailEntries.filter((e) => e.name === "Drench");
-    expect(drench.length).toBe(6);
+    expect(drench.length).toBe(8);
     const [first, second] = drench;
     // An item named Drench whose text matches neither reviewed hash is stale, never matched.
     const item = { name: "Drench", system: { description: { value: "<p>The creature puts out all fires, now with a twist.</p>" } } };
