@@ -31,7 +31,7 @@ const entryByKey = (key) => getRageTable().find((e) => e.key === key) ?? null;
  */
 export function rageCandidate(combat, combatant, item, deps) {
   const entry = rageEntryFor(item);
-  if (!entry) return null;
+  if (!entry || entry.triggered) return null; // #1669: a triggered frenzy is offered only by its reaction
   const actor = combatant?.actor;
   if (!deps.isAbilityRecharged(combat, combatant.id, deps.actionItemSlug(item))) return null;
   if (!entry.requirements.every((p) => deps.requirementHolds(p, actor, [], { combat, combatantId: combatant.id }))) return null;
@@ -73,7 +73,15 @@ export function rageEntries(combat, combatant, item, descriptor, base, actionsRe
 export async function applyRage(combat, combatant, item, descriptor, deps) {
   const live = rageCandidate(combat, combatant, item, deps);
   if (!live || live.entry.key !== descriptor.params.entryKey) return { performed: false };
-  const { entry } = live;
+  return startRage(combat, combatant, item, live.entry, deps);
+}
+
+/**
+ * The start itself, with the entry already resolved (applyRage re-resolves it live; #1669's frenzy reaction
+ * resolves it from its own trigger): temp HP by the max rule, the marker, the record, the usage card. A failure
+ * leaves everything unchanged.
+ */
+export async function startRage(combat, combatant, item, entry, deps) {
   const actor = combatant.actor;
   const current = tempOf(actor);
   const { next, grantedTo } = applyTempHp(current, grantedTempHp(entry, actor));

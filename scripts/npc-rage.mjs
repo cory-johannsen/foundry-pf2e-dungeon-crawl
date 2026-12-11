@@ -59,6 +59,16 @@ function damageProblems(d, i) {
   return p;
 }
 
+function triggerProblems(t) {
+  if (!isObj(t) || t.kind !== "ownDamageDealt") return ["a triggered entry needs trigger { kind: \"ownDamageDealt\", ... }"];
+  const p = [];
+  if (t.damageType !== undefined && !(typeof t.damageType === "string" && t.damageType)) p.push("trigger.damageType must be a damage type");
+  if (t.requiresRollOption !== undefined && !SLUG_RE.test(String(t.requiresRollOption))) p.push("trigger.requiresRollOption must be a roll option slug");
+  if (t.targetLiving !== undefined && t.targetLiving !== true) p.push("trigger.targetLiving must be true when present");
+  if (t.damageType === undefined && t.requiresRollOption === undefined) p.push("trigger needs a damageType or a requiresRollOption");
+  return p;
+}
+
 function entryProblems(e) {
   if (!isObj(e)) return ["entry must be an object"];
   const p = [];
@@ -88,6 +98,10 @@ function entryProblems(e) {
   if (typeof e.fatiguedAfter !== "boolean") p.push("fatiguedAfter must be a boolean");
   if (!(e.cooldown === null || COOLDOWN_RE.test(String(e.cooldown)))) p.push("cooldown must be null, a round count or <dice>*<n>");
   if (typeof e.reviewer !== "string" || e.reviewer.length < 10) p.push("reviewer note required");
+  // #1669: a triggered frenzy is offered only through the reaction framework (never as a self action), on `trigger`.
+  if (e.triggered !== undefined && e.triggered !== true) p.push("triggered must be true when present");
+  if (e.triggered === true) p.push(...triggerProblems(e.trigger));
+  else if (e.trigger !== undefined) p.push("trigger needs triggered: true");
   return p;
 }
 
@@ -322,4 +336,41 @@ export function describeRage(entry, actor = null) {
     ...after,
   ].filter(Boolean);
   return bits.join("; ");
+}
+
+const FRENZY_LIMBS = Object.freeze({ "melee-strike": "melee Strikes" });
+const limbWord = (slug) => FRENZY_LIMBS[slug] ?? (slug.endsWith("s") ? slug : `${slug}s`);
+
+/** #1669: the one-line summary of a triggered frenzy, built only from the entry's own fields: its benefits (attack
+ * and damage bonuses with the named attacks, temporary HP, the duration) and its costs (AC, can't stop, Fatigued
+ * after). The Bunyip's mentions neither stop nor Fatigued because its entry has neither. */
+export function describeFrenzy(entry) {
+  const parts = [];
+  const mods = (entry.modifiers ?? []).map((m) => {
+    const [, who, kind] = /^(.+?)-(?:strike-)?(attack|damage)(?:-roll)?$/.exec(m.selector) ?? [];
+    return who ? { who: m.selector.startsWith("melee-strike") ? "melee-strike" : who, kind, value: m.value } : null;
+  }).filter(Boolean);
+  const bonuses = [];
+  for (const kind of ["attack", "damage"]) {
+    const ofKind = mods.filter((m) => m.kind === kind);
+    for (const value of [...new Set(ofKind.map((m) => m.value))]) bonuses.push({ kind, value, who: ofKind.filter((m) => m.value === value).map((m) => limbWord(m.who)) });
+  }
+  const whoKey = (b) => b.who.join("|");
+  const merged = [];
+  for (const b of bonuses) {
+    const same = merged.find((m) => whoKey(m) === whoKey(b));
+    if (same) same.bonuses.push(`${signed(b.value)} ${b.kind}`);
+    else merged.push({ who: b.who, bonuses: [`${signed(b.value)} ${b.kind}`] });
+  }
+  for (const m of merged) parts.push(`${m.bonuses.join(" and ")} with ${m.who.length > 1 ? `${m.who.slice(0, -1).join(", ")} and ${m.who.at(-1)}` : m.who[0]}`);
+  if (entry.tempHp) parts.push(`${entry.tempHp} temporary HP`);
+  const minutes = entry.durationSeconds / 60;
+  const gain = `${parts.join(", ")} for ${Number.isInteger(minutes) ? `${minutes} minute${minutes === 1 ? "" : "s"}` : `${entry.durationSeconds} seconds`}`;
+  const costs = [
+    entry.ac?.delta !== undefined ? `${signed(entry.ac.delta)} AC` : null,
+    entry.noVoluntaryStop ? "you cannot stop it" : null,
+    entry.fatiguedAfter ? "you are Fatigued after" : null,
+  ].filter(Boolean);
+  const costText = costs.length > 1 ? `${costs.slice(0, -1).join(", ")}, and ${costs.at(-1)}` : costs[0];
+  return `${entry.name}: ${gain}${costText ? `; costs ${costText}` : ""}`;
 }

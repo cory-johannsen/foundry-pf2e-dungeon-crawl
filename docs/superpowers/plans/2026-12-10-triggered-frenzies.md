@@ -71,11 +71,11 @@
 - Entry additions: `triggered: true`, `trigger: { kind: "ownDamageDealt", damageType?: "bleed", requiresRollOption?: "consume-poison", targetLiving?: true }`.
 - Produces: `describeFrenzy(entry): string` (for example "Blood Frenzy: +1 attack and +4 damage with claws and jaws, 11 temporary HP for 1 minute; costs –2 AC, you cannot stop it, and you are Fatigued after"; built only from the entry's fields), `startRage(combat, combatant, item, entry): Promise<{ performed: boolean, record?: object }>`.
 
-- [ ] **Step 1: Write failing tests:** each real item in the slice matches exactly its own entry and a one-word change matches none; each entry's numbers (temp HP 15 / 11 / 7 / 8 / 20, the bonuses, –2 AC, the limbs, `fatiguedAfter` and `noVoluntaryStop` per text) equal the item's text and the cross-check against the rules passes; the validator accepts `triggered`; `rageCandidate` returns null for a triggered entry; `describeFrenzy` mentions every cost and benefit the entry carries and nothing it does not (the Bunyip's mentions neither "cannot stop" nor "Fatigued"); `startRage` creates the marker and grants temp HP exactly as #1668's start did (the existing offer tests prove no regression).
-- [ ] **Step 2: Run** `npx vitest run tests/npc-rage-triggered-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Enter the numbers by reading each item text from the slice; read the compendium `Effect: Blood Frenzy` and `Effect: Poison Frenzy` rules and record in each `reviewer` what they carry versus the text.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-rage*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1669: triggered frenzy table entries`.
+- [x] **Step 1: Write failing tests:** each real item in the slice matches exactly its own entry and a one-word change matches none; each entry's numbers (temp HP 15 / 11 / 7 / 8 / 20, the bonuses, –2 AC, the limbs, `fatiguedAfter` and `noVoluntaryStop` per text) equal the item's text and the cross-check against the rules passes; the validator accepts `triggered`; `rageCandidate` returns null for a triggered entry; `describeFrenzy` mentions every cost and benefit the entry carries and nothing it does not (the Bunyip's mentions neither "cannot stop" nor "Fatigued"); `startRage` creates the marker and grants temp HP exactly as #1668's start did (the existing offer tests prove no regression).
+- [x] **Step 2: Run** `npx vitest run tests/npc-rage-triggered-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.** Enter the numbers by reading each item text from the slice; read the compendium `Effect: Blood Frenzy` and `Effect: Poison Frenzy` rules and record in each `reviewer` what they carry versus the text.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-rage*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1669: triggered frenzy table entries`.
 
 ### Task 3: The reaction row, offering and execution
 

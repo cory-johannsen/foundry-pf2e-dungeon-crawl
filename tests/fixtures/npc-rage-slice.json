@@ -1718,6 +1718,550 @@
      ]
     }
    }
+  },
+  {
+   "pack": "pfs-season-1-bestiary",
+   "actor": "Sea Devil Invader",
+   "name": "Blood Frenzy",
+   "level": 4,
+   "baseAc": 23,
+   "melee": [
+    {
+     "name": "Trident",
+     "slug": null,
+     "damage": [
+      "1d8+10"
+     ]
+    },
+    {
+     "name": "Claw",
+     "slug": null,
+     "damage": [
+      "1d6+8"
+     ]
+    },
+    {
+     "name": "Jaws",
+     "slug": null,
+     "damage": [
+      "1d8+8"
+     ]
+    },
+    {
+     "name": "Trident",
+     "slug": null,
+     "damage": [
+      "1d8+10"
+     ]
+    }
+   ],
+   "effectRules": [
+    {
+     "key": "TempHP",
+     "value": "@actor.level + @actor.abilities.con.mod + @actor.flags.system.frenzyMod"
+    },
+    {
+     "key": "ActiveEffectLike",
+     "mode": "add",
+     "path": "flags.system.frenzyMod",
+     "value": 0
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Blood Frenzy",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "rage"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Blood Frenzy",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Blood Frenzy"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The sea devil is not @UUID[Compendium.pf2e.conditionitems.Item.Fatigued] or already in a frenzy</p>\n<p><strong>Trigger</strong> The sea devil deals bleed damage to a living creature.</p><hr /><p><strong>Effect</strong> The sea devil flies into a frenzy that lasts 1 minute. While frenzied, the sea devil gains a +1 status bonus to attack rolls with its claws and jaws, gains a +4 status bonus to damage rolls with its claws and jaws, gains 11 temporary HP until the end of the frenzy, and takes a -2 status penalty to AC. The sea devil can't voluntarily stop its frenzy. After its frenzy, the sea devil is @UUID[Compendium.pf2e.conditionitems.Item.Fatigued].</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:blood-frenzy"
+       ],
+       "selector": "claw-attack",
+       "type": "status",
+       "value": 1
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:blood-frenzy"
+       ],
+       "selector": "jaws-attack",
+       "type": "status",
+       "value": 1
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:blood-frenzy"
+       ],
+       "selector": "claw-damage",
+       "type": "status",
+       "value": 4
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:blood-frenzy"
+       ],
+       "selector": "jaws-damage",
+       "type": "status",
+       "value": 4
+      },
+      {
+       "key": "ActiveEffectLike",
+       "mode": "add",
+       "path": "flags.system.frenzyMod",
+       "value": 4
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:blood-frenzy"
+       ],
+       "selector": "ac",
+       "type": "status",
+       "value": -2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary",
+   "actor": "Sea Devil Scout",
+   "name": "Blood Frenzy",
+   "level": 2,
+   "baseAc": 18,
+   "melee": [
+    {
+     "name": "Longspear",
+     "slug": null,
+     "damage": [
+      "1d8+3"
+     ]
+    },
+    {
+     "name": "Claw",
+     "slug": null,
+     "damage": [
+      "1d6+3"
+     ]
+    },
+    {
+     "name": "Jaws",
+     "slug": "jaws",
+     "damage": [
+      "1d8+3"
+     ]
+    },
+    {
+     "name": "Spear",
+     "slug": null,
+     "damage": [
+      "1d6+3"
+     ]
+    }
+   ],
+   "effectRules": [
+    {
+     "key": "TempHP",
+     "value": "@actor.level + @actor.abilities.con.mod + @actor.flags.system.frenzyMod"
+    },
+    {
+     "key": "ActiveEffectLike",
+     "mode": "add",
+     "path": "flags.system.frenzyMod",
+     "value": 0
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Blood Frenzy",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "rage"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Blood Frenzy",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Blood Frenzy"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The sea devil is not @UUID[Compendium.pf2e.conditionitems.Item.Fatigued] or already in a frenzy</p>\n<p><strong>Trigger</strong> The sea devil deals bleed damage to a living creature.</p><hr /><p><strong>Effect</strong> The sea devil flies into a frenzy that lasts 1 minute. While frenzied, the sea devil gains a +1 status bonus to attack rolls with its claws and jaws, gains a +4 status bonus to damage rolls with its claws and jaws, gains 7 temporary HP until the end of the frenzy, and takes a -2 status penalty to AC. The sea devil can't voluntarily stop its frenzy. After its frenzy, the sea devil is @UUID[Compendium.pf2e.conditionitems.Item.Fatigued].</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:blood-frenzy"
+       ],
+       "selector": "claw-attack",
+       "type": "status",
+       "value": 1
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:blood-frenzy"
+       ],
+       "selector": "jaws-attack",
+       "type": "status",
+       "value": 1
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:blood-frenzy"
+       ],
+       "selector": "claw-damage",
+       "type": "status",
+       "value": 4
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:blood-frenzy"
+       ],
+       "selector": "jaws-damage",
+       "type": "status",
+       "value": 4
+      },
+      {
+       "key": "ActiveEffectLike",
+       "mode": "add",
+       "path": "flags.system.frenzyMod",
+       "value": 4
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:blood-frenzy"
+       ],
+       "selector": "ac",
+       "type": "status",
+       "value": -2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary",
+   "actor": "Sea Devil Baron",
+   "name": "Blood Frenzy",
+   "level": 6,
+   "baseAc": 24,
+   "melee": [
+    {
+     "name": "Longspear",
+     "slug": null,
+     "damage": [
+      "1d8+11"
+     ]
+    },
+    {
+     "name": "Claw",
+     "slug": null,
+     "damage": [
+      "1d6+8"
+     ]
+    },
+    {
+     "name": "Jaws",
+     "slug": null,
+     "damage": [
+      "1d6+8"
+     ]
+    },
+    {
+     "name": "Spear",
+     "slug": null,
+     "damage": [
+      "1d8+11"
+     ]
+    }
+   ],
+   "effectRules": [
+    {
+     "key": "TempHP",
+     "value": "@actor.level + @actor.abilities.con.mod + @actor.flags.system.frenzyMod"
+    },
+    {
+     "key": "ActiveEffectLike",
+     "mode": "add",
+     "path": "flags.system.frenzyMod",
+     "value": 0
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Blood Frenzy",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "rage"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Blood Frenzy",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Blood Frenzy"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The sea devil is not @UUID[Compendium.pf2e.conditionitems.Item.Fatigued] or already in a frenzy</p>\n<p><strong>Trigger</strong> The sea devil deals bleed damage to a living creature.</p><hr /><p><strong>Effect</strong> The sea devil flies into a frenzy that lasts 1 minute. While frenzied, the sea devil gains a +1 status bonus to attack rolls with its claws and jaws, gains a +4 status bonus to damage rolls with its claws and jaws, gains 15 temporary HP until the end of the frenzy, and takes a -2 status penalty to AC. The sea devil can't voluntarily stop its frenzy. After its frenzy, the sea devil is @UUID[Compendium.pf2e.conditionitems.Item.Fatigued].</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:blood-frenzy"
+       ],
+       "selector": "claw-attack",
+       "type": "status",
+       "value": 1
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:blood-frenzy"
+       ],
+       "selector": "jaws-attack",
+       "type": "status",
+       "value": 1
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:blood-frenzy"
+       ],
+       "selector": "claw-damage",
+       "type": "status",
+       "value": 4
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:blood-frenzy"
+       ],
+       "selector": "jaws-damage",
+       "type": "status",
+       "value": 4
+      },
+      {
+       "key": "ActiveEffectLike",
+       "mode": "add",
+       "path": "flags.system.frenzyMod",
+       "value": 5
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:blood-frenzy"
+       ],
+       "selector": "ac",
+       "type": "status",
+       "value": -2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary",
+   "actor": "Bunyip",
+   "name": "Blood Frenzy",
+   "level": 3,
+   "baseAc": 19,
+   "melee": [
+    {
+     "name": "Jaws",
+     "slug": "jaws",
+     "damage": [
+      "1d10+4"
+     ]
+    },
+    {
+     "name": "Tail",
+     "slug": "tail",
+     "damage": [
+      "1d8+4"
+     ]
+    }
+   ],
+   "effectRules": [
+    {
+     "key": "TempHP",
+     "value": "@actor.level + @actor.abilities.con.mod + @actor.flags.system.frenzyMod"
+    },
+    {
+     "key": "ActiveEffectLike",
+     "mode": "add",
+     "path": "flags.system.frenzyMod",
+     "value": 0
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Blood Frenzy",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Blood Frenzy",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Blood Frenzy"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The bunyip is not @UUID[Compendium.pf2e.conditionitems.Item.Fatigued] or already in a frenzy.</p>\n<p><strong>Trigger</strong> The bunyip deals bleed damage to a living creature.</p><hr /><p><strong>Effect</strong> The bunyip flies into a frenzy that lasts 1 minute. While frenzied, the bunyip gains a +4 status bonus to damage rolls with its jaws, gains 8 temporary HP that go away at the end of the frenzy, and takes a -2 penalty to AC.</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:blood-frenzy"
+       ],
+       "selector": "jaws-damage",
+       "type": "status",
+       "value": 4
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:blood-frenzy"
+       ],
+       "selector": "ac",
+       "value": -2
+      },
+      {
+       "key": "ActiveEffectLike",
+       "mode": "add",
+       "path": "flags.system.frenzyMod",
+       "value": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "agents-of-edgewatch-bestiary",
+   "actor": "Poison Eater",
+   "name": "Poison Frenzy",
+   "level": 8,
+   "baseAc": 25,
+   "melee": [
+    {
+     "name": "Maul",
+     "slug": null,
+     "damage": [
+      "1d12+6"
+     ]
+    },
+    {
+     "name": "Dagger",
+     "slug": null,
+     "damage": [
+      "1d4+6"
+     ]
+    },
+    {
+     "name": "Dagger",
+     "slug": null,
+     "damage": [
+      "1d4+8"
+     ]
+    }
+   ],
+   "effectRules": [
+    {
+     "key": "FlatModifier",
+     "selector": "melee-strike-attack-roll",
+     "type": "status",
+     "value": 1
+    },
+    {
+     "key": "FlatModifier",
+     "selector": "melee-strike-damage",
+     "type": "status",
+     "value": 4
+    },
+    {
+     "key": "TempHP",
+     "value": 20
+    },
+    {
+     "key": "FlatModifier",
+     "selector": "ac",
+     "type": "status",
+     "value": -2
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Poison Frenzy",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The poison eater isn't @UUID[Compendium.pf2e.conditionitems.Item.Fatigued] or already in a frenzy</p>\n<p><strong>Trigger</strong> the poison eater damages a creature while Consume Poison is in effect</p>\n<hr />\n<p><strong>Effect</strong> The poison eater flies into a frenzy that lasts for 1 minute. While in a frenzy, the poison eater gains a +1 status bonus to attack rolls with melee Strikes, gains a +4 status bonus to damage rolls with melee Strikes, gains 20 temporary Hit Points until the end of the frenzy, and takes a -2 status penalty to AC. The poison eater can't voluntarily end their frenzy. After their frenzy, the poison eater is fatigued.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Poison Frenzy]</p>"
+     },
+     "rules": []
+    }
+   }
   }
  ]
 }
