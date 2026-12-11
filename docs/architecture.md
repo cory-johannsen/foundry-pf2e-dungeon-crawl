@@ -273,6 +273,16 @@ advances and clears the mark on `pf2e.startTurn`/`pf2e.endTurn`/`deleteCombat` (
 used at the two dying sites in `dungeon-combat.mjs`). `isRegenerationActive` also backs
 the `regenerationActive` requirement, which `npc-self-parse.mjs` parses and
 `npcSelfRequirementHolds` evaluates, so Forced Regeneration is an ordinary `selfHeal`.
+#1684 adds the NPC drain family: `npc-drain.mjs` (reviewed table `data/npc-drain-abilities.json`,
+36 entries pinned per item by `descriptionHash`, schema `data/schema/npc-drain-abilities.schema.json`,
+plus `LEFT_OUT`) holds the pure drain state machine (`drainStep`: first, repeat or kill per the
+text's own `killAt` and `maxDrained`), the heal split (`splitHeal`, the excess over max HP
+becoming temporary HP) and the table lookup. `npc-drain-apply.mjs` (injected deps) runs the
+Athletics check, the condition changes, the heal and the kill, and Slurp Blood's damage.
+`dungeon-combat.mjs` offers the family from `computeNpcSelfEntries` before `parseSelfAbility`
+(`drainCandidates`, one entry per legal victim: helpless, bleeding or the fangs-Strike target)
+and re-resolves it live in `executeNpcSelfCandidate`; `tools/npc-self-audit.mjs` reads the table
+for the `drain` handler.
 #1249 adds `vool-stake-pick.mjs` (reviewed entry `data/vool-stake-pick.json`):
 the text-pinned match for Vool's wooden stake pick, the critical-failure break
 rule, the `pickBroken` flag and persistent effect, and the break/clear
@@ -998,6 +1008,8 @@ graph LR
     scripts_npc_corpse_table_mjs["npc-corpse-table.mjs"]
     scripts_npc_corpse_targeting_parse_mjs["npc-corpse-targeting-parse.mjs"]
     scripts_npc_dispel_mjs["npc-dispel.mjs"]
+    scripts_npc_drain_apply_mjs["npc-drain-apply.mjs"]
+    scripts_npc_drain_mjs["npc-drain.mjs"]
     scripts_npc_dying_abilities_mjs["npc-dying-abilities.mjs"]
     scripts_npc_event_history_apply_mjs["npc-event-history-apply.mjs"]
     scripts_npc_event_history_mjs["npc-event-history.mjs"]
@@ -1288,6 +1300,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_nearby_creature_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_nearby_creature_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_spell_weapon_riders_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_drain_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_drain_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_swallow_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_carry_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_move_trailing_mjs
@@ -1692,6 +1706,8 @@ graph LR
   scripts_npc_carry_mjs --> scripts_area_move_mjs
   scripts_npc_corpse_table_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_dispel_mjs --> scripts_counteract_mjs
+  scripts_npc_drain_apply_mjs --> scripts_npc_drain_mjs
+  scripts_npc_drain_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_event_history_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_event_history_mjs --> scripts_creature_events_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_ability_parse_mjs

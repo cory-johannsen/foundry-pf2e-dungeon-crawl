@@ -86,6 +86,8 @@ import { loadNearbyTable, matchNearbyEntry, nearbyCreaturesFor, pickNearest, des
 import {
   loadRiderTable, getRiderTable, matchRiderEntry, divineWeaponEntryFor, rollBreachType, breachEffectSource, mergeExtraRules, describeBreachTable, hasRiderEffect, riderEffectFlag,
 } from "./npc-spell-weapon-riders.mjs"; // #1700
+import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs"; // #1684
+import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
@@ -9146,6 +9148,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadRageTable(); // #1668: ... and the rage table
   await loadNearbyTable(); // #1687: nearbyCandidate matches items against the reviewed table
   await loadRiderTable(); // #1700: ... and the spell weapon rider table
+  await loadDrainTable(); // #1684: drainCandidates matches items against the reviewed table
   const inhabitTable = await loadInhabitTable(); // #1674
   await reconcileInhabit(actor, combat); // #1674: the record wins over a hand-toggled roll option
   const gridSize = combat.scene?.grid?.size ?? 100;
@@ -9201,6 +9204,11 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       if (matchNearbyEntry(await loadNearbyTable(), item)) {
         const near = await nearbyCandidate(combat, combatant, item);
         if (near && near.entry.cost <= actionsRemaining) entries.push(nearbyCreatureEntry(item, near));
+        continue;
+      }
+      // #1684: a reviewed drain ability is offered per legal victim and never falls through to the parser.
+      if (drainEntryFor(item)) {
+        if (actionsRemaining >= 1) for (const found of await drainCandidates(combat, combatant, item)) entries.push(drainVocabularyEntry(item, found));
         continue;
       }
       const descriptor = parseSelfAbility(item);
@@ -15765,6 +15773,57 @@ function weaponRiderEntry(combatant, item, { entry, breathName }) {
     itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "weaponRider", cost: entry.cost, traits: featGatingTraits(item),
     hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: entry.frequency === "item" ? selfEffectFrequencyLabel(item.system?.frequency) : null,
     targetId: null, affectedIds: [combatant.id], summary,
+  };
+}
+
+/**
+ * #1684: the victims `combatant` can use the reviewed drain ability `item` on right now, most wounded first:
+ * `[{ entry, target, grabbed, dc }]` (empty when the item has no table entry, its frequency is spent or nothing
+ * qualifies). An opponent within the user's footprint-aware melee reach that the entry's targetRule accepts:
+ * `helpless` (Grabbed, Paralyzed, Restrained or Unconscious), `bleeding` (a persistent bleed) or `lastFangsStrike`
+ * (the target of this turn's last action, a fangs Strike that hit). A willing creature is never an opponent, so
+ * never drained. The user's HP does not gate (temporary HP is useful at full HP). Re-resolved live by the executor.
+ */
+export async function drainCandidates(combat, combatant, item) {
+  const entry = drainEntryFor(item, await loadDrainTable());
+  if (!entry) return [];
+  const uses = item.system?.frequency?.value;
+  if (typeof uses === "number" && uses <= 0) return [];
+  if (!isAbilityRecharged(combat, combatant.id, actionItemSlug(item))) return [];
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const reachFeet = npcMeleeReachFeet(combatant.actor);
+  let pool = combatantOpponents(combat, combatant).filter((c) => c.actor && !c.isDefeated);
+  if (entry.targetRule === "lastFangsStrike") {
+    const last = getAgentTurnState(combat, combatant.id).lastAction;
+    if (!lastActionSatisfies(last, [{ type: "lastStrikeHit" }, { type: "lastStrikeLimb", value: "fangs" }])) return [];
+    pool = pool.filter((c) => c.id === last.strike.targetId);
+  } else if (entry.targetRule === "bleeding") {
+    pool = pool.filter((c) => Array.from(c.actor.conditions ?? []).some((k) => k.slug === "persistent-damage" && k.system?.persistent?.damageType === "bleed"));
+  } else {
+    pool = pool.filter((c) => ["grabbed", "paralyzed", "restrained", "unconscious"].some((slug) => actorHasCondition(c.actor, slug)));
+  }
+  const found = [];
+  for (const target of pool) {
+    if (pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt) > reachFeet) continue;
+    const grabbed = actorHasCondition(target.actor, "grabbed");
+    const dc = target.actor.saves?.fortitude?.dc?.value;
+    if (drainCheckNeeded(entry, grabbed) && !Number.isFinite(dc)) continue; // nothing to roll against
+    const hp = target.actor.system?.attributes?.hp;
+    found.push({ entry, target, grabbed, dc: Number.isFinite(dc) ? dc : null, fraction: hp?.max > 0 ? hp.value / hp.max : 1 });
+  }
+  return found
+    .sort((a, b) => a.fraction - b.fraction || String(a.target.id).localeCompare(String(b.target.id)))
+    .map(({ fraction, ...rest }) => rest);
+}
+
+/** #1684: the vocabulary entry for one offered drain victim (family `drain`). */
+function drainVocabularyEntry(item, { entry, target, grabbed }) {
+  return {
+    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "drain", cost: 1, traits: featGatingTraits(item),
+    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
+    targetId: target.id, affectedIds: [target.id],
+    summary: describeDrainOffer(entry, target.name ?? target.actor?.name ?? target.id, { grabbed }),
   };
 }
 
@@ -24042,6 +24101,15 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     await postNpcSelfUsage(item);
     return { ...result, attacks: 0 };
   }
+  // #1684: a reviewed drain (the victim and its state are re-resolved live; a failed check still spends the action).
+  if (candidate.family === "drain") {
+    const live = (await drainCandidates(combat, combatant, item)).find((l) => l.target.id === candidate.targetId);
+    if (!live) return { performed: false };
+    const result = await applyNpcDrain(combat, combatant, item, live);
+    if (!result.performed) return result;
+    await postNpcSelfUsage(item);
+    return { ...result, attacks: 0 };
+  }
   const descriptor = parseSelfAbility(item);
   // #1062: Secure Brain is a synthetic entry built from the Collect Brain item.
   if (candidate.family === "brainSecure") {
@@ -24533,6 +24601,30 @@ async function applyNpcNearbyCreature(combat, combatant, item, { entry, hit }) {
     grantTempHp: writeLargerTempHp,
   };
   return applyNearbyCreature({ combatant, item, entry, hit, target }, deps);
+}
+
+/** #1684: applies a reviewed drain (npc-drain-apply.mjs holds the logic; this builds its deps from the module's helpers). */
+async function applyNpcDrain(combat, combatant, item, { entry, target, grabbed, dc }) {
+  const deps = {
+    rollCheck: (checkDc) => rollSkillAgainstDc(combatant.actor, "athletics", checkDc),
+    conditionValue: (actor, slug) => Number(actor?.getCondition?.(slug)?.value ?? 0) || 0,
+    applyCondition: (victim, slug, value) => applyConditionWithReactions(combat, victim, { slug, value }, { source: combatant }),
+    kill: killCombatant,
+    rollDamage: async (formula, damageType) => {
+      const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+      const roll = new DamageRollClass(`(${formula})[${damageType}]`);
+      await roll.evaluate();
+      await roll.toMessage?.({ flavor: `${item.name}: ${target.name ?? target.actor?.name ?? target.id} takes damage` });
+      return roll;
+    },
+    applyDamage: async (roll, victim) => {
+      await victim.actor.applyDamage({ damage: roll, token: victim.token });
+      await applyDefeatIfReducedToZero(victim);
+    },
+    heal: (amount) => applyNpcSelfHeal(combatant, item, { params: { formula: String(amount) } }),
+    grantTempHp: writeLargerTempHp,
+  };
+  return applyDrain({ combatant, item, entry, target, grabbed, dc }, deps);
 }
 
 // --- #984: prose-table NPC abilities ----------------------------------------

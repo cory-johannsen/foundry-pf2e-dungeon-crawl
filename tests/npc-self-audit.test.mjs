@@ -7,6 +7,7 @@ import { validateTriggerTable } from '../scripts/npc-trigger-abilities.mjs';
 import { validateEventTable } from '../scripts/npc-event-history.mjs';
 import { validateNearbyTable } from '../scripts/npc-nearby-creature.mjs';
 import { validateRiderTable } from '../scripts/npc-spell-weapon-riders.mjs';
+import { validateDrainTable } from '../scripts/npc-drain.mjs';
 import { validateRageTable, setRageTable } from '../scripts/npc-rage.mjs';
 import { handlersFor, classifyRemainder, GAP_SHAPES, NON_GAP_SHAPES, auditRow, buildAudit, ratchetViolations, SCREENED_SHAPES, isOwned } from '../tools/npc-self-audit.mjs';
 
@@ -272,6 +273,28 @@ describe('handlersFor with the spell weapon rider table (#1700)', () => {
   });
   it('classifyRemainder reports such a row as handledElsewhere with spellWeaponRider', () => {
     expect(classifyRemainder(asItem(rows[0]), [], undefined, undefined, undefined, undefined, table)).toMatchObject({ shape: 'handledElsewhere', handlers: ['spellWeaponRider'] });
+  });
+});
+
+describe('handlersFor with the drain table (#1684)', () => {
+  const table = validateDrainTable(JSON.parse(readFileSync(new URL('../data/npc-drain-abilities.json', import.meta.url), 'utf8'))).entries;
+  const slice = JSON.parse(readFileSync(new URL('./fixtures/npc-drain-slice.json', import.meta.url), 'utf8')).entries;
+  const asItem = (f) => ({ name: f.name, type: 'action', system: f.item.system });
+  const modeled = slice.filter((f) => handlersFor(asItem(f), [], undefined, undefined, undefined, undefined, undefined, table).includes('drain'));
+
+  it('names drain as the handler of the reviewed texts, and of nothing without the table', () => {
+    expect(modeled.length).toBeGreaterThanOrEqual(table.length);
+    for (const f of modeled) expect(handlersFor(asItem(f), [], undefined, undefined, undefined, undefined, undefined)).not.toContain('drain');
+  });
+  it('does not claim a left-out text, nor a changed description', () => {
+    const left = slice.find((f) => f.name === 'Drain Qi');
+    expect(handlersFor(asItem(left), [], undefined, undefined, undefined, undefined, undefined, table)).not.toContain('drain');
+    const item = asItem(modeled[0]);
+    item.system = { ...item.system, description: { value: `${item.system.description.value} changed` } };
+    expect(handlersFor(item, [], undefined, undefined, undefined, undefined, undefined, table)).not.toContain('drain');
+  });
+  it('classifyRemainder reports such a row as handledElsewhere with drain', () => {
+    expect(classifyRemainder(asItem(modeled[0]), [], undefined, undefined, undefined, undefined, undefined, table)).toMatchObject({ shape: 'handledElsewhere', handlers: expect.arrayContaining(['drain']) });
   });
 });
 

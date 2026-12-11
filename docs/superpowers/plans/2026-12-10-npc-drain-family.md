@@ -55,11 +55,11 @@
   - `drainHealAmount(entry, actor): number | null` (`percentMax` floors; null when the max HP is unreadable); `splitHeal(current, max, amount, existingTemp): { heal, temp }`.
   - `drainCheckNeeded(entry, victimGrabbed): boolean`.
 
-- [ ] **Step 1: Write failing tests:** `drainStep` for first, repeat (Blood: +1; Essence: lesser value, tie to Drained), kill at 5, and Essence where Stupefied is lower; `splitHeal` with room, with excess, with larger existing temp; `drainHealAmount` fixed and percentMax floored; `drainCheckNeeded` for each `checkRule`; the validator rejects a missing hash, an unknown rule, a condition entry without conditions and a damage entry without damage.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-drain.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the pure module (no Foundry imports).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1684: drain module`.
+- [x] **Step 1: Write failing tests:** `drainStep` for first, repeat (Blood: +1; Essence: lesser value, tie to Drained), kill at 5, and Essence where Stupefied is lower; `splitHeal` with room, with excess, with larger existing temp; `drainHealAmount` fixed and percentMax floored; `drainCheckNeeded` for each `checkRule`; the validator rejects a missing hash, an unknown rule, a condition entry without conditions and a damage entry without damage.
+- [x] **Step 2: Run** `npx vitest run tests/npc-drain.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the pure module (no Foundry imports).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1684: drain module`.
 
 ### Task 2: The table, the slice and the cross-check
 
@@ -70,11 +70,11 @@
 **Interfaces:**
 - One entry per distinct text (the four shapes in the findings; many creatures share a text, so a text matches by hash and an entry may list its creatures in `reviewer`). Amounts are entered by hand from each text and cross-checked against the item's `@Damage[N[healing]]` (and the condition value from the `Drained N` link text) by the test. Left out and listed with the missing requirement: Vikandian's panache, Drain Qi, Drain Thoughts.
 
-- [ ] **Step 1: Write failing tests:** every slice item matches exactly one entry or is on the listed-out list with a reason; a one-word text change does not match; the healing amount and starting values equal what the item text states; the Asanbosam, Dancing Lady, Vrykolakas and Ezio Gaeta (percentMax) entries have their own rules; the three left-out abilities have no entry.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-drain-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement:** build the slice from the pack JSON, then enter the table.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1684: reviewed drain table`.
+- [x] **Step 1: Write failing tests:** every slice item matches exactly one entry or is on the listed-out list with a reason; a one-word text change does not match; the healing amount and starting values equal what the item text states; the Asanbosam, Dancing Lady, Vrykolakas and Ezio Gaeta (percentMax) entries have their own rules; the three left-out abilities have no entry.
+- [x] **Step 2: Run** `npx vitest run tests/npc-drain-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement:** build the slice from the pack JSON, then enter the table.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1684: reviewed drain table`.
 
 ### Task 3: Predicate, offer and executor
 
@@ -86,22 +86,22 @@
 - `drainCandidates(combat, combatant, item): Array<{ target, grabbed }>`: empty unless the table has an entry for `item`; targets per `targetRule` (`helpless`: Grabbed/Paralyzed/Restrained/Unconscious opponent in reach, not willing; `bleeding`: opponent in reach holding persistent bleed or the bleeding condition marker the module already uses; `lastFangsStrike`: the last action's target), sorted most wounded first, one self entry per target (`family: "drain"`, cost 1).
 - `applyNpcDrain(combat, combatant, item, descriptor, candidate)`: re-resolve the target live; check per `checkRule`; post the usage card; on success run `drainStep`, apply conditions, heal and temp HP (condition entries) or roll damage then heal (damage entries), kill on `kill`; returns the standard outcome object (`performed`, `text`, `tone`, `target`); an applied-condition failure leaves the heal off and returns a GM line.
 
-- [ ] **Step 1: Write failing tests:** the Review Focus offer and execution cases (each targetRule, each checkRule, first/repeat/kill, temp HP rule, Slurp Blood, a target that vanished or was freed between offer and execution refuses with nothing spent).
-- [ ] **Step 2: Run** `npx vitest run tests/npc-drain-offer.test.mjs tests/npc-drain-execute.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the branches, copying the `swallowWhole` shape.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1684: NPCs drain their victims`.
+- [x] **Step 1: Write failing tests:** the Review Focus offer and execution cases (each targetRule, each checkRule, first/repeat/kill, temp HP rule, Slurp Blood, a target that vanished or was freed between offer and execution refuses with nothing spent).
+- [x] **Step 2: Run** `npx vitest run tests/npc-drain-offer.test.mjs tests/npc-drain-execute.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the branches, copying the `swallowWhole` shape.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1684: NPCs drain their victims`.
 
 ### Task 4: Audit, architecture, release
 
 **Files:**
 - Modify: `tests/fixtures/npc-self-ability-audit.json` (regenerate with `node tools/npc-self-audit.mjs`), `tests/npc-self-parse-coverage.test.mjs`, `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1: Write failing test:** the coverage ratchet expects the drink-shape rows modeled, Vikandian, Drain Qi and Drain Thoughts listed unmodeled with their reasons, and the save-and-damage rows still listed against the follow-up.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3:** Regenerate the audit; comment on #1684 and #1586 naming the follow-up to file (the save-and-damage rows) and that Drain Qi is unmodelable (no qi or ki spell trait in the data).
-- [ ] **Step 4: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 5:** Run `update-architecture-docs` (new `npc-drain.mjs` imported by `dungeon-combat.mjs`); fetch `origin/main`; bump `module.json` (minor: about 39 rows, a new family); commit `#1684: NPC drain family (vX.Y.0)`.
+- [x] **Step 1: Write failing test:** the coverage ratchet expects the drink-shape rows modeled, Vikandian, Drain Qi and Drain Thoughts listed unmodeled with their reasons, and the save-and-damage rows still listed against the follow-up.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3:** Regenerate the audit; comment on #1684 and #1586 naming the follow-up to file (the save-and-damage rows) and that Drain Qi is unmodelable (no qi or ki spell trait in the data).
+- [x] **Step 4: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 5:** Run `update-architecture-docs` (new `npc-drain.mjs` imported by `dungeon-combat.mjs`); fetch `origin/main`; bump `module.json` (minor: about 39 rows, a new family); commit `#1684: NPC drain family (vX.Y.0)`.
 
 ### Gate
 

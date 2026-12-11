@@ -1,0 +1,80 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-drain-abilities.json (#1684)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "posInt": { "type": "integer", "minimum": 1 },
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+    "condition": {
+      "type": "object",
+      "required": ["slug", "start"],
+      "additionalProperties": false,
+      "properties": {
+        "slug": { "enum": ["drained", "stupefied"] },
+        "start": { "$ref": "#/definitions/posInt" }
+      }
+    },
+    "heal": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["shape", "amount"],
+          "additionalProperties": false,
+          "properties": { "shape": { "const": "fixed" }, "amount": { "$ref": "#/definitions/posInt" } }
+        },
+        {
+          "type": "object",
+          "required": ["shape", "percent"],
+          "additionalProperties": false,
+          "properties": { "shape": { "const": "percentMax" }, "percent": { "type": "integer", "minimum": 1, "maximum": 100 } }
+        }
+      ]
+    },
+    "entry": {
+      "type": "object",
+      "required": ["key", "ability", "name", "descriptionHash", "targetRule", "checkRule", "kind", "conditions", "damage", "heal", "killAt", "maxDrained", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^drain\\|[a-z0-9-]+$" },
+        "ability": { "enum": ["drinkBlood", "drinkEssence", "slurpBlood"] },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "$ref": "#/definitions/hash" },
+        "targetRule": { "enum": ["helpless", "bleeding", "lastFangsStrike"] },
+        "checkRule": { "enum": ["grabbedOnly", "always", "unlessGrabbed"] },
+        "kind": { "enum": ["condition", "damage"] },
+        "conditions": { "type": "array", "items": { "$ref": "#/definitions/condition" } },
+        "damage": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["formula", "type"],
+              "additionalProperties": false,
+              "properties": {
+                "formula": { "type": "string", "pattern": "^\\d+d\\d+(?:\\+\\d+)?$" },
+                "type": { "type": "string", "minLength": 1 }
+              }
+            }
+          ]
+        },
+        "heal": { "$ref": "#/definitions/heal" },
+        "killAt": { "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/posInt" }] },
+        "maxDrained": { "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/posInt" }] },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "descriptionHash"],
+          "additionalProperties": false,
+          "properties": { "name": { "type": "string", "minLength": 1 }, "descriptionHash": { "$ref": "#/definitions/hash" } }
+        }
+      }
+    }
+  }
+}

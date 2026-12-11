@@ -19,11 +19,11 @@
   },
   "shapeCounts": {
     "characterLinkedEffect": 8,
-    "conditionalRider": 48,
-    "handledElsewhere": 97,
+    "conditionalRider": 42,
+    "handledElsewhere": 133,
     "multiStep": 14,
     "notSelfBuff": 97,
-    "requirementPredicate": 87,
+    "requirementPredicate": 57,
     "selfEffectOutsideGrammar": 27,
     "statefulResource": 4,
     "strikeRider": 45,
@@ -34,8 +34,8 @@
       {
         "ability": "Drink Blood",
         "creatureCount": 26,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1684
       },
       {
@@ -55,9 +55,8 @@
       {
         "ability": "Drink Essence",
         "creatureCount": 9,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1684
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Sandstorm",
@@ -354,8 +353,8 @@
       {
         "ability": "Drain Blood",
         "creatureCount": 2,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1684
       },
       {
@@ -481,9 +480,8 @@
       {
         "ability": "Slurp Blood",
         "creatureCount": 2,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1684
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Song of the Swamp",
@@ -2629,7 +2627,6 @@
     "Drain Qi": 1684,
     "Drain Thoughts": 1684,
     "Drink Blood": 1684,
-    "Drink Essence": 1684,
     "Drunken Rage": 1586,
     "Dunk in Wax": 1744,
     "Eat a Pickle": 1759,
@@ -2780,7 +2777,6 @@
     "Sight Prey": 1760,
     "Silver Sustenance": 1744,
     "Sixfold Flurry": 1763,
-    "Slurp Blood": 1684,
     "Smothering Grasp": 1684,
     "Soak Cap": 1685,
     "Song of the Skies": 1758,
@@ -3187,8 +3183,11 @@
       "ability": "Drain Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Amyleda Blackwell",
@@ -3250,8 +3249,11 @@
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Sahkil Imp",
@@ -3483,16 +3485,22 @@
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Hyrune Loxenna",
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Kemnebi",
@@ -3548,8 +3556,11 @@
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Vampire Rival Necromancer",
@@ -3723,8 +3734,11 @@
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Moldering Steed",
@@ -4224,8 +4238,11 @@
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Lefranek Meyal",
@@ -4569,8 +4586,11 @@
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "The Lonely Warrior",
@@ -4630,8 +4650,11 @@
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Charau-ka Butcher",
@@ -5169,8 +5192,11 @@
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Blodeuwedd",
@@ -5298,24 +5324,33 @@
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Vrykolakas Master",
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Vrykolakas Spawn",
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Zomok",
@@ -5862,16 +5897,22 @@
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Nosferatu Overlord",
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Obcisidaemon",
@@ -6231,16 +6272,22 @@
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Vampire Servitor",
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Vescavor Queen",
@@ -6949,8 +6996,11 @@
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Recon Scout",
@@ -7009,8 +7059,11 @@
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Asper Hajeri (9–10)",
@@ -7331,8 +7384,11 @@
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "High Matriarch Szvetneera",
@@ -7377,8 +7433,11 @@
       "ability": "Slurp Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Shard-Empowered Vordine",
@@ -7391,8 +7450,11 @@
       "ability": "Slurp Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Yollen Frivetti",
@@ -7511,8 +7573,11 @@
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Summer Hora Queen",
@@ -7898,16 +7963,22 @@
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Idebilor",
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Inizkar",
@@ -7922,48 +7993,66 @@
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Nizca Iricol",
       "ability": "Drink Essence",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Okoa",
       "ability": "Drink Essence",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Rukh",
       "ability": "Drink Essence",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Strigoi Progenitor",
       "ability": "Drink Essence",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Strigoi Servant",
       "ability": "Drink Essence",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Tokainen's Chosen",
@@ -7978,8 +8067,11 @@
       "ability": "Drink Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Vikandian",
@@ -8014,32 +8106,44 @@
       "ability": "Drink Essence",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Bishop Keppira D'Bear",
       "ability": "Drink Essence",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Strigoi Progenitor",
       "ability": "Drink Essence",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Strigoi Servant",
       "ability": "Drink Essence",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "drain"
+      ]
     },
     {
       "creature": "Alchemist Ivy",
