@@ -16,16 +16,17 @@ const riders = JSON.parse(readFileSync(new URL("./fixtures/npc-spell-riders.json
 const RIDER_SHAPES = { "Dimensional Ambush": "castThenStrike", "Drain Magic": "lastActionDispel" };
 beforeAll(() => setSpellRiderTable(JSON.parse(readFileSync(new URL("../data/npc-spell-riders.json", import.meta.url), "utf8")).entries));
 
-const APPROVED = { "Twin Bites": "multiStrikeVariant", "Spike Storm": "eachInReach", "Vine Lash": "eachInReach", "Sixfold Flurry": "multiStrikeVariant", "Surgical Rend": "rend" };
+const APPROVED = { "Twin Bites": "multiStrikeVariant", "Spike Storm": "eachInReach", "Vine Lash": "eachInReach", "Sixfold Flurry": "multiStrikeVariant", "Surgical Rend": "rend", Flay: "strikeWithBleedOnDamage" };
 const LONG_TAIL_OVERRIDES = NPC_STRIKE_OVERRIDES.filter((o) => o.name in APPROVED);
 
 // The ratchet: raise when more long-tail abilities are modeled, never lower.
-const MIN_OFFERED = 5;
+const MIN_OFFERED = 7;
 const offered = (parse) => entries.filter((e) => parse(e.item)).length;
 
 describe("#1048 long-tail overrides", () => {
   it("has one override entry per approved ability", () => {
-    expect(LONG_TAIL_OVERRIDES.map((o) => o.name).sort()).toEqual(Object.keys(APPROVED).sort());
+    // Flay has one entry per creature subject (skitterstitch, skinstitch): same name, two texts.
+    expect([...new Set(LONG_TAIL_OVERRIDES.map((o) => o.name))].sort()).toEqual(Object.keys(APPROVED).sort());
     for (const o of LONG_TAIL_OVERRIDES) {
       expect(o.review).toMatch(/Bestiary|Monster Core/);
       expect(o.text.length).toBeGreaterThan(20);

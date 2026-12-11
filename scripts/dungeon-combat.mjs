@@ -165,7 +165,7 @@ import { loadAfflictionTableCached, cleanupPendingExposures, findAfflictions, on
 import { dropFormRestricted, formExecutionRefusal, formNote, formRestrictsStrike, isRangedStrike } from "./form-state.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { rollOptionIsOn } from "./npc-prose-toggle.mjs"; // #1394
-import { getAbilityMemory, clearAbilityMemory, clearAllAbilityMemory } from "./ability-memory.mjs";
+import { getAbilityMemory, setAbilityMemory, clearAbilityMemory, clearAllAbilityMemory } from "./ability-memory.mjs";
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
 import { auraCenterPoint, candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
 import { extinguish as extinguishFireSource, fireSourcesInEmanation, fireSourcesOnScene } from "./fire-sources.mjs";
@@ -17933,6 +17933,16 @@ function npcStrikeOptions(combat, combatant, item, descriptor, targets) {
     return live.filter((t) => inStrikeReach(combat, combatant, t, action.reachSquares, gridSize)).map((t) => ({ targetIds: [t.id] }));
   }
 
+  if (shape === "strikeWithBleedOnDamage") {
+    // #1672: Flay -- a blade Strike, only against a target of one of the listed kinds.
+    const [action] = npcStrikeActions(actor, params.limb, gridDistanceFt);
+    if (!action) return [];
+    return live
+      .filter((t) => inStrikeReach(combat, combatant, t, action.reachSquares, gridSize))
+      .filter((t) => actorHasAnyTrait(t.actor, params.targetTraitsAny))
+      .map((t) => ({ targetIds: [t.id] }));
+  }
+
   if (shape === "lastActionDispel") {
     // #1047: Drain Magic -- only straight after a successful jaws Strike (the
     // turn's own last-action record), with an innate Dispel Magic and
@@ -18884,6 +18894,80 @@ async function executeLastActionDispel(combat, combatant, item, descriptor, targ
   };
 }
 
+/** #1672: the actor's trait slugs (PF2e `actor.traits` is a Set; fall back to the system data). */
+function actorHasAnyTrait(actor, wanted) {
+  try {
+    const have = new Set(Array.from(actor?.traits ?? actor?.system?.traits?.value ?? []).map((x) => String(x?.slug ?? x)));
+    return (wanted ?? []).some((t) => have.has(t));
+  } catch {
+    return false;
+  }
+}
+
+/** #1672: hit points plus temporary HP, or null when unreadable. */
+function actorHpPool(actor) {
+  const hp = actor?.system?.attributes?.hp;
+  if (!hp || typeof hp.value !== "number") return null;
+  return hp.value + (Number(hp.temp) || 0);
+}
+
+/** #1672: Flay (Skitterstitch, Skinstitch). One Strike at the current MAP through
+ * npcStrikeSeries. A hit (success or critical success) records `setMemory` for
+ * Stitch Skin; if the Strike also dealt damage and the target still stands, a
+ * persistent bleed is added.
+ *
+ * "Dealt damage" is the target's own HP+temp HP dropping across the Strike (the
+ * Strike path applies damage through the system and reports nothing back), and
+ * only counts when the Strike also rolled a total above 0 (seen through an
+ * observing onDamage that returns false so the damage is still applied normally).
+ * APPROXIMATION: when the target's HP is unreadable, a rolled total above 0 is
+ * treated as damage dealt. The persistent bleed goes through the system's own
+ * applyDamage with a persistent DamageRoll (the same path the critical deck uses,
+ * #50), which creates the persistent-damage condition with its default flat DC 15. */
+async function executeStrikeWithBleedOnDamage(combat, combatant, item, descriptor, target) {
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const { params } = descriptor;
+  const [action] = npcStrikeActions(combatant.actor, params.limb, gridDistanceFt);
+  const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+  let rolledTotal = 0;
+  const extras = {
+    onDamage: async (roll) => {
+      rolledTotal += Number(roll?.total) || 0;
+      return false; // observe only: the Strike applies its own damage
+    },
+  };
+  const poolBefore = actorHpPool(target.actor);
+  const outcomes = await npcStrikeSeries(combat, combatant, target, action.slug, [mapIncrement], extras);
+  const poolAfter = actorHpPool(target.actor);
+  const text = [strikeResultText(outcomes)];
+  const gmLines = [];
+  const hit = outcomes.length === 1 && isHitOutcome(outcomes[0]);
+  if (hit) {
+    try {
+      await setAbilityMemory(combat, combatant.id, params.setMemory, "succeeded");
+      const dealt = rolledTotal > 0 && (poolBefore == null || poolAfter == null ? true : poolAfter < poolBefore);
+      if (!dealt) {
+        text.push("no damage dealt: no bleed");
+      } else if (!target.isDefeated) {
+        const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+        const roll = new DamageRollClass(params.bleed.formula.replace("[bleed]", "[persistent,bleed]"));
+        await roll.evaluate();
+        await target.actor.applyDamage({ damage: roll, token: target.token, outcome: "success" });
+        text.push(`${params.bleed.formula.replace("[bleed]", "")} persistent bleed`);
+      }
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1672: ${item.name}'s bleed failed:`, err?.message);
+      gmLines.push(`${item.name}: the persistent bleed failed (${err?.message}) -- apply ${params.bleed.formula.replace("[bleed]", "")} persistent bleed by hand`);
+    }
+  }
+  return {
+    attacks: outcomes.length,
+    strikeRecords: outcomes.map((outcome) => ({ slug: action.slug, targetId: target.id, outcome })),
+    results: [{ targetId: target.id, text: text.join("; "), tone: strikeTone(outcomes) }],
+    gmLines,
+  };
+}
+
 const NPC_STRIKE_EXECUTORS = Object.freeze({
   strikeAgainstGrabbed: executeStrikeAgainstGrabbed,
   equipmentStrike: executeEquipmentStrike,
@@ -18899,6 +18983,7 @@ const NPC_STRIKE_EXECUTORS = Object.freeze({
   eachInReach: executeEachInReach,
   strikeWithAreaSave: executeStrikeWithAreaSave,
   strikePlusSelfBuff: executeStrikePlusSelfBuff,
+  strikeWithBleedOnDamage: executeStrikeWithBleedOnDamage,
   castThenStrike: executeCastThenStrike,
   lastActionDispel: executeLastActionDispel,
 });

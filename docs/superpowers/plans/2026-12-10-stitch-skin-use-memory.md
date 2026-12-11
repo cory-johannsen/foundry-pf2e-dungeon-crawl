@@ -80,11 +80,11 @@
 - Override: `{ name: "Flay", text: <the ability sentence with the "the skinstitch"/"the skitterstitch" subject normalized the way the existing overrides do>, review, descriptor: { shape: "strikeWithBleedOnDamage", params: { limb: "blade", targetTraitsAny: ["animal","humanoid"], bleed: { formula: "1d6[bleed]", dc: 15 }, setMemory: "flay" } } }`; both creatures' texts match (two entries if the subject word makes one substring insufficient).
 - `executeStrikeWithBleedOnDamage(combat, combatant, item, descriptor, target)`: one Strike at the current MAP through `npcStrikeSeries` with an observing `onDamage` that returns `false`; on a hit sets the memory (`setAbilityMemory(..., "flay", "succeeded")`) and, when damage was dealt and the target is alive, adds the persistent bleed; returns the same result shape the other executors return.
 
-- [ ] **Step 1: Write failing tests:** the Review Focus Flay cases (animal and humanoid offered; construct not; hit with damage adds the bleed and sets the memory; hit with zero damage sets the memory and adds no bleed; miss sets nothing; critical hit sets one memory); the override matches both real texts and not a changed text; Flay, then Stitch Skin end to end in one combat; the Skinsaw Seamer and Wrent Dicaspiron texts do not match the override.
-- [ ] **Step 2: Run** `npx vitest run tests/flay.test.mjs tests/npc-strike-shapes*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per the findings (persistent condition creation as described there); update the strike audit entry for Flay from `oneOffRider` to modeled.
-- [ ] **Step 4: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1672: Flay`.
+- [x] **Step 1: Write failing tests:** the Review Focus Flay cases (animal and humanoid offered; construct not; hit with damage adds the bleed and sets the memory; hit with zero damage sets the memory and adds no bleed; miss sets nothing; critical hit sets one memory); the override matches both real texts and not a changed text; Flay, then Stitch Skin end to end in one combat; the Skinsaw Seamer and Wrent Dicaspiron texts do not match the override.
+- [x] **Step 2: Run** `npx vitest run tests/flay.test.mjs tests/npc-strike-shapes*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per the findings (persistent condition creation as described there); update the strike audit entry for Flay from `oneOffRider` to modeled.
+- [x] **Step 4: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 5: Commit** `#1672: Flay`.
 
 ### Task 4: Architecture and release
 

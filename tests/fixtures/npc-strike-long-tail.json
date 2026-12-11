@@ -1,16 +1,16 @@
 {
  "source": "pf2e compiled bestiary packs (Bestiary 1-3, Monster Core 1-2; 1433 NPC actors scanned): active 1-3 action NPC abilities mentioning a Strike that parseStrikePlusAbility does not offer, grouped by name and ranked by creatures x encounter frequency.",
  "counts": {
-  "total": 459,
+  "total": 458,
   "byFamily": {
    "interactThenStrike": 1,
-   "oneOffRider": 442,
+   "oneOffRider": 441,
    "strikeEquipment": 16
   },
   "byReason": {
    "equipment-effect": 16,
    "interact-then-strike": 1,
-   "one-off-rider": 352,
+   "one-off-rider": 351,
    "unrecognized-trigger": 90
   }
  },
@@ -1199,69 +1199,6 @@
     },
     "family": "oneOffRider",
     "reason": "unrecognized-trigger",
-    "shape": null
-   }
-  },
-  {
-   "name": "Flay",
-   "family": "oneOffRider",
-   "reason": "one-off-rider",
-   "creaturesSharingAbilityName": 1,
-   "encounterFrequency": 11,
-   "score": 11,
-   "sample": {
-    "pack": "pathfinder-bestiary-3",
-    "actor": "skinstitch",
-    "name": "Flay",
-    "item": {
-     "_id": "kY9XyX74vUAFhali",
-     "img": "systems/pf2e/icons/actions/TwoActions.webp",
-     "name": "Flay",
-     "sort": 400000,
-     "system": {
-      "actionType": {
-       "value": "action"
-      },
-      "actions": {
-       "value": 2
-      },
-      "category": "offensive",
-      "description": {
-       "value": "<p>The skinstitch makes a blade Strike against an animal or humanoid. On a success, the skinstitch slices a long strip of flesh from the target; if the skinstitch dealt damage, it deals an additional 1d6 persistent bleed damage.</p>"
-      },
-      "publication": {
-       "license": "OGL",
-       "remaster": false,
-       "title": ""
-      },
-      "rules": [
-       {
-        "domain": "strike-damage",
-        "key": "RollOption",
-        "option": "flay",
-        "toggleable": true
-       },
-       {
-        "damageType": "bleed",
-        "diceNumber": 1,
-        "dieSize": "d6",
-        "key": "DamageDice",
-        "predicate": [
-         "flay"
-        ],
-        "selector": "blade-damage"
-       }
-      ],
-      "slug": null,
-      "traits": {
-       "rarity": "common",
-       "value": []
-      }
-     },
-     "type": "action"
-    },
-    "family": "oneOffRider",
-    "reason": "one-off-rider",
     "shape": null
    }
   },
