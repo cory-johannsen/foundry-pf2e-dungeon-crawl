@@ -22,7 +22,7 @@ export const emptyLog = () => ({ current: [], previous: [], heldHpAtTurnEnd: {} 
 
 const slug = (value) => String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 // Matches npc-strike-shapes.mjs's limb comparison, so both predicates agree.
-const normLimb = (value) => String(value ?? "").toLowerCase().replace(/[-_]+/g, " ").replace(/s\b/g, "").trim();
+export const normLimb = (value) => String(value ?? "").toLowerCase().replace(/[-_]+/g, " ").replace(/s\b/g, "").trim();
 
 const STRIKE_TYPES = new Set(["strike", "multiStrike", "npcStrike"]);
 const ABILITY_TYPES = new Set(["npcAbility", "breathWeapon", "npcSelf", "feat", "areaMove", "npcSummon", "solidifyMist", "escapeMist"]);

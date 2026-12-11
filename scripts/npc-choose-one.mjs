@@ -278,6 +278,33 @@ export function describeChooseOne(entry, option, { targetName = "the target" } =
   return `${entry.name} (${option.label}): ${targetName} makes a DC ${entry.save.dc} Fortitude save${one}; ${parts.join("; ")}`;
 }
 
+/** The value of `slug` on `actor` (0 when absent; a present valueless condition counts as 1). */
+export function conditionValueOf(actor, slug) {
+  const c = actor?.getCondition?.(slug) ?? null;
+  return c ? (Number(c.value) || 1) : 0;
+}
+
+/**
+ * Whether `target` already carries debilitation `key` from the attacker (`attackerId`, `attackerUuid`): its effect
+ * item (the Speed penalty) or a recorded condition expiry (`expiry`, the combat's `npcAbilityExpiry` list). One
+ * creature never applies the same debilitation twice.
+ */
+export function debilitationHeld({ target, attackerId, attackerUuid, key, expiry = [] }) {
+  const fromEffect = (target?.actor?.itemTypes?.effect ?? []).some((e) => {
+    const d = e.flags?.[MODULE_ID]?.debilitation;
+    return d?.key === key && d?.source === attackerUuid;
+  });
+  if (fromEffect) return true;
+  return Array.isArray(expiry) && expiry.some((e) => e?.targetId === target?.id && e?.debilitation?.by === attackerId && e?.debilitation?.key === key);
+}
+
+/** Whether choosing entry option `option` would change `target`: not already carried, and no condition as bad already. */
+export function debilitationUseful(ctx) {
+  if (debilitationHeld({ ...ctx, key: ctx.option.key })) return false;
+  const c = ctx.option.condition;
+  return c ? conditionValueOf(ctx.target?.actor, c.slug) < (c.value ?? 1) : true;
+}
+
 // --- applying one chosen option ----------------------------------------------------------------------------
 
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";

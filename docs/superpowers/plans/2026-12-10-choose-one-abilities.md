@@ -103,11 +103,11 @@
 - Consumes: #1699 `collectOwnEventOptions`, `emitOwnEvent`; #1669's `decision` flag; Task 1 and 2.
 - Produces: for each qualifying hit one reaction option per buildable option of the creature's own entries; `decideReaction` picks one or declines; the executor applies the chosen debilitation (Task 1 shape) or the Wicked Bite option, refuses to apply the same debilitation from the same source twice, re-checks the target and the Off-Guard-before fact live, and spends no reaction.
 
-- [ ] **Step 1: Write failing tests:** the Debilitating Strike and Kharostan Review Focus cases; two options of one def have distinct candidate ids and an unmodified single option keeps its old id; a decline, a timeout and no service apply nothing; a second hit that turn does not stack the same debilitation; the reaction stays available afterwards.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-choose-one-reactions.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the id change, the defs, the collectors and the executors.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-reactions*.test.mjs tests/dungeon-combat-own-event-reactions.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1701: debilitation and Kharostan bite reactions`.
+- [x] **Step 1: Write failing tests:** the Debilitating Strike and Kharostan Review Focus cases; two options of one def have distinct candidate ids and an unmodified single option keeps its old id; a decline, a timeout and no service apply nothing; a second hit that turn does not stack the same debilitation; the reaction stays available afterwards.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-choose-one-reactions.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the id change, the defs, the collectors and the executors.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-reactions*.test.mjs tests/dungeon-combat-own-event-reactions.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1701: debilitation and Kharostan bite reactions`.
 
 ### Task 5: Audit, architecture and release
 

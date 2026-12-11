@@ -17,6 +17,8 @@ import { getTriggerTable, matchTriggerEntry, noteDamageSource, takeDamageSource 
 import { frenzyEntryFor } from "./npc-rage-execute.mjs"; // #1669
 import { describeFrenzy } from "./npc-rage.mjs"; // #1669
 import { divineWeaponEntryFor, getRiderTable } from "./npc-spell-weapon-riders.mjs"; // #1700
+import { getChooseOneTable, matchChooseOneEntry, expandOptions, describeChooseOne, debilitationUseful } from "./npc-choose-one.mjs"; // #1701
+import { normLimb } from "./creature-events.mjs"; // #1701
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -99,6 +101,45 @@ export function ownEventGatesPass(entry, trigger, ctx) {
 }
 
 /**
+ * #1701: whether a Strike-hit event satisfies a choose-one entry's gate: a hit that dealt damage to a creature still
+ * standing; a debilitation also needs the target to have been Off-Guard before the hit, Wicked Bite a jaws Strike.
+ */
+export function chooseOneStrikeGatesPass(entry, ctx) {
+  if (!isHit(ctx?.outcome) || !(ctx?.damaged > 0)) return false;
+  if (!ctx.target?.actor || ctx.target.isDefeated) return false;
+  if (entry.kind === "debilitation") return ctx.offGuardBefore === true;
+  return ctx.limb != null && normLimb(ctx.limb) === normLimb("jaws");
+}
+
+/**
+ * #1701: the options of one choose-one ability on its own Strike hit: one per option the entry offers (Kharostan's
+ * Drain Blood / Drain Vitality, and both after a critical hit; each debilitation the target does not already carry
+ * from this creature), each a decision option with its own `optionKey` and summary.
+ */
+function chooseOneStrikeOptions(combat, reactor, def, item, trigger, ctx) {
+  const entry = matchChooseOneEntry(getChooseOneTable(), item);
+  if (!entry || entry.trigger !== trigger) return [];
+  if (entry.kind !== (def.kind === "debilitate" ? "debilitation" : "wickedBite")) return [];
+  if (!chooseOneStrikeGatesPass(entry, ctx)) return [];
+  if (entry.frequency === "item") {
+    const uses = item.system?.frequency?.value;
+    if (typeof uses === "number" && uses <= 0) return [];
+  }
+  const critical = ctx.outcome === "criticalSuccess";
+  const expiry = combat?.getFlag?.(MODULE_ID, "npcAbilityExpiry") ?? [];
+  const targetName = ctx.target.name ?? ctx.target.actor?.name ?? "the target";
+  const out = [];
+  for (const option of expandOptions(entry, { critical })) {
+    if (entry.kind === "debilitation") {
+      const own = entry.options.find((o) => o.key === option.key);
+      if (!debilitationUseful({ target: ctx.target, attackerId: reactor.id, attackerUuid: reactor.actor?.uuid, option: own, expiry })) continue;
+    }
+    out.push({ reactor, def, optionKey: option.key, ctx: { ...ctx, trigger, item, entry, option, summary: describeChooseOne(entry, option, { targetName }) } });
+  }
+  return out;
+}
+
+/**
  * The reactor's options for its own `trigger`: each free registry row it has
  * whose reviewed table entry (name + description hash) names the trigger and
  * whose `when` gates pass. Free means no reaction spend, so the reactor's
@@ -113,6 +154,10 @@ export function collectOwnEventOptions(combat, reactor, trigger, ctx = {}) {
     if (def.kind === "frenzy") { // #1669: a reviewed rage-table entry, offered as a decision
       const frenzy = frenzyEntryFor(reactor.actor, item, ctx);
       if (frenzy) options.push({ reactor, def, ctx: { ...ctx, trigger, item, entry: frenzy, summary: `Use ${describeFrenzy(frenzy)}` } });
+      continue;
+    }
+    if (def.kind === "debilitate" || def.kind === "chooseOneStrike") { // #1701: one option per debilitation or drain
+      options.push(...chooseOneStrikeOptions(combat, reactor, def, item, trigger, ctx));
       continue;
     }
     if (def.kind === "divineWeapon") { // #1700: a reviewed rider-table entry, gated by the cast and the turn
@@ -164,8 +209,8 @@ export async function emitOwnEvent(combat, reactor, trigger, ctx, deps) {
  * the attack roll and its riders); otherwise it is read now. `attackMessage`'s
  * own roll options may add that the attack saw the target Off-Guard.
  */
-export function beginOwnDamage(attacker, target, { damageTypes = [], kind = "save", offGuardBefore = null, attackMessage = null } = {}) {
-  const t = { attacker, target, damageTypes, kind, noted: false, hpBefore: null, damaged: 0, offGuardBefore: false };
+export function beginOwnDamage(attacker, target, { damageTypes = [], kind = "save", offGuardBefore = null, attackMessage = null, limb = null } = {}) {
+  const t = { attacker, target, damageTypes, kind, noted: false, hpBefore: null, damaged: 0, offGuardBefore: false, limb }; // #1701: the Strike's slug
   try {
     t.offGuardBefore = (offGuardBefore ?? hasOffGuard(target?.actor)) || attackSawOffGuard(attackMessage);
     t.hpBefore = hpPool(target?.actor);
@@ -230,7 +275,7 @@ export async function finishOwnDamage(combat, t, outcome, deps) {
   try {
     abortOwnDamage(t);
     if (!(t.damaged > 0) || !t.attacker) return;
-    const ctx = { target: t.target, damageTypes: t.damageTypes, offGuardBefore: t.offGuardBefore, damaged: t.damaged, outcome };
+    const ctx = { target: t.target, damageTypes: t.damageTypes, offGuardBefore: t.offGuardBefore, damaged: t.damaged, outcome, ...(t.limb ? { limb: t.limb } : {}) };
     if (t.kind === "strike") await emitOwnEvent(combat, t.attacker, "ownStrikeHit", ctx, deps);
     await emitOwnEvent(combat, t.attacker, "ownDamageDealt", ctx, deps);
   } catch (err) {

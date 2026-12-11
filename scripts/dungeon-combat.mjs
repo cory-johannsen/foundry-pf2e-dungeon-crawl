@@ -76,9 +76,9 @@ import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExc
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
 import { loadTriggerTable, getTriggerTable, matchTriggerEntry, takeDamageSource, clearDamageSources, neverFallOffer, useNeverFall, splitFreeOptions, executeTriggerAbility } from "./npc-trigger-abilities.mjs"; // #1699
-import { emitOwnEvent, beginOwnDamage, applyTrackedDamage, finishOwnDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll, attackSawOffGuard, noteStrikeOffGuard, annotateStrikeRecords } from "./npc-own-event.mjs"; // #1699, #1701
+import { emitOwnEvent, chooseOneStrikeGatesPass, beginOwnDamage, applyTrackedDamage, finishOwnDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll, attackSawOffGuard, noteStrikeOffGuard, annotateStrikeRecords } from "./npc-own-event.mjs"; // #1699, #1701
 import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
-import { loadChooseOneTable, matchChooseOneEntry, expandOptions, describeChooseOne, applyChooseOne } from "./npc-choose-one.mjs"; // #1701
+import { loadChooseOneTable, getChooseOneTable, matchChooseOneEntry, expandOptions, describeChooseOne, applyChooseOne, conditionValueOf, debilitationHeld, debilitationUseful } from "./npc-choose-one.mjs"; // #1701
 import { wieldingTwoMelee, oneHandedWeaponHandFree, onlyWielding, hpBelow, loadOwnStateTable, ownStateEntryFor, withWornMeleeFallback } from "./npc-own-state.mjs"; // #1686
 import { applyOwnState, isApplicableOwnState, describeOwnState, recheckParry, isLivingTarget } from "./npc-own-state-apply.mjs"; // #1686
 import { applyEventHistory } from "./npc-event-history-apply.mjs"; // #1688
@@ -4671,7 +4671,7 @@ export async function requestPlayerReactionDecision(combat, reactor, owners, { c
       raw = null;
     }
     const timeoutMs = playerReactionTimeoutMs(raw);
-    const byId = new Map(options.map((o) => [reactionCandidateId(o.def.id, reactor.id), o]));
+    const byId = new Map(options.map((o) => [reactionCandidateId(o.def.id, reactor.id, o.optionKey ?? null), o])); // #1701
     const optionIds = candidates.map((c) => c.id).filter((id) => id !== "decline");
     const ownerIds = owners.map((u) => u.id);
     prompt = playerReactionRegistry.open({ combatId: combat.id, reactorId: reactor.id, ownerIds, optionIds, timeoutMs });
@@ -12812,7 +12812,29 @@ async function executeFreeTriggerAbility(combat, chosen) {
 export const executeOwnEventReaction = (combat, chosen) =>
   chosen.def.kind === "frenzy" ? executeFrenzy(combat, chosen)
     : chosen.def.kind === "divineWeapon" ? executeDivineWeapon(combat, chosen)
-      : executeFreeTriggerAbility(combat, chosen);
+      : chosen.def.kind === "debilitate" || chosen.def.kind === "chooseOneStrike" ? executeChooseOneStrike(combat, chosen)
+        : executeFreeTriggerAbility(combat, chosen);
+
+/**
+ * #1701: applies the chosen option of Kharostan's Wicked Bite or a Debilitating Strike (a free action: no reaction
+ * spent). The entry, the gate facts of the hit, the frequency and the live target are re-checked; a debilitation
+ * the target already carries refuses inside the applier. The usage card and one frequency use come last.
+ */
+async function executeChooseOneStrike(combat, { reactor, ctx }) {
+  await loadChooseOneTable();
+  const entry = matchChooseOneEntry(getChooseOneTable(), ctx.item);
+  if (!entry || entry.key !== ctx.entry?.key || entry.trigger !== "ownStrikeHit") return { performed: false };
+  const target = combatantById(combat, ctx.target?.id);
+  if (!target || !chooseOneStrikeGatesPass(entry, { ...ctx, target })) return { performed: false };
+  const uses = ctx.item.system?.frequency?.value;
+  if (entry.frequency === "item" && typeof uses === "number" && uses <= 0) return { performed: false };
+  const option = expandOptions(entry, { critical: ctx.outcome === "criticalSuccess" }).find((o) => o.key === ctx.option?.key);
+  if (!option) return { performed: false };
+  const result = await applyNpcChooseOne(combat, reactor, ctx.item, entry, option, target);
+  if (!result.performed) return result;
+  await postNpcSelfUsage(ctx.item);
+  return result;
+}
 
 /** #1700: Divine Weapon, a free action after a divine-slot cast: the entry is re-checked, the effect applied, the card posted. */
 async function executeDivineWeapon(combat, { reactor, ctx }) {
@@ -12839,7 +12861,7 @@ export function setOwnEventDeps(overrides) {
 const ownEventDeps = () => ({
   resolveReactions,
   execute: executeOwnEventReaction,
-  loadTriggerTable: async () => { await loadTriggerTable(); await loadRageTable(); await loadRiderTable(); }, // #1669: the frenzy rows read the rage table; #1700: Divine Weapon the rider table
+  loadTriggerTable: async () => { await loadTriggerTable(); await loadRageTable(); await loadRiderTable(); await loadChooseOneTable(); }, // #1669: the frenzy rows read the rage table; #1700: Divine Weapon the rider table; #1701: the choose-one table
   distanceFeet: (combat, a, b) => pf2eDistanceFeet(a.token, b.token, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5),
   ...(ownEventDepsOverride ?? {}),
 });
@@ -14377,7 +14399,7 @@ export async function rollAndApplyStrike(combat, combatant, target) {
           const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
           shieldBlocked = !!shieldBlock;
           const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0 }); // #962/#1386/#1030 (AI attacker, awaitable)
-          const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage }); // #1699
+          const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage, limb: strike.slug }); // #1699, #1701
           await withOwnDamage(tracked, async () => { // #1699: a throw drops the damage-source note
             await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, {
               damage: finalRoll,
@@ -15694,32 +15716,8 @@ export async function eventHistoryCandidate(combat, combatant, item) {
   return { entry, targetId, damagedIds };
 }
 
-/** #1701: the value of `slug` on `actor` (0 when absent; a present valueless condition counts as 1). */
-function conditionValueOf(actor, slug) {
-  const c = actor?.getCondition?.(slug) ?? null;
-  return c ? (Number(c.value) || 1) : 0;
-}
-
-/**
- * #1701: whether `target` already carries debilitation `key` from `combatant`: its effect item (Speed penalty)
- * or its recorded condition expiry. Never applied twice by one creature.
- */
-function debilitationHeld(combat, combatant, target, key) {
-  const fromEffect = (target.actor?.itemTypes?.effect ?? []).some((e) => {
-    const d = e.flags?.[MODULE_ID]?.debilitation;
-    return d?.key === key && d?.source === combatant.actor?.uuid;
-  });
-  if (fromEffect) return true;
-  const stored = combat.getFlag?.(MODULE_ID, "npcAbilityExpiry") ?? [];
-  return Array.isArray(stored) && stored.some((e) => e?.targetId === target.id && e?.debilitation?.by === combatant.id && e?.debilitation?.key === key);
-}
-
-/** #1701: whether choosing debilitation `option` would change `target` (nothing already as bad, not already applied). */
-function debilitationUseful(combat, combatant, target, option) {
-  if (debilitationHeld(combat, combatant, target, option.key)) return false;
-  if (option.condition) return conditionValueOf(target.actor, option.condition.slug) < (option.condition.value ?? 1);
-  return true;
-}
+/** #1701: the debilitation helpers over the combat's recorded expiries (the logic is in npc-choose-one.mjs). */
+const debilitationCtx = (combat, combatant, target) => ({ target, attackerId: combatant.id, attackerUuid: combatant.actor?.uuid, expiry: combat.getFlag?.(MODULE_ID, "npcAbilityExpiry") ?? [] });
 
 /**
  * #1701: whether `item` is a reviewed choose-one ability offered by the creature's event log (a requirements entry:
@@ -15744,7 +15742,7 @@ export async function chooseOneCandidate(combat, combatant, item) {
   if (!target || target.isDefeated || !target.actor || target.id === combatant.id) return null;
   const critical = last.outcome === "criticalSuccess";
   let options = expandOptions(entry, { critical });
-  if (entry.kind === "debilitation") options = options.filter((o) => debilitationUseful(combat, combatant, target, entry.options.find((x) => x.key === o.key)));
+  if (entry.kind === "debilitation") options = options.filter((o) => debilitationUseful({ ...debilitationCtx(combat, combatant, target), option: entry.options.find((x) => x.key === o.key) }));
   if (!options.length) return null;
   return { entry, target, targetId: target.id, critical, options };
 }
@@ -15806,7 +15804,7 @@ async function applyNpcChooseOne(combat, combatant, item, entry, option, target)
         return false;
       }
     },
-    hasDebilitation: (debilTarget, key) => debilitationHeld(combat, combatant, debilTarget, key),
+    hasDebilitation: (debilTarget, key) => debilitationHeld({ ...debilitationCtx(combat, combatant, debilTarget), key }),
   };
   return applyChooseOne({ combat, combatant, item, entry, option, target }, deps);
 }
@@ -20233,7 +20231,7 @@ async function rollAndApplyStrikeAtVariant(
             const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
             shieldBlocked = !!shieldBlock;
             const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0 }); // #962/#1386/#1030 (AI attacker, awaitable)
-            const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage }); // #1699
+            const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage, limb: strike.slug }); // #1699, #1701
             await withOwnDamage(tracked, async () => { // #1699: a throw drops the damage-source note
               await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, {
                 damage: finalRoll,
