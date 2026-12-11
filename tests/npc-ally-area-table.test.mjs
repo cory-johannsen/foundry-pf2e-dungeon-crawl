@@ -333,7 +333,7 @@ describe("descriptorFromEntry", () => {
       key: "ally-area|mirror", name: f.name, descriptionHash: f.descriptionHash, cost: 1, distanceFeet: 60, includeSelf: true,
       filters: [{ type: "ancestryOrTrait", value: "orc" }], effectUuid: regex.params.effectUuid,
     };
-    expect(descriptorFromEntry(mirror, f.item)).toEqual(regex);
+    expect({ ...descriptorFromEntry(mirror, f.item), allyAreaEntryKey: undefined }).toEqual(regex);
   });
   it("carries the entry's extras only when it has them and takes the item's own frequency", () => {
     const e = entryOfHash("185fcfd754447a");

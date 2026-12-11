@@ -73,11 +73,11 @@ git commit -m "feat: reviewed ally-area effect table (Refs #1758)"
 **Interfaces:**
 - Consumes: Task 1. Produces: `allyMatchesBuffFilter(filter, allyActor, actor, ctx?)` with the three new types.
 
-- [ ] **Step 1: Write failing tests:** the table descriptor is returned for a matching item and the regex result for an item the table does not list; `hears` is false for Deafened, no shared language, caster Silenced and unreadable data, true otherwise (via `hearsAndUnderstands`); `alignmentTrait` good vs not and unreadable; the named-trait group; `levelAtMost` unchanged; an ally inside an `immunityWindow` is excluded by `resolveAllyBuffTargets`.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-ally-area-parse.test.mjs tests/dungeon-combat-ally-area-filters.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus the #981 tests (`tests/npc-self-parse*.test.mjs`, `tests/dungeon-combat-ally-buff*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the table descriptor is returned for a matching item and the regex result for an item the table does not list; `hears` is false for Deafened, no shared language, caster Silenced and unreadable data, true otherwise (via `hearsAndUnderstands`); `alignmentTrait` good vs not and unreadable; the named-trait group; `levelAtMost` unchanged; an ally inside an `immunityWindow` is excluded by `resolveAllyBuffTargets`.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-ally-area-parse.test.mjs tests/dungeon-combat-ally-area-filters.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus the #981 tests (`tests/npc-self-parse*.test.mjs`, `tests/dungeon-combat-ally-buff*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: table-driven ally-area descriptors and hears/alignment/trait filters (Refs #1758)"

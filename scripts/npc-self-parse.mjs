@@ -44,6 +44,7 @@ import { corpseEntryFor, descriptorFromCorpseEntry } from "./npc-corpse-table.mj
 import { timedEntryFor, descriptorFromTimedEntry, describeTimedSelfState } from "./npc-timed-self-state.mjs"; // #1743
 import { ownStateEntryFor, descriptorFromOwnStateEntry } from "./npc-own-state.mjs"; // #1686
 import { rageEntryFor, descriptorFromRageEntry, describeRage } from "./npc-rage.mjs"; // #1668
+import { allyAreaEntryFor, descriptorFromEntry as descriptorFromAllyAreaEntry } from "./npc-ally-area-table.mjs"; // #1758
 import { recognizeDyingAbility, describeDyingAbility } from "./npc-dying-abilities.mjs";
 
 const CONDITION_SET = new Set(KNOWN_CONDITION_SLUGS);
@@ -621,6 +622,11 @@ function parseUnsafe(item) {
   // action count is not in the hash either.
   const rageEntry = rageEntryFor(item);
   if (rageEntry && !rageEntry.triggered) return rageEntry.cost === cost ? descriptorFromRageEntry(rageEntry) : null;
+  // #1758: a reviewed ally-area buff or heal (Battle Cry, Dire Warning, Lantern of Hope, Healing Pulse ...) is read
+  // from its table, pinned by name and description hash, before the ally-area regexes see its text; the action
+  // count is not in the hash, so a mismatch disables the entry. Other texts keep their regex result.
+  const allyAreaEntry = allyAreaEntryFor(item);
+  if (allyAreaEntry) return allyAreaEntry.cost === cost ? descriptorFromAllyAreaEntry(allyAreaEntry, item) : null;
   const blocks = splitAbilityBlocks(html);
   if (blocks.trigger != null || blocks.other) return null;
   // A Frequency paragraph must also be the structured system.frequency.

@@ -165,7 +165,9 @@ export function allyAreaEntryFor(item, table = getAllyAreaTable()) {
 
 /** The `parseSelfAbility` descriptor for a table entry: the same shape the regex parser builds for an
  * `allyEffectArea` ability (npc-self-parse.mjs recognizeAllyEffect), plus the optional `immunityWindow` and
- * `heal` under `params`. `effectUuid` is absent for a heal-only entry. */
+ * `heal` under `params`. `effectUuid` is absent for a heal-only entry. `allyAreaEntryKey` marks a reviewed
+ * entry: its linked effect was checked against the text, so the vocabulary builder's generic self-effect safety
+ * screen (an unlimited duration, a `target:` predicate) does not apply to it. */
 export function descriptorFromEntry(entry, item = null) {
   const params = { shape: "emanation", distanceFeet: entry.distanceFeet, includeSelf: entry.includeSelf, filters: entry.filters.map((f) => ({ ...f })) };
   if (entry.effectUuid) params.effectUuid = entry.effectUuid;
@@ -182,5 +184,6 @@ export function descriptorFromEntry(entry, item = null) {
     corpse: null,
     conditions: [],
     params,
+    allyAreaEntryKey: entry.key,
   };
 }

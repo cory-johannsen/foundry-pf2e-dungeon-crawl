@@ -1,0 +1,182 @@
+import { readFileSync } from "node:fs";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { allyMatchesBuffFilter, resolveAllyBuffTargets, computeNpcSelfEntries } from "../scripts/dungeon-combat.mjs";
+import { validateAllyAreaTable, setAllyAreaTable, descriptorFromEntry } from "../scripts/npc-ally-area-table.mjs";
+
+// #1758: the new ally-area filters (hears, alignmentTrait, traitGroup, living) and the immunity window, in the
+// Foundry-touching half of the ally-buff path, against the real pf2e 8.7.2 items and effects.
+const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
+const slice = load("tests/fixtures/npc-ally-area-slice.json");
+const { entries } = validateAllyAreaTable(load("data/npc-ally-area-effects.json"));
+const MODULE_ID = "pf2e-dungeon-crawl";
+
+const effectDocs = {};
+for (const [id, e] of Object.entries(slice.effects)) {
+  effectDocs[`Compendium.pf2e.bestiary-effects.Item.${id}`] = { slug: e.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""), name: e.name, system: { rules: e.rules, duration: e.duration } };
+}
+beforeEach(() => {
+  globalThis.CONST = { WALL_MOVEMENT_TYPES: { NONE: 0, NORMAL: 20 }, WALL_DOOR_TYPES: { NONE: 0, DOOR: 1, SECRET: 2 }, WALL_DOOR_STATES: { CLOSED: 0, OPEN: 1, LOCKED: 2 } };
+  globalThis.game = { time: { worldTime: 1000 } };
+  globalThis.fromUuid = async (uuid) => effectDocs[uuid] ?? null;
+  setAllyAreaTable(entries);
+});
+afterEach(() => setAllyAreaTable(null));
+
+function actorOf({ name = "x", traits = [], languages = ["common", "orcish"], conditions = [], effects = [], items = [], level = 1, flags = {}, hp = [10, 10] } = {}) {
+  return {
+    type: "npc", name, items, itemTypes: { action: items, effect: effects, melee: [] }, conditions, flags,
+    traits: new Set(traits),
+    system: { traits: { value: traits }, details: { level: { value: level }, languages: { value: languages, details: "" } }, attributes: { hp: { value: hp[0], max: hp[1] } } },
+  };
+}
+const at = (gx, gy, disposition = -1) => ({ x: gx * 100, y: gy * 100, width: 1, height: 1, disposition });
+const mate = (id, gx, gy, opts = {}) => ({ id, name: id, actor: actorOf({ name: id, ...opts }), isDefeated: false, token: at(gx, gy, opts.disposition ?? -1) });
+
+function setup(item, { self = {}, others = [] } = {}) {
+  const actor = actorOf({ name: "cmd", traits: ["orc"], items: [item], ...self });
+  const combatant = { id: "cmd", name: "cmd", actor, token: at(0, 0), isDefeated: false };
+  const combat = { round: 1, scene: { grid: { size: 100, distance: 5 }, walls: { contents: [] } }, combatants: [combatant, ...others], getFlag: () => undefined };
+  return { combat, combatant };
+}
+const real = (hash, id = "ab1", slug = null) => {
+  const f = slice.entries.find((x) => x.descriptionHash === hash);
+  return { ...structuredClone(f.item), id, uuid: `Actor.cmd.Item.${id}`, slug };
+};
+const offered = (ctx) => computeNpcSelfEntries(ctx.combat, ctx.combatant, 3);
+
+describe("allyMatchesBuffFilter: hears (#1758)", () => {
+  const user = actorOf({ languages: ["common"] });
+  const combatant = { token: at(0, 0) };
+  const ctxFor = (gx, rangeFeet = 60) => ({ combatant, ally: { token: at(gx, 0) }, gridSize: 100, gridDistanceFt: 5, rangeFeet });
+  const hears = (ally, ctx, understand = true, who = user) => allyMatchesBuffFilter({ type: "hears", understand }, ally, who, ctx);
+  it("is true for a standing ally in range that is not Deafened and shares a language", () => {
+    expect(hears(actorOf({ languages: ["common"] }), ctxFor(3))).toBe(true);
+  });
+  it("is false when Deafened, with no shared language (when one is needed), silenced speaker, out of range", () => {
+    expect(hears(actorOf({ languages: ["common"], conditions: [{ slug: "deafened" }] }), ctxFor(3))).toBe(false);
+    expect(hears(actorOf({ languages: ["elven"] }), ctxFor(3))).toBe(false);
+    expect(hears(actorOf({ languages: ["common"] }), ctxFor(3), true, actorOf({ languages: ["common"], conditions: [{ slug: "silenced" }] }))).toBe(false);
+    expect(hears(actorOf({ languages: ["common"] }), ctxFor(13))).toBe(false);
+    expect(hears(actorOf({ languages: ["common"] }), ctxFor(12))).toBe(true);
+  });
+  it("understand false needs hearing alone: no shared language, and none listed at all, still hear", () => {
+    expect(hears(actorOf({ languages: ["elven"] }), ctxFor(3), false)).toBe(true);
+    expect(hears(actorOf({ languages: [] }), ctxFor(3), false, actorOf({ languages: [] }))).toBe(true);
+    expect(hears(actorOf({ languages: ["common"], conditions: [{ slug: "deafened" }] }), ctxFor(3), false)).toBe(false);
+  });
+  it("is false when the data is unreadable: no ctx, an unreadable Deafened state, unreadable languages (when needed)", () => {
+    expect(hears(actorOf(), undefined)).toBe(false);
+    expect(hears({ ...actorOf(), conditions: null }, ctxFor(3))).toBe(false);
+    expect(hears({ ...actorOf(), conditions: null }, ctxFor(3), false)).toBe(false);
+    const noLang = actorOf();
+    noLang.system.details.languages = undefined;
+    expect(hears(noLang, ctxFor(3))).toBe(false);
+    expect(hears(noLang, ctxFor(3), false)).toBe(true);
+  });
+  it("the speaker itself always hears itself", () => {
+    expect(hears(user, ctxFor(0))).toBe(true);
+  });
+});
+
+describe("allyMatchesBuffFilter: alignmentTrait, traitGroup, living, levelAtMost (#1758)", () => {
+  const f = (type, value) => ({ type, value });
+  it("alignmentTrait reads the ally's alignment trait; remaster holy alone and unreadable traits are false", () => {
+    expect(allyMatchesBuffFilter(f("alignmentTrait", "good"), actorOf({ traits: ["archon", "good", "lawful"] }), actorOf())).toBe(true);
+    expect(allyMatchesBuffFilter(f("alignmentTrait", "good"), actorOf({ traits: ["azata", "holy"] }), actorOf())).toBe(false);
+    expect(allyMatchesBuffFilter(f("alignmentTrait", "good"), actorOf({ traits: ["human"] }), actorOf())).toBe(false);
+    expect(allyMatchesBuffFilter(f("alignmentTrait", "good"), { system: {} }, actorOf())).toBe(false);
+    expect(allyMatchesBuffFilter(f("alignmentTrait", "evil"), actorOf({ traits: ["devil", "evil"] }), actorOf())).toBe(true);
+  });
+  it("traitGroup is true when the ally has any trait of the named group; false with none or unreadable", () => {
+    const g = f("traitGroup", ["guard", "watchman"]);
+    expect(allyMatchesBuffFilter(g, actorOf({ traits: ["human", "watchman"] }), actorOf())).toBe(true);
+    expect(allyMatchesBuffFilter(g, actorOf({ traits: ["human"] }), actorOf())).toBe(false);
+    expect(allyMatchesBuffFilter(g, { system: {} }, actorOf())).toBe(false);
+  });
+  it("living excludes undead and constructs, and an ally whose traits cannot be read", () => {
+    expect(allyMatchesBuffFilter({ type: "living" }, actorOf({ traits: ["animal"] }), actorOf())).toBe(true);
+    expect(allyMatchesBuffFilter({ type: "living" }, actorOf({ traits: ["undead"] }), actorOf())).toBe(false);
+    expect(allyMatchesBuffFilter({ type: "living" }, actorOf({ traits: ["construct", "minion"] }), actorOf())).toBe(false);
+    expect(allyMatchesBuffFilter({ type: "living" }, { system: {} }, actorOf())).toBe(false);
+  });
+  it("levelAtMost and ancestryOrTrait are unchanged, and an unknown type is still false", () => {
+    expect(allyMatchesBuffFilter(f("levelAtMost", "self"), actorOf({ level: 3 }), actorOf({ level: 6 }))).toBe(true);
+    expect(allyMatchesBuffFilter(f("levelAtMost", "self"), actorOf({ level: 7 }), actorOf({ level: 6 }))).toBe(false);
+    expect(allyMatchesBuffFilter(f("levelAtMost", 4), actorOf({ level: 4 }), actorOf())).toBe(true);
+    expect(allyMatchesBuffFilter(f("ancestryOrTrait", "orc"), actorOf({ traits: ["orc"] }), actorOf())).toBe(true);
+    expect(allyMatchesBuffFilter(f("ancestryOrTrait", "orc"), actorOf({ traits: ["goblin"] }), actorOf())).toBe(false);
+    expect(allyMatchesBuffFilter(f("friendly", "x"), actorOf(), actorOf())).toBe(false);
+  });
+});
+
+describe("resolveAllyBuffTargets honours the immunity window (#1758)", () => {
+  const recitation = () => real("185fcfd754447a", "ir1", "inspired-recitation");
+  const descriptor = (item) => descriptorFromEntry(entries.find((e) => e.name === item.name), item);
+  const inWindow = (until) => ({ [MODULE_ID]: { abilityImmunity: { "inspired-recitation": until } } });
+  it("skips an ally inside an unexpired window and allows it again once the window has passed", () => {
+    const item = recitation();
+    const { combat, combatant } = setup(item, { others: [mate("fresh", 2, 0), mate("held", 3, 0, { flags: inWindow(1500) }), mate("past", 4, 0, { flags: inWindow(900) })] });
+    expect(resolveAllyBuffTargets(combat, combatant, descriptor(item), item, "effect-inspired-recitation").map((c) => c.id)).toEqual(["fresh", "past"]);
+  });
+  it("a descriptor with no window ignores the flag (the #981 path is unchanged)", () => {
+    const item = real("0ca988c15d37f9", "cb1", "call-to-blood");
+    const { combat, combatant } = setup(item, { self: { traits: ["caligni"] }, others: [mate("c1", 2, 0, { traits: ["caligni"], flags: { [MODULE_ID]: { abilityImmunity: { "call-to-blood": 5000 } } } })] });
+    expect(resolveAllyBuffTargets(combat, combatant, descriptor(item), item, "effect-call-to-blood").map((c) => c.id)).toEqual(["cmd", "c1"]);
+  });
+  it("a self window (Healing Pulse) leaves nobody to pulse while the user is inside it, and another turtle inside one is skipped", () => {
+    const item = real("0a702217ccf699", "hp1", "healing-pulse");
+    const d = descriptor(item);
+    const open = setup(item, { others: [mate("bear", 2, 0, { traits: ["animal"] }), mate("turtle2", 3, 0, { traits: ["animal"], flags: { [MODULE_ID]: { abilityImmunity: { "healing-pulse": 1100 } } } })] });
+    expect(resolveAllyBuffTargets(open.combat, open.combatant, d, item, null).map((c) => c.id)).toEqual(["cmd", "bear"]);
+    const locked = setup(item, { self: { flags: { [MODULE_ID]: { abilityImmunity: { "healing-pulse": 1100 } } } }, others: [mate("bear", 2, 0, { traits: ["animal"] })] });
+    expect(resolveAllyBuffTargets(locked.combat, locked.combatant, d, item, null)).toEqual([]);
+  });
+});
+
+describe("the offered abilities with the real table (#1758)", () => {
+  it("Battle Cry (Monster Core): offers the commander and the hearing orc allies, never a deaf one, a goblin, an opponent or one out of range", async () => {
+    const item = real("0da4462a93a0c2", "bc1", "battle-cry");
+    const ctx = setup(item, { others: [mate("orc1", 3, 0, { traits: ["orc"] }), mate("deaf", 4, 0, { traits: ["orc"], conditions: [{ slug: "deafened" }] }), mate("goblin", 5, 0, { traits: ["goblin"] }), mate("far", 20, 0, { traits: ["orc"] }), mate("foe", 2, 0, { traits: ["orc"], disposition: 1 })] });
+    const entries2 = await offered(ctx);
+    expect(entries2).toHaveLength(1);
+    expect(entries2[0]).toMatchObject({ family: "allyEffectArea", affectedIds: ["cmd", "orc1"], cost: 1 });
+  });
+  it("Battle Cry hears without a shared language: a Common-only orc ally of an Orc Commander that lists no language still benefits", async () => {
+    const item = real("1d740d7a39c45a", "bc2", "battle-cry");
+    const ctx = setup(item, { self: { languages: [] }, others: [mate("orc1", 3, 0, { traits: ["orc"], languages: ["common"] })] });
+    expect((await offered(ctx))[0].affectedIds).toEqual(["cmd", "orc1"]);
+  });
+  it("Dire Warning needs a shared language too: an ally with none is left out", async () => {
+    const item = real("0a76193ab204bf", "dw1", "dire-warning");
+    const ctx = setup(item, { self: { languages: ["common", "dwarven"] }, others: [mate("dwarf", 3, 0, { languages: ["dwarven"] }), mate("alien", 4, 0, { languages: ["aklo"] })] });
+    expect((await offered(ctx))[0].affectedIds).toEqual(["cmd", "dwarf"]);
+  });
+  it("Lantern of Hope: only good allies (the archon itself is not offered the buff), none when no ally is good", async () => {
+    const item = real("1ddea48dbbc6c3", "lh1", "lantern-of-hope");
+    const good = mate("hound", 3, 0, { traits: ["archon", "good", "lawful"] });
+    const holy = mate("azata", 4, 0, { traits: ["azata", "holy"] });
+    expect((await offered(setup(item, { self: { traits: ["archon", "good"] }, others: [good, holy] })))[0].affectedIds).toEqual(["hound"]);
+    expect(await offered(setup(item, { self: { traits: ["archon", "good"] }, others: [holy] }))).toEqual([]);
+  });
+  it("Enraging Whistle offers allied animals only; Inspired Recitation skips an ally inside its window", async () => {
+    const whistle = real("02c7c40ae542f2", "ew1", "enraging-whistle");
+    expect((await offered(setup(whistle, { others: [mate("wolf", 3, 0, { traits: ["animal"] }), mate("orc", 4, 0, { traits: ["orc"] })] })))[0].affectedIds).toEqual(["wolf"]);
+    const recitation = real("185fcfd754447a", "ir1", "inspired-recitation");
+    const held = mate("held", 3, 0, { flags: { [MODULE_ID]: { abilityImmunity: { "inspired-recitation": 1500 } } } });
+    expect((await offered(setup(recitation, { others: [held, mate("fresh", 4, 0)] })))[0].affectedIds).toEqual(["fresh"]);
+    expect(await offered(setup(recitation, { others: [held] }))).toEqual([]);
+  });
+  it("Call to Blood (a target: predicate) and Inspired Recitation (temporary Hit Points) pass the reviewed-effect screen", async () => {
+    const blood = real("0ca988c15d37f9", "cb1", "call-to-blood");
+    const e1 = await offered(setup(blood, { self: { traits: ["caligni"] }, others: [mate("c1", 3, 0, { traits: ["caligni"] }), mate("orc", 4, 0, { traits: ["orc"] })] }));
+    expect(e1[0]).toMatchObject({ family: "allyEffectArea", affectedIds: ["cmd", "c1"], cost: 2 });
+    const recitation = real("185fcfd754447a", "ir1", "inspired-recitation");
+    expect((await offered(setup(recitation, { others: [mate("a1", 3, 0)] })))[0].affectedIds).toEqual(["a1"]);
+  });
+  it("an unreviewed effect keeps the generic screen: the same unlimited effect on a regex-read ability is not offered", async () => {
+    const item = real("0da4462a93a0c2", "bc9", "battle-cry");
+    effectDocs["Compendium.pf2e.bestiary-effects.Item.Effect: Battle Cry"] = { slug: "effect-battle-cry", name: "Effect: Battle Cry", system: { rules: [{ key: "FlatModifier", selector: "attack", type: "status", value: 1 }], duration: { unit: "unlimited", value: -1, expiry: null, sustained: false } } };
+    setAllyAreaTable([]);
+    expect(await offered(setup(item, { others: [mate("orc1", 3, 0, { traits: ["orc"] })] }))).toEqual([]);
+  });
+});
