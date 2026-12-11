@@ -76,4 +76,5 @@ jobs:
           VERSION: ${{ steps.check.outputs.version }}
         run: |
           gh release create "v${VERSION}" "$RUNNER_TEMP/module.zip#module.zip" \
-            --target "$GITHUB_SHA" --title "v${VERSION}" --generate-notes
+            --target "$GITHUB_SHA" --title "v${VERSION}" \
+            --notes "Code module release. Requires the pf2e-dungeon-crawl-art module."
