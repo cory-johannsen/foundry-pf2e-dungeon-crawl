@@ -83,8 +83,8 @@ import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDam
 import { makeTerrainContext, terrainAt } from "./terrain.mjs";
 import { isAtopRockOrEarth } from "./rock-earth-terrain.mjs";
 import { findMagicalDarknessAreasAt } from "./magical-darkness.mjs";
-import { visibilityBetween, movementLightFacts } from "./light-adapter.mjs"; // #1424
-import { flatCheckDcFor } from "./light-model.mjs"; // #1424
+import { visibilityBetween, movementLightFacts, readLightSources } from "./light-adapter.mjs"; // #1424
+import { flatCheckDcFor, lightAt } from "./light-model.mjs"; // #1424
 import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
 import { buildCellCost } from "./terrain-modes.mjs";
 import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier, describeTrampleResult, TRAMPLE_OUTCOME_TEXT } from "./npc-trample.mjs";
@@ -109,7 +109,7 @@ import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfir
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { loadCorpseTable } from "./npc-corpse-table.mjs"; // #1685
-import { loadTimedTable, getTimedTable, timedEntryFor, durationSpec, durationFromSpec, lockedOut, lockoutStamp, buildShedArmorEffect, LOCKOUT_FLAG } from "./npc-timed-self-state.mjs"; // #1743
+import { loadTimedTable, getTimedTable, timedEntryFor, durationSpec, durationFromSpec, teleportPreconditionHolds, lockedOut, lockoutStamp, buildShedArmorEffect, LOCKOUT_FLAG } from "./npc-timed-self-state.mjs"; // #1743
 import { isInhabiting, loadInhabitTable, inhabitEntryFor, inhabitEntries, performInhabit, performAbandon, reconcileInhabit, dropInhabitRestricted, inhabitExecutionRefusal } from "./inhabit-body.mjs"; // #1674
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { charmCandidates, endCharmOnHostileAction, counteractSpellMarkers } from "./npc-spell-outcome.mjs";
@@ -14682,6 +14682,7 @@ async function buildPendingAgentTurn(combat, timer) {
   // #932: NPC movement abilities (Gallop, Swift Leap, Swoop, Phase Jump,
   // ...), the fourth category in the same once-per-turn call.
   await ensureCarryTable(combat, combatant); // #1385: the Speed fraction shows in the planned distance
+  await loadTimedTable(); // #1743: parseMovementAbility reads the reviewed teleports through a lookup
   const npcMoveVocabulary = buildNpcMoveVocabulary({
     npcMoveEntries: timer.time("npcMove", () =>
       computeNpcMoveEntries(combat, combatant, rawOpponents, turnState.actionsRemaining),
@@ -14690,7 +14691,7 @@ async function buildPendingAgentTurn(combat, timer) {
     hasRangedOrReach,
     turnState,
     describe: (entry, { posture, targetName, count, hits }) =>
-      describeNpcMove(entry.plan, { mode: entry.mode, feet: entry.feet, posture, targetName, count, hits, carrying: entry.carrying ?? null, carryAction: entry.carryAction === true }),
+      describeNpcMove(entry.plan, { mode: entry.mode, feet: entry.feet, posture, targetName, count, hits, carrying: entry.carrying ?? null, carryAction: entry.carryAction === true, variant: entry.variant ?? null }),
   });
 
   // #933: NPC Strike-plus abilities (Death Roll, Constrict, Wide Swing,
@@ -16719,6 +16720,54 @@ function npcMoveStrikeFrom(combat, mover, target, cell, actions, gridSize) {
   return hasLineOfSight(combat, position, target.token) ? action : null;
 }
 
+/** #1743: the lookup `parseMovementAbility` takes: the reviewed table entry for an item of `actor`. */
+const timedMoveLookup = (actor) => ({ entryFor: (item) => timedEntryFor(actor, item) });
+
+/** #1743: whether the scene is moonlit. The module has no time of day, so a GM marks a night-outdoor scene with the
+ * scene flag `moonlight` (true); anything else (unset, unreadable) is not moonlight, the shorter range. */
+function sceneInMoonlight(scene) {
+  try {
+    return scene?.getFlag?.(MODULE_ID, "moonlight") === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * #1743: the place check for a reviewed teleport's terrain and light requirements. `holdsAt(cell)` reads the
+ * terrain Region kinds (terrain.mjs, the same context movement planning uses; a scene with no terrain Regions
+ * is unreadable) and the light level at the mover's footprint centre there (light-adapter.mjs's sources, with
+ * light-model.mjs's `lightAt`; a scene whose darkness level cannot be read is unreadable). An unreadable
+ * value never satisfies a requirement (`teleportPreconditionHolds`).
+ */
+function teleportPlaceGate(combat, combatant, extras) {
+  const scene = combat.scene;
+  const gridSize = scene?.grid?.size ?? 100;
+  const fp = footprint(combatant.token, gridSize);
+  const elevation = Number(combatant.token?.elevation) || 0;
+  const terrain = extras.requireTerrain ? makeTerrainContext(scene, gridSize) : null;
+  let sources = null;
+  if (extras.requireLight) {
+    try {
+      const read = readLightSources(scene);
+      sources = read.some((src) => src.kind === "baseline") ? read : null;
+    } catch {
+      sources = null;
+    }
+  }
+  const pointOf = (cell) => ({ x: cell.gx * gridSize + (fp.gw * gridSize) / 2, y: cell.gy * gridSize + (fp.gh * gridSize) / 2, elevation });
+  return {
+    holdsAt: (cell) =>
+      teleportPreconditionHolds(
+        { teleport: { extras } },
+        {
+          terrainKinds: extras.requireTerrain ? (terrain ? [...terrain.at(cell, elevation).kinds] : null) : [],
+          lightLevel: extras.requireLight && sources ? lightAt(sources, pointOf(cell)).level : null,
+        },
+      ),
+  };
+}
+
 /**
  * #932: a teleport destination for `combatant` within `rangeSquares` of its
  * own square, or null. PF2e's teleportation needs no path, so walls between
@@ -16731,7 +16780,7 @@ function npcMoveStrikeFrom(combat, mover, target, cell, actions, gridSize) {
  * then the shortest jump. Ties break on the straightest jump, then grid
  * position, so the choice is deterministic.
  */
-function planNpcTeleport(combat, combatant, posture, target, rangeSquares) {
+function planNpcTeleport(combat, combatant, posture, target, rangeSquares, { destOk = null } = {}) {
   if (!target?.token || !(rangeSquares > 0)) return null;
   const gridSize = combat.scene?.grid?.size ?? 100;
   const me = combatant.token;
@@ -16774,6 +16823,7 @@ function planNpcTeleport(combat, combatant, posture, target, rangeSquares) {
   for (const { cell } of candidates) {
     if (!sightLineClear(start, cell, walls)) continue;
     if (posture === "next-to" && !sightLineClear(cell, targetCell, walls)) continue;
+    if (destOk && !destOk(cell)) continue;
     return cell;
   }
   return null;
@@ -16801,7 +16851,13 @@ function planNpcMove(combat, combatant, descriptor, posture, target) {
   const plan = descriptor?.plan;
   if (!plan || !target?.token) return { ok: false, reason: "no-target" };
   if (plan.kind === "teleport") {
-    const cell = planNpcTeleport(combat, combatant, posture, target, Math.floor(plan.teleportFeet / gridDistanceFt));
+    // #1743: a reviewed teleport's terrain/light requirements hold at its start and at the destination, and its
+    // range is the longer one in moonlight; an unmatched teleport has no extras and plans exactly as before.
+    const x = plan.extras ?? null;
+    const gate = x?.requireTerrain || x?.requireLight ? teleportPlaceGate(combat, combatant, x) : null;
+    if (gate && !gate.holdsAt(tokenCell(combatant.token, gridSize))) return { ok: false, reason: "precondition" };
+    const feet = x?.moonlightFeet && sceneInMoonlight(combat.scene) ? x.moonlightFeet : plan.teleportFeet;
+    const cell = planNpcTeleport(combat, combatant, posture, target, Math.floor(feet / gridDistanceFt), gate ? { destOk: gate.holdsAt } : {});
     return cell ? { ok: true, kind: "teleport", cell } : { ok: false, reason: "no-destination" };
   }
   const moveBudget = npcMoveBudget(plan, moverSpeedsOf(combatant.actor), gridDistanceFt);
@@ -17102,7 +17158,7 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
   const entries = [];
   for (const item of actorActionItems(actor)) {
     // #1385: an `action` entry of the carry table is a Stride-and-carry move while its grab is live.
-    const descriptor = parseMovementAbility(item) ?? carryActionDescriptor(combat, combatant, item);
+    const descriptor = parseMovementAbility(item, timedMoveLookup(actor)) ?? carryActionDescriptor(combat, combatant, item);
     if (!descriptor) continue;
     if (descriptor.cost > actionsRemaining) continue;
     const uses = descriptor.frequency?.value;
@@ -17125,7 +17181,15 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
           }
         }
       }
-      if (teleportOptions.length) entries.push({ ...base, kind: "teleport", teleportOptions });
+      if (teleportOptions.length) {
+        entries.push({ ...base, kind: "teleport", teleportOptions });
+        // #1743: Shadow Step's 2-action use heals; its own candidate, offered only to a creature that is hurt.
+        const x = plan.extras;
+        const hp = actor.system?.attributes?.hp;
+        if (x?.heal && x.healAtCost > descriptor.cost && x.healAtCost <= actionsRemaining && typeof hp?.value === "number" && hp.value < hp.max) {
+          entries.push({ ...base, slug: `${slug}:heal`, cost: x.healAtCost, variant: "heal", kind: "teleport", teleportOptions });
+        }
+      }
       continue;
     }
     const rawBudget = npcMoveBudget(plan, speeds, gridDistanceFt);
@@ -17471,9 +17535,12 @@ async function rollSharedDamageAndSaves(combat, mover, victims, { parts, save, d
  */
 async function executeNpcMoveCandidate(combat, combatant, candidate) {
   await ensureCarryTable(combat, combatant); // #1385
+  await loadTimedTable(); // #1743
   const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
-  const descriptor = item ? parseMovementAbility(item) ?? carryActionDescriptor(combat, combatant, item) : null;
+  const descriptor = item ? parseMovementAbility(item, timedMoveLookup(combatant.actor)) ?? carryActionDescriptor(combat, combatant, item) : null;
   if (!descriptor) return { performed: false };
+  // #1743: Shadow Step's 2-action heal variant must match its entry; anything else is stale.
+  if (candidate.variant === "heal" && !(descriptor.plan.extras?.heal && descriptor.plan.extras.healAtCost === candidate.cost)) return { performed: false };
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
   if (!target) return { performed: false };
   const gridSize = combat.scene?.grid?.size ?? 100;
@@ -17514,9 +17581,12 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
   const suppressReactions = plan.suppressReactions === true;
 
   if (planned.kind === "teleport") {
+    // #1743: Forest Step leaves the swallowed behind: they are released beside the starting square first.
+    if (plan.extras?.leaveSwallowed) await endSwallowsHeldBy(combat, combatant.id, { reason: `left behind by ${item.name}` });
     await combatant.token.move({ x: planned.cell.gx * gridSize, y: planned.cell.gy * gridSize, action: "displace" });
-    await followSwallowed(combat, combatant); // #1421
-    return { ...result, moveStatus: "teleported" };
+    if (!plan.extras?.leaveSwallowed) await followSwallowed(combat, combatant); // #1421
+    const extras = plan.extras ? await applyTeleportExtras(combat, combatant, item, plan, candidate) : null;
+    return { ...result, moveStatus: "teleported", ...(extras?.gmNote ? { gmNote: [result.gmNote, extras.gmNote].filter(Boolean).join("\n") } : {}) };
   }
   if (planned.kind === "move" && plan.strideStrikeChain) {
     return executeStrideStrikeChain(combat, combatant, planned, plan, result, target, { gridSize, gridDistanceFt, suppressReactions });
@@ -17572,6 +17642,34 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
   } finally {
     if (pounce?.wasHidden) await clearPounceDeferral(combat, combatant);
   }
+}
+
+/**
+ * #1743: what a reviewed teleport does after the move: the heal (Forest Step always; Shadow Step only on its
+ * 2-action variant) through the self-heal path, and the granted effect (Ride the Moonbeams' fly Speed) created
+ * like a timed self-state: marked `timedSelfState` and NOT `agentSelfEffect`, so the combat-end sweep leaves
+ * it to its own expiry, which lands the creature (settleTimedSelfState). Failures are GM notes, never thrown.
+ */
+async function applyTeleportExtras(combat, combatant, item, plan, candidate) {
+  const x = plan.extras;
+  const notes = [];
+  if (x.heal && (!x.healAtCost || candidate.variant === "heal")) {
+    const heal = await applyNpcSelfHeal(combatant, item, { params: { formula: x.heal } });
+    notes.push(heal.performed ? `${item.name}: heals ${heal.healed} HP` : `${item.name}: the ${x.heal} heal did not apply`);
+  }
+  if (x.grantEffect && x.effectUuid) {
+    try {
+      const effect = await fromUuid(x.effectUuid);
+      if (typeof effect?.toObject !== "function") throw new Error("the effect could not be resolved");
+      const source = agentSelfEffectSource(combatant, item, effect);
+      source.flags = { ...source.flags, [MODULE_ID]: { timedSelfState: { entryKey: x.entryKey, endsAtRound: combat.round + 1 } } };
+      await combatant.actor.createEmbeddedDocuments("Item", [source]);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1743: applying ${item.name}'s effect failed:`, err?.message ?? err);
+      notes.push(`${item.name}: could not apply its fly Speed effect.`);
+    }
+  }
+  return { gmNote: notes.join("\n") || null };
 }
 
 /** #1038: Skittering Assault -- walks the planned route Stride by Stride,
@@ -22288,6 +22386,8 @@ async function settleTimedSelfState(effect, { reason, combat = null }) {
       console.error(`${MODULE_ID} | #1743: removing ${effect.name} failed:`, err?.message ?? err);
     }
   }
+  // #1743: a creature still airborne on Ride the Moonbeams' flight floats down: no fall damage, just the ground.
+  if (entry?.teleport?.extras?.grantEffect) await landAfterTimedFlight(actor);
   const rechargeReasons = ["earlyEnd", "expired", "swept"];
   const fight = combat ?? timedCombatOf(actor);
   if (entry?.recharge && rechargeReasons.includes(reason) && fight) {
@@ -22296,6 +22396,22 @@ async function settleTimedSelfState(effect, { reason, combat = null }) {
     if (combatant && item) await setAbilityRecharge(fight, combatant.id, actionItemSlug(item), entry.recharge.formula);
   }
   return true;
+}
+
+/** #1743: puts the actor's tokens back on the ground when their flight (a granted fly Speed) ends, unless the
+ * creature has its own fly Speed. A plain elevation write: nothing here applies falling damage. */
+async function landAfterTimedFlight(actor) {
+  const naturalFly = (actor?._source?.system?.attributes?.speed?.otherSpeeds ?? []).some((sp) => sp?.type === "fly");
+  if (naturalFly) return;
+  const tokens = actor?.getActiveTokens?.() ?? (actor?.token ? [actor.token] : []);
+  for (const token of tokens) {
+    if (!((Number(token?.elevation) || 0) > 0)) continue;
+    try {
+      await token.update({ elevation: 0 });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1743: landing ${actor?.name} failed:`, err?.message ?? err);
+    }
+  }
 }
 
 /** #1743: the free-action early-end candidates (type `endTimedSelfState`, cost 0) for the timed self-states

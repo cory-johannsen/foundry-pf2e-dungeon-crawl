@@ -1734,6 +1734,7 @@ export function buildNpcMoveVocabulary({ npcMoveEntries = [], opponents = [], ha
         entry: {
           type: 'npcMove', kind: entry.kind, itemId: entry.itemId, slug: entry.slug, name: entry.name,
           cost: entry.cost, posture, targetId, traits: entry.traits ?? [], summary,
+          ...(entry.variant ? { variant: entry.variant } : {}),
         },
       });
     });
@@ -1766,13 +1767,15 @@ export function buildNpcMoveCandidates({ npcMoveVocabulary = [], picks = null, o
     for (const match of matches) {
       if (pick.itemId !== undefined && pick.itemId !== match.itemId) continue;
       if (opponents && !opponents.some((o) => o.id === match.targetId)) continue;
-      const id = `npcMove:${match.itemId}:${match.posture}:${match.targetId}`;
+      // #1743: a variant of one ability (Shadow Step at 2 actions) is its own candidate.
+      const id = `npcMove:${match.itemId}:${match.posture}:${match.targetId}${match.variant ? `:${match.variant}` : ""}`;
       if (seen.has(id)) continue;
       seen.add(id);
       const label = `${match.name}: ${match.summary}`;
       candidates.push({
         id, type: 'npcMove', kind: match.kind, itemId: match.itemId, slug: match.slug, name: match.name,
         posture: match.posture, targetId: match.targetId, cost: match.cost, traits: match.traits ?? [],
+        ...(match.variant ? { variant: match.variant } : {}),
         summary: pick.rationale ? `${label} — ${pick.rationale}` : label,
       });
     }

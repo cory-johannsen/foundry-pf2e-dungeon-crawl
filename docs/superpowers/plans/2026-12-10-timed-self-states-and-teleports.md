@@ -108,11 +108,11 @@ git commit -m "feat: Shed Armor heal, effect and lockout (Refs #1743)"
 - Modify: `scripts/npc-move-parse.mjs` (teleport plan gains `extras` for hash-matched table entries, through a lookup the executor passes in rather than a parser import of the table), `scripts/dungeon-combat.mjs` (the teleport execution near line 16437: post-teleport extras; precondition checks in `planNpcTeleport`; the 1- and 2-action Shadow Step candidates; the swallowed-left-behind rule), `scripts/npc-timed-self-state.mjs`
 - Test: `tests/dungeon-combat-teleport-extras.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** Moonbeams teleports 30 ft (60 ft with the moonlight flag the worker reads from scene lighting), then the fly effect applies and expires at the end of its next turn, landing without fall damage; Forest Step needs forest at both ends and heals 10d10 capped at max, starts the 1d6+1 recharge; Shadow Step is offered at 1 action without heal and at 2 with an 8d10 heal, needs dim or dark at both ends, starts 1d4; unreadable light or terrain means not offered; a swallowed creature stays behind; an unmatched teleport behaves exactly as before.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-teleport-extras.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Light level and terrain come from the scene's light sources or darkness level and `makeTerrainContext`; the worker confirms the sources and records them in the PR.
-- [ ] **Step 4: Run to verify pass:** same command plus the existing teleport tests (`tests/npc-move*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** Moonbeams teleports 30 ft (60 ft with the moonlight flag the worker reads from scene lighting), then the fly effect applies and expires at the end of its next turn, landing without fall damage; Forest Step needs forest at both ends and heals 10d10 capped at max, starts the 1d6+1 recharge; Shadow Step is offered at 1 action without heal and at 2 with an 8d10 heal, needs dim or dark at both ends, starts 1d4; unreadable light or terrain means not offered; a swallowed creature stays behind; an unmatched teleport behaves exactly as before.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-teleport-extras.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Light level and terrain come from the scene's light sources or darkness level and `makeTerrainContext`; the worker confirms the sources and records them in the PR.
+- [x] **Step 4: Run to verify pass:** same command plus the existing teleport tests (`tests/npc-move*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: teleports with heals, preconditions and granted Speed (Refs #1743)"
