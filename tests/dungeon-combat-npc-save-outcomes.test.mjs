@@ -514,7 +514,20 @@ describe("affliction exposure end to end (#1103)", () => {
     expect(effectsOf(pcs[0]).some((e) => e.flags?.[MODULE]?.flashWeb?.lockedCondition === "sickened")).toBe(true);
   });
 
-  it("Steal Breath: exposed to black apoxia on every degree, with the can't-speak and requirement GM notes", async () => {
+  it("Steal Breath: every degree leaves a 60 s marker, restricting speech on all but a critical success (#1664)", async () => {
+    for (const [outcome, restricts] of [["criticalSuccess", false], ["success", true], ["failure", true], ["criticalFailure", true]]) {
+      const { pcs, combat } = prepare("Kurobozu", "Steal Breath", "steal-breath", outcome);
+      pcs[0].actor.hasCondition = (slug) => slug === "unconscious";
+      await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+      const markers = effectsOf(pcs[0]).filter((e) => e.flags?.[MODULE]?.stealBreath);
+      expect(markers, outcome).toHaveLength(1);
+      expect(markers[0].flags[MODULE].stealBreath.restrictsSpeech, outcome).toBe(restricts);
+      expect(markers[0].system.description.value, outcome).toMatch(/reeks of carrion/);
+      expect(/can't speak/.test(markers[0].system.description.value), outcome).toBe(restricts);
+    }
+  });
+
+  it("Steal Breath: exposed to black apoxia on every degree, and the outcome is reported (#1664: no GM notes)", async () => {
     for (const outcome of ["criticalSuccess", "success", "failure"]) {
       globalThis.ChatMessage.create.mockClear();
       const { pcs, combat } = prepare("Kurobozu", "Steal Breath", "steal-breath", outcome);

@@ -278,6 +278,8 @@ pick the winner using `npc-reactions-saves.mjs`'s pure rules, and create exactly
 message whose flag the active GM's `reaction-intercept.mjs` hook commits; held for at most the
 `reactionHoldTimeoutMs` setting, with #960's after-the-fact path as the fallback.
 #1612 adds Unveil Secret's reveal to the same decider: `unveil-secret.mjs` (pure rules, the Frightened lock hooks and the Reveal/Hold prompt relay) lets a dragon spend its reaction so a marked creature's check is rolled twice and the lower result kept, committed by the GM like #1035. #1663 generalizes that lock to any condition a marker names in `lockedCondition` (`unveil-secret.mjs`'s `lockMarkerOf`/`isConditionLocked`, read from either marker flag) and adds `flash-web.mjs` (importing only `area-move.mjs`; `save-outcome-effects.mjs` creates its marker through an injected `createEffect`): Flash Web's `flashWeb` outcome leaves an untimed marker that locks Sickened, AI creatures Escape it with the mist's roll (`executeEscapeWeb`), and a GM-side `createChatMessage` handler frees a player whose system Escape action succeeds.
+
+#1664 adds `steal-breath.mjs` (no Foundry imports; `save-outcome-effects.mjs` creates its marker through an injected `createEffect`): Steal Breath's `cantSpeak` outcome leaves a 60-second "Steal Breath" marker (description-only on a critical success). While it restricts speech, `dungeon-combat.mjs` drops an AI creature's auditory candidates at the candidate choke point beside #1554's `dropFormRestricted` (and refuses a stale one at execution), and `action-restriction-install.mjs` adds a speech gate to the #1094 `preCreateChatMessage` handler, independent of the #987 restriction, that blocks a player's auditory roll (`action-restriction.mjs`'s `classifyRoll` gains `speech`, plus `decideSpeech`). The rule is the `auditory` trait, since the pf2e packs carry no verbal-component data.
 `reaction-intercept.mjs` (#963) is the player-flow counterpart: `preCreateChatMessage` turns a
 player Strike's hit into a miss when an AC-bonus reaction applies (committed by the active GM's
 `createChatMessage`), `preCreateItem` cancels a negated condition and a guarded `applyDamage`
@@ -927,6 +929,7 @@ graph LR
     scripts_spellshape_pending_mjs["spellshape-pending.mjs"]
     scripts_spellshape_state_mjs["spellshape-state.mjs"]
     scripts_spellstrike_mjs["spellstrike.mjs"]
+    scripts_steal_breath_mjs["steal-breath.mjs"]
     scripts_stealth_detection_mjs["stealth-detection.mjs"]
     scripts_strategic_assessment_mjs["strategic-assessment.mjs"]
     scripts_strike_damage_mjs["strike-damage.mjs"]
@@ -1043,6 +1046,7 @@ graph LR
     scripts_pathfinding_mjs["pathfinding.mjs"]
   end
   scripts_action_restriction_install_mjs --> scripts_action_restriction_mjs
+  scripts_action_restriction_install_mjs --> scripts_steal_breath_mjs
   scripts_action_restriction_install_mjs --> scripts_save_outcome_hooks_mjs
   scripts_action_restriction_install_mjs --> scripts_dungeon_combat_mjs
   scripts_afflictions_mjs --> scripts_curse_mjs
@@ -1165,6 +1169,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_item_destruction_dialog_mjs
   scripts_dungeon_combat_mjs --> scripts_unveil_secret_mjs
   scripts_dungeon_combat_mjs --> scripts_flash_web_mjs
+  scripts_dungeon_combat_mjs --> scripts_steal_breath_mjs
   scripts_dungeon_combat_mjs --> scripts_immunity_effect_mjs
   scripts_dungeon_combat_mjs --> scripts_save_outcome_effects_mjs
   scripts_dungeon_combat_mjs --> scripts_save_outcome_hooks_mjs
@@ -1596,6 +1601,7 @@ graph LR
   scripts_save_outcome_effects_mjs --> scripts_liquid_items_mjs
   scripts_save_outcome_effects_mjs --> scripts_unveil_secret_mjs
   scripts_save_outcome_effects_mjs --> scripts_flash_web_mjs
+  scripts_save_outcome_effects_mjs --> scripts_steal_breath_mjs
   scripts_save_outcome_effects_mjs --> scripts_npc_spell_outcome_mjs
   scripts_save_outcome_hooks_mjs --> scripts_save_outcome_effects_mjs
   scripts_save_outcome_hooks_mjs --> scripts_breath_hooks_mjs

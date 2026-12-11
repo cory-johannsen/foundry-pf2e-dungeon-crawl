@@ -169,19 +169,12 @@
       "notes": [
         "Fell off the ice entirely: move the creature off the ice by hand (forced movement of unspecified distance is not modeled)."
       ]
-    },
-    {
-      "creature": "Kurobozu",
-      "ability": "Steal Breath",
-      "notes": [
-        "Steal Breath: its breath reeks of carrion for 1 minute (the module does not track it). Requirement: the kurobozu must be adjacent to a living creature that is Paralyzed, Slowed, Stunned, or Unconscious (the module filters targets by those conditions).",
-        "Steal Breath: the creature can't speak for 1 minute and its breath reeks of carrion for 1 minute (not enforced by the module)."
-      ]
     }
   ],
   "effectKindCounts": {
     "auraMarker": 4,
     "breath": 2,
+    "cantSpeak": 1,
     "chosenSkillPair": 6,
     "damageTypeCurse": 2,
     "destroyLiquids": 4,
@@ -4566,15 +4559,12 @@
       "ability": "Steal Breath",
       "mode": "auto",
       "family": "override",
-      "summary": "fortitude DC 22, single target within 5 ft (living, paralyzed/slowed/stunned/unconscious only); success: exposed to black apoxia; failure: sickened 2, exposed to black apoxia; critical failure: sickened 2, unconscious, suffocating, exposed to black apoxia",
+      "summary": "fortitude DC 22, single target within 5 ft (living, paralyzed/slowed/stunned/unconscious only); success: exposed to black apoxia, can't speak for 1 minute; failure: sickened 2, exposed to black apoxia, can't speak for 1 minute; critical failure: sickened 2, unconscious, suffocating, exposed to black apoxia, can't speak for 1 minute",
       "reasons": [],
       "effectKinds": [
         "breath",
+        "cantSpeak",
         "expose"
-      ],
-      "gmNotes": [
-        "Steal Breath: its breath reeks of carrion for 1 minute (the module does not track it). Requirement: the kurobozu must be adjacent to a living creature that is Paralyzed, Slowed, Stunned, or Unconscious (the module filters targets by those conditions).",
-        "Steal Breath: the creature can't speak for 1 minute and its breath reeks of carrion for 1 minute (not enforced by the module)."
       ]
     },
     {
