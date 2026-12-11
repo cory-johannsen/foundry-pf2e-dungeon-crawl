@@ -86,11 +86,11 @@
 - `drainCandidates(combat, combatant, item): Array<{ target, grabbed }>`: empty unless the table has an entry for `item`; targets per `targetRule` (`helpless`: Grabbed/Paralyzed/Restrained/Unconscious opponent in reach, not willing; `bleeding`: opponent in reach holding persistent bleed or the bleeding condition marker the module already uses; `lastFangsStrike`: the last action's target), sorted most wounded first, one self entry per target (`family: "drain"`, cost 1).
 - `applyNpcDrain(combat, combatant, item, descriptor, candidate)`: re-resolve the target live; check per `checkRule`; post the usage card; on success run `drainStep`, apply conditions, heal and temp HP (condition entries) or roll damage then heal (damage entries), kill on `kill`; returns the standard outcome object (`performed`, `text`, `tone`, `target`); an applied-condition failure leaves the heal off and returns a GM line.
 
-- [ ] **Step 1: Write failing tests:** the Review Focus offer and execution cases (each targetRule, each checkRule, first/repeat/kill, temp HP rule, Slurp Blood, a target that vanished or was freed between offer and execution refuses with nothing spent).
-- [ ] **Step 2: Run** `npx vitest run tests/npc-drain-offer.test.mjs tests/npc-drain-execute.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the branches, copying the `swallowWhole` shape.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1684: NPCs drain their victims`.
+- [x] **Step 1: Write failing tests:** the Review Focus offer and execution cases (each targetRule, each checkRule, first/repeat/kill, temp HP rule, Slurp Blood, a target that vanished or was freed between offer and execution refuses with nothing spent).
+- [x] **Step 2: Run** `npx vitest run tests/npc-drain-offer.test.mjs tests/npc-drain-execute.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the branches, copying the `swallowWhole` shape.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1684: NPCs drain their victims`.
 
 ### Task 4: Audit, architecture, release
 
