@@ -51,11 +51,11 @@
 **Interfaces:**
 - Produces: step shape `{ op: "deployAuraSource", rangeFeet, auraName?, effect?: { uuid: string, who?: string } }`, validated with the same helper #1762 added for `createZone`'s `effect` (reuse it; do not copy it). `who` defaults to `notSource` for this op.
 
-- [ ] **Step 1: Write failing tests:** a `deployAuraSource` step with a valid `effect` passes both the hand validator and the JSON schema; an unknown `who` and a missing `uuid` are rejected by both; a step without `effect` still passes.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the validator and schema branches.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1593: effect on deployAuraSource`.
+- [x] **Step 1: Write failing tests:** a `deployAuraSource` step with a valid `effect` passes both the hand validator and the JSON schema; an unknown `who` and a missing `uuid` are rejected by both; a step without `effect` still passes.
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the validator and schema branches.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1593: effect on deployAuraSource`.
 
 ### Task 2: Halo zone lifecycle
 

@@ -253,6 +253,30 @@ describe("fire and aura-source ops (#1078)", () => {
     expect(halo.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
   });
 
+  // #1593: the halo's zone carries a creature effect (the same shape as a createZone effect).
+  const FX = "Compendium.pf2e.bestiary-effects.Item.tgF8r8uXyw3IFWBp";
+  const haloWith = (effect) => both(withSteps([{ op: "deployAuraSource", rangeFeet: 90, auraName: "Inspiring Presence", ...(effect === undefined ? {} : { effect }) }], { toggleVia: { kind: "manual" }, offSummary: "recall", offSteps: [{ op: "recallAuraSource" }] }));
+  it("accepts an effect on deployAuraSource under both validators (#1593)", () => {
+    for (const effect of [{ uuid: FX }, { uuid: FX, who: "notSource" }]) {
+      const r = haloWith(effect);
+      expect(r.hand).toEqual([]);
+      expect(r.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
+    }
+    expect(haloWith(undefined).hand).toEqual([]);
+  });
+  for (const [label, effect, re] of [
+    ["an unknown who", { uuid: FX, who: "everyone" }, /effect\.who/],
+    ["a missing uuid", { who: "notSource" }, /effect must be/],
+    ["an extra key", { uuid: FX, extra: 1 }, /effect must be/],
+    ["a non-bestiary uuid", { uuid: "Compendium.pf2e.spells-srd.Item.Fireball" }, /effect must be/],
+  ]) {
+    it(`rejects deployAuraSource effect with ${label} (#1593)`, () => {
+      const r = haloWith(effect);
+      expect(r.hand.join()).toMatch(re);
+      expect(r.schema).toBe(false);
+    });
+  }
+
   const rejects = [
     ["extinguishFires without a radius", [{ op: "extinguishFires" }], {}, /radiusFeet/],
     ["extinguishFires with a negative radius", [{ op: "extinguishFires", radiusFeet: -5 }], {}, /radiusFeet/],
