@@ -103,11 +103,11 @@
 **Interfaces:**
 - Produces: `listModuleFiles(kind: "code" | "art", root): string[]` (code: everything except the excluded paths in the Global Constraints; art: everything under `modules/art` re-rooted so `module.json` is at the zip root) and a CLI `node tools/package-module.mjs <code|art> <outFile>` using the system `zip`; the workflow runs on push to `main`, `permissions: contents: write`, and for each module: read the `version` from its manifest, skip when the release tag already exists (`gh release view`), otherwise package and `gh release create <tag> <zip>#module.zip`.
 
-- [ ] **Step 1: Write failing tests:** `listModuleFiles("code")` contains `scripts/module.mjs`, `data/creature-art.json`, `module.json`, and none of `tests/`, `docs/`, `tools/`, `modules/`, `.claude`, `node_modules`, creature-art files; `("art")` has the art manifest, assets and packs, re-rooted, and no `scripts/`; the manifests test from Task 2 still passes; a workflow file test asserts both tag forms and `contents: write` are present.
-- [ ] **Step 2: Run** `npx vitest run tests/package-module.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the script and workflow (the workflow only calls the script, so the hand-cut bootstrap zip is identical).
-- [ ] **Step 4: Run** the same command plus `npm run -s package:code -- /tmp/x.zip` if a package script alias is added; confirm the code zip is under 60 MB. Expected: PASS.
-- [ ] **Step 5: Commit** `#1992: release packaging and workflow`.
+- [x] **Step 1: Write failing tests:** `listModuleFiles("code")` contains `scripts/module.mjs`, `data/creature-art.json`, `module.json`, and none of `tests/`, `docs/`, `tools/`, `modules/`, `.claude`, `node_modules`, creature-art files; `("art")` has the art manifest, assets and packs, re-rooted, and no `scripts/`; the manifests test from Task 2 still passes; a workflow file test asserts both tag forms and `contents: write` are present.
+- [x] **Step 2: Run** `npx vitest run tests/package-module.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the script and workflow (the workflow only calls the script, so the hand-cut bootstrap zip is identical).
+- [x] **Step 4: Run** the same command plus `npm run -s package:code -- /tmp/x.zip` if a package script alias is added; confirm the code zip is under 60 MB. Expected: PASS.
+- [x] **Step 5: Commit** `#1992: release packaging and workflow`.
 
 ### Task 5: Rules, docs, architecture and release
 
