@@ -15,6 +15,7 @@ import { matchEventEntry, LEFT_OUT as EVENT_LEFT_OUT } from "../scripts/npc-even
 import { matchTriggerEntry, LEFT_OUT as TRIGGER_LEFT_OUT } from "../scripts/npc-trigger-abilities.mjs";
 import { timedEntryFor } from "../scripts/npc-timed-self-state.mjs"; // #1743
 import { LEFT_OUT as OWN_STATE_LEFT_OUT } from "../scripts/npc-own-state.mjs";
+import { rageEntryFor } from "../scripts/npc-rage.mjs"; // #1668
 
 const PARSERS = {
   summon: parseSummonAbility,
@@ -168,18 +169,13 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
  * docs/superpowers/specs/2026-12-04-character-linked-effect-screen-design.md).
  * Used by the regenerate path when the golden carries no map yet. */
 export const SCREEN_ABILITY_TICKETS = Object.freeze({
-  Rage: 1668,
-  "Tainted Rage": 1668,
-  "Drunken Rage": 1668,
-  "Celestial Rage": 1668,
-  "Armag's Rage": 1668,
-  "Badger Rage": 1668,
-  "Ruinous Rage": 1668,
-  "Tempest Rage": 1668,
-  "Renewed Vigor": 1668,
-  "Fanatical Frenzy": 1668,
-  "Divine Frenzy": 1668,
-  "Scent of Blood": 1668,
+  // #1668 modeled the rage and frenzy family (Rage, Tainted/Celestial/Armag's/Badger/Ruinous/Tempest Rage, Divine
+  // Frenzy, Renewed Vigor, the Drunken Brawler's Drunken Rage). What is left needs a requirement no predicate
+  // reads: Fanatical Frenzy ("has taken damage"), the Drunkard's Drunken Rage ("is drunk") and Scent of Blood (a
+  // bleeding creature in scent range); see LEFT_OUT_RAGE in scripts/npc-rage.mjs for each reason.
+  "Drunken Rage": 1586,
+  "Fanatical Frenzy": 1586,
+  "Scent of Blood": 1586,
   "Blood Frenzy": 1669,
   "Poison Frenzy": 1669,
   "Stoke the Fervent": 1758,
@@ -450,7 +446,9 @@ export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerT
   if (descriptor) {
     // #1743: a timed self-state describes itself from its reviewed entry.
     const timedEntry = descriptor.family === "timedSelfState" ? timedEntryFor(null, entry.item) : null;
-    return { ...base, family: descriptor.family, summary: describeNpcSelfAbility(descriptor, timedEntry ? { timedEntry } : {}) };
+    // #1668: a rage describes itself from its reviewed entry.
+    const rageEntry = descriptor.family === "rage" ? rageEntryFor(entry.item) : null;
+    return { ...base, family: descriptor.family, summary: describeNpcSelfAbility(descriptor, { ...(timedEntry ? { timedEntry } : {}), ...(rageEntry ? { rageEntry } : {}) }) };
   }
   const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable);
   return { ...base, family: null, summary: null, shape, blockedBy, ...(handlers ? { handlers } : {}) };

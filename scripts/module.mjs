@@ -151,6 +151,7 @@ import {
   cleanupAgentSelfEffects,
   endTimedSelfStatesAtCombatEnd,
   handleTimedSelfStateEffectDeleted,
+  handleRageEffectDeleted,
   sweepExpiredTimedSelfStates,
   clearBrainHeld,
   clearInfusedCorpses,
@@ -1466,6 +1467,9 @@ Hooks.on("deleteItem", handleStakePickEffectDeleted);
 
 /** #1743: a timed self-state's effect ending (expired, removed) clears its flags and starts its recharge. */
 Hooks.on("deleteItem", handleTimedSelfStateEffectDeleted);
+
+/** #1668: a rage marker ending (expired, removed) ends the rage: its temp HP, Fatigued and cooldown. */
+Hooks.on("deleteItem", handleRageEffectDeleted);
 
 /** #1278: a player's Defensive Advance raises their shield and auto-Strikes
  * the targeted enemy when the first movement ends in melee reach. */

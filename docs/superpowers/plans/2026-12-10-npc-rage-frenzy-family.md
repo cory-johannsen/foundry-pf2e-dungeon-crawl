@@ -57,11 +57,11 @@
 - `rageEnds({ entry, record, now, enemiesPerceived, unconscious, combatEnded }): "duration" | "noPerceivedEnemies" | "unconscious" | "combatEnd" | null`, honoring `entry.endsWhen`.
 - `concentrateBanDrops(entry, item): boolean`: true for a concentrate-trait item that is not Seek and not rage-trait (and, for `exceptSeekRageAndCast`, not Casting a Spell); false for a missing trait list.
 
-- [ ] **Step 1: Write failing tests:** the validator accepts a full entry and rejects an unknown end condition, a missing hash, a negative number and `endsWhen` without `duration`; `applyTempHp` for current below, equal and above the grant; `tempHpAfterRage` removes a rage's own temp HP and keeps a larger foreign value; `rageEnds` for each condition and for one the entry does not list; `concentrateBanDrops` for Seek, a rage-trait action, a concentrate spell cast (Divine Frenzy allowed, others dropped), a missing trait list; `rageMarkerRules` builds the AC delta, the damage bonus and the Speed bonus for a sample entry.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-rage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the module (hand validator mirroring the schema; the loader fetches `data/npc-rage-abilities.json` like the carry/swallow loaders).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1668: rage table module`.
+- [x] **Step 1: Write failing tests:** the validator accepts a full entry and rejects an unknown end condition, a missing hash, a negative number and `endsWhen` without `duration`; `applyTempHp` for current below, equal and above the grant; `tempHpAfterRage` removes a rage's own temp HP and keeps a larger foreign value; `rageEnds` for each condition and for one the entry does not list; `concentrateBanDrops` for Seek, a rage-trait action, a concentrate spell cast (Divine Frenzy allowed, others dropped), a missing trait list; `rageMarkerRules` builds the AC delta, the damage bonus and the Speed bonus for a sample entry.
+- [x] **Step 2: Run** `npx vitest run tests/npc-rage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the module (hand validator mirroring the schema; the loader fetches `data/npc-rage-abilities.json` like the carry/swallow loaders).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1668: rage table module`.
 
 ### Task 2: The table, the slice and the cross-check
 
@@ -73,11 +73,11 @@
 - One entry per distinct item text of the accepted abilities (25 texts; Fanatical Frenzy, the Drunkard's Drunken Rage and Scent of Blood are not entries). `key`: `<ability-slug>|<creature-slug>`; `descriptionHash` from `descriptionHash(item.system.description.value)`; `reviewer` states the text was read against the real item.
 - `npc-rage-slice.json`: `{ source, entries: [{ pack, actor, name, item }] }` for every accepted row, copying each item including its real `system.rules`.
 
-- [ ] **Step 1: Write failing tests:** the table validates; every slice item matches exactly one entry and a one-word text change does not; the slice has no accepted-ability item without an entry (completeness) and the three left-out abilities have none; the cross-check passes for each entry against its item's own rules where both carry the value and reports the entry, field and both values on a mismatch.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-rage-table.test.mjs tests/npc-rage-crosscheck.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement:** extract the slice from the pack JSON, then hand-enter the entries from each real text (the findings list the variation). Where an item's rules disagree with its text, the text wins and the disagreement is noted in `reviewer`.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1668: reviewed rage table and slice`.
+- [x] **Step 1: Write failing tests:** the table validates; every slice item matches exactly one entry and a one-word text change does not; the slice has no accepted-ability item without an entry (completeness) and the three left-out abilities have none; the cross-check passes for each entry against its item's own rules where both carry the value and reports the entry, field and both values on a mismatch.
+- [x] **Step 2: Run** `npx vitest run tests/npc-rage-table.test.mjs tests/npc-rage-crosscheck.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement:** extract the slice from the pack JSON, then hand-enter the entries from each real text (the findings list the variation). Where an item's rules disagree with its text, the text wins and the disagreement is noted in `reviewer`.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1668: reviewed rage table and slice`.
 
 ### Task 3: Offer, start and cooldown
 
@@ -89,11 +89,11 @@
 - `rageCandidate(combat, combatant, item): { descriptor, entry } | null`: null unless the table has an entry for the item, `isAbilityRecharged` holds, every `entry.requirements` holds through `npcSelfRequirementHolds`, the actor is not Fatigued and has no live `module-rage` marker. The self entry has `family: "rage"`, `cost: entry.cost`, `entryKey`.
 - Execution: re-resolve live; grant temp HP (`applyTempHp`, written to `system.attributes.hp.temp`); create the marker through `createTimedEffectFromRules(combatant, item, combatant, rageMarkerRules(entry), entry.durationSeconds, { name: "Rage (module)", flags })` with `flags[MODULE_ID].rage = { entryKey, itemId, grantedTo, startedRound, slug: "module-rage" }`; post the item's usage card; return `{ performed: true }`. Renewed Vigor (temp HP only, no marker rules) creates no marker and ends nothing.
 
-- [ ] **Step 1: Write failing tests:** offered for a raging-capable NPC with the right requirements; not offered when Fatigued, when a marker exists, on cooldown, or when the hash does not match; executing grants the temp HP (max rule), creates one marker with the entry's rules and the 60 s duration, records the grant, and does not start the cooldown yet; a failed marker creation leaves temp HP unchanged and returns `{ performed: false }`; Renewed Vigor grants 12 temp HP only.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-rage-offer.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the branches in both functions (copy the `swallowWhole` shape).
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1668: NPCs start a rage`.
+- [x] **Step 1: Write failing tests:** offered for a raging-capable NPC with the right requirements; not offered when Fatigued, when a marker exists, on cooldown, or when the hash does not match; executing grants the temp HP (max rule), creates one marker with the entry's rules and the 60 s duration, records the grant, and does not start the cooldown yet; a failed marker creation leaves temp HP unchanged and returns `{ performed: false }`; Renewed Vigor grants 12 temp HP only.
+- [x] **Step 2: Run** `npx vitest run tests/npc-rage-offer.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the branches in both functions (copy the `swallowWhole` shape).
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1668: NPCs start a rage`.
 
 ### Task 4: `endRage` and the end conditions
 
@@ -105,11 +105,11 @@
 - `endRage(actor, deps, { reason }): Promise<Record | null>`: reads and clears the `rage` record, deletes the marker if still present, sets temp HP with `tempHpAfterRage`, applies Fatigued when the entry has `fatiguedAfter` and the reason is not `combatEnd`, starts the cooldown through `deps.startCooldown(entry.cooldown)`, posts one line (whoever clears the record posts it, as `endForm`); idempotent.
 - `checkRageEnds(combat, combatant, deps)`: calls `rageEnds` with `enemiesPerceived = detectableOpponents(combat, combatant).length > 0` and `unconscious` from the condition, then `endRage`. Called at the start of the creature's turn and after each action it takes. `onRageEffectDeleted(item, deps)` ends it with reason `duration`/`effect-deleted`; `endRages(combat, deps)` at combat end.
 
-- [ ] **Step 1: Write failing tests:** each end reason per the Review Focus (marker, temp HP, Fatigued, cooldown, one chat line); a second `endRage` is a no-op; Fatigued not applied at combat end; the turn-start and after-action checks end a rage only when no enemy is detectable; an entry that does not list `noPerceivedEnemies` (Tainted Rage, Akki's Rage) is not ended by it; a defeated actor is cleaned without error.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-rage-end.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** and wire the three call sites and the hook.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-rage-offer.test.mjs tests/npc-prose-execute*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1668: rage ends through one funnel`.
+- [x] **Step 1: Write failing tests:** each end reason per the Review Focus (marker, temp HP, Fatigued, cooldown, one chat line); a second `endRage` is a no-op; Fatigued not applied at combat end; the turn-start and after-action checks end a rage only when no enemy is detectable; an entry that does not list `noPerceivedEnemies` (Tainted Rage, Akki's Rage) is not ended by it; a defeated actor is cleaned without error.
+- [x] **Step 2: Run** `npx vitest run tests/npc-rage-end.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** and wire the three call sites and the hook.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-rage-offer.test.mjs tests/npc-prose-execute*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1668: rage ends through one funnel`.
 
 ### Task 5: Concentrate ban and Dismiss
 
@@ -120,11 +120,11 @@
 **Interfaces:**
 - `dropRageRestricted(candidates, actor, itemOf): Candidate[]`: with a live marker, drops each candidate whose item `concentrateBanDrops(entry, item)`; no marker or no item keeps it. The Dismiss entry (`family: "rage", mode: "dismiss"`, cost 0) is offered only for an entry with `noVoluntaryStop === false`, and runs `endRage(..., { reason: "dismiss" })`.
 
-- [ ] **Step 1: Write failing tests:** the Review Focus ban cases; a stale concentrate candidate chosen before the rage began is refused at execution with `{ skipped: "can't use concentrate actions while raging" }`; Dismiss offered and working for a plain Rage, absent for Villamor Koth; `formNote`-style status text (if #1554 merged) lists the ban.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-rage-restrictions.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the wrapper (beside #1554's/#1664's if merged), the guard and the entry.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/agent-candidates.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1668: rage concentrate ban and Dismiss`.
+- [x] **Step 1: Write failing tests:** the Review Focus ban cases; a stale concentrate candidate chosen before the rage began is refused at execution with `{ skipped: "can't use concentrate actions while raging" }`; Dismiss offered and working for a plain Rage, absent for Villamor Koth; `formNote`-style status text (if #1554 merged) lists the ban.
+- [x] **Step 2: Run** `npx vitest run tests/npc-rage-restrictions.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the wrapper (beside #1554's/#1664's if merged), the guard and the entry.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/agent-candidates.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1668: rage concentrate ban and Dismiss`.
 
 ### Task 6: Audit, architecture, release
 
@@ -132,11 +132,11 @@
 - Modify: `tools/npc-self-audit.mjs` / `tests/fixtures/npc-self-ability-audit.json` (the accepted abilities move to modeled; Fanatical Frenzy, the Drunkard's Drunken Rage and Scent of Blood keep their `#1586` owner with the missing requirement), `docs/architecture.md`, `module.json`
 - Test: `tests/npc-self-parse-coverage.test.mjs`
 
-- [ ] **Step 1: Write failing tests:** the coverage ratchet expects the accepted `characterLinkedEffect` abilities modeled and the three left-out ones listed with owner `#1586`; `MIN_OFFERED_COUNT` is raised only if the regenerated count rises.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3:** Regenerate the audit with `node tools/npc-self-audit.mjs` and update the ticket map; post a pointer comment on #1586 (the three abilities and their unevaluable requirements).
-- [ ] **Step 4: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 5:** Run `update-architecture-docs` (new `npc-rage.mjs` imported by `dungeon-combat.mjs` and `module.mjs`); fetch `origin/main`; bump `module.json` (minor: a new feature family); commit `#1668: NPC rage and frenzy family (vX.Y.0)`.
+- [x] **Step 1: Write failing tests:** the coverage ratchet expects the accepted `characterLinkedEffect` abilities modeled and the three left-out ones listed with owner `#1586`; `MIN_OFFERED_COUNT` is raised only if the regenerated count rises.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3:** Regenerate the audit with `node tools/npc-self-audit.mjs` and update the ticket map; post a pointer comment on #1586 (the three abilities and their unevaluable requirements).
+- [x] **Step 4: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 5:** Run `update-architecture-docs` (new `npc-rage.mjs` imported by `dungeon-combat.mjs` and `module.mjs`); fetch `origin/main`; bump `module.json` (minor: a new feature family); commit `#1668: NPC rage and frenzy family (vX.Y.0)`.
 
 ### Gate
 

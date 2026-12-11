@@ -70,7 +70,7 @@ export async function createTimedEffectFromRules(
   target,
   rules,
   durationSeconds,
-  { name = null, img = null, description = null, flags = null } = {},
+  { name = null, img = null, description = null, flags = null, slug = null } = {},
 ) {
   const source = {
     name: name ?? `${item?.name ?? "NPC ability"} (effect)`,
@@ -78,6 +78,7 @@ export async function createTimedEffectFromRules(
     img: img ?? item?.img ?? "icons/svg/downgrade.svg",
     system: {
       description: { value: description ?? `<p>From ${esc(item?.name ?? "an NPC ability")}.</p>` },
+      ...(slug ? { slug } : {}),
       duration: timedEffectDuration(durationSeconds),
       level: { value: combatant.actor?.level ?? 0 },
       rules,

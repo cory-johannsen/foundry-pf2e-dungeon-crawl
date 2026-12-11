@@ -1,0 +1,1723 @@
+{
+ "source": "pf2e 8.7.2 bestiary packs (items copied with their real system.rules)",
+ "entries": [
+  {
+   "pack": "agents-of-edgewatch-bestiary",
+   "actor": "Bolar Of Stonemoor",
+   "name": "Rage",
+   "level": -1,
+   "baseAc": 14,
+   "melee": [
+    {
+     "name": "Battle Axe",
+     "slug": null,
+     "damage": [
+      "1d8+4"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> Bolar isn't fatigued or raging</p>\n<hr />\n<p><strong>Effect</strong> Bolar gains 3 temporary Hit Points that last until the rage ends. While raging, he deals 2 additional damage with melee attacks and takes a -1 penalty to AC. The rage lasts for 1 minute, until there are no enemies Bolar can perceive, or until Bolar falls unconscious.</p>\n<p>Once the rage ends, Bolar can't Rage again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "melee-strike-damage",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "ac",
+       "value": -1
+      },
+      {
+       "key": "ActiveEffectLike",
+       "mode": "override",
+       "path": "flags.system.rageTempHP",
+       "value": 3
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "blood-lords-bestiary",
+   "actor": "Grace \"The Rhino\" Owano",
+   "name": "Celestial Rage",
+   "level": 10,
+   "baseAc": 29,
+   "melee": [
+    {
+     "name": "Greatsword",
+     "slug": null,
+     "damage": [
+      "2d12+11"
+     ]
+    },
+    {
+     "name": "Fist",
+     "slug": null,
+     "damage": [
+      "2d6+11"
+     ]
+    },
+    {
+     "name": "Composite Longbow",
+     "slug": null,
+     "damage": [
+      "1d8+11"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Celestial Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> Grace isn't @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging</p>\n<hr />\n<p><strong>Effect</strong> Grace unleashes her inner fury. She gains 20 temporary Hit Points that last until her Celestial Rage ends and she casts one divine innate spell or focus spell she knows. While raging, she gains weakness to unholy 10, gains a +10-foot status bonus to her Speed, and takes a -1 penalty to AC. She can't use actions with the concentrate trait unless they also have the rage trait. This Celestial Rage lasts for 1 minute, until there are no enemies Grace can perceive, or until she falls @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious}, whichever comes first. When the Celestial Rage ends, Grace can't use Celestial Rage again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Celestial Rage}</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "ac",
+       "value": -1
+      },
+      {
+       "key": "ActiveEffectLike",
+       "mode": "upgrade",
+       "path": "flags.system.rageTempHP",
+       "phase": "beforeDerived",
+       "value": 20
+      },
+      {
+       "key": "Weakness",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "type": "unholy",
+       "value": 10
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "land-speed",
+       "type": "status",
+       "value": 10
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "actor": "Corrupted Retainer",
+   "name": "Tainted Rage",
+   "level": 2,
+   "baseAc": 19,
+   "melee": [
+    {
+     "name": "Trident",
+     "slug": null,
+     "damage": [
+      "1d8+2"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Tainted Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The corrupted retainer begins to rage and gains 5 temporary Hit Points. The rage lasts for 1 minute or until they fall unconscious, whichever happens first. While raging, the corrupted retainer deals 2 additional damage with melee weapons, has a -1 penalty to AC, and cannot use actions that have the concentrate trait unless those actions also have the rage trait. The corrupted retainer can still @UUID[Compendium.pf2e.actionspf2e.Item.BlAOM2X92SI6HMtJ]{Seek} while raging.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "ac",
+       "value": -1
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "melee-strike-damage",
+       "value": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "actor": "Drunken Brawler",
+   "name": "Drunken Rage",
+   "level": 1,
+   "baseAc": 14,
+   "melee": [
+    {
+     "name": "Fist",
+     "slug": null,
+     "damage": [
+      "1d4+3"
+     ]
+    },
+    {
+     "name": "Improvised Weapon",
+     "slug": null,
+     "damage": [
+      "1d6+3"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Drunken Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The drunken brawler isn't @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging</p>\n<hr />\n<p><strong>Effect</strong> The drunken brawler begins raging. They gain 4 temporary Hit Points and deal 1 additional damage with fist Strikes. They have a -1 penalty to AC and can't use actions with the concentrate trait unless those actions also have the rage trait. The drunken brawler can still @UUID[Compendium.pf2e.actionspf2e.Item.BlAOM2X92SI6HMtJ]{Seek} while in a drunken rage. The rage lasts for 1 minute or until the drunken brawler falls @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious}, whichever comes first. When the drunken rage is over, the drunken brawler is fatigued, loses all temporary Hit Points they received from the rage, and cannot rage again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "fist-damage",
+       "type": "untyped",
+       "value": 1
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "ac",
+       "value": -1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "actor": "Horba",
+   "name": "Tainted Rage",
+   "level": 2,
+   "baseAc": 19,
+   "melee": [
+    {
+     "name": "Trident",
+     "slug": null,
+     "damage": [
+      "1d8+2"
+     ]
+    },
+    {
+     "name": "Cleaver",
+     "slug": null,
+     "damage": [
+      "1d6+2"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Tainted Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Horba begins to rage and gains 5 temporary Hit Points. The rage lasts for 1 minute or until she falls unconscious, whichever happens first. While raging, Horba deals 2 additional damage with melee weapons, has a -1 penalty to AC, and cannot use actions that have the concentrate trait unless those actions also have the rage trait. Horba can still @UUID[Compendium.pf2e.actionspf2e.Item.BlAOM2X92SI6HMtJ]{Seek} while raging.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "ac",
+       "value": -1
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "melee-strike-damage",
+       "value": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "actor": "Kharostan",
+   "name": "Rage",
+   "level": 16,
+   "baseAc": 38,
+   "melee": [
+    {
+     "name": "Rhoka Sword",
+     "slug": null,
+     "damage": [
+      "3d8+12"
+     ]
+    },
+    {
+     "name": "Jaws",
+     "slug": null,
+     "damage": [
+      "3d8+12"
+     ]
+    },
+    {
+     "name": "Composite Longbow",
+     "slug": null,
+     "damage": [
+      "2d8+9"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> Kharostan isn't @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging</p>\n<hr />\n<p><strong>Effect</strong> Kharostan gains 30 temporary Hit Points that last until the rage ends. While raging, he deals an additional 12 damage with melee attacks and takes a -1 penalty to AC.</p>\n<p>Kharostan can't use concentrate actions except Seek and actions with the rage trait. The rage lasts for 1 minute, until there are no enemies Kharostan can perceive, or until Kharostan falls unconscious. Once the rage ends, Kharostan can't again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "ac",
+       "value": -1
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "melee-strike-damage",
+       "value": 12
+      },
+      {
+       "key": "ActiveEffectLike",
+       "mode": "override",
+       "path": "flags.system.rageTempHP",
+       "value": 30
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "actor": "Zashathal Head-Taker",
+   "name": "Rage",
+   "level": 15,
+   "baseAc": 36,
+   "melee": [
+    {
+     "name": "Ankylostar",
+     "slug": null,
+     "damage": [
+      "3d10+12"
+     ]
+    },
+    {
+     "name": "Jaws",
+     "slug": null,
+     "damage": [
+      "3d8+12"
+     ]
+    },
+    {
+     "name": "Claw",
+     "slug": null,
+     "damage": [
+      "3d6+12"
+     ]
+    },
+    {
+     "name": "Stoneraiser Javelin",
+     "slug": null,
+     "damage": [
+      "2d6+12"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> Zashathal isn't @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging</p>\n<hr />\n<p><strong>Effect</strong> Zashathal gains 20 temporary Hit Points that last until the rage ends. While raging, he deals 12 additional damage with melee attacks and takes a -1 penalty to AC. Zashathal can't use concentrate actions except Seek and rage actions. The rage lasts for 1 minute, until there are no enemies Zashathal can perceive, or until Zashathal falls unconscious. Once the rage ends, Zashathal can't again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "ac",
+       "value": -1
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "strike-damage",
+       "value": 12
+      },
+      {
+       "key": "ActiveEffectLike",
+       "mode": "override",
+       "path": "flags.system.rageTempHP",
+       "value": 20
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "actor": "Zashathal Head-Taker",
+   "name": "Renewed Vigor",
+   "level": 15,
+   "baseAc": 36,
+   "melee": [
+    {
+     "name": "Ankylostar",
+     "slug": null,
+     "damage": [
+      "3d10+12"
+     ]
+    },
+    {
+     "name": "Jaws",
+     "slug": null,
+     "damage": [
+      "3d8+12"
+     ]
+    },
+    {
+     "name": "Claw",
+     "slug": null,
+     "damage": [
+      "3d6+12"
+     ]
+    },
+    {
+     "name": "Stoneraiser Javelin",
+     "slug": null,
+     "damage": [
+      "2d6+12"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Renewed Vigor",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "rage"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Zashathal gains 12 temporary Hit Points.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.jlZjUtrfcfIWumSe]{Effect: Renewed Vigor}</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "actor": "Akiros Ismort",
+   "name": "Rage",
+   "level": 3,
+   "baseAc": 18,
+   "melee": [
+    {
+     "name": "Longsword",
+     "slug": null,
+     "damage": [
+      "1d8+6"
+     ]
+    },
+    {
+     "name": "Composite Longbow",
+     "slug": null,
+     "damage": [
+      "1d8+2"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Akiros flies into a rage. He gains 6 temporary Hit Points, deals 2 additional Damage with melee Strikes, takes a -1 penalty to AC, and can't use other actions with the concentrate trait. This effect lasts for 1 minute, until he falls @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious}, or until there are no enemies he can perceive, whichever comes first, at which point he loses any remaining temporary Hit Points from Rage and can't Rage again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "ac",
+       "value": -1
+      },
+      {
+       "key": "ActiveEffectLike",
+       "mode": "upgrade",
+       "path": "flags.system.rageTempHP",
+       "phase": "beforeDerived",
+       "value": 6
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "melee-strike-damage",
+       "value": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "actor": "Amiri (Level 1, Kingmaker)",
+   "name": "Rage",
+   "level": 1,
+   "baseAc": null,
+   "melee": [],
+   "item": {
+    "type": "action",
+    "name": "Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "barbarian",
+       "concentrate",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> You aren't @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging.</p>\n<hr />\n<p>You tap into your inner fury and begin raging. You gain a number of temporary Hit Points equal to your level plus your Constitution modifier. This frenzy lasts for 1 minute, until there are no enemies you can perceive, or until you fall @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious}, whichever comes first. You can't voluntarily stop raging. While you are raging:</p>\n<ul>\n<li>You deal 2 additional damage with melee weapons and unarmed attacks. This additional damage is halved if your weapon or unarmed attack is agile.</li>\n<li>You take a -1 penalty to AC.</li>\n<li>You can't use actions with the concentrate trait unless they also have the rage trait. You can @UUID[Compendium.pf2e.actionspf2e.Item.BlAOM2X92SI6HMtJ]{Seek} while raging.</li>\n</ul>\n<p>After you stop raging, you lose any remaining temporary Hit Points from Rage, and you can't Rage again for 1 minute.</p>"
+     },
+     "rules": [
+      {
+       "hideIfDisabled": true,
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage",
+        {
+         "or": [
+          {
+           "not": "item:ranged"
+          },
+          {
+           "and": [
+            "feat:raging-thrower",
+            "item:thrown"
+           ]
+          }
+         ]
+        }
+       ],
+       "selector": "strike-damage",
+       "slug": "rage",
+       "value": 2
+      },
+      {
+       "key": "AdjustModifier",
+       "mode": "multiply",
+       "predicate": [
+        "item:trait:agile"
+       ],
+       "priority": 95,
+       "selector": "strike-damage",
+       "slug": "rage",
+       "value": 0.5
+      },
+      {
+       "hideIfDisabled": true,
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "ac",
+       "slug": "rage",
+       "value": -1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "actor": "Armag Twice-Born",
+   "name": "Armag's Rage",
+   "level": 14,
+   "baseAc": 35,
+   "melee": [
+    {
+     "name": "Ovinrbaane",
+     "slug": null,
+     "damage": [
+      "2d12+13"
+     ]
+    },
+    {
+     "name": "Shoulder Spikes",
+     "slug": null,
+     "damage": [
+      "3d6+13"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Armag's Rage",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> Armag is not @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging.</p>\n<hr />\n<p><strong>Effect</strong> Armag flies into a rage that lasts 1 minute. While raging, he gains a +6 status bonus to damage rolls and suffers a -1 status penalty to AC. During his rage, Armag gains an additional reaction at the start of his turn, but he can only use this additional reaction for @UUID[Compendium.pf2e.bestiary-ability-glossary-srd.Item.hFtNbo1LKYCoDy2O]{Attacks of Opportunity}. After the rage ends, Armag is fatigued.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+     },
+     "rules": [
+      {
+       "key": "ActiveEffectLike",
+       "mode": "override",
+       "path": "flags.system.rageTempHP",
+       "phase": "beforeDerived",
+       "priority": 70,
+       "value": 0
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "ac",
+       "type": "status",
+       "value": -1
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "damage",
+       "type": "status",
+       "value": 6
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "actor": "Kargstaad",
+   "name": "Rage",
+   "level": 19,
+   "baseAc": 43,
+   "melee": [
+    {
+     "name": "Hatchet",
+     "slug": null,
+     "damage": [
+      "3d6+18",
+      "2d6"
+     ]
+    },
+    {
+     "name": "Rock",
+     "slug": null,
+     "damage": [
+      "2d10 + 18"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> Kargstaad isn't @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging.</p>\n<hr />\n<p><strong>Effect</strong> Kargstaad gains 25 temporary hit points, deals an extra 12 points of damage with thrown rocks, and deals an extra 6 points of damage with hatchets. He takes a -1 penalty to AC and can't use actions with the concentrate trait (except @UUID[Compendium.pf2e.actionspf2e.Item.BlAOM2X92SI6HMtJ]{Seek}) unless they also have the rage trait.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "rock-damage",
+       "value": 12
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "hatchet-damage",
+       "value": 6
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "ac",
+       "value": -1
+      },
+      {
+       "key": "ActiveEffectLike",
+       "mode": "override",
+       "path": "flags.system.rageTempHP",
+       "value": 25
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "actor": "Villamor Koth",
+   "name": "Rage",
+   "level": 15,
+   "baseAc": 35,
+   "melee": [
+    {
+     "name": "Greataxe",
+     "slug": null,
+     "damage": [
+      "2d12+13"
+     ]
+    },
+    {
+     "name": "Lance",
+     "slug": null,
+     "damage": [
+      "1d8+12"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Villamor begins raging. He gains 19 temporary Hit Points. This frenzy lasts for 1 minute, until there are no enemies he can perceive, or until he falls @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious}, whichever comes first. He can't voluntarily stop raging. While he is raging, he deals 12 additional Damage with melee weapons and unarmed attacks. This additional damage is halved if his weapon or unarmed attack is agile. While raging, Villamor Koth's AC is 33.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "strike-damage",
+       "value": 12
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "ac",
+       "value": -2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Charau-ka Butcher",
+   "name": "Rage",
+   "level": 6,
+   "baseAc": 21,
+   "melee": [
+    {
+     "name": "Trident",
+     "slug": null,
+     "damage": [
+      "2d8+8"
+     ]
+    },
+    {
+     "name": "Fist",
+     "slug": null,
+     "damage": [
+      "1d4+8"
+     ]
+    },
+    {
+     "name": "Trident",
+     "slug": null,
+     "damage": [
+      "2d8+6"
+     ]
+    },
+    {
+     "name": "Thrown Debris",
+     "slug": null,
+     "damage": [
+      "2d6+8"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The Charau-ka Butcher isn't @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging</p>\n<p>The Charau-ka Butcher taps into its inner fury and begins raging. The Charau-ka Butcher gains a number of temporary Hit Points equal to it's level plus it's Constitution modifier. This frenzy lasts for 1 minute, until there are no enemies they can perceive, or until they fall unconscious, whichever comes first. They can't voluntarily stop raging. While they are raging:</p>\n<ul>\n<li>They deal 2 additional damage on melee Strikes. This additional damage is halved if their weapon or unarmed attack is agile.</li>\n<li>They take a -1 penalty to AC.</li>\n<li>They can't use actions with the concentrate trait unless they also have the rage trait. They can Seek while raging.</li>\n</ul>\n<p>After they stop raging, they lose any remaining temporary Hit Points from Rage, and they can't Rage again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.TraitRage",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "ac",
+       "value": -1
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.TraitRage",
+       "predicate": [
+        "self:effect:rage",
+        {
+         "nor": [
+          "agile",
+          "item:ranged"
+         ]
+        }
+       ],
+       "selector": "strike-damage",
+       "slug": "rage",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.TraitRage",
+       "predicate": [
+        "self:effect:rage",
+        "agile",
+        {
+         "not": "ranged"
+        }
+       ],
+       "selector": "strike-damage",
+       "slug": "agile-rage",
+       "value": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "myth-speaker-bestiary",
+   "actor": "Akki (Level 2)",
+   "name": "Tempest Rage",
+   "level": 2,
+   "baseAc": 17,
+   "melee": [
+    {
+     "name": "Falchion",
+     "slug": "falchion",
+     "damage": [
+      "1d10+4"
+     ]
+    },
+    {
+     "name": "Javelin",
+     "slug": "javelin",
+     "damage": [
+      "1d6+4"
+     ]
+    },
+    {
+     "name": "Tournament Greatclub",
+     "slug": null,
+     "damage": [
+      "1d10+4"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Tempest Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "electricity",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Tempest Rage",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.u9b233QynLAPKPty"
+     },
+     "description": {
+      "value": "<p>Akki channels the ferocity of a raging storm, causing her feathers and weapons to crackle with electricity. She gains 5 temporary Hit Points, deals an additional 1d4 electricity damage with her weapon Strikes, and cannot use actions (except @UUID[Compendium.pf2e.actionspf2e.Item.BlAOM2X92SI6HMtJ]{Seek}) with the concentrate trait unless they also have the rage trait. These effects last for 1 minute, until she falls @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious}, or until the encounter ends, whichever comes first. After Akki uses this ability, she cannot do so again for [[/gmr 1d10 #Recharge Tempest Rage]] minutes.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "myth-speaker-bestiary",
+   "actor": "Akki (Level 8)",
+   "name": "Rage",
+   "level": 8,
+   "baseAc": 24,
+   "melee": [
+    {
+     "name": "Spear",
+     "slug": "hydra-spear",
+     "damage": [
+      "2d8+11"
+     ]
+    },
+    {
+     "name": "Beak",
+     "slug": null,
+     "damage": [
+      "1d6+11"
+     ]
+    },
+    {
+     "name": "Lightning Cry",
+     "slug": null,
+     "damage": [
+      "2d10+11"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> Akki isn't @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging</p><hr /><p><strong>Effect</strong> Akki taps into her inner fury and begins raging. She gains 12 temporary Hit Points. The rage lasts for 1 minute or until Akki falls @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious}, whichever comes first. While raging, her melee Strikes deal an additional 6 electricity damage, and she can't use actions that have the concentrate trait, except for @UUID[Compendium.pf2e.actionspf2e.Item.BlAOM2X92SI6HMtJ]{Seek}. When Akki stops raging, she loses any remaining temporary Hit Points from Rage, and she can't gain temporary Hit Points from using the Rage action again for 1 minute.</p>"
+     },
+     "rules": [
+      {
+       "damageType": "electricity",
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "melee-strike-damage",
+       "slug": "rage",
+       "value": 6
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actor": "Giant Badger",
+   "name": "Badger Rage",
+   "level": 2,
+   "baseAc": 18,
+   "melee": [
+    {
+     "name": "Jaws",
+     "slug": null,
+     "damage": [
+      "1d8+4"
+     ]
+    },
+    {
+     "name": "Claw",
+     "slug": null,
+     "damage": [
+      "1d6+4"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Badger Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The giant badger enters a state of pure rage that lasts for 1 minute, until there are no enemies it can perceive, or until it falls @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious}, whichever comes first.</p>\n<p>While raging, the giant badger has AC 17, its jaws Strike deals 1d8+8 damage, and its claw Strike deals 1d6+6 damage. While raging, the giant badger also can't use actions that have the concentrate trait except for @UUID[Compendium.pf2e.actionspf2e.Item.BlAOM2X92SI6HMtJ]{Seek}.</p>\n<p>After it has stopped raging, a giant badger can't use Badger Rage again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "ac",
+       "value": -1
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "jaws-damage",
+       "value": 4
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "claw-damage",
+       "value": 2
+      },
+      {
+       "key": "ActiveEffectLike",
+       "mode": "override",
+       "path": "flags.system.rageTempHP",
+       "value": 0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "actor": "Sibyl",
+   "name": "Divine Frenzy",
+   "level": 3,
+   "baseAc": 18,
+   "melee": [
+    {
+     "name": "Dagger",
+     "slug": "dagger",
+     "damage": [
+      "1d4+4",
+      "1d6"
+     ]
+    },
+    {
+     "name": "Dagger",
+     "slug": "dagger",
+     "damage": [
+      "1d4+4",
+      "1d6"
+     ]
+    },
+    {
+     "name": "Fist",
+     "slug": null,
+     "damage": [
+      "1d4+4",
+      "1d6"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Divine Frenzy",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "divine",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Divine Frenzy",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.1zAL0XwjCx6koYWL"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The sibyl isn't @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or in a frenzy</p><hr /><p><strong>Effect</strong> The sibyl enters into a divine frenzy that lasts 1 minute. The sibyl can't voluntarily stop frenzying. While in a divine frenzy, the sibyl takes a –2 penalty to Perception checks and Will saves and gains a +2 status bonus to their spell DC and spell attack modifier. During a divine frenzy, the sibyl can't use actions with the concentrate trait unless they're Casting a Spell or Seeking. The frenzy lasts for 1 minute, until the sibyl falls @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious}, or the encounter ends, whichever comes first. The sibyl can't voluntarily end the frenzy.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-2-bestiary",
+   "actor": "Ragewight (3-4)",
+   "name": "Rage",
+   "level": 4,
+   "baseAc": 20,
+   "melee": [
+    {
+     "name": "Claw",
+     "slug": null,
+     "damage": [
+      "2d4+5"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The ragewight goes into a frenzy, gaining 8 temporary Hit Points. Its Strikes deal 2 additional damage, and it takes a -1 penalty to AC.</p>\n<p>This lasts for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "ac",
+       "value": -1
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "strike-damage",
+       "value": 2
+      },
+      {
+       "key": "ActiveEffectLike",
+       "mode": "override",
+       "path": "flags.system.rageTempHP",
+       "value": 8
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-2-bestiary",
+   "actor": "Ragewight (5-6)",
+   "name": "Rage",
+   "level": 6,
+   "baseAc": 23,
+   "melee": [
+    {
+     "name": "Claw",
+     "slug": null,
+     "damage": [
+      "2d6+5"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The ragewight goes into a frenzy, gaining 10 temporary Hit Points. Its Strikes deal 2 additional damage, and it takes a -1 penalty to AC.</p>\n<p>This lasts for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "ac",
+       "value": -1
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "strike-damage",
+       "value": 2
+      },
+      {
+       "key": "ActiveEffectLike",
+       "mode": "override",
+       "path": "flags.system.rageTempHP",
+       "value": 10
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-4-bestiary",
+   "actor": "Recon Scout",
+   "name": "Rage",
+   "level": 6,
+   "baseAc": 23,
+   "melee": [
+    {
+     "name": "Greataxe",
+     "slug": null,
+     "damage": [
+      "1d12+8"
+     ]
+    },
+    {
+     "name": "Composite Longbow",
+     "slug": null,
+     "damage": [
+      "1d8+6"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The recon scout isn't @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging</p>\n<hr />\n<p><strong>Effects</strong> The recon scout gains 9 temporary Hit Points that last until the rage ends. While raging, they deal 8 additional damage with melee attacks, gain a +10-foot status bonus to their Speed, and take a –1 penalty to AC. The recon scout can't use concentrate actions except @UUID[Compendium.pf2e.actionspf2e.Item.BlAOM2X92SI6HMtJ]{Seek} and rage actions. The rage lasts for 1 minute, until there are no enemies the recon scout can perceive, or until the recon scout falls @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious}. Once the rage ends, the recon scout can't Rage again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.TraitRage",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "ac",
+       "value": -1
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.TraitRage",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "melee-strike-damage",
+       "value": 8
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.TraitRage",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "land-speed",
+       "value": 10
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "prey-for-death-bestiary",
+   "actor": "Rage Rider",
+   "name": "Ruinous Rage",
+   "level": 10,
+   "baseAc": 29,
+   "melee": [
+    {
+     "name": "Spear",
+     "slug": "spear",
+     "damage": [
+      "2d6+11"
+     ]
+    },
+    {
+     "name": "Spear",
+     "slug": "spear",
+     "damage": [
+      "2d6+11"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Ruinous Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr"
+     },
+     "description": {
+      "value": "<p>The rage rider enters a state of pure rage that lasts either for 1 minute, until there are no enemies they can perceive, or until they fall @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious}, whichever comes first. While raging, the rage rider has AC 27 and their spear Strikes deal 2d6+15 damage plus 2d6 persistent bleed damage. While raging, the rage rider can't use actions that have the concentrate trait, except for @UUID[Compendium.pf2e.actionspf2e.Item.BlAOM2X92SI6HMtJ]{Seek}. After they've stopped raging, a rage rider can't use Rage again for 1 minute.</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "ac",
+       "value": -2
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "spear-damage",
+       "value": 4
+      },
+      {
+       "key": "ActiveEffectLike",
+       "mode": "override",
+       "path": "flags.system.rageTempHP",
+       "value": 0
+      },
+      {
+       "damageType": "bleed",
+       "diceNumber": 2,
+       "dieSize": "d6",
+       "key": "DamageDice",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "spear-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "sky-kings-tomb-bestiary",
+   "actor": "Hryngar Rager",
+   "name": "Rage",
+   "level": 6,
+   "baseAc": 23,
+   "melee": [
+    {
+     "name": "Greataxe",
+     "slug": null,
+     "damage": [
+      "1d12+8"
+     ]
+    },
+    {
+     "name": "Composite Longbow",
+     "slug": null,
+     "damage": [
+      "1d8+6"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The monster hunter isn't @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging</p>\n<hr />\n<p><strong>Effect</strong> The monster hunter gains 9 temporary Hit Points that last until the rage ends. While raging, they deal 8 additional damage with melee attacks, gain a +10-foot status bonus to their Speed, and take a -1 penalty to AC. The monster hunter can't use concentrate actions except @UUID[Compendium.pf2e.actionspf2e.Item.BlAOM2X92SI6HMtJ]{Seek} and rage actions.</p>\n<p>The rage lasts for 1 minute, until there are no enemies the monster hunter can perceive, or until the monster hunter falls unconscious.</p>\n<p>Once the rage ends, the monster hunter can't again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.TraitRage",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "ac",
+       "value": -1
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.TraitRage",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "melee-strike-damage",
+       "value": 8
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.TraitRage",
+       "predicate": [
+        "self:effect:rage"
+       ],
+       "selector": "land-speed",
+       "value": 10
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "triumph-of-the-tusk-bestiary",
+   "actor": "Orc Raider",
+   "name": "Rage",
+   "level": 8,
+   "baseAc": 26,
+   "melee": [
+    {
+     "name": "Greatsword",
+     "slug": "greatsword",
+     "damage": [
+      "2d10+11"
+     ]
+    },
+    {
+     "name": "Bola",
+     "slug": "bola",
+     "damage": [
+      "2d8+9"
+     ]
+    }
+   ],
+   "item": {
+    "type": "action",
+    "name": "Rage",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> You aren't @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging.</p><hr /><p>You tap into your inner fury and begin raging. You gain a number of temporary Hit Points equal to your level plus your Constitution modifier. While you are raging:</p><ul><li>You deal 2 additional damage on melee Strikes. This additional damage is halved if your weapon or unarmed attack is agile.</li><li><p>You can't use actions with the concentrate trait unless they also have the rage trait. You can @UUID[Compendium.pf2e.actionspf2e.Item.BlAOM2X92SI6HMtJ]{Seek} while raging.</p></li></ul><p>Rage lasts for 1 minute, until you fall @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious}, or until the encounter ends, whichever comes first. You can't voluntarily stop raging. When you stop raging, you lose any remaining temporary Hit Points from Rage, and can't gain temporary Hit Points from using the Rage action again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.MaepXeSHiMoWDm7u]{Effect: Rage Temporary Hit Points Immunity}</p>"
+     },
+     "rules": [
+      {
+       "hideIfDisabled": true,
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:rage",
+        {
+         "not": "item:ranged"
+        }
+       ],
+       "selector": "strike-damage",
+       "slug": "rage",
+       "value": 2
+      },
+      {
+       "key": "AdjustModifier",
+       "mode": "multiply",
+       "predicate": [
+        "item:trait:agile"
+       ],
+       "priority": 95,
+       "selector": "strike-damage",
+       "slug": "rage",
+       "value": 0.5
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

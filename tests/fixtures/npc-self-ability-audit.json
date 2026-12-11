@@ -1,6 +1,6 @@
 {
-  "offeredCount": 128,
-  "notOfferedCount": 583,
+  "offeredCount": 152,
+  "notOfferedCount": 559,
   "familyCounts": {
     "allyEffectArea": 7,
     "allyHeal": 5,
@@ -12,12 +12,13 @@
     "dyingFeed": 1,
     "linkedEffectSelf": 5,
     "ownState": 8,
+    "rage": 24,
     "selfEffectAction": 26,
     "selfHeal": 53,
     "timedSelfState": 12
   },
   "shapeCounts": {
-    "characterLinkedEffect": 37,
+    "characterLinkedEffect": 13,
     "conditionalRider": 60,
     "handledElsewhere": 75,
     "multiStep": 14,
@@ -36,13 +37,6 @@
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
         "ticket": 1684
-      },
-      {
-        "ability": "Rage",
-        "creatureCount": 14,
-        "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1668
       },
       {
         "ability": "Consume Flesh",
@@ -116,7 +110,7 @@
         "creatureCount": 4,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1668
+        "ticket": 1586
       },
       {
         "ability": "Feast",
@@ -382,13 +376,6 @@
         "blockedBy": null
       },
       {
-        "ability": "Drunken Rage",
-        "creatureCount": 2,
-        "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1668
-      },
-      {
         "ability": "Feed on Magic",
         "creatureCount": 2,
         "shape": "requirementPredicate",
@@ -548,13 +535,6 @@
         "ticket": 1744
       },
       {
-        "ability": "Tainted Rage",
-        "creatureCount": 2,
-        "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1668
-      },
-      {
         "ability": "Take Root",
         "creatureCount": 2,
         "shape": "requirementPredicate",
@@ -662,13 +642,6 @@
         "neverOffered": "requires a direct superior supervising (narrative)"
       },
       {
-        "ability": "Armag's Rage",
-        "creatureCount": 1,
-        "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1668
-      },
-      {
         "ability": "Artificer's Command",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
@@ -694,13 +667,6 @@
         "creatureCount": 1,
         "shape": "handledElsewhere",
         "blockedBy": null
-      },
-      {
-        "ability": "Badger Rage",
-        "creatureCount": 1,
-        "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1668
       },
       {
         "ability": "Bark Orders",
@@ -900,13 +866,6 @@
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
         "ticket": 1762
-      },
-      {
-        "ability": "Celestial Rage",
-        "creatureCount": 1,
-        "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1668
       },
       {
         "ability": "Change Characters",
@@ -1215,13 +1174,6 @@
         "blockedBy": null
       },
       {
-        "ability": "Divine Frenzy",
-        "creatureCount": 1,
-        "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1668
-      },
-      {
         "ability": "Don Mask",
         "creatureCount": 1,
         "shape": "selfEffectOutsideGrammar",
@@ -1259,6 +1211,13 @@
         "creatureCount": 1,
         "shape": "handledElsewhere",
         "blockedBy": null
+      },
+      {
+        "ability": "Drunken Rage",
+        "creatureCount": 1,
+        "shape": "characterLinkedEffect",
+        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
+        "ticket": 1586
       },
       {
         "ability": "Dunk in Wax",
@@ -2054,13 +2013,6 @@
         "ticket": 1758
       },
       {
-        "ability": "Renewed Vigor",
-        "creatureCount": 1,
-        "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1668
-      },
-      {
         "ability": "Repentant Defiance",
         "creatureCount": 1,
         "shape": "notSelfBuff",
@@ -2107,13 +2059,6 @@
         "blockedBy": null
       },
       {
-        "ability": "Ruinous Rage",
-        "creatureCount": 1,
-        "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1668
-      },
-      {
         "ability": "Rupturing Shriek",
         "creatureCount": 1,
         "shape": "notSelfBuff",
@@ -2144,7 +2089,7 @@
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1668
+        "ticket": 1586
       },
       {
         "ability": "Scraping Clamor",
@@ -2434,13 +2379,6 @@
         ]
       },
       {
-        "ability": "Tempest Rage",
-        "creatureCount": 1,
-        "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1668
-      },
-      {
         "ability": "There, There",
         "creatureCount": 1,
         "shape": "requirementPredicate",
@@ -2628,13 +2566,11 @@
       "neverOffered": "requires a direct superior supervising (narrative)"
     },
     "Arcane Consumption": 1761,
-    "Armag's Rage": 1668,
     "Artificer's Command": 1759,
     "Asp Stance": 1747,
     "Avenge the Fallen": {
       "neverOffered": "requires a guarded creature that is Dying or died since the guard's last turn (a guarding relationship)"
     },
-    "Badger Rage": 1668,
     "Bark Orders": 1758,
     "Battle Cry": 1758,
     "Beseech the Spirits": 1747,
@@ -2667,7 +2603,6 @@
     "Captain's Command": 1759,
     "Carrion Eater": 1685,
     "Catchy Slogan": 1762,
-    "Celestial Rage": 1668,
     "Challenge Foe": 1760,
     "Change Characters": 1743,
     "Change Shape": 1743,
@@ -2715,7 +2650,6 @@
       "neverOffered": "needs a trapped soul or a consumed victim (9 texts, with level-dependent bonuses and a one-minute immunity), state the module has no model of; Overtake Soul is the grabbed-creature variant"
     },
     "Dire Warning": 1758,
-    "Divine Frenzy": 1668,
     "Divine Weapon": 1700,
     "Don Mask": 1748,
     "Drain Blood": 1684,
@@ -2725,7 +2659,7 @@
     "Drink Blood": 1684,
     "Drink Emotions": 1687,
     "Drink Essence": 1684,
-    "Drunken Rage": 1668,
+    "Drunken Rage": 1586,
     "Dunk in Wax": 1744,
     "Eat a Pickle": 1759,
     "Engaging Duel": 1760,
@@ -2734,7 +2668,7 @@
     "Eye Pluck": {
       "neverOffered": "a critical failure's sight penalty lasts until full HP or a healing spell and blinds when every eye is damaged; the module has no per-eye state"
     },
-    "Fanatical Frenzy": 1668,
+    "Fanatical Frenzy": 1586,
     "Feast": 1685,
     "Feed": 1688,
     "Feed on Despair": 1687,
@@ -2822,7 +2756,6 @@
     },
     "Profane Gift": 1759,
     "Pyre's Mercy": 1761,
-    "Rage": 1668,
     "Raise Bone Wall": {
       "neverOffered": "only in the Lower Vault of Droskar's Crucible (a named location)"
     },
@@ -2839,7 +2772,6 @@
     },
     "Remember, You're Under Oath": 1761,
     "Reminder of Doom": 1758,
-    "Renewed Vigor": 1668,
     "Restorative Familiar": 1702,
     "Restore Final Herald": {
       "neverOffered": "adventure-specific: Skurg must be in the Final Herald's space"
@@ -2849,10 +2781,9 @@
       "neverOffered": "its precision damage rider applies to a single marked creature until another is targeted, which the module does not track"
     },
     "Ride the Moonbeams": 1743,
-    "Ruinous Rage": 1668,
     "Sage's Analysis": 1760,
     "Sanguine Rain": 1762,
-    "Scent of Blood": 1668,
+    "Scent of Blood": 1586,
     "Scraping Clamor": 1762,
     "Self-Repair": {
       "neverOffered": "a hazard routine, not an NPC action: Aethusa's Prison heals, then the hazard deactivates and resets"
@@ -2892,14 +2823,12 @@
     "Suck Innards": 1684,
     "Surgical Rend": 1763,
     "Swig": 1744,
-    "Tainted Rage": 1668,
     "Take Root": 1684,
     "Technology Control": 1762,
     "Telepathic Ballad": [
       1748,
       1758
     ],
-    "Tempest Rage": 1668,
     "There, There": 1684,
     "Thrash": 1613,
     "Tooth Tug": {
@@ -3171,10 +3100,8 @@
     {
       "creature": "Bolar Of Stonemoor",
       "ability": "Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: 3 temporary HP, -1 AC, +2 damage with melee attacks; ends after 1 minute, when no enemy is perceivable, when it falls unconscious; can't rage again for a while"
     },
     {
       "creature": "Clockwork Amalgam",
@@ -3567,10 +3494,8 @@
     {
       "creature": "Grace \"The Rhino\" Owano",
       "ability": "Celestial Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: 20 temporary HP, -1 AC, +10 ft Speed, weakness unholy 10; can't use concentrate actions except rage actions; ends after 1 minute, when no enemy is perceivable, when it falls unconscious; can't rage again for a while"
     },
     {
       "creature": "Harmony In Agony",
@@ -3958,10 +3883,8 @@
     {
       "creature": "Corrupted Retainer",
       "ability": "Tainted Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: 5 temporary HP, -1 AC, +2 damage with melee attacks; can't use concentrate actions except Seek and rage actions; ends after 1 minute, when it falls unconscious"
     },
     {
       "creature": "Daring Danika",
@@ -3982,10 +3905,8 @@
     {
       "creature": "Drunken Brawler",
       "ability": "Drunken Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: 4 temporary HP, -1 AC, +1 damage with fist attacks; can't use concentrate actions except Seek and rage actions; ends after 1 minute, when it falls unconscious; then it is Fatigued; can't rage again for a while"
     },
     {
       "creature": "Dyzallin's Golem",
@@ -4020,18 +3941,14 @@
     {
       "creature": "Horba",
       "ability": "Tainted Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: 5 temporary HP, -1 AC, +2 damage with melee attacks; can't use concentrate actions except Seek and rage actions; ends after 1 minute, when it falls unconscious"
     },
     {
       "creature": "Kharostan",
       "ability": "Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: 30 temporary HP, -1 AC, +12 damage with melee attacks; can't use concentrate actions except Seek and rage actions; ends after 1 minute, when no enemy is perceivable, when it falls unconscious; can't rage again for a while"
     },
     {
       "creature": "Kharostan",
@@ -4151,18 +4068,14 @@
     {
       "creature": "Zashathal Head-Taker",
       "ability": "Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: 20 temporary HP, -1 AC, +12 damage with melee attacks; can't use concentrate actions except Seek and rage actions; ends after 1 minute, when no enemy is perceivable, when it falls unconscious; can't rage again for a while"
     },
     {
       "creature": "Zashathal Head-Taker",
       "ability": "Renewed Vigor",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "gains 12 temporary HP (not raging; temporary HP does not stack)"
     },
     {
       "creature": "Zinogyvaz",
@@ -4571,18 +4484,14 @@
     {
       "creature": "Akiros Ismort",
       "ability": "Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: 6 temporary HP, -1 AC, +2 damage with melee attacks; can't use concentrate actions; ends after 1 minute, when no enemy is perceivable, when it falls unconscious; can't rage again for a while"
     },
     {
       "creature": "Amiri (Level 1, Kingmaker)",
       "ability": "Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: temporary HP equal to level plus Constitution modifier, -1 AC, +2 damage with melee attacks; can't use concentrate actions except Seek and rage actions; can't stop raging by choice; ends after 1 minute, when no enemy is perceivable, when it falls unconscious; can't rage again for a while"
     },
     {
       "creature": "Ancient Wisp",
@@ -4593,10 +4502,8 @@
     {
       "creature": "Armag Twice-Born",
       "ability": "Armag's Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: -1 AC, +6 damage; ends after 1 minute, when it falls unconscious; then it is Fatigued"
     },
     {
       "creature": "Bloom Cultist",
@@ -4643,10 +4550,8 @@
     {
       "creature": "Kargstaad",
       "ability": "Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: 25 temporary HP, -1 AC, +12 damage with rock attacks, +6 damage with hatchet attacks; can't use concentrate actions except Seek and rage actions; ends after 1 minute, when it falls unconscious"
     },
     {
       "creature": "Prazil",
@@ -4726,10 +4631,8 @@
     {
       "creature": "Villamor Koth",
       "ability": "Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: 19 temporary HP, -2 AC, +12 damage with melee attacks; can't stop raging by choice; ends after 1 minute, when no enemy is perceivable, when it falls unconscious"
     },
     {
       "creature": "Vordakai",
@@ -4750,10 +4653,8 @@
     {
       "creature": "Charau-ka Butcher",
       "ability": "Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: temporary HP equal to level plus Constitution modifier, -1 AC, +2 damage with melee attacks; can't use concentrate actions except Seek and rage actions; can't stop raging by choice; ends after 1 minute, when no enemy is perceivable, when it falls unconscious; can't rage again for a while"
     },
     {
       "creature": "Coral Archdragon",
@@ -5154,18 +5055,14 @@
     {
       "creature": "Akki (Level 2)",
       "ability": "Tempest Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: 5 temporary HP, +1d4 electricity damage with Strike attacks; can't use concentrate actions except Seek and rage actions; ends after 1 minute, when it falls unconscious; can't rage again for a while"
     },
     {
       "creature": "Akki (Level 8)",
       "ability": "Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: 12 temporary HP, +6 electricity damage with melee attacks; can't use concentrate actions except Seek; ends after 1 minute, when it falls unconscious; can't rage again for a while"
     },
     {
       "creature": "Exthenios",
@@ -5877,10 +5774,8 @@
     {
       "creature": "Giant Badger",
       "ability": "Badger Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: -1 AC, +4 damage with jaws attacks, +2 damage with claw attacks; can't use concentrate actions except Seek; ends after 1 minute, when no enemy is perceivable, when it falls unconscious; can't rage again for a while"
     },
     {
       "creature": "Hadrinnex",
@@ -6712,10 +6607,8 @@
     {
       "creature": "Sibyl",
       "ability": "Divine Frenzy",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: -2 perception, -2 will, +2 spell-dc, +2 spell-attack-roll; can't use concentrate actions except Seek and Casting a Spell; can't stop raging by choice; ends after 1 minute, when it falls unconscious"
     },
     {
       "creature": "Standard Bearer",
@@ -6871,18 +6764,14 @@
     {
       "creature": "Ragewight (3-4)",
       "ability": "Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: 8 temporary HP, -1 AC, +2 damage with Strike attacks; ends after 1 minute, when it falls unconscious"
     },
     {
       "creature": "Ragewight (5-6)",
       "ability": "Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: 10 temporary HP, -1 AC, +2 damage with Strike attacks; ends after 1 minute, when it falls unconscious"
     },
     {
       "creature": "Semyon (7-8)",
@@ -7061,10 +6950,8 @@
     {
       "creature": "Recon Scout",
       "ability": "Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: 9 temporary HP, -1 AC, +10 ft Speed, +8 damage with melee attacks; can't use concentrate actions except Seek and rage actions; ends after 1 minute, when no enemy is perceivable, when it falls unconscious; can't rage again for a while"
     },
     {
       "creature": "Suhko (1-2)",
@@ -7569,10 +7456,8 @@
     {
       "creature": "Rage Rider",
       "ability": "Ruinous Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: -2 AC, +4 and +2d6 persistent bleed damage with spear attacks; can't use concentrate actions except Seek; ends after 1 minute, when no enemy is perceivable, when it falls unconscious; can't rage again for a while"
     },
     {
       "creature": "Saviya",
@@ -8147,10 +8032,8 @@
     {
       "creature": "Hryngar Rager",
       "ability": "Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: 9 temporary HP, -1 AC, +10 ft Speed, +8 damage with melee attacks; can't use concentrate actions except Seek and rage actions; ends after 1 minute, when no enemy is perceivable, when it falls unconscious; can't rage again for a while"
     },
     {
       "creature": "Stoneriver",
@@ -8460,10 +8343,8 @@
     {
       "creature": "Orc Raider",
       "ability": "Rage",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: temporary HP equal to level plus Constitution modifier, +2 damage with melee attacks; can't use concentrate actions except Seek and rage actions; can't stop raging by choice; ends after 1 minute, when it falls unconscious; can't rage again for a while"
     },
     {
       "creature": "Skinslough",
