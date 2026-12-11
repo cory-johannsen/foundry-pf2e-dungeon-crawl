@@ -204,3 +204,28 @@ export async function clearRegenerationAtCombatEnd(combat) {
     }
   }
 }
+
+// --- dying ----------------------------------------------------------------------
+
+const dyingValueOf = (actor) => {
+  const v = actor?.system?.attributes?.dying?.value ?? actor?.getCondition?.("dying")?.value;
+  return typeof v === "number" ? v : null;
+};
+
+/**
+ * `actor.increaseCondition("dying")`, except that a creature whose regeneration is active is
+ * never raised beyond Dying 3. An unreadable Dying value raises as before. Never changes
+ * anything for an actor without an active regeneration rule.
+ */
+export async function raiseDyingCapped(actor) {
+  let capped = false;
+  try {
+    const cap = dyingCap(actor);
+    const current = cap == null ? null : dyingValueOf(actor);
+    capped = cap != null && current != null && current >= cap;
+  } catch {
+    capped = false;
+  }
+  if (capped) return;
+  await actor.increaseCondition("dying");
+}

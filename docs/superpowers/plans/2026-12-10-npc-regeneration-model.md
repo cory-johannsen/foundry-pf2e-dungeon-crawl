@@ -104,11 +104,11 @@
 **Interfaces:**
 - `raiseDyingCapped(actor): Promise<void>`: `increaseCondition("dying")` unless `dyingCap(actor)` is set and the current Dying value is already at or above it. Both sites call it instead of `increaseCondition("dying")` directly.
 
-- [ ] **Step 1: Write failing tests:** a character with active regeneration at Dying 3 stays at 3 and at Dying 2 rises to 3; deactivated regeneration or no rule raises normally; an NPC defeat path is unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-regeneration-dying.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1671: regeneration caps Dying at 3`.
+- [x] **Step 1: Write failing tests:** a character with active regeneration at Dying 3 stays at 3 and at Dying 2 rises to 3; deactivated regeneration or no rule raises normally; an NPC defeat path is unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/npc-regeneration-dying.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1671: regeneration caps Dying at 3`.
 
 ### Task 5: `regenerationActive` and Forced Regeneration
 

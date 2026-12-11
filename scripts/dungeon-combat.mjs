@@ -70,6 +70,7 @@ import {
 } from "./agent-candidates.mjs";
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
+import { raiseDyingCapped } from "./npc-regeneration.mjs"; // #1671
 import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp, evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, roundGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
@@ -12295,7 +12296,7 @@ export async function applyDefeatIfReducedToZero(target) {
   // handles the drop replaces the normal defeat.
   if (deathCombat && (await applyOtherDropReactionsAtSeam(deathCombat, target))) return;
   if (target.actor?.type === "character") {
-    await target.actor.increaseCondition("dying");
+    await raiseDyingCapped(target.actor); // #1671
     // #1065: a party character that reaches its dying limit leaves a corpse.
     if (isPcDead(target.actor)) await writePcCorpseRecords(target.actor);
   } else if (!target.isDefeated) {
@@ -13550,7 +13551,7 @@ export async function applyDuePendingReawakens(combat) {
     try {
       const combatant = combat.combatants.get?.(entry.combatantId) ?? combat.combatants.find((c) => c.id === entry.combatantId);
       if (!combatant?.actor || combatant.isDefeated) continue;
-      await combatant.actor.increaseCondition("dying");
+      await raiseDyingCapped(combatant.actor); // #1671
       if (combatant.actor.type !== "character") await combatant.update({ defeated: true });
       await ChatMessage.create({
         content: `<p><strong>${esc(combatant.name)}</strong> has been returned to life by ${esc(entry.reactorName)}'s Reawaken! and is Dying 1.</p>`,
