@@ -218,7 +218,8 @@ function walkCells(ctx, cells, feet) {
     const rect = { gx: cell.gx, gy: cell.gy, gw: moverFootprint.gw ?? 1, gh: moverFootprint.gh ?? 1 };
     if (occupants.some((o) => rectsOverlap(rect, o))) { stoppedBy = "occupied"; break; }
     const outOfBounds = bounds && (cell.gx < bounds.gx0 || cell.gy < bounds.gy0 || cell.gx > bounds.gx1 || cell.gy > bounds.gy1);
-    if (outOfBounds || isBlocked(prev, cell)) { stoppedBy = "wall"; break; }
+    // #1843: a forbidden zone stops a forced move at the last allowed cell, exactly as a wall does.
+    if (outOfBounds || isBlocked(prev, cell) || ctx.isForbidden?.(cell, moverFootprint)) { stoppedBy = "wall"; break; }
     const next = stepCost(prev, cell, diagonals);
     spent += next.cost;
     diagonals = next.diagonalsSoFar;

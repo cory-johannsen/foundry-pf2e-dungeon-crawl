@@ -9,11 +9,12 @@
  * (PF2e environmentFeature / native modifyMovementCost / rubble / uneven)
  * costs extra. `swim` is special-cased: only water is enterable. */
 export const MODE_RULES = Object.freeze({
-  land: { blockedBy: ["water", "lava", "chasm", "climbable"], difficult: true },
-  climb: { blockedBy: ["water", "lava", "chasm"], difficult: true, enterableIf: "climbable" },
-  fly: { blockedBy: ["ceiling"], difficult: false },
-  swim: { blockedBy: [], difficult: false, onlyIn: "water" },
-  burrow: { blockedBy: ["stone"], difficult: false },
+  // #1843: `forbidden` (a GM-drawn solid art-only area) bars every mode; see forbiddenRegionIds.
+  land: { blockedBy: ["water", "lava", "chasm", "climbable", "forbidden"], difficult: true },
+  climb: { blockedBy: ["water", "lava", "chasm", "forbidden"], difficult: true, enterableIf: "climbable" },
+  fly: { blockedBy: ["ceiling", "forbidden"], difficult: false },
+  swim: { blockedBy: ["forbidden"], difficult: false, onlyIn: "water" },
+  burrow: { blockedBy: ["stone", "forbidden"], difficult: false },
 });
 
 const TERRAIN_FEATURES_ON_GROUND = new Set(["land", "climb"]);
@@ -55,6 +56,43 @@ function hasRealSpeed(actor, type) {
   return Array.isArray(speed?.otherSpeeds) && speed.otherSpeeds.some((s) => s?.type === type);
 }
 
+/** #1843: ids of the forbidden Regions covering any square of the `footprint` at `cell` (empty with no cell). */
+function forbiddenRegionsUnder(terrainContext, cell, footprint, elevation, mode = null) {
+  const ids = new Set();
+  if (!cell) return ids;
+  for (let fx = 0; fx < footprint.gw; fx += 1) {
+    for (let fy = 0; fy < footprint.gh; fy += 1) {
+      try {
+        for (const zone of terrainContext.at({ gx: cell.gx + fx, gy: cell.gy + fy }, elevation, mode).zones ?? []) {
+          if (zone.kind === "forbidden" && zone.regionId) ids.add(zone.regionId);
+        }
+      } catch { /* a failed read leaves nothing exempt */ }
+    }
+  }
+  return ids;
+}
+
+/**
+ * #1843: `(cell, fp?) => boolean`, true when any square of the footprint at `cell` lies in a forbidden
+ * zone. A placement site (teleport, summon, carry, swallow exit) calls it bare; a forced move passes
+ * `startCell` so the zone(s) the creature already stands in do not bar it. A failed read is not forbidden.
+ */
+export function forbiddenZoneCheck(terrainContext, elevation = 0, { startCell = null, footprint = { gw: 1, gh: 1 } } = {}) {
+  const startZones = forbiddenRegionsUnder(terrainContext, startCell, footprint, elevation);
+  return (cell, fp = footprint) => {
+    for (let fx = 0; fx < fp.gw; fx += 1) {
+      for (let fy = 0; fy < fp.gh; fy += 1) {
+        try {
+          for (const zone of terrainContext.at({ gx: cell.gx + fx, gy: cell.gy + fy }, elevation).zones ?? []) {
+            if (zone.kind === "forbidden" && !(zone.regionId && startZones.has(zone.regionId))) return true;
+          }
+        } catch { /* a failed read is not forbidden */ }
+      }
+    }
+    return false;
+  };
+}
+
 /**
  * `(cell) => cost` for a mover in `mode` at `elevation`. `terrainContext` is
  * makeTerrainContext's result (never null here -- callers pass nothing in a
@@ -65,8 +103,9 @@ function hasRealSpeed(actor, type) {
  * mover is an enemy of that token; a zone with `enemyOnlyOfTokenId` is skipped for a mover that is
  * not (and applies to everyone when `isEnemyOf` is not supplied).
  */
-export function buildCellCost(terrainContext, mode, actor, elevation, { tokenId = actor?.tokenId ?? null, footprint = { gw: 1, gh: 1 }, isEnemyOf = null } = {}) {
+export function buildCellCost(terrainContext, mode, actor, elevation, { tokenId = actor?.tokenId ?? null, footprint = { gw: 1, gh: 1 }, isEnemyOf = null, startCell = null } = {}) {
   const rules = MODE_RULES[mode] ?? MODE_RULES.land;
+  const startZones = forbiddenRegionsUnder(terrainContext, startCell, footprint, elevation, mode);
   const costOfCell = (cell) => {
     let terrain;
     try {
@@ -78,6 +117,11 @@ export function buildCellCost(terrainContext, mode, actor, elevation, { tokenId 
     let scopedExtra = 0;
     let uneven = false;
     for (const zone of terrain.zones ?? [...terrain.kinds].map((kind) => ({ kind }))) {
+      if (zone.kind === "forbidden") {
+        // #1843: first, and ignoring appliesToModes/levels/exclusions: a barrier is never a mere cost.
+        if (!(zone.regionId && startZones.has(zone.regionId))) return Infinity;
+        continue;
+      }
       if (zone.excludeSourceTokenId && zone.excludeSourceTokenId === tokenId) continue;
       if (zone.enemyOnlyOfTokenId && typeof isEnemyOf === "function" && !isEnemyOf(zone.enemyOnlyOfTokenId)) continue; // #1702
       if (zone.levels) {

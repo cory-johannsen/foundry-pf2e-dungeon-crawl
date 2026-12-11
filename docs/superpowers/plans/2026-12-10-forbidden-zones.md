@@ -55,11 +55,11 @@
 **Interfaces:**
 - Produces: `buildCellCost(terrainContext, mode, actor, elevation, { tokenId, footprint, startCell })`; zones `{ kind, regionId, ... }`.
 
-- [ ] **Step 1: Write failing tests:** `Infinity` for forbidden in each of the five modes (including climb with a `climbable` zone and swim in water); a path routes around a zone (use `findPath` with the cost function); a path exists from a start inside a zone and cannot enter a different forbidden zone; a footprint touching a zone is barred; `regionId` appears on zones.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/terrain-modes.test.mjs tests/terrain.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** `Infinity` for forbidden in each of the five modes (including climb with a `climbable` zone and swim in water); a path routes around a zone (use `findPath` with the cost function); a path exists from a start inside a zone and cannot enter a different forbidden zone; a footprint touching a zone is barred; `regionId` appears on zones.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/terrain-modes.test.mjs tests/terrain.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "feat: a forbidden Terrain kind barred in every movement mode (Refs #1843)"
@@ -71,11 +71,11 @@ git commit -m "feat: a forbidden Terrain kind barred in every movement mode (Ref
 - Modify: `scripts/dungeon-combat.mjs` (`buildMoverCellCost` passes `startCell: tokenCell(combatant.token, gridSize)`), `scripts/agent-action-display.mjs` (the `blocked-by-terrain` `gmNote` names a forbidden zone when `terrainKind === "forbidden"`; the worker finds how `terrainKind` reaches the display and passes it through)
 - Test: `tests/dungeon-combat-terrain-forbidden.test.mjs` (new), `tests/agent-action-display.test.mjs` (add)
 
-- [ ] **Step 1: Write failing tests:** a posture walk toward a target behind a forbidden strip returns `blocked-by-terrain` with `terrainKind: "forbidden"`; a combatant standing in a zone walks out; a route around the zone is taken when one exists; the display note for `forbidden` names the zone and other kinds keep today's note.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-terrain-forbidden.test.mjs tests/agent-action-display.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus the existing terrain movement tests (`tests/dungeon-combat*terrain*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** a posture walk toward a target behind a forbidden strip returns `blocked-by-terrain` with `terrainKind: "forbidden"`; a combatant standing in a zone walks out; a route around the zone is taken when one exists; the display note for `forbidden` names the zone and other kinds keep today's note.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-terrain-forbidden.test.mjs tests/agent-action-display.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus the existing terrain movement tests (`tests/dungeon-combat*terrain*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: AI movement honors forbidden zones and explains the block (Refs #1843)"
@@ -90,11 +90,11 @@ git commit -m "feat: AI movement honors forbidden zones and explains the block (
 **Interfaces:**
 - Produces: `forbiddenCellChecker(combat): ((cell, footprint) => boolean) | null`.
 
-- [ ] **Step 1: Write failing tests**, one per site: teleport never picks a forbidden destination; a push stops at the last allowed cell; a pull stops short of a zone; a carried captive is not placed in a zone (and the grab releases with the GM note when that leaves no open square); a summon spawns on the nearest non-forbidden square; a scene with no terrain Regions behaves exactly as before.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-forbidden-placements.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement**, recording the final site list in the PR body (every site checked, and any left out with the reason).
-- [ ] **Step 4: Run to verify pass:** same command plus `tests/npc-carry-move.test.mjs` and the push/pull/teleport suites. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests**, one per site: teleport never picks a forbidden destination; a push stops at the last allowed cell; a pull stops short of a zone; a carried captive is not placed in a zone (and the grab releases with the GM note when that leaves no open square); a summon spawns on the nearest non-forbidden square; a scene with no terrain Regions behaves exactly as before.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-forbidden-placements.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement**, recording the final site list in the PR body (every site checked, and any left out with the reason).
+- [x] **Step 4: Run to verify pass:** same command plus `tests/npc-carry-move.test.mjs` and the push/pull/teleport suites. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: teleport, push, carry and summon placements skip forbidden zones (Refs #1843)"
@@ -102,8 +102,8 @@ git commit -m "feat: teleport, push, carry and summon placements skip forbidden 
 
 ### Task 4: Full suite, version bump, PR
 
-- [ ] **Step 1:** `npx vitest run` Expected: PASS.
-- [ ] **Step 2:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 1:** `npx vitest run` Expected: PASS.
+- [x] **Step 2:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
 - [ ] **Step 3: PR.** Body says "Refs #1843" (no closing keyword) and lists the placement sites. It needs a live check (draw a forbidden Region over an art-only wall, run a combat, confirm the AI paths around it), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add module.json
