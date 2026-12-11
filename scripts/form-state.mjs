@@ -137,7 +137,7 @@ export const CANDIDATE_TYPE_CLASS = Object.freeze({
   stride: "other", strike: "other", multiStrike: "other", maneuver: "other", seek: "other", endTurn: "other",
   breathWeapon: "other", npcAbility: "other", npcMove: "other", npcStrike: "other", npcSelf: "other",
   npcSummon: "other", commandMinion: "other", dismissSummon: "other", dismissBeauty: "other", areaMove: "other",
-  solidifyMist: "other", escapeMist: "other", entanglingRune: "other", escapeRune: "other",
+  solidifyMist: "other", escapeMist: "other", entanglingRune: "other", escapeRune: "other", escapeWeb: "other",
   sustain: "other", dismissMark: "other", suppressCurse: "other", saveOutcomeEscape: "other",
 });
 

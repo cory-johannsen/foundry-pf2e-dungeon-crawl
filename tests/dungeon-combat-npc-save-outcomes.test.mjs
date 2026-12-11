@@ -491,13 +491,27 @@ describe("affliction exposure end to end (#1103)", () => {
     expect(effectsOf(pcs[0]).some((e) => e.flags?.[MODULE]?.affliction)).toBe(false);
   });
 
-  it("Flash Web: Immobilized, Sickened 1, numbing toxin stage 1, and the sickened-lock GM note", async () => {
+  it("Flash Web: Immobilized, Sickened 1, numbing toxin stage 1, and the Sickened-lock marker (#1663)", async () => {
     const { pcs, combat } = prepare("Shriezyx", "Flash Web", "flash-web", "failure");
     await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
     const calls = pcs[0].actor.increaseCondition.mock.calls.map((c) => c[0]);
     expect(calls).toEqual(expect.arrayContaining(["immobilized", "sickened", "clumsy"]));
     expect(effectsOf(pcs[0]).some((e) => e.flags?.[MODULE]?.affliction?.slug === "numbing-toxin")).toBe(true);
-    expect(whispersText()).toContain("can't reduce its sickened condition until it Escapes (DC 20)");
+    const web = effectsOf(pcs[0]).find((e) => e.flags?.[MODULE]?.flashWeb);
+    expect(web?.flags[MODULE].flashWeb).toMatchObject({ lockedCondition: "sickened", escapeDc: 20 });
+    expect(whispersText()).not.toContain("the module does not enforce this");
+  });
+
+  it("Flash Web: a success applies no marker and no conditions (#1663)", async () => {
+    const { pcs, combat } = prepare("Shriezyx", "Flash Web", "flash-web", "success");
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(effectsOf(pcs[0]).some((e) => e.flags?.[MODULE]?.flashWeb)).toBe(false);
+  });
+
+  it("Flash Web: a critical failure gets the same marker as a failure (#1663)", async () => {
+    const { pcs, combat } = prepare("Shriezyx", "Flash Web", "flash-web", "criticalFailure");
+    await applyAgentDecision(combat, "hag", "npcAbility:ab1:pc1", "r");
+    expect(effectsOf(pcs[0]).some((e) => e.flags?.[MODULE]?.flashWeb?.lockedCondition === "sickened")).toBe(true);
   });
 
   it("Steal Breath: exposed to black apoxia on every degree, with the can't-speak and requirement GM notes", async () => {

@@ -10,6 +10,7 @@
  *
  * #1609: chosenSkillPair (Steal Knowledge) pairs a target penalty with an actor bonus.
  * #1612: unveilSecret (Unveil Secret) creates the marker effect that locks Frightened (unveil-secret.mjs).
+ * #1663: flashWeb (Flash Web) creates the marker effect that locks Sickened until an Escape (flash-web.mjs).
  * #1610: destroyLiquids (Corrupt Water) only QUEUES the target's at-risk items
  * (ctx.queueDestruction); the GM-confirmed dialog is the sole deleter.
  *
@@ -26,6 +27,7 @@ import { buildCurseRecord, applyCurseTokenFilter } from "./curse.mjs";
 import { applyExposure } from "./afflictions.mjs";
 import { atRiskItems } from "./liquid-items.mjs";
 import { applyUnveilSecret } from "./unveil-secret.mjs";
+import { applyFlashWeb } from "./flash-web.mjs";
 import { applySpellEffects } from "./npc-spell-outcome.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -523,6 +525,9 @@ async function applyOne(ctx, effect) {
       return applyAuraMarker(ctx, effect);
     case "unveilSecret":
       await applyUnveilSecret(ctx, effect, { createEffect: createTimedEffectFromRules });
+      return describeOutcomeEffect(effect);
+    case "flashWeb":
+      await applyFlashWeb(ctx, effect, { createEffect: createTimedEffectFromRules });
       return describeOutcomeEffect(effect);
     case "hostileActionBlock": {
       // Enforcement is the GM's for the aura-linked kind. #1105: a Charm marker

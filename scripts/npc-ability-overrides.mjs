@@ -162,8 +162,9 @@ export const NPC_ABILITY_OVERRIDES = Object.freeze([
     // exposed to numbing toxin" on a failure (a critical failure is a
     // failure: the text has no degree blocks); the Sickened 1 sentence also
     // applies on a failure. "Can't reduce its sickened condition until it
-    // Escapes (DC 20)" is not modeled -- the GM is told (#1103 owner decision:
-    // the gmNoted exception of #1097). Range ("within 30 feet") is the item's.
+    // Escapes (DC 20)" is the flashWeb outcome (#1663): a module marker effect
+    // that locks Sickened (flash-web.mjs) until an Escape frees the creature.
+    // Range ("within 30 feet") is the item's.
     verifiedText: [
       "The shriezyx's shoots a fleshy web at a target within 30 feet.",
       "must succeed at a @Check[reflex|dc:20] save or become Immobilized and exposed to numbing toxin.",
@@ -174,12 +175,10 @@ export const NPC_ABILITY_OVERRIDES = Object.freeze([
         criticalSuccess: degree([], { none: true }),
         success: degree([], { none: true }),
         failure: degree([cond("immobilized"), cond("sickened", 1)], {
-          effects: [expose("numbing toxin")],
-          gmNote: "Flash Web: the target can't reduce its sickened condition until it Escapes (DC 20); the module does not enforce this.",
+          effects: [expose("numbing toxin"), { kind: "flashWeb", escapeDc: 20 }],
         }),
         criticalFailure: degree([cond("immobilized"), cond("sickened", 1)], {
-          effects: [expose("numbing toxin")],
-          gmNote: "Flash Web: the target can't reduce its sickened condition until it Escapes (DC 20); the module does not enforce this.",
+          effects: [expose("numbing toxin"), { kind: "flashWeb", escapeDc: 20 }],
         }),
       },
     },

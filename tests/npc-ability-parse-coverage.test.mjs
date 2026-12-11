@@ -210,7 +210,7 @@ describe('randomTable shape and remainder inventory (#988)', () => {
 describe('custom outcome kind counters (#987)', () => {
   it('counts the abilities using each new outcome kind', () => {
     expect(golden.effectKindCounts).toEqual({
-      auraMarker: 4, breath: 2, chosenSkillPair: 6, damageTypeCurse: 2, destroyLiquids: 4, dropHeldItems: 1, forcedMove: 2, grantEffect: 1, restrictActions: 1, rollTwiceModifier: 1, nextRollModifier: 1, wasteActions: 1, traitCurse: 2, expose: 3, unveilSecret: 4,
+      auraMarker: 4, breath: 2, chosenSkillPair: 6, damageTypeCurse: 2, destroyLiquids: 4, dropHeldItems: 1, forcedMove: 2, grantEffect: 1, restrictActions: 1, rollTwiceModifier: 1, nextRollModifier: 1, wasteActions: 1, traitCurse: 2, expose: 3, unveilSecret: 4, flashWeb: 1,
     });
   });
 });
@@ -242,18 +242,17 @@ describe('aura-linked counter and gmNoted pieces (#1097)', () => {
 });
 
 describe('override gmNoted pieces (#1103)', () => {
-  it('Flash Web and Steal Breath are auto overrides whose unmodeled riders are GM-noted', () => {
+  it('Steal Breath (and the dragons) stay auto overrides whose unmodeled riders are GM-noted; Flash Web no longer is (#1663)', () => {
     const noted = Object.fromEntries(golden.overrideGmNoted.map((g) => [g.creature, g.notes.join(' ')]));
     // #1608: plus the six White Dragons' Shape Ice (critical failure move-off note).
     // #1610: and the four Black Dragons' Corrupt Water (the befouled liquid is environmental).
     expect(Object.keys(noted).sort()).toEqual([
       'Black Dragon (Adult)', 'Black Dragon (Adult, Spellcaster)', 'Black Dragon (Ancient)', 'Black Dragon (Ancient, Spellcaster)',
-      'Kurobozu', 'Shriezyx', 'White Dragon (Adult)', 'White Dragon (Adult, Spellcaster)', 'White Dragon (Ancient)',
+      'Kurobozu', 'White Dragon (Adult)', 'White Dragon (Adult, Spellcaster)', 'White Dragon (Ancient)',
       'White Dragon (Ancient, Spellcaster)', 'White Dragon (Young)', 'White Dragon (Young, Spellcaster)',
     ]);
     expect(noted['White Dragon (Young)']).toMatch(/move the creature off the ice by hand/);
     expect(noted['Black Dragon (Adult)']).toMatch(/permanently befouled/);
-    expect(noted.Shriezyx).toMatch(/can't reduce its sickened condition until it Escapes \(DC 20\)/);
     expect(noted.Kurobozu).toMatch(/can't speak for 1 minute/);
     expect(noted.Kurobozu).toMatch(/reeks of carrion/);
     expect(noted.Kurobozu).toMatch(/Paralyzed, Slowed, Stunned, or Unconscious/);

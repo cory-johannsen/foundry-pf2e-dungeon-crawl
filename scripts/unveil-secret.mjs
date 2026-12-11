@@ -44,12 +44,37 @@ export function markerOf(actor, { condition = null } = {}) {
   return null;
 }
 
-/** Whether a live marker currently locks `actor`'s Frightened. */
-export function isFrightenedLocked(actor) {
-  return !!markerOf(actor, { condition: "frightened" });
+/**
+ * #1663: the marker flags that lock a condition. A marker names the condition it
+ * locks in `lockedCondition`: Unveil Secret locks Frightened, Flash Web
+ * (flash-web.mjs) locks Sickened. `markerOf` above still reads only Unveil Secret
+ * markers (the reveal path imports it); the lock reads both.
+ */
+export const LOCK_MARKER_FLAGS = Object.freeze(["unveilSecret", "flashWeb"]);
+
+/** A live (not expired) marker on `actor` that locks `condition`, or null. */
+export function lockMarkerOf(actor, condition) {
+  if (!condition) return null;
+  for (const e of actor?.itemTypes?.effect ?? []) {
+    if (e?.isExpired) continue;
+    for (const name of LOCK_MARKER_FLAGS) {
+      if (e?.flags?.[MODULE_ID]?.[name]?.lockedCondition === condition) return e;
+    }
+  }
+  return null;
 }
 
-const isFrightenedCondition = (item) => item?.type === "condition" && item?.slug === "frightened";
+/** Whether a live marker currently locks `actor`'s `condition` (slug). */
+export function isConditionLocked(actor, condition) {
+  return !!lockMarkerOf(actor, condition);
+}
+
+/** Whether a live marker currently locks `actor`'s Frightened. */
+export function isFrightenedLocked(actor) {
+  return isConditionLocked(actor, "frightened");
+}
+
+const isConditionItem = (item, condition) => item?.type === "condition" && !!condition && item?.slug === condition;
 
 function changedValue(changes) {
   const flat = changes?.["system.value.value"];
@@ -57,43 +82,50 @@ function changedValue(changes) {
   return changes?.system?.value?.value;
 }
 
-/** Pure: does this update lower a Frightened value while a marker lives? */
-export function shouldBlockFrightenedChange({ item, changes, markerLive }) {
-  if (!markerLive || !isFrightenedCondition(item)) return false;
+/** Pure: does this update lower the value of the `condition` item while its marker lives? */
+export function shouldBlockConditionChange({ item, changes, markerLive, condition }) {
+  if (!markerLive || !isConditionItem(item, condition)) return false;
   const next = Number(changedValue(changes));
   const prev = Number(item?.system?.value?.value);
   if (changedValue(changes) === undefined || !Number.isFinite(next) || !Number.isFinite(prev)) return false;
   return next < prev;
 }
 
-/** Pure: is this deletion of Frightened blocked? Only a non-GM user's, while a marker lives. */
-export function shouldBlockFrightenedDelete({ item, markerLive, isGm }) {
-  return !!markerLive && !isGm && isFrightenedCondition(item);
+/** Pure: is this deletion of the `condition` item blocked? Only a non-GM user's, while its marker lives. */
+export function shouldBlockConditionDelete({ item, markerLive, isGm, condition }) {
+  return !!markerLive && !isGm && isConditionItem(item, condition);
 }
 
-const actorOfItem = (item) => item?.actor ?? item?.parent ?? null;
+/** The #1612 Frightened wrappers. */
+export const shouldBlockFrightenedChange = ({ item, changes, markerLive }) =>
+  shouldBlockConditionChange({ item, changes, markerLive, condition: "frightened" });
+export const shouldBlockFrightenedDelete = ({ item, markerLive, isGm }) =>
+  shouldBlockConditionDelete({ item, markerLive, isGm, condition: "frightened" });
 
-/** `preUpdateItem`: returns false (cancel) when the update lowers a locked Frightened. */
+const actorOfItem = (item) => item?.actor ?? item?.parent ?? null;
+const isConditionType = (item) => item?.type === "condition" && typeof item?.slug === "string";
+
+/** `preUpdateItem`: returns false (cancel) when the update lowers a locked condition (#1612 Frightened, #1663 Sickened). */
 export function handlePreUpdateItem(item, changes) {
   try {
-    if (!isFrightenedCondition(item)) return undefined;
-    const markerLive = isFrightenedLocked(actorOfItem(item));
-    return shouldBlockFrightenedChange({ item, changes, markerLive }) ? false : undefined;
+    if (!isConditionType(item)) return undefined;
+    const markerLive = isConditionLocked(actorOfItem(item), item.slug);
+    return shouldBlockConditionChange({ item, changes, markerLive, condition: item.slug }) ? false : undefined;
   } catch (err) {
-    console.error(`${MODULE_ID} | #1612: Frightened lock (update) failed:`, err?.message ?? err);
+    console.error(`${MODULE_ID} | #1612/#1663: condition lock (update) failed:`, err?.message ?? err);
     return undefined;
   }
 }
 
-/** `preDeleteItem`: returns false (cancel) for a non-GM deletion of a locked Frightened. */
+/** `preDeleteItem`: returns false (cancel) for a non-GM deletion of a locked condition. */
 export function handlePreDeleteItem(item, _options, userId, { users = globalThis.game?.users } = {}) {
   try {
-    if (!isFrightenedCondition(item)) return undefined;
-    const markerLive = isFrightenedLocked(actorOfItem(item));
+    if (!isConditionType(item)) return undefined;
+    const markerLive = isConditionLocked(actorOfItem(item), item.slug);
     const isGm = users?.get?.(userId)?.isGM === true;
-    return shouldBlockFrightenedDelete({ item, markerLive, isGm }) ? false : undefined;
+    return shouldBlockConditionDelete({ item, markerLive, isGm, condition: item.slug }) ? false : undefined;
   } catch (err) {
-    console.error(`${MODULE_ID} | #1612: Frightened lock (delete) failed:`, err?.message ?? err);
+    console.error(`${MODULE_ID} | #1612/#1663: condition lock (delete) failed:`, err?.message ?? err);
     return undefined;
   }
 }

@@ -109,6 +109,7 @@ import { registerSubmergedHooks } from "./submerged-regions.mjs"; // #1201
 import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard, handleCounteractMessage, isCounteractMessage, classifyCounteractMessage, counteractBeatsCurse, refreshTokenFilter, registerCurseItemIcons } from "./curse.mjs";
 import { confirmDestruction, applyDestruction } from "./item-destruction-dialog.mjs";
 import { isFrightenedLocked } from "./unveil-secret.mjs";
+import { flashWebMarkerOf, escapeWebCandidates, executeEscapeWeb, freeFromWeb } from "./flash-web.mjs";
 import { mirrorImmunity, resolveImmunityContext, secondsWindow } from "./immunity-effect.mjs";
 import { findSaveOutcomeEffects, applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating, removeStealKnowledgePartner, createRemainingAir } from "./save-outcome-effects.mjs";
 import {
@@ -9380,6 +9381,8 @@ export function computeAreaMoveEntries(combat, combatant, actionsRemaining) {
     for (const c of escapeMistCandidates(combatant, mistDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeMist" });
     // #1611: a creature held by an Entangling Rune may Escape too (1 action).
     for (const c of escapeRuneCandidates(combatant, runeDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeRune" });
+    // #1663: a creature caught in a Flash Web may Escape the web (1 action).
+    for (const c of escapeWebCandidates(combatant, webDeps(combat))) entries.push({ ...c, itemId: null, descriptorKey: "escapeWeb" });
     // #1421: a swallowed creature may Escape from inside the swallower (1 action).
     for (const c of swallowEscapeCandidates(combatant, { combat })) entries.push({ ...c, itemId: null, descriptorKey: "escapeSwallow" });
   }
@@ -9413,6 +9416,18 @@ function mistDeps(combat) {
   };
 }
 
+/** #1663: the deps for Escaping a Flash Web: the marker (its Escape DC), freeing
+ * (marker and Immobilized) and the same Athletics/Acrobatics roll as the mist. */
+function webDeps(combat) {
+  return {
+    markerOf: (c) => {
+      const marker = flashWebMarkerOf(c?.actor);
+      return marker ? { escapeDC: marker.flags?.[MODULE_ID]?.flashWeb?.escapeDc ?? 20 } : null;
+    },
+    free: (c) => freeFromWeb(c.actor),
+    rollSkill: mistDeps(combat).rollSkill,
+  };
+}
 
 // ---------------------------------------------------------------------------
 // #1611: Entangling Rune (trigger-rune.mjs over the trigger Region behavior)
@@ -26667,6 +26682,11 @@ export async function applyAgentDecision(
     executionResult = result;
   } else if (candidate.type === "escapeRune") {
     const result = await executeEscapeRune(combatant, runeDeps(combat));
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "escapeWeb") {
+    // #1663: Escape from a Flash Web (Athletics or Acrobatics vs the marker's DC).
+    const result = await executeEscapeWeb(combatant, webDeps(combat));
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     executionResult = result;
   } else if (candidate.type === "escapeSwallow") {

@@ -101,13 +101,6 @@
   },
   "overrideGmNoted": [
     {
-      "creature": "Shriezyx",
-      "ability": "Flash Web",
-      "notes": [
-        "Flash Web: the target can't reduce its sickened condition until it Escapes (DC 20); the module does not enforce this."
-      ]
-    },
-    {
       "creature": "Black Dragon (Adult, Spellcaster)",
       "ability": "Corrupt Water",
       "notes": [
@@ -194,6 +187,7 @@
     "destroyLiquids": 4,
     "dropHeldItems": 1,
     "expose": 3,
+    "flashWeb": 1,
     "forcedMove": 2,
     "grantEffect": 1,
     "nextRollModifier": 1,
@@ -3114,13 +3108,11 @@
       "ability": "Flash Web",
       "mode": "auto",
       "family": "override",
-      "summary": "reflex DC 20, single target within 30 ft; success: no effect; failure: immobilized, sickened 1, exposed to numbing toxin; critical failure: immobilized, sickened 1, exposed to numbing toxin",
+      "summary": "reflex DC 20, single target within 30 ft; success: no effect; failure: immobilized, sickened 1, exposed to numbing toxin, can't reduce Sickened until it Escapes (DC 20); critical failure: immobilized, sickened 1, exposed to numbing toxin, can't reduce Sickened until it Escapes (DC 20)",
       "reasons": [],
       "effectKinds": [
-        "expose"
-      ],
-      "gmNotes": [
-        "Flash Web: the target can't reduce its sickened condition until it Escapes (DC 20); the module does not enforce this."
+        "expose",
+        "flashWeb"
       ]
     },
     {

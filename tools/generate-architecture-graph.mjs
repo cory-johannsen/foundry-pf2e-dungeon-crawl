@@ -118,6 +118,7 @@ const GROUPS = [
         "scripts/save-outcome-hooks.mjs",
         "scripts/immunity-effect.mjs",
         "scripts/unveil-secret.mjs",
+        "scripts/flash-web.mjs", // #1663
         "scripts/breath-math.mjs",
         "scripts/breath-hooks.mjs",
         "scripts/submerged-regions.mjs",
