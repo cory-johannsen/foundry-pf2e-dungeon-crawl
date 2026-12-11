@@ -22,8 +22,10 @@ Anything else is a runtime or tooling change and bumps as above: `scripts/`,
 mixes docs and any non-docs file bumps (the mix is not docs-only).  Past
 docs-only bumps stay as they are, and version numbers are still never
 reused: a docs-only merge simply leaves `module.json` as `origin/main` has
-it.  No hook or CI check enforces the bump, so this rule is the whole
-mechanism.
+it.  The `test` workflow's version check (#2064,
+`tools/check-version-bump.mjs`) fails a non-docs PR whose version is not above
+main's or was already released or used, and flags a duplicate that reaches
+main; no hook enforces it locally, so the rule above is still yours to follow.
 
 **Two modules, two versions (#1992).**  Creature art and its packs ship as
 the separate module `pf2e-dungeon-crawl-art` (`modules/art/`, own

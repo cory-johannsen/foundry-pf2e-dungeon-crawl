@@ -28,11 +28,26 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the version check reads tags and the manifest's history
 
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
+
+      # #2064: a non-docs PR must bump module.json (and modules/art/module.json for art changes) to a version
+      # that is above main's and was never released or used before; a duplicate that reaches main is flagged.
+      # Node built-ins only, so it runs before npm ci. The nightly schedule run skips it.
+      - name: Version check (PR)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch origin main --tags
+          node tools/check-version-bump.mjs --pr
+
+      - name: Version check (main)
+        if: github.event_name == 'push'
+        run: node tools/check-version-bump.mjs --push
 
       - run: npm ci
 
