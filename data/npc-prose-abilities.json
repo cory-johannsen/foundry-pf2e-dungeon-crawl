@@ -289,6 +289,30 @@
     "fixture": { "name": "Turn to Mist", "cost": 1, "descriptionHash": "0c7bf7bf2999eb" }
   },
   {
+    "key": "turn-to-mist|count-of-petals",
+    "name": "Turn to Mist",
+    "source": "troubles-in-grayce-bestiary",
+    "cost": 1,
+    "requirements": ["notInForm"],
+    "steps": [
+      {
+        "op": "assumeForm",
+        "slug": "vapor-form",
+        "name": "Vapor Form",
+        "base": { "pack": "pf2e.spell-effects", "name": "Spell Effect: Vapor Form" },
+        "dismissCost": 1,
+        "suspends": ["fast-healing"],
+        "restricts": ["melee-attack", "ranged-attack", "cast-spell", "activate-item", "manipulate-action"]
+      }
+    ],
+    "limitations": [
+      "Returning to the normal form is the generated Dismiss entry, which costs the same 1 action"
+    ],
+    "summary": "Turn to Mist: become a vapor cloud (Vapor Form: physical resistance 8, immune to precision damage, fly 10 ft, loses fast healing, no Strikes, spells, item activations or manipulate actions) until it uses this action again",
+    "reviewer": "Read from The Count of Petals (troubles-in-grayce-bestiary; pf2e 8.7.2): the vampire text with \"He\" and \"The count\". Same effect as the vampire entry: Spell Effect: Vapor Form, unlimited, fast healing suspended, all five restrictions (#1556, #2082).",
+    "fixture": { "name": "Turn to Mist", "cost": 1, "descriptionHash": "16dddd27ae5ebd" }
+  },
+  {
     "key": "size-alteration|gambulami",
     "name": "Size Alteration",
     "source": "strength-of-thousands-bestiary",

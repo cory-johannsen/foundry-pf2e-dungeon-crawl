@@ -43,11 +43,11 @@
 - Consumes: the existing `validateProseEntry` and the schema validator the test file already uses.
 - Produces: nothing new.
 
-- [ ] **Step 1: Write failing tests** in `tests/npc-prose-turn-to-mist.test.mjs`: add `"turn-to-mist|count-of-petals": "16dddd27ae5ebd"` to `PINNED` (so the first test expects five entries, each valid, hash-pinned, with `suspends ["fast-healing"]` and the five `restricts`); add a test that the Count's entry has the same `steps`, `requirements`, `limitations` and `cost` as the vampire's (deep equality) and a different `source` (`troubles-in-grayce-bestiary`); keep `00aa5a56583c90` asserted for the vampire.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-turn-to-mist.test.mjs`. Expected: FAIL (entry missing).
-- [ ] **Step 3: Implement:** add the entry by `structuredClone` of the vampire row's content, editing only the four differing fields (write it out as JSON in the data file); confirm the hash from the real item first (Review Focus). In the third test ("table-clean group") make the lookup tolerant for this key only: when `audit.groups` has no group for the Count's hash, skip with a `// #2082: the fixture lists the Count only after #1909 regenerates it` comment; every other key stays strict.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-prose-turn-to-mist.test.mjs tests/npc-transformation-coverage.test.mjs`, then `npx vitest run`. Expected: PASS (any entry-count ratchet updated as in Planner findings).
-- [ ] **Step 5:** Fetch `origin/main`; bump `module.json` (patch, `download` URL); commit `#2082: Turn to Mist table entry for The Count of Petals (vX.Y.Z)`; merge with `Refs #2082` and `Refs #1909`, no closing keyword. Comment on #1909 that #2082 has merged.
+- [x] **Step 1: Write failing tests** in `tests/npc-prose-turn-to-mist.test.mjs`: add `"turn-to-mist|count-of-petals": "16dddd27ae5ebd"` to `PINNED` (so the first test expects five entries, each valid, hash-pinned, with `suspends ["fast-healing"]` and the five `restricts`); add a test that the Count's entry has the same `steps`, `requirements`, `limitations` and `cost` as the vampire's (deep equality) and a different `source` (`troubles-in-grayce-bestiary`); keep `00aa5a56583c90` asserted for the vampire.
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-turn-to-mist.test.mjs`. Expected: FAIL (entry missing).
+- [x] **Step 3: Implement:** add the entry by `structuredClone` of the vampire row's content, editing only the four differing fields (write it out as JSON in the data file); confirm the hash from the real item first (Review Focus). In the third test ("table-clean group") make the lookup tolerant for this key only: when `audit.groups` has no group for the Count's hash, skip with a `// #2082: the fixture lists the Count only after #1909 regenerates it` comment; every other key stays strict.
+- [x] **Step 4: Run** `npx vitest run tests/npc-prose-turn-to-mist.test.mjs tests/npc-transformation-coverage.test.mjs`, then `npx vitest run`. Expected: PASS (any entry-count ratchet updated as in Planner findings).
+- [x] **Step 5:** Fetch `origin/main`; bump `module.json` (patch, `download` URL); commit `#2082: Turn to Mist table entry for The Count of Petals (vX.Y.Z)`; merge with `Refs #2082` and `Refs #1909`, no closing keyword. Comment on #1909 that #2082 has merged.
 
 ### Gate
 
