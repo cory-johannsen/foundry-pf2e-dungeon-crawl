@@ -163,6 +163,36 @@
     "fixture": { "name": "Crystalline Dust Form", "cost": 1, "descriptionHash": "1f88aa4fc9e428" }
   },
   {
+    "key": "sand-form|mummy-prophet-of-set",
+    "name": "Sand Form",
+    "source": "book-of-the-dead-bestiary",
+    "cost": 2,
+    "requirements": ["notInForm"],
+    "steps": [
+      {
+        "op": "assumeForm",
+        "slug": "sand-form",
+        "name": "Sand Form",
+        "rules": [
+          { "key": "Resistance", "type": "physical", "value": 10 },
+          { "key": "Immunity", "type": ["precision"] },
+          { "key": "BaseSpeed", "selector": "fly", "value": 40 }
+        ],
+        "durationSeconds": 300,
+        "dismissCost": 1,
+        "restricts": ["cast-spell", "activate-item", "manipulate-action"]
+      }
+    ],
+    "limitations": [
+      "'Can slip through tiny cracks' is not automated (the form does not change the creature's size or let it squeeze through walls)",
+      "'Can't use actions that have the attack or manipulate trait' drops every Strike and every NPC ability whose item carries either trait; it is read from the action's own traits, so an action with neither trait stays available",
+      "Once per day is the item's own frequency; Dismiss returns the creature to its true form"
+    ],
+    "summary": "Sand Form: become an animated pile of sand for 5 minutes (resistance 10 to physical damage, immune to precision damage, fly Speed 40 feet); cannot cast spells, activate items or use attack or manipulate actions; can Dismiss to return to true form",
+    "reviewer": "Read from the Mummy Prophet of Set (book-of-the-dead-bestiary, 2 actions, once per day, concentrate/divine/earth/polymorph; pf2e 8.7.2). The item's own rules (toggle RollOption, Resistance physical 10, Immunity precision, BaseSpeed fly-speed 40) are rebuilt inline on a timed effect, tagged agentSelfEffect: Resistance type physical (the system's own physical category, as Vapor Form uses), Immunity precision, BaseSpeed fly 40. Records the form with cast-spell, activate-item and manipulate-action restrictions (#1554), duration 300 s, Dismiss for 1 action.",
+    "fixture": { "name": "Sand Form", "cost": 2, "descriptionHash": "0234c473a6238f" }
+  },
+  {
     "key": "turn-to-mist|vampire",
     "name": "Turn to Mist",
     "source": "blood-lords-bestiary",

@@ -24,7 +24,7 @@ const isTransform = (e) => e.steps.some((s) => ["assumeForm", "leaveForm", "gran
 const transforms = table.filter(isTransform);
 
 /** Raise when more transformations are modeled, never lower. */
-const MIN_TRANSFORM_ENTRIES = 9;
+const MIN_TRANSFORM_ENTRIES = 10;
 /** Planning-time cap on the first batch (3 named + up to 27 more). */
 const FIRST_BATCH_CAP = 30;
 
@@ -95,6 +95,7 @@ describe.skipIf(data.missing)("transformation entries against the real packs (#1
     "turn-to-mist|zinogyvaz": "extinction-curse-bestiary/book-5-lord-of-the-black-sands/zinogyvaz.json",
     "turn-to-mist|ezio-gaeta": "hellbreakers-bestiary/ezio-gaeta.json",
     "size-alteration|gambulami": "strength-of-thousands-bestiary/book-4-secrets-of-the-temple-city/gambulami.json",
+    "sand-form|mummy-prophet-of-set": "book-of-the-dead-bestiary/mummy-prophet-of-set.json",
   };
 
   it("covers every shipped transformation entry", () => {

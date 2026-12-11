@@ -107,8 +107,32 @@
                       "BaseSpeed",
                       "CreatureSize",
                       "ActorTraits",
-                      "Weakness"
+                      "Weakness",
+                      "Immunity"
                     ]
+                  }
+                },
+                "if": {
+                  "properties": {
+                    "key": {
+                      "const": "Immunity"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "type"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "enum": [
+                          "precision"
+                        ]
+                      }
+                    }
                   }
                 }
               }
@@ -306,8 +330,32 @@
                       "BaseSpeed",
                       "CreatureSize",
                       "ActorTraits",
-                      "Weakness"
+                      "Weakness",
+                      "Immunity"
                     ]
+                  }
+                },
+                "if": {
+                  "properties": {
+                    "key": {
+                      "const": "Immunity"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "type"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "enum": [
+                          "precision"
+                        ]
+                      }
+                    }
                   }
                 }
               }
@@ -374,7 +422,10 @@
               "items": {
                 "enum": [
                   "melee-attack",
-                  "ranged-attack"
+                  "ranged-attack",
+                  "cast-spell",
+                  "activate-item",
+                  "manipulate-action"
                 ]
               }
             },

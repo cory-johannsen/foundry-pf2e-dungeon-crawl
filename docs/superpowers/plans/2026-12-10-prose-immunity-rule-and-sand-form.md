@@ -1,6 +1,6 @@
 # Immunity Rule Key and Sand Form Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** NPCs can use Sand Form (Mummy Prophet of Set): the `Immunity` prose rule key (closed type list, `precision` first), three new form restrictions (`cast-spell`, `activate-item`, `manipulate-action`), and the Sand Form entry. Cloud of Giggles stays out (#1972).
 
@@ -50,11 +50,11 @@
 **Interfaces:**
 - Produces: `PROSE_IMMUNITY_TYPES`, `FORM_RESTRICTS = ["melee-attack", "ranged-attack", "cast-spell", "activate-item", "manipulate-action"]`.
 
-- [ ] **Step 1: Write failing tests:** a step with `{ key: "Immunity", type: ["precision"] }` validates; `type: ["fire"]` and a missing `type` are rejected with a problem naming the type; `restricts: ["cast-spell", "activate-item", "manipulate-action"]` validates and `["fly"]` is rejected.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-prose-table.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement** in `npc-prose-table.mjs`; the Immunity check applies in both rule-validation sites (lines 67 and 107).
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** a step with `{ key: "Immunity", type: ["precision"] }` validates; `type: ["fire"]` and a missing `type` are rejected with a problem naming the type; `restricts: ["cast-spell", "activate-item", "manipulate-action"]` validates and `["fly"]` is rejected.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-prose-table.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement** in `npc-prose-table.mjs`; the Immunity check applies in both rule-validation sites (lines 67 and 107).
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: Immunity rule key and new form restrictions in the prose table (Refs #1554)"
@@ -69,11 +69,11 @@ git commit -m "feat: Immunity rule key and new form restrictions in the prose ta
 **Interfaces:**
 - Produces: `formDropsCandidate(actor, candidate, itemOf): boolean`; `dropFormRestricted(candidates, actor): candidate[]`; `formNote(actor)` lists every restriction.
 
-- [ ] **Step 1: Write failing tests:** the Review Focus restriction cases for each of the three values; the class table fails on a candidate type it does not classify (a test enumerating the types `agent-candidates.mjs` emits); Crystalline Dust Form and Vapor Form lists unchanged (snapshot); the execution guard refuses a stale candidate; `formNote` for Sand Form names the three restrictions.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/form-state-restrictions.test.mjs tests/dungeon-combat-form-restrictions.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus the #1077 tests (`tests/form-state*.test.mjs`, `tests/npc-prose*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the Review Focus restriction cases for each of the three values; the class table fails on a candidate type it does not classify (a test enumerating the types `agent-candidates.mjs` emits); Crystalline Dust Form and Vapor Form lists unchanged (snapshot); the execution guard refuses a stale candidate; `formNote` for Sand Form names the three restrictions.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/form-state-restrictions.test.mjs tests/dungeon-combat-form-restrictions.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus the #1077 tests (`tests/form-state*.test.mjs`, `tests/npc-prose*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: forms can forbid spells, item activation and manipulate/attack actions (Refs #1554)"
@@ -85,11 +85,11 @@ git commit -m "feat: forms can forbid spells, item activation and manipulate/att
 - Modify: `data/npc-prose-abilities.json` (the `sand-form|mummy-prophet-of-set` entry, with `limitations`, `summary`, `reviewer` and the `fixture` hash), `tests/fixtures/npc-transformation-audit.json` (Sand Form to modeled; Cloud of Giggles listed with its missing mechanics)
 - Test: `tests/npc-prose-sand-form.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** the real item matches the entry (name, cost 2, once-per-day frequency) and a one-word change does not; executing it records the form with the three restrictions and builds the effect with `Immunity precision`, the physical resistance 10, fly 40, 5-minute duration and Dismiss cost 1; while in the form, spells and Strikes are dropped (through Task 2) and moves remain; the audit rows are correct.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-prose-sand-form.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Take the real text and hash from the pf2e pack (pinned 8.7.2; see #1909); the worker confirms the resistance shape per the decisions above.
-- [ ] **Step 4: Run to verify pass:** same command plus the prose and audit tests (`tests/npc-prose*.test.mjs`, `tests/npc-transformation-audit*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the real item matches the entry (name, cost 2, once-per-day frequency) and a one-word change does not; executing it records the form with the three restrictions and builds the effect with `Immunity precision`, the physical resistance 10, fly 40, 5-minute duration and Dismiss cost 1; while in the form, spells and Strikes are dropped (through Task 2) and moves remain; the audit rows are correct.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-prose-sand-form.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Take the real text and hash from the pf2e pack (pinned 8.7.2; see #1909); the worker confirms the resistance shape per the decisions above.
+- [x] **Step 4: Run to verify pass:** same command plus the prose and audit tests (`tests/npc-prose*.test.mjs`, `tests/npc-transformation-audit*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add data tests
 git commit -m "feat: NPCs use Sand Form (Refs #1554)"

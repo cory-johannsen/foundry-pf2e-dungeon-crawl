@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import {
-  validateProseEntry, validateProseTable, matchProseEntry, descriptionHash, hashText,
+  validateProseEntry, validateProseTable, matchProseEntry, descriptionHash, hashText, PROSE_IMMUNITY_TYPES, FORM_RESTRICTS,
 } from "../scripts/npc-prose-table.mjs";
 import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 
@@ -192,6 +192,45 @@ describe("transform ops and form requirements (#1077)", () => {
     expect(proseRequirementHolds("inForm:dust-form", actor)).toBe(true);
     expect(proseRequirementHolds("notInForm", actor)).toBe(false);
     expect(proseRequirementHolds("notInForm", { items: new Map(), getFlag: () => undefined })).toBe(true);
+  });
+});
+
+describe("Immunity rule key and new form restrictions (#1554)", () => {
+  const both = (entry) => ({ hand: validateProseEntry(entry), schema: ajvValidate([entry]) });
+  const form = (over = {}) => ({ op: "assumeForm", slug: "sand-form", name: "Sand Form", rules: [{ key: "BaseSpeed", selector: "fly", value: 40 }, { key: "Immunity", type: ["precision"] }], dismissCost: 1, ...over });
+  const entryWith = (step) => ({ ...base(), requirements: [], steps: [step] });
+
+  it("exports the closed immunity type list, precision first", () => {
+    expect(PROSE_IMMUNITY_TYPES[0]).toBe("precision");
+    expect(FORM_RESTRICTS).toEqual(["melee-attack", "ranged-attack", "cast-spell", "activate-item", "manipulate-action"]);
+  });
+
+  it("accepts Immunity precision in a form and in applyEffect, under both validators", () => {
+    for (const step of [form(), { op: "applyEffect", target: "self", rules: [{ key: "Immunity", type: ["precision"] }], duration: 60 }]) {
+      const r = both(entryWith(step));
+      expect(r.hand).toEqual([]);
+      expect(r.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
+    }
+  });
+
+  it("rejects an unlisted or missing immunity type, naming the type", () => {
+    for (const rule of [{ key: "Immunity", type: ["fire"] }, { key: "Immunity", type: ["precision", "fire"] }, { key: "Immunity" }, { key: "Immunity", type: [] }, { key: "Immunity", type: "precision" }]) {
+      for (const step of [form({ rules: [rule] }), { op: "applyEffect", target: "self", rules: [rule], duration: 60 }]) {
+        const r = both(entryWith(step));
+        expect(r.hand.join(), JSON.stringify(rule)).toMatch(/Immunity/);
+        expect(r.schema, JSON.stringify(rule)).toBe(false);
+      }
+    }
+    expect(validateProseEntry(entryWith(form({ rules: [{ key: "Immunity", type: ["fire"] }] }))).join()).toMatch(/"fire"/);
+  });
+
+  it("accepts the three new restricts and rejects an unknown one", () => {
+    const ok = both(entryWith(form({ restricts: ["cast-spell", "activate-item", "manipulate-action"] })));
+    expect(ok.hand).toEqual([]);
+    expect(ok.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
+    const bad = both(entryWith(form({ restricts: ["fly"] })));
+    expect(bad.hand.join()).toMatch(/restricts/);
+    expect(bad.schema).toBe(false);
   });
 });
 

@@ -18,10 +18,12 @@ export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "ap
 /** #1077: BaseSpeed/CreatureSize/ActorTraits/Weakness let a form effect change
  * speed, size, traits and weaknesses; the set stays closed (BattleForm, which
  * replaces the whole stat block, is never allowed). */
-export const PROSE_EFFECT_RULE_KEYS = Object.freeze(["FlatModifier", "DamageDice", "Resistance", "Sense", "BaseSpeed", "CreatureSize", "ActorTraits", "Weakness"]);
+export const PROSE_EFFECT_RULE_KEYS = Object.freeze(["FlatModifier", "DamageDice", "Resistance", "Sense", "BaseSpeed", "CreatureSize", "ActorTraits", "Weakness", "Immunity"]);
+/** #1554: the immunity types an `Immunity` rule may grant (closed; a new type needs review). */
+export const PROSE_IMMUNITY_TYPES = Object.freeze(["precision"]);
 /** #1077: the packs a form's base effect may be cloned from. */
 export const FORM_BASE_PACKS = Object.freeze(["pf2e.spell-effects", "pf2e.bestiary-effects"]);
-export const FORM_RESTRICTS = Object.freeze(["melee-attack", "ranged-attack"]);
+export const FORM_RESTRICTS = Object.freeze(["melee-attack", "ranged-attack", "cast-spell", "activate-item", "manipulate-action"]);
 export const LINKED_EFFECT_UUID_RE = /^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$/;
 export const PROSE_DURATION_KEYWORDS = Object.freeze(["untilStartOfNextTurn", "untilEndOfNextTurn", "untilToggledOff"]);
 const TERRAIN_KINDS = ["water", "lava", "chasm", "rubble", "stone", "climbable", "ceiling", "uneven"];
@@ -47,6 +49,16 @@ function validateDuration(duration, where, problems, { allowKeywords = true } = 
   problems.push(`${where}: duration must be seconds${allowKeywords ? " or one of " + PROSE_DURATION_KEYWORDS.join("/") : ""}`);
 }
 
+/** A rule element's problem, or null: its key is in the closed set and an `Immunity` lists only allowed types. */
+function ruleProblem(rule) {
+  if (!PROSE_EFFECT_RULE_KEYS.includes(rule?.key)) return `rule element ${JSON.stringify(rule?.key)} is not allowed`;
+  if (rule.key !== "Immunity") return null;
+  const types = rule.type;
+  if (!Array.isArray(types) || !types.length) return `rule element "Immunity" needs a non-empty type list (${PROSE_IMMUNITY_TYPES.join("/")})`;
+  const bad = types.filter((t) => !PROSE_IMMUNITY_TYPES.includes(t));
+  return bad.length ? `rule element "Immunity" type ${bad.map((t) => JSON.stringify(t)).join(", ")} is not allowed (${PROSE_IMMUNITY_TYPES.join("/")})` : null;
+}
+
 function validateStep(step, where, problems) {
   if (!isObj(step)) return problems.push(`${where}: step must be an object`);
   if (!PROSE_OPS.includes(step.op)) return problems.push(`${where}: unknown op ${JSON.stringify(step.op)}`);
@@ -64,7 +76,7 @@ function validateStep(step, where, problems) {
     case "applyEffect":
       if (step.target !== "self") problems.push(`${where}: target must be "self"`);
       if (!Array.isArray(step.rules) || !step.rules.length) problems.push(`${where}: rules required`);
-      else for (const rule of step.rules) if (!PROSE_EFFECT_RULE_KEYS.includes(rule?.key)) problems.push(`${where}: rule element ${JSON.stringify(rule?.key)} is not allowed`);
+      else for (const rule of step.rules) { const p = ruleProblem(rule); if (p) problems.push(`${where}: ${p}`); }
       validateDuration(step.duration, where, problems, { allowKeywords: false });
       break;
     case "createZone": {
@@ -104,7 +116,7 @@ function validateStep(step, where, problems) {
       }
       const checkRules = (rules, what) => {
         if (!Array.isArray(rules) || !rules.length) return problems.push(`${where}: ${what} must be a non-empty list`);
-        for (const rule of rules) if (!PROSE_EFFECT_RULE_KEYS.includes(rule?.key)) problems.push(`${where}: rule element ${JSON.stringify(rule?.key)} is not allowed`);
+        for (const rule of rules) { const p = ruleProblem(rule); if (p) problems.push(`${where}: ${p}`); }
       };
       if (hasRules) checkRules(step.rules, "rules");
       if (step.removeRules !== undefined) {
