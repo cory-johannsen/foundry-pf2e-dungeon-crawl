@@ -108,11 +108,11 @@
 - Consumes: #1672 `setAbilityMemory`, `getAbilityMemory`, `clearAbilityMemory`; the breath candidate builder's availability for the named breath.
 - Produces: the Purge entry (cost 1, summary naming the breath), executor setting `volcanic-purge` to the breath slug, `consumeVolcanicPurge(combat, combatant, breathSlug, outcomes, targets): Promise<{ applied: string[] }>` (persistent fire and the flagged effect on each failed target), the clear rule, and the hook removing the flagged effect when a fire `persistent-damage` condition is deleted.
 
-- [ ] **Step 1: Write failing tests:** the Review Focus Volcanic Purge cases: not offered with the breath recharging, no target or too few actions; after it, the breath applies 4d6 / 5d6 / 6d6 persistent fire and the effect to failures and critical failures only, a success and critical success get neither; another action, or a second Purge, clears the entry; a breath of a different slug does not consume it; the hook removes the module effect when the fire condition is deleted and leaves one with no flag alone; combat end clears the pending entry.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-volcanic-purge.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** it as described in the findings.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-breath*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1700: Volcanic Purge`.
+- [x] **Step 1: Write failing tests:** the Review Focus Volcanic Purge cases: not offered with the breath recharging, no target or too few actions; after it, the breath applies 4d6 / 5d6 / 6d6 persistent fire and the effect to failures and critical failures only, a success and critical success get neither; another action, or a second Purge, clears the entry; a breath of a different slug does not consume it; the hook removes the module effect when the fire condition is deleted and leaves one with no flag alone; combat end clears the pending entry.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-volcanic-purge.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** it as described in the findings.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-breath*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1700: Volcanic Purge`.
 
 ### Task 5: Audit, architecture and release
 
