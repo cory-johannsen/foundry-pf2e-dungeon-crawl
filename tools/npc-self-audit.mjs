@@ -178,8 +178,6 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Drunken Rage": 1586,
   "Fanatical Frenzy": 1586,
   "Scent of Blood": 1586,
-  "Blood Frenzy": 1669,
-  "Poison Frenzy": 1669,
   "Stoke the Fervent": 1758,
   "Bully's Rage": 1586,
   // #1585: the statefulResource screen (spec
@@ -338,6 +336,13 @@ export function handlersFor(item, proseEntries, undyingTable, eventTable, trigge
   // #1688: the reviewed event-history table (scripts/npc-event-history.mjs) offers its abilities by history.
   try {
     if (matchEventEntry(eventTable, item)) handlers.push("eventHistory");
+  } catch {
+    // not matched
+  }
+  // #1669: a triggered frenzy (Blood Frenzy, Poison Frenzy) is a reviewed rage-table entry offered as a free
+  // decision by the own-damage reaction, not a self action.
+  try {
+    if (rageEntryFor(item)?.triggered) handlers.push("triggeredFrenzy");
   } catch {
     // not matched
   }

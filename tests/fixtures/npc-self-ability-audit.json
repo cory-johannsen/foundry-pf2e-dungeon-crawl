@@ -18,9 +18,9 @@
     "timedSelfState": 12
   },
   "shapeCounts": {
-    "characterLinkedEffect": 13,
+    "characterLinkedEffect": 8,
     "conditionalRider": 60,
-    "handledElsewhere": 80,
+    "handledElsewhere": 85,
     "multiStep": 14,
     "notSelfBuff": 97,
     "requirementPredicate": 87,
@@ -94,9 +94,8 @@
       {
         "ability": "Blood Frenzy",
         "creatureCount": 4,
-        "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1669
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Drain Thoughts",
@@ -1871,9 +1870,8 @@
       {
         "ability": "Poison Frenzy",
         "creatureCount": 1,
-        "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1669
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Pray to the Rotting God",
@@ -2573,7 +2571,6 @@
       "neverOffered": "a persisting curse (roll twice, take the lower, on attacks and saves) that ends on a later success or an hourly new Will save, with a 24-hour immunity"
     },
     "Blood Drain": 1684,
-    "Blood Frenzy": 1669,
     "Blood Soak": 1699,
     "Bloodletting": 1688,
     "Body Shield": 1758,
@@ -2744,7 +2741,6 @@
     "Pilgrim's Ward": 1759,
     "Pinpoint Weakness": 1760,
     "Plunderer's Command": 1759,
-    "Poison Frenzy": 1669,
     "Pray to the Rotting God": 1747,
     "Precise Debilitations": 1701,
     "Prepare Fangs": 1758,
@@ -3137,8 +3133,11 @@
       "ability": "Poison Frenzy",
       "family": null,
       "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "triggeredFrenzy"
+      ]
     },
     {
       "creature": "Ravenile Rager",
@@ -5560,8 +5559,11 @@
       "ability": "Blood Frenzy",
       "family": null,
       "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "triggeredFrenzy"
+      ]
     },
     {
       "creature": "Ghast",
@@ -5632,24 +5634,33 @@
       "ability": "Blood Frenzy",
       "family": null,
       "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "triggeredFrenzy"
+      ]
     },
     {
       "creature": "Sea Devil Brute",
       "ability": "Blood Frenzy",
       "family": null,
       "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "triggeredFrenzy"
+      ]
     },
     {
       "creature": "Sea Devil Scout",
       "ability": "Blood Frenzy",
       "family": null,
       "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "triggeredFrenzy"
+      ]
     },
     {
       "creature": "Troll King",
