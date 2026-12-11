@@ -49,11 +49,11 @@
 - Produces in `fire-sources.mjs`: `spellFireRegionSources(scene, { gridSize = 100 } = {}): Source[]` where each source is `{ id: "region:<regionId>", kind: "spellFire", sceneId, regionId, position: { x, y } (top-left pixel of the bounding cell), width, height (cells), cells: Array<{ gx, gy }>, magical: true, spellRank?, casterDc?, lit: true }`; `fireSourcesOnScene` appends them and drops one whose `regionId` equals a registered spell fire's `regionId`.
 - `fireSourcesInEmanation` treats a source with `cells` as in range when any cell is within range by the existing square-gap rule; sources without `cells` behave as before.
 
-- [ ] **Step 1: Write failing tests:** a fire-trait spell Region with castRank 3 and a stubbed caster (`fromUuidSync` stub returning an item whose `spellcasting.statistic.dc.value` is 28) becomes one source with `spellRank: 3`, `casterDc: 28`, `magical: true`, `lit: true`; darkness Region and non-spell fire Region ignored; unresolved actor gives no `casterDc` key; the cells of a 10-ft burst Region on a 5-ft grid (stub `testPoint`) are the 4x4 block the circle contains; in range at the edge and out one cell further; a registered fire with the same `regionId` counts once; a throwing Region is skipped and the rest are read; the cell cap falls back to the bounding box.
-- [ ] **Step 2: Run** `npx vitest run tests/fire-sources-spell-regions.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** `resolveSpellOrigin` (and make `findMagicalDarknessAreasAt` use it), `spellFireRegionSources`, and the `cells` test in `fireSourcesInEmanation`. Add a comment at the Region scan stating the AI-cast limit from the findings.
-- [ ] **Step 4: Run** the new test plus `npx vitest run tests/fire-sources*.test.mjs tests/magical-darkness*.test.mjs tests/npc-prose-execute-fire.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1594: detect fire spell Regions as fire sources`.
+- [x] **Step 1: Write failing tests:** a fire-trait spell Region with castRank 3 and a stubbed caster (`fromUuidSync` stub returning an item whose `spellcasting.statistic.dc.value` is 28) becomes one source with `spellRank: 3`, `casterDc: 28`, `magical: true`, `lit: true`; darkness Region and non-spell fire Region ignored; unresolved actor gives no `casterDc` key; the cells of a 10-ft burst Region on a 5-ft grid (stub `testPoint`) are the 4x4 block the circle contains; in range at the edge and out one cell further; a registered fire with the same `regionId` counts once; a throwing Region is skipped and the rest are read; the cell cap falls back to the bounding box.
+- [x] **Step 2: Run** `npx vitest run tests/fire-sources-spell-regions.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** `resolveSpellOrigin` (and make `findMagicalDarknessAreasAt` use it), `spellFireRegionSources`, and the `cells` test in `fireSourcesInEmanation`. Add a comment at the Region scan stating the AI-cast limit from the findings.
+- [x] **Step 4: Run** the new test plus `npx vitest run tests/fire-sources*.test.mjs tests/magical-darkness*.test.mjs tests/npc-prose-execute-fire.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1594: detect fire spell Regions as fire sources`.
 
 ### Task 2: Put a detected fire out
 
