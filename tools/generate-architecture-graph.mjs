@@ -166,6 +166,8 @@ const GROUPS = [
         "scripts/npc-fungal-possession.mjs",
         "scripts/npc-ally-single-table.mjs",
         "scripts/bond.mjs",
+        "scripts/npc-gated-self.mjs",
+        "scripts/npc-gated-self-apply.mjs",
         "scripts/npc-ally-heal-parse.mjs",
         "scripts/npc-hear-command-parse.mjs",
         "scripts/hear-and-understand.mjs",

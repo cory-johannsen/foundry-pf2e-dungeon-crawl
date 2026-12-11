@@ -55,11 +55,11 @@
 **Interfaces:**
 - Produces: `validateGatedTable(raw): { entries, problems }`, `loadGatedTable()`, `getGatedTable()`, `setGatedTable(entries)`; `gatedEntryFor(actor, item, table): entry | null`; `evaluateGate(entry, facts): { ok, reason? }` with `facts = { itemNames: string[], coinsSp: number | null, terrainKinds: Set | null, roomTags: string[] }`; `wallowAmounts(entry, facts): { formula, dcReduction }`.
 
-- [ ] **Step 1: Write failing tests:** every real item in the slice matches its entry and a one-word change does not; `evaluateGate` for each gate kind pass, fail and unreadable (`terrainKinds: null`); `wallowAmounts` for the four terrain cases; the audit test fails for a slice item with no entry and no recorded exclusion (Water Healing's reason is the recorded one).
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-gated-self.test.mjs tests/npc-gated-self-audit.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Build the slice and table from the pf2e packs (the pinned 8.7.2 data; see #1909).
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** every real item in the slice matches its entry and a one-word change does not; `evaluateGate` for each gate kind pass, fail and unreadable (`terrainKinds: null`); `wallowAmounts` for the four terrain cases; the audit test fails for a slice item with no entry and no recorded exclusion (Water Healing's reason is the recorded one).
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-gated-self.test.mjs tests/npc-gated-self-audit.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Build the slice and table from the pf2e packs (the pinned 8.7.2 data; see #1909).
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-gated-self.mjs data tests
 git commit -m "feat: reviewed gated self-ability table and gates (Refs #1744)"
@@ -74,11 +74,11 @@ git commit -m "feat: reviewed gated self-ability table and gates (Refs #1744)"
 **Interfaces:**
 - Produces: `applyNpcGatedSelfEffect(combat, combatant, item, descriptor, candidate)`; `readGateFacts(combat, combatant): facts`.
 
-- [ ] **Step 1: Write failing tests:** Swig is offered only with the bottle, consumes it (quantity decrement or delete), applies the flagged effect (+2 item bonus to melee damage and fear saves, Clumsy 1; assert the rule elements) and the Cultist variant uses its own penalty; Silver Sustenance deducts 10 sp and heals 1d6 capped at max; a gate that fails at execution consumes nothing and reports not performed.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-gated-self.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** Swig is offered only with the bottle, consumes it (quantity decrement or delete), applies the flagged effect (+2 item bonus to melee damage and fear saves, Clumsy 1; assert the rule elements) and the Cultist variant uses its own penalty; Silver Sustenance deducts 10 sp and heals 1d6 capped at max; a gate that fails at execution consumes nothing and reports not performed.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-gated-self.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: AI actors use Swig and Silver Sustenance (Refs #1744)"
@@ -90,11 +90,11 @@ git commit -m "feat: AI actors use Swig and Silver Sustenance (Refs #1744)"
 - Modify: `scripts/dungeon-combat.mjs` (`terrainKindsAround`, Rebuild heal, Wallow temp HP and the persistent-damage flat check, Jury-Rig effect), `scripts/npc-gated-self.mjs`
 - Test: `tests/dungeon-combat-gated-terrain.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** Rebuild per the Review Focus terrain cases, heals 8d6; Wallow amounts per terrain and the once-per-round limit, temp HP written and removed at effect end only if unchanged, and the flat check run for one persistent acid, fire or mental effect (use the recovery handling the worker confirms); Jury-Rig applies `Effect: Jury-Rig` once and is refused while its immunity is present; a missing compendium effect is logged, nothing spent.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-gated-terrain.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus Task 2's. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** Rebuild per the Review Focus terrain cases, heals 8d6; Wallow amounts per terrain and the once-per-round limit, temp HP written and removed at effect end only if unchanged, and the flat check run for one persistent acid, fire or mental effect (use the recovery handling the worker confirms); Jury-Rig applies `Effect: Jury-Rig` once and is refused while its immunity is present; a missing compendium effect is logged, nothing spent.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-gated-terrain.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus Task 2's. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: Rebuild, Wallow and Jury-Rig (Refs #1744)"
@@ -106,11 +106,11 @@ git commit -m "feat: Rebuild, Wallow and Jury-Rig (Refs #1744)"
 - Modify: the model-facing description (`describeNpcSelfAbility` path in `scripts/npc-self-parse.mjs`): each offered entry says what it consumes and which terrain it needs; `tests/fixtures/npc-self-ability-audit.json` (the rows leave `multiStep` and `selfEffectOutsideGrammar`; Water Healing records its out-of-combat reason; regenerate with the audit tool and review the diff)
 - Test: `tests/npc-gated-self-vocabulary.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** the description of each entry names its consumption and terrain; the audit shows the five abilities modeled with the others unchanged; a new unreviewed variant fails the audit test.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-gated-self-vocabulary.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the description of each entry names its consumption and terrain; the audit shows the five abilities modeled with the others unchanged; a new unreviewed variant fails the audit test.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-gated-self-vocabulary.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: gated self-ability vocabulary and audit rows (Refs #1744)"
@@ -118,10 +118,10 @@ git commit -m "feat: gated self-ability vocabulary and audit rows (Refs #1744)"
 
 ### Task 5: Architecture docs, full suite, version bump, PR
 
-- [ ] **Step 1:** Run `update-architecture-docs` (new `scripts/npc-gated-self.mjs`, imported by `npc-self-parse.mjs` and `dungeon-combat.mjs`) and commit.
-- [ ] **Step 2:** `npx vitest run` Expected: PASS.
-- [ ] **Step 3:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
-- [ ] **Step 4: PR.** Body says "Refs #1744" (no closing keyword), records the coin-storage and persistent-recovery findings. It needs a live check (a dockhand's Swig with and without a bottle; a Desecrated Guardian beside rubble), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
+- [x] **Step 1:** Run `update-architecture-docs` (new `scripts/npc-gated-self.mjs`, imported by `npc-self-parse.mjs` and `dungeon-combat.mjs`) and commit.
+- [x] **Step 2:** `npx vitest run` Expected: PASS.
+- [x] **Step 3:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 4: PR.** Body says "Refs #1744" (no closing keyword), records the coin-storage and persistent-recovery findings. It needs a live check (a dockhand's Swig with and without a bottle; a Desecrated Guardian beside rubble), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add docs module.json
 git commit -m "chore: architecture docs and version bump for #1744"

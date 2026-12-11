@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "note": "#1744: reviewed gated self-ability entries (the pf2e 8.7.2 texts of Swig (2), Silver Sustenance, Rebuild, Wallow (war pig) and Jury-Rig in tests/fixtures/npc-gated-self-slice.json). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. gate.kind: item (an inventory item by slug and type; the real Dockhand's bottle is a consumable named Whiskey with slug alcohol), coins (silver pieces: NPC actors hold coins as treasure items of stackGroup coins), terrain (a Region kind in the creature's own cell or within withinSquares), none. consumes true spends the item (one) or the coins on success only. effectUuid is the compendium effect created with its own gatedSelfEffect flag (not agentSelfEffect, #1249); heal is a dice formula; amounts is Wallow's temp HP tiers (base, enhanced) with enhancedWhen the Region kinds and room tags that select the enhanced tier. immunityMinutes is Jury-Rig's 1 hour immunity, which Effect: Jury-Rig does not carry (it has only a TempHP rule). The texts left out and why are LEFT_OUT in scripts/npc-gated-self.mjs. Only the item and coin gates are wired until #1744 Task 3 (WIRED_GATE_KINDS).",
+  "entries": [
+    {
+      "key": "gated-self|swig-dockhand",
+      "name": "Swig",
+      "abilitySlug": "swig",
+      "descriptionHash": "0f15843bcb0f68",
+      "cost": 2,
+      "gate": {
+        "kind": "item",
+        "itemSlug": "alcohol",
+        "itemType": "consumable"
+      },
+      "consumes": true,
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.HArljmKc2IR7rtfc",
+      "heldBy": [
+        "Dockhand",
+        "Tired Dockhand"
+      ],
+      "reviewer": "#1744 worker, read against the real pf2e 8.7.2 item text (dockhand, off-guard variant). Interacts (2 actions) to draw a bottle of Alcohol and drink the whole thing: the gate is a consumable with slug `alcohol` in the actor's own items (the real holders carry one named Whiskey, quantity 1, so the name is not used), consumed on success (quantity decremented, deleted at the last). 'Or pick up a nearby unattended bottle' is not modeled (spec #1744). For 1 minute +2 item bonus to melee damage rolls and to saves against fear; the linked effect carries both FlatModifiers, the 1 minute duration and the condition and Grants Off-Guard (Effect: Swig, bestiary-effects HArljmKc2IR7rtfc: FlatModifier melee-strike-damage +2 item, FlatModifier saving-throw +2 item predicated item:trait:fear, GrantItem Off-Guard, 1 minute). The plan's 'Clumsy 1' is this text's Cultist variant only.",
+      "fixture": {
+        "name": "Swig",
+        "cost": 2,
+        "descriptionHash": "0f15843bcb0f68"
+      }
+    },
+    {
+      "key": "gated-self|swig-cultist",
+      "name": "Swig",
+      "abilitySlug": "swig",
+      "descriptionHash": "16357f444aecba",
+      "cost": 2,
+      "gate": {
+        "kind": "item",
+        "itemSlug": "alcohol",
+        "itemType": "consumable"
+      },
+      "consumes": true,
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.AelmQNBS2ZDuYs7k",
+      "heldBy": [
+        "Dockhand Cultist",
+        "Iron Ring Deckhand"
+      ],
+      "reviewer": "#1744 worker, read against the real pf2e 8.7.2 item text (dockhand cultist, Clumsy 1 variant). Interacts (2 actions) to draw a bottle of Alcohol and drink the whole thing: the gate is a consumable with slug `alcohol` in the actor's own items (the real holders carry one named Whiskey, quantity 1, so the name is not used), consumed on success (quantity decremented, deleted at the last). 'Or pick up a nearby unattended bottle' is not modeled (spec #1744). For 1 minute +2 item bonus to melee damage rolls and to saves against fear; the linked effect carries both FlatModifiers, the 1 minute duration and the condition and Grants Clumsy (Effect: Swig (Clumsy), bestiary-effects AelmQNBS2ZDuYs7k: the same two FlatModifiers, GrantItem Clumsy (value 1), 1 minute).",
+      "fixture": {
+        "name": "Swig",
+        "cost": 2,
+        "descriptionHash": "16357f444aecba"
+      }
+    },
+    {
+      "key": "gated-self|silver-sustenance",
+      "name": "Silver Sustenance",
+      "abilitySlug": "silver-sustenance",
+      "descriptionHash": "0b345648b33474",
+      "cost": 1,
+      "gate": {
+        "kind": "coins",
+        "coin": "sp",
+        "amount": 10
+      },
+      "consumes": true,
+      "heal": "1d6",
+      "heldBy": [
+        "Ailuran"
+      ],
+      "reviewer": "#1744 worker, read against the real pf2e 8.7.2 item text: eats an amount of silver equal to 10 sp and regains 1d6 healing Hit Points (1 action, no linked effect, no frequency). The gate is 10 sp read from the actor's silver pieces (a treasure item of stackGroup coins; only silver counts, the text eats silver, not gold), spent on success only and exactly 10 from a larger stack. The heal is capped at max HP. 'Can subsist by consuming silver instead of normal food' is flavor with no combat benefit. The real Ailuran statblock holds no coins at all, so the ability is offered only to an Ailuran the loot or the GM gave silver.",
+      "fixture": {
+        "name": "Silver Sustenance",
+        "cost": 1,
+        "descriptionHash": "0b345648b33474"
+      }
+    },
+    {
+      "key": "gated-self|rebuild",
+      "name": "Rebuild",
+      "abilitySlug": "rebuild",
+      "descriptionHash": "12b447344532e7",
+      "cost": 2,
+      "gate": {
+        "kind": "terrain",
+        "regionKinds": [
+          "rubble",
+          "stone"
+        ],
+        "withinSquares": 1
+      },
+      "heal": "8d6",
+      "heldBy": [
+        "Desecrated Guardian"
+      ],
+      "reviewer": "#1744 worker, read against the real pf2e 8.7.2 item text: 2 actions (divine, earth, healing), recovers 8d6 healing Hit Points, 'only if it is near suitable rock or rubble'. 'Near suitable rock or rubble' is read as a rubble or stone Region in the creature's own cell or an adjacent one (within one square, the narrowest reading; a GM can draw a Region to widen it): the owner's #1744 spec decision. No linked effect. Wired by Task 3 (terrain facts); held back until then.",
+      "fixture": {
+        "name": "Rebuild",
+        "cost": 2,
+        "descriptionHash": "12b447344532e7"
+      }
+    },
+    {
+      "key": "gated-self|wallow",
+      "name": "Wallow",
+      "abilitySlug": "wallow",
+      "descriptionHash": "097b4b02573031",
+      "cost": 1,
+      "gate": {
+        "kind": "none"
+      },
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.x95cRqu4JjgCO0xQ",
+      "amounts": {
+        "base": "1d8",
+        "enhanced": "2d8"
+      },
+      "enhancedWhen": {
+        "terrain": [
+          "water",
+          "rubble"
+        ],
+        "roomTags": [
+          "mud",
+          "peat"
+        ]
+      },
+      "enhancedDcReduction": 1,
+      "persistentRecovery": {
+        "types": [
+          "acid",
+          "fire",
+          "mental"
+        ],
+        "count": 1
+      },
+      "heldBy": [
+        "Fattened War Pig",
+        "War Pig"
+      ],
+      "reviewer": "#1744 worker, read against the real pf2e 8.7.2 item text (war pig and fattened war pig, one shared text): 1 action, once per round (the item's own frequency), 1d8 temporary Hit Points for 1 minute then an immediate flat check to recover from one source of persistent acid, fire or mental damage; in an area with ample mud, water, loose soil or similar material 2d8 and the flat-check DC reduced by 1. Effect: Wallow (bestiary-effects x95cRqu4JjgCO0xQ) is a TempHP rule on its badge formula (1d8) for 1 minute; the enhanced tier writes 2d8 into the badge. The enhanced tier reads water or rubble Regions and mud or peat room tags (spec decision; 'loose soil' has no Region kind). The Buck rider ('if it has a rider') is not modeled (no rider concept, spec decision). Wired by Task 3 (temp HP, flat check); held back until then.",
+      "fixture": {
+        "name": "Wallow",
+        "cost": 1,
+        "descriptionHash": "097b4b02573031"
+      }
+    },
+    {
+      "key": "gated-self|jury-rig",
+      "name": "Jury-Rig",
+      "abilitySlug": "jury-rig",
+      "descriptionHash": "1b38ec18f16965",
+      "cost": 1,
+      "gate": {
+        "kind": "none"
+      },
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.WYJdjmvfm8J6sG6g",
+      "immunityMinutes": 60,
+      "heldBy": [
+        "Capstan Swabbie"
+      ],
+      "reviewer": "#1744 worker, read against the real pf2e 8.7.2 item text: 1 action (manipulate), gains 10 temporary Hit Points for 1 minute, then temporarily immune for 1 hour; the text links Effect: Jury-Rig by name (bestiary-effects WYJdjmvfm8J6sG6g: a single TempHP 10 rule, 1 minute). The 1 hour immunity is NOT in the effect (the plan assumed an immunity item; there is none), so the entry carries immunityMinutes 60 for the executor to enforce. 'Can also use this section on an adjacent section of a ship' is not modeled (spec). Wired by Task 3; held back until then.",
+      "fixture": {
+        "name": "Jury-Rig",
+        "cost": 1,
+        "descriptionHash": "1b38ec18f16965"
+      }
+    }
+  ]
+}

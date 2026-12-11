@@ -1,0 +1,832 @@
+{
+ "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of Swig, Silver Sustenance, Rebuild, Wallow and Jury-Rig on npc actors across all packs (#1744), the left-out Water Healing, Dunk in Wax, Consume Berries, Absorb the Bloom, Unbelievable Connection and Drain Light, the linked effects (by id; effectsByName resolves the name-form links in the texts) with their duration and rules, and the real inventories of the Swig and Silver Sustenance holders (holdings)",
+ "entries": [
+  {
+   "pack": "gatewalkers-bestiary",
+   "name": "Jury-Rig",
+   "descriptionHash": "1b38ec18f16965",
+   "actors": [
+    "Capstan Swabbie"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Jury-Rig",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The capstan swabbie uses built-in tools to quickly patch itself up. The swabbie gains 10 temporary Hit Points. The swabbie can also use this section on an adjacent section of a ship. The temporary Hit Points last for 1 minute. The target is then temporarily immune for 1 hour.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Jury-Rig]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "fists-of-the-ruby-phoenix-bestiary",
+   "name": "Rebuild",
+   "descriptionHash": "12b447344532e7",
+   "actors": [
+    "Desecrated Guardian"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Rebuild",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "earth",
+       "healing"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The desecrated guardian draws in rubble from the surrounding area to rebuild its damaged body. It recovers @Damage[8d6[healing]] Hit Points. It can only use this ability if it is near suitable rock or rubble.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "blog-bestiary",
+   "name": "Silver Sustenance",
+   "descriptionHash": "0b345648b33474",
+   "actors": [
+    "Ailuran"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Silver Sustenance",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The ailuran eats an amount of silver equal to 10 sp and regains @Damage[1d6[healing]] Hit Points. An ailuran can subsist by consuming silver instead of normal food.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Swig",
+   "descriptionHash": "0f15843bcb0f68",
+   "actors": [
+    "Dockhand",
+    "Tired Dockhand"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Swig",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Swig",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Swig"
+     },
+     "description": {
+      "value": "<p>The dockhand Interacts to either draw a bottle of @UUID[Compendium.pf2e.equipment-srd.Item.Alcohol] or pick up a nearby unattended bottle of alcohol, then drinks the whole thing. For 1 minute, the dockhand gains a +2 item bonus to melee damage rolls and saving throws against fear but is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard].</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-1-bestiary",
+   "name": "Swig",
+   "descriptionHash": "16357f444aecba",
+   "actors": [
+    "Dockhand Cultist",
+    "Iron Ring Deckhand"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Swig",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Swig (Clumsy)",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Swig (Clumsy)"
+     },
+     "description": {
+      "value": "<p>The dockhand Interacts to either draw a bottle of @UUID[Compendium.pf2e.equipment-srd.Item.Alcohol] or pick up a nearby unattended bottle of alcohol and drink the whole thing.</p>\n<p>For 1 minute, the dockhand gains a +2 item bonus to melee damage rolls and saving throws against fear, but they become @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1}.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "triumph-of-the-tusk-bestiary",
+   "name": "Wallow",
+   "descriptionHash": "097b4b02573031",
+   "actors": [
+    "Fattened War Pig",
+    "War Pig"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Wallow",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     },
+     "selfEffect": {
+      "name": "Effect: Wallow",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Wallow"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The war pig rapidly rolls over. If it has a rider, the war pig @UUID[Compendium.pf2e.bestiary-ability-glossary-srd.Item.Buck]{Bucks} as a free action. The war pig gains 1d8 temporary Hit Points for 1 minute and can then attempt an immediate flat check to recover from a single source of persistent acid, fire, or mental damage. If the war pig Wallows in an area with ample mud, water, loose soil, or similar material, the war pig instead gains 2d8 temporary Hit Points, for 1 minute and reduces the flat check DC to recover from persistent damage by 1.</p>"
+     },
+     "rules": []
+    }
+   }
+  }
+ ],
+ "leftOut": [
+  {
+   "pack": "kingmaker-bestiary",
+   "name": "Absorb the Bloom",
+   "descriptionHash": "14a9aff2f10aeb",
+   "actors": [
+    "Bloom Cultist"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Absorb the Bloom",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "divine",
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The bloom cultist places a hand against the wall or floor in the Cradle of Lamashtu and utters a prayer to the Mother of Monsters. Filaments of fungus slither up into the cultist's flesh, healing @Damage[4d6[healing]] points of damage. The cultist can't Absorb the Bloom for 24 hours.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Consume Berries",
+   "descriptionHash": "0e99237bb65c5c",
+   "actors": [
+    "Drainberry Bush"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Consume Berries",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "healing",
+       "primal",
+       "vitality"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The bush draws nourishment from one cluster of blood berries, regaining @Damage[(2d8+10)[healing]] Hit Points. That berry cluster wrinkles and dies.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "season-of-ghosts-bestiary",
+   "name": "Drain Light",
+   "descriptionHash": "08bd99c393692e",
+   "actors": [
+    "Shimmerthief"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Drain Light",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "darkness",
+       "primal"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The shimmerthief targets a light source within 30 feet, then attempts to counteract it with a spell attack roll. If they succeed, the shimmerthief regains @Damage[(2d8+10)[healing]] Hit Points (@Damage[(4d8+20)[healing]] Hit Points on a critical success).</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "one-shot-bestiary",
+   "name": "Dunk in Wax",
+   "descriptionHash": "0bf2c1f700e11a",
+   "actors": [
+    "Scented Candle Homunculus"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Dunk in Wax",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "move"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>A scented candle homunculus who is adjacent to the large wax cauldron can dunk itself in wax, healing @Damage[2d6[healing]] damage.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Unbelievable Connection",
+   "descriptionHash": "12f7afd8f65a6c",
+   "actors": [
+    "Enigmatic Conspirant"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Unbelievable Connection",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "concentrate",
+       "occult"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The enigmatic conspiracist recites a convoluted conspiracy theory about a creature within 30 feet, then attempts an @Check[occultism|against:will|options:inflicts:stupefied] check against the Will DC of that creature. On a success, the target is @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 1} for 1 minute and @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] against the conspiracist's attacks until no longer stupefied.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Unbelievable Connection]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "howl-of-the-wild-bestiary",
+   "name": "Wallow",
+   "descriptionHash": "0c25ea817c947d",
+   "actors": [
+    "Magnegor"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Wallow",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "move"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The magnegor is @UUID[Compendium.pf2e.conditionitems.Item.Prone]</p>\n<hr />\n<p><strong>Effect</strong> The magnegor rolls on its spine-covered back, up to its Speed, furrowing the earth and crushing any Large or smaller creatures in its path. This deals @Damage[4d10[piercing]] damage with a @Check[reflex|dc:24|basic] save; on a failed save, a creature wearing metal armor or made of metal is @UUID[Compendium.pf2e.conditionitems.Item.Restrained] by the magnegor's magnetized coat ([[/act escape dc=24]]). For each metal object or piece of equipment a restrained creature chooses to leave stuck to the magnegor, it gains a +1 circumstance bonus to its attempts to Escape. A creature that relinquishes all its metal Escapes automatically. The magnegor can move at its full Speed while it has a creature restrained in this way, bringing the creature along.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "gatewalkers-bestiary",
+   "name": "Water Healing",
+   "descriptionHash": "003003a09d3d67",
+   "actors": [
+    "Pholebis"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Water Healing",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate",
+       "healing",
+       "primal"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>While within any body of water in her domain, the naiad queen heals @Damage[28[healing]] Hit Points every 10 minutes.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Water Healing",
+   "descriptionHash": "00b5d8b7907026",
+   "actors": [
+    "Naiad Queen",
+    "Timonithaea (7-9)",
+    "Timonithaea"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Water Healing",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "healing",
+       "primal",
+       "vitality"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>For every 10 minutes a naiad spends soaking in any body of water in her domain, she regains @Damage[30[healing]]{30 Hit Points}.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "quest-for-the-frozen-flame-bestiary",
+   "name": "Water Healing",
+   "descriptionHash": "1013bb77a6907f",
+   "actors": [
+    "Gathganara"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Water Healing",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate",
+       "healing",
+       "primal"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>While within her bonded body of water, the naiad heals 1 Hit Point every 10 minutes.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Water Healing",
+   "descriptionHash": "12f9c5bef56688",
+   "actors": [
+    "Naiad"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Water Healing",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "healing",
+       "primal",
+       "vitality"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>For every 10 minutes a naiad spends soaking in her bonded body of water, she regains @Damage[7[healing]]{7 Hit Points}.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "myth-speaker-bestiary",
+   "name": "Water Healing",
+   "descriptionHash": "17ab6db5b7294a",
+   "actors": [
+    "Pendidia"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Water Healing",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "healing",
+       "primal",
+       "vitality"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>For every 10 minutes a naiad spends soaking in her bonded body of water, she regains @Damage[45[healing]] Hit Points.</p>"
+     },
+     "rules": []
+    }
+   }
+  }
+ ],
+ "effects": {
+  "HArljmKc2IR7rtfc": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Swig",
+   "duration": {
+    "expiry": "turn-end",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": "melee-strike-damage",
+     "type": "item",
+     "value": 2
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "item:trait:fear"
+     ],
+     "selector": "saving-throw",
+     "type": "item",
+     "value": 2
+    },
+    {
+     "inMemoryOnly": true,
+     "key": "GrantItem",
+     "uuid": "Compendium.pf2e.conditionitems.Item.Off-Guard"
+    }
+   ]
+  },
+  "AelmQNBS2ZDuYs7k": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Swig (Clumsy)",
+   "duration": {
+    "expiry": "turn-end",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": "melee-strike-damage",
+     "type": "item",
+     "value": 2
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "item:trait:fear"
+     ],
+     "selector": "saving-throw",
+     "type": "item",
+     "value": 2
+    },
+    {
+     "inMemoryOnly": true,
+     "key": "GrantItem",
+     "uuid": "Compendium.pf2e.conditionitems.Item.Clumsy"
+    }
+   ]
+  },
+  "x95cRqu4JjgCO0xQ": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Wallow",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "badge": {
+    "evaluate": true,
+    "reevaluate": null,
+    "type": "formula",
+    "value": "1d8"
+   },
+   "rules": [
+    {
+     "key": "TempHP",
+     "value": "@item.badge.value"
+    }
+   ]
+  },
+  "WYJdjmvfm8J6sG6g": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Jury-Rig",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "TempHP",
+     "value": 10
+    }
+   ]
+  },
+  "Q4LJQDtEYEYw5Sjo": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Unbelievable Connection",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "slug": "unbelievable-connection"
+    },
+    {
+     "key": "EphemeralEffect",
+     "predicate": [
+      "target:condition:stupefied",
+      "target:mark:unbelievable-connection"
+     ],
+     "selectors": [
+      "strike-attack-roll",
+      "spell-attack-roll",
+      "strike-damage",
+      "attack-spell-damage"
+     ],
+     "uuid": "Compendium.pf2e.conditionitems.Item.Off-Guard"
+    }
+   ]
+  }
+ },
+ "effectsByName": {
+  "bestiary-effects|Effect: Swig": "HArljmKc2IR7rtfc",
+  "bestiary-effects|Effect: Swig (Clumsy)": "AelmQNBS2ZDuYs7k",
+  "bestiary-effects|Effect: Wallow": "x95cRqu4JjgCO0xQ",
+  "bestiary-effects|Effect: Jury-Rig": "WYJdjmvfm8J6sG6g",
+  "bestiary-effects|Effect: Unbelievable Connection": "Q4LJQDtEYEYw5Sjo"
+ },
+ "holdings": {
+  "Ailuran": [
+   {
+    "type": "weapon",
+    "name": "Club",
+    "slug": "club",
+    "quantity": 1,
+    "stackGroup": null
+   },
+   {
+    "type": "weapon",
+    "name": "Boomerang",
+    "slug": "boomerang",
+    "quantity": 1,
+    "stackGroup": null
+   }
+  ],
+  "Dockhand": [
+   {
+    "type": "armor",
+    "name": "Work Clothes (Functions as Leather Armor)",
+    "slug": "leather-armor",
+    "quantity": 1,
+    "stackGroup": null
+   },
+   {
+    "type": "equipment",
+    "name": "Empty Bottle",
+    "slug": null,
+    "quantity": 3,
+    "stackGroup": null
+   },
+   {
+    "type": "consumable",
+    "name": "Whiskey",
+    "slug": "alcohol",
+    "quantity": 1,
+    "stackGroup": null
+   }
+  ],
+  "Dockhand Cultist": [
+   {
+    "type": "armor",
+    "name": "Leather Armor",
+    "slug": "leather-armor",
+    "quantity": 1,
+    "stackGroup": null
+   },
+   {
+    "type": "equipment",
+    "name": "Empty Bottle",
+    "slug": "vial",
+    "quantity": 3,
+    "stackGroup": null
+   },
+   {
+    "type": "consumable",
+    "name": "Whiskey",
+    "slug": "alcohol",
+    "quantity": 1,
+    "stackGroup": null
+   }
+  ],
+  "Iron Ring Deckhand": [
+   {
+    "type": "armor",
+    "name": "Leather Armor",
+    "slug": "leather-armor",
+    "quantity": 1,
+    "stackGroup": null
+   },
+   {
+    "type": "equipment",
+    "name": "Empty Bottle",
+    "slug": null,
+    "quantity": 3,
+    "stackGroup": null
+   },
+   {
+    "type": "consumable",
+    "name": "Whiskey",
+    "slug": "alcohol",
+    "quantity": 1,
+    "stackGroup": null
+   }
+  ],
+  "Tired Dockhand": [
+   {
+    "type": "armor",
+    "name": "Work Clothes (Functions as Leather Armor)",
+    "slug": "leather-armor",
+    "quantity": 1,
+    "stackGroup": null
+   },
+   {
+    "type": "equipment",
+    "name": "Empty Bottle",
+    "slug": null,
+    "quantity": 3,
+    "stackGroup": null
+   },
+   {
+    "type": "consumable",
+    "name": "Whiskey",
+    "slug": "alcohol",
+    "quantity": 1,
+    "stackGroup": null
+   }
+  ]
+ },
+ "alcohol": {
+  "name": "Alcohol",
+  "slug": "alcohol",
+  "slugNote": "the compendium item stores no system.slug; PF2e derives it from the name",
+  "type": "consumable",
+  "category": "drug"
+ }
+}

@@ -12,6 +12,7 @@ import { validateNearbyTable } from '../scripts/npc-nearby-creature.mjs';
 import { validateAllyAreaTable, setAllyAreaTable, LEFT_OUT as ALLY_AREA_LEFT_OUT } from '../scripts/npc-ally-area-table.mjs';
 import { validateAllySingleTable, setAllySingleTable } from '../scripts/npc-ally-single-table.mjs';
 import { validateDrainTable } from '../scripts/npc-drain.mjs';
+import { validateGatedTable } from '../scripts/npc-gated-self.mjs';
 import { validateMarkedTable } from '../scripts/npc-marked-target.mjs';
 import { validateCheckTable } from '../scripts/npc-check-abilities.mjs';
 import { validatePossessionTable } from '../scripts/npc-fungal-possession.mjs';
@@ -86,7 +87,9 @@ const markedTable = validateMarkedTable(JSON.parse(readFileSync(new URL('../data
 const checkTable = validateCheckTable(JSON.parse(readFileSync(new URL('../data/npc-check-abilities.json', import.meta.url), 'utf8'))).entries;
 // #1702: the reviewed Fungal Possession table.
 const possessionTable = validatePossessionTable(JSON.parse(readFileSync(new URL('../data/npc-fungal-possession.json', import.meta.url), 'utf8'))).entries;
-const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable));
+// #1744: the reviewed gated self-ability table.
+const gatedTable = validateGatedTable(JSON.parse(readFileSync(new URL('../data/npc-gated-self-abilities.json', import.meta.url), 'utf8'))).entries;
+const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable));
 if (process.env.UPDATE_NPC_SELF_AUDIT) {
   let existingTickets = {};
   let existingAbilityTickets = SCREEN_ABILITY_TICKETS;
@@ -190,7 +193,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
 
   it('the multiStep abilities each name their owners (#1588)', () => {
     const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'multiStep').map((r) => r.ability))];
-    expect(abilities).toHaveLength(8); // #1761: Unbelievable Connection is modeled (check-first mark); #1759: Words of Encouragement is modeled; #1743: Ectoplasmic Form and Ride the Moonbeams are modeled
+    expect(abilities).toHaveLength(5); // #1744: Swig (Dockhand), Wallow and Jury-Rig are modeled (gated table); // #1761: Unbelievable Connection is modeled (check-first mark); #1759: Words of Encouragement is modeled; #1743: Ectoplasmic Form and Ride the Moonbeams are modeled
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
     expect(t['Feed on Sorrow'].neverOffered).toMatch(/per-creature count/); // #1687: reviewed and left out
@@ -214,7 +217,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
 
   it('the selfEffectOutsideGrammar abilities each name their owners (#1589)', () => {
     const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'selfEffectOutsideGrammar').map((r) => r.ability))];
-    expect(abilities).toHaveLength(19); // #1758: Enraging Whistle is modeled; #1743: Death Gasp, Shed Armor and Shadow Step are modeled; #1747: Harden Chitin, Crimson Shroud, Beseech the Spirits, Pray to the Rotting God, Recalibrate and Defensive Slam too
+    expect(abilities).toHaveLength(16); // #1744: Silver Sustenance, Rebuild and the Cultist Swig are modeled (gated table); // #1758: Enraging Whistle is modeled; #1743: Death Gasp, Shed Armor and Shadow Step are modeled; #1747: Harden Chitin, Crimson Shroud, Beseech the Spirits, Pray to the Rotting God, Recalibrate and Defensive Slam too
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
     expect(t['Death Gasp']).toBeUndefined(); // #1743: modeled (timedSelfState)
