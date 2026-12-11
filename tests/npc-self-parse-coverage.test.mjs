@@ -178,10 +178,10 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     const golden_set = [...new Set(golden.rows.filter((r) => r.shape === 'unmodeledTarget').map((r) => r.ability))].sort();
     const groups = Object.values(UNMODELED_TARGET_GROUPS);
     const all = groups.flatMap((g) => g.abilities);
-    expect(all).toHaveLength(100);
+    expect(all).toHaveLength(99);
     expect(new Set(all).size).toBe(all.length);
     expect([...all].sort()).toEqual(golden_set);
-    expect(Object.values(UNMODELED_TARGET_GROUPS).map((g) => g.abilities.length)).toEqual([17, 28, 16, 12, 7, 1, 6, 8, 2, 1, 2]);
+    expect(Object.values(UNMODELED_TARGET_GROUPS).map((g) => g.abilities.length)).toEqual([17, 28, 16, 12, 7, 1, 6, 8, 2, 1, 1]);
     for (const a of golden_set) expect(isOwned(golden.abilityTickets[a])).toBe(true);
     const t = golden.abilityTickets;
     expect(t['Dire Warning']).toBe(1758);

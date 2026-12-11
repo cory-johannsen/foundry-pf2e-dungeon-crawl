@@ -1,0 +1,96 @@
+/**
+ * #1763: pure helpers for Surgical Rend's wound (Interlocutor). A wounded
+ * creature takes an extra 1d6 precision damage from every Strike until it is
+ * restored to maximum Hit Points. No Foundry globals here; the hooks that use
+ * these live in dungeon-combat.mjs.
+ */
+
+/**
+ * The target token id, outcome and damage types of a PF2e damage-roll chat
+ * message, or null when it is not a damage card or names no target token.
+ */
+export function parseDamageCard(message) {
+  const context = message?.flags?.pf2e?.context;
+  if (context?.type !== "damage-roll") return null;
+  const tokenUuid = context.target?.token;
+  if (typeof tokenUuid !== "string" || !tokenUuid) return null;
+  const targetTokenId = tokenUuid.split(".").pop();
+  const roll = message.rolls?.[0];
+  const types = [];
+  const instances = Array.isArray(roll?.instances) ? roll.instances : [];
+  for (const i of instances) if (typeof i?.type === "string" && !types.includes(i.type)) types.push(i.type);
+  if (!types.length) {
+    const base = roll?.options?.damage?.damage?.base;
+    if (Array.isArray(base)) {
+      for (const b of base) if (typeof b?.damageType === "string" && !types.includes(b.damageType)) types.push(b.damageType);
+    }
+  }
+  return { targetTokenId, outcome: context.outcome ?? null, damageTypes: types };
+}
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+
+/**
+ * Surgical Rend's "living creature with organs and muscle" (#1763): not undead,
+ * not a construct, and not an ooze, plant, fungus, elemental or incorporeal
+ * creature. FLAGGED FOR OWNER REVIEW: the rules text names no list; this is
+ * the reviewed reading of it.
+ */
+export const SURGICAL_WOUND_EXCLUDED_TRAITS = Object.freeze(["undead", "construct", "ooze", "plant", "fungus", "elemental", "incorporeal"]);
+
+function traitSet(actor) {
+  const live = actor?.traits;
+  const fromLive = live && typeof live[Symbol.iterator] === "function" ? [...live] : [];
+  const stored = Array.isArray(actor?.system?.traits?.value) ? actor.system.traits.value : [];
+  return new Set([...fromLive, ...stored].map((t) => String(t).toLowerCase()));
+}
+
+/** True when `actor` is a living creature none of whose traits is in `excludedTraits`. */
+export function hasOrgansAndMuscle(actor, excludedTraits = SURGICAL_WOUND_EXCLUDED_TRAITS) {
+  if (!actor) return false;
+  const mode = actor.modeOfBeing;
+  if (typeof mode === "string" && mode !== "living") return false;
+  const traits = traitSet(actor);
+  return !excludedTraits.some((t) => traits.has(t));
+}
+
+/** The wound stays until the creature is restored to its maximum Hit Points. */
+export function woundShouldRemain(hp) {
+  if (!Number.isFinite(hp?.value) || !Number.isFinite(hp?.max)) return true;
+  return hp.value < hp.max;
+}
+
+/** The wound effects on `actor` (flagged `surgicalWound`). */
+export function woundEffects(actor) {
+  const items = Array.from(actor?.items ?? []);
+  return items.filter((i) => i?.flags?.[MODULE_ID]?.surgicalWound);
+}
+
+/** Deletes `actor`'s wound effects once its HP is at maximum. Returns how many were removed. */
+export async function removeHealedWounds(actor) {
+  if (woundShouldRemain(actor?.system?.attributes?.hp)) return 0;
+  const ids = woundEffects(actor).map((e) => e.id).filter(Boolean);
+  if (!ids.length) return 0;
+  await actor.deleteEmbeddedDocuments("Item", ids);
+  return ids.length;
+}
+
+/**
+ * The extra damage a Strike deals to a wounded target (#1763): 1d6 precision
+ * (2d6 on a critical hit) of the card's first damage type, or null when the
+ * card is not a hit, the target is not wounded, or it has no HP left.
+ * `card` is `parseDamageCard`'s result.
+ */
+export function woundFollowUp(card, targetActor) {
+  if (!card || !targetActor) return null;
+  if (card.outcome !== "success" && card.outcome !== "criticalSuccess") return null;
+  if (!woundEffects(targetActor).length) return null;
+  const hp = targetActor.system?.attributes?.hp;
+  if (Number.isFinite(hp?.value) && hp.value <= 0) return null;
+  return { formula: card.outcome === "criticalSuccess" ? "2d6" : "1d6", damageType: card.damageTypes?.[0] ?? null };
+}
+
+/** The PF2e damage formula of a `woundFollowUp` result. */
+export function precisionFormula({ formula, damageType }) {
+  return damageType ? `(${formula}[precision])[${damageType}]` : `${formula}[precision]`;
+}

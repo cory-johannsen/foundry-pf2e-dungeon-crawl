@@ -1,0 +1,46 @@
+{
+  "_note": "#1763: shape of a pf2e 8.7.2 Strike damage-roll chat message, written from the system's own source (pf2e.mjs weapon/NPC-attack damage context: type, target {actor, token}, outcome, options) and the module's own handleManualStrikeDamage reads. NOT captured from a live world.",
+  "success": {
+    "flags": {
+      "pf2e": {
+        "context": {
+          "type": "damage-roll",
+          "sourceType": "attack",
+          "outcome": "success",
+          "target": { "actor": "Actor.abc123", "token": "Scene.scene1.Token.target-token" },
+          "options": ["item:type:weapon", "item:slashing"]
+        }
+      }
+    },
+    "speaker": { "scene": "scene1", "token": "attacker-token" },
+    "rolls": [
+      {
+        "total": 9,
+        "instances": [{ "type": "slashing", "total": 9 }],
+        "options": { "damage": { "damage": { "base": [{ "damageType": "slashing" }] } } }
+      }
+    ]
+  },
+  "criticalSuccess": {
+    "flags": {
+      "pf2e": {
+        "context": {
+          "type": "damage-roll",
+          "outcome": "criticalSuccess",
+          "target": { "actor": "Actor.abc123", "token": "Scene.scene1.Token.target-token" },
+          "options": ["item:type:melee"]
+        }
+      }
+    },
+    "rolls": [
+      {
+        "total": 18,
+        "options": { "damage": { "damage": { "base": [{ "damageType": "piercing" }] } } }
+      }
+    ]
+  },
+  "noTarget": {
+    "flags": { "pf2e": { "context": { "type": "damage-roll", "outcome": "success", "options": [] } } },
+    "rolls": [{ "total": 5 }]
+  }
+}

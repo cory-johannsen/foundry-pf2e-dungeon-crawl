@@ -94,6 +94,8 @@ import {
   autoDefeatZeroHpNpcs,
   handleCrumbleActorUpdate,
   handleSwallowRuptureActorUpdate, // #1421
+  handleSurgicalWoundActorUpdate, // #1763
+  handleDamageRollForWound, // #1763
   handleSwallowCorpseHud, // #1421
   handleReactorDamagedActorUpdate,
   handleOstoviteActorPreUpdate,
@@ -1143,6 +1145,8 @@ Hooks.on("updateActor", async (actor, changes, options) => {
   await handleCrumbleActorUpdate(actor, changes, options);
   // #1421: a single piercing or slashing hit at a swallower's Rupture value frees what it swallowed.
   await handleSwallowRuptureActorUpdate(actor, changes, options);
+  // #1763: a creature restored to maximum HP closes Surgical Rend's wound.
+  await handleSurgicalWoundActorUpdate(actor, changes);
   // #1402: a creature with a reactorDamaged reaction (Retaliating Strike, Vengeful Throw) that took damage.
   await handleReactorDamagedActorUpdate(actor, changes, options);
   // #1105: a sleeper that took damage wakes (active GM; errors are contained inside).
@@ -1397,6 +1401,8 @@ Hooks.on("moveToken", (tokenDoc, movement) => handleTokenMoveForReactions(tokenD
  * roll's own already-correct target, instead of relying on PF2e's own
  * manual "Apply Damage" button (which resolves from live selection state). */
 Hooks.on("createChatMessage", handleManualStrikeDamage);
+// #1763: a wounded creature (Surgical Rend) takes +1d6 precision from any Strike that hits it.
+Hooks.on("createChatMessage", handleDamageRollForWound);
 
 /** #1249: a critical-failure attack roll with Vool's wooden stake pick breaks
  * it (also for manual rolls; the module's own Strike seam shares the guard). */

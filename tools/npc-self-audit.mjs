@@ -161,7 +161,6 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
   ]) }),
   J: Object.freeze({ owner: 1763, abilities: Object.freeze([
     "Surgical Rend",
-    "Sixfold Flurry",
   ]) }),
 });
 

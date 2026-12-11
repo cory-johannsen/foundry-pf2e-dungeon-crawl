@@ -14,14 +14,14 @@
   "shapeCounts": {
     "characterLinkedEffect": 37,
     "conditionalRider": 77,
-    "handledElsewhere": 45,
+    "handledElsewhere": 46,
     "multiStep": 17,
     "notSelfBuff": 97,
     "requirementPredicate": 108,
     "selfEffectOutsideGrammar": 37,
     "statefulResource": 19,
     "strikeRider": 45,
-    "unmodeledTarget": 132
+    "unmodeledTarget": 131
   },
   "remainder": {
     "ranked": [
@@ -2361,8 +2361,8 @@
       {
         "ability": "Sixfold Flurry",
         "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1763
       },
       {
@@ -5975,8 +5975,11 @@
       "ability": "Sixfold Flurry",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "strikePlus"
+      ]
     },
     {
       "creature": "Clockwork Soldier",

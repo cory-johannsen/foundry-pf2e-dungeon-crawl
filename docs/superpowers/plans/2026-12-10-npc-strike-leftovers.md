@@ -1,6 +1,6 @@
 # NPC Strike Leftovers: Surgical Rend and Sixfold Flurry Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** NPCs use Sixfold Flurry (Calikang) and Surgical Rend (Interlocutor).
 
@@ -47,11 +47,11 @@
 - Create: `scripts/surgical-wound.mjs`, `tests/fixtures/pf2e-damage-card.json`
 - Test: `tests/surgical-wound-card.test.mjs` (new; uses the fixture of a real pf2e damage chat card)
 
-- [ ] **Step 1:** Read a real damage-roll chat message from a live world (the `foundry-rest` skill, or a card captured to `tests/fixtures/pf2e-damage-card.json`) and record `flags.pf2e.context.type`, `.target`, `.outcome` and the damage types. If the card has no target token or no outcome, mark the hook unusable: skip Tasks 3-4's wound half, ship Task 2 and Surgical Rend as plain Rend (still pinned by hash), and tell the dispatcher so a ticket can be filed.
-- [ ] **Step 2: Write failing test:** the pure `parseDamageCard(message): { targetTokenId, outcome, damageTypes } | null` on the fixture.
-- [ ] **Step 3: Run to verify failure:** `npx vitest run tests/surgical-wound-card.test.mjs` Expected: FAIL.
-- [ ] **Step 4: Implement** `parseDamageCard` in the new `scripts/surgical-wound.mjs`.
-- [ ] **Step 5: Run to verify pass:** same command. Expected: PASS. Commit:
+- [x] **Step 1:** Read a real damage-roll chat message from a live world (the `foundry-rest` skill, or a card captured to `tests/fixtures/pf2e-damage-card.json`) and record `flags.pf2e.context.type`, `.target`, `.outcome` and the damage types. If the card has no target token or no outcome, mark the hook unusable: skip Tasks 3-4's wound half, ship Task 2 and Surgical Rend as plain Rend (still pinned by hash), and tell the dispatcher so a ticket can be filed.
+- [x] **Step 2: Write failing test:** the pure `parseDamageCard(message): { targetTokenId, outcome, damageTypes } | null` on the fixture.
+- [x] **Step 3: Run to verify failure:** `npx vitest run tests/surgical-wound-card.test.mjs` Expected: FAIL.
+- [x] **Step 4: Implement** `parseDamageCard` in the new `scripts/surgical-wound.mjs`.
+- [x] **Step 5: Run to verify pass:** same command. Expected: PASS. Commit:
 ```bash
 git add scripts/surgical-wound.mjs tests
 git commit -m "feat: read the PF2e damage card for wound follow-ups (Refs #1763)"
@@ -66,11 +66,11 @@ git commit -m "feat: read the PF2e damage card for wound follow-ups (Refs #1763)
 **Interfaces:**
 - Produces: `multiStrikeVariantActions(actor, params, gridDistanceFt)` returns `[{ action, limb }]` ordered by cap order when `params.limbCaps` is set (unchanged shape otherwise); candidates carry `count` (the legal total).
 
-- [ ] **Step 1: Write failing tests:** the Review Focus Flurry cases (legal totals, caps, different targets, one MAP step, +4/+2/+0 AC bonus via the pre-filled system effect with duration 1 round); Hungry Flurry and Pull Apart snapshots unchanged.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-sixfold-flurry.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** The effect uuid and its `ChoiceSet` come from the pf2e pack (pinned 8.7.2; see #1909) and are applied with the existing `applyChoice`/`legalChoices` helpers the #922 path uses.
-- [ ] **Step 4: Run to verify pass:** same command plus `tests/npc-strike-shapes*.test.mjs`, `tests/dungeon-combat-multi-strike*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the Review Focus Flurry cases (legal totals, caps, different targets, one MAP step, +4/+2/+0 AC bonus via the pre-filled system effect with duration 1 round); Hungry Flurry and Pull Apart snapshots unchanged.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-sixfold-flurry.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** The effect uuid and its `ChoiceSet` come from the pf2e pack (pinned 8.7.2; see #1909) and are applied with the existing `applyChoice`/`legalChoices` helpers the #922 path uses.
+- [x] **Step 4: Run to verify pass:** same command plus `tests/npc-strike-shapes*.test.mjs`, `tests/dungeon-combat-multi-strike*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: NPCs use Sixfold Flurry (Refs #1763)"
@@ -82,11 +82,11 @@ git commit -m "feat: NPCs use Sixfold Flurry (Refs #1763)"
 - Modify: `scripts/surgical-wound.mjs` (`hasOrgansAndMuscle(actor, excludedTraits)`, `woundShouldRemain(hp)`), `scripts/npc-strike-shapes.mjs` (the `rend` descriptor for Surgical Rend carries `wound: { effectUuid, excludedTraits }` via a reviewed override entry), `scripts/dungeon-combat.mjs` (the rend executor applies the wound after a successful Rend; `updateActor` removal)
 - Test: `tests/surgical-wound.test.mjs`, `tests/dungeon-combat-surgical-rend.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** `hasOrgansAndMuscle` for each excluded trait (undead, construct, ooze, plant, fungus, elemental, incorporeal) and a living creature; Rend plus the wound on a hit only; the wound effect carries the flag and not `agentSelfEffect`; healing to max removes it, just under keeps it; the source's defeat keeps it.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/surgical-wound.test.mjs tests/dungeon-combat-surgical-rend.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus the existing Rend tests (`tests/dungeon-combat-rend*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** `hasOrgansAndMuscle` for each excluded trait (undead, construct, ooze, plant, fungus, elemental, incorporeal) and a living creature; Rend plus the wound on a hit only; the wound effect carries the flag and not `agentSelfEffect`; healing to max removes it, just under keeps it; the source's defeat keeps it.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/surgical-wound.test.mjs tests/dungeon-combat-surgical-rend.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus the existing Rend tests (`tests/dungeon-combat-rend*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: Surgical Rend wounds a living target (Refs #1763)"
@@ -98,11 +98,11 @@ git commit -m "feat: Surgical Rend wounds a living target (Refs #1763)"
 - Modify: `scripts/surgical-wound.mjs` (`woundFollowUp(card, targetActor): { formula, damageType } | null`), `scripts/dungeon-combat.mjs` (`handleDamageRollForWound(message)`), `scripts/module.mjs` (`Hooks.on("createChatMessage", handleDamageRollForWound)` beside the existing handlers, GM-only like them)
 - Test: `tests/surgical-wound-damage.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** a damage card against a wounded target yields `1d6` precision of the card's damage type once; critical outcome doubles to `2d6`; an unwounded target, a card with no target, and a non-damage message yield nothing; the handler runs only on the active GM and applies the damage once per card (guard against double hooks by message id).
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/surgical-wound-damage.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Skip this task if Task 1 marked the hook unusable.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** a damage card against a wounded target yields `1d6` precision of the card's damage type once; critical outcome doubles to `2d6`; an unwounded target, a card with no target, and a non-damage message yield nothing; the handler runs only on the active GM and applies the damage once per card (guard against double hooks by message id).
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/surgical-wound-damage.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Skip this task if Task 1 marked the hook unusable.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: wounded targets take +1d6 precision from any attacker (Refs #1763)"
@@ -110,11 +110,11 @@ git commit -m "feat: wounded targets take +1d6 precision from any attacker (Refs
 
 ### Task 5: Audit, architecture, version, PR
 
-- [ ] **Step 1:** Add both abilities to the reviewed-override slice and regenerate the self-ability audit fixture rows (they leave `oneOffRider`; if the hook was unusable, Surgical Rend's wound is listed with the missing part) and review the diff. Add a vocabulary test that each entry is described to the model (the Flurry's legal total and AC bonus; Surgical Rend's wound).
-- [ ] **Step 2:** Run `update-architecture-docs` (new `scripts/surgical-wound.mjs`, imported by `dungeon-combat.mjs`) and commit its output.
-- [ ] **Step 3:** `npx vitest run` Expected: PASS.
-- [ ] **Step 4:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
-- [ ] **Step 5: PR.** Body says "Refs #1763" (no closing keyword), records the damage-card findings and flags the excluded-trait list for owner review. It needs a live check (a Calikang Flurry on four foes; a PC hitting a wounded target), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
+- [x] **Step 1:** Add both abilities to the reviewed-override slice and regenerate the self-ability audit fixture rows (they leave `oneOffRider`; if the hook was unusable, Surgical Rend's wound is listed with the missing part) and review the diff. Add a vocabulary test that each entry is described to the model (the Flurry's legal total and AC bonus; Surgical Rend's wound).
+- [x] **Step 2:** Run `update-architecture-docs` (new `scripts/surgical-wound.mjs`, imported by `dungeon-combat.mjs`) and commit its output.
+- [x] **Step 3:** `npx vitest run` Expected: PASS.
+- [x] **Step 4:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 5: PR.** Body says "Refs #1763" (no closing keyword), records the damage-card findings and flags the excluded-trait list for owner review. It needs a live check (a Calikang Flurry on four foes; a PC hitting a wounded target), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add docs scripts tests module.json
 git commit -m "feat: strike leftovers audit rows and architecture; bump version for #1763"

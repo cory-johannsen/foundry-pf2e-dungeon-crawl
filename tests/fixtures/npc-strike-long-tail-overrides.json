@@ -104,6 +104,74 @@
     },
     "type": "action"
    }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actor": "calikang",
+   "name": "Sixfold Flurry",
+   "item": {
+    "_id": "zFuVmNNi7HexpunZ",
+    "img": "systems/pf2e/icons/actions/TwoActions.webp",
+    "name": "Sixfold Flurry",
+    "sort": 1300000,
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The calikang makes up to two longsword Strikes and up to four fist Strikes. Each Strike must be against a different target.</p>\n<p>These attacks count toward the calikang's multiple attack penalty, which doesn't increase until after all the attacks are complete.</p>\n<p>For 1 round, the calikang gains a circumstance bonus to their AC equal to the number of Strikes they choose not to take, to a maximum of +4 for taking only two Strikes.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Sixfold Flurry]</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "value": []
+     }
+    },
+    "type": "action"
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actor": "interlocutor",
+   "name": "Surgical Rend",
+   "item": {
+    "_id": "yH2u0x3ICS7IV150",
+    "img": "systems/pf2e/icons/default-icons/action.svg",
+    "name": "Surgical Rend",
+    "sort": 1500000,
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>This functions as the @UUID[Compendium.pf2e.bestiary-ability-glossary-srd.Item.Rend] ability, dealing claw Strike damage. In addition, if the target is a living creature with organs and muscle, the interlocutor opens a precise wound. Until the creature is restored to its maximum Hit Points, thus closing the wound, Strikes against the creature deal an additional 1d6 precision damage.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "value": []
+     }
+    },
+    "type": "action"
+   }
   }
  ]
 }
