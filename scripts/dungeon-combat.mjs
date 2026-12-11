@@ -14243,16 +14243,14 @@ export async function rollAndApplyStrike(combat, combatant, target) {
           const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0 }); // #962/#1386/#1030 (AI attacker, awaitable)
           const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage }); // #1699
           await withOwnDamage(tracked, async () => { // #1699: a throw drops the damage-source note
-            await withOwnDamage(tracked, async () => { // #1699: a throw drops the damage-source note
-              await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, {
-                damage: finalRoll,
-                token: target.token,
-                outcome,
-                ...(shieldBlock ? { shieldBlockRequest: true } : {}),
-              }, protection));
-              await applyDefeatIfReducedToZero(target);
-              await finishDamageBy(combat, tracked, outcome); // #1699
-            });
+            await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, {
+              damage: finalRoll,
+              token: target.token,
+              outcome,
+              ...(shieldBlock ? { shieldBlockRequest: true } : {}),
+            }, protection));
+            await applyDefeatIfReducedToZero(target);
+            await finishDamageBy(combat, tracked, outcome); // #1699
           });
           // Critical specialization's own Note (#36) only ever lands on the
           // DAMAGE message strike.damage() just created above, not the
