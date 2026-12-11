@@ -32,6 +32,11 @@ import { environmentCount } from "./audit-transformations.mjs";
 
 export const CLASSES = Object.freeze(["fire/light", "aura-source", "item-handling", "unmodeled"]);
 
+/** #1591: "<ability>:<hash>" of every reviewed fire-ability table entry (data/npc-fire-abilities.json): those groups are served. */
+const FIRE_TABLE_KEYS = new Set(
+  JSON.parse(readFileSync(new URL("../data/npc-fire-abilities.json", import.meta.url), "utf8")).entries.map((e) => `${e.name}:${e.descriptionHash}`),
+);
+
 const AURA_SOURCE_RE = /\b(?:halo|aura)\b[^.]*\b(?:emanates? from|tosses?|relocat\w+|moves? (?:to|the))/i;
 const AURA_SERVED_RE = /\btosses? (?:their|its|his|her) halo to a square within \d+ feet\b[^]*\bemanates? from the halo\b/i;
 const FIRE_RE = /\b(?:puts? out|extinguish\w*|douses?|snuffs?)\b[^.]*\bfires?\b|\bmagic(?:al)? fire\b|\bfire spell\b|\bflames?\b|\bbonfire\b|\bcampfire\b|\btorch(?:es)?\b|\bcandles?\b|\blanterns?\b/i;
@@ -76,6 +81,9 @@ export function classifyLongTail(row) {
   const screened = SENSE_SCREEN[`${row?.ability}:${row?.descriptionHash}`];
   if (screened) {
     return { cls: "unmodeled", served: false, reason: "ticket" in screened ? `owned by #${screened.ticket}` : screened.unmodeledReason, ...screened };
+  }
+  if (FIRE_TABLE_KEYS.has(`${row?.ability}:${row?.descriptionHash}`)) {
+    return { cls: "fire/light", served: true, reason: "fire-ability table (#1591): a reviewed entry matched by name and description hash" };
   }
   if (AURA_SOURCE_RE.test(text)) {
     const served = AURA_SERVED_RE.test(text);
