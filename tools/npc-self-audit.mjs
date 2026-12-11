@@ -197,9 +197,10 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Bloodletting": 1688, // #1699: no Trigger; needs the #1688 event log (pointer on #1688)
   "Unleash Psyche": 1701, // #1699: a passive granting actions or choices
   "Thrash": 1613,
-  "Grasping Tendrils": 1702,
-  "Restorative Familiar": 1702,
-  "Fungal Possession": 1702,
+  // #1702: the Busoborn Akata and Shrewd Busoborn Akata Grasping Tendrils (prose table) and Fungal Possession (its own
+  // table) are built; what is left of the ticket's three one-offs is reviewed and never offered, with its reason.
+  "Grasping Tendrils": Object.freeze({ neverOffered: "the Busoborn Akata text is built; the remaining row is Mu Spore's different ability, a reaction Improved Grab on a creature that moves or attacks it, which belongs with the grab reactions (#1403)" }),
+  "Restorative Familiar": Object.freeze({ neverOffered: "the familiar Runt gives up its actions to heal Suhko, and the module has no familiar tokens or 'familiar in my space' state" }),
   // #1701: Wicked Bite, Debilitating Strike and Precise Debilitations are built (the choose-one table); Read the Cards
   // and Warning Hoot (initiative-timing free actions) are the follow-up #2051, and Warning Hoot's ally buff stays #1758.
   "Read the Cards": 2051,
