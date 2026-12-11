@@ -215,6 +215,22 @@ the one `recordLastAction` funnel, offers the entries beside `swallowCandidate`
 `module.mjs` snapshots held-creature HP in the `updateCombat` hook and registers the
 `preUpdateActor`/`updateActor` pair. `tools/npc-self-audit.mjs` reads the table and
 `LEFT_OUT`.
+#1699 adds trigger abilities through the reaction framework:
+`npc-trigger-abilities.mjs` (reviewed table `data/npc-trigger-abilities.json`, pinned
+per item by `descriptionHash`, schema `data/schema/npc-trigger-abilities.schema.json`,
+plus `LEFT_OUT`) holds the table, the in-memory damage-source note
+(`noteDamageSource`/`takeDamageSource`, so the death seam can tell who killed a
+creature), Never Fall's once-a-day flag, the Warded Casting type choice and the
+executors for the six abilities (Never Fall, Lifedrinker, Thus Always to Tyrants,
+Numbing Strike, Warded Casting, Pallid Curse); each runs as a free action that never
+spends the reaction. `npc-own-event.mjs` (injected deps, no `dungeon-combat.mjs`
+import) is the own-event side: the `ownStrikeHit`, `ownSpellCast` and
+`ownDamageDealt` emitters and `collectOwnEventOptions`. `npc-reactions.mjs` gains
+the three triggers and six `free: true` rows, `npc-reactions-death.mjs`'s
+`subjectMatches` the `killedByReactor`/level/`wasLiving` filters, and
+`dungeon-combat.mjs` makes thin call-site edits (damage-source notes before the
+attacker-known damage calls, the emit calls, the free-option dispatch).
+`tools/npc-self-audit.mjs` reads the table for the `triggerAbility` handler.
 #1249 adds `vool-stake-pick.mjs` (reviewed entry `data/vool-stake-pick.json`):
 the text-pinned match for Vool's wooden stake pick, the critical-failure break
 rule, the `pickBroken` flag and persistent effect, and the break/clear
@@ -947,6 +963,7 @@ graph LR
     scripts_npc_innate_cast_mjs["npc-innate-cast.mjs"]
     scripts_npc_move_parse_mjs["npc-move-parse.mjs"]
     scripts_npc_move_trailing_mjs["npc-move-trailing.mjs"]
+    scripts_npc_own_event_mjs["npc-own-event.mjs"]
     scripts_npc_prose_abilities_mjs["npc-prose-abilities.mjs"]
     scripts_npc_prose_execute_mjs["npc-prose-execute.mjs"]
     scripts_npc_prose_table_mjs["npc-prose-table.mjs"]
@@ -973,6 +990,7 @@ graph LR
     scripts_npc_sustained_abilities_mjs["npc-sustained-abilities.mjs"]
     scripts_npc_swallow_mjs["npc-swallow.mjs"]
     scripts_npc_trample_mjs["npc-trample.mjs"]
+    scripts_npc_trigger_abilities_mjs["npc-trigger-abilities.mjs"]
     scripts_obscuring_zones_mjs["obscuring-zones.mjs"]
     scripts_ostovite_chariot_mjs["ostovite-chariot.mjs"]
     scripts_pc_corpses_mjs["pc-corpses.mjs"]
@@ -1209,6 +1227,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_ability_parse_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_move_parse_mjs
   scripts_dungeon_combat_mjs --> scripts_undying_myth_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_trigger_abilities_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_own_event_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_event_history_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_event_history_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_swallow_mjs
@@ -1616,6 +1636,8 @@ graph LR
   scripts_npc_move_parse_mjs --> scripts_npc_trample_mjs
   scripts_npc_move_trailing_mjs --> scripts_npc_trample_mjs
   scripts_npc_move_trailing_mjs --> scripts_dungeon_strike_riders_mjs
+  scripts_npc_own_event_mjs --> scripts_npc_reactions_mjs
+  scripts_npc_own_event_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_npc_prose_abilities_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_prose_abilities_mjs --> scripts_npc_prose_toggle_mjs
   scripts_npc_prose_abilities_mjs --> scripts_form_state_mjs
@@ -1662,6 +1684,8 @@ graph LR
   scripts_npc_summon_mjs --> scripts_treasure_mjs
   scripts_npc_swallow_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_swallow_mjs --> scripts_area_move_mjs
+  scripts_npc_trigger_abilities_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_trigger_abilities_mjs --> scripts_feat_effect_choices_mjs
   scripts_obscuring_zones_mjs --> scripts_terrain_mjs
   scripts_ostovite_chariot_mjs --> scripts_npc_prose_table_mjs
   scripts_ostovite_chariot_mjs --> scripts_art_module_mjs

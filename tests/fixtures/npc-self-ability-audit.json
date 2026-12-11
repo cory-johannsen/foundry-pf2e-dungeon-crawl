@@ -16,8 +16,8 @@
   },
   "shapeCounts": {
     "characterLinkedEffect": 37,
-    "conditionalRider": 66,
-    "handledElsewhere": 66,
+    "conditionalRider": 60,
+    "handledElsewhere": 72,
     "multiStep": 17,
     "notSelfBuff": 97,
     "requirementPredicate": 100,
@@ -352,10 +352,7 @@
         "creatureCount": 2,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "tickets": [
-          1699,
-          1701
-        ]
+        "ticket": 1701
       },
       {
         "ability": "Demon-Touched Weapon",
@@ -594,7 +591,7 @@
         "creatureCount": 2,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1699
+        "ticket": 1701
       },
       {
         "ability": "Word of Heroism",
@@ -615,7 +612,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1699
+        "neverOffered": "it needs a creature the atrixyl can smell with its true sin scent, and the item leaves which creatures are sinful to the GM; evaluating it would mean inventing a sin test"
       },
       {
         "ability": "Absorb the Bloom",
@@ -681,10 +678,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "tickets": [
-          1699,
-          1758
-        ]
+        "neverOffered": "its trigger is a creature on the Material Plane calling out for Sie Goluo and it teleports him there; a call out and the plane-crossing arrival cannot be evaluated"
       },
       {
         "ability": "Apprentice's Ambition",
@@ -792,7 +786,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1699
+        "ticket": 1688
       },
       {
         "ability": "Body Shield",
@@ -973,7 +967,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1699
+        "neverOffered": "its trigger is a creature Activating or being hit by an item with the alchemical trait, and the module holds no alchemical-item activation or alchemical trait on an item hit"
       },
       {
         "ability": "Chromatic Aegis",
@@ -1732,9 +1726,8 @@
       {
         "ability": "Lifedrinker",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1699
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Light of Truth",
@@ -1858,9 +1851,8 @@
       {
         "ability": "Never Fall",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1699
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "No Quarter!",
@@ -1885,9 +1877,8 @@
       {
         "ability": "Numbing Strike",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1699
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Oceanic Armor",
@@ -1933,9 +1924,8 @@
       {
         "ability": "Pallid Curse",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1699
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Paracountess's Parry",
@@ -1996,17 +1986,14 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "tickets": [
-          1699,
-          1701
-        ]
+        "ticket": 1701
       },
       {
         "ability": "Primal Sink",
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1699
+        "neverOffered": "its trigger is a save against a primal effect, and the module holds no primal trait on an effect, so the trigger cannot be evaluated"
       },
       {
         "ability": "Pry",
@@ -2063,10 +2050,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "tickets": [
-          1699,
-          1701
-        ]
+        "ticket": 1701
       },
       {
         "ability": "Rebuild",
@@ -2094,7 +2078,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1699
+        "neverOffered": "the Spiral Seal is a hazard, not a creature combatant, so the reaction framework never reacts for it, and its data has no broken threshold field to test 'above its Broken Threshold' against"
       },
       {
         "ability": "Reflective Arrows",
@@ -2275,10 +2259,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "tickets": [
-          1699,
-          1758
-        ]
+        "neverOffered": "it is a haunt's trigger on being disabled and gives the Hope or Despair campaign result to the disabler's allies; neither a haunt being disabled nor that result is modelled, so it cannot be evaluated"
       },
       {
         "ability": "Sheriff's Blessing",
@@ -2537,9 +2518,8 @@
       {
         "ability": "Thus Always to Tyrants",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1699
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "To Shreds",
@@ -2609,19 +2589,15 @@
       {
         "ability": "Warded Casting",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1699
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Warning Hoot",
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "tickets": [
-          1699,
-          1758
-        ]
+        "ticket": 1758
       },
       {
         "ability": "Water Healing",
@@ -2699,16 +2675,17 @@
   },
   "abilityTickets": {
     "Absorb Memories": 1685,
-    "Absorb Sin": 1699,
+    "Absorb Sin": {
+      "neverOffered": "it needs a creature the atrixyl can smell with its true sin scent, and the item leaves which creatures are sinful to the GM; evaluating it would mean inventing a sin test"
+    },
     "Absorb the Bloom": 1744,
     "Accelerating Inquest": 1760,
     "Activate Defenses": 1759,
     "Aldori Parry": 1686,
     "All Are One": 1672,
-    "Ancestral Response": [
-      1699,
-      1758
-    ],
+    "Ancestral Response": {
+      "neverOffered": "its trigger is a creature on the Material Plane calling out for Sie Goluo and it teleports him there; a call out and the plane-crossing arrival cannot be evaluated"
+    },
     "Apprentice's Ambition": {
       "neverOffered": "requires a direct superior supervising (narrative)"
     },
@@ -2728,7 +2705,7 @@
     "Blood Frenzy": 1669,
     "Blood in the Water": 1687,
     "Blood Soak": 1699,
-    "Bloodletting": 1699,
+    "Bloodletting": 1688,
     "Body Shield": 1758,
     "Bodyguard's Defense": 1759,
     "Bond in Light": 1759,
@@ -2756,7 +2733,9 @@
     "Change Shape": 1743,
     "Chant of Dominance": 1747,
     "Chaotic Spawning": 1762,
-    "Chemical Fertilizer": 1699,
+    "Chemical Fertilizer": {
+      "neverOffered": "its trigger is a creature Activating or being hit by an item with the alchemical trait, and the module holds no alchemical-item activation or alchemical trait on an item hit"
+    },
     "Chromatic Aegis": {
       "neverOffered": "a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)"
     },
@@ -2786,10 +2765,7 @@
     "Damned Restoration": 1759,
     "Davai!": 1760,
     "Death Gasp": 1743,
-    "Debilitating Strike": [
-      1699,
-      1701
-    ],
+    "Debilitating Strike": 1701,
     "Defensive Slam": 1747,
     "Demon-Touched Weapon": 1700,
     "Denounce": 1760,
@@ -2862,7 +2838,6 @@
     "Lantern of Hope": 1758,
     "Lawbringer": 1760,
     "Leader's Command": 1759,
-    "Lifedrinker": 1699,
     "Living Shield": 1759,
     "Living Shields": 1758,
     "Magnificent…!": 1760,
@@ -2879,10 +2854,8 @@
       "neverOffered": "requires a natural environment (scene adjudication)"
     },
     "Necrotic Infusion": 1700,
-    "Never Fall": 1699,
     "No Quarter!": 1758,
     "No Retreat": 1686,
-    "Numbing Strike": 1699,
     "Oceanic Armor": {
       "neverOffered": "requires a body of water at least as large as the creature within 120 feet"
     },
@@ -2894,7 +2867,6 @@
     "Painted Replica": {
       "neverOffered": "it needs a creature to have died while engulfed, and the module has no engulf model"
     },
-    "Pallid Curse": 1699,
     "Parasitic Rejuvenation": {
       "neverOffered": "it needs damage from wraithvine venom specifically; the log records that a held creature lost HP, not the source, and reading any damage would be a house simplification"
     },
@@ -2903,12 +2875,11 @@
     "Plunderer's Command": 1759,
     "Poison Frenzy": 1669,
     "Pray to the Rotting God": 1747,
-    "Precise Debilitations": [
-      1699,
-      1701
-    ],
+    "Precise Debilitations": 1701,
     "Prepare Fangs": 1758,
-    "Primal Sink": 1699,
+    "Primal Sink": {
+      "neverOffered": "its trigger is a save against a primal effect, and the module holds no primal trait on an effect, so the trigger cannot be evaluated"
+    },
     "Profane Gift": 1759,
     "Pyre's Mercy": 1761,
     "Rage": 1668,
@@ -2916,14 +2887,13 @@
       "neverOffered": "only in the Lower Vault of Droskar's Crucible (a named location)"
     },
     "Raise Defenses": 1759,
-    "Read the Cards": [
-      1699,
-      1701
-    ],
+    "Read the Cards": 1701,
     "Rebuild": 1744,
     "Recalibrate": 1747,
     "Recount Epic": 1758,
-    "Recovery": 1699,
+    "Recovery": {
+      "neverOffered": "the Spiral Seal is a hazard, not a creature combatant, so the reaction framework never reacts for it, and its data has no broken threshold field to test 'above its Broken Threshold' against"
+    },
     "Regain Anonymity": {
       "neverOffered": "requires 'has a face' (a unique creature state)"
     },
@@ -2955,10 +2925,9 @@
       "neverOffered": "requires a creature riding the shantak (mounting state, not modeled)"
     },
     "Shed Armor": 1743,
-    "Shelyn's Thanks": [
-      1699,
-      1758
-    ],
+    "Shelyn's Thanks": {
+      "neverOffered": "it is a haunt's trigger on being disabled and gives the Hope or Despair campaign result to the disabler's allies; neither a haunt being disabled nor that result is modelled, so it cannot be evaluated"
+    },
     "Sheriff's Blessing": {
       "neverOffered": "requires 'has a physical body' (a unique creature state)"
     },
@@ -2994,25 +2963,20 @@
     "Tempest Rage": 1668,
     "There, There": 1684,
     "Thrash": 1613,
-    "Thus Always to Tyrants": 1699,
     "Tooth Tug": {
       "neverOffered": "losing a tooth adds a flat check to Cast a Spell the module cannot enforce on the creature's casts, plus a Thievery-versus-Fortitude check"
     },
     "Twin Parry": 1686,
     "Unbelievable Connection": 1744,
     "Undying Myth": 1675,
-    "Unleash Psyche": 1699,
+    "Unleash Psyche": 1701,
     "Vigor of the Damned": {
       "neverOffered": "requires 'has only 2 segments' (a creature-specific body state)"
     },
     "Vitality of Hell": 1759,
     "Volcanic Purge": 1700,
     "Wallow": 1744,
-    "Warded Casting": 1699,
-    "Warning Hoot": [
-      1699,
-      1758
-    ],
+    "Warning Hoot": 1758,
     "Water Healing": 1744,
     "Wicked Bite": 1701,
     "Word of Advice": 1759,
@@ -3201,8 +3165,11 @@
       "ability": "Warded Casting",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "triggerAbility"
+      ]
     },
     {
       "creature": "Falrok",
@@ -3455,8 +3422,11 @@
       "ability": "Pallid Curse",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "triggerAbility"
+      ]
     },
     {
       "creature": "Soul Glutton",
@@ -4507,8 +4477,11 @@
       "ability": "Never Fall",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "triggerAbility"
+      ]
     },
     {
       "creature": "Ochiastis",
@@ -4889,8 +4862,11 @@
       "ability": "Thus Always to Tyrants",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "triggerAbility"
+      ]
     },
     {
       "creature": "Hellbound Honor Guard",
@@ -5767,8 +5743,11 @@
       "ability": "Lifedrinker",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "triggerAbility"
+      ]
     },
     {
       "creature": "Bunyip",
@@ -7859,8 +7838,11 @@
       "ability": "Numbing Strike",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "triggerAbility"
+      ]
     },
     {
       "creature": "Lythazossa",

@@ -6,6 +6,7 @@ import { validateProseTable } from '../scripts/npc-prose-table.mjs';
 import { validateUndyingMythTable } from '../scripts/undying-myth.mjs';
 import { validateCorpseTable, setCorpseTable, LEFT_OUT_CORPSE_ABILITIES } from '../scripts/npc-corpse-table.mjs';
 import { validateEventTable, LEFT_OUT as EVENT_LEFT_OUT } from '../scripts/npc-event-history.mjs';
+import { validateTriggerTable, LEFT_OUT as TRIGGER_LEFT_OUT } from '../scripts/npc-trigger-abilities.mjs';
 import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, SCREEN_ABILITY_TICKETS, UNMODELED_TARGET_GROUPS, isOwned } from '../tools/npc-self-audit.mjs';
 
 // #934: the spec's data-driven coverage audit. The fixture is every active
@@ -46,7 +47,10 @@ setCorpseTable(validateCorpseTable(JSON.parse(readFileSync(new URL('../data/npc-
 const eventTable = validateEventTable(
   JSON.parse(readFileSync(new URL('../data/npc-event-history-abilities.json', import.meta.url), 'utf8')),
 ).entries;
-const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable));
+const triggerTable = validateTriggerTable(
+  JSON.parse(readFileSync(new URL('../data/npc-trigger-abilities.json', import.meta.url), 'utf8')),
+).entries;
+const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable));
 if (process.env.UPDATE_NPC_SELF_AUDIT) {
   let existingTickets = {};
   let existingAbilityTickets = SCREEN_ABILITY_TICKETS;
@@ -126,12 +130,12 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
 
   it('the conditionalRider abilities each name their owners (#1587)', () => {
     const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'conditionalRider').map((r) => r.ability))];
-    expect(abilities).toHaveLength(40); // #1688: seven moved to handledElsewhere
+    expect(abilities).toHaveLength(34); // #1688: seven and #1699: six moved to handledElsewhere
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
     expect(t['Wicked Bite']).toBe(1701); // #1688 built none of it: Wicked Bite stays with #1701
-    expect(t['Warning Hoot']).toEqual([1699, 1758]);
-    expect(t['Precise Debilitations']).toEqual([1699, 1701]);
+    expect(t['Warning Hoot']).toBe(1758); // #1699: the initiative trigger is out of scope; the ally buff is #1758
+    expect(t['Precise Debilitations']).toBe(1701);
     expect(t.Thrash).toBe(1613);
     expect(t['Inspiring Display']).toBe(1758);
     expect(t['Rime Shield']).toBeUndefined(); // #1688: handled by the event-history family
@@ -213,8 +217,6 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     const t = golden.abilityTickets;
     const stale = Object.keys(t).filter((a) => flat(t[a]).includes(1590));
     expect(stale).toEqual([]);
-    expect(t["Shelyn's Thanks"]).toEqual([1699, 1758]);
-    expect(t['Ancestral Response']).toEqual([1699, 1758]);
     expect(t['Call Dancers']).toBe(1758);
     expect(t["Artificer's Command"]).toBe(1759);
     expect(t['Words of Encouragement']).toBe(1759);
@@ -267,6 +269,32 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
       }
       expect(golden.abilityTickets[name], name).toBeUndefined();
     }
+  });
+
+  it('the six built trigger abilities are handledElsewhere by the triggerAbility handler (#1699)', () => {
+    const built = ['Never Fall', 'Lifedrinker', 'Thus Always to Tyrants', 'Numbing Strike', 'Warded Casting', 'Pallid Curse'];
+    for (const name of built) {
+      const rows = liveRows.filter((r) => r.ability === name);
+      expect(rows.length, name).toBeGreaterThan(0);
+      for (const r of rows) {
+        expect(r.shape, `${r.creature} ${name}`).toBe('handledElsewhere');
+        expect(r.handlers).toContain('triggerAbility');
+      }
+      expect(golden.abilityTickets[name], name).toBeUndefined();
+    }
+  });
+
+  it('the six left-out trigger abilities stay never-offered with the table reasons and the re-pointed ones name their owners (#1699)', () => {
+    expect(TRIGGER_LEFT_OUT.map((x) => x.name).sort()).toEqual(['Absorb Sin', 'Ancestral Response', 'Chemical Fertilizer', 'Primal Sink', 'Recovery', "Shelyn's Thanks"]);
+    for (const { name, reason } of TRIGGER_LEFT_OUT) expect(golden.abilityTickets[name], name).toEqual({ neverOffered: reason });
+    const t = golden.abilityTickets;
+    expect(t['Warning Hoot']).toBe(1758);
+    expect(t['Read the Cards']).toBe(1701);
+    expect(t['Blood Soak']).toBe(1699); // unmodeledTarget group H still owns it
+    expect(t.Bloodletting).toBe(1688);
+    expect(t['Unleash Psyche']).toBe(1701);
+    expect(t['Debilitating Strike']).toBe(1701);
+    expect(t['Precise Debilitations']).toBe(1701);
   });
 
   it('the seven left-out event-history abilities stay never-offered with the table reasons (#1688)', () => {
