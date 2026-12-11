@@ -101,12 +101,12 @@ git commit -m "feat: Inspired Recitation window and Healing Pulse heal (Refs #17
 
 ### Task 4: Vocabulary, audit, architecture, version, PR
 
-- [ ] **Step 1:** The description for each offered entry names its radius, filters and the allies it would affect (existing `allyEffectArea` branch in `describeNpcSelfAbilityBase`, `npc-self-parse.mjs:784`, plus the heal and window wording); add `tests/npc-ally-area-vocabulary.test.mjs` asserting the text for the eleven entries.
-- [ ] **Step 2:** Regenerate the self-ability audit fixture rows (`unmodeledTarget` to modeled for the entries accepted; the ones left out keep their class with the recorded missing part) and review the diff.
-- [ ] **Step 3:** Run `update-architecture-docs` (new `scripts/npc-ally-area-table.mjs`, imported by `npc-self-parse.mjs`) and commit its output.
-- [ ] **Step 4:** `npx vitest run` Expected: PASS.
-- [ ] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
-- [ ] **Step 6: PR.** Body says "Refs #1758" (no closing keyword) and lists any entry left out. It needs a live check (a Battle Cry with a deaf ally; a Healing Pulse), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
+- [x] **Step 1:** The description for each offered entry names its radius, filters and the allies it would affect (existing `allyEffectArea` branch in `describeNpcSelfAbilityBase`, `npc-self-parse.mjs:784`, plus the heal and window wording); add `tests/npc-ally-area-vocabulary.test.mjs` asserting the text for the eleven entries.
+- [x] **Step 2:** Regenerate the self-ability audit fixture rows (`unmodeledTarget` to modeled for the entries accepted; the ones left out keep their class with the recorded missing part) and review the diff.
+- [x] **Step 3:** Run `update-architecture-docs` (new `scripts/npc-ally-area-table.mjs`, imported by `npc-self-parse.mjs`) and commit its output.
+- [x] **Step 4:** `npx vitest run` Expected: PASS.
+- [x] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 6: PR.** Body says "Refs #1758" (no closing keyword) and lists any entry left out. It needs a live check (a Battle Cry with a deaf ally; a Healing Pulse), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add docs scripts data tests module.json
 git commit -m "feat: ally-area vocabulary, audit rows, architecture; bump version for #1758"

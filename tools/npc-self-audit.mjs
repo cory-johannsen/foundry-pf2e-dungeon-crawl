@@ -53,20 +53,14 @@ export const SCREENED_SHAPES = Object.freeze(["characterLinkedEffect", "stateful
  * key -> one owning ticket and its abilities; the source of the map entries. */
 export const UNMODELED_TARGET_GROUPS = Object.freeze({
   A: Object.freeze({ owner: 1758, abilities: Object.freeze([
-    "Dire Warning",
     "No Quarter!",
-    "Battle Cry",
     "Reminder of Doom",
     "Call to Action",
-    "Call to Blood",
     "Bark Orders",
-    "Lantern of Hope",
     "Song of the Skies",
     "Recount Epic",
-    "Inspired Recitation",
     "Stay in the Fight!",
     "Cleansing Earth",
-    "Healing Pulse",
     "Living Shields",
     "Prepare Fangs",
     "Body Shield",
@@ -285,7 +279,6 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Silver Sustenance": 1744,
   "Water Healing": 1744,
   "Artificer's Command": 1759,
-  "Enraging Whistle": 1758,
   "Call Dancers": 1758,
   "Claim Corpse": [1674, 1685],
   "Bully the Departed": [1671, 1700],

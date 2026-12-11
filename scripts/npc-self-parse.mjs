@@ -839,7 +839,16 @@ function describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, dur
     const tail = durationLabel ? `${what}; lasts ${durationLabel}` : what;
     if (descriptor.family === "allyEffectSingle") return `buffs ${allyNames[0] ?? "a willing ally"}: ${tail}`;
     const count = allyNames.length;
-    return `buffs ${count} ${count === 1 ? "ally" : "allies"} within ${descriptor.params.distanceFeet} ft (${allyNames.join(", ")}): ${tail}`;
+    // #1758: a reviewed heal-only entry (Healing Pulse) heals instead of buffing; the windows are part of the wording.
+    const heal = descriptor.params.heal;
+    if (heal) {
+      const win = descriptor.params.immunityWindow;
+      const lock = win ? `; cannot be used again for ${Math.round(win.seconds / 60)} min` : "";
+      return `heals ${count} ${count === 1 ? "ally" : "allies"} within ${descriptor.params.distanceFeet} ft${count ? ` (${allyNames.join(", ")})` : ""}${heal.includeSelf ? " and itself" : ""} for ${heal.formula} HP, even those normally immune to the damage${lock}`;
+    }
+    const window = descriptor.params.immunityWindow;
+    const windowTail = window && window.appliesTo === "benefited" ? `; each ally benefits once per ${Math.round(window.seconds / 60)} min` : "";
+    return `buffs ${count} ${count === 1 ? "ally" : "allies"} within ${descriptor.params.distanceFeet} ft (${allyNames.join(", ")}): ${tail}${windowTail}`;
   }
   // #1685: the corpse-exception families.
   if (descriptor.family === "corpseTempHp") {
