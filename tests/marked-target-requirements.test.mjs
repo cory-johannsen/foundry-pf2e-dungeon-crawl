@@ -197,3 +197,40 @@ describe("firearm requirements (#1390), real Gunslinger item text", () => {
     expect(parseFeatRequirements(auditDescription("drifters-juke"))).toEqual(BASELINE["drifters-juke"]);
   });
 });
+
+// #1858: the five mythic feats' Requirements (real pf2e 8.7.2 texts), each pinned to exactly one predicate.
+describe("nimbus, warshard and weapon-group Requirements (#1858)", () => {
+  const wrap = (text) => `<p><strong>Requirements</strong> ${text}</p><hr /><p>x</p>`;
+  const CASES = [
+    ["Army of One / Shining Glory", "Your nimbus is active.", [{ type: "nimbusActive" }]],
+    ["Athlete's Ally", "You're wielding your warshard weapon.", [{ type: "wieldingWarshardWeapon" }]],
+    ["Athlete's Ally (curly)", "You’re wielding your warshard weapon.", [{ type: "wieldingWarshardWeapon" }]],
+    ["Throw and Catch", "You are wielding a melee warshard weapon.", [{ type: "wieldingMeleeWarshardWeapon" }]],
+    ["Writhing Runelord Weapon", "You are wielding a polearm or spear.", [{ type: "wieldingWeaponGroup", groups: ["polearm", "spear"] }]],
+  ];
+  for (const [name, text, expected] of CASES) {
+    it(`${name}: "${text}" parses`, () => {
+      expect(parseFeatRequirements(wrap(text))).toEqual(expected);
+    });
+  }
+  it("near-miss wordings never produce one of the new predicates", () => {
+    const NEW = new Set(["nimbusActive", "wieldingWarshardWeapon", "wieldingMeleeWarshardWeapon", "wieldingWeaponGroup"]);
+    for (const text of [
+      "Your nimbus is not active.",
+      "You are wielding a warshard weapon.",
+      "You're wielding a warshard weapon.",
+      "You are wielding a polearm.",
+      "You are wielding a spear.",
+      "You are wielding a polearm or spear or sword.",
+      "You are wielding a melee warshard weapon that is magical.",
+      "Your nimbus is active, you are flying.",
+    ]) {
+      const parsed = parseFeatRequirements(wrap(text));
+      expect((parsed ?? []).some((q) => NEW.has(q.type)), text).toBe(false);
+    }
+  });
+  it("wordings no existing rule matches stay outside the closed set", () => {
+    expect(parseFeatRequirements(wrap("Your nimbus is not active."))).toBeNull();
+    expect(parseFeatRequirements(wrap("Your nimbus is active, you are flying."))).toBeNull();
+  });
+});

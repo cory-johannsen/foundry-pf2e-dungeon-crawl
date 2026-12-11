@@ -89,6 +89,12 @@ function parseCharacterClause(clause) {
   if (stateful) return stateful;
   if (/^you have (?:a|one|one or more) hands? free$/i.test(text)) return { type: "handFree" };
   if (/^you are wielding a ranged weapon$/i.test(text)) return { type: "wieldingRanged" };
+  // #1858: the mythic feats' exact clauses (Army of One / Shining Glory, Athlete's Ally, Throw and Catch,
+  // Writhing Runelord Weapon); any other wording is not matched.
+  if (/^your nimbus is active$/i.test(text)) return { type: "nimbusActive" };
+  if (/^you(?:'|\u2019)re wielding your warshard weapon$/i.test(text)) return { type: "wieldingWarshardWeapon" };
+  if (/^you are wielding a melee warshard weapon$/i.test(text)) return { type: "wieldingMeleeWarshardWeapon" };
+  if (/^you are wielding a polearm or spear$/i.test(text)) return { type: "wieldingWeaponGroup", groups: ["polearm", "spear"] };
   return parseRequirementClause(text);
 }
 

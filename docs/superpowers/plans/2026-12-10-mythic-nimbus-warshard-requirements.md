@@ -49,11 +49,11 @@
 **Interfaces:**
 - Produces: predicate shapes `{ type: "nimbusActive" }`, `{ type: "wieldingWarshardWeapon" }`, `{ type: "wieldingMeleeWarshardWeapon" }`, `{ type: "wieldingWeaponGroup", groups: string[] }`; `isWarshardWeapon(item, { actor, isAi }): boolean` imported from `scripts/warshard-weapon.mjs` (Task 3 creates it; in this task use a stub-free import by building Task 3's pure half first: see Step 3).
 
-- [ ] **Step 1: Write failing tests** for each predicate true and false per Review Focus (fake actors with `rollOptions`, `items` and `wieldedWeapons` shaped as the firearm tests build them).
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-mythic-requirements.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Create the pure half of `scripts/warshard-weapon.mjs` here (`WARSHARD_FLAG`, `isWarshardWeapon`, `defaultWarshardWeapon(actor)`: primary wielded weapon at expert or better, `proficiencyRank >= 2`), then the four cases.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests** for each predicate true and false per Review Focus (fake actors with `rollOptions`, `items` and `wieldedWeapons` shaped as the firearm tests build them).
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-mythic-requirements.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Create the pure half of `scripts/warshard-weapon.mjs` here (`WARSHARD_FLAG`, `isWarshardWeapon`, `defaultWarshardWeapon(actor)`: primary wielded weapon at expert or better, `proficiencyRank >= 2`), then the four cases.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: nimbus and warshard Requirements predicates (Refs #1858)"
@@ -65,11 +65,11 @@ git commit -m "feat: nimbus and warshard Requirements predicates (Refs #1858)"
 - Modify: `scripts/marked-target-requirements.mjs` (`parseCharacterClause`: four exact-text rules)
 - Test: `tests/marked-target-requirements.test.mjs` (add)
 
-- [ ] **Step 1: Write failing tests:** each exact text from Global Constraints parses to its predicate (`wieldingWeaponGroup` gets `groups: ["polearm", "spear"]`); near-miss wordings ("Your nimbus is not active", "wielding a warshard weapon", "wielding a polearm", an extra clause) return null.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/marked-target-requirements.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** each exact text from Global Constraints parses to its predicate (`wieldingWeaponGroup` gets `groups: ["polearm", "spear"]`); near-miss wordings ("Your nimbus is not active", "wielding a warshard weapon", "wielding a polearm", an extra clause) return null.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/marked-target-requirements.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/marked-target-requirements.mjs tests/marked-target-requirements.test.mjs
 git commit -m "feat: parse the five mythic feats' Requirements (Refs #1858)"
