@@ -118,11 +118,11 @@
 **Interfaces:**
 - Produces: `async function eventHistoryCandidate(combat, combatant, item): { entry, targetId, damagedIds } | null` (re-resolved live by the executor) and vocabulary entries with `family: "eventHistory"`, `targetId` (the last action's target, or the chosen ally for Keep Up With Me!), `affectedIds`, `summary`.
 
-- [ ] **Step 1: Write failing tests:** each entry offered exactly when its history holds and its cost fits, not offered when the log is empty or stale or the frequency is spent, not offered at full HP for the heal entries (Rampant Growth, Soulfire when nothing to gain still offers temp HP: offered when at least one creature was damaged), Keep Up With Me! picks the nearest eligible ally within 30 ft and never a troop, Drain Dreams respects once per round.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-event-history-vocabulary.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** it, reading the log through `getCreatureLog` and passing `ctx` to `npcSelfRequirementHolds`.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-vocabulary.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1688: offer event-history abilities`.
+- [x] **Step 1: Write failing tests:** each entry offered exactly when its history holds and its cost fits, not offered when the log is empty or stale or the frequency is spent, not offered at full HP for the heal entries (Rampant Growth, Soulfire when nothing to gain still offers temp HP: offered when at least one creature was damaged), Keep Up With Me! picks the nearest eligible ally within 30 ft and never a troop, Drain Dreams respects once per round.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-event-history-vocabulary.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** it, reading the log through `getCreatureLog` and passing `ctx` to `npcSelfRequirementHolds`.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-vocabulary.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1688: offer event-history abilities`.
 
 ### Task 5: Execute the entries
 

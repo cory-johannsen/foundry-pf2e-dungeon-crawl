@@ -11,6 +11,7 @@ import { parseTrample } from "../scripts/npc-trample.mjs";
 import { parseStrikePlusAbility } from "../scripts/npc-strike-shapes.mjs";
 import { matchProseEntry } from "../scripts/npc-prose-table.mjs";
 import { undyingMythEntryFor } from "../scripts/undying-myth.mjs";
+import { matchEventEntry } from "../scripts/npc-event-history.mjs";
 
 const PARSERS = {
   summon: parseSummonAbility,
@@ -352,7 +353,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser
  * that throws counts as not matching. */
-export function handlersFor(item, proseEntries, undyingTable) {
+export function handlersFor(item, proseEntries, undyingTable, eventTable) {
   const handlers = [];
   for (const [name, parse] of Object.entries(PARSERS)) {
     try {
@@ -370,6 +371,12 @@ export function handlersFor(item, proseEntries, undyingTable) {
   // table (scripts/undying-myth.mjs) in the death-reaction seam, not a self ability.
   try {
     if (undyingMythEntryFor(item, undyingTable)) handlers.push("undyingMyth");
+  } catch {
+    // not matched
+  }
+  // #1688: the reviewed event-history table (scripts/npc-event-history.mjs) offers its abilities by history.
+  try {
+    if (matchEventEntry(eventTable, item)) handlers.push("eventHistory");
   } catch {
     // not matched
   }
@@ -435,8 +442,8 @@ const PATTERNS = [
 
 /** Why `parseSelfAbility` does not offer `item`. Ordered: handledElsewhere,
  * then the pattern table; `unclassified` only if nothing matched. */
-export function classifyRemainder(item, proseEntries, undyingTable) {
-  const handlers = handlersFor(item, proseEntries, undyingTable);
+export function classifyRemainder(item, proseEntries, undyingTable, eventTable) {
+  const handlers = handlersFor(item, proseEntries, undyingTable, eventTable);
   if (handlers.length) return { shape: "handledElsewhere", blockedBy: null, handlers };
   const html = String(item?.system?.description?.value ?? "");
   const text = renderPlain(html);
@@ -455,11 +462,11 @@ export function classifyRemainder(item, proseEntries, undyingTable) {
 /** One golden-audit row for a slice entry. Offered rows carry the family and
  * the deterministic summary the reasoning model sees; not-offered rows carry
  * the classifier's shape (and handlers, when another parser claims them). */
-export function auditRow(entry, proseEntries, undyingTable) {
+export function auditRow(entry, proseEntries, undyingTable, eventTable) {
   const descriptor = parseSelfAbility(entry.item);
   const base = { creature: entry.actor, ability: entry.name };
   if (descriptor) return { ...base, family: descriptor.family, summary: describeNpcSelfAbility(descriptor) };
-  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable);
+  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable);
   return { ...base, family: null, summary: null, shape, blockedBy, ...(handlers ? { handlers } : {}) };
 }
 

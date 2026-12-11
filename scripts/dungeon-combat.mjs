@@ -73,6 +73,7 @@ import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
+import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
@@ -9108,6 +9109,12 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         }
         continue;
       }
+      // #1688: a reviewed history ability (its text is in the table) is offered only by its own gate.
+      const history = await eventHistoryCandidate(combat, combatant, item);
+      if (history || matchEventEntry(getEventTable(), item)) {
+        if (history && history.entry.cost <= actionsRemaining) entries.push(eventHistoryEntry(combat, combatant, item, history));
+        continue;
+      }
       const descriptor = parseSelfAbility(item);
       if (!descriptor) continue;
       // #1063: Font of Death's 1-action release is checked per entry.
@@ -15368,6 +15375,84 @@ async function swallowCandidate(combat, combatant, item) {
     params: { size: entry.size, damage: entry.damage, damageTypes: entry.damageTypes, rupture: entry.rupture, capacity: entry.capacity ?? 1 },
   };
   return { descriptor, target: grab.target, grab, dc };
+}
+
+/**
+ * #1688: whether `item` is a reviewed event-history ability (npc-event-history.mjs) whose history holds right
+ * now: `{ entry, targetId, damagedIds }` or null. The entry's predicates are read against the creature's event
+ * log, its frequency must not be spent and there must be something to gain (a heal needs HP missing, Soulfire
+ * Inhalation a creature damaged, a rider its live target, Keep Up With Me! an eligible ally). Re-resolved live by
+ * the executor. A changed description (hash mismatch) is not an entry, so is never offered.
+ */
+export async function eventHistoryCandidate(combat, combatant, item) {
+  const entry = matchEventEntry(await loadEventTable(), item);
+  if (!entry) return null;
+  const actor = combatant.actor;
+  const ctx = { combat, combatantId: combatant.id };
+  if (!entry.requirements.every((p) => npcSelfRequirementHolds(p, actor, [], ctx))) return null;
+  const log = getCreatureLog(combat, combatant.id);
+  const last = log.current.at(-1);
+  if (entry.frequency) {
+    const uses = item.system?.frequency?.value;
+    if (typeof uses === "number" && uses <= 0) return null;
+    const window = { round: "turn", minute: "minute" }[entry.frequency.per];
+    if (window && npcSelfRequirementHolds({ type: "usedAbilityRecently", name: item.name, window }, actor, [], ctx)) return null;
+  }
+  const hp = actor?.system?.attributes?.hp;
+  const hpMissing = typeof hp?.value === "number" && hp.value < hp.max;
+  const damagedIds = last?.damagedIds ?? [];
+  if (entry.heal?.perDamaged && !damagedIds.length) return null;
+  if (entry.rider?.kind === "healConditions" && !hpMissing) return null; // Rampant Growth: HP missing
+  const slug = actionItemSlug(item);
+  let effectSlug = null;
+  if (entry.effect) {
+    const effect = await fromUuid(entry.effect.uuid);
+    if (!effect) return null;
+    effectSlug = effect.slug;
+    if (entry.rider?.kind !== "allyEffect" && actorAlreadyHasEffectFrom(actor, item, effectSlug)) return null;
+  }
+  let targetId = null;
+  if (entry.rider?.kind === "condition" || entry.rider?.kind === "saveOutcomes") {
+    // the rider's target is the last action's first target, still standing and not immune
+    const target = combatantById(combat, last?.targetIds?.[0]);
+    if (!target || target.isDefeated || !target.actor || hasAbilityImmunity(target.actor, slug)) return null;
+    targetId = target.id;
+  } else if (entry.rider?.kind === "allyEffect") {
+    // the nearest eligible ally in range, never one carrying an excluded trait (a troop)
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    const descriptor = { family: "allyEffectSingle", params: { rangeFeet: entry.rider.rangeFeet, targetFilter: "creature" } };
+    const ally = resolveAllyBuffTargets(combat, combatant, descriptor, item, effectSlug)
+      .filter((c) => !entry.rider.excludeTraits.some((t) => Array.from(c.actor?.system?.traits?.value ?? []).includes(t)))
+      .map((c) => ({ c, d: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) }))
+      .sort((a, b) => a.d - b.d || String(a.c.id).localeCompare(String(b.c.id)))[0]?.c;
+    if (!ally) return null;
+    targetId = ally.id;
+  }
+  return { entry, targetId, damagedIds };
+}
+
+/** #1688: the vocabulary entry for an offered event-history ability (family `eventHistory`). */
+function eventHistoryEntry(combat, combatant, item, { entry, targetId, damagedIds }) {
+  const who = (id) => { const c = combatantById(combat, id); return c?.name ?? c?.actor?.name ?? id; };
+  const parts = [];
+  if (entry.effect) parts.push(entry.rider?.kind === "allyEffect" ? `gives ${who(targetId)} its effect` : "gains its effect");
+  if (entry.tempHp) parts.push(`${entry.tempHp} temporary HP`);
+  if (entry.heal?.perDamaged) parts.push(`regains ${entry.heal.perDamaged * damagedIds.length} HP (${entry.heal.perDamaged} per creature damaged, the excess as temporary HP)`);
+  else if (entry.heal) parts.push(`regains ${entry.heal.formula} HP`);
+  const r = entry.rider;
+  if (r?.kind === "condition") parts.push(`${who(targetId)} becomes ${r.slug} ${r.value}${r.endsOnHealing ? " until it receives healing" : ""}`);
+  if (r?.kind === "healConditions") parts.push(`removes ${r.remove.join(" and ")}${r.reduce ? ` and lowers ${r.reduce.slug} by ${r.reduce.by}` : ""}`);
+  if (r?.kind === "saveOutcomes") {
+    const fail = r.outcomes.failure;
+    parts.push(`${who(targetId)} makes a DC ${r.dc} ${r.save} save; on a failure it becomes ${fail.condition.slug} ${fail.condition.value}${fail.heal ? ` and the user regains ${fail.heal} HP` : ""}`);
+  }
+  return {
+    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "eventHistory", cost: entry.cost, traits: featGatingTraits(item),
+    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(entry.frequency),
+    targetId, affectedIds: targetId ? [targetId] : [],
+    summary: `${item.name}: ${parts.join("; ")}`,
+  };
 }
 
 /** #1421: an @Damage formula as one DamageRoll formula (a comma list is a group). */
@@ -27280,6 +27365,7 @@ export async function applyAgentDecision(
 
   // #1688: the one write funnel of the creature event log.
   await recordCreatureEvent(combat, combatant, candidate, executionResult, {
+    // KNOWN GAP (#1688): a Strike executor reports only an outcome string, so a hit fully absorbed by resistance still logs as damaged.
     strikeRecords: strikeRecordsOf(candidate, executionResult),
     move: strideMove,
   });
