@@ -93,11 +93,11 @@
 - Consumes: Task 1 `takeDamageSource`, `neverFallAvailable`, `markNeverFall`; #1675 `runFreeDeathCancels` and `kind: "freeCancelDefeat"`.
 - Produces: defs `{ id, label, match: /^<Name>\b/i, triggers: [...], kind, priority, policy: always, free: true, subject? }` with kinds `freeCancelDefeat` (Never Fall), `healOnKill` (Lifedrinker), `killAura` (Thus Always), `ownStrikeEffect` (Numbing Strike), `wardedCasting`, `curseOnDamage`; `subjectMatches(filter, facts)` honouring the four new filter fields (a filter without them behaves exactly as before).
 
-- [ ] **Step 1: Write failing tests:** `subjectMatches` for each new field true and false (level 14 versus 15, `levelAtLeastReactor` equal / lower, `killedByReactor` the reactor versus another, `wasLiving` for a construct); each registry row matches only its own item name; `collectOtherDeathReactionOptions` offers Lifedrinker only for the reactor's own recorded kill and a free option does not require an unused reaction; Never Fall cancels the first drop (25 HP, flag set) and not the second.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-reactions-trigger-abilities.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the rows, filters, facts and the `free` skip (no `markReactionUsed`, no `getReactionUsed` gate for a `free` def); Never Fall's HP write reuses #1675's seam without touching Ferocity's branch.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-reactions*.test.mjs tests/dungeon-combat-death-reactions*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1699: trigger-ability reaction rows and died filters`.
+- [x] **Step 1: Write failing tests:** `subjectMatches` for each new field true and false (level 14 versus 15, `levelAtLeastReactor` equal / lower, `killedByReactor` the reactor versus another, `wasLiving` for a construct); each registry row matches only its own item name; `collectOtherDeathReactionOptions` offers Lifedrinker only for the reactor's own recorded kill and a free option does not require an unused reaction; Never Fall cancels the first drop (25 HP, flag set) and not the second.
+- [x] **Step 2: Run** `npx vitest run tests/npc-reactions-trigger-abilities.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the rows, filters, facts and the `free` skip (no `markReactionUsed`, no `getReactionUsed` gate for a `free` def); Never Fall's HP write reuses #1675's seam without touching Ferocity's branch.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-reactions*.test.mjs tests/dungeon-combat-death-reactions*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1699: trigger-ability reaction rows and died filters`.
 
 ### Task 4: Emit the new triggers and note damage sources
 

@@ -222,3 +222,53 @@ export function matchTriggerEntry(entries, item) {
   const hash = descriptionHash(item.system?.description?.value);
   return entries.find((e) => e.name === item.name && e.descriptionHash === hash) ?? null;
 }
+
+// --- #1699 Task 3: Never Fall at the free death step -----------------------
+
+const NEVER_FALL_NAME = /^Never Fall\b/i;
+
+/**
+ * The Never Fall `actor` could use now, or null: an NPC with a Never Fall free
+ * action whose reviewed entry (name + description hash) resolves with a
+ * positive `standHp`, and no use in the last day. Pure: no writes.
+ */
+export function neverFallOffer(actor, worldTime, table = getTriggerTable()) {
+  if (!actor || actor.type !== "npc" || !neverFallAvailable(actor, worldTime)) return null;
+  for (const item of Array.from(actor.items ?? [])) {
+    if (item?.type !== "action" || !NEVER_FALL_NAME.test(item.name ?? "")) continue;
+    const entry = matchTriggerEntry(table, item);
+    if (entry?.trigger === "reducedToZero" && Number.isFinite(entry.standHp) && entry.standHp > 0) {
+      const max = Number(actor.system?.attributes?.hp?.max);
+      return { neverFall: true, item, entry, standHp: Number.isFinite(max) && max > 0 ? Math.min(max, entry.standHp) : entry.standHp };
+    }
+  }
+  return null;
+}
+
+/**
+ * Uses Never Fall: the creature remains standing at the entry's `standHp`,
+ * the once-a-day flag is set and one chat line is posted. Resolves
+ * `{ cancelled: true }`, or `{ cancelled: false }` when not offered or on any
+ * failure (the creature then falls normally). Never throws. Spends no reaction.
+ */
+export async function useNeverFall(actor, name, worldTime) {
+  try {
+    const offer = neverFallOffer(actor, worldTime);
+    if (!offer) return { cancelled: false };
+    await actor.update({ "system.attributes.hp.value": offer.standHp });
+    await markNeverFall(actor, worldTime);
+    const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+    await ChatMessage.create({ content: game.i18n.format("PF2EDC.Dungeon.Combat.NeverFallChat", { name: esc(name ?? actor.name), hp: offer.standHp }) });
+    return { cancelled: true };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1699: Never Fall failed:`, err?.message ?? err);
+    return { cancelled: false };
+  }
+}
+
+/** Splits reaction options into the free ones (each runs on its own, never
+ * spending or needing the reactor's reaction) and the rest. */
+export function splitFreeOptions(options) {
+  const list = Array.isArray(options) ? options : [];
+  return { free: list.filter((o) => o?.def?.free), rest: list.filter((o) => !o?.def?.free) };
+}

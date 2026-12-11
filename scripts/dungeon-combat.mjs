@@ -73,6 +73,7 @@ import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
+import { loadTriggerTable, getTriggerTable, matchTriggerEntry, takeDamageSource, neverFallOffer, useNeverFall, splitFreeOptions } from "./npc-trigger-abilities.mjs"; // #1699
 import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
 import { applyEventHistory } from "./npc-event-history-apply.mjs"; // #1688
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
@@ -4561,7 +4562,8 @@ export async function resolveReactions(
     const reactor = group[0].reactor;
     try {
       if (firstIndex(group) > disruptedAt) break;
-      if (getReactionUsed(combat, reactor.id, combat.round)) continue;
+      // #1699: a free option (no reaction spent) runs even once the reaction is used.
+      if (getReactionUsed(combat, reactor.id, combat.round) && !group.every((o) => o.def?.free)) continue;
       if (reactor.isDefeated || !reactor.token) continue;
       if (event.mover && (event.mover.isDefeated || !event.mover.token)) break;
       // #1386: a reactor that is not AI-controlled is a player's party actor
@@ -12462,11 +12464,17 @@ export function collectOtherDeathReactionOptions(combat, subject, trigger) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const subjectAlive = isLivingActor(subject.actor);
+  // #1699: who killed the subject, read ONCE per death so every reactor sees
+  // the same source (the note is cleared on read).
+  const killerId = trigger === "died" ? (takeDamageSource(subject.actor?.id)?.attackerCombatantId ?? null) : null;
+  const levelOf = (c) => Number(c.actor?.system?.details?.level?.value ?? c.actor?.level);
+  const triggerTable = getTriggerTable();
   for (const reactor of combat.combatants) {
     try {
       if (reactor.isDefeated || !reactor.token || !reactor.actor) continue;
       if (!reactor.getFlag?.(MODULE_ID, "agentControlled")) continue;
-      if (getReactionUsed(combat, reactor.id, combat.round)) continue;
+      // #1699: a spent reaction only rules out the non-free rows.
+      const reactionSpent = getReactionUsed(combat, reactor.id, combat.round);
       // #1156: a `self` row answers only its own creature's event; every
       // other row never answers the subject itself (as before).
       const isSelf = reactor.id === subject.id;
@@ -12485,8 +12493,13 @@ export function collectOtherDeathReactionOptions(combat, subject, trigger) {
         distanceFt,
         canSee: hasLineOfSight(combat, reactor.token, subject.token),
         canSense: lifesense != null && subjectAlive && distanceFt <= lifesense,
+        killedByReactor: killerId != null && killerId === reactor.id,
+        subjectLevel: levelOf(subject),
+        reactorLevel: levelOf(reactor),
+        wasLiving: subjectAlive,
       };
       for (const { def, item } of found) {
+        if (reactionSpent && !def.free) continue;
         if (!subjectMatches(def.subject, facts)) continue;
         const ctx = { item, subject };
         if (def.kind === "healOnDeath") {
@@ -12506,6 +12519,11 @@ export function collectOtherDeathReactionOptions(combat, subject, trigger) {
         } else if (def.kind === "scuttleAway") {
           // #1156: a creature at 0 HP cannot move.
           if ((subject.actor?.system?.attributes?.hp?.value ?? 0) <= 0) continue;
+        } else if (def.kind === "healOnKill" || def.kind === "killAura") {
+          // #1699: only an item whose text still matches its reviewed entry.
+          const entry = matchTriggerEntry(triggerTable, item);
+          if (!entry || entry.trigger !== trigger) continue;
+          ctx.entry = entry;
         } else continue;
         options.push({ reactor, def, ctx });
       }
@@ -12526,6 +12544,8 @@ async function executeOtherDeathReaction(combat, chosen, decision) {
   if (def.kind === "preserveDowned" && subject.actor?.getFlag?.(MODULE_ID, "preservePrey")?.round === combat.round) return {};
   if (def.kind === "resurrect" && subject.token?.getFlag?.(MODULE_ID, "resurrected")) return {};
   if (def.kind === "scuttleAway" && (!standing || subject.isDefeated)) return {};
+  // #1699: a free trigger ability spends no reaction (and posts its own card).
+  if (def.free) return {};
   await markReactionUsed(combat, reactor.id, combat.round);
   const deps = {
     applyNpcSelfHeal,
@@ -12630,12 +12650,16 @@ async function runOtherDeathReactions(combat, subject, trigger) {
   try {
     const key = `${combat.id}:${subject.id}:${combat.round}:${trigger}`;
     if (otherDeathHandled.has(key)) return [];
+    if (trigger === "died") await loadTriggerTable(); // #1699: the hash-pinned table the died rows check
     const options = collectOtherDeathReactionOptions(combat, subject, trigger);
     if (!options.length) return [];
     otherDeathHandled.add(key);
-    return await resolveReactions(combat, { trigger, subject, options }, (chosen, decision) =>
-      executeOtherDeathReaction(combat, chosen, decision),
-    );
+    const execute = (chosen, decision) => executeOtherDeathReaction(combat, chosen, decision);
+    // #1699: free options each run on their own, apart from the one reaction pick.
+    const { free, rest } = splitFreeOptions(options);
+    const ran = rest.length ? await resolveReactions(combat, { trigger, subject, options: rest }, execute) : [];
+    for (const option of free) ran.push(...(await resolveReactions(combat, { trigger, subject, options: [option] }, execute)));
+    return ran;
   } catch (err) {
     console.error(`${MODULE_ID} | #1019: other-creature ${trigger} reactions failed:`, err?.message ?? err);
     return [];
@@ -13421,16 +13445,24 @@ async function runDeathReactions(combat, reactor, { allowDefeated = false } = {}
 async function freeDeathCancelOffer(reactor, { allowDefeated = false } = {}) {
   if (!reactor?.getFlag?.(MODULE_ID, "agentControlled") || !reactor.token) return null;
   if (!reactor.actor || reactor.actor.type !== "npc" || (reactor.isDefeated && !allowDefeated)) return null;
-  if (!hasUndyingMythItem(reactor.actor)) return null;
-  await loadUndyingMythTable();
-  return undyingMythOffer(reactor.actor);
+  // Undying Myth (#1675) is offered first; Never Fall (#1699) only when it is not.
+  if (hasUndyingMythItem(reactor.actor)) {
+    await loadUndyingMythTable();
+    const offer = undyingMythOffer(reactor.actor);
+    if (offer) return offer;
+  }
+  if (!Array.from(reactor.actor.items ?? []).some((i) => /^Never Fall\b/i.test(i?.name ?? ""))) return null;
+  await loadTriggerTable();
+  return neverFallOffer(reactor.actor, game.time?.worldTime ?? 0);
 }
 
 /** #1675: Undying Myth cancels the defeat before any reaction runs; no
  * reaction is spent and `deathHandledRounds` is untouched. Never throws. */
 async function runFreeDeathCancels(combat, target, opts) {
   try {
-    if (!(await freeDeathCancelOffer(target, opts))) return { cancelled: false };
+    const offer = await freeDeathCancelOffer(target, opts);
+    if (!offer) return { cancelled: false };
+    if (offer.neverFall) return await useNeverFall(target.actor, target.name, game.time?.worldTime ?? 0);
     return await useUndyingMyth(target.actor, target.name);
   } catch (err) {
     console.error(`${MODULE_ID} | #1675: free death cancel failed:`, err?.message ?? err);
