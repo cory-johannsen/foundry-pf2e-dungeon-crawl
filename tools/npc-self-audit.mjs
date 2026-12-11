@@ -12,6 +12,7 @@ import { parseStrikePlusAbility } from "../scripts/npc-strike-shapes.mjs";
 import { matchProseEntry } from "../scripts/npc-prose-table.mjs";
 import { undyingMythEntryFor } from "../scripts/undying-myth.mjs";
 import { matchEventEntry, LEFT_OUT as EVENT_LEFT_OUT } from "../scripts/npc-event-history.mjs";
+import { matchTriggerEntry, LEFT_OUT as TRIGGER_LEFT_OUT } from "../scripts/npc-trigger-abilities.mjs";
 
 const PARSERS = {
   summon: parseSummonAbility,
@@ -238,19 +239,9 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   // An array lists every owning ticket, ascending (an ability in two groups).
   "Suck Blood": 1688,
   "Feed": 1688,
-  "Warded Casting": 1699,
-  "Pallid Curse": 1699,
-  "Blood Soak": 1699,
-  "Bloodletting": 1699,
-  "Never Fall": 1699,
-  "Recovery": 1699,
-  "Thus Always to Tyrants": 1699,
-  "Lifedrinker": 1699,
-  "Absorb Sin": 1699,
-  "Chemical Fertilizer": 1699,
-  "Primal Sink": 1699,
-  "Unleash Psyche": 1699,
-  "Numbing Strike": 1699,
+  "Blood Soak": 1699, // unmodeledTarget group H (with Icy Protection) still owns it; its kill-memory requirement is not built
+  "Bloodletting": 1688, // #1699: no Trigger; needs the #1688 event log (pointer on #1688)
+  "Unleash Psyche": 1701, // #1699: a passive granting actions or choices
   "Volcanic Purge": 1700,
   "Shackling Cold": 1700,
   "Necrotic Infusion": 1700,
@@ -266,13 +257,13 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Restorative Familiar": 1702,
   "Fungal Possession": 1702,
   "Wicked Bite": 1701, // #1688 built none of it (the table has no Wicked Bite entry)
-  "Debilitating Strike": Object.freeze([1699, 1701]),
-  "Precise Debilitations": Object.freeze([1699, 1701]),
-  "Read the Cards": Object.freeze([1699, 1701]),
-  "Warning Hoot": Object.freeze([1699, 1758]),
-  "Shelyn's Thanks": Object.freeze([1699, 1758]),
-  "Ancestral Response": Object.freeze([1699, 1758]),
+  "Debilitating Strike": 1701,
+  "Precise Debilitations": 1701,
+  "Read the Cards": 1701,
+  "Warning Hoot": 1758, // #1699: its initiative-timing trigger never reaches resolveReactions; the ally buff is #1758 (pointer comment on #1590)
   // #1688: abilities the event-history table reviewed and left out, each with its reason.
+  // #1699: abilities the trigger table reviewed and left out, each with its reason.
+  ...Object.fromEntries(TRIGGER_LEFT_OUT.map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),
   ...Object.fromEntries(EVENT_LEFT_OUT.map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),
   "Raise Bone Wall": Object.freeze({ neverOffered: "only in the Lower Vault of Droskar's Crucible (a named location)" }),
   "Nature's Patient Healing": Object.freeze({ neverOffered: "requires a natural environment (scene adjudication)" }),
@@ -339,7 +330,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser
  * that throws counts as not matching. */
-export function handlersFor(item, proseEntries, undyingTable, eventTable) {
+export function handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable) {
   const handlers = [];
   for (const [name, parse] of Object.entries(PARSERS)) {
     try {
@@ -363,6 +354,12 @@ export function handlersFor(item, proseEntries, undyingTable, eventTable) {
   // #1688: the reviewed event-history table (scripts/npc-event-history.mjs) offers its abilities by history.
   try {
     if (matchEventEntry(eventTable, item)) handlers.push("eventHistory");
+  } catch {
+    // not matched
+  }
+  // #1699: the reviewed trigger-ability table runs through the reaction framework as free actions.
+  try {
+    if (matchTriggerEntry(triggerTable, item)) handlers.push("triggerAbility");
   } catch {
     // not matched
   }
@@ -428,8 +425,8 @@ const PATTERNS = [
 
 /** Why `parseSelfAbility` does not offer `item`. Ordered: handledElsewhere,
  * then the pattern table; `unclassified` only if nothing matched. */
-export function classifyRemainder(item, proseEntries, undyingTable, eventTable) {
-  const handlers = handlersFor(item, proseEntries, undyingTable, eventTable);
+export function classifyRemainder(item, proseEntries, undyingTable, eventTable, triggerTable) {
+  const handlers = handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable);
   if (handlers.length) return { shape: "handledElsewhere", blockedBy: null, handlers };
   const html = String(item?.system?.description?.value ?? "");
   const text = renderPlain(html);
@@ -448,11 +445,11 @@ export function classifyRemainder(item, proseEntries, undyingTable, eventTable) 
 /** One golden-audit row for a slice entry. Offered rows carry the family and
  * the deterministic summary the reasoning model sees; not-offered rows carry
  * the classifier's shape (and handlers, when another parser claims them). */
-export function auditRow(entry, proseEntries, undyingTable, eventTable) {
+export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable) {
   const descriptor = parseSelfAbility(entry.item);
   const base = { creature: entry.actor, ability: entry.name };
   if (descriptor) return { ...base, family: descriptor.family, summary: describeNpcSelfAbility(descriptor) };
-  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable);
+  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable);
   return { ...base, family: null, summary: null, shape, blockedBy, ...(handlers ? { handlers } : {}) };
 }
 

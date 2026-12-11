@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { parseSelfAbility } from '../scripts/npc-self-parse.mjs';
 import { validateProseTable } from '../scripts/npc-prose-table.mjs';
+import { validateTriggerTable } from '../scripts/npc-trigger-abilities.mjs';
 import { validateEventTable } from '../scripts/npc-event-history.mjs';
 import { handlersFor, classifyRemainder, GAP_SHAPES, NON_GAP_SHAPES, auditRow, buildAudit, ratchetViolations, SCREENED_SHAPES, isOwned } from '../tools/npc-self-audit.mjs';
 
@@ -193,5 +194,27 @@ describe('handlersFor with the event-history table (#1688)', () => {
   });
   it('classifyRemainder reports such a row as handledElsewhere with eventHistory', () => {
     expect(classifyRemainder(asItem(slice[0]), [], undefined, table)).toMatchObject({ shape: 'handledElsewhere', handlers: expect.arrayContaining(['eventHistory']) });
+  });
+});
+
+describe('handlersFor with the trigger-ability table (#1699)', () => {
+  const table = validateTriggerTable(JSON.parse(readFileSync(new URL('../data/npc-trigger-abilities.json', import.meta.url), 'utf8'))).entries;
+  const slice = JSON.parse(readFileSync(new URL('./fixtures/npc-trigger-slice.json', import.meta.url), 'utf8')).entries;
+  const asItem = (f) => ({ name: f.name, type: 'action', system: f.item.system });
+
+  it('names triggerAbility as the handler of each of the six built texts, and of nothing without the table', () => {
+    expect(slice).toHaveLength(6);
+    for (const f of slice) {
+      expect(handlersFor(asItem(f), [], undefined, undefined, table)).toContain('triggerAbility');
+      expect(handlersFor(asItem(f), [], undefined, undefined, undefined)).not.toContain('triggerAbility');
+    }
+  });
+  it('a changed description is not handled', () => {
+    const item = asItem(slice[0]);
+    item.system = { ...item.system, description: { value: `${item.system.description.value} changed` } };
+    expect(handlersFor(item, [], undefined, undefined, table)).not.toContain('triggerAbility');
+  });
+  it('classifyRemainder reports such a row as handledElsewhere with triggerAbility', () => {
+    expect(classifyRemainder(asItem(slice[0]), [], undefined, undefined, table)).toMatchObject({ shape: 'handledElsewhere', handlers: expect.arrayContaining(['triggerAbility']) });
   });
 });

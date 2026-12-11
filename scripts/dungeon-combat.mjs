@@ -73,6 +73,8 @@ import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
+import { loadTriggerTable, getTriggerTable, matchTriggerEntry, takeDamageSource, clearDamageSources, neverFallOffer, useNeverFall, splitFreeOptions, executeTriggerAbility } from "./npc-trigger-abilities.mjs"; // #1699
+import { emitOwnEvent, beginOwnDamage, applyTrackedDamage, finishOwnDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll } from "./npc-own-event.mjs"; // #1699
 import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
 import { applyEventHistory } from "./npc-event-history-apply.mjs"; // #1688
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
@@ -4561,7 +4563,8 @@ export async function resolveReactions(
     const reactor = group[0].reactor;
     try {
       if (firstIndex(group) > disruptedAt) break;
-      if (getReactionUsed(combat, reactor.id, combat.round)) continue;
+      // #1699: a free option (no reaction spent) runs even once the reaction is used.
+      if (getReactionUsed(combat, reactor.id, combat.round) && !group.every((o) => o.def?.free)) continue;
       if (reactor.isDefeated || !reactor.token) continue;
       if (event.mover && (event.mover.isDefeated || !event.mover.token)) break;
       // #1386: a reactor that is not AI-controlled is a player's party actor
@@ -12462,11 +12465,17 @@ export function collectOtherDeathReactionOptions(combat, subject, trigger) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const subjectAlive = isLivingActor(subject.actor);
+  // #1699: who killed the subject, read ONCE per death so every reactor sees
+  // the same source (the note is cleared on read).
+  const killerId = trigger === "died" ? (takeDamageSource(subject.actor?.id)?.attackerCombatantId ?? null) : null;
+  const levelOf = (c) => Number(c.actor?.system?.details?.level?.value ?? c.actor?.level);
+  const triggerTable = getTriggerTable();
   for (const reactor of combat.combatants) {
     try {
       if (reactor.isDefeated || !reactor.token || !reactor.actor) continue;
       if (!reactor.getFlag?.(MODULE_ID, "agentControlled")) continue;
-      if (getReactionUsed(combat, reactor.id, combat.round)) continue;
+      // #1699: a spent reaction only rules out the non-free rows.
+      const reactionSpent = getReactionUsed(combat, reactor.id, combat.round);
       // #1156: a `self` row answers only its own creature's event; every
       // other row never answers the subject itself (as before).
       const isSelf = reactor.id === subject.id;
@@ -12485,8 +12494,13 @@ export function collectOtherDeathReactionOptions(combat, subject, trigger) {
         distanceFt,
         canSee: hasLineOfSight(combat, reactor.token, subject.token),
         canSense: lifesense != null && subjectAlive && distanceFt <= lifesense,
+        killedByReactor: killerId != null && killerId === reactor.id,
+        subjectLevel: levelOf(subject),
+        reactorLevel: levelOf(reactor),
+        wasLiving: subjectAlive,
       };
       for (const { def, item } of found) {
+        if (reactionSpent && !def.free) continue;
         if (!subjectMatches(def.subject, facts)) continue;
         const ctx = { item, subject };
         if (def.kind === "healOnDeath") {
@@ -12506,6 +12520,11 @@ export function collectOtherDeathReactionOptions(combat, subject, trigger) {
         } else if (def.kind === "scuttleAway") {
           // #1156: a creature at 0 HP cannot move.
           if ((subject.actor?.system?.attributes?.hp?.value ?? 0) <= 0) continue;
+        } else if (def.kind === "healOnKill" || def.kind === "killAura") {
+          // #1699: only an item whose text still matches its reviewed entry.
+          const entry = matchTriggerEntry(triggerTable, item);
+          if (!entry || entry.trigger !== trigger) continue;
+          ctx.entry = entry;
         } else continue;
         options.push({ reactor, def, ctx });
       }
@@ -12526,6 +12545,8 @@ async function executeOtherDeathReaction(combat, chosen, decision) {
   if (def.kind === "preserveDowned" && subject.actor?.getFlag?.(MODULE_ID, "preservePrey")?.round === combat.round) return {};
   if (def.kind === "resurrect" && subject.token?.getFlag?.(MODULE_ID, "resurrected")) return {};
   if (def.kind === "scuttleAway" && (!standing || subject.isDefeated)) return {};
+  // #1699: a free trigger ability spends no reaction (and posts its own usage card).
+  if (def.free) return executeFreeTriggerAbility(combat, chosen);
   await markReactionUsed(combat, reactor.id, combat.round);
   const deps = {
     applyNpcSelfHeal,
@@ -12630,17 +12651,85 @@ async function runOtherDeathReactions(combat, subject, trigger) {
   try {
     const key = `${combat.id}:${subject.id}:${combat.round}:${trigger}`;
     if (otherDeathHandled.has(key)) return [];
+    if (trigger === "died") await loadTriggerTable(); // #1699: the hash-pinned table the died rows check
     const options = collectOtherDeathReactionOptions(combat, subject, trigger);
     if (!options.length) return [];
     otherDeathHandled.add(key);
-    return await resolveReactions(combat, { trigger, subject, options }, (chosen, decision) =>
-      executeOtherDeathReaction(combat, chosen, decision),
-    );
+    const execute = (chosen, decision) => executeOtherDeathReaction(combat, chosen, decision);
+    // #1699: free options each run on their own, apart from the one reaction pick.
+    const { free, rest } = splitFreeOptions(options);
+    const ran = rest.length ? await resolveReactions(combat, { trigger, subject, options: rest }, execute) : [];
+    for (const option of free) ran.push(...(await resolveReactions(combat, { trigger, subject, options: [option] }, execute)));
+    return ran;
   } catch (err) {
     console.error(`${MODULE_ID} | #1019: other-creature ${trigger} reactions failed:`, err?.message ?? err);
     return [];
   }
 }
+
+// --- #1699: own-event triggers (ownStrikeHit, ownDamageDealt, ownSpellCast) ---
+
+/** #1699: the Foundry side of the free trigger abilities (npc-trigger-abilities.mjs holds the logic). */
+function triggerAbilityDeps() {
+  const typesOf = (opponent) => [...new Set((opponent.actor?.system?.actions ?? []).filter((a) => a.type === "strike").flatMap((a) => damageTypesForStrike(a)))];
+  return {
+    applyNpcSelfHeal,
+    rollSave: rollNpcAbilitySave,
+    loadEffect: (uuid) => fromUuid(uuid),
+    effectSource: agentSelfEffectSource,
+    createEffectItem: (actor, source) => actor.createEmbeddedDocuments("Item", [source]),
+    grantTempHp: writeLargerTempHp,
+    postUsage: postNpcSelfUsage,
+    emanation: resolveAreaHealRecipients,
+    distanceFeet: (combat, a, b) => pf2eDistanceFeet(a.token, b.token, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5),
+    opponentStrikeTypes: (combat, reactor) => detectableOpponents(combat, reactor).map(typesOf),
+  };
+}
+
+/** #1699: runs a free trigger ability, then tells the GM what it could not automate. Spends no reaction. */
+async function executeFreeTriggerAbility(combat, chosen) {
+  const result = await executeTriggerAbility({ ...chosen, combat }, triggerAbilityDeps());
+  if (result?.gmNote) await whisperGmContent(`<p>${foundry.utils.escapeHTML?.(String(result.gmNote)) ?? result.gmNote}</p>`);
+  return result;
+}
+
+/** The executors for the own-event kinds; a free ability spends no reaction and posts its own card. */
+const executeOwnEventReaction = (combat, chosen) => executeFreeTriggerAbility(combat, chosen);
+
+let ownEventDepsOverride = null;
+/** Test seam: overrides parts of the own-event deps (null restores them). */
+export function setOwnEventDeps(overrides) {
+  ownEventDepsOverride = overrides;
+}
+const ownEventDeps = () => ({
+  resolveReactions,
+  execute: executeOwnEventReaction,
+  loadTriggerTable,
+  distanceFeet: (combat, a, b) => pf2eDistanceFeet(a.token, b.token, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5),
+  ...(ownEventDepsOverride ?? {}),
+});
+
+/** #1699: `ownSpellCast`, once per cast, right after the spell is cast. */
+async function emitOwnSpellCast(combatant) {
+  await emitOwnEvent(combatant?.combat, combatant, "ownSpellCast", {}, ownEventDeps());
+}
+
+/**
+ * #1699: `entry.cast(spell, opts)`, then the caster's `ownSpellCast`.
+ * Known gap: PF2e's SpellcastingEntry#cast resolves void (no cast/cancel
+ * signal), so a cancelled or declined cast still emits ownSpellCast; the
+ * castInnateSpell sites can check `cast.cast` because that wrapper returns one.
+ */
+async function castSpellEntry(combatant, entry, spell, opts) {
+  const cast = await entry.cast(spell, opts);
+  await emitOwnSpellCast(combatant);
+  return cast;
+}
+
+/** #1699: notes `attacker` as the source of the damage about to land on `target`. */
+const beginDamageBy = (attacker, target, roll, kind, extra = {}) =>
+  beginOwnDamage(attacker, target, { damageTypes: damageTypesOfRoll(roll), kind, ...extra });
+const finishDamageBy = (combat, tracked, outcome) => finishOwnDamage(combat ?? tracked?.attacker?.combat, tracked, outcome, ownEventDeps());
 
 // --- #960: save- and condition-triggered reactions -------------------------
 
@@ -13007,7 +13096,7 @@ function spellInterceptDeps(autoRedirect) {
       const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
       const roll = new DamageRollClass(`(${formula})[force]`);
       await roll.evaluate();
-      await applyBasicSaveDamage(roll, outcome, caster);
+      await applyBasicSaveDamage(roll, outcome, caster, reactor);
       return outcome;
     },
   };
@@ -13421,16 +13510,24 @@ async function runDeathReactions(combat, reactor, { allowDefeated = false } = {}
 async function freeDeathCancelOffer(reactor, { allowDefeated = false } = {}) {
   if (!reactor?.getFlag?.(MODULE_ID, "agentControlled") || !reactor.token) return null;
   if (!reactor.actor || reactor.actor.type !== "npc" || (reactor.isDefeated && !allowDefeated)) return null;
-  if (!hasUndyingMythItem(reactor.actor)) return null;
-  await loadUndyingMythTable();
-  return undyingMythOffer(reactor.actor);
+  // Undying Myth (#1675) is offered first; Never Fall (#1699) only when it is not.
+  if (hasUndyingMythItem(reactor.actor)) {
+    await loadUndyingMythTable();
+    const offer = undyingMythOffer(reactor.actor);
+    if (offer) return offer;
+  }
+  if (!Array.from(reactor.actor.items ?? []).some((i) => /^Never Fall\b/i.test(i?.name ?? ""))) return null;
+  await loadTriggerTable();
+  return neverFallOffer(reactor.actor, game.time?.worldTime ?? 0);
 }
 
 /** #1675: Undying Myth cancels the defeat before any reaction runs; no
  * reaction is spent and `deathHandledRounds` is untouched. Never throws. */
 async function runFreeDeathCancels(combat, target, opts) {
   try {
-    if (!(await freeDeathCancelOffer(target, opts))) return { cancelled: false };
+    const offer = await freeDeathCancelOffer(target, opts);
+    if (!offer) return { cancelled: false };
+    if (offer.neverFall) return await useNeverFall(target.actor, target.name, game.time?.worldTime ?? 0);
     return await useUndyingMyth(target.actor, target.name);
   } catch (err) {
     console.error(`${MODULE_ID} | #1675: free death cancel failed:`, err?.message ?? err);
@@ -13583,7 +13680,7 @@ export async function applyErosionAuraTurnStart(combat) {
       const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
       const roll = new DamageRollClass(aura.damage);
       await roll.evaluate();
-      await applyBasicSaveDamage(roll, outcome, creature);
+      await applyBasicSaveDamage(roll, outcome, creature, bearer);
       await ChatMessage.create({
         content: `<p>${esc(bearer.name)}'s ${esc(item.name)}: ${esc(creature.name)} ${esc(SAVE_OUTCOME_TEXT[outcome] ?? outcome)} on the ${esc(aura.save)} save (DC ${aura.dc}).</p>`,
       });
@@ -14073,6 +14170,7 @@ export async function rollAndApplyStrike(combat, combatant, target) {
   try {
     return await withCoverBonus(combat, combatant, target, async () => {
       const targetRef = { document: target.token };
+      const offGuardBefore = hasOffGuard(target.actor); // #1699: read before the roll and its riders
       await strike.variants[0].roll({ target: targetRef, createMessage: true });
       // #976: capture the attack message itself right here -- the rider
       // resolution below can post further chat messages before the card
@@ -14143,13 +14241,17 @@ export async function rollAndApplyStrike(combat, combatant, target) {
           const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
           shieldBlocked = !!shieldBlock;
           const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0 }); // #962/#1386/#1030 (AI attacker, awaitable)
-          await applyDamageWithProtection(target.actor, {
-            damage: finalRoll,
-            token: target.token,
-            outcome,
-            ...(shieldBlock ? { shieldBlockRequest: true } : {}),
-          }, protection);
-          await applyDefeatIfReducedToZero(target);
+          const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage }); // #1699
+          await withOwnDamage(tracked, async () => { // #1699: a throw drops the damage-source note
+            await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, {
+              damage: finalRoll,
+              token: target.token,
+              outcome,
+              ...(shieldBlock ? { shieldBlockRequest: true } : {}),
+            }, protection));
+            await applyDefeatIfReducedToZero(target);
+            await finishDamageBy(combat, tracked, outcome); // #1699
+          });
           // Critical specialization's own Note (#36) only ever lands on the
           // DAMAGE message strike.damage() just created above, not the
           // attack-roll message `outcome` was read from -- see
@@ -17320,7 +17422,7 @@ async function rollSharedDamageAndSaves(combat, mover, victims, { parts, save, d
           lines.push(`${victim.name}: no save result -- resolve by hand`);
           continue;
         }
-        await applyBasicSaveDamage(damageRoll, outcome, victim);
+        await applyBasicSaveDamage(damageRoll, outcome, victim, mover);
         results.push({ targetId: victim.id, outcome, text: TRAMPLE_OUTCOME_TEXT[outcome] ?? "full damage" });
       } catch (err) {
         console.error(`${MODULE_ID} | #1037: damage to ${victim.name} failed:`, err.message);
@@ -17963,7 +18065,7 @@ export async function executePointAreaSave(combat, combatant, item, { center, sh
         gmLines.push(`${creature.name}: ${save} DC ${dc}: no save result -- resolve by hand`);
         continue;
       }
-      await applyBasicSaveDamage(roll, outcome, creature);
+      await applyBasicSaveDamage(roll, outcome, creature, combatant);
       const failed = outcome === "failure" || outcome === "criticalFailure";
       results.push({
         targetId: creature.id,
@@ -18492,7 +18594,7 @@ async function executeConstrictLike(combat, combatant, item, descriptor, target)
   if (outcome !== "criticalSuccess" && DamageRollClass) {
     const roll = new DamageRollClass(params.damage);
     await roll.evaluate();
-    await applyBasicSaveDamage(roll, outcome, target);
+    await applyBasicSaveDamage(roll, outcome, target, combatant);
   }
   const parts = [SAVE_OUTCOME_TEXT[outcome]];
   if (params.degrees && !target.isDefeated) {
@@ -18844,7 +18946,7 @@ async function executeLastActionFollowUp(combat, combatant, item, descriptor, ta
       gmLines.push(`${creature.name}: ${params.save} DC ${params.dc}: no save result -- resolve ${params.damage} by hand`);
       continue;
     }
-    await applyBasicSaveDamage(roll, outcome, creature);
+    await applyBasicSaveDamage(roll, outcome, creature, combatant);
     const failed = outcome === "failure" || outcome === "criticalFailure";
     results.push({ targetId: creature.id, text: SAVE_OUTCOME_TEXT[outcome], tone: enemyIds.has(creature.id) ? (failed ? "success" : "failure") : "neutral" });
   }
@@ -18867,7 +18969,7 @@ async function applyBasicSaveDamagePlusCriticalDeath(combat, combatant, item, ta
   const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
   const roll = new DamageRollClass(rider.formula);
   await roll.evaluate();
-  await applyBasicSaveDamage(roll, outcome, target);
+  await applyBasicSaveDamage(roll, outcome, target, combatant);
   applied.push(`${SAVE_OUTCOME_TEXT[outcome]} ${rider.save} save, +${roll.total ?? rider.formula} damage`);
   if (outcome === "criticalFailure") {
     if (!target.isDefeated) {
@@ -19087,6 +19189,7 @@ async function executeCastThenStrike(combat, combatant, item, descriptor, target
   if (!plan) return { aborted: true, reason: "no destination" };
   const cast = await castInnateSpell({ combatant, spellSlug: params.spellSlug });
   if (!cast.cast) return { aborted: true, reason: `${params.spellSlug} could not be cast` };
+  await emitOwnSpellCast(combatant); // #1699
   const token = combatant.token;
   try {
     if (typeof token.move === "function") await token.move({ x: plan.cell.gx * gridSize, y: plan.cell.gy * gridSize, action: "displace" });
@@ -19129,6 +19232,7 @@ async function executeLastActionDispel(combat, combatant, item, descriptor, targ
   if (!plan) return { aborted: true, reason: "nothing to dispel" };
   const cast = await castInnateSpell({ combatant, spellSlug: params.spellSlug, target });
   if (!cast.cast) return { aborted: true, reason: `${params.spellSlug} could not be cast` };
+  await emitOwnSpellCast(combatant); // #1699
   const result = await dispelEffect({ chosen: plan.chosen, modifier: cast.attackMod, dc: plan.dc, spellRank: cast.rank });
   const label = plan.chosen.effect.name ?? "an effect";
   const parts = [dispelLine(item.name, label, plan.dc, result)];
@@ -19401,6 +19505,7 @@ export async function runDispellingStrikeRider(combat, combatant, target, outcom
     if (!plan) return null;
     const cast = await castInnateSpell({ combatant, spellSlug: rider.params.spellSlug, target });
     if (!cast.cast) return null;
+    await emitOwnSpellCast(combatant); // #1699
     if (rider.params.oncePerRound) await actor.setFlag?.(MODULE_ID, "dispelStrikeRound", combat?.round);
     const result = await dispelEffect(
       { chosen: plan.chosen, modifier: cast.attackMod, dc: plan.dc, spellRank: cast.rank },
@@ -19539,6 +19644,7 @@ async function rollAndApplyStrikeAtVariant(
       const targetRef = { document: target.token };
       const variant =
         strike.variants[Math.min(variantIndex, strike.variants.length - 1)];
+      const offGuardBefore = hasOffGuard(target.actor); // #1699: read before the roll and its riders
       await variant.roll({
         target: targetRef,
         createMessage: true,
@@ -19620,13 +19726,17 @@ async function rollAndApplyStrikeAtVariant(
             const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
             shieldBlocked = !!shieldBlock;
             const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0 }); // #962/#1386/#1030 (AI attacker, awaitable)
-            await applyDamageWithProtection(target.actor, {
-              damage: finalRoll,
-              token: target.token,
-              outcome,
-              ...(shieldBlock ? { shieldBlockRequest: true } : {}),
-            }, protection);
-            await applyDefeatIfReducedToZero(target);
+            const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage }); // #1699
+            await withOwnDamage(tracked, async () => { // #1699: a throw drops the damage-source note
+              await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, {
+                damage: finalRoll,
+                token: target.token,
+                outcome,
+                ...(shieldBlock ? { shieldBlockRequest: true } : {}),
+              }, protection));
+              await applyDefeatIfReducedToZero(target);
+              await finishDamageBy(combat, tracked, outcome); // #1699
+            });
           }
           // See rollAndApplyStrike's identical comment -- the crit-spec
           // Note (#36) only ever lands on this damage message, not the
@@ -19700,7 +19810,7 @@ async function castMultiStrikeBundleAndApply(
  * (`.alter(0.5, 0)`) on success; unscaled on failure; double
  * (`.alter(2, 0)`) on criticalFailure.
  */
-export async function applyBasicSaveDamage(damageRoll, outcome, target) {
+export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker = null) {
   if (!damageRoll || outcome === "criticalSuccess") return;
   const scaled =
     outcome === "success"
@@ -19708,12 +19818,17 @@ export async function applyBasicSaveDamage(damageRoll, outcome, target) {
       : outcome === "criticalFailure"
         ? await damageRoll.alter(2, 0)
         : damageRoll; // failure: full damage, unscaled
-  await target.actor.applyDamage({
-    damage: scaled,
-    token: target.token,
-    outcome,
+  // #1699: with an attacker in scope the source is noted before the damage and its own-event triggers follow.
+  const tracked = beginDamageBy(attacker, target, scaled, "save");
+  await withOwnDamage(tracked, async () => { // a throw drops the damage-source note
+    await applyTrackedDamage(tracked, () => target.actor.applyDamage({
+      damage: scaled,
+      token: target.token,
+      outcome,
+    }));
+    await applyDefeatIfReducedToZero(target);
+    if (attacker) await finishDamageBy(null, tracked, outcome);
   });
-  await applyDefeatIfReducedToZero(target);
 }
 
 /** #1120: injectable deps for the spellshape rider (tests). */
@@ -19750,7 +19865,7 @@ export async function applySpellshapeEffects({ cast, combatant, target, spell, o
           await target.actor.applyDamage({ damage: finalRoll, token: target.token, outcome });
           await applyDefeatIfReducedToZero(target);
         } else {
-          await applyBasicSaveDamage(roll, outcome, target);
+          await applyBasicSaveDamage(roll, outcome, target, combatant);
         }
       }
     }
@@ -19784,7 +19899,7 @@ export async function applySaveSpellOutcome(combatant, target, spell, entry, sav
     outcome,
     createMessage: true,
   });
-  await applyBasicSaveDamage(damageRoll, outcome, target);
+  await applyBasicSaveDamage(damageRoll, outcome, target, combatant);
   await applySpellshapeEffects({ cast: castOptions, combatant, target, spell, outcome, kind: "save" }); // #1120
   await applyRedirectedSpell(combatant, intercepted, spell, save, dc); // #1021
   return outcome;
@@ -19836,7 +19951,7 @@ export async function castSpellAndApplySave(
   });
   try {
     const targetRef = { document: target.token };
-    await entry.cast(spell, { target: targetRef, createMessage: true });
+    await castSpellEntry(combatant, entry, spell, { target: targetRef, createMessage: true });
     return await applySaveSpellOutcome(combatant, target, spell, entry, save, castOptions);
   } finally {
     await game.user.update({
@@ -19887,7 +20002,7 @@ export async function castAreaSpellAndApplySaves(
     "flags.pf2e.settings.showDamageDialogs": false,
   });
   try {
-    await entry.cast(spell, { createMessage: true });
+    await castSpellEntry(combatant, entry, spell, { createMessage: true });
     const dc = entry.statistic?.dc?.value ?? 10;
     const intercepted = await interceptSpellCasting(combatant.combat, combatant, targets, spell, dc, { autoRedirect: true, tradition: entry.tradition }); // #1021
     const outcomes = [];
@@ -19903,7 +20018,7 @@ export async function castAreaSpellAndApplySaves(
         outcome,
         createMessage: true,
       });
-      await applyBasicSaveDamage(damageRoll, outcome, target);
+      await applyBasicSaveDamage(damageRoll, outcome, target, combatant);
       await applySpellshapeEffects({ cast: castOptions, combatant, target, spell, outcome, kind: "save" }); // #1120
       outcomes.push({ targetId: target.id, outcome });
     }
@@ -19957,7 +20072,7 @@ export async function castTierScalingAreaSpellAndApplySaves(
     "flags.pf2e.settings.showDamageDialogs": false,
   });
   try {
-    await entry.cast(spell, { createMessage: true });
+    await castSpellEntry(combatant, entry, spell, { createMessage: true });
     const dc = entry.statistic?.dc?.value ?? 10;
     const intercepted = await interceptSpellCasting(combatant.combat, combatant, targets, spell, dc, { tradition: entry.tradition }); // #1021
     const DamageRollClass = CONFIG.Dice.rolls.find(
@@ -20112,7 +20227,7 @@ export async function castAttackSpellAndApplyRoll(
   });
   try {
     const targetRef = { document: target.token };
-    await entry.cast(spell, { target: targetRef, createMessage: true });
+    await castSpellEntry(combatant, entry, spell, { target: targetRef, createMessage: true });
     await spell.rollAttack(null, 1, {
       target: target.actor,
       createMessage: true,
@@ -20163,7 +20278,7 @@ async function castDebuffSpellAndApplyCondition(
   });
   try {
     const targetRef = { document: target.token };
-    await entry.cast(spell, { target: targetRef, createMessage: true });
+    await castSpellEntry(combatant, entry, spell, { target: targetRef, createMessage: true });
     const dc = entry.statistic?.dc?.value ?? 10;
     const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell });
     const conditions = conditionsByOutcome?.[outcome] ?? [];
@@ -20235,7 +20350,7 @@ export async function castChainSpellAndApplySaves(
   });
   try {
     const primaryRef = { document: orderedTargets[0].token };
-    await entry.cast(spell, { target: primaryRef, createMessage: true });
+    await castSpellEntry(combatant, entry, spell, { target: primaryRef, createMessage: true });
     const dc = entry.statistic?.dc?.value ?? 10;
     const outcomes = [];
     for (const target of orderedTargets) {
@@ -20248,7 +20363,7 @@ export async function castChainSpellAndApplySaves(
         outcome,
         createMessage: true,
       });
-      await applyBasicSaveDamage(damageRoll, outcome, target);
+      await applyBasicSaveDamage(damageRoll, outcome, target, combatant);
       outcomes.push({ targetId: target.id, outcome });
       if (outcome === "criticalSuccess") break;
     }
@@ -20290,7 +20405,7 @@ async function castHealSpellAndApply(combatant, target, spellId, entryId) {
   });
   try {
     const targetRef = { document: target.token };
-    await entry.cast(spell, { target: targetRef, createMessage: true });
+    await castSpellEntry(combatant, entry, spell, { target: targetRef, createMessage: true });
     const healRoll = await spell.rollDamage?.({
       target: targetRef,
       createMessage: true,
@@ -20342,7 +20457,7 @@ async function castBuffSpellAndApply(combatant, target, spellId, entryId) {
   });
   try {
     const targetRef = { document: target.token };
-    await entry.cast(spell, { target: targetRef, createMessage: true });
+    await castSpellEntry(combatant, entry, spell, { target: targetRef, createMessage: true });
     const effectDoc = await fromUuid(effectUuid);
     if (!effectDoc) return null;
     await target.actor.createEmbeddedDocuments("Item", [effectDoc.toObject()]);
@@ -20389,7 +20504,7 @@ async function castDualHealAndApply(
   });
   try {
     const targetRef = { document: target.token };
-    await entry.cast(spell, { target: targetRef, createMessage: true });
+    await castSpellEntry(combatant, entry, spell, { target: targetRef, createMessage: true });
     const healRoll = await spell.rollDamage?.({
       target: targetRef,
       createMessage: true,
@@ -20447,7 +20562,7 @@ export async function castDualAreaAndApply(
     "flags.pf2e.settings.showDamageDialogs": false,
   });
   try {
-    await entry.cast(spell, { createMessage: true });
+    await castSpellEntry(combatant, entry, spell, { createMessage: true });
     const dc = entry.statistic?.dc?.value ?? 10;
     const outcomes = [];
     const area = saveAreaFor(combatant.combat, combatant, spell.system?.area?.type, areaCtx); // #1452
@@ -20462,7 +20577,7 @@ export async function castDualAreaAndApply(
         outcome,
         createMessage: true,
       });
-      await applyBasicSaveDamage(damageRoll, outcome, target);
+      await applyBasicSaveDamage(damageRoll, outcome, target, combatant);
       outcomes.push({ targetId: target.id, effect: "harm", outcome });
     }
     for (const target of healTargets) {
@@ -20537,7 +20652,7 @@ export async function castTargetCountSpellAndApply(
   });
   try {
     const primaryRef = { document: targets[0].token };
-    await entry.cast(spell, { target: primaryRef, createMessage: true });
+    await castSpellEntry(combatant, entry, spell, { target: primaryRef, createMessage: true });
     const dc = entry.statistic?.dc?.value ?? 10;
     const outcomes = [];
     for (const target of targets) {
@@ -20552,7 +20667,7 @@ export async function castTargetCountSpellAndApply(
           outcome,
           createMessage: true,
         });
-        await applyBasicSaveDamage(damageRoll, outcome, target);
+        await applyBasicSaveDamage(damageRoll, outcome, target, combatant);
         outcomes.push({ targetId: target.id, outcome });
       } else {
         const healRoll = await spell.rollDamage?.({
@@ -20613,7 +20728,7 @@ export async function castAutoHitAreaSpellAndApplyDamage(
     "flags.pf2e.settings.showDamageDialogs": false,
   });
   try {
-    await entry.cast(spell, { createMessage: true });
+    await castSpellEntry(combatant, entry, spell, { createMessage: true });
     const DamageRollClass = CONFIG.Dice.rolls.find(
       (c) => c.name === "DamageRoll",
     );
@@ -23549,6 +23664,7 @@ export async function computeNpcProseEntries(combat, combatant, actionsRemaining
 
 /** #984: combat-end -- every prose toggle still on is turned off. */
 export async function endProseTogglesAtCombatEnd(combat) {
+  clearDamageSources(); // #1699: no damage-source note outlives the fight
   const deps = await proseDeps();
   await endProseToggles(combat, deps);
   await endForms(combat, deps); // #1077
@@ -25223,7 +25339,7 @@ export async function executeSpellstrike(combat, combatant, candidate) {
   let chosen = null;
   try {
     try {
-      await entry.cast(spell, { target: { document: targets[0].token }, createMessage: true });
+      await castSpellEntry(combatant, entry, spell, { target: { document: targets[0].token }, createMessage: true });
     } catch (err) {
       await recordSpellstrikeCharge(combat, combatant.id, true);
       console.error(`#1389: casting ${spell.name} for Spellstrike failed:`, err?.message ?? err);

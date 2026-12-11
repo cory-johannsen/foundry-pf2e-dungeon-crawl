@@ -159,7 +159,8 @@ export function isLivingActor(actor) {
  * Evaluates a registry row's `subject` filter against facts the caller has
  * already measured (no Foundry access here): `{ sameSide, subjectAlive,
  * squares, distanceFt, canSee, canSense, isSelf }`. `perception: "sense"` needs
- * `canSense` (the reactor's lifesense reaching the subject).
+ * `canSense` (the reactor's lifesense reaching the subject); #1699 adds
+ * `killedByReactor`, `subjectLevel`, `reactorLevel`, `wasLiving`.
  */
 export function subjectMatches(filter, facts) {
   if (!filter) return false;
@@ -168,6 +169,11 @@ export function subjectMatches(filter, facts) {
   if (filter.relation === "ally" && !facts.sameSide) return false;
   if (filter.relation === "enemy" && facts.sameSide) return false;
   if (filter.alive && !facts.subjectAlive) return false;
+  // #1699: the reactor's own kill, the victim's level, and whether it was living.
+  if (filter.killedByReactor && !facts.killedByReactor) return false;
+  if (typeof filter.levelAtLeast === "number" && !(facts.subjectLevel >= filter.levelAtLeast)) return false;
+  if (filter.levelAtLeastReactor && !(facts.subjectLevel >= facts.reactorLevel)) return false;
+  if (filter.wasLiving && !facts.wasLiving) return false;
   if (filter.within === "adjacent" && !(facts.squares <= 1)) return false;
   if (filter.within?.feet != null && !(facts.distanceFt <= filter.within.feet)) return false;
   if (filter.perception === "see" && !facts.canSee) return false;

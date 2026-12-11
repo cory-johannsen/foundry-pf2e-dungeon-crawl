@@ -61,11 +61,11 @@
 - Produces (pure unless stated): `chooseWardType(opponentStrikeTypes: string[][]): "acid" | "cold" | "electricity" | "fire"` (most opponents with a Strike of that type, ties in that listed order, none → fire); `neverFallAvailable(actor, worldTime): boolean`, `markNeverFall(actor, worldTime): Promise<void>`; `noteDamageSource(targetActorId, { attackerCombatantId, damageTypes, kind }): void`, `takeDamageSource(targetActorId): object | null`, `clearDamageSources(): void` (in-memory map); `validateTriggerTable(raw): { entries, problems }`, `matchTriggerEntry(entries, item): entry | null` (by `descriptionHash` from `npc-prose-table.mjs:36`), `loadTriggerTable()`, `getTriggerTable()`, `setTriggerTable(entries)` (the shape of `scripts/npc-swallow.mjs`).
 - Entry: `{ key, name, descriptionHash, trigger, subject?, healFormula?, tempHp?, effects?: [{ uuid, to: "target" | "alliesInEmanation" | "self" }], save?: { stat, dc, enemiesOnly?: boolean }, resistance?: { amount, types, until: "nextTurn" }, frequencyKind: "flag-day" | "item", notes?: string[], reviewer, fixture: { name, cost, descriptionHash } }`.
 
-- [ ] **Step 1: Write failing tests:** `chooseWardType` cases (cold majority, none, tie), `neverFallAvailable` at 0 s, 86 399 s and 86 400 s after use, the source map round trip (take clears it, a second take is null, `clearDamageSources` empties), the validator rejects an unknown trigger, a missing hash, a non-numeric DC.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-trigger-abilities.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the exports above.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1699: trigger-ability helpers and damage-source note`.
+- [x] **Step 1: Write failing tests:** `chooseWardType` cases (cold majority, none, tie), `neverFallAvailable` at 0 s, 86 399 s and 86 400 s after use, the source map round trip (take clears it, a second take is null, `clearDamageSources` empties), the validator rejects an unknown trigger, a missing hash, a non-numeric DC.
+- [x] **Step 2: Run** `npx vitest run tests/npc-trigger-abilities.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the exports above.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1699: trigger-ability helpers and damage-source note`.
 
 ### Task 2: Reviewed table, schema and slice fixture
 
@@ -77,11 +77,11 @@
 **Interfaces:**
 - Produces: the six entries named in Global Constraints (keys `never-fall|obrimar`, `lifedrinker|balor`, `thus-always-to-tyrants|fangwood-sentinel-corps`, `numbing-strike|lograsi`, `warded-casting|emaliza-zandivar`, `pallid-curse|sanctum-guardian`).
 
-- [ ] **Step 1: Write failing tests:** each real item in the fixture (copied from `tests/fixtures/npc-self-ability-slice.json`: the six built plus Recovery, Absorb Sin and the listed-out ones that appear in the slice) matches exactly its entry and a one-word change matches none; every heal formula, DC, effect UUID and the 25 HP in the table equals the item's own `@Damage` / `@Check` / `@UUID` / text; Recovery and Absorb Sin have no entry and appear in `LEFT_OUT` with their reasons from the findings; the validator accepts the shipped table.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-trigger-abilities-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Write the table** from the fixture texts; read the rules of the four linked effects from the installed pf2e packs and record in each `reviewer` what they already grant (see findings).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1699: reviewed trigger-ability table`.
+- [x] **Step 1: Write failing tests:** each real item in the fixture (copied from `tests/fixtures/npc-self-ability-slice.json`: the six built plus Recovery, Absorb Sin and the listed-out ones that appear in the slice) matches exactly its entry and a one-word change matches none; every heal formula, DC, effect UUID and the 25 HP in the table equals the item's own `@Damage` / `@Check` / `@UUID` / text; Recovery and Absorb Sin have no entry and appear in `LEFT_OUT` with their reasons from the findings; the validator accepts the shipped table.
+- [x] **Step 2: Run** `npx vitest run tests/npc-trigger-abilities-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Write the table** from the fixture texts; read the rules of the four linked effects from the installed pf2e packs and record in each `reviewer` what they already grant (see findings).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1699: reviewed trigger-ability table`.
 
 ### Task 3: Registry rows, new triggers, filters and Never Fall
 
@@ -93,11 +93,11 @@
 - Consumes: Task 1 `takeDamageSource`, `neverFallAvailable`, `markNeverFall`; #1675 `runFreeDeathCancels` and `kind: "freeCancelDefeat"`.
 - Produces: defs `{ id, label, match: /^<Name>\b/i, triggers: [...], kind, priority, policy: always, free: true, subject? }` with kinds `freeCancelDefeat` (Never Fall), `healOnKill` (Lifedrinker), `killAura` (Thus Always), `ownStrikeEffect` (Numbing Strike), `wardedCasting`, `curseOnDamage`; `subjectMatches(filter, facts)` honouring the four new filter fields (a filter without them behaves exactly as before).
 
-- [ ] **Step 1: Write failing tests:** `subjectMatches` for each new field true and false (level 14 versus 15, `levelAtLeastReactor` equal / lower, `killedByReactor` the reactor versus another, `wasLiving` for a construct); each registry row matches only its own item name; `collectOtherDeathReactionOptions` offers Lifedrinker only for the reactor's own recorded kill and a free option does not require an unused reaction; Never Fall cancels the first drop (25 HP, flag set) and not the second.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-reactions-trigger-abilities.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the rows, filters, facts and the `free` skip (no `markReactionUsed`, no `getReactionUsed` gate for a `free` def); Never Fall's HP write reuses #1675's seam without touching Ferocity's branch.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-reactions*.test.mjs tests/dungeon-combat-death-reactions*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1699: trigger-ability reaction rows and died filters`.
+- [x] **Step 1: Write failing tests:** `subjectMatches` for each new field true and false (level 14 versus 15, `levelAtLeastReactor` equal / lower, `killedByReactor` the reactor versus another, `wasLiving` for a construct); each registry row matches only its own item name; `collectOtherDeathReactionOptions` offers Lifedrinker only for the reactor's own recorded kill and a free option does not require an unused reaction; Never Fall cancels the first drop (25 HP, flag set) and not the second.
+- [x] **Step 2: Run** `npx vitest run tests/npc-reactions-trigger-abilities.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the rows, filters, facts and the `free` skip (no `markReactionUsed`, no `getReactionUsed` gate for a `free` def); Never Fall's HP write reuses #1675's seam without touching Ferocity's branch.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-reactions*.test.mjs tests/dungeon-combat-death-reactions*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1699: trigger-ability reaction rows and died filters`.
 
 ### Task 4: Emit the new triggers and note damage sources
 
@@ -109,11 +109,11 @@
 - Consumes: Task 1 `noteDamageSource`; Task 3 rows.
 - Produces: `collectOwnEventOptions(combat, reactor, trigger, ctx): Option[]` where `ctx` is `{ target, damageTypes, offGuardBefore, damaged, outcome, distanceFeet }`; `emitOwnEvent(combat, reactor, trigger, ctx): Promise<void>` (awaited by the emitting executor after the damage and defeat handling, never throws).
 
-- [ ] **Step 1: Write failing tests:** a hit that dealt damage to an Off-Guard target emits `ownStrikeHit`; a miss, zero damage and a non-Off-Guard target do not; void damage to a target at 30 ft emits `ownDamageDealt` and at 31 ft or with fire damage does not; a spell cast emits `ownSpellCast` once; the source is noted before the damage so a kill by the reactor reads `killedByReactor` at the death seam; a hazard-caused death has no source.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-own-event-reactions.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the note calls and emitters at the executors named in the findings; capture the target's Off-Guard state before the damage call.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-*strike*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1699: emit own-strike, own-spell and own-damage triggers`.
+- [x] **Step 1: Write failing tests:** a hit that dealt damage to an Off-Guard target emits `ownStrikeHit`; a miss, zero damage and a non-Off-Guard target do not; void damage to a target at 30 ft emits `ownDamageDealt` and at 31 ft or with fire damage does not; a spell cast emits `ownSpellCast` once; the source is noted before the damage so a kill by the reactor reads `killedByReactor` at the death seam; a hazard-caused death has no source.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-own-event-reactions.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the note calls and emitters at the executors named in the findings; capture the target's Off-Guard state before the damage call.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-*strike*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1699: emit own-strike, own-spell and own-damage triggers`.
 
 ### Task 5: Execute the abilities
 
@@ -124,11 +124,11 @@
 **Interfaces:**
 - Produces: each executor returns `{ performed, text, tone, gmNote? }`; every executor re-checks its trigger facts against the live board and returns `{ performed: false }` with nothing spent when they no longer hold, then decrements the item frequency (when `frequencyKind: "item"`) exactly once and posts the usage card.
 
-- [ ] **Step 1: Write failing tests:** the Review Focus execution cases per ability: Lifedrinker heal amount and no reaction spent; Thus Always allies get the effect and an enemy fails the DC 18 save and takes –1 while one that passes does not; Numbing Strike applies its effect to the Strike's target; Warded Casting grants 20 temp HP (keeping a larger value) and the chosen resistance effect; Pallid Curse at all four degrees (Sickened 1 / 2, weakness 5 / 5 / 10, the crit-success nothing) with the undead-rise note only on failure and critical failure; frequency used once; a stale trigger aborts with nothing spent.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-trigger-abilities-execute.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the executors; the emanation selection reuses the ally-buff and enemy-radius helpers the area-heal code already uses (`resolveAreaHealRecipients`, `dungeon-combat.mjs` near `:22800`); the copy-with-changed-weakness for the critical failure is built from the compendium effect's `toObject()` and never mutates the compendium document.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-execution.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1699: execute trigger abilities`.
+- [x] **Step 1: Write failing tests:** the Review Focus execution cases per ability: Lifedrinker heal amount and no reaction spent; Thus Always allies get the effect and an enemy fails the DC 18 save and takes –1 while one that passes does not; Numbing Strike applies its effect to the Strike's target; Warded Casting grants 20 temp HP (keeping a larger value) and the chosen resistance effect; Pallid Curse at all four degrees (Sickened 1 / 2, weakness 5 / 5 / 10, the crit-success nothing) with the undead-rise note only on failure and critical failure; frequency used once; a stale trigger aborts with nothing spent.
+- [x] **Step 2: Run** `npx vitest run tests/npc-trigger-abilities-execute.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the executors; the emanation selection reuses the ally-buff and enemy-radius helpers the area-heal code already uses (`resolveAreaHealRecipients`, `dungeon-combat.mjs` near `:22800`); the copy-with-changed-weakness for the critical failure is built from the compendium effect's `toObject()` and never mutates the compendium document.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-execution.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1699: execute trigger abilities`.
 
 ### Task 6: Audit, architecture and release
 
@@ -136,8 +136,8 @@
 - Modify: `tools/npc-self-audit.mjs` (`SCREEN_ABILITY_TICKETS`: the six built abilities leave #1699 and classify handled elsewhere via a `triggerAbility` parser; Recovery and Absorb Sin, Chemical Fertilizer, Primal Sink, Shelyn's Thanks, Ancestral Response become `neverOffered` with their reasons; Warning Hoot, Read the Cards, Blood Soak, Bloodletting, Unleash Psyche, Debilitating Strike and Precise Debilitations are re-pointed to #1590 / #1688 / #1701 as the spec lists), `tests/fixtures/npc-self-ability-audit.json` (regenerated), `docs/architecture.md`, `module.json`
 - Test: `tests/npc-self-audit.test.mjs`, `tests/npc-self-parse-coverage.test.mjs`
 
-- [ ] **Step 1: Write failing tests:** the six built abilities classify `handledElsewhere`; each left-out ability keeps its reason or its owner ticket.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the audit edits; regenerate the golden (`UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`) and review the diff (only these rows move). Run the `update-architecture-docs` skill (new `scripts/npc-trigger-abilities.mjs`, new imports in `dungeon-combat.mjs`). Fetch `origin/main` and bump `module.json` past the highest version there. Comment on #1699 listing every left-out ability and its reason.
-- [ ] **Step 4: Run** the full suite once: `npx vitest run`. Expected: PASS (later rebases run only the targeted tests above).
-- [ ] **Step 5: Commit** `#1699: audit rows, architecture doc and version bump`. Open the PR with "Refs #1699, stays open"; after merge the ticket moves to `verification` for a live playtest of Lifedrinker (balor kills a level 15+ creature) and Never Fall.
+- [x] **Step 1: Write failing tests:** the six built abilities classify `handledElsewhere`; each left-out ability keeps its reason or its owner ticket.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the audit edits; regenerate the golden (`UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`) and review the diff (only these rows move). Run the `update-architecture-docs` skill (new `scripts/npc-trigger-abilities.mjs`, new imports in `dungeon-combat.mjs`). Fetch `origin/main` and bump `module.json` past the highest version there. Comment on #1699 listing every left-out ability and its reason.
+- [x] **Step 4: Run** the full suite once: `npx vitest run`. Expected: PASS (later rebases run only the targeted tests above).
+- [x] **Step 5: Commit** `#1699: audit rows, architecture doc and version bump`. Open the PR with "Refs #1699, stays open"; after merge the ticket moves to `verification` for a live playtest of Lifedrinker (balor kills a level 15+ creature) and Never Fall.

@@ -116,6 +116,11 @@ export const REACTION_TRIGGERS = Object.freeze([
   // (collectEscapeMoveOptions).
   "damagedAtopTerrain",
   "enteredOrBeganInDarkness",
+  // #1699: the reactor's own Strike hit / own spell cast / own damage dealt
+  // (emitted by dungeon-combat's own-event collector, see npc-trigger-abilities).
+  "ownStrikeHit",
+  "ownSpellCast",
+  "ownDamageDealt",
 ]);
 
 const always = () => true;
@@ -338,6 +343,72 @@ export const REACTION_DEFS = Object.freeze([
     priority: 10,
     policy: always,
     subject: Object.freeze({ relation: "any", within: "adjacent" }),
+  }),
+  // #1699: trigger abilities, all FREE actions (`free: true`: no reaction is
+  // spent or required; the items are actionType `free`, which reactionItemsFor
+  // finds for free rows only). The numbers live in data/npc-trigger-abilities.json,
+  // pinned by descriptionHash; the `subject` filters here equal the table's.
+  Object.freeze({
+    id: "never-fall",
+    label: "Never Fall",
+    match: /^Never Fall\b/i,
+    triggers: ["reducedToZero"],
+    kind: "freeCancelDefeat",
+    priority: 10,
+    policy: always,
+    free: true,
+  }),
+  Object.freeze({
+    id: "lifedrinker",
+    label: "Lifedrinker",
+    match: /^Lifedrinker\b/i,
+    triggers: ["died"],
+    kind: "healOnKill",
+    priority: 10,
+    policy: always,
+    free: true,
+    subject: Object.freeze({ relation: "any", killedByReactor: true, wasLiving: true, levelAtLeast: 15 }),
+  }),
+  Object.freeze({
+    id: "thus-always-to-tyrants",
+    label: "Thus Always to Tyrants",
+    match: /^Thus Always to Tyrants\b/i,
+    triggers: ["died"],
+    kind: "killAura",
+    priority: 10,
+    policy: always,
+    free: true,
+    subject: Object.freeze({ relation: "enemy", killedByReactor: true, levelAtLeastReactor: true }),
+  }),
+  Object.freeze({
+    id: "numbing-strike",
+    label: "Numbing Strike",
+    match: /^Numbing Strike\b/i,
+    triggers: ["ownStrikeHit"],
+    kind: "ownStrikeEffect",
+    priority: 10,
+    policy: always,
+    free: true,
+  }),
+  Object.freeze({
+    id: "warded-casting",
+    label: "Warded Casting",
+    match: /^Warded Casting\b/i,
+    triggers: ["ownSpellCast"],
+    kind: "wardedCasting",
+    priority: 10,
+    policy: always,
+    free: true,
+  }),
+  Object.freeze({
+    id: "pallid-curse",
+    label: "Pallid Curse",
+    match: /^Pallid Curse\b/i,
+    triggers: ["ownDamageDealt"],
+    kind: "curseOnDamage",
+    priority: 10,
+    policy: always,
+    free: true,
   }),
   Object.freeze({
     id: "responsive-recovery",
@@ -651,14 +722,24 @@ export function isReactionActionItem(item) {
   );
 }
 
+/** #1699: an NPC action with `actionType: free` (the trigger abilities); a
+ * `reaction`-typed item with a free row's name also counts. */
+export function isFreeActionItem(item) {
+  const type = item?.system?.actionType?.value;
+  return item?.type === "action" && (type === "free" || type === "reaction");
+}
+
 /** Every registry reaction `actor` has, as `[{ def, item }]` (first
  * matching item per definition), plus #961's actor-derived defs. Unknown
  * reactions are never offered. */
 export function reactionItemsFor(actor) {
   const items = Array.from(actor?.items ?? []).filter(isReactionActionItem);
+  // #1699: a `free` row's item is a free action (Never Fall, Lifedrinker, ...);
+  // only such rows look past `reaction` items, so no other row changes.
+  const freeItems = Array.from(actor?.items ?? []).filter(isFreeActionItem);
   const found = [];
   for (const def of REACTION_DEFS) {
-    const item = items.find((i) => def.match.test(i.name ?? ""));
+    const item = (def.free ? freeItems : items).find((i) => def.match.test(i.name ?? ""));
     if (item) found.push({ def, item });
   }
   // #961: per-actor derived defs (attack-triggered counter-Strikes parsed from

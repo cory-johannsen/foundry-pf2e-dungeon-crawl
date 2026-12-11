@@ -1,0 +1,553 @@
+{
+  "source": "pf2e 8.7.2 (tag pf2e-8.7.2), copied from tests/fixtures/npc-self-ability-slice.json (#1699)",
+  "entries": [
+    {
+      "pack": "hells-destiny-bestiary",
+      "name": "Never Fall",
+      "descriptionHash": "069f90ca009c9f",
+      "actors": [
+        "Obrimar"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Never Fall",
+        "system": {
+          "actionType": {
+            "value": "free"
+          },
+          "actions": {
+            "value": null
+          },
+          "traits": {
+            "value": []
+          },
+          "frequency": null,
+          "selfEffect": null,
+          "description": {
+            "value": "<p><strong>Trigger</strong> Obrimar's Hit Points are reduced to 0 for the first time that day</p><hr /><p><strong>Effect</strong> Obrimar refuses to give up his soul to Asmodeus just yet. He remains standing with @Damage[25[healing]] Hit Points.</p>"
+          }
+        }
+      }
+    },
+    {
+      "pack": "pathfinder-bestiary",
+      "name": "Lifedrinker",
+      "descriptionHash": "186b16f2c37cda",
+      "actors": [
+        "Balor"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Lifedrinker",
+        "system": {
+          "actionType": {
+            "value": "free"
+          },
+          "actions": {
+            "value": null
+          },
+          "traits": {
+            "value": [
+              "divine",
+              "healing"
+            ]
+          },
+          "frequency": null,
+          "selfEffect": null,
+          "description": {
+            "value": "<p><strong>Trigger</strong> The balor kills a living creature that is at least 15th level.</p>\n<hr />\n<p><strong>Effect</strong> The balor drinks the triggering creature's life force and regains @Damage[(10d8+80)[healing]] Hit Points.</p>"
+          }
+        }
+      }
+    },
+    {
+      "pack": "lost-omens-bestiary",
+      "name": "Thus Always to Tyrants",
+      "descriptionHash": "00d10ccb9fa672",
+      "actors": [
+        "Fangwood Sentinel Corps"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Thus Always to Tyrants",
+        "system": {
+          "actionType": {
+            "value": "free"
+          },
+          "actions": {
+            "value": null
+          },
+          "traits": {
+            "value": [
+              "aura",
+              "emotion",
+              "mental",
+              "visual"
+            ]
+          },
+          "frequency": {
+            "max": 1,
+            "per": "PT1H"
+          },
+          "selfEffect": null,
+          "description": {
+            "value": "<p><strong>Frequency</strong> once per hour</p>\n<p><strong>Trigger</strong> The sentinels reduce an enemy with a level equal to or greater than their own to 0 Hit Points</p><hr /><p><strong>Effect</strong> The sentinels' victory inspires allies and demoralizes enemies. Each ally in a @Template[type:emanation|distance:15] gains a +1 status bonus to attack rolls for 1 round. Each enemy in the same area must succeed at a @Check[will|dc:18] save or take a –1 penalty to attack rolls for 1 round.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.MMTeeCVAr6rDgYtI]{Effect: Thus Always to Tyrants}</p>"
+          }
+        }
+      }
+    },
+    {
+      "pack": "revenge-of-the-runelords-bestiary",
+      "name": "Numbing Strike",
+      "descriptionHash": "155f9345ca0d05",
+      "actors": [
+        "Lograsi"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Numbing Strike",
+        "system": {
+          "actionType": {
+            "value": "free"
+          },
+          "actions": {
+            "value": null
+          },
+          "traits": {
+            "value": [
+              "cold",
+              "divine"
+            ]
+          },
+          "frequency": null,
+          "selfEffect": null,
+          "description": {
+            "value": "<p><strong>Trigger</strong> Lograsi's Strike hits an @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} creature and deals damage</p><hr /><p><strong>Effect</strong> The target becomes @UUID[Compendium.pf2e.conditionitems.Item.i3OJZU2nk64Df3xm]{Clumsy 1} and takes a –10 foot status penalty to their Speeds from overwhelming chills that numb their flesh. This lasts until the end of Lograsi's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.cBxjqExA5RZ4UNAz]{Effect: Numbing Strike}</p>"
+          }
+        }
+      }
+    },
+    {
+      "pack": "age-of-ashes-bestiary",
+      "name": "Warded Casting",
+      "descriptionHash": "198d532ac5c49f",
+      "actors": [
+        "Emaliza Zandivar"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Warded Casting",
+        "system": {
+          "actionType": {
+            "value": "free"
+          },
+          "actions": {
+            "value": null
+          },
+          "traits": {
+            "value": []
+          },
+          "frequency": {
+            "max": 1,
+            "per": "round",
+            "value": 1
+          },
+          "selfEffect": {
+            "name": "Effect: Warded Casting",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.dLqBmcqrLnw0lPHK"
+          },
+          "description": {
+            "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Trigger</strong> Emaliza Casts a Spell</p>\n<hr />\n<p><strong>Effect</strong> Emaliza's magic creates a small defensive aura around her. She gains 20 temporary Hit Points and resistance 20 to either acid, cold, electricity, or fire damage. The defensive aura remains until the beginning of her next turn.</p>"
+          }
+        }
+      }
+    },
+    {
+      "pack": "bastion-of-blasphemies-bestiary",
+      "name": "Pallid Curse",
+      "descriptionHash": "0e8d1a38797c00",
+      "actors": [
+        "Sanctum Guardian"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Pallid Curse",
+        "system": {
+          "actionType": {
+            "value": "free"
+          },
+          "actions": {
+            "value": null
+          },
+          "traits": {
+            "value": [
+              "curse",
+              "divine"
+            ]
+          },
+          "frequency": {
+            "max": 1,
+            "per": "day"
+          },
+          "selfEffect": null,
+          "description": {
+            "value": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Trigger</strong> A sanctum guardian deals void damage on a creature within 30 feet</p><hr /><p><strong>Effect</strong> The void damage scars the target's soul, infecting it with Urgathoa's presence. The target must attempt a @Check[fortitude|dc:32|options:inflicts:sickened] save with the following effects.</p><hr /><p><strong>Critical Success</strong> The target suffers no additional effect.</p>\n<p><strong>Success</strong> The target becomes @UUID[Compendium.pf2e.conditionitems.Item.fesd1n5eVhpCSS18]{Sickened 1} and gains weakness to void 5 until the end of its next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.mJCiOTLp9eLxxsjb]{Effect: Pallid Curse (Success)}</p>\n<p><strong>Failure</strong> The target becomes @UUID[Compendium.pf2e.conditionitems.Item.fesd1n5eVhpCSS18]{Sickened 2} and gains weakness to void 5; this weakness has an unlimited duration. If the target dies while this curse remains in effect, the curse ends, but the target automatically rises as an undead creature (the GM picks one of the same level as the target) that goes on to serve Urgathoa in its unlife. If the target is destroyed in its new undead form, it reverts to its original living form but is @UUID[Compendium.pf2e.conditionitems.Item.yZRUzMqrMmfLu0V1]{Dying 3}.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.iZgvkZJ14Su7jWNE]{Effect: Pallid Curse (Failure)}</p>\n<p><strong>Critical Failure</strong> As failure, but weakness to void 10.</p>"
+          }
+        }
+      }
+    }
+  ],
+  "leftOut": [
+    {
+      "pack": "kingmaker-bestiary",
+      "name": "Recovery",
+      "descriptionHash": "026daee70e8504",
+      "actors": [
+        "Spiral Seal"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Recovery",
+        "system": {
+          "actionType": {
+            "value": "free"
+          },
+          "actions": {
+            "value": null
+          },
+          "traits": {
+            "value": []
+          },
+          "frequency": {
+            "max": 1,
+            "per": "round",
+            "value": 1
+          },
+          "selfEffect": null,
+          "description": {
+            "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Trigger</strong> The Spiral Seal is damaged but is above its Broken Threshold</p><hr /><p><strong>Effect</strong> The Spiral Seal repairs itself, regaining @Damage[30[healing]] Hit Points.</p>"
+          }
+        }
+      }
+    },
+    {
+      "pack": "pathfinder-monster-core-2",
+      "name": "Absorb Sin",
+      "descriptionHash": "1bcfa2869a7d5b",
+      "actors": [
+        "Atrixyl"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Absorb Sin",
+        "system": {
+          "actionType": {
+            "value": "free"
+          },
+          "actions": {
+            "value": null
+          },
+          "traits": {
+            "value": []
+          },
+          "frequency": null,
+          "selfEffect": null,
+          "description": {
+            "value": "<p><strong>Trigger</strong> The atrixyl reduces a creature it can smell with its true sin scent to 0 Hit Points</p><hr /><p><strong>Effect</strong> The atrixyl regains @Damage[6d6[healing]] Hit Points.</p>"
+          }
+        }
+      }
+    },
+    {
+      "pack": "sky-kings-tomb-bestiary",
+      "name": "Chemical Fertilizer",
+      "descriptionHash": "158a8b558c6b2a",
+      "actors": [
+        "Alchemist Ivy"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Chemical Fertilizer",
+        "system": {
+          "actionType": {
+            "value": "free"
+          },
+          "actions": {
+            "value": null
+          },
+          "traits": {
+            "value": [
+              "alchemical",
+              "healing"
+            ]
+          },
+          "frequency": null,
+          "selfEffect": null,
+          "description": {
+            "value": "<p><strong>Trigger</strong> A creature within 10 feet of the alchemist ivy Activates or is hit by an item with the alchemical trait</p>\n<hr />\n<p><strong>Effect</strong> The alchemist ivy briefly extends tendrils toward the creature and absorbs some of the alchemical residue, regaining @Damage[2d8[healing]] Hit Points and gaining a +15-foot status bonus to its Speed until the end of its next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.s4XFUgK8UgKnpKrX]{Effect: Chemical Fertilizer}</p>"
+          }
+        }
+      }
+    },
+    {
+      "pack": "wardens-of-wildwood-bestiary",
+      "name": "Primal Sink",
+      "descriptionHash": "1ca15c32e1c5bc",
+      "actors": [
+        "Arboreal Sapstriker"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Primal Sink",
+        "system": {
+          "actionType": {
+            "value": "free"
+          },
+          "actions": {
+            "value": null
+          },
+          "traits": {
+            "value": []
+          },
+          "frequency": null,
+          "selfEffect": {
+            "name": "Effect: Primal Sink",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.45iy8x9ObfnkM97c"
+          },
+          "description": {
+            "value": "<p><strong>Trigger</strong> An arboreal sapstriker succeeds or critically succeeds at a saving throw against a primal effect</p>\n<hr />\n<p><strong>Effect</strong> The sapstriker gains a +1 status bonus to attack rolls, saving throws, skill checks, and sap saving throw DC for [[/gmr 1d4 #rounds]] rounds.</p>"
+          }
+        }
+      }
+    },
+    {
+      "pack": "kingmaker-bestiary",
+      "name": "Shelyn's Thanks",
+      "descriptionHash": "17c2642a8eda7a",
+      "actors": [
+        "Shelyn's Shame"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Shelyn's Thanks",
+        "system": {
+          "actionType": {
+            "value": "free"
+          },
+          "actions": {
+            "value": null
+          },
+          "traits": {
+            "value": []
+          },
+          "frequency": null,
+          "selfEffect": null,
+          "description": {
+            "value": "<p><strong>Trigger</strong> the haunt is disabled;</p>\n<p><strong>Effect</strong> The creature that disabled the haunt, as well as all allies within 30 feet of that creature, gain the critical success result for Hope or Despair.</p>\n<p>@UUID[Compendium.pf2e.campaign-effects.Item.meTIFa2VsIzRVywE]{Effect: Hope or Despair (Critical Success)}</p>"
+          }
+        }
+      }
+    },
+    {
+      "pack": "lost-omens-bestiary",
+      "name": "Ancestral Response",
+      "descriptionHash": "1358891a13058c",
+      "actors": [
+        "Sié Goluo"
+      ],
+      "item": {
+        "type": "action",
+        "name": "Ancestral Response",
+        "system": {
+          "actionType": {
+            "value": "free"
+          },
+          "actions": {
+            "value": null
+          },
+          "traits": {
+            "value": []
+          },
+          "frequency": null,
+          "selfEffect": null,
+          "description": {
+            "value": "<p><strong>Trigger</strong> A creature on the Material Plane calls out for Sié Goluo</p>\n<hr />\n<p><strong>Effect</strong> Sié Goluo instantaneously appears in an unoccupied space within 30 feet of the triggering creature and heals @Damage[8d8[healing]] Hit Points on all allies that can see him within 60 feet. Allies healed this way gain a +2 circumstance bonus on saving throws for 1 minute.</p>\n<p>Creatures that receive these benefits become temporarily immune to them for 1 year.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.gxBjyPaYDdhjAImf]{Effect: Ancestral Response}</p>"
+          }
+        }
+      }
+    }
+  ],
+  "linkedEffects": {
+    "Compendium.pf2e.bestiary-effects.Item.MMTeeCVAr6rDgYtI": {
+      "name": "Effect: Thus Always to Tyrants",
+      "duration": {
+        "expiry": "turn-start",
+        "sustained": false,
+        "unit": "rounds",
+        "value": 1
+      },
+      "rules": [
+        {
+          "choices": [
+            {
+              "label": "PF2E.NPCAbility.FangwoodSentinel.ThusAlwaysToTyrants.Ally",
+              "value": 1
+            },
+            {
+              "label": "PF2E.NPCAbility.FangwoodSentinel.ThusAlwaysToTyrants.Enemy",
+              "value": -1
+            }
+          ],
+          "flag": "targetType",
+          "key": "ChoiceSet",
+          "prompt": "Select a target"
+        },
+        {
+          "key": "FlatModifier",
+          "selector": [
+            "attack-roll"
+          ],
+          "type": "status",
+          "value": "{item|flags.system.rulesSelections.targetType}"
+        }
+      ],
+      "description": "<p><strong>Ally</strong>: You gain a +1 status bonus to attack rolls.</p>\n<p><strong>Enemy</strong>: You take a –1 penalty to attack rolls.</p>"
+    },
+    "Compendium.pf2e.bestiary-effects.Item.cBxjqExA5RZ4UNAz": {
+      "name": "Effect: Numbing Strike",
+      "duration": {
+        "expiry": "turn-end",
+        "sustained": false,
+        "unit": "rounds",
+        "value": 1
+      },
+      "rules": [
+        {
+          "key": "GrantItem",
+          "uuid": "Compendium.pf2e.conditionitems.Item.Clumsy"
+        },
+        {
+          "key": "FlatModifier",
+          "selector": "all-speeds",
+          "type": "status",
+          "value": -10
+        }
+      ],
+      "description": "<p>You become clumsy 1 and take a –10 foot status penalty to all your Speeds.</p>"
+    },
+    "Compendium.pf2e.bestiary-effects.Item.mJCiOTLp9eLxxsjb": {
+      "name": "Effect: Pallid Curse (Success)",
+      "duration": {
+        "expiry": "turn-end",
+        "sustained": false,
+        "unit": "rounds",
+        "value": 1
+      },
+      "rules": [
+        {
+          "key": "GrantItem",
+          "onDeleteActions": {
+            "granter": "detach"
+          },
+          "uuid": "Compendium.pf2e.conditionitems.Item.Sickened"
+        },
+        {
+          "key": "Weakness",
+          "type": "void",
+          "value": 5
+        }
+      ],
+      "description": "<p>You become sickened 1 and gain weakness to void 5.</p>"
+    },
+    "Compendium.pf2e.bestiary-effects.Item.iZgvkZJ14Su7jWNE": {
+      "name": "Effect: Pallid Curse (Failure)",
+      "duration": {
+        "expiry": null,
+        "sustained": false,
+        "unit": "unlimited",
+        "value": -1
+      },
+      "rules": [
+        {
+          "choices": [
+            {
+              "label": "PF2E.Check.Result.Degree.Check.failure",
+              "value": 5
+            },
+            {
+              "label": "PF2E.Check.Result.Degree.Check.criticalFailure",
+              "value": 10
+            }
+          ],
+          "flag": "pallidCurse",
+          "key": "ChoiceSet",
+          "prompt": "PF2E.SpecificRule.Prompt.DegreeOfSuccess"
+        },
+        {
+          "alterations": [
+            {
+              "mode": "override",
+              "property": "badge-value",
+              "value": 2
+            }
+          ],
+          "key": "GrantItem",
+          "onDeleteActions": {
+            "granter": "detach"
+          },
+          "uuid": "Compendium.pf2e.conditionitems.Item.Sickened"
+        },
+        {
+          "key": "Weakness",
+          "type": "void",
+          "value": "@item.flags.system.rulesSelections.pallidCurse"
+        }
+      ],
+      "description": "<p>You becomes sickened 2 and gains weakness to void 5 (weakness 10 on a critical failure).</p>"
+    },
+    "Compendium.pf2e.bestiary-effects.Item.dLqBmcqrLnw0lPHK": {
+      "name": "Effect: Warded Casting",
+      "duration": {
+        "expiry": "turn-start",
+        "sustained": false,
+        "unit": "rounds",
+        "value": 1
+      },
+      "rules": [
+        {
+          "choices": [
+            {
+              "label": "PF2E.TraitAcid",
+              "value": "acid"
+            },
+            {
+              "label": "PF2E.TraitCold",
+              "value": "cold"
+            },
+            {
+              "label": "PF2E.TraitElectricity",
+              "value": "electricity"
+            },
+            {
+              "label": "PF2E.TraitFire",
+              "value": "fire"
+            }
+          ],
+          "flag": "resistance",
+          "key": "ChoiceSet",
+          "prompt": "PF2E.SpecificRule.Prompt.Resistance"
+        },
+        {
+          "key": "Resistance",
+          "type": "{item|flags.system.rulesSelections.resistance}",
+          "value": 20
+        },
+        {
+          "key": "TempHP",
+          "value": 20
+        }
+      ],
+      "description": "<p>Emaliza gains 20 temporary Hit Points and resistance 20 to either acid, cold, electricity, or fire damage.</p>"
+    }
+  }
+}
