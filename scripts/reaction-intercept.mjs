@@ -53,6 +53,7 @@ import {
 } from "./dungeon-combat.mjs";
 import { applyBrainLoss, brainLossDamage, brainLossProfile, brainLossTrigger, readBrainState, syncBrainStupefied, writeBrainState } from "./npc-brain-collect.mjs";
 import { naturalD20 } from "./dungeon-critical-deck.mjs";
+import { markDeactivatedFor } from "./npc-regeneration.mjs"; // #1671
 import { adjustmentsFor, describeChanges, getTimedAdjustments, withIwrAdjustments } from "./iwr-adjustments.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -639,6 +640,13 @@ export function installApplyDamageWrapper({ documentClass = globalThis.CONFIG?.A
       } finally {
         inIntercept = false;
       }
+    }
+    // #1671: listed damage deactivates a regenerating NPC's regeneration BEFORE the damage lands.
+    // Guarded on its own: a failure here never stops the damage.
+    try {
+      await markDeactivatedFor(this, adjusted);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1671: regeneration deactivation failed:`, err?.message ?? err);
     }
     // #962/#1030: ally protection rides along as a marker (the whole
     // `{ resistance, negate, after }` result) -- strip it before PF2e sees the

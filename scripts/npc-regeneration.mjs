@@ -148,3 +148,59 @@ export async function onFastHealingCard(message, deps) {
     return "ignored";
   }
 }
+
+// --- deactivation ----------------------------------------------------------------
+
+/**
+ * Marks regeneration deactivated (`{ phase: "pending" }`) when an active NPC regeneration is
+ * about to take damage of a listed type. Returns whether it marked. Never throws; called BEFORE
+ * the damage is applied (a mark already present is left alone, so a second hit never extends it).
+ */
+export async function markDeactivated(actor, damage) {
+  try {
+    if (actor?.type !== "npc" || !isRegenerationActive(actor)) return false;
+    if (!deactivatesOn(regenerationRule(actor), damage)) return false;
+    await actor.setFlag(MODULE_ID, FLAG, { phase: "pending" });
+    return true;
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1671: marking regeneration deactivated failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/** `markDeactivated` for one `applyDamage` argument object: a negated (Repent / ally-protected) hit deals no damage. */
+export async function markDeactivatedFor(actor, args) {
+  if (args?.__allyProtection?.negate) return false;
+  return markDeactivated(actor, args?.damage);
+}
+
+/**
+ * Walks the mark along the creature's turns: `startTurn` moves `pending` to `turn`, `endTurn`
+ * clears `turn` (so damage taken on one turn lasts until the end of the following turn).
+ * Never throws.
+ */
+export async function advanceDeactivation(actor, event) {
+  try {
+    if (actor?.type !== "npc") return;
+    const phase = markOf(actor)?.phase;
+    if (event === "startTurn" && phase === "pending") await actor.setFlag(MODULE_ID, FLAG, { phase: "turn" });
+    else if (event === "endTurn" && phase === "turn") await actor.unsetFlag(MODULE_ID, FLAG);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1671: advancing regeneration deactivation failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * A combat ending clears any mark still on its NPCs (a lingering mark on a linked actor would
+ * keep regeneration off in the next fight, and a defeated creature never reaches its turn end).
+ */
+export async function clearRegenerationAtCombatEnd(combat) {
+  for (const combatant of Array.from(combat?.combatants ?? [])) {
+    const actor = combatant?.actor;
+    try {
+      if (actor?.type === "npc" && markOf(actor)) await actor.unsetFlag(MODULE_ID, FLAG);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1671: clearing regeneration deactivation failed:`, err?.message ?? err);
+    }
+  }
+}

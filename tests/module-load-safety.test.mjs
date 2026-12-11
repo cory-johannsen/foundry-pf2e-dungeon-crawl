@@ -98,6 +98,29 @@ describe("module.mjs regeneration card hook (#1671)", () => {
     globalThis.game = { users: { activeGM: { isSelf: false } } };
     await expect(Promise.resolve(card[0]({ id: "m", flavor: "<div>x</div>", rolls: [] }))).resolves.toBe("ignored");
   }, 60_000);
+
+  it("registers the turn and combat-end deactivation hooks, acting only on the active GM client", async () => {
+    vi.resetModules();
+    const hooks = stubFoundry();
+    await import("../scripts/module.mjs");
+    const start = hooks.on["pf2e.startTurn"].filter((fn) => fn.name === "npcRegenerationStartTurn");
+    const end = hooks.on["pf2e.endTurn"].filter((fn) => fn.name === "npcRegenerationEndTurn");
+    const over = hooks.on.deleteCombat.filter((fn) => fn.name === "npcRegenerationCombatEnd");
+    expect([start.length, end.length, over.length]).toEqual([1, 1, 1]);
+    const setFlag = vi.fn(async () => {});
+    const unsetFlag = vi.fn(async () => {});
+    const mk = (phase) => ({ type: "npc", flags: { "pf2e-dungeon-crawl": { regeneration: { phase } } }, setFlag, unsetFlag });
+    // Not the active GM (and game not even set up): nothing happens and nothing throws.
+    expect(start[0]({ actor: mk("pending") })).toBeNull();
+    expect(end[0]({ actor: mk("turn") })).toBeNull();
+    expect(over[0]({ combatants: [{ actor: mk("turn") }] })).toBeNull();
+    globalThis.game = { users: { activeGM: { isSelf: true } } };
+    await start[0]({ actor: mk("pending") });
+    expect(setFlag).toHaveBeenCalledWith("pf2e-dungeon-crawl", "regeneration", { phase: "turn" });
+    await end[0]({ actor: mk("turn") });
+    await over[0]({ combatants: [{ actor: mk("pending") }] });
+    expect(unsetFlag).toHaveBeenCalledTimes(2);
+  }, 60_000);
 });
 
 describe("safeRegister (#1568)", () => {

@@ -89,11 +89,11 @@
 - `markDeactivated(actor, damage): Promise<boolean>`: when the actor is an NPC, regeneration is active and `deactivatesOn(rule, damage)`, sets `{ phase: "pending" }` on the flag and returns true; otherwise false; never throws. Called in `wrapped` before the original runs, inside the `try` that already protects interception (a failure falls through to the original unchanged).
 - `advanceDeactivation(actor, event: "startTurn" | "endTurn"): Promise<void>`: `startTurn` moves `pending` to `turn`; `endTurn` clears `turn`. Wired to the combatant's actor in `module.mjs` (active GM only).
 
-- [ ] **Step 1: Write failing tests:** the mark is written before the original `applyDamage` is called (assert call order), for fire damage on a troll stub and not for bludgeoning; a second hit while marked changes nothing; `pending` then `startTurn` then `endTurn` clears; damage on the creature's own turn clears at the end of its next turn; a bare number never marks; a throw in `markDeactivated` still lets the damage apply.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-regeneration-deactivation.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** and wire the hooks.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/reaction-intercept*.test.mjs tests/npc-regeneration-card.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1671: listed damage deactivates regeneration`.
+- [x] **Step 1: Write failing tests:** the mark is written before the original `applyDamage` is called (assert call order), for fire damage on a troll stub and not for bludgeoning; a second hit while marked changes nothing; `pending` then `startTurn` then `endTurn` clears; damage on the creature's own turn clears at the end of its next turn; a bare number never marks; a throw in `markDeactivated` still lets the damage apply.
+- [x] **Step 2: Run** `npx vitest run tests/npc-regeneration-deactivation.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** and wire the hooks.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/reaction-intercept*.test.mjs tests/npc-regeneration-card.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1671: listed damage deactivates regeneration`.
 
 ### Task 4: Dying cap
 

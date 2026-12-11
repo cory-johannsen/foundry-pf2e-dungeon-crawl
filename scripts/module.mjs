@@ -203,7 +203,7 @@ import { handleRepairForTinker, clearTinkerLimit } from "./npc-check-heal.mjs"; 
 import { registerProseZoneHooks } from "./prose-zones.mjs";
 import { registerAreaMoveHooks } from "./area-move.mjs";
 import { onEscapeMessage as onFlashWebEscapeMessage } from "./flash-web.mjs";
-import { onFastHealingCard, applyHealing as applyRegenerationHealing } from "./npc-regeneration.mjs"; // #1671
+import { onFastHealingCard, applyHealing as applyRegenerationHealing, advanceDeactivation, clearRegenerationAtCombatEnd } from "./npc-regeneration.mjs"; // #1671
 import { registerAuraSourceHooks } from "./aura-source.mjs";
 import { subtractXpOnLevelUp } from "./dungeon-leveling.mjs";
 import { preserveCombatantFlagNamespaces } from "./combatant-flag-guard.mjs";
@@ -1598,6 +1598,22 @@ const npcRegenerationDeps = () => ({
 });
 Hooks.on("createChatMessage", function npcRegenerationCard(message) {
   return onFastHealingCard(message, npcRegenerationDeps());
+});
+/** #1671: regeneration's deactivation mark advances with the creature's own turns (active GM client only):
+ * `pending` (damaged) becomes `turn` when its next turn starts, and clears when that turn ends. */
+const isActiveGmForRegeneration = () => !!globalThis.game?.users?.activeGM?.isSelf;
+Hooks.on("pf2e.startTurn", function npcRegenerationStartTurn(combatant) {
+  if (!isActiveGmForRegeneration()) return null;
+  return advanceDeactivation(combatant?.actor, "startTurn");
+});
+Hooks.on("pf2e.endTurn", function npcRegenerationEndTurn(combatant) {
+  if (!isActiveGmForRegeneration()) return null;
+  return advanceDeactivation(combatant?.actor, "endTurn");
+});
+/** #1671: a combat ending clears any regeneration mark still on its NPCs. */
+Hooks.on("deleteCombat", function npcRegenerationCombatEnd(combat) {
+  if (!isActiveGmForRegeneration()) return null;
+  return clearRegenerationAtCombatEnd(combat);
 });
 Hooks.on("deleteItem", handleFrightenedRemovedForAntagonize);
 /** #1612: Unveil Secret locks the target's Frightened against reduction. Runs on
