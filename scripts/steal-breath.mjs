@@ -71,3 +71,47 @@ export async function applyStealBreath(ctx, effect, { createEffect }) {
     },
   });
 }
+
+// --- Auditory actions ------------------------------------------------------------
+
+/** Maneuver candidates (no source item) that carry the auditory trait: Demoralize. */
+const AUDITORY_MANEUVERS = Object.freeze(["demoralize"]);
+
+/** Whether an item (or a candidate's own trait list) names the `auditory` trait; false with no data. */
+export function isAuditory(item) {
+  const traits = item?.system?.traits?.value ?? item?.traits;
+  return Array.isArray(traits) && traits.some((t) => String(t?.name ?? t).toLowerCase() === "auditory");
+}
+
+/**
+ * Whether `candidate` is an auditory action: its source item (`itemId`, or the spell's
+ * `spellId`, found by `itemOf`) or its own trait list has the `auditory` trait, or it is
+ * a Demoralize maneuver. A candidate with no source and no trait data is not auditory.
+ */
+export function isAuditoryCandidate(candidate, itemOf = () => null) {
+  if (!candidate) return false;
+  if (candidate.type === "maneuver" && AUDITORY_MANEUVERS.includes(candidate.slug)) return true;
+  if (isAuditory({ traits: candidate.traits })) return true;
+  const sourceId = candidate.itemId ?? candidate.spellId;
+  const item = sourceId ? itemOf(sourceId) : null;
+  return isAuditory(item);
+}
+
+/** Whether `actor`, while it can't speak, must drop `candidate`. False without a live restricting marker. */
+export function speechDropsCandidate(actor, candidate, itemOf = () => null) {
+  if (!speechMarkerOf(actor)) return false;
+  return isAuditoryCandidate(candidate, itemOf);
+}
+
+/** `candidates` without the auditory ones while `actor` can't speak; the same array when nothing is dropped. */
+export function dropSpeechRestricted(candidates, actor, itemOf) {
+  if (!speechMarkerOf(actor)) return candidates;
+  const kept = candidates.filter((c) => !speechDropsCandidate(actor, c, itemOf));
+  return kept.length === candidates.length ? candidates : kept;
+}
+
+/** Why a candidate chosen before Steal Breath landed can no longer run ("can't speak"), or null.
+ * The execution-time twin of `dropSpeechRestricted`. */
+export function speechExecutionRefusal(actor, candidate, itemOf) {
+  return speechDropsCandidate(actor, candidate, itemOf) ? "can't speak" : null;
+}

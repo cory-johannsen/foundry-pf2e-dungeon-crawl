@@ -110,6 +110,7 @@ import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard, handle
 import { confirmDestruction, applyDestruction } from "./item-destruction-dialog.mjs";
 import { isFrightenedLocked } from "./unveil-secret.mjs";
 import { flashWebMarkerOf, escapeWebCandidates, executeEscapeWeb, freeFromWeb } from "./flash-web.mjs";
+import { dropSpeechRestricted, speechExecutionRefusal } from "./steal-breath.mjs";
 import { mirrorImmunity, resolveImmunityContext, secondsWindow } from "./immunity-effect.mjs";
 import { findSaveOutcomeEffects, applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating, removeStealKnowledgePartner, createRemainingAir } from "./save-outcome-effects.mjs";
 import {
@@ -15035,7 +15036,7 @@ async function buildPendingAgentTurn(combat, timer) {
   const lightFacts = movementLightFacts(combat, combatant, rawOpponents);
   // #1102: Sustain / Dismiss join the list; a compelled creature is narrowed to moving toward its source.
   const withSustained = (list) => withCompulsion(withSustainCandidates(list, combat, combatant, turnState.actionsRemaining, rawOpponents, rawAllies), combat, combatant);
-  const candidates = withLightFacts(dropFormRestricted(restrictCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
+  const candidates = withLightFacts(dropSpeechRestricted(dropFormRestricted(restrictCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
     seekTargets,
     opponents,
     readyActions,
@@ -15069,7 +15070,7 @@ async function buildPendingAgentTurn(combat, timer) {
     ),
     hasRangedOrReach,
     carrying: carriedNameFor(combat, combatant, "land"), // #1385
-  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor, turnState.actionsRemaining), combatant.actor), lightFacts);
+  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), lightFacts);
   return {
     combatId: combat.id,
     combatantId: combatant.id,
@@ -26296,8 +26297,10 @@ export async function applyAgentDecision(
   let applied = candidate;
   // #1554: a candidate chosen before the creature assumed a form that forbids it is refused.
   const formRefusal = formExecutionRefusal(combatant.actor, candidate, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null));
-  if (formRefusal) {
-    executionResult = { skipped: formRefusal };
+  // #1664: and one chosen before Steal Breath landed (an auditory action while it can't speak).
+  const speechRefusal = formRefusal ? null : speechExecutionRefusal(combatant.actor, candidate, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null));
+  if (formRefusal || speechRefusal) {
+    executionResult = { skipped: formRefusal ?? speechRefusal };
   } else if (candidate.type === "stride") {
     let target = candidate.targetId
       ? resolveOpponentForTurn(combat, combatant, candidate.targetId)
