@@ -1,9 +1,9 @@
 {
-  "offeredCount": 194,
-  "notOfferedCount": 517,
+  "offeredCount": 197,
+  "notOfferedCount": 514,
   "familyCounts": {
     "allyEffectArea": 17,
-    "allyEffectSingle": 16,
+    "allyEffectSingle": 19,
     "allyHeal": 5,
     "areaHeal": 4,
     "checkHeal": 4,
@@ -26,7 +26,7 @@
     "notSelfBuff": 97,
     "requirementPredicate": 57,
     "selfEffectOutsideGrammar": 19,
-    "statefulResource": 4,
+    "statefulResource": 1,
     "strikeRider": 45,
     "unmodeledTarget": 86
   },
@@ -189,13 +189,6 @@
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
         "ticket": 1759
-      },
-      {
-        "ability": "Interpose",
-        "creatureCount": 3,
-        "shape": "statefulResource",
-        "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read",
-        "ticket": 1673
       },
       {
         "ability": "Manipulate Luck",
@@ -2458,7 +2451,6 @@
     "Inhale Light": 1761,
     "Inspiration": 1759,
     "Inspire Envoy": 1759,
-    "Interpose": 1673,
     "Jury-Rig": 1744,
     "Kharnas's Blessing": 1761,
     "Lawbringer": 1760,
@@ -4903,10 +4895,8 @@
     {
       "creature": "Chakanaj",
       "ability": "Interpose",
-      "family": null,
-      "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect"
     },
     {
       "creature": "Gray Gardener Enforcer",
@@ -5319,10 +5309,8 @@
     {
       "creature": "Tattoo Guardian",
       "ability": "Interpose",
-      "family": null,
-      "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect"
     },
     {
       "creature": "Tidehawk",
@@ -8163,10 +8151,8 @@
     {
       "creature": "Thorn Guardian",
       "ability": "Interpose",
-      "family": null,
-      "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect"
     },
     {
       "creature": "Worknesh",

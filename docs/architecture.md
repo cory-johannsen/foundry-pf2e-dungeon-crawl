@@ -303,6 +303,11 @@ before the regex grammar. `allyMatchesBuffFilter` in `dungeon-combat.mjs` gains 
 `alignmentTrait`, `traitGroup` and `living` filters. `npc-ally-area-apply.mjs` (no imports,
 injected deps) writes the per-ally immunity windows and runs Healing Pulse's single shared heal,
 called from a thin `applyNpcAllyEffect`.
+#1673 adds the Interpose bond record: `bond.mjs` (no imports, injected scene and adjacency) reads the
+GM-set `bond` flag (`{ hostTokenId, state }`), cleans an unreadable or stale record best-effort, and
+backs the `bondedWithHost` and `bondedOrAdjacentToWard` requirement predicates and the
+`bond-target` filter of #1759's single-ally table (three Interpose entries). `dungeon-combat.mjs`
+imports it for those predicates and for the target resolution.
 #1762 adds NPC zone and area abilities: `zone-effect-region-behavior.mjs` (no imports; a third
 Region behavior beside the terrain and trigger ones, forwarding Foundry 14 token enter and exit
 events to a handler) is imported by `prose-zones.mjs` (the handler `onZoneEffectEvent`, which
@@ -992,6 +997,7 @@ graph LR
     scripts_aura_linked_save_mjs["aura-linked-save.mjs"]
     scripts_aura_overlay_mjs["aura-overlay.mjs"]
     scripts_aura_source_mjs["aura-source.mjs"]
+    scripts_bond_mjs["bond.mjs"]
     scripts_breath_hooks_mjs["breath-hooks.mjs"]
     scripts_breath_math_mjs["breath-math.mjs"]
     scripts_character_reaction_feats_mjs["character-reaction-feats.mjs"]
@@ -1352,6 +1358,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_setup_timing_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_random_table_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_regeneration_mjs
+  scripts_dungeon_combat_mjs --> scripts_bond_mjs
   scripts_dungeon_combat_mjs --> scripts_aura_linked_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ability_parse_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_move_parse_mjs

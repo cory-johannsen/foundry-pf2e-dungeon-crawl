@@ -71,6 +71,7 @@ import {
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
 import { raiseDyingCapped, isRegenerationActive } from "./npc-regeneration.mjs"; // #1671
+import { bondedWithHost, bondedOrAdjacentToWard, bondTargetToken } from "./bond.mjs"; // #1673
 import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp, evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, roundGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
@@ -8285,6 +8286,16 @@ function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
       // #1858: the Ascended Celestial nimbus toggle (roll option on the `all` domain; the toggle is disabled
       // while Channel Divine Spark is active, so a disabled option is simply absent/false).
       return actor?.rollOptions?.all?.["ascended-celestial-nimbus"] === true;
+    // #1673: the bond record (bond.mjs): the scene and the guardian's token come from ctx = { combat, combatantId }.
+    case "bondedWithHost":
+      return bondedWithHost(actor, ctx.combat?.scene);
+    case "bondedOrAdjacentToWard": {
+      const gridSize = ctx.combat?.scene?.grid?.size ?? 100;
+      return bondedOrAdjacentToWard(actor, ctx.combat?.scene, {
+        selfToken: combatantById(ctx.combat, ctx.combatantId)?.token,
+        isAdjacent: (a, b) => chebyshevSquares(a, b, gridSize) <= 1,
+      });
+    }
     case "wieldingWarshardWeapon":
     case "wieldingMeleeWarshardWeapon": {
       // #1858: a wielded weapon flagged as the warshard weapon (warshard-weapon.mjs).
@@ -8489,6 +8500,12 @@ export function resolveAllyBuffTargets(combat, combatant, descriptor, item, effe
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const params = descriptor.params;
   const isArea = descriptor.family === "allyEffectArea";
+  // #1673: a bond-target entry (Interpose) has one legal target, the token the actor's bond record names, at any range.
+  if (!isArea && params.targetFilter === "bond-target") {
+    const token = bondTargetToken(actor, combat.scene);
+    const host = token ? Array.from(combat.combatants).find((c) => c !== combatant && c.actor && (c.token?.id ?? c.tokenId) === token.id) : null;
+    return host && !host.isDefeated && !actorAlreadyHasEffectFrom(host.actor, item, effectSlug) ? [host] : [];
+  }
   // #1759: a table entry's "reach" range is the creature's own melee reach.
   const reach = isArea ? params.distanceFeet : params.rangeFeet === "reach" ? npcMeleeReachFeet(actor) : params.rangeFeet;
   // #1758: a table entry's immunity window (#1056's abilityImmunity flag, written when the ability lands):
@@ -24872,8 +24889,8 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   // #1672: a requirement on the ability memory is re-checked (the memory may have been cleared since the offer).
   const memoryRequirements = descriptor.requirements.filter((p) => p.type === "abilityUsedSince");
   if (memoryRequirements.some((p) => !npcSelfRequirementHolds(p, actor, [], { combat, combatantId: combatant.id }))) return { performed: false };
-  // #1759: ... and so is "the previous action was Cast a Spell" (Inspiring Display): nothing is spent if it no longer holds.
-  if (descriptor.requirements.some((p) => p.type === "lastActionWas" && !npcSelfRequirementHolds(p, actor, [], { combat, combatantId: combatant.id }))) return { performed: false };
+  // #1759: ... and so is "the previous action was Cast a Spell" (Inspiring Display), and #1673's bond predicates (Interpose): nothing is spent if it no longer holds.
+  if (descriptor.requirements.some((p) => (p.type === "lastActionWas" || p.type === "bondedWithHost" || p.type === "bondedOrAdjacentToWard") && !npcSelfRequirementHolds(p, actor, [], { combat, combatantId: combatant.id }))) return { performed: false };
 
   // #1668: a reviewed rage or frenzy (re-resolved live inside the executor).
   if (descriptor.family === "rage") {

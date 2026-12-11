@@ -1,0 +1,448 @@
+{
+ "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every Interpose text across all packs (#1673: Chakanaj, Tattoo Guardian, Thorn Guardian; 3 rows, 3 distinct texts), the bond-lifecycle abilities of the same three creatures (Bond with Host or Ward, Peel Away, Fly Free, Retaliate: not modeled, #2011) and Effect: Interpose",
+ "entries": [
+  {
+   "pack": "night-of-the-gray-death-bestiary",
+   "name": "Interpose",
+   "descriptionHash": "06d69489a32209",
+   "actors": [
+    "Chakanaj"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Interpose",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The chakanaj is Bonded with a Host</p>\n<hr />\n<p><strong>Effect</strong> The chakanaj interposes itself between the host and its foes, granting its host a +2 circumstance bonus to AC until the start of the chakanaj's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Interpose]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-3",
+   "name": "Interpose",
+   "descriptionHash": "00a8ef83345b41",
+   "actors": [
+    "Tattoo Guardian"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Interpose",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The tattoo guardian is Bonded with or adjacent to its ward</p>\n<hr />\n<p><strong>Effect</strong> The tattoo guardian interposes itself between the ward and its foes, granting its ward a +2 circumstance bonus to AC until the start of the guardian's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Interpose]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "strength-of-thousands-bestiary",
+   "name": "Interpose",
+   "descriptionHash": "1da1688e693868",
+   "actors": [
+    "Thorn Guardian"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Interpose",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The thorn guardian is Bonded with or adjacent to its ward</p>\n<hr />\n<p><strong>Effect</strong> The thorn guardian interposes itself between the ward and its foes, granting its ward a +2 circumstance bonus to AC until the start of the thorn guardian's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Interpose]</p>"
+     }
+    }
+   }
+  }
+ ],
+ "unmodeled": [
+  {
+   "pack": "night-of-the-gray-death-bestiary",
+   "name": "Retaliate",
+   "descriptionHash": "1cc2f8205abf64",
+   "actors": [
+    "Chakanaj"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Retaliate",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> A creature within the chakanaj's reach attacks its host</p>\n<p><strong>Requirements</strong> The chakanaj is Bonded with a Host</p><hr /><p><strong>Effect</strong> The chakanaj makes a leg Strike against the triggering creature. If the chakanaj was Impersonating clothing when it makes this strike, the Impersonation ends.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "night-of-the-gray-death-bestiary",
+   "name": "Bond with Host",
+   "descriptionHash": "1db75478e12b90",
+   "actors": [
+    "Chakanaj"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Bond with Host",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "move"
+      ]
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The chakanaj is adjacent to a willing creature</p>\n<hr />\n<p><strong>Effect</strong> The chakanaj enters the space of the creature (thereafter called its host) and covers a suitable surface on the host, such as the face or back. The chakanaj occupies the same space as its host and moves with its host. It doesn't impair the host's senses or movement. While worn, the chakanaj establishes a constant @UUID[Compendium.pf2e.spells-srd.Item.Share Life] effect with its host. Attacks that target the chakanaj target the host instead, but use the higher AC or saving throw values between the chakanaj and the host. Area effects apply to both the chakanaj and the host, as normal for an area of effect.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "night-of-the-gray-death-bestiary",
+   "name": "Peel Away",
+   "descriptionHash": "03535c7eb99925",
+   "actors": [
+    "Chakanaj"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Peel Away",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "move"
+      ]
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The chakanaj is Bonded with a Host</p>\n<hr />\n<p><strong>Effect</strong> the chakanaj removes itself from its host, peeling off the host's body and enters an adjacent space.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-3",
+   "name": "Retaliate",
+   "descriptionHash": "183b1f81b195c0",
+   "actors": [
+    "Tattoo Guardian"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Retaliate",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> A creature within the tattoo guardian's reach attacks the guardian's ward</p>\n<hr />\n<p><strong>Effect</strong> The tattoo guardian makes an ink blade Strike against the triggering creature.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-3",
+   "name": "Bond with Ward",
+   "descriptionHash": "10f39eb9bf3450",
+   "actors": [
+    "Tattoo Guardian"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Bond with Ward",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "move"
+      ]
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The tattoo guardian is adjacent to its ward</p>\n<hr />\n<p><strong>Effect</strong> The tattoo guardian enters its ward's space and applies itself to the creature's flesh or another suitable surface on the creature. The tattoo guardian occupies the same space as its ward and moves with its ward. While worn, the tattoo guardian establishes a constant @UUID[Compendium.pf2e.spells-srd.Item.Share Life] effect with its ward. Attacks that target the tattoo guardian target the ward instead, but use the higher AC or saving throw values between the tattoo guardian and the ward. Area effects apply to both the tattoo guardian and the ward, as normal for an area effect.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-3",
+   "name": "Fly Free",
+   "descriptionHash": "10db3d00aff41e",
+   "actors": [
+    "Tattoo Guardian"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Fly Free",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "move"
+      ]
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The tattoo guardian is Bonded with its Ward</p>\n<hr />\n<p><strong>Effect</strong> The tattoo guardian removes itself from the ward and enters an adjacent space.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "strength-of-thousands-bestiary",
+   "name": "Retaliate",
+   "descriptionHash": "1393f531e5c7a7",
+   "actors": [
+    "Thorn Guardian"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Retaliate",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "rules": [
+      {
+       "domain": "damage",
+       "key": "RollOption",
+       "option": "retaliate",
+       "toggleable": true
+      },
+      {
+       "damageType": "bleed",
+       "diceNumber": 2,
+       "dieSize": "d6",
+       "key": "DamageDice",
+       "predicate": [
+        "retaliate"
+       ],
+       "selector": "briar-damage"
+      }
+     ],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> A creature within the thorn guardian's reach attacks the guardian's ward</p>\n<hr />\n<p><strong>Effect</strong> The thorn guardian makes a briar Strike against the triggering creature. If it hits, it deals an additional @Damage[2d6[bleed]].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "strength-of-thousands-bestiary",
+   "name": "Bond with Ward",
+   "descriptionHash": "0dffb219810004",
+   "actors": [
+    "Thorn Guardian"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Bond with Ward",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "move"
+      ]
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The thorn guardian is adjacent to its ward</p><hr />\n<p><strong>Effect</strong> The thorn guardian enters its ward's space and encases the creature. This doesn't interfere with its ward's senses or actions. The thorn guardian occupies the same space as its ward and moves with its ward.</p>\n<p>While worn, the thorn guardian establishes a constant @UUID[Compendium.pf2e.spells-srd.Item.Share Life] effect with its ward. Attacks that target the thorn guardian target the ward instead but use the higher AC or saving throw values between the thorn guardian and the ward. Area effects apply to both the thorn guardian and the ward, as normal for an area effect.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "strength-of-thousands-bestiary",
+   "name": "Fly Free",
+   "descriptionHash": "162cbcd9d3bf16",
+   "actors": [
+    "Thorn Guardian"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Fly Free",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "move"
+      ]
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The thorn guardian is Bonded with its Ward</p><hr /><p><strong>Effect</strong> The thorn guardian removes itself from the ward and enters an adjacent space.</p>"
+     }
+    }
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "7PjBr9LsVB0Jjzyu",
+   "name": "Effect: Interpose",
+   "system": {
+    "duration": {
+     "expiry": "turn-start",
+     "sustained": false,
+     "unit": "rounds",
+     "value": 1
+    },
+    "rules": [
+     {
+      "key": "FlatModifier",
+      "selector": "ac",
+      "type": "circumstance",
+      "value": 2
+     }
+    ],
+    "description": {
+     "value": "<p>The creature gains a +2 circumstance bonus to AC.</p>"
+    }
+   }
+  }
+ ],
+ "actors": {
+  "Chakanaj (night-of-the-gray-death-bestiary)": {
+   "traits": [
+    "evil",
+    "fiend",
+    "sahkil",
+    "unholy"
+   ],
+   "languages": [
+    "chthonian",
+    "diabolic",
+    "empyrean",
+    "requian"
+   ],
+   "level": 14
+  },
+  "Tattoo Guardian (pathfinder-bestiary-3)": {
+   "traits": [
+    "construct",
+    "mindless"
+   ],
+   "languages": [],
+   "level": 3
+  },
+  "Thorn Guardian (strength-of-thousands-bestiary)": {
+   "traits": [
+    "construct",
+    "mindless"
+   ],
+   "languages": [],
+   "level": 16
+  }
+ }
+}

@@ -210,6 +210,9 @@ export function parseRequirementClause(clause) {
   if (since) return { type: "abilityUsedSince", memory: slugify(since[1]), state: "succeeded" };
   // #1671: regeneration's own state, from exactly two phrasings (Forced Regeneration); the subject is any "the <name>'s" or possessive.
   if (/^(?:the [a-z'’ -]+?['’]s|its|their|his|her) regeneration is (?:currently active|not currently deactivated)$/i.test(text)) return { type: "regenerationActive" };
+  // #1673: the bond wordings of Interpose (Chakanaj; Tattoo Guardian, Thorn Guardian). The subject is the creature itself.
+  if (/^(?:the [a-z'’ -]+?|it|they)\s+is bonded with a host$/i.test(text)) return { type: "bondedWithHost" };
+  if (/^(?:the [a-z'’ -]+?|it|they)\s+is bonded with or adjacent to its ward$/i.test(text)) return { type: "bondedOrAdjacentToWard" };
   const wearing = /\b(?:is )?wearing (?:a |an |its |their )?([a-z0-9'’ -]+?)\s*$/i.exec(text);
   if (wearing) return { type: "wearing", name: wearing[1].trim().toLowerCase() };
   const wielding = /\b(?:is )?(?:wielding|holding) (?:a |an |its |their )?([a-z0-9'’ -]+?)\s*$/i.exec(text);

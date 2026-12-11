@@ -7,9 +7,11 @@ import { parseSelfAbility, describeNpcSelfAbility } from "../scripts/npc-self-pa
 // the heal or temporary HP, and the window.
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
 const slice = load("tests/fixtures/npc-ally-single-slice.json");
-const { entries } = validateAllySingleTable(load("data/npc-ally-single-effects.json"));
+const { entries: allEntries } = validateAllySingleTable(load("data/npc-ally-single-effects.json"));
+// #1673: the Interpose entries (bond-target) are checked in tests/npc-interpose-table.test.mjs and tests/interpose-target.test.mjs.
+const entries = allEntries.filter((e) => e.targetFilter !== "bond-target");
 
-beforeAll(() => setAllySingleTable(entries));
+beforeAll(() => setAllySingleTable(allEntries));
 afterAll(() => setAllySingleTable(null));
 
 const itemFor = (entry) => slice.entries.find((f) => f.descriptionHash === entry.descriptionHash)?.item;

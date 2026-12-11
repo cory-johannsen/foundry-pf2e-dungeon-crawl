@@ -58,11 +58,11 @@ This plan builds on #1759's plan (`docs/superpowers/plans/2026-12-10-single-ally
   - `bondedWithHost(actor, scene): boolean`; `bondedOrAdjacentToWard(actor, scene, { isAdjacent }): boolean`; `bondTargetToken(actor, scene): Token | null` (live and not defeated).
   - Predicates `{ type: "bondedWithHost" }` (clause "is Bonded with a Host", case-insensitive, after the subject) and `{ type: "bondedOrAdjacentToWard" }` (clause "is Bonded with or adjacent to its ward"); `npcSelfRequirementHolds` evaluates them through `bond.mjs` (the worker threads the scene and the adjacency helper the way existing cases get their context).
 
-- [ ] **Step 1: Write failing tests:** the Review Focus record cases (none, malformed, missing host, foreign scene, valid), both predicates for bonded, free-adjacent, free-far, and the clauses parse for the three real wordings and not for a different bond wording.
-- [ ] **Step 2: Run** `npx vitest run tests/bond.test.mjs tests/npc-self-parse*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the module (no Foundry imports; scene and adjacency injected), the two grammar clauses and the evaluator cases.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1673: bond record and predicates`.
+- [x] **Step 1: Write failing tests:** the Review Focus record cases (none, malformed, missing host, foreign scene, valid), both predicates for bonded, free-adjacent, free-far, and the clauses parse for the three real wordings and not for a different bond wording.
+- [x] **Step 2: Run** `npx vitest run tests/bond.test.mjs tests/npc-self-parse*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the module (no Foundry imports; scene and adjacency injected), the two grammar clauses and the evaluator cases.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1673: bond record and predicates`.
 
 ### Task 2: Interpose slice and audit rows
 
@@ -71,11 +71,11 @@ This plan builds on #1759's plan (`docs/superpowers/plans/2026-12-10-single-ally
 - Modify: `tests/fixtures/npc-self-ability-audit.json` (regenerate with `node tools/npc-self-audit.mjs` after Task 4), `tests/npc-self-parse-coverage.test.mjs`
 - Test: `tests/npc-interpose-table.test.mjs` (new; runs after #1759's table exists)
 
-- [ ] **Step 1: Write failing tests:** the slice holds exactly the three items; each description contains the pinned requirement wording and the Interpose effect link; the audit lists Bond with Host or Ward, Peel Away, Fly Free and Retaliate as unmodeled with owner #2011.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-interpose-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the slice file.
-- [ ] **Step 4: Run** the same command. Expected: PASS for the slice checks (table checks pass after Task 3).
-- [ ] **Step 5: Commit** `#1673: Interpose slice`.
+- [x] **Step 1: Write failing tests:** the slice holds exactly the three items; each description contains the pinned requirement wording and the Interpose effect link; the audit lists Bond with Host or Ward, Peel Away, Fly Free and Retaliate as unmodeled with owner #2011.
+- [x] **Step 2: Run** `npx vitest run tests/npc-interpose-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the slice file.
+- [x] **Step 4: Run** the same command. Expected: PASS for the slice checks (table checks pass after Task 3).
+- [x] **Step 5: Commit** `#1673: Interpose slice`.
 
 ### Task 3: Interpose entries and the `bondTarget` filter (needs #1759 merged)
 
@@ -87,22 +87,22 @@ This plan builds on #1759's plan (`docs/superpowers/plans/2026-12-10-single-ally
 - Entry shape per creature: `{ key: "interpose|<creature-slug>", name: "Interpose", descriptionHash, rangeFeet: null, targetFilter: "bondTarget", effectUuid: "Compendium.pf2e.bestiary-effects.Item.7PjBr9LsVB0Jjzyu", reviewer }`; the validator accepts `rangeFeet: null` only with `bondTarget`.
 - The candidate builder emits one candidate (the bond token) or none; execution re-checks `bondTargetToken` and spends nothing if the host is gone.
 
-- [ ] **Step 1: Write failing tests:** each entry matches its real item and a one-word change does not; the validator accepts the entry and rejects `bondTarget` with a range; the target is the host or ward token only; not offered when the predicate fails or the host is defeated; a repeat use replaces the effect; the effect carries the AC bonus and ends at the guardian's next turn start.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-interpose-table.test.mjs tests/interpose-target.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the entries, the filter and the branch.
-- [ ] **Step 4: Run** the same command plus #1759's tests (`tests/npc-ally-single*.test.mjs`, `tests/dungeon-combat-ally-single*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit** `#1673: Interpose`.
+- [x] **Step 1: Write failing tests:** each entry matches its real item and a one-word change does not; the validator accepts the entry and rejects `bondTarget` with a range; the target is the host or ward token only; not offered when the predicate fails or the host is defeated; a repeat use replaces the effect; the effect carries the AC bonus and ends at the guardian's next turn start.
+- [x] **Step 2: Run** `npx vitest run tests/npc-interpose-table.test.mjs tests/interpose-target.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the entries, the filter and the branch.
+- [x] **Step 4: Run** the same command plus #1759's tests (`tests/npc-ally-single*.test.mjs`, `tests/dungeon-combat-ally-single*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit** `#1673: Interpose`.
 
 ### Task 4: Audit, architecture, release
 
 **Files:**
 - Modify: `tests/fixtures/npc-self-ability-audit.json`, `tests/npc-self-parse-coverage.test.mjs`, `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1: Write failing test:** the coverage ratchet expects the three Interpose rows modeled (`statefulResource` lowered by three) and the four bond-lifecycle abilities listed unmodeled.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3:** Regenerate the audit with `node tools/npc-self-audit.mjs`; comment on #1585 that the three rows are modeled and name #2011/#2012.
-- [ ] **Step 4: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 5:** Run the `update-architecture-docs` skill (new `bond.mjs` imported by `dungeon-combat.mjs`); fetch `origin/main`; bump `module.json` (patch); commit `#1673: Interpose on a bond record (vX.Y.Z)`.
+- [x] **Step 1: Write failing test:** the coverage ratchet expects the three Interpose rows modeled (`statefulResource` lowered by three) and the four bond-lifecycle abilities listed unmodeled.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3:** Regenerate the audit with `node tools/npc-self-audit.mjs`; comment on #1585 that the three rows are modeled and name #2011/#2012.
+- [x] **Step 4: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 5:** Run the `update-architecture-docs` skill (new `bond.mjs` imported by `dungeon-combat.mjs`); fetch `origin/main`; bump `module.json` (patch); commit `#1673: Interpose on a bond record (vX.Y.Z)`.
 
 ### Gate
 

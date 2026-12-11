@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#1759: reviewed single-ally effect entries (every pf2e 8.7.2 text of the buffs, temp HP and heals for one chosen ally in tests/fixtures/npc-ally-single-slice.json). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name and its action count equals cost; changed text disables it and the regex parser's result (if any) applies. rangeFeet 'reach' is the creature's own melee reach; targetFilter is 'creature' or a trait slug; choices pick one of the linked effect's own ChoiceSet options by index; tempHp rides on the linked effect (written larger-of); immunityWindow is a per-ally abilityImmunity flag. The texts left out and why are LEFT_OUT in scripts/npc-ally-single-table.mjs.",
+  "note": "#1759: reviewed single-ally effect entries (every pf2e 8.7.2 text of the buffs, temp HP and heals for one chosen ally in tests/fixtures/npc-ally-single-slice.json). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name and its action count equals cost; changed text disables it and the regex parser's result (if any) applies. rangeFeet 'reach' is the creature's own melee reach; targetFilter is 'creature' or a trait slug; choices pick one of the linked effect's own ChoiceSet options by index; tempHp rides on the linked effect (written larger-of); immunityWindow is a per-ally abilityImmunity flag. #1673: the three Interpose entries have targetFilter 'bond-target' (rangeFeet null): their one target is the creature the guardian's bond record names (scripts/bond.mjs), and their requirement is a bond predicate. The texts left out and why are LEFT_OUT in scripts/npc-ally-single-table.mjs.",
   "entries": [
     {
       "key": "ally-single|word-of-heroism-archdragon",
@@ -416,6 +416,66 @@
         "name": "Inspiring Display",
         "cost": 1,
         "descriptionHash": "0d98b2ad3754bd"
+      }
+    },
+    {
+      "key": "ally-single|interpose-chakanaj",
+      "name": "Interpose",
+      "descriptionHash": "06d69489a32209",
+      "cost": 1,
+      "rangeFeet": null,
+      "targetFilter": "bond-target",
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.7PjBr9LsVB0Jjzyu",
+      "requirements": [
+        {
+          "type": "bondedWithHost"
+        }
+      ],
+      "reviewer": "#1673 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-interpose-slice.json; Chakanaj, night-of-the-gray-death-bestiary): 1 action, Requirements the chakanaj is Bonded with a Host; the chakanaj grants its host or ward a +2 circumstance bonus to AC until the start of the guardian's next turn. Effect: Interpose (7PjBr9LsVB0Jjzyu) is FlatModifier circumstance +2 on ac, 1 round, expiry turn-start, so every benefit in the text is carried and the text has no other condition. The one legal target is the token the guardian's bond record names (scripts/bond.mjs), whatever the distance; the requirement is the matching bond predicate. The bond-lifecycle abilities (Bond with Host or Ward, Peel Away, Fly Free, Retaliate) are not modeled (#2011).",
+      "fixture": {
+        "name": "Interpose",
+        "cost": 1,
+        "descriptionHash": "06d69489a32209"
+      }
+    },
+    {
+      "key": "ally-single|interpose-tattoo-guardian",
+      "name": "Interpose",
+      "descriptionHash": "00a8ef83345b41",
+      "cost": 1,
+      "rangeFeet": null,
+      "targetFilter": "bond-target",
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.7PjBr9LsVB0Jjzyu",
+      "requirements": [
+        {
+          "type": "bondedOrAdjacentToWard"
+        }
+      ],
+      "reviewer": "#1673 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-interpose-slice.json; Tattoo Guardian, pathfinder-bestiary-3): 1 action, Requirements the tattoo guardian is Bonded with or adjacent to its ward; the tattoo guardian grants its host or ward a +2 circumstance bonus to AC until the start of the guardian's next turn. Effect: Interpose (7PjBr9LsVB0Jjzyu) is FlatModifier circumstance +2 on ac, 1 round, expiry turn-start, so every benefit in the text is carried and the text has no other condition. The one legal target is the token the guardian's bond record names (scripts/bond.mjs), whatever the distance; the requirement is the matching bond predicate. The bond-lifecycle abilities (Bond with Host or Ward, Peel Away, Fly Free, Retaliate) are not modeled (#2011).",
+      "fixture": {
+        "name": "Interpose",
+        "cost": 1,
+        "descriptionHash": "00a8ef83345b41"
+      }
+    },
+    {
+      "key": "ally-single|interpose-thorn-guardian",
+      "name": "Interpose",
+      "descriptionHash": "1da1688e693868",
+      "cost": 1,
+      "rangeFeet": null,
+      "targetFilter": "bond-target",
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.7PjBr9LsVB0Jjzyu",
+      "requirements": [
+        {
+          "type": "bondedOrAdjacentToWard"
+        }
+      ],
+      "reviewer": "#1673 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-interpose-slice.json; Thorn Guardian, strength-of-thousands-bestiary): 1 action, Requirements the thorn guardian is Bonded with or adjacent to its ward; the thorn guardian grants its host or ward a +2 circumstance bonus to AC until the start of the guardian's next turn. Effect: Interpose (7PjBr9LsVB0Jjzyu) is FlatModifier circumstance +2 on ac, 1 round, expiry turn-start, so every benefit in the text is carried and the text has no other condition. The one legal target is the token the guardian's bond record names (scripts/bond.mjs), whatever the distance; the requirement is the matching bond predicate. The bond-lifecycle abilities (Bond with Host or Ward, Peel Away, Fly Free, Retaliate) are not modeled (#2011).",
+      "fixture": {
+        "name": "Interpose",
+        "cost": 1,
+        "descriptionHash": "1da1688e693868"
       }
     }
   ]
