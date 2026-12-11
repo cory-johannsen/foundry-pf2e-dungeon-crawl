@@ -47,6 +47,7 @@
         "casterEffectUuid": { "$ref": "#/definitions/effectUuid" },
         "selfGains": { "const": false },
         "allyEffect": { "$ref": "#/definitions/allyEffect" },
+        "audienceRangeFeet": { "type": "integer", "minimum": 1 },
         "riders": { "type": "array", "minItems": 1, "items": { "enum": ["demoralize"] } },
         "requirements": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^(not)?HasCondition:[a-z][a-z-]*$" } },
         "heldBy": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },

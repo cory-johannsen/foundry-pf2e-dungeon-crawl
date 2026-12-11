@@ -75,11 +75,11 @@ git commit -m "feat: reviewed NPC marked-target table and rules (Refs #1760)"
 **Interfaces:**
 - Consumes: Task 1. Produces: `applyNpcMarkedTarget(combat, combatant, item, descriptor, candidate)`.
 
-- [ ] **Step 1: Write failing tests:** one entry per legal foe with labels naming the foe; execution creates the caster effect with the `TokenMark` `uuid` set to the foe's token (assert the created source) and `agentSelfEffect`, deletes the ability's prior mark first, re-checks range and sight at execution and spends nothing when they fail; a caster with no active token gets nothing offered and `performed: false`; an unreadable requirement is not offered.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-marked-target.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus the feat-side tests (`tests/targeted-feat-actions*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** one entry per legal foe with labels naming the foe; execution creates the caster effect with the `TokenMark` `uuid` set to the foe's token (assert the created source) and `agentSelfEffect`, deletes the ability's prior mark first, re-checks range and sight at execution and spends nothing when they fail; a caster with no active token gets nothing offered and `performed: false`; an unreadable requirement is not offered.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-marked-target.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus the feat-side tests (`tests/targeted-feat-actions*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: NPCs mark a chosen foe (Refs #1760)"

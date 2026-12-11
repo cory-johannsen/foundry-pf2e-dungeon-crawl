@@ -156,6 +156,19 @@ describe("each entry states the constraint, effects and audience its own text na
       expect(e.allyEffect.understand, e.key).toBe(traits.includes("linguistic"));
     }
   });
+  it("audienceRangeFeet (#1760 Task 2, the worker's call: the texts give no hearing radius): 30 where the target range is 30, 60 for Davai!, none without an ally effect", () => {
+    for (const e of entries) {
+      if (!e.allyEffect) { expect(e.audienceRangeFeet, e.key).toBeUndefined(); continue; }
+      expect(e.audienceRangeFeet, e.key).toBe(e.target.rangeFeet === 30 ? 30 : 60);
+    }
+    expect(entries.filter((e) => e.audienceRangeFeet === 60).map((e) => e.name)).toEqual(["Davai!"]);
+  });
+  it("a non-positive or fractional audienceRangeFeet is a problem, and so is one on an entry without an ally effect", () => {
+    const e = raw.entries.find((x) => x.allyEffect);
+    for (const bad of [0, -5, 7.5, "30"]) expect(validateMarkedTable({ entries: [{ ...e, audienceRangeFeet: bad }] }).entries).toEqual([]);
+    const plain = raw.entries.find((x) => !x.allyEffect);
+    expect(validateMarkedTable({ entries: [{ ...plain, audienceRangeFeet: 30 }] }).entries).toEqual([]);
+  });
   it("selfGains is false only where the text gives the bonus to 'all allies' without naming the caster (Davai!)", () => {
     for (const e of entries) {
       const t = plain(fixtureOf(e.descriptionHash));

@@ -73,7 +73,7 @@ function allyEffectProblems(a) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "abilitySlug", "descriptionHash", "cost", "markSlug", "target", "casterEffectUuid", "selfGains", "allyEffect", "riders", "requirements", "heldBy", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "abilitySlug", "descriptionHash", "cost", "markSlug", "target", "casterEffectUuid", "selfGains", "allyEffect", "audienceRangeFeet", "riders", "requirements", "heldBy", "reviewer", "fixture"], "entry", p);
   if (!/^marked-target\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be marked-target|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!SLUG_RE.test(String(e.abilitySlug))) p.push("abilitySlug must be a slug");
@@ -84,6 +84,11 @@ function entryProblems(e) {
   if (!EFFECT_UUID_RE.test(String(e.casterEffectUuid))) p.push("casterEffectUuid must be a Compendium.pf2e.<bestiary|feat|equipment|other>-effects item link by id");
   if (e.selfGains !== undefined && e.selfGains !== false) p.push("selfGains, when present, must be false (the caster gets the bonus unless the text gives it to allies only)");
   if (e.allyEffect !== undefined) p.push(...allyEffectProblems(e.allyEffect));
+  // #1760 Task 2: how far from the caster an ally can hear or see it (the texts name no radius; the reviewer's call).
+  if (e.audienceRangeFeet !== undefined) {
+    if (!posInt(e.audienceRangeFeet)) p.push("audienceRangeFeet must be a positive integer");
+    if (e.allyEffect === undefined) p.push("audienceRangeFeet needs an allyEffect");
+  }
   if (e.riders !== undefined) {
     if (!Array.isArray(e.riders) || !e.riders.length || !e.riders.every((r) => RIDERS.includes(r))) p.push(`riders must be a non-empty list drawn from ${RIDERS.join("/")}`);
   }
