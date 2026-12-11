@@ -16,7 +16,7 @@ import { toggleProseEntry } from "./npc-prose-toggle.mjs";
 import { createZone, removeZonesOfSource, bestConeFacing } from "./prose-zones.mjs";
 import { scheduleConditionRemoval } from "./condition-timers.mjs";
 import { activeToggleList, getActiveToggle, isProseToggleOn, proseRequirementHolds, setActiveToggleList } from "./npc-prose-abilities.mjs";
-import { currentForm, enterForm, formEffectId, leaveForm } from "./form-state.mjs";
+import { currentForm, enterForm, formEffectId, leaveForm, suspendRules } from "./form-state.mjs";
 import { deployAura, recallAura } from "./aura-source.mjs";
 import { isOversizedFire } from "./fire-sources.mjs";
 import { auraRadiusFeet } from "./npc-area-heal.mjs";
@@ -260,6 +260,11 @@ async function runStep(step, ctx) {
         restricts: step.restricts ?? [],
       });
       if (previous?.scraps) await postScraps(actor, deps);
+      if (step.suspends?.includes("fast-healing")) {
+        // #1556: after the record exists, so a crash between leaves a record the sweep can restore from.
+        const suspended = await suspendRules(actor);
+        if (suspended.length) await actor.setFlag(MODULE_ID, "form", { ...actor.getFlag(MODULE_ID, "form"), suspended });
+      }
       report.applied.push(`assumes ${step.name}`);
       return;
     }

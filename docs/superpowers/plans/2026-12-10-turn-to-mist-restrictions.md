@@ -65,11 +65,11 @@ git commit -m "feat: assumeForm suspends fast healing helpers (Refs #1556)"
 - Modify: `scripts/npc-prose-execute.mjs` (`assumeForm` case: suspend after `enterForm`, store `suspended` in the record), `scripts/form-state.mjs` (`leaveForm` restores before deleting the effect; `currentForm`'s stale branch restores; `restoreStaleSuspensions(actors)`), `scripts/module.mjs` (the `ready` sweep)
 - Test: `tests/npc-prose-turn-to-mist-suspend.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** entering a `suspends` form suspends and records; each exit (Dismiss, Revert, combat end, effect deleted, replacement by another form) restores exactly once even when two exits race; the stale-record read restores and clears; the `ready` sweep restores a marked item with no record; a form without `suspends` writes nothing.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-prose-turn-to-mist-suspend.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus the #1077 form tests (`tests/form-state*.test.mjs`, `tests/npc-prose*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** entering a `suspends` form suspends and records; each exit (Dismiss, Revert, combat end, effect deleted, replacement by another form) restores exactly once even when two exits race; the stale-record read restores and clears; the `ready` sweep restores a marked item with no record; a form without `suspends` writes nothing.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-prose-turn-to-mist-suspend.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus the #1077 form tests (`tests/form-state*.test.mjs`, `tests/npc-prose*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: fast healing is suspended in a form and restored on every exit (Refs #1556)"

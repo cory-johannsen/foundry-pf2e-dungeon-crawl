@@ -43,7 +43,7 @@ export async function suspendRules(actor) {
   const record = [];
   for (const { item, indexes } of fastHealingRules(actor)) {
     const rules = item.system.rules.map((r, i) => (indexes.includes(i) ? { ...r, ignored: true } : r));
-    await item.update({ "system.rules": rules, [`flags.${MODULE_ID}.${SUSPENDED_BY}`]: true });
+    await item.update({ "system.rules": rules, [`flags.${MODULE_ID}.${SUSPENDED_BY}`]: indexes });
     record.push({ itemId: item.id, ruleIndexes: indexes });
   }
   return record;
@@ -58,6 +58,43 @@ export async function restoreSuspended(actor, suspended) {
     const next = rules.map((r, i) => (ruleIndexes.includes(i) && r?.ignored ? { ...r, ignored: false } : r));
     await item.update({ "system.rules": next, [`flags.${MODULE_ID}.-=${SUSPENDED_BY}`]: null });
   }
+}
+
+async function restoreSuspendedSafely(actor, suspended) {
+  try {
+    await restoreSuspended(actor, suspended);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1556: restoring suspended fast healing failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * #1556: the world-load sweep. Restores a stale record's suspension (its effect item is
+ * gone) and any item still marked `suspendedBy` when the actor has no live form record
+ * (the record write after suspending was lost), also alongside a stale record. A live form is left alone.
+ * Returns how many actors it restored.
+ */
+export async function restoreStaleSuspensions(actors) {
+  let restored = 0;
+  for (const actor of Array.from(actors ?? [])) {
+    try {
+      const record = readRecord(actor);
+      const id = record ? formEffectId(record) : null;
+      if (record && id && actor.items?.get?.(id)) continue;
+      const pending = Array.isArray(record?.suspended) ? [...record.suspended] : [];
+      for (const item of Array.from(actor?.items?.values?.() ?? [])) {
+        const marked = item?.flags?.[MODULE_ID]?.[SUSPENDED_BY];
+        if (Array.isArray(marked) && marked.length && !pending.some((p) => p.itemId === item.id)) pending.push({ itemId: item.id, ruleIndexes: marked });
+      }
+      if (!pending.length && !record) continue;
+      await restoreSuspended(actor, pending);
+      if (record) await actor.unsetFlag?.(MODULE_ID, FLAG);
+      if (pending.length || record) restored += 1;
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1556: sweeping ${actor?.name}'s suspended fast healing failed:`, err?.message ?? err);
+    }
+  }
+  return restored;
 }
 
 /** The embedded effect item's id: the last segment of the record's uuid. */
@@ -83,7 +120,9 @@ export function currentForm(actor) {
   const id = formEffectId(record);
   if (id && actor.items?.get?.(id)) return record;
   try {
-    Promise.resolve(actor.unsetFlag?.(MODULE_ID, FLAG)).catch(() => {});
+    // #1556: a suspension is given back before the record that names it is cleared.
+    const hasSuspended = Array.isArray(record.suspended) && record.suspended.length;
+    Promise.resolve(hasSuspended ? restoreSuspendedSafely(actor, record.suspended).then(() => actor.unsetFlag?.(MODULE_ID, FLAG)) : actor.unsetFlag?.(MODULE_ID, FLAG)).catch(() => {});
   } catch {
     // Cleaning is best-effort; the read is already "not in form".
   }
@@ -104,6 +143,8 @@ export async function leaveForm(actor, { reason = null } = {}) {
   if (LEAVING.has(claim)) return null;
   LEAVING.add(claim);
   try {
+    // #1556: fast healing comes back first, so a crash later cannot leave the creature without it.
+    await restoreSuspendedSafely(actor, record.suspended);
     await actor.unsetFlag?.(MODULE_ID, FLAG);
     const id = formEffectId(record);
     if (id && actor.items?.get?.(id)) {
