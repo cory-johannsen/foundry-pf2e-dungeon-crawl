@@ -60,11 +60,11 @@
 - Produces (pure): `rollBreachType(entry, { combatId, round, combatantId }): { roll: number, type: string }` (d20 from `splitmix32(seedFromString(...))`, mapped through `entry.table`: `[{ from, to, type }]`); `breachEffectSource(entry, roll, type): object` (the effect item data: name `Effect: <Breach name>`, one `DamageDice` rule as in the findings, duration `{ unit: "rounds", value: 0, expiry: "turn-end", sustained: false }`, `flags[MODULE_ID].weaponRider = { entryKey, roll, type }`); `validateRiderTable(raw): { entries, problems }`, `matchRiderEntry(entries, item): entry | null`, `loadRiderTable()`, `getRiderTable()`, `setRiderTable(entries)` (shape of `scripts/npc-swallow.mjs`).
 - Entry: `{ key, name, descriptionHash, family: "breach" | "linkedEffect" | "divineWeapon" | "volcanicPurge", cost, requirements: Predicate[], frequency?: "item", table?: [...], effectUuid?: string, extraRules?: RuleElement[], purge?: { breathSlug, persistentFormula, persistentType: "fire", effectUuid }, reviewer, fixture: { name, cost, descriptionHash } }`.
 
-- [ ] **Step 1: Write failing tests:** every Review Focus boundary of both d20 tables, the seeded roll repeating for equal inputs and varying with the round, `breachEffectSource` shape, the validator rejecting an unknown family or table gap (a d20 value uncovered or covered twice), a cast event with a cantrip or an unreadable rank reading `nonCantrip: false`.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-spell-weapon-riders.test.mjs tests/creature-events.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the exports and the #1688 event additions.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1700: weapon rider helpers and cast-event rank`.
+- [x] **Step 1: Write failing tests:** every Review Focus boundary of both d20 tables, the seeded roll repeating for equal inputs and varying with the round, `breachEffectSource` shape, the validator rejecting an unknown family or table gap (a d20 value uncovered or covered twice), a cast event with a cantrip or an unreadable rank reading `nonCantrip: false`.
+- [x] **Step 2: Run** `npx vitest run tests/npc-spell-weapon-riders.test.mjs tests/creature-events.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the exports and the #1688 event additions.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1700: weapon rider helpers and cast-event rank`.
 
 ### Task 2: Reviewed table and slice
 
