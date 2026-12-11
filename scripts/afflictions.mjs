@@ -29,6 +29,10 @@ function validateDefinition(def) {
     if (!isObj(stage) || !Array.isArray(stage.conditions) || typeof stage.text !== "string" || !stage.text) return `stage ${i + 1} needs conditions and text`;
     if (stage.duration != null && !isPosNum(stage.duration)) return `stage ${i + 1} duration must be positive seconds`;
     for (const d of stage.damage ?? []) if (!isObj(d) || !/^\d+d\d+(?:[+-]\d+)?$/.test(d.formula ?? "") || !d.type) return `stage ${i + 1} damage malformed`;
+    // #1666: a lock names one of the stage's own conditions; a death stage applies nothing else.
+    if (stage.lockedCondition != null && !stage.conditions.some((c) => c?.slug === stage.lockedCondition)) return `stage ${i + 1} lockedCondition must be one of its conditions`;
+    if (stage.outcome != null && stage.outcome !== "death") return `stage ${i + 1} outcome must be "death"`;
+    if (stage.outcome === "death" && (stage.conditions.length || (stage.damage ?? []).length)) return `stage ${i + 1} death outcome cannot list conditions or damage`;
   }
   for (const key of ["onset", "maxDuration"]) if (def[key] != null && !isPosNum(def[key])) return `${key} must be positive seconds`;
   if (!isObj(def.reviewed) || !def.reviewed.book || !def.reviewed.textHash || !def.reviewed.sourceText) return "reviewed {book, textHash, sourceText} required";
@@ -253,12 +257,39 @@ export async function enterStage(target, marker, stage, deps) {
   record.lastSaveAt = now;
   record.afflictedAt ??= now;
   record.appliedConditions = applied;
+  // #1666: a stage that locks one of its conditions ("can't recover from the fatigued condition
+  // until the disease is cured") records it, so #1663's lock (unveil-secret.mjs) reads it from the
+  // marker; any other stage, and a pending marker, carries none.
+  if (stageDef.lockedCondition) record.lockedCondition = stageDef.lockedCondition;
+  else delete record.lockedCondition;
   delete record.onsetUntil;
   delete record.onsetStage;
   await writeMarker(marker, record, { name: `${def.name} (Stage ${stage})`, description: `<p>${esc(stageDef.text)}</p>` });
   const suffix = def.manualStages ? " (apply by hand)" : "";
   await deps.post?.(`<p><strong>${esc(target.name)}</strong>: ${esc(def.name)}, stage ${stage}. ${esc(stageDef.text)}${suffix}</p>`);
+  if (stageDef.outcome) await runStageOutcome(target, def, stageDef.outcome, deps);
   return { applied, damaged };
+}
+
+/**
+ * #1666: a stage's `outcome`. Only "death" exists: `deps.killTarget(target)` defeats an NPC
+ * (`"defeated"`) or raises a player character to Dying (`"dying"`, whispered to the GM, whose
+ * call it stays), and returns `null` when the target is already dead. A throw or an unknown
+ * outcome warns and never undoes the stage.
+ */
+async function runStageOutcome(target, def, outcome, deps) {
+  try {
+    if (outcome !== "death") {
+      console.warn(`${MODULE_ID} | #1666: unknown stage outcome "${outcome}" on ${def.name} ignored`);
+      return;
+    }
+    const result = await deps.killTarget?.(target);
+    if (result === "dying") {
+      await deps.whisper?.(`<p>${esc(target.name)} has died of ${esc(def.name)}: Dying applied; the GM decides whether it stands.</p>`);
+    }
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1666: the death outcome of ${def.name} failed:`, err?.message);
+  }
 }
 
 /** Ends the affliction: removes the conditions it applied and the marker. */

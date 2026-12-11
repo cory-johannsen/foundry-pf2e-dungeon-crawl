@@ -150,7 +150,10 @@ describe("onAfflictionTurn (#1103)", () => {
   });
 
   it("a manualStages affliction advances its stage text without applying anything", async () => {
-    const s = setup([baseRecord({ slug: "black-apoxia", name: "Black Apoxia", stage: 1, appliedConditions: [] })], { degree: "failure", now: 1000 + 86400 });
+    // #1666: Black Apoxia no longer is manual, so the path keeps its coverage through a synthetic table.
+    const manual = { ...structuredClone(raw.find((e) => e.slug === "black-apoxia")), slug: "manual-test", name: "Manual Test", manualStages: true };
+    const s = setup([baseRecord({ slug: "manual-test", name: "Manual Test", stage: 1, appliedConditions: [] })], { degree: "failure", now: 1000 + 86400 });
+    s.deps.table = { entries: new Map([["manual-test", manual]]), disabled: [] };
     await turn(s);
     expect(rec(s.markers[0]).stage).toBe(2);
     expect(s.log.applied).toEqual([]);

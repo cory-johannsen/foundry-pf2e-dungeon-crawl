@@ -143,8 +143,11 @@ describe("applyExposure (#1103)", () => {
   });
 
   it("a manualStages entry posts the stage text and applies nothing", async () => {
+    // #1666: Black Apoxia no longer is manual, so the path keeps its coverage through a synthetic table.
     const { actor, ctx, calls } = setup({ degree: "criticalFailure" });
-    await applyExposure(ctx, expose("black apoxia"));
+    const manual = { ...structuredClone(raw.find((e) => e.slug === "black-apoxia")), slug: "manual-test", name: "Manual Test", manualStages: true };
+    ctx.afflictions.table = { entries: new Map([["manual-test", manual]]), disabled: [] };
+    await applyExposure(ctx, expose("manual test"));
     expect(calls.applied).toEqual([]);
     expect(calls.damage).toEqual([]);
     expect(marker(actor).flags[MODULE_ID].affliction.stage).toBe(2);
