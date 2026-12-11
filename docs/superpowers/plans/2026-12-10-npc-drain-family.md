@@ -97,11 +97,11 @@
 **Files:**
 - Modify: `tests/fixtures/npc-self-ability-audit.json` (regenerate with `node tools/npc-self-audit.mjs`), `tests/npc-self-parse-coverage.test.mjs`, `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1: Write failing test:** the coverage ratchet expects the drink-shape rows modeled, Vikandian, Drain Qi and Drain Thoughts listed unmodeled with their reasons, and the save-and-damage rows still listed against the follow-up.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3:** Regenerate the audit; comment on #1684 and #1586 naming the follow-up to file (the save-and-damage rows) and that Drain Qi is unmodelable (no qi or ki spell trait in the data).
-- [ ] **Step 4: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 5:** Run `update-architecture-docs` (new `npc-drain.mjs` imported by `dungeon-combat.mjs`); fetch `origin/main`; bump `module.json` (minor: about 39 rows, a new family); commit `#1684: NPC drain family (vX.Y.0)`.
+- [x] **Step 1: Write failing test:** the coverage ratchet expects the drink-shape rows modeled, Vikandian, Drain Qi and Drain Thoughts listed unmodeled with their reasons, and the save-and-damage rows still listed against the follow-up.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3:** Regenerate the audit; comment on #1684 and #1586 naming the follow-up to file (the save-and-damage rows) and that Drain Qi is unmodelable (no qi or ki spell trait in the data).
+- [x] **Step 4: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 5:** Run `update-architecture-docs` (new `npc-drain.mjs` imported by `dungeon-combat.mjs`); fetch `origin/main`; bump `module.json` (minor: about 39 rows, a new family); commit `#1684: NPC drain family (vX.Y.0)`.
 
 ### Gate
 

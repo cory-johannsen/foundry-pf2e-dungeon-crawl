@@ -9,6 +9,7 @@ import { validateTimedTable, setTimedTable } from '../scripts/npc-timed-self-sta
 import { validateOwnStateTable, setOwnStateTable, LEFT_OUT as OWN_STATE_LEFT_OUT } from '../scripts/npc-own-state.mjs';
 import { validateRageTable, setRageTable, LEFT_OUT_RAGE } from '../scripts/npc-rage.mjs';
 import { validateNearbyTable } from '../scripts/npc-nearby-creature.mjs';
+import { validateDrainTable } from '../scripts/npc-drain.mjs';
 import { validateEventTable, LEFT_OUT as EVENT_LEFT_OUT } from '../scripts/npc-event-history.mjs';
 import { validateTriggerTable, LEFT_OUT as TRIGGER_LEFT_OUT } from '../scripts/npc-trigger-abilities.mjs';
 import { validateRiderTable, LEFT_OUT as RIDER_LEFT_OUT } from '../scripts/npc-spell-weapon-riders.mjs';
@@ -65,7 +66,9 @@ const triggerTable = validateTriggerTable(
 const nearbyTable = validateNearbyTable(JSON.parse(readFileSync(new URL('../data/npc-nearby-creature-abilities.json', import.meta.url), 'utf8'))).entries;
 // #1700: the reviewed spell weapon rider table.
 const riderTable = validateRiderTable(JSON.parse(readFileSync(new URL('../data/npc-spell-weapon-riders.json', import.meta.url), 'utf8'))).entries;
-const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable));
+// #1684: the reviewed drain table.
+const drainTable = validateDrainTable(JSON.parse(readFileSync(new URL('../data/npc-drain-abilities.json', import.meta.url), 'utf8'))).entries;
+const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable));
 if (process.env.UPDATE_NPC_SELF_AUDIT) {
   let existingTickets = {};
   let existingAbilityTickets = SCREEN_ABILITY_TICKETS;
@@ -156,7 +159,9 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(t['Rime Shield']).toBeUndefined(); // #1688: handled by the event-history family
     expect(t['Volcanic Purge']).toBeUndefined(); // #1700: handled by the weapon rider table
     expect(t['Grasping Tendrils']).toBe(1702);
-    expect(t['Drink Blood']).toBe(1684);
+    expect(t['Drink Blood']).toBe(1684); // #1684: the left-out texts keep the ticket
+    expect(t['Drink Essence']).toBeUndefined(); // #1684: modeled (drain family)
+    expect(t['Slurp Blood']).toBeUndefined();
     expect(t['Share Defenses']).toEqual({ neverOffered: 'requires a creature riding the shantak (mounting state, not modeled)' });
     expect(golden.shapeTickets.conditionalRider).toBe(1587);
   });
@@ -390,7 +395,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(golden.shapeTickets.statefulResource).toBe(1585);
   });
 
-  it('the requirementPredicate abilities map to #1684 / #1685 / #1758-#1760, 25 are never offered (#1586, #1686, #1687, #1688)', () => {
+  it('the requirementPredicate abilities map to #1684 / #1685 / #1758-#1760, 25 are never offered (#1586, #1684, #1686, #1687, #1688)', () => {
     const ranked = golden.remainder.ranked.filter((x) => x.shape === 'requirementPredicate');
     const owners = {};
     const never = [];
@@ -398,7 +403,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
       if (typeof g.neverOffered === 'string') { expect(g).not.toHaveProperty('ticket'); never.push(g.ability); } else (owners[g.ticket] ??= []).push(g.ability);
     }
     expect(Object.keys(owners).sort()).toEqual(['1684', '1685', '1758', '1759', '1760']);
-    expect(owners[1684]).toHaveLength(13);
+    expect(owners[1684]).toHaveLength(9); // #1684: Drink Blood, Drink Essence, Slurp Blood and the Blood Hag's Drain Blood are modeled (drain family); the save-and-damage rows remain
     expect(owners[1685]).toHaveLength(2); // #1685: Consume Flesh and Absorb Memories remain (the left-out variants)
     expect(owners[1686]).toBeUndefined(); // #1686: six built (own-state family), two re-pointed, four never offered
     expect(owners[1758]).toEqual(['One for All']);
@@ -407,9 +412,10 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(owners[1688]).toBeUndefined(); // #1688 built two and left five out as never offered
     expect(owners[1760]).toEqual(["Hunter's Onslaught"]);
     expect(never).toHaveLength(25);
-    expect(ranked).toHaveLength(43);
+    expect(ranked).toHaveLength(39);
     const by = (a) => ranked.find((g) => g.ability === a);
-    expect(by('Drink Blood').ticket).toBe(1684);
+    expect(by('Drink Blood')).toBeUndefined(); // #1684: modeled (drain family); the left-out texts surface under conditionalRider
+    expect(by('Drain Qi').ticket).toBe(1684);
     expect(by('Consume Flesh').ticket).toBe(1685);
     expect(by('Twin Parry')).toBeUndefined(); // #1686: modeled (ownState family)
     expect(by('Consume Stone').neverOffered).toMatch(/Cling/);

@@ -193,11 +193,10 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   }),
   // #1586: the requirementPredicate screen (spec
   // docs/superpowers/specs/2026-12-04-requirement-predicate-screen-design.md).
+  // #1684: Drink Blood keeps its ticket for the left-out texts (Vikandian, Zinogyvaz, Lenore Toriasti, Blood-Awakened Tree).
   "Drink Blood": 1684,
-  "Drink Essence": 1684,
   "Drain Thoughts": 1684,
   "Drain Qi": 1684,
-  "Slurp Blood": 1684,
   "Suck Innards": 1684,
   "Drain Blood": 1684,
   "Blood Drain": 1684,
