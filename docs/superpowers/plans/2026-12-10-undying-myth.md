@@ -51,11 +51,11 @@
 **Interfaces:**
 - Produces: `npcMythicPoints(actor): { value, max } | null` (NPC with `system.resources.mythicPoints.max > 0`, minus any `mythicSpent` flag when the fallback store is used; null for characters, which keep `mythic-points.mjs`); `canSpendAllNpcMythic(actor): boolean` (value at least 1); `spendAllNpcMythic(actor): Promise<{ before, after } | null>` (writes `system.resources.mythicPoints.value = 0`; when the verified write does not persist, writes the flag store); `resetNpcMythicSpent(combat)` for the fallback store at combat end.
 
-- [ ] **Step 1: Write failing tests:** NPC with max 3 and value 3 reads 3; max 0 reads null; a character reads null here; `spendAllNpcMythic` writes 0 and returns before/after; an actor whose field write is rejected spends through the flag and reads 0 afterwards; a second spend returns null.
-- [ ] **Step 2: Run** `npx vitest run tests/undying-myth-points.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Check against the live world (foundry-rest skill, read-only) that writing `system.resources.mythicPoints.value` on a Verex-That-Was actor survives a reload; record the result in the PR and in a code comment, and keep only the store that works (drop the flag fallback if the field persists).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1675: NPC mythic point helpers`.
+- [x] **Step 1: Write failing tests:** NPC with max 3 and value 3 reads 3; max 0 reads null; a character reads null here; `spendAllNpcMythic` writes 0 and returns before/after; an actor whose field write is rejected spends through the flag and reads 0 afterwards; a second spend returns null.
+- [x] **Step 2: Run** `npx vitest run tests/undying-myth-points.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.** Check against the live world (foundry-rest skill, read-only) that writing `system.resources.mythicPoints.value` on a Verex-That-Was actor survives a reload; record the result in the PR and in a code comment, and keep only the store that works (drop the flag fallback if the field persists).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1675: NPC mythic point helpers`.
 
 ### Task 2: Heal table and slice
 
@@ -68,11 +68,11 @@
 - Entry: `{ key, name: "Undying Myth", descriptionHash, heal: { shape: "fixed", amount } | { shape: "halfMax" }, reviewer }`; `key` is `undying-myth|<creature-slug>`.
 - Produces: `validateUndyingMythTable(raw)`, `loadUndyingMythTable()`, `getUndyingMythTable()`, `setUndyingMythTable(entries)`, `undyingMythEntryFor(item, table): entry | null`, `undyingMythHeal(entry, actor): number | null` (`fixed`: the amount; `halfMax`: `floor(max / 2)`, null without a positive max HP).
 
-- [ ] **Step 1: Write failing tests:** every real item in the slice (13) matches exactly one entry and a one-word text change does not; Xanderghul's text (no Trigger line), Lythazossa's and the Ancient One's match their own entries; each `fixed` amount equals the item's `@Damage[N[healing]]`; `undyingMythHeal` for fixed, halfMax with odd max (floored) and no max; the validator rejects an unknown shape and a missing hash; an unreviewed variant (an extra item in a test fixture) fails the audit test.
-- [ ] **Step 2: Run** `npx vitest run tests/undying-myth-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the loader and build the slice from the pack JSON; hand-enter the entries by reading each real text (`halfMax` for both the literal 50% and the floor formula).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1675: Undying Myth heal table`.
+- [x] **Step 1: Write failing tests:** every real item in the slice (13) matches exactly one entry and a one-word text change does not; Xanderghul's text (no Trigger line), Lythazossa's and the Ancient One's match their own entries; each `fixed` amount equals the item's `@Damage[N[healing]]`; `undyingMythHeal` for fixed, halfMax with odd max (floored) and no max; the validator rejects an unknown shape and a missing hash; an unreviewed variant (an extra item in a test fixture) fails the audit test.
+- [x] **Step 2: Run** `npx vitest run tests/undying-myth-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the loader and build the slice from the pack JSON; hand-enter the entries by reading each real text (`halfMax` for both the literal 50% and the floor formula).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1675: Undying Myth heal table`.
 
 ### Task 3: The free defeat cancel in the seam
 

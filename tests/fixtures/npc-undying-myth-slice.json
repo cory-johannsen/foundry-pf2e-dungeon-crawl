@@ -1,0 +1,275 @@
+{
+ "source": "pf2e 8.7.2 system data (every actor pack): every NPC action item named Undying Myth or (Mythic) Undying Myth (15 items), deduplicated by name and rendered-text hash. actors lists the creatures holding that exact text. The glossary item mythic-undying-myth is not on a creature and is not included.",
+ "entries": [
+  {
+   "pack": "myth-speaker-bestiary",
+   "name": "Undying Myth",
+   "descriptionHash": "104c37014aae4c",
+   "actors": [
+    "Amnerion",
+    "Risen Runelord Aethusa II",
+    "Risen Runelord Jurah"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "traits": {
+      "value": []
+     },
+     "description": {
+      "value": "<p><strong>Cost</strong> all the creature's Mythic Points</p>\n<p><strong>Trigger</strong> The creature would die and has at least 1 Mythic Point</p><hr /><p><strong>Effect</strong> The creature remains standing and conscious, and recovers 50% of its maximum Hit Points.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "revenge-of-the-runelords-bestiary",
+   "name": "Undying Myth",
+   "descriptionHash": "0c2374e9dc2ebb",
+   "actors": [
+    "Ancient One",
+    "Ancient One (The Ashen Man's Anger)"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "traits": {
+      "value": []
+     },
+     "description": {
+      "value": "<p><strong>Cost</strong> all of the Ancient One's Mythic Points</p>\n<p><strong>Trigger</strong> The ancient one would die and has at least 1 Mythic Point</p><hr /><p><strong>Effect</strong> The ancient one remains conscious, and recovers 50% of their maximum Hit Points.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "revenge-of-the-runelords-bestiary",
+   "name": "Undying Myth",
+   "descriptionHash": "1c4b506971aa19",
+   "actors": [
+    "Areelu Vorlesh"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "traits": {
+      "value": []
+     },
+     "description": {
+      "value": "<p><strong>Cost</strong> all of Areelu's Mythic Points</p>\n<p><strong>Trigger</strong> Areelu would die and has at least 1 Mythic Point</p><hr /><p><strong>Effect</strong> Areelu remains standing and conscious and recovers @Damage[200[healing]] Hit Points.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "revenge-of-the-runelords-bestiary",
+   "name": "Undying Myth",
+   "descriptionHash": "19de48166d53f5",
+   "actors": [
+    "Baolen"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "traits": {
+      "value": []
+     },
+     "description": {
+      "value": "<p><strong>Cost</strong> all of Baolen's Mythic Points</p>\n<p><strong>Trigger</strong> Baolen would die and has at least 1 Mythic Point</p><hr /><p><strong>Effect</strong> Baolen remains standing and conscious, and recovers 50% of his maximum Hit Points.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "revenge-of-the-runelords-bestiary",
+   "name": "Undying Myth",
+   "descriptionHash": "0c2c965afe11ab",
+   "actors": [
+    "Belimarius"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "traits": {
+      "otherTags": [
+       "mythic"
+      ],
+      "value": []
+     },
+     "description": {
+      "value": "<p><strong>Cost</strong> all of Belimarius's Mythic Points</p>\n<p><strong>Trigger</strong> Belimarius would die and has at least 1 Mythic Point</p><hr /><p><strong>Effect</strong> Belimarius remains standing and conscious, and recovers @Damage[175[healing]] Hit Points.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "revenge-of-the-runelords-bestiary",
+   "name": "Undying Myth",
+   "descriptionHash": "08df585d81b26e",
+   "actors": [
+    "Lythazossa"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "traits": {
+      "value": []
+     },
+     "description": {
+      "value": "<p><strong>Cost</strong> all of Lythazossa's Mythic Points</p>\n<p><strong>Trigger</strong> Lythazossa would be destroyed and has at least 1 Mythic Point</p><hr /><p><strong>Effect</strong> Lythazossa remains active, and recovers @Damage[140[healing]] Hit Points.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "war-of-immortals-bestiary",
+   "name": "Undying Myth",
+   "descriptionHash": "15377aa6b43e72",
+   "actors": [
+    "Oliphaunt of Jandelay"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "traits": {
+      "value": []
+     },
+     "description": {
+      "value": "<p><strong>Cost</strong> all the creature's Mythic Points</p>\n<p><strong>Trigger</strong> The creature would die and has at least 1 Mythic Point</p><hr /><p><strong>Effect</strong> When the Oliphaunt of Jandelay would die, as long as it has at least 1 Mythic Point, it immediately expends all remaining Mythic Points it has, remains standing and conscious, and recovers @Damage[(floor(@actor.system.attributes.hp.max/2))[healing]]{50% of its maximum Hit Points}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "revenge-of-the-runelords-bestiary",
+   "name": "Undying Myth",
+   "descriptionHash": "185dc58046c593",
+   "actors": [
+    "Risen Runelord Alaznist"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "traits": {
+      "value": []
+     },
+     "description": {
+      "value": "<p><strong>Cost</strong> all of Alaznist's Mythic Points</p>\n<p><strong>Trigger</strong> Alaznist would die and has at least 1 Mythic Point</p><hr /><p><strong>Effect</strong> Alaznist remains standing and conscious and recovers @Damage[193[healing]] Hit Points.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "revenge-of-the-runelords-bestiary",
+   "name": "Undying Myth",
+   "descriptionHash": "1b631766c6ee27",
+   "actors": [
+    "Runelord Xanderghul"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "traits": {
+      "value": []
+     },
+     "description": {
+      "value": "<p><strong>Cost</strong> all Xanderghul's Mythic Points</p><hr /><p><strong>Effect</strong> When Xanderghul would die, as long as he has at least 1 Mythic Point, he immediately expends all remaining Mythic Points he has, remains standing and conscious, and recovers 50% of his maximum Hit Points.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "revenge-of-the-runelords-bestiary",
+   "name": "Undying Myth",
+   "descriptionHash": "067b7044745ab1",
+   "actors": [
+    "The Ashen Man"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "traits": {
+      "value": []
+     },
+     "description": {
+      "value": "<p><strong>Cost</strong> all of the Ancient One's Mythic Points</p>\n<p><strong>Trigger</strong> The Ashen Man would die and has at least 1 Mythic Point</p><hr /><p><strong>Effect</strong> The Ashen Man remains standing and conscious, and recovers 50% of his maximum Hit Points.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "war-of-immortals-bestiary",
+   "name": "Undying Myth",
+   "descriptionHash": "17b0ff27f8ba0b",
+   "actors": [
+    "Verex-That-Was"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "traits": {
+      "value": []
+     },
+     "description": {
+      "value": "<p><strong>Cost</strong> all the creature's Mythic Points</p>\n<p><strong>Trigger</strong> Verex-That-Was would die and has at least 1 Mythic Point</p><hr /><p><strong>Effect</strong> Verex remains standing and conscious, and @Damage[(floor(@actor.system.attributes.hp.max/2))[healing]]{50% of its maximum Hit Points}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "vaultlines-bestiary",
+   "name": "(Mythic) Undying Myth",
+   "descriptionHash": "04a4ae3b2b3e9b",
+   "actors": [
+    "Yig"
+   ],
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "traits": {
+      "value": []
+     },
+     "description": {
+      "value": "<p><strong>Cost</strong> all of Yig's Mythic Points</p>\n<p><strong>Trigger</strong> Yig would die and has at least 1 Mythic Point</p><hr /><p><strong>Effect</strong> Yig remains standing and conscious, and recovers @Damage[250[healing]] Hit Points.</p>"
+     }
+    }
+   }
+  }
+ ]
+}

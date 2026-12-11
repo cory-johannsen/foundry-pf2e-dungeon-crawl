@@ -1,6 +1,7 @@
 /**
  * #1675: Undying Myth. This pure module holds the NPC Mythic Point helpers
- * (and, from the heal-table task on, the reviewed heal table). It does not
+ * and the reviewed heal table (data/npc-undying-myth.json, each entry pinned
+ * to its item text by `descriptionHash`; a changed text disables that entry). It does not
  * loosen `mythic-points.mjs`: that module's helpers are character-only and its
  * existing callers rely on that.
  *
@@ -16,6 +17,8 @@
  * from the derived value and `resetNpcMythicSpent(combat)` clears at combat
  * end. Callers never see which store was used.
  */
+
+import { descriptionHash } from "./npc-prose-table.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const PATH = "system.resources.mythicPoints.value";
@@ -75,4 +78,98 @@ export async function resetNpcMythicSpent(combat) {
       console.warn(`${MODULE_ID} | #1675: could not reset mythicSpent on ${actor.name ?? actor.id}:`, err?.message ?? err);
     }
   }
+}
+
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+function entryProblems(e) {
+  const p = [];
+  if (!isObj(e)) return ["entry must be an object"];
+  if (!/^undying-myth\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be undying-myth|<creature-slug>");
+  if (typeof e.name !== "string" || !e.name) p.push("name required");
+  if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
+  if (typeof e.reviewer !== "string" || !e.reviewer) p.push("reviewer required");
+  const h = e.heal;
+  if (!isObj(h)) p.push("heal required");
+  else if (h.shape === "fixed") {
+    if (!(Number.isInteger(h.amount) && h.amount > 0)) p.push("heal.amount must be a positive integer for shape fixed");
+  } else if (h.shape === "halfMax") {
+    if (h.amount !== undefined) p.push("heal.amount is not allowed for shape halfMax");
+  } else p.push("heal.shape must be fixed or halfMax");
+  return p;
+}
+
+/** Validates the shipped table: `{ entries, problems }`. A bad or duplicate
+ * entry is dropped with a problem; the rest still load. Mirrors the JSON schema. */
+export function validateUndyingMythTable(raw) {
+  const entries = [];
+  const problems = [];
+  if (!isObj(raw) || !Array.isArray(raw.entries)) return { entries, problems: ["table must be an object with an entries array"] };
+  const keys = new Set();
+  const pins = new Set();
+  raw.entries.forEach((e, i) => {
+    const where = `entries[${i}]${isObj(e) && e.key ? ` (${e.key})` : ""}`;
+    const bad = entryProblems(e);
+    if (bad.length) return problems.push(...bad.map((m) => `${where}: ${m}`));
+    const pin = `${e.name}|${e.descriptionHash}`;
+    if (keys.has(e.key)) return problems.push(`${where}: duplicate key`);
+    if (pins.has(pin)) return problems.push(`${where}: duplicate name and descriptionHash`);
+    keys.add(e.key);
+    pins.add(pin);
+    entries.push(e);
+  });
+  return { entries, problems };
+}
+
+let TABLE_CACHE = null;
+
+/** The validated shipped table. Never rejects: a failure logs and yields no
+ * entries (no Undying Myth is offered); failures are not cached. */
+export async function loadUndyingMythTable() {
+  if (TABLE_CACHE) return TABLE_CACHE;
+  try {
+    const res = await fetch(`modules/${MODULE_ID}/data/npc-undying-myth.json`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const { entries, problems } = validateUndyingMythTable(await res.json());
+    for (const problem of problems) console.error(`${MODULE_ID} | #1675: skipping undying-myth table ${problem}`);
+    TABLE_CACHE = entries;
+    return entries;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1675: undying-myth table unavailable:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/** The loaded table, or [] before `loadUndyingMythTable` has resolved. */
+export function getUndyingMythTable() {
+  return TABLE_CACHE ?? [];
+}
+
+/** Test seam: replaces (or clears, with null) the cached table. */
+export function setUndyingMythTable(entries) {
+  TABLE_CACHE = entries;
+}
+
+/** The table entry whose name and description hash match `item`, or null. */
+export function undyingMythEntryFor(item, table) {
+  if (!item || !Array.isArray(table) || !table.length) return null;
+  const hash = descriptionHash(item.system?.description?.value);
+  return table.find((e) => e.name === item.name && e.descriptionHash === hash) ?? null;
+}
+
+/**
+ * The HP an entry recovers for `actor`: `fixed` the amount; `halfMax`
+ * `floor(max HP / 2)`. Null when it cannot be resolved (no positive max HP, a
+ * zero result, an unknown shape), so the entry is not offered.
+ */
+export function undyingMythHeal(entry, actor) {
+  const h = entry?.heal;
+  if (h?.shape === "fixed") return Number.isInteger(h.amount) && h.amount > 0 ? h.amount : null;
+  if (h?.shape === "halfMax") {
+    const max = Number(actor?.system?.attributes?.hp?.max);
+    if (!Number.isFinite(max) || max <= 0) return null;
+    const half = Math.floor(max / 2);
+    return half >= 1 ? half : null;
+  }
+  return null;
 }

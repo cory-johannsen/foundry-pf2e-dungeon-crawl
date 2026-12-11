@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-undying-myth.json (#1675)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "heal": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["shape", "amount"],
+          "additionalProperties": false,
+          "properties": {
+            "shape": { "const": "fixed" },
+            "amount": { "type": "integer", "minimum": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["shape"],
+          "additionalProperties": false,
+          "properties": {
+            "shape": { "const": "halfMax" }
+          }
+        }
+      ]
+    },
+    "entry": {
+      "type": "object",
+      "required": ["key", "name", "descriptionHash", "heal", "reviewer"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^undying-myth\\|[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "heal": { "$ref": "#/definitions/heal" },
+        "reviewer": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}
