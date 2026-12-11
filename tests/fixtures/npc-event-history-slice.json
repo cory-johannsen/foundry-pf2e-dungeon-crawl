@@ -1,0 +1,639 @@
+{
+ "source": "tests/fixtures/npc-self-ability-slice.json (pf2e system packs, links rendered as the module loads them), the #1688 history abilities and the abilities deliberately left out, grouped by (name, description). actors lists the slice creatures holding that exact text. entries are the built ones; leftOut are never offered (scripts/npc-event-history.mjs LEFT_OUT). Wicked Bite stays with #1701 and is not here. Texts cross-checked against pf2e 8.7.2 source packs (equal apart from link labels).",
+ "entries": [
+  {
+   "pack": "hells-destiny-bestiary",
+   "name": "Paracountess's Parry",
+   "descriptionHash": "0aa769e9574200",
+   "actors": [
+    "Vorrea Talminari"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Paracountess's Parry",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Paracountess's Parry",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Ahn0Nqsus9vyPiN9"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> Vorrea Talminari just used Arcane Strike</p><hr /><p><strong>Effect</strong> Vorrea raises the wide hilt of her cutlass in a defensive posture, surrounded by arcane energies to defend herself. She gains a +2 circumstance bonus to her AC and resistance 5 to physical damage (except silver) until the start of her next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Ahn0Nqsus9vyPiN9]{Effect: Paracountess's Parry}</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Rime Shield",
+   "descriptionHash": "1e536cac97a1e8",
+   "actors": [
+    "Rime Archdragon (Spellcaster)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Rime Shield",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "cold",
+       "primal"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Rime Shield",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.gvCHmUQ2WxTdBKLq"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The rime dragon's last action was to Fly at least 40 feet</p><hr /><p><strong>Effect</strong> Water vapor collected on the dragon's scales quickly freezes over. The dragon gains a +2 circumstance bonus to AC and 20 temporary Hit Points that last until the end of the dragon's next turn.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Rime Shield",
+   "descriptionHash": "1ccbe3ab536f5e",
+   "actors": [
+    "Rime Dragon (Adult, Spellcaster)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Rime Shield",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "cold",
+       "primal"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Rime Shield",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.gvCHmUQ2WxTdBKLq"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The rime dragon's last action was to Fly at least 40 feet</p><hr /><p><strong>Effect</strong> Water vapor collected on the dragon's scales quickly freezes over. The dragon gains a +2 circumstance bonus to AC and 10 temporary Hit Points that last until the end of the dragon's next turn.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Rime Shield",
+   "descriptionHash": "0ede9dbd5f0c96",
+   "actors": [
+    "Rime Dragon (Ancient, Spellcaster)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Rime Shield",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "cold",
+       "primal"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Rime Shield",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.gvCHmUQ2WxTdBKLq"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The rime dragon's last action was to Fly at least 40 feet</p><hr /><p><strong>Effect</strong> Water vapor collected on the dragon's scales quickly freezes over. The dragon gains a +2 circumstance bonus to AC and 15 temporary Hit Points that last until the end of the dragon's next turn.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Rime Shield",
+   "descriptionHash": "1932df649dbe65",
+   "actors": [
+    "Rime Dragon (Young, Spellcaster)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Rime Shield",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "cold",
+       "primal"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Rime Shield",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.gvCHmUQ2WxTdBKLq"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The rime dragon's last action was to Fly at least 40 feet</p><hr /><p><strong>Effect</strong> Water vapor collected on the dragon's scales quickly freezes over. The dragon gains a +2 circumstance bonus to AC and 5 temporary Hit Points that last until the end of the dragon's next turn.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "stolen-fate-bestiary",
+   "name": "Soulfire Inhalation",
+   "descriptionHash": "1078bfa7db37ed",
+   "actors": [
+    "Mogaran"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Soulfire Inhalation",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "healing"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> Mogaran's last action was Soulfire Breath</p>\n<hr />\n<p><strong>Effect</strong> Mogaran inhales and regains @Damage[10[healing]] Hit Points for each creature damaged by his Soulfire Breath. Any excess healing is gained as temporary Hit Points, which remain for 1 minute.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "name": "Soulfire Inhalation",
+   "descriptionHash": "1a72103972efe6",
+   "actors": [
+    "Vavakia"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Soulfire Inhalation",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "healing"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The vavakia's last action was Soulfire Breath</p>\n<hr />\n<p><strong>Effect</strong> The vavakia inhales and regains @Damage[10[healing]] Hit Points for each creature damaged by its Soulfire Breath. Any excess healing is gained as temporary Hit Points, which remain for 1 minute.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-2",
+   "name": "Feed on Blood",
+   "descriptionHash": "0a2e57272b2f16",
+   "actors": [
+    "Void Zombie"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Feed on Blood",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The void zombie's previous action was a successful feeding tendril Strike against the target creature</p>\n<hr />\n<p><strong>Effect</strong> The void zombie uses its feeding tendril to drain blood from the creature struck. The void zombie regains @Damage[4[healing]] Hit Points, and the creature is @UUID[Compendium.pf2e.conditionitems.Item.4D2KBtexWXa6oUMR]{Drained 1} until it receives healing of any kind or amount.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "curtain-call-bestiary",
+   "name": "Feast on Illness",
+   "descriptionHash": "0de818cb045c9d",
+   "actors": [
+    "Furnerico"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Feast on Illness",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Feast on Illness",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.jjSMbM3FCI3gLXCz"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The furnerico's last action was a successful pseudopod Strike against a creature with the @UUID[Compendium.pf2e.conditionitems.Item.fesd1n5eVhpCSS18]{Sickened} condition</p><hr /><p><strong>Effect</strong> The furnerico feeds off the sweet sickness of the creature, gaining 30 temporary hit points for 1 minute.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Keep Up With Me!",
+   "descriptionHash": "11a0facf32852a",
+   "actors": [
+    "Drill Sergeant"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Keep Up With Me!",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "emotion",
+       "linguistic",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The drill sergeant's last action was a Strike that hit</p><hr /><p><strong>Effect</strong> The drill sergeant shouts that one ally within 30 feet can't keep up with them. That ally gains a +3 status bonus to their attack roll on the next Strike they make before the start of the drill sergeant's next turn. If the ally is a troop, this bonus instead applies to the DC of their next offensive activity (such as Join the Fray for heavy cavalry).</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.TMxGd734w9od0C8O]{Effect: Keep Up With Me!}</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-2",
+   "name": "Rampant Growth",
+   "descriptionHash": "0b8c06edb5f2a3",
+   "actors": [
+    "Tendriculos"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Rampant Growth",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> A creature the tendriculos has Swallowed Whole has taken damage since the end of the tendriculos's last turn, and the tendriculos hasn't used any other actions this turn</p><hr /><p><strong>Effect</strong> The tendriculos regains @Damage[3d8[healing]] Hit Points and recovers from the @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} and @UUID[Compendium.pf2e.conditionitems.Item.xYTAsEpcJE1Ccni3]{Slowed} conditions. It reduces any @UUID[Compendium.pf2e.conditionitems.Item.MIRkyAjyBeXivMa7]{Enfeebled} value it has by 2.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-3",
+   "name": "Consume Thoughts",
+   "descriptionHash": "033300c58dd188",
+   "actors": [
+    "Caulborn"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Consume Thoughts",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The caulborn's last action was a successful hand Strike</p><hr /><p><strong>Effect</strong> The caulborn steals some of the psychic energy from the creature it hit. The target must attempt a @Check[will|dc:25] save; regardless of the outcome, the creature is temporarily immune to Consume Thoughts for 1 minute.</p><hr /><p><strong>Success</strong> The target is unaffected.</p>\n<p><strong>Failure</strong> The target becomes @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 2} for 1 minute, and the caulborn regains @Damage[1d12[healing]] Hit Points.</p>\n<p><strong>Critical Failure</strong> As failure, but the target is @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 3} for 1 minute and the caulborn regains @Damage[2d12[healing]] Hit Points. If the target was already stupefied when the caulborn used this ability, the target is also @UUID[Compendium.pf2e.conditionitems.Item.yblD8fOR1J8rDwEQ]{Confused} for 1 round.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "revenge-of-the-runelords-bestiary",
+   "name": "Drain Dreams",
+   "descriptionHash": "1e2785f612dddc",
+   "actors": [
+    "Natbakh"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Drain Dreams",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "mental",
+       "occult"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirements</strong> The natbakh's previous action was a successful jaws Strike that damaged a creature</p><hr /><p><strong>Effect</strong> The natbakh's suckered tongue latches on. The creature must succeed at a @Check[will|dc:34] save or become @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 1} (@UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 2} on a critical failure) for 1 week as their dreams are slurped away. If the creature becomes stupefied in this way, the natbakh regains @Damage[32[healing]] HP. Draining dreams from a creature that's already stupefied doesn't restore any HP, but increases the victim's stupefied value by 1, to a maximum of @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 5}.</p>"
+     }
+    }
+   }
+  }
+ ],
+ "leftOut": [
+  {
+   "pack": "wardens-of-wildwood-bestiary",
+   "name": "Parasitic Rejuvenation",
+   "descriptionHash": "0a90804e859138",
+   "actors": [
+    "Wraithvine"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Parasitic Rejuvenation",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> A creature the wraithvine has @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed} took damage from wraithvine venom (either from itself, or from a wraithvine child's venom) on its last turn, and the wraithvine hasn't used any other actions this turn</p>\n<hr />\n<p><strong>Effect</strong> The wraithvine regains @Damage[3d8[healing]] HP and recovers from the @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} and slowed conditions. It reduces any @UUID[Compendium.pf2e.conditionitems.Item.MIRkyAjyBeXivMa7]{Enfeebled} value it has by 2.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Eye Pluck",
+   "descriptionHash": "0e5e6583a806b7",
+   "actors": [
+    "Lamp Blighter"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Eye Pluck",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirements</strong> The lamp blighter's last action was a successful claw Strike against a creature with eyes</p><hr /><p><strong>Effect</strong> The lamp blighter attempts to pluck out one of the required creature's eyes. The target must attempt a @Check[fortitude|dc:21] save. On a failure, the target takes @Damage[4[bleed]]{4 persistent bleed} damage and is @UUID[Compendium.pf2e.conditionitems.Item.TkIyaNPgTZFBCCuh]{Dazzled} for 1 round. On a critical failure, the target's eye is also severely damaged, taking a –4 circumstance penalty on all sight-based Perception checks until the target returns to full Hit Points or the wound is otherwise healed (by magic such as @UUID[Compendium.pf2e.spells-srd.Item.Et8RSCLx8w7uOLvo]{Sound Body} or @UUID[Compendium.pf2e.spells-srd.Item.2Vkd1IxylPceUAAF]{Regenerate}). If all a creature's eyes are severely damaged in this way, that creature is @UUID[Compendium.pf2e.conditionitems.Item.XgEqL1kFApUbl5Z2]{Blinded} for the same duration.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.HVNXglbd6fI36e6u]{Effect: Eye Pluck}</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Tooth Tug",
+   "descriptionHash": "02986b157335c4",
+   "actors": [
+    "Tooth Fairy"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Tooth Tug",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The tooth fairy's last action was a successful pliers Strike against a creature with teeth</p><hr /><p><strong>Effect</strong> The tooth fairy attempts a @Check[thievery|defense:fortitude] check against the creature's Fortitude DC, dealing @Damage[2[bleed]] damage on any result but a critical failure. On a critical success, it also pulls out one of the target's teeth.</p>\n<p>If the creature loses a tooth, it takes a –1 status penalty to Charisma-based skill checks and must succeed at a @Check[flat|dc:5] to Cast a Spell unless that spell has the subtle trait. These effects last for 1 day, or until the stolen tooth is returned and the target regains at least 1 Hit Point.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.4q8Of8NM9DC8kWyK]{Effect: Tooth Tug}</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "triumph-of-the-tusk-bestiary",
+   "name": "My Turn!",
+   "descriptionHash": "0af92cdf1666fd",
+   "actors": [
+    "Kar"
+   ],
+   "item": {
+    "type": "action",
+    "name": "My Turn!",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: My Turn!",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.tvVFra3BqfyATahM"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> Kar used Biggest Fan within the last minute</p><hr /><p><strong>Effect</strong> Eager to show she's just as strong as her ally, Kar gains a +1 status bonus to attack rolls, saving throws, and skill checks until the beginning of her next turn, but only if she performs some activity similar to the action that triggered her Biggest Fan! ability.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-4-bestiary",
+   "name": "Heart Break",
+   "descriptionHash": "0d27c7c588c047",
+   "actors": [
+    "Transformed Narcela (7-8)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Heart Break",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> Narcela has used Hold the Heart and is holding her bloodstone</p>\n<p><strong>Effect</strong> Narcela shatters the bloodstone, sending shards into her enemies' chests. Until the end of her next turn, each enemy within 60 feet of Narcela takes a -1 item penalty to Will saves. The benefits of Hold the Heart immediately end. Narcela can't use Hold the Heart again for [[/gmr 1d6 #Recharge Hold the Heart]]{1d6 rounds}, as her heart needs time to regenerate.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.VdT6ALv7LnCNOjUq]{Effect: Heart Break}</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "myth-speaker-bestiary",
+   "name": "Painted Replica",
+   "descriptionHash": "102462b864d051",
+   "actors": [
+    "Painted Landscape"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Painted Replica",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> A creature died while engulfed by the painted landscape</p><hr /><p><strong>Effect</strong> The painted landscape absorbs the creature, causing the creature's likeness to appear in the mural. Any gear carried by the dead creature remains left behind (but still appears as part of the painting). The painted landscape regains @Damage[(2d6+20)[healing]] HP when it absorbs a creature.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Revealing Hypothesis",
+   "descriptionHash": "16d3459ebc8bb6",
+   "actors": [
+    "Zhuraita"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Revealing Hypothesis",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Revealing Hypothesis",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.AwMp9BwvNMrLylDJ"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The zhuraita hits a creature with its thesis</p><hr /><p><strong>Effect</strong> The zhuraita's thesis opens, with the pages futtering at an unnatural speed. It then slams shut, with the cover now showing the image of the creature it hit. The zhuraita's Strikes against that creature deal an additional 2d6 precision damage. The zhuraita can only have one creature as the focus of its Revealing Hypothesis, which lasts until they target someone else.</p>"
+     }
+    }
+   }
+  }
+ ]
+}

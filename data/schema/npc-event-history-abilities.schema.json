@@ -1,0 +1,211 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-event-history-abilities.json (#1688)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "posInt": { "type": "integer", "minimum": 1 },
+    "heal": { "type": "string", "pattern": "^(?:\\d+|\\d+d\\d+(?:\\+\\d+)?)$" },
+    "predicate": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "minProperties": 2,
+          "properties": {
+            "type": { "const": "lastActionWas" },
+            "kind": { "enum": ["strike", "move", "ability", "cast", "other"] },
+            "name": { "type": "string", "minLength": 1 },
+            "minFeet": { "type": "number", "exclusiveMinimum": 0 },
+            "mode": { "type": "string", "minLength": 1 },
+            "limb": { "type": "string", "minLength": 1 },
+            "success": { "const": true },
+            "damaged": { "const": true },
+            "target": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": false,
+              "properties": {
+                "condition": { "type": "string", "minLength": 1 },
+                "trait": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type", "name", "window"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "usedAbilityRecently" },
+            "name": { "type": "string", "minLength": 1 },
+            "window": { "enum": ["turn", "lastTurn", "minute"] }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type", "source", "noOtherAction"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "heldCreatureTookDamage" },
+            "source": { "enum": ["swallowed", "grabbed"] },
+            "noOtherAction": { "const": true }
+          }
+        }
+      ]
+    },
+    "condition": {
+      "type": "object",
+      "required": ["slug", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "slug": { "type": "string", "minLength": 1 },
+        "value": { "$ref": "#/definitions/posInt" },
+        "minutes": { "$ref": "#/definitions/posInt" }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "condition": { "$ref": "#/definitions/condition" },
+        "heal": { "$ref": "#/definitions/heal" },
+        "whenAlready": {
+          "type": "object",
+          "required": ["slug"],
+          "additionalProperties": false,
+          "properties": {
+            "slug": { "type": "string", "minLength": 1 },
+            "also": {
+              "type": "object",
+              "required": ["slug", "rounds"],
+              "additionalProperties": false,
+              "properties": { "slug": { "type": "string", "minLength": 1 }, "rounds": { "$ref": "#/definitions/posInt" } }
+            },
+            "increaseBy": { "$ref": "#/definitions/posInt" },
+            "max": { "$ref": "#/definitions/posInt" },
+            "noHeal": { "const": true }
+          }
+        }
+      }
+    },
+    "rider": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind", "slug", "value"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "condition" },
+            "slug": { "type": "string", "minLength": 1 },
+            "value": { "$ref": "#/definitions/posInt" },
+            "endsOnHealing": { "const": true }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "rangeFeet", "excludeTraits"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "allyEffect" },
+            "rangeFeet": { "$ref": "#/definitions/posInt" },
+            "excludeTraits": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "remove"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "healConditions" },
+            "remove": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+            "reduce": {
+              "type": "object",
+              "required": ["slug", "by"],
+              "additionalProperties": false,
+              "properties": { "slug": { "type": "string", "minLength": 1 }, "by": { "$ref": "#/definitions/posInt" } }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "save", "dc", "outcomes"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "saveOutcomes" },
+            "save": { "enum": ["fortitude", "reflex", "will"] },
+            "dc": { "$ref": "#/definitions/posInt" },
+            "immunityMinutes": { "$ref": "#/definitions/posInt" },
+            "outcomes": {
+              "type": "object",
+              "required": ["success", "failure", "criticalFailure"],
+              "additionalProperties": false,
+              "properties": {
+                "criticalSuccess": { "$ref": "#/definitions/outcome" },
+                "success": { "$ref": "#/definitions/outcome" },
+                "failure": { "$ref": "#/definitions/outcome" },
+                "criticalFailure": { "$ref": "#/definitions/outcome" }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "entry": {
+      "type": "object",
+      "required": ["key", "name", "descriptionHash", "cost", "requirements", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "anyOf": [{ "required": ["effect"] }, { "required": ["tempHp"] }, { "required": ["heal"] }, { "required": ["rider"] }],
+      "properties": {
+        "key": { "type": "string", "pattern": "^event-history\\|[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "cost": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "requirements": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/predicate" } },
+        "effect": {
+          "type": "object",
+          "required": ["uuid"],
+          "additionalProperties": false,
+          "properties": { "uuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$" } }
+        },
+        "tempHp": { "$ref": "#/definitions/posInt" },
+        "heal": {
+          "oneOf": [
+            { "type": "object", "required": ["formula"], "additionalProperties": false, "properties": { "formula": { "$ref": "#/definitions/heal" } } },
+            {
+              "type": "object",
+              "required": ["perDamaged", "excessAsTempHp", "tempHpMinutes"],
+              "additionalProperties": false,
+              "properties": { "perDamaged": { "$ref": "#/definitions/posInt" }, "excessAsTempHp": { "const": true }, "tempHpMinutes": { "$ref": "#/definitions/posInt" } }
+            }
+          ]
+        },
+        "rider": { "$ref": "#/definitions/rider" },
+        "frequency": {
+          "type": "object",
+          "required": ["max", "per"],
+          "additionalProperties": false,
+          "properties": { "max": { "$ref": "#/definitions/posInt" }, "per": { "enum": ["round", "minute", "hour", "day"] } }
+        },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "cost", "descriptionHash"],
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "cost": { "type": "integer", "minimum": 0, "maximum": 3 },
+            "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" }
+          }
+        }
+      }
+    }
+  }
+}

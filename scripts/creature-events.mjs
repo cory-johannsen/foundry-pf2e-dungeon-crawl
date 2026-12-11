@@ -155,6 +155,58 @@ export function heldCreatureTookDamage(log, predicate, { heldIds = [], hpOf = ()
   });
 }
 
+// --- the predicate vocabulary (for the reviewed table's validator) -------------
+
+/** The closed set of requirement predicate kinds this module evaluates. */
+export const PREDICATE_TYPES = Object.freeze(["lastActionWas", "usedAbilityRecently", "heldCreatureTookDamage"]);
+
+const EVENT_KINDS = ["strike", "move", "ability", "cast", "other"];
+const WINDOWS = ["turn", "lastTurn", "minute"];
+const HELD_SOURCES = ["swallowed", "grabbed"];
+const isStr = (v) => typeof v === "string" && v.length > 0;
+
+/** The problems with one predicate object (`{ type, ...fields }`); [] when it is valid. */
+export function predicateProblems(p) {
+  if (p === null || typeof p !== "object" || Array.isArray(p)) return ["predicate must be an object"];
+  const out = [];
+  const only = (allowed) => {
+    for (const k of Object.keys(p)) if (k !== "type" && !allowed.includes(k)) out.push(`${p.type}: unknown field ${JSON.stringify(k)}`);
+  };
+  switch (p.type) {
+    case "lastActionWas": {
+      only(["kind", "name", "minFeet", "mode", "limb", "success", "damaged", "target"]);
+      if (p.kind !== undefined && !EVENT_KINDS.includes(p.kind)) out.push(`lastActionWas: kind must be one of ${EVENT_KINDS.join("/")}`);
+      for (const k of ["name", "mode", "limb"]) if (p[k] !== undefined && !isStr(p[k])) out.push(`lastActionWas: ${k} must be a non-empty string`);
+      if (p.minFeet !== undefined && !(typeof p.minFeet === "number" && p.minFeet > 0)) out.push("lastActionWas: minFeet must be a positive number");
+      for (const k of ["success", "damaged"]) if (p[k] !== undefined && p[k] !== true) out.push(`lastActionWas: ${k} must be true`);
+      if (p.target !== undefined) {
+        const t = p.target;
+        if (t === null || typeof t !== "object" || Array.isArray(t) || !(t.condition !== undefined || t.trait !== undefined)) out.push("lastActionWas: target needs a condition or trait");
+        else {
+          for (const k of Object.keys(t)) if (!["condition", "trait"].includes(k)) out.push(`lastActionWas: unknown target field ${JSON.stringify(k)}`);
+          for (const k of ["condition", "trait"]) if (t[k] !== undefined && !isStr(t[k])) out.push(`lastActionWas: target.${k} must be a non-empty string`);
+        }
+      }
+      const given = Object.keys(p).filter((k) => k !== "type");
+      if (!given.length) out.push("lastActionWas: needs at least one field");
+      if ((p.minFeet !== undefined) !== (p.mode !== undefined)) out.push("lastActionWas: minFeet and mode go together");
+      return out;
+    }
+    case "usedAbilityRecently":
+      only(["name", "window"]);
+      if (!isStr(p.name)) out.push("usedAbilityRecently: name required");
+      if (!WINDOWS.includes(p.window)) out.push(`usedAbilityRecently: window must be one of ${WINDOWS.join("/")}`);
+      return out;
+    case "heldCreatureTookDamage":
+      only(["source", "noOtherAction"]);
+      if (!HELD_SOURCES.includes(p.source)) out.push(`heldCreatureTookDamage: source must be one of ${HELD_SOURCES.join("/")}`);
+      if (p.noOtherAction !== true) out.push("heldCreatureTookDamage: noOtherAction must be true");
+      return out;
+    default:
+      return [`unknown predicate type ${JSON.stringify(p.type)} (${PREDICATE_TYPES.join("/")})`];
+  }
+}
+
 // --- the combat flag (impure) ---------------------------------------------------
 
 export function getCreatureLog(combat, combatantId) {

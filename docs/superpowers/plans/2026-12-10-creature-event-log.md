@@ -103,11 +103,11 @@
 **Interfaces:**
 - Entry: `{ key, name, descriptionHash, cost, requirements: Predicate[], effect?: { uuid }, tempHp?: number, heal?: { formula } | { perDamaged: 10, excessAsTempHp: true, tempHpMinutes: 1 }, rider?: { kind: "condition", slug, value, endsOnHealing?: true } | { kind: "saveOutcomes", save, dc, immunityMinutes?, outcomes: {...} } | { kind: "allyEffect", rangeFeet: 30, excludeTraits: ["troop"] } | { kind: "healConditions", remove: string[], reduce: { slug: "enfeebled", by: 2 } }, frequency?: { max, per }, reviewer, fixture: { name, cost, descriptionHash } }`.
 
-- [ ] **Step 1: Write failing tests:** each of the real texts in the fixture (copied from `tests/fixtures/npc-self-ability-slice.json`: the nine abilities' 14 texts plus Parasitic Rejuvenation, Eye Pluck, Tooth Tug, My Turn!, Heart Break, Painted Replica, Revealing Hypothesis) matches exactly its own entry and a one-word change matches none; every heal formula, DC, damage figure and effect UUID equals the item's own `@Damage` / `@Check` / `@UUID`; Rime Shield's four entries differ by temp HP and each matches only its own text; the left-out items have no entry and appear in a `LEFT_OUT` list with their reasons; the validator rejects an unknown predicate or rider kind and a missing hash.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-event-history-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Write the table and module** by reading each fixture text; confirm the Drill Sergeant's effect `TMxGd734w9od0C8O` and Furnerico's `jjSMbM3FCI3gLXCz` exist in the installed pf2e packs and record that in each `reviewer`.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1688: reviewed event-history ability table`.
+- [x] **Step 1: Write failing tests:** each of the real texts in the fixture (copied from `tests/fixtures/npc-self-ability-slice.json`: the nine abilities' 14 texts plus Parasitic Rejuvenation, Eye Pluck, Tooth Tug, My Turn!, Heart Break, Painted Replica, Revealing Hypothesis) matches exactly its own entry and a one-word change matches none; every heal formula, DC, damage figure and effect UUID equals the item's own `@Damage` / `@Check` / `@UUID`; Rime Shield's four entries differ by temp HP and each matches only its own text; the left-out items have no entry and appear in a `LEFT_OUT` list with their reasons; the validator rejects an unknown predicate or rider kind and a missing hash.
+- [x] **Step 2: Run** `npx vitest run tests/npc-event-history-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Write the table and module** by reading each fixture text; confirm the Drill Sergeant's effect `TMxGd734w9od0C8O` and Furnerico's `jjSMbM3FCI3gLXCz` exist in the installed pf2e packs and record that in each `reviewer`.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1688: reviewed event-history ability table`.
 
 ### Task 4: Offer the entries
 

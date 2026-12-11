@@ -1,0 +1,398 @@
+{
+  "version": 1,
+  "note": "#1688: reviewed event-history ability variants (every pf2e 8.7.2 text of the nine abilities in tests/fixtures/npc-event-history-slice.json, 13 texts). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. requirements are the closed predicate set of scripts/creature-events.mjs; cost 0 is a free action. The items left out and why are LEFT_OUT in scripts/npc-event-history.mjs.",
+  "entries": [
+    {
+      "key": "event-history|paracountesss-parry",
+      "name": "Paracountess's Parry",
+      "descriptionHash": "0aa769e9574200",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "name": "Arcane Strike"
+        }
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.Ahn0Nqsus9vyPiN9"
+      },
+      "reviewer": "#1688 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Vorrea Talminari; just used Arcane Strike; +2 circumstance AC and resistance 5 physical (except silver) until the start of her next turn, all carried by the linked effect; effect Ahn0Nqsus9vyPiN9 confirmed in ~/pf2e-data (pf2e-8.7.2) packs/pf2e/bestiary-effects as \"Effect: Paracountess's Parry\", named by both the item text link and its selfEffect (its rules: AC +2 circumstance, Resistance physical 5 except silver)",
+      "fixture": {
+        "name": "Paracountess's Parry",
+        "cost": 1,
+        "descriptionHash": "0aa769e9574200"
+      }
+    },
+    {
+      "key": "event-history|rime-shield-young",
+      "name": "Rime Shield",
+      "descriptionHash": "1932df649dbe65",
+      "cost": 0,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "move",
+          "mode": "fly",
+          "minFeet": 40
+        }
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.gvCHmUQ2WxTdBKLq"
+      },
+      "tempHp": 5,
+      "reviewer": "#1688 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Rime Dragon (Young, Spellcaster); last action was to Fly at least 40 feet; +2 circumstance AC and 5 temporary Hit Points until the end of its next turn; effect gvCHmUQ2WxTdBKLq confirmed in ~/pf2e-data (pf2e-8.7.2) packs/pf2e/bestiary-effects as \"Effect: Rime Shield\", named by the item's selfEffect (the text has no link) (its own TempHP rule reads an origin flag the module never sets, so the entry carries the text's figure)",
+      "fixture": {
+        "name": "Rime Shield",
+        "cost": 0,
+        "descriptionHash": "1932df649dbe65"
+      }
+    },
+    {
+      "key": "event-history|rime-shield-adult",
+      "name": "Rime Shield",
+      "descriptionHash": "1ccbe3ab536f5e",
+      "cost": 0,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "move",
+          "mode": "fly",
+          "minFeet": 40
+        }
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.gvCHmUQ2WxTdBKLq"
+      },
+      "tempHp": 10,
+      "reviewer": "#1688 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Rime Dragon (Adult, Spellcaster); last action was to Fly at least 40 feet; +2 circumstance AC and 10 temporary Hit Points until the end of its next turn; effect gvCHmUQ2WxTdBKLq confirmed in ~/pf2e-data (pf2e-8.7.2) packs/pf2e/bestiary-effects as \"Effect: Rime Shield\", named by the item's selfEffect (the text has no link) (its own TempHP rule reads an origin flag the module never sets, so the entry carries the text's figure)",
+      "fixture": {
+        "name": "Rime Shield",
+        "cost": 0,
+        "descriptionHash": "1ccbe3ab536f5e"
+      }
+    },
+    {
+      "key": "event-history|rime-shield-ancient",
+      "name": "Rime Shield",
+      "descriptionHash": "0ede9dbd5f0c96",
+      "cost": 0,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "move",
+          "mode": "fly",
+          "minFeet": 40
+        }
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.gvCHmUQ2WxTdBKLq"
+      },
+      "tempHp": 15,
+      "reviewer": "#1688 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Rime Dragon (Ancient, Spellcaster); last action was to Fly at least 40 feet; +2 circumstance AC and 15 temporary Hit Points until the end of its next turn; effect gvCHmUQ2WxTdBKLq confirmed in ~/pf2e-data (pf2e-8.7.2) packs/pf2e/bestiary-effects as \"Effect: Rime Shield\", named by the item's selfEffect (the text has no link) (its own TempHP rule reads an origin flag the module never sets, so the entry carries the text's figure)",
+      "fixture": {
+        "name": "Rime Shield",
+        "cost": 0,
+        "descriptionHash": "0ede9dbd5f0c96"
+      }
+    },
+    {
+      "key": "event-history|rime-shield-archdragon",
+      "name": "Rime Shield",
+      "descriptionHash": "1e536cac97a1e8",
+      "cost": 0,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "move",
+          "mode": "fly",
+          "minFeet": 40
+        }
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.gvCHmUQ2WxTdBKLq"
+      },
+      "tempHp": 20,
+      "reviewer": "#1688 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Rime Archdragon (Spellcaster); last action was to Fly at least 40 feet; +2 circumstance AC and 20 temporary Hit Points until the end of its next turn; effect gvCHmUQ2WxTdBKLq confirmed in ~/pf2e-data (pf2e-8.7.2) packs/pf2e/bestiary-effects as \"Effect: Rime Shield\", named by the item's selfEffect (the text has no link) (its own TempHP rule reads an origin flag the module never sets, so the entry carries the text's figure)",
+      "fixture": {
+        "name": "Rime Shield",
+        "cost": 0,
+        "descriptionHash": "1e536cac97a1e8"
+      }
+    },
+    {
+      "key": "event-history|soulfire-inhalation-vavakia",
+      "name": "Soulfire Inhalation",
+      "descriptionHash": "1a72103972efe6",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "name": "Soulfire Breath"
+        }
+      ],
+      "heal": {
+        "perDamaged": 10,
+        "excessAsTempHp": true,
+        "tempHpMinutes": 1
+      },
+      "reviewer": "#1688 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Vavakia; last action was Soulfire Breath; regains @Damage[10[healing]] per creature damaged by it, excess as temporary Hit Points for 1 minute",
+      "fixture": {
+        "name": "Soulfire Inhalation",
+        "cost": 1,
+        "descriptionHash": "1a72103972efe6"
+      }
+    },
+    {
+      "key": "event-history|soulfire-inhalation-mogaran",
+      "name": "Soulfire Inhalation",
+      "descriptionHash": "1078bfa7db37ed",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "name": "Soulfire Breath"
+        }
+      ],
+      "heal": {
+        "perDamaged": 10,
+        "excessAsTempHp": true,
+        "tempHpMinutes": 1
+      },
+      "reviewer": "#1688 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Mogaran; last action was Soulfire Breath; regains @Damage[10[healing]] per creature damaged by it, excess as temporary Hit Points for 1 minute",
+      "fixture": {
+        "name": "Soulfire Inhalation",
+        "cost": 1,
+        "descriptionHash": "1078bfa7db37ed"
+      }
+    },
+    {
+      "key": "event-history|feed-on-blood",
+      "name": "Feed on Blood",
+      "descriptionHash": "0a2e57272b2f16",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "strike",
+          "limb": "feeding tendril",
+          "success": true
+        }
+      ],
+      "heal": {
+        "formula": "4"
+      },
+      "rider": {
+        "kind": "condition",
+        "slug": "drained",
+        "value": 1,
+        "endsOnHealing": true
+      },
+      "reviewer": "#1688 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Void Zombie; previous action was a successful feeding tendril Strike against the target; regains @Damage[4[healing]], the creature is Drained 1 until it receives healing of any kind or amount",
+      "fixture": {
+        "name": "Feed on Blood",
+        "cost": 1,
+        "descriptionHash": "0a2e57272b2f16"
+      }
+    },
+    {
+      "key": "event-history|feast-on-illness",
+      "name": "Feast on Illness",
+      "descriptionHash": "0de818cb045c9d",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "strike",
+          "limb": "pseudopod",
+          "success": true,
+          "target": {
+            "condition": "sickened"
+          }
+        }
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.jjSMbM3FCI3gLXCz"
+      },
+      "tempHp": 30,
+      "reviewer": "#1688 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Furnerico; last action was a successful pseudopod Strike against a Sickened creature; 30 temporary Hit Points for 1 minute; effect jjSMbM3FCI3gLXCz confirmed in ~/pf2e-data (pf2e-8.7.2) packs/pf2e/bestiary-effects as \"Effect: Feast on Illness\", named by the item's selfEffect (the text has no link) (its own rule is TempHP 30, 1 minute, the same figure as the text; the entry carries it too and temporary HP does not stack)",
+      "fixture": {
+        "name": "Feast on Illness",
+        "cost": 1,
+        "descriptionHash": "0de818cb045c9d"
+      }
+    },
+    {
+      "key": "event-history|keep-up-with-me",
+      "name": "Keep Up With Me!",
+      "descriptionHash": "11a0facf32852a",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "strike",
+          "success": true
+        }
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.TMxGd734w9od0C8O"
+      },
+      "rider": {
+        "kind": "allyEffect",
+        "rangeFeet": 30,
+        "excludeTraits": [
+          "troop"
+        ]
+      },
+      "reviewer": "#1688 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Drill Sergeant; last action was a Strike that hit; one ally within 30 feet gets +3 status to its next Strike attack roll before the start of the sergeant's next turn; the troop clause (+3 to the DC of a next offensive activity) is never applied because troops are never chosen; effect TMxGd734w9od0C8O confirmed in ~/pf2e-data (pf2e-8.7.2) packs/pf2e/bestiary-effects as \"Effect: Keep Up With Me!\", named by the item text link (no selfEffect) (its rules: +3 status attack-roll unless the ally has the troop trait)",
+      "fixture": {
+        "name": "Keep Up With Me!",
+        "cost": 1,
+        "descriptionHash": "11a0facf32852a"
+      }
+    },
+    {
+      "key": "event-history|rampant-growth",
+      "name": "Rampant Growth",
+      "descriptionHash": "0b8c06edb5f2a3",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "heldCreatureTookDamage",
+          "source": "swallowed",
+          "noOtherAction": true
+        }
+      ],
+      "heal": {
+        "formula": "3d8"
+      },
+      "rider": {
+        "kind": "healConditions",
+        "remove": [
+          "fatigued",
+          "slowed"
+        ],
+        "reduce": {
+          "slug": "enfeebled",
+          "by": 2
+        }
+      },
+      "reviewer": "#1688 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Tendriculos; a creature it has Swallowed Whole took damage since the end of its last turn and it used no other action this turn; regains @Damage[3d8[healing]], recovers from Fatigued and Slowed, Enfeebled reduced by 2",
+      "fixture": {
+        "name": "Rampant Growth",
+        "cost": 1,
+        "descriptionHash": "0b8c06edb5f2a3"
+      }
+    },
+    {
+      "key": "event-history|consume-thoughts",
+      "name": "Consume Thoughts",
+      "descriptionHash": "033300c58dd188",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "strike",
+          "limb": "hand",
+          "success": true
+        }
+      ],
+      "rider": {
+        "kind": "saveOutcomes",
+        "save": "will",
+        "dc": 25,
+        "immunityMinutes": 1,
+        "outcomes": {
+          "success": {},
+          "failure": {
+            "condition": {
+              "slug": "stupefied",
+              "value": 2,
+              "minutes": 1
+            },
+            "heal": "1d12"
+          },
+          "criticalFailure": {
+            "condition": {
+              "slug": "stupefied",
+              "value": 3,
+              "minutes": 1
+            },
+            "heal": "2d12",
+            "whenAlready": {
+              "slug": "stupefied",
+              "also": {
+                "slug": "confused",
+                "rounds": 1
+              }
+            }
+          }
+        }
+      },
+      "reviewer": "#1688 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Caulborn; last action was a successful hand Strike; the target makes a Will DC 25 save and is immune to Consume Thoughts for 1 minute whatever the result; failure Stupefied 2 for 1 minute and 1d12 healing; critical failure Stupefied 3 for 1 minute, 2d12 healing, and Confused for 1 round if it was already stupefied",
+      "fixture": {
+        "name": "Consume Thoughts",
+        "cost": 1,
+        "descriptionHash": "033300c58dd188"
+      }
+    },
+    {
+      "key": "event-history|drain-dreams",
+      "name": "Drain Dreams",
+      "descriptionHash": "1e2785f612dddc",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "strike",
+          "limb": "jaws",
+          "success": true,
+          "damaged": true
+        }
+      ],
+      "rider": {
+        "kind": "saveOutcomes",
+        "save": "will",
+        "dc": 34,
+        "outcomes": {
+          "success": {},
+          "failure": {
+            "condition": {
+              "slug": "stupefied",
+              "value": 1
+            },
+            "heal": "32",
+            "whenAlready": {
+              "slug": "stupefied",
+              "increaseBy": 1,
+              "max": 5,
+              "noHeal": true
+            }
+          },
+          "criticalFailure": {
+            "condition": {
+              "slug": "stupefied",
+              "value": 2
+            },
+            "heal": "32",
+            "whenAlready": {
+              "slug": "stupefied",
+              "increaseBy": 1,
+              "max": 5,
+              "noHeal": true
+            }
+          }
+        }
+      },
+      "frequency": {
+        "max": 1,
+        "per": "round"
+      },
+      "reviewer": "#1688 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-event-history-slice.json): Natbakh; previous action was a successful jaws Strike that damaged a creature, once per round; Will DC 34, Stupefied 1 (2 on a critical failure) for 1 week (left unexpired, which outlasts a dungeon session), regains @Damage[32[healing]] only if newly stupefied; an already-stupefied creature gives no healing and its value rises by 1 to a maximum of 5 (the text names +1 regardless of degree)",
+      "fixture": {
+        "name": "Drain Dreams",
+        "cost": 1,
+        "descriptionHash": "1e2785f612dddc"
+      }
+    }
+  ]
+}
