@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { parseSelfAbility } from '../scripts/npc-self-parse.mjs';
 import { validateProseTable } from '../scripts/npc-prose-table.mjs';
 import { validateUndyingMythTable } from '../scripts/undying-myth.mjs';
+import { validateCorpseTable, setCorpseTable, LEFT_OUT_CORPSE_ABILITIES } from '../scripts/npc-corpse-table.mjs';
 import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, SCREEN_ABILITY_TICKETS, UNMODELED_TARGET_GROUPS, isOwned } from '../tools/npc-self-audit.mjs';
 
 // #934: the spec's data-driven coverage audit. The fixture is every active
@@ -28,7 +29,7 @@ import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, S
 // grammar raises the golden file's own offeredCount and MIN_OFFERED_COUNT is
 // raised with it in the same change. (The plan's 93 predates #1176's four
 // checkHeal rows; the live count when this was written was 97.)
-const MIN_OFFERED_COUNT = 99;
+const MIN_OFFERED_COUNT = 106; // #1685: +7 (the corpse-family exceptions)
 
 const SLICE_URL = new URL('./fixtures/npc-self-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-self-ability-audit.json', import.meta.url);
@@ -39,6 +40,8 @@ const proseEntries = validateProseTable(
 const undyingTable = validateUndyingMythTable(
   JSON.parse(readFileSync(new URL('../data/npc-undying-myth.json', import.meta.url), 'utf8')),
 ).entries;
+// #1685: the reviewed corpse exceptions are part of what the parser offers.
+setCorpseTable(validateCorpseTable(JSON.parse(readFileSync(new URL('../data/npc-corpse-abilities.json', import.meta.url), 'utf8'))).entries);
 const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable));
 if (process.env.UPDATE_NPC_SELF_AUDIT) {
   let existingTickets = {};
@@ -61,10 +64,10 @@ describe('npc self-buff/heal parser coverage (#934)', () => {
     expect(entries).toHaveLength(711);
   });
 
-  it('classifies the slice as 26 selfEffectAction / 6 linkedEffectSelf / 46 selfHeal / 7 allyEffectArea / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 612 not offered', () => {
-    const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, none: 0 };
+  it('classifies the slice as 26 selfEffectAction / 6 linkedEffectSelf / 50 selfHeal / 7 allyEffectArea / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 1 dyingFeed / 605 not offered', () => {
+    const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, corpseTempHp: 0, corpseExtractBones: 0, dyingFeed: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 6, selfHeal: 46, allyEffectArea: 7, allyEffectSingle: 0, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, none: 612 });
+    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 6, selfHeal: 50, allyEffectArea: 7, allyEffectSingle: 0, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, dyingFeed: 1, none: 605 });
   });
 
   it("matches every entry's snapshot classification", () => {
@@ -182,10 +185,10 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     const golden_set = [...new Set(golden.rows.filter((r) => r.shape === 'unmodeledTarget').map((r) => r.ability))].sort();
     const groups = Object.values(UNMODELED_TARGET_GROUPS);
     const all = groups.flatMap((g) => g.abilities);
-    expect(all).toHaveLength(98);
+    expect(all).toHaveLength(97);
     expect(new Set(all).size).toBe(all.length);
     expect([...all].sort()).toEqual(golden_set);
-    expect(Object.values(UNMODELED_TARGET_GROUPS).map((g) => g.abilities.length)).toEqual([17, 28, 16, 12, 7, 1, 6, 8, 2, 1]);
+    expect(Object.values(UNMODELED_TARGET_GROUPS).map((g) => g.abilities.length)).toEqual([17, 28, 16, 12, 6, 1, 6, 8, 2, 1]);
     for (const a of golden_set) expect(isOwned(golden.abilityTickets[a])).toBe(true);
     const t = golden.abilityTickets;
     expect(t['Dire Warning']).toBe(1758);
@@ -265,13 +268,13 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     }
     expect(Object.keys(owners).sort()).toEqual(['1684', '1685', '1686', '1687', '1688', '1760']);
     expect(owners[1684]).toHaveLength(13);
-    expect(owners[1685]).toHaveLength(6);
+    expect(owners[1685]).toHaveLength(2); // #1685: Consume Flesh and Absorb Memories remain (the left-out variants)
     expect(owners[1686]).toHaveLength(12);
     expect(owners[1687]).toHaveLength(7);
     expect(owners[1688]).toHaveLength(7);
     expect(owners[1760]).toEqual(["Hunter's Onslaught"]);
     expect(never).toHaveLength(14);
-    expect(ranked).toHaveLength(60);
+    expect(ranked).toHaveLength(56);
     const by = (a) => ranked.find((g) => g.ability === a);
     expect(by('Drink Blood').ticket).toBe(1684);
     expect(by('Consume Flesh').ticket).toBe(1685);
@@ -283,5 +286,38 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(golden.shapeTickets.requirementPredicate).toBe(1586);
     expect(golden.remainder.ranked.find((g) => g.ability === 'Rage').ticket).toBe(1668);
     expect(golden.remainder.ranked.find((g) => g.ability === 'Interpose').ticket).toBe(1673);
+  });
+});
+
+describe('npc corpse-family exceptions (#1685)', () => {
+  const rowOf = (creature, ability) => golden.rows.find((r) => r.creature === creature && r.ability === ability);
+
+  it('the accepted rows are modeled: the table rows as their families, Soul Feeding as dyingFeed', () => {
+    const expected = {
+      'Valmar|Consume Organ': 'corpseTempHp',
+      'Ore Louse|Consume Living Metal': 'selfHeal',
+      'Augrael|Consume Flesh': 'selfHeal',
+      'Zeal-damned Ghoul|Consume Flesh': 'selfHeal',
+      'Dread Leshy Ghoul|Consume Flesh': 'selfHeal',
+      'Ghoul Stalker (BB)|Consume Flesh': 'selfHeal',
+      'Klacktel|Extract Bones': 'corpseExtractBones',
+      'Shroudwing|Soul Feeding': 'dyingFeed',
+    };
+    for (const [key, family] of Object.entries(expected)) {
+      const [creature, ability] = key.split('|');
+      expect(rowOf(creature, ability)?.family, key).toBe(family);
+    }
+  });
+
+  it('the five left-out abilities stay not offered, are listed with reasons and keep owner #1685', () => {
+    expect(LEFT_OUT_CORPSE_ABILITIES).toHaveLength(5);
+    for (const x of LEFT_OUT_CORPSE_ABILITIES) {
+      const row = rowOf(x.actor, x.name);
+      expect(row, x.actor).toBeDefined();
+      expect(row.family, x.actor).toBeNull();
+      expect(x.reason.length).toBeGreaterThan(10);
+    }
+    const ranked = golden.remainder.ranked.filter((g) => g.shape === 'requirementPredicate' && g.ticket === 1685);
+    expect(ranked.map((g) => g.ability).sort()).toEqual(['Absorb Memories', 'Consume Flesh']);
   });
 });

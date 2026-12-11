@@ -104,6 +104,7 @@ import { auraRadiusFeet, averageHealFormula } from "./npc-area-heal.mjs";
 import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfirmResolvedContent } from "./soul-confirm.mjs"; // #1188
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
+import { loadCorpseTable } from "./npc-corpse-table.mjs"; // #1685
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { charmCandidates, endCharmOnHostileAction, counteractSpellMarkers } from "./npc-spell-outcome.mjs";
 import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion, restoreAir } from "./breath-hooks.mjs";
@@ -8601,6 +8602,12 @@ function eligibleCorpsesFor(combat, combatant, descriptor, slug) {
     now: globalThis.game?.time?.worldTime,
     gridSize,
     gridDistanceFt,
+    minSize: descriptor.corpse.minSize ?? null,
+    requireTraits: descriptor.corpse.requireTraits ?? null,
+    orNames: descriptor.corpse.orNames ?? null,
+    excludeTraits: descriptor.corpse.excludeTraits ?? null,
+    sameSpace: !!descriptor.corpse.sameSpace,
+    allowNonFlesh: !!descriptor.corpse.allowNonFlesh,
   }).filter((c) => c.tokenId !== combatant.token?.id && !(descriptor.corpse.oncePerCorpse && isConsumedBy(c.record, eater, slug)));
 }
 
@@ -8668,7 +8675,7 @@ export function resolveDyingTargets(combat, combatant, descriptor, { cap = DYING
     if (c.id === combatant.id || c.isDefeated || !c.token) continue;
     const dying = conditionValue(c.actor, "dying");
     if (!(dying > 0)) continue;
-    if (descriptor.family === "dyingDrain") {
+    if (descriptor.family === "dyingDrain" || descriptor.family === "dyingFeed") {
       if (chebyshevSquares(combatant.token, c.token, gridSize) > Math.floor(descriptor.params.adjacentFeet / (combat.scene?.grid?.distance ?? 5))) continue;
     } else {
       if (actorLevelOf(c.actor) > descriptor.params.levelCap) continue;
@@ -8723,7 +8730,8 @@ function dyingEntries(combat, combatant, descriptor, base) {
   if (descriptor.family === "dyingTrap" && !(readTrapSoulGems(combatant.actor, globalThis.game?.time?.worldTime, descriptor.params.gems).used < descriptor.params.gems)) return [];
   const entries = [];
   for (const t of resolveDyingTargets(combat, combatant, descriptor)) {
-    const policy = soulPolicyFor(combat, t.combatant.actor, base.slug);
+    // #1685: Soul Feeding is not one of the soul-confirm abilities (#1188 guards Drain Soul and Trap Soul).
+    const policy = descriptor.family === "dyingFeed" ? "offer" : soulPolicyFor(combat, t.combatant.actor, base.slug);
     if (policy === "hide") continue;
     const summary = describeNpcSelfAbility(descriptor, { targetName: t.combatant.name ?? t.combatant.actor?.name ?? t.combatant.id, side: t.side, dying: t.dying });
     entries.push({
@@ -8984,6 +8992,7 @@ function fontEntries(combat, combatant, descriptor, item, base, actionsRemaining
 export async function computeNpcSelfEntries(combat, combatant, actionsRemaining) {
   const actor = combatant?.actor;
   if (actor?.type !== "npc") return [];
+  await loadCorpseTable(); // #1685: parseSelfAbility reads the reviewed exceptions synchronously
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   let opponents = null;
@@ -9018,7 +9027,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       const slug = actionItemSlug(item);
       if (!isAbilityRecharged(combat, combatant.id, slug)) continue;
       const traits = item.system?.traits?.value ?? [];
-      if (descriptor.family === "dyingDrain" || descriptor.family === "dyingTrap") {
+      if (descriptor.family === "dyingDrain" || descriptor.family === "dyingTrap" || descriptor.family === "dyingFeed") {
         // #1064: one entry per eligible dying creature (either side).
         entries.push(...dyingEntries(combat, combatant, descriptor, {
           itemId: item.id, slug, name: item.name, cost: descriptor.cost, traits: featGatingTraits(item),
@@ -9097,7 +9106,8 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         if (isUnsafeSelfEffectForNpc(rules, duration, { stance: traits.includes("stance") })) continue;
         effectSlug = effect.slug;
         // #981: an ally buff is gated per ally below, not on the actor itself.
-        if (!ALLY_BUFF_FAMILIES.has(descriptor.family) && actorAlreadyHasEffectFrom(actor, item, effect.slug)) continue;
+        // #1685: Consume Organ refreshes its effect instead of being hidden by it.
+        if (!ALLY_BUFF_FAMILIES.has(descriptor.family) && descriptor.family !== "corpseTempHp" && actorAlreadyHasEffectFrom(actor, item, effect.slug)) continue;
         if (descriptor.conditions.length) {
           const granted = await grantedConditionSlugs(rules);
           if (descriptor.conditions.some((c) => !granted.has(c))) continue;
@@ -21981,6 +21991,90 @@ async function applyNpcSelfHeal(combatant, item, descriptor, { target = combatan
   return { performed: true, healed, text: `heals ${healed} HP`, tone: healed > 0 ? "success" : "neutral", target };
 }
 
+/** #1685: temporary HP never lowers a larger existing amount (the larger of the two is written). */
+async function writeLargerTempHp(actor, amount) {
+  const existing = actor.system?.attributes?.hp?.temp ?? 0;
+  const next = largerTempHp(existing, amount);
+  if (next !== existing) await actor.update({ "system.attributes.hp.temp": next });
+}
+
+/** #1685: Consume Organ. The linked compendium effect (+1 status to attack and
+ * damage, 10 minutes) replaces any earlier copy from this ability (a second
+ * corpse refreshes, never stacks) and the 15 temporary HP are written as the
+ * larger of the two. A failed effect creation spends nothing. */
+async function applyNpcCorpseTempHp(combatant, item, descriptor) {
+  const actor = combatant.actor;
+  const { amount, effectUuid } = descriptor.params;
+  let effectName = null;
+  if (effectUuid) {
+    const effect = await fromUuid(effectUuid);
+    if (typeof effect?.toObject !== "function") return { performed: false };
+    try {
+      const stale = (actor.itemTypes?.effect ?? [])
+        .filter((e) => e.system?.context?.origin?.item === item.uuid || (effect.slug && e.slug === effect.slug))
+        .map((e) => e.id);
+      if (stale.length) await actor.deleteEmbeddedDocuments("Item", stale);
+      await actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect)]);
+    } catch (err) {
+      console.error(`#1685: applying ${item.name}'s effect failed:`, err.message);
+      return { performed: false };
+    }
+    effectName = effect.name ?? item.name;
+  }
+  try {
+    await writeLargerTempHp(actor, amount);
+  } catch (err) {
+    console.error(`#1685: ${item.name}'s temporary HP failed:`, err.message);
+  }
+  return { performed: true, text: `gains ${amount} temporary HP${effectName ? ` and ${effectName}` : ""}`, tone: "success" };
+}
+
+/** #1685: Extract Bones (the corpse is destroyed by the caller's `destroy` flag). 50 temporary
+ * HP (the larger of existing and new, plus a one-hour effect so they expire) and Quickened for
+ * the creature's next round with the extra action restricted to Stride, through #1772's
+ * restricted-Quickened source. A failure of either effect is a GM note, never a refusal. */
+async function applyNpcExtractBones(combat, combatant, item, descriptor) {
+  const actor = combatant.actor;
+  const { tempHp, restrictTo } = descriptor.params;
+  const notes = [];
+  const origin = {
+    actor: actor.uuid, token: combatant.token?.uuid ?? null, item: item.uuid, spellcasting: null,
+    rollOptions: item.getOriginData?.().rollOptions ?? [],
+  };
+  const context = { origin, target: { actor: actor.uuid, token: combatant.token?.uuid ?? null }, roll: null };
+  try {
+    await actor.createEmbeddedDocuments("Item", [{
+      name: `${item.name} (temporary HP)`, type: "effect", img: "icons/svg/aura.svg",
+      system: {
+        description: { value: `<p>${tempHp} temporary Hit Points from ${item.name}.</p>` },
+        duration: { value: 1, unit: "hours", expiry: "turn-start", sustained: false },
+        rules: [{ key: "TempHP", value: tempHp }], tokenIcon: { show: true }, traits: { value: [] }, context,
+      },
+      flags: { [MODULE_ID]: { agentSelfEffect: true } },
+    }]);
+  } catch (err) {
+    console.error(`#1685: ${item.name}'s temporary HP effect failed:`, err.message);
+    notes.push(`${item.name}: could not create the 1-hour temporary HP effect; the temporary HP will not expire on their own.`);
+  }
+  try {
+    await writeLargerTempHp(actor, tempHp);
+  } catch (err) {
+    console.error(`#1685: ${item.name}'s temporary HP failed:`, err.message);
+    notes.push(`${item.name}: could not set ${tempHp} temporary HP -- apply by hand.`);
+  }
+  try {
+    const source = foundry.utils.mergeObject(
+      restrictedQuickenedSource({ name: combatant.name ?? actor.name, abilityName: item.name, restrictTo, round: combat.round + 1 }),
+      { system: { context } },
+    );
+    await actor.createEmbeddedDocuments("Item", [source]);
+  } catch (err) {
+    console.error(`#1685: applying ${item.name}'s Quickened failed:`, err.message);
+    notes.push(`${item.name}: could not apply Quickened (${restrictTo.join(" or ")} only); add it by hand.`);
+  }
+  return { performed: true, text: `destroys the corpse for ${tempHp} temporary HP and a ${restrictTo.join(" or ")}-only extra action`, tone: "success", ...(notes.length ? { gmNote: notes.join("\n") } : {}) };
+}
+
 /** #1056: an allyHeal npcSelf (Dero Medicine). The target is re-resolved from
  * the live board (stale/immune/out of reach -> nothing spent); the heal rolls
  * and applies first, then the linked rider effect is created on the target
@@ -22684,6 +22778,73 @@ async function applyNpcDrainSoul(combat, combatant, item, descriptor, candidate)
 }
 
 
+/**
+ * #1685: Soul Feeding. The adjacent dying target is re-resolved from the live
+ * board (stale, not dying or out of reach: nothing spent). A failed or
+ * critically failed Will save raises its dying by `dyingIncrease` (a creature
+ * that reaches the death threshold, 4 less its doomed, dies through the same
+ * killCombatant path Drain Soul uses) and only then does the user heal; a
+ * success changes nothing. A condition change that throws is a GM note and no
+ * heal. The usage card is posted by the caller.
+ */
+async function applyNpcSoulFeeding(combat, combatant, item, descriptor, candidate) {
+  const found = resolveDyingTargets(combat, combatant, descriptor, { cap: Infinity }).find((t) => t.combatant.id === candidate.targetId);
+  if (!found) return { performed: false };
+  const target = found.combatant;
+  const { params } = descriptor;
+  const outcome = await rollNpcAbilitySave(combatant, target, item, {
+    save: params.save, dc: params.dc, traits: [...(item.system?.traits?.value ?? [])], rollOptions: [],
+  });
+  const base = { ability: item.name, target: target.id, attacks: 0 };
+  if (!outcome) {
+    return {
+      ...base, performed: true, tone: "neutral", degree: null, healed: 0, died: false,
+      text: `Will DC ${params.dc}: no save result`,
+      gmNote: `${target.name}: ${item.name}'s Will save produced no result -- resolve by hand`,
+    };
+  }
+  const failed = outcome === "failure" || outcome === "criticalFailure";
+  let dying = conditionValue(target.actor, "dying");
+  let died = false;
+  let healed = 0;
+  let gmNote;
+  if (failed) {
+    try {
+      for (let i = 0; i < params.dyingIncrease; i += 1) await target.actor.increaseCondition("dying");
+      dying = conditionValue(target.actor, "dying");
+      died = dying >= DYING_DEATH_VALUE - conditionValue(target.actor, "doomed");
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1685: raising ${target.name}'s dying failed:`, err?.message);
+      gmNote = `${target.name}: could not raise dying (${err?.message}) -- apply ${item.name}'s dying +${params.dyingIncrease} and ${combatant.name}'s ${params.healFormula} healing by hand`;
+    }
+    if (!gmNote) {
+      if (died) {
+        try {
+          await killCombatant(target);
+        } catch (err) {
+          console.error(`${MODULE_ID} | #1685: applying ${target.name}'s death failed:`, err?.message);
+          gmNote = `${target.name}: ${item.name} brought it to dying ${dying} but the death could not be applied (${err?.message}) -- mark it dead by hand`;
+        }
+      }
+      const heal = await applyNpcSelfHeal(combatant, item, { params: { formula: params.healFormula } });
+      healed = heal.performed ? heal.healed : 0;
+      if (!heal.performed) gmNote = [gmNote, `${combatant.name}: could not apply ${item.name}'s ${params.healFormula} healing -- apply by hand`].filter(Boolean).join("\n");
+    }
+  }
+  const opponent = isOpponentTarget(combat, combatant, target);
+  return {
+    ...base,
+    performed: true,
+    degree: outcome,
+    dying,
+    healed,
+    died,
+    tone: failed && !gmNote ? (opponent ? "success" : "failure") : "neutral",
+    text: `${target.name} Will DC ${params.dc}: ${SAVE_OUTCOME_TEXT[outcome]}${failed ? `; dying ${dying}, ${combatant.name} regains ${healed} HP${died ? `; ${target.name} dies` : ""}` : "; unaffected"}`,
+    ...(gmNote ? { gmNote } : {}),
+  };
+}
+
 const SOUL_RETURN_DONE_FLAG = "soulReturnDone";
 
 /** Restores one drained creature: its dead state is removed, Doomed dropped,
@@ -22879,6 +23040,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     if (!live || live.target.id !== candidate.targetId) return { performed: false };
     return applyNpcSwallowWhole(combat, combatant, item, live.descriptor, candidate);
   }
+  await loadCorpseTable(); // #1685
   const descriptor = parseSelfAbility(item);
   // #1062: Secure Brain is a synthetic entry built from the Collect Brain item.
   if (candidate.family === "brainSecure") {
@@ -22898,10 +23060,12 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
 
   // #1064: the dying-creature abilities spend no item frequency (Trap Soul's is
   // per gem, tracked on a flag) and have no recharge; they post the usage card.
-  if (descriptor.family === "dyingDrain" || descriptor.family === "dyingTrap") {
+  if (descriptor.family === "dyingDrain" || descriptor.family === "dyingTrap" || descriptor.family === "dyingFeed") {
     const dyingResult = descriptor.family === "dyingDrain"
       ? await applyNpcDrainSoul(combat, combatant, item, descriptor, candidate)
-      : await applyNpcTrapSoul(combat, combatant, item, descriptor, candidate);
+      : descriptor.family === "dyingFeed"
+        ? await applyNpcSoulFeeding(combat, combatant, item, descriptor, candidate)
+        : await applyNpcTrapSoul(combat, combatant, item, descriptor, candidate);
     if (!dyingResult.performed) return dyingResult;
     try {
       await item.toMessage?.();
@@ -22921,6 +23085,8 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
 
   let result;
   if (descriptor.family === "selfHeal") result = await applyNpcSelfHeal(combatant, item, descriptor);
+  else if (descriptor.family === "corpseTempHp") result = await applyNpcCorpseTempHp(combatant, item, descriptor);
+  else if (descriptor.family === "corpseExtractBones") result = await applyNpcExtractBones(combat, combatant, item, descriptor);
   else if (descriptor.family === "corpseCollect") result = await applyNpcCollectBrain(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "corpseStrikeTransform") result = await applyNpcCorpseStrikeTransform(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "corpseInfuse") result = await applyNpcInfuseCorpse(combat, combatant, item, descriptor, candidate);
@@ -22937,8 +23103,12 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   if (corpse) {
     // #982: the corpse is spent for this (eater, ability); the loot is untouched.
     // #1065: a party character's corpse gets the shared PC announcements.
-    const consumed = await recordCorpseConsumed(combat, combatant, corpse, actionItemSlug(item), item.name);
-    if (consumed.gmNote) result = { ...result, gmNote: consumed.gmNote };
+    // #1685: a text with no once-per-corpse sentence leaves the corpse unmarked; Extract Bones destroys it.
+    const consumed = await recordCorpseConsumed(combat, combatant, corpse, actionItemSlug(item), item.name, {
+      mark: descriptor.corpse.oncePerCorpse !== false,
+      destroy: !!descriptor.corpse.destroysCorpse,
+    });
+    if (consumed.gmNote) result = { ...result, gmNote: [result.gmNote, consumed.gmNote].filter(Boolean).join("\n") };
     if (!consumed.announced) {
       try {
         const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);

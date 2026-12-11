@@ -40,6 +40,7 @@ import { parseCheckHeal, describeCheckHeal } from "./npc-check-heal.mjs";
 import { recognizeAreaHeal, describeAreaHeal } from "./npc-area-heal.mjs";
 import { recognizeCollectBrain, describeCorpseCollect, describeBrainSecure } from "./npc-brain-collect.mjs";
 import { recognizeCorpseTargeting, describeCorpseTargeting } from "./npc-corpse-targeting-parse.mjs";
+import { corpseEntryFor, descriptorFromCorpseEntry } from "./npc-corpse-table.mjs"; // #1685
 import { recognizeDyingAbility, describeDyingAbility } from "./npc-dying-abilities.mjs";
 
 const CONDITION_SET = new Set(KNOWN_CONDITION_SLUGS);
@@ -592,6 +593,11 @@ function parseUnsafe(item) {
   if (traits.includes("polymorph")) return null;
   const html = String(item.system?.description?.value ?? "");
   if (!html.trim()) return null;
+  // #1685: a reviewed corpse exception (pinned by name and description hash)
+  // is read from the table before the regex grammar sees its text. The hash
+  // does not cover the action count, so a mismatch disables the entry.
+  const corpseEntry = corpseEntryFor(item);
+  if (corpseEntry) return corpseEntry.cost === cost ? descriptorFromCorpseEntry(corpseEntry) : null;
   const blocks = splitAbilityBlocks(html);
   if (blocks.trigger != null || blocks.other) return null;
   // A Frequency paragraph must also be the structured system.frequency.
@@ -770,7 +776,7 @@ export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSu
   // #1176: a Tinker entry names its target, DC and mode.
   if (descriptor.family === "checkHeal") return describeCheckHeal(descriptor.params, { mode: "heal", targetName: "an adjacent construct or hazard", dc: "?", ...checkHeal });
   // #1064: the dying-creature families describe one dying target.
-  if (descriptor.family === "dyingDrain" || descriptor.family === "dyingTrap") return describeDyingAbility(descriptor, { targetName: targetName ?? undefined, side: side ?? undefined, dying: dying ?? undefined });
+  if (descriptor.family === "dyingDrain" || descriptor.family === "dyingTrap" || descriptor.family === "dyingFeed") return describeDyingAbility(descriptor, { targetName: targetName ?? undefined, side: side ?? undefined, dying: dying ?? undefined });
   // #1063: the corpse-targeting families describe themselves.
   const targeting = describeCorpseTargeting(descriptor, { blast });
   if (targeting) return targeting;
@@ -799,6 +805,15 @@ function describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, dur
     if (descriptor.family === "allyEffectSingle") return `buffs ${allyNames[0] ?? "a willing ally"}: ${tail}`;
     const count = allyNames.length;
     return `buffs ${count} ${count === 1 ? "ally" : "allies"} within ${descriptor.params.distanceFeet} ft (${allyNames.join(", ")}): ${tail}`;
+  }
+  // #1685: the corpse-exception families.
+  if (descriptor.family === "corpseTempHp") {
+    const { amount } = descriptor.params;
+    return effectSummary ? `gains ${amount} temporary HP and ${effectSummary}` : `gains ${amount} temporary HP`;
+  }
+  if (descriptor.family === "corpseExtractBones") {
+    const { tempHp, restrictTo } = descriptor.params;
+    return `destroys the corpse in its space for ${tempHp} temporary HP and an extra action (Quickened, ${restrictTo.join(" or ")} only)`;
   }
   if (descriptor.family === "selfHeal") {
     const frac = hpFraction != null ? ` (now at ${Math.round(hpFraction * 100)}% HP)` : "";

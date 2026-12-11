@@ -54,11 +54,11 @@
 **Interfaces:**
 - `corpsesNear(tokens, from, opts)` gains `minSize: "tiny"|"sm"|"med"|"lg"|"huge"|"grg" | null`, `requireTraits: string[] | null` (any of), `excludeTraits: string[] | null`, `sameSpace: boolean` (with `adjacent`/`withinFeet` still the distance gate; `sameSpace` requires zero gap squares). `eligibleCorpsesFor(combat, combatant, descriptor, slug)` passes the descriptor's `corpse` filters through (`descriptor.corpse.minSize`, `requireTraits`, `excludeTraits`, `sameSpace`, `maxAgeSeconds`, `oncePerCorpse`).
 
-- [ ] **Step 1: Write failing tests:** every filter's pass/fail per the Review Focus, combined filters, a record with no `size` never passes `minSize`, defaults leave existing behavior unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/corpses-filters.test.mjs tests/corpses*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1685: corpse filters`.
+- [x] **Step 1: Write failing tests:** every filter's pass/fail per the Review Focus, combined filters, a record with no `size` never passes `minSize`, defaults leave existing behavior unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/corpses-filters.test.mjs tests/corpses*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1685: corpse filters`.
 
 ### Task 2: Table, slice and loader
 
@@ -70,11 +70,11 @@
 - Entry: `{ key, name, descriptionHash, cost, corpse: { maxAgeSeconds, minSize, requireTraits, excludeTraits, sameSpace, oncePerCorpse } | null, effect: { kind: "heal", formula } | { kind: "tempHp", amount, effectUuid?, durationSeconds? } | { kind: "extractBones", tempHp, tempHpSeconds, quickenedRestrictTo }, destroysCorpse: boolean, reviewer }`.
 - Produces: `validateCorpseTable(raw)`, `loadCorpseTable()`, `getCorpseTable()`, `setCorpseTable(entries)`, `corpseEntryFor(item, table): entry | null`, `descriptorFromCorpseEntry(entry): descriptor` (the same shape `parseSelfAbility` returns with `family: "selfHeal"` or the temp-HP/effect families already used by corpse rows, `requirements: [{ type: "corpseNear", ... }]`).
 
-- [ ] **Step 1: Write failing tests:** the validator accepts the seven entries and rejects an unknown effect kind, a missing hash and a negative amount; each real item matches exactly one entry and a one-word change does not; the five left-out items have no entry and appear in the listed-out test with their reasons; amounts equal the item's `@Damage[...]`/`[[/r 15 ...]]` values.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-corpse-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the loader and enter the entries by reading each real text.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1685: reviewed corpse exception table`.
+- [x] **Step 1: Write failing tests:** the validator accepts the seven entries and rejects an unknown effect kind, a missing hash and a negative amount; each real item matches exactly one entry and a one-word change does not; the five left-out items have no entry and appear in the listed-out test with their reasons; amounts equal the item's `@Damage[...]`/`[[/r 15 ...]]` values.
+- [x] **Step 2: Run** `npx vitest run tests/npc-corpse-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the loader and enter the entries by reading each real text.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1685: reviewed corpse exception table`.
 
 ### Task 3: Parser precedence and execution
 
@@ -85,11 +85,11 @@
 **Interfaces:**
 - Consumes: Tasks 1-2. The corpse executor reads `descriptor.corpse` filters and the entry effect; Extract Bones builds `restrictedQuickenedSource({ name, abilityName: item.name, restrictTo: ["stride"], round })` as the Bellowing Command caller does.
 
-- [ ] **Step 1: Write failing tests:** each accepted entry is offered against a valid corpse and not an invalid one, applies its effect and marks the corpse consumed (except the Leshy Ghoul); temp HP larger-of; Consume Organ's effect created once; Extract Bones destroys the corpse, gives 50 temp HP and the restricted Quickened source; the existing #982 standard rows still parse and run unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-corpse-exceptions.test.mjs tests/npc-corpse-execute.test.mjs tests/npc-self-parse*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1685: NPCs use the corpse exceptions`.
+- [x] **Step 1: Write failing tests:** each accepted entry is offered against a valid corpse and not an invalid one, applies its effect and marks the corpse consumed (except the Leshy Ghoul); temp HP larger-of; Consume Organ's effect created once; Extract Bones destroys the corpse, gives 50 temp HP and the restricted Quickened source; the existing #982 standard rows still parse and run unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/npc-corpse-exceptions.test.mjs tests/npc-corpse-execute.test.mjs tests/npc-self-parse*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1685: NPCs use the corpse exceptions`.
 
 ### Task 4: Soul Feeding
 
@@ -100,22 +100,22 @@
 **Interfaces:**
 - `applyOne` handles `{ kind: "increaseCondition", slug, by }` (calls `actor.increaseCondition(slug)` `by` times; dying raised past max dies through the module's existing dying handling) and `{ kind: "selfHeal", formula }` (heals the source actor through `applyNpcSelfHeal`'s mechanics, capped at max HP); the override descriptor puts both on the failure and critical failure degrees and nothing on success.
 
-- [ ] **Step 1: Write failing tests:** the Review Focus Soul Feeding cases; the override matches only the Shroudwing's real text; the new kinds do nothing for an unknown condition slug or a destroyed target and never throw.
-- [ ] **Step 2: Run** `npx vitest run tests/soul-feeding.test.mjs tests/save-outcome*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1685: Soul Feeding`.
+- [x] **Step 1: Write failing tests:** the Review Focus Soul Feeding cases; the override matches only the Shroudwing's real text; the new kinds do nothing for an unknown condition slug or a destroyed target and never throw.
+- [x] **Step 2: Run** `npx vitest run tests/soul-feeding.test.mjs tests/save-outcome*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1685: Soul Feeding`.
 
 ### Task 5: Audit, docs, release
 
 **Files:**
 - Modify: `tests/fixtures/npc-self-ability-audit.json` (regenerate with `node tools/npc-self-audit.mjs`), `tests/npc-self-parse-coverage.test.mjs`, `docs/architecture.md` (only if a new `scripts/` file was added), `module.json`
 
-- [ ] **Step 1: Write failing test:** the coverage ratchet expects the accepted rows modeled and the five left-out abilities listed with their reasons and owner #1685.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3:** Regenerate the audit; comment on #1586 that the exception rows are modeled and list the left-out ones.
-- [ ] **Step 4: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 5:** Run `update-architecture-docs` (new `npc-corpse-table.mjs`); fetch `origin/main`; bump `module.json` (patch); commit `#1685: corpse family exceptions (vX.Y.Z)`.
+- [x] **Step 1: Write failing test:** the coverage ratchet expects the accepted rows modeled and the five left-out abilities listed with their reasons and owner #1685.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3:** Regenerate the audit; comment on #1586 that the exception rows are modeled and list the left-out ones.
+- [x] **Step 4: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 5:** Run `update-architecture-docs` (new `npc-corpse-table.mjs`); fetch `origin/main`; bump `module.json` (patch); commit `#1685: corpse family exceptions (vX.Y.Z)`.
 
 ### Gate
 

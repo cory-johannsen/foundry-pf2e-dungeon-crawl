@@ -19,6 +19,9 @@ const FLAG = "corpse";
  * (the same wording split Augrael's own text draws). */
 export const NON_FLESH_TRAITS = new Set(["construct", "elemental", "incorporeal", "spirit", "undead"]);
 
+/** #1685: creature sizes in ascending order, as a corpse record stores them. */
+const SIZE_ORDER = ["tiny", "sm", "med", "lg", "huge", "grg"];
+
 const TIME_UNIT_SECONDS = { round: 6, minute: 60, hour: 3600, day: 86400 };
 export { TIME_UNIT_SECONDS };
 
@@ -120,12 +123,15 @@ function squaresBetween(a, b, gridSize) {
  * or an unreadable clock is never a corpse. Corpses with a NON_FLESH_TRAITS
  * trait are excluded unless `allowNonFlesh` (#1063: Font of Death takes any
  * creature that died). `measure(snapshot, from)` may replace the default
- * square measurement.
+ * square measurement. #1685 filters: `minSize` (that size or larger; a record
+ * without a known size never passes), `requireTraits` (any of; `orNames` is an
+ * alternative to it, a substring of the record's name -- "another ore louse"),
+ * `excludeTraits` and `sameSpace` (the footprints overlap, no gap squares).
  */
 export function corpsesNear(
   tokens,
   from,
-  { adjacent = false, withinFeet = null, maxAgeSeconds = Infinity, now, gridSize = 100, gridDistanceFt = 5, measure = null, allowNonFlesh = false, includePcs = pcCorpsesEnabled() } = {},
+  { adjacent = false, withinFeet = null, maxAgeSeconds = Infinity, now, gridSize = 100, gridDistanceFt = 5, measure = null, allowNonFlesh = false, includePcs = pcCorpsesEnabled(), minSize = null, requireTraits = null, orNames = null, excludeTraits = null, sameSpace = false } = {},
 ) {
   if (!Number.isFinite(now)) return [];
   const limitSquares = adjacent ? 1 : withinFeet != null ? withinFeet / gridDistanceFt : null;
@@ -135,7 +141,20 @@ export function corpsesNear(
     const record = readCorpseRecord(token);
     if (!record) continue;
     if (record.pc && !includePcs) continue;
+    if (record.destroyed) continue; // #1685: Extract Bones leaves nothing to use
     if (!allowNonFlesh && (record.traits ?? []).some((t) => NON_FLESH_TRAITS.has(t))) continue;
+    if (minSize) {
+      const have = SIZE_ORDER.indexOf(record.size);
+      if (have < 0 || have < SIZE_ORDER.indexOf(minSize)) continue;
+    }
+    const traits = record.traits ?? [];
+    if (requireTraits?.length || orNames?.length) {
+      const name = String(record.name ?? "").toLowerCase();
+      const hasTrait = !!requireTraits?.some((t) => traits.includes(t));
+      const hasName = !!orNames?.some((n) => name.includes(String(n).toLowerCase()));
+      if (!hasTrait && !hasName) continue;
+    }
+    if (excludeTraits?.length && excludeTraits.some((t) => traits.includes(t))) continue;
     const age = now - record.diedAtWorldTime;
     if (age < 0 || age > maxAgeSeconds) continue;
     const snapshot = {
@@ -147,6 +166,7 @@ export function corpsesNear(
     if (!Number.isFinite(snapshot.x) || !Number.isFinite(snapshot.y)) continue;
     const distanceSquares = measure ? measure(snapshot, from) : squaresBetween(snapshot, from, gridSize);
     if (!(distanceSquares <= limitSquares)) continue;
+    if (sameSpace && distanceSquares > 0) continue;
     found.push({ tokenId: token.id, token, record, age, distanceSquares });
   }
   return found.sort((a, b) => a.age - b.age);

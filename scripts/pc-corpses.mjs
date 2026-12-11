@@ -124,16 +124,22 @@ const escapeHtml = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? 
  * Marks `corpse` ({token, record}) consumed by `combatant` for `abilitySlug`
  * (the flag write the corpse abilities each used to do inline) and, only for
  * a party character's corpse with the setting on, posts a public "feeds on"
- * line and a GM-only resurrection note. A flag-write failure is returned as
+ * line and a GM-only resurrection note. #1685: `mark: false` skips the flag write and
+ * `destroy: true` also marks the corpse destroyed. A flag-write failure is returned as
  * `gmNote` (text overridable with `failureNote`); `announced` says whether
  * the PC public line was posted, so a caller can skip its own line.
  */
-export async function recordCorpseConsumed(combat, combatant, corpse, abilitySlug, abilityName, { failureNote } = {}) {
+export async function recordCorpseConsumed(combat, combatant, corpse, abilitySlug, abilityName, { failureNote, mark = true, destroy = false } = {}) {
   const out = {};
   const name = corpse?.record?.name ?? "creature";
   try {
     const eater = combatant?.token?.uuid ?? combatant?.actor?.uuid;
-    await corpse.token.setFlag(MODULE_ID, FLAG, markConsumed(corpse.record, eater, abilitySlug));
+    // #1685: `mark: false` (a text with no once-per-corpse limit) leaves the flag alone;
+    // `destroy` records the corpse as destroyed (Extract Bones), so nothing can use it again.
+    if (mark || destroy) {
+      const next = mark ? markConsumed(corpse.record, eater, abilitySlug) : { ...corpse.record };
+      await corpse.token.setFlag(MODULE_ID, FLAG, destroy ? { ...next, destroyed: true } : next);
+    }
   } catch (err) {
     console.error(`pf2e-dungeon-crawl | #982: marking ${name}'s corpse consumed failed:`, err?.message ?? err);
     out.gmNote = failureNote ?? `${abilityName}: could not record the corpse as consumed; it may be eaten again.`;

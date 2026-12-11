@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "note": "#1685: reviewed exceptions to the standard corpse text of #982. An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item and its name matches; changed text disables it. Entries come from the real pf2e 8.7.2 text in tests/fixtures/npc-corpse-exceptions-slice.json. corpse.maxAgeSeconds null means no age limit; requireTraits is any-of; orNames is an alternative to requireTraits (a case-insensitive substring of the corpse's recorded name). Soul Feeding is a save-outcome override, not an entry here; the left-out abilities are listed in scripts/npc-corpse-table.mjs.",
+  "entries": [
+    {
+      "key": "consume-organ",
+      "name": "Consume Organ",
+      "descriptionHash": "05ad3e7aa369e2",
+      "cost": 1,
+      "corpse": {
+        "maxAgeSeconds": 60,
+        "minSize": "sm",
+        "oncePerCorpse": true
+      },
+      "effect": {
+        "kind": "tempHp",
+        "amount": 15,
+        "effectUuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Consume Organ",
+        "durationSeconds": 600
+      },
+      "destroysCorpse": false,
+      "reviewer": "#1685 (Umasi, Valmar): a Small or larger creature that died within the last minute; 15 temporary HP and the compendium effect (+1 status to attack and damage rolls, 10 minutes), once per corpse."
+    },
+    {
+      "key": "consume-living-metal",
+      "name": "Consume Living Metal",
+      "descriptionHash": "03774793f8d99d",
+      "cost": 1,
+      "corpse": {
+        "maxAgeSeconds": 3600,
+        "requireTraits": [
+          "metal"
+        ],
+        "orNames": [
+          "ore louse"
+        ],
+        "excludeTraits": [
+          "construct",
+          "undead"
+        ],
+        "allowNonFlesh": true,
+        "oncePerCorpse": true
+      },
+      "effect": {
+        "kind": "heal",
+        "formula": "3d6"
+      },
+      "destroysCorpse": false,
+      "reviewer": "#1685 (Ore Louse): died within the hour and had the metal trait or was another ore louse (matched by the corpse's recorded name, the louse has no trait of its own). A construct or undead creature does not die, so it never qualifies; once per corpse."
+    },
+    {
+      "key": "augrael-consume-flesh",
+      "name": "Consume Flesh",
+      "descriptionHash": "13299954dbf57f",
+      "cost": 1,
+      "corpse": {
+        "maxAgeSeconds": 3600,
+        "requireTraits": [
+          "undead"
+        ],
+        "allowNonFlesh": true,
+        "oncePerCorpse": true
+      },
+      "effect": {
+        "kind": "heal",
+        "formula": "2d6"
+      },
+      "destroysCorpse": false,
+      "reviewer": "#1685 (Augrael): an undead creature destroyed within the last hour; 2d6; once per corpse (the text's own rider reads 'He can regain Hit Points from any given corpse only once')."
+    },
+    {
+      "key": "leshy-ghoul-consume-flesh",
+      "name": "Consume Flesh",
+      "descriptionHash": "1cb884dd8b1b4c",
+      "cost": 1,
+      "corpse": {
+        "maxAgeSeconds": 3600,
+        "oncePerCorpse": false
+      },
+      "effect": {
+        "kind": "heal",
+        "formula": "3d6"
+      },
+      "destroysCorpse": false,
+      "reviewer": "#1685 (Leshy Ghoul, Dread Leshy Ghoul): a creature that died within the last hour; 3d6; the text has no once-per-corpse sentence, so there is no limit."
+    },
+    {
+      "key": "ghoul-stalker-bb-consume-flesh",
+      "name": "Consume Flesh",
+      "descriptionHash": "15adb492a977e5",
+      "cost": 1,
+      "corpse": {
+        "maxAgeSeconds": 3600,
+        "oncePerCorpse": true
+      },
+      "effect": {
+        "kind": "heal",
+        "formula": "1d6"
+      },
+      "destroysCorpse": false,
+      "reviewer": "#1685 (Ghoul Stalker, Beginner Box): 'devours a chunk of a creature that died within the last hour', 1d6; 'a given body only once' is the once-per-corpse rule. The item has no Requirements block, so the corpse requirement comes from this entry."
+    },
+    {
+      "key": "zeal-damned-consume-flesh",
+      "name": "Consume Flesh",
+      "descriptionHash": "0a752839bee47b",
+      "cost": 1,
+      "corpse": {
+        "maxAgeSeconds": 3600,
+        "requireTraits": [
+          "evil",
+          "chaotic"
+        ],
+        "oncePerCorpse": true
+      },
+      "effect": {
+        "kind": "heal",
+        "formula": "6d6"
+      },
+      "destroysCorpse": false,
+      "reviewer": "#1685 (Zeal-damned Ghoul): an evil or chaotic creature that died within the hour; 6d6; once per corpse. Corpse traits carry legacy alignment, so evil or chaotic is any-of; a remaster creature that is only unholy does not match, as the text is written."
+    },
+    {
+      "key": "extract-bones",
+      "name": "Extract Bones",
+      "descriptionHash": "125b14900cf406",
+      "cost": 1,
+      "corpse": {
+        "maxAgeSeconds": null,
+        "minSize": "sm",
+        "sameSpace": true,
+        "oncePerCorpse": true
+      },
+      "effect": {
+        "kind": "extractBones",
+        "tempHp": 50,
+        "tempHpSeconds": 3600,
+        "quickenedRestrictTo": [
+          "stride"
+        ]
+      },
+      "destroysCorpse": true,
+      "reviewer": "#1685 (Klacktel): a Small or larger dead body in the klacktel's own space (no age limit; null maxAgeSeconds); destroys the corpse, 50 temporary HP for 1 hour, Quickened for 1 round with the extra action usable only to Stride."
+    }
+  ]
+}

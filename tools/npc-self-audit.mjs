@@ -124,7 +124,6 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
     "Inhale Light",
   ]) }),
   E1: Object.freeze({ owner: 1685, abilities: Object.freeze([
-    "Consume Flesh",
     "Feast",
     "Carrion Eater",
     "Subsume",

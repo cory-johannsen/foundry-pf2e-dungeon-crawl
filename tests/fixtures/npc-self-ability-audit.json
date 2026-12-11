@@ -1,15 +1,18 @@
 {
-  "offeredCount": 99,
-  "notOfferedCount": 612,
+  "offeredCount": 106,
+  "notOfferedCount": 605,
   "familyCounts": {
     "allyEffectArea": 7,
     "allyHeal": 5,
     "areaHeal": 4,
     "checkHeal": 4,
     "corpseCollect": 1,
+    "corpseExtractBones": 1,
+    "corpseTempHp": 1,
+    "dyingFeed": 1,
     "linkedEffectSelf": 6,
     "selfEffectAction": 26,
-    "selfHeal": 46
+    "selfHeal": 50
   },
   "shapeCounts": {
     "characterLinkedEffect": 37,
@@ -17,11 +20,11 @@
     "handledElsewhere": 53,
     "multiStep": 17,
     "notSelfBuff": 97,
-    "requirementPredicate": 108,
+    "requirementPredicate": 102,
     "selfEffectOutsideGrammar": 37,
     "statefulResource": 11,
     "strikeRider": 45,
-    "unmodeledTarget": 130
+    "unmodeledTarget": 129
   },
   "remainder": {
     "ranked": [
@@ -33,18 +36,18 @@
         "ticket": 1684
       },
       {
-        "ability": "Consume Flesh",
-        "creatureCount": 14,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1685
-      },
-      {
         "ability": "Rage",
         "creatureCount": 14,
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
         "ticket": 1668
+      },
+      {
+        "ability": "Consume Flesh",
+        "creatureCount": 11,
+        "shape": "requirementPredicate",
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1685
       },
       {
         "ability": "Wicked Bite",
@@ -1103,13 +1106,6 @@
         "ticket": 1687
       },
       {
-        "ability": "Consume Living Metal",
-        "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1685
-      },
-      {
         "ability": "Consume Masterpiece",
         "creatureCount": 1,
         "shape": "strikeRider",
@@ -1120,13 +1116,6 @@
         "creatureCount": 1,
         "shape": "strikeRider",
         "blockedBy": null
-      },
-      {
-        "ability": "Consume Organ",
-        "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1685
       },
       {
         "ability": "Consume Sacrifice",
@@ -1401,13 +1390,6 @@
         "creatureCount": 1,
         "shape": "notSelfBuff",
         "blockedBy": null
-      },
-      {
-        "ability": "Extract Bones",
-        "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1685
       },
       {
         "ability": "Extract Fear",
@@ -2405,13 +2387,6 @@
         "neverOffered": "requires 'has a soul gem' (a unique item state)"
       },
       {
-        "ability": "Soul Feeding",
-        "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1685
-      },
-      {
         "ability": "Soul Gorge",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
@@ -2821,8 +2796,6 @@
     "Consume Confusion": 1687,
     "Consume Essence": 1687,
     "Consume Flesh": 1685,
-    "Consume Living Metal": 1685,
-    "Consume Organ": 1685,
     "Consume Sacrifice": {
       "neverOffered": "requires a victim tied to a sacrificial pillar (a scene object)"
     },
@@ -2862,7 +2835,6 @@
     "Engaging Duel": 1760,
     "Enraging Whistle": 1758,
     "Evoke Fault": 1760,
-    "Extract Bones": 1685,
     "Eye Pluck": 1688,
     "Fanatical Frenzy": 1668,
     "Feast": 1685,
@@ -3017,7 +2989,6 @@
     "Soul Crush": {
       "neverOffered": "requires 'has a soul gem' (a unique item state)"
     },
-    "Soul Feeding": 1685,
     "Soul Gorge": 1685,
     "Soul Lock": 1685,
     "Soulfire Inhalation": 1688,
@@ -3080,10 +3051,8 @@
     {
       "creature": "Augrael",
       "ability": "Consume Flesh",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "selfHeal",
+      "summary": "heals itself 2d6 HP"
     },
     {
       "creature": "Bloodsiphon",
@@ -3411,10 +3380,8 @@
     {
       "creature": "Zeal-damned Ghoul",
       "ability": "Consume Flesh",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "selfHeal",
+      "summary": "heals itself 6d6 HP"
     },
     {
       "creature": "Alisendra Arudora",
@@ -4442,10 +4409,8 @@
     {
       "creature": "Valmar",
       "ability": "Consume Organ",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "corpseTempHp",
+      "summary": "gains 15 temporary HP"
     },
     {
       "creature": "Yaiafineti",
@@ -5046,10 +5011,8 @@
     {
       "creature": "Shroudwing",
       "ability": "Soul Feeding",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "dyingFeed",
+      "summary": "devour the soul of a creature (creature, dying 1): raises dying by 1 on a failed Will DC 18 save and heals 2d8"
     },
     {
       "creature": "Sié Goluo",
@@ -5264,10 +5227,8 @@
     {
       "creature": "Ghoul Stalker (BB)",
       "ability": "Consume Flesh",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "selfHeal",
+      "summary": "heals itself 1d6 HP"
     },
     {
       "creature": "Hobgoblin Soldier (BB)",
@@ -7827,10 +7788,8 @@
     {
       "creature": "Ore Louse",
       "ability": "Consume Living Metal",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "selfHeal",
+      "summary": "heals itself 3d6 HP"
     },
     {
       "creature": "Rakkatak",
@@ -8329,10 +8288,8 @@
     {
       "creature": "Klacktel",
       "ability": "Extract Bones",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "corpseExtractBones",
+      "summary": "destroys the corpse in its space for 50 temporary HP and an extra action (Quickened, stride only)"
     },
     {
       "creature": "Riftweasel",

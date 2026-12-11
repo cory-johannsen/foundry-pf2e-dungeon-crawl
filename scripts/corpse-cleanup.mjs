@@ -46,7 +46,7 @@ export function corpseAbilitiesOf(actor) {
       window = TARGETING_DEFAULT_WINDOW_SECONDS;
       oncePerCorpse = false; // moving a corpse never consumes it
     }
-    if (Number.isFinite(window)) out.push({ slug: abilitySlug(item), maxAgeSeconds: window, oncePerCorpse });
+    if (Number.isFinite(window) || window === Infinity) out.push({ slug: abilitySlug(item), maxAgeSeconds: window, oncePerCorpse });
   }
   return out;
 }
