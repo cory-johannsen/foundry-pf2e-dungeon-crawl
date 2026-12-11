@@ -41,7 +41,7 @@ import { recognizeAreaHeal, describeAreaHeal } from "./npc-area-heal.mjs";
 import { recognizeCollectBrain, describeCorpseCollect, describeBrainSecure } from "./npc-brain-collect.mjs";
 import { recognizeCorpseTargeting, describeCorpseTargeting } from "./npc-corpse-targeting-parse.mjs";
 import { corpseEntryFor, descriptorFromCorpseEntry } from "./npc-corpse-table.mjs"; // #1685
-import { timedEntryFor, descriptorFromTimedEntry } from "./npc-timed-self-state.mjs"; // #1743
+import { timedEntryFor, descriptorFromTimedEntry, describeTimedSelfState } from "./npc-timed-self-state.mjs"; // #1743
 import { recognizeDyingAbility, describeDyingAbility } from "./npc-dying-abilities.mjs";
 
 const CONDITION_SET = new Set(KNOWN_CONDITION_SLUGS);
@@ -784,7 +784,9 @@ function parseUnsafe(item) {
  * -- it never reads the ability's prose. Effect families get the linked
  * effect's own #914 summary when the caller has one; a heal states its
  * formula and the creature's current HP percentage. */
-export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null, allyNames = [], corpse = null, targetHp = null, blast = null, targetName = null, side = null, dying = null, checkHeal = null, swallow = null } = {}) {
+export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null, allyNames = [], corpse = null, targetHp = null, blast = null, targetName = null, side = null, dying = null, checkHeal = null, swallow = null, timedEntry = null, timedActor = null } = {}) {
+  // #1743: a timed self-state describes itself from its reviewed entry (duration, early end, recharge).
+  if (descriptor.family === "timedSelfState") return timedEntry ? describeTimedSelfState(timedEntry, timedActor, { hpFraction }) : "timed self-state (reviewed entry)";
   // #1421: Swallow Whole names the grabbed creature, the DC and the listed damage.
   if (descriptor.family === "swallowWhole") return describeSwallowWhole(descriptor.params, swallow ?? {});
   // #1176: a Tinker entry names its target, DC and mode.

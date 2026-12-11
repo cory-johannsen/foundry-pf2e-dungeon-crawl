@@ -1,6 +1,6 @@
 {
-  "offeredCount": 109,
-  "notOfferedCount": 602,
+  "offeredCount": 120,
+  "notOfferedCount": 591,
   "familyCounts": {
     "allyEffectArea": 7,
     "allyHeal": 5,
@@ -10,21 +10,22 @@
     "corpseExtractBones": 1,
     "corpseTempHp": 1,
     "dyingFeed": 1,
-    "linkedEffectSelf": 6,
+    "linkedEffectSelf": 5,
     "selfEffectAction": 26,
-    "selfHeal": 53
+    "selfHeal": 53,
+    "timedSelfState": 12
   },
   "shapeCounts": {
     "characterLinkedEffect": 37,
     "conditionalRider": 60,
-    "handledElsewhere": 72,
-    "multiStep": 17,
+    "handledElsewhere": 75,
+    "multiStep": 14,
     "notSelfBuff": 97,
     "requirementPredicate": 100,
-    "selfEffectOutsideGrammar": 37,
+    "selfEffectOutsideGrammar": 27,
     "statefulResource": 8,
     "strikeRider": 45,
-    "unmodeledTarget": 129
+    "unmodeledTarget": 128
   },
   "remainder": {
     "ranked": [
@@ -62,13 +63,6 @@
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
         "ticket": 1684
-      },
-      {
-        "ability": "Death Gasp",
-        "creatureCount": 8,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1743
       },
       {
         "ability": "Sandstorm",
@@ -399,13 +393,6 @@
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
         "ticket": 1668
-      },
-      {
-        "ability": "Ectoplasmic Form",
-        "creatureCount": 2,
-        "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
-        "ticket": 1743
       },
       {
         "ability": "Feed on Magic",
@@ -1445,8 +1432,8 @@
       {
         "ability": "Forest Step",
         "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1743
       },
       {
@@ -2150,8 +2137,8 @@
       {
         "ability": "Ride the Moonbeams",
         "creatureCount": 1,
-        "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1743
       },
       {
@@ -2243,15 +2230,8 @@
       {
         "ability": "Shadow Step",
         "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1743
-      },
-      {
-        "ability": "Shed Armor",
-        "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1743
       },
       {
@@ -2764,7 +2744,6 @@
     "Crush Chitin": 1684,
     "Damned Restoration": 1759,
     "Davai!": 1760,
-    "Death Gasp": 1743,
     "Debilitating Strike": 1701,
     "Defensive Slam": 1747,
     "Demon-Touched Weapon": 1700,
@@ -2785,7 +2764,6 @@
     "Dueling Dance": 1686,
     "Dunk in Wax": 1744,
     "Eat a Pickle": 1759,
-    "Ectoplasmic Form": 1743,
     "Engaging Duel": 1760,
     "Enraging Whistle": 1758,
     "Evoke Fault": 1760,
@@ -2924,7 +2902,6 @@
     "Share Defenses": {
       "neverOffered": "requires a creature riding the shantak (mounting state, not modeled)"
     },
-    "Shed Armor": 1743,
     "Shelyn's Thanks": {
       "neverOffered": "it is a haunt's trigger on being disabled and gives the Hope or Despair campaign result to the disabler's allies; neither a haunt being disabled nor that result is modelled, so it cannot be evaluated"
     },
@@ -3797,10 +3774,8 @@
     {
       "creature": "Jitterbone Contortionist",
       "ability": "Death Gasp",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "timedSelfState",
+      "summary": "holds its breath for up to 8 rounds, becoming undead and immune to bleed, death effects, disease, paralyzed, poison and sleep; no early end (it ends if the creature drops to 0 HP)"
     },
     {
       "creature": "Lacedon",
@@ -3849,18 +3824,14 @@
     {
       "creature": "Relictner Eroder",
       "ability": "Death Gasp",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "timedSelfState",
+      "summary": "holds its breath for up to 12 rounds, becoming undead and immune to bleed, death effects, disease, paralyzed, poison and sleep; no early end (it ends if the creature drops to 0 HP)"
     },
     {
       "creature": "Shadern Immolator",
       "ability": "Death Gasp",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "timedSelfState",
+      "summary": "holds its breath for up to 8 rounds, becoming undead and immune to bleed, death effects, disease, paralyzed, poison and sleep; no early end (it ends if the creature drops to 0 HP)"
     },
     {
       "creature": "Vetalarana Emergent",
@@ -4846,10 +4817,8 @@
     {
       "creature": "Elder Wyrmwraith",
       "ability": "Ectoplasmic Form",
-      "family": null,
-      "summary": null,
-      "shape": "multiStep",
-      "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+      "family": "timedSelfState",
+      "summary": "assumes a physical ectoplasmic form for 1d4 rounds (AC 52, 125 temporary HP, loses incorporeal, precision immunity and resistances); can end it early as a free action; can't use it again for 1d4 rounds after it ends"
     },
     {
       "creature": "Empyreal Archdragon",
@@ -5184,10 +5153,8 @@
     {
       "creature": "Wyrmwraith",
       "ability": "Ectoplasmic Form",
-      "family": null,
-      "summary": null,
-      "shape": "multiStep",
-      "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+      "family": "timedSelfState",
+      "summary": "assumes a physical ectoplasmic form for 1d4 rounds (AC 43, 100 temporary HP, loses incorporeal, precision immunity and resistances); can end it early as a free action; can't use it again for 1d4 rounds after it ends"
     },
     {
       "creature": "Zinba",
@@ -5302,10 +5269,8 @@
     {
       "creature": "Gray Gardener Enforcer",
       "ability": "Death Gasp",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "timedSelfState",
+      "summary": "holds its breath for up to 5 + Constitution modifier rounds, becoming undead and immune to bleed, death effects, disease, paralyzed, poison and sleep; no early end (it ends if the creature drops to 0 HP)"
     },
     {
       "creature": "Carl The Cobbler",
@@ -5521,8 +5486,11 @@
       "ability": "Forest Step",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "timedTeleport"
+      ]
     },
     {
       "creature": "Angazhani",
@@ -5535,10 +5503,8 @@
     {
       "creature": "Angheuvore Flesh-Gnawer",
       "ability": "Death Gasp",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "timedSelfState",
+      "summary": "holds its breath for up to 8 rounds, becoming undead and immune to bleed, death effects, disease, paralyzed, poison and sleep; no early end (it ends if the creature drops to 0 HP)"
     },
     {
       "creature": "Caulborn",
@@ -5584,10 +5550,8 @@
     {
       "creature": "Etioling Blightmage",
       "ability": "Death Gasp",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "timedSelfState",
+      "summary": "holds its breath for up to 8 rounds, becoming undead and immune to bleed, death effects, disease, paralyzed, poison and sleep; also incorporeal with a fly Speed of 25 and resistance 10 to all damage, and can't cast spells while it lasts; no early end (it ends if the creature drops to 0 HP)"
     },
     {
       "creature": "Giant Skunk",
@@ -5611,10 +5575,8 @@
     {
       "creature": "Gurgist Mauler",
       "ability": "Death Gasp",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "timedSelfState",
+      "summary": "holds its breath for up to 9 rounds, becoming undead and immune to bleed, death effects, disease, paralyzed, poison and sleep; no early end (it ends if the creature drops to 0 HP)"
     },
     {
       "creature": "Huldra",
@@ -5638,10 +5600,8 @@
     {
       "creature": "Lifeleecher Brawler",
       "ability": "Death Gasp",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "timedSelfState",
+      "summary": "holds its breath for up to 11 rounds, becoming undead and immune to bleed, death effects, disease, paralyzed, poison and sleep; no early end (it ends if the creature drops to 0 HP)"
     },
     {
       "creature": "Love Siktempora",
@@ -6039,8 +5999,11 @@
       "ability": "Ride the Moonbeams",
       "family": null,
       "summary": null,
-      "shape": "multiStep",
-      "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "timedTeleport"
+      ]
     },
     {
       "creature": "Naunet",
@@ -6416,10 +6379,8 @@
     {
       "creature": "Troll Warleader",
       "ability": "Shed Armor",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "timedSelfState",
+      "summary": "cuts its armor loose: heals 60 HP, AC drops to 26 and it gains All-Around Vision (can't be flanked) for 1 hour; can't be used again for 1 hour"
     },
     {
       "creature": "Vampire Mastermind",
@@ -6911,8 +6872,8 @@
     {
       "creature": "Iloise (7-8)",
       "ability": "Death Gasp",
-      "family": "linkedEffectSelf",
-      "summary": "self-buff (effect)"
+      "family": "timedSelfState",
+      "summary": "holds its breath for up to 5 + Constitution modifier rounds, becoming undead and immune to bleed, death effects, disease, paralyzed, poison and sleep; no early end (it ends if the creature drops to 0 HP)"
     },
     {
       "creature": "Ralthiss (3-4)",
@@ -8645,8 +8606,11 @@
       "ability": "Shadow Step",
       "family": null,
       "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "timedTeleport"
+      ]
     },
     {
       "creature": "Cythnophorian",

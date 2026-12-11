@@ -235,6 +235,49 @@ export function buildShedArmorEffect() {
   };
 }
 
+const plural = (n, unit) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+const ETIOLING_EFFECT_ID = "5x0XpNftvx9uGbXt";
+
+/** How long the state lasts, in words (a breath duration uses the creature's own number when `actor` is given;
+ * a Death Gasp lasts as long as the creature holds its breath, up to this). */
+function lastsText(entry, actor) {
+  const d = entry.duration;
+  if (d.kind === "dice") return `${d.value} rounds`;
+  if (d.kind === "statedCap") return `up to ${plural(d.value, "round")}`;
+  if (d.kind === "breath") {
+    const rounds = actor ? durationRounds(entry, actor) : null;
+    return rounds != null ? `up to ${plural(rounds, "round")} (5 + Constitution modifier)` : "up to 5 + Constitution modifier rounds";
+  }
+  if (d.kind === "seconds") return d.value % 3600 === 0 ? plural(d.value / 3600, "hour") : plural(Math.round(d.value / 60), "minute");
+  return plural(d.value, "round");
+}
+
+/**
+ * The deterministic one-line description of a non-teleport entry the reasoning model sees (it never reads the
+ * ability's prose): what the state does, how long it lasts, whether and how it can be ended early, and the
+ * recharge or lockout that follows. `actor` supplies the Constitution modifier of a breath duration;
+ * `hpFraction` adds the current HP of a healing entry.
+ */
+export function describeTimedSelfState(entry, actor = null, { hpFraction = null } = {}) {
+  const lasts = lastsText(entry, actor);
+  const frac = hpFraction != null ? ` (now at ${Math.round(hpFraction * 100)}% HP)` : "";
+  if (entry.name === "Ectoplasmic Form") {
+    const { ectoplasmicFormAC: ac, ectoplasmicFormTempHP: temp } = entry.setup?.flags ?? {};
+    const end = entry.earlyEnd ? "can end it early as a free action" : "no early end";
+    return `assumes a physical ectoplasmic form for ${lasts} (AC ${ac}, ${temp} temporary HP, loses incorporeal, precision immunity and resistances); ${end}; can't use it again for ${entry.recharge.formula} rounds after it ends`;
+  }
+  if (entry.name === "Death Gasp") {
+    const etioling = String(entry.effect?.uuid ?? "").endsWith(ETIOLING_EFFECT_ID);
+    const extra = etioling ? "; also incorporeal with a fly Speed of 25 and resistance 10 to all damage, and can't cast spells while it lasts" : "";
+    return `holds its breath for ${lasts}, becoming undead and immune to bleed, death effects, disease, paralyzed, poison and sleep${extra}; no early end (it ends if the creature drops to 0 HP)`;
+  }
+  if (entry.name === "Shed Armor") {
+    const hour = entry.lockoutSeconds % 3600 === 0 ? plural(entry.lockoutSeconds / 3600, "hour") : plural(Math.round(entry.lockoutSeconds / 60), "minute");
+    return `cuts its armor loose: heals ${entry.heal} HP${frac}, AC drops to 26 and it gains All-Around Vision (can't be flanked) for ${lasts}; can't be used again for ${hour}`;
+  }
+  return `${entry.name} for ${lasts}`;
+}
+
 /** The `parseSelfAbility` descriptor for a (non-teleport) entry: family `timedSelfState`; the executor
  * (dungeon-combat.mjs applyNpcTimedSelfState) reads everything else from the entry by `entryKey`. The
  * recharge is the executor's (it starts when the state ends), so `rechargeFormula` stays null. */

@@ -124,11 +124,11 @@ git commit -m "feat: teleports with heals, preconditions and granted Speed (Refs
 - Modify: the model-facing description for each entry (duration, early-end option; the `describeNpcSelfAbility` path in `scripts/npc-self-parse.mjs`), `tests/fixtures/` audit rows (the rows leave `multiStep` and `selfEffectOutsideGrammar`; regenerate with the audit tools and review the diff)
 - Test: `tests/npc-timed-self-state-vocabulary.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** each entry's description names its duration and early end; the self-ability audit fixture shows the rows modeled and a new unreviewed variant fails the audit test.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-timed-self-state-vocabulary.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** each entry's description names its duration and early end; the self-ability audit fixture shows the rows modeled and a new unreviewed variant fails the audit test.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-timed-self-state-vocabulary.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: timed self-state vocabulary and audit rows (Refs #1743)"

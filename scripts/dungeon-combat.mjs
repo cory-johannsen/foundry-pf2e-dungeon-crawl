@@ -109,7 +109,7 @@ import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfir
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { loadCorpseTable } from "./npc-corpse-table.mjs"; // #1685
-import { loadTimedTable, getTimedTable, timedEntryFor, durationSpec, durationFromSpec, teleportPreconditionHolds, lockedOut, lockoutStamp, buildShedArmorEffect, LOCKOUT_FLAG } from "./npc-timed-self-state.mjs"; // #1743
+import { loadTimedTable, getTimedTable, timedEntryFor, durationSpec, durationFromSpec, describeTimedSelfState, teleportPreconditionHolds, lockedOut, lockoutStamp, buildShedArmorEffect, LOCKOUT_FLAG } from "./npc-timed-self-state.mjs"; // #1743
 import { isInhabiting, loadInhabitTable, inhabitEntryFor, inhabitEntries, performInhabit, performAbandon, reconcileInhabit, dropInhabitRestricted, inhabitExecutionRefusal } from "./inhabit-body.mjs"; // #1674
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { charmCandidates, endCharmOnHostileAction, counteractSpellMarkers } from "./npc-spell-outcome.mjs";
@@ -22287,7 +22287,8 @@ async function timedSelfStateEntries(combat, combatant, item, descriptor, base) 
   const hp = combatant.actor?.system?.attributes?.hp;
   if (entry.heal && !(typeof hp?.value === "number" && hp.max > 0 && hp.value < hp.max)) return [];
   if (!(await timedEffectSource(entry))) return [];
-  return [{ ...base, targetId: null, affectedIds: [combatant.id], summary: `uses ${item.name}` }];
+  const hpFraction = entry.heal && hp.max > 0 ? hp.value / hp.max : null;
+  return [{ ...base, hpFraction, targetId: null, affectedIds: [combatant.id], summary: describeTimedSelfState(entry, combatant.actor, { hpFraction }) }];
 }
 
 /**
