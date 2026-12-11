@@ -1,0 +1,106 @@
+/**
+ * #1668: the Foundry-touching half of the NPC rage and frenzy family. The pure half (table, marker rules, temp
+ * HP and end rules) is npc-rage.mjs. Everything here takes its Foundry and dungeon-combat helpers as `deps`
+ * (dungeon-combat.mjs builds them), as npc-prose-execute.mjs does, so it is testable on plain objects.
+ *
+ * The rage is a module-made marker effect (slug `module-rage`) plus a record flag on the actor: `{ entryKey,
+ * itemId, markerId, grantedTo, startedAt, startedRound }`. Every exit goes through `endRage`, which clears the
+ * record first, so whoever gets there first does the work and a second path (the delete hook after our own
+ * deletion, combat end after an early end) is a no-op.
+ */
+import {
+  RAGE_FLAG, RAGE_MARKER_SLUG, rageEntryFor, getRageTable, rageMarkerRules, grantedTempHp, applyTempHp, tempHpAfterRage,
+  rageEnds, rageDismissible, descriptorFromRageEntry, describeRage,
+} from "./npc-rage.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+
+/** The actor's live rage record, or null. */
+export const rageRecordOf = (actor) => actor?.getFlag?.(MODULE_ID, RAGE_FLAG) ?? null;
+
+const tempOf = (actor) => Number(actor?.system?.attributes?.hp?.temp) || 0;
+const markerOn = (actor, id) => (actor?.itemTypes?.effect ?? []).find((e) => e.id === id) ?? null;
+const entryByKey = (key) => getRageTable().find((e) => e.key === key) ?? null;
+
+/**
+ * Whether `item` is a reviewed rage-family ability the creature can start right now: `{ descriptor, entry }` or
+ * null. Needs a table entry matching the item's hash, a recharged ability, each of the entry's requirements, and
+ * (for a rage) no live rage, no Fatigued, and an enemy to perceive when the rage would end without one. A
+ * temp-HP-only entry (Renewed Vigor) needs only to raise the temp HP.
+ */
+export function rageCandidate(combat, combatant, item, deps) {
+  const entry = rageEntryFor(item);
+  if (!entry) return null;
+  const actor = combatant?.actor;
+  if (!deps.isAbilityRecharged(combat, combatant.id, deps.actionItemSlug(item))) return null;
+  if (!entry.requirements.every((p) => deps.requirementHolds(p, actor, [], { combat, combatantId: combatant.id }))) return null;
+  if (entry.startsRage) {
+    if (rageRecordOf(actor) || (actor?.itemTypes?.effect ?? []).some((e) => e.flags?.[MODULE_ID]?.[RAGE_FLAG])) return null;
+    if (deps.hasCondition(actor, "fatigued")) return null;
+    if (entry.endsWhen.includes("noPerceivedEnemies") && !deps.enemiesPerceived(combat, combatant)) return null;
+  } else if (applyTempHp(tempOf(actor), grantedTempHp(entry, actor)).grantedTo === 0) {
+    return null;
+  }
+  return { descriptor: descriptorFromRageEntry(entry), entry };
+}
+
+/** The self entries for a rage-family item: the start entry (when it fits the actions left) and, while this
+ * item's rage lives and the creature may stop it, a free Dismiss entry. `base` carries the item fields. */
+export function rageEntries(combat, combatant, item, descriptor, base, actionsRemaining, deps) {
+  const out = [];
+  const actor = combatant.actor;
+  const record = rageRecordOf(actor);
+  const live = rageCandidate(combat, combatant, item, deps);
+  if (live && live.entry.key === descriptor.params.entryKey && live.descriptor.cost <= actionsRemaining) {
+    out.push({ ...base, targetId: null, affectedIds: [combatant.id], entryKey: live.entry.key, summary: describeRage(live.entry, actor) });
+  }
+  const entry = record?.itemId === item.id ? entryByKey(record.entryKey) : null;
+  if (entry && rageDismissible(entry)) {
+    out.push({
+      ...base, slug: `${base.slug}:dismiss`, name: `Dismiss ${item.name}`, cost: 0, traits: [], targetId: null, affectedIds: [combatant.id],
+      entryKey: entry.key, mode: "dismiss", summary: `ends the rage: temporary HP the rage gave are lost${entry.fatiguedAfter ? ", then Fatigued" : ""}`,
+    });
+  }
+  return out;
+}
+
+/**
+ * Starts a rage (or, for a temp-HP-only entry, grants the temp HP): re-resolves the candidate live, creates the
+ * marker first (a failure leaves everything unchanged), then writes the temp HP and the record, then posts the
+ * usage card. The cooldown starts when the rage ends, not now.
+ */
+export async function applyRage(combat, combatant, item, descriptor, deps) {
+  const live = rageCandidate(combat, combatant, item, deps);
+  if (!live || live.entry.key !== descriptor.params.entryKey) return { performed: false };
+  const { entry } = live;
+  const actor = combatant.actor;
+  const current = tempOf(actor);
+  const { next, grantedTo } = applyTempHp(current, grantedTempHp(entry, actor));
+  if (!entry.startsRage) {
+    try {
+      await deps.setTempHp(actor, next);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1668: ${item.name} failed:`, err?.message ?? err);
+      return { performed: false };
+    }
+    await deps.postUsage(item);
+    return { performed: true, attacks: 0, text: `uses ${item.name} (${next} temporary HP)`, tone: "success" };
+  }
+  const record = { entryKey: entry.key, itemId: item.id, grantedTo, startedAt: deps.now(), startedRound: combat.round, slug: RAGE_MARKER_SLUG };
+  let marker = null;
+  try {
+    marker = await deps.createMarker(combatant, item, combatant, rageMarkerRules(entry), entry.durationSeconds, {
+      name: "Rage (module)", slug: RAGE_MARKER_SLUG, flags: { [MODULE_ID]: { [RAGE_FLAG]: record } },
+    });
+    if (!marker) throw new Error("no marker was created");
+    if (next !== current) await deps.setTempHp(actor, next);
+    await actor.setFlag(MODULE_ID, RAGE_FLAG, { ...record, markerId: marker.id });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1668: starting ${item.name} failed:`, err?.message ?? err);
+    if (marker) await marker.delete?.().catch(() => {});
+    if (next !== current && tempOf(actor) === next) await deps.setTempHp(actor, current).catch(() => {});
+    return { performed: false };
+  }
+  await deps.postUsage(item);
+  return { performed: true, attacks: 0, text: `uses ${item.name}${next > current ? ` (${next} temporary HP)` : ""}`, tone: "success" };
+}

@@ -260,3 +260,62 @@ export const LEFT_OUT_RAGE = Object.freeze([
   { name: "Drunken Rage", actor: "Drunkard", descriptionHash: "0d98c7b5323cc0", owner: 1586, reason: "requires that the creature is drunk and ends when it sobers up (the module tracks neither)" },
   { name: "Scent of Blood", actor: "Beast Eidolon", descriptionHash: "15841c69d9f118", owner: 1586, reason: "requires a creature within scent range taking bleed damage (no predicate reads it)" },
 ]);
+
+/** The `parseSelfAbility` descriptor for an entry: family `rage`; the executor (npc-rage-execute.mjs) reads
+ * everything else from the entry by `entryKey`. */
+export function descriptorFromRageEntry(entry) {
+  return {
+    family: "rage",
+    cost: entry.cost,
+    frequency: null,
+    requirements: [],
+    rechargeFormula: null,
+    crossRecharge: null,
+    glowRider: false,
+    corpse: null,
+    conditions: [],
+    params: { entryKey: entry.key },
+  };
+}
+
+const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
+const BAN_WORDS = Object.freeze({
+  all: "can't use concentrate actions",
+  exceptSeek: "can't use concentrate actions except Seek",
+  exceptRage: "can't use concentrate actions except rage actions",
+  exceptSeekAndRage: "can't use concentrate actions except Seek and rage actions",
+  exceptSeekAndCast: "can't use concentrate actions except Seek and Casting a Spell",
+  exceptSeekRageAndCast: "can't use concentrate actions except Seek, rage actions and Casting a Spell",
+});
+const ENDS_WORDS = Object.freeze({ noPerceivedEnemies: "no enemy is perceivable", unconscious: "it falls unconscious" });
+
+/** The deterministic one-line description of an entry the reasoning model sees (it never reads the ability's
+ * prose): what the rage gives and costs, its restrictions, how it ends and what follows. `actor` supplies the
+ * level and Constitution of a formula temp HP. */
+export function describeRage(entry, actor = null) {
+  if (!entry.startsRage) return `gains ${actor ? grantedTempHp(entry, actor) : entry.tempHp} temporary HP (not raging; temporary HP does not stack)`;
+  const gains = [];
+  const temp = actor ? grantedTempHp(entry, actor) : typeof entry.tempHp === "number" ? entry.tempHp : null;
+  if (temp) gains.push(`${temp} temporary HP`);
+  else if (entry.tempHp && !actor) gains.push("temporary HP equal to level plus Constitution modifier");
+  if (entry.ac?.delta !== undefined) gains.push(`${signed(entry.ac.delta)} AC`);
+  else if (entry.ac?.absolute !== undefined) gains.push(`AC ${entry.ac.absolute}`);
+  if (entry.speedBonusFeet) gains.push(`+${entry.speedBonusFeet} ft Speed`);
+  for (const d of entry.damage ?? []) {
+    const what = d.applies === "melee" ? "melee" : d.applies === "weapon" ? d.weaponMatch : "Strike";
+    const parts = [d.bonus !== undefined ? `${d.bonus}${d.damageType ? ` ${d.damageType}` : ""}` : null, d.dice ? `${d.dice.formula} ${d.dice.type}` : null, d.persistent ? `${d.persistent.formula} persistent ${d.persistent.type}` : null].filter(Boolean);
+    gains.push(`+${parts.join(" and +")} damage with ${what} attacks`);
+  }
+  for (const w of entry.weakness ?? []) gains.push(`weakness ${w.type} ${w.value}`);
+  for (const m of entry.modifiers ?? []) gains.push(`${signed(m.value)} ${m.selector}`);
+  const ends = ["after 1 minute", ...entry.endsWhen.filter((c) => ENDS_WORDS[c]).map((c) => `when ${ENDS_WORDS[c]}`)];
+  const after = [entry.fatiguedAfter ? "then it is Fatigued" : null, entry.cooldown ? "can't rage again for a while" : null].filter(Boolean);
+  const bits = [
+    `starts a rage: ${gains.join(", ")}`,
+    BAN_WORDS[entry.concentrateBan] ?? null,
+    entry.noVoluntaryStop ? "can't stop raging by choice" : null,
+    `ends ${ends.join(", ")}`,
+    ...after,
+  ].filter(Boolean);
+  return bits.join("; ");
+}

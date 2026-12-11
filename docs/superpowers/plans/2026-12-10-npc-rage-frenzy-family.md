@@ -89,11 +89,11 @@
 - `rageCandidate(combat, combatant, item): { descriptor, entry } | null`: null unless the table has an entry for the item, `isAbilityRecharged` holds, every `entry.requirements` holds through `npcSelfRequirementHolds`, the actor is not Fatigued and has no live `module-rage` marker. The self entry has `family: "rage"`, `cost: entry.cost`, `entryKey`.
 - Execution: re-resolve live; grant temp HP (`applyTempHp`, written to `system.attributes.hp.temp`); create the marker through `createTimedEffectFromRules(combatant, item, combatant, rageMarkerRules(entry), entry.durationSeconds, { name: "Rage (module)", flags })` with `flags[MODULE_ID].rage = { entryKey, itemId, grantedTo, startedRound, slug: "module-rage" }`; post the item's usage card; return `{ performed: true }`. Renewed Vigor (temp HP only, no marker rules) creates no marker and ends nothing.
 
-- [ ] **Step 1: Write failing tests:** offered for a raging-capable NPC with the right requirements; not offered when Fatigued, when a marker exists, on cooldown, or when the hash does not match; executing grants the temp HP (max rule), creates one marker with the entry's rules and the 60 s duration, records the grant, and does not start the cooldown yet; a failed marker creation leaves temp HP unchanged and returns `{ performed: false }`; Renewed Vigor grants 12 temp HP only.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-rage-offer.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the branches in both functions (copy the `swallowWhole` shape).
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1668: NPCs start a rage`.
+- [x] **Step 1: Write failing tests:** offered for a raging-capable NPC with the right requirements; not offered when Fatigued, when a marker exists, on cooldown, or when the hash does not match; executing grants the temp HP (max rule), creates one marker with the entry's rules and the 60 s duration, records the grant, and does not start the cooldown yet; a failed marker creation leaves temp HP unchanged and returns `{ performed: false }`; Renewed Vigor grants 12 temp HP only.
+- [x] **Step 2: Run** `npx vitest run tests/npc-rage-offer.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the branches in both functions (copy the `swallowWhole` shape).
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1668: NPCs start a rage`.
 
 ### Task 4: `endRage` and the end conditions
 

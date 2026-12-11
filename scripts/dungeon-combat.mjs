@@ -181,6 +181,8 @@ import {
   lastActionWas, usedAbilityRecently, heldCreatureTookDamage,
 } from "./creature-events.mjs"; // #1688
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
+import { loadRageTable } from "./npc-rage.mjs"; // #1668
+import { rageEntries, applyRage } from "./npc-rage-execute.mjs"; // #1668
 import { auraCenterPoint, candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
 import { extinguish as extinguishFireSource, fireSourcesInEmanation, fireSourcesOnScene } from "./fire-sources.mjs";
 import {
@@ -9118,6 +9120,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadCorpseTable(); // #1685: parseSelfAbility reads the reviewed exceptions synchronously
   await loadTimedTable(); // #1743: ... and the timed self-state table
   await loadOwnStateTable(); // #1686: parseSelfAbility reads the own-state table synchronously
+  await loadRageTable(); // #1668: ... and the rage table
   const inhabitTable = await loadInhabitTable(); // #1674
   await reconcileInhabit(actor, combat); // #1674: the record wins over a hand-toggled roll option
   const gridSize = combat.scene?.grid?.size ?? 100;
@@ -9169,6 +9172,14 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       if (descriptor.family === "ownState") {
         const own = await ownStateOffer(combat, combatant, item, descriptor, actionsRemaining);
         if (own) entries.push(own);
+        continue;
+      }
+      if (descriptor.family === "rage") {
+        // #1668: a reviewed rage or frenzy: its own start gate, and a free Dismiss while it lives.
+        entries.push(...rageEntries(combat, combatant, item, descriptor, {
+          itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "rage", cost: descriptor.cost, traits: featGatingTraits(item),
+          hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+        }, actionsRemaining, rageDeps(combat)));
         continue;
       }
       // #1063: Font of Death's 1-action release is checked per entry.
@@ -22306,6 +22317,23 @@ async function timedEffectSource(entry) {
   return null;
 }
 
+// --- #1668: the rage and frenzy family (npc-rage.mjs / npc-rage-execute.mjs) ----------------------------------
+
+/** The Foundry and combat helpers npc-rage-execute.mjs runs on. */
+function rageDeps(_combat) {
+  return {
+    actionItemSlug,
+    isAbilityRecharged,
+    requirementHolds: npcSelfRequirementHolds,
+    hasCondition: actorHasCondition,
+    enemiesPerceived: (combat, combatant) => detectableOpponents(combat, combatant).length > 0,
+    createMarker: createTimedEffectFromRules,
+    postUsage: postNpcSelfUsage,
+    setTempHp: (actor, value) => actor.update({ "system.attributes.hp.temp": value }),
+    now: () => globalThis.game?.time?.worldTime,
+  };
+}
+
 /** #1743: whether the entry's lockout (a world-time stamp on the actor) still holds. */
 const timedLockedOut = (actor, entry) => !!entry.lockoutSeconds && lockedOut(actor, entry.key, globalThis.game?.time?.worldTime);
 
@@ -23783,6 +23811,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   }
   await loadCorpseTable(); // #1685
   await loadTimedTable(); // #1743
+  await loadRageTable(); // #1668
   // #1688: a reviewed event-history ability (the history and its target are re-resolved live).
   if (candidate.family === "eventHistory") {
     const live = await eventHistoryCandidate(combat, combatant, item);
@@ -23808,6 +23837,9 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   // #1672: a requirement on the ability memory is re-checked (the memory may have been cleared since the offer).
   const memoryRequirements = descriptor.requirements.filter((p) => p.type === "abilityUsedSince");
   if (memoryRequirements.some((p) => !npcSelfRequirementHolds(p, actor, [], { combat, combatantId: combatant.id }))) return { performed: false };
+
+  // #1668: a reviewed rage or frenzy (re-resolved live inside the executor).
+  if (descriptor.family === "rage") return applyRage(combat, combatant, item, descriptor, rageDeps(combat));
 
   // #1743: a reviewed timed self-state runs its own set-up, usage card and end rules.
   if (descriptor.family === "timedSelfState") return applyNpcTimedSelfState(combat, combatant, item, descriptor, candidate);

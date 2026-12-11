@@ -43,6 +43,7 @@ import { recognizeCorpseTargeting, describeCorpseTargeting } from "./npc-corpse-
 import { corpseEntryFor, descriptorFromCorpseEntry } from "./npc-corpse-table.mjs"; // #1685
 import { timedEntryFor, descriptorFromTimedEntry, describeTimedSelfState } from "./npc-timed-self-state.mjs"; // #1743
 import { ownStateEntryFor, descriptorFromOwnStateEntry } from "./npc-own-state.mjs"; // #1686
+import { rageEntryFor, descriptorFromRageEntry, describeRage } from "./npc-rage.mjs"; // #1668
 import { recognizeDyingAbility, describeDyingAbility } from "./npc-dying-abilities.mjs";
 
 const CONDITION_SET = new Set(KNOWN_CONDITION_SLUGS);
@@ -614,6 +615,10 @@ function parseUnsafe(item) {
   // #1686: a reviewed own-state ability (pinned by name and description hash; the action count must match too).
   const ownEntry = ownStateEntryFor(item);
   if (ownEntry) return ownEntry.cost === cost ? descriptorFromOwnStateEntry(ownEntry, item) : null;
+  // #1668: a reviewed rage or frenzy (Rage, Tainted Rage, Divine Frenzy, Renewed Vigor ...) likewise; the
+  // action count is not in the hash either.
+  const rageEntry = rageEntryFor(item);
+  if (rageEntry) return rageEntry.cost === cost ? descriptorFromRageEntry(rageEntry) : null;
   const blocks = splitAbilityBlocks(html);
   if (blocks.trigger != null || blocks.other) return null;
   // A Frequency paragraph must also be the structured system.frequency.
@@ -788,9 +793,11 @@ function parseUnsafe(item) {
  * -- it never reads the ability's prose. Effect families get the linked
  * effect's own #914 summary when the caller has one; a heal states its
  * formula and the creature's current HP percentage. */
-export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null, allyNames = [], corpse = null, targetHp = null, blast = null, targetName = null, side = null, dying = null, checkHeal = null, swallow = null, timedEntry = null, timedActor = null } = {}) {
+export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null, allyNames = [], corpse = null, targetHp = null, blast = null, targetName = null, side = null, dying = null, checkHeal = null, swallow = null, timedEntry = null, timedActor = null, rageEntry = null } = {}) {
   // #1743: a timed self-state describes itself from its reviewed entry (duration, early end, recharge).
   if (descriptor.family === "timedSelfState") return timedEntry ? describeTimedSelfState(timedEntry, timedActor, { hpFraction }) : "timed self-state (reviewed entry)";
+  // #1668: a rage describes itself from its reviewed entry.
+  if (descriptor.family === "rage") return rageEntry ? describeRage(rageEntry) : "rage (reviewed entry)";
   // #1421: Swallow Whole names the grabbed creature, the DC and the listed damage.
   if (descriptor.family === "swallowWhole") return describeSwallowWhole(descriptor.params, swallow ?? {});
   // #1176: a Tinker entry names its target, DC and mode.
