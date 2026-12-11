@@ -77,11 +77,11 @@
 **Interfaces:**
 - Produces: the six entries named in Global Constraints (keys `never-fall|obrimar`, `lifedrinker|balor`, `thus-always-to-tyrants|fangwood-sentinel-corps`, `numbing-strike|lograsi`, `warded-casting|emaliza-zandivar`, `pallid-curse|sanctum-guardian`).
 
-- [ ] **Step 1: Write failing tests:** each real item in the fixture (copied from `tests/fixtures/npc-self-ability-slice.json`: the six built plus Recovery, Absorb Sin and the listed-out ones that appear in the slice) matches exactly its entry and a one-word change matches none; every heal formula, DC, effect UUID and the 25 HP in the table equals the item's own `@Damage` / `@Check` / `@UUID` / text; Recovery and Absorb Sin have no entry and appear in `LEFT_OUT` with their reasons from the findings; the validator accepts the shipped table.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-trigger-abilities-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Write the table** from the fixture texts; read the rules of the four linked effects from the installed pf2e packs and record in each `reviewer` what they already grant (see findings).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1699: reviewed trigger-ability table`.
+- [x] **Step 1: Write failing tests:** each real item in the fixture (copied from `tests/fixtures/npc-self-ability-slice.json`: the six built plus Recovery, Absorb Sin and the listed-out ones that appear in the slice) matches exactly its entry and a one-word change matches none; every heal formula, DC, effect UUID and the 25 HP in the table equals the item's own `@Damage` / `@Check` / `@UUID` / text; Recovery and Absorb Sin have no entry and appear in `LEFT_OUT` with their reasons from the findings; the validator accepts the shipped table.
+- [x] **Step 2: Run** `npx vitest run tests/npc-trigger-abilities-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Write the table** from the fixture texts; read the rules of the four linked effects from the installed pf2e packs and record in each `reviewer` what they already grant (see findings).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1699: reviewed trigger-ability table`.
 
 ### Task 3: Registry rows, new triggers, filters and Never Fall
 

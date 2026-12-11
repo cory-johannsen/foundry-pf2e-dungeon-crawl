@@ -1,0 +1,98 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-trigger-abilities.json (#1699)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "posInt": { "type": "integer", "minimum": 1 },
+    "degrees": { "type": "array", "minItems": 1, "items": { "enum": ["criticalSuccess", "success", "failure", "criticalFailure"] } },
+    "effect": {
+      "type": "object",
+      "required": ["uuid", "to"],
+      "additionalProperties": false,
+      "properties": {
+        "uuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$" },
+        "to": { "enum": ["target", "alliesInEmanation", "enemiesInEmanation", "self"] },
+        "on": { "$ref": "#/definitions/degrees" },
+        "choose": { "type": "object", "minProperties": 1, "additionalProperties": { "type": ["number", "string"] } }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "required": ["key", "name", "descriptionHash", "trigger", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^[a-z0-9-]+\\|[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "trigger": { "enum": ["reducedToZero", "died", "ownStrikeHit", "ownSpellCast", "ownDamageDealt"] },
+        "when": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "offGuardTarget": { "const": true },
+            "damageType": { "type": "string", "minLength": 1 },
+            "withinFeet": { "$ref": "#/definitions/posInt" }
+          }
+        },
+        "subject": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "relation": { "enum": ["any", "ally", "enemy"] },
+            "killedByReactor": { "const": true },
+            "wasLiving": { "const": true },
+            "levelAtLeast": { "type": "integer", "minimum": 0 },
+            "levelAtLeastReactor": { "const": true }
+          }
+        },
+        "healFormula": { "type": "string", "pattern": "^(?:\\d+|\\d+d\\d+(?:\\+\\d+)?)$" },
+        "standHp": { "$ref": "#/definitions/posInt" },
+        "tempHp": { "$ref": "#/definitions/posInt" },
+        "effects": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/effect" } },
+        "save": {
+          "type": "object",
+          "required": ["stat", "dc"],
+          "additionalProperties": false,
+          "properties": {
+            "stat": { "enum": ["fortitude", "reflex", "will"] },
+            "dc": { "$ref": "#/definitions/posInt" },
+            "enemiesOnly": { "const": true }
+          }
+        },
+        "resistance": {
+          "type": "object",
+          "required": ["amount", "types", "until"],
+          "additionalProperties": false,
+          "properties": {
+            "amount": { "$ref": "#/definitions/posInt" },
+            "types": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+            "until": { "const": "nextTurn" },
+            "flag": { "type": "string", "minLength": 1 }
+          }
+        },
+        "frequencyKind": { "enum": ["flag-day", "item"] },
+        "notes": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "notesOn": { "$ref": "#/definitions/degrees" },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "cost", "descriptionHash"],
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "cost": { "const": 0 },
+            "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" }
+          }
+        }
+      }
+    }
+  }
+}

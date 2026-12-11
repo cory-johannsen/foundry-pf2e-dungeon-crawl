@@ -15,6 +15,16 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 /** The triggers a table entry may name (the first two exist in npc-reactions.mjs, the rest are #1699's emitters). */
 export const TRIGGERS = Object.freeze(["reducedToZero", "died", "ownStrikeHit", "ownSpellCast", "ownDamageDealt"]);
 
+/** Items deliberately never offered, with why. Warning Hoot, Read the Cards, Blood Soak, Bloodletting, Unleash Psyche, Debilitating Strike and Precise Debilitations belong to other tickets. */
+export const LEFT_OUT = Object.freeze([
+  { name: "Recovery", reason: "the Spiral Seal is a hazard, not a creature combatant, so the reaction framework never reacts for it, and its data has no broken threshold field to test 'above its Broken Threshold' against" },
+  { name: "Absorb Sin", reason: "it needs a creature the atrixyl can smell with its true sin scent, and the item leaves which creatures are sinful to the GM; evaluating it would mean inventing a sin test" },
+  { name: "Chemical Fertilizer", reason: "its trigger is a creature Activating or being hit by an item with the alchemical trait, and the module holds no alchemical-item activation or alchemical trait on an item hit" },
+  { name: "Primal Sink", reason: "its trigger is a save against a primal effect, and the module holds no primal trait on an effect, so the trigger cannot be evaluated" },
+  { name: "Shelyn's Thanks", reason: "it is a haunt's trigger on being disabled and gives the Hope or Despair campaign result to the disabler's allies; neither a haunt being disabled nor that result is modelled, so it cannot be evaluated" },
+  { name: "Ancestral Response", reason: "its trigger is a creature on the Material Plane calling out for Sie Goluo and it teleports him there; a call out and the plane-crossing arrival cannot be evaluated" },
+]);
+
 export const NEVER_FALL_SECONDS = 86400;
 const WARD_TYPES = Object.freeze(["acid", "cold", "electricity", "fire"]);
 

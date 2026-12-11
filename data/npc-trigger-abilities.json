@@ -1,0 +1,191 @@
+{
+  "version": 1,
+  "note": "#1699: reviewed trigger abilities, pinned to the pf2e 8.7.2 item text by descriptionHash. Each number is the item's own.",
+  "entries": [
+    {
+      "key": "never-fall|obrimar",
+      "name": "Never Fall",
+      "descriptionHash": "069f90ca009c9f",
+      "trigger": "reducedToZero",
+      "standHp": 25,
+      "frequencyKind": "flag-day",
+      "reviewer": "Checked against the pf2e 8.7.2 text (Obrimar, hells-destiny-bestiary): trigger 'Hit Points are reduced to 0 for the first time that day', effect 'remains standing with @Damage[25[healing]] Hit Points'. The item has no frequency (null), so the once-a-day rule rides on the actor flag neverFall.usedAt (available again 86400 s later). No linked effect. Free action, no reaction spent.",
+      "fixture": {
+        "name": "Never Fall",
+        "cost": 0,
+        "descriptionHash": "069f90ca009c9f"
+      }
+    },
+    {
+      "key": "lifedrinker|balor",
+      "name": "Lifedrinker",
+      "descriptionHash": "186b16f2c37cda",
+      "trigger": "died",
+      "subject": {
+        "relation": "any",
+        "killedByReactor": true,
+        "wasLiving": true,
+        "levelAtLeast": 15
+      },
+      "healFormula": "10d8+80",
+      "reviewer": "Checked against the pf2e 8.7.2 text (Balor, pathfinder-bestiary): trigger 'The balor kills a living creature that is at least 15th level', effect regains @Damage[(10d8+80)[healing]]. The item has no frequency and no linked effect; any victim relation counts (the text says a living creature). Free action, no reaction spent.",
+      "fixture": {
+        "name": "Lifedrinker",
+        "cost": 0,
+        "descriptionHash": "186b16f2c37cda"
+      }
+    },
+    {
+      "key": "thus-always-to-tyrants|fangwood-sentinel-corps",
+      "name": "Thus Always to Tyrants",
+      "descriptionHash": "00d10ccb9fa672",
+      "trigger": "died",
+      "subject": {
+        "relation": "enemy",
+        "killedByReactor": true,
+        "levelAtLeastReactor": true
+      },
+      "save": {
+        "stat": "will",
+        "dc": 18,
+        "enemiesOnly": true
+      },
+      "frequencyKind": "item",
+      "effects": [
+        {
+          "uuid": "Compendium.pf2e.bestiary-effects.Item.MMTeeCVAr6rDgYtI",
+          "to": "alliesInEmanation",
+          "choose": {
+            "targetType": 1
+          }
+        },
+        {
+          "uuid": "Compendium.pf2e.bestiary-effects.Item.MMTeeCVAr6rDgYtI",
+          "to": "enemiesInEmanation",
+          "on": [
+            "failure",
+            "criticalFailure"
+          ],
+          "choose": {
+            "targetType": -1
+          }
+        }
+      ],
+      "reviewer": "Checked against the pf2e 8.7.2 text (Fangwood Sentinel Corps, lost-omens-bestiary): trigger 'reduce an enemy with a level equal to or greater than their own to 0 Hit Points', once per hour (frequency PT1H), allies in a 15-foot emanation gain +1 status to attack rolls for 1 round, each enemy there makes a Will DC 18 save or takes a -1 penalty to attack rolls for 1 round. Linked effect MMTeeCVAr6rDgYtI (Effect: Thus Always to Tyrants, 1 round, expires at turn start) already carries BOTH sides: a ChoiceSet targetType of 1 (ally) or -1 (enemy) feeding one FlatModifier status modifier to attack-roll. So no copy is built; the same effect is applied with the choice preset to 1 for allies and -1 for enemies that fail the save. The save text offers no success-degree effect, so a failure and a critical failure both apply the -1.",
+      "fixture": {
+        "name": "Thus Always to Tyrants",
+        "cost": 0,
+        "descriptionHash": "00d10ccb9fa672"
+      }
+    },
+    {
+      "key": "numbing-strike|lograsi",
+      "name": "Numbing Strike",
+      "descriptionHash": "155f9345ca0d05",
+      "trigger": "ownStrikeHit",
+      "when": {
+        "offGuardTarget": true
+      },
+      "effects": [
+        {
+          "uuid": "Compendium.pf2e.bestiary-effects.Item.cBxjqExA5RZ4UNAz",
+          "to": "target"
+        }
+      ],
+      "reviewer": "Checked against the pf2e 8.7.2 text (Lograsi, revenge-of-the-runelords-bestiary): trigger 'Strike hits an Off-Guard creature and deals damage' (Off-Guard is read before the hit, damage must be above 0); the target becomes Clumsy 1 and takes a -10 foot status penalty to its Speeds until the end of Lograsi's next turn. Linked effect cBxjqExA5RZ4UNAz (Effect: Numbing Strike) already grants both: a GrantItem of Clumsy (value 1) and a FlatModifier -10 status on all-speeds. Its duration is 1 round expiring at turn-end of the effect's owner (the target), not Lograsi's turn, so the executor must anchor the expiry to Lograsi's next turn end. No item frequency.",
+      "fixture": {
+        "name": "Numbing Strike",
+        "cost": 0,
+        "descriptionHash": "155f9345ca0d05"
+      }
+    },
+    {
+      "key": "warded-casting|emaliza-zandivar",
+      "name": "Warded Casting",
+      "descriptionHash": "198d532ac5c49f",
+      "trigger": "ownSpellCast",
+      "tempHp": 20,
+      "resistance": {
+        "amount": 20,
+        "types": [
+          "acid",
+          "cold",
+          "electricity",
+          "fire"
+        ],
+        "until": "nextTurn",
+        "flag": "resistance"
+      },
+      "frequencyKind": "item",
+      "effects": [
+        {
+          "uuid": "Compendium.pf2e.bestiary-effects.Item.dLqBmcqrLnw0lPHK",
+          "to": "self"
+        }
+      ],
+      "reviewer": "Checked against the pf2e 8.7.2 text (Emaliza Zandivar, age-of-ashes-bestiary): trigger 'Emaliza Casts a Spell', once per round, gains 20 temporary Hit Points and resistance 20 to either acid, cold, electricity, or fire until the beginning of her next turn. The item's own selfEffect dLqBmcqrLnw0lPHK (Effect: Warded Casting, 1 round, expires at turn start) already grants both: a TempHP 20 rule and a Resistance 20 whose type is the ChoiceSet flag 'resistance' (acid, cold, electricity, fire). So the module presets that choice to the chosen ward type rather than writing its own resistance. Type choice is chooseWardType over the opponents' Strike types.",
+      "fixture": {
+        "name": "Warded Casting",
+        "cost": 0,
+        "descriptionHash": "198d532ac5c49f"
+      }
+    },
+    {
+      "key": "pallid-curse|sanctum-guardian",
+      "name": "Pallid Curse",
+      "descriptionHash": "0e8d1a38797c00",
+      "trigger": "ownDamageDealt",
+      "when": {
+        "damageType": "void",
+        "withinFeet": 30
+      },
+      "save": {
+        "stat": "fortitude",
+        "dc": 32
+      },
+      "frequencyKind": "item",
+      "effects": [
+        {
+          "uuid": "Compendium.pf2e.bestiary-effects.Item.mJCiOTLp9eLxxsjb",
+          "to": "target",
+          "on": [
+            "success"
+          ]
+        },
+        {
+          "uuid": "Compendium.pf2e.bestiary-effects.Item.iZgvkZJ14Su7jWNE",
+          "to": "target",
+          "on": [
+            "failure"
+          ],
+          "choose": {
+            "pallidCurse": 5
+          }
+        },
+        {
+          "uuid": "Compendium.pf2e.bestiary-effects.Item.iZgvkZJ14Su7jWNE",
+          "to": "target",
+          "on": [
+            "criticalFailure"
+          ],
+          "choose": {
+            "pallidCurse": 10
+          }
+        }
+      ],
+      "notes": [
+        "Pallid Curse (failure): if the target dies while the curse remains, the curse ends and the target rises as an undead of the same level that the GM picks, serving Urgathoa; if destroyed in that form it reverts to its original living form at Dying 3. Not automated."
+      ],
+      "notesOn": [
+        "failure",
+        "criticalFailure"
+      ],
+      "reviewer": "Checked against the pf2e 8.7.2 text (Sanctum Guardian, bastion-of-blasphemies-bestiary): trigger 'deals void damage on a creature within 30 feet', once per day, Fortitude DC 32; critical success nothing; success Sickened 1 and weakness to void 5 until the end of its next turn; failure Sickened 2 and weakness to void 5 with unlimited duration plus the rise-as-undead and revert-to-Dying-3 sentences; critical failure as failure but weakness to void 10. Linked effect mJCiOTLp9eLxxsjb (Success): GrantItem Sickened (default value 1) plus Weakness void 5, 1 round expiring turn-end of the target. Linked effect iZgvkZJ14Su7jWNE (Failure): unlimited duration, a ChoiceSet pallidCurse of 5 (failure) or 10 (critical failure) feeding Weakness void, and a Sickened GrantItem altered to badge-value 2. So no copy is needed for the critical failure: the same effect is applied with the choice preset to 10. The effects already grant the Sickened values; do not add Sickened separately. The undead-rise sentences are only a GM note on failure and critical failure.",
+      "fixture": {
+        "name": "Pallid Curse",
+        "cost": 0,
+        "descriptionHash": "0e8d1a38797c00"
+      }
+    }
+  ]
+}
