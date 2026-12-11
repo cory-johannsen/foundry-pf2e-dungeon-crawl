@@ -5,6 +5,7 @@ import { parseSelfAbility } from '../scripts/npc-self-parse.mjs';
 import { validateProseTable } from '../scripts/npc-prose-table.mjs';
 import { validateTriggerTable } from '../scripts/npc-trigger-abilities.mjs';
 import { validateEventTable } from '../scripts/npc-event-history.mjs';
+import { validateNearbyTable } from '../scripts/npc-nearby-creature.mjs';
 import { handlersFor, classifyRemainder, GAP_SHAPES, NON_GAP_SHAPES, auditRow, buildAudit, ratchetViolations, SCREENED_SHAPES, isOwned } from '../tools/npc-self-audit.mjs';
 
 const { entries } = JSON.parse(readFileSync(new URL('./fixtures/npc-self-ability-slice.json', import.meta.url), 'utf8'));
@@ -216,5 +217,32 @@ describe('handlersFor with the trigger-ability table (#1699)', () => {
   });
   it('classifyRemainder reports such a row as handledElsewhere with triggerAbility', () => {
     expect(classifyRemainder(asItem(slice[0]), [], undefined, undefined, table)).toMatchObject({ shape: 'handledElsewhere', handlers: expect.arrayContaining(['triggerAbility']) });
+  });
+});
+
+describe('handlersFor with the nearby-creature table (#1687)', () => {
+  const table = validateNearbyTable(JSON.parse(readFileSync(new URL('../data/npc-nearby-creature-abilities.json', import.meta.url), 'utf8'))).entries;
+  const slice = JSON.parse(readFileSync(new URL('./fixtures/npc-nearby-slice.json', import.meta.url), 'utf8')).entries;
+  const asItem = (f) => ({ name: f.name, type: 'action', system: f.item.system });
+  const offered = ['Feed on Despair', 'Consume Essence', 'Drink Emotions', 'Blood in the Water', 'Siphon Blood'];
+
+  it('names nearbyCreature as the handler of each of the five reviewed texts, and of nothing without the table', () => {
+    const five = slice.filter((f) => offered.includes(f.name) && f.actor !== 'Junth Rundel');
+    expect(five).toHaveLength(5);
+    for (const f of five) {
+      expect(handlersFor(asItem(f), [], undefined, undefined, undefined, table)).toContain('nearbyCreature');
+      expect(handlersFor(asItem(f), [], undefined, undefined, undefined, undefined)).not.toContain('nearbyCreature');
+    }
+  });
+  it('does not claim the left-out texts, nor a changed description', () => {
+    for (const f of slice.filter((x) => !offered.includes(x.name) || x.actor === 'Junth Rundel')) {
+      expect(handlersFor(asItem(f), [], undefined, undefined, undefined, table)).not.toContain('nearbyCreature');
+    }
+    const item = asItem(slice[0]);
+    item.system = { ...item.system, description: { value: `${item.system.description.value} changed` } };
+    expect(handlersFor(item, [], undefined, undefined, undefined, table)).not.toContain('nearbyCreature');
+  });
+  it('classifyRemainder reports such a row as handledElsewhere with nearbyCreature', () => {
+    expect(classifyRemainder(asItem(slice[0]), [], undefined, undefined, undefined, table)).toMatchObject({ shape: 'handledElsewhere', handlers: expect.arrayContaining(['nearbyCreature']) });
   });
 });

@@ -12,10 +12,12 @@ import { parseStrikePlusAbility } from "../scripts/npc-strike-shapes.mjs";
 import { matchProseEntry } from "../scripts/npc-prose-table.mjs";
 import { undyingMythEntryFor } from "../scripts/undying-myth.mjs";
 import { matchEventEntry, LEFT_OUT as EVENT_LEFT_OUT } from "../scripts/npc-event-history.mjs";
+import { matchNearbyEntry } from "../scripts/npc-nearby-creature.mjs";
 import { matchTriggerEntry, LEFT_OUT as TRIGGER_LEFT_OUT } from "../scripts/npc-trigger-abilities.mjs";
 import { timedEntryFor } from "../scripts/npc-timed-self-state.mjs"; // #1743
 import { LEFT_OUT as OWN_STATE_LEFT_OUT } from "../scripts/npc-own-state.mjs";
 import { rageEntryFor } from "../scripts/npc-rage.mjs"; // #1668
+import { LEFT_OUT as NEARBY_LEFT_OUT } from "../scripts/npc-nearby-creature.mjs"; // #1687
 
 const PARSERS = {
   summon: parseSummonAbility,
@@ -212,13 +214,6 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Soul Feeding": 1685,
   "One for All": 1758, // #1686: an adjacent-ally aura (pointer on #1590, owned by the area-ally ticket)
   "Restore My Masterpiece": 1759, // #1686: heals one chosen ally (pointer on #1759)
-  "Feed on Despair": 1687,
-  "Consume Confusion": 1687,
-  "Feed on Magic": 1687,
-  "Drink Emotions": 1687,
-  "Blood in the Water": 1687,
-  "Siphon Blood": 1687,
-  "Consume Essence": 1687,
   "Hunter's Onslaught": 1760,
   // #1587: the conditionalRider screen (spec
   // docs/superpowers/specs/2026-12-07-conditional-rider-screen-design.md).
@@ -250,6 +245,8 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   // #1688: abilities the event-history table reviewed and left out, each with its reason.
   // #1686: own-state abilities reviewed and never offered (the others left out are re-pointed above).
   ...Object.fromEntries(OWN_STATE_LEFT_OUT.filter((x) => x.neverOffered || ['Commanding Draw', 'Black Cat Curse'].includes(x.name)).map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),
+  // #1687: nearby-creature abilities reviewed and left out, each with its reason.
+  ...Object.fromEntries(NEARBY_LEFT_OUT.map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),
   // #1699: abilities the trigger table reviewed and left out, each with its reason.
   ...Object.fromEntries(TRIGGER_LEFT_OUT.map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),
   ...Object.fromEntries(EVENT_LEFT_OUT.map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),
@@ -269,7 +266,6 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Overdrive Engine": Object.freeze({ neverOffered: "a unique self-destruct (200 temp HP, a steam aura, then it explodes and dies)" }),
   // #1588: the multiStep screen (spec
   // docs/superpowers/specs/2026-12-07-multi-step-screen-design.md).
-  "Feed on Sorrow": 1687,
   "Word of Advice": 1759,
   "Words of Encouragement": 1759,
   "Consume Soul": 1701,
@@ -318,7 +314,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser
  * that throws counts as not matching. */
-export function handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable) {
+export function handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable) {
   const handlers = [];
   for (const [name, parse] of Object.entries(PARSERS)) {
     try {
@@ -348,6 +344,12 @@ export function handlersFor(item, proseEntries, undyingTable, eventTable, trigge
   // #1699: the reviewed trigger-ability table runs through the reaction framework as free actions.
   try {
     if (matchTriggerEntry(triggerTable, item)) handlers.push("triggerAbility");
+  } catch {
+    // not matched
+  }
+  // #1687: the reviewed nearby-creature table (scripts/npc-nearby-creature.mjs) offers its abilities by what is near.
+  try {
+    if (matchNearbyEntry(nearbyTable, item)) handlers.push("nearbyCreature");
   } catch {
     // not matched
   }
@@ -420,8 +422,8 @@ const PATTERNS = [
 
 /** Why `parseSelfAbility` does not offer `item`. Ordered: handledElsewhere,
  * then the pattern table; `unclassified` only if nothing matched. */
-export function classifyRemainder(item, proseEntries, undyingTable, eventTable, triggerTable) {
-  const handlers = handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable);
+export function classifyRemainder(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable) {
+  const handlers = handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable);
   if (handlers.length) return { shape: "handledElsewhere", blockedBy: null, handlers };
   const html = String(item?.system?.description?.value ?? "");
   const text = renderPlain(html);
@@ -440,7 +442,7 @@ export function classifyRemainder(item, proseEntries, undyingTable, eventTable, 
 /** One golden-audit row for a slice entry. Offered rows carry the family and
  * the deterministic summary the reasoning model sees; not-offered rows carry
  * the classifier's shape (and handlers, when another parser claims them). */
-export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable) {
+export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable) {
   const descriptor = parseSelfAbility(entry.item);
   const base = { creature: entry.actor, ability: entry.name };
   if (descriptor) {
@@ -450,7 +452,7 @@ export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerT
     const rageEntry = descriptor.family === "rage" ? rageEntryFor(entry.item) : null;
     return { ...base, family: descriptor.family, summary: describeNpcSelfAbility(descriptor, { ...(timedEntry ? { timedEntry } : {}), ...(rageEntry ? { rageEntry } : {}) }) };
   }
-  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable);
+  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable);
   return { ...base, family: null, summary: null, shape, blockedBy, ...(handlers ? { handlers } : {}) };
 }
 

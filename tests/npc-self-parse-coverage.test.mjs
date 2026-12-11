@@ -8,6 +8,7 @@ import { validateCorpseTable, setCorpseTable, LEFT_OUT_CORPSE_ABILITIES } from '
 import { validateTimedTable, setTimedTable } from '../scripts/npc-timed-self-state.mjs';
 import { validateOwnStateTable, setOwnStateTable, LEFT_OUT as OWN_STATE_LEFT_OUT } from '../scripts/npc-own-state.mjs';
 import { validateRageTable, setRageTable, LEFT_OUT_RAGE } from '../scripts/npc-rage.mjs';
+import { validateNearbyTable } from '../scripts/npc-nearby-creature.mjs';
 import { validateEventTable, LEFT_OUT as EVENT_LEFT_OUT } from '../scripts/npc-event-history.mjs';
 import { validateTriggerTable, LEFT_OUT as TRIGGER_LEFT_OUT } from '../scripts/npc-trigger-abilities.mjs';
 import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, SCREEN_ABILITY_TICKETS, UNMODELED_TARGET_GROUPS, isOwned } from '../tools/npc-self-audit.mjs';
@@ -59,7 +60,9 @@ const eventTable = validateEventTable(
 const triggerTable = validateTriggerTable(
   JSON.parse(readFileSync(new URL('../data/npc-trigger-abilities.json', import.meta.url), 'utf8')),
 ).entries;
-const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable));
+// #1687: the reviewed nearby-creature table.
+const nearbyTable = validateNearbyTable(JSON.parse(readFileSync(new URL('../data/npc-nearby-creature-abilities.json', import.meta.url), 'utf8'))).entries;
+const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable));
 if (process.env.UPDATE_NPC_SELF_AUDIT) {
   let existingTickets = {};
   let existingAbilityTickets = SCREEN_ABILITY_TICKETS;
@@ -160,7 +163,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(abilities).toHaveLength(10); // #1743: Ectoplasmic Form and Ride the Moonbeams are modeled
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
-    expect(t['Feed on Sorrow']).toBe(1687);
+    expect(t['Feed on Sorrow'].neverOffered).toMatch(/per-creature count/); // #1687: reviewed and left out
     expect(t['Word of Advice']).toBe(1759);
     expect(t['Consume Soul']).toBe(1701);
     expect(t['Ectoplasmic Form']).toBeUndefined(); // #1743: modeled (timedSelfState)
@@ -359,30 +362,32 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(golden.shapeTickets.statefulResource).toBe(1585);
   });
 
-  it('the requirementPredicate abilities map to #1684 / #1685 / #1687 / #1758-#1760, 23 are never offered (#1586, #1686, #1688)', () => {
+  it('the requirementPredicate abilities map to #1684 / #1685 / #1758-#1760, 25 are never offered (#1586, #1686, #1687, #1688)', () => {
     const ranked = golden.remainder.ranked.filter((x) => x.shape === 'requirementPredicate');
     const owners = {};
     const never = [];
     for (const g of ranked) {
       if (typeof g.neverOffered === 'string') { expect(g).not.toHaveProperty('ticket'); never.push(g.ability); } else (owners[g.ticket] ??= []).push(g.ability);
     }
-    expect(Object.keys(owners).sort()).toEqual(['1684', '1685', '1687', '1758', '1759', '1760']);
+    expect(Object.keys(owners).sort()).toEqual(['1684', '1685', '1758', '1759', '1760']);
     expect(owners[1684]).toHaveLength(13);
     expect(owners[1685]).toHaveLength(2); // #1685: Consume Flesh and Absorb Memories remain (the left-out variants)
     expect(owners[1686]).toBeUndefined(); // #1686: six built (own-state family), two re-pointed, four never offered
     expect(owners[1758]).toEqual(['One for All']);
     expect(owners[1759]).toEqual(['Restore My Masterpiece']);
-    expect(owners[1687]).toHaveLength(7);
+    expect(owners[1687]).toBeUndefined(); // #1687: five built (nearbyCreature), the rest never offered
     expect(owners[1688]).toBeUndefined(); // #1688 built two and left five out as never offered
     expect(owners[1760]).toEqual(["Hunter's Onslaught"]);
-    expect(never).toHaveLength(23);
-    expect(ranked).toHaveLength(48);
+    expect(never).toHaveLength(25);
+    expect(ranked).toHaveLength(43);
     const by = (a) => ranked.find((g) => g.ability === a);
     expect(by('Drink Blood').ticket).toBe(1684);
     expect(by('Consume Flesh').ticket).toBe(1685);
     expect(by('Twin Parry')).toBeUndefined(); // #1686: modeled (ownState family)
     expect(by('Consume Stone').neverOffered).toMatch(/Cling/);
-    expect(by('Feed on Despair').ticket).toBe(1687);
+    expect(by('Feed on Despair')).toBeUndefined(); // #1687: modeled (nearbyCreature)
+    expect(by('Feed on Magic').neverOffered).toMatch(/spell-cast/);
+    expect(by('Consume Confusion').neverOffered).toMatch(/Confused duration/);
     expect(by('My Turn!').neverOffered).toMatch(/similarity/);
     expect(by('Raise Bone Wall').neverOffered).toMatch(/Droskar/);
     expect(golden.shapeTickets.requirementPredicate).toBe(1586);

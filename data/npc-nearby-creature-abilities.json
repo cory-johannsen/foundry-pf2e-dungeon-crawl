@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "note": "#1687: reviewed nearby-creature ability variants (the five abilities of tests/fixtures/npc-nearby-slice.json, pf2e 8.7.2). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. requirements are creatureNear predicates evaluated by scripts/npc-nearby-creature.mjs; cost 0 is a free action. Frequency is the item's own. The items left out and why are LEFT_OUT in scripts/npc-nearby-creature.mjs.",
+  "entries": [
+    {
+      "key": "nearby-creature|feed-on-despair",
+      "name": "Feed on Despair",
+      "descriptionHash": "0e9cc4ce6dde14",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "creatureNear",
+          "within": 15,
+          "relation": "enemy",
+          "filter": {
+            "states": [
+              "fear-effect",
+              "drained",
+              "dying"
+            ]
+          }
+        }
+      ],
+      "healFormula": "2d8",
+      "rider": {
+        "kind": "basicSaveDamage",
+        "formula": "3d8",
+        "damageType": "void",
+        "save": "fortitude",
+        "dc": 25
+      },
+      "gmNote": "Feed on Despair: if the dread wisp has Gone Dark, its Dread Flickering reignites; this clause is not automated.",
+      "reviewer": "#1687 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-nearby-slice.json): Dread Wisp; 1 action, once per round (the item's own frequency); an enemy within 15 feet under a fear effect, Drained or Dying; regains 2d8, deals 3d8 void to that creature (basic Fortitude DC 25); the Gone Dark reignite clause is left to the GM note.",
+      "fixture": {
+        "name": "Feed on Despair",
+        "cost": 1,
+        "descriptionHash": "0e9cc4ce6dde14"
+      }
+    },
+    {
+      "key": "nearby-creature|consume-essence",
+      "name": "Consume Essence",
+      "descriptionHash": "117efc8c9c46ea",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "creatureNear",
+          "within": 5,
+          "relation": "any",
+          "filter": {
+            "traitOrName": {
+              "trait": "wood",
+              "name": "coiled conifer"
+            }
+          }
+        }
+      ],
+      "healFormula": "5d6",
+      "rider": {
+        "kind": "saveCondition",
+        "save": "fortitude",
+        "dc": 29,
+        "condition": "drained",
+        "failureValue": 1,
+        "criticalFailureValue": 2,
+        "saveOnlyWhenMatchedBy": "trait"
+      },
+      "reviewer": "#1687 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-nearby-slice.json): Spitting Sawfly; 1 action, once per day (the item's own frequency); adjacent (within 5 feet) to a creature with the wood trait or to a coiled conifer; regains 5d6; \"a targeted creature\" attempts a Fortitude DC 29 save or becomes Drained 1 (Drained 2 on a critical failure). The real Coiled Conifer (wardens-of-wildwood-bestiary, ~/pf2e-data pf2e-8.7.2) has traits elemental/mutant/plant/wood, so a conifer matches by trait and is saved against like any wood creature (the conservative reading); the name match is only a fallback for a conifer lacking the trait and is treated as sap (no save).",
+      "fixture": {
+        "name": "Consume Essence",
+        "cost": 1,
+        "descriptionHash": "117efc8c9c46ea"
+      }
+    },
+    {
+      "key": "nearby-creature|drink-emotions",
+      "name": "Drink Emotions",
+      "descriptionHash": "051e9064b97e59",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "creatureNear",
+          "within": 20,
+          "relation": "enemy",
+          "filter": {
+            "emotionEffect": true
+          }
+        }
+      ],
+      "healFormula": "1d4",
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.wL4QI1h4YvdHoOuG",
+      "reviewer": "#1687 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-nearby-slice.json): Unfeeling Empath; 1 action; an enemy under an emotion effect (an effect item with the emotion trait) within 20 feet; regains 1d4 and becomes emotionally excited for 3 rounds. Effect wL4QI1h4YvdHoOuG \"Effect: Drink Emotions\" confirmed in ~/pf2e-data bestiary-effects: duration 3 rounds (turn-start expiry), rules FlatModifier ac -1, FlatModifier attack +1 status, DamageDice 1d4 mental on melee-strike-damage, matching the item text exactly; it carries no TempHP rule.",
+      "fixture": {
+        "name": "Drink Emotions",
+        "cost": 1,
+        "descriptionHash": "051e9064b97e59"
+      }
+    },
+    {
+      "key": "nearby-creature|blood-in-the-water",
+      "name": "Blood in the Water",
+      "descriptionHash": "06bb3e75f7719b",
+      "cost": 0,
+      "requirements": [
+        {
+          "type": "creatureNear",
+          "within": 30,
+          "relation": "any",
+          "filter": {
+            "persistentDamage": "bleed"
+          }
+        }
+      ],
+      "turnStartOnly": true,
+      "tempHp": 9,
+      "tempHpFromEffect": true,
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.gnD8X7SpMaHet941",
+      "reviewer": "#1687 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-nearby-slice.json): Ulat-Kini Scout; a free action (cost 0); \"begins their turn within 30 feet of a creature taking persistent bleed damage\" so offered only before any action this turn; 9 temporary Hit Points and +4 status to Strike damage until its next turn. 8.7.2 dropped the @UUID line from the text (the old 8.5.0 slice hash 1039e272838603 no longer applies); the effect is named by system.selfEffect. Effect gnD8X7SpMaHet941 \"Effect: Blood in the Water\" confirmed: duration 1 round turn-start, rules TempHP 9 and FlatModifier status +4 on strike-damage, so the effect itself grants the 9 temp HP (tempHpFromEffect true: the executor must not grant it twice).",
+      "fixture": {
+        "name": "Blood in the Water",
+        "cost": 0,
+        "descriptionHash": "06bb3e75f7719b"
+      }
+    },
+    {
+      "key": "nearby-creature|siphon-blood-turkek",
+      "name": "Siphon Blood",
+      "descriptionHash": "16b06b589a1d85",
+      "cost": 2,
+      "requirements": [
+        {
+          "type": "creatureNear",
+          "auraSlug": "sanguine-aura",
+          "relation": "any",
+          "filter": {
+            "persistentDamage": "bleed"
+          }
+        }
+      ],
+      "healFormula": "7",
+      "reviewer": "#1687 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-nearby-slice.json): Turkek; 2 actions; a creature within Turkek's sanguine aura is taking persistent bleed damage; regains 7. Turkek's Sanguine Aura item carries the rule {key: Aura, radius: 30, slug: sanguine-aura} (quest-for-the-frozen-flame-bestiary, 8.7.2); the radius is read from that rule at use time. Junth Rundel's \"Siphon Blood\" (bastion-of-blasphemies) is a different ability (5d6 bleed from an attached blood siphon) with a different hash and is left out.",
+      "fixture": {
+        "name": "Siphon Blood",
+        "cost": 2,
+        "descriptionHash": "16b06b589a1d85"
+      }
+    }
+  ]
+}
