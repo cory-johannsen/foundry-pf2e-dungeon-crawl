@@ -109,7 +109,7 @@ import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfir
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { loadCorpseTable } from "./npc-corpse-table.mjs"; // #1685
-import { loadTimedTable, getTimedTable, timedEntryFor, durationSpec, durationFromSpec } from "./npc-timed-self-state.mjs"; // #1743
+import { loadTimedTable, getTimedTable, timedEntryFor, durationSpec, durationFromSpec, lockedOut, lockoutStamp, buildShedArmorEffect, LOCKOUT_FLAG } from "./npc-timed-self-state.mjs"; // #1743
 import { isInhabiting, loadInhabitTable, inhabitEntryFor, inhabitEntries, performInhabit, performAbandon, reconcileInhabit, dropInhabitRestricted, inhabitExecutionRefusal } from "./inhabit-body.mjs"; // #1674
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { charmCandidates, endCharmOnHostileAction, counteractSpellMarkers } from "./npc-spell-outcome.mjs";
@@ -22172,14 +22172,22 @@ async function timedEffectSource(entry) {
     const effect = await fromUuid(entry.effect.uuid);
     return typeof effect?.toObject === "function" ? effect : null;
   }
+  if (entry.effect?.module === "shedArmor") return { name: "Effect: Shed Armor", toObject: () => buildShedArmorEffect() };
   return null;
 }
+
+/** #1743: whether the entry's lockout (a world-time stamp on the actor) still holds. */
+const timedLockedOut = (actor, entry) => !!entry.lockoutSeconds && lockedOut(actor, entry.key, globalThis.game?.time?.worldTime);
 
 /** #1743: the entries a timed self-state is offered as: none while it is active or its effect cannot be built. */
 async function timedSelfStateEntries(combat, combatant, item, descriptor, base) {
   const entry = timedEntryByKey(descriptor.params.entryKey);
   if (!entry || timedEntryFor(combatant.actor, item)?.key !== entry.key) return [];
   if (timedEffectsOf(combatant.actor).some((e) => timedStateOf(e).entryKey === entry.key)) return [];
+  if (timedLockedOut(combatant.actor, entry)) return [];
+  // A heal is the point of using it: not offered to a creature at full Hit Points.
+  const hp = combatant.actor?.system?.attributes?.hp;
+  if (entry.heal && !(typeof hp?.value === "number" && hp.max > 0 && hp.value < hp.max)) return [];
   if (!(await timedEffectSource(entry))) return [];
   return [{ ...base, targetId: null, affectedIds: [combatant.id], summary: `uses ${item.name}` }];
 }
@@ -22196,6 +22204,7 @@ export async function applyNpcTimedSelfState(combat, combatant, item, descriptor
   if (!entry || timedEntryFor(actor, item)?.key !== entry.key) return { performed: false };
   if (timedEffectsOf(actor).some((e) => timedStateOf(e).entryKey === entry.key)) return { performed: false };
   if (!isAbilityRecharged(combat, combatant.id, actionItemSlug(item))) return { performed: false };
+  if (timedLockedOut(actor, entry)) return { performed: false };
   const effect = await timedEffectSource(entry);
   if (!effect) return { performed: false };
   const rolled = entry.duration.kind === "dice" ? (await new Roll(entry.duration.value).evaluate()).total : null;
@@ -22218,8 +22227,25 @@ export async function applyNpcTimedSelfState(combat, combatant, item, descriptor
     return { performed: false };
   }
   await postNpcSelfUsage(item);
+  const notes = [];
+  if (entry.lockoutSeconds) {
+    const now = globalThis.game?.time?.worldTime;
+    try {
+      if (!Number.isFinite(now)) throw new Error("the world clock is unreadable");
+      await actor.setFlag(MODULE_ID, LOCKOUT_FLAG, { ...(actor.getFlag?.(MODULE_ID, LOCKOUT_FLAG) ?? {}), ...lockoutStamp(entry.key, now, entry.lockoutSeconds) });
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1743: recording ${item.name}'s lockout failed:`, err?.message ?? err);
+      notes.push(`${item.name}: could not record the ${entry.lockoutSeconds / 3600}-hour lockout; do not use it again for that long.`);
+    }
+  }
+  let healed = 0;
+  if (entry.heal) {
+    const heal = await applyNpcSelfHeal(combatant, item, { params: { formula: String(entry.heal) } });
+    if (heal.performed) healed = heal.healed ?? 0;
+    else notes.push(`${item.name}: the ${entry.heal} Hit Point heal did not apply.`);
+  }
   const lasts = spec.unit === "rounds" ? `${spec.value} round${spec.value === 1 ? "" : "s"}` : "1 hour";
-  return { performed: true, attacks: 0, text: `uses ${item.name} (${lasts})`, tone: "success" };
+  return { performed: true, attacks: 0, text: `uses ${item.name} (${lasts}${healed ? `, heals ${healed} HP` : ""})`, tone: "success", ...(notes.length ? { gmNote: notes.join("\n") } : {}) };
 }
 
 /** The combat `actor` fights in, or null. */

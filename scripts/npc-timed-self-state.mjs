@@ -212,6 +212,29 @@ export function teleportPreconditionHolds(entry, { terrainKinds = null, lightLev
   return true;
 }
 
+/** The Troll Warleader's Shed Armor effect (module-authored: no compendium effect exists): AC drops to 26
+ * (override of the base AC) and the new faces grant All-Around Vision, whose own rule element removes
+ * flankability. It lasts the hour of the lockout. A fresh object each call. */
+export function buildShedArmorEffect() {
+  return {
+    name: "Effect: Shed Armor",
+    type: "effect",
+    img: "icons/svg/aura.svg",
+    system: {
+      description: { value: "<p>The Troll Warleader cut its armor loose. Its AC is 26 and it has All-Around Vision (it can't be flanked) until it puts the armor back on.</p>" },
+      duration: { value: 1, unit: "hours", expiry: null, sustained: false },
+      level: { value: 1 },
+      rules: [
+        { key: "ActiveEffectLike", mode: "override", path: "system.attributes.ac.value", value: 26 },
+        { key: "ActiveEffectLike", mode: "override", path: "system.attributes.flanking.flankable", value: false },
+      ],
+      tokenIcon: { show: true },
+      traits: { value: [] },
+    },
+    flags: {},
+  };
+}
+
 /** The `parseSelfAbility` descriptor for a (non-teleport) entry: family `timedSelfState`; the executor
  * (dungeon-combat.mjs applyNpcTimedSelfState) reads everything else from the entry by `entryKey`. The
  * recharge is the executor's (it starts when the state ends), so `rechargeFormula` stays null. */

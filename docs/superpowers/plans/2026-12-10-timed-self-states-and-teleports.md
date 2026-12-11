@@ -92,11 +92,11 @@ git commit -m "feat: AI actors use Ectoplasmic Form and Death Gasp (Refs #1743)"
 - Modify: `scripts/dungeon-combat.mjs` (heal and lockout branches of `applyNpcTimedSelfState`), `scripts/npc-timed-self-state.mjs` (`buildShedArmorEffect`)
 - Test: `tests/dungeon-combat-shed-armor.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** the module effect sets AC 26 and grants all-around vision (assert the rule elements), 60 HP are healed (never above max), the lockout stamp is stored on the actor and blocks a second use within 3600 seconds of world time and allows it after; the effect is not tagged `agentSelfEffect`.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-shed-armor.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus Task 2's. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the module effect sets AC 26 and grants all-around vision (assert the rule elements), 60 HP are healed (never above max), the lockout stamp is stored on the actor and blocks a second use within 3600 seconds of world time and allows it after; the effect is not tagged `agentSelfEffect`.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-shed-armor.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus Task 2's. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: Shed Armor heal, effect and lockout (Refs #1743)"

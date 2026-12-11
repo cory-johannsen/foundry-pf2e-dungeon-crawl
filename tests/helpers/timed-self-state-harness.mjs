@@ -43,7 +43,7 @@ export function installGlobals() {
   globalThis.ChatMessage = { create: vi.fn(async () => {}) };
   globalThis.Roll = class {
     constructor(formula) { this.formula = formula; state.rolled.push(formula); }
-    async evaluate() { this.total = state.rolls.length ? state.rolls.shift() : 2; return this; }
+    async evaluate() { this.total = /^\d+$/.test(String(this.formula)) ? Number(this.formula) : state.rolls.length ? state.rolls.shift() : 2; return this; }
     async toMessage() {}
   };
   globalThis.fromUuid = vi.fn(async (uuid) => {
