@@ -71,11 +71,11 @@ git commit -m "feat: a forbidden Terrain kind barred in every movement mode (Ref
 - Modify: `scripts/dungeon-combat.mjs` (`buildMoverCellCost` passes `startCell: tokenCell(combatant.token, gridSize)`), `scripts/agent-action-display.mjs` (the `blocked-by-terrain` `gmNote` names a forbidden zone when `terrainKind === "forbidden"`; the worker finds how `terrainKind` reaches the display and passes it through)
 - Test: `tests/dungeon-combat-terrain-forbidden.test.mjs` (new), `tests/agent-action-display.test.mjs` (add)
 
-- [ ] **Step 1: Write failing tests:** a posture walk toward a target behind a forbidden strip returns `blocked-by-terrain` with `terrainKind: "forbidden"`; a combatant standing in a zone walks out; a route around the zone is taken when one exists; the display note for `forbidden` names the zone and other kinds keep today's note.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-terrain-forbidden.test.mjs tests/agent-action-display.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus the existing terrain movement tests (`tests/dungeon-combat*terrain*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** a posture walk toward a target behind a forbidden strip returns `blocked-by-terrain` with `terrainKind: "forbidden"`; a combatant standing in a zone walks out; a route around the zone is taken when one exists; the display note for `forbidden` names the zone and other kinds keep today's note.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-terrain-forbidden.test.mjs tests/agent-action-display.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus the existing terrain movement tests (`tests/dungeon-combat*terrain*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: AI movement honors forbidden zones and explains the block (Refs #1843)"

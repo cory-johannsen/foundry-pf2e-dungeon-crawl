@@ -62,6 +62,12 @@ const STRIDE_RESULT = Object.freeze({
     tone: "neutral",
     gmNote: "A route exists on plain floor, but the terrain in the way is impassable for this movement type.",
   },
+  // #1843: the only route to the target crosses a GM-drawn forbidden zone.
+  "blocked-by-forbidden-zone": {
+    text: "blocked by a forbidden zone",
+    tone: "neutral",
+    gmNote: "A route exists, but the target was unreachable because of a forbidden zone on the way.",
+  },
   "no-speed": { text: "could not move", tone: "neutral" },
   // #931: a Twisting Tail hit / Wing Rebuff push stopped the move part-way.
   disrupted: {

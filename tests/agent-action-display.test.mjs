@@ -118,6 +118,16 @@ describe("describeAgentAction", () => {
     expect(describe2(c, "no-route").gmNote).toBeNull();
   });
 
+  it("#1843: a route cut off by a forbidden zone names the zone; other terrain keeps its note", () => {
+    const c = { type: "stride", posture: "approach", targetId: "t1" };
+    const forbidden = describe2(c, "blocked-by-forbidden-zone");
+    expect(forbidden.result).toEqual({ text: "blocked by a forbidden zone", tone: "neutral" });
+    expect(forbidden.gmNote).toMatch(/forbidden zone/);
+    const other = describe2(c, "blocked-by-terrain");
+    expect(other.result).toEqual({ text: "blocked by terrain", tone: "neutral" });
+    expect(other.gmNote).toMatch(/terrain in the way is impassable/);
+  });
+
   it("#931: a stride a reaction disrupted reads as 'move disrupted' with a GM-only note", () => {
     const disrupted = describe2({ type: "stride", posture: "approach", targetId: "t1" }, "disrupted");
     expect(disrupted.result).toEqual({ text: "move disrupted", tone: "failure" });

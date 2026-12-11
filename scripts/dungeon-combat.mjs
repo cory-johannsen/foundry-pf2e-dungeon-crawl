@@ -17276,6 +17276,8 @@ export async function strideByPosture(
   if (speedSquares <= 0 || !target) return "no-speed";
 
   let plan = planPostureWalk(combat, combatant, posture, target, speedSquares, { mode });
+  // #1843: a route only a forbidden zone cut off names it (the AI log's gmNote reads this status).
+  if (plan.status === "blocked-by-terrain" && plan.terrainKind === "forbidden") return "blocked-by-forbidden-zone";
   if (plan.status !== "ok") return plan.status;
   // #1027: "must end its movement in a location that isn't within 5 feet of a
   // foe" -- stop on the last square of the walk that qualifies.
@@ -17365,6 +17367,7 @@ function buildMoverCellCost(combat, combatant, mode) {
     return buildCellCost(ctx, mode, combatant.actor, elevation, {
       tokenId: combatant.token?.id ?? null,
       footprint: footprint(combatant.token, gridSize),
+      startCell: tokenCell(combatant.token, gridSize), // #1843: a forbidden zone the mover stands in may be left
       // #1702: an enemy-only zone costs a mover that is on the opposing side of the zone's source token.
       isEnemyOf: (sourceTokenId) => {
         const source = Array.from(combat.combatants ?? []).find((c) => (c.token?.id ?? c.tokenId) === sourceTokenId);
