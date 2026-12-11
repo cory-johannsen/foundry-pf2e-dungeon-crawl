@@ -14,6 +14,7 @@
  * module.mjs — the composition root that already imports from every one of
  * these files — is what stitches "combat resolved" to "advance the room."
  */
+import { isWarshardWeapon } from "./warshard-weapon.mjs"; // #1858
 import { makeFoundryApi, SIZE_ORDER } from "./foundry-api.mjs";
 import { areHostile, forceIdOf, forcesWriteValue, isAlliedForceCombatant, readForces, recordAttack } from "./force-hostility.mjs";
 import {
@@ -7919,6 +7920,7 @@ function isUnsafeSelfEffectForNpc(rules, duration, { stance = false } = {}) {
   });
 }
 
+export const __test__npcSelfRequirementHolds = (...args) => npcSelfRequirementHolds(...args);
 export const __test__isUnsafeSelfEffectForNpc = isUnsafeSelfEffectForNpc;
 // #1069: movement-occupancy seams for the mounted-rider tests.
 export const __test__otherCombatantFootprints = (...args) => otherCombatantFootprints(...args);
@@ -8140,6 +8142,14 @@ async function choiceSelfEffectEntries(actor, item, effect, config, { cost, isSt
   }));
 }
 
+/** #1858: whether the actor is an AI-controlled combatant in any combat. */
+function actorIsAiControlled(actor) {
+  return Array.from(globalThis.game?.combats ?? []).some((c) =>
+    Array.from(c.combatants ?? []).some((cb) => cb.actor?.id === actor?.id && isAiSource(cb)),
+  );
+}
+const weaponIsRanged = (w) => w?.isRanged ?? !!w?.system?.range;
+
 /** #934: an actor's held items (weapons, shields) -- PF2e's own
  * `system.equipped.carryType`. */
 function heldItemsOf(actor) {
@@ -8181,6 +8191,20 @@ function npcSelfRequirementHolds(predicate, actor, opponents) {
       // #946: "You are wielding a ranged weapon" -- a held weapon with a
       // range (WeaponPF2e#isRanged is `!!system.range`).
       return heldItemsOf(actor).some((i) => i?.type === "weapon" && !!i.system?.range);
+    case "nimbusActive":
+      // #1858: the Ascended Celestial nimbus toggle (roll option on the `all` domain; the toggle is disabled
+      // while Channel Divine Spark is active, so a disabled option is simply absent/false).
+      return actor?.rollOptions?.all?.["ascended-celestial-nimbus"] === true;
+    case "wieldingWarshardWeapon":
+    case "wieldingMeleeWarshardWeapon": {
+      // #1858: a wielded weapon flagged as the warshard weapon (warshard-weapon.mjs).
+      const isAi = actorIsAiControlled(actor);
+      return wieldedWeapons(actor).some(
+        (w) => isWarshardWeapon(w, { actor, isAi }) && (predicate.type === "wieldingWarshardWeapon" || !weaponIsRanged(w)),
+      );
+    }
+    case "wieldingWeaponGroup":
+      return wieldedWeapons(actor).some((w) => (predicate.groups ?? []).includes(w?.system?.group));
     case "wielding":
       return (
         heldItemsOf(actor).some((i) => itemNameIncludes(i, predicate.name)) ||

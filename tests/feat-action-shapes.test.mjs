@@ -1,10 +1,16 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { homedir } from "node:os";
+import { ARCHETYPE_MYTHIC_ALLOWLIST, parseMythicSpend } from "../scripts/feat-action-allowlist.mjs";
+import { parseFeatRequirements } from "../scripts/marked-target-requirements.mjs";
 import {
   parseTargetedFeat,
   explainTargetedFeat,
   summarizeTargetedFeat,
   FEAT_ACTION_CLASS_SET,
   OFF_GUARD_CONDITION_UUID,
+  SHEET_REQUIREMENT_TYPES,
 } from "../scripts/feat-action-shapes.mjs";
 
 // #947: item text is the real pf2e 8.5.0 compendium description
@@ -192,5 +198,63 @@ describe("summarizeTargetedFeat (#947)", () => {
     expect(summarizeTargetedFeat(parseTargetedFeat(INSTANT_OPENING), "Goblin")).toBe(
       "Goblin off-guard to your attacks (until the end of your next turn)",
     );
+  });
+});
+
+// #1858: the five mythic feats whose Requirement text the sheet predicates read
+// leave the audit's "requirement outside the closed set" bucket (real 8.7.2 items).
+describe("explainTargetedFeat: sheet-state Requirements (#1858)", () => {
+  const PACKS = join(homedir(), "pf2e-data/packs/pf2e/feats/archetype");
+  const FIVE = {
+    "army-of-one": "ascended-celestial/level-18/army-of-one.json",
+    "shining-glory": "ascended-celestial/level-18/shining-glory.json",
+    "athletes-ally": "warshard-warrior/athletes-ally.json",
+    "throw-and-catch": "warshard-warrior/throw-and-catch.json",
+    "writhing-runelord-weapon": "avenging-runelord/level-14/writhing-runelord-weapon.json",
+  };
+  const real = (rel) => {
+    const j = JSON.parse(readFileSync(join(PACKS, rel), "utf8"));
+    return {
+      type: j.type,
+      slug: j.system.slug ?? j.name.toLowerCase().replace(/[^a-z]+/g, "-"),
+      name: j.name,
+      system: { ...j.system, traits: { value: [...j.system.traits.value, "fighter"] }, selfEffect: null },
+    };
+  };
+  const withReq = (req) =>
+    feat({
+      slug: "synthetic",
+      traits: ["fighter"],
+      description: `<p><strong>Requirements</strong> ${req}</p><hr /><p>Make a melee Strike. If you hit and deal damage, the target is Frightened 1.</p>`,
+    });
+
+  for (const [slug, rel] of Object.entries(FIVE)) {
+    it(`${slug} is no longer rejected for its Requirement`, () => {
+      const item = real(rel);
+      const r = explainTargetedFeat(item, { mythicMeta: parseMythicSpend(item.system.description.value) ?? undefined });
+      console.log(slug, JSON.stringify({ shape: r.descriptor?.shape ?? null, reason: r.reason }));
+      expect(r.reason).not.toBe("requirement outside the closed set");
+    });
+    it(`${slug} is not allowlisted`, () => {
+      expect(ARCHETYPE_MYTHIC_ALLOWLIST.has(slug)).toBe(false);
+    });
+  }
+
+  it("accepts a closed-set sheet Requirement without carrying it on the descriptor", () => {
+    const r = explainTargetedFeat(withReq("Your nimbus is active."));
+    expect(r.reason).not.toBe("requirement outside the closed set");
+    expect(r.descriptor?.requirements).toEqual({ weapon: null });
+  });
+  it("still rejects an unparseable Requirement", () => {
+    expect(explainTargetedFeat(withReq("You've seen the target Cast a Spell.")).reason).toBe("requirement outside the closed set");
+  });
+  it("still rejects a Requirement parsing to a predicate outside the sheet set", () => {
+    const html = withReq("You have a hand free.").system.description.value;
+    expect(parseFeatRequirements(html)?.[0]?.type).toBe("handFree");
+    expect(SHEET_REQUIREMENT_TYPES.has("handFree")).toBe(false);
+    expect(explainTargetedFeat(withReq("You have a hand free.")).reason).toBe("requirement outside the closed set");
+  });
+  it("rejects a mix of a sheet predicate and another predicate", () => {
+    expect(explainTargetedFeat(withReq("Your nimbus is active and you have a hand free.")).reason).toBe("requirement outside the closed set");
   });
 });

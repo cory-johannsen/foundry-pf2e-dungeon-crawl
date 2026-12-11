@@ -36,6 +36,7 @@ import { renderPlain, splitAbilityBlocks } from "./npc-self-parse.mjs";
 import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 import { findFeatActionOverride } from "./feat-action-overrides.mjs";
 import { summarizeSequence } from "./feat-action-sequences.mjs";
+import { parseFeatRequirements } from "./marked-target-requirements.mjs";
 import { KINETIC_STATE_TEXT_RE, parseStateRequirement } from "./kinetic-requires.mjs";
 import { classifySpellshape, modificationExecutable, sameModification } from "./spellshape-state.mjs";
 import {
@@ -251,6 +252,12 @@ function recognizeTargetEffect(lines) {
   };
 }
 
+/** #1858: the Requirement predicates read off the character sheet at offering
+ * time (dungeon-combat.mjs calls parseFeatRequirements itself), so the audit
+ * treats a Requirement made only of these as inside the closed set. The
+ * descriptor neither carries nor enforces them. */
+export const SHEET_REQUIREMENT_TYPES = new Set(["nimbusActive", "wieldingWarshardWeapon", "wieldingMeleeWarshardWeapon", "wieldingWeaponGroup"]);
+
 /**
  * Explains how #947 treats `item`: `{ descriptor, reason }` -- `descriptor`
  * is `{ shape, cost, traits, requirements: { weapon }, params, source }`
@@ -329,6 +336,10 @@ export function explainTargetedFeat(item, opts = {}) {
       }
       if (fromText) requirements = { weapon: null };
       stateRequires = stateMeta.requires;
+    }
+    if (!requirements) {
+      const sheet = parseFeatRequirements(html);
+      if (sheet?.length && sheet.every((p) => SHEET_REQUIREMENT_TYPES.has(p.type))) requirements = { weapon: null };
     }
     if (!requirements) return { descriptor: null, reason: "requirement outside the closed set" };
     // An Access line, a trailing "Effect: <name>" link and degree blocks all

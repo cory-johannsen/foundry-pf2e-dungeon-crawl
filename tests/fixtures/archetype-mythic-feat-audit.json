@@ -2,8 +2,8 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats with an archetype or mythic trait and no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#998)",
  "counts": {
   "override": 2,
-  "partial": 195,
-  "unsupported": 384,
+  "partial": 189,
+  "unsupported": 390,
   "mythicPointExcluded": 41
  },
  "entries": [
@@ -153,24 +153,6 @@
    "spendsMythicPoints": false
   },
   {
-   "name": "Aegis for the Innocent",
-   "slug": "aegis-for-the-innocent",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "manipulate",
-    "mythic"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> Your nimbus is active.</p><hr /><p>You transfer a portion of your divine spark to an ally, temporarily dimming your nimbus to encase an ally in a barrier of light that repels attackers. Select a willing creature within the bright light of your nimbus. You surround the target in a protective barrier of light; this is a @Template[type:emanation|distance:10] centered on the target. This barrier lasts for 1 minute, or until you Dismiss it. While the Aegis of the Innocent is active, the area of your nimbus is halved.</p>\n<p>The target gains a +1 status bonus to AC. Any enemy within the barrier, or entering the barrier, must attempt a @Check[fortitude|against:class-spell|options:area-effect,damaging-effect] saving throw against your class DC or your spell DC. A creature needs to attempt this save only once each round.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.dFNh66uyI5yxVKbt]{Effect: Aegis for the Innocent}</p><hr /><p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature becomes @UUID[Compendium.pf2e.conditionitems.Item.TkIyaNPgTZFBCCuh]{Dazzled} for 1 round and treats the space within the barrier as difficult terrain.</p>\n<p><strong>Failure</strong> The creature becomes dazzled for 1 minute, is pushed 10 feet, and treats the space within the barrier as difficult terrain. If a creature would be pushed into a solid barrier or another creature, it stops at that point and takes @Damage[2d6[bludgeoning]|options:area-damage] damage.</p>\n<p><strong>Critical Failure</strong> As failure, but the creature is also @UUID[Compendium.pf2e.conditionitems.Item.XgEqL1kFApUbl5Z2]{Blinded} for 1 round.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set",
-   "spendsMythicPoints": false
-  },
-  {
    "name": "Aether Blast",
    "slug": "aether-blast",
    "pack": "pf2e.feats-srd",
@@ -248,25 +230,6 @@
    "outcome": "partial",
    "reason": "requirement outside the closed set",
    "spendsMythicPoints": false
-  },
-  {
-   "name": "Athlete's Ally",
-   "slug": "athletes-ally",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "magical",
-    "mythic"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding your warshard weapon.</p><hr /><p>You channel the power of your warshard through your weapon to better perform athletic maneuvers. Spend a Mythic Point. For 1 minute, when you attempt Athletics checks to @UUID[Compendium.pf2e.actionspf2e.Item.Dt6B1slsBy8ipJu9]{Disarm}, @UUID[Compendium.pf2e.actionspf2e.Item.PMbdMWc2QroouFGD]{Grapple}, @UUID[Compendium.pf2e.actionspf2e.Item.lOE4yjUnETTdaf2T]{Reposition}, @UUID[Compendium.pf2e.actionspf2e.Item.7blmbDrQFNfdT731]{Shove}, or @UUID[Compendium.pf2e.actionspf2e.Item.ge56Lu1xXVFYUnLP]{Trip} with your warshard weapon, you do so at mythic proficiency. Note that this ability doesn't grant additional weapon traits to your weapon, so your options for which of these maneuvers you can attempt might be limited by your weapon's existing traits.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set",
-   "spendsMythicPoints": true,
-   "mythicCost": 1
   },
   {
    "name": "Battlefield Agility",
@@ -2878,25 +2841,6 @@
    "spendsMythicPoints": false
   },
   {
-   "name": "Shining Glory",
-   "slug": "shining-glory",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "concentrate",
-    "mythic"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> Your nimbus is active.</p><hr /><p>With a righteous word, your divine aura inspires your allies to great heroics and causes foes to tremble. Spend 1 Mythic Point. All allies in the bright light of your nimbus gain a +3 status bonus to attack rolls and skill checks, and the status bonus they receive to saving throws against fear increases to +3. These bonuses last for 1 minute or as long as they remain in the bright light of your nimbus, whichever comes first.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.aLrFDxT2dhIEwcQr]{Effect: Shining Glory}</p>\n<p>Each enemy in the bright light of your nimbus attempts a @Check[will|against:class-spell] saving throw against your class DC or spell DC (whichever is higher) with the following effects. For the next minute, an enemy can't reduce its frightened condition below 1 while it remains in the bright light of your nimbus.</p><hr /><p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 1}, but can immediately Step as long it moves away from you.</p>\n<p><strong>Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 2} and you are @UUID[Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W]{Concealed} to that creature while it has the frightened condition.</p>\n<p><strong>Critical Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 3} and you are @UUID[Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC]{Hidden} to that creature while it has the frightened condition.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set",
-   "spendsMythicPoints": true,
-   "mythicCost": 1
-  },
-  {
    "name": "Skyseeker",
    "slug": "skyseeker",
    "pack": "pf2e.feats-srd",
@@ -3227,46 +3171,6 @@
    "spendsMythicPoints": false
   },
   {
-   "name": "Writhing Runelord Weapon",
-   "slug": "writhing-runelord-weapon",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "arcane",
-    "flourish",
-    "mythic"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You are wielding a polearm or spear.</p><hr /><p>Your prowess with long-hafted weapons catches your opponents by surprise, as it bends or elongates in an obviously supernatural manner. Spend a Mythic Point. Your weapon gains the reach trait until the end of your turn, if it doesn't have it already. You can Stride and Strike twice, in any order. The movement from your Stride doesn't provoke reactions. Your Strikes are made at mythic proficiency and gain the critical specialization effect of the weapon. Apply your multiple attack penalty to your Strikes as normal, but the target of your second Strike is @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} to it.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set",
-   "spendsMythicPoints": true,
-   "mythicCost": 1
-  },
-  {
-   "name": "Army of One",
-   "slug": "army-of-one",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 3,
-   "traits": [
-    "concentrate",
-    "flourish",
-    "mythic"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> Your nimbus is active.</p><hr /><p>Even alone, you're a force to be reckoned with—an army of one, so long as you have your celestial armaments. Spend 1 Mythic Point. If you're not currently wielding your celestial armament, it immediately teleports into your hand. With a gesture and a whispered prayer, you launch your celestial armament into the air, where it flies with a mind of its own, attacking every enemy within your nimbus. Make a Strike with that weapon against each enemy in the bright light of your nimbus. Each attack counts toward your multiple attack penalty, but your penalty doesn't increase until you have made all your attacks. After these attacks are complete, your weapon returns to your hand.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set",
-   "spendsMythicPoints": true,
-   "mythicCost": 1
-  },
-  {
    "name": "Avalanche Strike",
    "slug": "avalanche-strike",
    "pack": "pf2e.feats-srd",
@@ -3497,24 +3401,6 @@
    "outcome": "partial",
    "reason": "requirement outside the closed set",
    "spendsMythicPoints": false
-  },
-  {
-   "name": "Throw and Catch",
-   "slug": "throw-and-catch",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 3,
-   "traits": [
-    "mythic"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You are wielding a melee warshard weapon.</p><hr /><p>You hurl your warshard weapon at an opponent, even though the weapon isn't designed to be thrown. Spend a Mythic Point. Your weapon gains the thrown trait with a range increment of 40 feet; if your weapon already has the thrown trait, increase its range increment by 40 feet. Make a ranged Strike at mythic proficiency at an opponent within range. For this ranged Strike, apply your full Strength modifier to the damage, as if it were a melee Strike. After the Strike resolves, the weapon flies back to your hand, and you can then attempt a melee Strike (at your normal proficiency, not mythic proficiency) against a target in reach of your weapon. Both attacks count toward your multiple attack penalty, but the penalty doesn't increase until after you've made both attacks.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set",
-   "spendsMythicPoints": true,
-   "mythicCost": 1
   },
   {
    "name": "Trampling Charge",
@@ -4953,6 +4839,43 @@
    "outcome": "unsupported",
    "reason": "has a Special/other labelled block",
    "spendsMythicPoints": false
+  },
+  {
+   "name": "Aegis for the Innocent",
+   "slug": "aegis-for-the-innocent",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "manipulate",
+    "mythic"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your nimbus is active.</p><hr /><p>You transfer a portion of your divine spark to an ally, temporarily dimming your nimbus to encase an ally in a barrier of light that repels attackers. Select a willing creature within the bright light of your nimbus. You surround the target in a protective barrier of light; this is a @Template[type:emanation|distance:10] centered on the target. This barrier lasts for 1 minute, or until you Dismiss it. While the Aegis of the Innocent is active, the area of your nimbus is halved.</p>\n<p>The target gains a +1 status bonus to AC. Any enemy within the barrier, or entering the barrier, must attempt a @Check[fortitude|against:class-spell|options:area-effect,damaging-effect] saving throw against your class DC or your spell DC. A creature needs to attempt this save only once each round.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.dFNh66uyI5yxVKbt]{Effect: Aegis for the Innocent}</p><hr /><p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature becomes @UUID[Compendium.pf2e.conditionitems.Item.TkIyaNPgTZFBCCuh]{Dazzled} for 1 round and treats the space within the barrier as difficult terrain.</p>\n<p><strong>Failure</strong> The creature becomes dazzled for 1 minute, is pushed 10 feet, and treats the space within the barrier as difficult terrain. If a creature would be pushed into a solid barrier or another creature, it stops at that point and takes @Damage[2d6[bludgeoning]|options:area-damage] damage.</p>\n<p><strong>Critical Failure</strong> As failure, but the creature is also @UUID[Compendium.pf2e.conditionitems.Item.XgEqL1kFApUbl5Z2]{Blinded} for 1 round.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence",
+   "spendsMythicPoints": false
+  },
+  {
+   "name": "Athlete's Ally",
+   "slug": "athletes-ally",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "magical",
+    "mythic"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding your warshard weapon.</p><hr /><p>You channel the power of your warshard through your weapon to better perform athletic maneuvers. Spend a Mythic Point. For 1 minute, when you attempt Athletics checks to @UUID[Compendium.pf2e.actionspf2e.Item.Dt6B1slsBy8ipJu9]{Disarm}, @UUID[Compendium.pf2e.actionspf2e.Item.PMbdMWc2QroouFGD]{Grapple}, @UUID[Compendium.pf2e.actionspf2e.Item.lOE4yjUnETTdaf2T]{Reposition}, @UUID[Compendium.pf2e.actionspf2e.Item.7blmbDrQFNfdT731]{Shove}, or @UUID[Compendium.pf2e.actionspf2e.Item.ge56Lu1xXVFYUnLP]{Trip} with your warshard weapon, you do so at mythic proficiency. Note that this ability doesn't grant additional weapon traits to your weapon, so your options for which of these maneuvers you can attempt might be limited by your weapon's existing traits.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence",
+   "spendsMythicPoints": true,
+   "mythicCost": 1
   },
   {
    "name": "Bat Form",
@@ -9841,6 +9764,25 @@
    "spendsMythicPoints": false
   },
   {
+   "name": "Shining Glory",
+   "slug": "shining-glory",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "concentrate",
+    "mythic"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your nimbus is active.</p><hr /><p>With a righteous word, your divine aura inspires your allies to great heroics and causes foes to tremble. Spend 1 Mythic Point. All allies in the bright light of your nimbus gain a +3 status bonus to attack rolls and skill checks, and the status bonus they receive to saving throws against fear increases to +3. These bonuses last for 1 minute or as long as they remain in the bright light of your nimbus, whichever comes first.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.aLrFDxT2dhIEwcQr]{Effect: Shining Glory}</p>\n<p>Each enemy in the bright light of your nimbus attempts a @Check[will|against:class-spell] saving throw against your class DC or spell DC (whichever is higher) with the following effects. For the next minute, an enemy can't reduce its frightened condition below 1 while it remains in the bright light of your nimbus.</p><hr /><p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 1}, but can immediately Step as long it moves away from you.</p>\n<p><strong>Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 2} and you are @UUID[Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W]{Concealed} to that creature while it has the frightened condition.</p>\n<p><strong>Critical Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 3} and you are @UUID[Compendium.pf2e.conditionitems.Item.iU0fEDdBp3rXpTMC]{Hidden} to that creature while it has the frightened condition.</p>",
+   "outcome": "unsupported",
+   "reason": "no 'Choose a target within N feet.' sentence",
+   "spendsMythicPoints": true,
+   "mythicCost": 1
+  },
+  {
    "name": "Sing to the Steel",
    "slug": "sing-to-the-steel",
    "pack": "pf2e.feats-srd",
@@ -10457,6 +10399,26 @@
    "spendsMythicPoints": false
   },
   {
+   "name": "Writhing Runelord Weapon",
+   "slug": "writhing-runelord-weapon",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "arcane",
+    "flourish",
+    "mythic"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You are wielding a polearm or spear.</p><hr /><p>Your prowess with long-hafted weapons catches your opponents by surprise, as it bends or elongates in an obviously supernatural manner. Spend a Mythic Point. Your weapon gains the reach trait until the end of your turn, if it doesn't have it already. You can Stride and Strike twice, in any order. The movement from your Stride doesn't provoke reactions. Your Strikes are made at mythic proficiency and gain the critical specialization effect of the weapon. Apply your multiple attack penalty to your Strikes as normal, but the target of your second Strike is @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} to it.</p>",
+   "outcome": "unsupported",
+   "reason": "no plain 'Make a Strike.' sentence",
+   "spendsMythicPoints": true,
+   "mythicCost": 1
+  },
+  {
    "name": "Aerial Flash",
    "slug": "aerial-flash",
    "pack": "pf2e.feats-srd",
@@ -10475,6 +10437,26 @@
    "outcome": "unsupported",
    "reason": "no plain 'Make a Strike.' sentence",
    "spendsMythicPoints": false
+  },
+  {
+   "name": "Army of One",
+   "slug": "army-of-one",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 3,
+   "traits": [
+    "concentrate",
+    "flourish",
+    "mythic"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your nimbus is active.</p><hr /><p>Even alone, you're a force to be reckoned with—an army of one, so long as you have your celestial armaments. Spend 1 Mythic Point. If you're not currently wielding your celestial armament, it immediately teleports into your hand. With a gesture and a whispered prayer, you launch your celestial armament into the air, where it flies with a mind of its own, attacking every enemy within your nimbus. Make a Strike with that weapon against each enemy in the bright light of your nimbus. Each attack counts toward your multiple attack penalty, but your penalty doesn't increase until you have made all your attacks. After these attacks are complete, your weapon returns to your hand.</p>",
+   "outcome": "unsupported",
+   "reason": "no plain 'Make a Strike.' sentence",
+   "spendsMythicPoints": true,
+   "mythicCost": 1
   },
   {
    "name": "Ashen Veil",
@@ -10892,6 +10874,24 @@
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence",
    "spendsMythicPoints": false
+  },
+  {
+   "name": "Throw and Catch",
+   "slug": "throw-and-catch",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 3,
+   "traits": [
+    "mythic"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You are wielding a melee warshard weapon.</p><hr /><p>You hurl your warshard weapon at an opponent, even though the weapon isn't designed to be thrown. Spend a Mythic Point. Your weapon gains the thrown trait with a range increment of 40 feet; if your weapon already has the thrown trait, increase its range increment by 40 feet. Make a ranged Strike at mythic proficiency at an opponent within range. For this ranged Strike, apply your full Strength modifier to the damage, as if it were a melee Strike. After the Strike resolves, the weapon flies back to your hand, and you can then attempt a melee Strike (at your normal proficiency, not mythic proficiency) against a target in reach of your weapon. Both attacks count toward your multiple attack penalty, but the penalty doesn't increase until after you've made both attacks.</p>",
+   "outcome": "unsupported",
+   "reason": "no plain 'Make a Strike.' sentence",
+   "spendsMythicPoints": true,
+   "mythicCost": 1
   },
   {
    "name": "Tidal Wave",
