@@ -1,11 +1,12 @@
 // tests/npc-self-audit.test.mjs
 import { readFileSync } from 'node:fs';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { parseSelfAbility } from '../scripts/npc-self-parse.mjs';
 import { validateProseTable } from '../scripts/npc-prose-table.mjs';
 import { validateTriggerTable } from '../scripts/npc-trigger-abilities.mjs';
 import { validateEventTable } from '../scripts/npc-event-history.mjs';
 import { validateNearbyTable } from '../scripts/npc-nearby-creature.mjs';
+import { validateRageTable, setRageTable } from '../scripts/npc-rage.mjs';
 import { handlersFor, classifyRemainder, GAP_SHAPES, NON_GAP_SHAPES, auditRow, buildAudit, ratchetViolations, SCREENED_SHAPES, isOwned } from '../tools/npc-self-audit.mjs';
 
 const { entries } = JSON.parse(readFileSync(new URL('./fixtures/npc-self-ability-slice.json', import.meta.url), 'utf8'));
@@ -244,5 +245,30 @@ describe('handlersFor with the nearby-creature table (#1687)', () => {
   });
   it('classifyRemainder reports such a row as handledElsewhere with nearbyCreature', () => {
     expect(classifyRemainder(asItem(slice[0]), [], undefined, undefined, undefined, table)).toMatchObject({ shape: 'handledElsewhere', handlers: expect.arrayContaining(['nearbyCreature']) });
+  });
+});
+
+describe('handlersFor with the triggered frenzies (#1669)', () => {
+  const rageEntries = validateRageTable(JSON.parse(readFileSync(new URL('../data/npc-rage-abilities.json', import.meta.url), 'utf8'))).entries;
+  const rows = entries.filter((e) => /^(Blood|Poison) Frenzy$/.test(e.name));
+  afterEach(() => setRageTable(null));
+
+  it('names triggeredFrenzy as the handler of each Blood Frenzy and Poison Frenzy row, and of nothing without the table', () => {
+    expect(rows.length).toBeGreaterThanOrEqual(5);
+    for (const r of rows) {
+      setRageTable(rageEntries);
+      expect(handlersFor(r.item, [], undefined, undefined, undefined), `${r.actor}: ${r.name}`).toContain('triggeredFrenzy');
+      expect(classifyRemainder(r.item, [], undefined, undefined, undefined), `${r.actor}: ${r.name}`).toMatchObject({ shape: 'handledElsewhere', blockedBy: null });
+      setRageTable(null);
+      expect(handlersFor(r.item, [], undefined, undefined, undefined), `${r.actor}: ${r.name}`).not.toContain('triggeredFrenzy');
+    }
+  });
+  it('a changed description is not handled, and an ordinary rage entry is not a triggeredFrenzy', () => {
+    setRageTable(rageEntries);
+    const item = structuredClone(rows[0].item);
+    item.system.description.value += ' changed';
+    expect(handlersFor(item, [], undefined, undefined, undefined)).not.toContain('triggeredFrenzy');
+    const rage = entries.find((e) => e.name === 'Rage');
+    expect(handlersFor(rage.item, [], undefined, undefined, undefined)).not.toContain('triggeredFrenzy');
   });
 });

@@ -878,6 +878,264 @@
       "fatiguedAfter": false,
       "cooldown": "10",
       "reviewer": "Text read against the real pf2e item (Orc Raider). no AC penalty in the text or the item rules; the text's wait is for the temp HP, applied here to the whole Rage."
+    },
+    {
+      "key": "blood-frenzy|sea-devil-invader",
+      "name": "Blood Frenzy",
+      "descriptionHash": "19de80ed9f6427",
+      "cost": 0,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "concentrateBan": "none",
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "cooldown": null,
+      "triggered": true,
+      "tempHp": 11,
+      "ac": {
+        "delta": -2,
+        "type": "status"
+      },
+      "modifiers": [
+        {
+          "selector": "claw-attack",
+          "type": "status",
+          "value": 1
+        },
+        {
+          "selector": "jaws-attack",
+          "type": "status",
+          "value": 1
+        },
+        {
+          "selector": "claw-damage",
+          "type": "status",
+          "value": 4
+        },
+        {
+          "selector": "jaws-damage",
+          "type": "status",
+          "value": 4
+        }
+      ],
+      "noVoluntaryStop": true,
+      "fatiguedAfter": true,
+      "trigger": {
+        "kind": "ownDamageDealt",
+        "damageType": "bleed",
+        "targetLiving": true
+      },
+      "reviewer": "Text read against the real pf2e item (Sea Devil Invader, Brute, Impaler and Baron Utomo (3-4)). Free action; +1 status to attack and +4 status to damage with claws and jaws, 11 temporary HP, -2 status to AC, can't voluntarily stop, Fatigued after; the item's own rules carry the same attack, damage and AC numbers (cross-checked by a test); its temp HP is in the text only (the compendium Effect: Blood Frenzy computes level + Con + a per-creature mod). Persistent bleed is not attributed to its source, so the trigger fires on bleed damage a Strike or ability deals directly, not on a persistent bleed tick (#1669)."
+    },
+    {
+      "key": "blood-frenzy|sea-devil-scout",
+      "name": "Blood Frenzy",
+      "descriptionHash": "033c57f5ad6fad",
+      "cost": 0,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "concentrateBan": "none",
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "cooldown": null,
+      "triggered": true,
+      "tempHp": 7,
+      "ac": {
+        "delta": -2,
+        "type": "status"
+      },
+      "modifiers": [
+        {
+          "selector": "claw-attack",
+          "type": "status",
+          "value": 1
+        },
+        {
+          "selector": "jaws-attack",
+          "type": "status",
+          "value": 1
+        },
+        {
+          "selector": "claw-damage",
+          "type": "status",
+          "value": 4
+        },
+        {
+          "selector": "jaws-damage",
+          "type": "status",
+          "value": 4
+        }
+      ],
+      "noVoluntaryStop": true,
+      "fatiguedAfter": true,
+      "trigger": {
+        "kind": "ownDamageDealt",
+        "damageType": "bleed",
+        "targetLiving": true
+      },
+      "reviewer": "Text read against the real pf2e item (Sea Devil Scout). Free action; +1 status to attack and +4 status to damage with claws and jaws, 7 temporary HP, -2 status to AC, can't voluntarily stop, Fatigued after; the item's own rules carry the same attack, damage and AC numbers (cross-checked by a test); its temp HP is in the text only (the compendium Effect: Blood Frenzy computes level + Con + a per-creature mod). Persistent bleed is not attributed to its source, so the trigger fires on bleed damage a Strike or ability deals directly, not on a persistent bleed tick (#1669)."
+    },
+    {
+      "key": "blood-frenzy|sea-devil-baron",
+      "name": "Blood Frenzy",
+      "descriptionHash": "04a0ea2ba5dcb6",
+      "cost": 0,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "concentrateBan": "none",
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "cooldown": null,
+      "triggered": true,
+      "tempHp": 15,
+      "ac": {
+        "delta": -2,
+        "type": "status"
+      },
+      "modifiers": [
+        {
+          "selector": "claw-attack",
+          "type": "status",
+          "value": 1
+        },
+        {
+          "selector": "jaws-attack",
+          "type": "status",
+          "value": 1
+        },
+        {
+          "selector": "claw-damage",
+          "type": "status",
+          "value": 4
+        },
+        {
+          "selector": "jaws-damage",
+          "type": "status",
+          "value": 4
+        }
+      ],
+      "noVoluntaryStop": true,
+      "fatiguedAfter": true,
+      "trigger": {
+        "kind": "ownDamageDealt",
+        "damageType": "bleed",
+        "targetLiving": true
+      },
+      "reviewer": "Text read against the real pf2e item (Sea Devil Baron, The Saboteur (3-4 and 5-6) and Baron Utomo (5-6)). Free action; +1 status to attack and +4 status to damage with claws and jaws, 15 temporary HP, -2 status to AC, can't voluntarily stop, Fatigued after; the item's own rules carry the same attack, damage and AC numbers (cross-checked by a test); its temp HP is in the text only (the compendium Effect: Blood Frenzy computes level + Con + a per-creature mod). Persistent bleed is not attributed to its source, so the trigger fires on bleed damage a Strike or ability deals directly, not on a persistent bleed tick (#1669)."
+    },
+    {
+      "key": "blood-frenzy|bunyip",
+      "name": "Blood Frenzy",
+      "descriptionHash": "0ad54785be9f6a",
+      "cost": 0,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "concentrateBan": "none",
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "cooldown": null,
+      "triggered": true,
+      "tempHp": 8,
+      "ac": {
+        "delta": -2
+      },
+      "modifiers": [
+        {
+          "selector": "jaws-damage",
+          "type": "status",
+          "value": 4
+        }
+      ],
+      "noVoluntaryStop": false,
+      "fatiguedAfter": false,
+      "trigger": {
+        "kind": "ownDamageDealt",
+        "damageType": "bleed",
+        "targetLiving": true
+      },
+      "reviewer": "Text read against the real pf2e item (Bunyip and Saddleback Bunyip). Free action; +4 status to jaws damage only (no attack bonus), 8 temporary HP, -2 penalty to AC; the text has no \"can't voluntarily stop\" and no Fatigued after, so neither is modeled; the item's own rules carry the same damage and AC numbers (cross-checked by a test). Persistent bleed is not attributed to its source, so the trigger fires on bleed damage a Strike or ability deals directly, not on a persistent bleed tick (#1669)."
+    },
+    {
+      "key": "poison-frenzy|poison-eater",
+      "name": "Poison Frenzy",
+      "descriptionHash": "03eba42dfb8d9b",
+      "cost": 0,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "notHasCondition",
+          "slug": "fatigued"
+        }
+      ],
+      "concentrateBan": "none",
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "cooldown": null,
+      "triggered": true,
+      "tempHp": 20,
+      "ac": {
+        "delta": -2,
+        "type": "status"
+      },
+      "modifiers": [
+        {
+          "selector": "melee-strike-attack-roll",
+          "type": "status",
+          "value": 1
+        },
+        {
+          "selector": "melee-strike-damage",
+          "type": "status",
+          "value": 4
+        }
+      ],
+      "noVoluntaryStop": true,
+      "fatiguedAfter": true,
+      "trigger": {
+        "kind": "ownDamageDealt",
+        "requiresRollOption": "consume-poison"
+      },
+      "reviewer": "Text read against the real pf2e item (Poison Eater). Free action on any damage dealt while Consume Poison is on; +1 status to attack and +4 status to damage with melee Strikes, 20 temporary HP, -2 status to AC, can't voluntarily end, Fatigued after. The item has no rules of its own; the linked compendium Effect: Poison Frenzy carries the same numbers (cross-checked by a test)."
     }
   ]
 }

@@ -243,12 +243,12 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     }
   });
 
-  it('the characterLinkedEffect abilities map to #1669 / #1758 / #1586 (#1584; #1668 modeled the rest)', () => {
+  it('the characterLinkedEffect abilities map to #1758 / #1586 (#1584; #1668 and #1669 modeled the rest)', () => {
     const owners = {};
     for (const g of golden.remainder.ranked.filter((x) => x.shape === 'characterLinkedEffect')) (owners[g.ticket] ??= []).push(g.ability);
-    expect(Object.keys(owners).sort()).toEqual(['1586', '1669', '1758']);
+    expect(Object.keys(owners).sort()).toEqual(['1586', '1758']);
     expect(owners[1668]).toBeUndefined();
-    expect(owners[1669].sort()).toEqual(['Blood Frenzy', 'Poison Frenzy']);
+    expect(owners[1669]).toBeUndefined(); // #1669: Blood Frenzy and Poison Frenzy are handledElsewhere now
     expect(owners[1758]).toEqual(['Stoke the Fervent']);
     expect(owners[1586].sort()).toEqual(["Bully's Rage", 'Drunken Rage', 'Fanatical Frenzy', 'Scent of Blood']);
     expect(golden.shapeTickets.characterLinkedEffect).toBe(1584);
@@ -301,6 +301,18 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
       for (const r of rows) {
         expect(r.shape, `${r.creature} ${name}`).toBe('handledElsewhere');
         expect(r.handlers).toContain('triggerAbility');
+      }
+      expect(golden.abilityTickets[name], name).toBeUndefined();
+    }
+  });
+
+  it('every Blood Frenzy and Poison Frenzy row is handledElsewhere by the triggeredFrenzy handler and owns no ticket (#1669)', () => {
+    for (const name of ['Blood Frenzy', 'Poison Frenzy']) {
+      const rows = liveRows.filter((r) => r.ability === name);
+      expect(rows.length, name).toBeGreaterThan(0);
+      for (const r of rows) {
+        expect(r.shape, `${r.creature} ${name}`).toBe('handledElsewhere');
+        expect(r.handlers).toContain('triggeredFrenzy');
       }
       expect(golden.abilityTickets[name], name).toBeUndefined();
     }

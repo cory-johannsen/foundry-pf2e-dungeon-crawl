@@ -618,7 +618,7 @@ function parseUnsafe(item) {
   // #1668: a reviewed rage or frenzy (Rage, Tainted Rage, Divine Frenzy, Renewed Vigor ...) likewise; the
   // action count is not in the hash either.
   const rageEntry = rageEntryFor(item);
-  if (rageEntry) return rageEntry.cost === cost ? descriptorFromRageEntry(rageEntry) : null;
+  if (rageEntry && !rageEntry.triggered) return rageEntry.cost === cost ? descriptorFromRageEntry(rageEntry) : null;
   const blocks = splitAbilityBlocks(html);
   if (blocks.trigger != null || blocks.other) return null;
   // A Frequency paragraph must also be the structured system.frequency.

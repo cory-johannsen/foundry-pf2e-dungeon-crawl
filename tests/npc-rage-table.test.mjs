@@ -12,10 +12,10 @@ const allSelf = read('./fixtures/npc-self-ability-slice.json').entries;
 const hashOf = (item) => descriptionHash(item.system.description.value);
 
 describe('the shipped table', () => {
-  it('validates with no problems and one entry per distinct accepted text', () => {
+  it('validates with no problems and one entry per distinct accepted text (24 rage family + 5 triggered frenzies, #1669)', () => {
     expect(problems).toEqual([]);
-    expect(entries).toHaveLength(24);
-    expect(new Set(entries.map((e) => e.key)).size).toBe(24);
+    expect(entries).toHaveLength(29);
+    expect(new Set(entries.map((e) => e.key)).size).toBe(29);
   });
   it('every entry states who reviewed it against the real item', () => {
     for (const e of entries) expect(e.reviewer, e.key).toMatch(/real pf2e item/);
@@ -38,7 +38,7 @@ describe('the shipped table', () => {
 
 describe('hash pins', () => {
   it('every slice item matches exactly one entry', () => {
-    expect(slice).toHaveLength(24);
+    expect(slice).toHaveLength(29);
     for (const row of slice) {
       const hits = entries.filter((e) => e.name === row.name && e.descriptionHash === hashOf(row.item));
       expect(hits, `${row.actor}: ${row.name}`).toHaveLength(1);

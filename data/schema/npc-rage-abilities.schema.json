@@ -96,7 +96,19 @@
         "durationSeconds": { "type": "integer", "minimum": 1 },
         "fatiguedAfter": { "type": "boolean" },
         "cooldown": { "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^([1-9][0-9]*|[1-9][0-9]?d[1-9][0-9]?\\*[1-9][0-9]*)$" }] },
-        "reviewer": { "type": "string", "minLength": 10 }
+        "reviewer": { "type": "string", "minLength": 10 },
+        "triggered": { "enum": [true] },
+        "trigger": {
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "enum": ["ownDamageDealt"] },
+            "damageType": { "type": "string", "minLength": 1 },
+            "requiresRollOption": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+            "targetLiving": { "enum": [true] }
+          }
+        }
       }
     }
   }

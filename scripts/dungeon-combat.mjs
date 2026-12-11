@@ -185,7 +185,7 @@ import {
 } from "./creature-events.mjs"; // #1688
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
 import { loadRageTable } from "./npc-rage.mjs"; // #1668
-import { rageEntries, applyRage, dismissRage, endRage, checkRageEnds as checkRageEndsWith, onRageEffectDeleted, endRages, dropRageRestricted, rageExecutionRefusal, rageNote } from "./npc-rage-execute.mjs"; // #1668
+import { rageEntries, applyRage, startRage, frenzyEntryFor, dismissRage, endRage, checkRageEnds as checkRageEndsWith, onRageEffectDeleted, endRages, dropRageRestricted, rageExecutionRefusal, rageNote } from "./npc-rage-execute.mjs"; // #1668
 import { auraCenterPoint, candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
 import { extinguish as extinguishFireSource, fireSourcesInEmanation, fireSourcesOnScene } from "./fire-sources.mjs";
 import {
@@ -4595,7 +4595,7 @@ export async function resolveReactions(
           });
       }
       const requestDecision =
-        !isPlayerReactor && group.length > 1
+        !isPlayerReactor && (group.length > 1 || group[0].def.decision) // #1669: a decision row asks even alone
           ? (requestDecisionFor ?? reactionDecisionRequester)(combat, reactor, event.mover, event.trigger)
           : null;
       const decision = await decideReaction(
@@ -4604,7 +4604,7 @@ export async function resolveReactions(
           reactorId: reactor.id,
           requestDecision,
           requestPlayerDecision,
-          describe: (o) => `${reactor.name}: ${o.def.label} against ${event.mover?.name ?? event.subject?.name ?? "the attacker"}`,
+          describe: (o) => o.ctx?.summary ?? `${reactor.name}: ${o.def.label} against ${event.mover?.name ?? event.subject?.name ?? "the attacker"}`,
         },
       );
       if (!decision.choice) continue;
@@ -12766,7 +12766,15 @@ async function executeFreeTriggerAbility(combat, chosen) {
 }
 
 /** The executors for the own-event kinds; a free ability spends no reaction and posts its own card. */
-const executeOwnEventReaction = (combat, chosen) => executeFreeTriggerAbility(combat, chosen);
+export const executeOwnEventReaction = (combat, chosen) =>
+  chosen.def.kind === "frenzy" ? executeFrenzy(combat, chosen) : executeFreeTriggerAbility(combat, chosen);
+
+/** #1669: starts the chosen triggered frenzy (a free action: no reaction spent) after re-checking it still applies. */
+async function executeFrenzy(combat, { reactor, ctx }) {
+  const entry = frenzyEntryFor(reactor.actor, ctx.item, ctx);
+  if (!entry || entry.key !== ctx.entry?.key) return { performed: false };
+  return startRage(combat, reactor, ctx.item, entry, rageDeps(combat));
+}
 
 let ownEventDepsOverride = null;
 /** Test seam: overrides parts of the own-event deps (null restores them). */
@@ -12776,7 +12784,7 @@ export function setOwnEventDeps(overrides) {
 const ownEventDeps = () => ({
   resolveReactions,
   execute: executeOwnEventReaction,
-  loadTriggerTable,
+  loadTriggerTable: async () => { await loadTriggerTable(); await loadRageTable(); }, // #1669: the frenzy rows read the rage table
   distanceFeet: (combat, a, b) => pf2eDistanceFeet(a.token, b.token, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5),
   ...(ownEventDepsOverride ?? {}),
 });

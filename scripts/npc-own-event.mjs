@@ -14,6 +14,8 @@
  */
 import { reactionItemsFor } from "./npc-reactions.mjs";
 import { getTriggerTable, matchTriggerEntry, noteDamageSource, takeDamageSource } from "./npc-trigger-abilities.mjs";
+import { frenzyEntryFor } from "./npc-rage-execute.mjs"; // #1669
+import { describeFrenzy } from "./npc-rage.mjs"; // #1669
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -82,6 +84,11 @@ export function collectOwnEventOptions(combat, reactor, trigger, ctx = {}) {
   const table = getTriggerTable();
   for (const { def, item } of reactionItemsFor(reactor.actor)) {
     if (!def.free || !def.triggers.includes(trigger)) continue;
+    if (def.kind === "frenzy") { // #1669: a reviewed rage-table entry, offered as a decision
+      const frenzy = frenzyEntryFor(reactor.actor, item, ctx);
+      if (frenzy) options.push({ reactor, def, ctx: { ...ctx, trigger, item, entry: frenzy, summary: `Use ${describeFrenzy(frenzy)}` } });
+      continue;
+    }
     const entry = matchTriggerEntry(table, item);
     if (!entry || entry.trigger !== trigger) continue;
     if (!ownEventGatesPass(entry, trigger, ctx)) continue;

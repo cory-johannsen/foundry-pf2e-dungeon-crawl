@@ -55,11 +55,11 @@
 **Interfaces:**
 - Produces: a def may carry `decision: true`. `decideReaction` with exactly one option whose def has `decision: true` goes through the model branch (candidates = that option plus `decline`); `fallbackReaction(options)` ignores options whose def has `decision: true`. Everything else is unchanged.
 
-- [ ] **Step 1: Write failing tests:** a single `decision` option with a `requestDecision` returning its candidate id is chosen (`source: "model"`); returning `decline` declines; a timeout (a never-settling promise with a small `timeoutMs`), a rejection, a null answer, an unknown id and no `requestDecision` all give `choice: null` (`source: "fallback"`); a single option without the flag and a policy of `always` is still chosen by policy with no service call; two options where only one is a `decision` def still fall back to the other.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-reactions-decision.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the two changes at the places named in the findings.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-reactions-decision.test.mjs tests/npc-reactions*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1669: decision-flagged reactions decline on fallback`.
+- [x] **Step 1: Write failing tests:** a single `decision` option with a `requestDecision` returning its candidate id is chosen (`source: "model"`); returning `decline` declines; a timeout (a never-settling promise with a small `timeoutMs`), a rejection, a null answer, an unknown id and no `requestDecision` all give `choice: null` (`source: "fallback"`); a single option without the flag and a policy of `always` is still chosen by policy with no service call; two options where only one is a `decision` def still fall back to the other.
+- [x] **Step 2: Run** `npx vitest run tests/npc-reactions-decision.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the two changes at the places named in the findings.
+- [x] **Step 4: Run** `npx vitest run tests/npc-reactions-decision.test.mjs tests/npc-reactions*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1669: decision-flagged reactions decline on fallback`.
 
 ### Task 2: Table entries and `startRage`
 
@@ -71,11 +71,11 @@
 - Entry additions: `triggered: true`, `trigger: { kind: "ownDamageDealt", damageType?: "bleed", requiresRollOption?: "consume-poison", targetLiving?: true }`.
 - Produces: `describeFrenzy(entry): string` (for example "Blood Frenzy: +1 attack and +4 damage with claws and jaws, 11 temporary HP for 1 minute; costs –2 AC, you cannot stop it, and you are Fatigued after"; built only from the entry's fields), `startRage(combat, combatant, item, entry): Promise<{ performed: boolean, record?: object }>`.
 
-- [ ] **Step 1: Write failing tests:** each real item in the slice matches exactly its own entry and a one-word change matches none; each entry's numbers (temp HP 15 / 11 / 7 / 8 / 20, the bonuses, –2 AC, the limbs, `fatiguedAfter` and `noVoluntaryStop` per text) equal the item's text and the cross-check against the rules passes; the validator accepts `triggered`; `rageCandidate` returns null for a triggered entry; `describeFrenzy` mentions every cost and benefit the entry carries and nothing it does not (the Bunyip's mentions neither "cannot stop" nor "Fatigued"); `startRage` creates the marker and grants temp HP exactly as #1668's start did (the existing offer tests prove no regression).
-- [ ] **Step 2: Run** `npx vitest run tests/npc-rage-triggered-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Enter the numbers by reading each item text from the slice; read the compendium `Effect: Blood Frenzy` and `Effect: Poison Frenzy` rules and record in each `reviewer` what they carry versus the text.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-rage*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1669: triggered frenzy table entries`.
+- [x] **Step 1: Write failing tests:** each real item in the slice matches exactly its own entry and a one-word change matches none; each entry's numbers (temp HP 15 / 11 / 7 / 8 / 20, the bonuses, –2 AC, the limbs, `fatiguedAfter` and `noVoluntaryStop` per text) equal the item's text and the cross-check against the rules passes; the validator accepts `triggered`; `rageCandidate` returns null for a triggered entry; `describeFrenzy` mentions every cost and benefit the entry carries and nothing it does not (the Bunyip's mentions neither "cannot stop" nor "Fatigued"); `startRage` creates the marker and grants temp HP exactly as #1668's start did (the existing offer tests prove no regression).
+- [x] **Step 2: Run** `npx vitest run tests/npc-rage-triggered-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.** Enter the numbers by reading each item text from the slice; read the compendium `Effect: Blood Frenzy` and `Effect: Poison Frenzy` rules and record in each `reviewer` what they carry versus the text.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-rage*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1669: triggered frenzy table entries`.
 
 ### Task 3: The reaction row, offering and execution
 
@@ -87,11 +87,11 @@
 - Consumes: #1699's `collectOwnEventOptions(combat, reactor, trigger, ctx)` with `ctx = { target, damageTypes, damaged, ... }`, `emitOwnEvent`; Task 1's flag; Task 2's entries, `describeFrenzy`, `startRage`.
 - Produces: for a `frenzy` def the collector adds an option only when `rageEntryFor(item, table)` is a `triggered` entry, the entry's `trigger` matches the event (bleed type and a living target, or the roll option on), the reactor is not Fatigued and has no live `module-rage` marker and the frenzy is not on cooldown; its `ctx` carries `entry`; the executor re-checks those facts and runs `startRage`, returning `{ performed, text, tone }`; the resolver passes `describe: (o) => describeFrenzy(o.ctx.entry)` to `decideReaction`.
 
-- [ ] **Step 1: Write failing tests** (stub combat as `dungeon-combat-own-event-reactions.test.mjs` from #1699 does): every Review Focus offer and not-offer case for both abilities; accept starts one frenzy and the reaction stays unused; decline, timeout and no service start nothing; the candidate summaries; a second damage instance after the frenzy started offers nothing.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-frenzy-reaction.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the def, the collector branch and the executor; the ticket gets a comment recording the persistent-bleed limitation.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-own-event-reactions.test.mjs tests/npc-rage*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1669: offer triggered frenzies as a free decision`.
+- [x] **Step 1: Write failing tests** (stub combat as `dungeon-combat-own-event-reactions.test.mjs` from #1699 does): every Review Focus offer and not-offer case for both abilities; accept starts one frenzy and the reaction stays unused; decline, timeout and no service start nothing; the candidate summaries; a second damage instance after the frenzy started offers nothing.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-frenzy-reaction.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the def, the collector branch and the executor; the ticket gets a comment recording the persistent-bleed limitation.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-own-event-reactions.test.mjs tests/npc-rage*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1669: offer triggered frenzies as a free decision`.
 
 ### Task 4: Audit and release
 
@@ -99,8 +99,8 @@
 - Modify: `tools/npc-self-audit.mjs` (the five rows leave `#1669`'s ticket list and classify handled elsewhere through #1668's `rage` parser extended with `triggered` entries), `tests/fixtures/npc-self-ability-audit.json` (regenerated), `module.json`
 - Test: `tests/npc-self-audit.test.mjs`, `tests/npc-self-parse-coverage.test.mjs`
 
-- [ ] **Step 1: Write failing tests:** the five rows (Blood Frenzy x4 texts, Poison Frenzy) classify `handledElsewhere`; #1584 stays the tracker.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the audit edit; regenerate the golden (`UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`) and review the diff (only these rows move). Fetch `origin/main` and bump `module.json` past the highest version there. No architecture change expected; run the `update-architecture-docs` check anyway and apply its diff if it reports one.
-- [ ] **Step 4: Run** the full suite once: `npx vitest run`. Expected: PASS (later rebases run only the targeted tests above).
-- [ ] **Step 5: Commit** `#1669: audit rows and version bump`. Open the PR with "Refs #1669, stays open"; after merge the ticket moves to `verification` for a live playtest of a Sea Devil drawing blood and being offered the frenzy.
+- [x] **Step 1: Write failing tests:** the five rows (Blood Frenzy x4 texts, Poison Frenzy) classify `handledElsewhere`; #1584 stays the tracker.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the audit edit; regenerate the golden (`UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`) and review the diff (only these rows move). Fetch `origin/main` and bump `module.json` past the highest version there. No architecture change expected; run the `update-architecture-docs` check anyway and apply its diff if it reports one.
+- [x] **Step 4: Run** the full suite once: `npx vitest run`. Expected: PASS (later rebases run only the targeted tests above).
+- [x] **Step 5: Commit** `#1669: audit rows and version bump`. Open the PR with "Refs #1669, stays open"; after merge the ticket moves to `verification` for a live playtest of a Sea Devil drawing blood and being offered the frenzy.
