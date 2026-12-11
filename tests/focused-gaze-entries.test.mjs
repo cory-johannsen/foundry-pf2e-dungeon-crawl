@@ -47,17 +47,20 @@ describe("Focused Gaze entries (#1785)", () => {
     expect(parse("Shemhazian").targetFilter).toEqual({ requiresSight: true, excludeTraits: ["demon"] });
     expect(parse("The Inkmaster").targetFilter).toEqual({ requiresSight: true, excludeTraits: ["evil"] });
   });
-  it.each(["Hatched Shemhazian", "Shemhazian", "The Inkmaster"])("%s is not offered without its own Paralyzing Gaze item (never a guessed DC)", (creature) => {
-    expect(parse(creature, { withAura: false })).toBeNull();
+  it.each(["Hatched Shemhazian", "Shemhazian", "The Inkmaster"])("%s stays reportOnly without its own Paralyzing Gaze item (never a guessed DC)", (creature) => {
+    const d = parse(creature, { withAura: false });
+    expect(d).toMatchObject({ mode: "reportOnly" });
+    expect(d.family).not.toBe("auraLinked");
+    expect(d).not.toHaveProperty("baseSave");
   });
-  it("is not offered when the aura has no DC or a different save type", () => {
+  it("stays reportOnly when the aura has no DC or a different save type", () => {
     const item = structuredClone(rowOf("Shemhazian").focused);
     const aura = structuredClone(rowOf("Shemhazian").aura);
     aura.system.description.value = aura.system.description.value.replace("dc:35", "dc:abc");
-    expect(parseSaveAbility(item, { siblings: [aura] })).toBeNull();
+    expect(parseSaveAbility(item, { siblings: [aura] })?.mode).toBe("reportOnly");
     const aura2 = structuredClone(rowOf("Shemhazian").aura);
     aura2.system.description.value = aura2.system.description.value.replace("@Check[fortitude", "@Check[will");
-    expect(parseSaveAbility(structuredClone(rowOf("Shemhazian").focused), { siblings: [aura2] })).toBeNull();
+    expect(parseSaveAbility(structuredClone(rowOf("Shemhazian").focused), { siblings: [aura2] })?.mode).toBe("reportOnly");
   });
   it("a one-word change to a verified string disables only that entry's ability", () => {
     const changed = (creature) => parse(creature, { mutate: (h) => h.replace("focuses their gaze", "fixes their gaze") });
