@@ -424,6 +424,18 @@ export const REACTION_DEFS = Object.freeze([
     free: true,
     decision: true,
   }),
+  // #1700: Divine Weapon (the Chelaxian Cleric and Hierophant), a free action once a divine-slot spell is cast on
+  // the creature's own turn; offered from the reviewed rider table (data/npc-spell-weapon-riders.json), never a decision.
+  Object.freeze({
+    id: "divine-weapon",
+    label: "Divine Weapon",
+    match: /^Divine Weapon\b/i,
+    triggers: ["ownSpellCast"],
+    kind: "divineWeapon",
+    priority: 10,
+    policy: always,
+    free: true,
+  }),
   Object.freeze({
     id: "responsive-recovery",
     label: "Responsive Recovery",

@@ -16,6 +16,7 @@ import { reactionItemsFor } from "./npc-reactions.mjs";
 import { getTriggerTable, matchTriggerEntry, noteDamageSource, takeDamageSource } from "./npc-trigger-abilities.mjs";
 import { frenzyEntryFor } from "./npc-rage-execute.mjs"; // #1669
 import { describeFrenzy } from "./npc-rage.mjs"; // #1669
+import { divineWeaponEntryFor, getRiderTable } from "./npc-spell-weapon-riders.mjs"; // #1700
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -87,6 +88,11 @@ export function collectOwnEventOptions(combat, reactor, trigger, ctx = {}) {
     if (def.kind === "frenzy") { // #1669: a reviewed rage-table entry, offered as a decision
       const frenzy = frenzyEntryFor(reactor.actor, item, ctx);
       if (frenzy) options.push({ reactor, def, ctx: { ...ctx, trigger, item, entry: frenzy, summary: `Use ${describeFrenzy(frenzy)}` } });
+      continue;
+    }
+    if (def.kind === "divineWeapon") { // #1700: a reviewed rider-table entry, gated by the cast and the turn
+      const rider = divineWeaponEntryFor(item, ctx, { table: getRiderTable(), ownTurn: combat?.combatant?.id === reactor.id, actor: reactor.actor });
+      if (rider) options.push({ reactor, def, ctx: { ...ctx, trigger, item, entry: rider } });
       continue;
     }
     const entry = matchTriggerEntry(table, item);

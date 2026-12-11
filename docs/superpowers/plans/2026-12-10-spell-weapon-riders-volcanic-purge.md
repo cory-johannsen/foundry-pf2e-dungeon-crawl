@@ -92,11 +92,11 @@
 - Consumes: Task 1/2 exports; #1688 `getCreatureLog`, `lastActionWas`; #1699 `collectOwnEventOptions`.
 - Produces: `riderCandidate(combat, combatant, item): { entry } | null` and vocabulary entries `family: "weaponRider"` (Breach, Brimstone Blessing, Demon-Touched); `applyNpcWeaponRider(combat, combatant, item, entry): { performed, text, tone }` (Breach: roll, `breachEffectSource`, create, chat line; linked-effect entries: `agentSelfEffectSource` from `fromUuid(entry.effectUuid)` plus `entry.extraRules` merged for the Captain; frequency decremented once; usage card posted).
 
-- [ ] **Step 1: Write failing tests:** every Review Focus offer and not-offer case (cantrip, Strike, no cast, no trident for Brimstone, frequency spent), the Breach roll and effect, the Captain's +2 rule, the Divine Weapon trigger (divine slot only, own turn only, once per turn, holy 2d4 through the effect's own rules), a free action not spending the reaction, a stale history aborting with nothing spent.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-spell-weapon-riders.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the offering, the executor and the Divine Weapon def.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-vocabulary.test.mjs tests/dungeon-combat-npc-self-execution.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1700: offer and apply spell weapon riders`.
+- [x] **Step 1: Write failing tests:** every Review Focus offer and not-offer case (cantrip, Strike, no cast, no trident for Brimstone, frequency spent), the Breach roll and effect, the Captain's +2 rule, the Divine Weapon trigger (divine slot only, own turn only, once per turn, holy 2d4 through the effect's own rules), a free action not spending the reaction, a stale history aborting with nothing spent.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-spell-weapon-riders.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the offering, the executor and the Divine Weapon def.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-vocabulary.test.mjs tests/dungeon-combat-npc-self-execution.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1700: offer and apply spell weapon riders`.
 
 ### Task 4: Volcanic Purge
 

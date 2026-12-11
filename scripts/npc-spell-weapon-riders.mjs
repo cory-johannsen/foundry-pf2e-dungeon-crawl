@@ -178,3 +178,27 @@ export function matchRiderEntry(entries, item) {
 
 /** The Breach table as prose for the model: "d20: 1-4 cold, 5-12 fire, ...". */
 export const describeBreachTable = (table) => table.map((r) => `${r.from === r.to ? r.from : `${r.from}-${r.to}`} ${r.type}`).join(", ");
+
+/** The `weaponRider` flag an effect made for `entry` carries (`rolled` is Breach's `{ roll, type }`). */
+export const riderEffectFlag = (entry, rolled = null) => ({ entryKey: entry.key, ...(rolled ? { roll: rolled.roll, type: rolled.type } : {}) });
+
+/** Whether `actor` already carries the effect of the rider entry `entryKey` (one use at a time). */
+export function hasRiderEffect(actor, entryKey) {
+  return (actor?.itemTypes?.effect ?? []).some((e) => e?.flags?.[MODULE_ID]?.weaponRider?.entryKey === entryKey);
+}
+
+/**
+ * Divine Weapon's table entry for `item` when the cast that just finished (`ctx.divineSlot`) lets it fire: the
+ * entry matches by name and hash, the spell used a divine slot, it is the creature's own turn, its once-per-turn
+ * frequency is not spent and its effect is not already on the creature. Otherwise null.
+ */
+export function divineWeaponEntryFor(item, ctx, { table = [], ownTurn = false, actor = null } = {}) {
+  const entry = matchRiderEntry(table, item);
+  if (!entry || entry.family !== "divineWeapon") return null;
+  if (entry.divineSlotOnly && ctx?.divineSlot !== true) return null;
+  if (!ownTurn) return null;
+  const uses = item.system?.frequency?.value;
+  if (entry.frequency === "item" && typeof uses === "number" && uses <= 0) return null;
+  if (hasRiderEffect(actor, entry.key)) return null;
+  return entry;
+}

@@ -55,8 +55,8 @@ describe("#1699 registry rows and triggers", () => {
     expect(def("never-fall").subject).toBeUndefined();
   });
 
-  it("no other registry row is free (#1669 adds the frenzy decision row)", () => {
-    expect(REACTION_DEFS.filter((d) => d.free).map((d) => d.id).sort()).toEqual([...ROWS.map((r) => r.id), "frenzy"].sort());
+  it("no other registry row is free (#1669 adds the frenzy decision row, #1700 Divine Weapon)", () => {
+    expect(REACTION_DEFS.filter((d) => d.free).map((d) => d.id).sort()).toEqual([...ROWS.map((r) => r.id), "frenzy", "divine-weapon"].sort());
   });
 });
 
