@@ -83,6 +83,9 @@ import { applyOwnState, isApplicableOwnState, describeOwnState, recheckParry, is
 import { applyEventHistory } from "./npc-event-history-apply.mjs"; // #1688
 import { applyNearbyCreature } from "./npc-nearby-creature-apply.mjs"; // #1687
 import { loadNearbyTable, matchNearbyEntry, nearbyCreaturesFor, pickNearest, describeNearbyEntry } from "./npc-nearby-creature.mjs"; // #1687
+import {
+  loadRiderTable, getRiderTable, matchRiderEntry, divineWeaponEntryFor, rollBreachType, breachEffectSource, mergeExtraRules, describeBreachTable, hasRiderEffect, riderEffectFlag,
+} from "./npc-spell-weapon-riders.mjs"; // #1700
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
@@ -279,7 +282,7 @@ import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
 import { SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides.mjs";
 import { findMagusFeat, rechargesSpellstrike, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
 import { ammoLoaded, findGunslingerFeat, findReloadAmmo, handsOf, hasEmptyChamber, isLoadable, isRangedFirearm, maxRangeFeet, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, wieldedWeapons } from "./firearm-state.mjs";
-import { buildFeatureContext, divineSlotCastRecorded, isSpellstrikeCharged, readFeatureState, recordOathInvoked, recordSpellstrikeCharge, recordStrikeHarm } from "./agent-feature-state.mjs";
+import { buildFeatureContext, divineSlotCastRecorded, isDivineSlotCast, isSpellstrikeCharged, readFeatureState, recordOathInvoked, recordSpellstrikeCharge, recordStrikeHarm } from "./agent-feature-state.mjs";
 import {
   CHOICE_EFFECT_ALLOWLIST,
   CHOICE_ENTRIES_PER_FEAT_CAP,
@@ -7944,6 +7947,7 @@ function isUnsafeSelfEffectForNpc(rules, duration, { stance = false } = {}) {
   });
 }
 
+export const __test__castSpellOf = castSpellOf;
 export const __test__npcSelfRequirementHolds = (...args) => npcSelfRequirementHolds(...args);
 export const __test__isUnsafeSelfEffectForNpc = isUnsafeSelfEffectForNpc;
 // #1069: movement-occupancy seams for the mounted-rider tests.
@@ -8313,6 +8317,17 @@ export function heldCreaturesOf(combat, combatantId) {
   return { swallowed, grabbed: grab?.target ? [grab.target] : [] };
 }
 
+/** #1700: `{ rank, cantrip }` of the spell a cast candidate names, or null when it cannot be read. */
+function castSpellOf(actor, candidate) {
+  if (!String(candidate?.type ?? "").startsWith("cast")) return null;
+  const entry = actor?.spellcasting?.get?.(candidate.entryId) ?? actor?.spellcasting?.contents?.find((e) => e.id === candidate.entryId);
+  const spell = entry?.spells?.get?.(candidate.spellId) ?? entry?.spells?.contents?.find((sp) => sp.id === candidate.spellId);
+  if (!spell) return null;
+  const rank = spell.rank ?? spell.system?.level?.value;
+  const cantrip = spell.isCantrip === true || (spell.system?.traits?.value ?? []).includes("cantrip");
+  return Number.isFinite(rank) ? { rank, cantrip } : null;
+}
+
 /** #1688: the funnel's write -- the event an executed candidate left, appended to the combatant's log.
  * Never throws (the log is advisory; a failed write must not stall the turn). */
 async function recordCreatureEvent(combat, combatant, candidate, executionResult, { strikeRecords, move }) {
@@ -8326,6 +8341,7 @@ async function recordCreatureEvent(combat, combatant, candidate, executionResult
       name: item?.name ?? null,
       strikeRecords,
       move,
+      spell: castSpellOf(combatant.actor, candidate), // #1700
     });
     if (event) await setCreatureLog(combat, combatant.id, appendEvent(log, event));
   } catch (err) {
@@ -9129,6 +9145,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadOwnStateTable(); // #1686: parseSelfAbility reads the own-state table synchronously
   await loadRageTable(); // #1668: ... and the rage table
   await loadNearbyTable(); // #1687: nearbyCandidate matches items against the reviewed table
+  await loadRiderTable(); // #1700: ... and the spell weapon rider table
   const inhabitTable = await loadInhabitTable(); // #1674
   await reconcileInhabit(actor, combat); // #1674: the record wins over a hand-toggled roll option
   const gridSize = combat.scene?.grid?.size ?? 100;
@@ -9172,6 +9189,12 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       const history = await eventHistoryCandidate(combat, combatant, item);
       if (history || matchEventEntry(getEventTable(), item)) {
         if (history && history.entry.cost <= actionsRemaining) entries.push(eventHistoryEntry(combat, combatant, item, history));
+        continue;
+      }
+      // #1700: a reviewed spell weapon rider (or Divine Weapon, which is a trigger) never falls through.
+      if (matchRiderEntry(getRiderTable(), item)) {
+        const live = await riderCandidate(combat, combatant, item);
+        if (live && live.entry.cost + (live.breathCost ?? 0) <= actionsRemaining) entries.push(weaponRiderEntry(combatant, item, live));
         continue;
       }
       // #1687: a reviewed nearby-creature ability is offered by its own gate and never falls through.
@@ -12771,7 +12794,19 @@ async function executeFreeTriggerAbility(combat, chosen) {
 
 /** The executors for the own-event kinds; a free ability spends no reaction and posts its own card. */
 export const executeOwnEventReaction = (combat, chosen) =>
-  chosen.def.kind === "frenzy" ? executeFrenzy(combat, chosen) : executeFreeTriggerAbility(combat, chosen);
+  chosen.def.kind === "frenzy" ? executeFrenzy(combat, chosen)
+    : chosen.def.kind === "divineWeapon" ? executeDivineWeapon(combat, chosen)
+      : executeFreeTriggerAbility(combat, chosen);
+
+/** #1700: Divine Weapon, a free action after a divine-slot cast: the entry is re-checked, the effect applied, the card posted. */
+async function executeDivineWeapon(combat, { reactor, ctx }) {
+  const entry = divineWeaponEntryFor(ctx.item, { divineSlot: ctx.divineSlot }, { table: getRiderTable(), ownTurn: combat.combatant?.id === reactor.id, actor: reactor.actor });
+  if (!entry || entry.key !== ctx.entry?.key) return { performed: false };
+  const result = await applyNpcWeaponRider(combat, reactor, ctx.item, entry);
+  if (!result.performed) return result;
+  await postNpcSelfUsage(ctx.item);
+  return result;
+}
 
 /** #1669: starts the chosen triggered frenzy (a free action: no reaction spent) after re-checking it still applies. */
 async function executeFrenzy(combat, { reactor, ctx }) {
@@ -12788,14 +12823,14 @@ export function setOwnEventDeps(overrides) {
 const ownEventDeps = () => ({
   resolveReactions,
   execute: executeOwnEventReaction,
-  loadTriggerTable: async () => { await loadTriggerTable(); await loadRageTable(); }, // #1669: the frenzy rows read the rage table
+  loadTriggerTable: async () => { await loadTriggerTable(); await loadRageTable(); await loadRiderTable(); }, // #1669: the frenzy rows read the rage table; #1700: Divine Weapon the rider table
   distanceFeet: (combat, a, b) => pf2eDistanceFeet(a.token, b.token, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5),
   ...(ownEventDepsOverride ?? {}),
 });
 
 /** #1699: `ownSpellCast`, once per cast, right after the spell is cast. */
-async function emitOwnSpellCast(combatant) {
-  await emitOwnEvent(combatant?.combat, combatant, "ownSpellCast", {}, ownEventDeps());
+async function emitOwnSpellCast(combatant, { divineSlot = false } = {}) {
+  await emitOwnEvent(combatant?.combat, combatant, "ownSpellCast", { divineSlot }, ownEventDeps()); // #1700: Divine Weapon reads divineSlot
 }
 
 /**
@@ -12806,7 +12841,7 @@ async function emitOwnSpellCast(combatant) {
  */
 async function castSpellEntry(combatant, entry, spell, opts) {
   const cast = await entry.cast(spell, opts);
-  await emitOwnSpellCast(combatant);
+  await emitOwnSpellCast(combatant, { divineSlot: isDivineSlotCast(entry, spell) });
   return cast;
 }
 
@@ -15687,6 +15722,50 @@ export async function nearbyCandidate(combat, combatant, item) {
     hit ??= found;
   }
   return { entry, hit };
+}
+
+/**
+ * #1700: whether `item` is a reviewed spell weapon rider (npc-spell-weapon-riders.mjs) usable right now:
+ * `{ entry }` or null. The entry's requirement (the previous action was a non-cantrip cast) is read from the
+ * creature event log, its once-per-turn frequency must not be spent, its Strike (a trident) must be owned and its
+ * own effect not already on the creature. Divine Weapon is a trigger (npc-own-event.mjs), never offered here.
+ * Re-resolved live by the executor; a changed description is not an entry, so never offered.
+ */
+export async function riderCandidate(combat, combatant, item) {
+  const entry = matchRiderEntry(await loadRiderTable(), item);
+  if (!entry || entry.family === "divineWeapon") return null;
+  const actor = combatant.actor;
+  const ctx = { combat, combatantId: combatant.id };
+  if (entry.family === "volcanicPurge") {
+    // one pending purge at a time; the named breath must be ready with a target (its cost joins the actions needed)
+    if (getAbilityMemory(combat, combatant.id, VOLCANIC_PURGE_KEY) === entry.purge.breathSlug) return null;
+    const breath = await purgeBreathOffer(combat, combatant, entry);
+    return breath ? { entry, breathCost: breath.cost, breathName: breath.name } : null;
+  }
+  if (!entry.requirements.every((p) => npcSelfRequirementHolds(p, actor, [], ctx))) return null;
+  if (entry.frequency === "item") {
+    const uses = item.system?.frequency?.value;
+    if (typeof uses === "number" && uses <= 0) return null;
+    if (npcSelfRequirementHolds({ type: "usedAbilityRecently", name: item.name, window: "turn" }, actor, [], ctx)) return null;
+  }
+  if (entry.requiresStrike && !(actor.system?.actions ?? []).some((a) => a.type === "strike" && (a.slug ?? a.item?.slug) === entry.requiresStrike)) return null;
+  if (hasRiderEffect(actor, entry.key)) return null;
+  if (entry.effectUuid && typeof (await fromUuid(entry.effectUuid))?.toObject !== "function") return null;
+  return { entry };
+}
+
+/** #1700: the vocabulary entry for an offered weapon rider (family `weaponRider`). */
+function weaponRiderEntry(combatant, item, { entry, breathName }) {
+  const summary = entry.family === "breach"
+    ? `${item.name}: until the end of the turn the weapon deals an extra 2d6 damage, its type rolled once on a d20 (${describeBreachTable(entry.table)})`
+    : entry.family === "volcanicPurge"
+      ? `${item.name}: if the next action is ${breathName}, each creature that fails its save also takes ${entry.purge.persistentFormula} persistent ${entry.purge.persistentType} damage and a -10 ft Speed penalty while it burns (use it, then ${breathName}, as the very next action)`
+      : `${item.name}: gains its effect (the weapon's extra damage and traits)`;
+  return {
+    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "weaponRider", cost: entry.cost, traits: featGatingTraits(item),
+    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: entry.frequency === "item" ? selfEffectFrequencyLabel(item.system?.frequency) : null,
+    targetId: null, affectedIds: [combatant.id], summary,
+  };
 }
 
 /** #1687: the vocabulary entry for an offered nearby-creature ability (family `nearbyCreature`). */
@@ -23943,6 +24022,17 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     await postNpcSelfUsage(item);
     return { ...result, attacks: 0 };
   }
+  // #1700: a reviewed spell weapon rider (the cast it follows and its entry are re-resolved live).
+  if (candidate.family === "weaponRider") {
+    const live = await riderCandidate(combat, combatant, item);
+    if (!live) return { performed: false };
+    const result = live.entry.family === "volcanicPurge"
+      ? await applyNpcVolcanicPurge(combat, combatant, live)
+      : await applyNpcWeaponRider(combat, combatant, item, live.entry);
+    if (!result.performed) return result;
+    await postNpcSelfUsage(item);
+    return { ...result, attacks: 0 };
+  }
   // #1687: a reviewed nearby-creature ability (the creature and its state are re-resolved live).
   if (candidate.family === "nearbyCreature") {
     const live = await nearbyCandidate(combat, combatant, item);
@@ -24262,6 +24352,150 @@ async function applyNpcEventHistory(combat, combatant, item, entry, candidate) {
     },
   };
   return applyEventHistory({ combat, combatant, item, entry, target, damagedIds: candidate.damagedIds ?? [], slug }, deps);
+}
+
+// --- #1700: Volcanic Purge ---------------------------------------------------------------------------------------
+
+/** The per-combat memory key of the pending purge; the value is the slug of the breath it waits for. */
+const VOLCANIC_PURGE_KEY = "volcanic-purge";
+
+/** The creature's breath the purge `entry` names, when it is ready and has a target: `{ cost, name }` or null. */
+async function purgeBreathOffer(combat, combatant, entry) {
+  const breath = actorActionItems(combatant.actor).find((i) => isBreathWeaponInScope(i) && actionItemSlug(i) === entry.purge.breathSlug);
+  if (!breath || !isAbilityRecharged(combat, combatant.id, entry.purge.breathSlug)) return null;
+  const effect = parseBreathWeaponEffect(breath.system.description?.value ?? "");
+  const placements = await computeConePlacements(combat, combatant.token, combatantTargets(combat, combatant), effect.distanceFeet);
+  return placements.some((p) => p.affected.length > 0) ? { cost: breath.system.actions.value, name: breath.name } : null;
+}
+
+/** Sets the pending purge: the next action, if it is the named breath, adds the persistent fire and the Speed penalty. */
+async function applyNpcVolcanicPurge(combat, combatant, { entry, breathName }) {
+  await setAbilityMemory(combat, combatant.id, VOLCANIC_PURGE_KEY, entry.purge.breathSlug);
+  return { performed: true, text: `the next action, if it is ${breathName}, adds ${entry.purge.persistentFormula} persistent ${entry.purge.persistentType} damage and a Speed penalty to each creature that fails its save`, tone: "success" };
+}
+
+/** The Volcanic Purge entry and item `actor` holds for the breath `breathSlug`, or null. */
+function purgeEntryFor(actor, breathSlug) {
+  for (const item of actorActionItems(actor)) {
+    const entry = matchRiderEntry(getRiderTable(), item);
+    if (entry?.family === "volcanicPurge" && entry.purge.breathSlug === breathSlug) return { entry, item };
+  }
+  return null;
+}
+
+/**
+ * The creature's breath `breathSlug` just resolved (`outcomes`: `{ targetId, outcome }` per target, `targets` the
+ * combatants hit). A pending purge for that breath is spent: each creature that failed its save (failure or
+ * critical failure) takes the persistent fire and gets Effect: Volcanic Purge (once). Returns `{ applied }`, the ids
+ * it reached. A different breath leaves the entry alone (the funnel clears it). Never throws.
+ */
+export async function consumeVolcanicPurge(combat, combatant, breathSlug, outcomes, targets) {
+  const none = { applied: [] };
+  try {
+    if (getAbilityMemory(combat, combatant.id, VOLCANIC_PURGE_KEY) !== breathSlug) return none;
+    await clearAbilityMemory(combat, combatant.id, VOLCANIC_PURGE_KEY);
+    const found = purgeEntryFor(combatant.actor, breathSlug);
+    if (!found) return none;
+    const { entry, item } = found;
+    const { persistentFormula, persistentType, effectUuid } = entry.purge;
+    const effect = await fromUuid(effectUuid);
+    const applied = [];
+    for (const o of outcomes ?? []) {
+      if (o?.outcome !== "failure" && o?.outcome !== "criticalFailure") continue;
+      const target = (targets ?? []).find((t) => t.id === o.targetId);
+      if (!target?.actor) continue;
+      try {
+        const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+        const roll = new DamageRollClass(`${persistentFormula}[persistent,${persistentType}]`);
+        await roll.evaluate();
+        await target.actor.applyDamage({ damage: roll, token: target.token, outcome: o.outcome });
+        const has = (target.actor.itemTypes?.effect ?? []).some((e) => e.flags?.[MODULE_ID]?.volcanicPurge);
+        if (!has && typeof effect?.toObject === "function") {
+          const source = agentSelfEffectSource(combatant, item, effect, target);
+          source.flags[MODULE_ID].volcanicPurge = true;
+          await target.actor.createEmbeddedDocuments("Item", [source]);
+        }
+        applied.push(target.id);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1700: Volcanic Purge on ${target.name} failed:`, err?.message ?? err);
+      }
+    }
+    if (applied.length) {
+      const names = applied.map((id) => (targets ?? []).find((t) => t.id === id)?.name ?? id).join(", ");
+      await ChatMessage.create({ content: `<p>${foundry.utils.escapeHTML?.(`Volcanic Purge: ${names} burn${applied.length === 1 ? "s" : ""} with ${persistentFormula} persistent ${persistentType} damage and a -10 ft Speed penalty while it lasts.`) ?? names}</p>` });
+    }
+    return { applied };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1700: consuming Volcanic Purge failed:`, err?.message ?? err);
+    return none;
+  }
+}
+
+/** The action funnel's rule: any action other than Volcanic Purge itself spends a pending purge unused. Never throws. */
+export async function dropVolcanicPurge(combat, combatant, candidate) {
+  try {
+    if (getAbilityMemory(combat, combatant.id, VOLCANIC_PURGE_KEY) == null) return;
+    if (candidate?.type === "npcSelf" && candidate.family === "weaponRider") {
+      const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
+      if (matchRiderEntry(getRiderTable(), item)?.family === "volcanicPurge") return;
+    }
+    await clearAbilityMemory(combat, combatant.id, VOLCANIC_PURGE_KEY);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1700: clearing Volcanic Purge failed:`, err?.message ?? err);
+  }
+}
+
+/** deleteItem: a fire persistent-damage condition ending removes the creature's module-made Volcanic Purge effect (its penalty is for as long as it burns). Active GM client only. */
+export async function handlePersistentFireEnded(item) {
+  try {
+    if (!globalThis.game?.users?.activeGM?.isSelf) return;
+    if (item?.slug !== "persistent-damage" || item.system?.persistent?.damageType !== "fire") return;
+    const actor = item.parent;
+    const ids = (actor?.itemTypes?.effect ?? []).filter((e) => e.flags?.[MODULE_ID]?.volcanicPurge).map((e) => e.id);
+    if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1700: removing the Volcanic Purge effect failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * #1700: puts a weapon rider's effect on `combatant` (Breach: a module effect of the seeded d20's type; the
+ * others: the compendium effect, the Captain's copy with the +2 bleed). Returns `{ performed, text, tone }`;
+ * nothing is created for an effect that cannot be built. Shared by the self actions and Divine Weapon.
+ */
+async function applyNpcWeaponRider(combat, combatant, item, entry) {
+  let effect;
+  let text;
+  let roll = null;
+  if (entry.family === "breach") {
+    const rolled = rollBreachType(entry, { combatId: combat.id, round: combat.round ?? 0, combatantId: combatant.id });
+    if (!rolled.type) return { performed: false };
+    roll = rolled;
+    const data = breachEffectSource(entry, rolled.roll, rolled.type);
+    effect = { name: data.name, toObject: () => data };
+    text = `rolled ${rolled.roll} on the d20: the weapon deals an extra 2d6 ${rolled.type} damage until the end of the turn`;
+  } else {
+    const found = await fromUuid(entry.effectUuid);
+    if (typeof found?.toObject !== "function") return { performed: false };
+    effect = entry.extraRules ? { name: found.name, toObject: () => mergeExtraRules(found.toObject(), entry.extraRules) } : found;
+    text = `gains ${found.name}`;
+  }
+  try {
+    const source = agentSelfEffectSource(combatant, item, effect);
+    source.flags[MODULE_ID].weaponRider = riderEffectFlag(entry, roll);
+    await combatant.actor.createEmbeddedDocuments("Item", [source]);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1700: applying ${item.name}'s effect failed:`, err?.message);
+    return { performed: false };
+  }
+  if (roll) {
+    try {
+      await ChatMessage.create({ content: `<p>${foundry.utils.escapeHTML?.(`${combatant.name ?? combatant.actor?.name ?? "A creature"} uses ${item.name}: ${text}.`) ?? text}</p>` });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1700: announcing ${item.name}'s roll failed:`, err?.message);
+    }
+  }
+  return { performed: true, text, tone: "success" };
 }
 
 /**
@@ -28053,6 +28287,9 @@ export async function applyAgentDecision(
         candidate.rechargeFormula,
         { centerType: candidate.centerType, centerId: candidate.centerId },
       );
+    // #1700: a pending Volcanic Purge for this breath burns the creatures that failed their save.
+    const breathItem = combatant.actor?.items?.get(candidate.itemId);
+    if (breathItem && Array.isArray(executionResult)) await consumeVolcanicPurge(combat, combatant, actionItemSlug(breathItem), executionResult, targets);
   } else if (candidate.type === "multiStrike") {
     const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
     if (target) {
@@ -28364,6 +28601,7 @@ export async function applyAgentDecision(
     strikeRecords: strikeRecordsOf(candidate, executionResult),
     move: strideMove,
   });
+  await dropVolcanicPurge(combat, combatant, candidate); // #1700
 
   const turnState = getAgentTurnState(combat, combatantId);
   const nextTurnState = recordLastAction(applyCandidateToTurnState(turnState, applied), {

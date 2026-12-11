@@ -60,11 +60,11 @@
 - Produces (pure): `rollBreachType(entry, { combatId, round, combatantId }): { roll: number, type: string }` (d20 from `splitmix32(seedFromString(...))`, mapped through `entry.table`: `[{ from, to, type }]`); `breachEffectSource(entry, roll, type): object` (the effect item data: name `Effect: <Breach name>`, one `DamageDice` rule as in the findings, duration `{ unit: "rounds", value: 0, expiry: "turn-end", sustained: false }`, `flags[MODULE_ID].weaponRider = { entryKey, roll, type }`); `validateRiderTable(raw): { entries, problems }`, `matchRiderEntry(entries, item): entry | null`, `loadRiderTable()`, `getRiderTable()`, `setRiderTable(entries)` (shape of `scripts/npc-swallow.mjs`).
 - Entry: `{ key, name, descriptionHash, family: "breach" | "linkedEffect" | "divineWeapon" | "volcanicPurge", cost, requirements: Predicate[], frequency?: "item", table?: [...], effectUuid?: string, extraRules?: RuleElement[], purge?: { breathSlug, persistentFormula, persistentType: "fire", effectUuid }, reviewer, fixture: { name, cost, descriptionHash } }`.
 
-- [ ] **Step 1: Write failing tests:** every Review Focus boundary of both d20 tables, the seeded roll repeating for equal inputs and varying with the round, `breachEffectSource` shape, the validator rejecting an unknown family or table gap (a d20 value uncovered or covered twice), a cast event with a cantrip or an unreadable rank reading `nonCantrip: false`.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-spell-weapon-riders.test.mjs tests/creature-events.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the exports and the #1688 event additions.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1700: weapon rider helpers and cast-event rank`.
+- [x] **Step 1: Write failing tests:** every Review Focus boundary of both d20 tables, the seeded roll repeating for equal inputs and varying with the round, `breachEffectSource` shape, the validator rejecting an unknown family or table gap (a d20 value uncovered or covered twice), a cast event with a cantrip or an unreadable rank reading `nonCantrip: false`.
+- [x] **Step 2: Run** `npx vitest run tests/npc-spell-weapon-riders.test.mjs tests/creature-events.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the exports and the #1688 event additions.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1700: weapon rider helpers and cast-event rank`.
 
 ### Task 2: Reviewed table and slice
 
@@ -76,11 +76,11 @@
 **Interfaces:**
 - Produces: one entry per distinct item text of the ten rows named in Global Constraints (the slice is built from the installed pf2e packs, because `tests/fixtures/npc-self-ability-slice.json` has only the self-effect items and not every Divine Weapon or Volcanic Purge text).
 
-- [ ] **Step 1: Write failing tests:** each real item matches exactly its entry and a one-word change matches none; every dice figure, effect UUID, table range, persistent formula and breath slug equals the item's text and link; each entry's compendium effect (where `effectUuid` is set) carries the rules the findings list (a mismatch fails); Shackling Cold and Necrotic Infusion have no entry and are asserted in a `LEFT_OUT` list with their reasons; the validator accepts the shipped table.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-spell-weapon-riders-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Write the table** from the slice; read each Divine Weapon text for its own linked effect; record in each `reviewer` what the effect already carries.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1700: reviewed spell weapon rider table`.
+- [x] **Step 1: Write failing tests:** each real item matches exactly its entry and a one-word change matches none; every dice figure, effect UUID, table range, persistent formula and breath slug equals the item's text and link; each entry's compendium effect (where `effectUuid` is set) carries the rules the findings list (a mismatch fails); Shackling Cold and Necrotic Infusion have no entry and are asserted in a `LEFT_OUT` list with their reasons; the validator accepts the shipped table.
+- [x] **Step 2: Run** `npx vitest run tests/npc-spell-weapon-riders-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Write the table** from the slice; read each Divine Weapon text for its own linked effect; record in each `reviewer` what the effect already carries.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1700: reviewed spell weapon rider table`.
 
 ### Task 3: Offer and apply the riders
 
@@ -92,11 +92,11 @@
 - Consumes: Task 1/2 exports; #1688 `getCreatureLog`, `lastActionWas`; #1699 `collectOwnEventOptions`.
 - Produces: `riderCandidate(combat, combatant, item): { entry } | null` and vocabulary entries `family: "weaponRider"` (Breach, Brimstone Blessing, Demon-Touched); `applyNpcWeaponRider(combat, combatant, item, entry): { performed, text, tone }` (Breach: roll, `breachEffectSource`, create, chat line; linked-effect entries: `agentSelfEffectSource` from `fromUuid(entry.effectUuid)` plus `entry.extraRules` merged for the Captain; frequency decremented once; usage card posted).
 
-- [ ] **Step 1: Write failing tests:** every Review Focus offer and not-offer case (cantrip, Strike, no cast, no trident for Brimstone, frequency spent), the Breach roll and effect, the Captain's +2 rule, the Divine Weapon trigger (divine slot only, own turn only, once per turn, holy 2d4 through the effect's own rules), a free action not spending the reaction, a stale history aborting with nothing spent.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-spell-weapon-riders.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the offering, the executor and the Divine Weapon def.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-vocabulary.test.mjs tests/dungeon-combat-npc-self-execution.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1700: offer and apply spell weapon riders`.
+- [x] **Step 1: Write failing tests:** every Review Focus offer and not-offer case (cantrip, Strike, no cast, no trident for Brimstone, frequency spent), the Breach roll and effect, the Captain's +2 rule, the Divine Weapon trigger (divine slot only, own turn only, once per turn, holy 2d4 through the effect's own rules), a free action not spending the reaction, a stale history aborting with nothing spent.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-spell-weapon-riders.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the offering, the executor and the Divine Weapon def.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-vocabulary.test.mjs tests/dungeon-combat-npc-self-execution.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1700: offer and apply spell weapon riders`.
 
 ### Task 4: Volcanic Purge
 
@@ -108,11 +108,11 @@
 - Consumes: #1672 `setAbilityMemory`, `getAbilityMemory`, `clearAbilityMemory`; the breath candidate builder's availability for the named breath.
 - Produces: the Purge entry (cost 1, summary naming the breath), executor setting `volcanic-purge` to the breath slug, `consumeVolcanicPurge(combat, combatant, breathSlug, outcomes, targets): Promise<{ applied: string[] }>` (persistent fire and the flagged effect on each failed target), the clear rule, and the hook removing the flagged effect when a fire `persistent-damage` condition is deleted.
 
-- [ ] **Step 1: Write failing tests:** the Review Focus Volcanic Purge cases: not offered with the breath recharging, no target or too few actions; after it, the breath applies 4d6 / 5d6 / 6d6 persistent fire and the effect to failures and critical failures only, a success and critical success get neither; another action, or a second Purge, clears the entry; a breath of a different slug does not consume it; the hook removes the module effect when the fire condition is deleted and leaves one with no flag alone; combat end clears the pending entry.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-volcanic-purge.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** it as described in the findings.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-breath*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1700: Volcanic Purge`.
+- [x] **Step 1: Write failing tests:** the Review Focus Volcanic Purge cases: not offered with the breath recharging, no target or too few actions; after it, the breath applies 4d6 / 5d6 / 6d6 persistent fire and the effect to failures and critical failures only, a success and critical success get neither; another action, or a second Purge, clears the entry; a breath of a different slug does not consume it; the hook removes the module effect when the fire condition is deleted and leaves one with no flag alone; combat end clears the pending entry.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-volcanic-purge.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** it as described in the findings.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-breath*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1700: Volcanic Purge`.
 
 ### Task 5: Audit, architecture and release
 
@@ -120,8 +120,8 @@
 - Modify: `tools/npc-self-audit.mjs` (`SCREEN_ABILITY_TICKETS`: the ten built rows leave #1700; Shackling Cold and Necrotic Infusion become `neverOffered` with their reasons), `tests/fixtures/npc-self-ability-audit.json` (regenerated), `docs/architecture.md`, `module.json`
 - Test: `tests/npc-self-audit.test.mjs`, `tests/npc-self-parse-coverage.test.mjs`
 
-- [ ] **Step 1: Write failing tests:** the ten rows classify `handledElsewhere`; the two left-out ones keep their reasons.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the audit edits; regenerate the golden (`UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`) and review the diff (only these rows move). Run the `update-architecture-docs` skill (new `scripts/npc-spell-weapon-riders.mjs`). Fetch `origin/main` and bump `module.json` past the highest version there. Comment on #1700 listing the left-out abilities.
-- [ ] **Step 4: Run** the full suite once: `npx vitest run`. Expected: PASS (later rebases run only the targeted tests above).
-- [ ] **Step 5: Commit** `#1700: audit rows, architecture doc and version bump`. Open the PR with "Refs #1700, stays open"; after merge the ticket moves to `verification` for a live playtest of a Breach after a cast and a Magma Dragon's Volcanic Purge breath.
+- [x] **Step 1: Write failing tests:** the ten rows classify `handledElsewhere`; the two left-out ones keep their reasons.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the audit edits; regenerate the golden (`UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`) and review the diff (only these rows move). Run the `update-architecture-docs` skill (new `scripts/npc-spell-weapon-riders.mjs`). Fetch `origin/main` and bump `module.json` past the highest version there. Comment on #1700 listing the left-out abilities.
+- [x] **Step 4: Run** the full suite once: `npx vitest run`. Expected: PASS (later rebases run only the targeted tests above).
+- [x] **Step 5: Commit** `#1700: audit rows, architecture doc and version bump`. Open the PR with "Refs #1700, stays open"; after merge the ticket moves to `verification` for a live playtest of a Breach after a cast and a Magma Dragon's Volcanic Purge breath.

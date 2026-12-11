@@ -6,6 +6,7 @@ import { validateProseTable } from '../scripts/npc-prose-table.mjs';
 import { validateTriggerTable } from '../scripts/npc-trigger-abilities.mjs';
 import { validateEventTable } from '../scripts/npc-event-history.mjs';
 import { validateNearbyTable } from '../scripts/npc-nearby-creature.mjs';
+import { validateRiderTable } from '../scripts/npc-spell-weapon-riders.mjs';
 import { validateRageTable, setRageTable } from '../scripts/npc-rage.mjs';
 import { handlersFor, classifyRemainder, GAP_SHAPES, NON_GAP_SHAPES, auditRow, buildAudit, ratchetViolations, SCREENED_SHAPES, isOwned } from '../tools/npc-self-audit.mjs';
 
@@ -245,6 +246,32 @@ describe('handlersFor with the nearby-creature table (#1687)', () => {
   });
   it('classifyRemainder reports such a row as handledElsewhere with nearbyCreature', () => {
     expect(classifyRemainder(asItem(slice[0]), [], undefined, undefined, undefined, table)).toMatchObject({ shape: 'handledElsewhere', handlers: expect.arrayContaining(['nearbyCreature']) });
+  });
+});
+
+describe('handlersFor with the spell weapon rider table (#1700)', () => {
+  const table = validateRiderTable(JSON.parse(readFileSync(new URL('../data/npc-spell-weapon-riders.json', import.meta.url), 'utf8'))).entries;
+  const names = ['Breach the Pit', 'Breach the Outer Rifts', 'Breach the Abyss', 'Brimstone Blessing', 'Demon-Touched Weapon', 'Divine Weapon', 'Volcanic Purge'];
+  const rows = entries.filter((e) => names.includes(e.name));
+  const asItem = (e) => ({ name: e.name, type: 'action', system: e.item.system });
+
+  it('names spellWeaponRider as the handler of all twelve rows, and of nothing without the table', () => {
+    expect(rows).toHaveLength(12);
+    for (const r of rows) {
+      expect(handlersFor(asItem(r), [], undefined, undefined, undefined, undefined, table), `${r.actor}: ${r.name}`).toContain('spellWeaponRider');
+      expect(handlersFor(asItem(r), [], undefined, undefined, undefined, undefined, undefined)).not.toContain('spellWeaponRider');
+    }
+  });
+  it('does not claim the left-out texts, nor a changed description', () => {
+    for (const r of entries.filter((e) => ['Shackling Cold', 'Necrotic Infusion'].includes(e.name))) {
+      expect(handlersFor(asItem(r), [], undefined, undefined, undefined, undefined, table)).not.toContain('spellWeaponRider');
+    }
+    const item = asItem(rows[0]);
+    item.system = { ...item.system, description: { value: `${item.system.description.value} changed` } };
+    expect(handlersFor(item, [], undefined, undefined, undefined, undefined, table)).not.toContain('spellWeaponRider');
+  });
+  it('classifyRemainder reports such a row as handledElsewhere with spellWeaponRider', () => {
+    expect(classifyRemainder(asItem(rows[0]), [], undefined, undefined, undefined, undefined, table)).toMatchObject({ shape: 'handledElsewhere', handlers: ['spellWeaponRider'] });
   });
 });
 

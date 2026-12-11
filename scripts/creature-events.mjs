@@ -42,9 +42,10 @@ const unique = (ids) => [...new Set(ids.filter((id) => id != null))];
  * The event an executed candidate leaves, or null when nothing happened (no
  * result, a skipped result, a stride that did not move).
  * `strikeRecords` are strikeRecordsOf-shaped (`{ slug, targetId, outcome, damaged? }`; `damaged: false`
- * marks a hit that dealt nothing); `name` is the resolved item name; `move` overrides the result's own.
+ * marks a hit that dealt nothing); `name` is the resolved item name; `move` overrides the result's own;
+ * `spell` is `{ rank, cantrip }` of the cast spell (#1700), when the caller could read it.
  */
-export function buildEvent(candidate, executionResult, { round = 0, index = 0, worldTime = 0, name = null, strikeRecords = [], move = null } = {}) {
+export function buildEvent(candidate, executionResult, { round = 0, index = 0, worldTime = 0, name = null, strikeRecords = [], move = null, spell = null } = {}) {
   if (!candidate) return null;
   const kind = kindOf(candidate);
   if (kind === "strike") {
@@ -75,6 +76,10 @@ export function buildEvent(candidate, executionResult, { round = 0, index = 0, w
     event.damagedIds = unique(executionResult.filter((o) => o?.outcome && o.outcome !== "criticalSuccess").map((o) => o.targetId));
   }
   if (kind === "cast" && typeof executionResult?.outcome === "string") event.outcome = executionResult.outcome;
+  if (kind === "cast" && spell && typeof spell.cantrip === "boolean" && Number.isFinite(spell.rank)) {
+    event.cantrip = spell.cantrip;
+    event.rank = spell.rank;
+  }
   return event;
 }
 
@@ -111,6 +116,8 @@ export function lastActionWas(log, predicate, { conditionsOf = null, traitsOf = 
   }
   if (p.limb !== undefined && normLimb(last.limb) !== normLimb(p.limb)) return false;
   if (p.success === true && !HIT.has(last.outcome)) return false;
+  // #1700: a leveled cast whose rank was read; a cantrip or an unreadable rank is never a non-cantrip cast.
+  if (p.nonCantrip === true && !(last.kind === "cast" && last.cantrip === false && last.rank >= 1)) return false;
   if (p.damaged === true && !(last.damagedIds?.length > 0)) return false;
   if (p.target) {
     const targetId = last.targetIds?.[0];
@@ -174,11 +181,12 @@ export function predicateProblems(p) {
   };
   switch (p.type) {
     case "lastActionWas": {
-      only(["kind", "name", "minFeet", "mode", "limb", "success", "damaged", "target"]);
+      only(["kind", "name", "minFeet", "mode", "limb", "success", "damaged", "nonCantrip", "target"]);
       if (p.kind !== undefined && !EVENT_KINDS.includes(p.kind)) out.push(`lastActionWas: kind must be one of ${EVENT_KINDS.join("/")}`);
       for (const k of ["name", "mode", "limb"]) if (p[k] !== undefined && !isStr(p[k])) out.push(`lastActionWas: ${k} must be a non-empty string`);
       if (p.minFeet !== undefined && !(typeof p.minFeet === "number" && p.minFeet > 0)) out.push("lastActionWas: minFeet must be a positive number");
-      for (const k of ["success", "damaged"]) if (p[k] !== undefined && p[k] !== true) out.push(`lastActionWas: ${k} must be true`);
+      for (const k of ["success", "damaged", "nonCantrip"]) if (p[k] !== undefined && p[k] !== true) out.push(`lastActionWas: ${k} must be true`);
+      if (p.nonCantrip !== undefined && p.kind !== "cast") out.push(`lastActionWas: nonCantrip needs kind "cast"`);
       if (p.target !== undefined) {
         const t = p.target;
         if (t === null || typeof t !== "object" || Array.isArray(t) || !(t.condition !== undefined || t.trait !== undefined)) out.push("lastActionWas: target needs a condition or trait");

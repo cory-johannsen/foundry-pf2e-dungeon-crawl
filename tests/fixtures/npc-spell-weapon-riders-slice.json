@@ -1,0 +1,804 @@
+{
+ "source": "pf2e 8.7.2 packs (read from ~/pf2e-data, tag pf2e-8.7.2): the spell weapon rider and Volcanic Purge items of #1700, the left-out items, the breath each Purge names and the bestiary effects the entries were reviewed against",
+ "entries": [
+  {
+   "pack": "age-of-ashes-bestiary",
+   "actor": "Veshumirix",
+   "actors": [
+    "Veshumirix"
+   ],
+   "name": "Volcanic Purge",
+   "item": {
+    "name": "Volcanic Purge",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>If the next action Veshumirix uses is Breath Weapon, the magma clings to those it damages. Each creature that fails its save against the Breath Weapon takes @Damage[4d6[persistent,fire]] damage, and as long as it has this persistent fire damage, it also takes a –10-foot status penalty to its Speeds.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Volcanic Purge]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hellbreakers-bestiary",
+   "actor": "Gredress Tilnanos",
+   "actors": [
+    "Gredress Tilnanos"
+   ],
+   "name": "Breach the Pit",
+   "item": {
+    "name": "Breach the Pit",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Breach the Outer Rifts",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Breach the Outer Rifts"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> Gredress's last action was to cast a non-cantrip spell</p><hr /><p><strong>Effect</strong> Gredress siphons energy drawn from Hell into her weapon. Until the end of the turn, the weapon deals an extra 2d6 damage.</p>\n<p>Roll 1d20 to determine the type:</p>\n<p>1–4 cold</p>\n<p>5–12 fire</p>\n<p>13–16 poison</p>\n<p>17–20 void.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Magma Archdragon (Spellcaster)",
+   "actors": [
+    "Magma Archdragon",
+    "Magma Archdragon (Spellcaster)"
+   ],
+   "name": "Volcanic Purge",
+   "item": {
+    "name": "Volcanic Purge",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>If the next action the dragon uses is Pyroclastic Breath, the magma clings to those it damages. Each creature that fails its save against Pyroclastic Breath takes @Damage[6d6[persistent,fire]] damage, and as long as it has this persistent fire damage, it also takes a –10-foot status penalty to its Speeds.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Volcanic Purge]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Magma Dragon (Adult, Spellcaster)",
+   "actors": [
+    "Magma Dragon (Adult)",
+    "Magma Dragon (Adult, Spellcaster)"
+   ],
+   "name": "Volcanic Purge",
+   "item": {
+    "name": "Volcanic Purge",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>If the next action the dragon uses is Pyroclastic Breath, the magma clings to those it damages. Each creature that fails its save against Pyroclastic Breath takes @Damage[4d6[persistent,fire]] damage, and as long as it has this persistent fire damage, it also takes a –10-foot status penalty to its Speeds.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Volcanic Purge]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actor": "Magma Dragon (Ancient, Spellcaster)",
+   "actors": [
+    "Magma Dragon (Ancient)",
+    "Magma Dragon (Ancient, Spellcaster)"
+   ],
+   "name": "Volcanic Purge",
+   "item": {
+    "name": "Volcanic Purge",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>If the next action the dragon uses is Pyroclastic Breath, the magma clings to those it damages. Each creature that fails its save against Pyroclastic Breath takes @Damage[5d6[persistent,fire]] damage, and as long as it has this persistent fire damage, it also takes a –10-foot status penalty to its Speeds.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Volcanic Purge]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "actor": "Demonologist",
+   "actors": [
+    "Demonologist",
+    "Greater Demonologist"
+   ],
+   "name": "Breach the Outer Rifts",
+   "item": {
+    "name": "Breach the Outer Rifts",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Breach the Outer Rifts",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Breach the Outer Rifts"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The demonologist's last action was to cast a non-cantrip spell</p><hr /><p><strong>Effect</strong> The demonologist siphons energy drawn from the Outer Rifts into their weapon. Until the end of the turn, the weapon deals an extra 2d6 damage.</p>\n<p>Roll 1d20 to determine the type:</p><ul><li>1–7 acid</li><li>8–9 cold</li><li>10–11 electricity</li><li>12–18 fire</li><li>19–20 void.</li></ul>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-1-bestiary",
+   "actor": "Ralthiss (3-4)",
+   "actors": [
+    "Ralthiss (3-4)"
+   ],
+   "name": "Necrotic Infusion",
+   "item": {
+    "name": "Necrotic Infusion",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "selected": [],
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>If the next action Ralthiss takes is to cast @UUID[Compendium.pf2e.spells-srd.Item.Harm] to restore Hit Points to a single undead creature, the target then deals an additional @Damage[1d6[void]] damage with its melee weapons and unarmed attacks until the end of its next turn.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.Effect: Divine Infusion]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-5-bestiary",
+   "actor": "Captain Shenga Heartrender",
+   "actors": [
+    "Captain Shenga Heartrender"
+   ],
+   "name": "Demon-Touched Weapon",
+   "item": {
+    "name": "Demon-Touched Weapon",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "turn"
+     },
+     "selfEffect": {
+      "name": "Effect: Demon-Touched Weapon",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Demon-Touched Weapon"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per turn</p>\n<p><strong>Requirements</strong> Shenga's most recent action was to cast a non-cantrip spell</p>\n<hr />\n<p><strong>Effect</strong> Until the end of her next turn, Shenga deals 1d6+2 bleed damage with her melee Strikes.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-5-bestiary",
+   "actor": "Orcish Demonologist",
+   "actors": [
+    "Orcish Demonologist",
+    "Studied Orcish Demonologist"
+   ],
+   "name": "Breach the Abyss",
+   "item": {
+    "name": "Breach the Abyss",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Breach the Abyss",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Breach the Outer Rifts"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The demonologist's last action was to cast a non-cantrip spell</p>\n<hr />\n<p><strong>Effect</strong> The demonologist siphons energy drawn from the Abyss into their weapon. Until the end of the turn, the weapon deals an extra 2d6 damage.</p>\n<p>Roll 1d20 to determine the type:</p>\n<ul>\n<li>1-7 acid</li>\n<li>8-9 cold</li>\n<li>10-11 electricity</li>\n<li>12-18 fire</li>\n<li>19-20 void</li>\n</ul>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-5-bestiary",
+   "actor": "Shenga Heartrender",
+   "actors": [
+    "Shenga Heartrender"
+   ],
+   "name": "Demon-Touched Weapon",
+   "item": {
+    "name": "Demon-Touched Weapon",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "turn"
+     },
+     "selfEffect": {
+      "name": "Effect: Demon-Touched Weapon",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Demon-Touched Weapon"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per turn</p>\n<p><strong>Requirements</strong> Shenga's most recent action was to cast a non-cantrip spell</p>\n<hr />\n<p><strong>Effect</strong> Until the end of her next turn, Shenga deals 1d6 bleed damage with her melee Strikes.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-6-bestiary",
+   "actor": "Chelaxian Cleric",
+   "actors": [
+    "Chelaxian Cleric"
+   ],
+   "name": "Divine Weapon",
+   "item": {
+    "name": "Divine Weapon",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "turn",
+      "value": 1
+     },
+     "selfEffect": {
+      "name": "Effect: Divine Weapon (Chelaxian Cleric)",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Divine Weapon (Chelaxian Cleric)"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per turn</p>\n<p><strong>Trigger</strong> The Chelaxian cleric finishes Casting a Spell using one of their divine spell slots</p><hr /><p><strong>Effect</strong> Until the end of their turn, the Chelaxian cleric's Strikes gain the unholy trait and deal an additional 1d4 spirit damage; this damage increases to 2d4 against creatures with the holy trait.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-6-bestiary",
+   "actor": "Chelaxian Devilcaster",
+   "actors": [
+    "Chelaxian Devilcaster",
+    "Chelaxian Mage"
+   ],
+   "name": "Brimstone Blessing",
+   "item": {
+    "name": "Brimstone Blessing",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Brimstone Blessing",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Brimstone Blessing"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The Chelaxian mage's last action was to cast a non-cantrip spell</p><hr /><p><strong>Effect</strong> The Chelaxian mage siphons devilish energy drawn from pacts with a vordine devil into their trident. Until the end of the turn, the weapon deals an extra 2d6 fire damage, gains the unholy trait, and gains the effects of a returning rune.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-6-bestiary",
+   "actor": "Chelaxian Hierophant",
+   "actors": [
+    "Chelaxian Hierophant"
+   ],
+   "name": "Divine Weapon",
+   "item": {
+    "name": "Divine Weapon",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "turn",
+      "value": 1
+     },
+     "selfEffect": {
+      "name": "Effect: Divine Weapon (Chelaxian Cleric)",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Divine Weapon (Chelaxian Cleric)"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per turn</p>\n<p><strong>Trigger</strong> The Chelaxian hierophant finishes Casting a Spell using one of their divine spell slots</p><hr /><p><strong>Effect</strong> Until the end of their turn, the Chelaxian hierophant's Strikes gain the unholy trait and deal an additional 1d4 spirit damage; this damage increases to 2d4 against creatures with the holy trait.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-6-bestiary",
+   "actor": "High Matriarch Szvetneera",
+   "actors": [
+    "High Matriarch Szvetneera"
+   ],
+   "name": "Shackling Cold",
+   "item": {
+    "name": "Shackling Cold",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "primal",
+       "spellshape"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Matriarch Szvetneera uses her mastery of ice magic to hobble a target. If her next action is to Cast a Spell with the cold trait, that spell also gives the target a –10 circumstance penalty to their Speed if they are affected.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Shackling Cold]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-6-bestiary",
+   "actor": "Matriarch Szvetneera",
+   "actors": [
+    "Matriarch Szvetneera"
+   ],
+   "name": "Shackling Cold",
+   "item": {
+    "name": "Shackling Cold",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "primal",
+       "spellshape"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Matriarch Szvetneera uses her mastery of ice magic to hobble a target. If her next action is to Cast a Spell with the cold trait, that spell also gives the target a –10 circumstance penalty to their Speed until the beginning of Szvetneera's next turn if they are affected.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Shackling Cold]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "prey-for-death-bestiary",
+   "actor": "Sister Maeri",
+   "actors": [
+    "Sister Maeri"
+   ],
+   "name": "Divine Weapon",
+   "item": {
+    "name": "Divine Weapon",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "turn"
+     },
+     "selfEffect": {
+      "name": "Effect: Divine Weapon",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Divine Weapon"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per turn</p>\n<p><strong>Trigger</strong> Sister Maeri finishes Casting a Spell</p><hr /><p><strong>Effect</strong> Until the end of her turn, Sister Maeri's sawtooth saber deals an additional 1d4 spirit damage.</p>"
+     }
+    }
+   }
+  }
+ ],
+ "breaths": [
+  {
+   "actor": "Veshumirix",
+   "item": {
+    "name": "Breath Weapon",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>Veshumirix breathes a blast of magma that deals @Damage[9d6[fire],4d12[bludgeoning]|options:area-damage]{9d6 fire damage and 4d12 bludgeoning damage} in a @Template[cone|distance:60] (@Check[reflex|dc:42|basic|options:area-effect] save).</p>\n<p>He can't use Breath Weapon again for [[/gmr 1d4 #Recharge Breath Weapon]]{1d4 rounds}.</p>"
+     }
+    }
+   }
+  },
+  {
+   "actor": "Magma Archdragon (Spellcaster)",
+   "item": {
+    "name": "Pyroclastic Breath",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The dragon breathes a blast of magma that deals @Damage[11d6[fire],6d12[bludgeoning]|options:area-damage] in a @Template[cone|distance:60] (@Check[reflex|basic|dc:44|options:area-effect]). They can't use Pyroclastic Breath again for [[/gmr 1d4#Recharge Pyroclastic Breath]]{1d4 rounds}</p>"
+     }
+    }
+   }
+  },
+  {
+   "actor": "Magma Dragon (Adult, Spellcaster)",
+   "item": {
+    "name": "Pyroclastic Breath",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The dragon breathes a blast of magma that deals @Damage[7d6[fire],4d12[bludgeoning]|options:area-damage] in a @Template[cone|distance:40] (@Check[reflex|basic|dc:33|options:area-effect]). They can't use Pyroclastic Breath again for [[/gmr 1d4#Recharge Pyroclastic Breath]]{1d4 rounds}</p>"
+     }
+    }
+   }
+  },
+  {
+   "actor": "Magma Dragon (Ancient, Spellcaster)",
+   "item": {
+    "name": "Pyroclastic Breath",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The dragon breathes a blast of magma that deals @Damage[10d6[fire],5d12[bludgeoning]|options:area-damage] in a @Template[cone|distance:60] (@Check[reflex|basic|dc:40|options:area-effect]). They can't use Pyroclastic Breath again for [[/gmr 1d4#Recharge Pyroclastic Breath]]{1d4 rounds}</p>"
+     }
+    }
+   }
+  }
+ ],
+ "effects": [
+  {
+   "_id": "Hmj1N4JkqQHIxb7i",
+   "name": "Effect: Brimstone Blessing",
+   "system": {
+    "duration": {
+     "expiry": "turn-end",
+     "sustained": false,
+     "unit": "rounds",
+     "value": 0
+    },
+    "rules": [
+     {
+      "definition": [
+       "item:slug:trident"
+      ],
+      "key": "AdjustStrike",
+      "mode": "add",
+      "property": "traits",
+      "value": "unholy"
+     },
+     {
+      "definition": [
+       "item:slug:trident"
+      ],
+      "key": "AdjustStrike",
+      "mode": "add",
+      "property": "property-runes",
+      "value": "returning"
+     },
+     {
+      "damageType": "fire",
+      "diceNumber": 2,
+      "dieSize": "d6",
+      "key": "DamageDice",
+      "selector": "trident-damage"
+     }
+    ]
+   }
+  },
+  {
+   "_id": "3PiE6Wka0ylO5V1x",
+   "name": "Effect: Demon-Touched Weapon",
+   "system": {
+    "duration": {
+     "expiry": "turn-end",
+     "sustained": false,
+     "unit": "rounds",
+     "value": 1
+    },
+    "rules": [
+     {
+      "damageType": "bleed",
+      "diceNumber": 1,
+      "dieSize": "d6",
+      "key": "DamageDice",
+      "selector": "melee-strike-damage"
+     }
+    ]
+   }
+  },
+  {
+   "_id": "BWmrfNcFfjvWh8SV",
+   "name": "Effect: Divine Weapon (Chelaxian Cleric)",
+   "system": {
+    "duration": {
+     "expiry": "turn-end",
+     "sustained": false,
+     "unit": "rounds",
+     "value": 0
+    },
+    "rules": [
+     {
+      "damageType": "spirit",
+      "diceNumber": 1,
+      "dieSize": "d4",
+      "key": "DamageDice",
+      "selector": "strike-damage",
+      "slug": "divine-weapon"
+     },
+     {
+      "key": "DamageAlteration",
+      "mode": "override",
+      "predicate": [
+       "target:trait:holy",
+       "dice:slug:divine-weapon"
+      ],
+      "property": "dice-number",
+      "selectors": [
+       "strike-damage"
+      ],
+      "value": 2
+     },
+     {
+      "key": "AdjustStrike",
+      "mode": "add",
+      "property": "traits",
+      "value": "unholy"
+     }
+    ]
+   }
+  },
+  {
+   "_id": "7qoZauizAKfPIXeu",
+   "name": "Effect: Volcanic Purge",
+   "system": {
+    "duration": {
+     "expiry": null,
+     "sustained": false,
+     "unit": "unlimited",
+     "value": -1
+    },
+    "rules": [
+     {
+      "key": "FlatModifier",
+      "predicate": [
+       "self:condition:persistent-damage:fire"
+      ],
+      "selector": "all-speeds",
+      "type": "status",
+      "value": -10
+     }
+    ]
+   }
+  },
+  {
+   "_id": "68oispwYGLUUxjzt",
+   "name": "Effect: Breach the Outer Rifts",
+   "system": {
+    "duration": {
+     "expiry": "turn-end",
+     "sustained": false,
+     "unit": "rounds",
+     "value": 1
+    },
+    "rules": [
+     {
+      "damageType": "acid",
+      "diceNumber": 2,
+      "dieSize": "d6",
+      "key": "DamageDice",
+      "predicate": [
+       {
+        "lte": [
+         "self:effect:breach-the-outer-rifts",
+         7
+        ]
+       }
+      ],
+      "selector": "strike-damage"
+     },
+     {
+      "damageType": "cold",
+      "diceNumber": 2,
+      "dieSize": "d6",
+      "key": "DamageDice",
+      "predicate": [
+       {
+        "gte": [
+         "self:effect:breach-the-outer-rifts",
+         8
+        ]
+       },
+       {
+        "lte": [
+         "self:effect:breach-the-outer-rifts",
+         9
+        ]
+       }
+      ],
+      "selector": "strike-damage"
+     },
+     {
+      "damageType": "electricity",
+      "diceNumber": 2,
+      "dieSize": "d6",
+      "key": "DamageDice",
+      "predicate": [
+       {
+        "gte": [
+         "self:effect:breach-the-outer-rifts",
+         10
+        ]
+       },
+       {
+        "lte": [
+         "self:effect:breach-the-outer-rifts",
+         11
+        ]
+       }
+      ],
+      "selector": "strike-damage"
+     },
+     {
+      "damageType": "fire",
+      "diceNumber": 2,
+      "dieSize": "d6",
+      "key": "DamageDice",
+      "predicate": [
+       {
+        "gte": [
+         "self:effect:breach-the-outer-rifts",
+         12
+        ]
+       },
+       {
+        "lte": [
+         "self:effect:breach-the-outer-rifts",
+         18
+        ]
+       }
+      ],
+      "selector": "strike-damage"
+     },
+     {
+      "damageType": "void",
+      "diceNumber": 2,
+      "dieSize": "d6",
+      "key": "DamageDice",
+      "predicate": [
+       {
+        "gte": [
+         "self:effect:breach-the-outer-rifts",
+         19
+        ]
+       }
+      ],
+      "selector": "strike-damage"
+     }
+    ]
+   }
+  }
+ ]
+}

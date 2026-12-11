@@ -1,0 +1,331 @@
+{
+  "version": 1,
+  "note": "#1700: spell weapon riders (Breach, Brimstone Blessing, Demon-Touched Weapon, Divine Weapon) and Volcanic Purge, each pinned to its item text by descriptionHash. Reviewed against pf2e 8.7.2; see tests/npc-spell-weapon-riders-table.test.mjs.",
+  "entries": [
+    {
+      "key": "weapon-rider|breach-the-pit",
+      "name": "Breach the Pit",
+      "descriptionHash": "0515fff91010cd",
+      "family": "breach",
+      "cost": 0,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "cast",
+          "nonCantrip": true
+        }
+      ],
+      "table": [
+        {
+          "from": 1,
+          "to": 4,
+          "type": "cold"
+        },
+        {
+          "from": 5,
+          "to": 12,
+          "type": "fire"
+        },
+        {
+          "from": 13,
+          "to": 16,
+          "type": "poison"
+        },
+        {
+          "from": 17,
+          "to": 20,
+          "type": "void"
+        }
+      ],
+      "reviewer": "Free action after a non-cantrip cast; extra 2d6 until the end of the turn, type rolled once on a d20 (cold 1-4, fire 5-12, poison 13-16, void 17-20). The item links the Outer Rifts effect, whose badge table is the Outer Rifts one, so the module builds its own effect from this table.",
+      "fixture": {
+        "name": "Breach the Pit",
+        "cost": 0,
+        "descriptionHash": "0515fff91010cd"
+      }
+    },
+    {
+      "key": "weapon-rider|breach-the-outer-rifts",
+      "name": "Breach the Outer Rifts",
+      "descriptionHash": "0bd6e10de91afd",
+      "family": "breach",
+      "cost": 0,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "cast",
+          "nonCantrip": true
+        }
+      ],
+      "table": [
+        {
+          "from": 1,
+          "to": 7,
+          "type": "acid"
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "type": "cold"
+        },
+        {
+          "from": 10,
+          "to": 11,
+          "type": "electricity"
+        },
+        {
+          "from": 12,
+          "to": 18,
+          "type": "fire"
+        },
+        {
+          "from": 19,
+          "to": 20,
+          "type": "void"
+        }
+      ],
+      "reviewer": "Free action after a non-cantrip cast; extra 2d6 until the end of the turn, d20 type (acid 1-7, cold 8-9, electricity 10-11, fire 12-18, void 19-20). One text on Demonologist (pfs-7 and npc-core) and Greater Demonologist.",
+      "fixture": {
+        "name": "Breach the Outer Rifts",
+        "cost": 0,
+        "descriptionHash": "0bd6e10de91afd"
+      }
+    },
+    {
+      "key": "weapon-rider|breach-the-abyss",
+      "name": "Breach the Abyss",
+      "descriptionHash": "01201ee8503db8",
+      "family": "breach",
+      "cost": 0,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "cast",
+          "nonCantrip": true
+        }
+      ],
+      "table": [
+        {
+          "from": 1,
+          "to": 7,
+          "type": "acid"
+        },
+        {
+          "from": 8,
+          "to": 9,
+          "type": "cold"
+        },
+        {
+          "from": 10,
+          "to": 11,
+          "type": "electricity"
+        },
+        {
+          "from": 12,
+          "to": 18,
+          "type": "fire"
+        },
+        {
+          "from": 19,
+          "to": 20,
+          "type": "void"
+        }
+      ],
+      "reviewer": "Breach the Abyss: the same 2d6 and the Outer Rifts table in its own wording; one text on Orcish and Studied Orcish Demonologist.",
+      "fixture": {
+        "name": "Breach the Abyss",
+        "cost": 0,
+        "descriptionHash": "01201ee8503db8"
+      }
+    },
+    {
+      "key": "weapon-rider|brimstone-blessing",
+      "name": "Brimstone Blessing",
+      "descriptionHash": "0188f816d1960a",
+      "family": "linkedEffect",
+      "cost": 0,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "cast",
+          "nonCantrip": true
+        }
+      ],
+      "requiresStrike": "trident",
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.Hmj1N4JkqQHIxb7i",
+      "reviewer": "Free action after a non-cantrip cast. The linked effect already carries 2d6 fire, the unholy trait and a returning rune, all limited to a trident, so it is offered only with a trident Strike. Chelaxian Mage has the same text.",
+      "fixture": {
+        "name": "Brimstone Blessing",
+        "cost": 0,
+        "descriptionHash": "0188f816d1960a"
+      }
+    },
+    {
+      "key": "weapon-rider|demon-touched-weapon",
+      "name": "Demon-Touched Weapon",
+      "descriptionHash": "15fb5f67b7b81f",
+      "family": "linkedEffect",
+      "cost": 1,
+      "frequency": "item",
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "cast",
+          "nonCantrip": true
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.3PiE6Wka0ylO5V1x",
+      "reviewer": "One action, once per turn, after a non-cantrip cast; the linked effect is a 1d6 bleed on melee Strikes to the end of her next turn.",
+      "fixture": {
+        "name": "Demon-Touched Weapon",
+        "cost": 1,
+        "descriptionHash": "15fb5f67b7b81f"
+      }
+    },
+    {
+      "key": "weapon-rider|demon-touched-weapon-captain",
+      "name": "Demon-Touched Weapon",
+      "descriptionHash": "10ed0e177e9e77",
+      "family": "linkedEffect",
+      "cost": 1,
+      "frequency": "item",
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "cast",
+          "nonCantrip": true
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.3PiE6Wka0ylO5V1x",
+      "extraRules": [
+        {
+          "key": "FlatModifier",
+          "selector": "melee-strike-damage",
+          "value": 2,
+          "damageType": "bleed",
+          "label": "Demon-Touched Weapon"
+        }
+      ],
+      "reviewer": "As Shenga, but the text is 1d6+2 bleed: the linked 1d6 effect gets a +2 bleed flat modifier on melee Strike damage.",
+      "fixture": {
+        "name": "Demon-Touched Weapon",
+        "cost": 1,
+        "descriptionHash": "10ed0e177e9e77"
+      }
+    },
+    {
+      "key": "weapon-rider|divine-weapon-chelaxian-cleric",
+      "name": "Divine Weapon",
+      "descriptionHash": "0ff4f33489ea7c",
+      "family": "divineWeapon",
+      "cost": 0,
+      "frequency": "item",
+      "requirements": [],
+      "divineSlotOnly": true,
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.BWmrfNcFfjvWh8SV",
+      "reviewer": "Free action once per turn, triggered by finishing a spell cast with a divine slot (ownSpellCast); the effect has 1d4 spirit (2d4 against holy) and the unholy trait to the turn's end.",
+      "fixture": {
+        "name": "Divine Weapon",
+        "cost": 0,
+        "descriptionHash": "0ff4f33489ea7c"
+      }
+    },
+    {
+      "key": "weapon-rider|divine-weapon-chelaxian-hierophant",
+      "name": "Divine Weapon",
+      "descriptionHash": "0e7b022b975202",
+      "family": "divineWeapon",
+      "cost": 0,
+      "frequency": "item",
+      "requirements": [],
+      "divineSlotOnly": true,
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.BWmrfNcFfjvWh8SV",
+      "reviewer": "The Cleric's text for the hierophant; the item links the Cleric's effect.",
+      "fixture": {
+        "name": "Divine Weapon",
+        "cost": 0,
+        "descriptionHash": "0e7b022b975202"
+      }
+    },
+    {
+      "key": "weapon-rider|volcanic-purge-veshumirix",
+      "name": "Volcanic Purge",
+      "descriptionHash": "13a246eede42dd",
+      "family": "volcanicPurge",
+      "cost": 1,
+      "requirements": [],
+      "purge": {
+        "breathSlug": "breath-weapon",
+        "persistentFormula": "4d6",
+        "persistentType": "fire",
+        "effectUuid": "Compendium.pf2e.bestiary-effects.Item.7qoZauizAKfPIXeu"
+      },
+      "reviewer": "One action; the next action, if it is Breath Weapon, gives each creature that fails its save 4d6 persistent fire and Effect: Volcanic Purge (-10 status to Speeds while it has persistent fire).",
+      "fixture": {
+        "name": "Volcanic Purge",
+        "cost": 1,
+        "descriptionHash": "13a246eede42dd"
+      }
+    },
+    {
+      "key": "weapon-rider|volcanic-purge-magma-dragon-adult",
+      "name": "Volcanic Purge",
+      "descriptionHash": "1046dbb41de3ec",
+      "family": "volcanicPurge",
+      "cost": 1,
+      "requirements": [],
+      "purge": {
+        "breathSlug": "pyroclastic-breath",
+        "persistentFormula": "4d6",
+        "persistentType": "fire",
+        "effectUuid": "Compendium.pf2e.bestiary-effects.Item.7qoZauizAKfPIXeu"
+      },
+      "reviewer": "As Veshumirix with Pyroclastic Breath and 4d6; the spellcaster variant has the same text.",
+      "fixture": {
+        "name": "Volcanic Purge",
+        "cost": 1,
+        "descriptionHash": "1046dbb41de3ec"
+      }
+    },
+    {
+      "key": "weapon-rider|volcanic-purge-magma-dragon-ancient",
+      "name": "Volcanic Purge",
+      "descriptionHash": "011677cb732cba",
+      "family": "volcanicPurge",
+      "cost": 1,
+      "requirements": [],
+      "purge": {
+        "breathSlug": "pyroclastic-breath",
+        "persistentFormula": "5d6",
+        "persistentType": "fire",
+        "effectUuid": "Compendium.pf2e.bestiary-effects.Item.7qoZauizAKfPIXeu"
+      },
+      "reviewer": "As the adult with 5d6; the spellcaster variant has the same text.",
+      "fixture": {
+        "name": "Volcanic Purge",
+        "cost": 1,
+        "descriptionHash": "011677cb732cba"
+      }
+    },
+    {
+      "key": "weapon-rider|volcanic-purge-magma-archdragon",
+      "name": "Volcanic Purge",
+      "descriptionHash": "01fdcbde02ce11",
+      "family": "volcanicPurge",
+      "cost": 1,
+      "requirements": [],
+      "purge": {
+        "breathSlug": "pyroclastic-breath",
+        "persistentFormula": "6d6",
+        "persistentType": "fire",
+        "effectUuid": "Compendium.pf2e.bestiary-effects.Item.7qoZauizAKfPIXeu"
+      },
+      "reviewer": "As the adult with 6d6; the spellcaster variant has the same text.",
+      "fixture": {
+        "name": "Volcanic Purge",
+        "cost": 1,
+        "descriptionHash": "01fdcbde02ce11"
+      }
+    }
+  ]
+}
