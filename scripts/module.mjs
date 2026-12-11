@@ -4,6 +4,7 @@ import { handleCorpseLootChange, cancelPendingCorpseRechecks } from "./corpse-cl
 import { renderLootStashButton } from "./loot-to-stash.mjs";
 import { loadSpellEffectIndex } from "./npc-random-table.mjs";
 import { loadSpellOutcomeSupport, rememberHpBeforeSleepUpdate, handleSleepActorUpdate } from "./npc-spell-outcome.mjs";
+import { rememberHpBeforeHealingUpdate, handleEndsOnHealingActorUpdate } from "./npc-event-history-apply.mjs"; // #1688
 import { parseDegreeBlock } from "./npc-ability-parse.mjs";
 import { returnAfterHandDeletedCombat } from "./encounter-scene.mjs";
 import { EMPTY_LIBRARY, FORCE_PRESETS_SETTING } from "./force-presets.mjs";
@@ -1145,6 +1146,8 @@ async function onCombatAutoResolved(result) {
 Hooks.on("preUpdateActor", (actor, changes, options) => handleOstoviteActorPreUpdate(actor, changes, options));
 // #1105: Sleep ends when the sleeper takes damage (HP baseline here, the drop in updateActor).
 Hooks.on("preUpdateActor", (actor, changes) => rememberHpBeforeSleepUpdate(actor, changes));
+// #1688: Feed on Blood's Drained ends on the target's next healing (HP baseline here, the rise in updateActor).
+Hooks.on("preUpdateActor", (actor, changes) => rememberHpBeforeHealingUpdate(actor, changes));
 // #1247: GM-only "Rebuild bone chariot" action in the Token HUD.
 Hooks.on("renderTokenHUD", (app, element) => handleChariotRebuildHud(app, element));
 Hooks.on("renderTokenHUD", (app, element) => handleWarshardHud(app, element)); // #1858
@@ -1164,6 +1167,8 @@ Hooks.on("updateActor", async (actor, changes, options) => {
   await handleReactorDamagedActorUpdate(actor, changes, options);
   // #1105: a sleeper that took damage wakes (active GM; errors are contained inside).
   await handleSleepActorUpdate(actor, changes, options, { announce: (html) => ChatMessage.create({ content: html }) });
+  // #1688: a condition flagged endsOnHealing (Feed on Blood's Drained) ends when the actor's HP rises.
+  await handleEndsOnHealingActorUpdate(actor, changes, options);
   // #1065: a party character raised above 0 HP is alive again; its corpse
   // record goes (a dead one is written by autoDefeatZeroHpNpcs above).
   if (typeof changes?.system?.attributes?.hp?.value === "number" && changes.system.attributes.hp.value > 0) {

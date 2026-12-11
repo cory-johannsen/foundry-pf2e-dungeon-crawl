@@ -74,6 +74,7 @@ import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExc
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
 import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
+import { applyEventHistory } from "./npc-event-history-apply.mjs"; // #1688
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
@@ -23221,6 +23222,15 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     return applyNpcSwallowWhole(combat, combatant, item, live.descriptor, candidate);
   }
   await loadCorpseTable(); // #1685
+  // #1688: a reviewed event-history ability (the history and its target are re-resolved live).
+  if (candidate.family === "eventHistory") {
+    const live = await eventHistoryCandidate(combat, combatant, item);
+    if (!live || (live.targetId ?? null) !== (candidate.targetId ?? null)) return { performed: false };
+    const result = await applyNpcEventHistory(combat, combatant, item, live.entry, live);
+    if (!result.performed) return result;
+    await postNpcSelfUsage(item);
+    return { ...result, attacks: 0 };
+  }
   const descriptor = parseSelfAbility(item);
   // #1062: Secure Brain is a synthetic entry built from the Collect Brain item.
   if (candidate.family === "brainSecure") {
@@ -23299,14 +23309,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     }
   }
 
-  try {
-    await item.toMessage?.();
-  } catch (err) {
-    console.warn(`#934: posting ${item.name}'s usage card failed:`, err.message);
-  }
-  if (item.system.frequency && item.system.frequency.value > 0) {
-    await item.update({ "system.frequency.value": item.system.frequency.value - 1 });
-  }
+  await postNpcSelfUsage(item);
   await setAbilityRecharge(combat, combatant.id, actionItemSlug(item), descriptor.rechargeFormula);
   // #1672: using the ability spends the memory its abilityUsedSince requirement read.
   for (const p of memoryRequirements) await clearAbilityMemory(combat, combatant.id, p.memory);
@@ -23318,6 +23321,76 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   }
   if (descriptor.glowRider) notes.push(`If it had Gone Dark, its glow reignites (not automated).`);
   return { ...result, attacks: 0, ...(notes.length ? { gmNote: notes.join("\n") } : {}) };
+}
+
+/** #934: the shared tail of an npcSelf use: the item's usage card, then one frequency use spent. */
+async function postNpcSelfUsage(item) {
+  try {
+    await item.toMessage?.();
+  } catch (err) {
+    console.warn(`#934: posting ${item.name}'s usage card failed:`, err.message);
+  }
+  if (item.system.frequency && item.system.frequency.value > 0) {
+    await item.update({ "system.frequency.value": item.system.frequency.value - 1 });
+  }
+}
+
+/**
+ * #1688: applies a reviewed event-history entry (npc-event-history-apply.mjs holds the logic; this builds its
+ * Foundry-touching deps from the helpers the precedent families use). `candidate` is the live
+ * `eventHistoryCandidate` result.
+ */
+async function applyNpcEventHistory(combat, combatant, item, entry, candidate) {
+  const target = combatantById(combat, candidate.targetId);
+  const slug = actionItemSlug(item);
+  const deps = {
+    createEffect: async (recipient, uuid) => {
+      try {
+        const effect = await fromUuid(uuid);
+        if (typeof effect?.toObject !== "function") return false;
+        await recipient.actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect, recipient)]);
+        return true;
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1688: applying ${item.name}'s effect failed:`, err?.message);
+        return false;
+      }
+    },
+    grantTempHp: async (actor, amount) => {
+      const existing = actor.system?.attributes?.hp?.temp ?? 0;
+      const next = largerTempHp(existing, amount);
+      if (next !== existing) await actor.update({ "system.attributes.hp.temp": next });
+    },
+    heal: (formula) => applyNpcSelfHeal(combatant, item, { params: { formula } }),
+    conditionValue: (actor, condition) => actor.getCondition?.(condition)?.value ?? 0,
+    raiseCondition: async (actor, condition, value, flags = null) => {
+      const existing = actor.getCondition?.(condition) ?? null;
+      const current = existing?.value ?? 0;
+      if (existing && current >= value) return { applied: false };
+      const made = await actor.increaseCondition(condition, { value: existing ? value - current : value });
+      for (const [key, flagValue] of Object.entries(flags ?? {})) await made?.setFlag?.(MODULE_ID, key, flagValue);
+      return { applied: true };
+    },
+    removeCondition: (actor, condition) => actor.decreaseCondition(condition, { forceRemove: true }),
+    lowerCondition: async (actor, condition, by) => {
+      for (let i = 0; i < by && actor.getCondition?.(condition); i += 1) await actor.decreaseCondition(condition);
+    },
+    rollSave: (saveTarget, descriptor) => rollNpcAbilitySave(combatant, saveTarget, item, descriptor),
+    recordExpiry: recordNpcAbilityExpiry,
+    now: () => globalThis.game?.time?.worldTime ?? 0,
+    writeImmunity: async (immuneTarget, seconds) => {
+      try {
+        const now = globalThis.game?.time?.worldTime ?? 0;
+        const live = Object.fromEntries(
+          Object.entries(immuneTarget.actor.flags?.[MODULE_ID]?.abilityImmunity ?? {}).filter(([, until]) => typeof until === "number" && until > now),
+        );
+        await immuneTarget.actor.setFlag(MODULE_ID, "abilityImmunity", { ...live, [slug]: now + seconds });
+        await mirrorImmunity({ targetActor: immuneTarget.actor, sourceActor: combatant.actor, item, window: secondsWindow(now + seconds, () => now) });
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1688: recording ${item.name}'s immunity failed:`, err?.message);
+      }
+    },
+  };
+  return applyEventHistory({ combat, combatant, item, entry, target, damagedIds: candidate.damagedIds ?? [], slug }, deps);
 }
 
 // --- #984: prose-table NPC abilities ----------------------------------------

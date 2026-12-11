@@ -134,11 +134,11 @@
 - Consumes: Task 4 `eventHistoryCandidate`; `applyNpcSelfHeal`, `rollNpcAbilitySave`, `agentSelfEffectSource`, `applyNpcAllyEffect`, `scheduleConditionRemoval`, the `abilityImmunity` flag write (as `applyNpcAllyHeal`, `dungeon-combat.mjs:21700s`).
 - Produces: `applyNpcEventHistory(...) : { performed, healed?, text, tone, target?, gmNote? }`.
 
-- [ ] **Step 1: Write failing tests:** the Review Focus execution cases for each entry (effect-only: Parry, Rime Shield with its four temp HP values keeping a larger one, Feast on Illness; Soulfire 10 per damaged creature and excess to temp HP for 1 minute; Feed on Blood's Drained 1 flagged and removed on the target's next healing but not by damage; Keep Up With Me! effect on the ally; Rampant Growth heal plus removal of Fatigued and Slowed and Enfeebled −2; Consume Thoughts at all four degrees with the immunity; Drain Dreams at all four degrees, +1 on an already Stupefied target, cap 5); a stale history or target at execution aborts with nothing spent; frequency decremented once; the usage card posted.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-event-history-execution.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** `applyNpcEventHistory` and the hook; the shared tail of `executeNpcSelfCandidate` (card, frequency, recharge) is reused, not copied.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-execution.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1688: execute event-history abilities`.
+- [x] **Step 1: Write failing tests:** the Review Focus execution cases for each entry (effect-only: Parry, Rime Shield with its four temp HP values keeping a larger one, Feast on Illness; Soulfire 10 per damaged creature and excess to temp HP for 1 minute; Feed on Blood's Drained 1 flagged and removed on the target's next healing but not by damage; Keep Up With Me! effect on the ally; Rampant Growth heal plus removal of Fatigued and Slowed and Enfeebled −2; Consume Thoughts at all four degrees with the immunity; Drain Dreams at all four degrees, +1 on an already Stupefied target, cap 5); a stale history or target at execution aborts with nothing spent; frequency decremented once; the usage card posted.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-npc-event-history-execution.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** `applyNpcEventHistory` and the hook; the shared tail of `executeNpcSelfCandidate` (card, frequency, recharge) is reused, not copied.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-execution.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1688: execute event-history abilities`.
 
 ### Task 6: Audit, architecture and release
 
