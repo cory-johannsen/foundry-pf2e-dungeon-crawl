@@ -88,11 +88,11 @@
 **Interfaces:**
 - Produces: `rewriteArtPath(path): string` (replaces only the old prefix; anything else, including non-strings, returned unchanged); `planArtMigration({ actors, scenes }): { actorUpdates, sceneUpdates, count }` (pure; for each world actor `img` and `prototypeToken.texture.src`, and per scene its tokens' `texture.src` and tiles' `texture.src`); `runArtMigration(game, deps): Promise<"migrated" | "skipped" | "failed" | "done">` (`"done"` when the setting is already true; GM only; `"skipped"` plus one warning when the art module is inactive; batches of 100 through `updateEmbeddedDocuments`/`Actor.updateDocuments`; sets the setting only after all batches succeed; logs counts).
 
-- [ ] **Step 1: Write failing tests:** `rewriteArtPath` for old, new, foreign and non-string values; `planArtMigration` finds each of the four path kinds and leaves other paths; `runArtMigration` for done, non-GM, art inactive (warns, flag unset), success (flag set, counts logged), a failing batch (flag unset, second run finishes it), idempotent second run with nothing to change.
-- [ ] **Step 2: Run** `npx vitest run tests/art-module-migration.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** and register the hook and setting.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1992: migrate stored art paths to the art module`.
+- [x] **Step 1: Write failing tests:** `rewriteArtPath` for old, new, foreign and non-string values; `planArtMigration` finds each of the four path kinds and leaves other paths; `runArtMigration` for done, non-GM, art inactive (warns, flag unset), success (flag set, counts logged), a failing batch (flag unset, second run finishes it), idempotent second run with nothing to change.
+- [x] **Step 2: Run** `npx vitest run tests/art-module-migration.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** and register the hook and setting.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1992: migrate stored art paths to the art module`.
 
 ### Task 4: Packaging script and release workflow
 

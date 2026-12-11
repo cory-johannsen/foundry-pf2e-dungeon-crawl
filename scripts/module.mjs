@@ -243,6 +243,7 @@ import { TIME_OF_DAY_SETTING } from "./time-of-day.mjs";
 import { LIGHT_VISIBILITY_SETTING, injectLightFlagFields } from "./light-adapter.mjs"; // #1424
 import { registerPhaseChipHook } from "./time-of-day-chip.mjs";
 import { registerMountHooks } from "./mount.mjs"; // #1069
+import { runArtMigration, ART_MIGRATED_SETTING } from "./art-module-migration.mjs"; // #1992
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -261,6 +262,13 @@ Hooks.once("init", () => {
   } catch (err) {
     console.error(`${MODULE_ID} | #1611: registering the Trigger Region behavior failed:`, err?.message ?? err);
   }
+  // #1992: set once the old creature-art prefix was rewritten to the art module's.
+  game.settings.register(MODULE_ID, ART_MIGRATED_SETTING, {
+    scope: "world",
+    config: false,
+    type: Boolean,
+    default: false,
+  });
   game.settings.register(MODULE_ID, "dungeonRuns", {
     scope: "world",
     config: false,
@@ -703,6 +711,7 @@ Hooks.once("ready", async () => {
 });
 
 Hooks.once("ready", registerDungeonActionSocket);
+Hooks.once("ready", () => runArtMigration(game)); // #1992
 Hooks.once("ready", announceAgentModels); // #1656
 Hooks.once("ready", registerModuleActorSweep); // #1650
 Hooks.once("ready", registerCombatantWriteRelay);
