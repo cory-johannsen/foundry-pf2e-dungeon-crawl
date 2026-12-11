@@ -29,6 +29,10 @@ function validateDefinition(def) {
     if (!isObj(stage) || !Array.isArray(stage.conditions) || typeof stage.text !== "string" || !stage.text) return `stage ${i + 1} needs conditions and text`;
     if (stage.duration != null && !isPosNum(stage.duration)) return `stage ${i + 1} duration must be positive seconds`;
     for (const d of stage.damage ?? []) if (!isObj(d) || !/^\d+d\d+(?:[+-]\d+)?$/.test(d.formula ?? "") || !d.type) return `stage ${i + 1} damage malformed`;
+    // #1666: a lock names one of the stage's own conditions; a death stage applies nothing else.
+    if (stage.lockedCondition != null && !stage.conditions.some((c) => c?.slug === stage.lockedCondition)) return `stage ${i + 1} lockedCondition must be one of its conditions`;
+    if (stage.outcome != null && stage.outcome !== "death") return `stage ${i + 1} outcome must be "death"`;
+    if (stage.outcome === "death" && (stage.conditions.length || (stage.damage ?? []).length)) return `stage ${i + 1} death outcome cannot list conditions or damage`;
   }
   for (const key of ["onset", "maxDuration"]) if (def[key] != null && !isPosNum(def[key])) return `${key} must be positive seconds`;
   if (!isObj(def.reviewed) || !def.reviewed.book || !def.reviewed.textHash || !def.reviewed.sourceText) return "reviewed {book, textHash, sourceText} required";

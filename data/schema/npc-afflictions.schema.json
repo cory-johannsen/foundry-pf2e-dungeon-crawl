@@ -30,6 +30,8 @@
         "conditions": { "type": "array", "items": { "$ref": "#/definitions/condition" } },
         "damage": { "type": "array", "items": { "$ref": "#/definitions/damage" } },
         "duration": { "type": "number", "exclusiveMinimum": 0, "description": "seconds; omitted on a final stage" },
+        "lockedCondition": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "#1666: a slug among this stage's own conditions that cannot be recovered from while the affliction lives" },
+        "outcome": { "enum": ["death"], "description": "#1666: entering the stage kills the target; only on a stage with no conditions and no damage" },
         "text": { "type": "string", "minLength": 1 }
       }
     },
