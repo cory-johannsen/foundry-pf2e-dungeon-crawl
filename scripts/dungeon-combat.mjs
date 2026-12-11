@@ -76,6 +76,8 @@ import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingM
 import { loadTriggerTable, getTriggerTable, matchTriggerEntry, takeDamageSource, clearDamageSources, neverFallOffer, useNeverFall, splitFreeOptions, executeTriggerAbility } from "./npc-trigger-abilities.mjs"; // #1699
 import { emitOwnEvent, beginOwnDamage, applyTrackedDamage, finishOwnDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll } from "./npc-own-event.mjs"; // #1699
 import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
+import { wieldingTwoMelee, oneHandedWeaponHandFree, onlyWielding, hpBelow, loadOwnStateTable, ownStateEntryFor, withWornMeleeFallback } from "./npc-own-state.mjs"; // #1686
+import { applyOwnState, isApplicableOwnState, describeOwnState, recheckParry, isLivingTarget } from "./npc-own-state-apply.mjs"; // #1686
 import { applyEventHistory } from "./npc-event-history-apply.mjs"; // #1688
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
@@ -8172,6 +8174,14 @@ function heldItemsOf(actor) {
   return Array.from(actor?.items ?? []).filter((i) => i?.system?.equipped?.carryType === "held");
 }
 
+/** #1686: the held items with the narrow worn-weapon fallback (npc-own-state.mjs withWornMeleeFallback; removable). */
+function ownStateHeldItems(actor) {
+  return withWornMeleeFallback(heldItemsOf(actor), Array.from(actor?.items ?? []));
+}
+
+/** #1686: whether a requirement reads the opponents' distances (enemyWithin, and hpBelow with enemyAdjacent). */
+const requirementNeedsOpponents = (r) => r.type === "enemyWithin" || (r.type === "hpBelow" && !!r.enemyAdjacent);
+
 function itemNameIncludes(item, name) {
   return String(item?.name ?? "").toLowerCase().includes(name);
 }
@@ -8217,6 +8227,17 @@ function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
         hpOf: (id) => combatantById(ctx.combat, id)?.actor?.system?.attributes?.hp?.value,
       });
     }
+    // #1686: the own-state predicates (npc-own-state.mjs) read the held items, HP and turn state.
+    case "wieldingTwoMelee":
+      return wieldingTwoMelee(heldItemsOf(actor));
+    case "oneHandedWeaponHandFree":
+      return oneHandedWeaponHandFree(ownStateHeldItems(actor));
+    case "onlyWielding":
+      return onlyWielding(ownStateHeldItems(actor), predicate.name);
+    case "hpBelow":
+      return hpBelow(actor, predicate.value) && (!predicate.enemyAdjacent || opponents.some((o) => o.distanceFeet <= 5));
+    case "noAttackActionThisTurn":
+      return !(ctx.turnState ?? (ctx.combat ? getAgentTurnState(ctx.combat, ctx.combatantId) : null))?.attackActionUsed;
     case "handFree": {
       const hands = heldItemsOf(actor).reduce((n, i) => n + (Number(i.system.equipped.handsHeld) || 0), 0);
       return hands < 2;
@@ -9096,6 +9117,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   if (actor?.type !== "npc") return [];
   await loadCorpseTable(); // #1685: parseSelfAbility reads the reviewed exceptions synchronously
   await loadTimedTable(); // #1743: ... and the timed self-state table
+  await loadOwnStateTable(); // #1686: parseSelfAbility reads the own-state table synchronously
   const inhabitTable = await loadInhabitTable(); // #1674
   await reconcileInhabit(actor, combat); // #1674: the record wins over a hand-toggled roll option
   const gridSize = combat.scene?.grid?.size ?? 100;
@@ -9143,6 +9165,12 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       }
       const descriptor = parseSelfAbility(item);
       if (!descriptor) continue;
+      // #1686: a reviewed own-state ability (table entry, explicit requirements) is offered by its own gate.
+      if (descriptor.family === "ownState") {
+        const own = await ownStateOffer(combat, combatant, item, descriptor, actionsRemaining);
+        if (own) entries.push(own);
+        continue;
+      }
       // #1063: Font of Death's 1-action release is checked per entry.
       if (descriptor.cost > actionsRemaining && descriptor.family !== "corpseInfuse") continue;
       const uses = descriptor.frequency?.value;
@@ -9255,7 +9283,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         if (typeof hp?.value !== "number" || !(hp.max > 0) || hp.value >= hp.max) continue;
         hpFraction = hp.value / hp.max;
       }
-      const needsOpponents = descriptor.requirements.some((r) => r.type === "enemyWithin");
+      const needsOpponents = descriptor.requirements.some(requirementNeedsOpponents);
       const opponentsForCheck = needsOpponents ? opponentsInFeet() : [];
       // #982: a corpseNear requirement is resolved per corpse below.
       if (!descriptor.requirements.every((p) => p.type === "corpseNear" || npcSelfRequirementHolds(p, actor, opponentsForCheck, { combat, combatantId: combatant.id }))) continue;
@@ -11042,6 +11070,8 @@ export function getAgentTurnState(combat, combatantId) {
         pendingSpellshape: stored.pendingSpellshape ?? null,
         // #1097: state stored before this field existed reads {}.
         usedOnTargets: stored.usedOnTargets ?? {},
+        // #1686: state stored before this field existed reads false (no attack action yet).
+        attackActionUsed: stored.attackActionUsed ?? false,
       }
     : seedRestrictedExtraActions(combat, combatantId, initAgentTurnState());
 }
@@ -11079,6 +11109,8 @@ export async function setAgentTurnState(combat, combatantId, turnState) {
     pendingSpellshape: turnState.pendingSpellshape ?? null,
     // #1097
     usedOnTargets: turnState.usedOnTargets ?? {},
+    // #1686
+    attackActionUsed: turnState.attackActionUsed ?? false,
     counter,
   }));
 }
@@ -23732,6 +23764,17 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   if (!item) return { performed: false };
   // #1674: Inhabit / Abandon Body (table families; the corpse and the state are re-read live).
   if (candidate.family === "inhabit" || candidate.family === "abandon") return applyNpcInhabit(combat, combatant, item, candidate);
+  // #1686: a reviewed own-state ability (requirements re-evaluated live inside the executor).
+  if (candidate.family === "ownState") {
+    await loadOwnStateTable();
+    const own = ownStateEntryFor(item);
+    if (!isApplicableOwnState(own)) return { performed: false };
+    if (item.system?.frequency && !(item.system.frequency.value > 0)) return { performed: false };
+    const result = await applyNpcOwnState(combat, combatant, item, own);
+    if (!result.performed) return result;
+    await postNpcSelfUsage(item);
+    return { ...result, attacks: 0 };
+  }
   // #1421: Swallow Whole (a table family; re-resolved live inside the executor).
   if (candidate.family === "swallowWhole") {
     const live = await swallowCandidate(combat, combatant, item);
@@ -23854,6 +23897,148 @@ async function postNpcSelfUsage(item) {
   if (item.system.frequency && item.system.frequency.value > 0) {
     await item.update({ "system.frequency.value": item.system.frequency.value - 1 });
   }
+}
+
+/** #1686: the combatant's detectable opponents with their PF2e distances (what `hpBelow`/`enemyWithin` read). */
+function ownStateOpponents(combat, combatant) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  return detectableOpponents(combat, combatant).map((c) => ({
+    actor: c.actor,
+    distanceFeet: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt),
+  }));
+}
+
+/** #1686: the requirement list evaluated live (the context is the turn state's, via combat and the combatant id). */
+function ownStateRequirementsHold(combat, combatant, requirements) {
+  const opponents = requirements.some(requirementNeedsOpponents) ? ownStateOpponents(combat, combatant) : [];
+  return requirements.every((p) => npcSelfRequirementHolds(p, combatant.actor, opponents, { combat, combatantId: combatant.id }));
+}
+
+/** #1686: the creature `combatant` really has Grabbed right now, when it is a living one (live read; null otherwise). */
+function grabbedLivingTarget(combat, combatant) {
+  const target = currentGrabTarget(combat, combatant)?.target ?? null;
+  return target && isLivingTarget(target.actor) ? target : null;
+}
+
+/** #1686: the vocabulary entry for an own-state ability, or null when it is not offerable now. */
+async function ownStateOffer(combat, combatant, item, descriptor, actionsRemaining) {
+  const own = ownStateEntryFor(item);
+  const actor = combatant.actor;
+  if (!isApplicableOwnState(own) || own.key !== descriptor.ownStateEntryKey || own.cost > actionsRemaining) return null;
+  const uses = descriptor.frequency?.value;
+  if (descriptor.frequency && !(typeof uses === "number" && uses > 0)) return null;
+  if (!ownStateRequirementsHold(combat, combatant, own.requirements)) return null;
+  if (own.effect.kind === "killSave" && !grabbedLivingTarget(combat, combatant)) return null; // #1686: Overtake Soul needs a Grabbed living creature
+  // A linked effect that is unsafe for an NPC, unresolvable, or already running is not offered; a parry repeats on purpose.
+  const effect = own.effect.kind === "linkedEffect" ? await fromUuid(own.effect.uuid) : null;
+  if (own.effect.kind === "linkedEffect") {
+    if (!effect) return null;
+    if (isUnsafeSelfEffectForNpc(effect.system?.rules ?? [], effect.system?.duration, { stance: false })) return null;
+    if (!own.parryTracked && actorAlreadyHasEffectFrom(actor, item, effect.slug)) return null;
+  }
+  const heal = own.effect.kind === "heal";
+  const hp = actor.system?.attributes?.hp;
+  return {
+    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "ownState", cost: own.cost, traits: featGatingTraits(item),
+    hpFraction: heal && hp?.max > 0 ? hp.value / hp.max : null, tier: 2, effectSummary: null, durationLabel: null,
+    frequencyLabel: selfEffectFrequencyLabel(descriptor.frequency),
+    summary: describeOwnState(own, item),
+  };
+}
+
+/** #1686: applies a reviewed own-state entry (npc-own-state-apply.mjs holds the logic; this builds its deps). */
+async function applyNpcOwnState(combat, combatant, item, entry) {
+  const actor = combatant.actor;
+  const withParryFlag = (source, flags) => (flags ? foundry.utils.mergeObject(source, { flags: { [MODULE_ID]: flags } }) : source);
+  const deps = {
+    requirementsHold: (requirements) => ownStateRequirementsHold(combat, combatant, requirements),
+    heldItems: () => heldItemsOf(actor),
+    parryEffectIds: () => Array.from(actor.itemTypes?.effect ?? []).filter((e) => e.flags?.[MODULE_ID]?.parry).map((e) => e.id),
+    deleteEffects: async (ids) => {
+      try {
+        await actor.deleteEmbeddedDocuments("Item", ids);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1686: removing the previous parry effect failed:`, err?.message);
+      }
+    },
+    createEffect: async (uuid, flags) => {
+      try {
+        const effect = await fromUuid(uuid);
+        if (typeof effect?.toObject !== "function") return false;
+        await actor.createEmbeddedDocuments("Item", [withParryFlag(agentSelfEffectSource(combatant, item, effect), flags)]);
+        return true;
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1686: applying ${item.name}'s effect failed:`, err?.message);
+        return false;
+      }
+    },
+    createAcEffect: async ({ bonus, type }, flags) => {
+      try {
+        const rules = [{ key: "FlatModifier", selector: "ac", type, value: bonus, label: item.name }];
+        const made = await createTimedEffectFromRules(combatant, item, combatant, rules, 6, {
+          name: `${item.name} (effect)`,
+          flags: { [MODULE_ID]: { agentSelfEffect: true, ...(flags ?? {}) } },
+        });
+        return !!made;
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1686: applying ${item.name}'s AC effect failed:`, err?.message);
+        return false;
+      }
+    },
+    heal: (formula) => applyNpcSelfHeal(combatant, item, { params: { formula } }),
+    grabbedLivingTarget: () => grabbedLivingTarget(combat, combatant),
+    rollSave: (target, descriptor) => rollNpcAbilitySave(combatant, target, item, descriptor),
+    kill: killCombatant,
+    tempHp: (amount) => writeLargerTempHp(actor, amount),
+    raiseCondition: async (slug, value) => {
+      const existing = actor.getCondition?.(slug) ?? null;
+      const current = existing?.value ?? 0;
+      if (existing && current >= value) return { applied: false };
+      await actor.increaseCondition(slug, { value: existing ? value - current : value });
+      return { applied: true };
+    },
+    recordExpiry: (slug, seconds) =>
+      recordNpcAbilityExpiry(combat, {
+        targetId: combatant.id,
+        conditionSlug: slug,
+        expiry: { untilRoundTurn: { round: (combat.round ?? 0) + Math.ceil(seconds / 6), turn: combat.turn ?? 0 } },
+        expiresAtWorldTime: (globalThis.game?.time?.worldTime ?? 0) + seconds,
+        source: item.name,
+      }),
+  };
+  return applyOwnState({ combat, combatant, item, entry }, deps);
+}
+
+/** #1686: re-checks one actor's parry effects against its current held items (npc-own-state-apply.mjs recheckParry),
+ * with the offer's own held-item reader and evaluator so the two can never disagree. Called by the GM-only
+ * `updateItem`/`deleteItem` hooks in module.mjs. */
+export function recheckOwnStateParry(actor) {
+  const MOD = MODULE_ID;
+  const parryEffects = () => Array.from(actor?.itemTypes?.effect ?? []).filter((e) => e.flags?.[MOD]?.parry);
+  const combatant = () => game.combat?.combatants?.find((c) => c.actor?.id === actor.id) ?? { actor, token: actor.token ?? actor.getActiveTokens?.()[0]?.document ?? null };
+  return recheckParry(actor, {
+    table: () => loadOwnStateTable(),
+    parryEffects,
+    heldItems: () => heldItemsOf(actor),
+    requirementsHold: (requirements) => requirements.every((p) => npcSelfRequirementHolds(p, actor, [], {})),
+    deleteEffects: (ids) => actor.deleteEmbeddedDocuments("Item", ids),
+    createEffect: async (uuid, flags) => {
+      try {
+        const item = actor.items.get(flags?.parry?.itemId);
+        const effect = await fromUuid(uuid);
+        if (!item || typeof effect?.toObject !== "function") return false;
+        const source = foundry.utils.mergeObject(agentSelfEffectSource(combatant(), item, effect), { flags: { [MOD]: flags } });
+        await actor.createEmbeddedDocuments("Item", [source]);
+        return true;
+      } catch (err) {
+        console.error(`${MOD} | #1686: swapping the parry effect failed:`, err?.message);
+        return false;
+      }
+    },
+    announce: (text) => ChatMessage.create({ content: `<p>${foundry.utils.escapeHTML?.(text) ?? text}</p>` }),
+    itemName: (itemId) => actor.items.get(itemId)?.name ?? null,
+  });
 }
 
 /**

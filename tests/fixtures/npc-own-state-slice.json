@@ -1,0 +1,1072 @@
+{
+ "source": "pf2e 8.7.2 packs (~/pf2e-data, tag pf2e-8.7.2): every NPC action named Dueling Dance, Aldori Parry, Twin Parry, Chug, No Retreat, Overtake Soul and the left-out abilities, grouped by (name, description). Links are rendered as the module loads them (ids as in tests/fixtures/npc-self-ability-slice.json; texts equal the 8.7.2 source apart from link labels, same descriptionHash). actors lists the creatures holding that exact text. entries are the built ones; unaffected are same-name texts with no entry (Aldori Parry without a Requirement line, the passive No Retreat); leftOut are never offered (scripts/npc-own-state.mjs LEFT_OUT). effects are the linked pf2e effect items (id, pack, duration, rules).",
+ "entries": [
+  {
+   "pack": "age-of-ashes-bestiary",
+   "name": "Twin Parry",
+   "descriptionHash": "12d55f89d68942",
+   "actors": [
+    "Dmiri Yoltosha"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Twin Parry",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> Dmiri is wielding two melee weapons, one in each hand</p>\n<hr />\n<p>Dmiri uses her two weapons to parry attacks. Dmiri gains a +1 circumstance bonus to AC until the start of her next turn, or a +2 circumstance bonus if either weapon has the parry trait. Dmiri loses this circumstance bonus if she no longer meet this ability's requirement.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.eu2HidLHaGKe4MPn]{Effect: Twin Parry}</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.EDpjey6SCdvIYqEc]{Effect: Twin Parry (Parry Trait)}</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "agents-of-edgewatch-bestiary",
+   "name": "Overtake Soul",
+   "descriptionHash": "0928711b0cbaa0",
+   "actors": [
+    "Agent of the Gray Queen"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Overtake Soul",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "death",
+       "divine",
+       "incapacitation"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The astradaemon hasn't used an action with the attack trait yet this turn.</p>\n<hr />\n<p><strong>Effect</strong> The astradaemon draws out and consumes the soul of a living creature it has @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed}. The creature must succeed at a @Check[fortitude|dc:39|traits:damaging-effect] save or instantly die. If it dies, the astradaemon gains 10 temporary Hit Points.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.xiOi7btey4AS6jhe]{Effect: Overtake Soul}</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "blood-lords-bestiary",
+   "name": "Chug",
+   "descriptionHash": "12bf369def4cb5",
+   "actors": [
+    "Crooked Coffin Brewer"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Chug",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The brewer is holding a flagon of ale</p>\n<hr />\n<p><strong>Effect</strong> The brewer Interacts to quickly quaff the flagon's contents. For 1 minute, the brewer gains a +2 item bonus to Athletics checks, damage rolls, and saving throws against fear, but becomes @UUID[Compendium.pf2e.conditionitems.Item.i3OJZU2nk64Df3xm]{Clumsy 1}.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.zBbmuudbWY8FaOwZ]{Effect: Chug}</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "crown-of-the-kobold-king-bestiary",
+   "name": "No Retreat",
+   "descriptionHash": "0a33cb68f86ac0",
+   "actors": [
+    "Dark Talon Kobold"
+   ],
+   "item": {
+    "type": "action",
+    "name": "No Retreat",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "primal"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day",
+      "value": 1
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Requirement</strong> The Dark Talon kobold is adjacent to at least one enemy, and the Dark Talon has fewer than 12 Hit Points</p><hr /><p><strong>Effect</strong> The Dark Talon shrieks in fury and regains @Damage[2d6[healing]] Hit Points.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "curtain-call-bestiary",
+   "name": "Dueling Dance",
+   "descriptionHash": "0fc647d1f9405f",
+   "actors": [
+    "Vorens"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Dueling Dance",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Dueling Dance",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.lWciVCnKhwp8cF6E"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> Vorens wields a one-handed melee weapon and his other hand is free</p><hr /><p><strong>Effect</strong> Vorens gains a +2 circumstance bonus to his AC until the start of his next turn.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "name": "Twin Parry",
+   "descriptionHash": "08b450eb9d3ae0",
+   "actors": [
+    "Ameon Trask"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Twin Parry",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Ameon uses his two short swords to parry attacks. He gains a +2 circumstance bonus to AC until the start of his next turn, but loses this bonus if he no longer wields a weapon in each hand.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "name": "Twin Parry",
+   "descriptionHash": "0d57aef434be36",
+   "actors": [
+    "Ilora Nuski"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Twin Parry",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> Ilora wields two melee weapons, one in each hand</p>\n<p><strong>Effect</strong> Ilora gains a +1 circumstance bonus to AC until the start of her next turn. She loses this bonus if she no longer meets the requirements.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.eu2HidLHaGKe4MPn]{Effect: Twin Parry}</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "name": "Aldori Parry",
+   "descriptionHash": "0cdddfd600a0bf",
+   "actors": [
+    "Jamandi Aldori"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Aldori Parry",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirement</strong> Jamandi wields only an Aldori dueling sword and her other hand is free</p>\n<p><strong>Effect</strong> Jamandi parries attacks against her with her sword, and gains a +2 circumstance bonus to her AC until the start of her next turn as long as she continues to meet the requirement.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.1nCwQErK6hpkNvfw]{Effect: Aldori Parry}</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "stolen-fate-bestiary",
+   "name": "Twin Parry",
+   "descriptionHash": "0684ea535a90ba",
+   "actors": [
+    "The Prince of Wolves"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Twin Parry",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The Prince is wielding two melee weapons, each in a different hand</p>\n<hr />\n<p><strong>Effect</strong> The Prince gains a +1 circumstance bonus to AC until the start of his next turn, as long as he continues to meet this ability's requirement.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.eu2HidLHaGKe4MPn]{Effect: Twin Parry}</p>"
+     }
+    }
+   }
+  }
+ ],
+ "unaffected": [
+  {
+   "pack": "battlecry-bestiary",
+   "name": "No Retreat",
+   "descriptionHash": "0ebb3fe5552eb8",
+   "actors": [
+    "First-Class Infantry"
+   ],
+   "item": {
+    "type": "action",
+    "name": "No Retreat",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>These soldiers have been extensively trained to hold their ground no matter the situation. If any effect would force the first-class infantry to move, reduce the distance by 10 feet. Any time they would be affected by the @UUID[Compendium.pf2e.conditionitems.Item.Fleeing] condition, the first-class infantry is instead @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 2} for the same duration.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "name": "No Retreat",
+   "descriptionHash": "1dc3af199237c4",
+   "actors": [
+    "Brimstone Corps"
+   ],
+   "item": {
+    "type": "action",
+    "name": "No Retreat",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>These soldiers have been extensively trained to hold their ground no matter the situation. If any effect would force the brimstone corps to move, reduce the distance by 10 feet. Any time they would be affected by the @UUID[Compendium.pf2e.conditionitems.Item.Fleeing] condition, the brimstone corps is instead @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 2} for the same duration.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "name": "No Retreat",
+   "descriptionHash": "1df8a6def4b6c0",
+   "actors": [
+    "First-Class Cavalry"
+   ],
+   "item": {
+    "type": "action",
+    "name": "No Retreat",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>These soldiers have been extensively trained to hold their ground no matter the situation. If any effect would force the first-class cavalry to move, reduce the distance by 10 feet. Any time they would be affected by the @UUID[Compendium.pf2e.conditionitems.Item.Fleeing] condition, the first-class cavalry is instead @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 2} for the same duration.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "name": "No Retreat",
+   "descriptionHash": "09de13c5cb267f",
+   "actors": [
+    "First-Class Vordines"
+   ],
+   "item": {
+    "type": "action",
+    "name": "No Retreat",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>These soldiers have been extensively trained to hold their ground no matter the situation. If any effect would force the first-class vordines to move, reduce the distance by 10 feet. Any time they would be affected by the @UUID[Compendium.pf2e.conditionitems.Item.Fleeing] condition, the first-class vordines is instead @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 2} for the same duration.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "name": "No Retreat",
+   "descriptionHash": "002bb8fb2cf38c",
+   "actors": [
+    "Pure Legion Squad"
+   ],
+   "item": {
+    "type": "action",
+    "name": "No Retreat",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>These soldiers have been extensively trained to hold their ground no matter the situation. If any effect would force the pure legion squad to move, reduce the distance by 10 feet. Any time they would be affected by the @UUID[Compendium.pf2e.conditionitems.Item.Fleeing] condition, the pure legion squad is instead @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 2} for the same duration.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "No Retreat",
+   "descriptionHash": "13ea043311fb64",
+   "actors": [
+    "Line Infantry"
+   ],
+   "item": {
+    "type": "action",
+    "name": "No Retreat",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>These soldiers have been extensively trained to hold their ground no matter the situation. If any effect would force the line infantry to move, reduce the distance by 5 feet. Any time they would be affected by the @UUID[Compendium.pf2e.conditionitems.Item.Fleeing] condition, the line infantry is instead @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 2} for the same duration.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-4-bestiary",
+   "name": "Aldori Parry",
+   "descriptionHash": "0bba13e016d924",
+   "actors": [
+    "Determined Rhenei (1-2)",
+    "Determined Rhenei (3-4)",
+    "Rhenei (1-2)",
+    "Rhenei (3-4)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Aldori Parry",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Rhenei gains a +2 circumstance bonus to AC until the start of their next turn.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-4-bestiary",
+   "name": "Aldori Parry",
+   "descriptionHash": "16ea9fe3c9b2a7",
+   "actors": [
+    "Determined Thisnabel (1-2)",
+    "Determined Thisnabel (3-4)",
+    "Thisnabel (1-2)",
+    "Thisnabel (3-4)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Aldori Parry",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Thisnabel gains a +2 circumstance bonus to AC until the start of their next turn.</p>"
+     }
+    }
+   }
+  }
+ ],
+ "leftOut": [
+  {
+   "pack": "abomination-vaults-bestiary",
+   "name": "Devour Soul",
+   "descriptionHash": "08aedd356d7a3f",
+   "actors": [
+    "Beluthus",
+    "Devourer"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Devour Soul",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "death",
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The devourer touches a creature within reach, dealing @Damage[8d6[void]] damage (@Check[fortitude|dc:31|basic] save). If a creature is slain by this attack, its soul becomes trapped within the devourer. While its soul is trapped, a creature can't be resurrected except by powerful magic such as a @UUID[Compendium.pf2e.spells-srd.Item.Wish] spell. Destroying the devourer or successfully counteracting Devour Soul (see spell deflection) releases the soul. The devourer can hold only one soul at a time.</p>\n<p>A soul has 5 soul charges per level of the originating creature (see the soul spells ability below). The devourer can expend these charges to cast spells. If the soul is freed and the creature returns to life, the creature is @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 1} for every 5 soul charges expended. If reduced to 0 soul charges, the soul is consumed and can be restored to life only by powerful magic such as <em>wish</em>.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "age-of-ashes-bestiary",
+   "name": "Devour Soul",
+   "descriptionHash": "0660792b2e8bd5",
+   "actors": [
+    "Teyam Ishtori"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Devour Soul",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "arcane",
+       "void"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> A soul has been trapped in one of Teyam's blight quartz gems for 24 hours.</p>\n<hr />\n<p><strong>Effect</strong> Teyam consumes the soul. The soul is utterly destroyed, and Teyam regains HP equal to double the creature's level.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "name": "Black Cat Curse",
+   "descriptionHash": "0169a0d86a9911",
+   "actors": [
+    "Mistress Dusklight"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Black Cat Curse",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "curse",
+       "mental",
+       "misfortune",
+       "occult"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirements</strong> Mistress Dusklight must have fewer than 98 Hit Points</p>\n<hr />\n<p><strong>Effect</strong> Mistress Dusklight spews a hatefully uttered curse at one creature within 30 feet that she can see. If the target fails a @Check[will|dc:32] save, whenever it attempts an attack roll or saving throw, it must roll twice and use the lower result. The target is then temporarily immune for 24 hours. The curse persists until it is removed or the target succeeds a later saving throw against it. The victim can attempt a new @Check[will|dc:32] save once per hour to end the curse.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.8z4Q84UlS8cMYVWu]{Effect: Black Cat Curse}</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "name": "Devour Soul",
+   "descriptionHash": "08afa5075d1d1e",
+   "actors": [
+    "Ammut"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Devour Soul",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "curse",
+       "death",
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>A creature whose HP drops to 0 while swallowed by an ammut has its soul consumed, as well as its body. The creature dies instantly and cannot be brought back to life except by @UUID[Compendium.pf2e.spells-srd.Item.Miracle], @UUID[Compendium.pf2e.spells-srd.Item.Wish], or similar magic.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "feybound-bestiary",
+   "name": "Devour Soul",
+   "descriptionHash": "15fa4f4f66d485",
+   "actors": [
+    "Bogey"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Devour Soul",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The bogey has killed a creature within the last round and is adjacent to its corpse</p><hr /><p><strong>Effect</strong> The bogey consumes the creature's soul. The soul is utterly destroyed—nothing short of a @UUID[Compendium.pf2e.spells-srd.Item.Wish] ritual or similar magic can restore it to life, and only after the bogey has been slain. The bogey regains Hit Points equal to double the level of the consumed creature. After devouring three souls within a year, the bogey transforms into a bugaboo.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "feybound-bestiary",
+   "name": "Devour Soul",
+   "descriptionHash": "0d78d821081ef4",
+   "actors": [
+    "Bogeyman"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Devour Soul",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The bogeyman has killed a creature within the last round and is adjacent to its corpse</p><hr /><p><strong>Effect</strong> The bogeyman consumes the creature's soul. The soul is utterly destroyed—nothing short of a @UUID[Compendium.pf2e.spells-srd.Item.Wish] ritual or similar magic can restore it to life, and only after the bogeyman has been slain. The bogey regains Hit Points equal to double the level of the consumed creature. After devouring 10 souls within a year, it increases its level by 1, and its statistics improve accordingly.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "feybound-bestiary",
+   "name": "Devour Soul",
+   "descriptionHash": "0c0de80b1bdb5b",
+   "actors": [
+    "Bugaboo"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Devour Soul",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The bugaboo has killed a creature within the last round and is adjacent to its corpse</p><hr /><p><strong>Effect</strong> The bugaboo consumes the creature's soul. The soul is utterly destroyed—nothing short of a @UUID[Compendium.pf2e.spells-srd.Item.Wish] ritual or similar magic can restore it to life, and only after the bugaboo has been slain. The bogey regains Hit Points equal to double the level of the consumed creature. After devouring six souls within a year, the bogey transforms into a bogeyman.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "name": "Commanding Draw",
+   "descriptionHash": "0f833e58587891",
+   "actors": [
+    "Vorrea Talminari"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Commanding Draw",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "fortune"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "PT1H"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per hour</p>\n<p><strong>Requirements</strong> You have a weapon sheathed in your @UUID[Compendium.pf2e.equipment-srd.Item.Dk7cs7rj82ORgxFg]{Commandant's Scabbard}</p><hr /><p><strong>Effect</strong> You Interact to draw your weapon from your scabbard and Strike with it. On that Strike, you can roll twice and take the better result.</p>\n<p>@UUID[Compendium.pf2e.equipment-effects.Item.dpoQrtDsUeEILBJ3]{Effect: Commanding Draw}</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "myth-speaker-bestiary",
+   "name": "Consume Stone",
+   "descriptionHash": "0d75a854a4f764",
+   "actors": [
+    "Leviathan Louse"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Consume Stone",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirements</strong> The leviathan louse is using Cling to adhere to unworked stone</p><hr /><p><strong>Effect</strong> The leviathan louse selects one square it occupies to drain of stony sustenance. It regains @Damage[15[healing]] Hit Points, gaining any excess HP as temporary Hit Points that last for 1 hour. The resulting rubble becomes difficult terrain.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary",
+   "name": "Devour Soul",
+   "descriptionHash": "0ea5b643a7f467",
+   "actors": [
+    "Demilich"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Devour Soul",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "arcane",
+       "void"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> A soul has been trapped in one of the demilich's blight quartz gems for 24 hours.</p>\n<hr />\n<p><strong>Effect</strong> The demilich consumes the soul. The soul is utterly destroyed, and the demilich regains HP equal to double the creature's level.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Devour Soul",
+   "descriptionHash": "02785fd5d74791",
+   "actors": [
+    "Astradaemon"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Devour Soul",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "incapacitation"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The astradaemon hasn't used an action with the attack trait yet this turn</p>\n<hr />\n<p><strong>Effect</strong> The astradaemon draws out and consumes the soul of a living creature they have @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed}.</p>\n<p>The creature must succeed at a @Check[fortitude|dc:35] save or instantly die. If it dies, the astradaemon gains 10 temporary Hit Points and a +2 status bonus to attack and damage rolls for 1 minute, or for 1 day if the victim was 15th level or higher.</p>\n<p>A victim slain in this way can be returned to life normally. A creature that survives is temporarily immune for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.QpG9AaYpXJzDEjZA]{Effect: Devour Soul}</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.S38CM3hyr7DnsmRR]{Effect: Devour Soul (Victim Level 15 or Higher)}</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "One for All",
+   "descriptionHash": "0f795f2cf60dce",
+   "actors": [
+    "Musketeer"
+   ],
+   "item": {
+    "type": "action",
+    "name": "One for All",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The musketeer is wielding a single one-handed weapon in one hand and has their other hand free</p><hr /><p><strong>Effect</strong> The musketeer grants a +1 circumstance bonus to AC to themself until the start of their next turn. Allies also gain this bonus while adjacent to the musketeer. If a creature would benefit from more than one creature's One for All ability, the bonus is +2 instead of +1.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.CR2D12ZAhwmnbz15]{Effect: One for All}</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Restore My Masterpiece",
+   "descriptionHash": "1a4fb4b970cd14",
+   "actors": [
+    "Fleshwarper"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Restore My Masterpiece",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "healing",
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The fleshwarper is holding or wearing a healer's toolkit</p><hr /><p><strong>Effect</strong> The fleshwarper stitches the wounds of an adjacent, willing aberration or creature they modified using fleshwarping. The creature regains @Damage[20[healing]] HP and is then temporarily immune for 1 day.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "stolen-fate-bestiary",
+   "name": "Devour Soul",
+   "descriptionHash": "1ebb7a67a786b2",
+   "actors": [
+    "Markish Aghayarea"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Devour Soul",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "death",
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Markish touches a creature within reach, dealing @Damage[12d6[void]] damage (@Check[fortitude|dc:36|basic] save). If a creature is slain by this ability, the creature's soul becomes trapped within Markish. While its soul is trapped, a creature can't be resurrected except by powerful magic such as a @UUID[Compendium.pf2e.spells-srd.Item.Wish] spell. Destroying Markish or successfully counteracting Devour Soul (see Spell Deflection) releases the soul. Markish can hold only one soul at a time. A soul has 5 soul charges per level of the originating creature (see Soul Spells). The devourer can expend these charges to cast spells. If the soul is freed and the creature returns to life, the creature is @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 1} for every 5 soul charges expended. If reduced to 0 soul charges, the soul is consumed and can be restored to life only by wish or similar magic.</p>"
+     }
+    }
+   }
+  }
+ ],
+ "effects": {
+  "1nCwQErK6hpkNvfw": {
+   "pack": "feat-effects",
+   "name": "Effect: Dueling Parry",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  },
+  "eu2HidLHaGKe4MPn": {
+   "pack": "feat-effects",
+   "name": "Effect: Twin Parry",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 1
+    }
+   ]
+  },
+  "EDpjey6SCdvIYqEc": {
+   "pack": "feat-effects",
+   "name": "Effect: Twin Parry (Parry Trait)",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "label": "Twin Parry",
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  },
+  "zBbmuudbWY8FaOwZ": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Chug",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "athletics",
+      "damage"
+     ],
+     "type": "item",
+     "value": 2
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "fear"
+     ],
+     "selector": "saving-throw",
+     "type": "item",
+     "value": 2
+    }
+   ]
+  },
+  "xiOi7btey4AS6jhe": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Overtake Soul",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "rules": [
+    {
+     "key": "TempHP",
+     "value": 10
+    }
+   ]
+  },
+  "lWciVCnKhwp8cF6E": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Dueling Dance",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ }
+}

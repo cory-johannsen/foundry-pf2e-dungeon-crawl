@@ -58,11 +58,11 @@
 **Interfaces:**
 - Produces (pure, in `npc-own-state.mjs`): `wieldingTwoMelee(heldItems): boolean`, `oneHandedWeaponHandFree(heldItems): boolean`, `onlyWielding(heldItems, name): boolean`, `hpBelow(actor, value): boolean`, `anyWeaponHasTrait(heldItems, trait): boolean`. `npcSelfRequirementHolds(predicate, actor, opponents, ctx = {})` adds the cases `wieldingTwoMelee`, `oneHandedWeaponHandFree`, `onlyWielding`, `hpBelow` (with `enemyAdjacent` via `opponents` distance 5 ft footprint-aware, as `enemyWithin` measures) and `noAttackActionThisTurn` (`!ctx.turnState?.attackActionUsed`). The turn state gains `attackActionUsed`.
 
-- [ ] **Step 1: Write failing tests:** the Review Focus predicate cases with stub held items and turn states; `applyCandidateToTurnState` sets `attackActionUsed` for a strike, a multiStrike, a maneuver with the attack trait, an `npcSelf` candidate with `attacks > 0` or an `attack` trait, and not for a Stride or a Demoralize; `getAgentTurnState` of old stored state returns false.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-own-state.test.mjs tests/agent-candidates*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1686: own-state predicates and attack-this-turn tracking`.
+- [x] **Step 1: Write failing tests:** the Review Focus predicate cases with stub held items and turn states; `applyCandidateToTurnState` sets `attackActionUsed` for a strike, a multiStrike, a maneuver with the attack trait, an `npcSelf` candidate with `attacks > 0` or an `attack` trait, and not for a Stride or a Demoralize; `getAgentTurnState` of old stored state returns false.
+- [x] **Step 2: Run** `npx vitest run tests/npc-own-state.test.mjs tests/agent-candidates*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1686: own-state predicates and attack-this-turn tracking`.
 
 ### Task 2: Table, slice and loader
 
@@ -75,11 +75,11 @@
 - Entry: `{ key, name, descriptionHash, cost, requirements: Predicate[], effect: { kind: "acEffect", bonus, until: "nextTurn" } | { kind: "linkedEffect", uuid } | { kind: "twinParry", plainUuid, parryUuid } | { kind: "heal", formula } | { kind: "killSave" }, parryTracked: boolean, frequency?: {...}, reviewer }`.
 - Produces: `validateOwnStateTable(raw)`, `loadOwnStateTable()`, `getOwnStateTable()`, `setOwnStateTable(entries)`, `ownStateEntryFor(item, table): entry | null`, `descriptorFromOwnStateEntry(entry)`.
 
-- [ ] **Step 1: Write failing tests:** each real item matches exactly one entry (the four Twin Parry texts distinct) and a one-word change does not; every linked-effect UUID in the item text appears in its entry; the six left-out items have no entry and appear in the listed-out test with reasons; No Retreat's amount equals its `@Damage[2d6[healing]]`; the validator rejects an unknown effect kind and a missing hash.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-own-state-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** and enter the entries by reading each real text; find out why Chug is not parsed today and make its entry cover it.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1686: reviewed own-state table`.
+- [x] **Step 1: Write failing tests:** each real item matches exactly one entry (the four Twin Parry texts distinct) and a one-word change does not; every linked-effect UUID in the item text appears in its entry; the six left-out items have no entry and appear in the listed-out test with reasons; No Retreat's amount equals its `@Damage[2d6[healing]]`; the validator rejects an unknown effect kind and a missing hash.
+- [x] **Step 2: Run** `npx vitest run tests/npc-own-state-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** and enter the entries by reading each real text; find out why Chug is not parsed today and make its entry cover it.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1686: reviewed own-state table`.
 
 ### Task 3: Offer and execution
 
@@ -90,11 +90,11 @@
 **Interfaces:**
 - Twin Parry picks `parryUuid` when `anyWeaponHasTrait(held, "parry")`, else `plainUuid`; effects expire at the start of the creature's next turn as #1759's single-effect lifecycle does; a repeat use replaces the previous parry effect.
 
-- [ ] **Step 1: Write failing tests:** offer and execute cases for Dueling Dance, Aldori Parry, Twin Parry (+1 and +2), Chug (duration 1 minute, Clumsy present, flagon kept), No Retreat (once per day); a requirement that stops holding between offer and execution refuses with nothing spent.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-own-state-offer.test.mjs tests/npc-own-state-execute.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1686: parries, Chug, Dueling Dance and No Retreat`.
+- [x] **Step 1: Write failing tests:** offer and execute cases for Dueling Dance, Aldori Parry, Twin Parry (+1 and +2), Chug (duration 1 minute, Clumsy present, flagon kept), No Retreat (once per day); a requirement that stops holding between offer and execution refuses with nothing spent.
+- [x] **Step 2: Run** `npx vitest run tests/npc-own-state-offer.test.mjs tests/npc-own-state-execute.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1686: parries, Chug, Dueling Dance and No Retreat`.
 
 ### Task 4: Parry lifecycle hook
 
@@ -105,11 +105,11 @@
 **Interfaces:**
 - `recheckParry(actor, deps): Promise<"removed" | "downgraded" | "upgraded" | "kept">`: reads the actor's `parry`-flagged effect, re-evaluates the entry's requirements against the current held items, removes the effect with one chat line when they fail, swaps Twin Parry's effect when the parry-trait condition changed; never throws; ignores an actor with no parry effect.
 
-- [ ] **Step 1: Write failing tests:** the Review Focus lifecycle cases including an unrelated item change and a deleted weapon.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-own-state-parry.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** and register the hooks (GM client only, to avoid double application).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1686: parry effects end when the weapons change`.
+- [x] **Step 1: Write failing tests:** the Review Focus lifecycle cases including an unrelated item change and a deleted weapon.
+- [x] **Step 2: Run** `npx vitest run tests/npc-own-state-parry.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** and register the hooks (GM client only, to avoid double application).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1686: parry effects end when the weapons change`.
 
 ### Task 5: Overtake Soul
 
@@ -117,22 +117,22 @@
 - Modify: `scripts/npc-ability-overrides.mjs` (an `Overtake Soul` entry, save `fortitude`), `scripts/save-outcome-effects.mjs` and `scripts/npc-save-outcome-parse.mjs` (the `killTarget` and `selfTempHp` kinds unless #1666/#1685 added them), the candidate builder for the grabbed-living target and `noAttackActionThisTurn`
 - Test: `tests/overtake-soul.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** the Review Focus Overtake Soul cases (grabbed living target only, before any attack, kill and 10 temp HP on failure/critical failure, the linked effect applied to the user, nothing on success).
-- [ ] **Step 2: Run** `npx vitest run tests/overtake-soul.test.mjs tests/save-outcome*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1686: Overtake Soul`.
+- [x] **Step 1: Write failing tests:** the Review Focus Overtake Soul cases (grabbed living target only, before any attack, kill and 10 temp HP on failure/critical failure, the linked effect applied to the user, nothing on success).
+- [x] **Step 2: Run** `npx vitest run tests/overtake-soul.test.mjs tests/save-outcome*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1686: Overtake Soul`.
 
 ### Task 6: Audit, architecture, release
 
 **Files:**
 - Modify: `tests/fixtures/npc-self-ability-audit.json` (regenerate with `node tools/npc-self-audit.mjs`), `tests/npc-self-parse-coverage.test.mjs`, `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1: Write failing test:** the coverage ratchet expects the modeled rows (Dueling Dance, Aldori Parry, Twin Parry, Chug, No Retreat, Overtake Soul) and the six left-out abilities listed with reasons; Devour Soul and Consume Stone recorded as never offered.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3:** Regenerate the audit; comment on #1586 that these rows are modeled and the pointers on #1590 (One for All) and #1759 (Restore My Masterpiece).
-- [ ] **Step 4: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 5:** Run `update-architecture-docs` (new `npc-own-state.mjs`); fetch `origin/main`; bump `module.json` (patch); commit `#1686: NPC own-state requirements (vX.Y.Z)`.
+- [x] **Step 1: Write failing test:** the coverage ratchet expects the modeled rows (Dueling Dance, Aldori Parry, Twin Parry, Chug, No Retreat, Overtake Soul) and the six left-out abilities listed with reasons; Devour Soul and Consume Stone recorded as never offered.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3:** Regenerate the audit; comment on #1586 that these rows are modeled and the pointers on #1590 (One for All) and #1759 (Restore My Masterpiece).
+- [x] **Step 4: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 5:** Run `update-architecture-docs` (new `npc-own-state.mjs`); fetch `origin/main`; bump `module.json` (patch); commit `#1686: NPC own-state requirements (vX.Y.Z)`.
 
 ### Gate
 

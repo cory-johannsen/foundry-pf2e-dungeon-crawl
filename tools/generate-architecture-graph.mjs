@@ -149,6 +149,8 @@ const GROUPS = [
         "scripts/npc-event-history-apply.mjs",
         "scripts/npc-trigger-abilities.mjs",
         "scripts/npc-own-event.mjs",
+        "scripts/npc-own-state.mjs",
+        "scripts/npc-own-state-apply.mjs",
         "scripts/npc-ally-heal-parse.mjs",
         "scripts/npc-hear-command-parse.mjs",
         "scripts/hear-and-understand.mjs",

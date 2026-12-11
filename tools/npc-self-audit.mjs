@@ -14,6 +14,7 @@ import { undyingMythEntryFor } from "../scripts/undying-myth.mjs";
 import { matchEventEntry, LEFT_OUT as EVENT_LEFT_OUT } from "../scripts/npc-event-history.mjs";
 import { matchTriggerEntry, LEFT_OUT as TRIGGER_LEFT_OUT } from "../scripts/npc-trigger-abilities.mjs";
 import { timedEntryFor } from "../scripts/npc-timed-self-state.mjs"; // #1743
+import { LEFT_OUT as OWN_STATE_LEFT_OUT } from "../scripts/npc-own-state.mjs";
 
 const PARSERS = {
   summon: parseSummonAbility,
@@ -213,18 +214,8 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Consume Living Metal": 1685,
   "Extract Bones": 1685,
   "Soul Feeding": 1685,
-  "Twin Parry": 1686,
-  "Dueling Dance": 1686,
-  "Aldori Parry": 1686,
-  "One for All": 1686,
-  "Commanding Draw": 1686,
-  "Chug": 1686,
-  "Restore My Masterpiece": 1686,
-  "Black Cat Curse": 1686,
-  "No Retreat": 1686,
-  "Overtake Soul": 1686,
-  "Devour Soul": 1686,
-  "Consume Stone": 1686,
+  "One for All": 1758, // #1686: an adjacent-ally aura (pointer on #1590, owned by the area-ally ticket)
+  "Restore My Masterpiece": 1759, // #1686: heals one chosen ally (pointer on #1759)
   "Feed on Despair": 1687,
   "Consume Confusion": 1687,
   "Feed on Magic": 1687,
@@ -261,6 +252,8 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Read the Cards": 1701,
   "Warning Hoot": 1758, // #1699: its initiative-timing trigger never reaches resolveReactions; the ally buff is #1758 (pointer comment on #1590)
   // #1688: abilities the event-history table reviewed and left out, each with its reason.
+  // #1686: own-state abilities reviewed and never offered (the others left out are re-pointed above).
+  ...Object.fromEntries(OWN_STATE_LEFT_OUT.filter((x) => x.neverOffered || ['Commanding Draw', 'Black Cat Curse'].includes(x.name)).map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),
   // #1699: abilities the trigger table reviewed and left out, each with its reason.
   ...Object.fromEntries(TRIGGER_LEFT_OUT.map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),
   ...Object.fromEntries(EVENT_LEFT_OUT.map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),

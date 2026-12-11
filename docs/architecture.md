@@ -231,6 +231,19 @@ the three triggers and six `free: true` rows, `npc-reactions-death.mjs`'s
 `dungeon-combat.mjs` makes thin call-site edits (damage-source notes before the
 attacker-known damage calls, the emit calls, the free-option dispatch).
 `tools/npc-self-audit.mjs` reads the table for the `triggerAbility` handler.
+#1686 adds the NPC own-state requirements: `npc-own-state.mjs` (reviewed table
+`data/npc-own-state-abilities.json`, pinned per item by `descriptionHash`, schema
+`data/schema/npc-own-state-abilities.schema.json`, plus `LEFT_OUT`) holds the pure
+predicates (`wieldingTwoMelee`, `oneHandedWeaponHandFree`, `onlyWielding`, `hpBelow`,
+`anyWeaponHasTrait`), the narrow worn-weapon fallback for statblock NPCs that carry
+their weapon unheld, and the table lookup `parseUnsafe` consults to return an
+`ownState` descriptor. `npc-own-state-apply.mjs` (injected deps) executes the
+entries (AC and linked effects, Twin Parry's +1/+2 choice, Chug with its Clumsy,
+No Retreat, Overtake Soul's grabbed-and-living Fortitude kill) and holds
+`recheckParry`, which `module.mjs` runs from GM-only `updateItem`/`deleteItem` hooks
+so a parry effect ends when its weapons change. The new requirement cases live in
+`npcSelfRequirementHolds` beside the #1672/#1688 ones, and the agent turn state gains
+`attackActionUsed` for `noAttackActionThisTurn`.
 #1249 adds `vool-stake-pick.mjs` (reviewed entry `data/vool-stake-pick.json`):
 the text-pinned match for Vool's wooden stake pick, the critical-failure break
 rule, the `pickBroken` flag and persistent effect, and the break/clear
@@ -964,6 +977,8 @@ graph LR
     scripts_npc_move_parse_mjs["npc-move-parse.mjs"]
     scripts_npc_move_trailing_mjs["npc-move-trailing.mjs"]
     scripts_npc_own_event_mjs["npc-own-event.mjs"]
+    scripts_npc_own_state_apply_mjs["npc-own-state-apply.mjs"]
+    scripts_npc_own_state_mjs["npc-own-state.mjs"]
     scripts_npc_prose_abilities_mjs["npc-prose-abilities.mjs"]
     scripts_npc_prose_execute_mjs["npc-prose-execute.mjs"]
     scripts_npc_prose_table_mjs["npc-prose-table.mjs"]
@@ -1231,6 +1246,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_own_event_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_event_history_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_own_state_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_own_state_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_event_history_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_swallow_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_carry_mjs
@@ -1538,6 +1555,7 @@ graph LR
   scripts_module_mjs --> scripts_npc_random_table_mjs
   scripts_module_mjs --> scripts_npc_spell_outcome_mjs
   scripts_module_mjs --> scripts_npc_event_history_apply_mjs
+  scripts_module_mjs --> scripts_npc_own_state_apply_mjs
   scripts_module_mjs --> scripts_npc_ability_parse_mjs
   scripts_module_mjs --> scripts_encounter_scene_mjs
   scripts_module_mjs --> scripts_force_presets_mjs
@@ -1640,6 +1658,10 @@ graph LR
   scripts_npc_move_trailing_mjs --> scripts_dungeon_strike_riders_mjs
   scripts_npc_own_event_mjs --> scripts_npc_reactions_mjs
   scripts_npc_own_event_mjs --> scripts_npc_trigger_abilities_mjs
+  scripts_npc_own_state_apply_mjs --> scripts_npc_own_state_mjs
+  scripts_npc_own_state_apply_mjs --> scripts_corpses_mjs
+  scripts_npc_own_state_mjs --> scripts_firearm_state_mjs
+  scripts_npc_own_state_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_prose_abilities_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_prose_abilities_mjs --> scripts_npc_prose_toggle_mjs
   scripts_npc_prose_abilities_mjs --> scripts_form_state_mjs
@@ -1676,6 +1698,7 @@ graph LR
   scripts_npc_self_parse_mjs --> scripts_npc_corpse_targeting_parse_mjs
   scripts_npc_self_parse_mjs --> scripts_npc_corpse_table_mjs
   scripts_npc_self_parse_mjs --> scripts_npc_timed_self_state_mjs
+  scripts_npc_self_parse_mjs --> scripts_npc_own_state_mjs
   scripts_npc_self_parse_mjs --> scripts_npc_dying_abilities_mjs
   scripts_npc_spell_outcome_mjs --> scripts_text_hash_mjs
   scripts_npc_spell_outcome_mjs --> scripts_condition_uuid_mjs

@@ -1,6 +1,6 @@
 {
-  "offeredCount": 120,
-  "notOfferedCount": 591,
+  "offeredCount": 128,
+  "notOfferedCount": 583,
   "familyCounts": {
     "allyEffectArea": 7,
     "allyHeal": 5,
@@ -11,6 +11,7 @@
     "corpseTempHp": 1,
     "dyingFeed": 1,
     "linkedEffectSelf": 5,
+    "ownState": 8,
     "selfEffectAction": 26,
     "selfHeal": 53,
     "timedSelfState": 12
@@ -21,7 +22,7 @@
     "handledElsewhere": 75,
     "multiStep": 14,
     "notSelfBuff": 97,
-    "requirementPredicate": 100,
+    "requirementPredicate": 92,
     "selfEffectOutsideGrammar": 27,
     "statefulResource": 8,
     "strikeRider": 45,
@@ -250,13 +251,6 @@
         "creatureCount": 3,
         "shape": "notSelfBuff",
         "blockedBy": null
-      },
-      {
-        "ability": "Twin Parry",
-        "creatureCount": 3,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1686
       },
       {
         "ability": "Vomit Tar",
@@ -635,13 +629,6 @@
         "blockedBy": null
       },
       {
-        "ability": "Aldori Parry",
-        "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1686
-      },
-      {
         "ability": "Align the Stars",
         "creatureCount": 1,
         "shape": "notSelfBuff",
@@ -746,7 +733,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1686
+        "neverOffered": "a persisting curse (roll twice, take the lower, on attacks and saves) that ends on a later success or an hourly new Will save, with a 24-hour immunity"
       },
       {
         "ability": "Blackaxe - Rejuvenating Deforestation",
@@ -964,13 +951,6 @@
         "neverOffered": "a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)"
       },
       {
-        "ability": "Chug",
-        "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1686
-      },
-      {
         "ability": "Cite Precedent",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
@@ -1012,7 +992,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1686
+        "neverOffered": "draws a weapon from the Commandant's Scabbard and Strikes with fortune, once per hour; the scabbard and the draw-and-Strike are not modeled"
       },
       {
         "ability": "Commanding Shout",
@@ -1105,7 +1085,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1686
+        "neverOffered": "needs the creature to be using Cling on unworked stone and leaves difficult terrain behind; neither state is modeled"
       },
       {
         "ability": "Consume Tattooed Flesh",
@@ -1207,7 +1187,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1686
+        "neverOffered": "needs a trapped soul or a consumed victim (9 texts, with level-dependent bonuses and a one-minute immunity), state the module has no model of; Overtake Soul is the grabbed-creature variant"
       },
       {
         "ability": "Diplomatic Immunity",
@@ -1279,13 +1259,6 @@
         "creatureCount": 1,
         "shape": "handledElsewhere",
         "blockedBy": null
-      },
-      {
-        "ability": "Dueling Dance",
-        "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1686
       },
       {
         "ability": "Dunk in Wax",
@@ -1849,13 +1822,6 @@
         "ticket": 1758
       },
       {
-        "ability": "No Retreat",
-        "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1686
-      },
-      {
         "ability": "Noxious Exhalation",
         "creatureCount": 1,
         "shape": "notSelfBuff",
@@ -1879,7 +1845,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1686
+        "ticket": 1758
       },
       {
         "ability": "Overdrive Engine",
@@ -1887,13 +1853,6 @@
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
         "neverOffered": "a unique self-destruct (200 temp HP, a steam aura, then it explodes and dies)"
-      },
-      {
-        "ability": "Overtake Soul",
-        "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1686
       },
       {
         "ability": "Painted Replica",
@@ -2119,7 +2078,7 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1686
+        "ticket": 1759
       },
       {
         "ability": "Revealing Hypothesis",
@@ -2661,7 +2620,6 @@
     "Absorb the Bloom": 1744,
     "Accelerating Inquest": 1760,
     "Activate Defenses": 1759,
-    "Aldori Parry": 1686,
     "All Are One": 1672,
     "Ancestral Response": {
       "neverOffered": "its trigger is a creature on the Material Plane calling out for Sie Goluo and it teleports him there; a call out and the plane-crossing arrival cannot be evaluated"
@@ -2680,7 +2638,9 @@
     "Bark Orders": 1758,
     "Battle Cry": 1758,
     "Beseech the Spirits": 1747,
-    "Black Cat Curse": 1686,
+    "Black Cat Curse": {
+      "neverOffered": "a persisting curse (roll twice, take the lower, on attacks and saves) that ends on a later success or an hourly new Will save, with a 24-hour immunity"
+    },
     "Blood Drain": 1684,
     "Blood Frenzy": 1669,
     "Blood in the Water": 1687,
@@ -2719,7 +2679,6 @@
     "Chromatic Aegis": {
       "neverOffered": "a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)"
     },
-    "Chug": 1686,
     "Cite Precedent": 1761,
     "Claim Corpse": [
       1674,
@@ -2727,7 +2686,9 @@
     ],
     "Cleansing Earth": 1758,
     "Close Ranks": 1747,
-    "Commanding Draw": 1686,
+    "Commanding Draw": {
+      "neverOffered": "draws a weapon from the Commandant's Scabbard and Strikes with fortune, once per hour; the scabbard and the draw-and-Strike are not modeled"
+    },
     "Commanding Shout": 1747,
     "Conduct the Experiment": 1760,
     "Conductive Downpour": 1762,
@@ -2739,7 +2700,9 @@
       "neverOffered": "requires a victim tied to a sacrificial pillar (a scene object)"
     },
     "Consume Soul": 1701,
-    "Consume Stone": 1686,
+    "Consume Stone": {
+      "neverOffered": "needs the creature to be using Cling on unworked stone and leaves difficult terrain behind; neither state is modeled"
+    },
     "Crimson Shroud": 1747,
     "Crush Chitin": 1684,
     "Damned Restoration": 1759,
@@ -2748,7 +2711,9 @@
     "Defensive Slam": 1747,
     "Demon-Touched Weapon": 1700,
     "Denounce": 1760,
-    "Devour Soul": 1686,
+    "Devour Soul": {
+      "neverOffered": "needs a trapped soul or a consumed victim (9 texts, with level-dependent bonuses and a one-minute immunity), state the module has no model of; Overtake Soul is the grabbed-creature variant"
+    },
     "Dire Warning": 1758,
     "Divine Frenzy": 1668,
     "Divine Weapon": 1700,
@@ -2761,7 +2726,6 @@
     "Drink Emotions": 1687,
     "Drink Essence": 1684,
     "Drunken Rage": 1668,
-    "Dueling Dance": 1686,
     "Dunk in Wax": 1744,
     "Eat a Pickle": 1759,
     "Engaging Duel": 1760,
@@ -2833,15 +2797,13 @@
     },
     "Necrotic Infusion": 1700,
     "No Quarter!": 1758,
-    "No Retreat": 1686,
     "Oceanic Armor": {
       "neverOffered": "requires a body of water at least as large as the creature within 120 feet"
     },
-    "One for All": 1686,
+    "One for All": 1758,
     "Overdrive Engine": {
       "neverOffered": "a unique self-destruct (200 temp HP, a steam aura, then it explodes and dies)"
     },
-    "Overtake Soul": 1686,
     "Painted Replica": {
       "neverOffered": "it needs a creature to have died while engulfed, and the module has no engulf model"
     },
@@ -2882,7 +2844,7 @@
     "Restore Final Herald": {
       "neverOffered": "adventure-specific: Skurg must be in the Final Herald's space"
     },
-    "Restore My Masterpiece": 1686,
+    "Restore My Masterpiece": 1759,
     "Revealing Hypothesis": {
       "neverOffered": "its precision damage rider applies to a single marked creature until another is targeted, which the module does not track"
     },
@@ -2943,7 +2905,6 @@
     "Tooth Tug": {
       "neverOffered": "losing a tooth adds a flat check to Cast a Spell the module cannot enforce on the creature's casts, plus a Thievery-versus-Fortitude check"
     },
-    "Twin Parry": 1686,
     "Unbelievable Connection": 1744,
     "Undying Myth": 1675,
     "Unleash Psyche": 1701,
@@ -3132,10 +3093,8 @@
     {
       "creature": "Dmiri Yoltosha",
       "ability": "Twin Parry",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "ownState",
+      "summary": "self-buff (effect)"
     },
     {
       "creature": "Emaliza Zandivar",
@@ -3200,10 +3159,8 @@
     {
       "creature": "Agent of the Gray Queen",
       "ability": "Overtake Soul",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "ownState",
+      "summary": "self-buff (effect)"
     },
     {
       "creature": "Barnacle Ghoul",
@@ -3561,10 +3518,8 @@
     {
       "creature": "Crooked Coffin Brewer",
       "ability": "Chug",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "ownState",
+      "summary": "self-buff (effect)"
     },
     {
       "creature": "Drusilla",
@@ -3910,10 +3865,8 @@
     {
       "creature": "Dark Talon Kobold",
       "ability": "No Retreat",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "ownState",
+      "summary": "self-buff (effect)"
     },
     {
       "creature": "Drazmorg The Damned",
@@ -3983,10 +3936,8 @@
     {
       "creature": "Vorens",
       "ability": "Dueling Dance",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "ownState",
+      "summary": "self-buff (effect)"
     },
     {
       "creature": "Andera Paldreen",
@@ -4680,18 +4631,14 @@
     {
       "creature": "Ilora Nuski",
       "ability": "Twin Parry",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "ownState",
+      "summary": "self-buff (effect)"
     },
     {
       "creature": "Jamandi Aldori",
       "ability": "Aldori Parry",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "ownState",
+      "summary": "self-buff (effect)"
     },
     {
       "creature": "Kargstaad",
@@ -8360,10 +8307,8 @@
     {
       "creature": "The Prince of Wolves",
       "ability": "Twin Parry",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "ownState",
+      "summary": "self-buff (effect)"
     },
     {
       "creature": "Voricose",

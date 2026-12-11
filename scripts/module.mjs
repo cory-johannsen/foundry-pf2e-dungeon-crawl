@@ -5,6 +5,7 @@ import { renderLootStashButton } from "./loot-to-stash.mjs";
 import { loadSpellEffectIndex } from "./npc-random-table.mjs";
 import { loadSpellOutcomeSupport, rememberHpBeforeSleepUpdate, handleSleepActorUpdate } from "./npc-spell-outcome.mjs";
 import { rememberHpBeforeHealingUpdate, handleEndsOnHealingActorUpdate } from "./npc-event-history-apply.mjs"; // #1688
+import { handleParryItemChange } from "./npc-own-state-apply.mjs"; // #1686
 import { parseDegreeBlock } from "./npc-ability-parse.mjs";
 import { returnAfterHandDeletedCombat } from "./encounter-scene.mjs";
 import { EMPTY_LIBRARY, FORCE_PRESETS_SETTING } from "./force-presets.mjs";
@@ -193,6 +194,7 @@ import {
   gmSustainedDeps, // #1624 #1625
   rememberTokenPosition, // #1626
   markSustainedSourceMoved, // #1626
+  recheckOwnStateParry, // #1686
 } from "./dungeon-combat.mjs";
 import { sustainedEffectsMenuItem } from "./sustained-effects-dialog.mjs"; // #1624 #1625 #1628
 import { bindDismissCard } from "./aura-linked-save.mjs"; // #1097
@@ -1446,6 +1448,18 @@ Hooks.on("createChatMessage", handleManualGoDarkReveal);
 Hooks.on("updateToken", (tokenDoc, changes) => handleGoDarkRevealTokenMoved(tokenDoc, changes));
 Hooks.on("updateItem", (item, changes) => handleGoDarkRevealGoDarkToggled(item, changes));
 Hooks.on("deleteItem", (item) => handleGoDarkRevealInvisibleEnded(item));
+
+/** #1686: a parry effect (Twin Parry, Aldori Parry) ends, or Twin Parry's swaps between the +1 and parry-trait
+ * effects, when the creature's held weapons change. A change to `system.equipped` of a weapon or shield, or its
+ * deletion (deleteItem fires after the item is gone, so the check sees what remains), rechecks the owner. Active
+ * GM client only (this hook fires on every client); effect items are not weapons, so a swap cannot loop. */
+const ownStateParryDeps = { isGm: () => !!globalThis.game?.users?.activeGM?.isSelf, recheck: (actor) => recheckOwnStateParry(actor) };
+Hooks.on("updateItem", function ownStateParryUpdateItem(item, changes) {
+  return handleParryItemChange(item, { changes }, ownStateParryDeps);
+});
+Hooks.on("deleteItem", function ownStateParryDeleteItem(item) {
+  return handleParryItemChange(item, { deleted: true }, ownStateParryDeps);
+});
 
 /** #1249: a GM deleting the "broken" effect by hand makes the pick usable again. */
 Hooks.on("deleteItem", handleStakePickEffectDeleted);
