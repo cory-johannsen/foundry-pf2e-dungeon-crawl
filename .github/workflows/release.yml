@@ -1,0 +1,79 @@
+# Releases the two modules this repo ships (#1992). Each module is released
+# when its own manifest `version` has no release tag yet:
+#   art  -> tag art-v<version> from modules/art/module.json
+#   code -> tag v<version>     from module.json
+# The ART job runs first and the CODE job `needs` it (default success
+# condition), so a code release can never exist without the art release it
+# requires. A job whose tag already exists still succeeds (its steps skip), so
+# a code-only merge after the first art release passes. Never cancel a release
+# in flight.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  art:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read version and check for an existing release
+        id: check
+        run: |
+          ART_VERSION=$(jq -r .version modules/art/module.json)
+          echo "version=$ART_VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "art-v${ART_VERSION}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Package the art module
+        if: steps.check.outputs.exists != 'true'
+        run: node tools/package-module.mjs art "$RUNNER_TEMP/module.zip"
+      - name: Create the art release
+        if: steps.check.outputs.exists != 'true'
+        env:
+          ART_VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          gh release create "art-v${ART_VERSION}" "$RUNNER_TEMP/module.zip#module.zip" \
+            --target "$GITHUB_SHA" --title "Creature art ${ART_VERSION}" \
+            --notes "Art module release. Install alongside the code module."
+
+  code:
+    needs: art
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the art release it requires exists, then check for an existing release
+        id: check
+        run: |
+          ART_VERSION=$(jq -r .version modules/art/module.json)
+          gh release view "art-v${ART_VERSION}" >/dev/null
+          VERSION=$(jq -r .version module.json)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Package the code module
+        if: steps.check.outputs.exists != 'true'
+        run: node tools/package-module.mjs code "$RUNNER_TEMP/module.zip"
+      - name: Create the code release
+        if: steps.check.outputs.exists != 'true'
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          gh release create "v${VERSION}" "$RUNNER_TEMP/module.zip#module.zip" \
+            --target "$GITHUB_SHA" --title "v${VERSION}" --generate-notes

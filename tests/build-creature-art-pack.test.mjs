@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { compilePack, extractPack } from "@foundryvtt/foundryvtt-cli";
 import { buildCreatureArtPack, assertSafeOutputDirs, regenerateModuleJsonPacks } from "../tools/build-creature-art-pack.mjs";
 
-const ART = "modules/pf2e-dungeon-crawl/assets/creature-art/";
+const ART = "modules/pf2e-dungeon-crawl-art/assets/creature-art/";
 let root;
 let declared; // system.json packs[] for the fixture system
 

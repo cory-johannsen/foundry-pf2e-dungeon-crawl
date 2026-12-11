@@ -22,6 +22,8 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { compilePack, extractPack } from "@foundryvtt/foundryvtt-cli";
 
+import { ART_PREFIX, ART_MANIFEST, PACK_DIR } from "./lib/art-paths.mjs";
+
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 export function deriveActorId(pack, docId) {
@@ -142,7 +144,7 @@ export async function buildCreatureArtPack({
       usedIds.add(newId);
       idsByPack.set(pack, [...(idsByPack.get(pack) ?? []), newId]);
 
-      const artPath = `modules/${MODULE_ID}/assets/creature-art/${entry.art}`;
+      const artPath = `${ART_PREFIX}${entry.art}`;
       const seen = new Set();
       const items = [];
       for (const item of source.items ?? []) {
@@ -240,10 +242,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     systemPacksDir:
       process.env.PF2E_SYSTEM_PACKS_DIR ?? "/srv/foundry/data/Data/systems/pf2e/packs",
     scratchDir: join(ROOT, "tools", ".pack-build-scratch"),
-    sourceOutDir: join(ROOT, "packs", "generated-creature-art", "_source"),
-    packOutDir: join(ROOT, "packs", "generated-creature-art"),
+    sourceOutDir: join(ROOT, PACK_DIR, "_source"),
+    packOutDir: join(ROOT, PACK_DIR),
     log: false,
   });
-  regenerateModuleJsonPacks(join(ROOT, "module.json"), books);
+  regenerateModuleJsonPacks(join(ROOT, ART_MANIFEST), books);
   console.log(`Done. ${actors} actors, ${droppedItems} duplicate embedded items dropped, ${books.length} book packs.`);
 }

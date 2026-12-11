@@ -1,7 +1,7 @@
 /**
  * Offline staleness report for the generated-creature-art compendium pack
  * (#599). Compares data/creature-art.json against the committed
- * packs/generated-creature-art/_source/*.json (matched through
+ * modules/art/packs/generated-creature-art/_source/*.json (matched through
  * flags["pf2e-dungeon-crawl"].artEntryId). Needs no pf2e install.
  *
  *   npm run packs:check            report, exit 0
@@ -10,9 +10,9 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ART_PREFIX, PACK_DIR } from "./lib/art-paths.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
-const ART_PREFIX = `modules/${MODULE_ID}/assets/creature-art/`;
 const MAX_EXAMPLES = 10;
 
 export function checkCreatureArtPack({ creatureArtPath, sourceDir }) {
@@ -62,7 +62,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const strict = process.argv.includes("--strict");
   const r = checkCreatureArtPack({
     creatureArtPath: join(ROOT, "data", "creature-art.json"),
-    sourceDir: join(ROOT, "packs", "generated-creature-art", "_source"),
+    sourceDir: join(ROOT, PACK_DIR, "_source"),
   });
   console.log(
     `creature-art.json: ${r.total} entries; pack: ${r.packDocs} docs; ` +
@@ -72,7 +72,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   console.log(
     r.fresh
       ? "Pack is up to date."
-      : "Pack is stale: run `npm run packs:build` at the next batch boundary and commit packs/generated-creature-art/.",
+      : `Pack is stale: run \`npm run packs:build\` at the next batch boundary and commit ${PACK_DIR}/.`,
   );
   process.exit(r.exitCode(strict));
 }

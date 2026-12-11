@@ -282,6 +282,8 @@ const GROUPS = [
         "scripts/generator-registry.mjs",
         "scripts/default-generator.mjs",
         "scripts/creature-art.mjs",
+        "scripts/art-module.mjs",
+        "scripts/art-module-migration.mjs",
         "scripts/trait-picker.mjs",
         "scripts/force-budget.mjs",
         "scripts/force-hostility.mjs",

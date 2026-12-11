@@ -4,7 +4,7 @@
  * The lookup key is `{pack, docId}`, matching `resolveEncounterRoster`'s own
  * `{pack, id}` shape exactly.
  */
-const ART_DIR = 'creature-art';
+import { ART_PREFIX } from './art-module.mjs';
 
 export function findCreatureArt(list, { pack, id } = {}) {
   const entry = (list ?? []).find((e) => e.pack === pack && e.docId === id);
@@ -12,5 +12,5 @@ export function findCreatureArt(list, { pack, id } = {}) {
 }
 
 export function creatureArtPath(filename) {
-  return `${ART_DIR}/${filename}`;
+  return `${ART_PREFIX}${filename}`;
 }

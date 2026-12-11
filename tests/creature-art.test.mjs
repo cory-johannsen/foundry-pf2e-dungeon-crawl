@@ -30,7 +30,7 @@ describe('findCreatureArt', () => {
 });
 
 describe('creatureArtPath', () => {
-  it('joins the filename under the creature-art directory', () => {
-    expect(creatureArtPath('imp.webp')).toBe('creature-art/imp.webp');
+  it('joins the filename under the art module creature-art directory (#1992)', () => {
+    expect(creatureArtPath('imp.webp')).toBe('modules/pf2e-dungeon-crawl-art/assets/creature-art/imp.webp');
   });
 });
