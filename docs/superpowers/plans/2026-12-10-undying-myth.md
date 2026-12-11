@@ -84,11 +84,11 @@
 - `runFreeDeathCancels(combat, target): Promise<{ cancelled: boolean }>`: for an agent-controlled NPC (the same gates as `collectDeathReactionOptions`, minus the reaction-used check), with an `undying-myth` item (`reactionItemsFor`) whose table entry resolves: spend all points, raise HP to `min(max, current + amount)` (a creature at 0 HP gets the amount), post one chat line, return `{ cancelled: true }`; never throws, never marks the reaction used, never touches `deathHandledRounds`.
 - `applyDeathReactionsAtSeam` calls it first and returns true when it cancelled; `maybeRunDeathReactionAfterSystemDefeat` also treats a creature with an offerable Undying Myth as having something to run (undo the system defeat, then reapply through the seam).
 
-- [ ] **Step 1: Write failing tests:** the Review Focus seam cases (cancel and stand, all points spent, reaction not consumed, later drop dies and Ferocity still runs, Undying Myth beats Ferocity on one drop, concurrent callers run it once, the system-defeat fallback, non-agent and player characters unaffected, an unresolvable heal falls through).
-- [ ] **Step 2: Run** `npx vitest run tests/undying-myth-seam.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** per the findings; keep Ferocity's branches in `collectDeathReactionOptions` and `executeDeathReaction` untouched (the new `freeCancelDefeat` kind is not listed in `triggers` handling there).
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat*death*.test.mjs tests/npc-reactions.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1675: Undying Myth cancels the defeat`.
+- [x] **Step 1: Write failing tests:** the Review Focus seam cases (cancel and stand, all points spent, reaction not consumed, later drop dies and Ferocity still runs, Undying Myth beats Ferocity on one drop, concurrent callers run it once, the system-defeat fallback, non-agent and player characters unaffected, an unresolvable heal falls through).
+- [x] **Step 2: Run** `npx vitest run tests/undying-myth-seam.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** per the findings; keep Ferocity's branches in `collectDeathReactionOptions` and `executeDeathReaction` untouched (the new `freeCancelDefeat` kind is not listed in `triggers` handling there).
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat*death*.test.mjs tests/npc-reactions.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1675: Undying Myth cancels the defeat`.
 
 ### Task 4: Audit, architecture, release
 

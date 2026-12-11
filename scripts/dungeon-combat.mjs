@@ -72,6 +72,7 @@ import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-t
 import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp, evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
+import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
@@ -13285,6 +13286,28 @@ async function runDeathReactions(combat, reactor, { allowDefeated = false } = {}
   }
 }
 
+/** #1675: the Undying Myth `reactor` could use now (same gates as the death
+ * reactions, minus the reaction-used check: it is a free action), or null. */
+async function freeDeathCancelOffer(reactor, { allowDefeated = false } = {}) {
+  if (!reactor?.getFlag?.(MODULE_ID, "agentControlled") || !reactor.token) return null;
+  if (!reactor.actor || reactor.actor.type !== "npc" || (reactor.isDefeated && !allowDefeated)) return null;
+  if (!hasUndyingMythItem(reactor.actor)) return null;
+  await loadUndyingMythTable();
+  return undyingMythOffer(reactor.actor);
+}
+
+/** #1675: Undying Myth cancels the defeat before any reaction runs; no
+ * reaction is spent and `deathHandledRounds` is untouched. Never throws. */
+async function runFreeDeathCancels(combat, target, opts) {
+  try {
+    if (!(await freeDeathCancelOffer(target, opts))) return { cancelled: false };
+    return await useUndyingMyth(target.actor, target.name);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1675: free death cancel failed:`, err?.message ?? err);
+    return { cancelled: false };
+  }
+}
+
 /** #959: the damage seam's death-reaction step. Returns true when the
  * defeat was cancelled. A second concurrent caller waits for the first
  * (never defeating the creature mid-reaction) and reports cancelled. */
@@ -13297,6 +13320,7 @@ async function applyDeathReactionsAtSeam(combat, target) {
   let release;
   deathReactionsInFlight.set(key, new Promise((resolve) => (release = resolve)));
   try {
+    if ((await runFreeDeathCancels(combat, target)).cancelled) return true;
     return (await runDeathReactions(combat, target)).cancelled;
   } finally {
     deathReactionsInFlight.delete(key);
@@ -13310,8 +13334,10 @@ async function applyDeathReactionsAtSeam(combat, target) {
  * (which re-applies defeat unless Ferocity cancels it). */
 async function maybeRunDeathReactionAfterSystemDefeat(combat, combatant) {
   if (!combatant.isDefeated || combatant.actor?.type === "character") return;
-  if (deathHandledRounds(combat, combatant.id).has(combat.round)) return;
-  if (!collectDeathReactionOptions(combat, combatant, { allowDefeated: true }).length) return;
+  if (!(await freeDeathCancelOffer(combatant, { allowDefeated: true }))) {
+    if (deathHandledRounds(combat, combatant.id).has(combat.round)) return;
+    if (!collectDeathReactionOptions(combat, combatant, { allowDefeated: true }).length) return;
+  }
   await combatant.toggleDefeated();
   await applyDefeatIfReducedToZero(combatant);
 }

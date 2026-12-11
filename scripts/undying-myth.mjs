@@ -173,3 +173,59 @@ export function undyingMythHeal(entry, actor) {
   }
   return null;
 }
+
+/** Item names that are Undying Myth: the plain name and Yig's "(Mythic) Undying Myth". */
+export const UNDYING_MYTH_NAME = /^(?:\(Mythic\) )?Undying Myth\b/i;
+
+/** Undying Myth is a FREE action, so `reactionItemsFor` (reaction items only)
+ * never returns it; it is located here by name. */
+function undyingMythItems(actor) {
+  return Array.from(actor?.items ?? []).filter((i) => i?.type === "action" && UNDYING_MYTH_NAME.test(i.name ?? ""));
+}
+
+/** Whether `actor` carries any Undying Myth item (before the table is needed). */
+export function hasUndyingMythItem(actor) {
+  return undyingMythItems(actor).length > 0;
+}
+
+/**
+ * The Undying Myth `actor` could use right now, or null: a mythic NPC with at
+ * least 1 point, an item whose reviewed table entry resolves, and a resolvable
+ * heal against a positive max HP. Pure: no writes.
+ */
+export function undyingMythOffer(actor, table = getUndyingMythTable()) {
+  if (!actor || actor.type !== "npc" || !canSpendAllNpcMythic(actor)) return null;
+  const maxHp = Number(actor.system?.attributes?.hp?.max);
+  if (!Number.isFinite(maxHp) || maxHp <= 0) return null;
+  for (const item of undyingMythItems(actor)) {
+    const entry = undyingMythEntryFor(item, table);
+    if (!entry) continue;
+    const amount = undyingMythHeal(entry, actor);
+    if (amount != null) return { item, entry, amount, maxHp };
+  }
+  return null;
+}
+
+/**
+ * Uses Undying Myth: spends all Mythic Points, raises HP to
+ * `min(max, current + amount)` and posts one chat line. Resolves
+ * `{ cancelled: true }`, or `{ cancelled: false }` when not offered or on any
+ * failure (the creature then dies normally). Never throws. Does not touch the
+ * creature's reaction.
+ */
+export async function useUndyingMyth(actor, name) {
+  try {
+    const offer = undyingMythOffer(actor);
+    if (!offer) return { cancelled: false };
+    const spent = await spendAllNpcMythic(actor);
+    if (!spent) return { cancelled: false };
+    const current = Math.max(0, Number(actor.system?.attributes?.hp?.value) || 0);
+    await actor.update({ "system.attributes.hp.value": Math.min(offer.maxHp, current + offer.amount) });
+    const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
+    await ChatMessage.create({ content: game.i18n.format("PF2EDC.Dungeon.Combat.UndyingMythChat", { name: esc(name ?? actor.name) }) });
+    return { cancelled: true };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1675: Undying Myth failed:`, err?.message ?? err);
+    return { cancelled: false };
+  }
+}
