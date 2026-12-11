@@ -17662,7 +17662,7 @@ async function applyTeleportExtras(combat, combatant, item, plan, candidate) {
       const effect = await fromUuid(x.effectUuid);
       if (typeof effect?.toObject !== "function") throw new Error("the effect could not be resolved");
       const source = agentSelfEffectSource(combatant, item, effect);
-      source.flags = { ...source.flags, [MODULE_ID]: { timedSelfState: { entryKey: x.entryKey, endsAtRound: combat.round + 1 } } };
+      source.flags = { ...source.flags, [MODULE_ID]: { timedSelfState: { entryKey: x.entryKey, endsAtRound: combat.round + 1, startElevation: Number(combatant.token?.elevation) || 0 } } };
       await combatant.actor.createEmbeddedDocuments("Item", [source]);
     } catch (err) {
       console.error(`${MODULE_ID} | #1743: applying ${item.name}'s effect failed:`, err?.message ?? err);
@@ -22388,7 +22388,7 @@ async function settleTimedSelfState(effect, { reason, combat = null }) {
     }
   }
   // #1743: a creature still airborne on Ride the Moonbeams' flight floats down: no fall damage, just the ground.
-  if (entry?.teleport?.extras?.grantEffect) await landAfterTimedFlight(actor);
+  if (entry?.teleport?.extras?.grantEffect) await landAfterTimedFlight(actor, rec.startElevation);
   const rechargeReasons = ["earlyEnd", "expired", "swept"];
   const fight = combat ?? timedCombatOf(actor);
   if (entry?.recharge && rechargeReasons.includes(reason) && fight) {
@@ -22399,16 +22399,19 @@ async function settleTimedSelfState(effect, { reason, combat = null }) {
   return true;
 }
 
-/** #1743: puts the actor's tokens back on the ground when their flight (a granted fly Speed) ends, unless the
- * creature has its own fly Speed. A plain elevation write: nothing here applies falling damage. */
-async function landAfterTimedFlight(actor) {
+/** #1743: when Ride the Moonbeams' flight ends, a token whose elevation changed during it goes back to the
+ * elevation it had when the effect was granted (`startElevation`), unless the creature has its own fly Speed.
+ * A token still at that elevation (a hag on a raised level that never flew) is left alone, and an effect
+ * with no recorded elevation changes nothing. A plain elevation write: nothing here applies falling damage. */
+async function landAfterTimedFlight(actor, startElevation) {
+  if (typeof startElevation !== "number") return;
   const naturalFly = (actor?._source?.system?.attributes?.speed?.otherSpeeds ?? []).some((sp) => sp?.type === "fly");
   if (naturalFly) return;
   const tokens = actor?.getActiveTokens?.() ?? (actor?.token ? [actor.token] : []);
   for (const token of tokens) {
-    if (!((Number(token?.elevation) || 0) > 0)) continue;
+    if ((Number(token?.elevation) || 0) === startElevation) continue;
     try {
-      await token.update({ elevation: 0 });
+      await token.update({ elevation: startElevation });
     } catch (err) {
       console.error(`${MODULE_ID} | #1743: landing ${actor?.name} failed:`, err?.message ?? err);
     }
@@ -22454,6 +22457,9 @@ export async function endTimedSelfState(combat, combatant, { reason = "earlyEnd"
 export async function handleTimedSelfStateEffectDeleted(item) {
   try {
     if (!(globalThis.game?.users?.activeGM?.isSelf ?? false) || item?.type !== "effect" || !timedStateOf(item)) return;
+    // A dungeon cleanup deletes the whole actor: its effects go with it, and there is nothing left to settle.
+    const parent = item.parent;
+    if (parent && (parent._deleting === true || parent._deleted === true || (parent.collection && parent.id && !parent.collection.has(parent.id)))) return;
     await settleTimedSelfState(item, { reason: "expired" });
   } catch (err) {
     console.error(`${MODULE_ID} | #1743: settling a deleted timed self-state failed:`, err?.message ?? err);

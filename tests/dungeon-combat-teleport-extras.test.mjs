@@ -116,7 +116,7 @@ describe('Ride the Moonbeams', () => {
     expect(type).toBe('Item');
     expect(source.name).toBe('Effect: Ride the Moonbeams');
     expect(source.flags[MODULE_ID].agentSelfEffect).toBeUndefined();
-    expect(source.flags[MODULE_ID].timedSelfState).toEqual({ entryKey: 'ride-the-moonbeams-moon-hag', endsAtRound: combat.round + 1 });
+    expect(source.flags[MODULE_ID].timedSelfState).toEqual({ entryKey: 'ride-the-moonbeams-moon-hag', endsAtRound: combat.round + 1, startElevation: 0 });
     expect(source.system.duration).toMatchObject({ unit: 'rounds', value: 1, expiry: 'turn-end' });
     expect(combat.getFlag(MODULE_ID, 'abilityRecharge')).toEqual({ npc: { 'ride-the-moonbeams': { availableAtRound: combat.round + 2 } } });
     expect(item.toMessage).toHaveBeenCalledTimes(1);
@@ -124,7 +124,7 @@ describe('Ride the Moonbeams', () => {
   it('airborne when the effect ends, it lands with no fall damage; a creature with its own fly Speed stays up', async () => {
     const item = MOON();
     const { mover, combat } = setup({ item, opponents: [goblin(7)], picks: [] });
-    const marked = { type: 'effect', name: 'Effect: Ride the Moonbeams', parent: mover.actor, flags: { [MODULE_ID]: { timedSelfState: { entryKey: 'ride-the-moonbeams-moon-hag', endsAtRound: 2 } } }, getFlag: () => undefined, setFlag: vi.fn(async () => {}) };
+    const marked = { type: 'effect', name: 'Effect: Ride the Moonbeams', parent: mover.actor, flags: { [MODULE_ID]: { timedSelfState: { entryKey: 'ride-the-moonbeams-moon-hag', endsAtRound: 2, startElevation: 0 } } }, getFlag: () => undefined, setFlag: vi.fn(async () => {}) };
     mover.token.elevation = 25;
     await handleTimedSelfStateEffectDeleted(marked);
     expect(mover.token.elevation).toBe(0);
@@ -135,6 +135,29 @@ describe('Ride the Moonbeams', () => {
     await handleTimedSelfStateEffectDeleted({ ...marked, parent: flier.mover.actor });
     expect(flier.mover.token.elevation).toBe(25);
     void combat;
+  });
+  it('a hag on a raised level (elevation 10) that never flew stays at 10 when the effect settles', async () => {
+    const { mover } = setup({ item: MOON(), opponents: [goblin(7)], picks: [] });
+    const marked = { type: 'effect', name: 'Effect: Ride the Moonbeams', parent: mover.actor, flags: {}, getFlag: () => undefined, setFlag: vi.fn(async () => {}) };
+    marked.flags[MODULE_ID] = { timedSelfState: { entryKey: 'ride-the-moonbeams-moon-hag', endsAtRound: 2, startElevation: 10 } };
+    mover.token.elevation = 10;
+    await handleTimedSelfStateEffectDeleted(marked);
+    expect(mover.token.elevation).toBe(10);
+    mover.token.elevation = 35; // it flew up during the effect: back to where it started
+    marked.flags[MODULE_ID].timedSelfState.settled = undefined;
+    await handleTimedSelfStateEffectDeleted(marked);
+    expect(mover.token.elevation).toBe(10);
+  });
+  it('a deleted actor (dungeon cleanup) does not settle its timed effect', async () => {
+    const { mover } = setup({ item: MOON(), opponents: [goblin(7)], picks: [] });
+    mover.actor.unsetFlag = vi.fn(async () => {});
+    mover.actor.id = 'gone';
+    mover.actor.collection = { has: () => false };
+    const marked = { type: 'effect', parent: mover.actor, flags: { [MODULE_ID]: { timedSelfState: { entryKey: 'ride-the-moonbeams-moon-hag', endsAtRound: 2, startElevation: 0 } } }, getFlag: () => undefined, setFlag: vi.fn(async () => {}) };
+    mover.token.elevation = 25;
+    await handleTimedSelfStateEffectDeleted(marked);
+    expect(marked.setFlag).not.toHaveBeenCalled();
+    expect(mover.token.elevation).toBe(25);
   });
 });
 

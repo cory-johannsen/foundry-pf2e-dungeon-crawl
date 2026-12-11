@@ -167,7 +167,9 @@ Regions behaves exactly as before; generated dungeons do not place any.
   walkers, open to flyers), `rubble` (difficult terrain), `stone` (blocks
   burrowing), `climbable` (a surface climbers can cross, even over a chasm),
   `ceiling` (blocks flying) and `uneven` (difficult ground that needs an
-  Acrobatics Balance check, with a Balance DC).
+  Acrobatics Balance check, with a Balance DC) and `forest`. `forest` has no
+  movement cost or other effect: it only satisfies Forest Step's precondition
+  (see below).
 - Difficult terrain also comes from PF2e's own *Environment Feature* behavior and
   Foundry's *Modify Movement Cost* behavior; the highest applies. Flyers,
   swimmers and burrowers ignore it, and a creature that ignores difficult
@@ -178,6 +180,19 @@ Regions behaves exactly as before; generated dungeons do not place any.
   trigger a walk-over trap.
 - Reach, range and templates stay 2-D; the AI report notes when a flyer is
   elevated.
+
+#### GM inputs for the timed self-state and teleport abilities
+
+- **Ride the Moonbeams** (Moon Hag): teleports 30 ft. Set the Scene flag
+  `moonlight` to `true` (module scope `pf2e-dungeon-crawl`, for example
+  `canvas.scene.setFlag("pf2e-dungeon-crawl", "moonlight", true)`) to make it
+  60 ft; unset means 30 ft.
+- **Forest Step** (Zomok): needs forest at both the start and the destination.
+  The `forest` kind comes from a Dungeon Crawl Terrain Region behavior (it is in
+  the Region dropdown through `TERRAIN_KINDS`). A scene with no Terrain Regions,
+  or one whose terrain cannot be read, never offers it.
+- **Shadow Step** (Avathrael Realmshaper): needs dim light or darkness at both
+  ends. It is not offered when the scene's light cannot be read.
 
 ### The generator interface
 
