@@ -77,7 +77,7 @@
 - Create: `docs/superpowers/notes/2026-12-10-lasting-fire-spell-regions.md`
 - Modify: `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1:** Re-run the fire-spell scan against `/srv/foundry/data/Data/systems/pf2e/packs` (fire trait, an `area`, a non-instant duration) and write the note: the final list, which area shapes `shapeDataFromEffectArea` can place, the AI-cast limit from the findings, and what the verifier must place by hand.
+- [x] **Step 1:** Re-run the fire-spell scan against `/srv/foundry/data/Data/systems/pf2e/packs` (fire trait, an `area`, a non-instant duration) and write the note: the final list, which area shapes `shapeDataFromEffectArea` can place, the AI-cast limit from the findings, and what the verifier must place by hand.
 - [ ] **Step 2: Run** `npx vitest run`. Expected: PASS.
 - [ ] **Step 3:** Run the `update-architecture-docs` skill for the new import edge; fetch `origin/main`; bump `module.json` (patch); commit `#1594: lasting fire spell detection (vX.Y.Z)`.
 
