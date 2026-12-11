@@ -142,6 +142,7 @@ export function corpsesNear(
     if (!record) continue;
     if (record.pc && !includePcs) continue;
     if (record.destroyed) continue; // #1685: Extract Bones leaves nothing to use
+    if (record.husk) continue; // #1674: a vermlek crawled out of it; nothing is left to use
     if (!allowNonFlesh && (record.traits ?? []).some((t) => NON_FLESH_TRAITS.has(t))) continue;
     if (minSize) {
       const have = SIZE_ORDER.indexOf(record.size);

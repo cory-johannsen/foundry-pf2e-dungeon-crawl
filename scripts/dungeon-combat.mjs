@@ -107,6 +107,7 @@ import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfir
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { loadCorpseTable } from "./npc-corpse-table.mjs"; // #1685
+import { isInhabiting } from "./inhabit-body.mjs"; // #1674
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { charmCandidates, endCharmOnHostileAction, counteractSpellMarkers } from "./npc-spell-outcome.mjs";
 import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion, restoreAir } from "./breath-hooks.mjs";
@@ -8220,6 +8221,11 @@ function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
       // #946: "You are wielding a ranged weapon" -- a held weapon with a
       // range (WeaponPF2e#isRanged is `!!system.range`).
       return heldItemsOf(actor).some((i) => i?.type === "weapon" && !!i.system?.range);
+    case "inhabitingBody":
+      // #1674: the vermlek's inhabited-body record (inhabit-body.mjs), of the named kind when given.
+      return isInhabiting(actor, predicate.kind ?? null);
+    case "notInhabitingBody":
+      return !isInhabiting(actor);
     case "nimbusActive":
       // #1858: the Ascended Celestial nimbus toggle (roll option on the `all` domain; the toggle is disabled
       // while Channel Divine Spark is active, so a disabled option is simply absent/false).

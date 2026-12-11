@@ -67,11 +67,11 @@ Needs #1858's requirement predicates (the evaluator `npcSelfRequirementHolds`, `
 **Interfaces:**
 - Predicates `{ type: "inhabitingBody", kind }` and `{ type: "notInhabitingBody" }` from the clauses in the findings; `corpsesNear` never returns a record with `husk: true`.
 
-- [ ] **Step 1: Write failing tests:** the three Abandon wordings and the Inhabit requirement parse to the predicates; evaluator true/false per state and kind; `corpsesNear` skips a husk and still returns a normal corpse (existing corpse tests stay green).
-- [ ] **Step 2: Run** `npx vitest run tests/inhabit-requirements.test.mjs tests/corpses*.test.mjs tests/npc-self-parse*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1674: inhabiting predicate and husk rule`.
+- [x] **Step 1: Write failing tests:** the three Abandon wordings and the Inhabit requirement parse to the predicates; evaluator true/false per state and kind; `corpsesNear` skips a husk and still returns a normal corpse (existing corpse tests stay green).
+- [x] **Step 2: Run** `npx vitest run tests/inhabit-requirements.test.mjs tests/corpses*.test.mjs tests/npc-self-parse*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1674: inhabiting predicate and husk rule`.
 
 ### Task 3: Offer and execute Inhabit and Abandon
 
