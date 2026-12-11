@@ -160,6 +160,8 @@ const GROUPS = [
         "scripts/npc-drain-apply.mjs",
         "scripts/npc-ally-area-table.mjs",
         "scripts/npc-ally-area-apply.mjs",
+        "scripts/npc-marked-target.mjs",
+        "scripts/npc-marked-target-apply.mjs",
         "scripts/npc-ally-heal-parse.mjs",
         "scripts/npc-hear-command-parse.mjs",
         "scripts/hear-and-understand.mjs",

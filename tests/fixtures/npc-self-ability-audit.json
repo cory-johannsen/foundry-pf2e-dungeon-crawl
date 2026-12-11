@@ -20,14 +20,14 @@
   "shapeCounts": {
     "characterLinkedEffect": 8,
     "conditionalRider": 29,
-    "handledElsewhere": 146,
+    "handledElsewhere": 155,
     "multiStep": 14,
     "notSelfBuff": 97,
     "requirementPredicate": 57,
     "selfEffectOutsideGrammar": 19,
     "statefulResource": 4,
     "strikeRider": 45,
-    "unmodeledTarget": 115
+    "unmodeledTarget": 106
   },
   "remainder": {
     "ranked": [
@@ -125,8 +125,8 @@
       {
         "ability": "Guiding Words",
         "creatureCount": 4,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1760
       },
       {
@@ -1030,8 +1030,8 @@
       {
         "ability": "Davai!",
         "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1760
       },
       {
@@ -1055,8 +1055,8 @@
       {
         "ability": "Denounce",
         "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1760
       },
       {
@@ -1555,8 +1555,8 @@
       {
         "ability": "Magnificent…!",
         "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1760
       },
       {
@@ -4138,8 +4138,11 @@
       "ability": "Denounce",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "markedTarget"
+      ]
     },
     {
       "creature": "Odvolos",
@@ -4211,8 +4214,11 @@
       "ability": "Hunt Prey",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "markedTarget"
+      ]
     },
     {
       "creature": "Rayhnne",
@@ -6373,8 +6379,11 @@
       "ability": "Magnificent…!",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "markedTarget"
+      ]
     },
     {
       "creature": "Goblin Chef",
@@ -6403,8 +6412,11 @@
       "ability": "Guiding Words",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "markedTarget"
+      ]
     },
     {
       "creature": "Guildmaster",
@@ -6700,8 +6712,11 @@
       "ability": "Davai!",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "markedTarget"
+      ]
     },
     {
       "creature": "Sezruth (1-2)",
@@ -6724,16 +6739,22 @@
       "ability": "Guiding Words",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "markedTarget"
+      ]
     },
     {
       "creature": "Tewakam Nekotek (5-6)",
       "ability": "Guiding Words",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "markedTarget"
+      ]
     },
     {
       "creature": "Urkhas (3-4)",
@@ -7494,8 +7515,11 @@
       "ability": "Guiding Words",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "markedTarget"
+      ]
     },
     {
       "creature": "Brochmaw",
@@ -8358,8 +8382,11 @@
       "ability": "Challenge Foe",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "markedTarget"
+      ]
     },
     {
       "creature": "Zurkurk",

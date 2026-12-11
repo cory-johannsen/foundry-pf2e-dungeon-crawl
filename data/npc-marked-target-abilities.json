@@ -1,0 +1,297 @@
+{
+  "version": 1,
+  "note": "#1760: reviewed marked-target entries (the pf2e 8.7.2 texts of Hunt Prey (Ochiastis), Challenge Foe (3), Denounce, Guiding Words (4), Davai! and Magnificent…! in tests/fixtures/npc-marked-target-slice.json). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. target.requires is the sight/hearing constraint (any, see, seeOrHear, seeAndHear), target.rangeFeet an optional range, target.pick 'highestWill' Hunt Will's pick (no entry uses it: Hunt Will is left out). Each effect carries exactly one TokenMark rule whose slug is markSlug; allyEffect.audience is who gets the shared mark (hear, see, hearOrSee; understand adds a shared language to hearing); selfGains false means the caster does not take the effect itself. The texts left out and why are LEFT_OUT in scripts/npc-marked-target.mjs. allyEffect's audienceRangeFeet is the hearing/sight radius from the caster (#1760 Task 2: the texts give none, so 30 feet where the target range is 30, else 60: a worker decision flagged for the owner).",
+  "entries": [
+    {
+      "key": "marked-target|hunt-prey-ochiastis",
+      "name": "Hunt Prey",
+      "abilitySlug": "hunt-prey",
+      "descriptionHash": "09bf28c9ff319b",
+      "cost": 1,
+      "markSlug": "hunted-prey",
+      "target": {
+        "requires": "seeOrHear"
+      },
+      "casterEffectUuid": "Compendium.pf2e.feat-effects.Item.MeXyXqWY9qN42bSQ",
+      "heldBy": [
+        "Ochiastis",
+        "The Stag Lord"
+      ],
+      "reviewer": "#1760 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-marked-target-slice.json): 'You must be able to see or hear the prey, or tracking it during exploration' (seeOrHear; the exploration alternative is not a combat case), no range; +2 circumstance to Seek and Track the prey, ignore the second-increment ranged penalty, one prey at a time (the prior loses the designation), until the next daily preparations. Effect: Hunt Prey (feat-effects MeXyXqWY9qN42bSQ) is a single TokenMark 'hunted-prey', unlimited; the item's own rules carry the Seek +2, Track +2 and ignore-range-penalty:2 predicated on target:mark:hunted-prey, no toggle and no first-hit damage (the text has none). Left out: every other Hunt Prey text (see LEFT_OUT).",
+      "fixture": {
+        "name": "Hunt Prey",
+        "cost": 1,
+        "descriptionHash": "09bf28c9ff319b"
+      }
+    },
+    {
+      "key": "marked-target|challenge-foe-einherji",
+      "name": "Challenge Foe",
+      "abilitySlug": "challenge-foe",
+      "descriptionHash": "0823660797c04e",
+      "cost": 1,
+      "markSlug": "challenge-foe",
+      "target": {
+        "requires": "see"
+      },
+      "casterEffectUuid": "Compendium.pf2e.bestiary-effects.Item.KuCh1JGrAidkKBav",
+      "riders": [
+        "demoralize"
+      ],
+      "heldBy": [
+        "Einherji"
+      ],
+      "reviewer": "#1760 worker, read against the real pf2e 8.7.2 item text (an einherji, with the shame consequence): challenges one creature they can see, attempting to Demoralize it (the entry's demoralize rider, run by the existing maneuver check), and the target stays the foe until it is defeated, flees or the encounter ends (unlimited effect, removed by the #946 lifecycle). The damage bonus equal to the weapon dice against the foe and the equal penalty against anyone else are the item's own FlatModifier rules (target:mark:challenge-foe; the item's value is the statblock's dice count). Effect: Challenge Foe (bestiary-effects KuCh1JGrAidkKBav) is a single TokenMark 'challenge-foe'. The loss of devotion spells for a week on being defeated by the foe is a drawback to the caster, not a benefit, and is not run.",
+      "fixture": {
+        "name": "Challenge Foe",
+        "cost": 1,
+        "descriptionHash": "0823660797c04e"
+      }
+    },
+    {
+      "key": "marked-target|challenge-foe-soldier",
+      "name": "Challenge Foe",
+      "abilitySlug": "challenge-foe",
+      "descriptionHash": "19cf7df128455f",
+      "cost": 1,
+      "markSlug": "challenge-foe",
+      "target": {
+        "requires": "see"
+      },
+      "casterEffectUuid": "Compendium.pf2e.bestiary-effects.Item.KuCh1JGrAidkKBav",
+      "riders": [
+        "demoralize"
+      ],
+      "heldBy": [
+        "Svaryr Soldier"
+      ],
+      "reviewer": "#1760 worker, read against the real pf2e 8.7.2 item text (a Svaryr soldier, with the shame consequence): challenges one creature they can see, attempting to Demoralize it (the entry's demoralize rider, run by the existing maneuver check), and the target stays the foe until it is defeated, flees or the encounter ends (unlimited effect, removed by the #946 lifecycle). The damage bonus equal to the weapon dice against the foe and the equal penalty against anyone else are the item's own FlatModifier rules (target:mark:challenge-foe; the item's value is the statblock's dice count). Effect: Challenge Foe (bestiary-effects KuCh1JGrAidkKBav) is a single TokenMark 'challenge-foe'. The loss of devotion spells for a week on being defeated by the foe is a drawback to the caster, not a benefit, and is not run.",
+      "fixture": {
+        "name": "Challenge Foe",
+        "cost": 1,
+        "descriptionHash": "19cf7df128455f"
+      }
+    },
+    {
+      "key": "marked-target|challenge-foe-yagrekash",
+      "name": "Challenge Foe",
+      "abilitySlug": "challenge-foe",
+      "descriptionHash": "192f56f7b6f644",
+      "cost": 1,
+      "markSlug": "challenge-foe",
+      "target": {
+        "requires": "see"
+      },
+      "casterEffectUuid": "Compendium.pf2e.bestiary-effects.Item.KuCh1JGrAidkKBav",
+      "riders": [
+        "demoralize"
+      ],
+      "heldBy": [
+        "Yagrekash"
+      ],
+      "reviewer": "#1760 worker, read against the real pf2e 8.7.2 item text (Yagrekash): challenges one creature they can see, attempting to Demoralize it (the entry's demoralize rider, run by the existing maneuver check), and the target stays the foe until it is defeated, flees or the encounter ends (unlimited effect, removed by the #946 lifecycle). The damage bonus equal to the weapon dice against the foe and the equal penalty against anyone else are the item's own FlatModifier rules (target:mark:challenge-foe; the item's value is the statblock's dice count). Effect: Challenge Foe (bestiary-effects KuCh1JGrAidkKBav) is a single TokenMark 'challenge-foe'. The loss of devotion spells for a week on being defeated by the foe is a drawback to the caster, not a benefit, and is not run.",
+      "fixture": {
+        "name": "Challenge Foe",
+        "cost": 1,
+        "descriptionHash": "192f56f7b6f644"
+      }
+    },
+    {
+      "key": "marked-target|denounce",
+      "name": "Denounce",
+      "abilitySlug": "denounce",
+      "descriptionHash": "05ac2353834253",
+      "cost": 1,
+      "markSlug": "denounce",
+      "target": {
+        "requires": "any",
+        "rangeFeet": 30
+      },
+      "casterEffectUuid": "Compendium.pf2e.bestiary-effects.Item.izuJvgHjqI6kQNbK",
+      "allyEffect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.izuJvgHjqI6kQNbK",
+        "audience": "hear",
+        "understand": false
+      },
+      "audienceRangeFeet": 30,
+      "heldBy": [
+        "Lefranek Meyal"
+      ],
+      "reviewer": "#1760 worker, read against the real pf2e 8.7.2 item text: condemns 'an enemy within 30 feet'; until the start of Lefranek's next turn any Strikes she or her allies make against the creature do an additional 1d4 precision damage. Effect: Denounce (bestiary-effects izuJvgHjqI6kQNbK) is a single TokenMark 'denounce' plus DamageDice 1d4 precision on strike-damage predicated target:mark:denounce, 1 round turn-start, so bonus and duration match; the same effect goes to the allies. The text names no audience for the allies; the action has the auditory trait, so only allies who can hear get it (hear, no shared language: not linguistic).",
+      "fixture": {
+        "name": "Denounce",
+        "cost": 1,
+        "descriptionHash": "05ac2353834253"
+      }
+    },
+    {
+      "key": "marked-target|guiding-words-guide",
+      "name": "Guiding Words",
+      "abilitySlug": "guiding-words",
+      "descriptionHash": "088c3bd47c1f05",
+      "cost": 1,
+      "markSlug": "guiding-words",
+      "target": {
+        "requires": "any",
+        "rangeFeet": 30
+      },
+      "casterEffectUuid": "Compendium.pf2e.bestiary-effects.Item.wxu8CmL75ZxhCJmG",
+      "allyEffect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.wxu8CmL75ZxhCJmG",
+        "audience": "hear",
+        "understand": false
+      },
+      "audienceRangeFeet": 30,
+      "heldBy": [
+        "Guide"
+      ],
+      "reviewer": "#1760 worker, read against the real pf2e 8.7.2 item text (the guide): a creature within 30 feet; the guide and all allies that can hear the guiding words gain +1 circumstance to attack rolls against it until the start of the guide's next turn, and the guide's Strikes deal an extra 1d4 precision. Effect: Guiding Words (Guide) (bestiary-effects wxu8CmL75ZxhCJmG) is a single TokenMark 'guiding-words' plus FlatModifier +1 circumstance attack predicated target:mark:guiding-words, 1 round turn-start; the item's own DamageDice 1d4 precision (target:mark:guiding-words) is the guide's extra damage. No linguistic trait, so hearing alone.",
+      "fixture": {
+        "name": "Guiding Words",
+        "cost": 1,
+        "descriptionHash": "088c3bd47c1f05"
+      }
+    },
+    {
+      "key": "marked-target|guiding-words-tewakam-d4",
+      "name": "Guiding Words",
+      "abilitySlug": "guiding-words",
+      "descriptionHash": "052584fe1a4afc",
+      "cost": 1,
+      "markSlug": "guiding-words",
+      "target": {
+        "requires": "any",
+        "rangeFeet": 30
+      },
+      "casterEffectUuid": "Compendium.pf2e.bestiary-effects.Item.uqjx1bwYduHwwC7d",
+      "allyEffect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.uqjx1bwYduHwwC7d",
+        "audience": "hearOrSee",
+        "understand": false
+      },
+      "audienceRangeFeet": 30,
+      "heldBy": [
+        "Tewakam Nekotek (3-4)"
+      ],
+      "reviewer": "#1760 worker, read against the real pf2e 8.7.2 item text (Tewakam (3-4), extra 1d4): a creature within 30 feet; the caster and all allies that can hear or see them gain +1 status to attack and damage rolls against it until the beginning of the caster's next turn, and the caster adds an extra precision die to weapon and unarmed attacks that hit it. Effect: Guiding Words (bestiary-effects uqjx1bwYduHwwC7d) is a single TokenMark 'guiding-words' plus FlatModifier +1 status attack and damage predicated target:mark:guiding-words, 1 round turn-start; the item's own DamageDice (target:mark:guiding-words) is the caster's extra precision damage.",
+      "fixture": {
+        "name": "Guiding Words",
+        "cost": 1,
+        "descriptionHash": "052584fe1a4afc"
+      }
+    },
+    {
+      "key": "marked-target|guiding-words-tewakam-d6",
+      "name": "Guiding Words",
+      "abilitySlug": "guiding-words",
+      "descriptionHash": "094ade6cd1a58d",
+      "cost": 1,
+      "markSlug": "guiding-words",
+      "target": {
+        "requires": "any",
+        "rangeFeet": 30
+      },
+      "casterEffectUuid": "Compendium.pf2e.bestiary-effects.Item.uqjx1bwYduHwwC7d",
+      "allyEffect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.uqjx1bwYduHwwC7d",
+        "audience": "hearOrSee",
+        "understand": false
+      },
+      "audienceRangeFeet": 30,
+      "heldBy": [
+        "Tewakam Nekotek (5-6)"
+      ],
+      "reviewer": "#1760 worker, read against the real pf2e 8.7.2 item text (Tewakam (5-6), extra 1d6): a creature within 30 feet; the caster and all allies that can hear or see them gain +1 status to attack and damage rolls against it until the beginning of the caster's next turn, and the caster adds an extra precision die to weapon and unarmed attacks that hit it. Effect: Guiding Words (bestiary-effects uqjx1bwYduHwwC7d) is a single TokenMark 'guiding-words' plus FlatModifier +1 status attack and damage predicated target:mark:guiding-words, 1 round turn-start; the item's own DamageDice (target:mark:guiding-words) is the caster's extra precision damage.",
+      "fixture": {
+        "name": "Guiding Words",
+        "cost": 1,
+        "descriptionHash": "094ade6cd1a58d"
+      }
+    },
+    {
+      "key": "marked-target|guiding-words-vare",
+      "name": "Guiding Words",
+      "abilitySlug": "guiding-words",
+      "descriptionHash": "066e75ac5827c5",
+      "cost": 1,
+      "markSlug": "guiding-words",
+      "target": {
+        "requires": "any",
+        "rangeFeet": 30
+      },
+      "casterEffectUuid": "Compendium.pf2e.bestiary-effects.Item.uqjx1bwYduHwwC7d",
+      "allyEffect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.uqjx1bwYduHwwC7d",
+        "audience": "hearOrSee",
+        "understand": false
+      },
+      "audienceRangeFeet": 30,
+      "heldBy": [
+        "Varilyn \"Vare\" Eridge"
+      ],
+      "reviewer": "#1760 worker, read against the real pf2e 8.7.2 item text (Vare, extra 1d6): a creature within 30 feet; the caster and all allies that can hear or see them gain +1 status to attack and damage rolls against it until the beginning of the caster's next turn, and the caster adds an extra precision die to weapon and unarmed attacks that hit it. Effect: Guiding Words (bestiary-effects uqjx1bwYduHwwC7d) is a single TokenMark 'guiding-words' plus FlatModifier +1 status attack and damage predicated target:mark:guiding-words, 1 round turn-start; the item's own DamageDice (target:mark:guiding-words) is the caster's extra precision damage.",
+      "fixture": {
+        "name": "Guiding Words",
+        "cost": 1,
+        "descriptionHash": "066e75ac5827c5"
+      }
+    },
+    {
+      "key": "marked-target|davai",
+      "name": "Davai!",
+      "abilitySlug": "davai",
+      "descriptionHash": "1e88226f5a4899",
+      "cost": 1,
+      "markSlug": "guiding-words",
+      "target": {
+        "requires": "see"
+      },
+      "casterEffectUuid": "Compendium.pf2e.bestiary-effects.Item.uqjx1bwYduHwwC7d",
+      "selfGains": false,
+      "allyEffect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.uqjx1bwYduHwwC7d",
+        "audience": "hearOrSee",
+        "understand": false
+      },
+      "audienceRangeFeet": 60,
+      "heldBy": [
+        "Semyon (5-6)",
+        "Semyon (7-8)"
+      ],
+      "reviewer": "#1760 worker, read against the real pf2e 8.7.2 item text (Semyon): he selects 'a single target he can see' (no range); 'all allies that can hear or see him' gain +1 status to attack and damage against it until the beginning of his next turn; the text names the Guiding Words effect as the bonus. Effect: Guiding Words (bestiary-effects uqjx1bwYduHwwC7d) is a single TokenMark 'guiding-words' plus +1 status attack and damage predicated target:mark:guiding-words, 1 round turn-start. The text gives the bonus to allies only, so the caster does not gain it (selfGains false); the effect is never put on him.",
+      "fixture": {
+        "name": "Davai!",
+        "cost": 1,
+        "descriptionHash": "1e88226f5a4899"
+      }
+    },
+    {
+      "key": "marked-target|magnificent",
+      "name": "Magnificent…!",
+      "abilitySlug": "magnificent",
+      "descriptionHash": "1dd240d4260a09",
+      "cost": 1,
+      "markSlug": "magnificent",
+      "target": {
+        "requires": "any",
+        "rangeFeet": 30
+      },
+      "casterEffectUuid": "Compendium.pf2e.bestiary-effects.Item.OBzvZ9LoZLiPyHEW",
+      "allyEffect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.OBzvZ9LoZLiPyHEW",
+        "audience": "hearOrSee",
+        "understand": true
+      },
+      "audienceRangeFeet": 30,
+      "heldBy": [
+        "Globetrotting Scholar"
+      ],
+      "reviewer": "#1760 worker, read against the real pf2e 8.7.2 item text (the globetrotting scholar): a creature within 30 feet; the scholar and all allies that can hear or see them gain +1 status to attack and damage rolls against it until the beginning of the scholar's next turn; the scholar deals an extra 3d6 precision with weapon and unarmed Strikes that hit it. Effect: Magnificent…! (bestiary-effects OBzvZ9LoZLiPyHEW) is a single TokenMark 'magnificent', +1 status attack and damage predicated target:mark:magnificent, and DamageDice 3d6 precision predicated on the origin's signature (so only the scholar), 1 round turn-start. Auditory, linguistic and visual: hearing allies also need a shared language (understand true); allies who see need none.",
+      "fixture": {
+        "name": "Magnificent…!",
+        "cost": 1,
+        "descriptionHash": "1dd240d4260a09"
+      }
+    }
+  ]
+}

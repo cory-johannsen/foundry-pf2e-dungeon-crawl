@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-marked-target-abilities.json (#1760)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.(bestiary|feat|equipment|other)-effects\\.Item\\.[A-Za-z0-9]{16}$" },
+    "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "target": {
+      "type": "object",
+      "required": ["requires"],
+      "additionalProperties": false,
+      "properties": {
+        "requires": { "enum": ["any", "see", "seeOrHear", "seeAndHear"] },
+        "rangeFeet": { "type": "integer", "minimum": 1 },
+        "pick": { "enum": ["highestWill"] }
+      }
+    },
+    "allyEffect": {
+      "type": "object",
+      "required": ["uuid", "audience", "understand"],
+      "additionalProperties": false,
+      "properties": {
+        "uuid": { "$ref": "#/definitions/effectUuid" },
+        "audience": { "enum": ["hear", "see", "hearOrSee"] },
+        "understand": { "type": "boolean" }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "required": ["key", "name", "abilitySlug", "descriptionHash", "cost", "markSlug", "target", "casterEffectUuid", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^marked-target\\|[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "abilitySlug": { "$ref": "#/definitions/slug" },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "cost": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "markSlug": { "$ref": "#/definitions/slug" },
+        "target": { "$ref": "#/definitions/target" },
+        "casterEffectUuid": { "$ref": "#/definitions/effectUuid" },
+        "selfGains": { "const": false },
+        "allyEffect": { "$ref": "#/definitions/allyEffect" },
+        "audienceRangeFeet": { "type": "integer", "minimum": 1 },
+        "riders": { "type": "array", "minItems": 1, "items": { "enum": ["demoralize"] } },
+        "requirements": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^(not)?HasCondition:[a-z][a-z-]*$" } },
+        "heldBy": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object", "required": ["name", "cost", "descriptionHash"], "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "cost": { "type": "integer" }, "descriptionHash": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

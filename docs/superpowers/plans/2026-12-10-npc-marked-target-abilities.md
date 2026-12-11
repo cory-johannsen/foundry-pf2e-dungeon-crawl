@@ -56,11 +56,11 @@
 **Interfaces:**
 - Produces: `validateMarkedTable(raw): { entries, problems }`, `loadMarkedTable()`, `getMarkedTable()`, `setMarkedTable(entries)`; `markedEntryFor(item, table): entry | null`; `legalFoes(entry, foes, facts): foe[]` with foe `{ id, hasLineOfSight, canHear, distanceFeet, willMod, living }`; `allyAudience(entry, allies): ally[]`; `markEffectsToRemove(effects, abilitySlug): effect[]`. Entry: `{ key, name, descriptionHash, markSlug, target: { rangeFeet?, requires: "see" | "seeAndHear" | "any", pick?: "highestWill" }, casterEffectUuid, allyEffect?: { uuid, audience: "hear" | "see" | "hearOrSee" }, riders?, requirements?, heldBy: [] }`.
 
-- [ ] **Step 1: Write failing tests:** each accepted real item matches and a one-word change does not; `legalFoes` per constraint including Hunt Will's pick and tie; `allyAudience` excludes deaf, unseen and unconscious allies; `markEffectsToRemove` returns only this ability's marks; the validator rejects an entry whose effect has no or several `TokenMark` rules; the audit test lists the left-out entries with the missing part and fails on an unreviewed variant.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-marked-target.test.mjs tests/npc-marked-target-audit.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Build the slice and table from the pf2e packs (pinned 8.7.2; see #1909), applying the completeness rule to each linked effect's rules.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** each accepted real item matches and a one-word change does not; `legalFoes` per constraint including Hunt Will's pick and tie; `allyAudience` excludes deaf, unseen and unconscious allies; `markEffectsToRemove` returns only this ability's marks; the validator rejects an entry whose effect has no or several `TokenMark` rules; the audit test lists the left-out entries with the missing part and fails on an unreviewed variant.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-marked-target.test.mjs tests/npc-marked-target-audit.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Build the slice and table from the pf2e packs (pinned 8.7.2; see #1909), applying the completeness rule to each linked effect's rules.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-marked-target.mjs data tests
 git commit -m "feat: reviewed NPC marked-target table and rules (Refs #1760)"
@@ -75,11 +75,11 @@ git commit -m "feat: reviewed NPC marked-target table and rules (Refs #1760)"
 **Interfaces:**
 - Consumes: Task 1. Produces: `applyNpcMarkedTarget(combat, combatant, item, descriptor, candidate)`.
 
-- [ ] **Step 1: Write failing tests:** one entry per legal foe with labels naming the foe; execution creates the caster effect with the `TokenMark` `uuid` set to the foe's token (assert the created source) and `agentSelfEffect`, deletes the ability's prior mark first, re-checks range and sight at execution and spends nothing when they fail; a caster with no active token gets nothing offered and `performed: false`; an unreadable requirement is not offered.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-marked-target.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus the feat-side tests (`tests/targeted-feat-actions*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** one entry per legal foe with labels naming the foe; execution creates the caster effect with the `TokenMark` `uuid` set to the foe's token (assert the created source) and `agentSelfEffect`, deletes the ability's prior mark first, re-checks range and sight at execution and spends nothing when they fail; a caster with no active token gets nothing offered and `performed: false`; an unreadable requirement is not offered.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-marked-target.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus the feat-side tests (`tests/targeted-feat-actions*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: NPCs mark a chosen foe (Refs #1760)"
@@ -91,11 +91,11 @@ git commit -m "feat: NPCs mark a chosen foe (Refs #1760)"
 - Modify: `scripts/dungeon-combat.mjs` (ally half of `applyNpcMarkedTarget` through #1758's shared ally-effect application and `hears` filter plus a sight check; removal of caster and allied marks on foe defeat or leaving, re-designation and combat end, in the existing #946 lifecycle seams that read `markTargetTokenUuid`)
 - Test: `tests/dungeon-combat-marked-target-allies.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** the five ally-sharing abilities apply the ally effect (bound to the same foe) to each ally who hears or sees and skip a deaf, unseen or unconscious one and one that already has it; one failed creation never stops the rest and adds a GM note; the foe's defeat, the foe leaving, re-designation and combat end remove the caster's and allied marks; a Challenge Foe-style "flees" ends it.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-marked-target-allies.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus Task 2's and the #946 lifecycle tests (`tests/dungeon-combat-marked*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the five ally-sharing abilities apply the ally effect (bound to the same foe) to each ally who hears or sees and skip a deaf, unseen or unconscious one and one that already has it; one failed creation never stops the rest and adds a GM note; the foe's defeat, the foe leaving, re-designation and combat end remove the caster's and allied marks; a Challenge Foe-style "flees" ends it.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-marked-target-allies.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus Task 2's and the #946 lifecycle tests (`tests/dungeon-combat-marked*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: allied marks and mark lifecycle for NPC abilities (Refs #1760)"
@@ -103,12 +103,12 @@ git commit -m "feat: allied marks and mark lifecycle for NPC abilities (Refs #17
 
 ### Task 4: Vocabulary, audit, architecture, version, PR
 
-- [ ] **Step 1:** Add `tests/npc-marked-target-vocabulary.test.mjs` asserting each entry names its foe and any allies receiving the bonus.
-- [ ] **Step 2:** Regenerate the self-ability audit fixture rows (`unmodeledTarget` to modeled for accepted entries; the left-out ones, and the four #1761 abilities, keep their class with the recorded reason) and review the diff.
-- [ ] **Step 3:** Run `update-architecture-docs` (new `scripts/npc-marked-target.mjs`, imported by `npc-self-parse.mjs` and `dungeon-combat.mjs`) and commit its output.
-- [ ] **Step 4:** `npx vitest run` Expected: PASS.
-- [ ] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
-- [ ] **Step 6: PR.** Body says "Refs #1760" (no closing keyword), lists accepted and left-out entries. It needs a live check (a Hunt Prey wolf; a Denounce with a deaf ally), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
+- [x] **Step 1:** Add `tests/npc-marked-target-vocabulary.test.mjs` asserting each entry names its foe and any allies receiving the bonus.
+- [x] **Step 2:** Regenerate the self-ability audit fixture rows (`unmodeledTarget` to modeled for accepted entries; the left-out ones, and the four #1761 abilities, keep their class with the recorded reason) and review the diff.
+- [x] **Step 3:** Run `update-architecture-docs` (new `scripts/npc-marked-target.mjs`, imported by `npc-self-parse.mjs` and `dungeon-combat.mjs`) and commit its output.
+- [x] **Step 4:** `npx vitest run` Expected: PASS.
+- [x] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 6: PR.** Body says "Refs #1760" (no closing keyword), lists accepted and left-out entries. It needs a live check (a Hunt Prey wolf; a Denounce with a deaf ally), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add docs scripts data tests module.json
 git commit -m "feat: marked-target vocabulary, audit rows, architecture; bump version for #1760"

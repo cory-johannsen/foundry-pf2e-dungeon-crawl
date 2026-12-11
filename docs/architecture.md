@@ -303,6 +303,15 @@ before the regex grammar. `allyMatchesBuffFilter` in `dungeon-combat.mjs` gains 
 `alignmentTrait`, `traitGroup` and `living` filters. `npc-ally-area-apply.mjs` (no imports,
 injected deps) writes the per-ally immunity windows and runs Healing Pulse's single shared heal,
 called from a thin `applyNpcAllyEffect`.
+#1760 adds the NPC marked-target abilities: `npc-marked-target.mjs` (reviewed table
+`data/npc-marked-target-abilities.json`, pinned per item by `descriptionHash`, schema
+`data/schema/npc-marked-target-abilities.schema.json`; imports only `npc-prose-table.mjs`) holds
+the pure rules (`legalFoes`, `allyAudience`, `markEffectsToRemove`) and `LEFT_OUT`.
+`npc-marked-target-apply.mjs` (no imports, injected deps) binds the `TokenMark`, creates the
+caster's and the allies' marks and removes the prior ones. `dungeon-combat.mjs` offers one entry
+per legal foe (`markedTargetCandidates`) and wires the executor; the marks carry `agentSelfEffect`
+and `markTargetTokenUuid`, so the existing #946 lifecycle removes them. The audit tool counts a
+matched item as `handledElsewhere`.
 #1249 adds `vool-stake-pick.mjs` (reviewed entry `data/vool-stake-pick.json`):
 the text-pinned match for Vool's wooden stake pick, the critical-failure break
 rule, the `pickBroken` flag and persistent effect, and the break/clear
@@ -1038,6 +1047,8 @@ graph LR
     scripts_npc_event_history_mjs["npc-event-history.mjs"]
     scripts_npc_hear_command_parse_mjs["npc-hear-command-parse.mjs"]
     scripts_npc_innate_cast_mjs["npc-innate-cast.mjs"]
+    scripts_npc_marked_target_apply_mjs["npc-marked-target-apply.mjs"]
+    scripts_npc_marked_target_mjs["npc-marked-target.mjs"]
     scripts_npc_move_parse_mjs["npc-move-parse.mjs"]
     scripts_npc_move_trailing_mjs["npc-move-trailing.mjs"]
     scripts_npc_nearby_creature_apply_mjs["npc-nearby-creature-apply.mjs"]
@@ -1327,6 +1338,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_drain_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_drain_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ally_area_apply_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_marked_target_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_marked_target_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_swallow_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_carry_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_move_trailing_mjs
@@ -1739,6 +1752,7 @@ graph LR
   scripts_npc_drain_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_event_history_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_event_history_mjs --> scripts_creature_events_mjs
+  scripts_npc_marked_target_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_trample_mjs
   scripts_npc_move_trailing_mjs --> scripts_npc_trample_mjs
