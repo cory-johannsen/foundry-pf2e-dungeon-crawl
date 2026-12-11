@@ -66,6 +66,8 @@ export const DEATH_GAZE_FAMILY = "deathStealingGaze";
 const CONSUME_DEATH_RAISE = Object.freeze({ slug: "drained", sourceFlag: true, family: DEATH_GAZE_FAMILY, max: 4, failure: 1, criticalFailure: 2 });
 /** #1785: the family flagged on the Slowed a Focused Gaze applies (with `sourceActorId`): the "slowed by the gaze" check. */
 export const PARALYZING_GAZE_FAMILY = "paralyzingGaze";
+/** #1795: the family flagged on the Dazzled a Focus Gaze applies (with `sourceActorId`): the "dazzled by solar flare" check. */
+export const SOLAR_FLARE_FAMILY = "solarFlare";
 const TEN_TEMP_HP = Object.freeze({ kind: "tempHp", amount: 10 });
 const FOCUSED_GAZE_BASE_SAVE = Object.freeze({ siblingName: "paralyzing gaze", type: "fortitude" });
 const FOCUSED_GAZE_PRIOR = Object.freeze({ kind: "condition", slug: "slowed", taggedBy: PARALYZING_GAZE_FAMILY, sameSource: true });
@@ -647,6 +649,40 @@ export const AURA_LINKED_ABILITIES = Object.freeze([
       greater: { failure: degree([cond("paralyzed", null, 6)]) },
     },
   },
+  // #1795: the Anguished Flame's Focus Gaze. Requirements: the Solar Flare aura is active (`requires`: the
+  // aura's toggleable `solar-flare` roll option; checked when offering and again when executing). The save is
+  // the sibling aura's (`siblingSave`, found by `siblingName` because the text says "solar fare"): its
+  // Fortitude DC (33) and, because that save is BASIC, its 2d6 fire damage (`siblingBasic`; `basicDamage` is
+  // read from the sibling at parse time, never hard-coded here). Damage is a basic save (none / half / full /
+  // double); a failure or critical failure is also Dazzled until the end of the target's next turn (flagged
+  // `sourceFamily: solarFlare` and `sourceActorId`). A target already Dazzled by THIS creature's Solar
+  // Flare (`priorState` with `sameSource`) that fails is also Blinded until the end of its next turn.
+  // REVIEW (owner): the gaze text names no damage; "the save is against solar flare" is read as the aura's
+  // whole outcome (damage and Dazzled), with Blinded added on top.
+  // LIMITATION: the Solar Flare AURA's own save is not automated by the module, so a Dazzled it applies (by
+  // hand) carries no flag and does not count as "dazzled by solar flare" (the normal outcome applies, not
+  // Blinded). Only a Dazzled this Focus Gaze applied does. A Dazzled from a spell or another creature never
+  // counts, by design.
+  {
+    name: "Focus Gaze",
+    save: "fortitude",
+    siblingSave: true,
+    siblingBasic: true,
+    siblingName: "solar flare",
+    verifiedText: [
+      "The anguished fame fixes their fery eyes on a creature they can see within 30 feet. The target must immediately attempt a Fortitude save against the anguished fame's solar fare.",
+      "If the creature was already Dazzled by solar fare before attempting its save, a failed save causes it to become Blinded until the end of its next turn.",
+    ],
+    creatures: ["Anguished Flame"],
+    descriptor: {
+      shape: { rangeFeet: 30 },
+      targetFilter: { requiresSight: true },
+      requires: Object.freeze({ kind: "rollOption", option: "solar-flare" }),
+      priorState: Object.freeze({ kind: "condition", slug: "dazzled", taggedBy: SOLAR_FLARE_FAMILY, sameSource: true }),
+      degrees: failures(degree([cond("dazzled", null, "untilNextTurn", SOLAR_FLARE_FAMILY)])),
+      greater: { failure: degree([cond("dazzled", null, "untilNextTurn", SOLAR_FLARE_FAMILY), cond("blinded", null, "untilNextTurn")]) },
+    },
+  },
 ]);
 
 /** The reviewed aura-linked descriptor for `item`, or `null`: matched by
@@ -695,6 +731,15 @@ export function findSiblingSaveEntry(item, plainText, entries = AURA_LINKED_ABIL
   return entries.find((e) => e.siblingSave === true && e.name === name && e.verifiedText.every((t) => text.includes(t))) ?? null;
 }
 
+/** #1795: `{ formula, damageType }` of the first single-term @Damage line among `siblings`, or null. */
+function siblingDamageOf(siblings) {
+  for (const sibling of siblings) {
+    const m = /@Damage\[(\d+d\d+(?:[+-]\d+)?)\[([a-z-]+)\]/.exec(sibling.system?.description?.value ?? "");
+    if (m) return { formula: m[1], damageType: m[2] };
+  }
+  return null;
+}
+
 /**
  * Resolves the synthetic check (save type and DC only) from the sibling item.
  * `parseCheck` is passed in (it is private to npc-ability-parse.mjs) so no
@@ -719,8 +764,14 @@ export function resolveSiblingCheck(item, plainText, siblings, { parseCheck, ent
   const parsed = parseCheck(match[1]);
   if (parsed.dc == null) return { ok: false, reason: "siblingNoDc" };
   if (parsed.type !== entry.save) return { ok: false, reason: "siblingSaveMismatch" };
-  if (parsed.basic) return { ok: false, reason: "siblingBasic" };
-  return { ok: true, entry, check: { type: parsed.type, dc: parsed.dc, basic: false, traits: [], overrideTraits: false, options: [] } };
+  if (parsed.basic && entry.siblingBasic !== true) return { ok: false, reason: "siblingBasic" };
+  const check = { type: parsed.type, dc: parsed.dc, basic: parsed.basic === true, traits: [], overrideTraits: false, options: [] };
+  if (!check.basic) return { ok: true, entry, check };
+  // #1795: a `siblingBasic` entry takes the aura's damage too: its FIRST @Damage line, one dice term and a
+  // damage type ("@Damage[2d6[fire]|...]"). Anything else is unreadable: not offered, never a guessed value.
+  const damageMatch = siblingDamageOf(named);
+  if (!damageMatch) return { ok: false, reason: "siblingNoDamage" };
+  return { ok: true, entry, check, damage: damageMatch };
 }
 
 /**

@@ -171,6 +171,19 @@ export function oncePerTurnGuard(state, abilityName, targetId) {
 }
 
 /**
+ * #1795: whether an ability's `requires` gate holds (Anguished Flame's Focus Gaze: "the solar flare aura
+ * is active", the aura's toggleable `solar-flare` roll option). `requires` null: always. `{ kind:
+ * "rollOption", option }`: only while `rollOptions` (a Set or an array of the creature's roll options)
+ * has `option`. An unreadable option set or an unknown kind never holds. Pure.
+ */
+export function requiresHolds(requires, rollOptions) {
+  if (!requires) return true;
+  if (requires.kind !== "rollOption" || !requires.option) return false;
+  if (!rollOptions || typeof rollOptions.has !== "function" && !Array.isArray(rollOptions)) return false;
+  return Array.isArray(rollOptions) ? rollOptions.includes(requires.option) : rollOptions.has(requires.option);
+}
+
+/**
  * #1785: the once-per-round-per-target limit (Focused Gaze): `lastRound` is the combat round the
  * ability last resolved against the target (the ability memory's value, null when never), `currentRound`
  * the round now. Pure.

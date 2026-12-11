@@ -69,7 +69,7 @@ import {
 } from "./agent-candidates.mjs";
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
-import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp, evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, roundGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
+import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp, evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, roundGuard, requiresHolds, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
@@ -3492,6 +3492,8 @@ export function computeReadyNpcAbilities(combat, combatant, targets = []) {
     // pick one creature themselves -- they are offered through the
     // area-move entries (computeNpcSummonEntries), never as a plain area save.
     if (descriptor.family === "areaMove") continue;
+    // #1795: a requirement-gated ability (Focus Gaze: the Solar Flare aura is active) is offered only while it holds.
+    if (!abilityRequiresHold(combatant.actor, descriptor.requires)) continue;
     const uses = descriptor.frequency?.value;
     if (descriptor.frequency && !(typeof uses === "number" && uses > 0)) continue;
     const slug = actionItemSlug(item);
@@ -25752,6 +25754,11 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
   const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
   const descriptor = item ? parseSaveAbility(item) : null;
   if (!descriptor || descriptor.family === "areaMove") return { performed: false }; // #1104: own executors
+  // #1795: the requirement is checked again here (the aura can be switched off between offer and use).
+  if (!abilityRequiresHold(combatant.actor, descriptor.requires)) {
+    await whisperGmContent(`<p>${item.name}: its requirement no longer holds (the aura is off); not used.</p>`);
+    return { performed: false };
+  }
   let targets = detectableOpponents(combat, combatant).filter((c) =>
     (candidate.affectedIds ?? []).includes(c.id) && !(descriptor.groundOnly && isAirborne(c.token)),
   );
@@ -25919,6 +25926,8 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
             },
           };
         }
+        // #1795: a basic save's damage (Focus Gaze against the Solar Flare aura): rolled once, scaled by the degree.
+        const basicNote = descriptor.basicDamage ? await applyAuraBasicDamage(descriptor.basicDamage, outcome, target) : null;
         const applied = await applyNpcAbilityDegree(combat, combatant, item, target, degree, {
           dc: descriptor.dc,
           ...sustainOptions,
@@ -25932,7 +25941,7 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
         if (record) sustained.push(record);
         // #1105: a random-table result names the roll that picked its effect.
         const rolledEntry = rolled && descriptor.degrees[outcome]?.randomTable ? `rolled ${rolled.total} on the d${descriptor.random.die}: ` : "";
-        results.push({ targetId: target.id, outcome, applied: [`${rolledEntry}${applied}`, ...selfNotes].join("; "), ...(rolledNote ? { rolledNote } : {}) });
+        results.push({ targetId: target.id, outcome, applied: [basicNote, `${rolledEntry}${applied}`, ...selfNotes].filter(Boolean).join("; "), ...(rolledNote ? { rolledNote } : {}) });
       } else {
         const text = descriptor.degreeText?.[outcome];
         results.push({ targetId: target.id, outcome, ...(rolledNote ? { rolledNote } : {}) });
@@ -25963,6 +25972,42 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
     // #1097: recorded on the turn state by applyAgentDecision.
     ...(usedTargetIds.length ? { auraUsed: { abilityName: item.name, targetIds: usedTargetIds } } : {}),
   };
+}
+
+/**
+ * #1795: whether an ability's `requires` gate holds for `actor`: the roll options come from
+ * `actor.getRollOptions()`; a missing method, a throw or an unreadable result counts as off.
+ */
+function abilityRequiresHold(actor, requires) {
+  if (!requires) return true;
+  try {
+    const options = actor?.getRollOptions?.();
+    return requiresHolds(requires, options ? new Set(options) : null);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * #1795: a basic save's damage for an aura-linked ability whose damage was read from its sibling aura
+ * (`{ formula, damageType }`): rolled once and applied as a basic save (none on a critical success, half
+ * on a success, full on a failure, double on a critical failure). Returns the card text, or a hand-apply
+ * note when it could not be applied. Never throws: the ability's conditions still apply.
+ */
+async function applyAuraBasicDamage(basic, outcome, target) {
+  if (outcome === "criticalSuccess") return null;
+  const label = `${basic.formula} ${basic.damageType}`;
+  try {
+    const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+    const roll = new DamageRollClass(`${basic.formula}[${basic.damageType}]`);
+    await roll.evaluate();
+    await applyBasicSaveDamage(roll, outcome, target);
+    const scale = outcome === "success" ? "half" : outcome === "criticalFailure" ? "double" : "full";
+    return `${label} damage (${scale})`;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1795: applying ${label} damage failed:`, err?.message);
+    return `${label} damage could not be applied -- apply it by hand`;
+  }
 }
 
 /** #1785: the ability-memory key of a once-per-round-per-target ability: the round it last resolved against the target. */

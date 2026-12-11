@@ -1098,19 +1098,6 @@
    "text": "Requirements The tattoo guardian is Bonded with its Ward Effect The tattoo guardian removes itself from the ward and enters an adjacent space."
   },
   {
-   "ability": "Focus Gaze",
-   "creatureCount": 1,
-   "creatures": [
-    "Anguished Flame"
-   ],
-   "cost": 1,
-   "descriptionHash": "1ff2e39d3a7ca3",
-   "category": "selfState",
-   "expressible": "no",
-   "missingPrimitive": "designate-a-target primitive",
-   "text": "Requirements The anguished fame's solar fare aura is active Effect The anguished fame fixes their fery eyes on a creature they can see within 30 feet. The target must immediately attempt a Fortitude save against the anguished fame's solar fare. If the creature was already Dazzled by solar fare before attempting its save, a failed save causes it to become Blinded until the end of its next turn."
-  },
-  {
    "ability": "Forge Weapon",
    "creatureCount": 1,
    "creatures": [
