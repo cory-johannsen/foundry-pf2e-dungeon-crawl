@@ -83,11 +83,11 @@ Needs #1858's requirement predicates (the evaluator `npcSelfRequirementHolds`, `
 - Inhabit entries: one per eligible corpse (`eligibleCorpsesFor`-style resolver filtered by `corpseFitsInhabit`), `family: "inhabit"`, `cost: 3`, `targetId` the corpse token id. Abandon: one entry, `family: "abandon"`, `cost: 2`, only while the predicate holds.
 - Execute Inhabit: re-resolve the corpse live and re-check fit; toggle the roll option on; write the `inhabiting` flag; return `{ performed: false }` with no state change if either step fails (a failed flag write rolls the toggle back). Execute Abandon: heal through the self-heal path with the entry's amount, toggle the option off, clear the flag, `setFlag` the husk on the corpse token (a missing token is tolerated).
 
-- [ ] **Step 1: Write failing tests:** the offer cases of the Review Focus; execution sets and clears state consistently, heals 10 or 15 capped at max, husks the corpse, a rolled-back failure leaves no half state, a corpse that vanished or became a husk between offer and execution refuses.
-- [ ] **Step 2: Run** `npx vitest run tests/inhabit-body-offer.test.mjs tests/inhabit-body-execute.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1674: vermleks inhabit and abandon bodies`.
+- [x] **Step 1: Write failing tests:** the offer cases of the Review Focus; execution sets and clears state consistently, heals 10 or 15 capped at max, husks the corpse, a rolled-back failure leaves no half state, a corpse that vanished or became a husk between offer and execution refuses.
+- [x] **Step 2: Run** `npx vitest run tests/inhabit-body-offer.test.mjs tests/inhabit-body-execute.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1674: vermleks inhabit and abandon bodies`.
 
 ### Task 4: Bite drop and state reconciliation
 

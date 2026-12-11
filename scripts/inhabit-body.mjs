@@ -8,6 +8,7 @@
  * beyond reading the flag.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { corpsesNear, readCorpseRecord, corpseDisplayName, describeCorpseAge } from "./corpses.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const INHABIT_FLAG = "inhabiting";
@@ -128,4 +129,115 @@ export function isInhabiting(actor, kind = null) {
 export function huskRecord(record) {
   const { inhabitedBy: _gone, ...rest } = record ?? {};
   return { ...rest, husk: true };
+}
+
+const tokensOf = (combat) => Array.from(combat?.scene?.tokens ?? []);
+
+/** The adjacent corpses `combatant` could inhabit under `entry` right now (a freshly read world
+ * clock, never its own token), youngest first. */
+export function inhabitableCorpses(combat, combatant, entry) {
+  const now = globalThis.game?.time?.worldTime;
+  return corpsesNear(tokensOf(combat), combatant.token, {
+    adjacent: true,
+    maxAgeSeconds: entry.maxAgeSeconds ?? Infinity,
+    now,
+    gridSize: combat.scene?.grid?.size ?? 100,
+    gridDistanceFt: combat.scene?.grid?.distance ?? 5,
+  }).filter((c) => c.tokenId !== combatant.token?.id && corpseFitsInhabit(c.record, entry, { now }));
+}
+
+/**
+ * The npcSelf entries for one Inhabit / Abandon item. `base` carries the item's shared entry fields.
+ * Inhabit: one per fitting corpse while not inhabiting. Abandon: one while inhabiting the entry's
+ * kind and below full HP (the heal is the only gain). Never throws past the caller's try.
+ */
+export function inhabitEntries(combat, combatant, item, entry, base, actionsRemaining) {
+  const actor = combatant.actor;
+  if (base.cost > actionsRemaining) return [];
+  if (entry.ability === "inhabit") {
+    if (isInhabiting(actor)) return [];
+    return inhabitableCorpses(combat, combatant, entry).map((c) => ({
+      ...base, family: "inhabit", targetId: c.tokenId,
+      summary: `${item.name}: crawl into the body of ${corpseDisplayName(c)} (died ${describeCorpseAge(c.age)})`,
+    }));
+  }
+  if (!isInhabiting(actor, entry.kind)) return [];
+  const hp = actor.system?.attributes?.hp;
+  if (typeof hp?.value !== "number" || !(hp.max > 0) || hp.value >= hp.max) return [];
+  return [{
+    ...base, family: "abandon", hpFraction: hp.value / hp.max, targetId: null,
+    summary: `${item.name}: crawl out of ${readInhabiting(actor).name || "the body"}, regain ${entry.heal} HP, leave a husk`,
+  }];
+}
+
+async function setRollOption(actor, option, itemId, on) {
+  if (typeof actor.toggleRollOption !== "function") throw new Error("actor.toggleRollOption is unavailable");
+  await actor.toggleRollOption("all", option, itemId, on);
+}
+
+/**
+ * Inhabit: re-resolves the corpse live and re-checks the fit, toggles the item's roll option on
+ * and writes the record. Nothing changes if either step fails (a failed record write rolls the
+ * toggle back). The corpse token is marked inhabited so a second vermlek cannot take it.
+ */
+export async function performInhabit(combat, combatant, item, entry, targetId) {
+  const actor = combatant.actor;
+  if (isInhabiting(actor)) return { performed: false };
+  const corpse = inhabitableCorpses(combat, combatant, entry).find((c) => c.tokenId === targetId);
+  if (!corpse) return { performed: false };
+  try {
+    await setRollOption(actor, entry.option, item.id, true);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1674: ${item.name} could not set its roll option:`, err?.message ?? err);
+    return { performed: false };
+  }
+  try {
+    await actor.setFlag(MODULE_ID, INHABIT_FLAG, { tokenId: corpse.tokenId, name: corpse.record.name ?? "creature", kind: entry.kind, option: entry.option });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1674: ${item.name} could not record the body:`, err?.message ?? err);
+    try {
+      await setRollOption(actor, entry.option, item.id, false);
+    } catch (undoErr) {
+      console.warn(`${MODULE_ID} | #1674: rolling back ${item.name}'s roll option failed:`, undoErr?.message ?? undoErr);
+    }
+    return { performed: false };
+  }
+  try {
+    await corpse.token.setFlag(MODULE_ID, "corpse", { ...corpse.record, inhabitedBy: actor.uuid ?? combatant.token?.uuid ?? "inhabited" });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1674: marking the corpse inhabited failed:`, err?.message ?? err);
+  }
+  return { performed: true, text: `crawls into the body of ${corpse.record.name ?? "a corpse"}`, tone: "success" };
+}
+
+/**
+ * Abandon: heals first (`heal()` is the self-heal path; a failure changes nothing), then turns the
+ * roll option off, clears the record and husks the corpse (a missing token is tolerated).
+ */
+export async function performAbandon(combat, combatant, item, entry, { heal }) {
+  const actor = combatant.actor;
+  const state = readInhabiting(actor);
+  if (!state || state.kind !== entry.kind) return { performed: false };
+  const healed = await heal();
+  if (!healed?.performed) return healed ?? { performed: false };
+  try {
+    await setRollOption(actor, state.option, item.id, false);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1674: ${item.name} could not clear its roll option (the record wins; it is corrected on the next read):`, err?.message ?? err);
+  }
+  try {
+    await actor.unsetFlag(MODULE_ID, INHABIT_FLAG);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1674: ${item.name} could not clear the record:`, err?.message ?? err);
+  }
+  const token = tokensOf(combat).find((t) => t.id === state.tokenId);
+  const record = token ? readCorpseRecord(token) : null;
+  if (token && record) {
+    try {
+      await token.setFlag(MODULE_ID, "corpse", huskRecord(record));
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1674: husking the corpse failed:`, err?.message ?? err);
+    }
+  }
+  return { ...healed, text: `${healed.text}; crawls out of ${state.name || "the body"}, leaving a husk` };
 }

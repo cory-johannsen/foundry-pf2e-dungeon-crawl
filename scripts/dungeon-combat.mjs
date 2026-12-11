@@ -107,7 +107,7 @@ import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfir
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { loadCorpseTable } from "./npc-corpse-table.mjs"; // #1685
-import { isInhabiting } from "./inhabit-body.mjs"; // #1674
+import { isInhabiting, loadInhabitTable, inhabitEntryFor, inhabitEntries, performInhabit, performAbandon } from "./inhabit-body.mjs"; // #1674
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { charmCandidates, endCharmOnHostileAction, counteractSpellMarkers } from "./npc-spell-outcome.mjs";
 import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion, restoreAir } from "./breath-hooks.mjs";
@@ -9091,6 +9091,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   const actor = combatant?.actor;
   if (actor?.type !== "npc") return [];
   await loadCorpseTable(); // #1685: parseSelfAbility reads the reviewed exceptions synchronously
+  const inhabitTable = await loadInhabitTable(); // #1674
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   let opponents = null;
@@ -9102,6 +9103,18 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   const entries = [];
   for (const item of actorActionItems(actor)) {
     try {
+      // #1674: Inhabit Body / Abandon Body are recognized from the reviewed table, not the prose.
+      const inhabit = inhabitEntryFor(item, inhabitTable);
+      if (inhabit) {
+        const cost = item.system?.actionType?.value === "action" ? item.system?.actions?.value : null;
+        if (cost >= 1 && cost <= 3) {
+          entries.push(...inhabitEntries(combat, combatant, item, inhabit, {
+            itemId: item.id, slug: actionItemSlug(item), name: item.name, cost, traits: featGatingTraits(item),
+            hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+          }, actionsRemaining));
+        }
+        continue;
+      }
       // #1421: Swallow Whole is recognized from the reviewed table, not the prose.
       const swallow = await swallowCandidate(combat, combatant, item);
       if (swallow) {
@@ -22178,6 +22191,29 @@ async function applyNpcSelfHeal(combatant, item, descriptor, { target = combatan
   return { performed: true, healed, text: `heals ${healed} HP`, tone: healed > 0 ? "success" : "neutral", target };
 }
 
+/** #1674: Inhabit Body / Abandon Body. Abandon heals through the self-heal path, after checking the table's
+ * amount against the item's own @Damage healing (a mismatch refuses); the usage card is posted on success. */
+async function applyNpcInhabit(combat, combatant, item, candidate) {
+  const entry = inhabitEntryFor(item, await loadInhabitTable());
+  if (!entry || entry.ability !== candidate.family) return { performed: false };
+  let result;
+  if (entry.ability === "inhabit") {
+    result = await performInhabit(combat, combatant, item, entry, candidate.targetId);
+  } else {
+    await loadCorpseTable();
+    const parsed = parseSelfAbility(item);
+    if (parsed?.family !== "selfHeal" || parsed.params.formula !== String(entry.heal)) return { performed: false };
+    result = await performAbandon(combat, combatant, item, entry, { heal: () => applyNpcSelfHeal(combatant, item, parsed) });
+  }
+  if (!result.performed) return result;
+  try {
+    await item.toMessage?.();
+  } catch (err) {
+    console.warn(`#1674: posting ${item.name}'s usage card failed:`, err.message);
+  }
+  return { ...result, attacks: 0 };
+}
+
 /** #1685: temporary HP never lowers a larger existing amount (the larger of the two is written). */
 async function writeLargerTempHp(actor, amount) {
   const existing = actor.system?.attributes?.hp?.temp ?? 0;
@@ -23221,6 +23257,8 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   const actor = combatant?.actor;
   const item = actorActionItems(actor).find((i) => i.id === candidate.itemId);
   if (!item) return { performed: false };
+  // #1674: Inhabit / Abandon Body (table families; the corpse and the state are re-read live).
+  if (candidate.family === "inhabit" || candidate.family === "abandon") return applyNpcInhabit(combat, combatant, item, candidate);
   // #1421: Swallow Whole (a table family; re-resolved live inside the executor).
   if (candidate.family === "swallowWhole") {
     const live = await swallowCandidate(combat, combatant, item);
