@@ -72,6 +72,9 @@ export function terrainAt(scene, point, mode = null) {
           balanceDC: system.balanceDC ?? null,
           appliesToModes: system.appliesToModes?.length ? [...system.appliesToModes] : null,
           excludeSourceTokenId: system.excludeSourceTokenId ?? null,
+          // #1762: only present on a zone that carries them, so other zones read as before.
+          ...(system.levels ? { levels: Object.fromEntries(Object.entries(system.levels).filter(([, v]) => typeof v === "number")) } : {}),
+          ...(system.exemptIfSpeed ? { exemptIfSpeed: system.exemptIfSpeed } : {}),
           // #1201: only a water zone can be submerged.
           submerged: system.kind === "water" && system.submerged === true,
         });

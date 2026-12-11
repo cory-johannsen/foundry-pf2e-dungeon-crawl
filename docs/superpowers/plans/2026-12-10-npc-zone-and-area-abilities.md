@@ -51,11 +51,11 @@
 **Interfaces:**
 - Produces: zone terrain `{ kind, levels?: { fly?: number, land?: number, climb?: number, swim?: number, burrow?: number }, exemptIfSpeed?: "swim" | "fly" | "climb" | "burrow" }`.
 
-- [ ] **Step 1: Write failing tests:** a zone with `levels: { fly: 2, land: 1, climb: 1 }` costs a flyer 3, a land mover 2, a climber 2, a burrower 1 (no entry); `exemptIfSpeed: "swim"` makes an actor with a swim Speed pay 1; an actor ignoring difficult terrain pays per `difficultExtra`; existing zone shapes produce identical costs (snapshot a few).
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/terrain-modes-levels.test.mjs tests/prose-zones.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement** inside the existing `terrain.zones` loop in `buildCellCost`, next to the `appliesToModes` branch.
-- [ ] **Step 4: Run to verify pass:** same command plus `tests/terrain-modes*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** a zone with `levels: { fly: 2, land: 1, climb: 1 }` costs a flyer 3, a land mover 2, a climber 2, a burrower 1 (no entry); `exemptIfSpeed: "swim"` makes an actor with a swim Speed pay 1; an actor ignoring difficult terrain pays per `difficultExtra`; existing zone shapes produce identical costs (snapshot a few).
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/terrain-modes-levels.test.mjs tests/prose-zones.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement** inside the existing `terrain.zones` loop in `buildCellCost`, next to the `appliesToModes` branch.
+- [x] **Step 4: Run to verify pass:** same command plus `tests/terrain-modes*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: zone terrain levels and exemptIfSpeed (Refs #1762)"
