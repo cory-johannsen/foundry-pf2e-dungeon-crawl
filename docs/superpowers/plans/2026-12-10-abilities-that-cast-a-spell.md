@@ -57,11 +57,11 @@
 **Interfaces:**
 - Produces: `validateCastTable(raw): { entries, problems }`, `loadCastTable()`, `getCastTable()`, `setCastTable(entries)`; `castEntryFor(actor, item, table): entry | null`; `expandOptions(entry): Option[]` with `Option = { key, label, spellSlug, rank, dc, boon?, anthem?, allyEffectUuid? }`; `lockedOut` / `lockoutStamp` (see decisions); `boonEffectSource(option)`.
 
-- [ ] **Step 1: Write failing tests:** every real item in the slice matches its entry and a one-word change does not; `expandOptions` for Don Mask yields five labelled "Don Mask: <mask>" options with rank 5 and DC 27 and for Ballad two anthem options; `lockedOut` false before use, true for 599 s after, false at 600 s; `boonEffectSource` for each mask has the spec's rule elements and a 1-minute duration; the audit test fails for an unreviewed variant and lists a mask left out.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-cast-with-ability.test.mjs tests/npc-cast-with-ability-audit.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Build the slice and table from the pf2e packs (pinned 8.7.2; see #1909).
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** every real item in the slice matches its entry and a one-word change does not; `expandOptions` for Don Mask yields five labelled "Don Mask: <mask>" options with rank 5 and DC 27 and for Ballad two anthem options; `lockedOut` false before use, true for 599 s after, false at 600 s; `boonEffectSource` for each mask has the spec's rule elements and a 1-minute duration; the audit test fails for an unreviewed variant and lists a mask left out.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-cast-with-ability.test.mjs tests/npc-cast-with-ability-audit.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Build the slice and table from the pf2e packs (pinned 8.7.2; see #1909).
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-cast-with-ability.mjs data tests
 git commit -m "feat: reviewed cast-with-ability table and rules (Refs #1748)"
@@ -76,11 +76,11 @@ git commit -m "feat: reviewed cast-with-ability table and rules (Refs #1748)"
 **Interfaces:**
 - Produces: `applyNpcCastWithAbility(combat, combatant, item, descriptor, candidate)`; `createTemporaryInnateEntry(actor, spellUuid, { rank, dc }): Promise<{ entryId, spellId } | null>`.
 
-- [ ] **Step 1: Write failing tests:** the temporary entry and spell exist during the cast and are gone after, including when `entry.cast` throws (assert the failed path applies no boon and stamps no lockout); each mask applies its flagged boon effect (not `agentSelfEffect`) lasting 60 seconds; the lockout stamp is set to `worldTime + 600`; a second use inside 10 minutes is not a candidate; when the boon ends the actor gains `fatigued` once, and not when the actor is deleted.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-don-mask.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus `tests/npc-innate-cast*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the temporary entry and spell exist during the cast and are gone after, including when `entry.cast` throws (assert the failed path applies no boon and stamps no lockout); each mask applies its flagged boon effect (not `agentSelfEffect`) lasting 60 seconds; the lockout stamp is set to `worldTime + 600`; a second use inside 10 minutes is not a candidate; when the boon ends the actor gains `fatigued` once, and not when the actor is deleted.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-don-mask.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus `tests/npc-innate-cast*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: AI actors use Don Mask (Refs #1748)"
@@ -92,11 +92,11 @@ git commit -m "feat: AI actors use Don Mask (Refs #1748)"
 - Modify: `scripts/dungeon-combat.mjs` (Ballad branch of `applyNpcCastWithAbility`: anthem cast through `castInnateSpell`, then the effect application loop over `resolveAllyBuffTargets`)
 - Test: `tests/dungeon-combat-telepathic-ballad.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** casting Courageous Anthem applies `Effect: Inspire Courage (Love Siktempora)` to the caster and each ally within 200 ft with line of sight, never to an ally at 205 ft, an unconscious ally or one already carrying it; Rallying Anthem applies `Effect: Inspire Defense (Love Siktempora)`; an option for an anthem the creature lacks is not offered; a failed anthem cast applies no effects.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-telepathic-ballad.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Extract the per-target effect creation in `applyNpcHearCommandQuickened` into a shared helper only if it can be done without changing that function's behavior; otherwise call `createEmbeddedDocuments` directly with the same origin context.
-- [ ] **Step 4: Run to verify pass:** same command plus the hear-command tests (`tests/dungeon-combat-hear-command*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** casting Courageous Anthem applies `Effect: Inspire Courage (Love Siktempora)` to the caster and each ally within 200 ft with line of sight, never to an ally at 205 ft, an unconscious ally or one already carrying it; Rallying Anthem applies `Effect: Inspire Defense (Love Siktempora)`; an option for an anthem the creature lacks is not offered; a failed anthem cast applies no effects.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-telepathic-ballad.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Extract the per-target effect creation in `applyNpcHearCommandQuickened` into a shared helper only if it can be done without changing that function's behavior; otherwise call `createEmbeddedDocuments` directly with the same origin context.
+- [x] **Step 4: Run to verify pass:** same command plus the hear-command tests (`tests/dungeon-combat-hear-command*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: AI actors use Telepathic Ballad (Refs #1748)"
@@ -104,12 +104,12 @@ git commit -m "feat: AI actors use Telepathic Ballad (Refs #1748)"
 
 ### Task 4: Vocabulary, audit, architecture, version, PR
 
-- [ ] **Step 1:** Describe each option to the model with its spell, boon and cost (the `describeNpcSelfAbility` path); add `tests/npc-cast-with-ability-vocabulary.test.mjs` asserting the text for all seven options.
-- [ ] **Step 2:** Regenerate the self-ability audit fixture rows (both abilities leave `selfEffectOutsideGrammar`) and review the diff.
-- [ ] **Step 3:** Run `update-architecture-docs` (new `scripts/npc-cast-with-ability.mjs`, imported by `npc-self-parse.mjs` and `dungeon-combat.mjs`) and commit its output.
-- [ ] **Step 4:** `npx vitest run` Expected: PASS.
-- [ ] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
-- [ ] **Step 6: PR.** Body says "Refs #1748" (no closing keyword) and records the DC-27 mechanism and the King of Storms handling. It needs a live check (an Iruxi Masked Mummer dons a mask; a Love Siktempora sings), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
+- [x] **Step 1:** Describe each option to the model with its spell, boon and cost (the `describeNpcSelfAbility` path); add `tests/npc-cast-with-ability-vocabulary.test.mjs` asserting the text for all seven options.
+- [x] **Step 2:** Regenerate the self-ability audit fixture rows (both abilities leave `selfEffectOutsideGrammar`) and review the diff.
+- [x] **Step 3:** Run `update-architecture-docs` (new `scripts/npc-cast-with-ability.mjs`, imported by `npc-self-parse.mjs` and `dungeon-combat.mjs`) and commit its output.
+- [x] **Step 4:** `npx vitest run` Expected: PASS.
+- [x] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 6: PR.** Body says "Refs #1748" (no closing keyword) and records the DC-27 mechanism and the King of Storms handling. It needs a live check (an Iruxi Masked Mummer dons a mask; a Love Siktempora sings), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add docs scripts data tests module.json
 git commit -m "feat: cast-with-ability vocabulary, audit rows, architecture; bump version for #1748"

@@ -1,0 +1,310 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-cast-with-ability.json (#1748)",
+  "type": "object",
+  "required": [
+    "version",
+    "entries"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "note": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "key",
+              "name",
+              "abilitySlug",
+              "kind",
+              "descriptionHash",
+              "cost",
+              "options",
+              "reviewer",
+              "fixture",
+              "lockoutSeconds",
+              "boonSeconds",
+              "endCondition",
+              "spell"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^cast-with-ability\\|[a-z0-9-]+$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "abilitySlug": {
+                "$ref": "#/definitions/slug"
+              },
+              "descriptionHash": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{14}$"
+              },
+              "cost": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              },
+              "reviewer": {
+                "type": "string",
+                "minLength": 11
+              },
+              "fixture": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "cost",
+                  "descriptionHash"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "cost": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3
+                  },
+                  "descriptionHash": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{14}$"
+                  }
+                }
+              },
+              "kind": {
+                "const": "donMask"
+              },
+              "lockoutSeconds": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "boonSeconds": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "endCondition": {
+                "enum": [
+                  "fatigued"
+                ]
+              },
+              "spell": {
+                "type": "object",
+                "required": [
+                  "tradition",
+                  "rank",
+                  "dc",
+                  "resolution"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "tradition": {
+                    "enum": [
+                      "arcane",
+                      "divine",
+                      "occult",
+                      "primal"
+                    ]
+                  },
+                  "rank": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10
+                  },
+                  "dc": {
+                    "type": "integer",
+                    "minimum": 10
+                  },
+                  "resolution": {
+                    "enum": [
+                      "card"
+                    ]
+                  }
+                }
+              },
+              "options": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "key",
+                    "mask",
+                    "spellSlug",
+                    "spellUuid",
+                    "boon"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "key": {
+                      "$ref": "#/definitions/slug"
+                    },
+                    "mask": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "spellSlug": {
+                      "$ref": "#/definitions/slug"
+                    },
+                    "spellUuid": {
+                      "type": "string",
+                      "pattern": "^Compendium\\.pf2e\\.spells-srd\\.Item\\.[A-Za-z0-9]{16}$"
+                    },
+                    "overlayIds": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{16}$"
+                      }
+                    },
+                    "boon": {
+                      "enum": [
+                        "akkarok",
+                        "hazi",
+                        "nessek",
+                        "zalok"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "key",
+              "name",
+              "abilitySlug",
+              "kind",
+              "descriptionHash",
+              "cost",
+              "options",
+              "reviewer",
+              "fixture",
+              "emanationFeet"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^cast-with-ability\\|[a-z0-9-]+$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "abilitySlug": {
+                "$ref": "#/definitions/slug"
+              },
+              "descriptionHash": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{14}$"
+              },
+              "cost": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              },
+              "reviewer": {
+                "type": "string",
+                "minLength": 11
+              },
+              "fixture": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "cost",
+                  "descriptionHash"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "cost": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3
+                  },
+                  "descriptionHash": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{14}$"
+                  }
+                }
+              },
+              "kind": {
+                "const": "ballad"
+              },
+              "emanationFeet": {
+                "type": "integer",
+                "minimum": 5
+              },
+              "options": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "key",
+                    "anthem",
+                    "spellSlugs",
+                    "allyEffectUuid",
+                    "effectRounds"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "key": {
+                      "$ref": "#/definitions/slug"
+                    },
+                    "anthem": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "spellSlugs": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "$ref": "#/definitions/slug"
+                      }
+                    },
+                    "allyEffectUuid": {
+                      "type": "string",
+                      "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$"
+                    },
+                    "effectRounds": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    }
+  }
+}

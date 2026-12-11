@@ -84,3 +84,52 @@ describe("castInnateSpell", () => {
     expect(f.cast).not.toHaveBeenCalled();
   });
 });
+
+// #1748: the Don Mask executor casts a spell it embedded on a temporary entry: it names that entry (the creature may
+// own the same spell elsewhere) and may ask for a spell variant (Blazing Bolt's 3-action overlay).
+describe("findInnateSpell with an entry id (#1748)", () => {
+  it("looks only in the named entry", () => {
+    const own = spell("slither");
+    const temp = spell("slither");
+    const e1 = entry("e1", "innate", [own]);
+    const e2 = entry("e2", "innate", [temp]);
+    expect(findInnateSpell(actorOf(e1, e2), "slither")).toEqual({ entry: e1, spell: own });
+    expect(findInnateSpell(actorOf(e1, e2), "slither", "e2")).toEqual({ entry: e2, spell: temp });
+    expect(findInnateSpell(actorOf(e1), "slither", "e2")).toBeNull();
+  });
+});
+
+describe("castInnateSpell with an entry id and cast options (#1748)", () => {
+  it("casts the spell of the named entry, and the default call is unchanged", async () => {
+    const own = spell("slither");
+    const temp = spell("slither", { rank: 5 });
+    const e1 = entry("e1", "innate", [own]);
+    const e2 = entry("e2", "innate", [temp]);
+    const result = await castInnateSpell({ combatant: { actor: actorOf(e1, e2) }, spellSlug: "slither", entryId: "e2" });
+    expect(e2.cast).toHaveBeenCalledWith(temp, { createMessage: true });
+    expect(e1.cast).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ cast: true, spell: temp, rank: 5 });
+  });
+  it("casts the loaded variant when overlay ids are asked for, and returns the base spell", async () => {
+    const bolt = spell("blazing-bolt", { rank: 5 });
+    const variant = { ...bolt, variant: true };
+    bolt.loadVariant = vi.fn(() => variant);
+    const e = entry("e1", "innate", [bolt]);
+    const result = await castInnateSpell({ combatant: { actor: actorOf(e) }, spellSlug: "blazing-bolt", castOptions: { overlayIds: ["ov1"] } });
+    expect(bolt.loadVariant).toHaveBeenCalledWith({ overlayIds: ["ov1"], entryId: "e1" });
+    expect(e.cast).toHaveBeenCalledWith(variant, { createMessage: true });
+    expect(result).toMatchObject({ cast: true, spell: bolt });
+  });
+  it("does not cast the base spell when the variant cannot be loaded", async () => {
+    const bolt = spell("blazing-bolt", { rank: 5 });
+    bolt.loadVariant = vi.fn(() => null);
+    const e = entry("e1", "innate", [bolt]);
+    expect(await castInnateSpell({ combatant: { actor: actorOf(e) }, spellSlug: "blazing-bolt", castOptions: { overlayIds: ["ov1"] } })).toMatchObject({ cast: false });
+    expect(e.cast).not.toHaveBeenCalled();
+    const plain = spell("blazing-bolt");
+    const f = entry("e2", "innate", [plain]);
+    expect(await castInnateSpell({ combatant: { actor: actorOf(f) }, spellSlug: "blazing-bolt", castOptions: { overlayIds: ["ov1"] } })).toMatchObject({ cast: false });
+    expect(f.cast).not.toHaveBeenCalled();
+  });
+});
+

@@ -96,6 +96,8 @@ import { loadMarkedTable, getMarkedTable, markedEntryFor, legalFoes, allyAudienc
 import { applyMarkedTarget } from "./npc-marked-target-apply.mjs"; // #1760
 import { loadGatedTable, getGatedTable, gatedEntryFor, entryWired, evaluateGate, gateFactsFromItems, consumptionPlan, describeGate, roomTagsFromFlag, GATED_SELF_FLAG } from "./npc-gated-self.mjs"; // #1744
 import { applyGatedSelf } from "./npc-gated-self-apply.mjs"; // #1744
+import { loadCastTable, getCastTable, castEntryFor, describeOption } from "./npc-cast-with-ability.mjs"; // #1748
+import { castWithAbilityCandidates, applyNpcCastWithAbility } from "./npc-cast-with-ability-runtime.mjs"; // #1748
 import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, degreesForTargets, outcomesFor, immunityToWrite, toDegree, marksOf, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
@@ -9314,6 +9316,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadCheckTable(); // #1761: checkAbilityCandidates matches items against the reviewed table
   await loadPossessionTable(); // #1702: possessionCandidate matches items against the reviewed table
   await loadGatedTable(); // #1744: gatedSelfCandidate matches items against the reviewed table
+  await loadCastTable(); // #1748: castWithAbilityCandidates matches items against the reviewed table
   const inhabitTable = await loadInhabitTable(); // #1674
   await reconcileInhabit(actor, combat); // #1674: the record wins over a hand-toggled roll option
   const gridSize = combat.scene?.grid?.size ?? 100;
@@ -9397,6 +9400,11 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       // #1761: a reviewed check-and-debuff ability is offered per legal foe set and never falls through to the parser.
       if (checkEntryFor(item, getCheckTable())) {
         for (const found of await checkAbilityCandidates(combat, combatant, item)) if (found.entry.cost <= actionsRemaining) entries.push(checkAbilityEntry(item, found));
+        continue;
+      }
+      // #1748: a reviewed cast-with-ability ability (Don Mask, Telepathic Ballad) is offered per usable option and never falls through.
+      if (castEntryFor(actor, item, getCastTable())) {
+        for (const found of await castWithAbilityCandidates(actor, item, castAbilityHost(combat, combatant))) if (found.entry.cost <= actionsRemaining) entries.push(castWithAbilityEntry(item, found));
         continue;
       }
       // #1744: a reviewed gated self ability (an item, coins or the scene) is offered only while its gate holds and never falls through.
@@ -16378,6 +16386,21 @@ export function readGateFacts(combat, combatant, entry = null, item = null) {
     terrainKinds: squares === null ? null : terrainKindsAround(combat, combatant, squares),
     roomTags: roomTagsFromFlag(tokenDoc?.flags?.[MODULE_ID]?.terrain),
     immune: entry?.immunityMinutes && item ? hasAbilityImmunity(combatant?.actor, actionItemSlug(item)) : false,
+  };
+}
+
+/** #1748: what the Ballad of the cast-with-ability family reads from this file (the ally-area resolver and the system-built effect source), handed to npc-cast-with-ability-runtime.mjs. */
+function castAbilityHost(combat, combatant) {
+  return { combat, combatant, resolveAllyBuffTargets, effectSource: agentSelfEffectSource };
+}
+
+/** #1748: the vocabulary entry for one offered option of a cast-with-ability ability (family `castWithAbility`): its own name and slug, the option key as `effect`. */
+function castWithAbilityEntry(item, { entry, option }) {
+  return {
+    itemId: item.id, slug: `${actionItemSlug(item)}-${option.key}`, name: option.label, family: "castWithAbility", cost: entry.cost, traits: featGatingTraits(item),
+    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
+    targetId: null, affectedIds: [], effect: option.key, entryKey: entry.key,
+    summary: describeOption(entry, option),
   };
 }
 
@@ -25008,6 +25031,16 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     const live = (await markedTargetCandidates(combat, combatant, item)).find((l) => l.target.id === candidate.targetId);
     if (!live) return { performed: false };
     const result = await applyNpcMarkedTarget(combat, combatant, item, live);
+    if (!result.performed) return result;
+    await postNpcSelfUsage(item);
+    return { ...result, attacks: 0 };
+  }
+  // #1748: a reviewed cast-with-ability option (the lockout, the boon and the compendium spell are re-resolved live; nothing is spent on a refusal).
+  if (candidate.family === "castWithAbility") {
+    const host = castAbilityHost(combat, combatant);
+    const live = (await castWithAbilityCandidates(actor, item, host)).find((l) => l.option.key === candidate.effect);
+    if (!live) return { performed: false };
+    const result = await applyNpcCastWithAbility(combat, combatant, item, live, host);
     if (!result.performed) return result;
     await postNpcSelfUsage(item);
     return { ...result, attacks: 0 };

@@ -21,11 +21,11 @@
   "shapeCounts": {
     "characterLinkedEffect": 8,
     "conditionalRider": 25,
-    "handledElsewhere": 170,
+    "handledElsewhere": 172,
     "multiStep": 9,
     "notSelfBuff": 97,
     "requirementPredicate": 57,
-    "selfEffectOutsideGrammar": 16,
+    "selfEffectOutsideGrammar": 14,
     "statefulResource": 1,
     "strikeRider": 45,
     "unmodeledTarget": 86
@@ -1051,8 +1051,8 @@
       {
         "ability": "Don Mask",
         "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1748
       },
       {
@@ -2142,8 +2142,8 @@
       {
         "ability": "Telepathic Ballad",
         "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "tickets": [
           1748,
           1758
@@ -5259,8 +5259,11 @@
       "ability": "Telepathic Ballad",
       "family": null,
       "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "castWithAbility"
+      ]
     },
     {
       "creature": "Popobawa",
@@ -6343,8 +6346,11 @@
       "ability": "Don Mask",
       "family": null,
       "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "castWithAbility"
+      ]
     },
     {
       "creature": "Judge",
