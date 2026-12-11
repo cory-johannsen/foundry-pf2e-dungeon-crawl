@@ -165,7 +165,11 @@ function validateStep(step, where, problems) {
       if (step.replaceExisting !== undefined && typeof step.replaceExisting !== "boolean") problems.push(`${where}: replaceExisting must be boolean`);
       break;
     case "extinguishFires":
-      if (!(isNum(step.radiusFeet) && step.radiusFeet > 0)) problems.push(`${where}: radiusFeet must be a positive number`);
+      if (step.squareFeet !== undefined) { // #1592: one 5-foot square, exclusive with an emanation radius
+        if (step.radiusFeet !== undefined) problems.push(`${where}: squareFeet and radiusFeet are mutually exclusive`);
+        else if (step.squareFeet !== 5) problems.push(`${where}: squareFeet must be 5`);
+      } else if (step.radiusFeet === undefined) problems.push(`${where}: extinguishFires needs radiusFeet or squareFeet`);
+      else if (!(isNum(step.radiusFeet) && step.radiusFeet > 0)) problems.push(`${where}: radiusFeet must be a positive number`);
       break;
     case "deployAuraSource":
       if (!(isNum(step.rangeFeet) && step.rangeFeet > 0)) problems.push(`${where}: rangeFeet must be a positive number`);

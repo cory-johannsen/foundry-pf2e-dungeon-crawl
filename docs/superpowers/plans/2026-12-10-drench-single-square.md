@@ -50,11 +50,11 @@
   - `fireSourcesInSquare(sources, { gx, gy }, { gridSize = 100 }): Source[]`: lit sources whose footprint covers the cell (oversized ones included, so the executor can note them).
 - Step shape: `{ op: "extinguishFires", squareFeet: 5 }`.
 
-- [ ] **Step 1: Write failing tests.** Table: `{ op: "extinguishFires", squareFeet: 5 }` valid under both the hand validator and the JSON schema; `{ squareFeet: 5, radiusFeet: 5 }`, `{ squareFeet: 10 }`, `{}` each rejected with a message naming the field. Fire helpers: own square, adjacent square, 2-away square (absent), two fires in one square (count 2, ranked first), oversized non-magical (excluded from `fireSquaresNear`, present in `fireSourcesInSquare`), magical 2x2 (included), unlit (excluded).
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-table.test.mjs tests/fire-sources.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the validator branch (exactly one of `radiusFeet` positive number or `squareFeet === 5`), the schema `oneOf` split for the two shapes, and the helpers. Cell of a source is `floor(position / gridSize)`.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1592: squareFeet on extinguishFires and fire square helpers`.
+- [x] **Step 1: Write failing tests.** Table: `{ op: "extinguishFires", squareFeet: 5 }` valid under both the hand validator and the JSON schema; `{ squareFeet: 5, radiusFeet: 5 }`, `{ squareFeet: 10 }`, `{}` each rejected with a message naming the field. Fire helpers: own square, adjacent square, 2-away square (absent), two fires in one square (count 2, ranked first), oversized non-magical (excluded from `fireSquaresNear`, present in `fireSourcesInSquare`), magical 2x2 (included), unlit (excluded).
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-table.test.mjs tests/fire-sources.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the validator branch (exactly one of `radiusFeet` positive number or `squareFeet === 5`), the schema `oneOf` split for the two shapes, and the helpers. Cell of a source is `floor(position / gridSize)`.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1592: squareFeet on extinguishFires and fire square helpers`.
 
 ### Task 2: Candidates and execution
 

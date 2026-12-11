@@ -145,6 +145,54 @@ export function fireSourcesInEmanation(sources, center, feet, { gridSize = 100, 
   });
 }
 
+/** #1592: a non-magical fire larger than one square (Drench's single square puts out only that size or smaller). */
+export function isOversizedFire(source) {
+  return !source.magical && ((source.width ?? 1) > 1 || (source.height ?? 1) > 1);
+}
+
+const cellOf = (pixel, gridSize) => Math.floor(pixel / gridSize + REACH_EPSILON);
+const cellSpan = (size) => Math.max(1, Math.ceil((size ?? 1) - REACH_EPSILON));
+
+/**
+ * #1592: the grid squares on or within `squares` (default 1 = 5 ft) of a
+ * token-like `{x, y, width, height}` that hold at least one lit,
+ * not-oversized source covering them. Each is `{ gx, gy, x, y (top-left
+ * pixel), fires }`, ranked by fire count (most first), then the token's own
+ * squares, then gy, gx.
+ */
+export function fireSquaresNear(sources, token, { gridSize = 100, squares = 1 } = {}) {
+  const tx0 = cellOf(token.x, gridSize);
+  const ty0 = cellOf(token.y, gridSize);
+  const tx1 = tx0 + cellSpan(token.width) - 1;
+  const ty1 = ty0 + cellSpan(token.height) - 1;
+  const out = new Map();
+  for (const s of sources) {
+    if (!s.lit || isOversizedFire(s)) continue;
+    const sx0 = cellOf(s.position.x, gridSize);
+    const sy0 = cellOf(s.position.y, gridSize);
+    for (let gx = sx0; gx < sx0 + cellSpan(s.width); gx += 1) {
+      for (let gy = sy0; gy < sy0 + cellSpan(s.height); gy += 1) {
+        if (gx < tx0 - squares || gx > tx1 + squares || gy < ty0 - squares || gy > ty1 + squares) continue;
+        const key = `${gx},${gy}`;
+        if (!out.has(key)) out.set(key, { gx, gy, x: gx * gridSize, y: gy * gridSize, fires: [] });
+        out.get(key).fires.push(s);
+      }
+    }
+  }
+  const own = (c) => (c.gx >= tx0 && c.gx <= tx1 && c.gy >= ty0 && c.gy <= ty1 ? 0 : 1);
+  return [...out.values()].sort((a, b) => b.fires.length - a.fires.length || own(a) - own(b) || a.gy - b.gy || a.gx - b.gx);
+}
+
+/** #1592: the lit sources whose footprint covers grid square `{gx, gy}` (oversized ones included so the executor can note them). */
+export function fireSourcesInSquare(sources, { gx, gy }, { gridSize = 100 } = {}) {
+  return sources.filter((s) => {
+    if (!s.lit) return false;
+    const sx0 = cellOf(s.position.x, gridSize);
+    const sy0 = cellOf(s.position.y, gridSize);
+    return gx >= sx0 && gx < sx0 + cellSpan(s.width) && gy >= sy0 && gy < sy0 + cellSpan(s.height);
+  });
+}
+
 /**
  * Puts a source out. Tagged token -> light off (previous values kept in
  * `restoreLight` so a GM can undo), `lit: false`; tagged tile -> `lit:
