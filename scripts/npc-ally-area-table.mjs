@@ -1,0 +1,186 @@
+/**
+ * #1758: the reviewed ally-area effect table (data/npc-ally-area-effects.json): buffs, and one heal, for the
+ * allies in an emanation (Dire Warning, Battle Cry, Call to Blood, Lantern of Hope, Enraging Whistle, Inspired
+ * Recitation, Healing Pulse). Each entry is pinned per item by `descriptionHash` and by action count, and
+ * produces the existing `allyEffectArea` descriptor (#981) so resolveAllyBuffTargets, the vocabulary builder
+ * and applyNpcAllyEffect carry it unchanged; the regex parser (npc-self-parse.mjs) is untouched and the table
+ * wins by name and hash.
+ *
+ * Pure: no Foundry globals except `fetch` in the loader. Filter semantics live in dungeon-combat.mjs
+ * (allyMatchesBuffFilter); this file only validates their shape.
+ */
+import { descriptionHash } from "./npc-prose-table.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+
+/** Items deliberately without an entry, with the part of their text the linked effect or the entry's own
+ * fields cannot express (the completeness rule). The regex parser may still model one of these texts. */
+export const LEFT_OUT = Object.freeze([
+  { name: "No Quarter!", reason: "the text ends the +1 status bonus at the end of the captain's next turn but Effect: No Quarter! expires at the start of the next turn (turn-start, 1 round), one turn short; 3 distinct texts (the regex parser may still offer two of them)" },
+  { name: "Reminder of Doom", reason: "the text ends the +2 status bonus at the end of the mystic's next turn but Effect: Reminder of Doom expires at the start of the next turn (turn-start, 1 round), one turn short" },
+  { name: "Call to Action", reason: "affects 'guild-member allies', a group no actor trait names (no guild trait exists in the 8.7.2 packs), so the subject filter is unreadable" },
+  { name: "Recount Epic", reason: "the text gives no radius, only allies 'who heard the epic', so a hear range would be invented; and Effect: Recount Epic's +1 is untyped where the text says a circumstance bonus" },
+]);
+
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const isStr = (v) => typeof v === "string" && v.length > 0;
+const posInt = (v) => Number.isInteger(v) && v > 0;
+const HEAL_RE = /^(?:\d+|\d+d\d+(?:\+\d+)?)$/;
+const EFFECT_UUID_RE = /^Compendium\.pf2e\.(?:bestiary|equipment|other)-effects\.Item\.[A-Za-z0-9]{16}$/;
+const ALIGNMENTS = ["good", "evil", "lawful", "chaotic"];
+const WINDOW_TARGETS = ["benefited", "self"];
+
+const noExtra = (o, allowed, where, p) => {
+  for (const k of Object.keys(o)) if (!allowed.includes(k)) p.push(`${where}: unknown field ${JSON.stringify(k)}`);
+};
+
+function filterProblems(f) {
+  const p = [];
+  if (!isObj(f)) return ["filter must be an object"];
+  switch (f.type) {
+    case "ancestryOrTrait":
+      noExtra(f, ["type", "value"], "filter ancestryOrTrait", p);
+      if (!isStr(f.value)) p.push("filter ancestryOrTrait: value required");
+      return p;
+    case "levelAtMost":
+      noExtra(f, ["type", "value"], "filter levelAtMost", p);
+      if (f.value !== "self" && !posInt(f.value)) p.push('filter levelAtMost: value must be "self" or a positive integer');
+      return p;
+    case "hears":
+      noExtra(f, ["type", "understand"], "filter hears", p);
+      if (typeof f.understand !== "boolean") p.push("filter hears: understand must be a boolean (true when a shared language is also needed)");
+      return p;
+    case "alignmentTrait":
+      noExtra(f, ["type", "value"], "filter alignmentTrait", p);
+      if (!ALIGNMENTS.includes(f.value)) p.push(`filter alignmentTrait: value must be one of ${ALIGNMENTS.join("/")}`);
+      return p;
+    case "traitGroup":
+      noExtra(f, ["type", "value"], "filter traitGroup", p);
+      if (!Array.isArray(f.value) || !f.value.length || !f.value.every(isStr)) p.push("filter traitGroup: value must be a non-empty list of trait slugs");
+      return p;
+    case "living":
+      noExtra(f, ["type"], "filter living", p);
+      return p;
+    default:
+      return [`filter type ${JSON.stringify(f.type)} is not one of ancestryOrTrait/levelAtMost/hears/alignmentTrait/traitGroup/living`];
+  }
+}
+
+function entryProblems(e) {
+  const p = [];
+  if (!isObj(e)) return ["entry must be an object"];
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "distanceFeet", "includeSelf", "filters", "effectUuid", "immunityWindow", "heal", "reviewer", "fixture"], "entry", p);
+  if (!/^ally-area\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be ally-area|<slug>");
+  if (!isStr(e.name)) p.push("name required");
+  if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
+  if (!(Number.isInteger(e.cost) && e.cost >= 0 && e.cost <= 3)) p.push("cost must be an integer 0-3 (0 is a free action)");
+  if (!posInt(e.distanceFeet)) p.push("distanceFeet must be a positive integer");
+  if (typeof e.includeSelf !== "boolean") p.push("includeSelf must be a boolean");
+  if (!Array.isArray(e.filters)) p.push("filters must be a list");
+  else e.filters.forEach((f, i) => p.push(...filterProblems(f).map((m) => `filters[${i}]: ${m}`)));
+  if (e.effectUuid !== undefined && !EFFECT_UUID_RE.test(String(e.effectUuid))) p.push("effectUuid must be a Compendium.pf2e.bestiary-effects (or equipment/other-effects) item link by id");
+  if (e.effectUuid === undefined && e.heal === undefined) p.push("an entry needs an effectUuid or a heal");
+  if (e.immunityWindow !== undefined) {
+    const w = e.immunityWindow;
+    if (!isObj(w)) p.push("immunityWindow must be an object");
+    else {
+      noExtra(w, ["seconds", "appliesTo"], "immunityWindow", p);
+      if (!posInt(w.seconds)) p.push("immunityWindow: seconds must be a positive integer");
+      if (!WINDOW_TARGETS.includes(w.appliesTo)) p.push(`immunityWindow: appliesTo must be one of ${WINDOW_TARGETS.join("/")}`);
+    }
+  }
+  if (e.heal !== undefined) {
+    const h = e.heal;
+    if (!isObj(h)) p.push("heal must be an object");
+    else {
+      noExtra(h, ["formula", "includeSelf", "ignoreImmunity"], "heal", p);
+      if (!HEAL_RE.test(String(h.formula))) p.push("heal: formula must be a number or dice formula");
+      if (typeof h.includeSelf !== "boolean") p.push("heal: includeSelf must be a boolean");
+      if (h.ignoreImmunity !== true) p.push("heal: ignoreImmunity must be true (the only reviewed shape)");
+    }
+  }
+  if (!isStr(e.reviewer)) p.push("reviewer required");
+  const f = e.fixture;
+  if (!isObj(f) || f.name !== e.name || f.cost !== e.cost || f.descriptionHash !== e.descriptionHash) p.push("fixture must be { name, cost, descriptionHash } equal to the entry's own");
+  return p;
+}
+
+/** Validates the shipped table: `{ entries, problems }`. A bad or duplicate entry is dropped with a problem;
+ * the rest still load. Mirrors data/schema/npc-ally-area-effects.schema.json. */
+export function validateAllyAreaTable(raw) {
+  const entries = [];
+  const problems = [];
+  if (!isObj(raw) || !Array.isArray(raw.entries)) return { entries, problems: ["table must be an object with an entries array"] };
+  const keys = new Set();
+  const pins = new Set();
+  raw.entries.forEach((e, i) => {
+    const where = `entries[${i}]${isObj(e) && e.key ? ` (${e.key})` : ""}`;
+    const bad = entryProblems(e);
+    if (bad.length) return problems.push(...bad.map((m) => `${where}: ${m}`));
+    const pin = `${e.name}|${e.descriptionHash}`;
+    if (keys.has(e.key)) return problems.push(`${where}: duplicate key`);
+    if (pins.has(pin)) return problems.push(`${where}: duplicate name and descriptionHash`);
+    keys.add(e.key);
+    pins.add(pin);
+    entries.push(e);
+  });
+  return { entries, problems };
+}
+
+let TABLE_CACHE = null;
+
+/** The validated shipped table. Never rejects: a failure logs and yields no entries (no table ability is
+ * offered); failures are not cached. */
+export async function loadAllyAreaTable() {
+  if (TABLE_CACHE) return TABLE_CACHE;
+  try {
+    const res = await fetch(`modules/${MODULE_ID}/data/npc-ally-area-effects.json`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const { entries, problems } = validateAllyAreaTable(await res.json());
+    for (const problem of problems) console.error(`${MODULE_ID} | #1758: skipping ally-area table ${problem}`);
+    TABLE_CACHE = entries;
+    return entries;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1758: ally-area table unavailable:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/** The loaded table, or [] before `loadAllyAreaTable` has resolved. */
+export function getAllyAreaTable() {
+  return TABLE_CACHE ?? [];
+}
+
+/** Test seam: replaces (or clears, with null) the cached table. */
+export function setAllyAreaTable(entries) {
+  TABLE_CACHE = entries;
+}
+
+/** The entry whose name and description hash both match `item`, or null. */
+export function allyAreaEntryFor(item, table = getAllyAreaTable()) {
+  if (!item || !Array.isArray(table) || !table.length) return null;
+  const hash = descriptionHash(item?.system?.description?.value);
+  return table.find((e) => e.name === item.name && e.descriptionHash === hash) ?? null;
+}
+
+/** The `parseSelfAbility` descriptor for a table entry: the same shape the regex parser builds for an
+ * `allyEffectArea` ability (npc-self-parse.mjs recognizeAllyEffect), plus the optional `immunityWindow` and
+ * `heal` under `params`. `effectUuid` is absent for a heal-only entry. */
+export function descriptorFromEntry(entry, item = null) {
+  const params = { shape: "emanation", distanceFeet: entry.distanceFeet, includeSelf: entry.includeSelf, filters: entry.filters.map((f) => ({ ...f })) };
+  if (entry.effectUuid) params.effectUuid = entry.effectUuid;
+  if (entry.immunityWindow) params.immunityWindow = { ...entry.immunityWindow };
+  if (entry.heal) params.heal = { ...entry.heal };
+  return {
+    family: "allyEffectArea",
+    cost: entry.cost,
+    frequency: item?.system?.frequency ?? null,
+    requirements: [],
+    rechargeFormula: null,
+    crossRecharge: null,
+    glowRider: false,
+    corpse: null,
+    conditions: [],
+    params,
+  };
+}

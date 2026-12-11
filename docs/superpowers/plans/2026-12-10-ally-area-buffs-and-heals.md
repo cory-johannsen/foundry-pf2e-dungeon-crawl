@@ -54,11 +54,11 @@
 **Interfaces:**
 - Produces: `validateAllyAreaTable(raw): { entries, problems }`, `loadAllyAreaTable()`, `getAllyAreaTable()`, `setAllyAreaTable(entries)`; `allyAreaEntryFor(item, table): entry | null`; `descriptorFromEntry(entry): { family: "allyEffectArea", params, conditions: [] }`. Entry: `{ key, name, descriptionHash, distanceFeet, includeSelf, filters: [{ type, value? }], effectUuid, immunityWindow?: { seconds }, heal?: { formula, includeSelf, ignoreImmunity }, heldBy: [] }`.
 
-- [ ] **Step 1: Write failing tests:** every real item in the slice matches its entry and a one-word change does not; `descriptorFromEntry` equals the regex parser's descriptor shape for an entry that mirrors an existing ability; the validator rejects an unknown filter type and an entry with no `effectUuid` and no `heal`; the audit test fails for an unreviewed variant and lists the entries left out with the missing part.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-ally-area-table.test.mjs tests/npc-ally-area-audit.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Build the slice and the table from the pf2e packs (pinned 8.7.2, see #1909), checking each linked effect's rule elements against the completeness rule.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** every real item in the slice matches its entry and a one-word change does not; `descriptorFromEntry` equals the regex parser's descriptor shape for an entry that mirrors an existing ability; the validator rejects an unknown filter type and an entry with no `effectUuid` and no `heal`; the audit test fails for an unreviewed variant and lists the entries left out with the missing part.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-ally-area-table.test.mjs tests/npc-ally-area-audit.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Build the slice and the table from the pf2e packs (pinned 8.7.2, see #1909), checking each linked effect's rule elements against the completeness rule.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-ally-area-table.mjs data tests
 git commit -m "feat: reviewed ally-area effect table (Refs #1758)"

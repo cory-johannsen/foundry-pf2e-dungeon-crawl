@@ -1,0 +1,255 @@
+{
+  "version": 1,
+  "note": "#1758: reviewed ally-area effect entries (every pf2e 8.7.2 text of Dire Warning, Battle Cry (4 buff texts), Call to Blood, Lantern of Hope (2), Enraging Whistle, Inspired Recitation and Healing Pulse in tests/fixtures/npc-ally-area-slice.json). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name and its action count equals cost; changed text disables it and the regex parser's result (if any) applies. filters are the closed set of allyMatchesBuffFilter (ancestryOrTrait, levelAtMost, hears, alignmentTrait, traitGroup, living); unreadable data excludes the ally. The texts left out and why are LEFT_OUT in scripts/npc-ally-area-table.mjs.",
+  "entries": [
+    {
+      "key": "ally-area|dire-warning",
+      "name": "Dire Warning",
+      "descriptionHash": "0a76193ab204bf",
+      "cost": 1,
+      "distanceFeet": 60,
+      "includeSelf": true,
+      "filters": [
+        {
+          "type": "hears",
+          "understand": true
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.Cc5WsKkbOPOzopCY",
+      "reviewer": "#1758 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json): Qormintur: 'Qormintur and all allies within 60 feet of her' (includeSelf true) gain +1 status to attack and damage rolls until the END of her next turn; Effect: Dire Warning (Cc5WsKkbOPOzopCY) is FlatModifier attack+damage status +1, 1 round turn-end, so duration and bonus match. Action traits auditory and linguistic, so allies must hear and understand (hears with understand true).",
+      "fixture": {
+        "name": "Dire Warning",
+        "cost": 1,
+        "descriptionHash": "0a76193ab204bf"
+      }
+    },
+    {
+      "key": "ally-area|battle-cry-orc-commander-bb",
+      "name": "Battle Cry",
+      "descriptionHash": "1d740d7a39c45a",
+      "cost": 1,
+      "distanceFeet": 60,
+      "includeSelf": true,
+      "filters": [
+        {
+          "type": "ancestryOrTrait",
+          "value": "orc"
+        },
+        {
+          "type": "hears",
+          "understand": false
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.Yqq4AkZ9lrm4CcID",
+      "reviewer": "#1758 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json): Orc Commander (Menace Under Otari): 'gives themself and all orc allies within 60 feet who can hear them' (the text states the hearing); +1 status bonus to attack and damage rolls until the start of the commander's next turn; Effect: Battle Cry (Yqq4AkZ9lrm4CcID) is FlatModifier attack+damage status +1, 1 round turn-start. Not linguistic, so hearing alone is needed (understand false): two of the three Orc Commanders list no languages at all, so a language check would exclude every ally.",
+      "fixture": {
+        "name": "Battle Cry",
+        "cost": 1,
+        "descriptionHash": "1d740d7a39c45a"
+      }
+    },
+    {
+      "key": "ally-area|battle-cry-orc-commander",
+      "name": "Battle Cry",
+      "descriptionHash": "0da4462a93a0c2",
+      "cost": 1,
+      "distanceFeet": 60,
+      "includeSelf": true,
+      "filters": [
+        {
+          "type": "ancestryOrTrait",
+          "value": "orc"
+        },
+        {
+          "type": "hears",
+          "understand": false
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.Yqq4AkZ9lrm4CcID",
+      "reviewer": "#1758 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json): Orc Commander (Monster Core): 'gives themself and all orc allies within 60 feet' (60 ft emanation template); the action carries the auditory trait (an auditory effect works only on those who can hear it), so the entry needs hearing although the sentence does not say so; +1 status bonus to attack and damage rolls until the start of the commander's next turn; Effect: Battle Cry (Yqq4AkZ9lrm4CcID) is FlatModifier attack+damage status +1, 1 round turn-start. Not linguistic, so hearing alone is needed (understand false): two of the three Orc Commanders list no languages at all, so a language check would exclude every ally.",
+      "fixture": {
+        "name": "Battle Cry",
+        "cost": 1,
+        "descriptionHash": "0da4462a93a0c2"
+      }
+    },
+    {
+      "key": "ally-area|battle-cry-orc-commander-otari",
+      "name": "Battle Cry",
+      "descriptionHash": "1be85831f86e43",
+      "cost": 1,
+      "distanceFeet": 60,
+      "includeSelf": true,
+      "filters": [
+        {
+          "type": "ancestryOrTrait",
+          "value": "orc"
+        },
+        {
+          "type": "hears",
+          "understand": false
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.Yqq4AkZ9lrm4CcID",
+      "reviewer": "#1758 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json): Orc Commander (Troubles in Otari): 'gives themself and all orc allies within 60 feet who can hear them' (60 ft emanation template); +1 status bonus to attack and damage rolls until the start of the commander's next turn; Effect: Battle Cry (Yqq4AkZ9lrm4CcID) is FlatModifier attack+damage status +1, 1 round turn-start. Not linguistic, so hearing alone is needed (understand false): two of the three Orc Commanders list no languages at all, so a language check would exclude every ally.",
+      "fixture": {
+        "name": "Battle Cry",
+        "cost": 1,
+        "descriptionHash": "1be85831f86e43"
+      }
+    },
+    {
+      "key": "ally-area|battle-cry-worknesh",
+      "name": "Battle Cry",
+      "descriptionHash": "0862b697ce1737",
+      "cost": 1,
+      "distanceFeet": 60,
+      "includeSelf": true,
+      "filters": [
+        {
+          "type": "hears",
+          "understand": false
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.TjRZbd52qWPjTbNT",
+      "reviewer": "#1758 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json): Worknesh: 'granting herself and all allies within 60 feet a +1 status bonus to attack and damage rolls until the start of her next turn' (any ally, no ancestry filter); the item links Effect: No Quarter! (TjRZbd52qWPjTbNT, labelled Effect: Battle Cry), FlatModifier attack+damage status +1, 1 round turn-start, which matches this wording. Action traits auditory, concentrate, emotion, mental: hearing needed, not a language.",
+      "fixture": {
+        "name": "Battle Cry",
+        "cost": 1,
+        "descriptionHash": "0862b697ce1737"
+      }
+    },
+    {
+      "key": "ally-area|call-to-blood",
+      "name": "Call to Blood",
+      "descriptionHash": "0ca988c15d37f9",
+      "cost": 2,
+      "distanceFeet": 30,
+      "includeSelf": true,
+      "filters": [
+        {
+          "type": "ancestryOrTrait",
+          "value": "caligni"
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.v54mj5jknAynlCM9",
+      "reviewer": "#1758 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json): Caligni Slayer: 'Each caligni within 30 feet gains a +2 status bonus to attack rolls against off-guard creatures. This bonus lasts for 1 minute'; the Slayer is itself a caligni at distance 0, so includeSelf is true. The text names every caligni, enemy ones too; the module only ever buffs the user's allies, which is the useful subset and grants no benefit the text does not. Effect: Call to Blood (v54mj5jknAynlCM9) is FlatModifier attack status +2 with predicate target:condition:off-guard, 1 minute, so bonus, predicate and duration match.",
+      "fixture": {
+        "name": "Call to Blood",
+        "cost": 2,
+        "descriptionHash": "0ca988c15d37f9"
+      }
+    },
+    {
+      "key": "ally-area|lantern-of-hope",
+      "name": "Lantern of Hope",
+      "descriptionHash": "1ddea48dbbc6c3",
+      "cost": 1,
+      "distanceFeet": 30,
+      "includeSelf": false,
+      "filters": [
+        {
+          "type": "alignmentTrait",
+          "value": "good"
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.37wbBpPBi5eBtNqM",
+      "reviewer": "#1758 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json): Lantern Archon: 'Good allies within 30 feet gain a +1 status bonus to damage rolls and to saving throws against Wave of Despair' (the archon itself is not an ally of itself, includeSelf false); no duration in the text, and Effect: Lantern of Hope (37wbBpPBi5eBtNqM) has unit unlimited with FlatModifier damage status +1 and FlatModifier saving-throw status +1 under predicate crushing-despair. 'Good' is the legacy alignment trait: allies without a good trait (remaster creatures carry only holy) are never included.",
+      "fixture": {
+        "name": "Lantern of Hope",
+        "cost": 1,
+        "descriptionHash": "1ddea48dbbc6c3"
+      }
+    },
+    {
+      "key": "ally-area|lantern-of-hope-gestalt",
+      "name": "Lantern of Hope",
+      "descriptionHash": "1dffa6db3e79ca",
+      "cost": 1,
+      "distanceFeet": 30,
+      "includeSelf": false,
+      "filters": [
+        {
+          "type": "alignmentTrait",
+          "value": "good"
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.hdsl0XexqEL2emE3",
+      "reviewer": "#1758 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json): Lantern Archon (Gestalt): the same text with a +3 status bonus; Effect: Lantern of Hope (Gestalt) (hdsl0XexqEL2emE3) is unlimited with FlatModifier damage status +3 and saving-throw status +3 under predicate crushing-despair. Same 'Good' limits as the +1 entry.",
+      "fixture": {
+        "name": "Lantern of Hope",
+        "cost": 1,
+        "descriptionHash": "1dffa6db3e79ca"
+      }
+    },
+    {
+      "key": "ally-area|enraging-whistle",
+      "name": "Enraging Whistle",
+      "descriptionHash": "02c7c40ae542f2",
+      "cost": 2,
+      "distanceFeet": 60,
+      "includeSelf": false,
+      "filters": [
+        {
+          "type": "ancestryOrTrait",
+          "value": "animal"
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.DPN3d9EZM9XqktWT",
+      "reviewer": "#1758 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json): Beastmaster Cultist (and the Trained one, identical text): '+1 status bonus to attacks and damage to all allied animals within 60 feet for one round'; Effect: Enraging Whistle (DPN3d9EZM9XqktWT) is FlatModifier attack+damage status +1, 1 round turn-end. The text does not name hearing or the auditory trait, so no hear filter; the cultist is not an animal, includeSelf false.",
+      "fixture": {
+        "name": "Enraging Whistle",
+        "cost": 2,
+        "descriptionHash": "02c7c40ae542f2"
+      }
+    },
+    {
+      "key": "ally-area|inspired-recitation",
+      "name": "Inspired Recitation",
+      "descriptionHash": "185fcfd754447a",
+      "cost": 1,
+      "distanceFeet": 60,
+      "includeSelf": false,
+      "filters": [],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.MT5gxuuxBaN2RdYf",
+      "immunityWindow": {
+        "seconds": 600,
+        "appliesTo": "benefited"
+      },
+      "reviewer": "#1758 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json): Mechanical Assistant: 'All allies within 60 feet gain a +1 status bonus to saving throws and 10 temporary Hit Points for 1 minute. Once an ally has benefited from this ability, they become temporarily immune to Inspired Recitation for 10 minutes'; Effect: Inspired Recitation (MT5gxuuxBaN2RdYf) is FlatModifier saving-throw status +1 and TempHP 10, 1 minute; the 10-minute immunity is the entry's immunityWindow (600 s) on each ally that benefited. No auditory trait, no hear filter.",
+      "fixture": {
+        "name": "Inspired Recitation",
+        "cost": 1,
+        "descriptionHash": "185fcfd754447a"
+      }
+    },
+    {
+      "key": "ally-area|healing-pulse",
+      "name": "Healing Pulse",
+      "descriptionHash": "0a702217ccf699",
+      "cost": 3,
+      "distanceFeet": 10,
+      "includeSelf": true,
+      "filters": [
+        {
+          "type": "living"
+        }
+      ],
+      "heal": {
+        "formula": "5d8",
+        "includeSelf": true,
+        "ignoreImmunity": true
+      },
+      "immunityWindow": {
+        "seconds": 60,
+        "appliesTo": "self"
+      },
+      "reviewer": "#1758 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json): Lightning Turtle: one @Damage[5d8[healing]] to 'the turtle and each living ally within 10 feet, including creatures normally immune to electricity' (heal.ignoreImmunity; living excludes undead and constructs); 'can't use Healing Pulse again for 1 minute and is temporarily immune to the Healing Pulse of any lightning turtle for 1 minute' is one 60 s immunityWindow on the turtle itself (appliesTo self), which the executor writes under the ability's slug, so it is both the lockout and the immunity to another turtle's pulse. No linked effect exists, so there is no effectUuid.",
+      "fixture": {
+        "name": "Healing Pulse",
+        "cost": 3,
+        "descriptionHash": "0a702217ccf699"
+      }
+    }
+  ]
+}
