@@ -19,8 +19,8 @@
   },
   "shapeCounts": {
     "characterLinkedEffect": 8,
-    "conditionalRider": 60,
-    "handledElsewhere": 85,
+    "conditionalRider": 48,
+    "handledElsewhere": 97,
     "multiStep": 14,
     "notSelfBuff": 97,
     "requirementPredicate": 87,
@@ -140,9 +140,8 @@
       {
         "ability": "Volcanic Purge",
         "creatureCount": 4,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1700
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Word of Advice",
@@ -331,9 +330,8 @@
       {
         "ability": "Demon-Touched Weapon",
         "creatureCount": 2,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1700
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Devil's Cursed Breath",
@@ -350,9 +348,8 @@
       {
         "ability": "Divine Weapon",
         "creatureCount": 2,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1700
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Drain Blood",
@@ -472,7 +469,7 @@
         "creatureCount": 2,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1700
+        "neverOffered": "its text does not define who is 'affected' by a spell, and its two texts differ in duration (one has none)"
       },
       {
         "ability": "Share Defenses",
@@ -761,30 +758,26 @@
       {
         "ability": "Breach the Abyss",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1700
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Breach the Outer Rifts",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1700
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Breach the Pit",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1700
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Brimstone Blessing",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1700
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Bully the Departed",
@@ -1753,7 +1746,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1700
+        "neverOffered": "an ally effect granted when Harm restores Hit Points to one undead creature, with no spell-target hook in the module"
       },
       {
         "ability": "Never Fall",
@@ -2571,10 +2564,6 @@
     "Bond in Light": 1759,
     "Bosun's Command": 1759,
     "Bound in Death": 1759,
-    "Breach the Abyss": 1700,
-    "Breach the Outer Rifts": 1700,
-    "Breach the Pit": 1700,
-    "Brimstone Blessing": 1700,
     "Bully the Departed": [
       1671,
       1700
@@ -2629,13 +2618,11 @@
     "Davai!": 1760,
     "Debilitating Strike": 1701,
     "Defensive Slam": 1747,
-    "Demon-Touched Weapon": 1700,
     "Denounce": 1760,
     "Devour Soul": {
       "neverOffered": "needs a trapped soul or a consumed victim (9 texts, with level-dependent bonuses and a one-minute immunity), state the module has no model of; Overtake Soul is the grabbed-creature variant"
     },
     "Dire Warning": 1758,
-    "Divine Weapon": 1700,
     "Don Mask": 1748,
     "Drain Blood": 1684,
     "Drain Light": 1744,
@@ -2715,7 +2702,9 @@
     "Nature's Patient Healing": {
       "neverOffered": "requires a natural environment (scene adjudication)"
     },
-    "Necrotic Infusion": 1700,
+    "Necrotic Infusion": {
+      "neverOffered": "an ally effect granted when Harm restores Hit Points to one undead creature, with no spell-target hook in the module"
+    },
     "No Quarter!": 1758,
     "Oceanic Armor": {
       "neverOffered": "requires a body of water at least as large as the creature within 120 feet"
@@ -2774,7 +2763,9 @@
       "neverOffered": "a hazard routine, not an NPC action: Aethusa's Prison heals, then the hazard deactivates and resets"
     },
     "Serve Tea": 1759,
-    "Shackling Cold": 1700,
+    "Shackling Cold": {
+      "neverOffered": "its text does not define who is 'affected' by a spell, and its two texts differ in duration (one has none)"
+    },
     "Shadow Rapier": 1700,
     "Shadow Step": 1743,
     "Share Defenses": {
@@ -2825,7 +2816,6 @@
       "neverOffered": "requires 'has only 2 segments' (a creature-specific body state)"
     },
     "Vitality of Hell": 1759,
-    "Volcanic Purge": 1700,
     "Wallow": 1744,
     "Warning Hoot": 1758,
     "Water Healing": 1744,
@@ -3069,8 +3059,11 @@
       "ability": "Volcanic Purge",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "spellWeaponRider"
+      ]
     },
     {
       "creature": "Agent of the Gray Queen",
@@ -4220,8 +4213,11 @@
       "ability": "Breach the Pit",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "spellWeaponRider"
+      ]
     },
     {
       "creature": "Hedvend VI",
@@ -4701,24 +4697,33 @@
       "ability": "Volcanic Purge",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "spellWeaponRider"
+      ]
     },
     {
       "creature": "Magma Dragon (Adult)",
       "ability": "Volcanic Purge",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "spellWeaponRider"
+      ]
     },
     {
       "creature": "Magma Dragon (Ancient)",
       "ability": "Volcanic Purge",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "spellWeaponRider"
+      ]
     },
     {
       "creature": "Oprak Firestorm Battalion",
@@ -6355,8 +6360,11 @@
       "ability": "Breach the Outer Rifts",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "spellWeaponRider"
+      ]
     },
     {
       "creature": "Dockhand",
@@ -7047,8 +7055,11 @@
       "ability": "Demon-Touched Weapon",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "spellWeaponRider"
+      ]
     },
     {
       "creature": "Elite Grig (PFS Q18)",
@@ -7090,16 +7101,22 @@
       "ability": "Demon-Touched Weapon",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "spellWeaponRider"
+      ]
     },
     {
       "creature": "Studied Orcish Demonologist",
       "ability": "Breach the Abyss",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "spellWeaponRider"
+      ]
     },
     {
       "creature": "Tisbah (3-4)",
@@ -7178,16 +7195,22 @@
       "ability": "Divine Weapon",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "spellWeaponRider"
+      ]
     },
     {
       "creature": "Chelaxian Devilcaster",
       "ability": "Brimstone Blessing",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "spellWeaponRider"
+      ]
     },
     {
       "creature": "Chelaxian Fighter",
@@ -7202,8 +7225,11 @@
       "ability": "Divine Weapon",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "spellWeaponRider"
+      ]
     },
     {
       "creature": "Chelaxian Weaponmaster",

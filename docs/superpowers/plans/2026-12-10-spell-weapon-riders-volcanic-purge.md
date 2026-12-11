@@ -120,8 +120,8 @@
 - Modify: `tools/npc-self-audit.mjs` (`SCREEN_ABILITY_TICKETS`: the ten built rows leave #1700; Shackling Cold and Necrotic Infusion become `neverOffered` with their reasons), `tests/fixtures/npc-self-ability-audit.json` (regenerated), `docs/architecture.md`, `module.json`
 - Test: `tests/npc-self-audit.test.mjs`, `tests/npc-self-parse-coverage.test.mjs`
 
-- [ ] **Step 1: Write failing tests:** the ten rows classify `handledElsewhere`; the two left-out ones keep their reasons.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the audit edits; regenerate the golden (`UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`) and review the diff (only these rows move). Run the `update-architecture-docs` skill (new `scripts/npc-spell-weapon-riders.mjs`). Fetch `origin/main` and bump `module.json` past the highest version there. Comment on #1700 listing the left-out abilities.
-- [ ] **Step 4: Run** the full suite once: `npx vitest run`. Expected: PASS (later rebases run only the targeted tests above).
-- [ ] **Step 5: Commit** `#1700: audit rows, architecture doc and version bump`. Open the PR with "Refs #1700, stays open"; after merge the ticket moves to `verification` for a live playtest of a Breach after a cast and a Magma Dragon's Volcanic Purge breath.
+- [x] **Step 1: Write failing tests:** the ten rows classify `handledElsewhere`; the two left-out ones keep their reasons.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the audit edits; regenerate the golden (`UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`) and review the diff (only these rows move). Run the `update-architecture-docs` skill (new `scripts/npc-spell-weapon-riders.mjs`). Fetch `origin/main` and bump `module.json` past the highest version there. Comment on #1700 listing the left-out abilities.
+- [x] **Step 4: Run** the full suite once: `npx vitest run`. Expected: PASS (later rebases run only the targeted tests above).
+- [x] **Step 5: Commit** `#1700: audit rows, architecture doc and version bump`. Open the PR with "Refs #1700, stays open"; after merge the ticket moves to `verification` for a live playtest of a Breach after a cast and a Magma Dragon's Volcanic Purge breath.

@@ -244,6 +244,14 @@ No Retreat, Overtake Soul's grabbed-and-living Fortitude kill) and holds
 so a parry effect ends when its weapons change. The new requirement cases live in
 `npcSelfRequirementHolds` beside the #1672/#1688 ones, and the agent turn state gains
 `attackActionUsed` for `noAttackActionThisTurn`.
+#1700 adds the AI spell weapon riders and Volcanic Purge: `npc-spell-weapon-riders.mjs` (reviewed table
+`data/npc-spell-weapon-riders.json`, pinned per item by `descriptionHash`, schema
+`data/schema/npc-spell-weapon-riders.schema.json`, plus `LEFT_OUT`) is pure apart from the table load: the seeded
+Breach d20, the Breach effect source, the validator and the Divine Weapon gate. It imports `creature-events.mjs`
+(the `lastActionWas { nonCantrip }` requirement predicate), `npc-prose-table.mjs` and `prng.mjs`;
+`dungeon-combat.mjs` offers and applies the entries (`riderCandidate`, the Volcanic Purge pending entry in
+`ability-memory.mjs`) and `npc-own-event.mjs` reads the table for Divine Weapon on `ownSpellCast`.
+
 #1687 adds the NPC nearby-creature abilities: `npc-nearby-creature.mjs` (reviewed table
 `data/npc-nearby-creature-abilities.json`, pinned per item by `descriptionHash`, schema
 `data/schema/npc-nearby-creature-abilities.schema.json`, plus `LEFT_OUT`) holds the pure
@@ -1024,6 +1032,7 @@ graph LR
     scripts_npc_self_parse_mjs["npc-self-parse.mjs"]
     scripts_npc_spell_outcome_mjs["npc-spell-outcome.mjs"]
     scripts_npc_spell_riders_mjs["npc-spell-riders.mjs"]
+    scripts_npc_spell_weapon_riders_mjs["npc-spell-weapon-riders.mjs"]
     scripts_npc_strike_shapes_mjs["npc-strike-shapes.mjs"]
     scripts_npc_summon_parse_mjs["npc-summon-parse.mjs"]
     scripts_npc_summon_vocabulary_mjs["npc-summon-vocabulary.mjs"]
@@ -1278,6 +1287,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_event_history_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_nearby_creature_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_nearby_creature_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_spell_weapon_riders_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_swallow_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_carry_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_move_trailing_mjs
@@ -1693,6 +1703,7 @@ graph LR
   scripts_npc_own_event_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_npc_own_event_mjs --> scripts_npc_rage_execute_mjs
   scripts_npc_own_event_mjs --> scripts_npc_rage_mjs
+  scripts_npc_own_event_mjs --> scripts_npc_spell_weapon_riders_mjs
   scripts_npc_own_state_apply_mjs --> scripts_npc_own_state_mjs
   scripts_npc_own_state_apply_mjs --> scripts_corpses_mjs
   scripts_npc_own_state_mjs --> scripts_firearm_state_mjs
@@ -1744,6 +1755,9 @@ graph LR
   scripts_npc_spell_outcome_mjs --> scripts_text_hash_mjs
   scripts_npc_spell_outcome_mjs --> scripts_condition_uuid_mjs
   scripts_npc_spell_riders_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_spell_weapon_riders_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_spell_weapon_riders_mjs --> scripts_creature_events_mjs
+  scripts_npc_spell_weapon_riders_mjs --> scripts_prng_mjs
   scripts_npc_strike_shapes_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_strike_shapes_mjs --> scripts_npc_spell_riders_mjs
   scripts_npc_summon_parse_mjs --> scripts_npc_self_parse_mjs
@@ -1923,6 +1937,7 @@ graph LR
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_providers_index_mjs
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_env_mjs
 ```
+
 
 
 

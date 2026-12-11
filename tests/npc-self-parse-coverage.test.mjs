@@ -11,6 +11,7 @@ import { validateRageTable, setRageTable, LEFT_OUT_RAGE } from '../scripts/npc-r
 import { validateNearbyTable } from '../scripts/npc-nearby-creature.mjs';
 import { validateEventTable, LEFT_OUT as EVENT_LEFT_OUT } from '../scripts/npc-event-history.mjs';
 import { validateTriggerTable, LEFT_OUT as TRIGGER_LEFT_OUT } from '../scripts/npc-trigger-abilities.mjs';
+import { validateRiderTable, LEFT_OUT as RIDER_LEFT_OUT } from '../scripts/npc-spell-weapon-riders.mjs';
 import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, SCREEN_ABILITY_TICKETS, UNMODELED_TARGET_GROUPS, isOwned } from '../tools/npc-self-audit.mjs';
 
 // #934: the spec's data-driven coverage audit. The fixture is every active
@@ -62,7 +63,9 @@ const triggerTable = validateTriggerTable(
 ).entries;
 // #1687: the reviewed nearby-creature table.
 const nearbyTable = validateNearbyTable(JSON.parse(readFileSync(new URL('../data/npc-nearby-creature-abilities.json', import.meta.url), 'utf8'))).entries;
-const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable));
+// #1700: the reviewed spell weapon rider table.
+const riderTable = validateRiderTable(JSON.parse(readFileSync(new URL('../data/npc-spell-weapon-riders.json', import.meta.url), 'utf8'))).entries;
+const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable));
 if (process.env.UPDATE_NPC_SELF_AUDIT) {
   let existingTickets = {};
   let existingAbilityTickets = SCREEN_ABILITY_TICKETS;
@@ -142,7 +145,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
 
   it('the conditionalRider abilities each name their owners (#1587)', () => {
     const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'conditionalRider').map((r) => r.ability))];
-    expect(abilities).toHaveLength(34); // #1688: seven and #1699: six moved to handledElsewhere
+    expect(abilities).toHaveLength(27); // #1688: seven, #1699: six and #1700: seven moved to handledElsewhere
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
     expect(t['Wicked Bite']).toBe(1701); // #1688 built none of it: Wicked Bite stays with #1701
@@ -151,7 +154,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(t.Thrash).toBe(1613);
     expect(t['Inspiring Display']).toBe(1758);
     expect(t['Rime Shield']).toBeUndefined(); // #1688: handled by the event-history family
-    expect(t['Volcanic Purge']).toBe(1700);
+    expect(t['Volcanic Purge']).toBeUndefined(); // #1700: handled by the weapon rider table
     expect(t['Grasping Tendrils']).toBe(1702);
     expect(t['Drink Blood']).toBe(1684);
     expect(t['Share Defenses']).toEqual({ neverOffered: 'requires a creature riding the shantak (mounting state, not modeled)' });
@@ -355,6 +358,19 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
   it('the seven left-out event-history abilities stay never-offered with the table reasons (#1688)', () => {
     expect(EVENT_LEFT_OUT).toHaveLength(7);
     for (const { name, reason } of EVENT_LEFT_OUT) {
+      expect(golden.abilityTickets[name], name).toEqual({ neverOffered: reason });
+      expect(liveRows.filter((r) => r.ability === name).every((r) => r.family === null), name).toBe(true);
+    }
+  });
+
+  it('the spell weapon riders and Volcanic Purge are handledElsewhere; the left-out ones keep reasons (#1700)', () => {
+    const built = ['Breach the Pit', 'Breach the Outer Rifts', 'Breach the Abyss', 'Brimstone Blessing', 'Demon-Touched Weapon', 'Divine Weapon', 'Volcanic Purge'];
+    const rows = liveRows.filter((r) => built.includes(r.ability));
+    expect(rows).toHaveLength(12);
+    for (const r of rows) expect(r, `${r.creature}: ${r.ability}`).toMatchObject({ family: null, shape: 'handledElsewhere', handlers: ['spellWeaponRider'] });
+    for (const name of built) expect(golden.abilityTickets[name], name).toBeUndefined();
+    expect(RIDER_LEFT_OUT.map((x) => x.name).sort()).toEqual(['Divine Weapon', 'Necrotic Infusion', 'Shackling Cold']);
+    for (const { name, reason } of RIDER_LEFT_OUT.filter((x) => x.name !== 'Divine Weapon')) {
       expect(golden.abilityTickets[name], name).toEqual({ neverOffered: reason });
       expect(liveRows.filter((r) => r.ability === name).every((r) => r.family === null), name).toBe(true);
     }

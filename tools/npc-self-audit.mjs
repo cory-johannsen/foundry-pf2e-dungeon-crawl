@@ -18,6 +18,7 @@ import { timedEntryFor } from "../scripts/npc-timed-self-state.mjs"; // #1743
 import { LEFT_OUT as OWN_STATE_LEFT_OUT } from "../scripts/npc-own-state.mjs";
 import { rageEntryFor } from "../scripts/npc-rage.mjs"; // #1668
 import { LEFT_OUT as NEARBY_LEFT_OUT } from "../scripts/npc-nearby-creature.mjs"; // #1687
+import { matchRiderEntry, LEFT_OUT as RIDER_LEFT_OUT } from "../scripts/npc-spell-weapon-riders.mjs"; // #1700
 
 const PARSERS = {
   summon: parseSummonAbility,
@@ -221,15 +222,6 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Blood Soak": 1699, // unmodeledTarget group H (with Icy Protection) still owns it; its kill-memory requirement is not built
   "Bloodletting": 1688, // #1699: no Trigger; needs the #1688 event log (pointer on #1688)
   "Unleash Psyche": 1701, // #1699: a passive granting actions or choices
-  "Volcanic Purge": 1700,
-  "Shackling Cold": 1700,
-  "Necrotic Infusion": 1700,
-  "Breach the Pit": 1700,
-  "Breach the Outer Rifts": 1700,
-  "Breach the Abyss": 1700,
-  "Brimstone Blessing": 1700,
-  "Demon-Touched Weapon": 1700,
-  "Divine Weapon": 1700,
   "Inspiring Display": 1758,
   "Thrash": 1613,
   "Grasping Tendrils": 1702,
@@ -245,6 +237,8 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   ...Object.fromEntries(OWN_STATE_LEFT_OUT.filter((x) => x.neverOffered || ['Commanding Draw', 'Black Cat Curse'].includes(x.name)).map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),
   // #1687: nearby-creature abilities reviewed and left out, each with its reason.
   ...Object.fromEntries(NEARBY_LEFT_OUT.map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),
+  // #1700: Shackling Cold and Necrotic Infusion (Divine Weapon's left-out texts are reaction/character items, not slice rows).
+  ...Object.fromEntries(RIDER_LEFT_OUT.filter((x) => x.name !== "Divine Weapon").map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),
   // #1699: abilities the trigger table reviewed and left out, each with its reason.
   ...Object.fromEntries(TRIGGER_LEFT_OUT.map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),
   ...Object.fromEntries(EVENT_LEFT_OUT.map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),
@@ -312,7 +306,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser
  * that throws counts as not matching. */
-export function handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable) {
+export function handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable) {
   const handlers = [];
   for (const [name, parse] of Object.entries(PARSERS)) {
     try {
@@ -355,6 +349,13 @@ export function handlersFor(item, proseEntries, undyingTable, eventTable, trigge
   // #1687: the reviewed nearby-creature table (scripts/npc-nearby-creature.mjs) offers its abilities by what is near.
   try {
     if (matchNearbyEntry(nearbyTable, item)) handlers.push("nearbyCreature");
+  } catch {
+    // not matched
+  }
+  // #1700: the reviewed spell weapon rider table (Breach, Brimstone Blessing, Demon-Touched Weapon, Divine Weapon,
+  // Volcanic Purge) offers them after a cast, on a divine-slot cast, or before the named breath.
+  try {
+    if (matchRiderEntry(riderTable, item)) handlers.push("spellWeaponRider");
   } catch {
     // not matched
   }
@@ -427,8 +428,8 @@ const PATTERNS = [
 
 /** Why `parseSelfAbility` does not offer `item`. Ordered: handledElsewhere,
  * then the pattern table; `unclassified` only if nothing matched. */
-export function classifyRemainder(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable) {
-  const handlers = handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable);
+export function classifyRemainder(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable) {
+  const handlers = handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable);
   if (handlers.length) return { shape: "handledElsewhere", blockedBy: null, handlers };
   const html = String(item?.system?.description?.value ?? "");
   const text = renderPlain(html);
@@ -447,7 +448,7 @@ export function classifyRemainder(item, proseEntries, undyingTable, eventTable, 
 /** One golden-audit row for a slice entry. Offered rows carry the family and
  * the deterministic summary the reasoning model sees; not-offered rows carry
  * the classifier's shape (and handlers, when another parser claims them). */
-export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable) {
+export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable) {
   const descriptor = parseSelfAbility(entry.item);
   const base = { creature: entry.actor, ability: entry.name };
   if (descriptor) {
@@ -457,7 +458,7 @@ export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerT
     const rageEntry = descriptor.family === "rage" ? rageEntryFor(entry.item) : null;
     return { ...base, family: descriptor.family, summary: describeNpcSelfAbility(descriptor, { ...(timedEntry ? { timedEntry } : {}), ...(rageEntry ? { rageEntry } : {}) }) };
   }
-  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable);
+  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable);
   return { ...base, family: null, summary: null, shape, blockedBy, ...(handlers ? { handlers } : {}) };
 }
 
