@@ -35,7 +35,8 @@ import {
 } from "./encounter-scene.mjs";
 import { repairTokenLevels } from "./scene-level.mjs";
 import { weigherForNow, isTimeOfDayEnabled } from "./time-of-day.mjs";
-import { findCreatureArt, creatureArtPath } from "./creature-art.mjs";
+import { findCreatureArt } from "./creature-art.mjs";
+import { creatureArtUrl } from "./art-module.mjs";
 import {
   startCombatForEncounterId,
   stageCombatForEncounterId,
@@ -127,9 +128,7 @@ function findFocusActorId(partyMembers) {
 /** Full module-relative art URL for a creature-art.json filename, or null. */
 function resolveArt(creatureArt, ref) {
   const filename = findCreatureArt(creatureArt, ref);
-  return filename
-    ? `modules/${MODULE_ID}/assets/${creatureArtPath(filename)}`
-    : null;
+  return filename ? creatureArtUrl(filename, game) : null;
 }
 
 /** extraFlags minus the per-force identity keys (non-force flags are kept). */

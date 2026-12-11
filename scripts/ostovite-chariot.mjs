@@ -25,7 +25,7 @@
  */
 
 import { descriptionHash } from "./npc-prose-table.mjs";
-import { creatureArtPath } from "./creature-art.mjs";
+import { creatureArtUrl } from "./art-module.mjs";
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -370,7 +370,9 @@ export async function applyChariotDestroyed({ actor, token = null, combat = null
     const variant = def.art?.destroyedVariant;
     if (!variant || !token) return "skipped";
     await rememberToken();
-    await token.update({ "texture.src": `modules/${MODULE_ID}/assets/${creatureArtPath(variant)}` });
+    const src = creatureArtUrl(variant, game);
+    if (!src) return "skipped";
+    await token.update({ "texture.src": src });
   });
 
   await step("chat", async () => {

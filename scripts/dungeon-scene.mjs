@@ -93,7 +93,8 @@ import { sweepEmptiedCorpses } from "./corpse-cleanup.mjs";
 import { withActorFolder } from "./module-actor-folder.mjs"; // #1650
 import { refillMythicPoints } from "./mythic-points.mjs";
 import { loadDungeonSetpieces, loadRoomFeatureArt, loadCreatureArt } from "./data-loader.mjs";
-import { findCreatureArt, creatureArtPath } from "./creature-art.mjs";
+import { findCreatureArt } from "./creature-art.mjs";
+import { creatureArtUrl } from "./art-module.mjs";
 import { roomFeatureArtPath, doorAnimationFor, DOOR_TEXTURE_WIDTH_PX } from "./room-feature-art.mjs";
 import {
   selectSkillChallengeTemplate,
@@ -1451,9 +1452,7 @@ export async function populateSlotTrap(
   const trapTokenSize = tokenSize ?? trapFootprintSize(seed, roomId);
   // #759: generated hazard art; a miss (null) leaves the compendium default.
   const artFilename = findCreatureArt(await loadCreatureArt(), { pack: trap.pack, id: trap.id });
-  const imgFallback = artFilename
-    ? `modules/${MODULE_ID}/assets/${creatureArtPath(artFilename)}`
-    : null;
+  const imgFallback = artFilename ? creatureArtUrl(artFilename, game) : null;
   const [spawned] = await api.spawnCreatures(
     [{ pack: trap.pack, id: trap.id, tokenSize: trapTokenSize, imgFallback }],
     {

@@ -55,11 +55,11 @@
   - `creatureArtPath(filename): string` = `ART_PREFIX + filename`.
   - `creatureArtUrl(filename, game): string | null`: `null` when the art module is inactive, and then `warnArtModuleMissing(game, ui)` posts one `ui.notifications.warn` per session (module-level flag). The three callers use `creatureArtUrl` and keep their existing null handling (`encounter-generator.mjs:127` already returns null for no art).
 
-- [ ] **Step 1: Write failing tests:** `creatureArtPath("shared/x.webp")` returns the art-module path; `creatureArtUrl` returns null and warns exactly once across several calls when inactive and the path when active; each of the three callers produces the new prefix (update their existing expectations) and returns its null/fallback when inactive.
-- [ ] **Step 2: Run** `npx vitest run tests/art-module.test.mjs tests/creature-art.test.mjs tests/encounter-generator*.test.mjs tests/dungeon-scene-trap-art.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the helper and the three call-site changes.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1992: art module path helper`.
+- [x] **Step 1: Write failing tests:** `creatureArtPath("shared/x.webp")` returns the art-module path; `creatureArtUrl` returns null and warns exactly once across several calls when inactive and the path when active; each of the three callers produces the new prefix (update their existing expectations) and returns its null/fallback when inactive.
+- [x] **Step 2: Run** `npx vitest run tests/art-module.test.mjs tests/creature-art.test.mjs tests/encounter-generator*.test.mjs tests/dungeon-scene-trap-art.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the helper and the three call-site changes.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1992: art module path helper`.
 
 ### Task 2: Move the art and relocate the tooling
 
