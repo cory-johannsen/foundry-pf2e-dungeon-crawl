@@ -1,0 +1,36 @@
+{
+  "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): the Cythnophorian's Fungal Possession (wardens-of-wildwood-bestiary, book-1-packbreaker; the only row, 1 text) (#1702)",
+  "entries": [
+    {
+      "pack": "wardens-of-wildwood-bestiary",
+      "actor": "Cythnophorian",
+      "name": "Fungal Possession",
+      "item": {
+        "type": "action",
+        "name": "Fungal Possession",
+        "system": {
+          "actionType": {
+            "value": "action"
+          },
+          "actions": {
+            "value": 2
+          },
+          "traits": {
+            "value": [
+              "concentrate",
+              "manipulate",
+              "move",
+              "possession"
+            ]
+          },
+          "frequency": null,
+          "selfEffect": null,
+          "description": {
+            "value": "<p><strong>Requirements</strong> The cythnophorian's last action was a Strike that killed a target of size Medium or smaller</p>\n<hr />\n<p><strong>Effect</strong> The cythnophorian rips itself out of its current host and burrows its way into the corpse of its latest victim, regaining @Damage[3d4[healing]] Hit Points and taking control of the corpse as its new host. The cythnophorian enters the space of its new host, and its former host's corpse falls to the ground in its previous space. Moving to a new host doesn't change the cythnophorian's abilities or movement Speeds.</p>"
+          },
+          "rules": []
+        }
+      }
+    }
+  ]
+}

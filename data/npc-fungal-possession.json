@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "note": "#1702: reviewed Fungal Possession variants (every pf2e 8.7.2 text: the Cythnophorian's, tests/fixtures/npc-fungal-possession-slice.json). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. The requirement is a lastActionWas predicate of scripts/creature-events.mjs.",
+  "entries": [
+    {
+      "key": "fungal-possession|cythnophorian",
+      "name": "Fungal Possession",
+      "descriptionHash": "1c7a551569d145",
+      "cost": 2,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "strike",
+          "killed": true,
+          "targetSizeAtMost": "med"
+        }
+      ],
+      "healFormula": "3d4",
+      "reviewer": "#1702 worker, read against the real pf2e 8.7.2 item (wardens-of-wildwood-bestiary/book-1-packbreaker/cythnophorian.json; 1 row, 1 text; 2 actions, concentrate manipulate move possession, no frequency; tests/fixtures/npc-fungal-possession-slice.json): 'last action was a Strike that killed a target of size Medium or smaller' (lastActionWas strike, killed, targetSizeAtMost med); 'regaining @Damage[3d4[healing]] Hit Points' (healFormula 3d4); 'enters the space of its new host' (the creature's token is placed centered on the killed target's token); 'doesn't change the cythnophorian's abilities or movement Speeds' (nothing else changes). The former host's corpse falling is flavor and not modeled.",
+      "fixture": {
+        "name": "Fungal Possession",
+        "cost": 2,
+        "descriptionHash": "1c7a551569d145"
+      }
+    }
+  ]
+}

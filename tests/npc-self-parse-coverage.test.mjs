@@ -14,6 +14,7 @@ import { validateAllySingleTable, setAllySingleTable } from '../scripts/npc-ally
 import { validateDrainTable } from '../scripts/npc-drain.mjs';
 import { validateMarkedTable } from '../scripts/npc-marked-target.mjs';
 import { validateCheckTable } from '../scripts/npc-check-abilities.mjs';
+import { validatePossessionTable } from '../scripts/npc-fungal-possession.mjs';
 import { validateEventTable, LEFT_OUT as EVENT_LEFT_OUT } from '../scripts/npc-event-history.mjs';
 import { validateTriggerTable, LEFT_OUT as TRIGGER_LEFT_OUT } from '../scripts/npc-trigger-abilities.mjs';
 import { validateRiderTable, LEFT_OUT as RIDER_LEFT_OUT } from '../scripts/npc-spell-weapon-riders.mjs';
@@ -83,7 +84,9 @@ const chooseOneTable = validateChooseOneTable(JSON.parse(readFileSync(new URL('.
 const markedTable = validateMarkedTable(JSON.parse(readFileSync(new URL('../data/npc-marked-target-abilities.json', import.meta.url), 'utf8'))).entries;
 // #1761: the reviewed check-and-debuff table.
 const checkTable = validateCheckTable(JSON.parse(readFileSync(new URL('../data/npc-check-abilities.json', import.meta.url), 'utf8'))).entries;
-const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable));
+// #1702: the reviewed Fungal Possession table.
+const possessionTable = validatePossessionTable(JSON.parse(readFileSync(new URL('../data/npc-fungal-possession.json', import.meta.url), 'utf8'))).entries;
+const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable));
 if (process.env.UPDATE_NPC_SELF_AUDIT) {
   let existingTickets = {};
   let existingAbilityTickets = SCREEN_ABILITY_TICKETS;

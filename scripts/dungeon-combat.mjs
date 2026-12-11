@@ -79,6 +79,7 @@ import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingM
 import { loadTriggerTable, getTriggerTable, matchTriggerEntry, takeDamageSource, clearDamageSources, neverFallOffer, useNeverFall, splitFreeOptions, executeTriggerAbility, presetChoices } from "./npc-trigger-abilities.mjs"; // #1699, #1759
 import { emitOwnEvent, chooseOneStrikeGatesPass, beginOwnDamage, applyTrackedDamage, finishOwnDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll, attackSawOffGuard, noteStrikeOffGuard, annotateStrikeRecords } from "./npc-own-event.mjs"; // #1699, #1701
 import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
+import { loadPossessionTable, matchPossessionEntry, hostSpaceOrigin } from "./npc-fungal-possession.mjs"; // #1702
 import { loadChooseOneTable, getChooseOneTable, matchChooseOneEntry, expandOptions, describeChooseOne, applyChooseOne, conditionValueOf, debilitationHeld, debilitationUseful } from "./npc-choose-one.mjs"; // #1701
 import { wieldingTwoMelee, oneHandedWeaponHandFree, onlyWielding, hpBelow, loadOwnStateTable, ownStateEntryFor, withWornMeleeFallback } from "./npc-own-state.mjs"; // #1686
 import { applyOwnState, isApplicableOwnState, describeOwnState, recheckParry, isLivingTarget } from "./npc-own-state-apply.mjs"; // #1686
@@ -9309,6 +9310,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadDrainTable(); // #1684: drainCandidates matches items against the reviewed table
   await loadMarkedTable(); // #1760: markedTargetCandidates matches items against the reviewed table
   await loadCheckTable(); // #1761: checkAbilityCandidates matches items against the reviewed table
+  await loadPossessionTable(); // #1702: possessionCandidate matches items against the reviewed table
   const inhabitTable = await loadInhabitTable(); // #1674
   await reconcileInhabit(actor, combat); // #1674: the record wins over a hand-toggled roll option
   const gridSize = combat.scene?.grid?.size ?? 100;
@@ -9352,6 +9354,12 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       const history = await eventHistoryCandidate(combat, combatant, item);
       if (history || matchEventEntry(getEventTable(), item)) {
         if (history && history.entry.cost <= actionsRemaining) entries.push(eventHistoryEntry(combat, combatant, item, history));
+        continue;
+      }
+      // #1702: Fungal Possession is recognized from the reviewed table and offered only by its own history gate.
+      if (matchPossessionEntry(await loadPossessionTable(), item)) {
+        const live = await possessionCandidate(combat, combatant, item);
+        if (live && live.entry.cost <= actionsRemaining) entries.push(fungalPossessionEntry(item, live));
         continue;
       }
       // #1701: a reviewed choose-one ability (Wicked Bite, Thrune Agent's Debilitating Strike) is offered one candidate
@@ -16310,6 +16318,36 @@ function nearbyCreatureEntry(item, { entry, hit }) {
     hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
     targetId, affectedIds: targetId ? [targetId] : [],
     summary: describeNearbyEntry(entry, item.name, hit),
+  };
+}
+
+/**
+ * #1702: whether `item` is the reviewed Fungal Possession (npc-fungal-possession.mjs) and its requirement holds
+ * right now (the last action was a Strike that killed a target of size Medium or smaller, read from the creature
+ * event log) and the killed target's token is still on the scene: `{ entry, hostId, corpseTokenId }` or null.
+ * Re-resolved live by the executor. A changed description (hash mismatch) is not an entry.
+ */
+export async function possessionCandidate(combat, combatant, item) {
+  const entry = matchPossessionEntry(await loadPossessionTable(), item);
+  if (!entry) return null;
+  const ctx = { combat, combatantId: combatant.id };
+  if (!entry.requirements.every((p) => npcSelfRequirementHolds(p, combatant.actor, [], ctx))) return null;
+  const last = getCreatureLog(combat, combatant.id).current.at(-1);
+  const host = combatantById(combat, last?.targetIds?.[0]);
+  const token = host?.token?.document ?? host?.token;
+  const tokenId = token?.id ?? host?.tokenId ?? null;
+  if (!host || !token || tokenId == null) return null;
+  const onScene = combat.scene?.tokens?.get ? combat.scene.tokens.get(tokenId) : token; // a deleted corpse token cannot be entered
+  if (!onScene) return null;
+  return { entry, hostId: host.id, corpseTokenId: tokenId };
+}
+
+/** #1702: the vocabulary entry for an offered Fungal Possession (family `fungalPossession`). */
+function fungalPossessionEntry(item, { entry }) {
+  return {
+    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "fungalPossession", cost: entry.cost, traits: featGatingTraits(item),
+    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+    summary: `${item.name}: regains ${entry.healFormula} HP and moves into the space of the target it just killed`,
   };
 }
 
@@ -24831,6 +24869,15 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   await loadCorpseTable(); // #1685
   await loadTimedTable(); // #1743
   await loadRageTable(); // #1668
+  // #1702: Fungal Possession (the history and the corpse token are re-resolved live).
+  if (candidate.family === "fungalPossession") {
+    const live = await possessionCandidate(combat, combatant, item);
+    if (!live) return { performed: false };
+    const result = await applyNpcFungalPossession(combat, combatant, item, live.entry, live);
+    if (!result.performed) return result;
+    await postNpcSelfUsage(item);
+    return { ...result, attacks: 0 };
+  }
   // #1688: a reviewed event-history ability (the history and its target are re-resolved live).
   if (candidate.family === "eventHistory") {
     const live = await eventHistoryCandidate(combat, combatant, item);
@@ -25153,6 +25200,30 @@ export function recheckOwnStateParry(actor) {
     announce: (text) => ChatMessage.create({ content: `<p>${foundry.utils.escapeHTML?.(text) ?? text}</p>` }),
     itemName: (itemId) => actor.items.get(itemId)?.name ?? null,
   });
+}
+
+/**
+ * #1702: Fungal Possession: the creature regains the entry's 3d4 HP and moves into the killed target's space
+ * (a direct placement with { teleport: true }, the lesson of #141 and #87: a plain update would be wall-constrained
+ * and animate), centered on the corpse token. The corpse record and the creature's abilities and Speeds are left
+ * as they are. A corpse token that is gone returns { performed: false } before anything is spent.
+ */
+async function applyNpcFungalPossession(combat, combatant, item, entry, candidate) {
+  const host = combatantById(combat, candidate.hostId);
+  const hostToken = host?.token?.document ?? host?.token;
+  const token = combatant.token?.document ?? combatant.token;
+  if (!hostToken || !token || typeof token.update !== "function") return { performed: false };
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const to = hostSpaceOrigin({ host: hostToken, self: token, gridSize });
+  const healed = await applyNpcSelfHeal(combatant, item, { params: { formula: entry.healFormula } });
+  if (!healed.performed) return { performed: false };
+  try {
+    await token.update({ x: to.x, y: to.y }, { teleport: true });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1702: moving into ${host.name ?? host.id}'s space failed:`, err?.message ?? err);
+    return { performed: true, healed: healed.healed, text: `${healed.text}; could not move into the host's space (see the console)`, tone: "neutral" };
+  }
+  return { performed: true, healed: healed.healed, text: `${healed.text} and moves into ${host.name ?? host.actor?.name ?? "the host"}'s space`, tone: "success" };
 }
 
 /**

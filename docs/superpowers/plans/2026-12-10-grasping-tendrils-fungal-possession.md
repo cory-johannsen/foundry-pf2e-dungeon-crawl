@@ -98,11 +98,11 @@
 **Interfaces:**
 - Produces: `validatePossessionTable(raw)`, `matchPossessionEntry(entries, item)`, `loadPossessionTable()`, `getPossessionTable()`, `setPossessionTable(entries)` (shape of `scripts/npc-swallow.mjs`); entry `{ key, name, descriptionHash, cost: 2, requirements: [lastActionWas], healFormula: "3d4", reviewer, fixture }`; `possessionCandidate(...) : { entry, corpseTokenId } | null`; `applyNpcFungalPossession(combat, combatant, item, entry, candidate): { performed, healed, text, tone }` (re-resolves the history and the corpse token, heals through `applyNpcSelfHeal` with `{ params: { formula: "3d4" } }`, places the token with `teleport: true` on the corpse's cell, posts the usage card).
 
-- [ ] **Step 1: Write failing tests:** the item matches its entry by hash and a one-word change does not; the heal formula equals the item's `@Damage`; the offer cases from the Review Focus (Medium kill yes, Large kill no, no kill no, not the last action no); execution heals (capped), places the token on the corpse cell with `teleport: true`, leaves the corpse record and the creature's Speeds untouched; a missing corpse token returns `{ performed: false }` with nothing spent.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-fungal-possession.test.mjs tests/dungeon-combat-fungal-possession.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the table (read the real Cythnophorian item from the installed pack into the slice), the module and the wiring.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-vocabulary.test.mjs tests/dungeon-combat-npc-self-execution.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1702: Fungal Possession`.
+- [x] **Step 1: Write failing tests:** the item matches its entry by hash and a one-word change does not; the heal formula equals the item's `@Damage`; the offer cases from the Review Focus (Medium kill yes, Large kill no, no kill no, not the last action no); execution heals (capped), places the token on the corpse cell with `teleport: true`, leaves the corpse record and the creature's Speeds untouched; a missing corpse token returns `{ performed: false }` with nothing spent.
+- [x] **Step 2: Run** `npx vitest run tests/npc-fungal-possession.test.mjs tests/dungeon-combat-fungal-possession.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the table (read the real Cythnophorian item from the installed pack into the slice), the module and the wiring.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-vocabulary.test.mjs tests/dungeon-combat-npc-self-execution.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1702: Fungal Possession`.
 
 ### Task 5: Audit, architecture and release
 

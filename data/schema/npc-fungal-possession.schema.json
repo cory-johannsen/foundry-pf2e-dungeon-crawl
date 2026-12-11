@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-fungal-possession.json (#1702)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "entry": {
+      "type": "object",
+      "required": ["key", "name", "descriptionHash", "cost", "requirements", "healFormula", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^fungal-possession\\|[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "cost": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "requirements": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["type", "kind", "killed", "targetSizeAtMost"],
+            "additionalProperties": false,
+            "properties": {
+              "type": { "const": "lastActionWas" },
+              "kind": { "const": "strike" },
+              "killed": { "const": true },
+              "targetSizeAtMost": { "enum": ["tiny", "sm", "med", "lg", "huge", "grg"] }
+            }
+          }
+        },
+        "healFormula": { "type": "string", "pattern": "^\\d+d\\d+(?:\\+\\d+)?$" },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "cost", "descriptionHash"],
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "cost": { "type": "integer" },
+            "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" }
+          }
+        }
+      }
+    }
+  }
+}
