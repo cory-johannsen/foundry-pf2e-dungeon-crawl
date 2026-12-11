@@ -125,6 +125,27 @@ export function buildNpcProseVocabulary(combat, combatant, actionsRemaining, dep
       // (an empty registry means "not offered", never a guess).
       const fireStep = entry.steps.find((s) => s.op === "extinguishFires");
       let summary = on ? entry.offSummary : entry.summary;
+      if (fireStep?.squareFeet) {
+        // #1592: Drench on a single 5-foot square: one candidate per fire-bearing square (the Direct Halo shape).
+        for (const square of deps.fireSquaresNear?.(combatant) ?? []) {
+          const n = square.fires.length;
+          entries.push({
+            type: "npcSelf",
+            family: "prose",
+            itemId: item.id,
+            slug: `${slug}:on:${square.gx},${square.gy}`,
+            name: item.name,
+            cost,
+            traits: [],
+            tier: 2,
+            entryKey: entry.key,
+            mode: "on",
+            point: { x: square.x, y: square.y },
+            summary: `${item.name}: extinguish ${n} ${n === 1 ? "fire" : "fires"} in the square at ${square.gx},${square.gy}`,
+          });
+        }
+        continue;
+      }
       if (fireStep) {
         const fires = deps.fireSourcesNear?.(combatant, fireStep.radiusFeet) ?? [];
         if (!fires.length) continue;

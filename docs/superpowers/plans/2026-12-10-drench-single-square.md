@@ -67,11 +67,11 @@
 - Produces deps: `fireSquaresNear(combatant): Array<{ gx, gy, x, y, fires }>` and `fireSourcesInSquare(combatant, point: { x, y }): Source[]` on `proseDeps()` (point is the cell's top-left pixel; `gridSize` from the scene).
 - Candidate: for a `squareFeet` entry, one `npcSelf` entry per square with `slug: "${slug}:on:${gx},${gy}"`, `point: { x, y }`, `summary: "${item.name}: extinguish ${n} fire(s) in the square at ${gx},${gy}"`; none when there are no squares. A `radiusFeet` entry is unchanged.
 
-- [ ] **Step 1: Write failing tests:** candidates for the review-focus placements (own, adjacent, none, ranking, oversized-only gives none); execution of a chosen square puts out a non-magical fire automatically, counteracts a magical one through the existing `counteractFireSource` path (rng stubbed), notes and skips an oversized non-magical fire, and throws `no lit fire in range` (action unspent) when the square holds nothing; the existing radius tests still pass untouched.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-execute-fire.test.mjs tests/npc-prose-abilities-fire-square.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.** In the abilities builder, branch on `fireStep.squareFeet` before the radius code and emit the per-square entries (copy the Direct Halo entry shape). In `runStep` `extinguishFires`: when `step.squareFeet`, `fires = deps.fireSourcesInSquare(combatant, ctx.candidate?.point) ?? []`, push a note `"<kind> is larger than a 5-foot square; not put out automatically"` for each `isOversizedFire` source and drop it from `fires`; if none remain throw the existing error; the rest of the loop is unchanged. Wire both deps in `proseDeps()` beside `fireSourcesNear`.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-prose-coverage.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1592: Drench single-square candidates and execution`.
+- [x] **Step 1: Write failing tests:** candidates for the review-focus placements (own, adjacent, none, ranking, oversized-only gives none); execution of a chosen square puts out a non-magical fire automatically, counteracts a magical one through the existing `counteractFireSource` path (rng stubbed), notes and skips an oversized non-magical fire, and throws `no lit fire in range` (action unspent) when the square holds nothing; the existing radius tests still pass untouched.
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-execute-fire.test.mjs tests/npc-prose-abilities-fire-square.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.** In the abilities builder, branch on `fireStep.squareFeet` before the radius code and emit the per-square entries (copy the Direct Halo entry shape). In `runStep` `extinguishFires`: when `step.squareFeet`, `fires = deps.fireSourcesInSquare(combatant, ctx.candidate?.point) ?? []`, push a note `"<kind> is larger than a 5-foot square; not put out automatically"` for each `isOversizedFire` source and drop it from `fires`; if none remain throw the existing error; the rest of the loop is unchanged. Wire both deps in `proseDeps()` beside `fireSourcesNear`.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-prose-coverage.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1592: Drench single-square candidates and execution`.
 
 ### Task 3: Entries, audit and release
 

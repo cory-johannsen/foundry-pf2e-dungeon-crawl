@@ -18,6 +18,7 @@ import { scheduleConditionRemoval } from "./condition-timers.mjs";
 import { activeToggleList, getActiveToggle, isProseToggleOn, proseRequirementHolds, setActiveToggleList } from "./npc-prose-abilities.mjs";
 import { currentForm, enterForm, formEffectId, leaveForm } from "./form-state.mjs";
 import { deployAura, recallAura } from "./aura-source.mjs";
+import { isOversizedFire } from "./fire-sources.mjs";
 import { auraRadiusFeet } from "./npc-area-heal.mjs";
 import { counteractRank, parseCounteractStats, rollCounteract } from "./counteract.mjs";
 
@@ -281,7 +282,14 @@ async function runStep(step, ctx) {
       return;
     }
     case "extinguishFires": {
-      const fires = deps.fireSourcesNear?.(combatant, step.radiusFeet) ?? [];
+      let fires;
+      if (step.squareFeet) {
+        // #1592: a single 5-foot square, re-resolved live; a non-magical fire larger than the square is noted and skipped.
+        const point = ctx.candidate?.point;
+        fires = point ? deps.fireSourcesInSquare?.(combatant, point) ?? [] : [];
+        for (const source of fires.filter(isOversizedFire)) report.notes.push(`${source.kind ?? "fire"} is larger than a 5-foot square; not put out automatically`);
+        fires = fires.filter((source) => !isOversizedFire(source));
+      } else fires = deps.fireSourcesNear?.(combatant, step.radiusFeet) ?? [];
       if (!fires.length) throw new Error("no lit fire in range");
       let out = 0;
       let resisted = 0;
