@@ -18,7 +18,7 @@ describe("applyMarkedTarget (#1760)", () => {
     const d = deps({ createMark: vi.fn(async () => { order.push("create"); return { id: "new" }; }), removeEffects: vi.fn(async (ids) => { order.push(`remove ${ids}`); }) });
     const r = await applyMarkedTarget(ctx(), d);
     expect(order).toEqual(["create", "remove old"]);
-    expect(d.priorMarkIds).toHaveBeenCalledWith("new");
+    expect(d.priorMarkIds).toHaveBeenCalledWith(["new"]);
     expect(r).toMatchObject({ performed: true, tone: "success", target: { id: "f1", name: "Goblin" } });
     expect(r.text).toMatch(/Goblin/);
     expect(d.demoralize).not.toHaveBeenCalled();
@@ -39,12 +39,31 @@ describe("applyMarkedTarget (#1760)", () => {
     await applyMarkedTarget(ctx(), d);
     expect(d.removeEffects).not.toHaveBeenCalled();
   });
-  it("a selfGains:false entry creates nothing and says the ally half is not here yet", async () => {
-    const d = deps();
-    const r = await applyMarkedTarget(ctx({ entry: entry({ selfGains: false, abilitySlug: "davai" }) }), d);
-    expect(r.performed).toBe(false);
-    expect(r.gmNote).toMatch(/allies only/i);
+  it("a selfGains:false entry with no ally creates nothing and spends nothing", async () => {
+    const d = deps({ createAllyMark: vi.fn() });
+    const r = await applyMarkedTarget(ctx({ entry: entry({ selfGains: false, abilitySlug: "davai" }), allies: [] }), d);
+    expect(r).toEqual({ performed: false });
     expect(d.createMark).not.toHaveBeenCalled();
+  });
+  it("a selfGains:false entry marks allies only; the caster gets nothing", async () => {
+    const d = deps({ createAllyMark: vi.fn(async (a) => ({ id: `m-${a.id}` })) });
+    const r = await applyMarkedTarget(ctx({ entry: entry({ selfGains: false, abilitySlug: "davai" }), allies: [{ id: "a1", name: "Ann" }, { id: "a2", name: "Bo" }] }), d);
+    expect(r.performed).toBe(true);
+    expect(d.createMark).not.toHaveBeenCalled();
+    expect(d.priorMarkIds).toHaveBeenCalledWith(["m-a1", "m-a2"]);
+    expect(r.text).toMatch(/Ann, Bo/);
+  });
+  it("one ally failing (null or throw) never stops the rest and adds a GM note; all failing on a selfGains:false entry spends nothing", async () => {
+    const d = deps({ createAllyMark: vi.fn(async (a) => { if (a.id === "a1") return null; if (a.id === "a2") throw new Error("x"); return { id: "ok" }; }) });
+    const r = await applyMarkedTarget(ctx({ allies: [{ id: "a1", name: "Ann" }, { id: "a2", name: "Bo" }, { id: "a3", name: "Cy" }] }), d);
+    expect(r.performed).toBe(true);
+    expect(d.createAllyMark).toHaveBeenCalledTimes(3);
+    expect(r.gmNote).toMatch(/Ann, Bo/);
+    expect(r.gmNote).not.toMatch(/Cy/);
+    const allFail = deps({ createAllyMark: vi.fn(async () => null) });
+    const r2 = await applyMarkedTarget(ctx({ entry: entry({ selfGains: false }), allies: [{ id: "a1", name: "Ann" }] }), allFail);
+    expect(r2.performed).toBe(false);
+    expect(allFail.removeEffects).not.toHaveBeenCalled();
   });
   it("the demoralize rider runs after the mark and its text joins the report", async () => {
     const d = deps();

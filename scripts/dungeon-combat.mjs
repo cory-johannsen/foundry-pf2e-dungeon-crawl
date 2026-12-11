@@ -90,7 +90,7 @@ import {
 import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs"; // #1684
 import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
 import { applyAllyArea } from "./npc-ally-area-apply.mjs"; // #1758
-import { loadMarkedTable, getMarkedTable, markedEntryFor, legalFoes, markEffectsToRemove, MARKED_BY_FLAG, MARK_CASTER_FLAG } from "./npc-marked-target.mjs"; // #1760
+import { loadMarkedTable, getMarkedTable, markedEntryFor, legalFoes, allyAudience, markEffectsToRemove, MARKED_BY_FLAG, MARK_CASTER_FLAG } from "./npc-marked-target.mjs"; // #1760
 import { applyMarkedTarget } from "./npc-marked-target-apply.mjs"; // #1760
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
@@ -16026,9 +16026,6 @@ function drainVocabularyEntry(item, { entry, target, grabbed }) {
 export async function markedTargetCandidates(combat, combatant, item) {
   const entry = markedEntryFor(item, await loadMarkedTable());
   if (!entry) return [];
-  // #1760 Task 2: Davai! gives the mark to allies only (selfGains false) and the ally half is Task 3's; until it
-  // exists the ability is not offered (Task 3 removes this guard, and its test in dungeon-combat-marked-target.test.mjs).
-  if (entry.selfGains === false) return [];
   const actor = combatant.actor;
   if (typeof actor?.getActiveTokens !== "function" || actor.getActiveTokens().length === 0) return [];
   const uses = item.system?.frequency?.value;
@@ -16054,21 +16051,66 @@ export async function markedTargetCandidates(combat, combatant, item) {
       willMod: c.actor.saves?.will?.mod, living: !traits.includes("undead") && !traits.includes("construct"),
     };
   });
+  const allyFacts = entry.allyEffect ? markedAllyFacts(combat, combatant, entry) : [];
+  // #1760 Task 3: the audience is per foe (an ally already marked on THAT foe is skipped); an entry whose caster
+  // does not gain the mark (Davai!) with no audience for a foe has nothing to do, so that foe is not offered.
   return legalFoes(entry, foes, { currentFoeId: currentFoe?.id ?? null })
     .map((f) => ({ ...byId.get(f.id), distanceFeet: f.distanceFeet }))
     .sort((a, b) => a.distanceFeet - b.distanceFeet || a.fraction - b.fraction || String(a.c.id).localeCompare(String(b.c.id)))
-    .slice(0, TARGETED_SELF_EFFECT_VOCABULARY_CAP) // #922: the same per-ability cap as the other one-entry-per-target abilities
-    .map(({ c }) => ({ entry, target: c }));
+    .map(({ c }) => ({ entry, target: c, audience: markedAudience(entry, allyFacts, c.token.uuid) }))
+    .filter((found) => entry.selfGains !== false || found.audience.length > 0)
+    .slice(0, TARGETED_SELF_EFFECT_VOCABULARY_CAP); // #922: the same per-ability cap as the other one-entry-per-target abilities
+}
+
+/**
+ * #1760 Task 3: the facts allyAudience reads for each of the caster's standing allies (the same side as
+ * combatantAllies): `canHear` / `understands` through #1758's hearsAndUnderstands inputs (the caster's silenced
+ * and the ally's deafened state, shared language) within the entry's audienceRangeFeet, `canSee` within that
+ * range with a wall-aware line and no blinded condition, plus the standing flags. `marks` is the foe token uuids
+ * this ability+caster already marks on the ally.
+ */
+function markedAllyFacts(combat, combatant, entry) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const rangeFeet = entry.audienceRangeFeet ?? 30;
+  const caster = combatant.actor;
+  return combatantAllies(combat, combatant).filter((c) => c.actor && c.token).map((c) => {
+    const distanceFeet = pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt);
+    const base = {
+      distanceFeet, rangeFeet, userSilenced: actorIsSilenced(caster), userLanguages: caster?.system?.details?.languages?.value ?? null,
+      allyDeafened: c.actor.conditions == null ? null : actorHasCondition(c.actor, "deafened"),
+      allyLanguages: c.actor.system?.details?.languages?.value ?? null,
+    };
+    return {
+      id: c.id, combatant: c,
+      canHear: hearsAndUnderstands({ ...base, understand: false }),
+      understands: hearsAndUnderstands({ ...base, understand: true }),
+      canSee: distanceFeet <= rangeFeet && !actorHasCondition(c.actor, "blinded") && hasLineOfSight(combat, combatant.token, c.token),
+      unconscious: actorHasCondition(c.actor, "unconscious"), dying: actorHasCondition(c.actor, "dying"), defeated: c.isDefeated === true,
+      marks: markEffectsToRemove(c.actor.itemTypes?.effect ?? [], entry.abilitySlug, combatant.id).map((e) => e.flags?.[MODULE_ID]?.markTargetTokenUuid),
+    };
+  });
+}
+
+/** #1760 Task 3: the combatants that receive the ally effect for the foe at `foeTokenUuid` (allyAudience over the facts). */
+function markedAudience(entry, allyFacts, foeTokenUuid) {
+  const chosen = allyAudience(entry, allyFacts.map((a) => ({ ...a, alreadyMarked: a.marks.includes(foeTokenUuid) })));
+  return chosen.map((a) => a.combatant);
 }
 
 /** #1760: the vocabulary entry for one offered foe of a marked-target ability (family `markedTarget`). */
-function markedTargetEntry(item, { entry, target }) {
+function markedTargetEntry(item, { entry, target, audience = [] }) {
   const foeName = target.name ?? target.actor?.name ?? target.id;
+  const how = { hear: "hear", see: "see", hearOrSee: "hear or see" }[entry.allyEffect?.audience] ?? "hear";
+  const names = audience.map((a) => a.name ?? a.actor?.name ?? a.id).join(", ");
+  const sharing = audience.length ? `; allies who ${how} you: ${names}` : "";
   return {
     itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "markedTarget", cost: entry.cost, traits: featGatingTraits(item),
     hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
     targetId: target.id, affectedIds: [target.id],
-    summary: `${item.name}: marks ${foeName}${entry.riders?.includes("demoralize") ? " and attempts to Demoralize it" : ""} (the caster's bonuses and penalties apply to ${foeName} only)`,
+    summary: entry.selfGains === false
+      ? `${item.name}: marks ${foeName} for allies who ${how} you: ${names}`
+      : `${item.name}: marks ${foeName}${entry.riders?.includes("demoralize") ? " and attempts to Demoralize it" : ""}${sharing} (the bonuses and penalties apply to ${foeName} only)`,
   };
 }
 
@@ -25136,41 +25178,59 @@ async function applyNpcNearbyCreature(combat, combatant, item, { entry, hit }) {
  * so removeMarksTargeting ends it when the foe is defeated or leaves and combat end sweeps it), plus the family's
  * own `markedBy` / `markCasterId` flags that tell this ability's marks apart. `live` is a `markedTargetCandidates` item.
  */
-async function applyNpcMarkedTarget(combat, combatant, item, { entry, target }) {
+async function applyNpcMarkedTarget(combat, combatant, item, { entry, target, audience = [] }) {
   const actor = combatant.actor;
-  const deps = {
-    createMark: async () => {
-      try {
-        const effect = await fromUuid(entry.casterEffectUuid);
-        if (typeof effect?.toObject !== "function") return null;
-        const bound = bindTokenMarkEffect(effect.toObject(), entry.markSlug, target.token?.uuid);
-        if (!bound) {
-          console.error(`${MODULE_ID} | #1760: ${item.name}'s effect has no bindable ${entry.markSlug} mark -- not applied.`);
-          return null;
-        }
-        const tokenUuid = combatant.token?.uuid ?? null;
-        const effectTraits = CONFIG.PF2E?.effectTraits ?? {};
-        const source = foundry.utils.mergeObject(bound, {
-          _id: null,
-          flags: { [MODULE_ID]: { agentSelfEffect: true, markTargetTokenUuid: target.token.uuid, [MARKED_BY_FLAG]: entry.abilitySlug, [MARK_CASTER_FLAG]: combatant.id } },
-          system: {
-            context: {
-              origin: { actor: actor.uuid, token: tokenUuid, item: item.uuid, spellcasting: null, rollOptions: item.getOriginData?.().rollOptions ?? [] },
-              target: { actor: actor.uuid, token: tokenUuid },
-              roll: null,
-            },
-            traits: { value: (item.system?.traits?.value ?? []).filter((t) => t in effectTraits) },
-          },
-        });
-        const [created] = (await actor.createEmbeddedDocuments("Item", [source])) ?? [];
-        return created ?? null; // TokenMarkRuleElement#preCreate drops the item when the uuid does not resolve to a token
-      } catch (err) {
-        console.error(`${MODULE_ID} | #1760: applying ${item.name}'s effect failed:`, err?.message);
+  // The effect `effectUuid` bound to the foe's token on `recipient` (the caster or an ally); null when refused.
+  const createFor = async (recipient, effectUuid) => {
+    try {
+      const effect = await fromUuid(effectUuid);
+      if (typeof effect?.toObject !== "function") return null;
+      const bound = bindTokenMarkEffect(effect.toObject(), entry.markSlug, target.token?.uuid);
+      if (!bound) {
+        console.error(`${MODULE_ID} | #1760: ${item.name}'s effect has no bindable ${entry.markSlug} mark -- not applied to ${recipient.name}.`);
         return null;
       }
+      const tokenUuid = combatant.token?.uuid ?? null;
+      const effectTraits = CONFIG.PF2E?.effectTraits ?? {};
+      const source = foundry.utils.mergeObject(bound, {
+        _id: null,
+        flags: { [MODULE_ID]: { agentSelfEffect: true, markTargetTokenUuid: target.token.uuid, [MARKED_BY_FLAG]: entry.abilitySlug, [MARK_CASTER_FLAG]: combatant.id } },
+        system: {
+          context: {
+            origin: { actor: actor.uuid, token: tokenUuid, item: item.uuid, spellcasting: null, rollOptions: item.getOriginData?.().rollOptions ?? [] },
+            target: { actor: recipient.actor.uuid, token: recipient.token?.uuid ?? null },
+            roll: null,
+          },
+          traits: { value: (item.system?.traits?.value ?? []).filter((t) => t in effectTraits) },
+        },
+      });
+      const [created] = (await recipient.actor.createEmbeddedDocuments("Item", [source])) ?? [];
+      return created ?? null; // TokenMarkRuleElement#preCreate drops the item when the uuid does not resolve to a token
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1760: applying ${item.name}'s effect to ${recipient.name} failed:`, err?.message);
+      return null;
+    }
+  };
+  const deps = {
+    createMark: () => createFor(combatant, entry.casterEffectUuid),
+    createAllyMark: (ally) => createFor(ally, entry.allyEffect.uuid),
+    // This ability's earlier marks by this caster on the caster and on every combatant (a former audience), but
+    // not the ones just created and not a mark on this same foe (an ally already marked on it is kept).
+    priorMarkIds: (newIds) => {
+      const refs = [];
+      for (const holder of combat.combatants) {
+        if (!holder.actor) continue;
+        for (const e of markEffectsToRemove(holder.actor.itemTypes?.effect ?? [], entry.abilitySlug, combatant.id)) {
+          if (!newIds.includes(e.id) && e.flags?.[MODULE_ID]?.markTargetTokenUuid !== target.token?.uuid) refs.push({ actor: holder.actor, id: e.id });
+        }
+      }
+      return refs;
     },
-    priorMarkIds: (newId) => markEffectsToRemove(actor.itemTypes?.effect ?? [], entry.abilitySlug, combatant.id).map((e) => e.id).filter((id) => id !== newId),
-    removeEffects: (ids) => actor.deleteEmbeddedDocuments("Item", ids),
+    removeEffects: async (refs) => {
+      const byActor = new Map();
+      for (const { actor: holder, id } of refs) byActor.set(holder, [...(byActor.get(holder) ?? []), id]);
+      for (const [holder, ids] of byActor) await holder.deleteEmbeddedDocuments("Item", ids);
+    },
     demoralize: async () => {
       if (immuneToDemoralize(target.actor) || (game.time?.worldTime ?? 0) < getDemoralizeImmunityUntil(combat, combatant.id, target.id)) return { status: "immune" };
       const outcome = await withDialogsSuppressed(() => runManeuverCheck("demoralize", combatant, target, {}));
@@ -25179,7 +25239,7 @@ async function applyNpcMarkedTarget(combat, combatant, item, { entry, target }) 
       return { status: "done", text: `${outcome} (${text})` };
     },
   };
-  return applyMarkedTarget({ combatant, item, entry, foe: target }, deps);
+  return applyMarkedTarget({ combatant, item, entry, foe: target, allies: audience }, deps);
 }
 
 /** #1684: applies a reviewed drain (npc-drain-apply.mjs holds the logic; this builds its deps from the module's helpers). */

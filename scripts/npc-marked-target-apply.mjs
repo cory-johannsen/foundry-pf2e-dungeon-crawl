@@ -15,33 +15,58 @@ const GM_NOTES = Object.freeze({
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
 
 /**
- * `ctx`: { combatant, item, entry, foe } (`foe` is the chosen foe's combatant). `deps`:
- *  createMark() -> the created effect or null (null: refused, nothing was created);
- *  priorMarkIds(newId) -> ids of this ability's earlier marks by this caster, the new one excluded;
- *  removeEffects(ids);
+ * `ctx`: { combatant, item, entry, foe, allies } (`foe` is the chosen foe's combatant; `allies` the combatants
+ * allyAudience selected to receive the ally effect, [] for an entry without one). `deps`:
+ *  createMark() -> the caster's effect or null (null: refused, nothing was created);
+ *  createAllyMark(ally) -> that ally's effect or null (a throw counts as a failure);
+ *  priorMarkIds(newIds) -> refs of this ability's earlier marks by this caster (on the caster and on allies, the
+ *    just-created ones and any mark on the same foe excluded);
+ *  removeEffects(refs);
  *  demoralize() -> { status: 'done', text } | { status: 'immune' } | { status: 'none' } | null.
+ * An entry whose caster does not gain the effect (`selfGains` false, Davai!) is performed only when at least one
+ * ally received the mark. One failed ally never stops the rest and adds a GM note.
  * Returns `{ performed, text?, tone?, target?, gmNote? }`; `performed: false` means nothing was spent.
  */
 export async function applyMarkedTarget(ctx, deps) {
   const { item, entry, foe } = ctx;
   const foeName = nameOf(foe);
   const notes = [];
+  const allies = Array.isArray(ctx.allies) ? ctx.allies : [];
+  const selfGains = entry.selfGains !== false;
+  if (!selfGains && !allies.length) return { performed: false };
 
-  // #1760 Task 2: an entry whose caster does not gain the effect (Davai!) only has an ally half, and that
-  // half is not delivered yet, so nothing may be spent on it. Task 3 removes this guard.
-  if (entry.selfGains === false) return { performed: false, gmNote: `${item.name}: allies only (the ally half is not available yet), so nothing was done.` };
+  const newIds = [];
+  if (selfGains) {
+    const created = await deps.createMark();
+    if (!created) return { performed: false };
+    newIds.push(created.id);
+  }
 
-  const created = await deps.createMark();
-  if (!created) return { performed: false };
+  const given = [];
+  const failed = [];
+  for (const ally of allies) {
+    try {
+      const made = await deps.createAllyMark(ally);
+      if (made) {
+        given.push(nameOf(ally));
+        newIds.push(made.id);
+      } else failed.push(nameOf(ally));
+    } catch {
+      failed.push(nameOf(ally));
+    }
+  }
+  if (failed.length) notes.push(`${item.name}: could not give the mark to ${failed.join(", ")}.`);
+  if (!selfGains && !given.length) return { performed: false, ...(notes.length ? { gmNote: notes.join("\n") } : {}) };
 
   try {
-    const stale = deps.priorMarkIds(created.id) ?? [];
+    const stale = deps.priorMarkIds(newIds) ?? [];
     if (stale.length) await deps.removeEffects(stale);
   } catch (err) {
     notes.push(`${item.name}: could not remove the previous mark (${err?.message ?? err}); remove it manually.`);
   }
 
-  const parts = [`marks ${foeName}`];
+  const parts = [selfGains ? `marks ${foeName}` : `marks ${foeName} for allies`];
+  if (given.length) parts[0] += selfGains ? ` (shared with ${given.join(", ")})` : ` (${given.join(", ")})`;
   if (entry.riders?.includes("demoralize")) {
     let result = null;
     try {

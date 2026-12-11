@@ -91,11 +91,11 @@ git commit -m "feat: NPCs mark a chosen foe (Refs #1760)"
 - Modify: `scripts/dungeon-combat.mjs` (ally half of `applyNpcMarkedTarget` through #1758's shared ally-effect application and `hears` filter plus a sight check; removal of caster and allied marks on foe defeat or leaving, re-designation and combat end, in the existing #946 lifecycle seams that read `markTargetTokenUuid`)
 - Test: `tests/dungeon-combat-marked-target-allies.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** the five ally-sharing abilities apply the ally effect (bound to the same foe) to each ally who hears or sees and skip a deaf, unseen or unconscious one and one that already has it; one failed creation never stops the rest and adds a GM note; the foe's defeat, the foe leaving, re-designation and combat end remove the caster's and allied marks; a Challenge Foe-style "flees" ends it.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-marked-target-allies.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus Task 2's and the #946 lifecycle tests (`tests/dungeon-combat-marked*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the five ally-sharing abilities apply the ally effect (bound to the same foe) to each ally who hears or sees and skip a deaf, unseen or unconscious one and one that already has it; one failed creation never stops the rest and adds a GM note; the foe's defeat, the foe leaving, re-designation and combat end remove the caster's and allied marks; a Challenge Foe-style "flees" ends it.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-marked-target-allies.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus Task 2's and the #946 lifecycle tests (`tests/dungeon-combat-marked*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: allied marks and mark lifecycle for NPC abilities (Refs #1760)"

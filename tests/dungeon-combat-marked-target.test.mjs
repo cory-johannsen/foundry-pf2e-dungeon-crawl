@@ -151,7 +151,7 @@ describe('markedTargetCandidates and the vocabulary (#1760)', () => {
     const w = world(item, { foes: [{ id: 'a', square: 2 }] });
     expect(await markedTargetCandidates(w.combat, w.npc, item)).toEqual([]);
   });
-  it('Davai! (the caster does not gain it) is not offered until the ally half exists (Task 3 removes this guard)', async () => {
+  it('Davai! (allies only) with no ally to receive the mark is not offered (its ally half is in dungeon-combat-marked-target-allies.test.mjs)', async () => {
     const item = realItem('Davai!');
     const w = world(item, { foes: [{ id: 'a', square: 2 }] });
     expect(await markedTargetCandidates(w.combat, w.npc, item)).toEqual([]);
@@ -224,11 +224,12 @@ describe('executing a mark (#1760)', () => {
     expect(w.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
     expect(item.toMessage).not.toHaveBeenCalled();
   });
-  it('Davai! cannot be executed until the ally half exists', async () => {
+  it('Davai! with no ally to receive the mark cannot be executed and spends nothing', async () => {
     const item = realItem('Davai!');
     const w = world(item, { foes: [{ id: 'a', square: 2 }] });
     expect(await executeNpcSelfCandidate(w.combat, w.npc, cand(item, 'a'))).toMatchObject({ performed: false });
     expect(w.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(item.toMessage).not.toHaveBeenCalled();
   });
 });
 
