@@ -128,11 +128,11 @@
 **Files:**
 - Modify: `tests/fixtures/npc-self-ability-audit.json` (regenerate with `node tools/npc-self-audit.mjs`), `tests/npc-self-parse-coverage.test.mjs`, `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1: Write failing test:** the coverage ratchet expects the modeled rows (Dueling Dance, Aldori Parry, Twin Parry, Chug, No Retreat, Overtake Soul) and the six left-out abilities listed with reasons; Devour Soul and Consume Stone recorded as never offered.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3:** Regenerate the audit; comment on #1586 that these rows are modeled and the pointers on #1590 (One for All) and #1759 (Restore My Masterpiece).
-- [ ] **Step 4: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 5:** Run `update-architecture-docs` (new `npc-own-state.mjs`); fetch `origin/main`; bump `module.json` (patch); commit `#1686: NPC own-state requirements (vX.Y.Z)`.
+- [x] **Step 1: Write failing test:** the coverage ratchet expects the modeled rows (Dueling Dance, Aldori Parry, Twin Parry, Chug, No Retreat, Overtake Soul) and the six left-out abilities listed with reasons; Devour Soul and Consume Stone recorded as never offered.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3:** Regenerate the audit; comment on #1586 that these rows are modeled and the pointers on #1590 (One for All) and #1759 (Restore My Masterpiece).
+- [x] **Step 4: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 5:** Run `update-architecture-docs` (new `npc-own-state.mjs`); fetch `origin/main`; bump `module.json` (patch); commit `#1686: NPC own-state requirements (vX.Y.Z)`.
 
 ### Gate
 

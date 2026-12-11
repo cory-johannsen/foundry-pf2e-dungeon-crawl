@@ -6,6 +6,7 @@ import { validateProseTable } from '../scripts/npc-prose-table.mjs';
 import { validateUndyingMythTable } from '../scripts/undying-myth.mjs';
 import { validateCorpseTable, setCorpseTable, LEFT_OUT_CORPSE_ABILITIES } from '../scripts/npc-corpse-table.mjs';
 import { validateTimedTable, setTimedTable } from '../scripts/npc-timed-self-state.mjs';
+import { validateOwnStateTable, setOwnStateTable, LEFT_OUT as OWN_STATE_LEFT_OUT } from '../scripts/npc-own-state.mjs';
 import { validateEventTable, LEFT_OUT as EVENT_LEFT_OUT } from '../scripts/npc-event-history.mjs';
 import { validateTriggerTable, LEFT_OUT as TRIGGER_LEFT_OUT } from '../scripts/npc-trigger-abilities.mjs';
 import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, SCREEN_ABILITY_TICKETS, UNMODELED_TARGET_GROUPS, isOwned } from '../tools/npc-self-audit.mjs';
@@ -32,7 +33,7 @@ import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, S
 // grammar raises the golden file's own offeredCount and MIN_OFFERED_COUNT is
 // raised with it in the same change. (The plan's 93 predates #1176's four
 // checkHeal rows; the live count when this was written was 97.)
-const MIN_OFFERED_COUNT = 120; // #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor)
+const MIN_OFFERED_COUNT = 128; // #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows)
 
 const SLICE_URL = new URL('./fixtures/npc-self-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-self-ability-audit.json', import.meta.url);
@@ -47,6 +48,8 @@ const undyingTable = validateUndyingMythTable(
 setCorpseTable(validateCorpseTable(JSON.parse(readFileSync(new URL('../data/npc-corpse-abilities.json', import.meta.url), 'utf8'))).entries);
 // #1743: ... and the reviewed timed self-states (Ectoplasmic Form, Death Gasp, Shed Armor) and teleports.
 setTimedTable(validateTimedTable(JSON.parse(readFileSync(new URL('../data/npc-timed-self-states.json', import.meta.url), 'utf8'))).entries);
+// #1686: the reviewed own-state abilities are part of what the parser offers.
+setOwnStateTable(validateOwnStateTable(JSON.parse(readFileSync(new URL('../data/npc-own-state-abilities.json', import.meta.url), 'utf8'))).entries);
 const eventTable = validateEventTable(
   JSON.parse(readFileSync(new URL('../data/npc-event-history-abilities.json', import.meta.url), 'utf8')),
 ).entries;
@@ -75,10 +78,10 @@ describe('npc self-buff/heal parser coverage (#934)', () => {
     expect(entries).toHaveLength(711);
   });
 
-  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 53 selfHeal / 7 allyEffectArea / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 1 dyingFeed / 12 timedSelfState / 591 not offered', () => {
-    const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, corpseTempHp: 0, corpseExtractBones: 0, dyingFeed: 0, timedSelfState: 0, none: 0 };
+  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 53 selfHeal / 7 allyEffectArea / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 1 dyingFeed / 12 timedSelfState / 8 ownState / 583 not offered', () => {
+    const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, corpseTempHp: 0, corpseExtractBones: 0, dyingFeed: 0, timedSelfState: 0, ownState: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 53, allyEffectArea: 7, allyEffectSingle: 0, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, dyingFeed: 1, timedSelfState: 12, none: 591 });
+    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 53, allyEffectArea: 7, allyEffectSingle: 0, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, dyingFeed: 1, timedSelfState: 12, ownState: 8, none: 583 });
   });
 
   it("matches every entry's snapshot classification", () => {
@@ -287,6 +290,27 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     }
   });
 
+  it('the six built own-state abilities are offered by the ownState family (#1686)', () => {
+    const built = ['Dueling Dance', 'Aldori Parry', 'Twin Parry', 'Chug', 'No Retreat', 'Overtake Soul'];
+    for (const name of built) {
+      const rows = liveRows.filter((r) => r.ability === name && r.family === 'ownState');
+      expect(rows.length, name).toBeGreaterThan(0);
+      expect(golden.abilityTickets[name], name).toBeUndefined();
+    }
+    expect(liveRows.filter((r) => r.family === 'ownState')).toHaveLength(8);
+  });
+
+  it('the six left-out own-state abilities keep an owner or a never-offered reason (#1686)', () => {
+    expect(OWN_STATE_LEFT_OUT.map((x) => x.name).sort()).toEqual(['Black Cat Curse', 'Commanding Draw', 'Consume Stone', 'Devour Soul', 'One for All', 'Restore My Masterpiece']);
+    const t = golden.abilityTickets;
+    expect(t['One for All']).toBe(1758);
+    expect(t['Restore My Masterpiece']).toBe(1759);
+    for (const name of ['Commanding Draw', 'Black Cat Curse', 'Devour Soul', 'Consume Stone']) {
+      expect(typeof t[name]?.neverOffered, name).toBe('string');
+      expect(liveRows.filter((r) => r.ability === name).every((r) => r.family === null), name).toBe(true);
+    }
+  });
+
   it('the six left-out trigger abilities stay never-offered with the table reasons and the re-pointed ones name their owners (#1699)', () => {
     expect(TRIGGER_LEFT_OUT.map((x) => x.name).sort()).toEqual(['Absorb Sin', 'Ancestral Response', 'Chemical Fertilizer', 'Primal Sink', 'Recovery', "Shelyn's Thanks"]);
     for (const { name, reason } of TRIGGER_LEFT_OUT) expect(golden.abilityTickets[name], name).toEqual({ neverOffered: reason });
@@ -322,27 +346,29 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(golden.shapeTickets.statefulResource).toBe(1585);
   });
 
-  it('the requirementPredicate abilities map to #1684-#1687 / #1760, 19 are never offered (#1586, #1688)', () => {
+  it('the requirementPredicate abilities map to #1684 / #1685 / #1687 / #1758-#1760, 23 are never offered (#1586, #1686, #1688)', () => {
     const ranked = golden.remainder.ranked.filter((x) => x.shape === 'requirementPredicate');
     const owners = {};
     const never = [];
     for (const g of ranked) {
       if (typeof g.neverOffered === 'string') { expect(g).not.toHaveProperty('ticket'); never.push(g.ability); } else (owners[g.ticket] ??= []).push(g.ability);
     }
-    expect(Object.keys(owners).sort()).toEqual(['1684', '1685', '1686', '1687', '1760']);
+    expect(Object.keys(owners).sort()).toEqual(['1684', '1685', '1687', '1758', '1759', '1760']);
     expect(owners[1684]).toHaveLength(13);
     expect(owners[1685]).toHaveLength(2); // #1685: Consume Flesh and Absorb Memories remain (the left-out variants)
-    expect(owners[1686]).toHaveLength(12);
+    expect(owners[1686]).toBeUndefined(); // #1686: six built (own-state family), two re-pointed, four never offered
+    expect(owners[1758]).toEqual(['One for All']);
+    expect(owners[1759]).toEqual(['Restore My Masterpiece']);
     expect(owners[1687]).toHaveLength(7);
     expect(owners[1688]).toBeUndefined(); // #1688 built two and left five out as never offered
     expect(owners[1760]).toEqual(["Hunter's Onslaught"]);
-    expect(never).toHaveLength(19);
-    expect(ranked).toHaveLength(54);
+    expect(never).toHaveLength(23);
+    expect(ranked).toHaveLength(48);
     const by = (a) => ranked.find((g) => g.ability === a);
     expect(by('Drink Blood').ticket).toBe(1684);
     expect(by('Consume Flesh').ticket).toBe(1685);
-    expect(by('Twin Parry').ticket).toBe(1686);
-    expect(by('Consume Stone').ticket).toBe(1686);
+    expect(by('Twin Parry')).toBeUndefined(); // #1686: modeled (ownState family)
+    expect(by('Consume Stone').neverOffered).toMatch(/Cling/);
     expect(by('Feed on Despair').ticket).toBe(1687);
     expect(by('My Turn!').neverOffered).toMatch(/similarity/);
     expect(by('Raise Bone Wall').neverOffered).toMatch(/Droskar/);
