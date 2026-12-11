@@ -89,11 +89,11 @@ git commit -m "feat: table-driven ally-area descriptors and hears/alignment/trai
 - Modify: `scripts/dungeon-combat.mjs` (`applyNpcAllyEffect`: write the `abilityImmunity` window for each ally that received the effect; heal step for descriptors with `params.heal`)
 - Test: `tests/dungeon-combat-ally-area-extras.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** Inspired Recitation creates the effect (assert `TempHP` rule element present) and writes `abilityImmunity` with the entry's seconds only for allies that received it; Healing Pulse heals the turtle and each living ally within 10 ft by one 5d8 roll each, capped at max HP, including an electricity-immune ally, excludes dying allies, and starts the 1-minute self-lockout; a failed creation for one ally never stops the others and adds a GM note.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-ally-area-extras.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus Task 2's. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** Inspired Recitation creates the effect (assert `TempHP` rule element present) and writes `abilityImmunity` with the entry's seconds only for allies that received it; Healing Pulse heals the turtle and each living ally within 10 ft by one 5d8 roll each, capped at max HP, including an electricity-immune ally, excludes dying allies, and starts the 1-minute self-lockout; a failed creation for one ally never stops the others and adds a GM note.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-ally-area-extras.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus Task 2's. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: Inspired Recitation window and Healing Pulse heal (Refs #1758)"

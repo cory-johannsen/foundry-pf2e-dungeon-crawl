@@ -89,6 +89,7 @@ import {
 } from "./npc-spell-weapon-riders.mjs"; // #1700
 import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs"; // #1684
 import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
+import { applyAllyArea } from "./npc-ally-area-apply.mjs"; // #1758
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
@@ -23003,30 +23004,46 @@ export async function sweepExpiredTimedSelfStates(combat) {
  * tagged agentSelfEffect for combat-end cleanup (cleanupAgentSelfEffects
  * scans every combatant). */
 async function applyNpcAllyEffect(combat, combatant, item, descriptor, candidate) {
-  const effect = await fromUuid(descriptor.params.effectUuid);
-  if (typeof effect?.toObject !== "function") return { performed: false };
-  let targets = resolveAllyBuffTargets(combat, combatant, descriptor, item, effect.slug);
+  const params = descriptor.params;
+  const effect = params.effectUuid ? await fromUuid(params.effectUuid) : null;
+  if (params.effectUuid ? typeof effect?.toObject !== "function" : !params.heal) return { performed: false };
+  let targets = resolveAllyBuffTargets(combat, combatant, descriptor, item, effect?.slug);
   if (descriptor.family === "allyEffectSingle") targets = targets.filter((t) => t.id === candidate.targetId);
   if (!targets.length) return { performed: false };
-  const given = [];
-  const failed = [];
-  for (const target of targets) {
-    try {
-      await target.actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect, target)]);
-      given.push(target);
-    } catch (err) {
-      failed.push(target);
-      console.error(`#981: applying ${item.name}'s effect to ${target.name ?? target.id} failed:`, err.message);
-    }
-  }
-  if (!given.length) return { performed: false };
-  const names = (list) => list.map((t) => t.name ?? t.actor?.name ?? t.id).join(", ");
-  return {
-    performed: true,
-    text: `gives ${effect.name ?? item.name} to ${names(given)}`,
-    tone: "success",
-    ...(failed.length ? { gmNote: `${item.name}: could not apply ${effect.name ?? "the effect"} to ${names(failed)}.` } : {}),
-  };
+  // #1758: the table's extras (Inspired Recitation's window, Healing Pulse's heal) run in npc-ally-area-apply.mjs.
+  return applyAllyArea(
+    { item, params, effectName: effect ? (effect.name ?? item.name) : null, targets, self: combatant },
+    {
+      createEffect: (target) => target.actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect, target)]),
+      rollHeal: async (formula) => {
+        const roll = await new Roll(formula, combatant.actor.getRollData?.() ?? {}).evaluate();
+        try {
+          await roll.toMessage?.({
+            speaker: typeof ChatMessage?.getSpeaker === "function" ? ChatMessage.getSpeaker({ actor: combatant.actor, token: combatant.token }) : undefined,
+            flavor: `${item.name}: healing`,
+          });
+        } catch (err) {
+          console.warn(`#1758: posting ${item.name}'s healing roll failed:`, err.message);
+        }
+        return roll.total;
+      },
+      // Healing, not damage: the system's own negative bare number with skipIWR (an electricity-immune ally still heals).
+      heal: async (target, total) => {
+        const hp = target.actor.system?.attributes?.hp;
+        const before = hp?.value;
+        await target.actor.applyDamage({ damage: -total, token: target.token, skipIWR: true });
+        const after = target.actor.system?.attributes?.hp?.value;
+        return typeof before === "number" && typeof after === "number" ? Math.max(0, after - before) : total;
+      },
+      writeWindow: async (target, seconds) => {
+        const now = globalThis.game?.time?.worldTime ?? 0;
+        const live = Object.fromEntries(
+          Object.entries(target.actor.flags?.[MODULE_ID]?.abilityImmunity ?? {}).filter(([, until]) => typeof until === "number" && until > now),
+        );
+        await target.actor.setFlag(MODULE_ID, "abilityImmunity", { ...live, [actionItemSlug(item)]: now + seconds });
+      },
+    },
+  );
 }
 
 /** #1772: Bellowing Command. The targets are re-resolved from the live board
