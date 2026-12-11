@@ -73,3 +73,105 @@ export function describeOwnState(entry, item = null) {
     : "gains its effect";
   return `${item?.name ?? entry.name}: ${what}`;
 }
+
+/* ------------------------------------------------------------------------------------------------
+ * Parry lifecycle (#1686 Task 4): a parry-flagged effect ends (or Twin Parry's swaps) when the weapons change.
+ * ---------------------------------------------------------------------------------------------- */
+
+const PARRY_FLAG_MODULE = "pf2e-dungeon-crawl";
+const flagOf = (effect) => effect?.flags?.[PARRY_FLAG_MODULE]?.parry ?? null;
+const sourceOf = (effect) => effect?.sourceId ?? effect?._stats?.compendiumSource ?? effect?.flags?.core?.sourceId ?? null;
+
+/**
+ * Re-evaluates the actor's parry-flagged effects against the CURRENT held items. `deps` (all injected):
+ *  table() -> entries; parryEffects() -> effect items carrying flags.pf2e-dungeon-crawl.parry;
+ *  heldItems() -> item[] (the offer's own reader); requirementsHold(requirements) -> boolean (the offer's own
+ *  evaluator); deleteEffects(ids); createEffect(uuid, flags) -> boolean; announce(text); itemName(itemId) -> string.
+ * Returns "removed" | "downgraded" | "upgraded" | "kept" (the strongest outcome over the actor's parry effects).
+ * Never throws; an actor with no parry effect costs one effects query and nothing else.
+ */
+export async function recheckParry(actor, deps) {
+  let outcome = "kept";
+  try {
+    const effects = Array.from((await deps.parryEffects()) ?? []).filter((e) => flagOf(e));
+    if (!effects.length) return "kept";
+    const table = (await deps.table()) ?? [];
+    const toRemove = [];
+    let removedName = null;
+    for (const eff of effects) {
+      const { entryKey, itemId } = flagOf(eff);
+      const entry = table.find((e) => e.key === entryKey);
+      if (!entry?.parryTracked) continue;
+      if (!(await deps.requirementsHold(entry.requirements))) {
+        toRemove.push(eff.id);
+        removedName ??= (await deps.itemName?.(itemId)) || entry.name;
+        continue;
+      }
+      if (entry.effect?.kind !== "twinParry") continue; // only Twin Parry carries a parry-trait clause
+      const want = twinParryUuid(entry.effect, await deps.heldItems());
+      const have = sourceOf(eff);
+      if (!have || have === want || (have !== entry.effect.plainUuid && have !== entry.effect.parryUuid)) continue;
+      // Create the replacement first; the old effect goes only once the new one exists.
+      if (!(await deps.createEffect(want, { parry: { entryKey, itemId } }))) continue;
+      await deps.deleteEffects([eff.id]);
+      if (outcome === "kept") outcome = want === entry.effect.parryUuid ? "upgraded" : "downgraded";
+    }
+    if (toRemove.length) {
+      await deps.deleteEffects(toRemove);
+      outcome = "removed";
+      await deps.announce(`${removedName} ends: ${actor?.name ?? "the creature"} no longer meets its requirements`);
+    }
+  } catch (err) {
+    console.error(`${PARRY_FLAG_MODULE} | #1686: re-checking a parry effect failed:`, err?.message ?? err);
+  }
+  return outcome;
+}
+
+/** An item update whose changes touch `system.equipped` (nested or as a flattened key). */
+export function parryRelevantUpdate(changes) {
+  if (!changes || typeof changes !== "object") return false;
+  if (changes.system?.equipped !== undefined) return true;
+  return Object.keys(changes).some((k) => k === "system.equipped" || k.startsWith("system.equipped."));
+}
+
+/** Only weapons and shields change what a creature holds. */
+const PARRY_ITEM_TYPES = new Set(["weapon", "shield"]);
+
+const inFlight = new Map(); // actor id -> { again: boolean }
+
+/**
+ * The `updateItem` / `deleteItem` handler body. `change`: `{ changes }` for an update (acts only when it touches
+ * `system.equipped`) or `{ deleted: true }`. `deps`: isGm() -> boolean (the active GM client), recheck(actor).
+ * Overlapping rechecks of one actor are serialized: a call during a running one only flags a single rerun, so the
+ * effect create/delete hooks a swap fires (effects are not weapons and are ignored) can never loop.
+ */
+export async function handleParryItemChange(item, change, deps) {
+  try {
+    if (!deps.isGm()) return null;
+    if (!PARRY_ITEM_TYPES.has(item?.type)) return null;
+    if (!change?.deleted && !parryRelevantUpdate(change?.changes)) return null;
+    const actor = item.parent;
+    if (!actor || actor.documentName !== "Actor") return null;
+    const key = actor.id ?? actor.uuid ?? actor;
+    const running = inFlight.get(key);
+    if (running) {
+      running.again = true;
+      return null;
+    }
+    const state = { again: false };
+    inFlight.set(key, state);
+    let result = null;
+    try {
+      do {
+        state.again = false;
+        result = await deps.recheck(actor);
+      } while (state.again);
+    } finally {
+      inFlight.delete(key);
+    }
+    return result;
+  } catch (err) {
+    console.error(`${PARRY_FLAG_MODULE} | #1686: parry hook failed:`, err?.message ?? err);
+    return null;
+  }
+}

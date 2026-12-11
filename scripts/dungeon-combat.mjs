@@ -77,7 +77,7 @@ import { loadTriggerTable, getTriggerTable, matchTriggerEntry, takeDamageSource,
 import { emitOwnEvent, beginOwnDamage, applyTrackedDamage, finishOwnDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll } from "./npc-own-event.mjs"; // #1699
 import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
 import { wieldingTwoMelee, oneHandedWeaponHandFree, onlyWielding, hpBelow, loadOwnStateTable, ownStateEntryFor, withWornMeleeFallback } from "./npc-own-state.mjs"; // #1686
-import { applyOwnState, isApplicableOwnState, describeOwnState } from "./npc-own-state-apply.mjs"; // #1686
+import { applyOwnState, isApplicableOwnState, describeOwnState, recheckParry } from "./npc-own-state-apply.mjs"; // #1686
 import { applyEventHistory } from "./npc-event-history-apply.mjs"; // #1688
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
@@ -23997,6 +23997,37 @@ async function applyNpcOwnState(combat, combatant, item, entry) {
       }),
   };
   return applyOwnState({ combat, combatant, item, entry }, deps);
+}
+
+/** #1686: re-checks one actor's parry effects against its current held items (npc-own-state-apply.mjs recheckParry),
+ * with the offer's own held-item reader and evaluator so the two can never disagree. Called by the GM-only
+ * `updateItem`/`deleteItem` hooks in module.mjs. */
+export function recheckOwnStateParry(actor) {
+  const MOD = MODULE_ID;
+  const parryEffects = () => Array.from(actor?.itemTypes?.effect ?? []).filter((e) => e.flags?.[MOD]?.parry);
+  const combatant = () => game.combat?.combatants?.find((c) => c.actor?.id === actor.id) ?? { actor, token: actor.token ?? actor.getActiveTokens?.()[0]?.document ?? null };
+  return recheckParry(actor, {
+    table: () => loadOwnStateTable(),
+    parryEffects,
+    heldItems: () => heldItemsOf(actor),
+    requirementsHold: (requirements) => requirements.every((p) => npcSelfRequirementHolds(p, actor, [], {})),
+    deleteEffects: (ids) => actor.deleteEmbeddedDocuments("Item", ids),
+    createEffect: async (uuid, flags) => {
+      try {
+        const item = actor.items.get(flags?.parry?.itemId);
+        const effect = await fromUuid(uuid);
+        if (!item || typeof effect?.toObject !== "function") return false;
+        const source = foundry.utils.mergeObject(agentSelfEffectSource(combatant(), item, effect), { flags: { [MOD]: flags } });
+        await actor.createEmbeddedDocuments("Item", [source]);
+        return true;
+      } catch (err) {
+        console.error(`${MOD} | #1686: swapping the parry effect failed:`, err?.message);
+        return false;
+      }
+    },
+    announce: (text) => ChatMessage.create({ content: `<p>${foundry.utils.escapeHTML?.(text) ?? text}</p>` }),
+    itemName: (itemId) => actor.items.get(itemId)?.name ?? null,
+  });
 }
 
 /**

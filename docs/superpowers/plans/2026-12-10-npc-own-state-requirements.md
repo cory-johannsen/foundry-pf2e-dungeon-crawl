@@ -105,11 +105,11 @@
 **Interfaces:**
 - `recheckParry(actor, deps): Promise<"removed" | "downgraded" | "upgraded" | "kept">`: reads the actor's `parry`-flagged effect, re-evaluates the entry's requirements against the current held items, removes the effect with one chat line when they fail, swaps Twin Parry's effect when the parry-trait condition changed; never throws; ignores an actor with no parry effect.
 
-- [ ] **Step 1: Write failing tests:** the Review Focus lifecycle cases including an unrelated item change and a deleted weapon.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-own-state-parry.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** and register the hooks (GM client only, to avoid double application).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1686: parry effects end when the weapons change`.
+- [x] **Step 1: Write failing tests:** the Review Focus lifecycle cases including an unrelated item change and a deleted weapon.
+- [x] **Step 2: Run** `npx vitest run tests/npc-own-state-parry.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** and register the hooks (GM client only, to avoid double application).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1686: parry effects end when the weapons change`.
 
 ### Task 5: Overtake Soul
 

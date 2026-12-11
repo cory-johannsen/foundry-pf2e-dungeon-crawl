@@ -59,6 +59,28 @@ describe("module.mjs top-level evaluation (#1568)", () => {
   }, 60_000);
 });
 
+describe("module.mjs parry lifecycle hooks (#1686)", () => {
+  afterEach(() => {
+    for (const k of ["Hooks", "game", "foundry"]) delete globalThis[k];
+    vi.restoreAllMocks();
+  });
+
+  it("registers one updateItem and one deleteItem parry handler, acting only for the GM", async () => {
+    vi.resetModules();
+    const hooks = stubFoundry();
+    await import("../scripts/module.mjs");
+    const up = hooks.on.updateItem.filter((fn) => fn.name === "ownStateParryUpdateItem");
+    const del = hooks.on.deleteItem.filter((fn) => fn.name === "ownStateParryDeleteItem");
+    expect(up).toHaveLength(1);
+    expect(del).toHaveLength(1);
+    // Not the GM (and game is not even set up): nothing happens and nothing throws.
+    const weapon = { type: "weapon", parent: { documentName: "Actor", itemTypes: { effect: [] } } };
+    globalThis.game = { users: { activeGM: { isSelf: false } } };
+    await expect(Promise.resolve(del[0](weapon))).resolves.toBeNull();
+    await expect(Promise.resolve(up[0](weapon, { system: { equipped: { carryType: "worn" } } }))).resolves.toBeNull();
+  }, 60_000);
+});
+
 describe("safeRegister (#1568)", () => {
   afterEach(() => vi.restoreAllMocks());
 
