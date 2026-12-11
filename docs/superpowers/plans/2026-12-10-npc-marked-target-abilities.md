@@ -56,11 +56,11 @@
 **Interfaces:**
 - Produces: `validateMarkedTable(raw): { entries, problems }`, `loadMarkedTable()`, `getMarkedTable()`, `setMarkedTable(entries)`; `markedEntryFor(item, table): entry | null`; `legalFoes(entry, foes, facts): foe[]` with foe `{ id, hasLineOfSight, canHear, distanceFeet, willMod, living }`; `allyAudience(entry, allies): ally[]`; `markEffectsToRemove(effects, abilitySlug): effect[]`. Entry: `{ key, name, descriptionHash, markSlug, target: { rangeFeet?, requires: "see" | "seeAndHear" | "any", pick?: "highestWill" }, casterEffectUuid, allyEffect?: { uuid, audience: "hear" | "see" | "hearOrSee" }, riders?, requirements?, heldBy: [] }`.
 
-- [ ] **Step 1: Write failing tests:** each accepted real item matches and a one-word change does not; `legalFoes` per constraint including Hunt Will's pick and tie; `allyAudience` excludes deaf, unseen and unconscious allies; `markEffectsToRemove` returns only this ability's marks; the validator rejects an entry whose effect has no or several `TokenMark` rules; the audit test lists the left-out entries with the missing part and fails on an unreviewed variant.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-marked-target.test.mjs tests/npc-marked-target-audit.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Build the slice and table from the pf2e packs (pinned 8.7.2; see #1909), applying the completeness rule to each linked effect's rules.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** each accepted real item matches and a one-word change does not; `legalFoes` per constraint including Hunt Will's pick and tie; `allyAudience` excludes deaf, unseen and unconscious allies; `markEffectsToRemove` returns only this ability's marks; the validator rejects an entry whose effect has no or several `TokenMark` rules; the audit test lists the left-out entries with the missing part and fails on an unreviewed variant.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-marked-target.test.mjs tests/npc-marked-target-audit.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Build the slice and table from the pf2e packs (pinned 8.7.2; see #1909), applying the completeness rule to each linked effect's rules.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-marked-target.mjs data tests
 git commit -m "feat: reviewed NPC marked-target table and rules (Refs #1760)"

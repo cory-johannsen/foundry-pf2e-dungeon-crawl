@@ -1,0 +1,4257 @@
+{
+ "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of Hunt Prey, Hunt Will, Lawbringer, Challenge Foe, Engaging Duel, Sight Prey, Hunter's Onslaught, Denounce, Guiding Words, Davai!, Magnificent…!, Pinpoint Weakness and Evoke Fault on npc actors across all packs (#1760); the linked effects (by id; effectsByName resolves the name-form links in the texts) with their duration and rules; each item's own rules",
+ "entries": [
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Challenge Foe",
+   "descriptionHash": "0823660797c04e",
+   "actors": [
+    "Einherji"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Challenge Foe",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Challenge Foe",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Challenge Foe"
+     },
+     "description": {
+      "value": "<p>The einherji challenges one creature they can see to single combat, attempting to [[/act demoralize]] that target.</p>\n<p>This target remains the einherji's foe until it's defeated, it flees, or the encounter ends. The einherji gains a circumstance bonus to damage equal to their number of weapon damage dice against their designated foe but takes an equivalent circumstance penalty to damage against any other creature.</p>\n<p>If the einherji is defeated by their challenged foe, the shame causes them to lose use of their champion devotion spells for 1 week or until they challenge the same foe again and emerge victorious, whichever comes first.</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "target:mark:challenge-foe"
+       ],
+       "selector": "damage",
+       "slug": "challenge-foe-bonus",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:challenge-foe",
+        {
+         "not": "target:mark:challenge-foe"
+        }
+       ],
+       "selector": "damage",
+       "slug": "challenge-foe-penalty",
+       "type": "circumstance",
+       "value": -2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-3-worst-of-all-possible-worlds",
+   "name": "Challenge Foe",
+   "descriptionHash": "19cf7df128455f",
+   "actors": [
+    "Svaryr Soldier"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Challenge Foe",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Challenge Foe",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Challenge Foe"
+     },
+     "description": {
+      "value": "<p>The soldier challenges one creature they can see to single combat, attempting to [[/act demoralize]] that target. This target remains the soldier's foe until it's defeated, it flees, or the encounter ends. The soldier gains a circumstance bonus to damage equal to their number of weapon damage dice against their designated foe but takes an equivalent circumstance penalty to damage against any other creature. If the soldier is defeated by their challenged foe, the shame causes them to lose use of their champion devotion spells for 1 week or until they challenge the same foe again and emerge victorious, whichever comes first.</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "target:mark:challenge-foe"
+       ],
+       "selector": "damage",
+       "slug": "challenge-foe-bonus",
+       "type": "circumstance",
+       "value": 3
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:challenge-foe",
+        {
+         "not": "target:mark:challenge-foe"
+        }
+       ],
+       "selector": "damage",
+       "slug": "challenge-foe-penalty",
+       "type": "circumstance",
+       "value": -3
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-3-destroyers-doom",
+   "name": "Challenge Foe",
+   "descriptionHash": "192f56f7b6f644",
+   "actors": [
+    "Yagrekash"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Challenge Foe",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Challenge Foe",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Challenge Foe"
+     },
+     "description": {
+      "value": "<p>Yagrekash challenges one creature she can see to single combat, attempting to [[/act demoralize]] that target. This target remains her foe until it's defeated, it flees, or the encounter ends. Yagrekash gains a circumstance bonus to damage equal to her number of weapon damage dice against her designated foe but takes an equivalent circumstance penalty to damage against any other creature.</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "target:mark:challenge-foe"
+       ],
+       "selector": "damage",
+       "slug": "challenge-foe-bonus",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "self:effect:challenge-foe",
+        {
+         "not": "target:mark:challenge-foe"
+        }
+       ],
+       "selector": "damage",
+       "slug": "challenge-foe-penalty",
+       "type": "circumstance",
+       "value": -2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "2-08",
+   "name": "Davai!",
+   "descriptionHash": "1e88226f5a4899",
+   "actors": [
+    "Semyon (5-6)",
+    "Semyon (7-8)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Davai!",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Semyon orders his troops to fire, selecting a single target he can see. All allies that can hear or see him gain a +1 status bonus to attack and damage rolls against that creature until the beginning of Semyon's next turn. (Note: The Guiding Words effect provides this bonus)</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Guiding Words]{Effect: Davai!}</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "hellbreakers-bestiary",
+   "name": "Denounce",
+   "descriptionHash": "05ac2353834253",
+   "actors": [
+    "Lefranek Meyal"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Denounce",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Lefranek condemns an enemy within 30 feet as a Chelaxian dog and enemy of Isger. Until the start of Lefranek's next turn, any Strikes she or her allies make against the creature do an additional 1d4 precision damage.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Denounce]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "explorer",
+   "name": "Guiding Words",
+   "descriptionHash": "088c3bd47c1f05",
+   "actors": [
+    "Guide"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Guiding Words",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The guide points out a weakness of a creature within 30 feet. Until the start of the guide's next turn, the guide and all allies that can hear the guiding words gain a +1 circumstance bonus to attack rolls against that creature, and the guide's Strikes deal an extra 1d4 precision damage to that creature.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Guiding Words (Guide)]</p>"
+     },
+     "rules": [
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d4",
+       "key": "DamageDice",
+       "predicate": [
+        "target:mark:guiding-words"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "2-04",
+   "name": "Guiding Words",
+   "descriptionHash": "052584fe1a4afc",
+   "actors": [
+    "Tewakam Nekotek (3-4)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Guiding Words",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Tewakam points out a weakness of a creature within 30 feet. Tewakam and all allies that can hear or see him gain a +1 status bonus to attack and damage rolls against that creature until the beginning of Tewakam's next turn. Tewakam adds an extra 1d4 precision damage to his weapon and unarmed attacks that hit that creature during the duration.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Guiding Words]</p>"
+     },
+     "rules": [
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d4",
+       "key": "DamageDice",
+       "predicate": [
+        "target:mark:guiding-words"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "2-04",
+   "name": "Guiding Words",
+   "descriptionHash": "094ade6cd1a58d",
+   "actors": [
+    "Tewakam Nekotek (5-6)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Guiding Words",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Tewakam points out a weakness of a creature within 30 feet. Tewakam and all allies that can hear or see him gain a +1 status bonus to attack and damage rolls against that creature until the beginning of Tewakam's next turn. Tewakam adds an extra 1d6 precision damage to his weapon and unarmed attacks that hit that creature during the duration.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Guiding Words]</p>"
+     },
+     "rules": [
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d6",
+       "key": "DamageDice",
+       "predicate": [
+        "target:mark:guiding-words"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-2-lost-mammoth-valley",
+   "name": "Guiding Words",
+   "descriptionHash": "066e75ac5827c5",
+   "actors": [
+    "Varilyn \"Vare\" Eridge"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Guiding Words",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Vare points out a weakness of a creature within 30 feet. Vare and all allies that can hear or see her gain a +1 status bonus to attack and damage rolls against that creature until the beginning of Vare's next turn. Vare adds an extra 1d6 precision damage to her weapon and unarmed attacks that hit that creature for the duration.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Guiding Words]</p>"
+     },
+     "rules": [
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d6",
+       "key": "DamageDice",
+       "predicate": [
+        "target:mark:guiding-words"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "name": "Hunt Prey",
+   "descriptionHash": "09bf28c9ff319b",
+   "actors": [
+    "Ochiastis",
+    "The Stag Lord"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Hunt Prey",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Hunt Prey"
+     },
+     "description": {
+      "value": "<p>You designate a single creature as your prey and focus your attacks against that creature. You must be able to see or hear the prey, or you must be tracking the prey during exploration.</p>\n<p>You gain a +2 circumstance bonus to Perception checks when you @UUID[Compendium.pf2e.actionspf2e.Item.Seek] your prey and a +2 circumstance bonus to Survival checks when you @UUID[Compendium.pf2e.actionspf2e.Item.Track] your prey. You also ignore the penalty for making ranged attacks within your second range increment against the prey you're hunting.</p>\n<p>You can have only one creature designated as your prey at a time. If you use Hunt Prey against a creature when you already have a creature designated, the prior creature loses the designation and the new prey gains the designation. Your designation lasts until your next daily preparations.</p>"
+     },
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "target:mark:hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "target:mark:hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "target:mark:hunted-prey"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "scholar",
+   "name": "Magnificent…!",
+   "descriptionHash": "1dd240d4260a09",
+   "actors": [
+    "Globetrotting Scholar"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Magnificent…!",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "linguistic",
+       "visual"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The globetrotting scholar enthusiastically describes certain features of whatever dread horror they are currently facing, pointing out the weaknesses of a creature within 30 feet. The globetrotting scholar and all allies that can hear or see them gain a +1 status bonus to attack and damage rolls against that creature until the beginning of the globetrotting scholar's next turn. The scholar deals an extra 3d6 precision damage with their weapon and unarmed Strikes that hit that creature during the same duration.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Magnificent…!]</p>"
+     },
+     "rules": []
+    }
+   }
+  }
+ ],
+ "leftOut": [
+  {
+   "pack": "book-3-titanbane",
+   "name": "Engaging Duel",
+   "descriptionHash": "0e8d0f7ddab539",
+   "actors": [
+    "Exthenios"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Engaging Duel",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Engaging Duel",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Engaging Duel"
+     },
+     "description": {
+      "value": "<p>Exthenios singles out a creature he can see, calling them to face him directly. Exthenios gains a +1 circumstance bonus to Strikes and DCs against the targeted creature. If the creature takes an action that affects anyone other than themselves or Exthenios, this bonus increases to +2 until the end of Exthenios's next turn. Exthenios takes a –1 circumstance penalty to all checks and DCs against any creature other than the target of the Engaging Duel. These effects last until Exthenios uses Engaging Duel again.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Engaging Duel (Unengaged Target)]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "hellbreakers-bestiary",
+   "name": "Evoke Fault",
+   "descriptionHash": "1ad0aa411c5f1d",
+   "actors": [
+    "Brakknap"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Evoke Fault",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Evoke Fault",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Evoke Fault"
+     },
+     "description": {
+      "value": "<p>The spirits of his ancestors tell Brakknap of a weakness of a foe within 30 feet. Until the end of his turn, Brakknap gains a +1 status bonus to the attack roll of his next Strike against that target, and that Strike deals an extra 1d6 precision damage. At the end of his turn, Brakknap becomes @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1} for 1 minute. If Brakknap uses Evoke Fault while clumsy, he increases the value of his clumsy condition by 1, to a maximum of @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 3}.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "book-1-hellknight-hill",
+   "name": "Hunt Prey",
+   "descriptionHash": "117a770df4f5cf",
+   "actors": [
+    "Bloody Blade Mercenary"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The bloody blade mercenary designates a single creature as their prey and focuses their attacks against that creature. The mercenary must be able to see or hear the prey, or must be tracking the prey during exploration.</p>\n<p>The mercenary gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek]{Seeks} their prey and a +2 circumstance bonus to Survival checks when they @UUID[Compendium.pf2e.actionspf2e.Item.Track]{Tracks} their prey. The mercenary also ignores the penalty for making ranged attacks within their second range increment against the prey they are hunting.</p>\n<p>The mercenary can have only one creature designated as their prey at a time. If they use Hunt Prey against a creature when they already have a creature designated, the prior creature loses the designation and the new prey gains the designation. This designation lasts until their next daily preparations.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-1-hellknight-hill",
+   "name": "Hunt Prey",
+   "descriptionHash": "10412c34ec28a7",
+   "actors": [
+    "Dmiri Yoltosha"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Dmiri designates a single creature as her prey and focuses her attacks against that creature. Dmiri must be able to see or hear the prey, or she must be tracking the prey during exploration.</p>\n<p>Dmiri gains a +2 circumstance bonus to Perception checks when she @UUID[Compendium.pf2e.actionspf2e.Item.Seek]{Seeks} her prey and a +2 circumstance bonus to Survival checks when she @UUID[Compendium.pf2e.actionspf2e.Item.Track]{Tracks} her prey. Dmiri also ignores the penalty for making ranged attacks within her second range increment against the prey she is hunting.</p>\n<p>Dmiri can have only one creature designated as prey at a time. If she uses Hunt Prey against a creature when she already has a creature designated, the prior creature loses the designation and the new prey gains the designation. Dmiri's designation lasts until her next daily preparations.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-4-fires-of-the-haunted-city",
+   "name": "Hunt Prey",
+   "descriptionHash": "085a23e17e9407",
+   "actors": [
+    "Duergar Slave Lord"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The slave lord designates as its prey a single creature that they can see or hear or that they are Tracking. They gain a +2 circumstance bonus to Perception checks when they @UUID[Compendium.pf2e.actionspf2e.Item.Seek] their prey and a +2 circumstance bonus to @UUID[Compendium.pf2e.actionspf2e.Item.Track] their prey. They also ignore the penalty for making ranged attacks within their second range increment against their prey.</p>\n<p>The first time a slave lord hits their hunted prey in a round, they deal 2d8 additional precision damage. A slave lord can have only one prey designated at a time.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.FirstHitDamage",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 2,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "1-gravelands-survivors",
+   "name": "Hunt Prey",
+   "descriptionHash": "067e176bf5c327",
+   "actors": [
+    "Omelia"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Omelia designates a single creature she can see and hear, or one she's Tracking, as her prey. She gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey. The first time Omelia hits her designated prey in a round, she deals an additional 1d8 precision damage. These effects last until she uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        {
+         "or": [
+          "action:seek",
+          "action:track"
+         ]
+        },
+        "hunted-prey"
+       ],
+       "selector": [
+        "perception",
+        "survival"
+       ],
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "2-ashes-for-ozem",
+   "name": "Hunt Prey",
+   "descriptionHash": "122c07f866f69a",
+   "actors": [
+    "Commander Arsiella Dei"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Hunt Prey",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Hunt Prey"
+     },
+     "description": {
+      "value": "<p>Arsiella designates a single creature she can see and hear, or one she's Tracking, as her prey. She gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] her prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] her prey. The first time she hits her designated prey in a round, she deals an additional 1d8 precision damage. She also ignores the penalty for making ranged attacks within the second range increment when attacking her prey. These effects last until she uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "target:mark:hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "target:mark:hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "target:mark:hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "target:mark:hunted-prey"
+       ]
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": "1",
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-3-lifes-long-shadows",
+   "name": "Hunt Prey",
+   "descriptionHash": "12045eb76f9bbd",
+   "actors": [
+    "Tanessa Fleer"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Tanessa designates as her prey a single creature that she can see and hear or that she is @UUID[Compendium.pf2e.actionspf2e.Item.Track]{Tracking}.</p>\n<p>She gains a +2 circumstance bonus to Perception checks when she @UUID[Compendium.pf2e.actionspf2e.Item.Seek]{Seeks} her prey and a +2 circumstance bonus to Survival checks when she @UUID[Compendium.pf2e.actionspf2e.Item.Track]{Tracks} her prey. She also ignores the penalty for making ranged attacks within her second range increment against her prey. Lastly, she deals 1d8 precision damage to her prey the first time she hits her prey each round. Tanessa can have only one prey designated at a time.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "damage"
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-3-dreamers-of-the-nameless-spires",
+   "name": "Hunt Prey",
+   "descriptionHash": "04c5a4dad0927e",
+   "actors": [
+    "Ilverani Sentry"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The Ilverani sentry designates a single creature they can see and hear, or one they're Tracking, as their prey. The sentry gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey. The first time the sentry hits the designated prey in a round, they deal an additional 1d8 precision damage. The sentry ignores the penalty for making ranged attacks within their second range increment. These effects last until the sentry uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "domain": "damage",
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.FirstHitSwitch",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "label": "PF2E.SpecificRule.HuntPrey.FirstHitDamage",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "hunted-prey",
+        {
+         "or": [
+          "action:seek",
+          "action:track"
+         ]
+        }
+       ],
+       "selector": [
+        "perception",
+        "survival"
+       ],
+       "type": "circumstance",
+       "value": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "hellbreakers-bestiary",
+   "name": "Hunt Prey",
+   "descriptionHash": "002123eb43ffb8",
+   "actors": [
+    "Drunken Isgeri Slayer"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The Isgeri Slayer designates a single creature they can see and hear, or one they're Tracking, as their prey.</p>\n<p>The slayer gains a +2 circumstance bonus to Perception checks to [[/act seek]] the prey and to Survival checks to [[/act track]] the prey.</p>\n<p>The first time the slayer hits the designated prey in a round, they deal an additional 1d6 precision damage. The slayer also ignores the penalty for making ranged attacks within their second range increment. These effects last until the poacher uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d6",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "hellbreakers-bestiary",
+   "name": "Hunt Prey",
+   "descriptionHash": "1e6c6914c82845",
+   "actors": [
+    "Isgeri Slayer"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The Isgeri Slayer designates a single creature they can see and hear, or one they're Tracking, as their prey.</p>\n<p>The slayer gains a +2 circumstance bonus to Perception checks to [[/act seek]] the prey and to Survival checks to [[/act track]] the prey.</p>\n<p>The first time the slayer hits the designated prey in a round, they deal an additional 1d8 precision damage. The slayer also ignores the penalty for making ranged attacks within their second range increment. These effects last until the poacher uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "name": "Hunt Prey",
+   "descriptionHash": "0d8568136b4bf8",
+   "actors": [
+    "Aldori Sister",
+    "Elven Hunter",
+    "Koata Inuu"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The hunter designates a single creature they can see and hear, or one they're Tracking, as their prey. The hunter gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey.</p>\n<p>The first time the hunter hits the designated prey in a round, they deal an additional 1d8 precision damage. The hunter also ignores the penalty for making ranged attacks within their second range increment.</p>\n<p>These effects last until the hunter uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "name": "Hunt Prey",
+   "descriptionHash": "01940c09b5fa61",
+   "actors": [
+    "The Horned Hunter"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The Horned Hunter designates a single creature he can see or hear as his prey. He gains a +2 circumstance bonus to Perception checks when he @UUID[Compendium.pf2e.actionspf2e.Item.Seek]{Seeks} his prey and a +2 circumstance bonus to Survival when he @UUID[Compendium.pf2e.actionspf2e.Item.Track]{Tracks} his prey, and he ignores the penalty for making ranged attacks within his second range increment against his prey. He can have only one creature designated as prey at a time. If he uses Hunt Prey against a creature when he already has a creature designated, the prior creature loses the designation and the new prey gains the designation. Otherwise, a designation lasts until his next daily preparations.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Hunt Prey",
+   "descriptionHash": "1314c4ddc5e0a4",
+   "actors": [
+    "Athamaru Hunter"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The athamaru hunter designates a single creature they can see and hear, or one they're Tracking, as their prey. The hunter gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey.</p>\n<p>The first time the athamaru hits their designated prey in a round, they deal an additional 1d8 precision damage. These effects last until the hunter uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true,
+       "value": true
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "hunted-prey",
+        {
+         "or": [
+          "action:seek",
+          "action:track"
+         ]
+        }
+       ],
+       "selector": [
+        "perception",
+        "survival"
+       ],
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "damage",
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.FirstHitSwitch",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "label": "PF2E.SpecificRule.HuntPrey.FirstHitDamage",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Hunt Prey",
+   "descriptionHash": "10603bacd572d4",
+   "actors": [
+    "Werebear"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The werebear designates a single creature they can see and hear, or one they're Tracking, as their prey. The werebear gains a +2 circumstance bonus to Perception checks when they @UUID[Compendium.pf2e.actionspf2e.Item.Seek] their prey and to Survival checks when they @UUID[Compendium.pf2e.actionspf2e.Item.Track] their prey. The first time the werebear hits the designated prey in a round, they deal an additional 1d8 precision damage. These effects last until the werebear uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "damage",
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+       "option": "precision-edge",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "precision-edge",
+        "hunted-prey"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "mercenary",
+   "name": "Hunt Prey",
+   "descriptionHash": "024119114f5535",
+   "actors": [
+    "Bounty Hunter"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The bounty hunter designates a single creature they can see and hear, or one they're Tracking or Gathering Information about, as their prey. The bounty hunter gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey, to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey, and to Diplomacy checks to @UUID[Compendium.pf2e.actionspf2e.Item.Gather Information] about the prey. This effect lasts until they use Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "action:gather-information",
+        "hunted-prey"
+       ],
+       "selector": "diplomacy",
+       "slug": "hunt-prey-gather-information",
+       "type": "circumstance",
+       "value": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "1-24",
+   "name": "Hunt Prey",
+   "descriptionHash": "09ecc09ab0bc0b",
+   "actors": [
+    "Blue Streak Ambushers (5-6)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The Blue Streak ambusher designates a single creature they can see and hear, or one they're Tracking, as their prey. The ambusher gains a +2 circumstance bonus to Perception checks to Seek the prey and to Survival checks to Track the prey. This effect lasts until the Blue Streak ambusher uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "2-10",
+   "name": "Hunt Prey",
+   "descriptionHash": "0fb055b9a85638",
+   "actors": [
+    "Scorched Earth Orc (Scout) (5-6)",
+    "Scorched Earth Orc (Scout) (7-8)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The Scorched Earth scout designates a single creature they can see and hear, or one they're Tracking, as their prey. The Scorched Earth scout gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey. The first time the Scorched Earth scout hits the designated prey in a round, they deal an additional 1d8 precision damage. The Scorched Earth scout also ignores the penalty for making ranged attacks within their second range increment. These effects last until the Scorched Earth scout uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "2-12",
+   "name": "Hunt Prey",
+   "descriptionHash": "10bc518928fbb1",
+   "actors": [
+    "Aspis Veteran Guard"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The Aspis veteran guard designates a single creature they can see and hear, or one they're Tracking, as their prey. The Aspis veteran guard gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey. This effect lasts until the Aspis veteran guard uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "2-20",
+   "name": "Hunt Prey",
+   "descriptionHash": "1962c4b1d9d23c",
+   "actors": [
+    "Ash Archer"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The ash archer designates a single creature they can see and hear, or one they're Tracking, as their prey. The archer gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey.</p>\n<p>The first time the archer hits the designated prey in a round, they deal an additional 1d8 precision damage. The archer also ignores the penalty for making ranged attacks within their second range increment.</p>\n<p>These effects last until the archer uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "3-08",
+   "name": "Hunt Prey",
+   "descriptionHash": "1e51825667130e",
+   "actors": [
+    "Tadrun (1-2)",
+    "Tadrun (3-4)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Tadrun designates a single creature he can see and hear, or one he's Tracking, as his prey. Tadrun gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey. The first time Tadrun hits his designated prey in a round, he deals an additional 1d8 precision damage. These effects last until Tadrun uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "3-16",
+   "name": "Hunt Prey",
+   "descriptionHash": "046f5f72e92aed",
+   "actors": [
+    "Ninth Army Soldier"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The Ninth Army soldier designates a single creature they can see and hear, or one they're Tracking, as their prey. The Ninth Army soldier gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey. This effect lasts until the Ninth Army soldier uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "3-99",
+   "name": "Hunt Prey",
+   "descriptionHash": "072739dc86ffb2",
+   "actors": [
+    "Shobhad Hunter (5-6)",
+    "Shobhad Hunter (7-8)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The shobhad hunter designates a single creature they can see and hear, or one they're Tracking, as their prey. The shobhad hunter gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey. This effect lasts until the shobhad hunter uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "4-99",
+   "name": "Hunt Prey",
+   "descriptionHash": "06d7bf905202e0",
+   "actors": [
+    "Elven Tracker"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The elven tracker designates a single creature they can see and hear, or one they're Tracking, as their prey. The elven tracker gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey. The first time the elven tracker hits the designated prey in a round, they deal an additional 1d8 precision damage. The elven tracker also ignores the penalty for making ranged attacks within their second range increment. These effects last until the elven tracker uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "4-99",
+   "name": "Hunt Prey",
+   "descriptionHash": "1644c003959569",
+   "actors": [
+    "Recon Patroller"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The recon patroller designates a single creature they can see and hear, or one they're Tracking, as their prey. The recon patroller gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey. The first time the recon patroller hits the designated prey in a round, they deal an additional 1d8 precision damage. The recon patroller also ignores the penalty for making ranged attacks within their second range increment. These effects last until the recon patroller uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "7-02",
+   "name": "Hunt Prey",
+   "descriptionHash": "1d71418f23d566",
+   "actors": [
+    "Athamaru Pirate"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The athamaru pirate designates a single creature they can see and hear, or one they're Tracking, as their prey. The athamaru pirate gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey. The first time the athamaru pirate hits their designated prey in a round, they deal an additional 1d8 precision damage. These effects last until the pirate uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "hunted-prey",
+        {
+         "or": [
+          "action:seek",
+          "action:track"
+         ]
+        }
+       ],
+       "selector": [
+        "perception",
+        "survival"
+       ],
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "damage",
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.FirstHitSwitch",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "label": "PF2E.SpecificRule.HuntPrey.FirstHitDamage",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "7-02",
+   "name": "Hunt Prey",
+   "descriptionHash": "0c445e99a7e3d0",
+   "actors": [
+    "Athamaru Swab"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The athamaru swab designates a single creature they can see and hear, or one they're Tracking, as their prey. The athamaru swab gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey. The first time the athamaru swab hits their designated prey in a round, they deal an additional 1d8 precision damage. These effects last until the swab uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "hunted-prey",
+        {
+         "or": [
+          "action:seek",
+          "action:track"
+         ]
+        }
+       ],
+       "selector": [
+        "perception",
+        "survival"
+       ],
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "damage",
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.FirstHitSwitch",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "label": "PF2E.SpecificRule.HuntPrey.FirstHitDamage",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "7-03",
+   "name": "Hunt Prey",
+   "descriptionHash": "183cf1348154b0",
+   "actors": [
+    "Naiad Ship Hunter"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The naiad ship hunter designates a single creature they can see and hear, or one they're Tracking or Gathering Information about, as their prey. The naiad ship hunter gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey, to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey, and to Diplomacy checks to @UUID[Compendium.pf2e.actionspf2e.Item.Gather Information] about the prey. This effect lasts until they use Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "action:gather-information",
+        "hunted-prey"
+       ],
+       "selector": "diplomacy",
+       "slug": "hunt-prey-gather-information",
+       "type": "circumstance",
+       "value": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-1-broken-tusk-moon",
+   "name": "Hunt Prey",
+   "descriptionHash": "0ad901875df988",
+   "actors": [
+    "Pakano"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Pakano designates a single creature he can see and hear, or one he's Tracking, as his prey. He gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] his prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] his prey.</p>\n<p>The first time Pakano hits his designated prey in a round, he deals an additional 1d8 precision damage. Pakano also ignores the penalty for making ranged attacks within his second range increment.</p>\n<p>These effects last until Pakano uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-3-burning-tundra",
+   "name": "Hunt Prey",
+   "descriptionHash": "0d6018934db79b",
+   "actors": [
+    "Burning Mammoth Commando"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The commando designates a single creature they can see and hear, or one they're Tracking, as their prey. The commando gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] their prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] their prey. The first time the commando hits their designated prey in a round, they deal an additional 1d8 precision damage. The commando also ignores the penalty for making ranged attacks within the second range increment when attacking their prey. These effects last until the commando uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.FirstHitDamage",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-3-burning-tundra",
+   "name": "Hunt Prey",
+   "descriptionHash": "1c5bd5b2f482f1",
+   "actors": [
+    "Hegremon"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Hegremon designates a single creature he can see and hear, or one he's Tracking, as his prey. Hegremon has a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] his prey and a +2 circumstance bonus to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] his prey. He ignores the penalty to ranged attacks within his second range increment against his prey. The first time Hegremon hits his prey in a round, he inflicts an additional 2d8 precision damage. These effects last until Hegremon uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.FirstHitDamage",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 2,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "seven-dooms-for-sandpoint-bestiary",
+   "name": "Hunt Prey",
+   "descriptionHash": "17c4818379cd5d",
+   "actors": [
+    "Gurlunk"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Gurlunk designates a single creature he can see or hear, and gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] and @UUID[Compendium.pf2e.actionspf2e.Item.Track] that prey. He can only have one creature so designated at a time, and if he selects a new hunted prey, the previous designation ends.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-2-the-secret-of-deathstalk-tower",
+   "name": "Hunt Prey",
+   "descriptionHash": "01201136f7b433",
+   "actors": [
+    "Shalelu Andosana"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Shalelu designates a single creature she can see and hear, or one she's Tracking, as her prey. She gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey. The first time she hits her designated prey in a round, she deals an additional 2d8 precision damage. These effects last until she uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        {
+         "or": [
+          "action:seek",
+          "action:track"
+         ]
+        },
+        "hunted-prey"
+       ],
+       "selector": [
+        "perception",
+        "survival"
+       ],
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.FirstHitDamage",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 2,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-2-the-secret-of-deathstalk-tower",
+   "name": "Hunt Prey",
+   "descriptionHash": "07ce0becee059d",
+   "actors": [
+    "Spore Thrall"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The spore thrall designates a single creature they can see or hear as their prey. They gain a +2 circumstance bonus to Perception checks when they @UUID[Compendium.pf2e.actionspf2e.Item.Seek] their prey and ignore the penalty for making ranged attacks within their second range increment against the prey they're hunting. If the spore thrall uses Hunt Prey against a creature when they already have one designated, the previous creature loses the designation. The designation lasts for 24 hours.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-1-the-choosing",
+   "name": "Hunt Prey",
+   "descriptionHash": "03c0d354f0e969",
+   "actors": [
+    "Shaldar Falls-Far"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Shaldar Falls-Far designates a single creature she can see and hear, or one that she's Tracking, as her prey. She gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey. The first time she hits the designated prey in a round, she deals an additional 1d8 precision damage. She also ignores the penalty for making ranged attacks within her second range increment. These effects last until Shaldar Falls-Far uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+       "option": "first-attack",
+       "predicate": [
+        "hunted-prey"
+       ],
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-2-the-destiny-war",
+   "name": "Hunt Prey",
+   "descriptionHash": "090b143b52677d",
+   "actors": [
+    "The Prince of Wolves"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The Prince designates one or two targets he can see or hear as his prey. He gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] and @UUID[Compendium.pf2e.actionspf2e.Item.Track] his prey. If he uses Hunt Prey against a third creature when he already has two designated, a prior creature of his choice loses the designation. His designation lasts until his next daily preparations.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        {
+         "or": [
+          "action:seek",
+          "action:track"
+         ]
+        },
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-3-hurricanes-howl",
+   "name": "Hunt Prey",
+   "descriptionHash": "065afb45603889",
+   "actors": [
+    "Ajbal Kimon"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Ajbal designates a single creature he can see and hear, or one he's Tracking, as his prey. Ajbal gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] his prey and Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] his prey.</p>\n<p>The first time Ajbal hits his designated prey in a round, he deals an additional 2d8 precision damage. Ajbal also ignores the penalty for making ranged attacks within the second range increment when attacking his prey.</p>\n<p>These effects last until Ajbal uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 2,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-2-hoof-cinder-and-storm",
+   "name": "Hunt Prey",
+   "descriptionHash": "07e422eec24480",
+   "actors": [
+    "Moonstalker"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The moonstalker designates a single creature they can see and hear, or one they're Tracking, as their prey. The moonstalker gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey. The first time the moonstalker hits the designated prey in a round, they deal an additional 1d8 precision damage. The moonstalker also ignores the penalty for making ranged attacks within their second range increment. These effects last until the moonstalker uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "option": "hunt-prey",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "hunt-prey"
+       ],
+       "selector": "strike-damage"
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "hunt-prey",
+        {
+         "or": [
+          "action:seek",
+          "action:track"
+         ]
+        }
+       ],
+       "selector": [
+        "perception",
+        "survival"
+       ],
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "AdjustModifier",
+       "predicate": [
+        "target:range-increment:2",
+        "hunt-prey"
+       ],
+       "selector": "strike-attack-roll",
+       "slug": "range-penalty",
+       "suppress": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-3-destroyers-doom",
+   "name": "Hunt Prey",
+   "descriptionHash": "11347c0c3cdb04",
+   "actors": [
+    "Orc Hunter"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The orc hunter designates a single creature as their prey. They must be able to see or hear the prey, or must be tracking the prey during exploration. They gain a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] their prey and a +2 circumstance bonus to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] their prey. They also ignore the penalty for making ranged attacks within their second range increment against the prey. They can only have one creature designated as their prey at a time. If they use Hunt Prey against another creature, the prior creature loses the designation and the new prey gains the designation.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "option": "hunt-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "hunt-prey",
+        {
+         "or": [
+          "action:seek",
+          "action:track"
+         ]
+        }
+       ],
+       "selector": [
+        "perception",
+        "survival"
+       ],
+       "value": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-1-packbreaker",
+   "name": "Hunt Prey",
+   "descriptionHash": "0bea69eda8e2f0",
+   "actors": [
+    "Alyce Quinley"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Alyce designates a single creature as her prey and focuses her attacks against that creature. She must be able to see, hear, or otherwise detect the prey, or she must be tracking the prey during exploration. She gains a +2 circumstance bonus to Perception checks when she Seeks her prey and a +2 circumstance bonus to Survival checks when she @UUID[Compendium.pf2e.actionspf2e.Item.Track]{Tracks} her prey. Alyce also ignores the penalty for making ranged attacks within her second range increment against the prey she's hunting. Alyce can only have one creature designated as her prey at a time. If she uses Hunt Prey against a creature when she already has a creature designated, the prior creature loses the designation and the new prey gains the designation. Her designation lasts until her next daily preparations.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "predicate": [
+        "hunted-prey",
+        {
+         "or": [
+          "action:seek",
+          "action:track"
+         ]
+        }
+       ],
+       "selector": [
+        "perception",
+        "survival"
+       ],
+       "type": "circumstance",
+       "value": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-1-packbreaker",
+   "name": "Hunt Prey",
+   "descriptionHash": "16db0c4e4acf9c",
+   "actors": [
+    "Inrik Vanderholl"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The tracker designates a single creature they can see and hear, or one they're Tracking, as their prey. The tracker gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey.</p>\n<p>The first time the tracker hits the designated prey in a round, they deal an additional 1d8 precision damage. The tracker also ignores the penalty for making ranged attacks within their second range increment.</p>\n<p>These effects last until the tracker uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "book-3-shepherd-of-decay",
+   "name": "Hunt Prey",
+   "descriptionHash": "1c1923c266a10e",
+   "actors": [
+    "Wildwood Sentry"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The sentry designates a single creature they can see and hear, or one they're Tracking, as their prey. The sentry gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey.</p>\n<p>The first time the sentry hits the designated prey in a round, they deal an additional 1d8 precision damage. The sentry also ignores the penalty for making ranged attacks within their second range increment against the prey they're hunting.</p>\n<p>These effects last until the sentry uses Hunt Prey again.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+       "option": "hunted-prey",
+       "toggleable": true
+      },
+      {
+       "domain": "ranged-attack-roll",
+       "key": "RollOption",
+       "option": "ignore-range-penalty:2",
+       "predicate": [
+        "hunted-prey"
+       ]
+      },
+      {
+       "key": "RollOption",
+       "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+       "option": "first-attack",
+       "toggleable": true
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+       "predicate": [
+        "action:seek",
+        "hunted-prey"
+       ],
+       "selector": "perception",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "key": "FlatModifier",
+       "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+       "predicate": [
+        "action:track",
+        "hunted-prey"
+       ],
+       "selector": "survival",
+       "type": "circumstance",
+       "value": 2
+      },
+      {
+       "category": "precision",
+       "diceNumber": 1,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "first-attack"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "3-of-blood-and-faith",
+   "name": "Hunt Will",
+   "descriptionHash": "1e6a9a5619afa2",
+   "actors": [
+    "Moldering Steed"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunt Will",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Hunt Will",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Hunt Will"
+     },
+     "description": {
+      "value": "<p>The moldering steed designates the living creature with the highest Will modifier within 120 feet as its prey. The steed gains a +2 circumstance bonus to Perception checks to @UUID[Compendium.pf2e.actionspf2e.Item.Seek] the prey and to Survival checks to @UUID[Compendium.pf2e.actionspf2e.Item.Track] the prey. The first time the steed hits its designated prey in a round, it deals an additional 1d8 precision damage. These effects last until the steed uses Hunt Will again.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "mercenary",
+   "name": "Hunter's Onslaught",
+   "descriptionHash": "0f6e5f32feff74",
+   "actors": [
+    "Monster Hunter",
+    "Silkwasp Bandit"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Hunter's Onslaught",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "PT1H",
+      "value": 1
+     },
+     "selfEffect": {
+      "name": "Effect: Hunter's Onslaught",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Hunter's Onslaught"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per hour</p>\n<p><strong>Requirements</strong> The monster hunter isn't @UUID[Compendium.pf2e.conditionitems.Item.Fatigued]</p><hr /><p><strong>Effect</strong> The monster hunter leads an attack against their monstrous foe. The monster hunter chooses an enemy they can see that qualifies as their favored game. The monster hunter becomes @UUID[Compendium.pf2e.conditionitems.Item.Fascinated] by that creature and gains 10 temporary Hit Points that last as long as the onslaught does. During the onslaught, the hunter gains a +8 status bonus to damage rolls against the designated enemy, and allies in a 30-foot aura around the hunter gain half that bonus. The onslaught lasts for 1 minute or until either the monster hunter or the designated creature falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious].</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "book-1-punks-in-a-powder-keg",
+   "name": "Lawbringer",
+   "descriptionHash": "005b427babeb8a",
+   "actors": [
+    "Gunmarshal"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Lawbringer",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Lawbringer",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Lawbringer"
+     },
+     "description": {
+      "value": "<p>The gunmarshal marks a foe for judgment, granting the gunmarshal a +10-foot circumstance bonus to Speed when moving toward that creature.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "book-3-the-smoking-gun",
+   "name": "Lawbringer",
+   "descriptionHash": "1539c2c1bb0ae3",
+   "actors": [
+    "Atticus",
+    "Corrupt Shieldmarshal (Clan Pistol)",
+    "Corrupt Shieldmarshal (Jezail)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Lawbringer",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Lawbringer",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Lawbringer"
+     },
+     "description": {
+      "value": "<p>The shieldmarshal marks a foe for judgment, granting the shieldmarshal a +10-foot circumstance bonus to Speed whenever it Strides toward that creature. The shieldmarshal's Strikes against that creature deal an additional 2d8 precision damage.</p>"
+     },
+     "rules": [
+      {
+       "category": "precision",
+       "diceNumber": 2,
+       "dieSize": "d8",
+       "key": "DamageDice",
+       "predicate": [
+        "target:mark:lawbringer"
+       ],
+       "selector": "strike-damage"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "4-13",
+   "name": "Pinpoint Weakness",
+   "descriptionHash": "135e1283ef90e8",
+   "actors": [
+    "Tsimaan"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Pinpoint Weakness",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Tsimaan points out a weakness of a creature within 30 feet. Tsimaan and all allies that can see and hear her gain a +1 status bonus to their attack and damage rolls against that creature until the beginning of her next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Pinpoint Weakness]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "villain",
+   "name": "Sight Prey",
+   "descriptionHash": "09c3a0e276db74",
+   "actors": [
+    "Warmonger"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Sight Prey",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Sight Prey",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Sight Prey"
+     },
+     "description": {
+      "value": "<p>The warmonger singles out one enemy to bring down with ranged attacks until the end of the current turn. The warmonger's ranged Strikes against that creature gain a +1 circumstance bonus to the attack roll and deal an extra 3d6 precision damage. Each time the warmonger hits that creature with a ranged Strike, the creature takes a –10-foot penalty to its Speeds for 1 minute and falls 20 feet if it's flying.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Sight Prey (Speed Penalty)]</p>"
+     },
+     "rules": []
+    }
+   }
+  }
+ ],
+ "effects": {
+  "KuCh1JGrAidkKBav": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Challenge Foe",
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "slug": "challenge-foe"
+    }
+   ]
+  },
+  "uqjx1bwYduHwwC7d": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Guiding Words",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "slug": "guiding-words"
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "target:mark:guiding-words"
+     ],
+     "selector": [
+      "attack",
+      "damage"
+     ],
+     "type": "status",
+     "value": 1
+    }
+   ]
+  },
+  "izuJvgHjqI6kQNbK": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Denounce",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "slug": "denounce"
+    },
+    {
+     "category": "precision",
+     "diceNumber": 1,
+     "dieSize": "d4",
+     "key": "DamageDice",
+     "predicate": [
+      "target:mark:denounce"
+     ],
+     "selector": "strike-damage"
+    }
+   ]
+  },
+  "wxu8CmL75ZxhCJmG": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Guiding Words (Guide)",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "slug": "guiding-words"
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "target:mark:guiding-words"
+     ],
+     "selector": "attack",
+     "type": "circumstance",
+     "value": 1
+    }
+   ]
+  },
+  "MeXyXqWY9qN42bSQ": {
+   "pack": "feat-effects",
+   "name": "Effect: Hunt Prey",
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "slug": "hunted-prey"
+    }
+   ]
+  },
+  "OBzvZ9LoZLiPyHEW": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Magnificent…!",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "slug": "magnificent"
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "target:mark:magnificent"
+     ],
+     "selector": [
+      "attack",
+      "damage"
+     ],
+     "type": "status",
+     "value": 1
+    },
+    {
+     "category": "precision",
+     "diceNumber": 3,
+     "dieSize": "d6",
+     "key": "DamageDice",
+     "predicate": [
+      "self:signature:{item|origin.signature}",
+      "target:mark:magnificent"
+     ],
+     "selector": "strike-damage"
+    }
+   ]
+  },
+  "lgXXJFF0JstWTwom": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Engaging Duel (Unengaged Target)",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "AdjustModifier",
+     "mode": "upgrade",
+     "selector": "all",
+     "slug": "engaging-duel",
+     "value": 2
+    }
+   ]
+  },
+  "Lingp4fGpZuj9eJB": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Engaging Duel",
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "slug": "engaging-duel"
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      {
+       "or": [
+        "target:mark:engaging-duel",
+        "origin:mark:engaging-duel"
+       ]
+      }
+     ],
+     "selector": [
+      "strike-attack-roll",
+      "reflex-dc",
+      "fortitude-dc",
+      "will-dc"
+     ],
+     "slug": "engaging-duel",
+     "type": "circumstance",
+     "value": 1
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      {
+       "nor": [
+        "target:mark:engaging-duel",
+        "origin:mark:engaging-duel"
+       ]
+      }
+     ],
+     "selector": [
+      "attack",
+      "skill-check",
+      "saving-throw"
+     ],
+     "slug": "engaging-duel-other",
+     "type": "circumstance",
+     "value": -1
+    }
+   ]
+  },
+  "rZR7o9uj598vLVaY": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Evoke Fault",
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "attack-roll"
+     ],
+     "type": "status",
+     "value": 1
+    },
+    {
+     "category": "precision",
+     "diceNumber": 1,
+     "dieSize": "d6",
+     "key": "DamageDice",
+     "selector": "strike-damage"
+    }
+   ]
+  },
+  "9Uwt9cfXOKAl8cD5": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Hunt Will",
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "slug": "hunt-will"
+    },
+    {
+     "key": "RollOption",
+     "label": "PF2E.SpecificRule.HuntPrey.TargetHuntedPrey",
+     "option": "target:mark:hunt-will",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "label": "PF2E.SpecificRule.HuntPrey.SeekHuntedPrey",
+     "predicate": [
+      "action:seek",
+      "target:mark:hunt-will"
+     ],
+     "selector": "perception",
+     "type": "circumstance",
+     "value": 2
+    },
+    {
+     "key": "FlatModifier",
+     "label": "PF2E.SpecificRule.HuntPrey.TrackHuntedPrey",
+     "predicate": [
+      "action:track",
+      "target:mark:hunt-will"
+     ],
+     "selector": "survival",
+     "type": "circumstance",
+     "value": 2
+    },
+    {
+     "key": "RollOption",
+     "label": "PF2E.SpecificRule.Ranger.HuntersEdge.FirstAttack",
+     "option": "first-attack",
+     "toggleable": true
+    },
+    {
+     "category": "precision",
+     "diceNumber": 1,
+     "dieSize": "d8",
+     "key": "DamageDice",
+     "predicate": [
+      "first-attack"
+     ],
+     "selector": "strike-damage"
+    }
+   ]
+  },
+  "2eQDm7Oor2hSZKyf": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Hunter's Onslaught",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "predicate": [
+      "self:signature:{item|origin.signature}"
+     ],
+     "slug": "hunters-onslaught"
+    },
+    {
+     "key": "RollOption",
+     "option": "target:mark:hunters-onslaught",
+     "predicate": [
+      {
+       "not": "self:signature:{item|origin.signature}"
+      }
+     ],
+     "toggleable": true
+    },
+    {
+     "effects": [
+      {
+       "affects": "allies",
+       "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Hunter's Onslaught"
+      }
+     ],
+     "key": "Aura",
+     "predicate": [
+      "self:signature:{item|origin.signature}"
+     ],
+     "radius": 30,
+     "traits": [
+      "emotion",
+      "mental"
+     ]
+    },
+    {
+     "flag": "huntersOnslaught",
+     "inMemoryOnly": true,
+     "key": "GrantItem",
+     "predicate": [
+      "self:signature:{item|origin.signature}"
+     ],
+     "uuid": "Compendium.pf2e.conditionitems.Item.Fascinated"
+    },
+    {
+     "key": "TempHP",
+     "predicate": [
+      "self:signature:{item|origin.signature}"
+     ],
+     "value": 10
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "target:mark:hunters-onslaught"
+     ],
+     "selector": "damage",
+     "slug": "hunters-onslaught",
+     "type": "status",
+     "value": 8
+    },
+    {
+     "key": "AdjustModifier",
+     "mode": "multiply",
+     "predicate": [
+      {
+       "not": "self:signature:{item|origin.signature}"
+      }
+     ],
+     "selector": "damage",
+     "slug": "hunters-onslaught",
+     "value": "0.5"
+    }
+   ]
+  },
+  "bRYIsyDIsZNaLUEe": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Lawbringer",
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "slug": "lawbringer"
+    },
+    {
+     "key": "RollOption",
+     "label": "PF2E.NPCAbility.Shieldmarshal.LawbringerSpeedLabel",
+     "option": "lawbringer-speed",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "lawbringer-speed"
+     ],
+     "selector": "land-speed",
+     "type": "circumstance",
+     "value": 10
+    }
+   ]
+  },
+  "Il7YN8zlu3dfw3IE": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Pinpoint Weakness",
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "label": "Pinpoint Weakness",
+     "selector": [
+      "attack",
+      "damage"
+     ],
+     "type": "status",
+     "value": 1
+    }
+   ]
+  },
+  "WK55ybwI2Tn5OW5x": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Sight Prey (Speed Penalty)",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": "all-speeds",
+     "value": "-10*@item.badge.value"
+    }
+   ]
+  },
+  "tuFMtIJXeI4yAXeD": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Sight Prey",
+   "duration": {
+    "expiry": "turn-end",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 0
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "slug": "sight-prey"
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "target:mark:sight-prey"
+     ],
+     "selector": "ranged-strike-attack-roll",
+     "type": "circumstance",
+     "value": 1
+    },
+    {
+     "category": "precision",
+     "diceNumber": 3,
+     "dieSize": "d6",
+     "key": "DamageDice",
+     "predicate": [
+      "target:mark:sight-prey"
+     ],
+     "selector": "ranged-strike-damage"
+    },
+    {
+     "key": "Note",
+     "outcome": [
+      "criticalSuccess",
+      "success"
+     ],
+     "predicate": [
+      "target:mark:sight-prey"
+     ],
+     "selector": "ranged-strike-attack-roll",
+     "text": "PF2E.NPCAbility.Warmonger.SightPrey.Note",
+     "title": "{item|name}",
+     "visibility": "owner"
+    }
+   ]
+  }
+ },
+ "effectsByName": {
+  "bestiary-effects|Effect: Challenge Foe": "KuCh1JGrAidkKBav",
+  "bestiary-effects|Effect: Guiding Words": "uqjx1bwYduHwwC7d",
+  "bestiary-effects|Effect: Denounce": "izuJvgHjqI6kQNbK",
+  "bestiary-effects|Effect: Guiding Words (Guide)": "wxu8CmL75ZxhCJmG",
+  "feat-effects|Effect: Hunt Prey": "MeXyXqWY9qN42bSQ",
+  "bestiary-effects|Effect: Magnificent…!": "OBzvZ9LoZLiPyHEW",
+  "bestiary-effects|Effect: Engaging Duel (Unengaged Target)": "lgXXJFF0JstWTwom",
+  "bestiary-effects|Effect: Engaging Duel": "Lingp4fGpZuj9eJB",
+  "bestiary-effects|Effect: Evoke Fault": "rZR7o9uj598vLVaY",
+  "bestiary-effects|Effect: Hunt Will": "9Uwt9cfXOKAl8cD5",
+  "bestiary-effects|Effect: Hunter's Onslaught": "2eQDm7Oor2hSZKyf",
+  "bestiary-effects|Effect: Lawbringer": "bRYIsyDIsZNaLUEe",
+  "bestiary-effects|Effect: Pinpoint Weakness": "Il7YN8zlu3dfw3IE",
+  "bestiary-effects|Effect: Sight Prey (Speed Penalty)": "WK55ybwI2Tn5OW5x",
+  "bestiary-effects|Effect: Sight Prey": "tuFMtIJXeI4yAXeD"
+ }
+}
