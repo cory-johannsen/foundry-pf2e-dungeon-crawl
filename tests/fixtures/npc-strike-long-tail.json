@@ -1,16 +1,16 @@
 {
- "source": "pf2e compiled bestiary packs (Bestiary 1-3, Monster Core 1-2; 1433 NPC actors scanned): active 1-3 action NPC abilities mentioning a Strike that parseStrikePlusAbility does not offer, grouped by name and ranked by creatures x encounter frequency.",
+ "source": "pf2e compiled bestiary packs (Bestiary 1-3, Monster Core 1-2; 1410 NPC actors scanned): active 1-3 action NPC abilities mentioning a Strike that parseStrikePlusAbility does not offer, grouped by name and ranked by creatures x encounter frequency.",
  "counts": {
-  "total": 458,
+  "total": 449,
   "byFamily": {
    "interactThenStrike": 1,
-   "oneOffRider": 441,
+   "oneOffRider": 432,
    "strikeEquipment": 16
   },
   "byReason": {
    "equipment-effect": 16,
    "interact-then-strike": 1,
-   "one-off-rider": 351,
+   "one-off-rider": 342,
    "unrecognized-trigger": 90
   }
  },
@@ -887,7 +887,7 @@
      "_id": "ioAkNiCDsnaxL5mw",
      "img": "systems/pf2e/icons/default-icons/action.svg",
      "name": "Absorb Wraith",
-     "sort": 500000,
+     "sort": 600000,
      "system": {
       "actionType": {
        "value": "action"
@@ -897,7 +897,7 @@
       },
       "category": "offensive",
       "description": {
-       "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The war wraith extends their hand toward another wraith creature within 100 feet. The target wraith dissolves and streaks toward the war wraith in a straight line, dealing @Damage[3d10[void]] damage to each creature along the line with a @Check[fortitude|dc:28|basic] save. The war wraith absorbs the essence of the target wraith, becoming @UUID[Compendium.pf2e.conditionitems.Item.Quickened] for 1 minute. They can use their extra action only to Fly or Strike. An unwilling target can resist being absorbed if it succeeds at a @Check[will|dc:28] save.</p>"
+       "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The war wraith extends their hand toward another wraith creature within 100 feet. The target wraith dissolves and streaks toward the war wraith in a straight line, dealing @Damage[3d10[void]|options:area-damage] damage to each creature along the line with a @Check[fortitude|dc:28|basic|options:area-effect] save. The war wraith absorbs the essence of the target wraith, becoming @UUID[Compendium.pf2e.conditionitems.Item.Quickened] for 1 minute. They can use their extra action only to Fly or Strike. An unwilling target can resist being absorbed if it succeeds at a @Check[will|dc:28] save.</p>"
       },
       "frequency": {
        "max": 1,
@@ -1217,7 +1217,7 @@
      "_id": "H9XeL3LQ06KgkEE1",
      "img": "systems/pf2e/icons/actions/TwoActions.webp",
      "name": "Frenzy",
-     "sort": 2000000,
+     "sort": 2100000,
      "system": {
       "actionType": {
        "value": "action"
@@ -1619,14 +1619,31 @@
       },
       "category": "offensive",
       "description": {
-       "value": "<p>The clockwork dragon attacks with the sharp point of its tail.</p>\n<p>It makes a tail Strike against each creature in a @Template[line|distance:20], rolling the attack roll once and applying the result to each target. Any creature hit takes @Damage[4d6[bleed]] (@Damage[(2*4d6)[bleed]] on a critical hit). This counts as two attacks for the dragon's multiple attack penalty.</p>"
+       "value": "<p>The clockwork dragon attacks with the sharp point of its tail. It makes a tail Strike against each creature in a @Template[line|distance:20], rolling the attack roll once and applying the result to each target. Any creature that takes damage also takes 4d6 persistent bleed damage (doubled on a critical hit). This counts as two attacks for the dragon's multiple attack penalty.</p>"
       },
       "publication": {
        "license": "OGL",
        "remaster": false,
        "title": ""
       },
-      "rules": [],
+      "rules": [
+       {
+        "domain": "damage",
+        "key": "RollOption",
+        "option": "spearing-tail",
+        "toggleable": true
+       },
+       {
+        "damageType": "bleed",
+        "diceNumber": 4,
+        "dieSize": "d6",
+        "key": "DamageDice",
+        "predicate": [
+         "spearing-tail"
+        ],
+        "selector": "tail-damage"
+       }
+      ],
       "slug": null,
       "traits": {
        "value": []
@@ -1944,52 +1961,6 @@
       "rules": [],
       "slug": null,
       "traits": {
-       "value": []
-      }
-     },
-     "type": "action"
-    },
-    "family": "oneOffRider",
-    "reason": "one-off-rider",
-    "shape": null
-   }
-  },
-  {
-   "name": "Sudden Charge",
-   "family": "oneOffRider",
-   "reason": "one-off-rider",
-   "creaturesSharingAbilityName": 3,
-   "encounterFrequency": 3,
-   "score": 9,
-   "sample": {
-    "pack": "pathfinder-bestiary-3",
-    "actor": "kishi",
-    "name": "Sudden Charge",
-    "item": {
-     "_id": "3vdP680iRFJVfvwV",
-     "img": "systems/pf2e/icons/actions/TwoActions.webp",
-     "name": "Sudden Charge",
-     "sort": 700000,
-     "system": {
-      "actionType": {
-       "value": "action"
-      },
-      "actions": {
-       "value": 2
-      },
-      "category": "offensive",
-      "description": {
-       "value": "<p>The kishi Strides twice. If they end their movement within melee reach of at least one enemy, they can make a melee Strike against that enemy.</p>"
-      },
-      "publication": {
-       "license": "OGL",
-       "remaster": false,
-       "title": ""
-      },
-      "rules": [],
-      "slug": null,
-      "traits": {
-       "rarity": "common",
        "value": []
       }
      },
@@ -2553,80 +2524,6 @@
    }
   },
   {
-   "name": "Bully's Bludgeon",
-   "family": "oneOffRider",
-   "reason": "one-off-rider",
-   "creaturesSharingAbilityName": 2,
-   "encounterFrequency": 2,
-   "score": 4,
-   "sample": {
-    "pack": "pathfinder-bestiary-2",
-    "actor": "spriggan-bully",
-    "name": "Bully's Bludgeon",
-    "item": {
-     "_id": "5CgVbeYygEXhZf6y",
-     "img": "systems/pf2e/icons/actions/OneAction.webp",
-     "name": "Bully's Bludgeon",
-     "sort": 1100000,
-     "system": {
-      "actionType": {
-       "value": "action"
-      },
-      "actions": {
-       "value": 1
-      },
-      "category": "offensive",
-      "description": {
-       "value": "<p>The spriggan bully makes a morningstar Strike with a +2 circumstance bonus to its attack roll. This attack is nonlethal.</p>"
-      },
-      "publication": {
-       "license": "OGL",
-       "remaster": false,
-       "title": ""
-      },
-      "rules": [
-       {
-        "key": "RollOption",
-        "option": "bullys-bludgeon",
-        "toggleable": true
-       },
-       {
-        "key": "FlatModifier",
-        "predicate": [
-         "bullys-bludgeon"
-        ],
-        "selector": "morningstar-attack",
-        "type": "circumstance",
-        "value": 2
-       },
-       {
-        "itemType": "melee",
-        "key": "ItemAlteration",
-        "mode": "add",
-        "predicate": [
-         "bullys-bludgeon",
-         "item:slug:morningstar"
-        ],
-        "property": "traits",
-        "value": "nonlethal"
-       }
-      ],
-      "slug": null,
-      "traits": {
-       "rarity": "common",
-       "value": [
-        "nonlethal"
-       ]
-      }
-     },
-     "type": "action"
-    },
-    "family": "oneOffRider",
-    "reason": "one-off-rider",
-    "shape": null
-   }
-  },
-  {
    "name": "Combat Grab",
    "family": "oneOffRider",
    "reason": "unrecognized-trigger",
@@ -2773,52 +2670,6 @@
        "value": [
         "unholy"
        ]
-      }
-     },
-     "type": "action"
-    },
-    "family": "oneOffRider",
-    "reason": "one-off-rider",
-    "shape": null
-   }
-  },
-  {
-   "name": "Frenzy Pheromone",
-   "family": "oneOffRider",
-   "reason": "one-off-rider",
-   "creaturesSharingAbilityName": 2,
-   "encounterFrequency": 2,
-   "score": 4,
-   "sample": {
-    "pack": "pathfinder-bestiary",
-    "actor": "hive-mother",
-    "name": "Frenzy Pheromone",
-    "item": {
-     "_id": "2QnPX6haUy6RjKvT",
-     "img": "systems/pf2e/icons/actions/TwoActions.webp",
-     "name": "Frenzy Pheromone",
-     "sort": 600000,
-     "system": {
-      "actionType": {
-       "value": "action"
-      },
-      "actions": {
-       "value": 2
-      },
-      "category": "offensive",
-      "description": {
-       "value": "<p>The hive mother unleashes a pheromone that causes all other ankhravs within a @Template[emanation|distance:100] to become @UUID[Compendium.pf2e.conditionitems.Item.Quickened]{Quickened 1} until the start of the hive mother's next turn, and they can use the extra action only for Burrow, Stride, or Strike actions.</p>\n<p>The hive mother can't unleash the pheromone again for [[/gmr 1d4 #Recharge Frenzy Pheromone]]{1d4 rounds}.</p>"
-      },
-      "publication": {
-       "license": "OGL",
-       "remaster": false,
-       "title": ""
-      },
-      "rules": [],
-      "slug": null,
-      "traits": {
-       "rarity": "common",
-       "value": []
       }
      },
      "type": "action"
@@ -3200,6 +3051,52 @@
        "license": "ORC",
        "remaster": true,
        "title": ""
+      },
+      "rules": [],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": []
+      }
+     },
+     "type": "action"
+    },
+    "family": "oneOffRider",
+    "reason": "one-off-rider",
+    "shape": null
+   }
+  },
+  {
+   "name": "Sudden Charge",
+   "family": "oneOffRider",
+   "reason": "one-off-rider",
+   "creaturesSharingAbilityName": 2,
+   "encounterFrequency": 2,
+   "score": 4,
+   "sample": {
+    "pack": "pathfinder-monster-core",
+    "actor": "catfolk-pouncer",
+    "name": "Sudden Charge",
+    "item": {
+     "_id": "LbGQE0qrzbORDYH9",
+     "img": "systems/pf2e/icons/actions/TwoActions.webp",
+     "name": "Sudden Charge",
+     "sort": 700000,
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 2
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p>The catfolk pouncer Strides up to double their Speed. If the catfolk ends their movement within melee reach of at least one enemy, they can make a melee Strike against that enemy.</p>"
+      },
+      "publication": {
+       "license": "ORC",
+       "remaster": true,
+       "title": "Pathfinder Monster Core"
       },
       "rules": [],
       "slug": null,
@@ -3758,7 +3655,7 @@
      "_id": "EkUXODIcewWOk6qH",
      "img": "systems/pf2e/icons/actions/OneAction.webp",
      "name": "Freeze Shell",
-     "sort": 500000,
+     "sort": 400000,
      "system": {
       "actionType": {
        "value": "action"
@@ -3768,14 +3665,112 @@
       },
       "category": "offensive",
       "description": {
-       "value": "<p>The ledalusca freezes their surface into a translucent, faintly colored ice sculpture matching the mirror image of a Medium creature or object they have seen before. While in this form, instead of a wave, they have the following Strike:</p>\n<p><strong>Melee</strong> <span class=\"action-glyph\">a</span> ice shell [[/r 1d20+10 #Ice Shell]]{+10}/[[/r 1d20+5 #Ice Shell]]{+5}/[[/r 1d20+0 #Ice Shell]]{+0}, <strong>Damage</strong> @Damage[1d4[cold]] damage</p>\n<p>The physical damage is a type that matches the new shape of the ledalusca's frozen shell. The ledalusca can revert to their liquid form by taking this action again.</p>"
+       "value": "<p>The ledalusca freezes their surface into a translucent, faintly colored ice sculpture matching the mirror image of a Medium creature or object they have seen before. While in this form, instead of a wave, they have the following Strike:</p>\n<p><strong>Melee</strong> <span class=\"action-glyph\">1</span> ice shell +10, Damage 1d6+4 physical plus 1d4 cold</p>\n<p>The physical damage is a type that matches the new shape of the ledalusca's frozen shell. The ledalusca can revert to their liquid form by taking this action again.</p>"
       },
       "publication": {
        "license": "OGL",
        "remaster": false,
        "title": ""
       },
-      "rules": [],
+      "rules": [
+       {
+        "key": "RollOption",
+        "option": "freeze-shell",
+        "suboptions": [
+         {
+          "label": "PF2E.TraitBludgeoning",
+          "value": "bludgeoning"
+         },
+         {
+          "label": "PF2E.TraitPiercing",
+          "value": "piercing"
+         },
+         {
+          "label": "PF2E.TraitSlashing",
+          "value": "slashing"
+         }
+        ],
+        "toggleable": true
+       },
+       {
+        "attackModifier": 10,
+        "category": "unarmed",
+        "damage": {
+         "base": {
+          "damageType": "bludgeoning",
+          "dice": 1,
+          "die": "d6",
+          "modifier": 4
+         }
+        },
+        "key": "Strike",
+        "label": "PF2E.BattleForm.Attack.Wave",
+        "predicate": [
+         {
+          "not": "freeze-shell"
+         }
+        ],
+        "slug": "wave",
+        "traits": [
+         "unarmed"
+        ]
+       },
+       {
+        "key": "Note",
+        "predicate": [
+         {
+          "not": "freeze-shell"
+         }
+        ],
+        "selector": "{item|id}-attack",
+        "text": "<p><strong><span class=\"action-glyph\">1</span> @Localize[PF2E.AttackEffectPush]</strong> (@Localize[PF2E.BattleForm.Attack.Wave])</p>@Localize[PF2E.NPC.Abilities.Glossary.Push]",
+        "visibility": "owner"
+       },
+       {
+        "attackModifier": 10,
+        "category": "unarmed",
+        "damage": {
+         "base": {
+          "damageType": "untyped",
+          "dice": 1,
+          "die": "d6",
+          "modifier": 4
+         }
+        },
+        "key": "Strike",
+        "label": "PF2E.BattleForm.Attack.IceShell",
+        "predicate": [
+         "freeze-shell"
+        ],
+        "slug": "ice-shell",
+        "traits": [
+         "unarmed"
+        ]
+       },
+       {
+        "damageType": "cold",
+        "diceNumber": 1,
+        "dieSize": "d4",
+        "key": "DamageDice",
+        "predicate": [
+         "freeze-shell"
+        ],
+        "selector": "{item|id}-damage"
+       },
+       {
+        "key": "DamageAlteration",
+        "mode": "override",
+        "predicate": [
+         "freeze-shell"
+        ],
+        "property": "damage-type",
+        "selectors": [
+         "{item|id}-damage"
+        ],
+        "slug": "base",
+        "value": "{item|flags.system.rulesSelections.freezeShell}"
+       }
+      ],
       "slug": null,
       "traits": {
        "rarity": "common",
@@ -4051,7 +4046,7 @@
       },
       "category": "offensive",
       "description": {
-       "value": "<p><strong>Requirements</strong> The granitescale's last action was a successful longspear Strike</p>\n<hr />\n<p><strong>Effect</strong> The granitescale rattles the base of their spear, attempting an Intimidation check to @UUID[Compendium.pf2e.actionspf2e.Item.Demoralize] all enemies within 30 feet (compare the check result to the targets' Will DCs individually).</p>"
+       "value": "<p><strong>Requirements</strong> The granitescale's last action was a successful longspear Strike</p>\n<hr />\n<p><strong>Effect</strong> The granitescale rattles the base of their spear, attempting an Intimidation check to [[/act demoralize]] all enemies within @Template[emanation|distance:30]{30 feet} (compare the check result to the targets' Will DCs individually).</p>"
       },
       "publication": {
        "license": "ORC",
@@ -4456,7 +4451,7 @@
       },
       "category": "offensive",
       "description": {
-       "value": "<p>The giant badger enters a state of pure rage that lasts for 1 minute, until there are no enemies it can perceive, or until it falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious], whichever comes first.</p>\n<p>While raging, the giant badger has AC 17, its jaws Strike deals 1d8+8 damage, and its claw Strike deals 1d6+6 damage. While raging, the giant badger also can't use actions that have the concentrate trait except for @UUID[Compendium.pf2e.actionspf2e.Item.Seek].</p>\n<p>After it has stopped raging, a giant badger can't use Badger Rage again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.Effect: Rage]</p>"
+       "value": "<p>The giant badger enters a state of pure rage that lasts for 1 minute, until there are no enemies it can perceive, or until it falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious], whichever comes first.</p>\n<p>While raging, the giant badger has AC 17, its jaws Strike deals 1d8+8 damage, and its claw Strike deals 1d6+6 damage. While raging, the giant badger also can't use actions that have the concentrate trait except for @UUID[Compendium.pf2e.actionspf2e.Item.Seek].</p>\n<p>After it has stopped raging, a giant badger can't use Badger Rage again for 1 minute.</p>"
       },
       "publication": {
        "license": "OGL",
@@ -4495,6 +4490,10 @@
         "value": 0
        }
       ],
+      "selfEffect": {
+       "name": "Effect: Rage",
+       "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Rage"
+      },
       "slug": null,
       "traits": {
        "value": [
@@ -4907,7 +4906,7 @@
       },
       "category": "offensive",
       "description": {
-       "value": "<p><strong>Requirements</strong> The kadamel hit with a stone axe Strike during its most recent action</p><hr /><p><strong>Effect</strong> The kadamel's axe explodes into calcifying powder. The creature the axe hit and each non-archon creature in a @Template[type:emanation|distance:5] must succeed at a @Check[fortitude|dc:38] save or become @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute. If the creature was already slowed by one of the kadamel's abilities, a failed save causes it to be petrifed permanently.</p>"
+       "value": "<p><strong>Requirements</strong> The kadamel hit with a stone axe Strike during its most recent action</p><hr /><p><strong>Effect</strong> The kadamel's axe explodes into calcifying powder. The creature the axe hit and each non-archon creature in a @Template[type:emanation|distance:5] must succeed at a @Check[fortitude|dc:38|options:area-effect,inflicts:slowed,inflicts:petrified] save or become @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute. If the creature was already slowed by one of the kadamel's abilities, a failed save causes it to be @UUID[Compendium.pf2e.conditionitems.Item.Petrified] permanently.</p>"
       },
       "publication": {
        "license": "OGL",
@@ -5152,52 +5151,6 @@
       ],
       "slug": null,
       "traits": {
-       "value": []
-      }
-     },
-     "type": "action"
-    },
-    "family": "oneOffRider",
-    "reason": "one-off-rider",
-    "shape": null
-   }
-  },
-  {
-   "name": "Chain Shot",
-   "family": "oneOffRider",
-   "reason": "one-off-rider",
-   "creaturesSharingAbilityName": 1,
-   "encounterFrequency": 1,
-   "score": 1,
-   "sample": {
-    "pack": "pathfinder-bestiary-3",
-    "actor": "bone-ship",
-    "name": "Chain Shot",
-    "item": {
-     "_id": "lsECqEvllEKtOv5g",
-     "img": "systems/pf2e/icons/actions/OneAction.webp",
-     "name": "Chain Shot",
-     "sort": 900000,
-     "system": {
-      "actionType": {
-       "value": "action"
-      },
-      "actions": {
-       "value": 1
-      },
-      "category": "offensive",
-      "description": {
-       "value": "<p>The bone ship makes a special bone cannon Strike, firing a chain made of bones. A creature hit by this Strike is @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] by the chain ([[/act escape dc=41]]).</p>\n<p>The bone ship can use Interact actions to reel in a grabbed creature 50 feet per action spent, and when the ship moves, it pulls the grabbed creature along with it.</p>"
-      },
-      "publication": {
-       "license": "OGL",
-       "remaster": false,
-       "title": ""
-      },
-      "rules": [],
-      "slug": null,
-      "traits": {
-       "rarity": "common",
        "value": []
       }
      },
@@ -5608,55 +5561,6 @@
       "slug": null,
       "traits": {
        "value": []
-      }
-     },
-     "type": "action"
-    },
-    "family": "oneOffRider",
-    "reason": "one-off-rider",
-    "shape": null
-   }
-  },
-  {
-   "name": "Concussive Blow",
-   "family": "oneOffRider",
-   "reason": "one-off-rider",
-   "creaturesSharingAbilityName": 1,
-   "encounterFrequency": 1,
-   "score": 1,
-   "sample": {
-    "pack": "pathfinder-bestiary-3",
-    "actor": "harmona",
-    "name": "Concussive Blow",
-    "item": {
-     "_id": "UuZpaLnXCCuS5ijA",
-     "img": "systems/pf2e/icons/actions/TwoActions.webp",
-     "name": "Concussive Blow",
-     "sort": 600000,
-     "system": {
-      "actionType": {
-       "value": "action"
-      },
-      "actions": {
-       "value": 2
-      },
-      "category": "offensive",
-      "description": {
-       "value": "<p>The harmona makes a beak Strike, channeling disruptive sound waves into the blow. On a hit, the target must succeed at a @Check[fortitude|dc:30] save or become @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1} (@UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 2} on a critical failure).</p>\n<p>After this Strike, the harmona can Fly up to half their fly Speed.</p>"
-      },
-      "publication": {
-       "license": "OGL",
-       "remaster": false,
-       "title": ""
-      },
-      "rules": [],
-      "slug": null,
-      "traits": {
-       "rarity": "common",
-       "value": [
-        "primal",
-        "sonic"
-       ]
       }
      },
      "type": "action"
@@ -6302,7 +6206,7 @@
      "_id": "GFaSV12TlCFoNMaa",
      "img": "systems/pf2e/icons/actions/TwoActions.webp",
      "name": "Dweomer Leap",
-     "sort": 900000,
+     "sort": 1000000,
      "system": {
       "actionType": {
        "value": "action"
@@ -6604,14 +6508,31 @@
       },
       "category": "offensive",
       "description": {
-       "value": "<p>The penanggalan's tongue extends, the membrane stretching and becoming translucent. Until the end of the turn, the penanggalan's proboscis tongue Strikes have a 10-foot reach, and any target is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] against the Strike unless it has a Perception DC of 22 or higher or the ability to precisely sense @UUID[Compendium.pf2e.conditionitems.Item.Invisible] things.</p>"
+       "value": "<p>The penanggalan's tongue extends, the membrane stretching and becoming translucent. Until the end of the turn, the penanggalan's proboscis tongue Strikes have a 10-foot reach, and any target is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] against the Strike unless it has a Perception DC of 22 or higher or the ability to precisely sense invisible things.</p>"
       },
       "publication": {
        "license": "OGL",
        "remaster": false,
        "title": ""
       },
-      "rules": [],
+      "rules": [
+       {
+        "key": "RollOption",
+        "option": "elongate-tongue",
+        "toggleable": true
+       },
+       {
+        "itemType": "melee",
+        "key": "ItemAlteration",
+        "mode": "add",
+        "predicate": [
+         "elongate-tongue",
+         "item:slug:proboscis-tongue"
+        ],
+        "property": "traits",
+        "value": "reach-10"
+       }
+      ],
       "slug": null,
       "traits": {
        "value": []
@@ -7304,14 +7225,58 @@
       },
       "category": "offensive",
       "description": {
-       "value": "<p>The vrolikai attacks a single target with all of their black flame knives. The demon makes a black flame knife Strike with the following additional effects. This counts toward the vrolikai's multiple attack penalty as a number of attacks equal to the number of back flame knives the vrolikai used.</p>\n<hr />\n<p><strong>Critical Success</strong> The target takes an additional 2d6 void damage for each knife beyond the first (typically @Damage[6d6[void]]{6d6 extra damage}) and takes @Damage[4d6[persistent,void]] damage.</p>\n<p><strong>Success</strong> The target takes an additional 2d6 void damage for each knife beyond the first.</p>\n<p><strong>Failure</strong> The vrolikai deals the damage their black flame knife Strike normally deals on a hit.</p>"
+       "value": "<p>The vrolikai attacks a single target with all of their black flame knives. The demon makes a black flame knife Strike with the following additional effects. This counts toward the vrolikai's multiple attack penalty as a number of attacks equal to the number of back flame knives the vrolikai used.</p>\n<hr />\n<p><strong>Critical Success</strong> The target takes an additional 2d6 void damage for each knife beyond the first (typically 6d6 extra damage) and takes 4d6 persistent void damage.</p>\n<p><strong>Success</strong> The target takes an additional 2d6 void damage for each knife beyond the first.</p>\n<p><strong>Failure</strong> The vrolikai deals the damage their black flame knife Strike normally deals on a hit.</p>"
       },
       "publication": {
        "license": "ORC",
        "remaster": true,
        "title": ""
       },
-      "rules": [],
+      "rules": [
+       {
+        "key": "RollOption",
+        "option": "focused-flames",
+        "suboptions": [
+         {
+          "label": "PF2E.NPCAbility.Vrolikai.FocusedFlames.One",
+          "value": "0"
+         },
+         {
+          "label": "PF2E.NPCAbility.Vrolikai.FocusedFlames.Two",
+          "value": "2"
+         },
+         {
+          "label": "PF2E.NPCAbility.Vrolikai.FocusedFlames.Three",
+          "value": "4"
+         },
+         {
+          "label": "PF2E.NPCAbility.Vrolikai.FocusedFlames.Four",
+          "value": "6"
+         }
+        ],
+        "toggleable": true
+       },
+       {
+        "critical": false,
+        "diceNumber": "{item|flags.system.rulesSelections.focusedFlames}",
+        "dieSize": "d6",
+        "key": "DamageDice",
+        "selector": "black-flame-knife-damage"
+       },
+       {
+        "category": "persistent",
+        "critical": false,
+        "damageType": "void",
+        "diceNumber": 4,
+        "dieSize": "d6",
+        "key": "DamageDice",
+        "predicate": [
+         "check:outcome:critical-success",
+         "focused-flames"
+        ],
+        "selector": "black-flame-knife-damage"
+       }
+      ],
       "slug": null,
       "traits": {
        "rarity": "common",
@@ -7374,6 +7339,52 @@
         "selector": "fist-damage"
        }
       ],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": []
+      }
+     },
+     "type": "action"
+    },
+    "family": "oneOffRider",
+    "reason": "one-off-rider",
+    "shape": null
+   }
+  },
+  {
+   "name": "Frenzy Pheromone",
+   "family": "oneOffRider",
+   "reason": "one-off-rider",
+   "creaturesSharingAbilityName": 1,
+   "encounterFrequency": 1,
+   "score": 1,
+   "sample": {
+    "pack": "pathfinder-monster-core",
+    "actor": "ankhrav-hive-mother",
+    "name": "Frenzy Pheromone",
+    "item": {
+     "_id": "2QnPX6haUy6RjKvT",
+     "img": "systems/pf2e/icons/actions/TwoActions.webp",
+     "name": "Frenzy Pheromone",
+     "sort": 600000,
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 2
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p>The hive mother unleashes a pheromone that causes all other ankhravs within a @Template[emanation|distance:100] to become @UUID[Compendium.pf2e.conditionitems.Item.Quickened] until the start of the hive mother's next turn, and they can use the extra action only for Burrow, Stride, or Strike actions.</p>\n<p>The hive mother can't unleash the pheromone again for [[/gmr 1d4 #Recharge Frenzy Pheromone]]{1d4 rounds}.</p>"
+      },
+      "publication": {
+       "license": "ORC",
+       "remaster": true,
+       "title": "Pathfinder Monster Core"
+      },
+      "rules": [],
       "slug": null,
       "traits": {
        "rarity": "common",
@@ -7686,7 +7697,7 @@
       },
       "category": "offensive",
       "description": {
-       "value": "<p><strong>Requirements</strong> The wolverine has a creature grabbed from its jaws Strike</p>\n<hr />\n<p><strong>Effect</strong> The wolverine chews violently on the creature, dealing @Damage[2d6[piercing]] damage (@Check[fortitude|dc:21|basic] save). A creature that fails its save also takes @Damage[2d6[bleed]].</p>"
+       "value": "<p><strong>Requirements</strong> The wolverine has a creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] from its jaws Strike</p>\n<hr />\n<p><strong>Effect</strong> The wolverine chews violently on the creature, dealing @Damage[2d6[piercing]] damage (@Check[fortitude|dc:21|basic] save). A creature that fails its save also takes @Damage[2d6[bleed]] damage.</p>"
       },
       "publication": {
        "license": "OGL",
@@ -9741,54 +9752,6 @@
    }
   },
   {
-   "name": "Pressgang Soul",
-   "family": "oneOffRider",
-   "reason": "one-off-rider",
-   "creaturesSharingAbilityName": 1,
-   "encounterFrequency": 1,
-   "score": 1,
-   "sample": {
-    "pack": "pathfinder-bestiary-3",
-    "actor": "bone-ship",
-    "name": "Pressgang Soul",
-    "item": {
-     "_id": "9DknzWoTx4dGllLO",
-     "img": "systems/pf2e/icons/actions/OneAction.webp",
-     "name": "Pressgang Soul",
-     "sort": 1200000,
-     "system": {
-      "actionType": {
-       "value": "action"
-      },
-      "actions": {
-       "value": 1
-      },
-      "category": "offensive",
-      "description": {
-       "value": "<p>The bone ship casts @UUID[Compendium.pf2e.spells-srd.Item.Seize Soul]. The target must have died due to the bone ship's assault or from drowning. The creature's soul becomes part of the ghostly crew.</p>\n<p>A new soul gem grows on the ship, and the bone ship is @UUID[Compendium.pf2e.conditionitems.Item.Quickened] for 1 minute. It can use the extra action only to Strike or Swim.</p>"
-      },
-      "publication": {
-       "license": "OGL",
-       "remaster": false,
-       "title": ""
-      },
-      "rules": [],
-      "slug": null,
-      "traits": {
-       "rarity": "common",
-       "value": [
-        "divine"
-       ]
-      }
-     },
-     "type": "action"
-    },
-    "family": "oneOffRider",
-    "reason": "one-off-rider",
-    "shape": null
-   }
-  },
-  {
    "name": "Prudent Asterism",
    "family": "oneOffRider",
    "reason": "one-off-rider",
@@ -10717,7 +10680,28 @@
        "remaster": false,
        "title": ""
       },
-      "rules": [],
+      "rules": [
+       {
+        "domain": "attack-roll",
+        "key": "RollOption",
+        "option": "rolling-charge",
+        "toggleable": true
+       },
+       {
+        "key": "Note",
+        "outcome": [
+         "criticalSuccess",
+         "success"
+        ],
+        "predicate": [
+         "rolling-charge"
+        ],
+        "selector": "jaws-attack-roll",
+        "text": "PF2E.NPC.Abilities.Glossary.Knockdown",
+        "title": "{item|name}",
+        "visibility": "owner"
+       }
+      ],
       "slug": null,
       "traits": {
        "value": []
@@ -10868,7 +10852,7 @@
       },
       "category": "offensive",
       "description": {
-       "value": "<p>The rusalka touches a creature within 5 feet using their hand, stirring up memories of regret and shame. The target must attempt a @Check[will|dc:35] save.</p><hr /><p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1}.</p>\n<p><strong>Failure</strong> The creature is sickened 1 and @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1}.</p>\n<p><strong>Critical Failure</strong> The creature is sickened 1, stunned 1, and it must use its first action on its next turn to Strike itself, automatically hitting.</p>"
+       "value": "<p>The rusalka touches a creature within 5 feet using their hand, stirring up memories of regret and shame. The target must attempt a @Check[will|dc:35|options:inflicts:sickened,inflicts:stunned] save.</p><hr /><p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1}.</p>\n<p><strong>Failure</strong> The creature is sickened 1 and @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1}.</p>\n<p><strong>Critical Failure</strong> The creature is sickened 1, stunned 1, and it must use its first action on its next turn to Strike itself, automatically hitting.</p>"
       },
       "publication": {
        "license": "OGL",
@@ -11500,69 +11484,6 @@
     },
     "family": "oneOffRider",
     "reason": "unrecognized-trigger",
-    "shape": null
-   }
-  },
-  {
-   "name": "Sudden Dive",
-   "family": "oneOffRider",
-   "reason": "one-off-rider",
-   "creaturesSharingAbilityName": 1,
-   "encounterFrequency": 1,
-   "score": 1,
-   "sample": {
-    "pack": "pathfinder-bestiary-3",
-    "actor": "munagola",
-    "name": "Sudden Dive",
-    "item": {
-     "_id": "6XahuYsNr6LHrkAs",
-     "img": "systems/pf2e/icons/actions/TwoActions.webp",
-     "name": "Sudden Dive",
-     "sort": 1800000,
-     "system": {
-      "actionType": {
-       "value": "action"
-      },
-      "actions": {
-       "value": 2
-      },
-      "category": "offensive",
-      "description": {
-       "value": "<p>The munagola Flies twice. If they end their flight at a lower elevation than they started and within melee reach of at least one enemy, they can make a melee Strike against that enemy, gaining a +1 circumstance bonus to the Strike.</p>"
-      },
-      "publication": {
-       "license": "OGL",
-       "remaster": false,
-       "title": ""
-      },
-      "rules": [
-       {
-        "domain": "attack-roll",
-        "key": "RollOption",
-        "option": "sudden-dive",
-        "priority": 50,
-        "toggleable": true
-       },
-       {
-        "key": "FlatModifier",
-        "predicate": [
-         "sudden-dive"
-        ],
-        "selector": "melee-attack-roll",
-        "type": "circumstance",
-        "value": 1
-       }
-      ],
-      "slug": null,
-      "traits": {
-       "rarity": "common",
-       "value": []
-      }
-     },
-     "type": "action"
-    },
-    "family": "oneOffRider",
-    "reason": "one-off-rider",
     "shape": null
    }
   },
@@ -12905,14 +12826,31 @@
       },
       "category": "offensive",
       "description": {
-       "value": "<p>The marsh giant makes a melee Strike with its gaff. If it hits, it twists and yanks the gaff to knock the target @UUID[Compendium.pf2e.conditionitems.Item.Prone] and create an awful wound, dealing @Damage[2d6[persistent,bleed]] damage to the creature.</p>"
+       "value": "<p>The marsh giant makes a melee Strike with its gaff. If it hits, it twists and yanks the gaff to knock the target @UUID[Compendium.pf2e.conditionitems.Item.Prone] and create an awful wound, dealing 2d6 persistent bleed damage to the creature.</p>"
       },
       "publication": {
        "license": "ORC",
        "remaster": true,
        "title": ""
       },
-      "rules": [],
+      "rules": [
+       {
+        "domain": "damage",
+        "key": "RollOption",
+        "option": "twist-the-hook",
+        "toggleable": true
+       },
+       {
+        "damageType": "bleed",
+        "diceNumber": 2,
+        "dieSize": "d6",
+        "key": "DamageDice",
+        "predicate": [
+         "twist-the-hook"
+        ],
+        "selector": "gaff-damage"
+       }
+      ],
       "slug": null,
       "traits": {
        "rarity": "common",
@@ -13394,52 +13332,6 @@
         "incapacitation",
         "sonic"
        ]
-      }
-     },
-     "type": "action"
-    },
-    "family": "oneOffRider",
-    "reason": "one-off-rider",
-    "shape": null
-   }
-  },
-  {
-   "name": "Whirling Frenzy",
-   "family": "oneOffRider",
-   "reason": "one-off-rider",
-   "creaturesSharingAbilityName": 1,
-   "encounterFrequency": 1,
-   "score": 1,
-   "sample": {
-    "pack": "pathfinder-bestiary-2",
-    "actor": "thrasfyr",
-    "name": "Whirling Frenzy",
-    "item": {
-     "_id": "3IExZ0tOTpB3Neuc",
-     "img": "systems/pf2e/icons/actions/TwoActions.webp",
-     "name": "Whirling Frenzy",
-     "sort": 1600000,
-     "system": {
-      "actionType": {
-       "value": "action"
-      },
-      "actions": {
-       "value": 2
-      },
-      "category": "offensive",
-      "description": {
-       "value": "<p>The thrasfyr makes a jaws Strike, a horn Strike, and two claw Strikes, each against a different target. Each attack counts toward the thrasfyr's multiple attack penalty, but the penalty doesn't increase until after all the attacks.</p>"
-      },
-      "publication": {
-       "license": "OGL",
-       "remaster": false,
-       "title": ""
-      },
-      "rules": [],
-      "slug": null,
-      "traits": {
-       "rarity": "common",
-       "value": []
       }
      },
      "type": "action"

@@ -1,5 +1,5 @@
 {
- "source": "pf2e packs: 55 bestiary packs, 5793 NPCs",
+ "source": "pf2e packs: 61 bestiary packs, 6213 NPCs",
  "rows": [
   {
    "creature": "Alchemist Ivy",
@@ -62,8 +62,8 @@
   {
    "creature": "Ancient Wisp",
    "ability": "Feed on Fear",
-   "parsed": null,
-   "reason": "unrecognized-text",
+   "parsed": "selfHeal",
+   "reason": "recognized",
    "item": {
     "type": "action",
     "name": "Feed on Fear",
@@ -80,10 +80,43 @@
        "concentrate"
       ]
      },
-     "frequency": null,
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
      "selfEffect": null,
      "description": {
       "value": "<p><strong>Requirement</strong> An enemy is under a fear effect or @UUID[Compendium.pf2e.conditionitems.Item.Dying] within 15 feet of the will-o'-wisp.</p>\n<hr />\n<p><strong>Effect</strong> The will-o'wisp feeds on the creature's terror. It regains @Damage[2d8[healing]] Hit Points, and if it has Gone Dark, its glow reignites.</p>\n<p>A will-o'-wisp can take this action only once per round.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Barrow Claw Leshy",
+   "ability": "Verdant Burst",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Verdant Burst",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "healing",
+       "primal",
+       "vitality"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>When a fungus leshy dies, a burst of primal energy explodes from its body, restoring @Damage[2d8[healing]] Hit Points to each fungi creature in a @Template[emanation|distance:30]. This area is filled with fungi, becoming difficult terrain.</p>\n<p>If the terrain is not a viable environment for this fungi, they wither after 24 hours.</p>"
      }
     }
    }
@@ -113,6 +146,32 @@
      },
      "description": {
       "value": "<p><strong>Trigger</strong> A creature within 30 feet casts a spell with the air, earth, fire, metal, water, wood, or void trait that deals damage</p><hr /><p><strong>Effect</strong> Belimarius seethes with jealousy at another spellcaster's magical accomplishments. She regains @Damage[25[healing]] Hit Points, and until the end of her next turn, Belimarius's spell DC increases by 1, and her spell attacks gain a +1 circumstance bonus.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Caydserris Arudora",
+   "ability": "Charg's Final Gift",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Charg's Final Gift",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>As soon as Caydserris is reduced to 0 Hit Points, he shrieks in exaltation. His head rips free from his body, which crumbles to the ground as a matrix of flesh and bone extend outward around his head, transforming him into a monstrous unique sahkil. His head and face remain, but rather than atop a humanoid body, it sits at the center of a great wheel of bone and gristle, held in place at the center by thick strings of viscera, entrails, veins, and vertebrae. Eyes and mouths open and weep along the wheel's meat-and-bristle-encrusted rim, as do five long distorted skinless arms that end in seven-fingered talons. Caydserris's wheel body floats in the air and slowly rotates, yet his head remains at all times aligned upright as the grisly spokes that connect it to the wheel constantly rip free and reattach to hold the head in place. All PCs within @Template[emanation|distance:60]{60 feet} must succeed at a @Check[will|dc:33|options:area-effect,inflicts:frightened] save or become @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 1} (@UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 3} on a critical failure), and Caydserris regains @Damage[100[healing]] HP. At the same moment, Florin's soul wrenches completely free from Caydserris's dropped mace and rises up with a howl of rage to swoop back and forth through his new body.</p>\n<p>In this new form, Caydserris's @UUID[Compendium.pf2e.conditionitems.Item.Cursebound] condition increases to 2 (or increases his current cursebound condition value by 1). He loses his mace Strike but gains his fearful claw Strike. He can't cast spells in this form and loses his base Speed (but not his fly Speed). If he survives, whether or not Charg allows him to eventually return to his human form is up to you.</p>"
      }
     }
    }
@@ -683,6 +742,38 @@
    }
   },
   {
+   "creature": "Gloaming Will-o'-Wisp",
+   "ability": "Feed on Fear",
+   "parsed": "selfHeal",
+   "reason": "recognized",
+   "item": {
+    "type": "action",
+    "name": "Feed on Fear",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirement</strong> An enemy is under a fear effect or @UUID[Compendium.pf2e.conditionitems.Item.Dying] within 15 feet of the will-o'-wisp</p>\n<hr />\n<p><strong>Effect</strong> The will-o'-wisp feeds on the creature's terror. They regains @Damage[4d8[healing]] Hit Points, and if they've Gone Dark, their glow reignites. A will-o'-wisp can take this action only once per round.</p>"
+     }
+    }
+   }
+  },
+  {
    "creature": "Gourd Leshy",
    "ability": "Verdant Burst",
    "parsed": null,
@@ -714,10 +805,38 @@
    }
   },
   {
-   "creature": "Groetan Candle",
-   "ability": "Feed on Fear",
+   "creature": "Gremlin Swarm",
+   "ability": "Grem-a-pult",
    "parsed": null,
    "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Grem-a-pult",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The gremlin swarm hurls a hapless \"volunteer\" at the enemy. Each creature in a @Template[type:burst|distance:5] within 30 feet takes @Damage[3d6[bludgeoning]|options:area-damage] damage (@Check[reflex|dc:21|basic] save). A creature who critically fails the save is also @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1} for 1 round. The gremlin swarm then loses @Damage[1d4[healing]|options:area-damage] Hit Points as the gremlin scuttles back injured.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Groetan Candle",
+   "ability": "Feed on Fear",
+   "parsed": "selfHeal",
+   "reason": "recognized",
    "item": {
     "type": "action",
     "name": "Feed on Fear",
@@ -734,10 +853,70 @@
        "concentrate"
       ]
      },
-     "frequency": null,
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
      "selfEffect": null,
      "description": {
       "value": "<p><strong>Requirement</strong> An enemy is under a fear effect or @UUID[Compendium.pf2e.conditionitems.Item.Dying] within 15 feet of the will-o'-wisp.</p>\n<hr />\n<p><strong>Effect</strong> The will-o'wisp feeds on the creature's terror. It regains @Damage[2d4[healing]] Hit Points, and if it has Gone Dark, its glow reignites.</p>\n<p>A will-o'-wisp can take this action only once per round.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Hyphae Tyrant",
+   "ability": "Spore Burst",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Spore Burst",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "healing",
+       "void"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>When a hyphae tyrant dies, a burst of primal energy explodes from its body in a @Template[emanation|distance:30], restoring @Damage[3d8[healing]] to each fungus creature and dealing @Damage[3d8[void]|options:area-damage] damage (@Check[fortitude|dc:20|basic|options:area-effect] save) to each non-fungus creature in the area. This area is filled with fungus, becoming difficult terrain.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Imprecasia",
+   "ability": "Drink Death",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Drink Death",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "primal"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> A creature within 30 feet of the imprecasia is dying</p><hr /><p><strong>Effect</strong> The imprecasia inhales, drawing a thin blue streak of vapor out of the dying creature's body into their mouth. The dying creature's dying condition is reduced by 1, and the imprecasia regains @Damage[(2d10+9)[healing]] Hit Points.</p>"
      }
     }
    }
@@ -909,6 +1088,36 @@
      "selfEffect": null,
      "description": {
       "value": "<p><strong>Trigger</strong> A creature within 60 feet takes persistent bleed damage.</p>\n<hr />\n<p><strong>Effect</strong> The shed blood disperses into a fine mist that the manifestation siphons up with its proboscis. The manifestation regains @Damage[12[healing]] HP.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Meliar Aructus",
+   "ability": "Infernal Tendrils",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Infernal Tendrils",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "aura",
+       "divine",
+       "void"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>30 feet.</p>\n<p>When a creature in the aura would be healed by a vitality effect, the healing is reduced by 15, and Meliar Aructus regains @Damage[15[healing]] Hit Points.</p>"
      }
     }
    }
@@ -1475,6 +1684,37 @@
    }
   },
   {
+   "creature": "Sicklight Wisp",
+   "ability": "Feed on Sickness",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Feed on Sickness",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirements</strong> An enemy within 15 feet of the sicklight wisp is sickened</p><hr /><p><strong>Effect</strong> The sicklight wisp feeds on the creature's illness. The creature takes @Damage[4d10[void]] damage (@Check[fortitude|dc:33|basic] save). The wisp regains @Damage[2d10[healing]] Hit Points, and if the sicklight wisp has Gone Dark, their sicklight glow reactivates.</p>"
+     }
+    }
+   }
+  },
+  {
    "creature": "Sié Goluo",
    "ability": "Ancestral Response",
    "parsed": null,
@@ -1497,6 +1737,35 @@
      "selfEffect": null,
      "description": {
       "value": "<p><strong>Trigger</strong> A creature on the Material Plane calls out for Sié Goluo</p>\n<hr />\n<p><strong>Effect</strong> Sié Goluo instantaneously appears in an unoccupied space within 30 feet of the triggering creature and heals @Damage[8d8[healing]] Hit Points on all allies that can see him within 60 feet. Allies healed this way gain a +2 circumstance bonus on saving throws for 1 minute.</p>\n<p>Creatures that receive these benefits become temporarily immune to them for 1 year.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Ancestral Response]</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Skibrellon",
+   "ability": "Spore Burst",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Spore Burst",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "healing",
+       "void"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>When a hyphae tyrant dies, a burst of primal energy explodes from its body in a @Template[emanation|distance:30], restoring @Damage[3d8[healing]] to each fungus creature and dealing @Damage[3d8[void]|options:area-damage] damage (@Check[fortitude|dc:20|basic|options:area-effect] save) to each non-fungus creature in the area. This area is filled with fungus, becoming difficult terrain.</p>"
      }
     }
    }
@@ -1528,7 +1797,7 @@
      "frequency": null,
      "selfEffect": null,
      "description": {
-      "value": "<p>The sojiruh targets a creature within 30 feet that it can see and then inhales, creating a sound identical to that of the target's scream. The targeted creature must attempt a @Check[fortitude|dc:21] save, after which they're temporarily immune to that sojiruh's Soul Scream for 24 hours. If the creature becomes frightened as a result of Stolen Scream and has had a past life, the sojiruh restores @Damage[(2d8+8)[healing]] Hit Points.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature takes @Damage[2d6[mental]] damage.</p>\n<p><strong>Failure</strong> The creature takes @Damage[4d6[mental]] damage and is @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 1}.</p>\n<p><strong>Critical Failure</strong> The creature takes @Damage[8d6[mental]] damage and is @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 3}.</p>"
+      "value": "<p>The sojiruh targets a creature within 30 feet that they can see and then inhales, creating a sound identical to that of the target's scream. The targeted creature must attempt a @Check[fortitude|dc:21|options:damaging-effect,inflicts:frightened] save, after which it's temporarily immune to that sojiruh's Stolen Scream for 24 hours. If the creature becomes frightened as a result of Stolen Scream and has had a past life, the sojiruh regains @Damage[(2d8+8)[healing]] Hit Points.</p><hr /><p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature takes @Damage[2d6[mental]] damage.</p>\n<p><strong>Failure</strong> The creature takes @Damage[4d6[mental]] damage and is @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 1}.</p>\n<p><strong>Critical Failure</strong> The creature takes @Damage[8d6[mental]] damage and is @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 3}.</p>"
      }
     }
    }
@@ -1565,8 +1834,8 @@
   {
    "creature": "Spirit of Stisshak",
    "ability": "Feed on Fear",
-   "parsed": null,
-   "reason": "unrecognized-text",
+   "parsed": "selfHeal",
+   "reason": "recognized",
    "item": {
     "type": "action",
     "name": "Feed on Fear",
@@ -1583,7 +1852,10 @@
        "concentrate"
       ]
      },
-     "frequency": null,
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
      "selfEffect": null,
      "description": {
       "value": "<p><strong>Requirement</strong> An enemy is under a fear effect or @UUID[Compendium.pf2e.conditionitems.Item.Dying] within 15 feet of the will-o'-wisp.</p>\n<hr />\n<p><strong>Effect</strong> The will-o'wisp feeds on the creature's terror. It regains @Damage[2d4[healing]] Hit Points, and if it has Gone Dark, its glow reignites.</p>\n<p>A will-o'-wisp can take this action only once per round.</p>"
@@ -1713,8 +1985,8 @@
   {
    "creature": "Urkhas (3-4)",
    "ability": "Feed on Fear",
-   "parsed": null,
-   "reason": "unrecognized-text",
+   "parsed": "selfHeal",
+   "reason": "recognized",
    "item": {
     "type": "action",
     "name": "Feed on Fear",
@@ -1731,7 +2003,10 @@
        "concentrate"
       ]
      },
-     "frequency": null,
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
      "selfEffect": null,
      "description": {
       "value": "<p><strong>Requirements</strong> An enemy is being affected by a fear effect or @UUID[Compendium.pf2e.conditionitems.Item.Dying] within 15 feet of the will-o'-wisp.</p><hr /><p><strong>Effect</strong> Urkhas feeds on the creature's terror. It regains @Damage[1d4[healing]] Hit Points, and if it has Gone Dark, its glow reignites.</p>\n<p>Urkhas can take this action only once per round.</p>"
@@ -1742,8 +2017,8 @@
   {
    "creature": "Urkhas (5-6)",
    "ability": "Feed on Fear",
-   "parsed": null,
-   "reason": "unrecognized-text",
+   "parsed": "selfHeal",
+   "reason": "recognized",
    "item": {
     "type": "action",
     "name": "Feed on Fear",
@@ -1760,7 +2035,10 @@
        "concentrate"
       ]
      },
-     "frequency": null,
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
      "selfEffect": null,
      "description": {
       "value": "<p><strong>Requirements</strong> An enemy is being affected by a fear effect or @UUID[Compendium.pf2e.conditionitems.Item.Dying] within 15 feet of the will-o'-wisp.</p><hr /><p><strong>Effect</strong> Urkhas feeds on the creature's terror. It regains @Damage[1d6[healing]] Hit Points, and if it has Gone Dark, its glow reignites.</p>\n<p>Urkhas can take this action only once per round.</p>"
@@ -1866,6 +2144,39 @@
    }
   },
   {
+   "creature": "Velicarn's Head",
+   "ability": "Rupturing Shriek",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Rupturing Shriek",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "curse",
+       "divine",
+       "emotion",
+       "fear",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Velicarn's head unleashes a horrific howl that causes blood to leak out of those who hear it and into his gaping open mouth. All creatures within @Template[emanation|distance:30]{30 feet} must succeed at a @Check[fortitude|dc:28|options:area-effect,inflicts:drained] save or become @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 1} (@UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 2} on a critical failure) as some of their blood runs from their bodies into Velicarn's maw. Creatures currently taking persistent bleed damage take a –2 circumstance penalty to this saving throw. Velicarn's head regains @Damage[5[healing]] Hit Points for every creature in the area, to a maximum of @Damage[25[healing]] Hit Points, and he can't use Rupturing Shriek again for [[/gmr 1d4 #Recharge Rupturing Shriek]]{1d4 rounds}.</p>"
+     }
+    }
+   }
+  },
+  {
    "creature": "Voidglutton",
    "ability": "Feed on Fear",
    "parsed": "selfHeal",
@@ -1888,12 +2199,11 @@
      },
      "frequency": {
       "max": 1,
-      "per": "round",
-      "value": 1
+      "per": "round"
      },
      "selfEffect": null,
      "description": {
-      "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirement</strong> An enemy is affected by a fear effect or has the frightened or dying condition, and is within 25 feet of the voidglutton</p>\n<hr />\n<p><strong>Effect</strong> The voidglutton feeds on the creature's terror. It regains @Damage[3d4[healing]] Hit Points and its Glow reignites if it had been extinguished.</p>\n<p>It cannot use Consume Light again for [[/gmr 1d4 #Recharge Consume Light]]{1d4 rounds}, as it is too glutted on fear to suppress its Glow.</p>"
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirement</strong> An enemy is affected by a fear effect or has the @UUID[Compendium.pf2e.conditionitems.Item.Frightened] or @UUID[Compendium.pf2e.conditionitems.Item.Dying] condition, and is within 25 feet of the voidglutton</p>\n<hr />\n<p><strong>Effect</strong> The voidglutton feeds on the creature's terror. It regains @Damage[3d4[healing]] Hit Points and its Glow reignites if it had been extinguished.</p>\n<p>It cannot use Consume Light again for [[/gmr 1d4 #Recharge Consume Light]]{1d4 rounds}, as it is too glutted on fear to suppress its Glow.</p>"
      }
     }
    }
@@ -1954,7 +2264,7 @@
      },
      "selfEffect": null,
      "description": {
-      "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirements</strong> An enemy within 15 feet is under a fear effect or dying</p>\n<hr />\n<p><strong>Effect</strong> The will-o'-wisp feeds on the creature's terror. It regains @Damage[2d4[healing]]{2d4 Hit Points}, and if it has Gone Dark, its glow reignites.</p>"
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirements</strong> An enemy within 15 feet is under a fear effect or @UUID[Compendium.pf2e.conditionitems.Item.Dying]</p>\n<hr />\n<p><strong>Effect</strong> The will-o'-wisp feeds on the creature's terror. It regains @Damage[2d4[healing]] Hit Points, and if it has Gone Dark, its glow reignites.</p>"
      }
     }
    }
@@ -1962,8 +2272,8 @@
   {
    "creature": "Will-o'-the-Deep",
    "ability": "Feed on Fear",
-   "parsed": null,
-   "reason": "unrecognized-text",
+   "parsed": "selfHeal",
+   "reason": "recognized",
    "item": {
     "type": "action",
     "name": "Feed on Fear",
@@ -1980,10 +2290,49 @@
        "concentrate"
       ]
      },
-     "frequency": null,
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
      "selfEffect": null,
      "description": {
       "value": "<p><strong>Requirement</strong> An enemy is under a fear effect or @UUID[Compendium.pf2e.conditionitems.Item.Dying] within 15 feet of the will-o'-wisp.</p>\n<hr />\n<p><strong>Effect</strong> The will-o'wisp feeds on the creature's terror. It regains @Damage[2d4[healing]] Hit Points, and if it has Gone Dark, its glow reignites.</p>\n<p>A will-o'-wisp can take this action only once per round.</p>"
+     }
+    }
+   }
+  },
+  {
+   "creature": "Xoxren Killiani",
+   "ability": "Consume Sacrifice",
+   "parsed": null,
+   "reason": "unrecognized-text",
+   "item": {
+    "type": "action",
+    "name": "Consume Sacrifice",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "death",
+       "healing",
+       "occult"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "turn"
+     },
+     "selfEffect": {
+      "name": "Effect: Consume Sacrifice",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Consume Sacrifice"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per turn</p>\n<p><strong>Requirements</strong> A sacrificial victim within 30 feet of Xoxren is tied to a sacrificial pillar</p><hr /><p><strong>Effect</strong> Xoxren draws the final dregs of life from the victim. He gains @Damage[5d8[healing]] Hit Points and a +2 circumstance bonus to the DCs of his spells until the end of his next turn.</p>"
      }
     }
    }
