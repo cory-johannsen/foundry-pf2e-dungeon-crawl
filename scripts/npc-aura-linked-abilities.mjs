@@ -695,6 +695,15 @@ export function findSiblingSaveEntry(item, plainText, entries = AURA_LINKED_ABIL
   return entries.find((e) => e.siblingSave === true && e.name === name && e.verifiedText.every((t) => text.includes(t))) ?? null;
 }
 
+/** #1795: `{ formula, damageType }` of the first single-term @Damage line among `siblings`, or null. */
+function siblingDamageOf(siblings) {
+  for (const sibling of siblings) {
+    const m = /@Damage\[(\d+d\d+(?:[+-]\d+)?)\[([a-z-]+)\]/.exec(sibling.system?.description?.value ?? "");
+    if (m) return { formula: m[1], damageType: m[2] };
+  }
+  return null;
+}
+
 /**
  * Resolves the synthetic check (save type and DC only) from the sibling item.
  * `parseCheck` is passed in (it is private to npc-ability-parse.mjs) so no
@@ -719,8 +728,14 @@ export function resolveSiblingCheck(item, plainText, siblings, { parseCheck, ent
   const parsed = parseCheck(match[1]);
   if (parsed.dc == null) return { ok: false, reason: "siblingNoDc" };
   if (parsed.type !== entry.save) return { ok: false, reason: "siblingSaveMismatch" };
-  if (parsed.basic) return { ok: false, reason: "siblingBasic" };
-  return { ok: true, entry, check: { type: parsed.type, dc: parsed.dc, basic: false, traits: [], overrideTraits: false, options: [] } };
+  if (parsed.basic && entry.siblingBasic !== true) return { ok: false, reason: "siblingBasic" };
+  const check = { type: parsed.type, dc: parsed.dc, basic: parsed.basic === true, traits: [], overrideTraits: false, options: [] };
+  if (!check.basic) return { ok: true, entry, check };
+  // #1795: a `siblingBasic` entry takes the aura's damage too: its FIRST @Damage line, one dice term and a
+  // damage type ("@Damage[2d6[fire]|...]"). Anything else is unreadable: not offered, never a guessed value.
+  const damageMatch = siblingDamageOf(named);
+  if (!damageMatch) return { ok: false, reason: "siblingNoDamage" };
+  return { ok: true, entry, check, damage: damageMatch };
 }
 
 /**

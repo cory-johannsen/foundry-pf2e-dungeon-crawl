@@ -6,6 +6,7 @@ import {
   collectGmNotes,
   resolveBlockDurations,
   roundGuard,
+  requiresHolds,
 } from '../scripts/aura-linked-save.mjs';
 
 // #1097: the pure half of aura-linked save abilities.
@@ -146,6 +147,28 @@ describe('roundGuard (#1785)', () => {
   });
   it('treats round 0 as a round, not as no use', () => {
     expect(roundGuard(0, 0)).toEqual({ allowed: false });
+  });
+});
+
+describe('requiresHolds (#1795)', () => {
+  const req = { kind: 'rollOption', option: 'solar-flare' };
+  it('is true with no requirement', () => {
+    expect(requiresHolds(null, new Set())).toBe(true);
+    expect(requiresHolds(undefined, [])).toBe(true);
+  });
+  it('is true only while the roll option is on (Set or array)', () => {
+    expect(requiresHolds(req, new Set(['solar-flare', 'x']))).toBe(true);
+    expect(requiresHolds(req, ['solar-flare'])).toBe(true);
+    expect(requiresHolds(req, new Set(['other']))).toBe(false);
+    expect(requiresHolds(req, [])).toBe(false);
+  });
+  it('an unreadable option set counts as off', () => {
+    expect(requiresHolds(req, null)).toBe(false);
+    expect(requiresHolds(req, undefined)).toBe(false);
+  });
+  it('an unknown kind or a missing option never holds', () => {
+    expect(requiresHolds({ kind: 'mystery', option: 'solar-flare' }, ['solar-flare'])).toBe(false);
+    expect(requiresHolds({ kind: 'rollOption' }, ['solar-flare'])).toBe(false);
   });
 });
 

@@ -1,0 +1,75 @@
+{
+  "creature": "Anguished Flame",
+  "traits": [
+    "elemental",
+    "fire",
+    "light"
+  ],
+  "focus": {
+    "name": "Focus Gaze",
+    "type": "action",
+    "system": {
+      "actionType": {
+        "value": "action"
+      },
+      "actions": {
+        "value": 1
+      },
+      "traits": {
+        "value": [
+          "concentrate",
+          "divine",
+          "visual"
+        ]
+      },
+      "frequency": null,
+      "description": {
+        "value": "<p><strong>Requirements</strong> The anguished fame's solar fare aura is active</p><hr /><p><strong>Effect</strong> The anguished fame fixes their fery eyes on a creature they can see within 30 feet. The target must immediately attempt a Fortitude save against the anguished fame's solar fare. If the creature was already @UUID[Compendium.pf2e.conditionitems.Item.Dazzled] by solar fare before attempting its save, a failed save causes it to become @UUID[Compendium.pf2e.conditionitems.Item.Blinded] until the end of its next turn.</p>"
+      },
+      "rules": []
+    }
+  },
+  "aura": {
+    "name": "Solar Flare",
+    "type": "action",
+    "system": {
+      "actionType": {
+        "value": "passive"
+      },
+      "actions": {
+        "value": null
+      },
+      "traits": {
+        "value": [
+          "aura",
+          "divine",
+          "visual"
+        ]
+      },
+      "frequency": null,
+      "description": {
+        "value": "<p>30 feet. When a creature ends its turn in the aura, it takes @Damage[2d6[fire]|options:area-damage] damage (@Check[fortitude|dc:33|basic|options:area-effect,inflicts:dazzled] save). On a failed save, it also becomes @UUID[Compendium.pf2e.conditionitems.Item.Dazzled] until the end of its next turn. The anguished fame can activate or deactivate this aura by using a single action with the concentrate trait.</p>"
+      },
+      "rules": [
+        {
+          "key": "RollOption",
+          "option": "solar-flare",
+          "toggleable": true,
+          "value": true
+        },
+        {
+          "effects": [],
+          "key": "Aura",
+          "predicate": [
+            "solar-flare"
+          ],
+          "radius": 30,
+          "traits": [
+            "divine",
+            "visual"
+          ]
+        }
+      ]
+    }
+  }
+}
