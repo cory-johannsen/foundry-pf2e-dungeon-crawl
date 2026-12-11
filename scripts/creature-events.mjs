@@ -189,10 +189,11 @@ export function predicateProblems(p) {
       if (p.nonCantrip !== undefined && p.kind !== "cast") out.push(`lastActionWas: nonCantrip needs kind "cast"`);
       if (p.target !== undefined) {
         const t = p.target;
-        if (t === null || typeof t !== "object" || Array.isArray(t) || !(t.condition !== undefined || t.trait !== undefined)) out.push("lastActionWas: target needs a condition or trait");
+        if (t === null || typeof t !== "object" || Array.isArray(t) || !(t.condition !== undefined || t.trait !== undefined || t.offGuardAtHit !== undefined)) out.push("lastActionWas: target needs a condition, trait or offGuardAtHit");
         else {
-          for (const k of Object.keys(t)) if (!["condition", "trait"].includes(k)) out.push(`lastActionWas: unknown target field ${JSON.stringify(k)}`);
+          for (const k of Object.keys(t)) if (!["condition", "trait", "offGuardAtHit"].includes(k)) out.push(`lastActionWas: unknown target field ${JSON.stringify(k)}`);
           for (const k of ["condition", "trait"]) if (t[k] !== undefined && !isStr(t[k])) out.push(`lastActionWas: target.${k} must be a non-empty string`);
+          if (t.offGuardAtHit !== undefined && t.offGuardAtHit !== true) out.push("lastActionWas: target.offGuardAtHit must be true"); // #1701
         }
       }
       const given = Object.keys(p).filter((k) => k !== "type");

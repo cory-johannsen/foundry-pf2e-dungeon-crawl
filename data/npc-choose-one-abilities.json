@@ -1,0 +1,965 @@
+{
+  "version": 1,
+  "note": "#1701: reviewed choose-one ability variants (tests/fixtures/npc-choose-one-slice.json): the 10 distinct Wicked Bite texts (nine are requirement texts, Kharostan's is a trigger) and the 5 distinct Debilitating Strike / Precise Debilitations free-action texts. An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. cost 0 is a free action. A trigger entry runs through the reaction framework (ownStrikeHit); a requirements entry is offered as a self action by the creature event log. `excluded` lists the options the text names that the module cannot apply. The abilities left out are LEFT_OUT in scripts/npc-choose-one.mjs.",
+  "entries": [
+    {
+      "key": "choose-one|khurfel-wicked-bite",
+      "name": "Wicked Bite",
+      "descriptionHash": "1cc89b7628ebcb",
+      "kind": "wickedBite",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "strike",
+          "limb": "jaws",
+          "damaged": true
+        }
+      ],
+      "save": {
+        "stat": "fortitude",
+        "dc": 28
+      },
+      "options": [
+        {
+          "key": "drainBlood",
+          "label": "Drain Blood",
+          "outcomes": {
+            "failure": {
+              "conditions": [
+                {
+                  "slug": "drained",
+                  "value": 1
+                }
+              ],
+              "heal": 10
+            },
+            "criticalFailure": {
+              "conditions": [
+                {
+                  "slug": "drained",
+                  "value": 2
+                }
+              ],
+              "heal": 20
+            }
+          }
+        },
+        {
+          "key": "drainVitality",
+          "label": "Drain Vitality",
+          "outcomes": {
+            "failure": {
+              "conditions": [
+                {
+                  "slug": "enfeebled",
+                  "value": 1,
+                  "durationSeconds": 3600
+                }
+              ]
+            },
+            "criticalFailure": {
+              "conditions": [
+                {
+                  "slug": "enfeebled",
+                  "value": 2,
+                  "durationSeconds": 3600
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "reviewer": "#1701 worker, read against the real pf2e 8.7.2 text (tests/fixtures/npc-choose-one-slice.json, Khurfel): Requirement 'damaged a creature with a jaws Strike on its last action', one action; Fortitude DC from the item's @Check; Drain Blood failure Drained 1 and the user regains 10 HP, critical failure Drained 2 and 20 HP; Drain Vitality Enfeebled 1 (2 on a critical failure) for 1 hour, with no necromancy mark in this text; a critical jaws hit applies both with one save. DC 28 from @Check[fortitude|dc:28].",
+      "fixture": {
+        "name": "Wicked Bite",
+        "cost": 1,
+        "descriptionHash": "1cc89b7628ebcb"
+      }
+    },
+    {
+      "key": "choose-one|urdefhan-blood-mage-wicked-bite",
+      "name": "Wicked Bite",
+      "descriptionHash": "1f4b3693529f1f",
+      "kind": "wickedBite",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "strike",
+          "limb": "jaws",
+          "damaged": true
+        }
+      ],
+      "save": {
+        "stat": "fortitude",
+        "dc": 26
+      },
+      "options": [
+        {
+          "key": "drainBlood",
+          "label": "Drain Blood",
+          "outcomes": {
+            "failure": {
+              "conditions": [
+                {
+                  "slug": "drained",
+                  "value": 1
+                }
+              ],
+              "heal": 10
+            },
+            "criticalFailure": {
+              "conditions": [
+                {
+                  "slug": "drained",
+                  "value": 2
+                }
+              ],
+              "heal": 20
+            }
+          }
+        },
+        {
+          "key": "drainVitality",
+          "label": "Drain Vitality",
+          "traits": [
+            "necromancy"
+          ],
+          "outcomes": {
+            "failure": {
+              "conditions": [
+                {
+                  "slug": "enfeebled",
+                  "value": 1,
+                  "durationSeconds": 3600
+                }
+              ]
+            },
+            "criticalFailure": {
+              "conditions": [
+                {
+                  "slug": "enfeebled",
+                  "value": 2,
+                  "durationSeconds": 3600
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "reviewer": "#1701 worker, read against the real pf2e 8.7.2 text (tests/fixtures/npc-choose-one-slice.json, Urdefhan Blood Mage): Requirement 'damaged a creature with a jaws Strike on its last action', one action; Fortitude DC from the item's @Check; Drain Blood failure Drained 1 and the user regains 10 HP, critical failure Drained 2 and 20 HP; Drain Vitality Enfeebled 1 (2 on a critical failure) for 1 hour, marked (necromancy) with its @Check carrying traits:necromancy where the text says so; a critical jaws hit applies both with one save. DC 26 from both @Check[fortitude|dc:26] (Drain Vitality's carries traits:necromancy); the PFS 4-11 Blood Mage has the identical text.",
+      "fixture": {
+        "name": "Wicked Bite",
+        "cost": 1,
+        "descriptionHash": "1f4b3693529f1f"
+      }
+    },
+    {
+      "key": "choose-one|urdefhan-death-scout-wicked-bite",
+      "name": "Wicked Bite",
+      "descriptionHash": "18d76947ce4f59",
+      "kind": "wickedBite",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "strike",
+          "limb": "jaws",
+          "damaged": true
+        }
+      ],
+      "save": {
+        "stat": "fortitude",
+        "dc": 24
+      },
+      "options": [
+        {
+          "key": "drainBlood",
+          "label": "Drain Blood",
+          "outcomes": {
+            "failure": {
+              "conditions": [
+                {
+                  "slug": "drained",
+                  "value": 1
+                }
+              ],
+              "heal": 5
+            },
+            "criticalFailure": {
+              "conditions": [
+                {
+                  "slug": "drained",
+                  "value": 2
+                }
+              ],
+              "heal": 10
+            }
+          }
+        },
+        {
+          "key": "drainVitality",
+          "label": "Drain Vitality",
+          "traits": [
+            "necromancy"
+          ],
+          "outcomes": {
+            "failure": {
+              "conditions": [
+                {
+                  "slug": "enfeebled",
+                  "value": 1,
+                  "durationSeconds": 3600
+                }
+              ]
+            },
+            "criticalFailure": {
+              "conditions": [
+                {
+                  "slug": "enfeebled",
+                  "value": 2,
+                  "durationSeconds": 3600
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "reviewer": "#1701 worker, read against the real pf2e 8.7.2 text (tests/fixtures/npc-choose-one-slice.json, Urdefhan Death Scout): Requirement 'damaged a creature with a jaws Strike on its last action', one action; Fortitude DC from the item's @Check; Drain Blood failure Drained 1 and the user regains 5 HP, critical failure Drained 2 and 10 HP; Drain Vitality Enfeebled 1 (2 on a critical failure) for 1 hour, marked (necromancy) with its @Check carrying traits:necromancy where the text says so; a critical jaws hit applies both with one save. DC 24 from both @Check[fortitude|dc:24] (Drain Vitality's carries traits:necromancy).",
+      "fixture": {
+        "name": "Wicked Bite",
+        "cost": 1,
+        "descriptionHash": "18d76947ce4f59"
+      }
+    },
+    {
+      "key": "choose-one|urdefhan-lasher-wicked-bite",
+      "name": "Wicked Bite",
+      "descriptionHash": "114fe99b8c66a1",
+      "kind": "wickedBite",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "strike",
+          "limb": "jaws",
+          "damaged": true
+        }
+      ],
+      "save": {
+        "stat": "fortitude",
+        "dc": 25
+      },
+      "options": [
+        {
+          "key": "drainBlood",
+          "label": "Drain Blood",
+          "outcomes": {
+            "failure": {
+              "conditions": [
+                {
+                  "slug": "drained",
+                  "value": 1
+                }
+              ],
+              "heal": 10
+            },
+            "criticalFailure": {
+              "conditions": [
+                {
+                  "slug": "drained",
+                  "value": 2
+                }
+              ],
+              "heal": 20
+            }
+          }
+        },
+        {
+          "key": "drainVitality",
+          "label": "Drain Vitality",
+          "traits": [
+            "necromancy"
+          ],
+          "outcomes": {
+            "failure": {
+              "conditions": [
+                {
+                  "slug": "enfeebled",
+                  "value": 1,
+                  "durationSeconds": 3600
+                }
+              ]
+            },
+            "criticalFailure": {
+              "conditions": [
+                {
+                  "slug": "enfeebled",
+                  "value": 2,
+                  "durationSeconds": 3600
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "reviewer": "#1701 worker, read against the real pf2e 8.7.2 text (tests/fixtures/npc-choose-one-slice.json, Urdefhan Lasher): Requirement 'damaged a creature with a jaws Strike on its last action', one action; Fortitude DC from the item's @Check; Drain Blood failure Drained 1 and the user regains 10 HP, critical failure Drained 2 and 20 HP; Drain Vitality Enfeebled 1 (2 on a critical failure) for 1 hour, marked (necromancy) with its @Check carrying traits:necromancy where the text says so; a critical jaws hit applies both with one save. DC 25 from both @Check[fortitude|dc:25] (Drain Vitality's carries traits:necromancy).",
+      "fixture": {
+        "name": "Wicked Bite",
+        "cost": 1,
+        "descriptionHash": "114fe99b8c66a1"
+      }
+    },
+    {
+      "key": "choose-one|vischari-wicked-bite",
+      "name": "Wicked Bite",
+      "descriptionHash": "04ee6aaec5c433",
+      "kind": "wickedBite",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "strike",
+          "limb": "jaws",
+          "damaged": true
+        }
+      ],
+      "save": {
+        "stat": "fortitude",
+        "dc": 25
+      },
+      "options": [
+        {
+          "key": "drainBlood",
+          "label": "Drain Blood",
+          "outcomes": {
+            "failure": {
+              "conditions": [
+                {
+                  "slug": "drained",
+                  "value": 1
+                }
+              ],
+              "heal": 10
+            },
+            "criticalFailure": {
+              "conditions": [
+                {
+                  "slug": "drained",
+                  "value": 2
+                }
+              ],
+              "heal": 20
+            }
+          }
+        },
+        {
+          "key": "drainVitality",
+          "label": "Drain Vitality",
+          "outcomes": {
+            "failure": {
+              "conditions": [
+                {
+                  "slug": "enfeebled",
+                  "value": 1,
+                  "durationSeconds": 3600
+                }
+              ]
+            },
+            "criticalFailure": {
+              "conditions": [
+                {
+                  "slug": "enfeebled",
+                  "value": 2,
+                  "durationSeconds": 3600
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "reviewer": "#1701 worker, read against the real pf2e 8.7.2 text (tests/fixtures/npc-choose-one-slice.json, Vischari): Requirement 'damaged a creature with a jaws Strike on its last action', one action; Fortitude DC from the item's @Check; Drain Blood failure Drained 1 and the user regains 10 HP, critical failure Drained 2 and 20 HP; Drain Vitality Enfeebled 1 (2 on a critical failure) for 1 hour, with no necromancy mark in this text; a critical jaws hit applies both with one save. DC 25 from @Check[fortitude|dc:25].",
+      "fixture": {
+        "name": "Wicked Bite",
+        "cost": 1,
+        "descriptionHash": "04ee6aaec5c433"
+      }
+    },
+    {
+      "key": "choose-one|urdefhan-dominator-wicked-bite",
+      "name": "Wicked Bite",
+      "descriptionHash": "1daca9933afbdc",
+      "kind": "wickedBite",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "strike",
+          "limb": "jaws",
+          "damaged": true
+        }
+      ],
+      "save": {
+        "stat": "fortitude",
+        "dc": 33
+      },
+      "options": [
+        {
+          "key": "drainBlood",
+          "label": "Drain Blood",
+          "outcomes": {
+            "failure": {
+              "conditions": [
+                {
+                  "slug": "drained",
+                  "value": 1
+                }
+              ],
+              "heal": 5
+            },
+            "criticalFailure": {
+              "conditions": [
+                {
+                  "slug": "drained",
+                  "value": 2
+                }
+              ],
+              "heal": 10
+            }
+          }
+        },
+        {
+          "key": "drainVitality",
+          "label": "Drain Vitality",
+          "traits": [
+            "necromancy"
+          ],
+          "outcomes": {
+            "failure": {
+              "conditions": [
+                {
+                  "slug": "enfeebled",
+                  "value": 1,
+                  "durationSeconds": 3600
+                }
+              ]
+            },
+            "criticalFailure": {
+              "conditions": [
+                {
+                  "slug": "enfeebled",
+                  "value": 2,
+                  "durationSeconds": 3600
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "reviewer": "#1701 worker, read against the real pf2e 8.7.2 text (tests/fixtures/npc-choose-one-slice.json, Urdefhan Dominator): Requirement 'damaged a creature with a jaws Strike on its last action', one action; Fortitude DC from the item's @Check; Drain Blood failure Drained 1 and the user regains 5 HP, critical failure Drained 2 and 10 HP; Drain Vitality Enfeebled 1 (2 on a critical failure) for 1 hour, marked (necromancy) with its @Check carrying traits:necromancy where the text says so; a critical jaws hit applies both with one save. DC 33 from @Check[fortitude|dc:33]; Drain Vitality is marked (necromancy) in the text.",
+      "fixture": {
+        "name": "Wicked Bite",
+        "cost": 1,
+        "descriptionHash": "1daca9933afbdc"
+      }
+    },
+    {
+      "key": "choose-one|urdefhan-high-tormentor-wicked-bite",
+      "name": "Wicked Bite",
+      "descriptionHash": "0e5aaecf5e1a30",
+      "kind": "wickedBite",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "strike",
+          "limb": "jaws",
+          "damaged": true
+        }
+      ],
+      "save": {
+        "stat": "fortitude",
+        "dc": 29
+      },
+      "options": [
+        {
+          "key": "drainBlood",
+          "label": "Drain Blood",
+          "outcomes": {
+            "failure": {
+              "conditions": [
+                {
+                  "slug": "drained",
+                  "value": 1
+                }
+              ],
+              "heal": 5
+            },
+            "criticalFailure": {
+              "conditions": [
+                {
+                  "slug": "drained",
+                  "value": 2
+                }
+              ],
+              "heal": 10
+            }
+          }
+        },
+        {
+          "key": "drainVitality",
+          "label": "Drain Vitality",
+          "traits": [
+            "necromancy"
+          ],
+          "outcomes": {
+            "failure": {
+              "conditions": [
+                {
+                  "slug": "enfeebled",
+                  "value": 1,
+                  "durationSeconds": 3600
+                }
+              ]
+            },
+            "criticalFailure": {
+              "conditions": [
+                {
+                  "slug": "enfeebled",
+                  "value": 2,
+                  "durationSeconds": 3600
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "reviewer": "#1701 worker, read against the real pf2e 8.7.2 text (tests/fixtures/npc-choose-one-slice.json, Urdefhan High Tormentor): Requirement 'damaged a creature with a jaws Strike on its last action', one action; Fortitude DC from the item's @Check; Drain Blood failure Drained 1 and the user regains 5 HP, critical failure Drained 2 and 10 HP; Drain Vitality Enfeebled 1 (2 on a critical failure) for 1 hour, marked (necromancy) with its @Check carrying traits:necromancy where the text says so; a critical jaws hit applies both with one save. DC 29 from @Check[fortitude|dc:29]; the 5/10 text (the PFS 4-11 High Tormentor is its own entry with 10/20).",
+      "fixture": {
+        "name": "Wicked Bite",
+        "cost": 1,
+        "descriptionHash": "0e5aaecf5e1a30"
+      }
+    },
+    {
+      "key": "choose-one|urdefhan-high-tormentor-pfs-4-11-wicked-bite",
+      "name": "Wicked Bite",
+      "descriptionHash": "1f38590137930e",
+      "kind": "wickedBite",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "strike",
+          "limb": "jaws",
+          "damaged": true
+        }
+      ],
+      "save": {
+        "stat": "fortitude",
+        "dc": 29
+      },
+      "options": [
+        {
+          "key": "drainBlood",
+          "label": "Drain Blood",
+          "outcomes": {
+            "failure": {
+              "conditions": [
+                {
+                  "slug": "drained",
+                  "value": 1
+                }
+              ],
+              "heal": 10
+            },
+            "criticalFailure": {
+              "conditions": [
+                {
+                  "slug": "drained",
+                  "value": 2
+                }
+              ],
+              "heal": 20
+            }
+          }
+        },
+        {
+          "key": "drainVitality",
+          "label": "Drain Vitality",
+          "traits": [
+            "necromancy"
+          ],
+          "outcomes": {
+            "failure": {
+              "conditions": [
+                {
+                  "slug": "enfeebled",
+                  "value": 1,
+                  "durationSeconds": 3600
+                }
+              ]
+            },
+            "criticalFailure": {
+              "conditions": [
+                {
+                  "slug": "enfeebled",
+                  "value": 2,
+                  "durationSeconds": 3600
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "reviewer": "#1701 worker, read against the real pf2e 8.7.2 text (tests/fixtures/npc-choose-one-slice.json, Urdefhan High Tormentor (PFS 4-11)): Requirement 'damaged a creature with a jaws Strike on its last action', one action; Fortitude DC from the item's @Check; Drain Blood failure Drained 1 and the user regains 10 HP, critical failure Drained 2 and 20 HP; Drain Vitality Enfeebled 1 (2 on a critical failure) for 1 hour, marked (necromancy) with its @Check carrying traits:necromancy where the text says so; a critical jaws hit applies both with one save. DC 29 from @Check[fortitude|dc:29]; the 10/20 text.",
+      "fixture": {
+        "name": "Wicked Bite",
+        "cost": 1,
+        "descriptionHash": "1f38590137930e"
+      }
+    },
+    {
+      "key": "choose-one|urdefhan-hunter-wicked-bite",
+      "name": "Wicked Bite",
+      "descriptionHash": "0e7ed141c53b6e",
+      "kind": "wickedBite",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "strike",
+          "limb": "jaws",
+          "damaged": true
+        }
+      ],
+      "save": {
+        "stat": "fortitude",
+        "dc": 32
+      },
+      "options": [
+        {
+          "key": "drainBlood",
+          "label": "Drain Blood",
+          "outcomes": {
+            "failure": {
+              "conditions": [
+                {
+                  "slug": "drained",
+                  "value": 1
+                }
+              ],
+              "heal": 5
+            },
+            "criticalFailure": {
+              "conditions": [
+                {
+                  "slug": "drained",
+                  "value": 2
+                }
+              ],
+              "heal": 10
+            }
+          }
+        },
+        {
+          "key": "drainVitality",
+          "label": "Drain Vitality",
+          "traits": [
+            "necromancy"
+          ],
+          "outcomes": {
+            "failure": {
+              "conditions": [
+                {
+                  "slug": "enfeebled",
+                  "value": 1,
+                  "durationSeconds": 3600
+                }
+              ]
+            },
+            "criticalFailure": {
+              "conditions": [
+                {
+                  "slug": "enfeebled",
+                  "value": 2,
+                  "durationSeconds": 3600
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "reviewer": "#1701 worker, read against the real pf2e 8.7.2 text (tests/fixtures/npc-choose-one-slice.json, Urdefhan Hunter): Requirement 'damaged a creature with a jaws Strike on its last action', one action; Fortitude DC from the item's @Check; Drain Blood failure Drained 1 and the user regains 5 HP, critical failure Drained 2 and 10 HP; Drain Vitality Enfeebled 1 (2 on a critical failure) for 1 hour, marked (necromancy) with its @Check carrying traits:necromancy where the text says so; a critical jaws hit applies both with one save. DC 32 from @Check[fortitude|dc:32].",
+      "fixture": {
+        "name": "Wicked Bite",
+        "cost": 1,
+        "descriptionHash": "0e7ed141c53b6e"
+      }
+    },
+    {
+      "key": "choose-one|kharostan-wicked-bite",
+      "name": "Wicked Bite",
+      "descriptionHash": "03499b7b71d9e4",
+      "kind": "wickedBite",
+      "cost": 0,
+      "trigger": "ownStrikeHit",
+      "frequency": "item",
+      "save": {
+        "stat": "fortitude",
+        "dc": 37
+      },
+      "options": [
+        {
+          "key": "drainBlood",
+          "label": "Drain Blood",
+          "outcomes": {
+            "failure": {
+              "conditions": [
+                {
+                  "slug": "doomed",
+                  "value": 1
+                },
+                {
+                  "slug": "drained",
+                  "value": 1
+                }
+              ],
+              "heal": 20
+            },
+            "criticalFailure": {
+              "conditions": [
+                {
+                  "slug": "doomed",
+                  "value": 2
+                },
+                {
+                  "slug": "drained",
+                  "value": 2
+                }
+              ],
+              "heal": 40
+            }
+          }
+        },
+        {
+          "key": "drainVitality",
+          "label": "Drain Vitality",
+          "traits": [
+            "necromancy"
+          ],
+          "outcomes": {
+            "failure": {
+              "conditions": [
+                {
+                  "slug": "enfeebled",
+                  "value": 2,
+                  "durationSeconds": 3600
+                }
+              ]
+            },
+            "criticalFailure": {
+              "conditions": [
+                {
+                  "slug": "enfeebled",
+                  "value": 3,
+                  "durationSeconds": 3600
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "reviewer": "#1701 worker, read against the real pf2e 8.7.2 text (tests/fixtures/npc-choose-one-slice.json, Kharostan): a Trigger text, not a requirement: 'Kharostan damages a creature with a jaws Strike', free action, frequency once per round (the item's own max 1 per round), no requirement. Fortitude DC 37 from @Check[fortitude|dc:37]; Drain Blood failure Doomed 1 and Drained 1 and he regains @Damage[20[healing]], critical failure Doomed 2 and Drained 2 and @Damage[40[healing]]; Drain Vitality (necromancy) Enfeebled 2 for 1 hour, critical failure Enfeebled 3; a critical jaws hit applies both with one save. It is offered through the reaction framework (ownStrikeHit, decision: true), gated by the jaws limb and damage in code.",
+      "fixture": {
+        "name": "Wicked Bite",
+        "cost": 0,
+        "descriptionHash": "03499b7b71d9e4"
+      }
+    },
+    {
+      "key": "choose-one|nai-yan-fei-debilitating-strike",
+      "name": "Debilitating Strike",
+      "descriptionHash": "08fbb78678b497",
+      "kind": "debilitation",
+      "cost": 0,
+      "trigger": "ownStrikeHit",
+      "options": [
+        {
+          "key": "speed",
+          "label": "-10 ft status penalty to Speeds",
+          "effectUuid": "Compendium.pf2e.feat-effects.Item.yBTASi3FvnReAwHy"
+        },
+        {
+          "key": "enfeebled",
+          "label": "Enfeebled 1",
+          "condition": {
+            "slug": "enfeebled",
+            "value": 1
+          }
+        }
+      ],
+      "excluded": [
+        {
+          "label": "can't flank or provide flanking",
+          "reason": "the module does not enforce 'can't flank / provide flanking'"
+        },
+        {
+          "label": "no circumstance bonus to AC from Raising a Shield or cover",
+          "reason": "the module does not enforce losing the circumstance bonus to AC from Raising a Shield or cover"
+        }
+      ],
+      "reviewer": "#1701 worker, read against the real pf2e text (tests/fixtures/npc-choose-one-slice.json, Nai Yan Fei): Trigger 'hits an off-guard creature and deals damage', free action; four debilitations: -10 ft status penalty to Speeds (linked Effect: Debilitating Strike yBTASi3FvnReAwHy, a FlatModifier -10 status to all-speeds, 1 round turn-end), Enfeebled 1, no flanking, no AC bonus from Raising a Shield or cover. The last two are not built. Each debilitation lasts until the end of the user's next turn and the same one is never applied twice by one creature.",
+      "fixture": {
+        "name": "Debilitating Strike",
+        "cost": 0,
+        "descriptionHash": "08fbb78678b497"
+      }
+    },
+    {
+      "key": "choose-one|thrune-agent-debilitating-strike",
+      "name": "Debilitating Strike",
+      "descriptionHash": "1a0292910ea937",
+      "kind": "debilitation",
+      "cost": 0,
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "strike",
+          "success": true,
+          "target": {
+            "offGuardAtHit": true
+          }
+        }
+      ],
+      "options": [
+        {
+          "key": "speed",
+          "label": "-10 ft status penalty to Speeds",
+          "effectUuid": "Compendium.pf2e.feat-effects.Item.yBTASi3FvnReAwHy"
+        },
+        {
+          "key": "enfeebled",
+          "label": "Enfeebled 1",
+          "condition": {
+            "slug": "enfeebled",
+            "value": 1
+          }
+        }
+      ],
+      "reviewer": "#1701 worker, read against the real pf2e text (tests/fixtures/npc-choose-one-slice.json, Thrune Agent): a Requirement text, not a Trigger: 'The agent's last action was a successful Strike against an Off-Guard creature'; the agent decides between -10 ft status penalty to Speeds (linked Effect: Debilitating Strike yBTASi3FvnReAwHy) and Enfeebled 1. Read through the event log (target Off-Guard when hit). Each debilitation lasts until the end of the user's next turn and the same one is never applied twice by one creature.",
+      "fixture": {
+        "name": "Debilitating Strike",
+        "cost": 0,
+        "descriptionHash": "1a0292910ea937"
+      }
+    },
+    {
+      "key": "choose-one|scarlet-triad-agent-precise-debilitations",
+      "name": "Precise Debilitations",
+      "descriptionHash": "039306d1a20113",
+      "kind": "debilitation",
+      "cost": 0,
+      "trigger": "ownStrikeHit",
+      "options": [
+        {
+          "key": "enfeebled",
+          "label": "Low Blow: Enfeebled 1",
+          "condition": {
+            "slug": "enfeebled",
+            "value": 1
+          }
+        },
+        {
+          "key": "speed",
+          "label": "Hamstring: -10 ft status penalty to Speeds",
+          "effectUuid": "Compendium.pf2e.bestiary-effects.Item.otUESSH8BDdPKHtb"
+        },
+        {
+          "key": "offGuard",
+          "label": "Brow Gash: Off-Guard",
+          "condition": {
+            "slug": "off-guard"
+          }
+        }
+      ],
+      "excluded": [
+        {
+          "label": "Deep Cut: an additional 2d6 precision damage from the agent's attacks",
+          "reason": "its +2d6 precision damage needs a TokenMark the player picks by targeting; the module has no equivalent"
+        }
+      ],
+      "reviewer": "#1701 worker, read against the real pf2e text (tests/fixtures/npc-choose-one-slice.json, Scarlet Triad Agent): Trigger 'Strike hits an off-guard creature and deals damage', free action; four debilitations: Brow Gash Off-Guard, Deep Cut +2d6 precision, Hamstring -10 ft status penalty to Speeds (linked Effect: Hamstring otUESSH8BDdPKHtb, a FlatModifier -10 status to speed, 1 round turn-end), Low Blow Enfeebled 1. Deep Cut is not built. Each debilitation lasts until the end of the user's next turn and the same one is never applied twice by one creature.",
+      "fixture": {
+        "name": "Precise Debilitations",
+        "cost": 0,
+        "descriptionHash": "039306d1a20113"
+      }
+    },
+    {
+      "key": "choose-one|drandle-dreng-debilitating-strike",
+      "name": "Debilitating Strike",
+      "descriptionHash": "0aefb1cf6ed9b3",
+      "kind": "debilitation",
+      "cost": 0,
+      "trigger": "ownStrikeHit",
+      "options": [
+        {
+          "key": "speed",
+          "label": "-10 ft status penalty to Speeds",
+          "effectUuid": "Compendium.pf2e.feat-effects.Item.yBTASi3FvnReAwHy"
+        },
+        {
+          "key": "enfeebled",
+          "label": "Enfeebled 1",
+          "condition": {
+            "slug": "enfeebled",
+            "value": 1
+          }
+        }
+      ],
+      "excluded": [
+        {
+          "label": "can't flank or contribute to allies' flanking",
+          "reason": "the module does not enforce 'can't flank / provide flanking'"
+        }
+      ],
+      "reviewer": "#1701 worker, read against the real pf2e text (tests/fixtures/npc-choose-one-slice.json, Drandle Dreng (9-10)): Trigger 'Strike hits an Off-Guard creature and deals damage', free action; he chooses can't flank, -10 ft status penalty to Speeds, or Enfeebled 1 (the text links no effect, so the Speed penalty uses Effect: Debilitating Strike yBTASi3FvnReAwHy, the same -10 status). The flank option is not built. Each debilitation lasts until the end of the user's next turn and the same one is never applied twice by one creature.",
+      "fixture": {
+        "name": "Debilitating Strike",
+        "cost": 0,
+        "descriptionHash": "0aefb1cf6ed9b3"
+      }
+    },
+    {
+      "key": "choose-one|sizkmi-debilitating-strike",
+      "name": "Debilitating Strike",
+      "descriptionHash": "10e58e5b44ffb2",
+      "kind": "debilitation",
+      "cost": 0,
+      "trigger": "ownStrikeHit",
+      "options": [
+        {
+          "key": "speed",
+          "label": "-10 ft status penalty to Speeds",
+          "effectUuid": "Compendium.pf2e.feat-effects.Item.yBTASi3FvnReAwHy"
+        },
+        {
+          "key": "enfeebled",
+          "label": "Enfeebled 1",
+          "condition": {
+            "slug": "enfeebled",
+            "value": 1
+          }
+        }
+      ],
+      "reviewer": "#1701 worker, read against the real pf2e text (tests/fixtures/npc-choose-one-slice.json, Sizkmi): Trigger 'Strike hits an off-guard creature and deals damage', free action; two debilitations: -10 ft status penalty to Speeds (Effect: Debilitating Strike yBTASi3FvnReAwHy) and Enfeebled 1. Sizkmi's Precise Debilitations passive (Off-Guard, +2d6 precision) and the passive Debilitating Strike row only grant or extend the action and are not offered. Each debilitation lasts until the end of the user's next turn and the same one is never applied twice by one creature.",
+      "fixture": {
+        "name": "Debilitating Strike",
+        "cost": 0,
+        "descriptionHash": "10e58e5b44ffb2"
+      }
+    }
+  ]
+}

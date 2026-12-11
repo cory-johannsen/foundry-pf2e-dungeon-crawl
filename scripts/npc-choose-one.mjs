@@ -20,10 +20,17 @@ import { predicateProblems } from "./creature-events.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-/** Abilities reviewed and deliberately never offered, with why (the audit reads this). */
+/** Abilities reviewed and deliberately never offered, with why. `ticket` names the follow-up that owns it. */
 export const LEFT_OUT = Object.freeze([
-  { name: "Read the Cards", reason: "a random suit effect at initiative (17 texts), not a choice; initiative-timing free actions are the follow-up #2051" },
+  { name: "Read the Cards", ticket: 2051, reason: "a random suit effect at initiative (17 texts), not a choice; the initiative-timing free actions are the follow-up #2051" },
+  { name: "Warning Hoot", ticket: 2051, reason: "an initiative-timing free action (allies +1 to initiative) that never reaches resolveReactions; the follow-up #2051" },
   { name: "Unleash Psyche", reason: "a passive that only grants an action or a list of choices; the granted action is not an item of its own on the creature" },
+]);
+
+/** Sizkmi's passive rows, which only grant or extend Debilitating Strike (the free-action row is built). */
+export const PASSIVE_ROWS_LEFT_OUT = Object.freeze([
+  { creature: "Sizkmi", name: "Debilitating Strike", reason: "a passive that only grants the free action, which is its own item" },
+  { creature: "Sizkmi", name: "Precise Debilitations", reason: "a passive that only adds Off-Guard and +2d6 precision damage to the list; the free-action row offers only the options its own text lists" },
 ]);
 
 /** The options a debilitation text lists that the module cannot apply, with why (reported in each entry's `excluded`). */

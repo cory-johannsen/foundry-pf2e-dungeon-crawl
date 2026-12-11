@@ -71,11 +71,11 @@
 **Interfaces:**
 - Produces: one entry per distinct item text of Wicked Bite (the 10 distinct texts in `tests/fixtures/npc-self-ability-slice.json`; the 13 creature rows share them) and per distinct Debilitating Strike / Precise Debilitations text (7 texts: the slice has Nai Yan Fei, Thrune Agent and the Scarlet Triad Agent; Drandle Dreng and the Sizkmi items are read from the installed packs into `npc-choose-one-slice.json`, which holds `{ pack, actor, name, item }` for every accepted row).
 
-- [ ] **Step 1: Write failing tests:** each real item matches exactly its entry and a one-word change matches none; every DC, heal amount, Doomed/Drained/Enfeebled value and effect UUID equals the item's own `@Check` / `@Damage` / `@UUID` / text; each debilitation entry lists exactly the options its item lists, with the unbuildable ones present as `excluded: "<reason>"` and absent from the offered options; Read the Cards, Warning Hoot, Unleash Psyche and the Sizkmi passive rows have no entry and appear in a `LEFT_OUT` list with their reasons; the validator accepts the shipped table.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-choose-one-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Write the table** from the slice, reading each text; each `reviewer` records what the compendium effect carries.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1701: reviewed choose-one table`.
+- [x] **Step 1: Write failing tests:** each real item matches exactly its entry and a one-word change matches none; every DC, heal amount, Doomed/Drained/Enfeebled value and effect UUID equals the item's own `@Check` / `@Damage` / `@UUID` / text; each debilitation entry lists exactly the options its item lists, with the unbuildable ones present as `excluded: "<reason>"` and absent from the offered options; Read the Cards, Warning Hoot, Unleash Psyche and the Sizkmi passive rows have no entry and appear in a `LEFT_OUT` list with their reasons; the validator accepts the shipped table.
+- [x] **Step 2: Run** `npx vitest run tests/npc-choose-one-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Write the table** from the slice, reading each text; each `reviewer` records what the compendium effect carries.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1701: reviewed choose-one table`.
 
 ### Task 3: Requirement-gated candidates (Wicked Bite, Thrune Agent)
 
