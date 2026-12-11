@@ -196,6 +196,7 @@ import {
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
 import { loadRageTable } from "./npc-rage.mjs"; // #1668
 import { loadAllyAreaTable } from "./npc-ally-area-table.mjs"; // #1758
+import { loadAllySingleTable } from "./npc-ally-single-table.mjs"; // #1759
 import { rageEntries, applyRage, startRage, frenzyEntryFor, dismissRage, endRage, checkRageEnds as checkRageEndsWith, onRageEffectDeleted, endRages, dropRageRestricted, rageExecutionRefusal, rageNote } from "./npc-rage-execute.mjs"; // #1668
 import { auraCenterPoint, candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
 import { extinguish as extinguishFireSource, fireSourcesInEmanation, fireSourcesOnScene } from "./fire-sources.mjs";
@@ -7942,17 +7943,20 @@ function isUnsafeSelfEffect(rules, duration, classification = classifyTargetEffe
  *  - #1758: a `reviewed` effect (a table entry whose rules were checked
  *    against its text) may be unlimited (Lantern of Hope, swept at combat
  *    end) and may carry a `target:` predicate (Call to Blood's off-guard
- *    attack bonus is the benefit itself). */
+ *    attack bonus is the benefit itself).
+ *    #1759: a reviewed single-ally effect may also last hours (Sting of the
+ *    Lash, swept at combat end) and carry a ChoiceSet the executor presets
+ *    (the Commands). */
 function isUnsafeSelfEffectForNpc(rules, duration, { stance = false, reviewed = false } = {}) {
   if (rules.length === 0) return true;
-  if (duration?.unit === "hours" || duration?.unit === "days") return true;
+  if ((duration?.unit === "hours" || duration?.unit === "days") && !reviewed) return true;
   if (duration?.sustained) return true;
   if (duration?.unit === "unlimited" && !stance && !reviewed) return true;
   return rules.some((r) => {
     if (r?.key === "GrantItem") {
       return !(r.inMemoryOnly === true && /^Compendium\.pf2e\.conditionitems\./.test(r.uuid ?? ""));
     }
-    if (r?.key === "ChoiceSet" || r?.key === "TokenMark") return true;
+    if (r?.key === "TokenMark" || (r?.key === "ChoiceSet" && !reviewed)) return true;
     if (reviewed) return false;
     const text = JSON.stringify(r);
     return text.includes("target:") || /@target\b/.test(text);
@@ -8483,7 +8487,8 @@ export function resolveAllyBuffTargets(combat, combatant, descriptor, item, effe
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const params = descriptor.params;
   const isArea = descriptor.family === "allyEffectArea";
-  const reach = isArea ? params.distanceFeet : params.rangeFeet;
+  // #1759: a table entry's "reach" range is the creature's own melee reach.
+  const reach = isArea ? params.distanceFeet : params.rangeFeet === "reach" ? npcMeleeReachFeet(actor) : params.rangeFeet;
   // #1758: a table entry's immunity window (#1056's abilityImmunity flag, written when the ability lands):
   // an ally inside an unexpired one is skipped; a "self" window (Healing Pulse's lockout) also leaves no
   // target while the user itself is inside it.
@@ -8501,8 +8506,16 @@ export function resolveAllyBuffTargets(combat, combatant, descriptor, item, effe
     if (isArea) {
       const ctx = { combatant, ally: c, gridSize, gridDistanceFt, rangeFeet: reach };
       if (!(params.filters ?? []).every((f) => allyMatchesBuffFilter(f, c.actor, actor, ctx))) return false;
-    } else if (params.targetFilter !== "creature" && !allyMatchesBuffFilter({ type: "ancestryOrTrait", value: params.targetFilter }, c.actor, actor)) {
-      return false;
+    } else {
+      if (params.targetFilter !== "creature" && !allyMatchesBuffFilter({ type: "ancestryOrTrait", value: params.targetFilter }, c.actor, actor)) return false;
+      // #1759: a reviewed single-ally entry may need the ally to hear (and understand) the creature.
+      const ctx = { combatant, ally: c, gridSize, gridDistanceFt, rangeFeet: reach };
+      if (!(params.filters ?? []).every((f) => allyMatchesBuffFilter(f, c.actor, actor, ctx))) return false;
+      // #1759: a heal with no effect (Medic!) is only worth offering to a wounded creature.
+      if (params.heal && !params.effectUuid) {
+        const hp = c.actor?.system?.attributes?.hp;
+        if (!(hp && hp.max > 0 && hp.value < hp.max)) return false;
+      }
     }
     if (windowSlug && hasAbilityImmunity(c.actor, windowSlug)) return false;
     return !actorAlreadyHasEffectFrom(c.actor, item, effectSlug);
@@ -8510,6 +8523,53 @@ export function resolveAllyBuffTargets(combat, combatant, descriptor, item, effe
 }
 
 const ALLY_HEAL_CAP = 3;
+
+/** #1759: the feet a Strike of `actor` reaches: the longest `reach-N`, `range-N` or `range-increment-N` trait on its
+ * melee items, at least 5 ft; 0 for a creature with no Strike at all. */
+function strikeReachFeet(actor) {
+  const strikes = actor?.itemTypes?.melee ?? [];
+  if (!strikes.length) return 0;
+  let feet = 5;
+  for (const strike of strikes) {
+    for (const trait of strike?.system?.traits?.value ?? []) {
+      const m = /^(?:reach|range|range-increment)-(\d+)$/.exec(trait);
+      if (m) feet = Math.max(feet, Number(m[1]));
+    }
+  }
+  return feet;
+}
+
+/** #1759: the order a Command offers its allies for one choice, deterministic. The attack choice favors allies
+ * with a Strike in reach of a hostile creature (then the nearest to one); the Speed choice favors allies far from
+ * their targets (the farthest from the nearest hostile first). Ties by id. The caller applies the cap. */
+export function rankCommandChoices(combat, combatant, allies, choiceKey) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const foes = standingOpponents(combat, combatant);
+  const rows = allies.map((ally) => {
+    const distance = foes.reduce((best, foe) => Math.min(best, pf2eDistanceFeet(ally.token, foe.token, gridSize, gridDistanceFt)), Infinity);
+    return { ally, distance, engaged: distance <= strikeReachFeet(ally.actor) };
+  });
+  const byId = (a, b) => String(a.ally.id).localeCompare(String(b.ally.id));
+  if (choiceKey === "speed") rows.sort((a, b) => b.distance - a.distance || byId(a, b));
+  else rows.sort((a, b) => Number(b.engaged) - Number(a.engaged) || a.distance - b.distance || byId(a, b));
+  return rows.map((r) => r.ally);
+}
+
+/** #1759: the order a single-ally table entry offers its allies: the most wounded first for a heal or temporary HP,
+ * otherwise the nearest first; ties by distance, then id. The caller applies the cap of 3. */
+function rankSingleAllies(combat, combatant, allies, params) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const byWounds = Boolean(params.heal || params.tempHp);
+  return allies
+    .map((ally) => {
+      const hp = ally.actor?.system?.attributes?.hp;
+      return { ally, distance: pf2eDistanceFeet(combatant.token, ally.token, gridSize, gridDistanceFt), fraction: hp && hp.max > 0 ? hp.value / hp.max : 1 };
+    })
+    .sort((a, b) => (byWounds ? a.fraction - b.fraction : 0) || a.distance - b.distance || String(a.ally.id).localeCompare(String(b.ally.id)))
+    .map((r) => r.ally);
+}
 
 /** #1056: the creature's melee reach in feet: the longest `reach-N` trait on
  * its melee Strikes, never less than 5 ft. */
@@ -9202,6 +9262,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadRageTable(); // #1668: ... and the rage table
   await loadNearbyTable(); // #1687: nearbyCandidate matches items against the reviewed table
   await loadAllyAreaTable(); // #1758: parseSelfAbility reads the ally-area table synchronously
+  await loadAllySingleTable(); // #1759: ... and the single-ally table
   await loadRiderTable(); // #1700: ... and the spell weapon rider table
   await loadDrainTable(); // #1684: drainCandidates matches items against the reviewed table
   await loadMarkedTable(); // #1760: markedTargetCandidates matches items against the reviewed table
@@ -9386,7 +9447,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         if (!effect) continue;
         const rules = effect.system?.rules ?? [];
         const duration = effect.system?.duration;
-        if (isUnsafeSelfEffectForNpc(rules, duration, { stance: traits.includes("stance"), reviewed: Boolean(descriptor.allyAreaEntryKey) })) continue;
+        if (isUnsafeSelfEffectForNpc(rules, duration, { stance: traits.includes("stance"), reviewed: Boolean(descriptor.allyAreaEntryKey || descriptor.allySingleEntryKey) })) continue;
         effectSlug = effect.slug;
         // #981: an ally buff is gated per ally below, not on the actor itself.
         // #1685: Consume Organ refreshes its effect instead of being hidden by it.
@@ -9446,6 +9507,18 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
           describeNpcSelfAbility(descriptor, { ...effectInfo, allyNames: group.map((c) => c.name ?? c.actor?.name ?? c.id) });
         if (descriptor.family === "allyEffectArea") {
           entries.push({ ...base, targetId: null, affectedIds: targets.map((c) => c.id), summary: describeFor(targets) });
+        } else if (descriptor.allySingleEntryKey) {
+          // #1759: a reviewed single-ally entry: one entry per ranked ally (cap 3), and per choice for a Command
+          // (the choice key travels in `effect`, as a choose-one area ability's does).
+          for (const choice of descriptor.params.choices ?? [null]) {
+            const ranked = choice ? rankCommandChoices(combat, combatant, targets, choice.key) : rankSingleAllies(combat, combatant, targets, descriptor.params);
+            for (const target of ranked.slice(0, ALLY_HEAL_CAP)) {
+              entries.push({
+                ...base, targetId: target.id, affectedIds: [target.id], ...(choice ? { effect: choice.key } : {}),
+                summary: describeNpcSelfAbility(descriptor, { ...effectInfo, allyNames: [target.name ?? target.actor?.name ?? target.id], choice }),
+              });
+            }
+          }
         } else {
           for (const target of targets) {
             entries.push({ ...base, targetId: target.id, affectedIds: [target.id], summary: describeFor([target]) });

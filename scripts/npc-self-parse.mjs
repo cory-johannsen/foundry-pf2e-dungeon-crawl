@@ -45,6 +45,7 @@ import { timedEntryFor, descriptorFromTimedEntry, describeTimedSelfState } from 
 import { ownStateEntryFor, descriptorFromOwnStateEntry } from "./npc-own-state.mjs"; // #1686
 import { rageEntryFor, descriptorFromRageEntry, describeRage } from "./npc-rage.mjs"; // #1668
 import { allyAreaEntryFor, descriptorFromEntry as descriptorFromAllyAreaEntry } from "./npc-ally-area-table.mjs"; // #1758
+import { allySingleEntryFor, descriptorFromSingleEntry, describeAllySingle } from "./npc-ally-single-table.mjs"; // #1759
 import { recognizeDyingAbility, describeDyingAbility } from "./npc-dying-abilities.mjs";
 
 const CONDITION_SET = new Set(KNOWN_CONDITION_SLUGS);
@@ -627,6 +628,9 @@ function parseUnsafe(item) {
   // count is not in the hash, so a mismatch disables the entry. Other texts keep their regex result.
   const allyAreaEntry = allyAreaEntryFor(item);
   if (allyAreaEntry) return allyAreaEntry.cost === cost ? descriptorFromAllyAreaEntry(allyAreaEntry, item) : null;
+  // #1759: likewise a reviewed single-ally buff, temp HP or heal (Word of Heroism, the Commands, Medic! ...).
+  const allySingleEntry = allySingleEntryFor(item);
+  if (allySingleEntry) return allySingleEntry.cost === cost ? descriptorFromSingleEntry(allySingleEntry, item) : null;
   const blocks = splitAbilityBlocks(html);
   if (blocks.trigger != null || blocks.other) return null;
   // A Frequency paragraph must also be the structured system.frequency.
@@ -801,7 +805,7 @@ function parseUnsafe(item) {
  * -- it never reads the ability's prose. Effect families get the linked
  * effect's own #914 summary when the caller has one; a heal states its
  * formula and the creature's current HP percentage. */
-export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null, allyNames = [], corpse = null, targetHp = null, blast = null, targetName = null, side = null, dying = null, checkHeal = null, swallow = null, timedEntry = null, timedActor = null, rageEntry = null } = {}) {
+export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSummary = null, durationLabel = null, allyNames = [], corpse = null, targetHp = null, blast = null, targetName = null, side = null, dying = null, checkHeal = null, swallow = null, timedEntry = null, timedActor = null, rageEntry = null, choice = null } = {}) {
   // #1743: a timed self-state describes itself from its reviewed entry (duration, early end, recharge).
   if (descriptor.family === "timedSelfState") return timedEntry ? describeTimedSelfState(timedEntry, timedActor, { hpFraction }) : "timed self-state (reviewed entry)";
   // #1668: a rage describes itself from its reviewed entry.
@@ -815,7 +819,7 @@ export function describeNpcSelfAbility(descriptor, { hpFraction = null, effectSu
   // #1063: the corpse-targeting families describe themselves.
   const targeting = describeCorpseTargeting(descriptor, { blast });
   if (targeting) return targeting;
-  const base = describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, durationLabel, allyNames, targetHp, corpse });
+  const base = describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, durationLabel, allyNames, targetHp, corpse, choice });
   // #982: names the corpse this entry would feed on.
   if (descriptor.family === "corpseCollect") return base;
   return corpse ? `${base} -- devours the ${corpse.name} corpse (died ${corpse.ageLabel})` : base;
@@ -827,7 +831,7 @@ function describeSwallowWhole(params, { targetName = "the grabbed creature", dc 
   return `Swallow Whole: swallow ${targetName} (${check}) -- up to ${params.size}, ${params.damage} on swallowing and each turn inside, Rupture ${params.rupture}`;
 }
 
-function describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, durationLabel, allyNames, targetHp, corpse = null }) {
+function describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, durationLabel, allyNames, targetHp, corpse = null, choice = null }) {
   if (descriptor.family === "corpseCollect") return describeCorpseCollect(corpse);
   if (descriptor.family === "brainSecure") return describeBrainSecure(descriptor);
   if (descriptor.family === "areaHeal") return describeAreaHeal(descriptor);
@@ -837,6 +841,8 @@ function describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, dur
     // #981: names the allies it would affect right now.
     const what = effectSummary ?? "effect";
     const tail = durationLabel ? `${what}; lasts ${durationLabel}` : what;
+    // #1759: a reviewed single-ally entry names its ally, the choice of a Command, the heal or temp HP and its window.
+    if (descriptor.allySingleEntryKey) return describeAllySingle(descriptor.params, { allyName: allyNames[0] ?? null, effectSummary, durationLabel, choice });
     if (descriptor.family === "allyEffectSingle") return `buffs ${allyNames[0] ?? "a willing ally"}: ${tail}`;
     const count = allyNames.length;
     // #1758: a reviewed heal-only entry (Healing Pulse) heals instead of buffing; the windows are part of the wording.

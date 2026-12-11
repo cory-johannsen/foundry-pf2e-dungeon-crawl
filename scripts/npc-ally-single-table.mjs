@@ -201,3 +201,19 @@ export function descriptorFromSingleEntry(entry, item = null) {
     allySingleEntryKey: entry.key,
   };
 }
+
+const windowLabel = (seconds) => (seconds >= 86400 ? `${Math.round(seconds / 86400)} day` : seconds >= 3600 ? `${Math.round(seconds / 3600)} hour` : `${Math.round(seconds / 60)} min`);
+
+/** The vocabulary wording of a single-ally entry for one ally (and one choice, for a Command): who it affects, what
+ * it does (the heal, the temporary HP, the effect's own summary and duration) and its window. */
+export function describeAllySingle(params, { allyName = null, effectSummary = null, durationLabel = null, choice = null } = {}) {
+  const who = allyName ?? "a willing ally";
+  const lasts = durationLabel ? `; lasts ${durationLabel}` : "";
+  const window = params.immunityWindow ? `; ${who} cannot benefit again for ${windowLabel(params.immunityWindow.seconds)}` : "";
+  const what = effectSummary ?? "effect";
+  if (choice) return `orders ${who}: ${choice.label}${lasts}`;
+  if (params.heal && !params.effectUuid) return `heals ${who} for ${params.heal.formula} HP${window}`;
+  if (params.heal) return `heals ${who} for ${params.heal.formula} HP and buffs them: ${what}${lasts}${window}`;
+  if (params.tempHp) return `gives ${who} ${params.tempHp.amount} temporary HP${lasts}${window}`;
+  return `buffs ${who}: ${what}${lasts}${window}`;
+}

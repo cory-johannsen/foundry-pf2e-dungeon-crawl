@@ -73,11 +73,11 @@ git commit -m "feat: reviewed single-ally effect table (Refs #1759)"
 **Interfaces:**
 - Consumes: Task 1. Produces: candidates with `choiceKey`; `rankCommandChoices(combat, combatant, allies, choiceKey): ally[]`.
 
-- [ ] **Step 1: Write failing tests:** table descriptor wins for a listed item and regex applies otherwise; each gate passes and fails; the Command emits one entry per (ally, choice) with labels like "Leader's Command: Goblin Warrior, +2 attack", ranking per the Global Constraints, cap 3; a second use in the round is not a candidate; Inspiring Display per the Review Focus.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-ally-single-parse.test.mjs tests/dungeon-combat-ally-single-gates.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus the #981 tests (`tests/npc-self-parse*.test.mjs`, `tests/dungeon-combat-ally-buff*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** table descriptor wins for a listed item and regex applies otherwise; each gate passes and fails; the Command emits one entry per (ally, choice) with labels like "Leader's Command: Goblin Warrior, +2 attack", ranking per the Global Constraints, cap 3; a second use in the round is not a candidate; Inspiring Display per the Review Focus.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-ally-single-parse.test.mjs tests/dungeon-combat-ally-single-gates.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus the #981 tests (`tests/npc-self-parse*.test.mjs`, `tests/dungeon-combat-ally-buff*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: table-driven single-ally descriptors, gates and Commands (Refs #1759)"
