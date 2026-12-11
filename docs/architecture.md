@@ -255,6 +255,16 @@ runs the heal, the basic-save or condition rider, the linked effect and the temp
 `parseSelfAbility` (`nearbyCandidate`) and re-resolves it live in
 `executeNpcSelfCandidate`; `tools/npc-self-audit.mjs` reads the table for the
 `nearbyCreature` handler.
+#1671 adds the NPC regeneration model: `npc-regeneration.mjs` (no imports) recognizes the
+PF2e `FastHealing` rule element's turn-start chat card for NPCs and applies it once
+(`onFastHealingCard`, active GM only, then `regenApplied` and `suppressDamageButtons`
+on the message), marks regeneration deactivated before listed damage lands
+(`markDeactivatedFor`, called from the `applyDamage` wrapper in `reaction-intercept.mjs`),
+advances and clears the mark on `pf2e.startTurn`/`pf2e.endTurn`/`deleteCombat` (hooks in
+`module.mjs`), and caps Dying at 3 for a regenerating character (`raiseDyingCapped`,
+used at the two dying sites in `dungeon-combat.mjs`). `isRegenerationActive` also backs
+the `regenerationActive` requirement, which `npc-self-parse.mjs` parses and
+`npcSelfRequirementHolds` evaluates, so Forced Regeneration is an ordinary `selfHeal`.
 #1249 adds `vool-stake-pick.mjs` (reviewed entry `data/vool-stake-pick.json`):
 the text-pinned match for Vool's wooden stake pick, the critical-failure break
 rule, the `pickBroken` flag and persistent effect, and the break/clear
@@ -1009,6 +1019,7 @@ graph LR
     scripts_npc_reactions_saves_mjs["npc-reactions-saves.mjs"]
     scripts_npc_reactions_spells_mjs["npc-reactions-spells.mjs"]
     scripts_npc_reactions_mjs["npc-reactions.mjs"]
+    scripts_npc_regeneration_mjs["npc-regeneration.mjs"]
     scripts_npc_save_outcome_parse_mjs["npc-save-outcome-parse.mjs"]
     scripts_npc_self_parse_mjs["npc-self-parse.mjs"]
     scripts_npc_spell_outcome_mjs["npc-spell-outcome.mjs"]
@@ -1254,6 +1265,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_agent_candidates_mjs
   scripts_dungeon_combat_mjs --> scripts_setup_timing_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_random_table_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_regeneration_mjs
   scripts_dungeon_combat_mjs --> scripts_aura_linked_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ability_parse_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_move_parse_mjs
@@ -1615,6 +1627,7 @@ graph LR
   scripts_module_mjs --> scripts_prose_zones_mjs
   scripts_module_mjs --> scripts_area_move_mjs
   scripts_module_mjs --> scripts_flash_web_mjs
+  scripts_module_mjs --> scripts_npc_regeneration_mjs
   scripts_module_mjs --> scripts_aura_source_mjs
   scripts_module_mjs --> scripts_dungeon_leveling_mjs
   scripts_module_mjs --> scripts_combatant_flag_guard_mjs
@@ -1762,6 +1775,7 @@ graph LR
   scripts_reaction_intercept_mjs --> scripts_dungeon_combat_mjs
   scripts_reaction_intercept_mjs --> scripts_npc_brain_collect_mjs
   scripts_reaction_intercept_mjs --> scripts_dungeon_critical_deck_mjs
+  scripts_reaction_intercept_mjs --> scripts_npc_regeneration_mjs
   scripts_reaction_intercept_mjs --> scripts_iwr_adjustments_mjs
   scripts_rock_earth_terrain_mjs --> scripts_terrain_mjs
   scripts_room_description_mjs --> scripts_agent_seat_mjs

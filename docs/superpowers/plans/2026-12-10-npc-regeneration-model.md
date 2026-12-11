@@ -58,11 +58,11 @@
   - `isFastHealingCard(message, { localize }): { type: "fast-healing" | "regeneration" } | null`: per the recognition rule in the findings.
   - `dyingCap(actor): number | null`: `3` when `isRegenerationActive(actor)`, else `null`.
 
-- [ ] **Step 1: Write failing tests:** the helpers for the Review Focus cases with stub actors and a card built from the system source's exact flavor (both `type`s) and from a plain chat message; `deactivatesOn` for listed, unlisted, bare number and no `deactivatedBy`; `dyingCap` 3 and null.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-regeneration.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the helpers (no Foundry imports; `localize` injected).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1671: regeneration helpers`.
+- [x] **Step 1: Write failing tests:** the helpers for the Review Focus cases with stub actors and a card built from the system source's exact flavor (both `type`s) and from a plain chat message; `deactivatesOn` for listed, unlisted, bare number and no `deactivatedBy`; `dyingCap` 3 and null.
+- [x] **Step 2: Run** `npx vitest run tests/npc-regeneration.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the helpers (no Foundry imports; `localize` injected).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1671: regeneration helpers`.
 
 ### Task 2: Apply the turn-start card
 
@@ -73,11 +73,11 @@
 **Interfaces:**
 - Produces: `onFastHealingCard(message, deps): Promise<"applied" | "skipped" | "ignored">` with `deps = { isActiveGm, localize, heal(actor, token, roll), note(html) }`. It returns `"ignored"` unless `isActiveGm()`, the card is recognized, the speaker is an NPC and `flags.pf2e-dungeon-crawl.regenApplied` is unset; `"skipped"` (with `note`) when `type === "regeneration"` and the actor's flag is set; otherwise heals with `message.rolls[0]` through `deps.heal` (the module's normal healing path: `actor.applyDamage({ damage: roll, token })`, which the system treats as healing for a healing roll) and updates the message flags as in the findings.
 
-- [ ] **Step 1: Write failing tests:** apply once and never twice (same message id, a second event, an update event); a player-owned card is ignored; a non-active-GM client ignores it; a deactivated regeneration skips with the note and heals nothing; a failed heal leaves `regenApplied` unset and logs; the message update suppresses the buttons.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-regeneration-card.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** and register `Hooks.on("createChatMessage", (m) => onFastHealingCard(m, liveDeps()))` in `module.mjs` beside the other GM chat hooks.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1671: NPCs apply their fast healing and regeneration`.
+- [x] **Step 1: Write failing tests:** apply once and never twice (same message id, a second event, an update event); a player-owned card is ignored; a non-active-GM client ignores it; a deactivated regeneration skips with the note and heals nothing; a failed heal leaves `regenApplied` unset and logs; the message update suppresses the buttons.
+- [x] **Step 2: Run** `npx vitest run tests/npc-regeneration-card.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** and register `Hooks.on("createChatMessage", (m) => onFastHealingCard(m, liveDeps()))` in `module.mjs` beside the other GM chat hooks.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1671: NPCs apply their fast healing and regeneration`.
 
 ### Task 3: Deactivation before listed damage, and its expiry
 
@@ -89,11 +89,11 @@
 - `markDeactivated(actor, damage): Promise<boolean>`: when the actor is an NPC, regeneration is active and `deactivatesOn(rule, damage)`, sets `{ phase: "pending" }` on the flag and returns true; otherwise false; never throws. Called in `wrapped` before the original runs, inside the `try` that already protects interception (a failure falls through to the original unchanged).
 - `advanceDeactivation(actor, event: "startTurn" | "endTurn"): Promise<void>`: `startTurn` moves `pending` to `turn`; `endTurn` clears `turn`. Wired to the combatant's actor in `module.mjs` (active GM only).
 
-- [ ] **Step 1: Write failing tests:** the mark is written before the original `applyDamage` is called (assert call order), for fire damage on a troll stub and not for bludgeoning; a second hit while marked changes nothing; `pending` then `startTurn` then `endTurn` clears; damage on the creature's own turn clears at the end of its next turn; a bare number never marks; a throw in `markDeactivated` still lets the damage apply.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-regeneration-deactivation.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** and wire the hooks.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/reaction-intercept*.test.mjs tests/npc-regeneration-card.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1671: listed damage deactivates regeneration`.
+- [x] **Step 1: Write failing tests:** the mark is written before the original `applyDamage` is called (assert call order), for fire damage on a troll stub and not for bludgeoning; a second hit while marked changes nothing; `pending` then `startTurn` then `endTurn` clears; damage on the creature's own turn clears at the end of its next turn; a bare number never marks; a throw in `markDeactivated` still lets the damage apply.
+- [x] **Step 2: Run** `npx vitest run tests/npc-regeneration-deactivation.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** and wire the hooks.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/reaction-intercept*.test.mjs tests/npc-regeneration-card.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1671: listed damage deactivates regeneration`.
 
 ### Task 4: Dying cap
 
@@ -104,11 +104,11 @@
 **Interfaces:**
 - `raiseDyingCapped(actor): Promise<void>`: `increaseCondition("dying")` unless `dyingCap(actor)` is set and the current Dying value is already at or above it. Both sites call it instead of `increaseCondition("dying")` directly.
 
-- [ ] **Step 1: Write failing tests:** a character with active regeneration at Dying 3 stays at 3 and at Dying 2 rises to 3; deactivated regeneration or no rule raises normally; an NPC defeat path is unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-regeneration-dying.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1671: regeneration caps Dying at 3`.
+- [x] **Step 1: Write failing tests:** a character with active regeneration at Dying 3 stays at 3 and at Dying 2 rises to 3; deactivated regeneration or no rule raises normally; an NPC defeat path is unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/npc-regeneration-dying.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1671: regeneration caps Dying at 3`.
 
 ### Task 5: `regenerationActive` and Forced Regeneration
 
@@ -119,11 +119,11 @@
 **Interfaces:**
 - Predicate `{ type: "regenerationActive" }` from exactly two phrasings (case-insensitive, after the optional subject "the <name>'s" or a possessive): "regeneration is currently active" and "regeneration is not currently deactivated". `npcSelfRequirementHolds` returns `isRegenerationActive(actor)` for it. Any other regeneration wording stays unparsed.
 
-- [ ] **Step 1: Write failing tests:** the four real rows (Troll Guard 20, Troll King 15, Misbegotten Troll 25, Ravenile Rager 20) parse as `selfHeal` with the amount from the item and the new predicate; a different regeneration phrasing does not parse; the four rows are pinned by `descriptionHash` in the test; the evaluator returns true for an active regenerator and false when deactivated, `ignored` or without the rule; the coverage ratchet counts the four rows as offered, with `statefulResource` lowered by four and `MIN_OFFERED_COUNT` raised only as the regenerated audit says.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-regeneration.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the grammar clause (before the generic `is`/`is not` branches), the evaluator case, regenerate the audit fixture, and update the #1585 and #1671 pointers (a comment on #1585).
-- [ ] **Step 4: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1671: Forced Regeneration`.
+- [x] **Step 1: Write failing tests:** the four real rows (Troll Guard 20, Troll King 15, Misbegotten Troll 25, Ravenile Rager 20) parse as `selfHeal` with the amount from the item and the new predicate; a different regeneration phrasing does not parse; the four rows are pinned by `descriptionHash` in the test; the evaluator returns true for an active regenerator and false when deactivated, `ignored` or without the rule; the coverage ratchet counts the four rows as offered, with `statefulResource` lowered by four and `MIN_OFFERED_COUNT` raised only as the regenerated audit says.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-regeneration.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the grammar clause (before the generic `is`/`is not` branches), the evaluator case, regenerate the audit fixture, and update the #1585 and #1671 pointers (a comment on #1585).
+- [x] **Step 4: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 5: Commit** `#1671: Forced Regeneration`.
 
 ### Task 6: Architecture and release
 

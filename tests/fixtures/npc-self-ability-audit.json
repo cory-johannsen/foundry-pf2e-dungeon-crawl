@@ -1,6 +1,6 @@
 {
-  "offeredCount": 152,
-  "notOfferedCount": 559,
+  "offeredCount": 156,
+  "notOfferedCount": 555,
   "familyCounts": {
     "allyEffectArea": 7,
     "allyHeal": 5,
@@ -14,7 +14,7 @@
     "ownState": 8,
     "rage": 24,
     "selfEffectAction": 26,
-    "selfHeal": 53,
+    "selfHeal": 57,
     "timedSelfState": 12
   },
   "shapeCounts": {
@@ -25,7 +25,7 @@
     "notSelfBuff": 97,
     "requirementPredicate": 87,
     "selfEffectOutsideGrammar": 27,
-    "statefulResource": 8,
+    "statefulResource": 4,
     "strikeRider": 45,
     "unmodeledTarget": 128
   },
@@ -117,13 +117,6 @@
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
         "ticket": 1685
-      },
-      {
-        "ability": "Forced Regeneration",
-        "creatureCount": 4,
-        "shape": "statefulResource",
-        "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read",
-        "ticket": 1671
       },
       {
         "ability": "Gleaming Armor",
@@ -2671,7 +2664,6 @@
     "Fickle Prophecy": 1761,
     "Fiery Rhetoric": 1761,
     "Fold Form": 1743,
-    "Forced Regeneration": 1671,
     "Forest Step": 1743,
     "Fox's Wager": 1759,
     "Fungal Possession": 1702,
@@ -3142,10 +3134,8 @@
     {
       "creature": "Ravenile Rager",
       "ability": "Forced Regeneration",
-      "family": null,
-      "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "family": "selfHeal",
+      "summary": "heals itself 20 HP"
     },
     {
       "creature": "Reginald Vancaskerkin",
@@ -4600,10 +4590,8 @@
     {
       "creature": "The Misbegotten Troll",
       "ability": "Forced Regeneration",
-      "family": null,
-      "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "family": "selfHeal",
+      "summary": "heals itself 25 HP"
     },
     {
       "creature": "Thresholder Mystic",
@@ -4616,10 +4604,8 @@
     {
       "creature": "Troll Guard",
       "ability": "Forced Regeneration",
-      "family": null,
-      "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "family": "selfHeal",
+      "summary": "heals itself 20 HP"
     },
     {
       "creature": "Vicious Army Ant Swarm",
@@ -5665,10 +5651,8 @@
     {
       "creature": "Troll King",
       "ability": "Forced Regeneration",
-      "family": null,
-      "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "family": "selfHeal",
+      "summary": "heals itself 15 HP"
     },
     {
       "creature": "Uthul",
