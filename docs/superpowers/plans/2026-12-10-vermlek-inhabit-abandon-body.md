@@ -52,11 +52,11 @@ Needs #1858's requirement predicates (the evaluator `npcSelfRequirementHolds`, `
 - Entry: `{ key, ability: "inhabit" | "abandon", name, descriptionHash, kind: "body" | "centaur", option: "inhabit-body" | "inhabit-centaur", maxAgeSeconds: number | null, dropStrike: string, heal: number | null, reviewer }`; Abandon entries carry `heal` and `kind`, Inhabit entries `maxAgeSeconds`, `option`, `dropStrike`.
 - Produces: `validateInhabitTable(raw)`, `loadInhabitTable()`, `getInhabitTable()`, `setInhabitTable(entries)`, `inhabitEntryFor(item, table): entry | null`; `corpseFitsInhabit(record, entry, { now }): boolean` (size/humanoid or centaur trait, age limit, not husk); `readInhabiting(actor): { tokenId, name, kind, option } | null` (validates shape); `isInhabiting(actor, kind): boolean`; `huskRecord(record): record` (`husk: true`).
 
-- [ ] **Step 1: Write failing tests:** the validator accepts the entries and rejects an unknown kind, a missing hash, `heal` on an Inhabit entry; each real item (3 Inhabit texts, 3 Abandon texts, from the slice) matches exactly one entry and a one-word change does not; `corpseFitsInhabit` for fresh, one week plus a second old, Large, non-humanoid, centaur-for-body, husk; `readInhabiting` for valid, malformed, absent; `isInhabiting` per kind.
-- [ ] **Step 2: Run** `npx vitest run tests/inhabit-body.test.mjs tests/npc-inhabit-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the module and hand-enter the six entries from the real texts (read each item; record the bite/jaws name per creature in `dropStrike`).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1674: inhabit body table and state`.
+- [x] **Step 1: Write failing tests:** the validator accepts the entries and rejects an unknown kind, a missing hash, `heal` on an Inhabit entry; each real item (3 Inhabit texts, 3 Abandon texts, from the slice) matches exactly one entry and a one-word change does not; `corpseFitsInhabit` for fresh, one week plus a second old, Large, non-humanoid, centaur-for-body, husk; `readInhabiting` for valid, malformed, absent; `isInhabiting` per kind.
+- [x] **Step 2: Run** `npx vitest run tests/inhabit-body.test.mjs tests/npc-inhabit-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the module and hand-enter the six entries from the real texts (read each item; record the bite/jaws name per creature in `dropStrike`).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1674: inhabit body table and state`.
 
 ### Task 2: Predicate and husk rule
 
