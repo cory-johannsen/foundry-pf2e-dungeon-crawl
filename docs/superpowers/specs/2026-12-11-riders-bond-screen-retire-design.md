@@ -19,7 +19,7 @@ Regenerating the two prose fixtures also removes 12 rows that later tickets now 
 ## Design
 
 1. **The entry.** Remove the `Rider's Bond:1b65d95111991f` key from `SENSE_SCREEN` (13 entries become 12) and update the entry-count test and its per-ticket counts in `tests/audit-prose-long-tail.test.mjs`.
-2. **The counts (owner-approved).** The three constants in `tests/npc-prose-coverage.test.mjs` move from 199/219/154 to 190/209/146, and the unmodeled count from 178 to 169. This covers all 12 removed rows, not only Rider's Bond, since the regeneration produces them together.
+2. **The counts (owner-approved).** The three constants in `tests/npc-prose-coverage.test.mjs` move from 199/219/154 to 190/209/146, and the unmodeled count from 177 to 168 (the ticket said 178 to 169; #1591 moved the baseline by one before this spec was written, the nine-row drop is unchanged and was re-measured on current main). This covers all 12 removed rows, not only Rider's Bond, since the regeneration produces them together.
 3. **No ticket for the mount half.** The old reason note ("mount acts on the rider's initiative") is in neither version of the text, and the creature is out of the audited books. Auditing Feybound would be a new scope ticket.
 4. **Fixtures.** This spec does not regenerate them. After #2081 and #2082 both land, a worker regenerates the prose, prose long-tail and transformation fixtures from pf2e 8.7.2 as #1909's plan says, in the same PR as the table change and count constants, so CI never sees one without the other.
 
