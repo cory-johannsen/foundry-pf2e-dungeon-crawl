@@ -62,10 +62,25 @@ describe("markDeactivated (#1671)", () => {
       expect(a.setFlag).not.toHaveBeenCalled();
     }
   });
-  it("a second listed hit while marked changes nothing", async () => {
-    const a = troll({ flags: { [MODULE]: { regeneration: { phase: "turn" } } } });
+  it("a second listed hit while still pending changes nothing", async () => {
+    const a = troll({ flags: { [MODULE]: { regeneration: { phase: "pending" } } } });
     await expect(regen.markDeactivated(a, roll("acid"))).resolves.toBe(false);
     expect(a.setFlag).not.toHaveBeenCalled();
+    expect(phaseOf(a)).toBe("pending");
+  });
+  it("a listed hit during the creature's own deactivated turn restarts the mark (it lasts through its NEXT turn)", async () => {
+    const a = troll({ flags: { [MODULE]: { regeneration: { phase: "turn" } } } });
+    await expect(regen.markDeactivated(a, roll("fire"))).resolves.toBe(true);
+    expect(phaseOf(a)).toBe("pending");
+    await regen.advanceDeactivation(a, "endTurn"); // the turn it was hit on ends: still off
+    expect(phaseOf(a)).toBe("pending");
+    await regen.advanceDeactivation(a, "startTurn");
+    await regen.advanceDeactivation(a, "endTurn");
+    expect(regen.isRegenerationActive(a)).toBe(true);
+  });
+  it("an unlisted hit during the deactivated turn leaves the mark alone", async () => {
+    const a = troll({ flags: { [MODULE]: { regeneration: { phase: "turn" } } } });
+    await expect(regen.markDeactivated(a, roll("bludgeoning"))).resolves.toBe(false);
     expect(phaseOf(a)).toBe("turn");
   });
   it("never throws (a failing write returns false)", async () => {

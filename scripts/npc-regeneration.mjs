@@ -141,7 +141,7 @@ export async function onFastHealingCard(message, deps) {
     await message.update(SUPPRESS_AND_MARK);
     return "applied";
   } catch (err) {
-    // A failed heal stays retryable: nothing is flagged and the id is released. A heal that
+    // A failed heal is not flagged and the id is released (createChatMessage fires once per message, so nothing retries it by itself). A heal that
     // landed (only the flag write failed) keeps the id so it can never heal twice.
     if (claimed && !healed) handled.delete(message?.id);
     console.error(`${MODULE_ID} | #1671: applying a fast healing card failed:`, err?.message ?? err);
@@ -154,12 +154,17 @@ export async function onFastHealingCard(message, deps) {
 /**
  * Marks regeneration deactivated (`{ phase: "pending" }`) when an active NPC regeneration is
  * about to take damage of a listed type. Returns whether it marked. Never throws; called BEFORE
- * the damage is applied (a mark already present is left alone, so a second hit never extends it).
+ * the damage is applied (a `pending` mark is left alone; a hit during the `turn` phase restarts it as `pending`).
  */
 export async function markDeactivated(actor, damage) {
   try {
-    if (actor?.type !== "npc" || !isRegenerationActive(actor)) return false;
-    if (!deactivatesOn(regenerationRule(actor), damage)) return false;
+    if (actor?.type !== "npc") return false;
+    // A listed hit while the mark is in its `turn` phase (the creature's own deactivated turn, e.g. persistent
+    // fire at the end of it) is a fresh hit: regeneration stays off until the end of its NEXT turn.
+    const marked = markOf(actor)?.phase === "turn";
+    if (!marked && !isRegenerationActive(actor)) return false;
+    const rule = regenerationRule(actor);
+    if (!rule || !deactivatesOn(rule, damage)) return false;
     await actor.setFlag(MODULE_ID, FLAG, { phase: "pending" });
     return true;
   } catch (err) {
