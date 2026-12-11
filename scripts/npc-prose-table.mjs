@@ -63,6 +63,12 @@ function ruleProblem(rule) {
   return bad.length ? `rule element "Immunity" type ${bad.map((t) => JSON.stringify(t)).join(", ")} is not allowed (${PROSE_IMMUNITY_TYPES.join("/")})` : null;
 }
 
+/** #1762: a zone creature effect `{ uuid, who? }` (createZone's, and #1593's deployAuraSource's). */
+function zoneEffectProblems(ef, where, problems) {
+  if (!isObj(ef) || Object.keys(ef).some((k) => !["uuid", "who"].includes(k)) || !LINKED_EFFECT_UUID_RE.test(String(ef.uuid ?? ""))) problems.push(`${where}: effect must be { uuid: Compendium.pf2e.bestiary-effects.Item.<id>, who? }`);
+  else if (ef.who !== undefined && !PROSE_ZONE_EFFECT_WHO.includes(ef.who)) problems.push(`${where}: effect.who must be one of ${PROSE_ZONE_EFFECT_WHO.join("/")}`);
+}
+
 function validateStep(step, where, problems) {
   if (!isObj(step)) return problems.push(`${where}: step must be an object`);
   if (!PROSE_OPS.includes(step.op)) return problems.push(`${where}: unknown op ${JSON.stringify(step.op)}`);
@@ -100,10 +106,8 @@ function validateStep(step, where, problems) {
       }
       // #1762: a creature effect synced to the zone's occupants; only a terrain zone carries one.
       if (step.effect !== undefined) {
-        const ef = step.effect;
         if (step.terrain === undefined) problems.push(`${where}: effect only applies to a terrain zone`);
-        if (!isObj(ef) || Object.keys(ef).some((k) => !["uuid", "who"].includes(k)) || !LINKED_EFFECT_UUID_RE.test(String(ef.uuid ?? ""))) problems.push(`${where}: effect must be { uuid: Compendium.pf2e.bestiary-effects.Item.<id>, who? }`);
-        else if (ef.who !== undefined && !PROSE_ZONE_EFFECT_WHO.includes(ef.who)) problems.push(`${where}: effect.who must be one of ${PROSE_ZONE_EFFECT_WHO.join("/")}`);
+        zoneEffectProblems(step.effect, where, problems);
       }
       if (step.terrain === undefined) break;
       if (!isObj(t)) problems.push(`${where}: terrain required`);
@@ -166,6 +170,7 @@ function validateStep(step, where, problems) {
     case "deployAuraSource":
       if (!(isNum(step.rangeFeet) && step.rangeFeet > 0)) problems.push(`${where}: rangeFeet must be a positive number`);
       if (step.auraName !== undefined && !isStr(step.auraName)) problems.push(`${where}: auraName must be a non-empty string`);
+      if (step.effect !== undefined) zoneEffectProblems(step.effect, where, problems); // #1593: the halo's zone effect
       break;
     case "recallAuraSource":
       break;

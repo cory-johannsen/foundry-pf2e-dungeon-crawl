@@ -18,6 +18,7 @@ import { scheduleConditionRemoval } from "./condition-timers.mjs";
 import { activeToggleList, getActiveToggle, isProseToggleOn, proseRequirementHolds, setActiveToggleList } from "./npc-prose-abilities.mjs";
 import { currentForm, enterForm, formEffectId, leaveForm } from "./form-state.mjs";
 import { deployAura, recallAura } from "./aura-source.mjs";
+import { auraRadiusFeet } from "./npc-area-heal.mjs";
 import { counteractRank, parseCounteractStats, rollCounteract } from "./counteract.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -145,8 +146,14 @@ async function runStep(step, ctx) {
       const point = ctx.candidate?.point;
       if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) throw new Error("no square chosen for the halo");
       if (!deps.haloSquareLegal?.(combat, combatant, point, step)) throw new Error("that square is out of range or has no line of effect");
-      await deployAura(actor, combat.scene, point);
+      // #1593: the +1 status bonus of Inspiring Presence follows the halo: a zone of the dragon's own aura radius.
+      const radiusFeet = step.effect ? auraRadiusFeet(actor, step.auraName) : null;
+      const zone = step.effect && radiusFeet
+        ? { radiusFeet, effect: { who: "notSource", ...step.effect }, sourceTokenId: combatant.token?.id ?? combatant.tokenId ?? null, name: item.name }
+        : null;
+      const deployed = await deployAura(actor, combat.scene, point, { zone });
       report.applied.push("halo tossed");
+      if (step.effect && !deployed.zoneRegionId) report.notes.push("the halo's +1 status bonus is not applied (its zone could not be created); apply Effect: Inspiring Presence by hand");
       try {
         await deps.announce?.(`${actor.name ?? "A creature"} tosses their halo away; their aura now emanates from it.`);
       } catch (err) {

@@ -470,7 +470,11 @@
       {
         "op": "deployAuraSource",
         "rangeFeet": 90,
-        "auraName": "Inspiring Presence"
+        "auraName": "Inspiring Presence",
+        "effect": {
+          "uuid": "Compendium.pf2e.bestiary-effects.Item.tgF8r8uXyw3IFWBp",
+          "who": "notSource"
+        }
       }
     ],
     "offSteps": [
@@ -479,12 +483,12 @@
       }
     ],
     "limitations": [
-      "The +1 status bonus of Inspiring Presence is the dragon's own native Aura rule element (switched off by the direct-halo roll option); it is not re-centred on the halo. Only the module's own aura consumers (Halo Pulse and the other area abilities) follow the halo",
+      "The dragon's choice to exclude creatures from the aura is not modelled (the native aura does not model it either)",
       "The Sustain to recall is modelled as a 1-action entry offered while the halo is out"
     ],
     "summary": "Direct Halo: toss the halo to a square within 90 feet; the Inspiring Presence aura emanates from it, not the dragon, until recalled",
     "offSummary": "Direct Halo: Sustain to recall the halo; the aura emanates from the dragon again",
-    "reviewer": "Text read against the real empyreal dragon items (all six pathfinder-monster-core variants and the Lost Omens empyreal archdragons share one description hash): 1 action; toss to a square within 90 feet with line of effect; the same-radius Inspiring Presence aura emanates from the halo; Sustain recalls from any distance; the halo is pure light (an AmbientLight marker: no token, no space, untargetable). The native direct-halo RollOption (verified in pathfinder-monster-core/empyreal-dragon-adult.json) disables the item's Aura rule element.",
+    "reviewer": "Text read against the real empyreal dragon items (all six pathfinder-monster-core variants and the Lost Omens empyreal archdragons share one description hash): 1 action; toss to a square within 90 feet with line of effect; the same-radius Inspiring Presence aura emanates from the halo; Sustain recalls from any distance; the halo is pure light (an AmbientLight marker: no token, no space, untargetable). The native direct-halo RollOption (verified in pathfinder-monster-core/empyreal-dragon-adult.json) disables the item's Aura rule element. #1593: while the halo is out a zone of the aura's own radius around the halo's square gives creatures inside (not the dragon) the compendium Effect: Inspiring Presence (Empyreal Dragon) (tgF8r8uXyw3IFWBp, verified in pf2e 8.7.2: one FlatModifier, +1 status to saving-throw and skill-check, unlimited duration), and it goes when the halo is recalled.",
     "fixture": {
       "name": "Direct Halo",
       "cost": 1,

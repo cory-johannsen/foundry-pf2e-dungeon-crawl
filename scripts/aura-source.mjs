@@ -19,7 +19,15 @@
  *
  * Pure over actor/scene-like objects; no import of dungeon-combat (it imports
  * this file).
+ *
+ * #1593: the halo may also carry a zone (a circular Region from
+ * prose-zones.mjs) whose creature effect gives the +1 status bonus of
+ * Inspiring Presence to creatures within the aura's radius of the halo. Its
+ * `regionId` is kept in the `auraSource` record as `zoneRegionId`, and every
+ * teardown path funnels through `recallAura`, which removes it.
  */
+import { createZone, removeZone } from "./prose-zones.mjs";
+
 const MODULE_ID = "pf2e-dungeon-crawl";
 const AURA_FLAG = "auraSource";
 const DISPLACED_FLAG = "auraDisplaced";
@@ -83,8 +91,13 @@ export function auraCenterPoint(actor, scene) {
  * Tosses the halo to `point` (top-left pixel of a square): creates the marker
  * light and writes the flags. A halo already out is recalled first. Throws
  * when the marker cannot be created (nothing is left half-written).
+ *
+ * #1593: `zone` (`{ radiusFeet, effect: { uuid, who }, sourceTokenId, name }`)
+ * also creates the halo's effect zone (the aura is an emanation from the
+ * halo's square) and returns `zoneRegionId` (null when it could not be
+ * created: the halo is still out, it just carries no bonus).
  */
-export async function deployAura(actor, scene, point, { marker = {}, worldTime = globalThis.game?.time?.worldTime ?? 0 } = {}) {
+export async function deployAura(actor, scene, point, { marker = {}, worldTime = globalThis.game?.time?.worldTime ?? 0, zone = null } = {}) {
   await recallAura(actor, scene);
   const gridSize = scene.grid?.size ?? 100;
   const [light] = await scene.createEmbeddedDocuments("AmbientLight", [
@@ -96,15 +109,37 @@ export async function deployAura(actor, scene, point, { marker = {}, worldTime =
     },
   ]);
   if (!light?.id) throw new Error("the halo's light was not created");
+  let zoneRegionId = null;
+  if (zone) {
+    try {
+      ({ regionId: zoneRegionId } = await createZone(scene, {
+        name: zone.name,
+        shape: "emanation",
+        distanceFeet: zone.radiusFeet,
+        center: { x: point.x + gridSize / 2, y: point.y + gridSize / 2 },
+        tokenRadiusPx: gridSize / 2,
+        gridSize,
+        gridDistance: scene.grid?.distance ?? 5,
+        effect: zone.effect,
+        durationSeconds: null,
+        followsSource: false,
+        sourceTokenId: zone.sourceTokenId ?? null,
+        itemKey: "direct-halo",
+      }, { worldTime }));
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1593: creating the halo's zone failed:`, err?.message);
+    }
+  }
   try {
-    await actor.setFlag(MODULE_ID, AURA_FLAG, { type: "point", x: point.x, y: point.y, markerId: light.id, deployedAtWorldTime: worldTime });
+    await actor.setFlag(MODULE_ID, AURA_FLAG, { type: "point", x: point.x, y: point.y, markerId: light.id, deployedAtWorldTime: worldTime, ...(zone ? { zoneRegionId } : {}) });
     await actor.setFlag(MODULE_ID, DISPLACED_FLAG, true);
   } catch (err) {
     await scene.deleteEmbeddedDocuments("AmbientLight", [light.id]).catch(() => {});
+    if (zoneRegionId) await removeZone(scene, zoneRegionId);
     await clearFlags(actor).catch(() => {});
     throw err;
   }
-  return { x: point.x, y: point.y, markerId: light.id };
+  return { x: point.x, y: point.y, markerId: light.id, ...(zone ? { zoneRegionId } : {}) };
 }
 
 /** Recalls the halo: marker deleted, flags cleared. Idempotent; true when there was something to clear. */
@@ -112,6 +147,7 @@ export async function recallAura(actor, scene) {
   const record = rawSource(actor);
   const displaced = !!actor?.getFlag?.(MODULE_ID, DISPLACED_FLAG);
   if (!record && !displaced) return false;
+  if (record?.zoneRegionId) await removeZone(scene, record.zoneRegionId); // #1593 (never throws)
   if (record?.markerId && scene?.lights?.get?.(record.markerId)) {
     try {
       await scene.deleteEmbeddedDocuments("AmbientLight", [record.markerId]);

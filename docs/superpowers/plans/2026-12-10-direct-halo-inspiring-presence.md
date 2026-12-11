@@ -51,11 +51,11 @@
 **Interfaces:**
 - Produces: step shape `{ op: "deployAuraSource", rangeFeet, auraName?, effect?: { uuid: string, who?: string } }`, validated with the same helper #1762 added for `createZone`'s `effect` (reuse it; do not copy it). `who` defaults to `notSource` for this op.
 
-- [ ] **Step 1: Write failing tests:** a `deployAuraSource` step with a valid `effect` passes both the hand validator and the JSON schema; an unknown `who` and a missing `uuid` are rejected by both; a step without `effect` still passes.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the validator and schema branches.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1593: effect on deployAuraSource`.
+- [x] **Step 1: Write failing tests:** a `deployAuraSource` step with a valid `effect` passes both the hand validator and the JSON schema; an unknown `who` and a missing `uuid` are rejected by both; a step without `effect` still passes.
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the validator and schema branches.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1593: effect on deployAuraSource`.
 
 ### Task 2: Halo zone lifecycle
 
@@ -67,11 +67,11 @@
 - Consumes: `createZone`, `removeZone` (`prose-zones.mjs`, with #1762's `effect`), `auraRadiusFeet` (`npc-area-heal.mjs`).
 - Produces: `deployAura(actor, scene, point, { marker, worldTime, zone? })` where `zone` is `{ radiusFeet: number, effect: { uuid, who }, sourceTokenId: string | null, name: string }`; when given it creates the zone (`shape: "burst"`, `distanceFeet: radiusFeet`, `center` the square's center pixel, `durationSeconds: null`, `followsSource: false`, `itemKey: "direct-halo"`, no terrain) and returns `{ x, y, markerId, zoneRegionId: string | null }`; `zoneRegionId` is persisted in the `auraSource` record. `recallAura` removes `zoneRegionId` with `removeZone` before clearing flags and stays idempotent. The executor passes `zone` built from the step (`effect` present, `auraRadiusFeet` non-null, the combatant's token id, the item's name) and adds `report.notes` when `zone` was requested but `zoneRegionId` is null.
 
-- [ ] **Step 1: Write failing tests:** deploy with `zone` creates one zone at the square's center with the radius and effect and stores its id in the flag; a second deploy removes the first zone and leaves one; `recallAura` removes the zone and clears flags, and calling it again is a no-op; `recallAuraOfDefeated`, `recallAuraOfDeletedToken` and `recallAllAuras` each remove it; `createZone` throwing leaves the halo deployed with `zoneRegionId: null` and a note in the executor report; no `effect` or null radius creates no zone; a deploy without `zone` behaves exactly as before (existing aura-source tests untouched).
-- [ ] **Step 2: Run** `npx vitest run tests/aura-source-zone.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** in `deployAura` after the marker is created and before the flag write (catch a zone error, log, continue with null; if the flag write then fails, also remove the zone in the existing rollback). `recallAura` removes the zone first.
-- [ ] **Step 4: Run** the new test plus `npx vitest run tests/aura-source*.test.mjs tests/npc-prose-execute*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1593: the halo carries a zone with Inspiring Presence`.
+- [x] **Step 1: Write failing tests:** deploy with `zone` creates one zone at the square's center with the radius and effect and stores its id in the flag; a second deploy removes the first zone and leaves one; `recallAura` removes the zone and clears flags, and calling it again is a no-op; `recallAuraOfDefeated`, `recallAuraOfDeletedToken` and `recallAllAuras` each remove it; `createZone` throwing leaves the halo deployed with `zoneRegionId: null` and a note in the executor report; no `effect` or null radius creates no zone; a deploy without `zone` behaves exactly as before (existing aura-source tests untouched).
+- [x] **Step 2: Run** `npx vitest run tests/aura-source-zone.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** in `deployAura` after the marker is created and before the flag write (catch a zone error, log, continue with null; if the flag write then fails, also remove the zone in the existing rollback). `recallAura` removes the zone first.
+- [x] **Step 4: Run** the new test plus `npx vitest run tests/aura-source*.test.mjs tests/npc-prose-execute*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1593: the halo carries a zone with Inspiring Presence`.
 
 ### Task 3: Entry, audit, architecture, release
 
@@ -79,11 +79,11 @@
 - Modify: `data/npc-prose-abilities.json` (`direct-halo|empyreal-dragon`: add `effect: { uuid, who: "notSource" }` to the `deployAuraSource` step; replace the first `limitations` line with "The dragon's choice to exclude creatures from the aura is not modelled (the native aura does not model it either)"; update `summary` is unchanged; update `reviewer`), `docs/architecture.md`, `module.json`
 - Test: `tests/npc-prose-direct-halo-effect.test.mjs` (new), `tests/npc-prose-coverage.test.mjs`, `tests/npc-prose-long-tail-coverage.test.mjs`
 
-- [ ] **Step 1: Write failing tests:** the shipped entry's step carries the effect and passes the validators; the pinned hash still matches the real item; the entry's limitations no longer say the bonus does not follow the halo.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-direct-halo-effect.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Edit** the entry.
-- [ ] **Step 4: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 5: Run** the `update-architecture-docs` skill for the new `aura-source.mjs` to `prose-zones.mjs` edge; fetch `origin/main`; bump `module.json` (patch); commit `#1593: Direct Halo entry (vX.Y.Z)`.
+- [x] **Step 1: Write failing tests:** the shipped entry's step carries the effect and passes the validators; the pinned hash still matches the real item; the entry's limitations no longer say the bonus does not follow the halo.
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-direct-halo-effect.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Edit** the entry.
+- [x] **Step 4: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 5: Run** the `update-architecture-docs` skill for the new `aura-source.mjs` to `prose-zones.mjs` edge; fetch `origin/main`; bump `module.json` (patch); commit `#1593: Direct Halo entry (vX.Y.Z)`.
 
 ### Gate
 
