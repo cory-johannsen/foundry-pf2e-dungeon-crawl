@@ -75,6 +75,7 @@ import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
+import { presetChoices } from "./npc-trigger-abilities.mjs"; // #1759
 import { loadTriggerTable, getTriggerTable, matchTriggerEntry, takeDamageSource, clearDamageSources, neverFallOffer, useNeverFall, splitFreeOptions, executeTriggerAbility } from "./npc-trigger-abilities.mjs"; // #1699
 import { emitOwnEvent, chooseOneStrikeGatesPass, beginOwnDamage, applyTrackedDamage, finishOwnDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll, attackSawOffGuard, noteStrikeOffGuard, annotateStrikeRecords } from "./npc-own-event.mjs"; // #1699, #1701
 import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
@@ -23439,11 +23440,28 @@ async function applyNpcAllyEffect(combat, combatant, item, descriptor, candidate
   let targets = resolveAllyBuffTargets(combat, combatant, descriptor, item, effect?.slug);
   if (descriptor.family === "allyEffectSingle") targets = targets.filter((t) => t.id === candidate.targetId);
   if (!targets.length) return { performed: false };
+  // #1759: a Command's chosen option (the candidate's `effect` key) must be one of the entry's; its ChoiceSet is preset
+  // to that option of the effect's own list so the system never prompts.
+  let choice = null;
+  if (params.choices) {
+    choice = params.choices.find((c) => c.key === candidate.effect) ?? null;
+    if (!choice) return { performed: false };
+  }
+  const withChoice = (source) => {
+    if (!choice) return source;
+    const rule = (source.system?.rules ?? []).find((r) => r?.key === "ChoiceSet" && r.flag === choice.flag);
+    const value = rule?.choices?.[choice.index]?.value;
+    const preset = value === undefined ? null : presetChoices(source, { [choice.flag]: value });
+    if (!preset) throw new Error(`${item.name}: the ${choice.key} option is not in ${source.name}'s ChoiceSet`);
+    // the pack's rules read the selection from flags.system as well (npc-prose-execute.mjs does the same)
+    return { ...preset, flags: { ...preset.flags, system: { ...preset.flags?.system, rulesSelections: { ...preset.flags?.system?.rulesSelections, [choice.flag]: value } } } };
+  };
   // #1758: the table's extras (Inspired Recitation's window, Healing Pulse's heal) run in npc-ally-area-apply.mjs.
   return applyAllyArea(
     { item, params, effectName: effect ? (effect.name ?? item.name) : null, targets, self: combatant },
     {
-      createEffect: (target) => target.actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect, target)]),
+      createEffect: (target) => target.actor.createEmbeddedDocuments("Item", [withChoice(agentSelfEffectSource(combatant, item, effect, target))]),
+      writeTempHp: (target, amount) => writeLargerTempHp(target.actor, amount),
       rollHeal: async (formula) => {
         const roll = await new Roll(formula, combatant.actor.getRollData?.() ?? {}).evaluate();
         try {
@@ -24767,6 +24785,8 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   // #1672: a requirement on the ability memory is re-checked (the memory may have been cleared since the offer).
   const memoryRequirements = descriptor.requirements.filter((p) => p.type === "abilityUsedSince");
   if (memoryRequirements.some((p) => !npcSelfRequirementHolds(p, actor, [], { combat, combatantId: combatant.id }))) return { performed: false };
+  // #1759: ... and so is "the previous action was Cast a Spell" (Inspiring Display): nothing is spent if it no longer holds.
+  if (descriptor.requirements.some((p) => p.type === "lastActionWas" && !npcSelfRequirementHolds(p, actor, [], { combat, combatantId: combatant.id }))) return { performed: false };
 
   // #1668: a reviewed rage or frenzy (re-resolved live inside the executor).
   if (descriptor.family === "rage") {

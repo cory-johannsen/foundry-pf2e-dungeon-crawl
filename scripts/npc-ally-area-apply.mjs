@@ -10,12 +10,13 @@ const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
 const list = (xs) => xs.map(nameOf).join(", ");
 
 /**
- * `ctx`: { item, params (the descriptor's: `heal?`, `immunityWindow?`), effectName?, targets, self }.
+ * `ctx`: { item, params (the descriptor's: `heal?`, `immunityWindow?`, #1759 `tempHp?`), effectName?, targets, self }.
  * `deps`:
  *  createEffect(target) -> void (throws on failure; only when the descriptor has an effect);
  *  rollHeal(formula) -> total (rolled ONCE for every target, as the real text reads);
  *  heal(target, total) -> HP actually regained (throws on failure);
- *  writeWindow(target, seconds) -> void (writes abilityImmunity[slug] = worldTime + seconds).
+ *  writeWindow(target, seconds) -> void (writes abilityImmunity[slug] = worldTime + seconds);
+ *  writeTempHp(target, amount) -> void (#1759: the larger of the ally's temp HP and `amount`; its effect tracks it).
  * An `appliesTo: "benefited"` window is written on each ally that received the effect (or the heal), never on
  * one whose application failed; `"self"` is written on the user once the ability landed. One failed ally never
  * stops the others and adds a GM note. `performed: false` means nothing was spent (and no window written).
@@ -34,12 +35,21 @@ export async function applyAllyArea(ctx, deps) {
       try {
         await deps.createEffect(target);
         given.push(target);
+        // #1759: a temp HP entry writes the amount once the effect that tracks and expires it exists.
+        if (params.tempHp) {
+          try {
+            await deps.writeTempHp(target, params.tempHp.amount);
+          } catch (err) {
+            notes.push(`${item.name}: could not set ${params.tempHp.amount} temporary HP on ${nameOf(target)} -- apply by hand.`);
+            console.error(`#1759: ${item.name}'s temporary HP on ${nameOf(target)} failed:`, err?.message);
+          }
+        }
       } catch (err) {
         failed.push(target);
         console.error(`#981: applying ${item.name}'s effect to ${nameOf(target)} failed:`, err?.message);
       }
     }
-    if (given.length) parts.push(`gives ${ctx.effectName} to ${list(given)}`);
+    if (given.length) parts.push(`gives ${ctx.effectName}${params.tempHp ? ` (${params.tempHp.amount} temporary HP)` : ""} to ${list(given)}`);
     if (failed.length) notes.push(`${item.name}: could not apply ${ctx.effectName} to ${list(failed)}.`);
     benefited.push(...given);
   }

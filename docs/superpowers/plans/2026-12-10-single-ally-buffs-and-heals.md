@@ -89,11 +89,11 @@ git commit -m "feat: table-driven single-ally descriptors, gates and Commands (R
 - Modify: `scripts/dungeon-combat.mjs` (`applyNpcAllyEffect`: choice effect, `tempHp` write plus flagged effect, `heal` through the `applyNpcSelfHeal` mechanics at `:20996` with `target`, `immunityWindow` flag write, gate re-check)
 - Test: `tests/dungeon-combat-ally-single-exec.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** the chosen Command effect is created on the chosen ally only; temp HP written (not downgraded) and tracked; heal capped at max HP; the immunity window is written only for an ally that received the benefit and blocks a repeat; a gate that fails at execution spends nothing and returns `performed: false`; one failed creation never stops the rest.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-ally-single-exec.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus Task 2's. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the chosen Command effect is created on the chosen ally only; temp HP written (not downgraded) and tracked; heal capped at max HP; the immunity window is written only for an ally that received the benefit and blocks a repeat; a gate that fails at execution spends nothing and returns `performed: false`; one failed creation never stops the rest.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-ally-single-exec.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus Task 2's. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: single-ally temp HP, heal and window execution (Refs #1759)"
