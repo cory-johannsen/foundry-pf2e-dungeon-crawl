@@ -54,6 +54,8 @@ describe("release workflow (#1992)", () => {
   });
   it("never cancels an in-progress release", () => {
     expect(wf).not.toMatch(/cancel-in-progress:\s*true/);
+    // #1992: --generate-notes with no earlier v* tag summarizes the whole history and exceeds GitHub's 125000-character release-body limit.
+    expect(wf).not.toContain("--generate-notes");
   });
   it("uses both tag forms", () => {
     expect(artJob).toContain("art-v");
