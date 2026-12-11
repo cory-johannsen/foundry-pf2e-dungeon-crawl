@@ -87,11 +87,11 @@
 - Consumes: Task 1 and 2 exports; #1688 `getCreatureLog`, `lastActionWas`.
 - Produces: vocabulary entries `family: "chooseOne"` with `entryKey`, `optionKey`, `targetId` (the last Strike's target), one per option plus `both` after a critical hit; `applyNpcChooseOne(...) : { performed, text, tone, target }`, which re-resolves the history and the target live, rolls `rollNpcAbilitySave(combatant, target, item, { save: "fortitude", dc, traits, rollOptions: [] })` once (once for `both`), applies `outcomeFor` (conditions through `higherConditionValue`, durations through the Task 1 shape, the heal through `applyNpcSelfHeal` with `{ params: { formula: String(heal) } }`), then posts the usage card and decrements an item `frequency` once.
 
-- [ ] **Step 1: Write failing tests:** the Wicked Bite and Thrune Agent Review Focus cases (offered only after the right history, one candidate per option, `both` only after a critical hit, every degree, necromancy trait on the roll options, a stale history or target aborting with nothing spent, the heal capped, a higher existing condition kept).
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-choose-one.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** it; the shared tail of `executeNpcSelfCandidate` (card, frequency, recharge) is reused, not copied.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-vocabulary.test.mjs tests/dungeon-combat-npc-self-execution.test.mjs tests/creature-events.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1701: offer Wicked Bite and Thrune Agent per option`.
+- [x] **Step 1: Write failing tests:** the Wicked Bite and Thrune Agent Review Focus cases (offered only after the right history, one candidate per option, `both` only after a critical hit, every degree, necromancy trait on the roll options, a stale history or target aborting with nothing spent, the heal capped, a higher existing condition kept).
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-choose-one.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** it; the shared tail of `executeNpcSelfCandidate` (card, frequency, recharge) is reused, not copied.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-vocabulary.test.mjs tests/dungeon-combat-npc-self-execution.test.mjs tests/creature-events.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1701: offer Wicked Bite and Thrune Agent per option`.
 
 ### Task 4: Trigger reactions (Kharostan, Debilitating Strike family)
 

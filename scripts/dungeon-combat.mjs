@@ -76,8 +76,9 @@ import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExc
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
 import { loadTriggerTable, getTriggerTable, matchTriggerEntry, takeDamageSource, clearDamageSources, neverFallOffer, useNeverFall, splitFreeOptions, executeTriggerAbility } from "./npc-trigger-abilities.mjs"; // #1699
-import { emitOwnEvent, beginOwnDamage, applyTrackedDamage, finishOwnDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll } from "./npc-own-event.mjs"; // #1699
+import { emitOwnEvent, beginOwnDamage, applyTrackedDamage, finishOwnDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll, attackSawOffGuard, noteStrikeOffGuard, annotateStrikeRecords } from "./npc-own-event.mjs"; // #1699, #1701
 import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
+import { loadChooseOneTable, matchChooseOneEntry, expandOptions, describeChooseOne, applyChooseOne } from "./npc-choose-one.mjs"; // #1701
 import { wieldingTwoMelee, oneHandedWeaponHandFree, onlyWielding, hpBelow, loadOwnStateTable, ownStateEntryFor, withWornMeleeFallback } from "./npc-own-state.mjs"; // #1686
 import { applyOwnState, isApplicableOwnState, describeOwnState, recheckParry, isLivingTarget } from "./npc-own-state-apply.mjs"; // #1686
 import { applyEventHistory } from "./npc-event-history-apply.mjs"; // #1688
@@ -8341,7 +8342,7 @@ async function recordCreatureEvent(combat, combatant, candidate, executionResult
       index: log.current.length,
       worldTime: globalThis.game?.time?.worldTime ?? 0,
       name: item?.name ?? null,
-      strikeRecords,
+      strikeRecords: annotateStrikeRecords(combatant.id, strikeRecords), // #1701: the target's Off-Guard state at the hit
       move,
       spell: castSpellOf(combatant.actor, candidate), // #1700
     });
@@ -9192,6 +9193,13 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       const history = await eventHistoryCandidate(combat, combatant, item);
       if (history || matchEventEntry(getEventTable(), item)) {
         if (history && history.entry.cost <= actionsRemaining) entries.push(eventHistoryEntry(combat, combatant, item, history));
+        continue;
+      }
+      // #1701: a reviewed choose-one ability (Wicked Bite, Thrune Agent's Debilitating Strike) is offered one candidate
+      // per option by its own gate; a trigger text (Kharostan's) is a reaction and never a self action.
+      if (matchChooseOneEntry(await loadChooseOneTable(), item)) {
+        const choose = await chooseOneCandidate(combat, combatant, item);
+        if (choose && choose.entry.cost <= actionsRemaining) entries.push(...chooseOneEntries(combat, combatant, item, choose));
         continue;
       }
       // #1700: a reviewed spell weapon rider (or Divine Weapon, which is a trigger) never falls through.
@@ -14303,6 +14311,7 @@ export async function rollAndApplyStrike(combat, combatant, target) {
       // resolution below can post further chat messages before the card
       // draw, so a later `.at(-1)` would no longer be the attack roll.
       const attackMessage = game.messages.contents.at(-1);
+      noteStrikeOffGuard(combatant.id, target.id, offGuardBefore || attackSawOffGuard(attackMessage)); // #1701
       // #931: an AC-bonus reaction (Wing Deflection, ...) may turn this hit
       // into a miss before any rider, card or damage resolves.
       const acOutcome = await applyTargetedByAttackReactions(
@@ -15683,6 +15692,123 @@ export async function eventHistoryCandidate(combat, combatant, item) {
     targetId = ally.id;
   }
   return { entry, targetId, damagedIds };
+}
+
+/** #1701: the value of `slug` on `actor` (0 when absent; a present valueless condition counts as 1). */
+function conditionValueOf(actor, slug) {
+  const c = actor?.getCondition?.(slug) ?? null;
+  return c ? (Number(c.value) || 1) : 0;
+}
+
+/**
+ * #1701: whether `target` already carries debilitation `key` from `combatant`: its effect item (Speed penalty)
+ * or its recorded condition expiry. Never applied twice by one creature.
+ */
+function debilitationHeld(combat, combatant, target, key) {
+  const fromEffect = (target.actor?.itemTypes?.effect ?? []).some((e) => {
+    const d = e.flags?.[MODULE_ID]?.debilitation;
+    return d?.key === key && d?.source === combatant.actor?.uuid;
+  });
+  if (fromEffect) return true;
+  const stored = combat.getFlag?.(MODULE_ID, "npcAbilityExpiry") ?? [];
+  return Array.isArray(stored) && stored.some((e) => e?.targetId === target.id && e?.debilitation?.by === combatant.id && e?.debilitation?.key === key);
+}
+
+/** #1701: whether choosing debilitation `option` would change `target` (nothing already as bad, not already applied). */
+function debilitationUseful(combat, combatant, target, option) {
+  if (debilitationHeld(combat, combatant, target, option.key)) return false;
+  if (option.condition) return conditionValueOf(target.actor, option.condition.slug) < (option.condition.value ?? 1);
+  return true;
+}
+
+/**
+ * #1701: whether `item` is a reviewed choose-one ability offered by the creature's event log (a requirements entry:
+ * Wicked Bite, Thrune Agent's Debilitating Strike): `{ entry, target, targetId, critical, options }` or null. The
+ * entry's predicates are read against the log, the target is the last Strike's first target (still standing), and
+ * `options` are the expanded options (`both` only after a critical hit; a debilitation already carried, or one that
+ * would change nothing, is dropped). A trigger entry (Kharostan's, the Strike-hit debilitations) is a reaction, never
+ * offered here. Re-resolved live by the executor; a changed description is not an entry, so never offered.
+ */
+export async function chooseOneCandidate(combat, combatant, item) {
+  const entry = matchChooseOneEntry(await loadChooseOneTable(), item);
+  if (!entry || entry.trigger || !entry.requirements) return null;
+  const actor = combatant.actor;
+  const ctx = { combat, combatantId: combatant.id };
+  if (!entry.requirements.every((p) => npcSelfRequirementHolds(p, actor, [], ctx))) return null;
+  if (entry.frequency === "item") {
+    const uses = item.system?.frequency?.value;
+    if (typeof uses === "number" && uses <= 0) return null;
+  }
+  const last = getCreatureLog(combat, combatant.id).current.at(-1);
+  const target = combatantById(combat, last?.targetIds?.[0]);
+  if (!target || target.isDefeated || !target.actor || target.id === combatant.id) return null;
+  const critical = last.outcome === "criticalSuccess";
+  let options = expandOptions(entry, { critical });
+  if (entry.kind === "debilitation") options = options.filter((o) => debilitationUseful(combat, combatant, target, entry.options.find((x) => x.key === o.key)));
+  if (!options.length) return null;
+  return { entry, target, targetId: target.id, critical, options };
+}
+
+/** #1701: the vocabulary entries of an offered choose-one ability: one per option (the option key rides in `effect`). */
+function chooseOneEntries(combat, combatant, item, { entry, target, targetId, options }) {
+  const targetName = target.name ?? target.actor?.name ?? targetId;
+  return options.map((option) => ({
+    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "chooseOne", cost: entry.cost, traits: featGatingTraits(item),
+    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: entry.frequency === "item" ? selfEffectFrequencyLabel(item.system?.frequency) : null,
+    targetId, affectedIds: [targetId], effect: option.key, entryKey: entry.key,
+    summary: describeChooseOne(entry, option, { targetName }),
+  }));
+}
+
+/**
+ * #1701: applies one chosen option of a reviewed choose-one ability to `target` (npc-choose-one.mjs holds the
+ * logic; this builds its Foundry-touching deps from the helpers the precedent families use). Returns
+ * `{ performed, text, tone, healed?, target? }`; the caller posts the usage card.
+ */
+async function applyNpcChooseOne(combat, combatant, item, entry, option, target) {
+  const now = () => globalThis.game?.time?.worldTime ?? 0;
+  const deps = {
+    rollSave: (saveTarget, descriptor) => rollNpcAbilitySave(combatant, saveTarget, item, descriptor),
+    heal: (amount) => applyNpcSelfHeal(combatant, item, { params: { formula: String(amount) } }),
+    conditionValue: conditionValueOf,
+    // Raised by the difference, never lowered; a valued condition goes up one step at a time (a new one starts at `value`).
+    raiseCondition: async (actor, slug, value, expiry) => {
+      const current = conditionValueOf(actor, slug);
+      if (value === undefined) {
+        if (!current) await actor.increaseCondition(slug);
+      } else if (!current) await actor.increaseCondition(slug, { value });
+      else for (let i = current; i < value; i += 1) await actor.increaseCondition(slug);
+      if (!expiry) return;
+      if (expiry.seconds) {
+        await recordNpcAbilityExpiry(combat, {
+          targetId: target.id, conditionSlug: slug,
+          expiry: { untilRoundTurn: { round: (combat.round ?? 0) + Math.ceil(expiry.seconds / 6), turn: combat.turn ?? 0 } },
+          expiresAtWorldTime: now() + expiry.seconds, source: item.name,
+        });
+      } else if (expiry.untilEndOfNextTurn) {
+        await recordNpcAbilityExpiry(combat, {
+          targetId: target.id, conditionSlug: slug,
+          expiry: { untilRoundTurn: endOfTargetsNextTurn(combat, combatant.id) },
+          expiresAtWorldTime: null, source: item.name, debilitation: { by: combatant.id, key: expiry.debilitation },
+        });
+      }
+    },
+    createEffect: async (effectTarget, uuid, flags) => {
+      try {
+        const effect = await fromUuid(uuid);
+        if (typeof effect?.toObject !== "function") return false;
+        const source = agentSelfEffectSource(combatant, item, effect, effectTarget);
+        source.flags[MODULE_ID] = { ...(source.flags[MODULE_ID] ?? {}), ...(flags ?? {}) };
+        await effectTarget.actor.createEmbeddedDocuments("Item", [source]);
+        return true;
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1701: applying ${item.name}'s effect failed:`, err?.message);
+        return false;
+      }
+    },
+    hasDebilitation: (debilTarget, key) => debilitationHeld(combat, combatant, debilTarget, key),
+  };
+  return applyChooseOne({ combat, combatant, item, entry, option, target }, deps);
 }
 
 /**
@@ -20034,6 +20160,7 @@ async function rollAndApplyStrikeAtVariant(
       // #976: see rollAndApplyStrike -- capture the attack message before
       // any rider can post a newer one.
       const attackMessage = game.messages.contents.at(-1);
+      noteStrikeOffGuard(combatant.id, target.id, offGuardBefore || attackSawOffGuard(attackMessage)); // #1701
       // #933: Wide Swing compares this one roll to other targets' ACs.
       if (extras?.report) extras.report.attackRoll = attackMessage?.rolls?.[0] ?? null;
       // #931: see rollAndApplyStrike -- an AC-bonus reaction may turn the hit
@@ -24077,6 +24204,16 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     const live = await eventHistoryCandidate(combat, combatant, item);
     if (!live || (live.targetId ?? null) !== (candidate.targetId ?? null)) return { performed: false };
     const result = await applyNpcEventHistory(combat, combatant, item, live.entry, live);
+    if (!result.performed) return result;
+    await postNpcSelfUsage(item);
+    return { ...result, attacks: 0 };
+  }
+  // #1701: a reviewed choose-one ability: the history, the target and the chosen option are re-resolved live.
+  if (candidate.family === "chooseOne") {
+    const live = await chooseOneCandidate(combat, combatant, item);
+    const option = live?.options.find((o) => o.key === candidate.effect);
+    if (!live || !option || live.targetId !== (candidate.targetId ?? null)) return { performed: false };
+    const result = await applyNpcChooseOne(combat, combatant, item, live.entry, option, live.target);
     if (!result.performed) return result;
     await postNpcSelfUsage(item);
     return { ...result, attacks: 0 };

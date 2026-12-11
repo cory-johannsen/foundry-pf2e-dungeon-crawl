@@ -9,7 +9,7 @@
 //
 //   CreatureLog = { current: Event[], previous: Event[], heldHpAtTurnEnd: { [creatureId]: hp } }
 //   Event = { round, index, worldTime, kind: "strike" | "move" | "ability" | "cast" | "other", name,
-//             outcome?, targetIds, damagedIds, limb?, move?: { mode, feet } }
+//             outcome?, targetIds, damagedIds, limb?, targetOffGuard?, move?: { mode, feet } }
 //
 // Everything above the flag helpers is pure.
 
@@ -59,6 +59,8 @@ export function buildEvent(candidate, executionResult, { round = 0, index = 0, w
       targetIds: unique([last.targetId]),
       damagedIds: hit && last.damaged !== false ? unique([last.targetId]) : [],
       ...(last.slug ? { limb: last.slug } : {}),
+      // #1701: whether the target was Off-Guard when the Strike hit (read before the damage); absent when unknown.
+      ...(typeof last.targetOffGuard === "boolean" ? { targetOffGuard: last.targetOffGuard } : {}),
     };
   }
   if (executionResult == null || executionResult.skipped) return null;
@@ -126,6 +128,8 @@ export function lastActionWas(log, predicate, { conditionsOf = null, traitsOf = 
       const conditions = typeof conditionsOf === "function" ? conditionsOf(targetId) : null;
       if (!conditions || ![...conditions].includes(p.target.condition)) return false;
     }
+    // #1701: the Strike's target was Off-Guard when it was hit (an unknown state is not Off-Guard).
+    if (p.target.offGuardAtHit === true && last.targetOffGuard !== true) return false;
     if (p.target.trait !== undefined) {
       const traits = typeof traitsOf === "function" ? traitsOf(targetId) : null;
       if (!traits || ![...traits].includes(p.target.trait)) return false;

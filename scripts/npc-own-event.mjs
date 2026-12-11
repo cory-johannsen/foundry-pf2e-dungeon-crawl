@@ -45,6 +45,31 @@ export function attackSawOffGuard(attackMessage) {
   return Array.isArray(options) && options.includes("target:condition:off-guard");
 }
 
+// #1701: whether each Strike's target was Off-Guard when hit, noted where the Strike is rolled (the state is read
+// before the roll and its riders) and read once by the creature event log, which cannot see it afterwards.
+const STRIKE_OFF_GUARD = new Map();
+
+/** Notes that `attackerId`'s latest Strike at `targetId` found the target Off-Guard (or not). */
+export function noteStrikeOffGuard(attackerId, targetId, offGuard) {
+  if (attackerId == null || targetId == null) return;
+  STRIKE_OFF_GUARD.set(`${attackerId}|${targetId}`, offGuard === true);
+}
+
+/**
+ * `records` (strike records, `{ slug, targetId, outcome }`) with `targetOffGuard` where a note exists for the
+ * attacker's Strike at that target; every note of the attacker is cleared (a note is read once).
+ */
+export function annotateStrikeRecords(attackerId, records) {
+  const prefix = `${attackerId}|`;
+  const notes = new Map();
+  for (const [key, value] of [...STRIKE_OFF_GUARD]) {
+    if (!key.startsWith(prefix)) continue;
+    notes.set(key.slice(prefix.length), value);
+    STRIKE_OFF_GUARD.delete(key);
+  }
+  return (records ?? []).map((r) => (r && notes.has(r.targetId) ? { ...r, targetOffGuard: notes.get(r.targetId) } : r));
+}
+
 /** The damage types of a PF2e DamageRoll (`instances[].type`), as dealt. */
 export function damageTypesOfRoll(roll) {
   try {
