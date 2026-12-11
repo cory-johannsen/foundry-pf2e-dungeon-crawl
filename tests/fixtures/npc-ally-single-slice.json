@@ -1,5 +1,5 @@
 {
- "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of the single-ally buff, temp HP and heal abilities of #1759 (Word of Heroism/Caution/Vigor, the four Commands, Words of Encouragement, Profane Gift, Sting of the Lash, Medic!, Eat a Pickle, Mend Soul, Bound in Death, Damned Restoration, Serve Tea, Inspiring Display, Restore My Masterpiece) across all NPC packs, and the linked effects",
+ "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of the single-ally buff, temp HP and heal abilities of #1759 (Word of Heroism/Caution/Vigor, the four Commands, Words of Encouragement, Profane Gift, Sting of the Lash, Medic!, Vitality of Hell, Eat a Pickle, Mend Soul, Bound in Death, Damned Restoration, Serve Tea, Inspiring Display, Restore My Masterpiece) across all NPC packs, and the linked effects",
  "entries": [
   {
    "pack": "pathfinder-npc-core",
@@ -964,6 +964,39 @@
    }
   },
   {
+   "pack": "hellbreakers-bestiary",
+   "name": "Vitality of Hell",
+   "descriptionHash": "169d61430b75d8",
+   "actors": [
+    "Ritual Backlash"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Vitality of Hell",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "healing",
+       "occult",
+       "vitality"
+      ]
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Viro or one of his allies gains 1d6 temporary Hit Points that last for 1 round.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Vitality of Hell]</p>"
+     }
+    }
+   }
+  },
+  {
    "pack": "lost-omens-bestiary",
    "name": "Word of Vigor",
    "descriptionHash": "0679c03950231b",
@@ -1336,6 +1369,27 @@
     ],
     "description": {
      "value": "<p>The creature gains a +1 status bonus to attack rolls, skill checks, and saving throws.</p>"
+    }
+   }
+  },
+  {
+   "id": "bwEZazVhE5KkLfwA",
+   "name": "Effect: Vitality of Hell",
+   "system": {
+    "duration": {
+     "expiry": null,
+     "sustained": false,
+     "unit": "unlimited",
+     "value": -1
+    },
+    "rules": [
+     {
+      "key": "TempHP",
+      "value": "@item.badge.value"
+     }
+    ],
+    "description": {
+     "value": "<p>You gain 1d6 temporary Hit Points that last for 1 round.</p>"
     }
    }
   }

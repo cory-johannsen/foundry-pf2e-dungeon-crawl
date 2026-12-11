@@ -312,6 +312,16 @@ caster's and the allies' marks and removes the prior ones. `dungeon-combat.mjs` 
 per legal foe (`markedTargetCandidates`) and wires the executor; the marks carry `agentSelfEffect`
 and `markTargetTokenUuid`, so the existing #946 lifecycle removes them. The audit tool counts a
 matched item as `handledElsewhere`.
+#1759 adds the NPC single-ally buffs, temp HP and heals: `npc-ally-single-table.mjs` (reviewed table
+`data/npc-ally-single-effects.json`, pinned per item by `descriptionHash`, schema
+`data/schema/npc-ally-single-effects.schema.json`, plus `LEFT_OUT`) maps the reviewed items (Word of
+Heroism, Word of Caution, Words of Encouragement, the four Commands, Sting of the Lash, Medic!,
+Damned Restoration, Inspiring Display) to the existing `allyEffectSingle` descriptor, adding
+`filters`, `choices`, `tempHp`, `heal`, `immunityWindow` and `requirements` under it;
+`npc-self-parse.mjs` consults it before the regex grammar and imports its wording helper. In
+`dungeon-combat.mjs`, `computeNpcSelfEntries` emits one entry per ranked ally (cap 3) and per Command
+choice (`rankCommandChoices`), and `applyNpcAllyEffect` presets the effect's ChoiceSet and writes
+temp HP through `npc-ally-area-apply.mjs`'s same injected-deps executor.
 #1249 adds `vool-stake-pick.mjs` (reviewed entry `data/vool-stake-pick.json`):
 the text-pinned match for Vool's wooden stake pick, the critical-failure break
 rule, the `pickBroken` flag and persistent effect, and the break/clear
@@ -1029,6 +1039,7 @@ graph LR
     scripts_npc_ally_area_apply_mjs["npc-ally-area-apply.mjs"]
     scripts_npc_ally_area_table_mjs["npc-ally-area-table.mjs"]
     scripts_npc_ally_heal_parse_mjs["npc-ally-heal-parse.mjs"]
+    scripts_npc_ally_single_table_mjs["npc-ally-single-table.mjs"]
     scripts_npc_ambush_mjs["npc-ambush.mjs"]
     scripts_npc_area_heal_mjs["npc-area-heal.mjs"]
     scripts_npc_area_move_abilities_mjs["npc-area-move-abilities.mjs"]
@@ -1397,6 +1408,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_prose_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_rage_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ally_area_table_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_ally_single_table_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_rage_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_aura_source_mjs
   scripts_dungeon_combat_mjs --> scripts_fire_sources_mjs
@@ -1741,6 +1753,7 @@ graph LR
   scripts_npc_ability_parse_mjs --> scripts_npc_random_table_mjs
   scripts_npc_ability_parse_mjs --> scripts_npc_save_outcome_parse_mjs
   scripts_npc_ally_area_table_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_ally_single_table_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_ambush_mjs --> scripts_condition_uuid_mjs
   scripts_npc_carry_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_carry_mjs --> scripts_area_move_mjs
@@ -1813,6 +1826,7 @@ graph LR
   scripts_npc_self_parse_mjs --> scripts_npc_own_state_mjs
   scripts_npc_self_parse_mjs --> scripts_npc_rage_mjs
   scripts_npc_self_parse_mjs --> scripts_npc_ally_area_table_mjs
+  scripts_npc_self_parse_mjs --> scripts_npc_ally_single_table_mjs
   scripts_npc_self_parse_mjs --> scripts_npc_dying_abilities_mjs
   scripts_npc_spell_outcome_mjs --> scripts_text_hash_mjs
   scripts_npc_spell_outcome_mjs --> scripts_condition_uuid_mjs

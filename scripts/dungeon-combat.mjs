@@ -75,8 +75,7 @@ import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
-import { presetChoices } from "./npc-trigger-abilities.mjs"; // #1759
-import { loadTriggerTable, getTriggerTable, matchTriggerEntry, takeDamageSource, clearDamageSources, neverFallOffer, useNeverFall, splitFreeOptions, executeTriggerAbility } from "./npc-trigger-abilities.mjs"; // #1699
+import { loadTriggerTable, getTriggerTable, matchTriggerEntry, takeDamageSource, clearDamageSources, neverFallOffer, useNeverFall, splitFreeOptions, executeTriggerAbility, presetChoices } from "./npc-trigger-abilities.mjs"; // #1699, #1759
 import { emitOwnEvent, chooseOneStrikeGatesPass, beginOwnDamage, applyTrackedDamage, finishOwnDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll, attackSawOffGuard, noteStrikeOffGuard, annotateStrikeRecords } from "./npc-own-event.mjs"; // #1699, #1701
 import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
 import { loadChooseOneTable, getChooseOneTable, matchChooseOneEntry, expandOptions, describeChooseOne, applyChooseOne, conditionValueOf, debilitationHeld, debilitationUseful } from "./npc-choose-one.mjs"; // #1701

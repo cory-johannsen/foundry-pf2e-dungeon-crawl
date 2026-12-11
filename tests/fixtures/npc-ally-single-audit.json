@@ -247,6 +247,15 @@
   "missing": "a drinking action: a living creature heals only when it drinks the tea with an Interact action, and the tea vanishes at the spellskein's next turn; no item or interact model"
  },
  {
+  "name": "Vitality of Hell",
+  "descriptionHash": "169d61430b75d8",
+  "actors": [
+   "Ritual Backlash"
+  ],
+  "status": "left out",
+  "missing": "a hazard's action (the Ritual Backlash hazard, not a creature the agent controls): 1d6 temporary HP read from an item badge, through an unlimited-duration Effect: Vitality of Hell"
+ },
+ {
   "name": "Word of Vigor",
   "descriptionHash": "0679c03950231b",
   "actors": [

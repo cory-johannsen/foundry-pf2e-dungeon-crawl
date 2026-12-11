@@ -16,6 +16,7 @@ const MODULE_ID = "pf2e-dungeon-crawl";
  * cannot express (the completeness rule). The regex parser models none of them (they are not plain buffs). */
 export const LEFT_OUT = Object.freeze([
   { name: "Word of Vigor", reason: "the dragon can Sustain the regeneration once per round as a free action, which extends it past the 1-round Effect: Word of Vigor; no sustain model exists" },
+  { name: "Vitality of Hell", reason: "a hazard's action (the Ritual Backlash hazard, not a creature the agent controls): 1d6 temporary HP read from an item badge, through an unlimited-duration Effect: Vitality of Hell" },
   { name: "Profane Gift", reason: "a persistent gift with a telepathic link, suggestion through it, worse saves against the succubus's suggestion and a removable curse (Stupefied 3): Effect: Profane Gift covers only the +1 status bonus; 3 texts (one is a statted passive with no action)" },
   { name: "Eat a Pickle", reason: "the text also gives 'ignores any penalties from emotion effects or fatigue for 1 round' but Effect: Eat a Pickle carries only the 4 temporary HP; and the chef may eat it itself" },
   { name: "Mend Soul", reason: "heals 'itself or an incorporeal creature it has Grabbed': the target is a creature the eseneth holds, which the single-ally model (an ally within range) does not express" },

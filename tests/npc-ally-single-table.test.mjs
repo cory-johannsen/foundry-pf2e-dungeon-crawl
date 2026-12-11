@@ -25,7 +25,7 @@ const entryNamed = (hash) => entries.find((e) => e.descriptionHash === hash);
 afterEach(() => setAllySingleTable(null));
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 16 built texts and the 11 left-out texts, each hashed as recorded", () => {
+  it("holds the 16 built texts and the 12 left-out texts, each hashed as recorded", () => {
     expect(slice.entries).toHaveLength(16);
     const counts = {};
     for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + 1;
@@ -33,7 +33,7 @@ describe("the slice of real pf2e items", () => {
       "Bosun's Command": 1, "Captain's Command": 1, "Damned Restoration": 1, "Inspiring Display": 2, "Leader's Command": 1, "Medic!": 1,
       "Plunderer's Command": 1, "Sting of the Lash": 1, "Word of Caution": 4, "Word of Heroism": 2, "Words of Encouragement": 1,
     });
-    expect(slice.leftOut).toHaveLength(11);
+    expect(slice.leftOut).toHaveLength(12);
     for (const f of [...slice.entries, ...slice.leftOut]) expect(descriptionHash(textOf(f)), f.actors.join()).toBe(f.descriptionHash);
   });
 });

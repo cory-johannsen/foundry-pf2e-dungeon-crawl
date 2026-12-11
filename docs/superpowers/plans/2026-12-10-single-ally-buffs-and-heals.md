@@ -101,11 +101,11 @@ git commit -m "feat: single-ally temp HP, heal and window execution (Refs #1759)
 
 ### Task 4: Vocabulary, audit, architecture, version, PR
 
-- [ ] **Step 1:** Describe each entry to the model with its ally and choice (the `allyEffectSingle` branch of `describeNpcSelfAbilityBase`, `npc-self-parse.mjs:788`, plus temp HP, heal and choice wording); add `tests/npc-ally-single-vocabulary.test.mjs` for every accepted entry.
-- [ ] **Step 2:** Regenerate the self-ability audit fixture rows (`unmodeledTarget` to modeled for accepted entries; the ones left out keep their class with the recorded missing part) and review the diff.
-- [ ] **Step 3:** Run `update-architecture-docs` (new `scripts/npc-ally-single-table.mjs`, imported by `npc-self-parse.mjs`) and commit its output.
-- [ ] **Step 4:** `npx vitest run` Expected: PASS.
-- [ ] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 1:** Describe each entry to the model with its ally and choice (the `allyEffectSingle` branch of `describeNpcSelfAbilityBase`, `npc-self-parse.mjs:788`, plus temp HP, heal and choice wording); add `tests/npc-ally-single-vocabulary.test.mjs` for every accepted entry.
+- [x] **Step 2:** Regenerate the self-ability audit fixture rows (`unmodeledTarget` to modeled for accepted entries; the ones left out keep their class with the recorded missing part) and review the diff.
+- [x] **Step 3:** Run `update-architecture-docs` (new `scripts/npc-ally-single-table.mjs`, imported by `npc-self-parse.mjs`) and commit its output.
+- [x] **Step 4:** `npx vitest run` Expected: PASS.
+- [x] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
 - [ ] **Step 6: PR.** Body says "Refs #1759" (no closing keyword), lists accepted and left-out entries and the last-action finding. It needs a live check (a Leader's Command with two allies; a Medic! heal), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add docs scripts data tests module.json

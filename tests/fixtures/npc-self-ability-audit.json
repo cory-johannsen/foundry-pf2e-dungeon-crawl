@@ -1,8 +1,9 @@
 {
-  "offeredCount": 177,
-  "notOfferedCount": 534,
+  "offeredCount": 193,
+  "notOfferedCount": 518,
   "familyCounts": {
     "allyEffectArea": 16,
+    "allyEffectSingle": 16,
     "allyHeal": 5,
     "areaHeal": 4,
     "checkHeal": 4,
@@ -19,15 +20,15 @@
   },
   "shapeCounts": {
     "characterLinkedEffect": 8,
-    "conditionalRider": 29,
+    "conditionalRider": 27,
     "handledElsewhere": 155,
-    "multiStep": 14,
+    "multiStep": 13,
     "notSelfBuff": 97,
     "requirementPredicate": 57,
     "selfEffectOutsideGrammar": 19,
     "statefulResource": 4,
     "strikeRider": 45,
-    "unmodeledTarget": 106
+    "unmodeledTarget": 93
   },
   "remainder": {
     "ranked": [
@@ -146,13 +147,6 @@
         "creatureCount": 4,
         "shape": "multiStep",
         "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
-        "ticket": 1759
-      },
-      {
-        "ability": "Word of Caution",
-        "creatureCount": 4,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
         "ticket": 1759
       },
       {
@@ -394,13 +388,6 @@
         "blockedBy": null
       },
       {
-        "ability": "Inspiring Display",
-        "creatureCount": 2,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1758
-      },
-      {
         "ability": "Invoke Rune",
         "creatureCount": 2,
         "shape": "notSelfBuff",
@@ -510,13 +497,6 @@
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
         "ticket": 1701
-      },
-      {
-        "ability": "Word of Heroism",
-        "creatureCount": 2,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
       },
       {
         "ability": "Absorb Memories",
@@ -704,13 +684,6 @@
         "blockedBy": null
       },
       {
-        "ability": "Bosun's Command",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
-      },
-      {
         "ability": "Brand of the Impenitent",
         "creatureCount": 1,
         "shape": "notSelfBuff",
@@ -777,13 +750,6 @@
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
         "ticket": 1761
-      },
-      {
-        "ability": "Captain's Command",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
       },
       {
         "ability": "Carrion Eater",
@@ -1019,13 +985,6 @@
         "creatureCount": 1,
         "shape": "notSelfBuff",
         "blockedBy": null
-      },
-      {
-        "ability": "Damned Restoration",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
       },
       {
         "ability": "Davai!",
@@ -1502,13 +1461,6 @@
         "ticket": 1761
       },
       {
-        "ability": "Leader's Command",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
-      },
-      {
         "ability": "Lick Rust",
         "creatureCount": 1,
         "shape": "strikeRider",
@@ -1576,13 +1528,6 @@
         "creatureCount": 1,
         "shape": "notSelfBuff",
         "blockedBy": null
-      },
-      {
-        "ability": "Medic!",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
       },
       {
         "ability": "Medical Malpractice",
@@ -1736,13 +1681,6 @@
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
         "ticket": 1760
-      },
-      {
-        "ability": "Plunderer's Command",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
       },
       {
         "ability": "Poison Frenzy",
@@ -2164,13 +2102,6 @@
         "ticket": 1758
       },
       {
-        "ability": "Sting of the Lash",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
-      },
-      {
         "ability": "Stoke the Fervent",
         "creatureCount": 1,
         "shape": "characterLinkedEffect",
@@ -2379,13 +2310,6 @@
         "ticket": 1759
       },
       {
-        "ability": "Words of Encouragement",
-        "creatureCount": 1,
-        "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
-        "ticket": 1759
-      },
-      {
         "ability": "Wrath of Fate",
         "creatureCount": 1,
         "shape": "handledElsewhere",
@@ -2439,7 +2363,6 @@
     "Body Shield": 1758,
     "Bodyguard's Defense": 1759,
     "Bond in Light": 1759,
-    "Bosun's Command": 1759,
     "Bound in Death": 1759,
     "Bully the Departed": [
       1671,
@@ -2449,7 +2372,6 @@
     "Call Dancers": 1758,
     "Call to Action": 1758,
     "Call to Halt": 1761,
-    "Captain's Command": 1759,
     "Carrion Eater": 1685,
     "Catchy Slogan": 1762,
     "Challenge Foe": 1760,
@@ -2489,7 +2411,6 @@
       "neverOffered": "needs the creature to be using Cling on unworked stone and leaves difficult terrain behind; neither state is modeled"
     },
     "Crush Chitin": 1684,
-    "Damned Restoration": 1759,
     "Davai!": 1760,
     "Denounce": 1760,
     "Devour Soul": {
@@ -2544,16 +2465,13 @@
     "Inhale Light": 1761,
     "Inspiration": 1759,
     "Inspire Envoy": 1759,
-    "Inspiring Display": 1758,
     "Interpose": 1673,
     "Jury-Rig": 1744,
     "Kharnas's Blessing": 1761,
     "Lawbringer": 1760,
-    "Leader's Command": 1759,
     "Living Shield": 1759,
     "Living Shields": 1758,
     "Magnificent…!": 1760,
-    "Medic!": 1759,
     "Medical Malpractice": 1760,
     "Mend Soul": 1759,
     "Metabolize Mutagen": 1743,
@@ -2583,7 +2501,6 @@
     },
     "Pilgrim's Ward": 1759,
     "Pinpoint Weakness": 1760,
-    "Plunderer's Command": 1759,
     "Prepare Fangs": 1758,
     "Primal Sink": {
       "neverOffered": "its trigger is a save against a primal effect, and the module holds no primal trait on an effect, so the trigger cannot be evaluated"
@@ -2649,7 +2566,6 @@
     "Soul Lock": 1685,
     "Spotlight": 1759,
     "Stay in the Fight!": 1758,
-    "Sting of the Lash": 1759,
     "Stoke the Fervent": 1758,
     "Subsume": 1685,
     "Suck Blood": 1688,
@@ -2681,10 +2597,7 @@
     ],
     "Water Healing": 1744,
     "Word of Advice": 1759,
-    "Word of Caution": 1759,
-    "Word of Heroism": 1759,
-    "Word of Vigor": 1759,
-    "Words of Encouragement": 1759
+    "Word of Vigor": 1759
   },
   "rows": [
     {
@@ -3760,10 +3673,8 @@
     {
       "creature": "Daring Danika",
       "ability": "Sting of the Lash",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectSingle",
+      "summary": "gives a willing ally 5 temporary HP; a willing ally cannot benefit again for 1 day"
     },
     {
       "creature": "Darklands Alchemical Golem",
@@ -4185,10 +4096,8 @@
     {
       "creature": "Hellknight Hunter Squad",
       "ability": "Medic!",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectSingle",
+      "summary": "heals a willing ally for 5d8+20 HP; a willing ally cannot benefit again for 1 day"
     },
     {
       "creature": "Nemyra",
@@ -4828,18 +4737,14 @@
     {
       "creature": "Vizier Archdragon (Spellcaster)",
       "ability": "Word of Caution",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect"
     },
     {
       "creature": "Vizier Archdragon (Spellcaster)",
       "ability": "Word of Heroism",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect"
     },
     {
       "creature": "Vizier Archdragon (Spellcaster)",
@@ -4860,10 +4765,8 @@
     {
       "creature": "Vizier Dragon (Adult)",
       "ability": "Word of Caution",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect"
     },
     {
       "creature": "Vizier Dragon (Ancient)",
@@ -4876,18 +4779,14 @@
     {
       "creature": "Vizier Dragon (Ancient)",
       "ability": "Word of Caution",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect"
     },
     {
       "creature": "Vizier Dragon (Ancient)",
       "ability": "Word of Heroism",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect"
     },
     {
       "creature": "Vizier Dragon (Young)",
@@ -4900,10 +4799,8 @@
     {
       "creature": "Vizier Dragon (Young)",
       "ability": "Word of Caution",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect"
     },
     {
       "creature": "Wyrmwraith",
@@ -6049,10 +5946,8 @@
     {
       "creature": "Kobold Cavern Mage",
       "ability": "Inspiring Display",
-      "family": null,
-      "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "family": "allyEffectSingle",
+      "summary": "gives a willing ally 4 temporary HP"
     },
     {
       "creature": "Megaprimatus",
@@ -6247,18 +6142,14 @@
     {
       "creature": "Bosun",
       "ability": "Bosun's Command",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect"
     },
     {
       "creature": "Courtesan",
       "ability": "Words of Encouragement",
-      "family": null,
-      "summary": null,
-      "shape": "multiStep",
-      "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect; a willing ally cannot benefit again for 10 min"
     },
     {
       "creature": "Cultist",
@@ -6970,10 +6861,8 @@
     {
       "creature": "Bandit Leader",
       "ability": "Leader's Command",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect"
     },
     {
       "creature": "Barnacle Barnaby (5-6)",
@@ -7106,10 +6995,8 @@
     {
       "creature": "Angry Mordant Spire Plunderer",
       "ability": "Plunderer's Command",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect"
     },
     {
       "creature": "Averill Quint (1-2)",
@@ -7357,10 +7244,8 @@
     {
       "creature": "Captain Conziva",
       "ability": "Captain's Command",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect"
     },
     {
       "creature": "Claws of Choral",
@@ -7405,10 +7290,8 @@
     {
       "creature": "Undead Hellknight",
       "ability": "Damned Restoration",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectSingle",
+      "summary": "heals a willing ally for 2d6 HP and buffs them: effect"
     },
     {
       "creature": "Violent Crowd",
@@ -8391,10 +8274,8 @@
     {
       "creature": "Zurkurk",
       "ability": "Inspiring Display",
-      "family": null,
-      "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "family": "allyEffectSingle",
+      "summary": "gives a willing ally 4 temporary HP"
     },
     {
       "creature": "Kurnugian Jackal",
