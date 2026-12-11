@@ -241,3 +241,62 @@ export async function performAbandon(combat, combatant, item, entry, { heal }) {
   }
   return { ...healed, text: `${healed.text}; crawls out of ${state.name || "the body"}, leaving a husk` };
 }
+
+const slugOf = (name) => String(name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const actionItems = (actor) => actor?.itemTypes?.action ?? Array.from(actor?.items ?? []).filter((i) => i?.type === "action");
+
+/** The actor's matched Inhabit table entries, with their items. */
+function inhabitItemsOf(actor) {
+  const table = getInhabitTable();
+  return actionItems(actor).map((item) => ({ item, entry: inhabitEntryFor(item, table) })).filter((x) => x.entry?.ability === "inhabit");
+}
+
+/** The Strike slug the actor loses right now (its current record's entry `dropStrike`), or null. */
+function droppedStrikeSlug(actor) {
+  const state = readInhabiting(actor);
+  if (!state) return null;
+  const found = inhabitItemsOf(actor).find((x) => x.entry.option === state.option);
+  return found ? slugOf(found.entry.dropStrike) : null;
+}
+
+function candidateUsesStrike(candidate, slug) {
+  if (candidate?.type === "multiStrike") return (candidate.strikes ?? []).some((s) => slugOf(s?.slug ?? s) === slug);
+  if (candidate?.type !== "strike" && candidate?.type !== "npcStrike") return false;
+  return [candidate.actionSlug, candidate.slug, candidate.name].some((v) => v != null && slugOf(v) === slug);
+}
+
+/** `candidates` without the Strike the inhabited body costs the actor (the bite, or the centaur's jaws); the
+ * same array when nothing is dropped. */
+export function dropInhabitRestricted(candidates, actor) {
+  const slug = droppedStrikeSlug(actor);
+  if (!slug) return candidates;
+  const kept = candidates.filter((c) => !candidateUsesStrike(c, slug));
+  return kept.length === candidates.length ? candidates : kept;
+}
+
+/** Why a Strike chosen before the vermlek inhabited a body can no longer run, or null. The execution-time twin. */
+export function inhabitExecutionRefusal(actor, candidate) {
+  const slug = droppedStrikeSlug(actor);
+  return slug && candidateUsesStrike(candidate, slug) ? `inhabiting a body (no ${slug} attack)` : null;
+}
+
+/**
+ * Keeps the record and the roll option agreeing, the record winning: an option left on with no record is
+ * switched off; a record whose option is off or whose corpse token is gone is cleared (and the option
+ * switched off). Best-effort: never throws.
+ */
+export async function reconcileInhabit(actor, combat) {
+  try {
+    const state = readInhabiting(actor);
+    const on = (option) => actor?.rollOptions?.all?.[option] === true;
+    const tokenGone = state && !tokensOf(combat).some((t) => t.id === state.tokenId);
+    const clearRecord = state && (tokenGone || !on(state.option));
+    if (clearRecord) await actor.unsetFlag(MODULE_ID, INHABIT_FLAG);
+    const keep = state && !clearRecord ? state.option : null;
+    for (const { item, entry } of inhabitItemsOf(actor)) {
+      if (entry.option !== keep && on(entry.option)) await setRollOption(actor, entry.option, item.id, false);
+    }
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1674: reconciling the inhabited-body state failed:`, err?.message ?? err);
+  }
+}

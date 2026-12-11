@@ -9,8 +9,10 @@ afterEach(cleanup);
 const WEEK = 604800;
 const body = { tokenId: 'cx', name: 'Bob the Guard', kind: 'body', option: 'inhabit-body' };
 const centaurFlag = { tokenId: 'cx', name: 'Chiron', kind: 'centaur', option: 'inhabit-centaur' };
+// An inhabited state is consistent (roll option on, the inhabited corpse's token present) so reconcile leaves it alone.
 const offered = async (items, opts, actions = 3) => {
-  const ctx = scene(items, opts);
+  const inhabited = opts.flag ? { options: [opts.flag.option], tokens: [...(opts.tokens ?? []), corpseToken(opts.flag.tokenId, 400, 400, rec(state.worldTime - 60, { husk: false }))] } : {};
+  const ctx = scene(items, { ...opts, ...inhabited });
   return { ...ctx, entries: await computeNpcSelfEntries(ctx.combat, ctx.combatant, actions) };
 };
 const fresh = (extra = {}) => rec(state.worldTime - 60, extra);

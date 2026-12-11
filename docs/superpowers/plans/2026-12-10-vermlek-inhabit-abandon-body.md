@@ -98,11 +98,11 @@ Needs #1858's requirement predicates (the evaluator `npcSelfRequirementHolds`, `
 **Interfaces:**
 - `dropInhabitRestricted(candidates, actor): Candidate[]`: while `readInhabiting(actor)` is set, drops Strike candidates whose attack name equals the entry's `dropStrike` (looked up from the actor's inhabit item entry); otherwise unchanged. `reconcileInhabit(actor): Promise<void>`: record absent but roll option on -> toggle off; record present but option off or corpse token gone -> clear the record and toggle off (best-effort, never throws).
 
-- [ ] **Step 1: Write failing tests:** bite/jaws dropped only while inhabiting and other Strikes kept; the reconcile cases; a stale chosen bite candidate is refused at execution while inhabiting.
-- [ ] **Step 2: Run** `npx vitest run tests/inhabit-body-restrictions.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/agent-candidates.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1674: inhabited vermleks lose their bite`.
+- [x] **Step 1: Write failing tests:** bite/jaws dropped only while inhabiting and other Strikes kept; the reconcile cases; a stale chosen bite candidate is refused at execution while inhabiting.
+- [x] **Step 2: Run** `npx vitest run tests/inhabit-body-restrictions.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/agent-candidates.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1674: inhabited vermleks lose their bite`.
 
 ### Task 5: Audit, architecture, release
 

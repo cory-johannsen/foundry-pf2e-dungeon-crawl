@@ -107,7 +107,7 @@ import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfir
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { loadCorpseTable } from "./npc-corpse-table.mjs"; // #1685
-import { isInhabiting, loadInhabitTable, inhabitEntryFor, inhabitEntries, performInhabit, performAbandon } from "./inhabit-body.mjs"; // #1674
+import { isInhabiting, loadInhabitTable, inhabitEntryFor, inhabitEntries, performInhabit, performAbandon, reconcileInhabit, dropInhabitRestricted, inhabitExecutionRefusal } from "./inhabit-body.mjs"; // #1674
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { charmCandidates, endCharmOnHostileAction, counteractSpellMarkers } from "./npc-spell-outcome.mjs";
 import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion, restoreAir } from "./breath-hooks.mjs";
@@ -9092,6 +9092,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   if (actor?.type !== "npc") return [];
   await loadCorpseTable(); // #1685: parseSelfAbility reads the reviewed exceptions synchronously
   const inhabitTable = await loadInhabitTable(); // #1674
+  await reconcileInhabit(actor, combat); // #1674: the record wins over a hand-toggled roll option
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   let opponents = null;
@@ -15222,7 +15223,7 @@ async function buildPendingAgentTurn(combat, timer) {
   const lightFacts = movementLightFacts(combat, combatant, rawOpponents);
   // #1102: Sustain / Dismiss join the list; a compelled creature is narrowed to moving toward its source.
   const withSustained = (list) => withCompulsion(withSustainCandidates(list, combat, combatant, turnState.actionsRemaining, rawOpponents, rawAllies), combat, combatant);
-  const candidates = withLightFacts(dropSpeechRestricted(dropFormRestricted(restrictCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
+  const candidates = withLightFacts(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
     seekTargets,
     opponents,
     readyActions,
@@ -15256,7 +15257,7 @@ async function buildPendingAgentTurn(combat, timer) {
     ),
     hasRangedOrReach,
     carrying: carriedNameFor(combat, combatant, "land"), // #1385
-  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), lightFacts);
+  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), lightFacts);
   return {
     combatId: combat.id,
     combatantId: combatant.id,
@@ -27042,8 +27043,10 @@ export async function applyAgentDecision(
   const formRefusal = formExecutionRefusal(combatant.actor, candidate, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null));
   // #1664: and one chosen before Steal Breath landed (an auditory action while it can't speak).
   const speechRefusal = formRefusal ? null : speechExecutionRefusal(combatant.actor, candidate, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null));
-  if (formRefusal || speechRefusal) {
-    executionResult = { skipped: formRefusal ?? speechRefusal };
+  // #1674: and a bite chosen before the vermlek crawled into a body.
+  const inhabitRefusal = formRefusal || speechRefusal ? null : inhabitExecutionRefusal(combatant.actor, candidate);
+  if (formRefusal || speechRefusal || inhabitRefusal) {
+    executionResult = { skipped: formRefusal ?? speechRefusal ?? inhabitRefusal };
   } else if (candidate.type === "stride") {
     let target = candidate.targetId
       ? resolveOpponentForTurn(combat, combatant, candidate.targetId)
