@@ -244,6 +244,17 @@ No Retreat, Overtake Soul's grabbed-and-living Fortitude kill) and holds
 so a parry effect ends when its weapons change. The new requirement cases live in
 `npcSelfRequirementHolds` beside the #1672/#1688 ones, and the agent turn state gains
 `attackActionUsed` for `noAttackActionThisTurn`.
+#1687 adds the NPC nearby-creature abilities: `npc-nearby-creature.mjs` (reviewed table
+`data/npc-nearby-creature-abilities.json`, pinned per item by `descriptionHash`, schema
+`data/schema/npc-nearby-creature-abilities.schema.json`, plus `LEFT_OUT`) holds the pure
+`creatureNear` filters (fear-effect and listed states, emotion effects, persistent bleed,
+trait-or-name), the footprint-aware range and aura-radius check, the nearest-target
+choice and the table lookup. `npc-nearby-creature-apply.mjs` (no imports, injected deps)
+runs the heal, the basic-save or condition rider, the linked effect and the temporary HP.
+`dungeon-combat.mjs` offers the family from `computeNpcSelfEntries` before
+`parseSelfAbility` (`nearbyCandidate`) and re-resolves it live in
+`executeNpcSelfCandidate`; `tools/npc-self-audit.mjs` reads the table for the
+`nearbyCreature` handler.
 #1249 adds `vool-stake-pick.mjs` (reviewed entry `data/vool-stake-pick.json`):
 the text-pinned match for Vool's wooden stake pick, the critical-failure break
 rule, the `pickBroken` flag and persistent effect, and the break/clear
@@ -976,6 +987,8 @@ graph LR
     scripts_npc_innate_cast_mjs["npc-innate-cast.mjs"]
     scripts_npc_move_parse_mjs["npc-move-parse.mjs"]
     scripts_npc_move_trailing_mjs["npc-move-trailing.mjs"]
+    scripts_npc_nearby_creature_apply_mjs["npc-nearby-creature-apply.mjs"]
+    scripts_npc_nearby_creature_mjs["npc-nearby-creature.mjs"]
     scripts_npc_own_event_mjs["npc-own-event.mjs"]
     scripts_npc_own_state_apply_mjs["npc-own-state-apply.mjs"]
     scripts_npc_own_state_mjs["npc-own-state.mjs"]
@@ -1251,6 +1264,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_own_state_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_own_state_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_event_history_apply_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_nearby_creature_apply_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_nearby_creature_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_swallow_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_carry_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_move_trailing_mjs
@@ -1660,6 +1675,7 @@ graph LR
   scripts_npc_move_parse_mjs --> scripts_npc_trample_mjs
   scripts_npc_move_trailing_mjs --> scripts_npc_trample_mjs
   scripts_npc_move_trailing_mjs --> scripts_dungeon_strike_riders_mjs
+  scripts_npc_nearby_creature_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_own_event_mjs --> scripts_npc_reactions_mjs
   scripts_npc_own_event_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_npc_own_state_apply_mjs --> scripts_npc_own_state_mjs

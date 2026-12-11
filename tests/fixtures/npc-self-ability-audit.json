@@ -20,10 +20,10 @@
   "shapeCounts": {
     "characterLinkedEffect": 13,
     "conditionalRider": 60,
-    "handledElsewhere": 75,
+    "handledElsewhere": 80,
     "multiStep": 14,
     "notSelfBuff": 97,
-    "requirementPredicate": 92,
+    "requirementPredicate": 87,
     "selfEffectOutsideGrammar": 27,
     "statefulResource": 8,
     "strikeRider": 45,
@@ -380,14 +380,14 @@
         "creatureCount": 2,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1687
+        "neverOffered": "a spell-cast interception on the target, and 'a creature who can cast spells' has no definition in the module"
       },
       {
         "ability": "Feed on Sorrow",
         "creatureCount": 2,
         "shape": "multiStep",
         "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
-        "ticket": 1687
+        "neverOffered": "it heals 10 per enemy with a listed condition within a 30 foot emanation, a per-creature count that is a different shape from a single nearby creature"
       },
       {
         "ability": "Fiddle",
@@ -717,9 +717,8 @@
       {
         "ability": "Blood in the Water",
         "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1687
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Bloodletting",
@@ -1004,14 +1003,13 @@
         "creatureCount": 1,
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1687
+        "neverOffered": "it extends another creature's Confused duration, which the module cannot adjust on a condition it does not own"
       },
       {
         "ability": "Consume Essence",
         "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1687
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Consume Masterpiece",
@@ -1202,9 +1200,8 @@
       {
         "ability": "Drink Emotions",
         "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1687
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Droning Wings",
@@ -1318,9 +1315,8 @@
       {
         "ability": "Feed on Despair",
         "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1687
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Fetid Screech",
@@ -2169,9 +2165,8 @@
       {
         "ability": "Siphon Blood",
         "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1687
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Siphoning Grip",
@@ -2579,7 +2574,6 @@
     },
     "Blood Drain": 1684,
     "Blood Frenzy": 1669,
-    "Blood in the Water": 1687,
     "Blood Soak": 1699,
     "Bloodletting": 1688,
     "Body Shield": 1758,
@@ -2628,8 +2622,9 @@
     "Conduct the Experiment": 1760,
     "Conductive Downpour": 1762,
     "Consume Berries": 1744,
-    "Consume Confusion": 1687,
-    "Consume Essence": 1687,
+    "Consume Confusion": {
+      "neverOffered": "it extends another creature's Confused duration, which the module cannot adjust on a condition it does not own"
+    },
     "Consume Flesh": 1685,
     "Consume Sacrifice": {
       "neverOffered": "requires a victim tied to a sacrificial pillar (a scene object)"
@@ -2657,7 +2652,6 @@
     "Drain Qi": 1684,
     "Drain Thoughts": 1684,
     "Drink Blood": 1684,
-    "Drink Emotions": 1687,
     "Drink Essence": 1684,
     "Drunken Rage": 1586,
     "Dunk in Wax": 1744,
@@ -2671,9 +2665,12 @@
     "Fanatical Frenzy": 1586,
     "Feast": 1685,
     "Feed": 1688,
-    "Feed on Despair": 1687,
-    "Feed on Magic": 1687,
-    "Feed on Sorrow": 1687,
+    "Feed on Magic": {
+      "neverOffered": "a spell-cast interception on the target, and 'a creature who can cast spells' has no definition in the module"
+    },
+    "Feed on Sorrow": {
+      "neverOffered": "it heals 10 per enemy with a listed condition within a 30 foot emanation, a per-creature count that is a different shape from a single nearby creature"
+    },
     "Fickle Prophecy": 1761,
     "Fiery Rhetoric": 1761,
     "Fold Form": 1743,
@@ -2803,7 +2800,6 @@
     },
     "Sight Prey": 1760,
     "Silver Sustenance": 1744,
-    "Siphon Blood": 1687,
     "Sixfold Flurry": 1763,
     "Slurp Blood": 1684,
     "Smothering Grasp": 1684,
@@ -2904,8 +2900,11 @@
       "ability": "Feed on Despair",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "nearbyCreature"
+      ]
     },
     {
       "creature": "Flickerwisp",
@@ -4355,8 +4354,11 @@
       "ability": "Blood in the Water",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "nearbyCreature"
+      ]
     },
     {
       "creature": "Vanda Spitelash",
@@ -7528,8 +7530,11 @@
       "ability": "Siphon Blood",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "nearbyCreature"
+      ]
     },
     {
       "creature": "Varilyn \"Vare\" Eridge",
@@ -8059,8 +8064,11 @@
       "ability": "Drink Emotions",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "nearbyCreature"
+      ]
     },
     {
       "creature": "Zogototaru",
@@ -8451,8 +8459,11 @@
       "ability": "Consume Essence",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "nearbyCreature"
+      ]
     },
     {
       "creature": "Wraithvine",

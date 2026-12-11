@@ -17,6 +17,7 @@ import { matchTriggerEntry, LEFT_OUT as TRIGGER_LEFT_OUT } from "../scripts/npc-
 import { timedEntryFor } from "../scripts/npc-timed-self-state.mjs"; // #1743
 import { LEFT_OUT as OWN_STATE_LEFT_OUT } from "../scripts/npc-own-state.mjs";
 import { rageEntryFor } from "../scripts/npc-rage.mjs"; // #1668
+import { LEFT_OUT as NEARBY_LEFT_OUT } from "../scripts/npc-nearby-creature.mjs"; // #1687
 
 const PARSERS = {
   summon: parseSummonAbility,
@@ -213,13 +214,6 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Soul Feeding": 1685,
   "One for All": 1758, // #1686: an adjacent-ally aura (pointer on #1590, owned by the area-ally ticket)
   "Restore My Masterpiece": 1759, // #1686: heals one chosen ally (pointer on #1759)
-  "Feed on Despair": 1687,
-  "Consume Confusion": 1687,
-  "Feed on Magic": 1687,
-  "Drink Emotions": 1687,
-  "Blood in the Water": 1687,
-  "Siphon Blood": 1687,
-  "Consume Essence": 1687,
   "Hunter's Onslaught": 1760,
   // #1587: the conditionalRider screen (spec
   // docs/superpowers/specs/2026-12-07-conditional-rider-screen-design.md).
@@ -251,6 +245,8 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   // #1688: abilities the event-history table reviewed and left out, each with its reason.
   // #1686: own-state abilities reviewed and never offered (the others left out are re-pointed above).
   ...Object.fromEntries(OWN_STATE_LEFT_OUT.filter((x) => x.neverOffered || ['Commanding Draw', 'Black Cat Curse'].includes(x.name)).map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),
+  // #1687: nearby-creature abilities reviewed and left out, each with its reason.
+  ...Object.fromEntries(NEARBY_LEFT_OUT.map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),
   // #1699: abilities the trigger table reviewed and left out, each with its reason.
   ...Object.fromEntries(TRIGGER_LEFT_OUT.map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),
   ...Object.fromEntries(EVENT_LEFT_OUT.map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),
@@ -270,7 +266,6 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Overdrive Engine": Object.freeze({ neverOffered: "a unique self-destruct (200 temp HP, a steam aura, then it explodes and dies)" }),
   // #1588: the multiStep screen (spec
   // docs/superpowers/specs/2026-12-07-multi-step-screen-design.md).
-  "Feed on Sorrow": 1687,
   "Word of Advice": 1759,
   "Words of Encouragement": 1759,
   "Consume Soul": 1701,
