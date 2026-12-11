@@ -1,0 +1,1397 @@
+{
+ "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of the single-ally buff, temp HP and heal abilities of #1759 (Word of Heroism/Caution/Vigor, the four Commands, Words of Encouragement, Profane Gift, Sting of the Lash, Medic!, Vitality of Hell, Eat a Pickle, Mend Soul, Bound in Death, Damned Restoration, Serve Tea, Inspiring Display, Restore My Masterpiece) across all NPC packs, and the linked effects",
+ "entries": [
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Bosun's Command",
+   "descriptionHash": "1028466d6d3999",
+   "actors": [
+    "Bosun",
+    "Iron Ring Bosun",
+    "Vaggas the Bosun"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Bosun's Command",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "concentrate",
+       "emotion",
+       "linguistic",
+       "mental"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The bosun orders an ally to attack or to get in position. Until the end of the ally's next turn, they gain the bosun's choice of a +2 status bonus to attack rolls or a +10-foot status bonus to their Speeds.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Bosun's Command]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-7-bestiary",
+   "name": "Captain's Command",
+   "descriptionHash": "17ff48ea0bdbd2",
+   "actors": [
+    "Captain Conziva"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Captain's Command",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "concentrate",
+       "emotion",
+       "linguistic",
+       "mental"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> Captain Conziva orders an ally to attack or to get in position. Until the end of the ally's next turn, they gain the captain's choice of a +2 status bonus to attack rolls or a +10-foot status bonus to their Speeds.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Bosun's Command]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-7-bestiary",
+   "name": "Damned Restoration",
+   "descriptionHash": "065b4cdf441f74",
+   "actors": [
+    "Undead Hellknight"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Damned Restoration",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per hour</p><hr /><p><strong>Effect</strong> An undead target within reach regains @Damage[2d6[healing]] Hit Points and gains a +2 status bonus to damage rolls for 1 round.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Damned Restoration]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "troubles-in-grayce-bestiary",
+   "name": "Inspiring Display",
+   "descriptionHash": "0d98b2ad3754bd",
+   "actors": [
+    "Zurkurk"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Inspiring Display",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "emotion",
+       "linguistic",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> Zurkurk's previous action was to Cast a Spell</p><hr /><p><strong>Effect</strong> Zurkurk uses his magical display to inspire another kobold within 30 feet. That kobold gains 4 temporary Hit Points that last until the start of Zurkurk's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Inspiring Display]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Inspiring Display",
+   "descriptionHash": "0e12d5bc429e4b",
+   "actors": [
+    "Kobold Cavern Mage"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Inspiring Display",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "emotion",
+       "linguistic",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The cavern mage's previous action was to Cast a Spell</p>\n<hr />\n<p><strong>Effect</strong> The cavern mage uses their magical display to inspire another kobold within 30 feet. That kobold gains 4 temporary Hit Points that last until the start of the cavern mage's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Inspiring Display]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-5-bestiary",
+   "name": "Leader's Command",
+   "descriptionHash": "032c1cf9494bc2",
+   "actors": [
+    "Bandit Leader",
+    "Experienced Bandit Leader"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Leader's Command",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "concentrate",
+       "emotion",
+       "linguistic",
+       "mental"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<hr />\n<p><strong>Effect</strong> The leader orders an ally to attack or to get in position. Until the end of the ally's next turn, they gain the leader's choice of a +2 status bonus to attack rolls or a +10-foot status bonus to their Speeds.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Leader's Command]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "name": "Medic!",
+   "descriptionHash": "18484f01ec6a75",
+   "actors": [
+    "Hellknight Hunter Squad"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Medic!",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "healing"
+      ]
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The hunters bandage an adjacent creature. The target regains @Damage[(5d8+20)[healing]] Hit Points, after which the target is immune to this ability for 1 day.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-6-bestiary",
+   "name": "Plunderer's Command",
+   "descriptionHash": "11248ab70c9f10",
+   "actors": [
+    "Angry Mordant Spire Plunderer",
+    "Mordant Spire Plunderer"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Plunderer's Command",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "concentrate",
+       "emotion",
+       "linguistic",
+       "mental"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The plunderer orders an ally to attack or to get in position. Until the end of the ally's next turn, they gain the plunderer's choice of a +2 status bonus to attack rolls or a +10-foot status bonus to their Speeds.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Bosun's Command]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "name": "Sting of the Lash",
+   "descriptionHash": "091cf07e6eef41",
+   "actors": [
+    "Daring Danika"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Sting of the Lash",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Danika targets a single minion creature within reach of her whip to spur its ferocity. That creature gains 5 temporary Hit Points. The target is temporarily immune to Sting of the Lash for 24 hours.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Sting of the Lash]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Word of Caution",
+   "descriptionHash": "128d405803c076",
+   "actors": [
+    "Vizier Dragon (Adult)",
+    "Vizier Dragon (Adult, Spellcaster)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Word of Caution",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "linguistic",
+       "mental",
+       "occult"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "rules": [
+      {
+       "key": "ActiveEffectLike",
+       "mode": "override",
+       "path": "flags.system.wordOfCautionResistance",
+       "value": 15
+      }
+     ],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> Wise people listen when a vizier dragon speaks. An ally within 60 feet of the dragon gains immunity to the vizier dragon's Powerful Utterance and resistance 15 to all other damage for 1 round.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Word of Caution]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Word of Caution",
+   "descriptionHash": "12cd3a356ba4e8",
+   "actors": [
+    "Vizier Dragon (Ancient)",
+    "Vizier Dragon (Ancient, Spellcaster)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Word of Caution",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "linguistic",
+       "mental",
+       "occult"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "rules": [
+      {
+       "key": "ActiveEffectLike",
+       "mode": "override",
+       "path": "flags.system.wordOfCautionResistance",
+       "value": 20
+      }
+     ],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> Wise people listen when a vizier dragon speaks. An ally within 60 feet of the dragon gains immunity to the vizier dragon's Powerful Utterance and resistance 20 to all other damage for 1 round.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Word of Caution]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Word of Caution",
+   "descriptionHash": "163d01ad43d9c4",
+   "actors": [
+    "Vizier Archdragon",
+    "Vizier Archdragon (Spellcaster)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Word of Caution",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "linguistic",
+       "mental",
+       "occult"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "rules": [
+      {
+       "key": "ActiveEffectLike",
+       "mode": "override",
+       "path": "flags.system.wordOfCautionResistance",
+       "value": 30
+      }
+     ],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> Wise people listen when a vizier dragon speaks. An ally within 60 feet of the dragon gains immunity to the vizier dragon's Powerful Utterance and resistance 30 to all other damage for 1 round.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Word of Caution]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Word of Caution",
+   "descriptionHash": "1b63f957e3bd48",
+   "actors": [
+    "Vizier Dragon (Young)",
+    "Vizier Dragon (Young, Spellcaster)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Word of Caution",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "linguistic",
+       "mental",
+       "occult"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "rules": [
+      {
+       "key": "ActiveEffectLike",
+       "mode": "override",
+       "path": "flags.system.wordOfCautionResistance",
+       "value": 10
+      }
+     ],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> Wise people listen when a vizier dragon speaks. An ally within 60 feet of the dragon gains immunity to the vizier dragon's Powerful Utterance and resistance 10 to all other damage for 1 round.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Word of Caution]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Word of Heroism",
+   "descriptionHash": "098353c29d9496",
+   "actors": [
+    "Vizier Archdragon",
+    "Vizier Archdragon (Spellcaster)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Word of Heroism",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "linguistic",
+       "mental",
+       "occult"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "rules": [
+      {
+       "key": "ActiveEffectLike",
+       "mode": "override",
+       "path": "flags.system.wordOfHeroismBonus",
+       "value": 3
+      }
+     ],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> Ancient dragons are the teachers of heroes. An ally within 60 feet of the dragon gains a +3 status bonus to attack rolls, Perception checks, saving throws, and skill checks for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Word of Heroism]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Word of Heroism",
+   "descriptionHash": "1a7b03d594574c",
+   "actors": [
+    "Vizier Dragon (Ancient)",
+    "Vizier Dragon (Ancient, Spellcaster)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Word of Heroism",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "linguistic",
+       "mental",
+       "occult"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "rules": [
+      {
+       "key": "ActiveEffectLike",
+       "mode": "override",
+       "path": "flags.system.wordOfHeroismBonus",
+       "value": 2
+      }
+     ],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> Ancient dragons are the teachers of heroes. An ally within 60 feet of the dragon gains a +2 status bonus to attack rolls, Perception checks, saving throws, and skill checks for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Word of Heroism]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Words of Encouragement",
+   "descriptionHash": "0eeb68e2c1c760",
+   "actors": [
+    "Courtesan"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Words of Encouragement",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "emotion",
+       "linguistic",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The courtesan praises the performance of one ally who can hear them. The targeted ally ignores any circumstance and status penalties they have until the start of the courtesan's next turn. The target then becomes temporarily immune to this ability for 10 minutes.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Words of Encouragement]</p>"
+     }
+    }
+   }
+  }
+ ],
+ "leftOut": [
+  {
+   "pack": "pfs-season-6-bestiary",
+   "name": "Bound in Death",
+   "descriptionHash": "03c20869fde253",
+   "actors": [
+    "Concentrated Congealed Magic"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Bound in Death",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "healing",
+       "void"
+      ]
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The concentrated congealed magic splatters some of its substance on a willing undead creature within its reach. The target regains @Damage[5[healing,void]|shortLabel] HP, and its melee Strikes get the benefits of shadow curse until the end of its next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Bound in Death]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Bound in Death",
+   "descriptionHash": "144d4152dda21d",
+   "actors": [
+    "Tomb Jelly"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Bound in Death",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "healing",
+       "void"
+      ]
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The tomb jelly splatters some of its substance on a willing undead creature within its reach. The target regains @Damage[5[void,healing]|shortLabel] HP and its melee Strikes get the benefits of tomb curse until the end of its next turn.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-6-bestiary",
+   "name": "Bound in Death",
+   "descriptionHash": "148e5d30ad20f9",
+   "actors": [
+    "Elite Concentrated Congealed Magic"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Bound in Death",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "healing",
+       "void"
+      ]
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The concentrated congealed magic splatters some of its substance on a willing undead creature within its reach. The target regains @Damage[3[healing,void]|shortLabel] HP, and its melee Strikes get the benefits of shadow curse until the end of its next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Bound in Death]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Eat a Pickle",
+   "descriptionHash": "1bdbf8e744457b",
+   "actors": [
+    "Goblin Chef"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Eat a Pickle",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Effect</strong> The goblin chef draws a pickle and eats it or feeds it to an adjacent ally. The chef or ally gains 4 temporary Hit Points and ignores any penalties from emotion effects or fatigue for 1 round.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Eat a Pickle]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Mend Soul",
+   "descriptionHash": "1aabff68a0b83b",
+   "actors": [
+    "Eseneth"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Mend Soul",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<hr />\n<p><strong>Effect</strong> The eseneth restores @Damage[25[healing]] HP to itself or an incorporeal creature it has @UUID[Compendium.pf2e.conditionitems.Item.Grabbed].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-4-bestiary",
+   "name": "Profane Gift",
+   "descriptionHash": "032401576afe7c",
+   "actors": [
+    "Accursed Succubus"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Profane Gift",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "divine",
+       "mental"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day",
+      "value": 1
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day.</p>\n<hr />\n<p><strong>Effect</strong> The succubus on can give a willing humanoid a profane gift. That creature gains a +1 status bonus to attack rolls, skill checks, and saving throws. As long as the gift persists, the succubus can communicate telepathically with the target at any distance, see through the creature's senses, and target the creature with @UUID[Compendium.pf2e.spells-srd.Item.Suggestion] through the telepathic link. In addition, the creature uses an outcome one degree of success worse than it rolls on saving throws against the lust demon's <em>suggestion</em>.</p>\n<p>A humanoid can't have more than one profane gift at a time, and a succubus can't grant more than one profane gift at a time. Removing the gift requires an @UUID[Compendium.pf2e.spells-srd.Item.Atone] ritual. The succubus can remove the gift as a free action to give the recipient a permanent @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 3} condition. A 4th-rank @UUID[Compendium.pf2e.spells-srd.Item.Restoration] spell is required to reduce this stupefied condition by 1. A summoned succubus can't grant a profane gift.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Profane Gift]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "bastion-of-blasphemies-bestiary",
+   "name": "Profane Gift",
+   "descriptionHash": "0e32e3acb6c85a",
+   "actors": [
+    "Amyleda Blackwell",
+    "Enava",
+    "Miranette",
+    "Succubus"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Profane Gift",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "mental"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day",
+      "value": 1
+     },
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p>\n<hr />\n<p><strong>Effect</strong> The succubus gives a willing humanoid a profane gift. That creature gains a +1 status bonus to attack rolls, skill checks, and saving throws. As long as the gift persists, the succubus can communicate telepathically with the target at any distance, see through the creature's senses, and target the creature with suggestion through the telepathic link. In addition, the creature uses an outcome one degree of success worse than it rolls on saving throws against the succubus's @UUID[Compendium.pf2e.spells-srd.Item.Suggestion] spells.</p>\n<p>A humanoid can't have more than one profane gift at a time, and a succubus can't grant more than one profane gift at a time. Removing the gift requires an atone ritual. The succubus can remove the gift as a free action to give the recipient a curse, making them @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 3} with an unlimited duration.</p>\n<p>A summoned succubus can't grant a profane gift.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Profane Gift]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "name": "Profane Gift",
+   "descriptionHash": "155a2d9c7b5621",
+   "actors": [
+    "Cavnakash"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Profane Gift",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "rules": [
+      {
+       "key": "FlatModifier",
+       "selector": [
+        "attack-roll",
+        "saving-throw",
+        "skill-check"
+       ],
+       "type": "status",
+       "value": 1
+      }
+     ],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Cavnakash has a profane gift from Balenni, giving him a +1 status bonus to attack rolls, skill checks, and saving throws (already factored into his statistics).</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Restore My Masterpiece",
+   "descriptionHash": "1a4fb4b970cd14",
+   "actors": [
+    "Fleshwarper"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Restore My Masterpiece",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "healing",
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Requirements</strong> The fleshwarper is holding or wearing a healer's toolkit</p><hr /><p><strong>Effect</strong> The fleshwarper stitches the wounds of an adjacent, willing aberration or creature they modified using fleshwarping. The creature regains @Damage[20[healing]] HP and is then temporarily immune for 1 day.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "strength-of-thousands-bestiary",
+   "name": "Serve Tea",
+   "descriptionHash": "065fe599af2412",
+   "actors": [
+    "Spellskein (Heroes' Feast)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Serve Tea",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>A living creature that drinks the tea with an Interact action regains @Damage[1d4[healing]] Hit Points and is temporarily immune for 10 minutes.</p>\n<p>Unconsumed tea disappears at the beginning of tthe spellskein's next turn.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hellbreakers-bestiary",
+   "name": "Vitality of Hell",
+   "descriptionHash": "169d61430b75d8",
+   "actors": [
+    "Ritual Backlash"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Vitality of Hell",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "healing",
+       "occult",
+       "vitality"
+      ]
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Viro or one of his allies gains 1d6 temporary Hit Points that last for 1 round.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Vitality of Hell]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "name": "Word of Vigor",
+   "descriptionHash": "0679c03950231b",
+   "actors": [
+    "Vizier Archdragon",
+    "Vizier Archdragon (Spellcaster)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Word of Vigor",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "linguistic",
+       "mental",
+       "occult"
+      ]
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>An archdragon is a wellspring of power, a well from which one might drink deep. An ally within 60 feet of the dragon gains regeneration 25 for 1 round, and the dragon can Sustain this effect once per round as a free action.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Word of Vigor]</p>"
+     }
+    }
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "F2vfkxDnMjBZt91r",
+   "name": "Effect: Word of Heroism",
+   "system": {
+    "duration": {
+     "expiry": "turn-start",
+     "sustained": false,
+     "unit": "minutes",
+     "value": 1
+    },
+    "rules": [
+     {
+      "key": "FlatModifier",
+      "selector": [
+       "attack-roll",
+       "perception",
+       "saving-throw",
+       "skill-check"
+      ],
+      "type": "status",
+      "value": "@item.origin.flags.system.wordOfHeroismBonus"
+     }
+    ],
+    "description": {
+     "value": "<p>You gain a status bonus to attack rolls, Perception checks, saving throws, and skill checks.</p>"
+    }
+   }
+  },
+  {
+   "id": "jQdNEbZ7n7B10aZC",
+   "name": "Effect: Word of Caution",
+   "system": {
+    "duration": {
+     "expiry": "turn-start",
+     "sustained": false,
+     "unit": "rounds",
+     "value": 1
+    },
+    "rules": [
+     {
+      "definition": [
+       "item:slug:powerful-utterance",
+       "origin:signature:{item|origin.signature}"
+      ],
+      "key": "Immunity",
+      "label": "PF2E.NPCAbility.VizierDragon.PowerfulUtterance.ImmunityLabel",
+      "type": "custom"
+     },
+     {
+      "key": "Resistance",
+      "type": "all-damage",
+      "value": "@item.origin.flags.system.wordOfCautionResistance"
+     }
+    ],
+    "description": {
+     "value": "<p>You gain immunity to the origin's Powerful Utterance and resistance to all other damage.</p>"
+    }
+   }
+  },
+  {
+   "id": "WfiaKdXNSxC3POcs",
+   "name": "Effect: Bosun's Command",
+   "system": {
+    "duration": {
+     "expiry": "turn-end",
+     "sustained": false,
+     "unit": "rounds",
+     "value": 1
+    },
+    "rules": [
+     {
+      "choices": [
+       {
+        "label": "PF2E.AttackLabel",
+        "value": {
+         "modifier": 2,
+         "selector": "attack-roll"
+        }
+       },
+       {
+        "label": "PF2E.Actor.Speed.Label",
+        "value": {
+         "modifier": 10,
+         "selector": "all-speeds"
+        }
+       }
+      ],
+      "flag": "bosunsCommand",
+      "key": "ChoiceSet",
+      "label": "PF2E.SpecificRule.Prompt.Benefit"
+     },
+     {
+      "key": "FlatModifier",
+      "selector": "{item|flags.system.rulesSelections.bosunsCommand.selector}",
+      "type": "status",
+      "value": "@item.flags.system.rulesSelections.bosunsCommand.modifier"
+     }
+    ],
+    "description": {
+     "value": "<p>You gain a +2 status bonus to your attack rolls or a +10 status bonus to your Speeds.</p>"
+    }
+   }
+  },
+  {
+   "id": "Df5CnXnVHC1mVINK",
+   "name": "Effect: Leader's Command",
+   "system": {
+    "duration": {
+     "expiry": "turn-end",
+     "sustained": false,
+     "unit": "rounds",
+     "value": 1
+    },
+    "rules": [
+     {
+      "choices": [
+       {
+        "label": "PF2E.AttackLabel",
+        "value": {
+         "selector": "attack",
+         "value": 2
+        }
+       },
+       {
+        "label": "PF2E.Actor.Speed.Plural",
+        "value": {
+         "selector": "all-speeds",
+         "value": 10
+        }
+       }
+      ],
+      "flag": "leadersCommand",
+      "key": "ChoiceSet",
+      "prompt": "PF2E.UI.RuleElements.ChoiceSet.Prompt"
+     },
+     {
+      "key": "FlatModifier",
+      "selector": "{item|flags.system.rulesSelections.leadersCommand.selector}",
+      "type": "status",
+      "value": "@item.flags.system.rulesSelections.leadersCommand.value"
+     }
+    ],
+    "description": {
+     "value": "<p>The creatures gains the leader's choice of a +2 status bonus to attack rolls or a +10-foot status bonus to their Speeds.</p>"
+    }
+   }
+  },
+  {
+   "id": "6GC248hHu3LdOAtS",
+   "name": "Effect: Sting of the Lash",
+   "system": {
+    "duration": {
+     "expiry": "turn-start",
+     "sustained": false,
+     "unit": "hours",
+     "value": 24
+    },
+    "rules": [
+     {
+      "key": "TempHP",
+      "value": 5
+     }
+    ],
+    "description": {
+     "value": "<p>The creature gains 5 temporary Hit Points.</p>"
+    }
+   }
+  },
+  {
+   "id": "F4fWxN5WREaoWz19",
+   "name": "Effect: Damned Restoration",
+   "system": {
+    "duration": {
+     "expiry": "turn-start",
+     "sustained": false,
+     "unit": "rounds",
+     "value": 1
+    },
+    "rules": [
+     {
+      "key": "FlatModifier",
+      "selector": [
+       "damage"
+      ],
+      "type": "status",
+      "value": 2
+     }
+    ],
+    "description": {
+     "value": "<p>You gain a +2 status bonus to damage rolls.</p>"
+    }
+   }
+  },
+  {
+   "id": "smk2cD6M3dsEPBCY",
+   "name": "Effect: Inspiring Display",
+   "system": {
+    "duration": {
+     "expiry": "turn-start",
+     "sustained": false,
+     "unit": "rounds",
+     "value": 1
+    },
+    "rules": [
+     {
+      "key": "TempHP",
+      "value": 4
+     }
+    ],
+    "description": {
+     "value": "<p>That target gains 4 temporary Hit Points that last until the start of the cavern mage's next turn.</p>"
+    }
+   }
+  },
+  {
+   "id": "VdQthM85CHkHZd8a",
+   "name": "Effect: Word of Vigor",
+   "system": {
+    "duration": {
+     "expiry": "turn-start",
+     "sustained": false,
+     "unit": "rounds",
+     "value": 1
+    },
+    "rules": [
+     {
+      "key": "FastHealing",
+      "type": "regeneration",
+      "value": 25
+     }
+    ],
+    "description": {
+     "value": "<p>You gain regeneration 25.</p>"
+    }
+   }
+  },
+  {
+   "id": "GPcmgpyTtPoXu5N1",
+   "name": "Effect: Words of Encouragement",
+   "system": {
+    "duration": {
+     "expiry": "turn-start",
+     "sustained": false,
+     "unit": "rounds",
+     "value": 1
+    },
+    "rules": [
+     {
+      "key": "AdjustModifier",
+      "predicate": [
+       {
+        "or": [
+         "penalty:type:circumstance",
+         "penalty:type:status"
+        ]
+       }
+      ],
+      "selector": "all",
+      "suppress": true
+     }
+    ],
+    "description": {
+     "value": "<p>You ignore any circumstance and status penalties you have.</p>"
+    }
+   }
+  },
+  {
+   "id": "EBtQyoX3wTwlDMwP",
+   "name": "Effect: Eat a Pickle",
+   "system": {
+    "duration": {
+     "expiry": "turn-start",
+     "sustained": false,
+     "unit": "rounds",
+     "value": 1
+    },
+    "rules": [
+     {
+      "key": "TempHP",
+      "value": 4
+     }
+    ],
+    "description": {
+     "value": "<p>You gain 4 temporary Hit Points.</p>"
+    }
+   }
+  },
+  {
+   "id": "cvbjBqSLYDSqoXGP",
+   "name": "Effect: Bound in Death",
+   "system": {
+    "duration": {
+     "expiry": "turn-end",
+     "sustained": false,
+     "unit": "rounds",
+     "value": 1
+    },
+    "rules": [
+     {
+      "category": "persistent",
+      "damageType": "void",
+      "diceNumber": 1,
+      "dieSize": "d6",
+      "key": "DamageDice",
+      "selector": "melee-strike-damage"
+     }
+    ],
+    "description": {
+     "value": "<p>Your melee Strikes deal 1d6 persistent void damage.</p>"
+    }
+   }
+  },
+  {
+   "id": "g5Yen1FhEMCzCJkv",
+   "name": "Effect: Profane Gift",
+   "system": {
+    "duration": {
+     "expiry": "turn-start",
+     "sustained": false,
+     "unit": "unlimited",
+     "value": -1
+    },
+    "rules": [
+     {
+      "key": "FlatModifier",
+      "selector": [
+       "attack",
+       "saving-throw",
+       "skill-check"
+      ],
+      "type": "status",
+      "value": 1
+     }
+    ],
+    "description": {
+     "value": "<p>The creature gains a +1 status bonus to attack rolls, skill checks, and saving throws.</p>"
+    }
+   }
+  },
+  {
+   "id": "bwEZazVhE5KkLfwA",
+   "name": "Effect: Vitality of Hell",
+   "system": {
+    "duration": {
+     "expiry": null,
+     "sustained": false,
+     "unit": "unlimited",
+     "value": -1
+    },
+    "rules": [
+     {
+      "key": "TempHP",
+      "value": "@item.badge.value"
+     }
+    ],
+    "description": {
+     "value": "<p>You gain 1d6 temporary Hit Points that last for 1 round.</p>"
+    }
+   }
+  }
+ ]
+}

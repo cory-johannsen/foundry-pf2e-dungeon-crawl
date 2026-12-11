@@ -1,0 +1,268 @@
+[
+ {
+  "name": "Bosun's Command",
+  "descriptionHash": "1028466d6d3999",
+  "actors": [
+   "Bosun",
+   "Iron Ring Bosun",
+   "Vaggas the Bosun"
+  ],
+  "status": "accepted",
+  "key": "ally-single|bosuns-command"
+ },
+ {
+  "name": "Captain's Command",
+  "descriptionHash": "17ff48ea0bdbd2",
+  "actors": [
+   "Captain Conziva"
+  ],
+  "status": "accepted",
+  "key": "ally-single|captains-command"
+ },
+ {
+  "name": "Damned Restoration",
+  "descriptionHash": "065b4cdf441f74",
+  "actors": [
+   "Undead Hellknight"
+  ],
+  "status": "accepted",
+  "key": "ally-single|damned-restoration"
+ },
+ {
+  "name": "Inspiring Display",
+  "descriptionHash": "0d98b2ad3754bd",
+  "actors": [
+   "Zurkurk"
+  ],
+  "status": "accepted",
+  "key": "ally-single|inspiring-display-zurkurk"
+ },
+ {
+  "name": "Inspiring Display",
+  "descriptionHash": "0e12d5bc429e4b",
+  "actors": [
+   "Kobold Cavern Mage"
+  ],
+  "status": "accepted",
+  "key": "ally-single|inspiring-display-cavern-mage"
+ },
+ {
+  "name": "Leader's Command",
+  "descriptionHash": "032c1cf9494bc2",
+  "actors": [
+   "Bandit Leader",
+   "Experienced Bandit Leader"
+  ],
+  "status": "accepted",
+  "key": "ally-single|leaders-command"
+ },
+ {
+  "name": "Medic!",
+  "descriptionHash": "18484f01ec6a75",
+  "actors": [
+   "Hellknight Hunter Squad"
+  ],
+  "status": "accepted",
+  "key": "ally-single|medic"
+ },
+ {
+  "name": "Plunderer's Command",
+  "descriptionHash": "11248ab70c9f10",
+  "actors": [
+   "Angry Mordant Spire Plunderer",
+   "Mordant Spire Plunderer"
+  ],
+  "status": "accepted",
+  "key": "ally-single|plunderers-command"
+ },
+ {
+  "name": "Sting of the Lash",
+  "descriptionHash": "091cf07e6eef41",
+  "actors": [
+   "Daring Danika"
+  ],
+  "status": "accepted",
+  "key": "ally-single|sting-of-the-lash"
+ },
+ {
+  "name": "Word of Caution",
+  "descriptionHash": "128d405803c076",
+  "actors": [
+   "Vizier Dragon (Adult)",
+   "Vizier Dragon (Adult, Spellcaster)"
+  ],
+  "status": "accepted",
+  "key": "ally-single|word-of-caution-adult"
+ },
+ {
+  "name": "Word of Caution",
+  "descriptionHash": "12cd3a356ba4e8",
+  "actors": [
+   "Vizier Dragon (Ancient)",
+   "Vizier Dragon (Ancient, Spellcaster)"
+  ],
+  "status": "accepted",
+  "key": "ally-single|word-of-caution-ancient"
+ },
+ {
+  "name": "Word of Caution",
+  "descriptionHash": "163d01ad43d9c4",
+  "actors": [
+   "Vizier Archdragon",
+   "Vizier Archdragon (Spellcaster)"
+  ],
+  "status": "accepted",
+  "key": "ally-single|word-of-caution-archdragon"
+ },
+ {
+  "name": "Word of Caution",
+  "descriptionHash": "1b63f957e3bd48",
+  "actors": [
+   "Vizier Dragon (Young)",
+   "Vizier Dragon (Young, Spellcaster)"
+  ],
+  "status": "accepted",
+  "key": "ally-single|word-of-caution-young"
+ },
+ {
+  "name": "Word of Heroism",
+  "descriptionHash": "098353c29d9496",
+  "actors": [
+   "Vizier Archdragon",
+   "Vizier Archdragon (Spellcaster)"
+  ],
+  "status": "accepted",
+  "key": "ally-single|word-of-heroism-archdragon"
+ },
+ {
+  "name": "Word of Heroism",
+  "descriptionHash": "1a7b03d594574c",
+  "actors": [
+   "Vizier Dragon (Ancient)",
+   "Vizier Dragon (Ancient, Spellcaster)"
+  ],
+  "status": "accepted",
+  "key": "ally-single|word-of-heroism-ancient"
+ },
+ {
+  "name": "Words of Encouragement",
+  "descriptionHash": "0eeb68e2c1c760",
+  "actors": [
+   "Courtesan"
+  ],
+  "status": "accepted",
+  "key": "ally-single|words-of-encouragement"
+ },
+ {
+  "name": "Bound in Death",
+  "descriptionHash": "03c20869fde253",
+  "actors": [
+   "Concentrated Congealed Magic"
+  ],
+  "status": "left out",
+  "missing": "the strike rider is the tomb or shadow curse, whose second clause (the dead creature's corpse is affected by Peaceful Rest) the linked effect does not carry; the Tomb Jelly's text has no linked effect at all; 3 texts"
+ },
+ {
+  "name": "Bound in Death",
+  "descriptionHash": "144d4152dda21d",
+  "actors": [
+   "Tomb Jelly"
+  ],
+  "status": "left out",
+  "missing": "the strike rider is the tomb or shadow curse, whose second clause (the dead creature's corpse is affected by Peaceful Rest) the linked effect does not carry; the Tomb Jelly's text has no linked effect at all; 3 texts"
+ },
+ {
+  "name": "Bound in Death",
+  "descriptionHash": "148e5d30ad20f9",
+  "actors": [
+   "Elite Concentrated Congealed Magic"
+  ],
+  "status": "left out",
+  "missing": "the strike rider is the tomb or shadow curse, whose second clause (the dead creature's corpse is affected by Peaceful Rest) the linked effect does not carry; the Tomb Jelly's text has no linked effect at all; 3 texts"
+ },
+ {
+  "name": "Eat a Pickle",
+  "descriptionHash": "1bdbf8e744457b",
+  "actors": [
+   "Goblin Chef"
+  ],
+  "status": "left out",
+  "missing": "the text also gives 'ignores any penalties from emotion effects or fatigue for 1 round' but Effect: Eat a Pickle carries only the 4 temporary HP; and the chef may eat it itself"
+ },
+ {
+  "name": "Mend Soul",
+  "descriptionHash": "1aabff68a0b83b",
+  "actors": [
+   "Eseneth"
+  ],
+  "status": "left out",
+  "missing": "heals 'itself or an incorporeal creature it has Grabbed': the target is a creature the eseneth holds, which the single-ally model (an ally within range) does not express"
+ },
+ {
+  "name": "Profane Gift",
+  "descriptionHash": "032401576afe7c",
+  "actors": [
+   "Accursed Succubus"
+  ],
+  "status": "left out",
+  "missing": "a persistent gift with a telepathic link, suggestion through it, worse saves against the succubus's suggestion and a removable curse (Stupefied 3): Effect: Profane Gift covers only the +1 status bonus; 3 texts (one is a statted passive with no action)"
+ },
+ {
+  "name": "Profane Gift",
+  "descriptionHash": "0e32e3acb6c85a",
+  "actors": [
+   "Amyleda Blackwell",
+   "Enava",
+   "Miranette",
+   "Succubus"
+  ],
+  "status": "left out",
+  "missing": "a persistent gift with a telepathic link, suggestion through it, worse saves against the succubus's suggestion and a removable curse (Stupefied 3): Effect: Profane Gift covers only the +1 status bonus; 3 texts (one is a statted passive with no action)"
+ },
+ {
+  "name": "Profane Gift",
+  "descriptionHash": "155a2d9c7b5621",
+  "actors": [
+   "Cavnakash"
+  ],
+  "status": "left out",
+  "missing": "a persistent gift with a telepathic link, suggestion through it, worse saves against the succubus's suggestion and a removable curse (Stupefied 3): Effect: Profane Gift covers only the +1 status bonus; 3 texts (one is a statted passive with no action)"
+ },
+ {
+  "name": "Restore My Masterpiece",
+  "descriptionHash": "1a4fb4b970cd14",
+  "actors": [
+   "Fleshwarper"
+  ],
+  "status": "left out",
+  "missing": "the target is an 'adjacent, willing aberration or creature they modified using fleshwarping' (no actor trait names the modified creatures) and a healer's toolkit must be held; an aberration-only filter would be incomplete"
+ },
+ {
+  "name": "Serve Tea",
+  "descriptionHash": "065fe599af2412",
+  "actors": [
+   "Spellskein (Heroes' Feast)"
+  ],
+  "status": "left out",
+  "missing": "a drinking action: a living creature heals only when it drinks the tea with an Interact action, and the tea vanishes at the spellskein's next turn; no item or interact model"
+ },
+ {
+  "name": "Vitality of Hell",
+  "descriptionHash": "169d61430b75d8",
+  "actors": [
+   "Ritual Backlash"
+  ],
+  "status": "left out",
+  "missing": "a hazard's action (the Ritual Backlash hazard, not a creature the agent controls): 1d6 temporary HP read from an item badge, through an unlimited-duration Effect: Vitality of Hell"
+ },
+ {
+  "name": "Word of Vigor",
+  "descriptionHash": "0679c03950231b",
+  "actors": [
+   "Vizier Archdragon",
+   "Vizier Archdragon (Spellcaster)"
+  ],
+  "status": "left out",
+  "missing": "the dragon can Sustain the regeneration once per round as a free action, which extends it past the 1-round Effect: Word of Vigor; no sustain model exists"
+ }
+]

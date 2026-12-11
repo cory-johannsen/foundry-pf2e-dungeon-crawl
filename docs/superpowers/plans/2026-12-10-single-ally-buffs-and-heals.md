@@ -54,11 +54,11 @@
 **Interfaces:**
 - Produces: `validateAllySingleTable(raw): { entries, problems }`, `loadAllySingleTable()`, `getAllySingleTable()`, `setAllySingleTable(entries)`; `allySingleEntryFor(item, table): entry | null`; `descriptorFromSingleEntry(entry): { family: "allyEffectSingle", params, conditions: [] }`. Entry: `{ key, name, descriptionHash, rangeFeet, targetFilter, effectUuid?, choices?, tempHp?, heal?, immunityWindow?, requiresLastAction?, heldBy: [] }`.
 
-- [ ] **Step 1: Write failing tests:** every accepted real item matches its entry and a one-word change does not; `descriptorFromSingleEntry` equals the regex parser's shape for an entry mirroring an existing #981 ability; the validator rejects an entry with neither effect, choices, tempHp nor heal, and an unknown `targetFilter`; the audit test lists Serve Tea and Profane Gift with their missing part and fails on an unreviewed variant.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-ally-single-table.test.mjs tests/npc-ally-single-audit.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Build the slice and table from the pf2e packs (pinned 8.7.2; see #1909), checking each linked effect's rule elements against the completeness rule.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** every accepted real item matches its entry and a one-word change does not; `descriptorFromSingleEntry` equals the regex parser's shape for an entry mirroring an existing #981 ability; the validator rejects an entry with neither effect, choices, tempHp nor heal, and an unknown `targetFilter`; the audit test lists Serve Tea and Profane Gift with their missing part and fails on an unreviewed variant.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-ally-single-table.test.mjs tests/npc-ally-single-audit.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Build the slice and table from the pf2e packs (pinned 8.7.2; see #1909), checking each linked effect's rule elements against the completeness rule.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-ally-single-table.mjs data tests
 git commit -m "feat: reviewed single-ally effect table (Refs #1759)"
@@ -73,11 +73,11 @@ git commit -m "feat: reviewed single-ally effect table (Refs #1759)"
 **Interfaces:**
 - Consumes: Task 1. Produces: candidates with `choiceKey`; `rankCommandChoices(combat, combatant, allies, choiceKey): ally[]`.
 
-- [ ] **Step 1: Write failing tests:** table descriptor wins for a listed item and regex applies otherwise; each gate passes and fails; the Command emits one entry per (ally, choice) with labels like "Leader's Command: Goblin Warrior, +2 attack", ranking per the Global Constraints, cap 3; a second use in the round is not a candidate; Inspiring Display per the Review Focus.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-ally-single-parse.test.mjs tests/dungeon-combat-ally-single-gates.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus the #981 tests (`tests/npc-self-parse*.test.mjs`, `tests/dungeon-combat-ally-buff*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** table descriptor wins for a listed item and regex applies otherwise; each gate passes and fails; the Command emits one entry per (ally, choice) with labels like "Leader's Command: Goblin Warrior, +2 attack", ranking per the Global Constraints, cap 3; a second use in the round is not a candidate; Inspiring Display per the Review Focus.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-ally-single-parse.test.mjs tests/dungeon-combat-ally-single-gates.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus the #981 tests (`tests/npc-self-parse*.test.mjs`, `tests/dungeon-combat-ally-buff*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: table-driven single-ally descriptors, gates and Commands (Refs #1759)"
@@ -89,11 +89,11 @@ git commit -m "feat: table-driven single-ally descriptors, gates and Commands (R
 - Modify: `scripts/dungeon-combat.mjs` (`applyNpcAllyEffect`: choice effect, `tempHp` write plus flagged effect, `heal` through the `applyNpcSelfHeal` mechanics at `:20996` with `target`, `immunityWindow` flag write, gate re-check)
 - Test: `tests/dungeon-combat-ally-single-exec.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** the chosen Command effect is created on the chosen ally only; temp HP written (not downgraded) and tracked; heal capped at max HP; the immunity window is written only for an ally that received the benefit and blocks a repeat; a gate that fails at execution spends nothing and returns `performed: false`; one failed creation never stops the rest.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-ally-single-exec.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus Task 2's. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the chosen Command effect is created on the chosen ally only; temp HP written (not downgraded) and tracked; heal capped at max HP; the immunity window is written only for an ally that received the benefit and blocks a repeat; a gate that fails at execution spends nothing and returns `performed: false`; one failed creation never stops the rest.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-ally-single-exec.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus Task 2's. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: single-ally temp HP, heal and window execution (Refs #1759)"
@@ -101,11 +101,11 @@ git commit -m "feat: single-ally temp HP, heal and window execution (Refs #1759)
 
 ### Task 4: Vocabulary, audit, architecture, version, PR
 
-- [ ] **Step 1:** Describe each entry to the model with its ally and choice (the `allyEffectSingle` branch of `describeNpcSelfAbilityBase`, `npc-self-parse.mjs:788`, plus temp HP, heal and choice wording); add `tests/npc-ally-single-vocabulary.test.mjs` for every accepted entry.
-- [ ] **Step 2:** Regenerate the self-ability audit fixture rows (`unmodeledTarget` to modeled for accepted entries; the ones left out keep their class with the recorded missing part) and review the diff.
-- [ ] **Step 3:** Run `update-architecture-docs` (new `scripts/npc-ally-single-table.mjs`, imported by `npc-self-parse.mjs`) and commit its output.
-- [ ] **Step 4:** `npx vitest run` Expected: PASS.
-- [ ] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 1:** Describe each entry to the model with its ally and choice (the `allyEffectSingle` branch of `describeNpcSelfAbilityBase`, `npc-self-parse.mjs:788`, plus temp HP, heal and choice wording); add `tests/npc-ally-single-vocabulary.test.mjs` for every accepted entry.
+- [x] **Step 2:** Regenerate the self-ability audit fixture rows (`unmodeledTarget` to modeled for accepted entries; the ones left out keep their class with the recorded missing part) and review the diff.
+- [x] **Step 3:** Run `update-architecture-docs` (new `scripts/npc-ally-single-table.mjs`, imported by `npc-self-parse.mjs`) and commit its output.
+- [x] **Step 4:** `npx vitest run` Expected: PASS.
+- [x] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
 - [ ] **Step 6: PR.** Body says "Refs #1759" (no closing keyword), lists accepted and left-out entries and the last-action finding. It needs a live check (a Leader's Command with two allies; a Medic! heal), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add docs scripts data tests module.json

@@ -1,0 +1,241 @@
+import { describe, it, expect, afterEach } from "vitest";
+import { readFileSync } from "node:fs";
+import Ajv from "ajv";
+import { descriptionHash } from "../scripts/npc-prose-table.mjs";
+import {
+  validateAllySingleTable, allySingleEntryFor, descriptorFromSingleEntry, getAllySingleTable, setAllySingleTable, LEFT_OUT,
+} from "../scripts/npc-ally-single-table.mjs";
+import { parseSelfAbility } from "../scripts/npc-self-parse.mjs";
+
+// #1759: the reviewed single-ally effect table (a buff, temp HP or a heal for one chosen ally), pinned per item by
+// descriptionHash, against the real pf2e 8.7.2 items (tests/fixtures/npc-ally-single-slice.json).
+const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
+const slice = load("tests/fixtures/npc-ally-single-slice.json");
+const raw = load("data/npc-ally-single-effects.json");
+const schema = load("data/schema/npc-ally-single-effects.schema.json");
+const { entries, problems } = validateAllySingleTable(raw);
+
+const textOf = (f) => f.item.system.description.value;
+const plain = (f) => textOf(f).replace(/<[^>]+>/g, " ").replace(/@Damage\[\(?([^\[\]]*?)\)?\[[^\]]*\]\]/g, "$1").replace(/\s+/g, " ");
+const withText = (f, desc) => ({ ...f.item, system: { ...f.item.system, description: { value: desc } } });
+const fixtureOf = (e) => slice.entries.find((f) => f.descriptionHash === e.descriptionHash);
+const effectOf = (e) => slice.effects.find((x) => e.effectUuid?.endsWith(`.${x.id}`));
+const entryNamed = (hash) => entries.find((e) => e.descriptionHash === hash);
+
+afterEach(() => setAllySingleTable(null));
+
+describe("the slice of real pf2e items", () => {
+  it("holds the 16 built texts and the 12 left-out texts, each hashed as recorded", () => {
+    expect(slice.entries).toHaveLength(16);
+    const counts = {};
+    for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + 1;
+    expect(counts).toEqual({
+      "Bosun's Command": 1, "Captain's Command": 1, "Damned Restoration": 1, "Inspiring Display": 2, "Leader's Command": 1, "Medic!": 1,
+      "Plunderer's Command": 1, "Sting of the Lash": 1, "Word of Caution": 4, "Word of Heroism": 2, "Words of Encouragement": 1,
+    });
+    expect(slice.leftOut).toHaveLength(12);
+    for (const f of [...slice.entries, ...slice.leftOut]) expect(descriptionHash(textOf(f)), f.actors.join()).toBe(f.descriptionHash);
+  });
+});
+
+describe("the shipped table", () => {
+  it("validates against its JSON schema and the runtime validator", () => {
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+    expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
+    expect(problems).toEqual([]);
+    expect(entries).toHaveLength(raw.entries.length);
+  });
+  it("has unique ally-single|<slug> keys, a reviewer and a matching fixture on each", () => {
+    expect(new Set(entries.map((e) => e.key)).size).toBe(entries.length);
+    for (const e of entries) {
+      expect(e.reviewer.length).toBeGreaterThan(10);
+      expect(e.fixture).toEqual({ name: e.name, cost: e.cost, descriptionHash: e.descriptionHash });
+    }
+  });
+  it("every real text matches exactly its own entry; a one-word change or another name matches none", () => {
+    expect(entries).toHaveLength(slice.entries.length);
+    for (const f of slice.entries) {
+      const hits = entries.filter((e) => e.name === f.name && e.descriptionHash === descriptionHash(textOf(f)));
+      expect(hits, f.actors.join()).toHaveLength(1);
+      expect(allySingleEntryFor(f.item, entries)).toBe(hits[0]);
+      expect(hits[0].cost, f.actors.join()).toBe(f.item.system.actions.value);
+      const changed = textOf(f).replace(/\b(gains?|regains?|orders?|bandage|praises|inspire|within|until|for|an|a)\b/, "XXX");
+      expect(changed, f.actors.join()).not.toBe(textOf(f));
+      expect(allySingleEntryFor(withText(f, changed), entries), f.actors.join()).toBeNull();
+      expect(allySingleEntryFor({ ...f.item, name: `${f.name}!` }, entries)).toBeNull();
+    }
+  });
+  it("no left-out text has an entry", () => {
+    for (const f of slice.leftOut) expect(allySingleEntryFor(f.item, entries), `${f.name} ${f.actors.join()}`).toBeNull();
+  });
+  it("is empty and inert until loaded", () => {
+    expect(getAllySingleTable()).toEqual([]);
+    expect(allySingleEntryFor(slice.entries[0].item)).toBeNull();
+    setAllySingleTable(entries);
+    expect(getAllySingleTable()).toBe(entries);
+    expect(allySingleEntryFor(slice.entries[0].item)).toBeTruthy();
+  });
+});
+
+describe("the validator", () => {
+  const base = () => structuredClone(raw.entries.find((e) => e.key === "ally-single|medic"));
+  const check = (mutate) => {
+    const e = base();
+    mutate(e);
+    return validateAllySingleTable({ entries: [e] }).problems.join("\n");
+  };
+  it("rejects an entry with neither an effect nor a heal, an unknown targetFilter and an unknown field", () => {
+    expect(check((e) => { delete e.heal; })).toMatch(/needs an effectUuid or a heal/);
+    expect(check((e) => { e.targetFilter = "Not A Slug"; })).toMatch(/targetFilter/);
+    expect(check((e) => { e.surprise = 1; })).toMatch(/unknown field "surprise"/);
+  });
+  it("rejects tempHp without its tracking effect, choices of fewer than two, and a bad window, range or requirement", () => {
+    expect(check((e) => { e.tempHp = { amount: 5 }; })).toMatch(/tempHp needs the linked effect/);
+    expect(check((e) => { e.effectUuid = "Compendium.pf2e.bestiary-effects.Item.WfiaKdXNSxC3POcs"; e.choices = [{ key: "a", label: "A", flag: "f", index: 0 }]; })).toMatch(/at least two options/);
+    expect(check((e) => { e.immunityWindow = { seconds: 0, appliesTo: "benefited" }; })).toMatch(/seconds/);
+    expect(check((e) => { e.immunityWindow = { seconds: 60, appliesTo: "self" }; })).toMatch(/appliesTo/);
+    expect(check((e) => { e.rangeFeet = "far"; })).toMatch(/rangeFeet/);
+    expect(check((e) => { e.requirements = [{ type: "lastActionWas", kind: "move" }]; })).toMatch(/reviewed requirement/);
+    expect(check((e) => { e.heal.includeSelf = true; })).toMatch(/includeSelf/);
+  });
+  it("drops a duplicate key or pin and keeps the rest", () => {
+    const a = base();
+    const dup = validateAllySingleTable({ entries: [a, structuredClone(a)] });
+    expect(dup.entries).toHaveLength(1);
+    expect(dup.problems.join()).toMatch(/duplicate key/);
+    expect(validateAllySingleTable({}).problems).toHaveLength(1);
+  });
+});
+
+describe("range, subject, effect and numbers equal the item's own text", () => {
+  it("the radius is the number in the text, or 'reach' / 'adjacent' where the text says so", () => {
+    for (const e of entries) {
+      const t = plain(fixtureOf(e));
+      if (e.rangeFeet === "reach") expect(t, e.key).toMatch(/within (?:its |their )?reach/);
+      else if (e.rangeFeet === 5) expect(t, e.key).toMatch(/adjacent/);
+      else if (/Word of|Display/.test(e.name)) expect(t, e.key).toMatch(new RegExp(`within ${e.rangeFeet} feet`));
+      else expect(["Words of Encouragement", "Bosun's Command", "Leader's Command", "Plunderer's Command", "Captain's Command"], `${e.key}: a text with no range of its own`).toContain(e.name);
+    }
+  });
+  it("the target filters follow the text: a kobold, a minion, an undead target, any creature otherwise", () => {
+    const want = { "Inspiring Display": "kobold", "Sting of the Lash": "minion", "Damned Restoration": "undead" };
+    for (const e of entries) expect(e.targetFilter, e.key).toBe(want[e.name] ?? "creature");
+  });
+  it("each effect is the one its text links, and its duration, bonus and temp HP match", () => {
+    const want = {
+      "Word of Heroism": { effect: "Effect: Word of Heroism", unit: "minutes", expiry: "turn-start" },
+      "Word of Caution": { effect: "Effect: Word of Caution", unit: "rounds", expiry: "turn-start" },
+      "Words of Encouragement": { effect: "Effect: Words of Encouragement", unit: "rounds", expiry: "turn-start" },
+      "Bosun's Command": { effect: "Effect: Bosun's Command", unit: "rounds", expiry: "turn-end" },
+      "Leader's Command": { effect: "Effect: Leader's Command", unit: "rounds", expiry: "turn-end" },
+      "Plunderer's Command": { effect: "Effect: Bosun's Command", unit: "rounds", expiry: "turn-end" },
+      "Captain's Command": { effect: "Effect: Bosun's Command", unit: "rounds", expiry: "turn-end" },
+      "Sting of the Lash": { effect: "Effect: Sting of the Lash", unit: "hours", expiry: "turn-start", value: 24 },
+      "Damned Restoration": { effect: "Effect: Damned Restoration", unit: "rounds", expiry: "turn-start" },
+      "Inspiring Display": { effect: "Effect: Inspiring Display", unit: "rounds", expiry: "turn-start" },
+    };
+    for (const e of entries) {
+      const w = want[e.name];
+      if (!w) {
+        expect(e.name, "heal-only").toBe("Medic!");
+        expect(e.effectUuid).toBeUndefined();
+        continue;
+      }
+      expect(textOf(fixtureOf(e)), e.key).toContain(`${w.effect}]`);
+      const x = effectOf(e);
+      expect(x, e.key).toBeTruthy();
+      expect(x.name, e.key).toBe(w.effect);
+      expect(x.system.duration.unit, e.key).toBe(w.unit);
+      expect(x.system.duration.expiry, e.key).toBe(w.expiry);
+      expect(x.system.duration.value, e.key).toBe(w.value ?? 1);
+    }
+  });
+  it("a temp HP entry's amount is the text's and the effect's TempHP rule", () => {
+    for (const e of entries.filter((x) => x.tempHp)) {
+      expect(plain(fixtureOf(e)), e.key).toMatch(new RegExp(`gains ${e.tempHp.amount} temporary Hit Points`));
+      expect(effectOf(e).system.rules.find((r) => r.key === "TempHP").value, e.key).toBe(e.tempHp.amount);
+    }
+  });
+  it("a heal formula is the text's own enricher", () => {
+    expect(entries.filter((x) => x.heal).map((e) => [e.name, e.heal.formula])).toEqual([["Medic!", "5d8+20"], ["Damned Restoration", "2d6"]]);
+    expect(textOf(fixtureOf(entryNamed("18484f01ec6a75")))).toContain("(5d8+20)[healing]");
+    expect(textOf(fixtureOf(entryNamed("065b4cdf441f74")))).toContain("2d6[healing]");
+  });
+  it("the immunity windows are the durations the text names", () => {
+    const windows = Object.fromEntries(entries.filter((x) => x.immunityWindow).map((e) => [e.name, e.immunityWindow.seconds]));
+    expect(windows).toEqual({ "Words of Encouragement": 600, "Sting of the Lash": 86400, "Medic!": 86400 });
+    expect(plain(fixtureOf(entryNamed("0eeb68e2c1c760")))).toContain("immune to this ability for 10 minutes");
+    expect(plain(fixtureOf(entryNamed("091cf07e6eef41")))).toContain("immune to Sting of the Lash for 24 hours");
+    expect(plain(fixtureOf(entryNamed("18484f01ec6a75")))).toContain("immune to this ability for 1 day");
+  });
+  it("a bonus or resistance the effect reads from its origin item equals the number in the text", () => {
+    const flagValue = (f, path) => f.item.system.rules.find((r) => r.path === path)?.value;
+    for (const e of entries.filter((x) => /^Word of/.test(x.name))) {
+      const f = fixtureOf(e);
+      const text = plain(f);
+      if (e.name === "Word of Heroism") expect(text, e.key).toContain(`+${flagValue(f, "flags.system.wordOfHeroismBonus")} status bonus`);
+      else expect(text, e.key).toContain(`resistance ${flagValue(f, "flags.system.wordOfCautionResistance")} to all other damage`);
+    }
+  });
+  it("each Command choice names the option of the effect's own ChoiceSet its label says", () => {
+    const sel = (c, x) => {
+      const set = x.system.rules.find((r) => r.key === "ChoiceSet" && r.flag === c.flag);
+      return set.choices[c.index].value;
+    };
+    for (const e of entries.filter((x) => x.choices)) {
+      const x = effectOf(e);
+      const [attack, speed] = e.choices.map((c) => sel(c, x));
+      expect([attack.selector, attack.modifier ?? attack.value]).toEqual([expect.stringMatching(/^attack/), 2]);
+      expect([speed.selector, speed.modifier ?? speed.value]).toEqual(["all-speeds", 10]);
+      expect(e.choices.map((c) => c.key)).toEqual(["attack", "speed"]);
+      expect(plain(fixtureOf(e))).toMatch(/\+2 status bonus to attack rolls or a \+10-foot status bonus to their Speeds/);
+    }
+  });
+  it("Inspiring Display requires the previous action to be a Cast a Spell, as its text does", () => {
+    for (const e of entries.filter((x) => x.name === "Inspiring Display")) {
+      expect(e.requirements).toEqual([{ type: "lastActionWas", kind: "cast" }]);
+      expect(plain(fixtureOf(e))).toMatch(/previous action was to Cast a Spell/);
+    }
+    expect(entries.filter((x) => x.requirements).map((x) => x.name)).toEqual(["Inspiring Display", "Inspiring Display"]);
+  });
+});
+
+describe("the left-out texts", () => {
+  it("every left-out name is a documented LEFT_OUT row with a reason, and every LEFT_OUT row has a real text", () => {
+    const names = new Set(slice.leftOut.map((f) => f.name));
+    expect([...names].sort()).toEqual(LEFT_OUT.map((l) => l.name).sort());
+    for (const l of LEFT_OUT) expect(l.reason.length, l.name).toBeGreaterThan(30);
+  });
+  it("Serve Tea, Profane Gift and Restore My Masterpiece are not parsed as a buff by the regex parser either", () => {
+    for (const f of slice.leftOut.filter((x) => ["Serve Tea", "Profane Gift", "Restore My Masterpiece", "Mend Soul"].includes(x.name))) {
+      const d = parseSelfAbility({ ...f.item, system: { ...f.item.system, actions: f.item.system.actions ?? { value: 1 } } });
+      expect(d?.family === "allyEffectSingle" ? d.params.effectUuid : null, f.name).toBeNull();
+    }
+  });
+});
+
+describe("descriptorFromSingleEntry", () => {
+  it("builds the allyEffectSingle descriptor shape the regex parser builds, plus the entry's extras", () => {
+    const e = entryNamed("0e12d5bc429e4b");
+    const d = descriptorFromSingleEntry(e, fixtureOf(e).item);
+    expect(d).toMatchObject({
+      family: "allyEffectSingle", cost: 1, frequency: null, conditions: [], rechargeFormula: null, crossRecharge: null, glowRider: false, corpse: null,
+      requirements: [{ type: "lastActionWas", kind: "cast" }],
+      params: { rangeFeet: 30, targetFilter: "kobold", effectUuid: e.effectUuid, filters: [{ type: "hears", understand: true }], tempHp: { amount: 4 } },
+      allySingleEntryKey: e.key,
+    });
+    expect(Object.keys(d.params).sort()).toEqual(["effectUuid", "filters", "rangeFeet", "targetFilter", "tempHp"]);
+  });
+  it("a per-round frequency with no remaining value counts as unspent; one with a value is kept", () => {
+    const woh = entryNamed("098353c29d9496");
+    expect(descriptorFromSingleEntry(woh, fixtureOf(woh).item).frequency).toEqual({ max: 1, per: "round", value: 1 });
+    const bosun = entryNamed("1028466d6d3999");
+    expect(descriptorFromSingleEntry(bosun, { system: { frequency: { max: 1, per: "round", value: 0 } } }).frequency).toEqual({ max: 1, per: "round", value: 0 });
+  });
+  it("carries choices, heal and window", () => {
+    const d = descriptorFromSingleEntry(entryNamed("1028466d6d3999"));
+    expect(d.params.choices.map((c) => c.key)).toEqual(["attack", "speed"]);
+    const m = descriptorFromSingleEntry(entryNamed("18484f01ec6a75"));
+    expect(m.params).toEqual({ rangeFeet: 5, targetFilter: "creature", heal: { formula: "5d8+20", includeSelf: false, ignoreImmunity: true }, immunityWindow: { seconds: 86400, appliesTo: "benefited" } });
+  });
+});

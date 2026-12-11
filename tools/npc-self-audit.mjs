@@ -67,25 +67,16 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
     "Body Shield",
   ]) }),
   B: Object.freeze({ owner: 1759, abilities: Object.freeze([
-    "Word of Heroism",
-    "Word of Caution",
     "Word of Vigor",
     "Bodyguard's Defense",
     "Living Shield",
-    "Bosun's Command",
-    "Leader's Command",
-    "Plunderer's Command",
-    "Captain's Command",
     "Fox's Wager",
     "Gift of Hospitality",
-    "Sting of the Lash",
     "Vitality of Hell",
-    "Medic!",
     "Eat a Pickle",
     "Spotlight",
     "Mend Soul",
     "Bound in Death",
-    "Damned Restoration",
     "Serve Tea",
     "Profane Gift",
     "Pilgrim's Ward",
@@ -211,7 +202,6 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Blood Soak": 1699, // unmodeledTarget group H (with Icy Protection) still owns it; its kill-memory requirement is not built
   "Bloodletting": 1688, // #1699: no Trigger; needs the #1688 event log (pointer on #1688)
   "Unleash Psyche": 1701, // #1699: a passive granting actions or choices
-  "Inspiring Display": 1758,
   "Thrash": 1613,
   "Grasping Tendrils": 1702,
   "Restorative Familiar": 1702,
@@ -247,7 +237,6 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   // #1588: the multiStep screen (spec
   // docs/superpowers/specs/2026-12-07-multi-step-screen-design.md).
   "Word of Advice": 1759,
-  "Words of Encouragement": 1759,
   "Consume Soul": 1701,
   "Ectoplasmic Form": 1743,
   "Ride the Moonbeams": 1743,

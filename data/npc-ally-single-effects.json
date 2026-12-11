@@ -1,0 +1,422 @@
+{
+  "version": 1,
+  "note": "#1759: reviewed single-ally effect entries (every pf2e 8.7.2 text of the buffs, temp HP and heals for one chosen ally in tests/fixtures/npc-ally-single-slice.json). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name and its action count equals cost; changed text disables it and the regex parser's result (if any) applies. rangeFeet 'reach' is the creature's own melee reach; targetFilter is 'creature' or a trait slug; choices pick one of the linked effect's own ChoiceSet options by index; tempHp rides on the linked effect (written larger-of); immunityWindow is a per-ally abilityImmunity flag. The texts left out and why are LEFT_OUT in scripts/npc-ally-single-table.mjs.",
+  "entries": [
+    {
+      "key": "ally-single|word-of-heroism-archdragon",
+      "name": "Word of Heroism",
+      "descriptionHash": "098353c29d9496",
+      "cost": 1,
+      "rangeFeet": 60,
+      "targetFilter": "creature",
+      "filters": [
+        {
+          "type": "hears",
+          "understand": true
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.F2vfkxDnMjBZt91r",
+      "reviewer": "#1759 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-single-slice.json; Vizier Archdragon, Vizier Archdragon (Spellcaster)): An ally within 60 feet of the dragon gains a +3 status bonus (the item's own wordOfHeroismBonus flag rule is 3) to attack rolls, Perception checks, saving throws and skill checks for 1 minute; Effect: Word of Heroism (F2vfkxDnMjBZt91r) is FlatModifier status on attack-roll/perception/saving-throw/skill-check with the origin item's flag as its value, 1 minute. Auditory and linguistic, so the ally must hear and understand (hears, understand true).",
+      "fixture": {
+        "name": "Word of Heroism",
+        "cost": 1,
+        "descriptionHash": "098353c29d9496"
+      }
+    },
+    {
+      "key": "ally-single|word-of-heroism-ancient",
+      "name": "Word of Heroism",
+      "descriptionHash": "1a7b03d594574c",
+      "cost": 1,
+      "rangeFeet": 60,
+      "targetFilter": "creature",
+      "filters": [
+        {
+          "type": "hears",
+          "understand": true
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.F2vfkxDnMjBZt91r",
+      "reviewer": "#1759 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-single-slice.json; Vizier Dragon (Ancient), Vizier Dragon (Ancient, Spellcaster)): As the archdragon's text, with +2 (the item's wordOfHeroismBonus flag rule is 2).",
+      "fixture": {
+        "name": "Word of Heroism",
+        "cost": 1,
+        "descriptionHash": "1a7b03d594574c"
+      }
+    },
+    {
+      "key": "ally-single|word-of-caution-archdragon",
+      "name": "Word of Caution",
+      "descriptionHash": "163d01ad43d9c4",
+      "cost": 1,
+      "rangeFeet": 60,
+      "targetFilter": "creature",
+      "filters": [
+        {
+          "type": "hears",
+          "understand": true
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.jQdNEbZ7n7B10aZC",
+      "reviewer": "#1759 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-single-slice.json; Vizier Archdragon, Vizier Archdragon (Spellcaster)): An ally within 60 feet gains immunity to the dragon's Powerful Utterance and resistance 30 to all other damage for 1 round; Effect: Word of Caution (jQdNEbZ7n7B10aZC) is an Immunity to item:slug:powerful-utterance from the origin plus Resistance all-damage valued from the origin item's wordOfCautionResistance flag (30 on this item), 1 round turn-start.",
+      "fixture": {
+        "name": "Word of Caution",
+        "cost": 1,
+        "descriptionHash": "163d01ad43d9c4"
+      }
+    },
+    {
+      "key": "ally-single|word-of-caution-ancient",
+      "name": "Word of Caution",
+      "descriptionHash": "12cd3a356ba4e8",
+      "cost": 1,
+      "rangeFeet": 60,
+      "targetFilter": "creature",
+      "filters": [
+        {
+          "type": "hears",
+          "understand": true
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.jQdNEbZ7n7B10aZC",
+      "reviewer": "#1759 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-single-slice.json; Vizier Dragon (Ancient), Vizier Dragon (Ancient, Spellcaster)): As the archdragon's text, resistance 20 (the item's flag rule is 20).",
+      "fixture": {
+        "name": "Word of Caution",
+        "cost": 1,
+        "descriptionHash": "12cd3a356ba4e8"
+      }
+    },
+    {
+      "key": "ally-single|word-of-caution-adult",
+      "name": "Word of Caution",
+      "descriptionHash": "128d405803c076",
+      "cost": 1,
+      "rangeFeet": 60,
+      "targetFilter": "creature",
+      "filters": [
+        {
+          "type": "hears",
+          "understand": true
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.jQdNEbZ7n7B10aZC",
+      "reviewer": "#1759 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-single-slice.json; Vizier Dragon (Adult), Vizier Dragon (Adult, Spellcaster)): As the archdragon's text, resistance 15 (the item's flag rule is 15).",
+      "fixture": {
+        "name": "Word of Caution",
+        "cost": 1,
+        "descriptionHash": "128d405803c076"
+      }
+    },
+    {
+      "key": "ally-single|word-of-caution-young",
+      "name": "Word of Caution",
+      "descriptionHash": "1b63f957e3bd48",
+      "cost": 1,
+      "rangeFeet": 60,
+      "targetFilter": "creature",
+      "filters": [
+        {
+          "type": "hears",
+          "understand": true
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.jQdNEbZ7n7B10aZC",
+      "reviewer": "#1759 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-single-slice.json; Vizier Dragon (Young), Vizier Dragon (Young, Spellcaster)): As the archdragon's text, resistance 10 (the item's flag rule is 10).",
+      "fixture": {
+        "name": "Word of Caution",
+        "cost": 1,
+        "descriptionHash": "1b63f957e3bd48"
+      }
+    },
+    {
+      "key": "ally-single|words-of-encouragement",
+      "name": "Words of Encouragement",
+      "descriptionHash": "0eeb68e2c1c760",
+      "cost": 1,
+      "rangeFeet": 60,
+      "targetFilter": "creature",
+      "filters": [
+        {
+          "type": "hears",
+          "understand": true
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.GPcmgpyTtPoXu5N1",
+      "immunityWindow": {
+        "seconds": 600,
+        "appliesTo": "benefited"
+      },
+      "reviewer": "#1759 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-single-slice.json; Courtesan): One ally who can hear the courtesan ignores circumstance and status penalties until the start of the courtesan's next turn, then is immune to the ability for 10 minutes; Effect: Words of Encouragement (GPcmgpyTtPoXu5N1) is AdjustModifier suppress on circumstance and status penalties, 1 round turn-start; the 10-minute window is immunityWindow 600 s on the benefited ally. The text names NO range: 60 feet is a reviewer assumption (the same as the vizier words), flagged for the owner. Linguistic, so hears with understand true.",
+      "fixture": {
+        "name": "Words of Encouragement",
+        "cost": 1,
+        "descriptionHash": "0eeb68e2c1c760"
+      }
+    },
+    {
+      "key": "ally-single|bosuns-command",
+      "name": "Bosun's Command",
+      "descriptionHash": "1028466d6d3999",
+      "cost": 1,
+      "rangeFeet": 60,
+      "targetFilter": "creature",
+      "filters": [
+        {
+          "type": "hears",
+          "understand": true
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.WfiaKdXNSxC3POcs",
+      "choices": [
+        {
+          "key": "attack",
+          "label": "+2 status bonus to attack rolls",
+          "flag": "bosunsCommand",
+          "index": 0
+        },
+        {
+          "key": "speed",
+          "label": "+10-foot status bonus to Speeds",
+          "flag": "bosunsCommand",
+          "index": 1
+        }
+      ],
+      "reviewer": "#1759 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-single-slice.json; Bosun, Iron Ring Bosun, Vaggas the Bosun): The bosun orders an ally to attack or to get in position: until the end of the ally's next turn the ally gains the bosun's choice of +2 status to attack rolls or +10-foot status to Speeds; Effect: Bosun's Command (WfiaKdXNSxC3POcs) has a ChoiceSet (flag bosunsCommand; choice 0 attack-roll +2, choice 1 all-speeds +10) and a status FlatModifier, 1 round turn-end. The text names NO range: 60 feet is a reviewer assumption, flagged for the owner. Auditory and linguistic: hears with understand true. Once per round (the item's own frequency).",
+      "fixture": {
+        "name": "Bosun's Command",
+        "cost": 1,
+        "descriptionHash": "1028466d6d3999"
+      }
+    },
+    {
+      "key": "ally-single|leaders-command",
+      "name": "Leader's Command",
+      "descriptionHash": "032c1cf9494bc2",
+      "cost": 1,
+      "rangeFeet": 60,
+      "targetFilter": "creature",
+      "filters": [
+        {
+          "type": "hears",
+          "understand": true
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.Df5CnXnVHC1mVINK",
+      "choices": [
+        {
+          "key": "attack",
+          "label": "+2 status bonus to attack rolls",
+          "flag": "leadersCommand",
+          "index": 0
+        },
+        {
+          "key": "speed",
+          "label": "+10-foot status bonus to Speeds",
+          "flag": "leadersCommand",
+          "index": 1
+        }
+      ],
+      "reviewer": "#1759 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-single-slice.json; Bandit Leader, Experienced Bandit Leader): As Bosun's Command, with Effect: Leader's Command (Df5CnXnVHC1mVINK): ChoiceSet flag leadersCommand (choice 0 attack +2, choice 1 all-speeds +10), 1 round turn-end.",
+      "fixture": {
+        "name": "Leader's Command",
+        "cost": 1,
+        "descriptionHash": "032c1cf9494bc2"
+      }
+    },
+    {
+      "key": "ally-single|plunderers-command",
+      "name": "Plunderer's Command",
+      "descriptionHash": "11248ab70c9f10",
+      "cost": 1,
+      "rangeFeet": 60,
+      "targetFilter": "creature",
+      "filters": [
+        {
+          "type": "hears",
+          "understand": true
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.WfiaKdXNSxC3POcs",
+      "choices": [
+        {
+          "key": "attack",
+          "label": "+2 status bonus to attack rolls",
+          "flag": "bosunsCommand",
+          "index": 0
+        },
+        {
+          "key": "speed",
+          "label": "+10-foot status bonus to Speeds",
+          "flag": "bosunsCommand",
+          "index": 1
+        }
+      ],
+      "reviewer": "#1759 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-single-slice.json; Angry Mordant Spire Plunderer, Mordant Spire Plunderer): As Bosun's Command; the item links Effect: Bosun's Command (by name), the same effect.",
+      "fixture": {
+        "name": "Plunderer's Command",
+        "cost": 1,
+        "descriptionHash": "11248ab70c9f10"
+      }
+    },
+    {
+      "key": "ally-single|captains-command",
+      "name": "Captain's Command",
+      "descriptionHash": "17ff48ea0bdbd2",
+      "cost": 1,
+      "rangeFeet": 60,
+      "targetFilter": "creature",
+      "filters": [
+        {
+          "type": "hears",
+          "understand": true
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.WfiaKdXNSxC3POcs",
+      "choices": [
+        {
+          "key": "attack",
+          "label": "+2 status bonus to attack rolls",
+          "flag": "bosunsCommand",
+          "index": 0
+        },
+        {
+          "key": "speed",
+          "label": "+10-foot status bonus to Speeds",
+          "flag": "bosunsCommand",
+          "index": 1
+        }
+      ],
+      "reviewer": "#1759 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-single-slice.json; Captain Conziva): As Bosun's Command; the item links Effect: Bosun's Command (by name), the same effect.",
+      "fixture": {
+        "name": "Captain's Command",
+        "cost": 1,
+        "descriptionHash": "17ff48ea0bdbd2"
+      }
+    },
+    {
+      "key": "ally-single|sting-of-the-lash",
+      "name": "Sting of the Lash",
+      "descriptionHash": "091cf07e6eef41",
+      "cost": 1,
+      "rangeFeet": "reach",
+      "targetFilter": "minion",
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.6GC248hHu3LdOAtS",
+      "tempHp": {
+        "amount": 5
+      },
+      "immunityWindow": {
+        "seconds": 86400,
+        "appliesTo": "benefited"
+      },
+      "reviewer": "#1759 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-single-slice.json; Daring Danika): A single minion creature within reach of her whip gains 5 temporary HP and is immune to the ability for 24 hours; Effect: Sting of the Lash (6GC248hHu3LdOAtS) is TempHP 5, 24 hours (it ends with the combat sweep like every agent effect); the window is immunityWindow 86400 s. minion is a creature trait; range is the creature's own reach.",
+      "fixture": {
+        "name": "Sting of the Lash",
+        "cost": 1,
+        "descriptionHash": "091cf07e6eef41"
+      }
+    },
+    {
+      "key": "ally-single|medic",
+      "name": "Medic!",
+      "descriptionHash": "18484f01ec6a75",
+      "cost": 1,
+      "rangeFeet": 5,
+      "targetFilter": "creature",
+      "heal": {
+        "formula": "5d8+20",
+        "includeSelf": false,
+        "ignoreImmunity": true
+      },
+      "immunityWindow": {
+        "seconds": 86400,
+        "appliesTo": "benefited"
+      },
+      "reviewer": "#1759 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-single-slice.json; Hellknight Hunter Squad): The hunters bandage an adjacent creature: it regains 5d8+20 HP (@Damage[(5d8+20)[healing]]) and is immune to the ability for 1 day; no linked effect (heal-only, adjacent = 5 feet, a 1-day window on the healed ally).",
+      "fixture": {
+        "name": "Medic!",
+        "cost": 1,
+        "descriptionHash": "18484f01ec6a75"
+      }
+    },
+    {
+      "key": "ally-single|damned-restoration",
+      "name": "Damned Restoration",
+      "descriptionHash": "065b4cdf441f74",
+      "cost": 1,
+      "rangeFeet": "reach",
+      "targetFilter": "undead",
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.F4fWxN5WREaoWz19",
+      "heal": {
+        "formula": "2d6",
+        "includeSelf": false,
+        "ignoreImmunity": true
+      },
+      "reviewer": "#1759 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-single-slice.json; Undead Hellknight): An undead target within reach regains 2d6 HP and gains a +2 status bonus to damage rolls for 1 round; Effect: Damned Restoration (F4fWxN5WREaoWz19) is FlatModifier damage status +2, 1 round turn-start. Once per hour (the item's own frequency).",
+      "fixture": {
+        "name": "Damned Restoration",
+        "cost": 1,
+        "descriptionHash": "065b4cdf441f74"
+      }
+    },
+    {
+      "key": "ally-single|inspiring-display-cavern-mage",
+      "name": "Inspiring Display",
+      "descriptionHash": "0e12d5bc429e4b",
+      "cost": 1,
+      "rangeFeet": 30,
+      "targetFilter": "kobold",
+      "filters": [
+        {
+          "type": "hears",
+          "understand": true
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.smk2cD6M3dsEPBCY",
+      "tempHp": {
+        "amount": 4
+      },
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "cast"
+        }
+      ],
+      "reviewer": "#1759 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-single-slice.json; Kobold Cavern Mage): Requirements: the previous action was Cast a Spell (lastActionWas cast); another kobold within 30 feet gains 4 temporary HP until the start of the cavern mage's next turn; Effect: Inspiring Display (smk2cD6M3dsEPBCY) is TempHP 4, 1 round turn-start. Auditory and linguistic: hears with understand true.",
+      "fixture": {
+        "name": "Inspiring Display",
+        "cost": 1,
+        "descriptionHash": "0e12d5bc429e4b"
+      }
+    },
+    {
+      "key": "ally-single|inspiring-display-zurkurk",
+      "name": "Inspiring Display",
+      "descriptionHash": "0d98b2ad3754bd",
+      "cost": 1,
+      "rangeFeet": 30,
+      "targetFilter": "kobold",
+      "filters": [
+        {
+          "type": "hears",
+          "understand": true
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.smk2cD6M3dsEPBCY",
+      "tempHp": {
+        "amount": 4
+      },
+      "requirements": [
+        {
+          "type": "lastActionWas",
+          "kind": "cast"
+        }
+      ],
+      "reviewer": "#1759 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-single-slice.json; Zurkurk): As the cavern mage's text, for Zurkurk.",
+      "fixture": {
+        "name": "Inspiring Display",
+        "cost": 1,
+        "descriptionHash": "0d98b2ad3754bd"
+      }
+    }
+  ]
+}
