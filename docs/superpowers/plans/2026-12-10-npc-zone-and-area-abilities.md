@@ -103,11 +103,11 @@ git commit -m "feat: NPCs use Conductive Downpour (Refs #1762)"
 - Modify: `data/npc-ally-area-effects.json` (Scraping Clamor entry: 30 ft, `includeSelf: true`, `audience: "all"`, the system effect, pinned hash), `scripts/npc-ally-area-table.mjs` (validator and descriptor accept `audience`), `scripts/dungeon-combat.mjs` (`resolveAllyBuffTargets` adds opponents in range and line of sight when `params.audience === "all"`)
 - Test: `tests/dungeon-combat-scraping-clamor.test.mjs` (new)
 
-- [ ] **Step 1: If `scripts/npc-ally-area-table.mjs` is not on `origin/main`, stop and tell the dispatcher; do not rebuild #1758.**
-- [ ] **Step 2: Write failing tests:** the effect reaches foes, allies and the caster within 30 ft and none beyond; it expires at the start of the NPC's next turn; a changed description disables the entry; `audience` unset behaves as before for every other entry.
-- [ ] **Step 3: Run to verify failure:** `npx vitest run tests/dungeon-combat-scraping-clamor.test.mjs` Expected: FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify pass:** same command plus #1758's tests. Expected: PASS. Commit:
+- [x] **Step 1: If `scripts/npc-ally-area-table.mjs` is not on `origin/main`, stop and tell the dispatcher; do not rebuild #1758.**
+- [x] **Step 2: Write failing tests:** the effect reaches foes, allies and the caster within 30 ft and none beyond; it expires at the start of the NPC's next turn; a changed description disables the entry; `audience` unset behaves as before for every other entry.
+- [x] **Step 3: Run to verify failure:** `npx vitest run tests/dungeon-combat-scraping-clamor.test.mjs` Expected: FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify pass:** same command plus #1758's tests. Expected: PASS. Commit:
 ```bash
 git add scripts data tests
 git commit -m "feat: NPCs use Scraping Clamor (Refs #1762)"

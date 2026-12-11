@@ -854,6 +854,8 @@ function describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, dur
     }
     const window = descriptor.params.immunityWindow;
     const windowTail = window && window.appliesTo === "benefited" ? `; each ally benefits once per ${Math.round(window.seconds / 60)} min` : "";
+    // #1762: an audience-all area (Scraping Clamor) reaches every creature in it, foes included.
+    if (descriptor.params.audience === "all") return `buffs ${count} ${count === 1 ? "creature" : "creatures"} within ${descriptor.params.distanceFeet} ft, foes included (${allyNames.join(", ")}): ${tail}${windowTail}`;
     return `buffs ${count} ${count === 1 ? "ally" : "allies"} within ${descriptor.params.distanceFeet} ft (${allyNames.join(", ")}): ${tail}${windowTail}`;
   }
   // #1685: the corpse-exception families.

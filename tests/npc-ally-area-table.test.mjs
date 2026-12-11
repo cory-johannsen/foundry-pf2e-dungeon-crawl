@@ -27,11 +27,11 @@ const plain = (f) => textOf(f).replace(/<[^>]+>/g, " ").replace(/@Template\[[^\]
 afterEach(() => setAllyAreaTable(null));
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 11 built texts, the 3 same-name items that are other abilities and the 6 left-out texts", () => {
-    expect(slice.entries).toHaveLength(11);
+  it("holds the 12 built texts, the 3 same-name items that are other abilities and the 6 left-out texts", () => {
+    expect(slice.entries).toHaveLength(12);
     const counts = {};
     for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + f.actors.length;
-    expect(counts).toEqual({ "Battle Cry": 4, "Call to Blood": 1, "Dire Warning": 1, "Enraging Whistle": 2, "Healing Pulse": 1, "Inspired Recitation": 1, "Lantern of Hope": 2 });
+    expect(counts).toEqual({ "Battle Cry": 4, "Call to Blood": 1, "Dire Warning": 1, "Enraging Whistle": 2, "Healing Pulse": 1, "Inspired Recitation": 1, "Lantern of Hope": 2, "Scraping Clamor": 1 });
     expect(slice.unaffected.map((f) => f.name)).toEqual(["Battle Cry", "Battle Cry", "Battle Cry"]);
     expect(slice.unaffected.flatMap((f) => f.actors)).toHaveLength(4);
     const left = {};
@@ -94,6 +94,7 @@ describe("radius, subject and filters equal the item's own text", () => {
     "02c7c40ae542f2": { name: "Enraging Whistle", feet: 60, self: false, filters: [{ type: "ancestryOrTrait", value: "animal" }], effect: "DPN3d9EZM9XqktWT", cost: 2 },
     "185fcfd754447a": { name: "Inspired Recitation", feet: 60, self: false, filters: [], effect: "MT5gxuuxBaN2RdYf", cost: 1 },
     "0a702217ccf699": { name: "Healing Pulse", feet: 10, self: true, filters: [{ type: "living" }], effect: undefined, cost: 3 },
+    "05fe6386aebdc8": { name: "Scraping Clamor", feet: 30, self: true, filters: [{ type: "hears", understand: false }], effect: "wcNGbhwn3AuamtsX", cost: 1 },
   };
   it("each entry states the radius, subject, filters, effect and cost its own text names", () => {
     expect(Object.keys(want).sort()).toEqual(entries.map((e) => e.descriptionHash).sort());
@@ -115,7 +116,7 @@ describe("radius, subject and filters equal the item's own text", () => {
     }
   });
   it("includeSelf follows the text: 'themself and', 'Qormintur and', 'Each caligni' and 'the turtle and' name the creature; 'all allies' and 'Good allies' do not", () => {
-    const named = { "0a76193ab204bf": /Qormintur and all allies/, "1d740d7a39c45a": /gives themself and all orc allies/, "0da4462a93a0c2": /gives themself and all orc allies/, "1be85831f86e43": /gives themself and all orc allies/, "0862b697ce1737": /granting herself and all allies/, "0ca988c15d37f9": /Each caligni within/, "0a702217ccf699": /to the turtle and each living ally/ };
+    const named = { "0a76193ab204bf": /Qormintur and all allies/, "1d740d7a39c45a": /gives themself and all orc allies/, "0da4462a93a0c2": /gives themself and all orc allies/, "1be85831f86e43": /gives themself and all orc allies/, "0862b697ce1737": /granting herself and all allies/, "0ca988c15d37f9": /Each caligni within/, "0a702217ccf699": /to the turtle and each living ally/, "05fe6386aebdc8": /all creatures within 30 feet/ };
     for (const e of entries) {
       const t = plain(byHash(e.descriptionHash));
       if (named[e.descriptionHash]) expect(t, e.key).toMatch(named[e.descriptionHash]);

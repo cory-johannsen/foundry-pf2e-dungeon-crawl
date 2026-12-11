@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#1758: reviewed ally-area effect entries (every pf2e 8.7.2 text of Dire Warning, Battle Cry (4 buff texts), Call to Blood, Lantern of Hope (2), Enraging Whistle, Inspired Recitation and Healing Pulse in tests/fixtures/npc-ally-area-slice.json). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name and its action count equals cost; changed text disables it and the regex parser's result (if any) applies. filters are the closed set of allyMatchesBuffFilter (ancestryOrTrait, levelAtMost, hears, alignmentTrait, traitGroup, living); unreadable data excludes the ally. The texts left out and why are LEFT_OUT in scripts/npc-ally-area-table.mjs.",
+  "note": "#1758: reviewed ally-area effect entries (every pf2e 8.7.2 text of Dire Warning, Battle Cry (4 buff texts), Call to Blood, Lantern of Hope (2), Enraging Whistle, Inspired Recitation and Healing Pulse in tests/fixtures/npc-ally-area-slice.json; #1762 adds Scraping Clamor, whose audience \"all\" also reaches foes). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name and its action count equals cost; changed text disables it and the regex parser's result (if any) applies. filters are the closed set of allyMatchesBuffFilter (ancestryOrTrait, levelAtMost, hears, alignmentTrait, traitGroup, living); unreadable data excludes the ally. The texts left out and why are LEFT_OUT in scripts/npc-ally-area-table.mjs.",
   "entries": [
     {
       "key": "ally-area|dire-warning",
@@ -249,6 +249,28 @@
         "name": "Healing Pulse",
         "cost": 3,
         "descriptionHash": "0a702217ccf699"
+      }
+    },
+    {
+      "key": "ally-area|scraping-clamor",
+      "name": "Scraping Clamor",
+      "descriptionHash": "05fe6386aebdc8",
+      "cost": 1,
+      "distanceFeet": 30,
+      "includeSelf": true,
+      "audience": "all",
+      "filters": [
+        {
+          "type": "hears",
+          "understand": false
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.wcNGbhwn3AuamtsX",
+      "reviewer": "#1762 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json; 1 row, 1 text): Washboard Dog Tough: 'Until the beginning of the Washboard Dog tough's next turn, all creatures within 30 feet gain a +1 circumstance bonus to any saves to resist auditory spells or abilities' (no allies-only wording: foes and the dog itself are creatures within 30 feet, owner-approved, so audience all and includeSelf true); Effect: Scraping Clamor (wcNGbhwn3AuamtsX) is FlatModifier saving-throw circumstance +1 with the auditory predicate, 1 round turn-start, so bonus type, selector and duration match the text (no No Quarter!-style end-of-turn mismatch). The action carries the auditory trait, so a creature must hear it (hears, understand false: not linguistic); line of sight as for every area entry. The entry's `audience: \"all\"` makes resolveAllyBuffTargets add the standing opponents.",
+      "fixture": {
+        "name": "Scraping Clamor",
+        "cost": 1,
+        "descriptionHash": "05fe6386aebdc8"
       }
     }
   ]
