@@ -109,11 +109,11 @@ Needs #1858's requirement predicates (the evaluator `npcSelfRequirementHolds`, `
 **Files:**
 - Modify: `tests/fixtures/npc-self-ability-audit.json` (regenerate with `node tools/npc-self-audit.mjs`), `tests/npc-self-parse-coverage.test.mjs`, `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1: Write failing test:** the coverage ratchet expects the three Abandon Body rows modeled (`statefulResource` lowered by three), the Inhabit items covered by the table, Unsettling Movement still listed with its own ticket.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3:** Regenerate the audit; comment on #1585 that the rows are modeled.
-- [ ] **Step 4: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 5:** Run `update-architecture-docs` (new `inhabit-body.mjs`); fetch `origin/main`; bump `module.json` (patch); commit `#1674: vermlek inhabit and abandon body (vX.Y.Z)`.
+- [x] **Step 1: Write failing test:** the coverage ratchet expects the three Abandon Body rows modeled (`statefulResource` lowered by three), the Inhabit items covered by the table, Unsettling Movement still listed with its own ticket.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3:** Regenerate the audit; comment on #1585 that the rows are modeled.
+- [x] **Step 4: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 5:** Run `update-architecture-docs` (new `inhabit-body.mjs`); fetch `origin/main`; bump `module.json` (patch); commit `#1674: vermlek inhabit and abandon body (vX.Y.Z)`.
 
 ### Gate
 

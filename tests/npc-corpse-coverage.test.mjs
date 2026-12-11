@@ -21,14 +21,14 @@ describe('corpse-ability coverage (#982)', () => {
     expect(mismatches).toEqual([]);
   });
 
-  it('offers only Consume Flesh, Feed, Collect Brain (#1062), the #1063 corpse-targeting abilities and Drain Soul / Trap Soul (#1064), and parses a corpse requirement for the first two', () => {
+  it('offers only Consume Flesh, Feed, Collect Brain (#1062), the #1063 corpse-targeting abilities and Drain Soul / Trap Soul (#1064), Abandon Body (#1674: selfHeal gated on inhabiting, run by the inhabit family), and parses a corpse requirement for the first two', () => {
     const offered = rows.filter((r) => classify(r));
-    expect([...new Set(offered.map((r) => r.ability))].sort()).toEqual(['Collect Brain', 'Consume Flesh', 'Drain Soul', 'Feed', 'Font of Death', 'Necro Puppeteer', 'Trap Soul']);
+    expect([...new Set(offered.map((r) => r.ability))].sort()).toEqual(['Abandon Body', 'Collect Brain', 'Consume Flesh', 'Drain Soul', 'Feed', 'Font of Death', 'Necro Puppeteer', 'Trap Soul']);
     for (const r of offered.filter((o) => ['Consume Flesh', 'Feed'].includes(o.ability))) expect(parseSelfAbility(r.item).corpse).toMatchObject({ maxAgeSeconds: 3600 });
   });
 
   it('never offers the named follow-up abilities', () => {
-    const followUps = ['Body Thief', 'Inhabit Body', 'Abandon Body', 'Ride Corpse', 'Reap', 'Soul Lock'];
+    const followUps = ['Body Thief', 'Inhabit Body', 'Ride Corpse', 'Reap', 'Soul Lock'];
     for (const row of rows.filter((r) => followUps.includes(r.ability))) expect(classify(row)).toBeNull();
   });
 

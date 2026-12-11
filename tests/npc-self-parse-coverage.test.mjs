@@ -30,7 +30,7 @@ import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, S
 // grammar raises the golden file's own offeredCount and MIN_OFFERED_COUNT is
 // raised with it in the same change. (The plan's 93 predates #1176's four
 // checkHeal rows; the live count when this was written was 97.)
-const MIN_OFFERED_COUNT = 106; // #1685: +7 (the corpse-family exceptions)
+const MIN_OFFERED_COUNT = 109; // #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows)
 
 const SLICE_URL = new URL('./fixtures/npc-self-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-self-ability-audit.json', import.meta.url);
@@ -68,10 +68,10 @@ describe('npc self-buff/heal parser coverage (#934)', () => {
     expect(entries).toHaveLength(711);
   });
 
-  it('classifies the slice as 26 selfEffectAction / 6 linkedEffectSelf / 50 selfHeal / 7 allyEffectArea / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 1 dyingFeed / 605 not offered', () => {
+  it('classifies the slice as 26 selfEffectAction / 6 linkedEffectSelf / 53 selfHeal / 7 allyEffectArea / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 1 dyingFeed / 602 not offered', () => {
     const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, corpseTempHp: 0, corpseExtractBones: 0, dyingFeed: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 6, selfHeal: 50, allyEffectArea: 7, allyEffectSingle: 0, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, dyingFeed: 1, none: 605 });
+    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 6, selfHeal: 53, allyEffectArea: 7, allyEffectSingle: 0, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, dyingFeed: 1, none: 602 });
   });
 
   it("matches every entry's snapshot classification", () => {
@@ -240,6 +240,13 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(golden.shapeTickets.characterLinkedEffect).toBe(1584);
   });
 
+  it('the three Abandon Body rows are offered as selfHeal gated on inhabitingBody (#1674)', () => {
+    const rows = liveRows.filter((r) => r.ability === 'Abandon Body');
+    expect(rows).toHaveLength(3);
+    for (const r of rows) expect(r.family).toBe('selfHeal');
+    expect(golden.shapeCounts.statefulResource).toBe(8);
+  });
+
   it('every Undying Myth row in the slice is handledElsewhere by the undyingMyth handler (#1675)', () => {
     const rows = liveRows.filter((r) => /Undying Myth/.test(r.ability));
     expect(rows.length).toBeGreaterThan(0);
@@ -276,11 +283,11 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(by('Forced Regeneration').ticket).toBe(1671);
     expect(by('Stitch Skin')).toBeUndefined(); // #1672: modeled (selfHeal + abilityUsedSince)
     expect(by('Interpose').ticket).toBe(1673);
-    expect(by('Abandon Body').ticket).toBe(1674);
+    expect(by('Abandon Body')).toBeUndefined(); // #1674: modeled (selfHeal + inhabitingBody; run by the inhabit family)
     expect(by('Undying Myth')).toBeUndefined(); // #1675: handled by the death-cancel reaction (handledElsewhere)
     expect(by('Chromatic Aegis')).not.toHaveProperty('ticket');
     expect(by('Chromatic Aegis').neverOffered).toBe('a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)');
-    expect(ranked).toHaveLength(4);
+    expect(ranked).toHaveLength(3);
     expect(golden.shapeTickets.statefulResource).toBe(1585);
   });
 

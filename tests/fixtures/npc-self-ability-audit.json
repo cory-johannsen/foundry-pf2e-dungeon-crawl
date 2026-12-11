@@ -1,6 +1,6 @@
 {
-  "offeredCount": 106,
-  "notOfferedCount": 605,
+  "offeredCount": 109,
+  "notOfferedCount": 602,
   "familyCounts": {
     "allyEffectArea": 7,
     "allyHeal": 5,
@@ -12,7 +12,7 @@
     "dyingFeed": 1,
     "linkedEffectSelf": 6,
     "selfEffectAction": 26,
-    "selfHeal": 50
+    "selfHeal": 53
   },
   "shapeCounts": {
     "characterLinkedEffect": 37,
@@ -22,7 +22,7 @@
     "notSelfBuff": 97,
     "requirementPredicate": 100,
     "selfEffectOutsideGrammar": 37,
-    "statefulResource": 11,
+    "statefulResource": 8,
     "strikeRider": 45,
     "unmodeledTarget": 129
   },
@@ -176,13 +176,6 @@
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
         "ticket": 1759
-      },
-      {
-        "ability": "Abandon Body",
-        "creatureCount": 3,
-        "shape": "statefulResource",
-        "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read",
-        "ticket": 1674
       },
       {
         "ability": "Blood Soak",
@@ -2705,7 +2698,6 @@
     "unmodeledTarget": 1590
   },
   "abilityTickets": {
-    "Abandon Body": 1674,
     "Absorb Memories": 1685,
     "Absorb Sin": 1699,
     "Absorb the Bloom": 1744,
@@ -6183,10 +6175,8 @@
     {
       "creature": "Vermlek",
       "ability": "Abandon Body",
-      "family": null,
-      "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "family": "selfHeal",
+      "summary": "heals itself 10 HP"
     },
     {
       "creature": "Vloriak",
@@ -7062,10 +7052,8 @@
     {
       "creature": "Vermlek Centaur (3-4)",
       "ability": "Abandon Body",
-      "family": null,
-      "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "family": "selfHeal",
+      "summary": "heals itself 15 HP"
     },
     {
       "creature": "Ygracix",
@@ -7234,10 +7222,8 @@
     {
       "creature": "Veteran Vermlek",
       "ability": "Abandon Body",
-      "family": null,
-      "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "family": "selfHeal",
+      "summary": "heals itself 10 HP"
     },
     {
       "creature": "Weak Cunning Vampire Spawn",
