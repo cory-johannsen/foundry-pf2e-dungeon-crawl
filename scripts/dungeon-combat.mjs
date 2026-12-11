@@ -22755,6 +22755,9 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   }
   if (!descriptor || descriptor.family !== candidate.family) return { performed: false };
   if (descriptor.frequency && !(descriptor.frequency.value > 0)) return { performed: false };
+  // #1672: a requirement on the ability memory is re-checked (the memory may have been cleared since the offer).
+  const memoryRequirements = descriptor.requirements.filter((p) => p.type === "abilityUsedSince");
+  if (memoryRequirements.some((p) => !npcSelfRequirementHolds(p, actor, [], { combat, combatantId: combatant.id }))) return { performed: false };
 
   // #1064: the dying-creature abilities spend no item frequency (Trap Soul's is
   // per gem, tracked on a flag) and have no recharge; they post the usage card.
@@ -22818,6 +22821,8 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     await item.update({ "system.frequency.value": item.system.frequency.value - 1 });
   }
   await setAbilityRecharge(combat, combatant.id, actionItemSlug(item), descriptor.rechargeFormula);
+  // #1672: using the ability spends the memory its abilityUsedSince requirement read.
+  for (const p of memoryRequirements) await clearAbilityMemory(combat, combatant.id, p.memory);
   const notes = [];
   if (descriptor.crossRecharge) {
     const { name, formula } = descriptor.crossRecharge;
@@ -22942,6 +22947,7 @@ export async function endProseTogglesAtCombatEnd(combat) {
   const deps = await proseDeps();
   await endProseToggles(combat, deps);
   await endForms(combat, deps); // #1077
+  await clearAllAbilityMemory(combat); // #1672
 }
 
 // --- #983: NPC summon/conjure execution ------------------------------------

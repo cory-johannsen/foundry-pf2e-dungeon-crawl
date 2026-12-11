@@ -49,11 +49,11 @@
   - `getAbilityMemory(combat, combatantId, key): string | null`, `setAbilityMemory(combat, combatantId, key, value): Promise<void>`, `clearAbilityMemory(combat, combatantId, key): Promise<void>`, `clearAllAbilityMemory(combat): Promise<void>`; the flag is `abilityMemory`, shaped `{ [combatantId]: { [key]: value } }` (beside `abilityRecharge`, `dungeon-combat.mjs:3423`).
   - Predicate `{ type: "abilityUsedSince", memory: string, state: "succeeded" }` from the phrasing "<subject> hasn't used this ability since the last time it successfully used its <Name> ability" (memory = the slug of `<Name>`). `npcSelfRequirementHolds(predicate, actor, opponents)` needs the combat and combatant; the case reads `getAbilityMemory` through a `ctx` argument the evaluator already receives or gains (the worker threads `{ combat, combatantId }` the way the `corpseNear` case does) and returns `value === predicate.state`.
 
-- [ ] **Step 1: Write failing tests:** the store round-trips, clears one key and all keys and does not touch another combatant; the exact Stitch Skin clause parses to the predicate for both creatures' wording, and a different "since" clause does not parse; the evaluator is true only when the memory equals `succeeded`, false when unset or cleared.
-- [ ] **Step 2: Run** `npx vitest run tests/ability-memory.test.mjs tests/npc-self-parse*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the module, the grammar clause (before the generic `is`/`is not` branches) and the evaluator case.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1672: ability memory store and predicate`.
+- [x] **Step 1: Write failing tests:** the store round-trips, clears one key and all keys and does not touch another combatant; the exact Stitch Skin clause parses to the predicate for both creatures' wording, and a different "since" clause does not parse; the evaluator is true only when the memory equals `succeeded`, false when unset or cleared.
+- [x] **Step 2: Run** `npx vitest run tests/ability-memory.test.mjs tests/npc-self-parse*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the module, the grammar clause (before the generic `is`/`is not` branches) and the evaluator case.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1672: ability memory store and predicate`.
 
 ### Task 2: Stitch Skin
 
@@ -64,11 +64,11 @@
 **Interfaces:**
 - The self entry carries `requirements: [abilityUsedSince(flay)]`; after the heal resolves, `clearAbilityMemory(combat, combatant.id, descriptor.requirements' memory key)` for any entry whose requirements include an `abilityUsedSince` (generic, not name-keyed).
 
-- [ ] **Step 1: Write failing tests:** the two real rows parse as `selfHeal` 8 HP with the predicate; they are pinned by `descriptionHash` in the test; offered only with the memory set and HP missing; executing heals 8 (capped at max) and clears the memory so a second offer is absent; combat end clears the store; the coverage ratchet counts both rows as offered.
-- [ ] **Step 2: Run** `npx vitest run tests/stitch-skin.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the clear and the combat-end call; regenerate the audit fixture; raise `MIN_OFFERED_COUNT` only as the regenerated audit says; comment on #1585 that the two `statefulResource` rows are modeled.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1672: Stitch Skin`.
+- [x] **Step 1: Write failing tests:** the two real rows parse as `selfHeal` 8 HP with the predicate; they are pinned by `descriptionHash` in the test; offered only with the memory set and HP missing; executing heals 8 (capped at max) and clears the memory so a second offer is absent; combat end clears the store; the coverage ratchet counts both rows as offered.
+- [x] **Step 2: Run** `npx vitest run tests/stitch-skin.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the clear and the combat-end call; regenerate the audit fixture; raise `MIN_OFFERED_COUNT` only as the regenerated audit says; comment on #1585 that the two `statefulResource` rows are modeled.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1672: Stitch Skin`.
 
 ### Task 3: Flay
 

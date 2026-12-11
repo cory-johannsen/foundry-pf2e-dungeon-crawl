@@ -1,6 +1,6 @@
 {
-  "offeredCount": 97,
-  "notOfferedCount": 614,
+  "offeredCount": 99,
+  "notOfferedCount": 612,
   "familyCounts": {
     "allyEffectArea": 7,
     "allyHeal": 5,
@@ -9,7 +9,7 @@
     "corpseCollect": 1,
     "linkedEffectSelf": 6,
     "selfEffectAction": 26,
-    "selfHeal": 44
+    "selfHeal": 46
   },
   "shapeCounts": {
     "characterLinkedEffect": 37,
@@ -19,7 +19,7 @@
     "notSelfBuff": 97,
     "requirementPredicate": 108,
     "selfEffectOutsideGrammar": 37,
-    "statefulResource": 19,
+    "statefulResource": 17,
     "strikeRider": 45,
     "unmodeledTarget": 131
   },
@@ -563,13 +563,6 @@
         "creatureCount": 2,
         "shape": "notSelfBuff",
         "blockedBy": null
-      },
-      {
-        "ability": "Stitch Skin",
-        "creatureCount": 2,
-        "shape": "statefulResource",
-        "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read",
-        "ticket": 1672
       },
       {
         "ability": "Suck Blood",
@@ -3031,7 +3024,6 @@
     "Spotlight": 1759,
     "Stay in the Fight!": 1758,
     "Sting of the Lash": 1759,
-    "Stitch Skin": 1672,
     "Stoke the Fervent": 1758,
     "Subsume": 1685,
     "Suck Blood": 1688,
@@ -3389,10 +3381,8 @@
     {
       "creature": "Skitterstitch",
       "ability": "Stitch Skin",
-      "family": null,
-      "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "family": "selfHeal",
+      "summary": "heals itself 8 HP"
     },
     {
       "creature": "Tenome",
@@ -5745,10 +5735,8 @@
     {
       "creature": "Skinstitch",
       "ability": "Stitch Skin",
-      "family": null,
-      "summary": null,
-      "shape": "statefulResource",
-      "blockedBy": "per-creature tracked state (Mythic Points, bonded host, inhabited body, one-off pieces, regeneration) the AI cannot read"
+      "family": "selfHeal",
+      "summary": "heals itself 8 HP"
     },
     {
       "creature": "Skunk",
