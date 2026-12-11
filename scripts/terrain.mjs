@@ -11,7 +11,7 @@
  */
 
 export const TERRAIN_BEHAVIOR_TYPE = "pf2e-dungeon-crawl.terrain";
-export const TERRAIN_KINDS = Object.freeze(["water", "lava", "chasm", "rubble", "stone", "climbable", "ceiling", "uneven"]);
+export const TERRAIN_KINDS = Object.freeze(["water", "lava", "chasm", "rubble", "stone", "climbable", "ceiling", "uneven", "forest"]);
 
 const listOf = (collection) => Array.from(collection?.contents ?? collection ?? []);
 

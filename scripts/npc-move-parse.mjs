@@ -614,12 +614,44 @@ function baseDescriptor(item, plan, rechargeFormula) {
  *   may also carry `strideStrikeChain` (#1388: Dance of Burning War).
  * Never throws.
  */
-export function parseMovementAbility(item) {
+export function parseMovementAbility(item, { entryFor = null } = {}) {
   try {
+    // #1743: a reviewed teleport with extras (Ride the Moonbeams, Forest Step, Shadow Step) is read from the
+    // table by the lookup the executor passes in (this parser never imports the table).
+    const entry = typeof entryFor === "function" ? entryFor(item) : null;
+    if (entry?.teleport) return parseTimedTeleport(item, entry);
     return parseMovementAbilityUnsafe(item);
   } catch {
     return null;
   }
+}
+
+/**
+ * #1743: the teleport descriptor of a table entry with a `teleport` block. The plan is the ordinary teleport
+ * plan plus `extras` (the entry's terrain/light requirements, heal, granted effect and swallowed rule, with its
+ * key, moonlight range and effect uuid). The text's action count is not in the hash, so a mismatch disables it.
+ * A once-per-round frequency is a one-round recharge (the use count would never be restored); a per-day one
+ * stays a frequency.
+ */
+function parseTimedTeleport(item, entry) {
+  if (item?.type !== undefined && item.type !== "action") return null;
+  if (item?.system?.actionType?.value !== "action" || item.system?.actions?.value !== entry.cost) return null;
+  const f = item.system?.frequency ?? null;
+  const perRound = f?.per === "round";
+  const plan = {
+    kind: "teleport",
+    teleportFeet: entry.teleport.feet,
+    suppressReactions: false,
+    extras: {
+      ...entry.teleport.extras,
+      entryKey: entry.key,
+      ...(entry.teleport.moonlightFeet ? { moonlightFeet: entry.teleport.moonlightFeet } : {}),
+      ...(entry.effect?.uuid ? { effectUuid: entry.effect.uuid } : {}),
+    },
+  };
+  const descriptor = baseDescriptor(item, plan, entry.recharge?.formula ?? (perRound ? "1" : null));
+  descriptor.frequency = !f || perRound ? null : { ...f, value: f.value ?? f.max };
+  return descriptor;
 }
 
 /**
@@ -851,13 +883,22 @@ export function npcMoveBudget(plan, speeds, gridDistanceFt = 5) {
  * reasoning model and the GM card see ("Stride twice, +10 ft each, toward
  * Goblin; triggers reactions"). The model never reads the ability's prose.
  */
-export function describeNpcMove(plan, { mode = null, feet = null, posture = null, targetName = null, count = null, hits = null, carrying = null, carryAction = false } = {}) {
+export function describeNpcMove(plan, { mode = null, feet = null, posture = null, targetName = null, count = null, hits = null, carrying = null, carryAction = false, variant = null } = {}) {
   if (!plan) return "";
   if (plan.kind === "trample") return describeTrample(plan, { count, targetName });
   const who = targetName ?? "the target";
   if (plan.kind === "teleport") {
     const where = posture === "away-from" ? `away from ${who}` : `next to ${who}`;
-    return `teleport up to ${plan.teleportFeet} ft, ${where}; no reactions`;
+    // #1743: the reviewed extras (preconditions, heal, granted Speed) in the description the model sees.
+    const x = plan.extras;
+    const notes = [];
+    if (x?.requireTerrain) notes.push(`from ${x.requireTerrain} terrain to ${x.requireTerrain} terrain`);
+    if (x?.requireLight) notes.push(`from dim light or darkness to dim light or darkness`);
+    if (x?.moonlightFeet) notes.push(`${x.moonlightFeet} ft in moonlight`);
+    if (x?.heal && (variant === "heal" || !x.healAtCost)) notes.push(`heals ${x.heal} HP`);
+    if (x?.grantEffect) notes.push("then gains a 25 ft fly Speed until the end of its next turn");
+    if (x?.leaveSwallowed) notes.push("swallowed creatures are left behind");
+    return `teleport up to ${plan.teleportFeet} ft, ${where}${notes.length ? ` (${notes.join("; ")})` : ""}; no reactions`;
   }
   if (plan.strideStrikeChain) {
     const { maxStrikes, damage, save, dc } = plan.strideStrikeChain;

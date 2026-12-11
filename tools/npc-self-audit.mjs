@@ -13,6 +13,7 @@ import { matchProseEntry } from "../scripts/npc-prose-table.mjs";
 import { undyingMythEntryFor } from "../scripts/undying-myth.mjs";
 import { matchEventEntry, LEFT_OUT as EVENT_LEFT_OUT } from "../scripts/npc-event-history.mjs";
 import { matchTriggerEntry, LEFT_OUT as TRIGGER_LEFT_OUT } from "../scripts/npc-trigger-abilities.mjs";
+import { timedEntryFor } from "../scripts/npc-timed-self-state.mjs"; // #1743
 
 const PARSERS = {
   summon: parseSummonAbility,
@@ -158,9 +159,7 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
     "Blood Soak",
     "Icy Protection",
   ]) }),
-  I: Object.freeze({ owner: 1743, abilities: Object.freeze([
-    "Forest Step",
-  ]) }),
+  // #1743: group I (Forest Step) is gone: it is a reviewed teleport with extras now (the movement parser's).
   // #2049: group J (Surgical Rend) is gone: both the Interlocutor's and the Voricose's are modeled strike overrides now.
 });
 
@@ -363,6 +362,13 @@ export function handlersFor(item, proseEntries, undyingTable, eventTable, trigge
   } catch {
     // not matched
   }
+  // #1743: a reviewed teleport with extras (Ride the Moonbeams, Forest Step, Shadow Step) is the movement
+  // parser's (scripts/npc-move-parse.mjs reads it through the timed self-state table).
+  try {
+    if (timedEntryFor(null, item)?.teleport) handlers.push("timedTeleport");
+  } catch {
+    // not matched
+  }
   return handlers.sort();
 }
 
@@ -448,7 +454,11 @@ export function classifyRemainder(item, proseEntries, undyingTable, eventTable, 
 export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable) {
   const descriptor = parseSelfAbility(entry.item);
   const base = { creature: entry.actor, ability: entry.name };
-  if (descriptor) return { ...base, family: descriptor.family, summary: describeNpcSelfAbility(descriptor) };
+  if (descriptor) {
+    // #1743: a timed self-state describes itself from its reviewed entry.
+    const timedEntry = descriptor.family === "timedSelfState" ? timedEntryFor(null, entry.item) : null;
+    return { ...base, family: descriptor.family, summary: describeNpcSelfAbility(descriptor, timedEntry ? { timedEntry } : {}) };
+  }
   const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable);
   return { ...base, family: null, summary: null, shape, blockedBy, ...(handlers ? { handlers } : {}) };
 }

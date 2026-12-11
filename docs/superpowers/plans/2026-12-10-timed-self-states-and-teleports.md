@@ -57,11 +57,11 @@
 - Produces: `validateTimedTable(raw): { entries, problems }`, `loadTimedTable()`, `getTimedTable()`, `setTimedTable(entries)`; `timedEntryFor(actor, item, table): entry | null`; `durationRounds(entry, actor, roll): number | null`; `lockedOut(actor, entryKey, worldTime): boolean`, `lockoutStamp(entryKey, worldTime, seconds)`; `teleportPreconditionHolds(entry, { terrainKinds, lightLevel }): boolean`; `buildShedArmorEffect()`, `buildMoonbeamFlyEffect()`.
 - Entry shape: `{ key, name, descriptionHash, effect: { uuid } | { module: "shedArmor" | "moonbeamFly" }, duration: { kind: "dice" | "fixed" | "statedCap" | "breath", value? }, earlyEnd?: { cost: 0 }, recharge?: { formula }, lockoutSeconds?, setup?: { flags: {...} }, teleport?: { feet, moonlightFeet?, extras }, heldBy: [] }`.
 
-- [ ] **Step 1: Write failing tests:** every real item in the slice validates and matches its entry; a one-word text change does not; `durationRounds` for a dice duration, a stated cap, the breath rule (Con 0, +3, -1); `lockedOut` before and after the stamp; precondition cases for forest and for dim/dark; the audit test fails for a slice item with no entry and no recorded exclusion.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-timed-self-state.test.mjs tests/npc-timed-self-state-audit.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Build the slice from the pf2e packs (the pinned 8.7.2 data; see #1909) and the table from it; Wyrmwraith's two flag values come from the actors' own stats.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** every real item in the slice validates and matches its entry; a one-word text change does not; `durationRounds` for a dice duration, a stated cap, the breath rule (Con 0, +3, -1); `lockedOut` before and after the stamp; precondition cases for forest and for dim/dark; the audit test fails for a slice item with no entry and no recorded exclusion.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-timed-self-state.test.mjs tests/npc-timed-self-state-audit.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Build the slice from the pf2e packs (the pinned 8.7.2 data; see #1909) and the table from it; Wyrmwraith's two flag values come from the actors' own stats.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-timed-self-state.mjs data tests
 git commit -m "feat: reviewed timed self-state table and rules (Refs #1743)"
@@ -76,11 +76,11 @@ git commit -m "feat: reviewed timed self-state table and rules (Refs #1743)"
 **Interfaces:**
 - Consumes: Task 1. Produces: `applyNpcTimedSelfState(combat, combatant, item, descriptor, candidate)`, `endTimedSelfState(combat, combatant, { reason })`, `timedSelfStateCandidates(combat, combatant)` (the early-end candidate).
 
-- [ ] **Step 1: Write failing tests:** Ectoplasmic Form sets both flags, applies the effect, rolls 1d4 rounds; the early end clears the flags, removes the effect and starts the 1d4 recharge; natural expiry does the same; Death Gasp applies the right variant per creature with the duration rule, no early-end candidate, and ends on defeat; the effect is untouched by `cleanupAgentSelfEffects`; a second use while active or recharging is not a candidate.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-timed-self-state.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** Ectoplasmic Form sets both flags, applies the effect, rolls 1d4 rounds; the early end clears the flags, removes the effect and starts the 1d4 recharge; natural expiry does the same; Death Gasp applies the right variant per creature with the duration rule, no early-end candidate, and ends on defeat; the effect is untouched by `cleanupAgentSelfEffects`; a second use while active or recharging is not a candidate.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-timed-self-state.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: AI actors use Ectoplasmic Form and Death Gasp (Refs #1743)"
@@ -92,11 +92,11 @@ git commit -m "feat: AI actors use Ectoplasmic Form and Death Gasp (Refs #1743)"
 - Modify: `scripts/dungeon-combat.mjs` (heal and lockout branches of `applyNpcTimedSelfState`), `scripts/npc-timed-self-state.mjs` (`buildShedArmorEffect`)
 - Test: `tests/dungeon-combat-shed-armor.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** the module effect sets AC 26 and grants all-around vision (assert the rule elements), 60 HP are healed (never above max), the lockout stamp is stored on the actor and blocks a second use within 3600 seconds of world time and allows it after; the effect is not tagged `agentSelfEffect`.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-shed-armor.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus Task 2's. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the module effect sets AC 26 and grants all-around vision (assert the rule elements), 60 HP are healed (never above max), the lockout stamp is stored on the actor and blocks a second use within 3600 seconds of world time and allows it after; the effect is not tagged `agentSelfEffect`.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-shed-armor.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus Task 2's. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: Shed Armor heal, effect and lockout (Refs #1743)"
@@ -108,11 +108,11 @@ git commit -m "feat: Shed Armor heal, effect and lockout (Refs #1743)"
 - Modify: `scripts/npc-move-parse.mjs` (teleport plan gains `extras` for hash-matched table entries, through a lookup the executor passes in rather than a parser import of the table), `scripts/dungeon-combat.mjs` (the teleport execution near line 16437: post-teleport extras; precondition checks in `planNpcTeleport`; the 1- and 2-action Shadow Step candidates; the swallowed-left-behind rule), `scripts/npc-timed-self-state.mjs`
 - Test: `tests/dungeon-combat-teleport-extras.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** Moonbeams teleports 30 ft (60 ft with the moonlight flag the worker reads from scene lighting), then the fly effect applies and expires at the end of its next turn, landing without fall damage; Forest Step needs forest at both ends and heals 10d10 capped at max, starts the 1d6+1 recharge; Shadow Step is offered at 1 action without heal and at 2 with an 8d10 heal, needs dim or dark at both ends, starts 1d4; unreadable light or terrain means not offered; a swallowed creature stays behind; an unmatched teleport behaves exactly as before.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-teleport-extras.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Light level and terrain come from the scene's light sources or darkness level and `makeTerrainContext`; the worker confirms the sources and records them in the PR.
-- [ ] **Step 4: Run to verify pass:** same command plus the existing teleport tests (`tests/npc-move*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** Moonbeams teleports 30 ft (60 ft with the moonlight flag the worker reads from scene lighting), then the fly effect applies and expires at the end of its next turn, landing without fall damage; Forest Step needs forest at both ends and heals 10d10 capped at max, starts the 1d6+1 recharge; Shadow Step is offered at 1 action without heal and at 2 with an 8d10 heal, needs dim or dark at both ends, starts 1d4; unreadable light or terrain means not offered; a swallowed creature stays behind; an unmatched teleport behaves exactly as before.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-teleport-extras.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Light level and terrain come from the scene's light sources or darkness level and `makeTerrainContext`; the worker confirms the sources and records them in the PR.
+- [x] **Step 4: Run to verify pass:** same command plus the existing teleport tests (`tests/npc-move*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: teleports with heals, preconditions and granted Speed (Refs #1743)"
@@ -124,11 +124,11 @@ git commit -m "feat: teleports with heals, preconditions and granted Speed (Refs
 - Modify: the model-facing description for each entry (duration, early-end option; the `describeNpcSelfAbility` path in `scripts/npc-self-parse.mjs`), `tests/fixtures/` audit rows (the rows leave `multiStep` and `selfEffectOutsideGrammar`; regenerate with the audit tools and review the diff)
 - Test: `tests/npc-timed-self-state-vocabulary.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** each entry's description names its duration and early end; the self-ability audit fixture shows the rows modeled and a new unreviewed variant fails the audit test.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-timed-self-state-vocabulary.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** each entry's description names its duration and early end; the self-ability audit fixture shows the rows modeled and a new unreviewed variant fails the audit test.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-timed-self-state-vocabulary.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: timed self-state vocabulary and audit rows (Refs #1743)"
@@ -136,10 +136,10 @@ git commit -m "feat: timed self-state vocabulary and audit rows (Refs #1743)"
 
 ### Task 6: Architecture docs, full suite, version bump, PR
 
-- [ ] **Step 1:** Run `update-architecture-docs` (new `scripts/npc-timed-self-state.mjs`, imported by `npc-self-parse.mjs` and `dungeon-combat.mjs`) and commit.
-- [ ] **Step 2:** `npx vitest run` Expected: PASS.
-- [ ] **Step 3:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
-- [ ] **Step 4: PR.** Body says "Refs #1743" (no closing keyword) and lists the light and terrain sources used. It needs a live check (a Wyrmwraith's Ectoplasmic Form and early end; a Troll Warleader's Shed Armor; a Zomok's Forest Step in a forest Region), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
+- [x] **Step 1:** Run `update-architecture-docs` (new `scripts/npc-timed-self-state.mjs`, imported by `npc-self-parse.mjs` and `dungeon-combat.mjs`) and commit.
+- [x] **Step 2:** `npx vitest run` Expected: PASS.
+- [x] **Step 3:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 4: PR.** Body says "Refs #1743" (no closing keyword) and lists the light and terrain sources used. It needs a live check (a Wyrmwraith's Ectoplasmic Form and early end; a Troll Warleader's Shed Armor; a Zomok's Forest Step in a forest Region), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add docs module.json
 git commit -m "chore: architecture docs and version bump for #1743"

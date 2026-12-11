@@ -1,0 +1,300 @@
+{
+  "version": 1,
+  "note": "#1743: reviewed timed self-state and teleport-with-extras abilities (Ectoplasmic Form, Death Gasp, Shed Armor, Ride the Moonbeams, Forest Step, Shadow Step). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor item; changed text disables it. Generated from the real pf2e 8.7.2 text in tests/fixtures/npc-timed-self-state-slice.json. effect: the compendium effect uuid, or a module-authored effect by name. duration: dice (rolled), statedCap (the text states up to N rounds), breath (no stated cap: 5 + Con modifier rounds, breath-math.mjs), seconds (world time). setup.flags are set on the actor, in the system flag namespace, before the effect is applied. lockoutSeconds is a world-time lockout stored on the actor; recharge is a per-combat round store. teleport entries are read by the movement parser (npc-move-parse.mjs) instead of the self-ability parser.",
+  "entries": [
+    {
+      "key": "death-gasp-jitterbone-contortionist",
+      "name": "Death Gasp",
+      "descriptionHash": "14a957d965def1",
+      "cost": 1,
+      "heldBy": [
+        "Jitterbone Contortionist"
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.lyeRL7khixdlJsaf"
+      },
+      "duration": {
+        "kind": "statedCap",
+        "value": 8
+      },
+      "reviewer": "Jitterbone Contortionist (Book of the Dead): lasts as long as the breath is held, up to 8 rounds."
+    },
+    {
+      "key": "death-gasp-relictner-eroder",
+      "name": "Death Gasp",
+      "descriptionHash": "0c50a346bfe50f",
+      "cost": 1,
+      "heldBy": [
+        "Relictner Eroder"
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.lyeRL7khixdlJsaf"
+      },
+      "duration": {
+        "kind": "statedCap",
+        "value": 12
+      },
+      "reviewer": "Relictner Eroder (Book of the Dead): up to 12 rounds."
+    },
+    {
+      "key": "death-gasp-shadern-immolator",
+      "name": "Death Gasp",
+      "descriptionHash": "048dd3bd980c03",
+      "cost": 1,
+      "heldBy": [
+        "Shadern Immolator"
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.lyeRL7khixdlJsaf"
+      },
+      "duration": {
+        "kind": "statedCap",
+        "value": 8
+      },
+      "reviewer": "Shadern Immolator (Book of the Dead): up to 8 rounds."
+    },
+    {
+      "key": "death-gasp-gray-gardener-enforcer",
+      "name": "Death Gasp",
+      "descriptionHash": "159e387b2f25ff",
+      "cost": 1,
+      "heldBy": [
+        "Gray Gardener Enforcer"
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.lyeRL7khixdlJsaf"
+      },
+      "duration": {
+        "kind": "breath"
+      },
+      "reviewer": "Gray Gardener Enforcer (Night of the Gray Death): no stated cap, so the breath rule (5 + Con modifier) applies."
+    },
+    {
+      "key": "death-gasp-angheuvore-flesh-gnawer",
+      "name": "Death Gasp",
+      "descriptionHash": "09f275cf69e306",
+      "cost": 1,
+      "heldBy": [
+        "Angheuvore Flesh-Gnawer"
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.lyeRL7khixdlJsaf"
+      },
+      "duration": {
+        "kind": "statedCap",
+        "value": 8
+      },
+      "reviewer": "Angheuvore Flesh-Gnawer (Bestiary 3): up to 8 rounds."
+    },
+    {
+      "key": "death-gasp-etioling-blightmage",
+      "name": "Death Gasp",
+      "descriptionHash": "1d3616881518e2",
+      "cost": 1,
+      "heldBy": [
+        "Etioling Blightmage"
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.5x0XpNftvx9uGbXt"
+      },
+      "duration": {
+        "kind": "statedCap",
+        "value": 8
+      },
+      "reviewer": "Etioling Blightmage (Bestiary 3): the Etioling variant effect (incorporeal, fly 25, resistance 10); up to 8 rounds, which is also the effect own duration."
+    },
+    {
+      "key": "death-gasp-gurgist-mauler",
+      "name": "Death Gasp",
+      "descriptionHash": "09f4fa3ffdba7d",
+      "cost": 1,
+      "heldBy": [
+        "Gurgist Mauler"
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.lyeRL7khixdlJsaf"
+      },
+      "duration": {
+        "kind": "statedCap",
+        "value": 9
+      },
+      "reviewer": "Gurgist Mauler (Bestiary 3): up to 9 rounds."
+    },
+    {
+      "key": "death-gasp-lifeleecher-brawler",
+      "name": "Death Gasp",
+      "descriptionHash": "132794e9d1f500",
+      "cost": 1,
+      "heldBy": [
+        "Lifeleecher Brawler"
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.lyeRL7khixdlJsaf"
+      },
+      "duration": {
+        "kind": "statedCap",
+        "value": 11
+      },
+      "reviewer": "Lifeleecher Brawler (Bestiary 3): up to 11 rounds."
+    },
+    {
+      "key": "death-gasp-iloise",
+      "name": "Death Gasp",
+      "descriptionHash": "1e2c6013300fc4",
+      "cost": 1,
+      "heldBy": [
+        "Iloise (5-6)",
+        "Iloise (7-8)"
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.lyeRL7khixdlJsaf"
+      },
+      "duration": {
+        "kind": "breath"
+      },
+      "reviewer": "Iloise (PFS Season 1, both tiers): no stated cap, so the breath rule applies."
+    },
+    {
+      "key": "ectoplasmic-form-wyrmwraith",
+      "name": "Ectoplasmic Form",
+      "descriptionHash": "1798e65b3ef66e",
+      "cost": 1,
+      "heldBy": [
+        "Wyrmwraith"
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.QMcmhifNQOPguv2t"
+      },
+      "duration": {
+        "kind": "dice",
+        "value": "1d4"
+      },
+      "earlyEnd": {
+        "cost": 0
+      },
+      "recharge": {
+        "formula": "1d4"
+      },
+      "setup": {
+        "flags": {
+          "ectoplasmicFormAC": 43,
+          "ectoplasmicFormTempHP": 100
+        }
+      },
+      "reviewer": "Wyrmwraith (Lost Omens Bestiary): the text states AC 43 and 100 temporary Hit Points; 1d4 rounds, free-action early end, 1d4-round recharge once it ends."
+    },
+    {
+      "key": "ectoplasmic-form-elder-wyrmwraith",
+      "name": "Ectoplasmic Form",
+      "descriptionHash": "13b23ce7f87150",
+      "cost": 1,
+      "heldBy": [
+        "Elder Wyrmwraith"
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.QMcmhifNQOPguv2t"
+      },
+      "duration": {
+        "kind": "dice",
+        "value": "1d4"
+      },
+      "earlyEnd": {
+        "cost": 0
+      },
+      "recharge": {
+        "formula": "1d4"
+      },
+      "setup": {
+        "flags": {
+          "ectoplasmicFormAC": 52,
+          "ectoplasmicFormTempHP": 125
+        }
+      },
+      "reviewer": "Elder Wyrmwraith (Lost Omens Bestiary): the text states AC 52 and 125 temporary Hit Points; 1d4 rounds, free-action early end, 1d4-round recharge once it ends."
+    },
+    {
+      "key": "shed-armor-troll-warleader",
+      "name": "Shed Armor",
+      "descriptionHash": "1dac1d382c39c6",
+      "cost": 1,
+      "heldBy": [
+        "Troll Warleader"
+      ],
+      "effect": {
+        "module": "shedArmor"
+      },
+      "duration": {
+        "kind": "seconds",
+        "value": 3600
+      },
+      "heal": 60,
+      "lockoutSeconds": 3600,
+      "reviewer": "Troll Warleader (Monster Core): AC 26 and all-around vision, heals 60, not usable again for 1 hour; putting the armor back on is not modeled."
+    },
+    {
+      "key": "ride-the-moonbeams-moon-hag",
+      "name": "Ride the Moonbeams",
+      "descriptionHash": "0cbc1cad6a5e72",
+      "cost": 1,
+      "heldBy": [
+        "Moon Hag"
+      ],
+      "effect": {
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.eoIEdBBzgyChUmB9"
+      },
+      "teleport": {
+        "feet": 30,
+        "moonlightFeet": 60,
+        "extras": {
+          "grantEffect": true
+        }
+      },
+      "reviewer": "Moon Hag (Monster Core 2): teleport 30 ft (60 ft in moonlight), then the compendium Effect: Ride the Moonbeams (fly Speed 25 until the end of its next turn)."
+    },
+    {
+      "key": "forest-step-zomok",
+      "name": "Forest Step",
+      "descriptionHash": "1bb1ca962cc924",
+      "cost": 1,
+      "heldBy": [
+        "Zomok"
+      ],
+      "teleport": {
+        "feet": 120,
+        "extras": {
+          "requireTerrain": "forest",
+          "heal": "10d10",
+          "leaveSwallowed": true
+        }
+      },
+      "recharge": {
+        "formula": "1d6+1"
+      },
+      "reviewer": "Zomok (Bestiary 2): Translocate-style teleport beginning and ending in forest terrain, 10d10 healing, swallowed creatures left behind, 1d6+1-round recharge. Range is Translocate range (120 ft); the module needs a clear line to the destination."
+    },
+    {
+      "key": "shadow-step-avathrael-realmshaper",
+      "name": "Shadow Step",
+      "descriptionHash": "110fdfb9376a86",
+      "cost": 1,
+      "heldBy": [
+        "Avathrael Realmshaper"
+      ],
+      "teleport": {
+        "feet": 120,
+        "extras": {
+          "requireLight": [
+            "dim",
+            "dark"
+          ],
+          "heal": "8d10",
+          "healAtCost": 2
+        }
+      },
+      "recharge": {
+        "formula": "1d4"
+      },
+      "reviewer": "Avathrael Realmshaper (Wardens of Wildwood): 4th-rank Translocate-style teleport from dim light or darkness to dim light or darkness; 8d10 healing only when used with 2 actions; 1d4-round recharge."
+    }
+  ]
+}
