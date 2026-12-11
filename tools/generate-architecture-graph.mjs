@@ -117,6 +117,7 @@ const GROUPS = [
         "scripts/save-outcome-effects.mjs",
         "scripts/save-outcome-hooks.mjs",
         "scripts/immunity-effect.mjs",
+        "scripts/npc-ability-immunity-record.mjs", // #1817
         "scripts/unveil-secret.mjs",
         "scripts/flash-web.mjs", // #1663
         "scripts/steal-breath.mjs", // #1664
