@@ -50,7 +50,7 @@ export function markerOf(actor, { condition = null } = {}) {
  * (flash-web.mjs) locks Sickened. `markerOf` above still reads only Unveil Secret
  * markers (the reveal path imports it); the lock reads both.
  */
-export const LOCK_MARKER_FLAGS = Object.freeze(["unveilSecret", "flashWeb"]);
+export const LOCK_MARKER_FLAGS = Object.freeze(["unveilSecret", "flashWeb", "affliction"]); // #1666: Black Apoxia's Fatigued
 
 /** A live (not expired) marker on `actor` that locks `condition`, or null. */
 export function lockMarkerOf(actor, condition) {

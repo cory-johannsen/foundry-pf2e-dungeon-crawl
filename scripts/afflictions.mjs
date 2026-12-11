@@ -257,6 +257,11 @@ export async function enterStage(target, marker, stage, deps) {
   record.lastSaveAt = now;
   record.afflictedAt ??= now;
   record.appliedConditions = applied;
+  // #1666: a stage that locks one of its conditions ("can't recover from the fatigued condition
+  // until the disease is cured") records it, so #1663's lock (unveil-secret.mjs) reads it from the
+  // marker; any other stage, and a pending marker, carries none.
+  if (stageDef.lockedCondition) record.lockedCondition = stageDef.lockedCondition;
+  else delete record.lockedCondition;
   delete record.onsetUntil;
   delete record.onsetStage;
   await writeMarker(marker, record, { name: `${def.name} (Stage ${stage})`, description: `<p>${esc(stageDef.text)}</p>` });

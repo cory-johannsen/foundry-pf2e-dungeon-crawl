@@ -30,7 +30,7 @@ const users = (isGM) => ({ get: () => ({ isGM }) });
 
 describe("lock markers (#1663)", () => {
   it("both marker flags are lock sources", () => {
-    expect([...LOCK_MARKER_FLAGS]).toEqual(["unveilSecret", "flashWeb"]);
+    expect([...LOCK_MARKER_FLAGS]).toEqual(["unveilSecret", "flashWeb", "affliction"]); // #1666 added "affliction"
     expect(Object.isFrozen(LOCK_MARKER_FLAGS)).toBe(true);
   });
   it("lockMarkerOf finds the live marker for a condition under either flag, ignoring expired ones", () => {
