@@ -159,3 +159,47 @@ describe("a Region source in range", () => {
     expect(fireSourcesInEmanation(huge, token(3, 10), 10)).toHaveLength(1);
   });
 });
+
+describe("extinguish a detected Region fire (#1594)", () => {
+  it("deletes the Region through the scene and reports it out", async () => {
+    const scene = sceneWith([circleRegion()]);
+    const [source] = fireSourcesOnScene(scene);
+    expect(await extinguish(scene, source)).toEqual({ extinguished: true });
+    expect(scene.deleteEmbeddedDocuments).toHaveBeenCalledWith("Region", ["fire1"]);
+    expect(scene.setFlag).not.toHaveBeenCalled();
+  });
+  it("a Region that is already gone is a note, not a throw, and deletes nothing", async () => {
+    const scene = sceneWith([circleRegion()]);
+    const [source] = fireSourcesOnScene(scene);
+    scene.regions = list([]);
+    expect(await extinguish(scene, source)).toEqual({ extinguished: false, note: "the fire's Region is gone" });
+    expect(scene.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+  it("never throws when the deletion fails", async () => {
+    const scene = sceneWith([circleRegion()]);
+    const [source] = fireSourcesOnScene(scene);
+    scene.deleteEmbeddedDocuments = vi.fn(async () => { throw new Error("denied"); });
+    const result = await extinguish(scene, source);
+    expect(result.extinguished).toBe(false);
+    expect(result.note).toMatch(/denied/);
+  });
+  it("a second look after the delete finds no fire", async () => {
+    const scene = sceneWith([circleRegion()]);
+    scene.deleteEmbeddedDocuments = vi.fn(async (_type, ids) => { scene.regions = list(scene.regions.contents.filter((r) => !ids.includes(r.id))); });
+    await extinguish(scene, fireSourcesOnScene(scene)[0]);
+    expect(fireSourcesOnScene(scene)).toEqual([]);
+  });
+  it("a registered spell fire still goes through its own branch", async () => {
+    const scene = sceneWith([]);
+    const source = await registerSpellFire(scene, { regionId: "r9", position: { x: 0, y: 0 } });
+    expect(await extinguish(scene, source)).toEqual({ extinguished: true });
+    expect(scene.deleteEmbeddedDocuments).toHaveBeenCalledWith("Region", ["r9"]);
+  });
+  it("registerSpellFire's doc comment says it is for fires a GM tags by hand", async () => {
+    const { readFileSync } = await import("node:fs");
+    const text = readFileSync(new URL("../scripts/fire-sources.mjs", import.meta.url), "utf8");
+    const doc = text.slice(text.lastIndexOf("/**", text.indexOf("export async function registerSpellFire")), text.indexOf("export async function registerSpellFire"));
+    expect(doc).toMatch(/for fires a GM tags by hand/);
+    expect(doc).not.toMatch(/future spell executor/);
+  });
+});

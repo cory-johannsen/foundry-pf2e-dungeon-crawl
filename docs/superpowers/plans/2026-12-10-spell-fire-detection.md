@@ -65,11 +65,11 @@
 - Consumes: the `region:` source from Task 1.
 - Produces: `extinguish(scene, source)` for an id starting `region:` deletes `scene.regions.get(source.regionId)` (through `scene.deleteEmbeddedDocuments("Region", [id])`, as the spell branch does) and returns `{ extinguished: true }`; a missing Region returns `{ extinguished: false, note: "the fire's Region is gone" }`; it never throws.
 
-- [ ] **Step 1: Write failing tests:** a successful counteract path in the `extinguishFires` executor (rng stubbed to succeed, `counteractFireSource` unchanged) deletes the Region; a failed counteract (rng fails) leaves it and notes the result; an unresolved DC gives the existing "by hand" note and deletes nothing; a missing Region gives the note; the `registerSpellFire` doc comment now reads "for fires a GM tags by hand".
-- [ ] **Step 2: Run** `npx vitest run tests/fire-sources-spell-regions.test.mjs tests/npc-prose-execute-fire.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the branch before the generic token/tile path and the comment change.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/counteract.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1594: Drench removes a counteracted fire spell Region`.
+- [x] **Step 1: Write failing tests:** a successful counteract path in the `extinguishFires` executor (rng stubbed to succeed, `counteractFireSource` unchanged) deletes the Region; a failed counteract (rng fails) leaves it and notes the result; an unresolved DC gives the existing "by hand" note and deletes nothing; a missing Region gives the note; the `registerSpellFire` doc comment now reads "for fires a GM tags by hand".
+- [x] **Step 2: Run** `npx vitest run tests/fire-sources-spell-regions.test.mjs tests/npc-prose-execute-fire.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the branch before the generic token/tile path and the comment change.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/counteract.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1594: Drench removes a counteracted fire spell Region`.
 
 ### Task 3: Spell list note, architecture, release
 

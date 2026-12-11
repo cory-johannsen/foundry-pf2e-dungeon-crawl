@@ -208,8 +208,9 @@ export function spellFireRegionSources(scene, { gridSize = scene?.grid?.size ?? 
 }
 
 /**
- * Registers a lasting spell fire on the scene: `{ regionId?, position,
- * magical?, spellRank?, casterDc? }`. Returns the resulting source.
+ * Registers a lasting spell fire on the scene, for fires a GM tags by hand
+ * (a placed fire spell area is detected without it, #1594): `{ regionId?,
+ * position, magical?, spellRank?, casterDc? }`. Returns the resulting source.
  */
 export async function registerSpellFire(scene, source) {
   const existing = scene.getFlag?.(MODULE_ID, SPELL_FIRES_FLAG);
@@ -310,13 +311,20 @@ export function fireSourcesInSquare(sources, { gx, gy }, { gridSize = 100 } = {}
 /**
  * Puts a source out. Tagged token -> light off (previous values kept in
  * `restoreLight` so a GM can undo), `lit: false`; tagged tile -> `lit:
- * false`; spell fire -> its Region deleted and registration dropped; a
+ * false`; spell fire -> its Region deleted and registration dropped; a detected
+ * fire spell Region (`region:` id) -> the Region deleted; a
  * hazard (or an unlit source) is never modified. Never throws.
  */
 export async function extinguish(scene, source) {
   try {
     if (!source?.lit) return { extinguished: false, note: `${source?.kind ?? "fire"} is not lit` };
     if (source.kind === "hazard") return { extinguished: false, note: "a hazard with the fire trait is not put out automatically; adjudicate it by hand" };
+    if (source.id.startsWith("region:")) {
+      // #1594: a detected fire spell Region has no registration to drop; the Region is the fire.
+      if (!scene.regions?.get?.(source.regionId)) return { extinguished: false, note: "the fire's Region is gone" };
+      await scene.deleteEmbeddedDocuments("Region", [source.regionId]);
+      return { extinguished: true };
+    }
     if (source.id.startsWith("spell:")) {
       if (source.regionId) await scene.deleteEmbeddedDocuments("Region", [source.regionId]);
       const rawId = source.id.slice("spell:".length);

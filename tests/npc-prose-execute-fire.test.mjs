@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { executeNpcProseCandidate, counteractFireSource } from "../scripts/npc-prose-execute.mjs";
+import { extinguish } from "../scripts/fire-sources.mjs";
 import { buildNpcProseVocabulary } from "../scripts/npc-prose-abilities.mjs";
 import { descriptionHash, validateProseTable } from "../scripts/npc-prose-table.mjs";
 
@@ -218,5 +219,50 @@ describe("shipped Drench entries", () => {
     expect(hash["drench|water-wisp"]).toBe(descriptionHash("<p>The wisp puts out all fires in a single 5-foot square. They extinguish non-magical fire of that size or smaller automatically and attempt to counteract magical fires (counteract modifier [[/r 1d20+6 #Counteract]]{+6}).</p>"));
     expect(hash["drench|weak-water-wisp"]).toBe(descriptionHash("<p>The wisp puts out all fires in a single 5-foot square.</p>\n<p>It extinguishes non-magical fire of that size or smaller automatically and attempts to counteract magical fires (counteract modifier [[/r 1d20+6 #Counteract]]{+6}).</p>"));
     expect(hash["drench|water-wisp"]).not.toBe(hash["drench|weak-water-wisp"]);
+  });
+});
+
+// #1594: Drench against a detected fire spell Region -- the real `extinguish` is the dep.
+describe("Drench against a fire spell Region (#1594)", () => {
+  const region = { id: "region:fire1", kind: "spellFire", regionId: "fire1", magical: true, spellRank: 3, casterDc: 25, lit: true, position: { x: 100, y: 200 } };
+  const deletedScene = () => ({ id: "s1", deleteEmbeddedDocuments: vi.fn(async () => []), regions: { get: (id) => (id === "fire1" ? { id } : undefined) } });
+  function regionSetup(fire, rng) {
+    const s = setup({ fires: [fire], rng });
+    const scene = deletedScene();
+    s.deps.extinguishFire = (source) => extinguish(scene, source);
+    return { ...s, scene };
+  }
+  beforeEach(() => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("a successful counteract deletes the Region", async () => {
+    const s = regionSetup(region, () => 0.99);
+    const res = await executeNpcProseCandidate(s.combat, s.combatant, candidate, s.deps);
+    expect(res.text).toBe("Drench: extinguished 1, resisted 0");
+    expect(s.scene.deleteEmbeddedDocuments).toHaveBeenCalledWith("Region", ["fire1"]);
+  });
+  it("a failed counteract leaves the Region and notes the result", async () => {
+    const s = regionSetup(region, () => 0);
+    const res = await executeNpcProseCandidate(s.combat, s.combatant, candidate, s.deps);
+    expect(res.text).toBe("Drench: extinguished 0, resisted 1");
+    expect(res.gmNote).toMatch(/spellFire: counteract/);
+    expect(s.scene.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+  it("an unresolved DC gives the by-hand note and deletes nothing", async () => {
+    const { casterDc, ...noDc } = region;
+    const s = regionSetup(noDc, () => 0.99);
+    const res = await executeNpcProseCandidate(s.combat, s.combatant, candidate, s.deps);
+    expect(res.text).toBe("Drench: extinguished 0, resisted 1");
+    expect(res.gmNote).toMatch(/by hand/);
+    expect(s.scene.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+  it("a Region that vanished before the counteract resolved is a GM note", async () => {
+    const s = regionSetup(region, () => 0.99);
+    s.scene.regions = { get: () => undefined };
+    const res = await executeNpcProseCandidate(s.combat, s.combatant, candidate, s.deps);
+    expect(res.text).toBe("Drench: extinguished 0, resisted 1");
+    expect(res.gmNote).toMatch(/the fire's Region is gone/);
   });
 });
