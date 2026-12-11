@@ -49,11 +49,11 @@
 **Interfaces:**
 - Produces: `fastHealingRules(actor): { item, indexes }[]` (rules with `key === "FastHealing"`, `type === "fast-healing"`, not already ignored); `suspendRules(actor): Promise<{ itemId, ruleIndexes }[]>`; `restoreSuspended(actor, suspended): Promise<void>`.
 
-- [ ] **Step 1: Write failing tests:** the validator accepts `suspends: ["fast-healing"]` and rejects `["regeneration"]` and a non-list; `fastHealingRules` finds fast healing and not regeneration (`type: "regeneration"`) and skips an already-ignored rule; `suspendRules` writes `ignored: true` on exactly those rules (and a `suspendedBy` item flag) and returns the record; `restoreSuspended` clears them, skips a deleted item, and leaves a hand-ignored rule alone; an actor with none writes nothing.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-prose-table.test.mjs tests/form-state-suspends.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Confirm the pf2e `ignored` behavior as noted above.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the validator accepts `suspends: ["fast-healing"]` and rejects `["regeneration"]` and a non-list; `fastHealingRules` finds fast healing and not regeneration (`type: "regeneration"`) and skips an already-ignored rule; `suspendRules` writes `ignored: true` on exactly those rules (and a `suspendedBy` item flag) and returns the record; `restoreSuspended` clears them, skips a deleted item, and leaves a hand-ignored rule alone; an actor with none writes nothing.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-prose-table.test.mjs tests/form-state-suspends.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Confirm the pf2e `ignored` behavior as noted above.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: assumeForm suspends fast healing helpers (Refs #1556)"
@@ -65,11 +65,11 @@ git commit -m "feat: assumeForm suspends fast healing helpers (Refs #1556)"
 - Modify: `scripts/npc-prose-execute.mjs` (`assumeForm` case: suspend after `enterForm`, store `suspended` in the record), `scripts/form-state.mjs` (`leaveForm` restores before deleting the effect; `currentForm`'s stale branch restores; `restoreStaleSuspensions(actors)`), `scripts/module.mjs` (the `ready` sweep)
 - Test: `tests/npc-prose-turn-to-mist-suspend.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** entering a `suspends` form suspends and records; each exit (Dismiss, Revert, combat end, effect deleted, replacement by another form) restores exactly once even when two exits race; the stale-record read restores and clears; the `ready` sweep restores a marked item with no record; a form without `suspends` writes nothing.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-prose-turn-to-mist-suspend.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus the #1077 form tests (`tests/form-state*.test.mjs`, `tests/npc-prose*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** entering a `suspends` form suspends and records; each exit (Dismiss, Revert, combat end, effect deleted, replacement by another form) restores exactly once even when two exits race; the stale-record read restores and clears; the `ready` sweep restores a marked item with no record; a form without `suspends` writes nothing.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-prose-turn-to-mist-suspend.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus the #1077 form tests (`tests/form-state*.test.mjs`, `tests/npc-prose*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: fast healing is suspended in a form and restored on every exit (Refs #1556)"
@@ -81,11 +81,11 @@ git commit -m "feat: fast healing is suspended in a form and restored on every e
 - Modify: `data/npc-prose-abilities.json` (the four `turn-to-mist|*` entries: `suspends`, full `restricts`, trimmed `limitations`, updated `summary`/`reviewer`), `tests/fixtures/npc-transformation-audit.json` (Turn to Mist rows modeled)
 - Test: `tests/npc-prose-turn-to-mist.test.mjs` (new)
 
-- [ ] **Step 1: If `formDropsCandidate` is not on `origin/main` (#1554 unmerged), stop and tell the dispatcher; Tasks 1-2 may merge alone with the entries unchanged.**
-- [ ] **Step 2: Write failing tests:** each of the four entries validates, keeps its `descriptionHash` and carries `suspends` and the five restrictions; in the form, spell, item-activation and manipulate/attack candidates are dropped and Dismiss and movement remain; fast healing is ignored then restored; the audit rows read modeled.
-- [ ] **Step 3: Run to verify failure:** `npx vitest run tests/npc-prose-turn-to-mist.test.mjs` Expected: FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify pass:** same command plus `tests/npc-prose*.test.mjs`, `tests/npc-transformation-audit*.test.mjs`. Expected: PASS. Commit:
+- [x] **Step 1: If `formDropsCandidate` is not on `origin/main` (#1554 unmerged), stop and tell the dispatcher; Tasks 1-2 may merge alone with the entries unchanged.**
+- [x] **Step 2: Write failing tests:** each of the four entries validates, keeps its `descriptionHash` and carries `suspends` and the five restrictions; in the form, spell, item-activation and manipulate/attack candidates are dropped and Dismiss and movement remain; fast healing is ignored then restored; the audit rows read modeled.
+- [x] **Step 3: Run to verify failure:** `npx vitest run tests/npc-prose-turn-to-mist.test.mjs` Expected: FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify pass:** same command plus `tests/npc-prose*.test.mjs`, `tests/npc-transformation-audit*.test.mjs`. Expected: PASS. Commit:
 ```bash
 git add data tests
 git commit -m "feat: Turn to Mist loses fast healing and its restrictions apply (Refs #1556)"
@@ -93,10 +93,10 @@ git commit -m "feat: Turn to Mist loses fast healing and its restrictions apply 
 
 ### Task 4: Architecture check, full suite, version, PR
 
-- [ ] **Step 1:** Run `update-architecture-docs`; commit its output only if it changes `docs/architecture.md`.
-- [ ] **Step 2:** `npx vitest run` Expected: PASS.
-- [ ] **Step 3:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
-- [ ] **Step 4: PR.** Body says "Refs #1556" (no closing keyword) and records the confirmed `ignored` behavior. It needs a live check (a vampire in mist form stops regenerating and cannot cast; returning restores healing), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
+- [x] **Step 1:** Run `update-architecture-docs`; commit its output only if it changes `docs/architecture.md`.
+- [x] **Step 2:** `npx vitest run` Expected: PASS.
+- [x] **Step 3:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 4: PR.** Body says "Refs #1556" (no closing keyword) and records the confirmed `ignored` behavior. It needs a live check (a vampire in mist form stops regenerating and cannot cast; returning restores healing), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add docs scripts data tests module.json
 git commit -m "chore: bump version for #1556"

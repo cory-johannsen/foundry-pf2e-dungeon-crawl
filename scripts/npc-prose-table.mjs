@@ -24,6 +24,8 @@ export const PROSE_IMMUNITY_TYPES = Object.freeze(["precision"]);
 /** #1077: the packs a form's base effect may be cloned from. */
 export const FORM_BASE_PACKS = Object.freeze(["pf2e.spell-effects", "pf2e.bestiary-effects"]);
 export const FORM_RESTRICTS = Object.freeze(["melee-attack", "ranged-attack", "cast-spell", "activate-item", "manipulate-action"]);
+/** #1556: what a form may suspend on the creature while it lasts (closed; the rule elements are set ignored). */
+export const FORM_SUSPENDS = Object.freeze(["fast-healing"]);
 export const LINKED_EFFECT_UUID_RE = /^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$/;
 export const PROSE_DURATION_KEYWORDS = Object.freeze(["untilStartOfNextTurn", "untilEndOfNextTurn", "untilToggledOff"]);
 /** #1762: who a zone's creature effect reaches (mirrors ZONE_EFFECT_WHO in prose-zones.mjs; a test keeps them equal). */
@@ -152,6 +154,7 @@ function validateStep(step, where, problems) {
       if (step.durationSeconds !== undefined && !(isNum(step.durationSeconds) && step.durationSeconds > 0)) problems.push(`${where}: durationSeconds must be a positive number`);
       if (step.dismissCost !== undefined && step.dismissCost !== 0 && step.dismissCost !== 1) problems.push(`${where}: dismissCost must be 0 or 1`);
       if (step.restricts !== undefined && !(Array.isArray(step.restricts) && step.restricts.length && step.restricts.every((r) => FORM_RESTRICTS.includes(r)))) problems.push(`${where}: restricts must be a list of ${FORM_RESTRICTS.join("/")}`);
+      if (step.suspends !== undefined && !(Array.isArray(step.suspends) && step.suspends.length && step.suspends.every((r) => FORM_SUSPENDS.includes(r)))) problems.push(`${where}: suspends must be a list of ${FORM_SUSPENDS.join("/")}`);
       if (step.scraps !== undefined && typeof step.scraps !== "boolean") problems.push(`${where}: scraps must be boolean`);
       break;
     }

@@ -483,6 +483,15 @@
                 ]
               }
             },
+            "suspends": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "enum": [
+                  "fast-healing"
+                ]
+              }
+            },
             "scraps": {
               "type": "boolean"
             }
