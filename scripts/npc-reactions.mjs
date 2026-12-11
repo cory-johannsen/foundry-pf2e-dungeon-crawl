@@ -878,10 +878,13 @@ export function reactionCandidateId(defId, reactorId) {
   return `reaction:${defId}:${reactorId}`;
 }
 
-/** The highest-priority option whose deterministic policy says yes. */
+/** The highest-priority option whose deterministic policy says yes. A
+ * `decision: true` def (#1669) is never a fallback: every fallback path
+ * declines it. */
 export function fallbackReaction(options) {
   return (
     [...options]
+      .filter((o) => !o.def.decision)
       .sort((a, b) => b.def.priority - a.def.priority)
       .find((o) => safePolicy(o)) ?? null
   );
@@ -909,7 +912,9 @@ function withTimeout(promise, ms) {
  * `options` are `[{ def, ctx }]` -- every registry reaction eligible for
  * this trigger.
  *  - none: no reaction.
- *  - one: its deterministic `policy` decides.
+ *  - one: its deterministic `policy` decides, unless its def is a
+ *    `decision: true` row (#1669), which always takes the model branch and
+ *    declines on every fallback.
  *  - several: `requestDecision({ candidates })` (the agent service, with
  *    `timeoutMs`) picks one of `reaction:<defId>:<reactorId>` or `decline`;
  *    a timeout, error, unknown id, or no service (`requestDecision` null,
@@ -954,7 +959,7 @@ export async function decideReaction(
     if (!pickedP) return { choice: null, source: "declined", rationale: null };
     return { choice: pickedP, source: "player", rationale: null };
   }
-  if (list.length === 1) {
+  if (list.length === 1 && !list[0].def.decision) {
     const only = list[0];
     return { choice: safePolicy(only) ? only : null, source: "policy", rationale: null };
   }

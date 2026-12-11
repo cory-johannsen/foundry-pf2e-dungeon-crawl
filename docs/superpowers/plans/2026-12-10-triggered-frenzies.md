@@ -55,11 +55,11 @@
 **Interfaces:**
 - Produces: a def may carry `decision: true`. `decideReaction` with exactly one option whose def has `decision: true` goes through the model branch (candidates = that option plus `decline`); `fallbackReaction(options)` ignores options whose def has `decision: true`. Everything else is unchanged.
 
-- [ ] **Step 1: Write failing tests:** a single `decision` option with a `requestDecision` returning its candidate id is chosen (`source: "model"`); returning `decline` declines; a timeout (a never-settling promise with a small `timeoutMs`), a rejection, a null answer, an unknown id and no `requestDecision` all give `choice: null` (`source: "fallback"`); a single option without the flag and a policy of `always` is still chosen by policy with no service call; two options where only one is a `decision` def still fall back to the other.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-reactions-decision.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the two changes at the places named in the findings.
-- [ ] **Step 4: Run** `npx vitest run tests/npc-reactions-decision.test.mjs tests/npc-reactions*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1669: decision-flagged reactions decline on fallback`.
+- [x] **Step 1: Write failing tests:** a single `decision` option with a `requestDecision` returning its candidate id is chosen (`source: "model"`); returning `decline` declines; a timeout (a never-settling promise with a small `timeoutMs`), a rejection, a null answer, an unknown id and no `requestDecision` all give `choice: null` (`source: "fallback"`); a single option without the flag and a policy of `always` is still chosen by policy with no service call; two options where only one is a `decision` def still fall back to the other.
+- [x] **Step 2: Run** `npx vitest run tests/npc-reactions-decision.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the two changes at the places named in the findings.
+- [x] **Step 4: Run** `npx vitest run tests/npc-reactions-decision.test.mjs tests/npc-reactions*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1669: decision-flagged reactions decline on fallback`.
 
 ### Task 2: Table entries and `startRage`
 
