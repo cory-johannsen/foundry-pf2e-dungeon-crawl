@@ -89,6 +89,7 @@ import {
 } from "./npc-spell-weapon-riders.mjs"; // #1700
 import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs"; // #1684
 import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
+import { applyAllyArea } from "./npc-ally-area-apply.mjs"; // #1758
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
@@ -192,6 +193,7 @@ import {
 } from "./creature-events.mjs"; // #1688
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
 import { loadRageTable } from "./npc-rage.mjs"; // #1668
+import { loadAllyAreaTable } from "./npc-ally-area-table.mjs"; // #1758
 import { rageEntries, applyRage, startRage, frenzyEntryFor, dismissRage, endRage, checkRageEnds as checkRageEndsWith, onRageEffectDeleted, endRages, dropRageRestricted, rageExecutionRefusal, rageNote } from "./npc-rage-execute.mjs"; // #1668
 import { auraCenterPoint, candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
 import { extinguish as extinguishFireSource, fireSourcesInEmanation, fireSourcesOnScene } from "./fire-sources.mjs";
@@ -7934,17 +7936,22 @@ function isUnsafeSelfEffect(rules, duration, classification = classifyTargetEffe
  *    monster's unlimited effect ends on a prose condition the effect doesn't
  *    model (Harden Chitin "until they next take a move action", Death Gasp),
  *    whereas a stance lasts until the encounter ends -- which
- *    cleanupAgentSelfEffects enforces. */
-function isUnsafeSelfEffectForNpc(rules, duration, { stance = false } = {}) {
+ *    cleanupAgentSelfEffects enforces.
+ *  - #1758: a `reviewed` effect (a table entry whose rules were checked
+ *    against its text) may be unlimited (Lantern of Hope, swept at combat
+ *    end) and may carry a `target:` predicate (Call to Blood's off-guard
+ *    attack bonus is the benefit itself). */
+function isUnsafeSelfEffectForNpc(rules, duration, { stance = false, reviewed = false } = {}) {
   if (rules.length === 0) return true;
   if (duration?.unit === "hours" || duration?.unit === "days") return true;
   if (duration?.sustained) return true;
-  if (duration?.unit === "unlimited" && !stance) return true;
+  if (duration?.unit === "unlimited" && !stance && !reviewed) return true;
   return rules.some((r) => {
     if (r?.key === "GrantItem") {
       return !(r.inMemoryOnly === true && /^Compendium\.pf2e\.conditionitems\./.test(r.uuid ?? ""));
     }
     if (r?.key === "ChoiceSet" || r?.key === "TokenMark") return true;
+    if (reviewed) return false;
     const text = JSON.stringify(r);
     return text.includes("target:") || /@target\b/.test(text);
   });
@@ -8401,11 +8408,26 @@ async function grantedConditionSlugs(rules) {
 
 const ALLY_BUFF_FAMILIES = new Set(["allyEffectArea", "allyEffectSingle"]);
 
-/** #981: one closed subject filter (npc-self-parse.mjs) against an ally:
+/** #1758: an actor's trait slugs, or null when its traits cannot be read at all. */
+function actorTraitSet(actor) {
+  const system = actor?.system?.traits?.value;
+  const own = Array.from(actor?.traits ?? []);
+  if (!Array.isArray(system) && !own.length) return null;
+  return new Set([...(Array.isArray(system) ? system : []), ...own]);
+}
+
+/** #981: one closed subject filter (npc-self-parse.mjs, or the #1758 table) against an ally:
  * `ancestryOrTrait` is a trait slug on the ally actor ("orc", "hryngar");
  * `levelAtMost` bounds the ally's level by the acting creature's own
- * ("of equal or lower level") or a number. Unreadable data -> false. */
-function allyMatchesBuffFilter(filter, allyActor, actor) {
+ * ("of equal or lower level") or a number. #1758: `hears` (the ally hears the
+ * actor within `ctx.rangeFeet`, and shares a language unless `understand` is
+ * false: the same inputs as Bellowing Command), `alignmentTrait` (the legacy
+ * `good`/`evil`/`lawful`/`chaotic` trait), `traitGroup` (any of a list of
+ * traits) and `living` (neither undead nor a construct). `ctx` is
+ * `{ combatant, ally, gridSize, gridDistanceFt, rangeFeet }`, passed by
+ * resolveAllyBuffTargets. Unreadable data -> false.
+ */
+export function allyMatchesBuffFilter(filter, allyActor, actor, ctx = null) {
   if (filter?.type === "ancestryOrTrait") {
     const traits = new Set([...(allyActor?.system?.traits?.value ?? []), ...Array.from(allyActor?.traits ?? [])]);
     return traits.has(filter.value);
@@ -8414,6 +8436,28 @@ function allyMatchesBuffFilter(filter, allyActor, actor) {
     const level = Number(allyActor?.system?.details?.level?.value ?? allyActor?.level);
     const bound = filter.value === "self" ? Number(actor?.system?.details?.level?.value ?? actor?.level) : Number(filter.value);
     return Number.isFinite(level) && Number.isFinite(bound) && level <= bound;
+  }
+  if (filter?.type === "hears") {
+    if (allyActor === actor) return true;
+    if (!ctx?.combatant?.token || !ctx.ally?.token) return false;
+    return hearsAndUnderstands({
+      distanceFeet: pf2eDistanceFeet(ctx.combatant.token, ctx.ally.token, ctx.gridSize, ctx.gridDistanceFt),
+      rangeFeet: ctx.rangeFeet,
+      understand: filter.understand !== false,
+      userSilenced: actorIsSilenced(actor),
+      userLanguages: actor?.system?.details?.languages?.value ?? null,
+      allyDeafened: allyActor?.conditions == null ? null : actorHasCondition(allyActor, "deafened"),
+      allyLanguages: allyActor?.system?.details?.languages?.value ?? null,
+    });
+  }
+  if (filter?.type === "alignmentTrait") return actorTraitSet(allyActor)?.has(filter.value) ?? false;
+  if (filter?.type === "traitGroup") {
+    const traits = actorTraitSet(allyActor);
+    return Boolean(traits) && (filter.value ?? []).some((t) => traits.has(t));
+  }
+  if (filter?.type === "living") {
+    const traits = actorTraitSet(allyActor);
+    return Boolean(traits) && !traits.has("undead") && !traits.has("construct");
   }
   return false;
 }
@@ -8431,13 +8475,18 @@ function allyMatchesBuffFilter(filter, allyActor, actor) {
  * Opponents are never candidates -- and, unlike a damaging area, standing in
  * the shape costs nothing: this never avoids enemies in the radius.
  */
-function resolveAllyBuffTargets(combat, combatant, descriptor, item, effectSlug) {
+export function resolveAllyBuffTargets(combat, combatant, descriptor, item, effectSlug) {
   const actor = combatant.actor;
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const params = descriptor.params;
   const isArea = descriptor.family === "allyEffectArea";
   const reach = isArea ? params.distanceFeet : params.rangeFeet;
+  // #1758: a table entry's immunity window (#1056's abilityImmunity flag, written when the ability lands):
+  // an ally inside an unexpired one is skipped; a "self" window (Healing Pulse's lockout) also leaves no
+  // target while the user itself is inside it.
+  const windowSlug = params.immunityWindow ? actionItemSlug(item) : null;
+  if (windowSlug && params.immunityWindow.appliesTo === "self" && hasAbilityImmunity(actor, windowSlug)) return [];
   const pool = combatantAllies(combat, combatant).filter(
     (c) => c.actor && !actorHasCondition(c.actor, "unconscious") && !actorHasCondition(c.actor, "dying"),
   );
@@ -8448,10 +8497,12 @@ function resolveAllyBuffTargets(combat, combatant, descriptor, item, effectSlug)
       if (!hasLineOfSight(combat, combatant.token, c.token)) return false;
     }
     if (isArea) {
-      if (!(params.filters ?? []).every((f) => allyMatchesBuffFilter(f, c.actor, actor))) return false;
+      const ctx = { combatant, ally: c, gridSize, gridDistanceFt, rangeFeet: reach };
+      if (!(params.filters ?? []).every((f) => allyMatchesBuffFilter(f, c.actor, actor, ctx))) return false;
     } else if (params.targetFilter !== "creature" && !allyMatchesBuffFilter({ type: "ancestryOrTrait", value: params.targetFilter }, c.actor, actor)) {
       return false;
     }
+    if (windowSlug && hasAbilityImmunity(c.actor, windowSlug)) return false;
     return !actorAlreadyHasEffectFrom(c.actor, item, effectSlug);
   });
 }
@@ -9148,6 +9199,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadOwnStateTable(); // #1686: parseSelfAbility reads the own-state table synchronously
   await loadRageTable(); // #1668: ... and the rage table
   await loadNearbyTable(); // #1687: nearbyCandidate matches items against the reviewed table
+  await loadAllyAreaTable(); // #1758: parseSelfAbility reads the ally-area table synchronously
   await loadRiderTable(); // #1700: ... and the spell weapon rider table
   await loadDrainTable(); // #1684: drainCandidates matches items against the reviewed table
   const inhabitTable = await loadInhabitTable(); // #1674
@@ -9326,7 +9378,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         if (!effect) continue;
         const rules = effect.system?.rules ?? [];
         const duration = effect.system?.duration;
-        if (isUnsafeSelfEffectForNpc(rules, duration, { stance: traits.includes("stance") })) continue;
+        if (isUnsafeSelfEffectForNpc(rules, duration, { stance: traits.includes("stance"), reviewed: Boolean(descriptor.allyAreaEntryKey) })) continue;
         effectSlug = effect.slug;
         // #981: an ally buff is gated per ally below, not on the actor itself.
         // #1685: Consume Organ refreshes its effect instead of being hidden by it.
@@ -22952,30 +23004,46 @@ export async function sweepExpiredTimedSelfStates(combat) {
  * tagged agentSelfEffect for combat-end cleanup (cleanupAgentSelfEffects
  * scans every combatant). */
 async function applyNpcAllyEffect(combat, combatant, item, descriptor, candidate) {
-  const effect = await fromUuid(descriptor.params.effectUuid);
-  if (typeof effect?.toObject !== "function") return { performed: false };
-  let targets = resolveAllyBuffTargets(combat, combatant, descriptor, item, effect.slug);
+  const params = descriptor.params;
+  const effect = params.effectUuid ? await fromUuid(params.effectUuid) : null;
+  if (params.effectUuid ? typeof effect?.toObject !== "function" : !params.heal) return { performed: false };
+  let targets = resolveAllyBuffTargets(combat, combatant, descriptor, item, effect?.slug);
   if (descriptor.family === "allyEffectSingle") targets = targets.filter((t) => t.id === candidate.targetId);
   if (!targets.length) return { performed: false };
-  const given = [];
-  const failed = [];
-  for (const target of targets) {
-    try {
-      await target.actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect, target)]);
-      given.push(target);
-    } catch (err) {
-      failed.push(target);
-      console.error(`#981: applying ${item.name}'s effect to ${target.name ?? target.id} failed:`, err.message);
-    }
-  }
-  if (!given.length) return { performed: false };
-  const names = (list) => list.map((t) => t.name ?? t.actor?.name ?? t.id).join(", ");
-  return {
-    performed: true,
-    text: `gives ${effect.name ?? item.name} to ${names(given)}`,
-    tone: "success",
-    ...(failed.length ? { gmNote: `${item.name}: could not apply ${effect.name ?? "the effect"} to ${names(failed)}.` } : {}),
-  };
+  // #1758: the table's extras (Inspired Recitation's window, Healing Pulse's heal) run in npc-ally-area-apply.mjs.
+  return applyAllyArea(
+    { item, params, effectName: effect ? (effect.name ?? item.name) : null, targets, self: combatant },
+    {
+      createEffect: (target) => target.actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect, target)]),
+      rollHeal: async (formula) => {
+        const roll = await new Roll(formula, combatant.actor.getRollData?.() ?? {}).evaluate();
+        try {
+          await roll.toMessage?.({
+            speaker: typeof ChatMessage?.getSpeaker === "function" ? ChatMessage.getSpeaker({ actor: combatant.actor, token: combatant.token }) : undefined,
+            flavor: `${item.name}: healing`,
+          });
+        } catch (err) {
+          console.warn(`#1758: posting ${item.name}'s healing roll failed:`, err.message);
+        }
+        return roll.total;
+      },
+      // Healing, not damage: the system's own negative bare number with skipIWR (an electricity-immune ally still heals).
+      heal: async (target, total) => {
+        const hp = target.actor.system?.attributes?.hp;
+        const before = hp?.value;
+        await target.actor.applyDamage({ damage: -total, token: target.token, skipIWR: true });
+        const after = target.actor.system?.attributes?.hp?.value;
+        return typeof before === "number" && typeof after === "number" ? Math.max(0, after - before) : total;
+      },
+      writeWindow: async (target, seconds) => {
+        const now = globalThis.game?.time?.worldTime ?? 0;
+        const live = Object.fromEntries(
+          Object.entries(target.actor.flags?.[MODULE_ID]?.abilityImmunity ?? {}).filter(([, until]) => typeof until === "number" && until > now),
+        );
+        await target.actor.setFlag(MODULE_ID, "abilityImmunity", { ...live, [actionItemSlug(item)]: now + seconds });
+      },
+    },
+  );
 }
 
 /** #1772: Bellowing Command. The targets are re-resolved from the live board

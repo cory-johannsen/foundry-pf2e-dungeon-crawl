@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-ally-area-effects.json (#1758)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.(bestiary|equipment|other)-effects\\.Item\\.[A-Za-z0-9]{16}$" },
+    "filter": {
+      "oneOf": [
+        { "type": "object", "required": ["type", "value"], "additionalProperties": false, "properties": { "type": { "const": "ancestryOrTrait" }, "value": { "type": "string", "minLength": 1 } } },
+        { "type": "object", "required": ["type", "value"], "additionalProperties": false, "properties": { "type": { "const": "levelAtMost" }, "value": { "oneOf": [{ "const": "self" }, { "type": "integer", "minimum": 1 }] } } },
+        { "type": "object", "required": ["type", "understand"], "additionalProperties": false, "properties": { "type": { "const": "hears" }, "understand": { "type": "boolean" } } },
+        { "type": "object", "required": ["type", "value"], "additionalProperties": false, "properties": { "type": { "const": "alignmentTrait" }, "value": { "enum": ["good", "evil", "lawful", "chaotic"] } } },
+        { "type": "object", "required": ["type", "value"], "additionalProperties": false, "properties": { "type": { "const": "traitGroup" }, "value": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } } } },
+        { "type": "object", "required": ["type"], "additionalProperties": false, "properties": { "type": { "const": "living" } } }
+      ]
+    },
+    "entry": {
+      "type": "object",
+      "required": ["key", "name", "descriptionHash", "cost", "distanceFeet", "includeSelf", "filters", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "anyOf": [{ "required": ["effectUuid"] }, { "required": ["heal"] }],
+      "properties": {
+        "key": { "type": "string", "pattern": "^ally-area\\|[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "cost": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "distanceFeet": { "type": "integer", "minimum": 1 },
+        "includeSelf": { "type": "boolean" },
+        "filters": { "type": "array", "items": { "$ref": "#/definitions/filter" } },
+        "effectUuid": { "$ref": "#/definitions/effectUuid" },
+        "immunityWindow": {
+          "type": "object", "required": ["seconds", "appliesTo"], "additionalProperties": false,
+          "properties": { "seconds": { "type": "integer", "minimum": 1 }, "appliesTo": { "enum": ["benefited", "self"] } }
+        },
+        "heal": {
+          "type": "object", "required": ["formula", "includeSelf", "ignoreImmunity"], "additionalProperties": false,
+          "properties": { "formula": { "type": "string", "pattern": "^(\\d+|\\d+d\\d+(\\+\\d+)?)$" }, "includeSelf": { "type": "boolean" }, "ignoreImmunity": { "const": true } }
+        },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object", "required": ["name", "cost", "descriptionHash"], "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "cost": { "type": "integer" }, "descriptionHash": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

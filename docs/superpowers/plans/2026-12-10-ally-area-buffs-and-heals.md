@@ -54,11 +54,11 @@
 **Interfaces:**
 - Produces: `validateAllyAreaTable(raw): { entries, problems }`, `loadAllyAreaTable()`, `getAllyAreaTable()`, `setAllyAreaTable(entries)`; `allyAreaEntryFor(item, table): entry | null`; `descriptorFromEntry(entry): { family: "allyEffectArea", params, conditions: [] }`. Entry: `{ key, name, descriptionHash, distanceFeet, includeSelf, filters: [{ type, value? }], effectUuid, immunityWindow?: { seconds }, heal?: { formula, includeSelf, ignoreImmunity }, heldBy: [] }`.
 
-- [ ] **Step 1: Write failing tests:** every real item in the slice matches its entry and a one-word change does not; `descriptorFromEntry` equals the regex parser's descriptor shape for an entry that mirrors an existing ability; the validator rejects an unknown filter type and an entry with no `effectUuid` and no `heal`; the audit test fails for an unreviewed variant and lists the entries left out with the missing part.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-ally-area-table.test.mjs tests/npc-ally-area-audit.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Build the slice and the table from the pf2e packs (pinned 8.7.2, see #1909), checking each linked effect's rule elements against the completeness rule.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** every real item in the slice matches its entry and a one-word change does not; `descriptorFromEntry` equals the regex parser's descriptor shape for an entry that mirrors an existing ability; the validator rejects an unknown filter type and an entry with no `effectUuid` and no `heal`; the audit test fails for an unreviewed variant and lists the entries left out with the missing part.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-ally-area-table.test.mjs tests/npc-ally-area-audit.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Build the slice and the table from the pf2e packs (pinned 8.7.2, see #1909), checking each linked effect's rule elements against the completeness rule.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-ally-area-table.mjs data tests
 git commit -m "feat: reviewed ally-area effect table (Refs #1758)"
@@ -73,11 +73,11 @@ git commit -m "feat: reviewed ally-area effect table (Refs #1758)"
 **Interfaces:**
 - Consumes: Task 1. Produces: `allyMatchesBuffFilter(filter, allyActor, actor, ctx?)` with the three new types.
 
-- [ ] **Step 1: Write failing tests:** the table descriptor is returned for a matching item and the regex result for an item the table does not list; `hears` is false for Deafened, no shared language, caster Silenced and unreadable data, true otherwise (via `hearsAndUnderstands`); `alignmentTrait` good vs not and unreadable; the named-trait group; `levelAtMost` unchanged; an ally inside an `immunityWindow` is excluded by `resolveAllyBuffTargets`.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-ally-area-parse.test.mjs tests/dungeon-combat-ally-area-filters.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus the #981 tests (`tests/npc-self-parse*.test.mjs`, `tests/dungeon-combat-ally-buff*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** the table descriptor is returned for a matching item and the regex result for an item the table does not list; `hears` is false for Deafened, no shared language, caster Silenced and unreadable data, true otherwise (via `hearsAndUnderstands`); `alignmentTrait` good vs not and unreadable; the named-trait group; `levelAtMost` unchanged; an ally inside an `immunityWindow` is excluded by `resolveAllyBuffTargets`.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-ally-area-parse.test.mjs tests/dungeon-combat-ally-area-filters.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus the #981 tests (`tests/npc-self-parse*.test.mjs`, `tests/dungeon-combat-ally-buff*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: table-driven ally-area descriptors and hears/alignment/trait filters (Refs #1758)"
@@ -89,11 +89,11 @@ git commit -m "feat: table-driven ally-area descriptors and hears/alignment/trai
 - Modify: `scripts/dungeon-combat.mjs` (`applyNpcAllyEffect`: write the `abilityImmunity` window for each ally that received the effect; heal step for descriptors with `params.heal`)
 - Test: `tests/dungeon-combat-ally-area-extras.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** Inspired Recitation creates the effect (assert `TempHP` rule element present) and writes `abilityImmunity` with the entry's seconds only for allies that received it; Healing Pulse heals the turtle and each living ally within 10 ft by one 5d8 roll each, capped at max HP, including an electricity-immune ally, excludes dying allies, and starts the 1-minute self-lockout; a failed creation for one ally never stops the others and adds a GM note.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-ally-area-extras.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus Task 2's. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** Inspired Recitation creates the effect (assert `TempHP` rule element present) and writes `abilityImmunity` with the entry's seconds only for allies that received it; Healing Pulse heals the turtle and each living ally within 10 ft by one 5d8 roll each, capped at max HP, including an electricity-immune ally, excludes dying allies, and starts the 1-minute self-lockout; a failed creation for one ally never stops the others and adds a GM note.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-ally-area-extras.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus Task 2's. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: Inspired Recitation window and Healing Pulse heal (Refs #1758)"
@@ -101,12 +101,12 @@ git commit -m "feat: Inspired Recitation window and Healing Pulse heal (Refs #17
 
 ### Task 4: Vocabulary, audit, architecture, version, PR
 
-- [ ] **Step 1:** The description for each offered entry names its radius, filters and the allies it would affect (existing `allyEffectArea` branch in `describeNpcSelfAbilityBase`, `npc-self-parse.mjs:784`, plus the heal and window wording); add `tests/npc-ally-area-vocabulary.test.mjs` asserting the text for the eleven entries.
-- [ ] **Step 2:** Regenerate the self-ability audit fixture rows (`unmodeledTarget` to modeled for the entries accepted; the ones left out keep their class with the recorded missing part) and review the diff.
-- [ ] **Step 3:** Run `update-architecture-docs` (new `scripts/npc-ally-area-table.mjs`, imported by `npc-self-parse.mjs`) and commit its output.
-- [ ] **Step 4:** `npx vitest run` Expected: PASS.
-- [ ] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
-- [ ] **Step 6: PR.** Body says "Refs #1758" (no closing keyword) and lists any entry left out. It needs a live check (a Battle Cry with a deaf ally; a Healing Pulse), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
+- [x] **Step 1:** The description for each offered entry names its radius, filters and the allies it would affect (existing `allyEffectArea` branch in `describeNpcSelfAbilityBase`, `npc-self-parse.mjs:784`, plus the heal and window wording); add `tests/npc-ally-area-vocabulary.test.mjs` asserting the text for the eleven entries.
+- [x] **Step 2:** Regenerate the self-ability audit fixture rows (`unmodeledTarget` to modeled for the entries accepted; the ones left out keep their class with the recorded missing part) and review the diff.
+- [x] **Step 3:** Run `update-architecture-docs` (new `scripts/npc-ally-area-table.mjs`, imported by `npc-self-parse.mjs`) and commit its output.
+- [x] **Step 4:** `npx vitest run` Expected: PASS.
+- [x] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 6: PR.** Body says "Refs #1758" (no closing keyword) and lists any entry left out. It needs a live check (a Battle Cry with a deaf ally; a Healing Pulse), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add docs scripts data tests module.json
 git commit -m "feat: ally-area vocabulary, audit rows, architecture; bump version for #1758"

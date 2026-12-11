@@ -10,12 +10,15 @@ const lower = (list) => (Array.isArray(list) ? list.map((l) => String(l).trim().
  * Whether an ally hears and understands the user's command. An unreadable
  * input (null/undefined Deafened state, a missing or empty language list)
  * excludes the ally rather than guessing. Telepathy needs only range.
+ * #1758: `understand: false` (an auditory effect that is not linguistic: "who can hear them") needs hearing
+ * alone, so the languages are not read.
  */
-export function hearsAndUnderstands({ distanceFeet, rangeFeet, telepathic = false, userSilenced = false, userLanguages = null, allyDeafened = null, allyLanguages = null } = {}) {
+export function hearsAndUnderstands({ distanceFeet, rangeFeet, telepathic = false, understand = true, userSilenced = false, userLanguages = null, allyDeafened = null, allyLanguages = null } = {}) {
   if (!(distanceFeet <= rangeFeet)) return false;
   if (telepathic) return true;
   if (userSilenced === true) return false;
   if (allyDeafened !== false) return false;
+  if (understand === false) return true;
   const mine = new Set(lower(userLanguages));
   return lower(allyLanguages).some((l) => mine.has(l));
 }

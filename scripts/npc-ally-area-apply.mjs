@@ -1,0 +1,82 @@
+/**
+ * #1758: executing a reviewed ally-area ability (the table of npc-ally-area-table.mjs) once its targets are
+ * resolved: the linked effect on each ally (Inspired Recitation, and every other table buff), the one heal
+ * (Healing Pulse), and the #1056 immunity window each entry names. A descriptor with neither a heal nor a
+ * window is the plain #981 ally buff. Every Foundry-touching step is injected (`deps`), so the file imports
+ * nothing.
+ */
+
+const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
+const list = (xs) => xs.map(nameOf).join(", ");
+
+/**
+ * `ctx`: { item, params (the descriptor's: `heal?`, `immunityWindow?`), effectName?, targets, self }.
+ * `deps`:
+ *  createEffect(target) -> void (throws on failure; only when the descriptor has an effect);
+ *  rollHeal(formula) -> total (rolled ONCE for every target, as the real text reads);
+ *  heal(target, total) -> HP actually regained (throws on failure);
+ *  writeWindow(target, seconds) -> void (writes abilityImmunity[slug] = worldTime + seconds).
+ * An `appliesTo: "benefited"` window is written on each ally that received the effect (or the heal), never on
+ * one whose application failed; `"self"` is written on the user once the ability landed. One failed ally never
+ * stops the others and adds a GM note. `performed: false` means nothing was spent (and no window written).
+ */
+export async function applyAllyArea(ctx, deps) {
+  const { item, params = {}, targets, self } = ctx;
+  const win = params.immunityWindow ?? null;
+  const parts = [];
+  const notes = [];
+  const benefited = [];
+
+  if (ctx.effectName) {
+    const given = [];
+    const failed = [];
+    for (const target of targets) {
+      try {
+        await deps.createEffect(target);
+        given.push(target);
+      } catch (err) {
+        failed.push(target);
+        console.error(`#981: applying ${item.name}'s effect to ${nameOf(target)} failed:`, err?.message);
+      }
+    }
+    if (given.length) parts.push(`gives ${ctx.effectName} to ${list(given)}`);
+    if (failed.length) notes.push(`${item.name}: could not apply ${ctx.effectName} to ${list(failed)}.`);
+    benefited.push(...given);
+  }
+
+  if (params.heal) {
+    let total = null;
+    try {
+      total = await deps.rollHeal(params.heal.formula);
+    } catch (err) {
+      console.error(`#1758: rolling ${item.name}'s healing failed:`, err?.message);
+    }
+    if (total !== null) {
+      const healed = [];
+      const failed = [];
+      for (const target of targets) {
+        try {
+          healed.push({ target, hp: await deps.heal(target, total) });
+        } catch (err) {
+          failed.push(target);
+          console.error(`#1758: healing ${nameOf(target)} with ${item.name} failed:`, err?.message);
+        }
+      }
+      if (healed.length) parts.push(`heals ${healed.map(({ target, hp }) => `${nameOf(target)} ${hp}`).join(", ")}`);
+      if (failed.length) notes.push(`${item.name}: could not heal ${list(failed)}.`);
+      benefited.push(...healed.map((h) => h.target));
+    }
+  }
+
+  if (!benefited.length) return { performed: false };
+  if (win) {
+    for (const target of win.appliesTo === "self" ? [self] : benefited) {
+      try {
+        await deps.writeWindow(target, win.seconds);
+      } catch (err) {
+        console.error(`#1758: recording ${item.name}'s window on ${nameOf(target)} failed:`, err?.message);
+      }
+    }
+  }
+  return { performed: true, text: parts.join("; "), tone: "success", ...(notes.length ? { gmNote: notes.join("\n") } : {}) };
+}

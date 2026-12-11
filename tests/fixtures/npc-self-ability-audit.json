@@ -1,8 +1,8 @@
 {
-  "offeredCount": 156,
-  "notOfferedCount": 555,
+  "offeredCount": 165,
+  "notOfferedCount": 546,
   "familyCounts": {
-    "allyEffectArea": 7,
+    "allyEffectArea": 16,
     "allyHeal": 5,
     "areaHeal": 4,
     "checkHeal": 4,
@@ -24,10 +24,10 @@
     "multiStep": 14,
     "notSelfBuff": 97,
     "requirementPredicate": 57,
-    "selfEffectOutsideGrammar": 27,
+    "selfEffectOutsideGrammar": 26,
     "statefulResource": 4,
     "strikeRider": 45,
-    "unmodeledTarget": 128
+    "unmodeledTarget": 120
   },
   "remainder": {
     "ranked": [
@@ -255,13 +255,6 @@
         "blockedBy": null
       },
       {
-        "ability": "Battle Cry",
-        "creatureCount": 2,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1758
-      },
-      {
         "ability": "Blade Barrage",
         "creatureCount": 2,
         "shape": "strikeRider",
@@ -419,13 +412,6 @@
         "creatureCount": 2,
         "shape": "notSelfBuff",
         "blockedBy": null
-      },
-      {
-        "ability": "Lantern of Hope",
-        "creatureCount": 2,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1758
       },
       {
         "ability": "Lawbringer",
@@ -807,13 +793,6 @@
         "ticket": 1758
       },
       {
-        "ability": "Call to Blood",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1758
-      },
-      {
         "ability": "Call to Halt",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
@@ -1134,13 +1113,6 @@
         "blockedBy": null
       },
       {
-        "ability": "Dire Warning",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1758
-      },
-      {
         "ability": "Dirt Breath",
         "creatureCount": 1,
         "shape": "notSelfBuff",
@@ -1235,13 +1207,6 @@
         "creatureCount": 1,
         "shape": "notSelfBuff",
         "blockedBy": null
-      },
-      {
-        "ability": "Enraging Whistle",
-        "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1758
       },
       {
         "ability": "Enslave Soul",
@@ -1455,13 +1420,6 @@
         "blockedBy": null
       },
       {
-        "ability": "Healing Pulse",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1758
-      },
-      {
         "ability": "Heart Break",
         "creatureCount": 1,
         "shape": "requirementPredicate",
@@ -1560,13 +1518,6 @@
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
         "ticket": 1761
-      },
-      {
-        "ability": "Inspired Recitation",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1758
       },
       {
         "ability": "Interest is Due!",
@@ -2549,7 +2500,6 @@
       "neverOffered": "requires a guarded creature that is Dying or died since the guard's last turn (a guarding relationship)"
     },
     "Bark Orders": 1758,
-    "Battle Cry": 1758,
     "Beseech the Spirits": 1747,
     "Black Cat Curse": {
       "neverOffered": "a persisting curse (roll twice, take the lower, on attacks and saves) that ends on a later success or an hourly new Will save, with a 24-hour immunity"
@@ -2569,7 +2519,6 @@
     "Bully's Rage": 1586,
     "Call Dancers": 1758,
     "Call to Action": 1758,
-    "Call to Blood": 1758,
     "Call to Halt": 1761,
     "Captain's Command": 1759,
     "Carrion Eater": 1685,
@@ -2619,7 +2568,6 @@
     "Devour Soul": {
       "neverOffered": "needs a trapped soul or a consumed victim (9 texts, with level-dependent bonuses and a one-minute immunity), state the module has no model of; Overtake Soul is the grabbed-creature variant"
     },
-    "Dire Warning": 1758,
     "Don Mask": 1748,
     "Drain Blood": 1684,
     "Drain Light": 1744,
@@ -2630,7 +2578,6 @@
     "Dunk in Wax": 1744,
     "Eat a Pickle": 1759,
     "Engaging Duel": 1760,
-    "Enraging Whistle": 1758,
     "Evoke Fault": 1760,
     "Eye Pluck": {
       "neverOffered": "a critical failure's sight penalty lasts until full HP or a healing spell and blinds when every eye is damaged; the module has no per-eye state"
@@ -2658,7 +2605,6 @@
     "Grasping Tendrils": 1702,
     "Guiding Words": 1760,
     "Harden Chitin": 1747,
-    "Healing Pulse": 1758,
     "Heart Break": {
       "neverOffered": "it needs Hold the Heart active with its bloodstone and a recharge on Hold the Heart, which the module does not model"
     },
@@ -2675,12 +2621,10 @@
     "Inhale Light": 1761,
     "Inspiration": 1759,
     "Inspire Envoy": 1759,
-    "Inspired Recitation": 1758,
     "Inspiring Display": 1758,
     "Interpose": 1673,
     "Jury-Rig": 1744,
     "Kharnas's Blessing": 1761,
-    "Lantern of Hope": 1758,
     "Lawbringer": 1760,
     "Leader's Command": 1759,
     "Living Shield": 1759,
@@ -3985,10 +3929,8 @@
     {
       "creature": "Qormintur",
       "ability": "Dire Warning",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 allies within 60 ft (): effect"
     },
     {
       "creature": "Smiler",
@@ -4468,10 +4410,8 @@
     {
       "creature": "Lightning Turtle",
       "ability": "Healing Pulse",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectArea",
+      "summary": "heals 0 allies within 10 ft and itself for 5d8 HP, even those normally immune to the damage; cannot be used again for 1 min"
     },
     {
       "creature": "Scroungefeather",
@@ -5084,10 +5024,8 @@
     {
       "creature": "Orc Commander (BB)",
       "ability": "Battle Cry",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 allies within 60 ft (): effect"
     },
     {
       "creature": "Sewer Ooze (BB)",
@@ -5265,10 +5203,8 @@
     {
       "creature": "Caligni Slayer",
       "ability": "Call to Blood",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 allies within 30 ft (): effect"
     },
     {
       "creature": "Flytrap Leshy",
@@ -5661,18 +5597,14 @@
     {
       "creature": "Lantern Archon (Gestalt)",
       "ability": "Lantern of Hope",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 allies within 30 ft (): effect"
     },
     {
       "creature": "Lantern Archon",
       "ability": "Lantern of Hope",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 allies within 30 ft (): effect"
     },
     {
       "creature": "Quasit",
@@ -7129,10 +7061,8 @@
     {
       "creature": "Beastmaster Cultist",
       "ability": "Enraging Whistle",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 allies within 60 ft (): effect"
     },
     {
       "creature": "Busoborn Akata",
@@ -8449,10 +8379,8 @@
     {
       "creature": "Mechanical Assistant",
       "ability": "Inspired Recitation",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 allies within 60 ft (): effect; each ally benefits once per 10 min"
     },
     {
       "creature": "Zridi",
@@ -8556,10 +8484,8 @@
     {
       "creature": "Orc Commander",
       "ability": "Battle Cry",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 allies within 60 ft (): effect"
     },
     {
       "creature": "Oliphaunt of Jandelay",

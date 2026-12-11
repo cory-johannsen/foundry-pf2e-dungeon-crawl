@@ -1,0 +1,1113 @@
+{
+ "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of Dire Warning, No Quarter!, Battle Cry, Reminder of Doom, Call to Action, Call to Blood, Lantern of Hope, Recount Epic, Enraging Whistle, Inspired Recitation and Healing Pulse across all packs (#1758); the left-out texts; the same-name items that are other abilities; the linked effects and the traits of the actors the entries were reviewed against",
+ "entries": [
+  {
+   "pack": "strength-of-thousands-bestiary",
+   "name": "Battle Cry",
+   "descriptionHash": "0862b697ce1737",
+   "actors": [
+    "Worknesh"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Battle Cry",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory",
+       "concentrate",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Worknesh unleashes a war cry, granting herself and all allies within 60 feet a +1 status bonus to attack and damage rolls until the start of her next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: No Quarter!]{Effect: Battle Cry}</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Battle Cry",
+   "descriptionHash": "0da4462a93a0c2",
+   "actors": [
+    "Orc Commander"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Battle Cry",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory",
+       "concentrate",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Bellowing mightily, the orc commander gives themself and all orc allies within @Template[emanation|distance:60]{60 feet} a +1 status bonus to attack and damage rolls until the start of the orc commander's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Battle Cry]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "troubles-in-otari-bestiary",
+   "name": "Battle Cry",
+   "descriptionHash": "1be85831f86e43",
+   "actors": [
+    "Orc Commander"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Battle Cry",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Bellowing mightily, the commander gives themself and all orc allies within @Template[emanation|distance:60]{60 feet} who can hear them a +1 status bonus to attack and damage rolls until the start of the orc commander's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Battle Cry]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "menace-under-otari-bestiary",
+   "name": "Battle Cry",
+   "descriptionHash": "1d740d7a39c45a",
+   "actors": [
+    "Orc Commander (BB)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Battle Cry",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Bellowing mightily, the commander gives themself and all orc allies within 60 feet who can hear them a +1 status bonus to attack rolls and damage rolls until the start of the orc commander's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Battle Cry]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-2",
+   "name": "Call to Blood",
+   "descriptionHash": "0ca988c15d37f9",
+   "actors": [
+    "Caligni Slayer"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Call to Blood",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "mental",
+       "occult"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Each caligni within 30 feet gains a +2 status bonus to attack rolls against @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] creatures. This bonus lasts for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Call to Blood]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "extinction-curse-bestiary",
+   "name": "Dire Warning",
+   "descriptionHash": "0a76193ab204bf",
+   "actors": [
+    "Qormintur"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Dire Warning",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory",
+       "concentrate",
+       "emotion",
+       "linguistic",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Qormintur reminds others of the punishments Shraens mete out for failure. Qormintur and all allies within 60 feet of her gain a +1 status bonus to attack rolls and damage rolls until the end of Qormintur's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Dire Warning]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-5-bestiary",
+   "name": "Enraging Whistle",
+   "descriptionHash": "02c7c40ae542f2",
+   "actors": [
+    "Beastmaster Cultist",
+    "Trained Beastmaster Cultist"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Enraging Whistle",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The beastmaster cultist blows on her divine whistle, riling up the nearby beasts, granting a +1 status bonus to attacks and damage to all allied animals within 60 feet for one round.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Enraging Whistle]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "howl-of-the-wild-bestiary",
+   "name": "Healing Pulse",
+   "descriptionHash": "0a702217ccf699",
+   "actors": [
+    "Lightning Turtle"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Healing Pulse",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": [
+       "electricity",
+       "healing",
+       "primal"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The lightning turtle releases a pulse of low-intensity electricity from its body to promote healing. This restores @Damage[5d8[healing]] Hit Points to the turtle and each living ally within 10 feet, including creatures normally immune to electricity. The turtle can't use Healing Pulse again for 1 minute and is temporarily immune to the Healing Pulse of any lightning turtle for 1 minute.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "the-enmity-cycle-bestiary",
+   "name": "Inspired Recitation",
+   "descriptionHash": "185fcfd754447a",
+   "actors": [
+    "Mechanical Assistant"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Inspired Recitation",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The mechanical assistant recites an inspiring poem, filling allies with determination and vigor. All allies within @Template[emanation|distance:60]{60 feet} gain a +1 status bonus to saving throws and 10 temporary Hit Points for 1 minute. Once an ally has benefited from this ability, they become temporarily immune to Inspired Recitation for 10 minutes.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Inspired Recitation]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary",
+   "name": "Lantern of Hope",
+   "descriptionHash": "1ddea48dbbc6c3",
+   "actors": [
+    "Lantern Archon"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Lantern of Hope",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate",
+       "divine",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The lantern archon shines as a beacon of hope.</p>\n<p>Good allies within @Template[emanation|distance:30]{30 feet} gain a +1 status bonus to damage rolls and to saving throws against @UUID[Compendium.pf2e.spells-srd.Item.Wave of Despair].</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Lantern of Hope]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary",
+   "name": "Lantern of Hope",
+   "descriptionHash": "1dffa6db3e79ca",
+   "actors": [
+    "Lantern Archon (Gestalt)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Lantern of Hope",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate",
+       "divine",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The lantern archon shines as a beacon of hope.</p>\n<p>Good allies within @Template[emanation|distance:30]{30 feet} gain a +3 status bonus to damage rolls and to saving throws against @UUID[Compendium.pf2e.spells-srd.Item.Wave of Despair].</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Lantern of Hope (Gestalt)]</p>"
+     }
+    }
+   }
+  }
+ ],
+ "unaffected": [
+  {
+   "pack": "prey-for-death-bestiary",
+   "name": "Battle Cry",
+   "descriptionHash": "077de83677b4ad",
+   "actors": [
+    "Berserker Ordulf",
+    "Ordulf Bladecaller"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Battle Cry",
+    "system": {
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day"
+     },
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Trigger</strong> Ordulf rolls initiative</p><hr /><p><strong>Effect</strong> Ordulf attempts to [[/act demoralize]] an observed foe.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "blog-bestiary",
+   "name": "Battle Cry",
+   "descriptionHash": "10e0dfa438bc9c",
+   "actors": [
+    "Firebrand Brass Dragon (Ancient)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Battle Cry",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> The Brass Dragon rolls initiative.</p>\n<hr />\n<p><strong>Effect</strong> The Brass Dragon roars out a mighty challenge and attempts to [[/act demoralize]] a creature it can see.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "triumph-of-the-tusk-bestiary",
+   "name": "Battle Cry",
+   "descriptionHash": "1ebf30fd5af040",
+   "actors": [
+    "Molog"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Battle Cry",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p><strong>Trigger</strong> Molog rolls initiative</p><hr /><p><strong>Effect</strong> Molog attempts to [[/act demoralize]] an observed foe.</p>"
+     }
+    }
+   }
+  }
+ ],
+ "leftOut": [
+  {
+   "pack": "pathfinder-npc-core",
+   "name": "Call to Action",
+   "descriptionHash": "0c12afe7744fbb",
+   "actors": [
+    "Guildmaster"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Call to Action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "concentrate",
+       "emotion",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The guildmaster gives a speech to inspire themself and all guild-member allies within 60 feet, granting them a +1 status bonus to attack and damage rolls until the start of the guildmaster's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Call to Action]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-6-bestiary",
+   "name": "No Quarter!",
+   "descriptionHash": "0533844d99f4d9",
+   "actors": [
+    "Captain Fraez",
+    "Incensed Captain Fraez"
+   ],
+   "item": {
+    "type": "action",
+    "name": "No Quarter!",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "concentrate",
+       "emotion",
+       "linguistic",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The captain orders their shipmates to fight without mercy. All allied creatures of equal or lower level within 20 feet of the ship captain gain a+1 status bonus to attack rolls and damage rolls until the end of the ship captain's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: No Quarter!]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-7-bestiary",
+   "name": "No Quarter!",
+   "descriptionHash": "17d4edc20cf0d2",
+   "actors": [
+    "Naiad Commander"
+   ],
+   "item": {
+    "type": "action",
+    "name": "No Quarter!",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "concentrate",
+       "emotion",
+       "linguistic",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The naiad commander orders their allies to fight without mercy All allied creatures of equal or lower level within 20 feet of the commander gain a +1 status bonus to attack rolls and damage rolls until the end of the naiad commander's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: No Quarter!]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "gatewalkers-bestiary",
+   "name": "No Quarter!",
+   "descriptionHash": "1aa15ab783c1f4",
+   "actors": [
+    "Kitari Lambossa",
+    "Ship Captain"
+   ],
+   "item": {
+    "type": "action",
+    "name": "No Quarter!",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory",
+       "concentrate",
+       "emotion",
+       "linguistic",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The captain orders their shipmates to fight without mercy. All allied creatures of equal or lower level within 20 feet of the ship captain gain a +1 status bonus to attack rolls and damage rolls until the end of the ship captain's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: No Quarter!]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Recount Epic",
+   "descriptionHash": "176b88d1c853d9",
+   "actors": [
+    "Raelis"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Recount Epic",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "divine",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The raelis recounts a tale to inspire their allies to heroic feats. For the next minute, all allied creatures who heard the epic gain a +1 circumstance bonus to Acrobatics, Athletics, and Performance checks.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Recount Epic]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "name": "Reminder of Doom",
+   "descriptionHash": "1f22575e032650",
+   "actors": [
+    "Thresholder Mystic"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Reminder of Doom",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory",
+       "concentrate",
+       "emotion",
+       "linguistic",
+       "mental"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The mystic reminds their allies of the punishments awaiting those who fail Yog-Sothoth. The mystic and their allies within @Template[emanation|distance:60]{60 feet} gain a +2 status bonus to attack rolls and damage rolls until the end of the mystic's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Reminder of Doom]</p>"
+     }
+    }
+   }
+  }
+ ],
+ "effects": {
+  "Yqq4AkZ9lrm4CcID": {
+   "name": "Effect: Battle Cry",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "attack",
+      "damage"
+     ],
+     "type": "status",
+     "value": 1
+    }
+   ]
+  },
+  "kdZEZ6iBYQPVGzYD": {
+   "name": "Effect: Call to Action",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "attack",
+      "damage"
+     ],
+     "type": "status",
+     "value": 1
+    }
+   ]
+  },
+  "v54mj5jknAynlCM9": {
+   "name": "Effect: Call to Blood",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "target:condition:off-guard"
+     ],
+     "selector": "attack",
+     "type": "status",
+     "value": 2
+    }
+   ]
+  },
+  "Cc5WsKkbOPOzopCY": {
+   "name": "Effect: Dire Warning",
+   "duration": {
+    "expiry": "turn-end",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "attack",
+      "damage"
+     ],
+     "type": "status",
+     "value": 1
+    }
+   ]
+  },
+  "DPN3d9EZM9XqktWT": {
+   "name": "Effect: Enraging Whistle",
+   "duration": {
+    "expiry": "turn-end",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "attack",
+      "damage"
+     ],
+     "type": "status",
+     "value": 1
+    }
+   ]
+  },
+  "MT5gxuuxBaN2RdYf": {
+   "name": "Effect: Inspired Recitation",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": "saving-throw",
+     "type": "status",
+     "value": 1
+    },
+    {
+     "key": "TempHP",
+     "value": 10
+    }
+   ]
+  },
+  "hdsl0XexqEL2emE3": {
+   "name": "Effect: Lantern of Hope (Gestalt)",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": "damage",
+     "type": "status",
+     "value": 3
+    },
+    {
+     "key": "FlatModifier",
+     "label": "Lantern of Hope (vs Crushing Despair)",
+     "predicate": [
+      "crushing-despair"
+     ],
+     "selector": "saving-throw",
+     "type": "status",
+     "value": 3
+    }
+   ]
+  },
+  "37wbBpPBi5eBtNqM": {
+   "name": "Effect: Lantern of Hope",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": "damage",
+     "type": "status",
+     "value": 1
+    },
+    {
+     "key": "FlatModifier",
+     "label": "Lantern of Hope (vs Wave of Despair)",
+     "predicate": [
+      "crushing-despair"
+     ],
+     "selector": "saving-throw",
+     "type": "status",
+     "value": 1
+    }
+   ]
+  },
+  "TjRZbd52qWPjTbNT": {
+   "name": "Effect: No Quarter!",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "attack",
+      "damage"
+     ],
+     "type": "status",
+     "value": 1
+    }
+   ]
+  },
+  "82PN02Yy4GXcswy1": {
+   "name": "Effect: Recount Epic",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "athletics",
+      "acrobatics",
+      "performance"
+     ],
+     "value": 1
+    }
+   ]
+  },
+  "IrXb05caCTkP792e": {
+   "name": "Effect: Reminder of Doom",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "attack",
+      "damage"
+     ],
+     "type": "status",
+     "value": 2
+    }
+   ]
+  }
+ },
+ "actors": {
+  "Qormintur (extinction-curse-bestiary)": {
+   "traits": [
+    "duergar",
+    "dwarf",
+    "evil",
+    "humanoid",
+    "lawful"
+   ],
+   "languages": [
+    "common",
+    "dwarven",
+    "elven",
+    "sakvroth"
+   ],
+   "level": 16
+  },
+  "Kitari Lambossa (gatewalkers-bestiary)": {
+   "traits": [
+    "human",
+    "humanoid"
+   ],
+   "languages": [
+    "common"
+   ],
+   "level": 6
+  },
+  "Lightning Turtle (howl-of-the-wild-bestiary)": {
+   "traits": [
+    "animal"
+   ],
+   "languages": [],
+   "level": 12
+  },
+  "Thresholder Mystic (kingmaker-bestiary)": {
+   "traits": [
+    "chaotic",
+    "evil",
+    "human",
+    "humanoid"
+   ],
+   "languages": [
+    "aklo",
+    "hallit"
+   ],
+   "level": 17
+  },
+  "Orc Commander (BB) (menace-under-otari-bestiary)": {
+   "traits": [
+    "humanoid",
+    "orc"
+   ],
+   "languages": [],
+   "level": 2
+  },
+  "Lantern Archon (Gestalt) (pathfinder-bestiary)": {
+   "traits": [
+    "archon",
+    "celestial",
+    "good",
+    "holy",
+    "lawful"
+   ],
+   "languages": [
+    "diabolic",
+    "draconic",
+    "empyrean"
+   ],
+   "level": 7
+  },
+  "Lantern Archon (pathfinder-bestiary)": {
+   "traits": [
+    "archon",
+    "celestial",
+    "good",
+    "holy",
+    "lawful"
+   ],
+   "languages": [
+    "diabolic",
+    "draconic",
+    "empyrean"
+   ],
+   "level": 1
+  },
+  "Caligni Slayer (pathfinder-bestiary-2)": {
+   "traits": [
+    "caligni",
+    "chaotic",
+    "evil",
+    "humanoid"
+   ],
+   "languages": [
+    "caligni",
+    "sakvroth"
+   ],
+   "level": 3
+  },
+  "Orc Commander (pathfinder-monster-core)": {
+   "traits": [
+    "humanoid",
+    "orc"
+   ],
+   "languages": [
+    "common",
+    "orcish"
+   ],
+   "level": 2
+  },
+  "Raelis (pathfinder-monster-core-2)": {
+   "traits": [
+    "azata",
+    "celestial",
+    "holy"
+   ],
+   "languages": [
+    "common",
+    "diabolic",
+    "draconic",
+    "empyrean"
+   ],
+   "level": 11
+  },
+  "Guildmaster (pathfinder-npc-core)": {
+   "traits": [
+    "human",
+    "humanoid"
+   ],
+   "languages": [
+    "common"
+   ],
+   "level": 8
+  },
+  "Ship Captain (pathfinder-npc-core)": {
+   "traits": [
+    "human",
+    "humanoid"
+   ],
+   "languages": [
+    "common"
+   ],
+   "level": 6
+  },
+  "Beastmaster Cultist (pfs-season-5-bestiary)": {
+   "traits": [
+    "chaotic",
+    "evil",
+    "orc"
+   ],
+   "languages": [
+    "common",
+    "orcish"
+   ],
+   "level": 6
+  },
+  "Captain Fraez (pfs-season-6-bestiary)": {
+   "traits": [
+    "elf",
+    "humanoid"
+   ],
+   "languages": [
+    "common",
+    "azlanti",
+    "elven"
+   ],
+   "level": 6
+  },
+  "Naiad Commander (pfs-season-7-bestiary)": {
+   "traits": [
+    "amphibious",
+    "fey",
+    "nymph",
+    "water"
+   ],
+   "languages": [
+    "common",
+    "elven",
+    "fey",
+    "thalassic"
+   ],
+   "level": 6
+  },
+  "Worknesh (strength-of-thousands-bestiary)": {
+   "traits": [
+    "evil",
+    "human",
+    "humanoid",
+    "lawful"
+   ],
+   "languages": [
+    "common",
+    "mzunu"
+   ],
+   "level": 16
+  },
+  "Mechanical Assistant (the-enmity-cycle-bestiary)": {
+   "traits": [
+    "construct",
+    "minion"
+   ],
+   "languages": [
+    "osiriani",
+    "taldane"
+   ],
+   "level": 5
+  },
+  "Orc Commander (troubles-in-otari-bestiary)": {
+   "traits": [
+    "chaotic",
+    "evil",
+    "humanoid",
+    "orc"
+   ],
+   "languages": [],
+   "level": 2
+  }
+ }
+}

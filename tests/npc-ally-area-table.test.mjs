@@ -1,0 +1,350 @@
+import { describe, it, expect, afterEach } from "vitest";
+import { readFileSync } from "node:fs";
+import Ajv from "ajv";
+import { descriptionHash } from "../scripts/npc-prose-table.mjs";
+import {
+  validateAllyAreaTable, allyAreaEntryFor, descriptorFromEntry, getAllyAreaTable, setAllyAreaTable, LEFT_OUT,
+} from "../scripts/npc-ally-area-table.mjs";
+import { parseSelfAbility } from "../scripts/npc-self-parse.mjs";
+
+// #1758: the reviewed ally-area effect table (buffs and a heal for allies in an emanation), pinned per item by
+// descriptionHash, against the real pf2e 8.7.2 items (tests/fixtures/npc-ally-area-slice.json). The completeness
+// and left-out assertions live here (the shared audit, tools/npc-self-audit.mjs, is Task 4's).
+const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
+const slice = load("tests/fixtures/npc-ally-area-slice.json");
+const raw = load("data/npc-ally-area-effects.json");
+const schema = load("data/schema/npc-ally-area-effects.schema.json");
+const { entries, problems } = validateAllyAreaTable(raw);
+
+const textOf = (f) => f.item.system.description.value;
+const withText = (f, desc) => ({ ...f.item, system: { ...f.item.system, description: { value: desc } } });
+const byHash = (hash) => [...slice.entries, ...slice.leftOut].find((f) => f.descriptionHash === hash);
+const entryOfHash = (hash) => entries.find((e) => e.descriptionHash === hash);
+const uuidOf = (id) => `Compendium.pf2e.bestiary-effects.Item.${id}`;
+const idOf = (uuid) => uuid.split(".").at(-1);
+const plain = (f) => textOf(f).replace(/<[^>]+>/g, " ").replace(/@Template\[[^\]]*\]\{([^}]*)\}/g, "$1").replace(/\s+/g, " ");
+
+afterEach(() => setAllyAreaTable(null));
+
+describe("the slice of real pf2e items", () => {
+  it("holds the 11 built texts, the 3 same-name items that are other abilities and the 6 left-out texts", () => {
+    expect(slice.entries).toHaveLength(11);
+    const counts = {};
+    for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + f.actors.length;
+    expect(counts).toEqual({ "Battle Cry": 4, "Call to Blood": 1, "Dire Warning": 1, "Enraging Whistle": 2, "Healing Pulse": 1, "Inspired Recitation": 1, "Lantern of Hope": 2 });
+    expect(slice.unaffected.map((f) => f.name)).toEqual(["Battle Cry", "Battle Cry", "Battle Cry"]);
+    expect(slice.unaffected.flatMap((f) => f.actors)).toHaveLength(4);
+    const left = {};
+    for (const f of slice.leftOut) left[f.name] = (left[f.name] ?? 0) + 1;
+    expect(left).toEqual({ "Call to Action": 1, "No Quarter!": 3, "Recount Epic": 1, "Reminder of Doom": 1 });
+    for (const f of [...slice.entries, ...slice.unaffected, ...slice.leftOut]) expect(descriptionHash(textOf(f)), f.actors.join()).toBe(f.descriptionHash);
+  });
+});
+
+describe("the shipped table", () => {
+  it("validates against its JSON schema and the runtime validator", () => {
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+    expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
+    expect(problems).toEqual([]);
+    expect(entries).toHaveLength(raw.entries.length);
+  });
+  it("has unique ally-area|<slug> keys, a reviewer and a matching fixture on each", () => {
+    expect(new Set(entries.map((e) => e.key)).size).toBe(entries.length);
+    for (const e of entries) {
+      expect(e.key).toMatch(/^ally-area\|[a-z0-9-]+$/);
+      expect(e.reviewer.length).toBeGreaterThan(10);
+      expect(e.fixture).toEqual({ name: e.name, cost: e.cost, descriptionHash: e.descriptionHash });
+    }
+  });
+  it("every real text matches exactly its own entry; a one-word change or another name matches none", () => {
+    expect(entries).toHaveLength(slice.entries.length);
+    for (const f of slice.entries) {
+      const hits = entries.filter((e) => e.name === f.name && e.descriptionHash === descriptionHash(textOf(f)));
+      expect(hits, f.actors.join()).toHaveLength(1);
+      expect(allyAreaEntryFor(f.item, entries)).toBe(hits[0]);
+      expect(hits[0].cost, f.actors.join()).toBe(f.item.system.actions.value);
+      const changed = textOf(f).replace(/\b(gains?|granting|restores|bonus|within|until|for|allies|allied|Good|each)\b/, "XXX");
+      expect(changed, f.actors.join()).not.toBe(textOf(f));
+      expect(allyAreaEntryFor(withText(f, changed), entries), f.actors.join()).toBeNull();
+      expect(allyAreaEntryFor({ ...f.item, name: `${f.name}!` }, entries)).toBeNull();
+    }
+  });
+  it("the same-name items that are other abilities (demoralize on initiative) have no entry", () => {
+    for (const f of slice.unaffected) expect(allyAreaEntryFor(f.item, entries), f.actors.join()).toBeNull();
+  });
+  it("is empty and inert until loaded", () => {
+    expect(getAllyAreaTable()).toEqual([]);
+    expect(allyAreaEntryFor(slice.entries[0].item)).toBeNull();
+    setAllyAreaTable(entries);
+    expect(getAllyAreaTable()).toBe(entries);
+    expect(allyAreaEntryFor(slice.entries[0].item)).toBeTruthy();
+  });
+});
+
+describe("radius, subject and filters equal the item's own text", () => {
+  const want = {
+    "0a76193ab204bf": { name: "Dire Warning", feet: 60, self: true, filters: [{ type: "hears", understand: true }], effect: "Cc5WsKkbOPOzopCY", cost: 1 },
+    "1d740d7a39c45a": { name: "Battle Cry", feet: 60, self: true, filters: [{ type: "ancestryOrTrait", value: "orc" }, { type: "hears", understand: false }], effect: "Yqq4AkZ9lrm4CcID", cost: 1 },
+    "0da4462a93a0c2": { name: "Battle Cry", feet: 60, self: true, filters: [{ type: "ancestryOrTrait", value: "orc" }, { type: "hears", understand: false }], effect: "Yqq4AkZ9lrm4CcID", cost: 1 },
+    "1be85831f86e43": { name: "Battle Cry", feet: 60, self: true, filters: [{ type: "ancestryOrTrait", value: "orc" }, { type: "hears", understand: false }], effect: "Yqq4AkZ9lrm4CcID", cost: 1 },
+    "0862b697ce1737": { name: "Battle Cry", feet: 60, self: true, filters: [{ type: "hears", understand: false }], effect: "TjRZbd52qWPjTbNT", cost: 1 },
+    "0ca988c15d37f9": { name: "Call to Blood", feet: 30, self: true, filters: [{ type: "ancestryOrTrait", value: "caligni" }], effect: "v54mj5jknAynlCM9", cost: 2 },
+    "1ddea48dbbc6c3": { name: "Lantern of Hope", feet: 30, self: false, filters: [{ type: "alignmentTrait", value: "good" }], effect: "37wbBpPBi5eBtNqM", cost: 1 },
+    "1dffa6db3e79ca": { name: "Lantern of Hope", feet: 30, self: false, filters: [{ type: "alignmentTrait", value: "good" }], effect: "hdsl0XexqEL2emE3", cost: 1 },
+    "02c7c40ae542f2": { name: "Enraging Whistle", feet: 60, self: false, filters: [{ type: "ancestryOrTrait", value: "animal" }], effect: "DPN3d9EZM9XqktWT", cost: 2 },
+    "185fcfd754447a": { name: "Inspired Recitation", feet: 60, self: false, filters: [], effect: "MT5gxuuxBaN2RdYf", cost: 1 },
+    "0a702217ccf699": { name: "Healing Pulse", feet: 10, self: true, filters: [{ type: "living" }], effect: undefined, cost: 3 },
+  };
+  it("each entry states the radius, subject, filters, effect and cost its own text names", () => {
+    expect(Object.keys(want).sort()).toEqual(entries.map((e) => e.descriptionHash).sort());
+    for (const [hash, w] of Object.entries(want)) {
+      const e = entryOfHash(hash);
+      expect(e, hash).toBeTruthy();
+      expect(e.name).toBe(w.name);
+      expect(e.distanceFeet, hash).toBe(w.feet);
+      expect(e.includeSelf, hash).toBe(w.self);
+      expect(e.filters, hash).toEqual(w.filters);
+      expect(e.cost, hash).toBe(w.cost);
+      expect(e.effectUuid, hash).toBe(w.effect ? uuidOf(w.effect) : undefined);
+    }
+  });
+  it("the radius is the number in the text, and an emanation or 'within N feet' phrase", () => {
+    for (const e of entries) {
+      const f = byHash(e.descriptionHash);
+      expect(plain(f), e.key).toMatch(new RegExp(`within ${e.distanceFeet} feet`));
+    }
+  });
+  it("includeSelf follows the text: 'themself and', 'Qormintur and', 'Each caligni' and 'the turtle and' name the creature; 'all allies' and 'Good allies' do not", () => {
+    const named = { "0a76193ab204bf": /Qormintur and all allies/, "1d740d7a39c45a": /gives themself and all orc allies/, "0da4462a93a0c2": /gives themself and all orc allies/, "1be85831f86e43": /gives themself and all orc allies/, "0862b697ce1737": /granting herself and all allies/, "0ca988c15d37f9": /Each caligni within/, "0a702217ccf699": /to the turtle and each living ally/ };
+    for (const e of entries) {
+      const t = plain(byHash(e.descriptionHash));
+      if (named[e.descriptionHash]) expect(t, e.key).toMatch(named[e.descriptionHash]);
+      else expect(t, e.key).toMatch(/\b(?:All allies|Good allies|all allied animals)\b/);
+      expect(e.includeSelf, e.key).toBe(Boolean(named[e.descriptionHash]));
+    }
+  });
+  it("the hear filters follow the text or the auditory trait: 'who can hear' and auditory-only abilities need hearing alone; linguistic ones also need a shared language", () => {
+    for (const e of entries) {
+      const f = byHash(e.descriptionHash);
+      const traits = f.item.system.traits.value;
+      const hears = e.filters.find((x) => x.type === "hears");
+      if (traits.includes("auditory") || /who can hear/.test(plain(f))) {
+        expect(hears, e.key).toBeTruthy();
+        expect(hears.understand, e.key).toBe(traits.includes("linguistic"));
+      } else expect(hears, e.key).toBeUndefined();
+    }
+  });
+  it("Battle Cry never needs a language the text does not ask for (two of its commanders list none)", () => {
+    expect(slice.actors["Orc Commander (BB) (menace-under-otari-bestiary)"].languages).toEqual([]);
+    for (const hash of ["1d740d7a39c45a", "1be85831f86e43"]) expect(entryOfHash(hash).filters).toContainEqual({ type: "hears", understand: false });
+  });
+});
+
+describe("the linked effects carry every benefit the text names (the completeness rule)", () => {
+  const eff = (e) => slice.effects[idOf(e.effectUuid)];
+  const mods = (e) => eff(e).rules.filter((r) => r.key === "FlatModifier");
+  it("every entry's effect is the one its text links (by name), and exists in the pack slice", () => {
+    for (const e of entries.filter((x) => x.effectUuid)) {
+      const linked = [...textOf(byHash(e.descriptionHash)).matchAll(/@UUID\[Compendium\.pf2e\.bestiary-effects\.Item\.([^\]]+)\]/g)].map((m) => m[1]);
+      expect(linked, e.key).toHaveLength(1);
+      expect(eff(e), e.key).toBeTruthy();
+      expect(eff(e).name, e.key).toBe(linked[0]);
+      expect(e.effectUuid, e.key).toMatch(/^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9]{16}$/);
+    }
+  });
+  it("+1 status to attack and damage until the start of the next turn: Battle Cry (all four texts)", () => {
+    for (const hash of ["1d740d7a39c45a", "0da4462a93a0c2", "1be85831f86e43", "0862b697ce1737"]) {
+      const e = entryOfHash(hash);
+      expect(plain(byHash(hash)), hash).toMatch(/\+1 status bonus to attack(?: rolls)? and damage rolls until the start of (?:the orc commander's|her) next turn/);
+      expect(mods(e), hash).toMatchObject([{ selector: ["attack", "damage"], type: "status", value: 1 }]);
+      expect(eff(e).duration, hash).toMatchObject({ unit: "rounds", value: 1, expiry: "turn-start" });
+    }
+  });
+  it("Dire Warning: +1 status to attack and damage until the END of her next turn (turn-end)", () => {
+    const e = entryOfHash("0a76193ab204bf");
+    expect(plain(byHash(e.descriptionHash))).toMatch(/\+1 status bonus to attack rolls and damage rolls until the end of Qormintur's next turn/);
+    expect(mods(e)).toMatchObject([{ selector: ["attack", "damage"], type: "status", value: 1 }]);
+    expect(eff(e).duration).toMatchObject({ unit: "rounds", value: 1, expiry: "turn-end" });
+  });
+  it("Call to Blood: +2 status to attack rolls against off-guard creatures for 1 minute", () => {
+    const e = entryOfHash("0ca988c15d37f9");
+    expect(plain(byHash(e.descriptionHash))).toMatch(/\+2 status bonus to attack rolls against @UUID\[[^\]]*Off-Guard\] creatures\. This bonus lasts for 1 minute/);
+    expect(mods(e)).toMatchObject([{ selector: "attack", type: "status", value: 2, predicate: ["target:condition:off-guard"] }]);
+    expect(eff(e).duration).toMatchObject({ unit: "minutes", value: 1 });
+  });
+  it("Lantern of Hope: +1 (+3 Gestalt) status to damage and to saves against Wave of Despair, no stated duration (unlimited)", () => {
+    for (const [hash, n] of [["1ddea48dbbc6c3", 1], ["1dffa6db3e79ca", 3]]) {
+      const e = entryOfHash(hash);
+      expect(plain(byHash(hash))).toMatch(new RegExp(`\\+${n} status bonus to damage rolls and to saving throws against`));
+      expect(mods(e)).toMatchObject([{ selector: "damage", type: "status", value: n }, { selector: "saving-throw", type: "status", value: n, predicate: ["crushing-despair"] }]);
+      expect(eff(e).duration).toMatchObject({ unit: "unlimited" });
+      expect(textOf(byHash(hash))).not.toMatch(/until|for \d+ (?:minute|round)/);
+    }
+  });
+  it("Enraging Whistle: +1 status to attacks and damage for one round", () => {
+    const e = entryOfHash("02c7c40ae542f2");
+    expect(plain(byHash(e.descriptionHash))).toMatch(/\+1 status bonus to attacks and damage to all allied animals within 60 feet for one round/);
+    expect(mods(e)).toMatchObject([{ selector: ["attack", "damage"], type: "status", value: 1 }]);
+    expect(eff(e).duration).toMatchObject({ unit: "rounds", value: 1 });
+  });
+  it("Inspired Recitation: +1 status to saves and 10 temporary Hit Points for 1 minute, then a 10-minute immunity", () => {
+    const e = entryOfHash("185fcfd754447a");
+    expect(plain(byHash(e.descriptionHash))).toMatch(/\+1 status bonus to saving throws and 10 temporary Hit Points for 1 minute\. Once an ally has benefited from this ability, they become temporarily immune to Inspired Recitation for 10 minutes/);
+    expect(mods(e)).toMatchObject([{ selector: "saving-throw", type: "status", value: 1 }]);
+    expect(eff(e).rules).toContainEqual({ key: "TempHP", value: 10 });
+    expect(eff(e).duration).toMatchObject({ unit: "minutes", value: 1 });
+    expect(e.immunityWindow).toEqual({ seconds: 600, appliesTo: "benefited" });
+  });
+  it("Healing Pulse: one 5d8 heal for the turtle and each living ally in 10 ft (electricity-immune included), a 1-minute lockout and temporary immunity on the turtle", () => {
+    const e = entryOfHash("0a702217ccf699");
+    const t = plain(byHash(e.descriptionHash));
+    expect(/@Damage\[(\d+d\d+)\[healing\]\]/.exec(textOf(byHash(e.descriptionHash)))[1]).toBe("5d8");
+    expect(t).toMatch(/to the turtle and each living ally within 10 feet, including creatures normally immune to electricity/);
+    expect(t).toMatch(/The turtle can't use Healing Pulse again for 1 minute and is temporarily immune to the Healing Pulse of any lightning turtle for 1 minute/);
+    expect(e.effectUuid).toBeUndefined();
+    expect(e.heal).toEqual({ formula: "5d8", includeSelf: true, ignoreImmunity: true });
+    expect(e.immunityWindow).toEqual({ seconds: 60, appliesTo: "self" });
+    expect(e.filters).toEqual([{ type: "living" }]);
+  });
+  it("only Inspired Recitation and Healing Pulse carry extras", () => {
+    expect(entries.filter((e) => e.immunityWindow).map((e) => e.name).sort()).toEqual(["Healing Pulse", "Inspired Recitation"]);
+    expect(entries.filter((e) => e.heal).map((e) => e.name)).toEqual(["Healing Pulse"]);
+  });
+});
+
+describe("the real traits the filters read (8.7.2)", () => {
+  const traitsOf = (name, pack) => slice.actors[`${name} (${pack})`].traits;
+  it("Lantern of Hope's 'good' reads the legacy alignment trait: the archons carry it, remaster holy creatures such as Raelis do not", () => {
+    expect(traitsOf("Lantern Archon", "pathfinder-bestiary")).toContain("good");
+    expect(traitsOf("Raelis", "pathfinder-monster-core-2")).not.toContain("good");
+    expect(traitsOf("Raelis", "pathfinder-monster-core-2")).toContain("holy");
+  });
+  it("the orc, caligni and animal subjects are readable traits", () => {
+    expect(traitsOf("Orc Commander", "pathfinder-monster-core")).toContain("orc");
+    expect(traitsOf("Caligni Slayer", "pathfinder-bestiary-2")).toContain("caligni");
+    expect(traitsOf("Lightning Turtle", "howl-of-the-wild-bestiary")).toContain("animal");
+  });
+  it("the lone Orc Commanders of Menace Under Otari and Troubles in Otari list no language, so their allies could never share one", () => {
+    expect(slice.actors["Orc Commander (BB) (menace-under-otari-bestiary)"].languages).toEqual([]);
+    expect(slice.actors["Orc Commander (troubles-in-otari-bestiary)"].languages).toEqual([]);
+  });
+});
+
+describe("the left-out texts", () => {
+  const names = ["No Quarter!", "Reminder of Doom", "Call to Action", "Recount Epic"];
+  it("are listed with a reason naming the missing part and never have an entry", () => {
+    expect(LEFT_OUT.map((l) => l.name).sort()).toEqual([...names].sort());
+    for (const l of LEFT_OUT) expect(l.reason.length, l.name).toBeGreaterThan(40);
+    for (const f of slice.leftOut) {
+      expect(names).toContain(f.name);
+      expect(entries.some((e) => e.name === f.name), f.name).toBe(false);
+      expect(allyAreaEntryFor(f.item, entries), f.name).toBeNull();
+    }
+    expect(new Set(slice.leftOut.map((f) => f.name))).toEqual(new Set(names));
+  });
+  it("No Quarter! and Reminder of Doom: the text ends the bonus at the END of the next turn, their effects at the START", () => {
+    const effectIds = { "No Quarter!": "TjRZbd52qWPjTbNT", "Reminder of Doom": "IrXb05caCTkP792e" };
+    for (const [name, id] of Object.entries(effectIds)) {
+      for (const f of slice.leftOut.filter((x) => x.name === name)) expect(plain(f), name).toMatch(/until the end of (?:the )?[a-z -]+'s next turn/);
+      expect(slice.effects[id].duration, name).toMatchObject({ unit: "rounds", value: 1, expiry: "turn-start" });
+    }
+    expect(LEFT_OUT.find((l) => l.name === "No Quarter!").reason).toMatch(/start of the next turn/);
+    expect(LEFT_OUT.find((l) => l.name === "Reminder of Doom").reason).toMatch(/start of the next turn/);
+  });
+  it("Recount Epic: no stated radius, and the effect's +1 carries no bonus type where the text says circumstance", () => {
+    const f = slice.leftOut.find((x) => x.name === "Recount Epic");
+    expect(plain(f)).not.toMatch(/within \d+ feet/);
+    expect(plain(f)).toMatch(/\+1 circumstance bonus/);
+    expect(slice.effects["82PN02Yy4GXcswy1"].rules).toEqual([{ key: "FlatModifier", selector: ["athletics", "acrobatics", "performance"], value: 1 }]);
+    expect(LEFT_OUT.find((l) => l.name === "Recount Epic").reason).toMatch(/radius/);
+    expect(LEFT_OUT.find((l) => l.name === "Recount Epic").reason).toMatch(/circumstance/);
+  });
+  it("Call to Action: 'guild-member allies' is no trait on any actor, so the filter is unreadable", () => {
+    const f = slice.leftOut.find((x) => x.name === "Call to Action");
+    expect(plain(f)).toMatch(/guild-member allies within 60 feet/);
+    for (const a of Object.values(slice.actors)) expect(a.traits.some((t) => /guild/.test(t))).toBe(false);
+    expect(LEFT_OUT.find((l) => l.name === "Call to Action").reason).toMatch(/guild/);
+  });
+  it("the audit: no built item is unreviewed, an unseen variant is", () => {
+    const unreviewed = (list) => list.filter((f) => !entries.some((e) => e.name === f.name && e.descriptionHash === descriptionHash(textOf(f))));
+    expect(unreviewed(slice.entries)).toEqual([]);
+    const made = withText(slice.entries[0], "<p>The commander and all allies within 60 feet gain a +9 status bonus to attack rolls.</p>");
+    expect(unreviewed([...slice.entries, { name: slice.entries[0].name, item: made }])).toHaveLength(1);
+    expect(unreviewed(slice.leftOut)).toHaveLength(slice.leftOut.length);
+  });
+});
+
+describe("validateAllyAreaTable", () => {
+  const good = raw.entries.find((e) => e.name === "Dire Warning");
+  const pulse = raw.entries.find((e) => e.name === "Healing Pulse");
+  const run = (...es) => validateAllyAreaTable({ version: 1, entries: es });
+  it("accepts every shipped entry", () => {
+    expect(run(...raw.entries).problems).toEqual([]);
+  });
+  it("rejects an unknown filter type, a malformed filter and a malformed extra", () => {
+    for (const filters of [
+      [{ type: "friendly" }],
+      [{ type: "ancestryOrTrait" }],
+      [{ type: "levelAtMost", value: 0 }],
+      [{ type: "alignmentTrait", value: "holy" }],
+      [{ type: "hears", understand: "yes" }],
+      [{ type: "traitGroup", value: [] }],
+      [{ type: "living", value: 1 }],
+      "hears",
+    ]) {
+      const r = run({ ...good, filters });
+      expect(r.entries, JSON.stringify(filters)).toHaveLength(0);
+      expect(r.problems.length, JSON.stringify(filters)).toBeGreaterThan(0);
+    }
+    for (const immunityWindow of [{ seconds: 0, appliesTo: "self" }, { seconds: 60 }, { seconds: 60, appliesTo: "all" }]) expect(run({ ...good, immunityWindow }).entries, JSON.stringify(immunityWindow)).toHaveLength(0);
+    for (const heal of [{ formula: "lots", includeSelf: true, ignoreImmunity: true }, { formula: "5d8", includeSelf: true }, { formula: "5d8", includeSelf: true, ignoreImmunity: false }]) expect(run({ ...pulse, heal }).entries, JSON.stringify(heal)).toHaveLength(0);
+  });
+  it("rejects an entry with neither an effectUuid nor a heal, and a bad effect link", () => {
+    const { effectUuid: _e, ...noEffect } = good;
+    expect(run(noEffect).entries).toHaveLength(0);
+    expect(run({ ...good, effectUuid: "Compendium.pf2e.spell-effects.Item.abcdefghijklmnop" }).entries).toHaveLength(0);
+    expect(run({ ...good, effectUuid: "Compendium.pf2e.bestiary-effects.Item.Effect: Dire Warning" }).entries).toHaveLength(0);
+    const { effectUuid: _p, ...noUuid } = pulse;
+    expect(run(noUuid).entries).toHaveLength(1);
+    expect(run({ ...noUuid, heal: undefined }).entries).toHaveLength(0);
+  });
+  it("rejects a bad radius, subject flag, hash, cost or fixture, and an unknown field", () => {
+    for (const patch of [{ distanceFeet: 0 }, { distanceFeet: "60" }, { includeSelf: "yes" }, { descriptionHash: "XYZ" }, { cost: 4 }, { fixture: { name: "x", cost: 1, descriptionHash: good.descriptionHash } }, { reviewer: "" }, { heldBy: [] }, { key: "own-state|dire-warning" }]) {
+      expect(run({ ...good, ...patch }).entries, JSON.stringify(patch)).toHaveLength(0);
+    }
+    const { descriptionHash: _h, ...noHash } = good;
+    expect(run(noHash).entries).toHaveLength(0);
+  });
+  it("rejects duplicate keys and duplicate pins, and a table that is not an object", () => {
+    expect(run(good, good).entries).toHaveLength(1);
+    expect(run(good, { ...good, key: "ally-area|other" }).entries).toHaveLength(1);
+    expect(validateAllyAreaTable(null).entries).toEqual([]);
+    expect(validateAllyAreaTable({ entries: "x" }).problems.length).toBe(1);
+  });
+});
+
+describe("descriptorFromEntry", () => {
+  const f = slice.entries.find((x) => x.actors.includes("Orc Commander") && x.descriptionHash === "0da4462a93a0c2");
+  it("equals the regex parser's allyEffectArea descriptor for an entry that mirrors the same ability", () => {
+    setAllyAreaTable([]);
+    const regex = parseSelfAbility(f.item);
+    expect(regex).toMatchObject({ family: "allyEffectArea" });
+    const mirror = {
+      key: "ally-area|mirror", name: f.name, descriptionHash: f.descriptionHash, cost: 1, distanceFeet: 60, includeSelf: true,
+      filters: [{ type: "ancestryOrTrait", value: "orc" }], effectUuid: regex.params.effectUuid,
+    };
+    expect({ ...descriptorFromEntry(mirror, f.item), allyAreaEntryKey: undefined }).toEqual(regex);
+  });
+  it("carries the entry's extras only when it has them and takes the item's own frequency", () => {
+    const e = entryOfHash("185fcfd754447a");
+    const d = descriptorFromEntry(e, byHash(e.descriptionHash).item);
+    expect(d).toMatchObject({ family: "allyEffectArea", cost: 1, frequency: null, requirements: [], rechargeFormula: null, crossRecharge: null, glowRider: false, corpse: null, conditions: [] });
+    expect(d.params).toEqual({ shape: "emanation", distanceFeet: 60, includeSelf: false, filters: [], effectUuid: e.effectUuid, immunityWindow: { seconds: 600, appliesTo: "benefited" } });
+    const plainEntry = entryOfHash("0ca988c15d37f9");
+    expect(Object.keys(descriptorFromEntry(plainEntry).params).sort()).toEqual(["distanceFeet", "effectUuid", "filters", "includeSelf", "shape"]);
+    expect(descriptorFromEntry(plainEntry, { system: { frequency: { max: 1, per: "day" } } }).frequency).toEqual({ max: 1, per: "day" });
+    const pulse = descriptorFromEntry(entryOfHash("0a702217ccf699"));
+    expect(pulse.params.heal).toEqual({ formula: "5d8", includeSelf: true, ignoreImmunity: true });
+    expect("effectUuid" in pulse.params).toBe(false);
+  });
+});
