@@ -79,11 +79,11 @@
 - Consumes: Task 1's `validateNearbyTable`, `matchNearbyEntry`.
 - Produces: the five entries named in Global Constraints, keys `feed-on-despair|dread-wisp`, `consume-essence|spitting-sawfly`, `drink-emotions|unfeeling-empath`, `blood-in-the-water|ulat-kini-scout`, `siphon-blood|turkek`.
 
-- [ ] **Step 1: Write failing tests:** each real item in the fixture (copied from `tests/fixtures/npc-self-ability-slice.json`: the five above plus Consume Confusion, both Feed on Magic texts, Feed on Sorrow, and a stand-in for Junth Rundel's Siphon Blood) matches exactly its entry and a one-word change to the description matches none; the heal formulas equal the item's `@Damage[...[healing]]` (2d8, 5d6, 1d4, 7); the save DCs equal the item's `@Check` (25, 29) and the rider damage equals `3d8[void]`; the effect UUIDs equal the item's `@UUID` links; each left-out item has no entry and is asserted in a `LEFT_OUT` list with its reason; the validator accepts the shipped table with zero problems.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-nearby-creature-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Write the table** by reading each fixture text (cost 1 / 1 / 1 / 0 / 2; Blood in the Water `turnStartOnly: true`); confirm the real Coiled Conifer's traits against the pf2e packs and note the result in Consume Essence's `reviewer`; confirm Blood in the Water's effect rules (does it carry a `TempHP` rule) and record it in that entry's `reviewer` and in a `tempHpFromEffect: boolean` field the executor reads.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1687: reviewed nearby-creature ability table`.
+- [x] **Step 1: Write failing tests:** each real item in the fixture (copied from `tests/fixtures/npc-self-ability-slice.json`: the five above plus Consume Confusion, both Feed on Magic texts, Feed on Sorrow, and a stand-in for Junth Rundel's Siphon Blood) matches exactly its entry and a one-word change to the description matches none; the heal formulas equal the item's `@Damage[...[healing]]` (2d8, 5d6, 1d4, 7); the save DCs equal the item's `@Check` (25, 29) and the rider damage equals `3d8[void]`; the effect UUIDs equal the item's `@UUID` links; each left-out item has no entry and is asserted in a `LEFT_OUT` list with its reason; the validator accepts the shipped table with zero problems.
+- [x] **Step 2: Run** `npx vitest run tests/npc-nearby-creature-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Write the table** by reading each fixture text (cost 1 / 1 / 1 / 0 / 2; Blood in the Water `turnStartOnly: true`); confirm the real Coiled Conifer's traits against the pf2e packs and note the result in Consume Essence's `reviewer`; confirm Blood in the Water's effect rules (does it carry a `TempHP` rule) and record it in that entry's `reviewer` and in a `tempHpFromEffect: boolean` field the executor reads.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1687: reviewed nearby-creature ability table`.
 
 ### Task 3: Offer the entries
 

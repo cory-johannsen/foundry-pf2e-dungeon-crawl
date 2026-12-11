@@ -1,0 +1,111 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-nearby-creature-abilities.json (#1687)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "posInt": { "type": "integer", "minimum": 1 },
+    "formula": { "type": "string", "pattern": "^(?:\\d+|\\d+d\\d+(?:\\+\\d+)?)$" },
+    "save": { "enum": ["fortitude", "reflex", "will"] },
+    "filter": {
+      "oneOf": [
+        { "type": "object", "required": ["states"], "additionalProperties": false, "properties": { "states": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } } } },
+        { "type": "object", "required": ["emotionEffect"], "additionalProperties": false, "properties": { "emotionEffect": { "const": true } } },
+        { "type": "object", "required": ["persistentDamage"], "additionalProperties": false, "properties": { "persistentDamage": { "type": "string", "minLength": 1 } } },
+        {
+          "type": "object",
+          "required": ["traitOrName"],
+          "additionalProperties": false,
+          "properties": {
+            "traitOrName": {
+              "type": "object",
+              "required": ["trait", "name"],
+              "additionalProperties": false,
+              "properties": { "trait": { "type": "string", "minLength": 1 }, "name": { "type": "string", "minLength": 1 } }
+            }
+          }
+        }
+      ]
+    },
+    "requirement": {
+      "type": "object",
+      "required": ["type", "relation", "filter"],
+      "additionalProperties": false,
+      "oneOf": [{ "required": ["within"] }, { "required": ["auraSlug"] }],
+      "properties": {
+        "type": { "const": "creatureNear" },
+        "within": { "type": "number", "exclusiveMinimum": 0 },
+        "auraSlug": { "type": "string", "minLength": 1 },
+        "relation": { "enum": ["enemy", "any"] },
+        "filter": { "$ref": "#/definitions/filter" }
+      }
+    },
+    "rider": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind", "formula", "damageType", "save", "dc"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "basicSaveDamage" },
+            "formula": { "$ref": "#/definitions/formula" },
+            "damageType": { "type": "string", "minLength": 1 },
+            "save": { "$ref": "#/definitions/save" },
+            "dc": { "$ref": "#/definitions/posInt" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "save", "dc", "condition", "failureValue", "criticalFailureValue"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "saveCondition" },
+            "save": { "$ref": "#/definitions/save" },
+            "dc": { "$ref": "#/definitions/posInt" },
+            "condition": { "type": "string", "minLength": 1 },
+            "failureValue": { "$ref": "#/definitions/posInt" },
+            "criticalFailureValue": { "$ref": "#/definitions/posInt" },
+            "saveOnlyWhenMatchedBy": { "const": "trait" }
+          }
+        }
+      ]
+    },
+    "entry": {
+      "type": "object",
+      "required": ["key", "name", "descriptionHash", "cost", "requirements", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "anyOf": [{ "required": ["healFormula"] }, { "required": ["rider"] }, { "required": ["effectUuid"] }, { "required": ["tempHp"] }],
+      "properties": {
+        "key": { "type": "string", "pattern": "^nearby-creature\\|[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "cost": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "requirements": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/requirement" } },
+        "turnStartOnly": { "const": true },
+        "healFormula": { "$ref": "#/definitions/formula" },
+        "rider": { "$ref": "#/definitions/rider" },
+        "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$" },
+        "tempHp": { "$ref": "#/definitions/posInt" },
+        "tempHpFromEffect": { "type": "boolean" },
+        "gmNote": { "type": "string", "minLength": 1 },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "cost", "descriptionHash"],
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "cost": { "type": "integer", "minimum": 0, "maximum": 3 },
+            "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" }
+          }
+        }
+      }
+    }
+  }
+}
