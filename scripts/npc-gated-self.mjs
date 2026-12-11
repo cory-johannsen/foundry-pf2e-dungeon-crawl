@@ -220,3 +220,63 @@ export function wallowAmounts(entry, facts) {
     ? { formula: entry.amounts.enhanced, dcReduction: entry.enhancedDcReduction ?? 0 }
     : { formula: entry.amounts.base, dcReduction: 0 };
 }
+
+// ---- Facts and consumption from the actor's own items (the item and coin gates, #1744 Task 2) ----
+
+const slugOf = (i) => i?.slug ?? i?.system?.slug ?? null;
+const qtyOf = (i) => (Number.isFinite(Number(i?.system?.quantity)) ? Number(i.system.quantity) : 0);
+/** NPC actors hold coins as `treasure` items of stackGroup `coins` (a stack named "Silver Pieces", slug
+ * `silver-pieces`), the same items `actor.inventory.coins` sums; only silver counts for a silver gate. */
+const isCoinStack = (i, coin) => i?.type === "treasure" && i?.system?.stackGroup === "coins" && (slugOf(i) === COIN_SLUGS[coin] || i?.name === COIN_NAMES[coin]);
+const COIN_SLUGS = Object.freeze({ pp: "platinum-pieces", gp: "gold-pieces", sp: "silver-pieces", cp: "copper-pieces" });
+const COIN_NAMES = Object.freeze({ pp: "Platinum Pieces", gp: "Gold Pieces", sp: "Silver Pieces", cp: "Copper Pieces" });
+
+/**
+ * The item and coin facts of an actor's items (Foundry documents or plain objects): `{ items: [{ name, slug,
+ * type, quantity }], coinsSp }`, where `coinsSp` is the total quantity of silver piece stacks. A list that is
+ * not an array is unreadable: both are null (the gates that need them fail).
+ */
+export function gateFactsFromItems(items) {
+  if (!Array.isArray(items)) return { items: null, coinsSp: null };
+  return {
+    items: items.filter(Boolean).map((i) => ({ name: i.name ?? null, slug: slugOf(i), type: i.type ?? null, quantity: qtyOf(i) })),
+    coinsSp: items.filter((i) => isCoinStack(i, "sp")).reduce((n, i) => n + qtyOf(i), 0),
+  };
+}
+
+/**
+ * What using `entry` consumes from `items`: a list of `{ id, quantity }` (set the stack to this quantity) and
+ * `{ id, delete: true }` operations, or null when the entry consumes nothing or the items no longer cover it. An
+ * item gate takes one of the first matching stack; a coin gate takes exactly `amount` from silver stacks in order
+ * (a larger stack keeps the rest).
+ */
+export function consumptionPlan(entry, items) {
+  const g = entry?.gate;
+  if (entry?.consumes !== true || !Array.isArray(items)) return null;
+  if (g?.kind === "item") {
+    const hit = items.find((i) => slugOf(i) === g.itemSlug && i.type === g.itemType && qtyOf(i) > 0);
+    if (!hit) return null;
+    return qtyOf(hit) > 1 ? [{ id: hit.id, quantity: qtyOf(hit) - 1 }] : [{ id: hit.id, delete: true }];
+  }
+  if (g?.kind === "coins") {
+    let need = g.amount;
+    const plan = [];
+    for (const stack of items.filter((i) => isCoinStack(i, g.coin) && qtyOf(i) > 0)) {
+      if (need <= 0) break;
+      const take = Math.min(need, qtyOf(stack));
+      plan.push(take === qtyOf(stack) ? { id: stack.id, delete: true } : { id: stack.id, quantity: qtyOf(stack) - take });
+      need -= take;
+    }
+    return need === 0 ? plan : null;
+  }
+  return null;
+}
+
+/** One line telling the model what `entry` consumes and what it needs (the vocabulary summary tail). */
+export function describeGate(entry) {
+  const g = entry?.gate;
+  if (g?.kind === "item") return `uses up one ${g.itemSlug}`;
+  if (g?.kind === "coins") return `spends ${g.amount} ${g.coin}`;
+  if (g?.kind === "terrain") return `needs a ${g.regionKinds.join(" or ")} Region within ${g.withinSquares} square${g.withinSquares === 1 ? "" : "s"}`;
+  return null;
+}

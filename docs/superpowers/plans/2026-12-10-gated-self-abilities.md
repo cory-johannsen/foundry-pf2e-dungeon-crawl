@@ -74,11 +74,11 @@ git commit -m "feat: reviewed gated self-ability table and gates (Refs #1744)"
 **Interfaces:**
 - Produces: `applyNpcGatedSelfEffect(combat, combatant, item, descriptor, candidate)`; `readGateFacts(combat, combatant): facts`.
 
-- [ ] **Step 1: Write failing tests:** Swig is offered only with the bottle, consumes it (quantity decrement or delete), applies the flagged effect (+2 item bonus to melee damage and fear saves, Clumsy 1; assert the rule elements) and the Cultist variant uses its own penalty; Silver Sustenance deducts 10 sp and heals 1d6 capped at max; a gate that fails at execution consumes nothing and reports not performed.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-gated-self.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** Swig is offered only with the bottle, consumes it (quantity decrement or delete), applies the flagged effect (+2 item bonus to melee damage and fear saves, Clumsy 1; assert the rule elements) and the Cultist variant uses its own penalty; Silver Sustenance deducts 10 sp and heals 1d6 capped at max; a gate that fails at execution consumes nothing and reports not performed.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-gated-self.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: AI actors use Swig and Silver Sustenance (Refs #1744)"

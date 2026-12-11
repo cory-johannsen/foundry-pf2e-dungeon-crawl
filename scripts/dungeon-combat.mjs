@@ -94,6 +94,8 @@ import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
 import { applyAllyArea } from "./npc-ally-area-apply.mjs"; // #1758
 import { loadMarkedTable, getMarkedTable, markedEntryFor, legalFoes, allyAudience, markEffectsToRemove, MARKED_BY_FLAG, MARK_CASTER_FLAG } from "./npc-marked-target.mjs"; // #1760
 import { applyMarkedTarget } from "./npc-marked-target-apply.mjs"; // #1760
+import { loadGatedTable, getGatedTable, gatedEntryFor, entryWired, evaluateGate, gateFactsFromItems, consumptionPlan, describeGate, GATED_SELF_FLAG } from "./npc-gated-self.mjs"; // #1744
+import { applyGatedSelf } from "./npc-gated-self-apply.mjs"; // #1744
 import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, degreesForTargets, outcomesFor, immunityToWrite, toDegree, marksOf, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
@@ -9311,6 +9313,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadMarkedTable(); // #1760: markedTargetCandidates matches items against the reviewed table
   await loadCheckTable(); // #1761: checkAbilityCandidates matches items against the reviewed table
   await loadPossessionTable(); // #1702: possessionCandidate matches items against the reviewed table
+  await loadGatedTable(); // #1744: gatedSelfCandidate matches items against the reviewed table
   const inhabitTable = await loadInhabitTable(); // #1674
   await reconcileInhabit(actor, combat); // #1674: the record wins over a hand-toggled roll option
   const gridSize = combat.scene?.grid?.size ?? 100;
@@ -9394,6 +9397,12 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       // #1761: a reviewed check-and-debuff ability is offered per legal foe set and never falls through to the parser.
       if (checkEntryFor(item, getCheckTable())) {
         for (const found of await checkAbilityCandidates(combat, combatant, item)) if (found.entry.cost <= actionsRemaining) entries.push(checkAbilityEntry(item, found));
+        continue;
+      }
+      // #1744: a reviewed gated self ability (an item, coins or the scene) is offered only while its gate holds and never falls through.
+      if (gatedEntryFor(item, getGatedTable())) {
+        const found = await gatedSelfCandidate(combat, combatant, item);
+        if (found && found.entry.cost <= actionsRemaining) entries.push(gatedSelfEntry(item, found));
         continue;
       }
       const descriptor = parseSelfAbility(item);
@@ -16307,6 +16316,38 @@ function markedTargetEntry(item, { entry, target, audience = [] }) {
     summary: entry.selfGains === false
       ? `${item.name}: marks ${foeName} for allies who ${how} you: ${names}`
       : `${item.name}: marks ${foeName}${entry.riders?.includes("demoralize") ? " and attempts to Demoralize it" : ""}${sharing} (the bonuses and penalties apply to ${foeName} only)`,
+  };
+}
+
+/**
+ * #1744: the reviewed gated self ability `item` as `{ entry }` when `combatant` can use it right now, else null: the
+ * item has a table entry whose gate kind is wired (Task 3 wires the terrain and ungated ones), its frequency is
+ * not spent and it is recharged, and the gate holds against the actor's live facts. Re-resolved by the executor.
+ */
+export async function gatedSelfCandidate(combat, combatant, item) {
+  const entry = gatedEntryFor(item, await loadGatedTable());
+  if (!entry || !entryWired(entry)) return null;
+  const uses = item.system?.frequency?.value;
+  if (typeof uses === "number" && uses <= 0) return null;
+  if (!isAbilityRecharged(combat, combatant.id, actionItemSlug(item))) return null;
+  return evaluateGate(entry, readGateFacts(combat, combatant)).ok ? { entry } : null;
+}
+
+/** #1744: the gate facts of `combatant`'s actor: its items and silver (npc-gated-self.mjs reads them), no terrain yet (Task 3). */
+export function readGateFacts(_combat, combatant) {
+  const items = combatant?.actor?.items;
+  const list = Array.isArray(items) ? items : Array.isArray(items?.contents) ? items.contents : null;
+  return { ...gateFactsFromItems(list), terrainKinds: null, roomTags: [] };
+}
+
+/** #1744: the vocabulary entry for an offered gated self ability (family `gatedSelf`). */
+function gatedSelfEntry(item, { entry }) {
+  const does = [entry.effectUuid ? "gains its effect" : null, entry.heal ? `regains ${entry.heal} HP` : null].filter(Boolean).join(" and ");
+  return {
+    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "gatedSelf", cost: entry.cost, traits: featGatingTraits(item),
+    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
+    targetId: null, affectedIds: [],
+    summary: `${item.name}: ${[describeGate(entry), does].filter(Boolean).join(", then ")}`,
   };
 }
 
@@ -24926,6 +24967,15 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     await postNpcSelfUsage(item);
     return { ...result, attacks: 0 };
   }
+  // #1744: a reviewed gated self ability (the gate is re-checked live; nothing is consumed or spent on a refusal).
+  if (candidate.family === "gatedSelf") {
+    const live = await gatedSelfCandidate(combat, combatant, item);
+    if (!live) return { performed: false };
+    const result = await applyNpcGatedSelf(combat, combatant, item, live);
+    if (!result.performed) return result;
+    await postNpcSelfUsage(item);
+    return { ...result, attacks: 0 };
+  }
   // #1761: a reviewed check-and-debuff ability (the foes, their range, hearing and immunity are re-resolved live;
   // nothing is rolled or spent on a refusal).
   if (candidate.family === "checkVsDc") {
@@ -25627,6 +25677,60 @@ async function applyNpcCheckVsDc(combat, combatant, item, { entry, targets }) {
     if (HIT_TONES.has(degree)) best = "success";
   }
   return { performed: true, text: `${item.name} (${entry.check.skill} ${rolled.total}): ${parts.join("; ")}`, tone: best };
+}
+
+/**
+ * #1744: applies a reviewed gated self entry (npc-gated-self-apply.mjs orders the steps; this builds its deps). The
+ * effect carries its own `gatedSelfEffect` flag and is NOT tagged `agentSelfEffect`, so the combat-end sweep leaves
+ * it to its own 1 minute duration (#1249). Consumption goes through the actor's own embedded-document updates.
+ */
+async function applyNpcGatedSelf(combat, combatant, item, { entry }) {
+  const actor = combatant.actor;
+  const deps = {
+    readFacts: () => readGateFacts(combat, combatant),
+    prepareEffect: async (uuid) => {
+      try {
+        const effect = await fromUuid(uuid);
+        if (typeof effect?.toObject !== "function") return null;
+        const source = agentSelfEffectSource(combatant, item, effect, combatant);
+        delete source.flags[MODULE_ID].agentSelfEffect;
+        source.flags[MODULE_ID][GATED_SELF_FLAG] = entry.abilitySlug;
+        return source;
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1744: resolving ${item.name}'s effect failed:`, err?.message);
+        return null;
+      }
+    },
+    consume: async () => {
+      const plan = consumptionPlan(entry, Array.from(actor.items?.contents ?? actor.items ?? []));
+      if (!plan) return false;
+      try {
+        const updates = plan.filter((op) => !op.delete).map((op) => ({ _id: op.id, "system.quantity": op.quantity }));
+        const deletes = plan.filter((op) => op.delete).map((op) => op.id);
+        if (updates.length) await actor.updateEmbeddedDocuments("Item", updates);
+        if (deletes.length) await actor.deleteEmbeddedDocuments("Item", deletes);
+        return true;
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1744: consuming for ${item.name} failed:`, err?.message);
+        return false;
+      }
+    },
+    removeStale: async () => {
+      const stale = (actor.itemTypes?.effect ?? []).filter((e) => e.flags?.[MODULE_ID]?.[GATED_SELF_FLAG] === entry.abilitySlug).map((e) => e.id);
+      if (stale.length) await actor.deleteEmbeddedDocuments("Item", stale);
+    },
+    createEffect: async (source) => {
+      try {
+        await actor.createEmbeddedDocuments("Item", [source]);
+        return true;
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1744: applying ${item.name}'s effect failed:`, err?.message);
+        return false;
+      }
+    },
+    heal: (formula) => applyNpcSelfHeal(combatant, item, { params: { formula } }),
+  };
+  return applyGatedSelf({ item, entry }, deps);
 }
 
 /** #1684: applies a reviewed drain (npc-drain-apply.mjs holds the logic; this builds its deps from the module's helpers). */
