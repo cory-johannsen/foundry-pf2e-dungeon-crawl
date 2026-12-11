@@ -35,11 +35,10 @@ describe("expandOptions", () => {
     expect(expandOptions(wicked(), { critical: false }).map((o) => o.key)).toEqual(["drainBlood", "drainVitality"]);
     expect(expandOptions(wicked()).map((o) => o.key)).toEqual(["drainBlood", "drainVitality"]);
   });
-  it("adds `both` (every option id) after a critical hit", () => {
+  it("offers only `both` (every option id) after a critical hit: every printed Wicked Bite says a critical hit applies both effects", () => {
     const out = expandOptions(wicked(), { critical: true });
-    expect(out.map((o) => o.key)).toEqual(["drainBlood", "drainVitality", "both"]);
-    expect(out.at(-1).optionIds).toEqual(["drainBlood", "drainVitality"]);
-    expect(out[0]).toEqual({ key: "drainBlood", label: "Drain Blood", optionIds: ["drainBlood"] });
+    expect(out.map((o) => o.key)).toEqual(["both"]);
+    expect(out[0].optionIds).toEqual(["drainBlood", "drainVitality"]);
   });
   it("a debilitation never has `both`", () => {
     expect(expandOptions(debil(), { critical: true }).map((o) => o.key)).toEqual(["speed", "enfeebled", "offGuard"]);

@@ -153,11 +153,11 @@ describe('Wicked Bite is offered only right after a damaging jaws Strike', () =>
     expect(out[0].summary).toContain('Drained 1 and the user regains 10 HP');
     expect(out[1].summary).toContain('Enfeebled 1');
   });
-  it('after a critical jaws hit: a both-effects candidate too', async () => {
+  it('after a critical jaws hit: only the both-effects candidate', async () => {
     const item = realItem('Urdefhan Hunter');
     const out = chooseOnes(await offered(world(item, { log: logOf(ev({ outcome: 'criticalSuccess' })) })));
-    expect(out.map((e) => e.effect)).toEqual(['drainBlood', 'drainVitality', 'both']);
-    expect(out[2].summary).toContain('one save for both');
+    expect(out.map((e) => e.effect)).toEqual(['both']);
+    expect(out[0].summary).toContain('one save for both');
   });
   it('is not offered after a miss, a claw Strike, a Strike that dealt no damage, a Stride between, or with no history', async () => {
     const item = realItem('Urdefhan Blood Mage');
@@ -187,6 +187,14 @@ describe('Wicked Bite is offered only right after a damaging jaws Strike', () =>
     const item = realItem('Kharostan');
     expect(await offered(world(item, { log: logOf(ev()) }))).toEqual([]);
   });
+  it('after a critical jaws hit the vocabulary and the picked candidates carry only the both-effects option', async () => {
+    const item = realItem('Urdefhan Blood Mage');
+    const entries = await offered(world(item, { log: logOf(ev({ outcome: 'criticalSuccess' })) }));
+    const vocab = buildNpcSelfVocabulary({ npcSelfEntries: entries });
+    expect(vocab.map((v) => v.effect)).toEqual(['both']);
+    const candidates = buildNpcSelfCandidates({ npcSelfVocabulary: vocab, picks: [{ type: 'npcSelf', slug: vocab[0].slug, targetId: 'f1' }] });
+    expect(candidates.map((c) => c.effect)).toEqual(['both']);
+  });
   it('every Wicked Bite requirement text is offered with its own DC', async () => {
     const want = { Khurfel: 28, 'Urdefhan Blood Mage': 26, 'Urdefhan Death Scout': 24, 'Urdefhan Lasher': 25, Vischari: 25, 'Urdefhan Dominator': 33, 'Urdefhan High Tormentor': 29, 'Urdefhan Hunter': 32, 'Urdefhan High Tormentor (PFS 4-11)': 29 };
     for (const [actor, dc] of Object.entries(want)) {
@@ -198,12 +206,12 @@ describe('Wicked Bite is offered only right after a damaging jaws Strike', () =>
   });
   it('the vocabulary and the picked candidates carry one candidate per option with distinct ids', async () => {
     const item = realItem('Urdefhan Blood Mage');
-    const entries = await offered(world(item, { log: logOf(ev({ outcome: 'criticalSuccess' })) }));
+    const entries = await offered(world(item, { log: logOf(ev()) }));
     const vocab = buildNpcSelfVocabulary({ npcSelfEntries: entries });
-    expect(vocab.map((v) => v.effect)).toEqual(['drainBlood', 'drainVitality', 'both']);
+    expect(vocab.map((v) => v.effect)).toEqual(['drainBlood', 'drainVitality']);
     const candidates = buildNpcSelfCandidates({ npcSelfVocabulary: vocab, picks: [{ type: 'npcSelf', slug: vocab[0].slug, targetId: 'f1' }] });
-    expect(new Set(candidates.map((c) => c.id)).size).toBe(3);
-    expect(candidates.map((c) => c.effect)).toEqual(['drainBlood', 'drainVitality', 'both']);
+    expect(new Set(candidates.map((c) => c.id)).size).toBe(2);
+    expect(candidates.map((c) => c.effect)).toEqual(['drainBlood', 'drainVitality']);
     expect(candidates.every((c) => c.family === 'chooseOne' && c.targetId === 'f1')).toBe(true);
   });
 });

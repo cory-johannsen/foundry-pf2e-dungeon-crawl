@@ -278,10 +278,10 @@ describe("Kharostan's Wicked Bite", () => {
     expect(seen[0].candidates[0].summary).toContain('DC 37 Fortitude');
     expect(seen[0].candidates[0].summary).toContain('Doomed 1 and Drained 1 and the user regains 20 HP');
   });
-  it('after a critical jaws hit: both too', async () => {
+  it('after a critical jaws hit: only both', async () => {
     const w = world(realItem('Kharostan'));
     await strikeHit(w, { ...jaws, outcome: 'criticalSuccess', answer: declineAnswer });
-    expect(ids().map((i) => i.split(':').at(-1))).toEqual(['drainBlood', 'drainVitality', 'both', 'decline']);
+    expect(ids().map((i) => i.split(':').at(-1))).toEqual(['both', 'decline']);
   });
   it.each([
     ['a claw hit', { limb: 'claw' }],
@@ -385,7 +385,7 @@ describe('rollAndApplyStrike emits the limb, outcome and damage with the hit', (
       s.critical = vi.fn(async () => roll);
       a.actor.system.actions = [s];
       await rollAndApplyStrike(combat, a, t);
-      expect(emitted.map((c) => c.option.key)).toEqual(['drainBlood', 'drainVitality', 'both']);
+      expect(emitted.map((c) => c.option.key)).toEqual(['both']);
       expect(emitted[0]).toMatchObject({ limb: 'jaws', outcome: 'criticalSuccess', damaged: 9, trigger: 'ownStrikeHit' });
     } finally {
       setOwnEventDeps(null);

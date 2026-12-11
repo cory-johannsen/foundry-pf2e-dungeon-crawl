@@ -131,9 +131,9 @@ describe("Wicked Bite: DCs, heal amounts and conditions equal the item's own tex
       }
     }
   });
-  it("a critical hit offers both (one save) and no non-critical hit does", () => {
+  it("a critical hit offers only both (one save) and no non-critical hit offers it", () => {
     const e = entryOf("Urdefhan Hunter");
-    expect(expandOptions(e, { critical: true }).map((o) => o.key)).toEqual(["drainBlood", "drainVitality", "both"]);
+    expect(expandOptions(e, { critical: true }).map((o) => o.key)).toEqual(["both"]);
     expect(expandOptions(e).map((o) => o.key)).toEqual(["drainBlood", "drainVitality"]);
   });
 });
