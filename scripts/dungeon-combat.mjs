@@ -13132,7 +13132,10 @@ export async function applyConditionWithReactions(combat, target, condition, { s
   }
   moduleConditionDepth++;
   try {
-    return await applyNpcAbilityCondition(target.actor, condition);
+    // #1784: a condition that carries a `sourceFamily` is also flagged with the applying creature's
+    // actor id, so a later use can tell "drained by THIS creature's gaze" from another Drained.
+    const tagged = condition.sourceFamily && source?.actor?.id ? { ...condition, sourceActorId: source.actor.id } : condition;
+    return await applyNpcAbilityCondition(target.actor, tagged);
   } finally {
     moduleConditionDepth--;
   }
@@ -25213,12 +25216,12 @@ function statisticModifier(statistic) {
 /** #915: PF2e never stacks a valued condition -- "you take the higher
  * value" -- whereas actor.increaseCondition(slug, {value}) adds to an
  * existing one. Returns whether anything changed. */
-async function applyNpcAbilityCondition(actor, { slug, value, sourceFamily = null }) {
+async function applyNpcAbilityCondition(actor, { slug, value, sourceFamily = null, sourceActorId = null }) {
   const existing = actor.getCondition?.(slug) ?? null;
   if (value == null) {
     if (existing) return false;
     const made = await actor.increaseCondition(slug);
-    await tagConditionSource(made, sourceFamily);
+    await tagConditionSource(made, sourceFamily, sourceActorId);
     return true;
   }
   const current = existing?.value ?? 0;
@@ -25226,7 +25229,7 @@ async function applyNpcAbilityCondition(actor, { slug, value, sourceFamily = nul
   const made = await actor.increaseCondition(slug, { value: existing ? value - current : value });
   // #1607: only a condition item this call created is tagged; one it merely
   // raised (an existing, possibly spell-made Slowed) is never retro-tagged.
-  if (!existing) await tagConditionSource(made, sourceFamily);
+  if (!existing) await tagConditionSource(made, sourceFamily, sourceActorId);
   return true;
 }
 
@@ -25234,10 +25237,12 @@ async function applyNpcAbilityCondition(actor, { slug, value, sourceFamily = nul
  * family that applied it (`flags.pf2e-dungeon-crawl.sourceFamily`), so a later
  * save can tell this ability's condition from any other. The tag lives on the
  * condition, so it lapses with it. */
-async function tagConditionSource(item, sourceFamily) {
+async function tagConditionSource(item, sourceFamily, sourceActorId = null) {
   if (!sourceFamily || !item) return;
   try {
     await item.setFlag(MODULE_ID, "sourceFamily", sourceFamily);
+    // #1784: and the creature that applied it (flags.pf2e-dungeon-crawl.sourceActorId).
+    if (sourceActorId) await item.setFlag(MODULE_ID, "sourceActorId", sourceActorId);
   } catch (err) {
     console.error(`${MODULE_ID} | #1607: tagging ${item.slug ?? "condition"} failed:`, err?.message);
   }

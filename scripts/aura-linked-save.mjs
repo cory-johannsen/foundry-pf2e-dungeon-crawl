@@ -15,6 +15,14 @@ const SECONDS_PER_ROUND = 6;
 
 const effectsOf = (actor) => Array.from(actor?.itemTypes?.effect ?? []);
 
+/**
+ * #1784: the module flags a condition item carries when an aura-linked ability created it
+ * (`flags.pf2e-dungeon-crawl.sourceFamily` since #1607, `sourceActorId` since #1784: the actor id
+ * of the creature that applied it). Pure readers; null for an unflagged condition.
+ */
+export const sourceFamilyOf = (conditionItem) => conditionItem?.flags?.[MODULE_ID]?.sourceFamily ?? null;
+export const sourceActorOf = (conditionItem) => conditionItem?.flags?.[MODULE_ID]?.sourceActorId ?? null;
+
 /** Whether `effect` is the `auraSlug` aura's effect applied by `source`
  * (matched on the module flags the aura marker carries, token first, then
  * actor). */
