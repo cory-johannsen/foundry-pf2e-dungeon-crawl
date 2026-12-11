@@ -19,8 +19,8 @@
   },
   "shapeCounts": {
     "characterLinkedEffect": 8,
-    "conditionalRider": 42,
-    "handledElsewhere": 133,
+    "conditionalRider": 29,
+    "handledElsewhere": 146,
     "multiStep": 14,
     "notSelfBuff": 97,
     "requirementPredicate": 57,
@@ -48,9 +48,8 @@
       {
         "ability": "Wicked Bite",
         "creatureCount": 10,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1701
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Drink Essence",
@@ -322,9 +321,8 @@
       {
         "ability": "Debilitating Strike",
         "creatureCount": 2,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1701
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Demon-Touched Weapon",
@@ -1867,9 +1865,8 @@
       {
         "ability": "Precise Debilitations",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1701
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Primal Sink",
@@ -1933,7 +1930,7 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1701
+        "ticket": 2051
       },
       {
         "ability": "Rebuild",
@@ -2451,7 +2448,10 @@
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1758
+        "tickets": [
+          1758,
+          2051
+        ]
       },
       {
         "ability": "Water Healing",
@@ -2614,7 +2614,6 @@
     "Crush Chitin": 1684,
     "Damned Restoration": 1759,
     "Davai!": 1760,
-    "Debilitating Strike": 1701,
     "Defensive Slam": 1747,
     "Denounce": 1760,
     "Devour Soul": {
@@ -2720,7 +2719,6 @@
     "Pinpoint Weakness": 1760,
     "Plunderer's Command": 1759,
     "Pray to the Rotting God": 1747,
-    "Precise Debilitations": 1701,
     "Prepare Fangs": 1758,
     "Primal Sink": {
       "neverOffered": "its trigger is a save against a primal effect, and the module holds no primal trait on an effect, so the trigger cannot be evaluated"
@@ -2731,7 +2729,7 @@
       "neverOffered": "only in the Lower Vault of Droskar's Crucible (a named location)"
     },
     "Raise Defenses": 1759,
-    "Read the Cards": 1701,
+    "Read the Cards": 2051,
     "Rebuild": 1744,
     "Recalibrate": 1747,
     "Recount Epic": 1758,
@@ -2813,9 +2811,11 @@
     },
     "Vitality of Hell": 1759,
     "Wallow": 1744,
-    "Warning Hoot": 1758,
+    "Warning Hoot": [
+      1758,
+      2051
+    ],
     "Water Healing": 1744,
-    "Wicked Bite": 1701,
     "Word of Advice": 1759,
     "Word of Caution": 1759,
     "Word of Heroism": 1759,
@@ -2893,8 +2893,11 @@
       "ability": "Wicked Bite",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "chooseOne"
+      ]
     },
     {
       "creature": "Morlock Engineer",
@@ -2947,32 +2950,44 @@
       "ability": "Wicked Bite",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "chooseOne"
+      ]
     },
     {
       "creature": "Urdefhan Death Scout",
       "ability": "Wicked Bite",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "chooseOne"
+      ]
     },
     {
       "creature": "Urdefhan Lasher",
       "ability": "Wicked Bite",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "chooseOne"
+      ]
     },
     {
       "creature": "Vischari",
       "ability": "Wicked Bite",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "chooseOne"
+      ]
     },
     {
       "creature": "Voidglutton",
@@ -3036,8 +3051,11 @@
       "ability": "Precise Debilitations",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "chooseOne"
+      ]
     },
     {
       "creature": "Vaklish",
@@ -3950,8 +3968,11 @@
       "ability": "Wicked Bite",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "chooseOne"
+      ]
     },
     {
       "creature": "Mistress Dusklight",
@@ -3998,8 +4019,11 @@
       "ability": "Wicked Bite",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "chooseOne"
+      ]
     },
     {
       "creature": "Urdefhan High Tormentor",
@@ -4014,16 +4038,22 @@
       "ability": "Wicked Bite",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "chooseOne"
+      ]
     },
     {
       "creature": "Urdefhan Hunter",
       "ability": "Wicked Bite",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "chooseOne"
+      ]
     },
     {
       "creature": "Urushil",
@@ -4115,8 +4145,11 @@
       "ability": "Debilitating Strike",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "chooseOne"
+      ]
     },
     {
       "creature": "Takatorra (Daitengu Form)",
@@ -4348,8 +4381,11 @@
       "ability": "Debilitating Strike",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "chooseOne"
+      ]
     },
     {
       "creature": "Ulat-Kini Scout",
@@ -7045,8 +7081,11 @@
       "ability": "Wicked Bite",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "chooseOne"
+      ]
     },
     {
       "creature": "Veteran Vermlek",

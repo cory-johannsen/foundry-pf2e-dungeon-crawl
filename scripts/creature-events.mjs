@@ -9,7 +9,7 @@
 //
 //   CreatureLog = { current: Event[], previous: Event[], heldHpAtTurnEnd: { [creatureId]: hp } }
 //   Event = { round, index, worldTime, kind: "strike" | "move" | "ability" | "cast" | "other", name,
-//             outcome?, targetIds, damagedIds, limb?, move?: { mode, feet } }
+//             outcome?, targetIds, damagedIds, limb?, targetOffGuard?, move?: { mode, feet } }
 //
 // Everything above the flag helpers is pure.
 
@@ -22,7 +22,7 @@ export const emptyLog = () => ({ current: [], previous: [], heldHpAtTurnEnd: {} 
 
 const slug = (value) => String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 // Matches npc-strike-shapes.mjs's limb comparison, so both predicates agree.
-const normLimb = (value) => String(value ?? "").toLowerCase().replace(/[-_]+/g, " ").replace(/s\b/g, "").trim();
+export const normLimb = (value) => String(value ?? "").toLowerCase().replace(/[-_]+/g, " ").replace(/s\b/g, "").trim();
 
 const STRIKE_TYPES = new Set(["strike", "multiStrike", "npcStrike"]);
 const ABILITY_TYPES = new Set(["npcAbility", "breathWeapon", "npcSelf", "feat", "areaMove", "npcSummon", "solidifyMist", "escapeMist"]);
@@ -59,6 +59,8 @@ export function buildEvent(candidate, executionResult, { round = 0, index = 0, w
       targetIds: unique([last.targetId]),
       damagedIds: hit && last.damaged !== false ? unique([last.targetId]) : [],
       ...(last.slug ? { limb: last.slug } : {}),
+      // #1701: whether the target was Off-Guard when the Strike hit (read before the damage); absent when unknown.
+      ...(typeof last.targetOffGuard === "boolean" ? { targetOffGuard: last.targetOffGuard } : {}),
     };
   }
   if (executionResult == null || executionResult.skipped) return null;
@@ -126,6 +128,8 @@ export function lastActionWas(log, predicate, { conditionsOf = null, traitsOf = 
       const conditions = typeof conditionsOf === "function" ? conditionsOf(targetId) : null;
       if (!conditions || ![...conditions].includes(p.target.condition)) return false;
     }
+    // #1701: the Strike's target was Off-Guard when it was hit (an unknown state is not Off-Guard).
+    if (p.target.offGuardAtHit === true && last.targetOffGuard !== true) return false;
     if (p.target.trait !== undefined) {
       const traits = typeof traitsOf === "function" ? traitsOf(targetId) : null;
       if (!traits || ![...traits].includes(p.target.trait)) return false;
@@ -189,10 +193,11 @@ export function predicateProblems(p) {
       if (p.nonCantrip !== undefined && p.kind !== "cast") out.push(`lastActionWas: nonCantrip needs kind "cast"`);
       if (p.target !== undefined) {
         const t = p.target;
-        if (t === null || typeof t !== "object" || Array.isArray(t) || !(t.condition !== undefined || t.trait !== undefined)) out.push("lastActionWas: target needs a condition or trait");
+        if (t === null || typeof t !== "object" || Array.isArray(t) || !(t.condition !== undefined || t.trait !== undefined || t.offGuardAtHit !== undefined)) out.push("lastActionWas: target needs a condition, trait or offGuardAtHit");
         else {
-          for (const k of Object.keys(t)) if (!["condition", "trait"].includes(k)) out.push(`lastActionWas: unknown target field ${JSON.stringify(k)}`);
+          for (const k of Object.keys(t)) if (!["condition", "trait", "offGuardAtHit"].includes(k)) out.push(`lastActionWas: unknown target field ${JSON.stringify(k)}`);
           for (const k of ["condition", "trait"]) if (t[k] !== undefined && !isStr(t[k])) out.push(`lastActionWas: target.${k} must be a non-empty string`);
+          if (t.offGuardAtHit !== undefined && t.offGuardAtHit !== true) out.push("lastActionWas: target.offGuardAtHit must be true"); // #1701
         }
       }
       const given = Object.keys(p).filter((k) => k !== "type");

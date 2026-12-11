@@ -20,6 +20,7 @@ import { LEFT_OUT as OWN_STATE_LEFT_OUT } from "../scripts/npc-own-state.mjs";
 import { rageEntryFor } from "../scripts/npc-rage.mjs"; // #1668
 import { LEFT_OUT as NEARBY_LEFT_OUT } from "../scripts/npc-nearby-creature.mjs"; // #1687
 import { matchRiderEntry, LEFT_OUT as RIDER_LEFT_OUT } from "../scripts/npc-spell-weapon-riders.mjs"; // #1700
+import { matchChooseOneEntry } from "../scripts/npc-choose-one.mjs"; // #1701
 
 const PARSERS = {
   summon: parseSummonAbility,
@@ -227,11 +228,10 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Grasping Tendrils": 1702,
   "Restorative Familiar": 1702,
   "Fungal Possession": 1702,
-  "Wicked Bite": 1701, // #1688 built none of it (the table has no Wicked Bite entry)
-  "Debilitating Strike": 1701,
-  "Precise Debilitations": 1701,
-  "Read the Cards": 1701,
-  "Warning Hoot": 1758, // #1699: its initiative-timing trigger never reaches resolveReactions; the ally buff is #1758 (pointer comment on #1590)
+  // #1701: Wicked Bite, Debilitating Strike and Precise Debilitations are built (the choose-one table); Read the Cards
+  // and Warning Hoot (initiative-timing free actions) are the follow-up #2051, and Warning Hoot's ally buff stays #1758.
+  "Read the Cards": 2051,
+  "Warning Hoot": [1758, 2051], // #1699: its initiative-timing trigger never reaches resolveReactions; the ally buff is #1758 (pointer comment on #1590)
   // #1688: abilities the event-history table reviewed and left out, each with its reason.
   // #1686: own-state abilities reviewed and never offered (the others left out are re-pointed above).
   ...Object.fromEntries(OWN_STATE_LEFT_OUT.filter((x) => x.neverOffered || ['Commanding Draw', 'Black Cat Curse'].includes(x.name)).map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),
@@ -306,7 +306,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser
  * that throws counts as not matching. */
-export function handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable) {
+export function handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable) {
   const handlers = [];
   for (const [name, parse] of Object.entries(PARSERS)) {
     try {
@@ -362,6 +362,13 @@ export function handlersFor(item, proseEntries, undyingTable, eventTable, trigge
   // #1684: the reviewed drain table (scripts/npc-drain.mjs) offers Drink Blood, Drink Essence and Slurp Blood per victim.
   try {
     if (drainEntryFor(item, drainTable)) handlers.push("drain");
+  } catch {
+    // not matched
+  }
+  // #1701: the reviewed choose-one table (Wicked Bite, Debilitating Strike, Precise Debilitations) offers one
+  // candidate per option, by the creature event log or as a Strike-hit decision reaction.
+  try {
+    if (matchChooseOneEntry(chooseOneTable, item)) handlers.push("chooseOne");
   } catch {
     // not matched
   }
@@ -434,8 +441,8 @@ const PATTERNS = [
 
 /** Why `parseSelfAbility` does not offer `item`. Ordered: handledElsewhere,
  * then the pattern table; `unclassified` only if nothing matched. */
-export function classifyRemainder(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable) {
-  const handlers = handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable);
+export function classifyRemainder(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable) {
+  const handlers = handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable);
   if (handlers.length) return { shape: "handledElsewhere", blockedBy: null, handlers };
   const html = String(item?.system?.description?.value ?? "");
   const text = renderPlain(html);
@@ -454,7 +461,7 @@ export function classifyRemainder(item, proseEntries, undyingTable, eventTable, 
 /** One golden-audit row for a slice entry. Offered rows carry the family and
  * the deterministic summary the reasoning model sees; not-offered rows carry
  * the classifier's shape (and handlers, when another parser claims them). */
-export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable) {
+export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable) {
   const descriptor = parseSelfAbility(entry.item);
   const base = { creature: entry.actor, ability: entry.name };
   if (descriptor) {
@@ -464,7 +471,7 @@ export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerT
     const rageEntry = descriptor.family === "rage" ? rageEntryFor(entry.item) : null;
     return { ...base, family: descriptor.family, summary: describeNpcSelfAbility(descriptor, { ...(timedEntry ? { timedEntry } : {}), ...(rageEntry ? { rageEntry } : {}) }) };
   }
-  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable);
+  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable);
   return { ...base, family: null, summary: null, shape, blockedBy, ...(handlers ? { handlers } : {}) };
 }
 

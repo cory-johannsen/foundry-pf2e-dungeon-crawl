@@ -13,6 +13,7 @@ import { validateDrainTable } from '../scripts/npc-drain.mjs';
 import { validateEventTable, LEFT_OUT as EVENT_LEFT_OUT } from '../scripts/npc-event-history.mjs';
 import { validateTriggerTable, LEFT_OUT as TRIGGER_LEFT_OUT } from '../scripts/npc-trigger-abilities.mjs';
 import { validateRiderTable, LEFT_OUT as RIDER_LEFT_OUT } from '../scripts/npc-spell-weapon-riders.mjs';
+import { validateChooseOneTable, LEFT_OUT as CHOOSE_ONE_LEFT_OUT } from '../scripts/npc-choose-one.mjs'; // #1701
 import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, SCREEN_ABILITY_TICKETS, UNMODELED_TARGET_GROUPS, isOwned } from '../tools/npc-self-audit.mjs';
 
 // #934: the spec's data-driven coverage audit. The fixture is every active
@@ -68,7 +69,9 @@ const nearbyTable = validateNearbyTable(JSON.parse(readFileSync(new URL('../data
 const riderTable = validateRiderTable(JSON.parse(readFileSync(new URL('../data/npc-spell-weapon-riders.json', import.meta.url), 'utf8'))).entries;
 // #1684: the reviewed drain table.
 const drainTable = validateDrainTable(JSON.parse(readFileSync(new URL('../data/npc-drain-abilities.json', import.meta.url), 'utf8'))).entries;
-const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable));
+// #1701: the reviewed choose-one table (Wicked Bite, Debilitating Strike, Precise Debilitations).
+const chooseOneTable = validateChooseOneTable(JSON.parse(readFileSync(new URL('../data/npc-choose-one-abilities.json', import.meta.url), 'utf8'))).entries;
+const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable));
 if (process.env.UPDATE_NPC_SELF_AUDIT) {
   let existingTickets = {};
   let existingAbilityTickets = SCREEN_ABILITY_TICKETS;
@@ -148,12 +151,12 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
 
   it('the conditionalRider abilities each name their owners (#1587)', () => {
     const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'conditionalRider').map((r) => r.ability))];
-    expect(abilities).toHaveLength(27); // #1688: seven, #1699: six and #1700: seven moved to handledElsewhere
+    expect(abilities).toHaveLength(24); // #1688: seven, #1699: six, #1700: seven and #1701: three moved to handledElsewhere
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
-    expect(t['Wicked Bite']).toBe(1701); // #1688 built none of it: Wicked Bite stays with #1701
-    expect(t['Warning Hoot']).toBe(1758); // #1699: the initiative trigger is out of scope; the ally buff is #1758
-    expect(t['Precise Debilitations']).toBe(1701);
+    expect(t['Wicked Bite']).toBeUndefined(); // #1701: handled by the choose-one table
+    expect(t['Warning Hoot']).toEqual([1758, 2051]); // #1699: the ally buff is #1758; #1701: the initiative-timing follow-up is #2051
+    expect(t['Precise Debilitations']).toBeUndefined(); // #1701
     expect(t.Thrash).toBe(1613);
     expect(t['Inspiring Display']).toBe(1758);
     expect(t['Rime Shield']).toBeUndefined(); // #1688: handled by the event-history family
@@ -351,13 +354,23 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(TRIGGER_LEFT_OUT.map((x) => x.name).sort()).toEqual(['Absorb Sin', 'Ancestral Response', 'Chemical Fertilizer', 'Primal Sink', 'Recovery', "Shelyn's Thanks"]);
     for (const { name, reason } of TRIGGER_LEFT_OUT) expect(golden.abilityTickets[name], name).toEqual({ neverOffered: reason });
     const t = golden.abilityTickets;
-    expect(t['Warning Hoot']).toBe(1758);
-    expect(t['Read the Cards']).toBe(1701);
+    expect(t['Warning Hoot']).toEqual([1758, 2051]);
+    expect(t['Read the Cards']).toBe(2051); // #1701: the initiative-timing follow-up
     expect(t['Blood Soak']).toBe(1699); // unmodeledTarget group H still owns it
     expect(t.Bloodletting).toBe(1688);
     expect(t['Unleash Psyche']).toBe(1701);
-    expect(t['Debilitating Strike']).toBe(1701);
-    expect(t['Precise Debilitations']).toBe(1701);
+    expect(t['Debilitating Strike']).toBeUndefined(); // #1701: handled by the choose-one table
+    expect(t['Precise Debilitations']).toBeUndefined();
+  });
+
+  it('Wicked Bite, Debilitating Strike and Precise Debilitations are handledElsewhere (13 rows); the left-out ones keep their owners (#1701)', () => {
+    const built = liveRows.filter((r) => ['Wicked Bite', 'Debilitating Strike', 'Precise Debilitations'].includes(r.ability));
+    expect(built).toHaveLength(13);
+    for (const r of built) expect(r, `${r.creature}: ${r.ability}`).toMatchObject({ family: null, shape: 'handledElsewhere', handlers: ['chooseOne'] });
+    expect(CHOOSE_ONE_LEFT_OUT.map((x) => [x.name, x.ticket])).toEqual([['Read the Cards', 2051], ['Warning Hoot', 2051], ['Unleash Psyche', undefined]]);
+    for (const name of ['Read the Cards', 'Warning Hoot', 'Unleash Psyche']) {
+      expect(liveRows.filter((r) => r.ability === name).every((r) => r.family === null && r.shape !== 'handledElsewhere'), name).toBe(true);
+    }
   });
 
   it('the seven left-out event-history abilities stay never-offered with the table reasons (#1688)', () => {

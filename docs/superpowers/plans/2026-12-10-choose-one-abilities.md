@@ -54,12 +54,12 @@
 - Produces (pure): `expandOptions(entry, { critical: boolean }): Option[]` (each `{ key, label, optionIds }`; `both` only when critical); `outcomeFor(option, degree): { conditions: [{ slug, value, durationSeconds? }], heal: number }` (Drain Blood / Drain Vitality tables per entry; success and critical success empty); `higherConditionValue(current, wanted): number` (the value to apply, never lower); `debilitationEffectSource(option, { sourceActorUuid, itemName }): object | { condition: slug, value }`; `validateChooseOneTable(raw)`, `matchChooseOneEntry(entries, item)`, `loadChooseOneTable()`, `getChooseOneTable()`, `setChooseOneTable(entries)` (shape of `scripts/npc-swallow.mjs`).
 - Entry: `{ key, name, descriptionHash, kind: "wickedBite" | "debilitation", cost, requirements: Predicate[], trigger?: "ownStrikeHit", save?: { stat: "fortitude", dc, traits?: string[] }, options: [{ key, label, drainBlood?: { failure: Effect, criticalFailure: Effect }, drainVitality?: {...}, debilitation?: { effectUuid? | condition: { slug, value }, durationUntil: "endOfNextTurn" } }], frequency?: "item", reviewer, fixture: { name, cost, descriptionHash } }`.
 
-- [ ] **Step 1: Verify the effect shape live and record it.** With the `foundry-rest` skill (read-only), confirm on the live world's pf2e 8.7.2 that an effect with an in-memory `GrantItem` of Enfeebled and `alterations: [{ mode: "override", property: "badge-value", value: 2 }]` yields Enfeebled 2 and that the effect's `turn-end` expiry removes it; record the answer in the module's header comment. If it does not, the debilitations use `increaseCondition` plus `scheduleConditionRemoval`, and the 1-hour Enfeebled uses an effect with the condition's own `FlatModifier` rules (a –N status to attack, Fortitude, Reflex, Will, DCs the condition carries) copied from the installed condition item. Do not proceed until one of the two shapes is confirmed.
-- [ ] **Step 2: Write failing tests:** option expansion with and without a critical hit; `outcomeFor` for every degree of both Wicked Bite options and Kharostan's, and for a debilitation; `higherConditionValue(2, 1) = 2`, `(0, 1) = 1`; the validator rejects an unknown kind, a missing hash, a missing DC.
-- [ ] **Step 3: Run** `npx vitest run tests/npc-choose-one.test.mjs`. Expected: FAIL.
-- [ ] **Step 4: Implement** the exports.
-- [ ] **Step 5: Run** the same command. Expected: PASS.
-- [ ] **Step 6: Commit** `#1701: choose-one helpers`.
+- [x] **Step 1: Verify the effect shape live and record it.** With the `foundry-rest` skill (read-only), confirm on the live world's pf2e 8.7.2 that an effect with an in-memory `GrantItem` of Enfeebled and `alterations: [{ mode: "override", property: "badge-value", value: 2 }]` yields Enfeebled 2 and that the effect's `turn-end` expiry removes it; record the answer in the module's header comment. If it does not, the debilitations use `increaseCondition` plus `scheduleConditionRemoval`, and the 1-hour Enfeebled uses an effect with the condition's own `FlatModifier` rules (a –N status to attack, Fortitude, Reflex, Will, DCs the condition carries) copied from the installed condition item. Do not proceed until one of the two shapes is confirmed. *(Worker note: not run live, the worker was barred from touching a live world; the named fallback was built from machinery already proven in the module and the header of `scripts/npc-choose-one.mjs` says so. The 1-hour Enfeebled uses the condition plus the expiry store, not FlatModifier rules.)*
+- [x] **Step 2: Write failing tests:** option expansion with and without a critical hit; `outcomeFor` for every degree of both Wicked Bite options and Kharostan's, and for a debilitation; `higherConditionValue(2, 1) = 2`, `(0, 1) = 1`; the validator rejects an unknown kind, a missing hash, a missing DC.
+- [x] **Step 3: Run** `npx vitest run tests/npc-choose-one.test.mjs`. Expected: FAIL.
+- [x] **Step 4: Implement** the exports.
+- [x] **Step 5: Run** the same command. Expected: PASS.
+- [x] **Step 6: Commit** `#1701: choose-one helpers`.
 
 ### Task 2: Reviewed table and slice
 
@@ -71,11 +71,11 @@
 **Interfaces:**
 - Produces: one entry per distinct item text of Wicked Bite (the 10 distinct texts in `tests/fixtures/npc-self-ability-slice.json`; the 13 creature rows share them) and per distinct Debilitating Strike / Precise Debilitations text (7 texts: the slice has Nai Yan Fei, Thrune Agent and the Scarlet Triad Agent; Drandle Dreng and the Sizkmi items are read from the installed packs into `npc-choose-one-slice.json`, which holds `{ pack, actor, name, item }` for every accepted row).
 
-- [ ] **Step 1: Write failing tests:** each real item matches exactly its entry and a one-word change matches none; every DC, heal amount, Doomed/Drained/Enfeebled value and effect UUID equals the item's own `@Check` / `@Damage` / `@UUID` / text; each debilitation entry lists exactly the options its item lists, with the unbuildable ones present as `excluded: "<reason>"` and absent from the offered options; Read the Cards, Warning Hoot, Unleash Psyche and the Sizkmi passive rows have no entry and appear in a `LEFT_OUT` list with their reasons; the validator accepts the shipped table.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-choose-one-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Write the table** from the slice, reading each text; each `reviewer` records what the compendium effect carries.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1701: reviewed choose-one table`.
+- [x] **Step 1: Write failing tests:** each real item matches exactly its entry and a one-word change matches none; every DC, heal amount, Doomed/Drained/Enfeebled value and effect UUID equals the item's own `@Check` / `@Damage` / `@UUID` / text; each debilitation entry lists exactly the options its item lists, with the unbuildable ones present as `excluded: "<reason>"` and absent from the offered options; Read the Cards, Warning Hoot, Unleash Psyche and the Sizkmi passive rows have no entry and appear in a `LEFT_OUT` list with their reasons; the validator accepts the shipped table.
+- [x] **Step 2: Run** `npx vitest run tests/npc-choose-one-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Write the table** from the slice, reading each text; each `reviewer` records what the compendium effect carries.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1701: reviewed choose-one table`.
 
 ### Task 3: Requirement-gated candidates (Wicked Bite, Thrune Agent)
 
@@ -87,11 +87,11 @@
 - Consumes: Task 1 and 2 exports; #1688 `getCreatureLog`, `lastActionWas`.
 - Produces: vocabulary entries `family: "chooseOne"` with `entryKey`, `optionKey`, `targetId` (the last Strike's target), one per option plus `both` after a critical hit; `applyNpcChooseOne(...) : { performed, text, tone, target }`, which re-resolves the history and the target live, rolls `rollNpcAbilitySave(combatant, target, item, { save: "fortitude", dc, traits, rollOptions: [] })` once (once for `both`), applies `outcomeFor` (conditions through `higherConditionValue`, durations through the Task 1 shape, the heal through `applyNpcSelfHeal` with `{ params: { formula: String(heal) } }`), then posts the usage card and decrements an item `frequency` once.
 
-- [ ] **Step 1: Write failing tests:** the Wicked Bite and Thrune Agent Review Focus cases (offered only after the right history, one candidate per option, `both` only after a critical hit, every degree, necromancy trait on the roll options, a stale history or target aborting with nothing spent, the heal capped, a higher existing condition kept).
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-choose-one.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** it; the shared tail of `executeNpcSelfCandidate` (card, frequency, recharge) is reused, not copied.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-vocabulary.test.mjs tests/dungeon-combat-npc-self-execution.test.mjs tests/creature-events.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1701: offer Wicked Bite and Thrune Agent per option`.
+- [x] **Step 1: Write failing tests:** the Wicked Bite and Thrune Agent Review Focus cases (offered only after the right history, one candidate per option, `both` only after a critical hit, every degree, necromancy trait on the roll options, a stale history or target aborting with nothing spent, the heal capped, a higher existing condition kept).
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-choose-one.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** it; the shared tail of `executeNpcSelfCandidate` (card, frequency, recharge) is reused, not copied.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-vocabulary.test.mjs tests/dungeon-combat-npc-self-execution.test.mjs tests/creature-events.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1701: offer Wicked Bite and Thrune Agent per option`.
 
 ### Task 4: Trigger reactions (Kharostan, Debilitating Strike family)
 
@@ -103,11 +103,11 @@
 - Consumes: #1699 `collectOwnEventOptions`, `emitOwnEvent`; #1669's `decision` flag; Task 1 and 2.
 - Produces: for each qualifying hit one reaction option per buildable option of the creature's own entries; `decideReaction` picks one or declines; the executor applies the chosen debilitation (Task 1 shape) or the Wicked Bite option, refuses to apply the same debilitation from the same source twice, re-checks the target and the Off-Guard-before fact live, and spends no reaction.
 
-- [ ] **Step 1: Write failing tests:** the Debilitating Strike and Kharostan Review Focus cases; two options of one def have distinct candidate ids and an unmodified single option keeps its old id; a decline, a timeout and no service apply nothing; a second hit that turn does not stack the same debilitation; the reaction stays available afterwards.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-choose-one-reactions.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the id change, the defs, the collectors and the executors.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-reactions*.test.mjs tests/dungeon-combat-own-event-reactions.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1701: debilitation and Kharostan bite reactions`.
+- [x] **Step 1: Write failing tests:** the Debilitating Strike and Kharostan Review Focus cases; two options of one def have distinct candidate ids and an unmodified single option keeps its old id; a decline, a timeout and no service apply nothing; a second hit that turn does not stack the same debilitation; the reaction stays available afterwards.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-choose-one-reactions.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the id change, the defs, the collectors and the executors.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-reactions*.test.mjs tests/dungeon-combat-own-event-reactions.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1701: debilitation and Kharostan bite reactions`.
 
 ### Task 5: Audit, architecture and release
 
@@ -115,8 +115,8 @@
 - Modify: `tools/npc-self-audit.mjs` (`SCREEN_ABILITY_TICKETS`: the built Wicked Bite and Debilitating Strike rows leave #1701; Read the Cards and Warning Hoot point at the new initiative-timing ticket the specifier files; the excluded options are listed in the audit's notes), `tests/fixtures/npc-self-ability-audit.json` (regenerated), `docs/architecture.md`, `module.json`
 - Test: `tests/npc-self-audit.test.mjs`, `tests/npc-self-parse-coverage.test.mjs`
 
-- [ ] **Step 1: Write failing tests:** the built rows classify `handledElsewhere`; the left-out ones keep their reasons or owner.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the audit edits; regenerate the golden (`UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`) and review the diff (only these rows move). Run the `update-architecture-docs` skill (new `scripts/npc-choose-one.mjs`). Fetch `origin/main` and bump `module.json` past the highest version there. Comment on #1701 listing the excluded options and abilities with their reasons.
-- [ ] **Step 4: Run** the full suite once: `npx vitest run`. Expected: PASS (later rebases run only the targeted tests above).
-- [ ] **Step 5: Commit** `#1701: audit rows, architecture doc and version bump`. Open the PR with "Refs #1701, stays open"; after merge the ticket moves to `verification` for a live playtest of an Urdefhan's Wicked Bite after a jaws hit and a Scarlet Triad Agent's Hamstring.
+- [x] **Step 1: Write failing tests:** the built rows classify `handledElsewhere`; the left-out ones keep their reasons or owner.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-audit.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the audit edits; regenerate the golden (`UPDATE_NPC_SELF_AUDIT=1 npx vitest run tests/npc-self-parse-coverage.test.mjs`) and review the diff (only these rows move). Run the `update-architecture-docs` skill (new `scripts/npc-choose-one.mjs`). Fetch `origin/main` and bump `module.json` past the highest version there. Comment on #1701 listing the excluded options and abilities with their reasons.
+- [x] **Step 4: Run** the full suite once: `npx vitest run`. Expected: PASS (later rebases run only the targeted tests above).
+- [x] **Step 5: Commit** `#1701: audit rows, architecture doc and version bump`. Open the PR with "Refs #1701, stays open"; after merge the ticket moves to `verification` for a live playtest of an Urdefhan's Wicked Bite after a jaws hit and a Scarlet Triad Agent's Hamstring.

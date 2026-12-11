@@ -436,6 +436,32 @@ export const REACTION_DEFS = Object.freeze([
     policy: always,
     free: true,
   }),
+  // #1701: Debilitating Strike and Precise Debilitations (a Trigger text: the Strike hit an Off-Guard creature and
+  // dealt damage), and Kharostan's Wicked Bite (a Trigger text: a damaging jaws Strike): a free decision with one
+  // option per debilitation / drain, from the reviewed table (data/npc-choose-one-abilities.json). A requirement text
+  // (Thrune Agent, the other Wicked Bites) matches the row but offers nothing here: the creature event log offers it.
+  Object.freeze({
+    id: "debilitating-strike",
+    label: "Debilitating Strike",
+    match: /^(Debilitating Strike|Precise Debilitations)\b/i,
+    triggers: ["ownStrikeHit"],
+    kind: "debilitate",
+    priority: 5,
+    policy: always,
+    free: true,
+    decision: true,
+  }),
+  Object.freeze({
+    id: "kharostan-wicked-bite",
+    label: "Wicked Bite",
+    match: /^Wicked Bite\b/i,
+    triggers: ["ownStrikeHit"],
+    kind: "chooseOneStrike",
+    priority: 5,
+    policy: always,
+    free: true,
+    decision: true,
+  }),
   Object.freeze({
     id: "responsive-recovery",
     label: "Responsive Recovery",
@@ -899,10 +925,14 @@ export function acBonusTurnsHitToMiss(ctx, bonus) {
   return !isHitOutcome(degreeOfSuccess(total, dc + bonus, natural));
 }
 
-/** Candidate id for the agent-service reaction decision. */
-export function reactionCandidateId(defId, reactorId) {
-  return `reaction:${defId}:${reactorId}`;
+/** Candidate id for the agent-service reaction decision. #1701: an optional `optionKey` tells apart several
+ * options of one def (the debilitations of Debilitating Strike); without it the id is unchanged. */
+export function reactionCandidateId(defId, reactorId, optionKey = null) {
+  return optionKey ? `reaction:${defId}:${reactorId}:${optionKey}` : `reaction:${defId}:${reactorId}`;
 }
+
+/** #1701: the candidate id of one `{ def, option?, optionKey? }` entry of a decision. */
+const optionCandidateId = (o, reactorId) => reactionCandidateId(o.def.id, reactorId, o.option?.optionKey ?? o.optionKey ?? null);
 
 /** The highest-priority option whose deterministic policy says yes. A
  * `decision: true` def (#1669) is never a fallback: every fallback path
@@ -966,10 +996,10 @@ export async function decideReaction(
     // timeout) is the only source: never the policy or the agent service, so
     // a reaction is never used without an explicit Use. The prompt registry
     // owns the timeout, so no withTimeout here.
-    const byIdP = new Map(list.map((o) => [reactionCandidateId(o.def.id, reactorId), o]));
+    const byIdP = new Map(list.map((o) => [optionCandidateId(o, reactorId), o]));
     const candidatesP = [
       ...list.map((o) => ({
-        id: reactionCandidateId(o.def.id, reactorId),
+        id: optionCandidateId(o, reactorId),
         summary: describe ? describe(o) : `Use ${o.def.label}`,
       })),
       { id: "decline", summary: "Decline to react (keep the reaction for later this round)" },
@@ -989,10 +1019,10 @@ export async function decideReaction(
     const only = list[0];
     return { choice: safePolicy(only) ? only : null, source: "policy", rationale: null };
   }
-  const byId = new Map(list.map((o) => [reactionCandidateId(o.def.id, reactorId), o]));
+  const byId = new Map(list.map((o) => [optionCandidateId(o, reactorId), o]));
   const candidates = [
     ...list.map((o) => ({
-      id: reactionCandidateId(o.def.id, reactorId),
+      id: optionCandidateId(o, reactorId),
       summary: describe ? describe(o) : `Use ${o.def.label}`,
     })),
     { id: "decline", summary: "Decline to react (keep the reaction for later this round)" },
