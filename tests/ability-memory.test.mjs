@@ -6,12 +6,22 @@ import {
 import { __test__npcSelfRequirementHolds as holds } from '../scripts/dungeon-combat.mjs';
 
 // #1672: the per-combat ability memory store (a combat flag shaped like abilityRecharge).
+// Foundry's setFlag merges plain objects: a key missing from the new value is NOT deleted unless sent as a `-=key` marker.
 function fakeCombat() {
   const flags = {};
+  const merge = (dst, src) => {
+    const out = { ...dst };
+    for (const [k, v] of Object.entries(src)) {
+      if (k.startsWith('-=')) delete out[k.slice(2)];
+      else if (v && typeof v === 'object' && !Array.isArray(v)) out[k] = merge(out[k] ?? {}, v);
+      else out[k] = v;
+    }
+    return out;
+  };
   return {
     flags,
     getFlag: (_m, key) => flags[key],
-    setFlag: async (_m, key, value) => { flags[key] = value; },
+    setFlag: async (_m, key, value) => { flags[key] = merge(flags[key] ?? {}, value); },
     unsetFlag: async (_m, key) => { delete flags[key]; },
   };
 }
@@ -48,6 +58,17 @@ describe('ability memory store (#1672)', () => {
   it('tolerates a missing combat', async () => {
     expect(getAbilityMemory(null, 'c1', 'flay')).toBeNull();
     await clearAllAbilityMemory(null);
+  });
+});
+
+describe('clearing under Foundry merge semantics (#1672)', () => {
+  it('actually removes the key from the stored flag', async () => {
+    const combat = fakeCombat();
+    await setAbilityMemory(combat, 'c1', 'flay', 'succeeded');
+    await setAbilityMemory(combat, 'c1', 'other', 'x');
+    await clearAbilityMemory(combat, 'c1', 'flay');
+    expect(getAbilityMemory(combat, 'c1', 'flay')).toBeNull();
+    expect(getAbilityMemory(combat, 'c1', 'other')).toBe('x');
   });
 });
 

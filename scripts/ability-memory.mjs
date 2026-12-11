@@ -25,8 +25,8 @@ export async function setAbilityMemory(combat, combatantId, key, value) {
 export async function clearAbilityMemory(combat, combatantId, key) {
   const stored = combat?.getFlag?.(MODULE_ID, FLAG) ?? {};
   if (stored[combatantId]?.[key] === undefined) return;
-  const { [key]: _dropped, ...rest } = stored[combatantId];
-  await combat.setFlag(MODULE_ID, FLAG, { ...stored, [combatantId]: rest });
+  // setFlag merges objects, so a key left out is kept: send it as a `-=` marker to delete it.
+  await combat.setFlag(MODULE_ID, FLAG, { [combatantId]: { [`-=${key}`]: null } });
 }
 
 export async function clearAllAbilityMemory(combat) {
