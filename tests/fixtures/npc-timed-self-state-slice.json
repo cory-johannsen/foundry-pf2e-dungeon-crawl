@@ -1,5 +1,5 @@
 {
- "source": "pf2e 8.7.2 compiled packs (every NPC actor): action items named Ectoplasmic Form, Death Gasp, Shed Armor, Ride the Moonbeams, Forest Step or Shadow Step (#1743). Used as the table oracle and the audit population.",
+ "source": "pf2e 8.7.2 compiled packs (every NPC actor): action items named Ectoplasmic Form, Death Gasp, Shed Armor, Ride the Moonbeams, Forest Step or Shadow Step (#1743). Used as the table oracle and the audit population. Extended by #1747 with Harden Chitin, Crimson Shroud, Beseech the Spirits, Pray to the Rotting God, Recalibrate, Defensive Slam, Hunter's Precision, Imbue Righteousness, Monologue and Hobgoblin Phalanx.",
  "effects": {
   "5x0XpNftvx9uGbXt": {
    "name": "Effect: Death Gasp (Etioling)",
@@ -36,6 +36,166 @@
     "unit": "unlimited",
     "value": -1
    }
+  },
+  "kcsn4iCOkl9KaFQx": {
+   "name": "Effect: Harden Chitin",
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "rules": [
+    {
+     "exceptions": [
+      "mental",
+      "spirit"
+     ],
+     "key": "Resistance",
+     "type": "all-damage",
+     "value": 10
+    }
+   ]
+  },
+  "pzeGJHUdODOQslZO": {
+   "name": "Effect: Monologue",
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "badge": {
+    "type": "counter",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": "will",
+     "slug": "monologue-will",
+     "type": "status",
+     "value": "@item.badge.value"
+    },
+    {
+     "key": "FlatModifier",
+     "selector": "spell-damage",
+     "slug": "monologue-damage",
+     "type": "status",
+     "value": "2*@item.badge.value"
+    }
+   ]
+  },
+  "F9Wz99k6pXJYOfrC": {
+   "name": "Stance: Hunter's Precision",
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "rules": [
+    {
+     "category": "precision",
+     "diceNumber": 2,
+     "dieSize": "d8",
+     "key": "DamageDice",
+     "selector": "strike-damage"
+    },
+    {
+     "definition": [
+      "item:ranged"
+     ],
+     "key": "AdjustStrike",
+     "mode": "add",
+     "property": "range-increment",
+     "value": 20
+    },
+    {
+     "critical": true,
+     "damageType": "bleed",
+     "diceNumber": 2,
+     "dieSize": "d6",
+     "key": "DamageDice",
+     "predicate": [
+      {
+       "not": "item:category:unarmed"
+      }
+     ],
+     "selector": "strike-damage"
+    }
+   ]
+  },
+  "JSruXKRV7iJv8Se0": {
+   "name": "Effect: Beseech the Spirits",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 10
+   },
+   "rules": [
+    {
+     "key": "Sense",
+     "range": 60,
+     "selector": "lifesense"
+    },
+    {
+     "key": "GrantItem",
+     "uuid": "Compendium.pf2e.bestiary-ability-glossary-srd.Item.All-Around Vision"
+    }
+   ]
+  },
+  "iPk9Pphkq4Zuzvuj": {
+   "name": "Effect: Pray to the Rotting God",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": "attack",
+     "type": "status",
+     "value": 1
+    }
+   ]
+  },
+  "BsuYuFxE20mnRxbs": {
+   "name": "Effect: Defensive Slam",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  },
+  "5fQ0GU0sVIh1TzRA": {
+   "name": "Effect: Hobgoblin Phalanx",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
   }
  },
  "entries": [
@@ -793,6 +953,464 @@
        "uuid": "Compendium.pf2e.bestiary-ability-glossary-srd.Item.All-Around Vision"
       }
      ]
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "actor": "God Caller",
+   "name": "Beseech the Spirits",
+   "item": {
+    "type": "action",
+    "name": "Beseech the Spirits",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "primal"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day",
+      "value": 1
+     },
+     "selfEffect": {
+      "name": "Effect: Beseech the Spirits",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Beseech the Spirits"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p><hr /><p><strong>Effect</strong> The god caller reaches out to local entities for enhanced perception and perspective. The god caller gains lifesense 60 feet and all-around vision for 10 minutes. The god caller can't use this ability again until after propitiating the spirits during their next daily preparation.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "prey-for-death-bestiary",
+   "actor": "Saviya",
+   "name": "Crimson Shroud",
+   "item": {
+    "type": "action",
+    "name": "Crimson Shroud",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "healing",
+       "magical"
+      ]
+     },
+     "frequency": {
+      "max": 7,
+      "per": "day"
+     },
+     "selfEffect": {
+      "name": "Effect: Crimson Shroud",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Crimson Shroud"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> seven times a day</p><hr /><p><strong>Effect</strong> Saviya swathes herself in red mist for 1 minute, during which time she gains fast healing 9. She can Interact with the mist to gain a +1 circumstance bonus to AC until the beginning of her next turn. If she dies while Crimson Shroud is active, her body vanishes, leaving behind only her gear.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "prey-for-death-bestiary",
+   "actor": "Talaro",
+   "name": "Crimson Shroud",
+   "item": {
+    "type": "action",
+    "name": "Crimson Shroud",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "healing",
+       "magical"
+      ]
+     },
+     "frequency": {
+      "max": 5,
+      "per": "day"
+     },
+     "selfEffect": {
+      "name": "Effect: Crimson Shroud",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Crimson Shroud"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> five times per day</p><hr /><p><strong>Effect</strong> Talaro shrouds himself in a veil of red mist for 1 minute. While the shroud is active, he gains fast healing 7. He can Interact with his shroud, swirling it around himself to gain a +1 circumstance bonus to AC until the beginning of his next turn. If he dies while the shroud is active, his entire body vanishes into red mist, leaving behind only his gear.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-bestiary-3",
+   "actor": "Angazhani",
+   "name": "Defensive Slam",
+   "item": {
+    "type": "action",
+    "name": "Defensive Slam",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The angazhani uses their arms to defend themself while attacking. The angazhani Strikes once and gains a +2 circumstance bonus to AC until the start of their next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Defensive Slam]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "battlecry-bestiary",
+   "actor": "Zecui Horde",
+   "name": "Harden Chitin",
+   "item": {
+    "type": "action",
+    "name": "Harden Chitin",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Harden Chitin",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Harden Chitin"
+     },
+     "description": {
+      "value": "<p>The zecuis fuse their chitin into black metallic shells. The horde gains resistance 10 to all damage (except mental and spirit) until they next take a move action.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "actor": "Zecui",
+   "name": "Harden Chitin",
+   "item": {
+    "type": "action",
+    "name": "Harden Chitin",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The zecui fuses much of their chitin into a black metallic shell. They gain resistance 5 to all damage (except mental and spirit) until they next take a move action.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "option": "harden-chitin",
+       "toggleable": true
+      },
+      {
+       "exceptions": [
+        "mental",
+        "spirit"
+       ],
+       "key": "Resistance",
+       "predicate": [
+        "harden-chitin"
+       ],
+       "type": "all-damage",
+       "value": 5
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "battlecry-bestiary",
+   "actor": "Hobgoblin Veteran Regiment",
+   "name": "Hobgoblin Phalanx",
+   "item": {
+    "type": "action",
+    "name": "Hobgoblin Phalanx",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Hobgoblin Phalanx",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Hobgoblin Phalanx"
+     },
+     "description": {
+      "value": "<p>Many of the hobgoblins raise their shields to protect their allies. The regiment gains a +2 circumstance bonus to AC until the start of their next turn.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "actor": "Reynard Hawk",
+   "name": "Hunter's Precision",
+   "item": {
+    "type": "action",
+    "name": "Hunter's Precision",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "stance"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Stance: Hunter's Precision",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Stance: Hunter's Precision"
+     },
+     "description": {
+      "value": "<p>The hero hunter knows how to hunt and kill any game. While in this stance, all the hero hunter's Strikes deal an additional 2d8 precision damage, and the range increment for their ranged weapon Strikes is 20 feet longer than normal. If the hunter gets a critical hit with a weapon Strike, the target also takes 2d6 persistent bleed damage.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "actor": "Hero Hunter",
+   "name": "Hunter's Precision",
+   "item": {
+    "type": "action",
+    "name": "Hunter's Precision",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "stance"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Stance: Hunter's Precision",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Stance: Hunter's Precision"
+     },
+     "description": {
+      "value": "<p>The hero hunter knows how to hunt and kill any game. While in this stance, all the hero hunter's Strikes deal an additional 2d8 precision damage, and the range increment for their ranged weapon Strikes is 20 feet longer than normal. If the hunter gets a critical hit with a weapon Strike, the target also takes 2d6 persistent bleed damage.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "actor": "Demonbane Warrior",
+   "name": "Imbue Righteousness",
+   "item": {
+    "type": "action",
+    "name": "Imbue Righteousness",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "divine",
+       "holy"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": {
+      "name": "Effect: Imbue Righteousness",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Imbue Righteousness"
+     },
+     "description": {
+      "value": "<p>The warrior imbues a weapon they wield with holy energy. Until the start of their next turn, their Strikes with that weapon gain the holy trait and deal an additional 1d6 spirit damage to unholy creatures.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "actor": "Grachius Alazario",
+   "name": "Monologue",
+   "item": {
+    "type": "action",
+    "name": "Monologue",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "auditory",
+       "concentrate"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "selfEffect": {
+      "name": "Effect: Monologue",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Monologue"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> Grachius ceaselessly expounds upon the ongoing Hellish apocalypse and the futility of his enemies' efforts to stop it. He gains a +1 status bonus to Will saves and a +2 status bonus to damage rolls with his spells. Each time he takes this action again, the bonuses increase by 1 and 2, respectively. The monologue ends (and the bonuses are lost) if Grachius becomes unable to act or speak, or if he ends his turn without having taken this action.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-npc-core",
+   "actor": "World Ender",
+   "name": "Monologue",
+   "item": {
+    "type": "action",
+    "name": "Monologue",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "concentrate"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "selfEffect": {
+      "name": "Effect: Monologue",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Monologue"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> Throughout combat, the world ender ceaselessly expounds upon the righteous reasons for their destructive aims and the futility of their enemies' efforts to stop them. They gain a +1 status bonus to Will saves and a +2 status bonus to damage rolls with their spells. Each time they take this action again, the bonuses increase by 1 and 2, respectively. The monologue ends (and the bonuses are lost) if the world ender becomes unable to act or speak, or if they end their turn without having taken this action.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "spore-war-bestiary",
+   "actor": "Rotting Cultist",
+   "name": "Pray to the Rotting God",
+   "item": {
+    "type": "action",
+    "name": "Pray to the Rotting God",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day",
+      "value": 1
+     },
+     "selfEffect": {
+      "name": "Effect: Pray to the Rotting God",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Pray to the Rotting God"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p><hr /><p><strong>Effect</strong> The rotting cultist calls out to the Rotting God, offering up their flesh in exchange for power. The rotting cultist is healed @Damage[(4d6+8)[healing]] HP, gains a +1 status bonus on attack rolls for 1 minute, and they reduce any condition (other than slowed) affecting them by 1 (if they have a numerical value; this has no effect on conditions without values). The rotting cultist becomes @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 10 minutes as a fungal bloom erupts from their flesh.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "agents-of-edgewatch-bestiary",
+   "actor": "Clockwork Amalgam",
+   "name": "Recalibrate",
+   "item": {
+    "type": "action",
+    "name": "Recalibrate",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The clockwork amalgam can recalibrate its internal structure to shed damaged components and replace them with new ones, restoring @Damage[125[healing]] HP to the construct. Each time it uses this ability, the clockwork amalgam permanently deactivates one of its five melee attacks as the components from that arm reassemble within the core of the machine.</p>"
+     },
+     "rules": []
     }
    }
   }

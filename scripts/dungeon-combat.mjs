@@ -122,7 +122,7 @@ import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfir
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { loadCorpseTable } from "./npc-corpse-table.mjs"; // #1685
-import { loadTimedTable, getTimedTable, timedEntryFor, durationSpec, durationFromSpec, describeTimedSelfState, teleportPreconditionHolds, lockedOut, lockoutStamp, buildShedArmorEffect, LOCKOUT_FLAG } from "./npc-timed-self-state.mjs"; // #1743
+import { loadTimedTable, getTimedTable, timedEntryFor, durationSpec, durationFromSpec, describeTimedSelfState, teleportPreconditionHolds, lockedOut, lockoutStamp, buildShedArmorEffect, buildImbueRighteousnessEffect, buildCrimsonShroudEffect, buildCrimsonShroudSwirlEffect, buildDrawbackEffect, escalatedModifier, reduceConditionValue, lowestDamageMeleeStrike, isDeactivatedItem, DEACTIVATED_FLAG, CANNOT_ACT_CONDITIONS, LOCKOUT_FLAG } from "./npc-timed-self-state.mjs"; // #1743, #1747
 import { isInhabiting, loadInhabitTable, inhabitEntryFor, inhabitEntries, performInhabit, performAbandon, reconcileInhabit, dropInhabitRestricted, inhabitExecutionRefusal } from "./inhabit-body.mjs"; // #1674
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { charmCandidates, endCharmOnHostileAction, counteractSpellMarkers } from "./npc-spell-outcome.mjs";
@@ -10195,6 +10195,8 @@ export function strikeUsable(action) {
     strikeAvailable(action, chariotFlagState(action.item?.actor)) &&
     // #1249: Vool's broken wooden stake pick is useless until he repairs it.
     !isPickBrokenItem(action.item) &&
+    // #1747: a melee attack Recalibrate permanently deactivated.
+    !isDeactivatedItem(action.item) &&
     // #1077: a form that can't attack (Crystalline Dust Form) removes the Strike.
     !formRestrictsStrike(action.item?.actor, action) &&
     // #1390: PF2e leaves `ready` true for an unloaded firearm or crossbow, and its roll then
@@ -12399,6 +12401,8 @@ export async function applyDefeatIfReducedToZero(target) {
     await writeCorpseRecord(target);
     // #1062: a defeated jah-tohl drops the brain it was holding.
     await clearHeldBrain(target.actor);
+    // #1747: a creature that dies in its Crimson Shroud vanishes (flagged, GM told).
+    await vanishOnDefeat(target);
     // #1743: a dropped creature stops holding its breath (Death Gasp ends).
     await endTimedSelfStatesOnDefeat(target.actor);
     // #1668: a defeated creature's rage ends.
@@ -18376,6 +18380,8 @@ export function strikeRecordsOf(candidate, executionResult) {
   }
   // #1389: a feat that names its own Strikes (Spellstrike: one Strike, two attacks for MAP).
   if (candidate.type === "feat" && Array.isArray(r?.strikeRecords)) return r.strikeRecords;
+  // #1747: a self ability that makes one Strike first (Defensive Slam).
+  if (candidate.type === "npcSelf" && Array.isArray(r?.strikeRecords)) return r.strikeRecords;
   if (candidate.type === "feat" && (r?.attacks ?? 0) > 0) {
     return Array.from({ length: r.attacks }, (_v, i) => ({
       slug: null,
@@ -22714,8 +22720,38 @@ async function timedEffectSource(entry) {
     return typeof effect?.toObject === "function" ? effect : null;
   }
   if (entry.effect?.module === "shedArmor") return { name: "Effect: Shed Armor", toObject: () => buildShedArmorEffect() };
+  // #1747: module-authored effects (the compendium ones carry a level-based number or an unanswered ChoiceSet).
+  if (entry.effect?.module === "crimsonShroud") return { name: "Effect: Crimson Shroud", toObject: () => buildCrimsonShroudEffect(entry.effect.fastHealing) };
+  if (entry.effect?.module === "imbueRighteousness") return { name: "Effect: Imbue Righteousness", toObject: () => buildImbueRighteousnessEffect() };
   return null;
 }
+
+// --- #1747: the Strike an after-Strike entry makes (Defensive Slam), injectable for tests ----------------------
+
+/** The nearest detectable opponent a usable Strike reaches, with that Strike's slug: `{ target, slug }` or null. */
+function pickTimedStrike(combat, combatant) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const strikes = (combatant.actor?.system?.actions ?? []).filter((a) => strikeUsable(a));
+  const opponents = detectableOpponents(combat, combatant)
+    .map((c) => ({ c, d: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) }))
+    .sort((a, b) => a.d - b.d || String(a.c.id).localeCompare(String(b.c.id)));
+  for (const { c } of opponents) {
+    const action = strikes.find((a) => strikeInReach(combatant, c, a, gridSize, gridDistanceFt).inReach);
+    if (action) return { target: c, slug: action.item?.slug ?? action.slug ?? action.label };
+  }
+  return null;
+}
+
+const DEFAULT_TIMED_STRIKE_SEAM = Object.freeze({ pick: pickTimedStrike, strikeAt: (...args) => rollAndApplyStrikeAtVariant(...args) });
+let timedStrikeSeam = DEFAULT_TIMED_STRIKE_SEAM;
+/** Test seam: replaces `pick` and/or `strikeAt` (null restores both). */
+export function setTimedStrikeSeam(overrides) {
+  timedStrikeSeam = overrides ? { ...DEFAULT_TIMED_STRIKE_SEAM, ...overrides } : DEFAULT_TIMED_STRIKE_SEAM;
+}
+
+/** Whether `actor` is in a condition that stops it acting (an escalating state ends). */
+const cannotActNow = (actor) => CANNOT_ACT_CONDITIONS.some((slug) => actorHasCondition(actor, slug));
 
 // --- #1668: the rage and frenzy family (npc-rage.mjs / npc-rage-execute.mjs) ----------------------------------
 
@@ -22774,18 +22810,30 @@ export async function endRageOnDefeat(actor) {
 /** #1743: whether the entry's lockout (a world-time stamp on the actor) still holds. */
 const timedLockedOut = (actor, entry) => !!entry.lockoutSeconds && lockedOut(actor, entry.key, globalThis.game?.time?.worldTime);
 
-/** #1743: the entries a timed self-state is offered as: none while it is active or its effect cannot be built. */
+/** #1743: the entries a timed self-state is offered as: none while it is active or its effect cannot be built.
+ * #1747: an escalating state is offered again in a later round while it lasts, and an after-Strike state only with a legal Strike. */
 async function timedSelfStateEntries(combat, combatant, item, descriptor, base) {
   const entry = timedEntryByKey(descriptor.params.entryKey);
   if (!entry || timedEntryFor(combatant.actor, item)?.key !== entry.key) return [];
-  if (timedEffectsOf(combatant.actor).some((e) => timedStateOf(e).entryKey === entry.key)) return [];
+  const active = timedEffectsOf(combatant.actor).find((e) => timedStateOf(e).entryKey === entry.key);
+  if (active && !entry.escalates) return [];
+  if (active && (timedStateOf(active).settled || timedStateOf(active).lastRound === combat.round)) return [];
+  if (entry.escalates && cannotActNow(combatant.actor)) return [];
   if (timedLockedOut(combatant.actor, entry)) return [];
   // A heal is the point of using it: not offered to a creature at full Hit Points.
   const hp = combatant.actor?.system?.attributes?.hp;
   if (entry.heal && !(typeof hp?.value === "number" && hp.max > 0 && hp.value < hp.max)) return [];
-  if (!(await timedEffectSource(entry))) return [];
+  // #1747: Recalibrate has no effect, but needs a melee Strike it can lose (never the last one).
+  if (entry.permanentCost ? !lowestDamageMeleeStrike(combatant.actor) : !(await timedEffectSource(entry))) return [];
+  const strike = entry.afterStrike ? timedStrikeSeam.pick(combat, combatant) : null;
+  if (entry.afterStrike && !strike) return [];
   const hpFraction = entry.heal && hp.max > 0 ? hp.value / hp.max : null;
-  return [{ ...base, hpFraction, targetId: null, affectedIds: [combatant.id], summary: describeTimedSelfState(entry, combatant.actor, { hpFraction }) }];
+  return [{
+    ...base, hpFraction, targetId: strike?.target.id ?? null, affectedIds: [combatant.id],
+    ...(entry.afterStrike ? { afterStrike: true } : {}),
+    frequencyLabel: selfEffectFrequencyLabel(descriptor.frequency),
+    summary: describeTimedSelfState(entry, combatant.actor, { hpFraction }),
+  }];
 }
 
 /**
@@ -22798,17 +22846,41 @@ export async function applyNpcTimedSelfState(combat, combatant, item, descriptor
   const actor = combatant.actor;
   const entry = timedEntryByKey(descriptor.params.entryKey);
   if (!entry || timedEntryFor(actor, item)?.key !== entry.key) return { performed: false };
-  if (timedEffectsOf(actor).some((e) => timedStateOf(e).entryKey === entry.key)) return { performed: false };
+  const active = timedEffectsOf(actor).find((e) => timedStateOf(e).entryKey === entry.key);
+  // #1747: an escalating state (Monologue) is taken again while it lasts, once per round.
+  if (active && entry.escalates) return escalateTimedSelfState(combat, combatant, item, entry, active);
+  if (active) return { performed: false };
+  if (entry.escalates && cannotActNow(actor)) return { performed: false };
   if (!isAbilityRecharged(combat, combatant.id, actionItemSlug(item))) return { performed: false };
   if (timedLockedOut(actor, entry)) return { performed: false };
-  const effect = await timedEffectSource(entry);
-  if (!effect) return { performed: false };
-  const rolled = entry.duration.kind === "dice" ? (await new Roll(entry.duration.value).evaluate()).total : null;
-  const spec = durationSpec(entry, actor, () => rolled);
-  if (!spec) return { performed: false };
-  const source = agentSelfEffectSource(combatant, item, effect);
-  source.system = { ...source.system, duration: durationFromSpec(spec) };
-  source.flags = { ...source.flags, [MODULE_ID]: { timedSelfState: { entryKey: entry.key, ...(spec.unit === "rounds" ? { endsAtRound: combat.round + spec.value } : {}) } } };
+  const effect = entry.effect ? await timedEffectSource(entry) : null;
+  if (entry.effect ? !effect : !entry.permanentCost) return { performed: false };
+  // #1747: Recalibrate's cost: the melee Strike it will lose, chosen before anything is spent.
+  const arm = entry.permanentCost ? lowestDamageMeleeStrike(actor) : null;
+  if (entry.permanentCost && !arm) return { performed: false };
+  const rolled = entry.duration?.kind === "dice" ? (await new Roll(entry.duration.value).evaluate()).total : null;
+  // #1747: an entry with no timed duration keeps its effect's own (a move action or the encounter ends it).
+  const spec = entry.duration ? durationSpec(entry, actor, () => rolled) : null;
+  if (entry.duration && !spec) return { performed: false };
+  // #1747: an after-Strike entry (Defensive Slam) makes its one Strike first; with none made nothing is applied or spent.
+  let strike = null;
+  if (entry.afterStrike) {
+    strike = await timedAfterStrike(combat, combatant);
+    if (!strike) return { performed: false };
+  }
+  const source = effect ? agentSelfEffectSource(combatant, item, effect) : null;
+  if (source) {
+    if (spec) source.system = { ...source.system, duration: durationFromSpec(spec) };
+    const state = { entryKey: entry.key, ...(spec?.unit === "rounds" ? { endsAtRound: combat.round + spec.value } : {}) };
+    if (entry.escalates) {
+      state.stack = 1;
+      state.lastRound = combat.round;
+      source.system = { ...source.system, badge: { ...(source.system?.badge ?? { type: "counter" }), value: escalatedModifier(entry, 1) } };
+    }
+    source.flags = { ...source.flags, [MODULE_ID]: { timedSelfState: state } };
+  }
+  // PF2e RAW: entering a stance ends the one the creature was in.
+  const previousStance = (item.system?.traits?.value ?? []).includes("stance") ? await findActiveStanceEffectId(actor) : null;
   const flags = entry.setup?.flags ?? {};
   const set = [];
   try {
@@ -22816,11 +22888,20 @@ export async function applyNpcTimedSelfState(combat, combatant, item, descriptor
       await actor.setFlag(systemFlagScope(), name, value);
       set.push(name);
     }
-    await actor.createEmbeddedDocuments("Item", [source]);
+    if (source) await actor.createEmbeddedDocuments("Item", [source]);
+    // #1747: the arm is lost before the heal lands; a failure here spends nothing.
+    if (arm) await arm.setFlag(MODULE_ID, DEACTIVATED_FLAG, true);
   } catch (err) {
     console.error(`${MODULE_ID} | #1743: applying ${item.name} failed:`, err?.message ?? err);
     for (const name of set) await actor.unsetFlag?.(systemFlagScope(), name).catch(() => {});
     return { performed: false };
+  }
+  if (previousStance) {
+    try {
+      await actor.deleteEmbeddedDocuments("Item", [previousStance]);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1747: removing the previous stance effect failed:`, err?.message ?? err);
+    }
   }
   await postNpcSelfUsage(item);
   const notes = [];
@@ -22840,8 +22921,78 @@ export async function applyNpcTimedSelfState(combat, combatant, item, descriptor
     if (heal.performed) healed = heal.healed ?? 0;
     else notes.push(`${item.name}: the ${entry.heal} Hit Point heal did not apply.`);
   }
-  const lasts = spec.unit === "rounds" ? `${spec.value} round${spec.value === 1 ? "" : "s"}` : "1 hour";
-  return { performed: true, attacks: 0, text: `uses ${item.name} (${lasts}${healed ? `, heals ${healed} HP` : ""})`, tone: "success", ...(notes.length ? { gmNote: notes.join("\n") } : {}) };
+  // #1747: Pray to the Rotting God lowers each valued condition (the entry's exceptions stay), then its drawback lands.
+  if (entry.reduceConditions) notes.push(...(await reduceTimedConditions(actor, entry.reduceConditions, item)));
+  if (entry.drawback) notes.push(...(await applyTimedDrawback(actor, entry.drawback, item)));
+  const lasts = !spec ? (entry.endsOn === "moveAction" ? "until its next move action" : entry.endsOn === "encounter" ? "for the encounter" : "") : spec.unit === "rounds" ? `${spec.value} round${spec.value === 1 ? "" : "s"}` : spec.value % 3600 === 0 ? `${spec.value / 3600} hour${spec.value === 3600 ? "" : "s"}` : `${Math.round(spec.value / 60)} minutes`;
+  const detail = [lasts, healed ? `heals ${healed} HP` : "", arm ? `permanently deactivates ${arm.name}` : ""].filter(Boolean).join(", ");
+  return {
+    performed: true,
+    attacks: strike ? 1 : 0,
+    text: `uses ${item.name}${detail ? ` (${detail})` : ""}`,
+    tone: "success",
+    ...(strike ? { strikeRecords: [{ slug: strike.slug, targetId: strike.target.id, outcome: strike.outcome }] } : {}),
+    ...(notes.length ? { gmNote: notes.join("\n") } : {}),
+  };
+}
+
+/** #1747: lowers each valued condition on `actor` by the rule's amount, skipping its exceptions; GM notes for failures. */
+async function reduceTimedConditions(actor, rule, item) {
+  const notes = [];
+  for (const condition of Array.from(actor.conditions ?? [])) {
+    if (!condition?.slug || rule.except.includes(condition.slug)) continue;
+    const value = condition.value;
+    const reduced = reduceConditionValue(value, rule.amount);
+    if (!reduced) continue; // a condition without a value is unaffected
+    try {
+      for (let i = 0; i < value - reduced.value; i += 1) await actor.decreaseCondition(condition.slug);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1747: lowering ${condition.slug} failed:`, err?.message ?? err);
+      notes.push(`${item.name}: could not lower ${condition.slug}.`);
+    }
+  }
+  return notes;
+}
+
+/** #1747: the drawback of an entry (Pray to the Rotting God's Slowed 1): an effect granting the condition for its
+ * time, unless the creature already has it at least that high. */
+async function applyTimedDrawback(actor, drawback, item) {
+  const existing = Array.from(actor.conditions ?? []).find((c) => c?.slug === drawback.condition);
+  if (existing && Number(existing.value) >= drawback.value) return [];
+  try {
+    await actor.createEmbeddedDocuments("Item", [buildDrawbackEffect(drawback, item.name)]);
+    return [];
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1747: applying ${item.name}'s drawback failed:`, err?.message ?? err);
+    return [`${item.name}: the ${drawback.condition} ${drawback.value} drawback did not apply; apply it by hand.`];
+  }
+}
+
+/** #1747: the one Strike of an after-Strike entry, at the turn's current MAP variant: `{ target, slug, outcome }`, or
+ * null when no Strike can be made (nothing is spent). A Strike that misses is still a Strike. */
+async function timedAfterStrike(combat, combatant) {
+  const pick = timedStrikeSeam.pick(combat, combatant);
+  if (!pick) return null;
+  const mapIncrement = getAgentTurnState(combat, combatant.id)?.mapIncrement ?? 0;
+  const outcome = await timedStrikeSeam.strikeAt(combat, combatant, pick.target, pick.slug, mapIncrement);
+  return outcome == null ? null : { ...pick, outcome };
+}
+
+/** #1747: a repeat use of an escalating state (Monologue): once per round, the bonuses grow by the entry's step. */
+async function escalateTimedSelfState(combat, combatant, item, entry, effect) {
+  const rec = timedStateOf(effect);
+  if (rec.settled || rec.lastRound === combat.round || cannotActNow(combatant.actor)) return { performed: false };
+  const stack = (rec.stack ?? 1) + 1;
+  const value = escalatedModifier(entry, stack);
+  try {
+    await effect.update({ "system.badge.value": value });
+    await effect.setFlag(MODULE_ID, "timedSelfState", { ...rec, stack, lastRound: combat.round });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1747: raising ${item.name} failed:`, err?.message ?? err);
+    return { performed: false };
+  }
+  await postNpcSelfUsage(item);
+  return { performed: true, attacks: 0, text: `uses ${item.name} again (Will saves +${value}, spell damage +${value * 2})`, tone: "success" };
 }
 
 /** The combat `actor` fights in, or null. */
@@ -22921,6 +23072,24 @@ export function timedSelfStateCandidates(_combat, combatant) {
   const out = [];
   for (const effect of timedEffectsOf(combatant?.actor)) {
     const entry = timedEntryByKey(timedStateOf(effect).entryKey);
+    // #1747: Crimson Shroud's Interact (a 1-action candidate, once per shroud).
+    if (entry?.interact && !timedStateOf(effect).settled && !timedSwirlOf(combatant.actor, effect.id)) {
+      const shroud = timedItemFor(combatant.actor, entry);
+      if (shroud) {
+        out.push({
+          type: "swirlTimedSelfState",
+          id: `swirlTimedSelfState:${effect.id}`,
+          slug: `swirl-${actionItemSlug(shroud)}`,
+          name: `Swirl ${shroud.name}`,
+          cost: 1,
+          traits: ["manipulate"],
+          itemId: shroud.id,
+          entryKey: entry.key,
+          effectId: effect.id,
+          summary: `Interact with the shroud: +${entry.interact.acBonus} circumstance bonus to AC until the start of its next turn`,
+        });
+      }
+    }
     const item = entry?.earlyEnd ? timedItemFor(combatant.actor, entry) : null;
     if (!item || timedStateOf(effect).settled) continue;
     const slug = actionItemSlug(item);
@@ -22938,6 +23107,48 @@ export function timedSelfStateCandidates(_combat, combatant) {
     });
   }
   return out;
+}
+
+/** #1747: whether `actor` already swirled the shroud `effectId` (the swirl effect names it). */
+const timedSwirlOf = (actor, effectId) => (actor?.itemTypes?.effect ?? []).find((e) => e.flags?.[MODULE_ID]?.timedSwirl === effectId) ?? null;
+
+/** #1747: Crimson Shroud's Interact: a 1-action swirl of the running shroud for its AC bonus until the creature's next
+ * turn, once per shroud. Refused when the shroud is gone, has no swirl, or was already swirled. */
+export async function swirlTimedSelfState(combat, combatant, { effectId = null } = {}) {
+  const actor = combatant?.actor;
+  const effect = timedEffectsOf(actor).find((e) => e.id === effectId && !timedStateOf(e).settled);
+  const entry = effect ? timedEntryByKey(timedStateOf(effect).entryKey) : null;
+  const item = entry?.interact ? timedItemFor(actor, entry) : null;
+  if (!item || timedSwirlOf(actor, effect.id)) return { performed: false };
+  const source = agentSelfEffectSource(combatant, item, { toObject: () => buildCrimsonShroudSwirlEffect(entry.interact.acBonus) });
+  source.flags = { ...source.flags, [MODULE_ID]: { ...source.flags?.[MODULE_ID], timedSwirl: effect.id } };
+  try {
+    await actor.createEmbeddedDocuments("Item", [source]);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1747: swirling ${item.name} failed:`, err?.message ?? err);
+    return { performed: false };
+  }
+  return { performed: true, attacks: 0, text: `swirls ${item.name} (+${entry.interact.acBonus} circumstance bonus to AC until its next turn)`, tone: "success" };
+}
+
+/** #1747: a creature that drops while its Crimson Shroud is up vanishes, leaving its gear: the token is flagged
+ * `vanished` (nothing reads it yet: #1938) and the GM is told once. True when it flagged the token. */
+export async function vanishOnDefeat(combatant) {
+  const actor = combatant?.actor;
+  const shroud = timedEffectsOf(actor).find((e) => !timedStateOf(e).settled && timedEntryByKey(timedStateOf(e).entryKey)?.onDeath === "vanish");
+  const token = combatant?.token;
+  if (!shroud || !token || token.getFlag?.(MODULE_ID, "vanished")) return false;
+  try {
+    await token.setFlag(MODULE_ID, "vanished", true);
+    await ChatMessage.create({
+      content: `<p>${foundry.utils.escapeHTML?.(actor.name) ?? actor.name} died while its ${shroud.name.replace(/^Effect: /, "")} was active: its body vanishes, leaving only its gear. Remove the corpse by hand (corpse handling that honors the flag is #1938).</p>`,
+      whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
+    });
+    return true;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1747: flagging ${actor?.name} vanished failed:`, err?.message ?? err);
+    return false;
+  }
 }
 
 /** #1743: ends a running timed self-state on `combatant` (the one with `effectId`, else the first). */
@@ -22966,7 +23177,9 @@ export async function handleTimedSelfStateEffectDeleted(item) {
 /** #1743: a dropped or defeated creature stops holding its breath: Death Gasp ends (no early-end rules, no recharge). */
 export async function endTimedSelfStatesOnDefeat(actor) {
   for (const effect of timedEffectsOf(actor)) {
-    if (timedEntryByKey(timedStateOf(effect).entryKey)?.name !== "Death Gasp") continue;
+    const entry = timedEntryByKey(timedStateOf(effect).entryKey);
+    // #1747: an escalating state ends when the creature cannot act.
+    if (entry?.name !== "Death Gasp" && !entry?.escalates) continue;
     await settleTimedSelfState(effect, { reason: "defeated" });
   }
 }
@@ -22976,7 +23189,9 @@ export async function endTimedSelfStatesOnDefeat(actor) {
 export async function endTimedSelfStatesAtCombatEnd(combat) {
   for (const combatant of combat?.combatants ?? []) {
     for (const effect of timedEffectsOf(combatant?.actor)) {
-      if (timedStateOf(effect).endsAtRound === undefined) continue;
+      // #1747: a state that ends with a move action, the encounter or its escalation ends with the fight too.
+      const entry = timedEntryByKey(timedStateOf(effect).entryKey);
+      if (timedStateOf(effect).endsAtRound === undefined && !(entry?.endsOn === "moveAction" || entry?.endsOn === "encounter" || entry?.escalates)) continue;
       await settleTimedSelfState(effect, { reason: "combatEnd", combat });
     }
   }
@@ -22988,10 +23203,44 @@ export async function sweepExpiredTimedSelfStates(combat) {
   if (!(globalThis.game?.users?.activeGM?.isSelf ?? false)) return;
   for (const combatant of combat?.combatants ?? []) {
     for (const effect of timedEffectsOf(combatant?.actor)) {
-      const end = timedStateOf(effect).endsAtRound;
-      if (Number.isFinite(end) && combat.round > end) await settleTimedSelfState(effect, { reason: "swept", combat });
+      const rec = timedStateOf(effect);
+      const end = rec.endsAtRound;
+      if (Number.isFinite(end) && combat.round > end) {
+        await settleTimedSelfState(effect, { reason: "swept", combat });
+      } else if (!rec.settled && timedEntryByKey(rec.entryKey)?.escalates && (cannotActNow(combatant.actor) || escalationSkipped(combat, combatant, rec))) {
+        // #1747: Monologue ends when the creature cannot act, or its turn passes without taking it again.
+        await settleTimedSelfState(effect, { reason: "escalationEnded", combat });
+      }
     }
   }
+}
+
+/** #1747: whether an escalating state's creature has had a turn since its last use without repeating it: its last use was
+ * before the previous round, or in the previous round and its turn in this one has already passed. */
+function escalationSkipped(combat, combatant, rec) {
+  if (!timedEntryByKey(rec.entryKey)?.escalates?.endsIfSkipped || !Number.isFinite(rec.lastRound)) return false;
+  if (combat.round > rec.lastRound + 1) return true;
+  if (combat.round < rec.lastRound + 1) return false;
+  const index = (combat.turns ?? []).findIndex((t) => t.id === combatant.id);
+  return index >= 0 && Number(combat.turn) > index;
+}
+
+/** #1747: whether `candidate` is a move action (a Stride, or any ability with the move trait). */
+export function isMoveActionCandidate(candidate) {
+  return candidate?.type === "stride" || (candidate?.traits ?? []).includes("move");
+}
+
+/** #1747: a move action by `combatant` ends its states that last "until it next takes a move action" (Harden Chitin).
+ * A Strike, a spell, a reaction or a forced move is not one. True when a state ended. */
+export async function endMoveActionStates(combat, combatant, candidate) {
+  if (!isMoveActionCandidate(candidate)) return false;
+  let ended = false;
+  for (const effect of timedEffectsOf(combatant?.actor)) {
+    const rec = timedStateOf(effect);
+    if (rec.settled || timedEntryByKey(rec.entryKey)?.endsOn !== "moveAction") continue;
+    if (await settleTimedSelfState(effect, { reason: "moveAction", combat })) ended = true;
+  }
+  return ended;
 }
 
 /** #981: an ally-buff npcSelf (allyEffectArea / allyEffectSingle): the linked
@@ -28776,6 +29025,8 @@ export async function applyAgentDecision(
     // #934: a self-buff or self-heal -- not hostile, no attack.
     const result = await executeNpcSelfCandidate(combat, combatant, candidate);
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    // #1747: a self ability that made a Strike (Defensive Slam) counts toward MAP and is hostile to its target.
+    if (result.attacks) applied = { ...candidate, attacks: result.attacks };
     executionResult = result;
   } else if (candidate.type === "suppressCurse") {
     // #1096: suppress a suppressible curse for a round (1 action). A failed
@@ -28851,6 +29102,11 @@ export async function applyAgentDecision(
     const result = await endTimedSelfState(combat, combatant, { reason: "earlyEnd", effectId: candidate.effectId });
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     executionResult = result;
+  } else if (candidate.type === "swirlTimedSelfState") {
+    // #1747: Crimson Shroud's Interact.
+    const result = await swirlTimedSelfState(combat, combatant, { effectId: candidate.effectId });
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
   } else if (candidate.type === "dismissBeauty") {
     // #1097: the Naiad Queen's Dismiss of her lasting effect.
     const result = await executeDismiss(combatant, candidate, { combat, announce: (html) => announceSummon(combat, html) });
@@ -28889,6 +29145,8 @@ export async function applyAgentDecision(
 
   // #1668: a rage whose last enemy just fell (or whose creature just dropped) ends after the action.
   await checkRageEnds(combat, combatant);
+  // #1747: a move action ends Harden Chitin.
+  if (!executionResult?.skipped) await endMoveActionStates(combat, combatant, candidate);
 
   // #1688: the one write funnel of the creature event log.
   await recordCreatureEvent(combat, combatant, candidate, executionResult, {

@@ -39,7 +39,7 @@ import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, S
 // grammar raises the golden file's own offeredCount and MIN_OFFERED_COUNT is
 // raised with it in the same change. (The plan's 93 predates #1176's four
 // checkHeal rows; the live count when this was written was 97.)
-const MIN_OFFERED_COUNT = 165; // #1758: +9 (the reviewed ally-area effects, Healing Pulse's heal); #1668: +24 (the rage and frenzy family: 24 reviewed texts); #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows); #1671: +4 (Forced Regeneration)
+const MIN_OFFERED_COUNT = 177; // #1747: +12 (Harden Chitin, Crimson Shroud x2, Beseech the Spirits, Pray to the Rotting God, Recalibrate, Defensive Slam, Hunter's Precision, Imbue Righteousness, Monologue x2, Hobgoblin Phalanx); #1758: +9 (the reviewed ally-area effects, Healing Pulse's heal); #1668: +24 (the rage and frenzy family: 24 reviewed texts); #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows); #1671: +4 (Forced Regeneration)
 
 const SLICE_URL = new URL('./fixtures/npc-self-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-self-ability-audit.json', import.meta.url);
@@ -96,10 +96,10 @@ describe('npc self-buff/heal parser coverage (#934)', () => {
     expect(entries).toHaveLength(711);
   });
 
-  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 57 selfHeal / 16 allyEffectArea / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 1 dyingFeed / 12 timedSelfState / 8 ownState / 24 rage / 546 not offered', () => {
+  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 57 selfHeal / 16 allyEffectArea / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 1 dyingFeed / 24 timedSelfState / 8 ownState / 24 rage / 534 not offered', () => {
     const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, corpseTempHp: 0, corpseExtractBones: 0, dyingFeed: 0, timedSelfState: 0, ownState: 0, rage: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 57, allyEffectArea: 16, allyEffectSingle: 0, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, dyingFeed: 1, timedSelfState: 12, ownState: 8, rage: 24, none: 546 });
+    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 57, allyEffectArea: 16, allyEffectSingle: 0, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, dyingFeed: 1, timedSelfState: 24, ownState: 8, rage: 24, none: 534 });
   });
 
   it("matches every entry's snapshot classification", () => {
@@ -198,7 +198,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
 
   it('the selfEffectOutsideGrammar abilities each name their owners (#1589)', () => {
     const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'selfEffectOutsideGrammar').map((r) => r.ability))];
-    expect(abilities).toHaveLength(25); // #1758: Enraging Whistle is modeled; #1743: Death Gasp, Shed Armor and Shadow Step are modeled
+    expect(abilities).toHaveLength(19); // #1758: Enraging Whistle is modeled; #1743: Death Gasp, Shed Armor and Shadow Step are modeled; #1747: Harden Chitin, Crimson Shroud, Beseech the Spirits, Pray to the Rotting God, Recalibrate and Defensive Slam too
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
     expect(t['Death Gasp']).toBeUndefined(); // #1743: modeled (timedSelfState)
@@ -206,7 +206,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(t['Enraging Whistle']).toBeUndefined(); // #1758: modeled (ally-area table)
     expect(t['Shadow Rapier']).toBe(1700);
     expect(t['All Are One']).toBe(1672);
-    expect(t['Harden Chitin']).toBe(1747);
+    expect(t['Harden Chitin']).toBeUndefined(); // #1747: modeled (timedSelfState)
     expect(t['Don Mask']).toBe(1748);
     expect(t['Claim Corpse']).toEqual([1674, 1685]);
     expect(t['Bully the Departed']).toEqual([1671, 1700]);
@@ -219,10 +219,10 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     const golden_set = [...new Set(golden.rows.filter((r) => r.shape === 'unmodeledTarget').map((r) => r.ability))].sort();
     const groups = Object.values(UNMODELED_TARGET_GROUPS);
     const all = groups.flatMap((g) => g.abilities);
-    expect(all).toHaveLength(90); // #1758: six ally-area abilities are modeled; #1743: Forest Step is a reviewed teleport now
+    expect(all).toHaveLength(86); // #1758: six ally-area abilities are modeled; #1743: Forest Step is a reviewed teleport now; #1747: Hunter's Precision, Imbue Righteousness, Monologue and Hobgoblin Phalanx are modeled
     expect(new Set(all).size).toBe(all.length);
     expect([...all].sort()).toEqual(golden_set);
-    expect(Object.values(UNMODELED_TARGET_GROUPS).map((g) => g.abilities.length)).toEqual([11, 28, 16, 12, 6, 1, 6, 8, 2]);
+    expect(Object.values(UNMODELED_TARGET_GROUPS).map((g) => g.abilities.length)).toEqual([11, 28, 16, 12, 6, 1, 6, 4, 2]);
     for (const a of golden_set) expect(isOwned(golden.abilityTickets[a])).toBe(true);
     const t = golden.abilityTickets;
     expect(t['No Quarter!']).toBe(1758); // #1758: Dire Warning, Battle Cry and the others are modeled; the left-out texts keep the ticket

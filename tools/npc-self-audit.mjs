@@ -146,13 +146,10 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
     "Technology Control",
     "Chaotic Spawning",
   ]) }),
+  // #1747: Hunter's Precision, Imbue Righteousness, Monologue and Hobgoblin Phalanx are modeled (timedSelfState).
   G: Object.freeze({ owner: 1747, abilities: Object.freeze([
     "Asp Stance",
-    "Hunter's Precision",
     "Close Ranks",
-    "Imbue Righteousness",
-    "Monologue",
-    "Hobgoblin Phalanx",
     "Commanding Shout",
     "Chant of Dominance",
   ]) }),
@@ -284,12 +281,6 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Bully the Departed": [1671, 1700],
   "Shadow Rapier": 1700,
   "All Are One": 1672,
-  "Harden Chitin": 1747,
-  "Crimson Shroud": 1747,
-  "Beseech the Spirits": 1747,
-  "Pray to the Rotting God": 1747,
-  "Recalibrate": 1747,
-  "Defensive Slam": 1747,
   "Don Mask": 1748,
   "Telepathic Ballad": [1748, 1758],
   ...Object.fromEntries(

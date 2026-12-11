@@ -614,7 +614,7 @@ function parseUnsafe(item) {
   // pinned by name and description hash; the action count is not in the hash, so a mismatch disables it. A
   // teleport entry is the movement parser's (npc-move-parse.mjs), never offered here.
   const timedEntry = timedEntryFor(null, item);
-  if (timedEntry) return timedEntry.teleport || timedEntry.cost !== cost ? null : descriptorFromTimedEntry(timedEntry);
+  if (timedEntry) return timedEntry.teleport || timedEntry.cost !== cost ? null : descriptorFromTimedEntry(timedEntry, item);
   // #1686: a reviewed own-state ability (pinned by name and description hash; the action count must match too).
   const ownEntry = ownStateEntryFor(item);
   if (ownEntry) return ownEntry.cost === cost ? descriptorFromOwnStateEntry(ownEntry, item) : null;

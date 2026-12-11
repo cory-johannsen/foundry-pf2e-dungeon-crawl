@@ -1905,6 +1905,8 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
         // #1188: a dying-PC target needs the GM's confirmation card first.
         ...(entry.needsConfirm ? { needsConfirm: true } : {}),
         ...(entry.frequencyLabel ? { frequencyLabel: entry.frequencyLabel } : {}),
+        // #1747: a self ability that makes one Strike first (Defensive Slam); targetId is its Strike target.
+        ...(entry.afterStrike ? { afterStrike: true } : {}),
         // #984: a prose-table ability's toggle direction and table key.
         ...(entry.entryKey ? { entryKey: entry.entryKey, mode: entry.mode } : {}),
         // #1078: a chosen square (Direct Halo): one entry per candidate square.
