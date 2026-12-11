@@ -66,11 +66,11 @@
 **Interfaces:**
 - Produces: `conePolygonPx(...) : { x, y }[]`, `bestConeFacing(origin, opponentPoints, lengthFeet): number` (radians, one of eight), `pointInPolygon(point, points): boolean`; a zone created with `enemyOnly` stores `enemyOnlyOfTokenId: sourceTokenId`; `buildCellCost(ctx, mode, actor, elevation, { tokenId, footprint, isEnemyOf })` skips a zone whose `enemyOnlyOfTokenId` is set when `isEnemyOf` is supplied and returns false for it (and applies it to everyone when `isEnemyOf` is absent).
 
-- [ ] **Step 1: Write failing tests:** the Review Focus terrain cases with a stub `isEnemyOf` (enemy pays, ally and source do not, no `isEnemyOf` applies to all, an existing zone without the field unchanged, `levels` ignored for a flyer); a cone's polygon contains points in front within 15 ft and excludes points behind and beyond; `bestConeFacing` picks the direction covering most opponents and breaks ties deterministically; `pointInPolygon` edge cases; `buildZoneRegionData` with `shape: "cone"` yields a polygon shape and the `enemyOnlyOfTokenId` in the terrain flag.
-- [ ] **Step 2: Run** `npx vitest run tests/terrain-modes-enemy-only.test.mjs tests/prose-zones-cone.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** it.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/terrain*.test.mjs tests/prose-zones*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1702: enemy-only terrain zones and cone zone shape`.
+- [x] **Step 1: Write failing tests:** the Review Focus terrain cases with a stub `isEnemyOf` (enemy pays, ally and source do not, no `isEnemyOf` applies to all, an existing zone without the field unchanged, `levels` ignored for a flyer); a cone's polygon contains points in front within 15 ft and excludes points behind and beyond; `bestConeFacing` picks the direction covering most opponents and breaks ties deterministically; `pointInPolygon` edge cases; `buildZoneRegionData` with `shape: "cone"` yields a polygon shape and the `enemyOnlyOfTokenId` in the terrain flag.
+- [x] **Step 2: Run** `npx vitest run tests/terrain-modes-enemy-only.test.mjs tests/prose-zones-cone.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** it.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/terrain*.test.mjs tests/prose-zones*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1702: enemy-only terrain zones and cone zone shape`.
 
 ### Task 3: Grasping Tendrils entry, effect and the +2
 

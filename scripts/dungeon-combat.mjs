@@ -17218,6 +17218,11 @@ function buildMoverCellCost(combat, combatant, mode) {
     return buildCellCost(ctx, mode, combatant.actor, elevation, {
       tokenId: combatant.token?.id ?? null,
       footprint: footprint(combatant.token, gridSize),
+      // #1702: an enemy-only zone costs a mover that is on the opposing side of the zone's source token.
+      isEnemyOf: (sourceTokenId) => {
+        const source = Array.from(combat.combatants ?? []).find((c) => (c.token?.id ?? c.tokenId) === sourceTokenId);
+        return source ? !sameSideAs(combat, combatant, source) : true;
+      },
     });
   } catch (err) {
     console.error(`${MODULE_ID} | #973: terrain context failed; pathing without terrain:`, err?.message ?? err);

@@ -28,6 +28,60 @@ export function zoneRadiusPx({ shape, distanceFeet, gridSize = 100, gridDistance
   return shape === "emanation" ? tokenRadiusPx + reach : reach;
 }
 
+/** #1702: the point is inside the polygon (`[{x,y}]`), the boundary included; fewer than three points contains nothing. */
+export function pointInPolygon(point, points) {
+  if (!Array.isArray(points) || points.length < 3 || !point) return false;
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i, i += 1) {
+    const a = points[i];
+    const b = points[j];
+    const cross = (point.x - a.x) * (b.y - a.y) - (point.y - a.y) * (b.x - a.x);
+    const within = Math.min(a.x, b.x) - 1e-9 <= point.x && point.x <= Math.max(a.x, b.x) + 1e-9 && Math.min(a.y, b.y) - 1e-9 <= point.y && point.y <= Math.max(a.y, b.y) + 1e-9;
+    if (Math.abs(cross) < 1e-9 && within) return true; // on an edge or vertex
+    if ((a.y > point.y) !== (b.y > point.y) && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+const CONE_ARC_STEPS = 12;
+
+/**
+ * #1702: a 90-degree cone as a polygon (pixels): the origin, then points along the outer arc, which lies
+ * `lengthFeet` beyond the token's edge (`tokenRadiusPx`). `facingRad` is in screen coordinates (0 = east, y down).
+ */
+export function conePolygonPx({ origin, facingRad, lengthFeet, gridSize = 100, gridDistance = 5, tokenRadiusPx = 0 }) {
+  const radius = tokenRadiusPx + (lengthFeet / gridDistance) * gridSize;
+  const half = Math.PI / 4;
+  const points = [{ x: origin.x, y: origin.y }];
+  for (let i = 0; i <= CONE_ARC_STEPS; i += 1) {
+    const angle = facingRad - half + (i * 2 * half) / CONE_ARC_STEPS;
+    points.push({ x: origin.x + radius * Math.cos(angle), y: origin.y + radius * Math.sin(angle) });
+  }
+  return points;
+}
+
+/**
+ * #1702: of the eight compass directions (index k = k * 45 degrees), the facing whose cone covers the most
+ * opponent points; ties go to the facing nearest the direction of the closest opponent, then the lowest index.
+ * No opponents: 0 (east).
+ */
+export function bestConeFacing(origin, opponentPoints, lengthFeet, { gridSize = 100, gridDistance = 5, tokenRadiusPx = 0 } = {}) {
+  const points = opponentPoints ?? [];
+  if (!points.length) return 0;
+  const facings = Array.from({ length: 8 }, (_, k) => (k * Math.PI) / 4);
+  const counts = facings.map((facingRad) => {
+    const poly = conePolygonPx({ origin, facingRad, lengthFeet, gridSize, gridDistance, tokenRadiusPx });
+    return points.filter((p) => pointInPolygon(p, poly)).length;
+  });
+  const best = Math.max(...counts);
+  const tied = facings.map((_, k) => k).filter((k) => counts[k] === best);
+  if (tied.length === 1) return facings[tied[0]];
+  const closest = points.reduce((a, b) => (Math.hypot(b.x - origin.x, b.y - origin.y) < Math.hypot(a.x - origin.x, a.y - origin.y) ? b : a));
+  const toward = Math.atan2(closest.y - origin.y, closest.x - origin.x);
+  const gap = (k) => Math.abs(Math.atan2(Math.sin(facings[k] - toward), Math.cos(facings[k] - toward)));
+  return facings[tied.reduce((a, b) => (gap(b) < gap(a) - 1e-9 ? b : a))];
+}
+
 const regionsOf = (scene) => Array.from(scene?.regions?.contents ?? scene?.regions ?? []);
 const zoneOf = (region) => region?.getFlag?.(MODULE_ID, ZONE_FLAG) ?? region?.flags?.[MODULE_ID]?.[ZONE_FLAG] ?? null;
 
@@ -42,6 +96,8 @@ export function buildZoneRegionData({
   // #1762: a creature effect synced to the zone's occupants (`{ uuid, who }`), carried by a
   // second behavior beside the terrain one.
   effect = null, zoneEffectRegistered = true,
+  // #1702: a cone zone's facing (radians, 0 = east, y down); used when `shape` is "cone".
+  facingRad = 0,
 }) {
   const trigger = behavior === "trigger";
   // #1774: an obscuring cloud (Ink Cloud) is a behavior-less Region; its zone
@@ -49,16 +105,20 @@ export function buildZoneRegionData({
   const obscuring = !trigger && !!obscure;
   const hasEffect = !trigger && !obscuring && !!effect;
   const radius = zoneRadiusPx({ shape, distanceFeet, gridSize, gridDistance, tokenRadiusPx });
-  const { excludeSource, ...terrainParams } = terrain ?? {};
+  const { excludeSource, enemyOnly, ...terrainParams } = terrain ?? {};
   const system = {
     ...terrainParams,
     ...(excludeSource && sourceTokenId ? { excludeSourceTokenId: sourceTokenId } : {}),
+    ...(enemyOnly && sourceTokenId ? { enemyOnlyOfTokenId: sourceTokenId } : {}), // #1702
   };
+  const regionShape = shape === "cone"
+    ? { type: "polygon", points: conePolygonPx({ origin: center, facingRad, lengthFeet: distanceFeet, gridSize, gridDistance, tokenRadiusPx }).flatMap((p) => [p.x, p.y]), hole: false }
+    : { type: "circle", x: center.x, y: center.y, radius, hole: false };
   return {
     name,
     color: trigger ? "#8f3a6a" : obscuring ? "#4a5568" : terrain?.kind === "uneven" ? "#7a6a1e" : "#3a5f8f",
     visibility: 2,
-    shapes: [{ type: "circle", x: center.x, y: center.y, radius, hole: false }],
+    shapes: [regionShape],
     behaviors: [
       ...(obscuring || !behaviorRegistered ? [] : trigger ? [{ type: TRIGGER_BEHAVIOR_TYPE, name, system: {} }] : hasEffect && !terrain ? [] : [{ type: TERRAIN_BEHAVIOR_TYPE, name, system }]),
       ...(hasEffect && zoneEffectRegistered ? [{ type: ZONE_EFFECT_BEHAVIOR_TYPE, name, system: {} }] : []),

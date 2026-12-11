@@ -57,6 +57,12 @@ describe("terrainAt (#973)", () => {
     expect(terrainAt(scene, { x: 0, y: 0, elevation: 0 }).zones).toEqual([{ kind: "uneven", balanceDC: 18, appliesToModes: ["fly"], excludeSourceTokenId: "t1", submerged: false }]);
   });
 
+  it("#1702: an enemy-only zone reports enemyOnlyOfTokenId; other zones do not carry it", () => {
+    const zoneOf = (system) => terrainAt({ regions: [{ behaviors: [{ type: "pf2e-dungeon-crawl.terrain", system }], testPoint: () => true }] }, { x: 0, y: 0, elevation: 0 }).zones[0];
+    expect(zoneOf({ kind: "rubble", enemyOnlyOfTokenId: "akata" }).enemyOnlyOfTokenId).toBe("akata");
+    expect(zoneOf({ kind: "rubble" })).not.toHaveProperty("enemyOnlyOfTokenId");
+  });
+
   it("#1201: a water zone reports submerged only when the flag is set; other kinds never do", () => {
     const zoneOf = (system) => terrainAt({ regions: [{ behaviors: [{ type: "pf2e-dungeon-crawl.terrain", system }], testPoint: () => true }] }, { x: 0, y: 0, elevation: 0 }).zones[0];
     expect(zoneOf({ kind: "water", submerged: true }).submerged).toBe(true);
