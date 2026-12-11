@@ -303,6 +303,10 @@ before the regex grammar. `allyMatchesBuffFilter` in `dungeon-combat.mjs` gains 
 `alignmentTrait`, `traitGroup` and `living` filters. `npc-ally-area-apply.mjs` (no imports,
 injected deps) writes the per-ally immunity windows and runs Healing Pulse's single shared heal,
 called from a thin `applyNpcAllyEffect`.
+#1592 adds the single-square Drench: `npc-prose-execute.mjs` now imports `isOversizedFire` from the
+leaf `fire-sources.mjs` (no imports of its own), which also gains `fireSquaresNear` and
+`fireSourcesInSquare`; `dungeon-combat.mjs` wires both into `proseDeps`. The two Water Wisp entries
+are in `data/npc-prose-abilities.json` with `squareFeet: 5`.
 #1748 adds the NPC abilities that cast a spell as part of themselves (Don Mask, Telepathic Ballad):
 `npc-cast-with-ability.mjs` (reviewed table `data/npc-cast-with-ability.json`, pinned per item by
 `descriptionHash`, schema `data/schema/npc-cast-with-ability.schema.json`; imports
@@ -1868,6 +1872,7 @@ graph LR
   scripts_npc_prose_execute_mjs --> scripts_npc_prose_abilities_mjs
   scripts_npc_prose_execute_mjs --> scripts_form_state_mjs
   scripts_npc_prose_execute_mjs --> scripts_aura_source_mjs
+  scripts_npc_prose_execute_mjs --> scripts_fire_sources_mjs
   scripts_npc_prose_execute_mjs --> scripts_npc_area_heal_mjs
   scripts_npc_prose_execute_mjs --> scripts_counteract_mjs
   scripts_npc_prose_table_mjs --> scripts_npc_self_parse_mjs

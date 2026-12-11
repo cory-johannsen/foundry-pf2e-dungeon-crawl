@@ -86,7 +86,7 @@
 - [x] **Step 2: Run** `npx vitest run tests/npc-prose-coverage.test.mjs tests/npc-prose-long-tail-coverage.test.mjs`. Expected: FAIL.
 - [x] **Step 3: Add** the two entries and update the fixtures and lists the tests name.
 - [x] **Step 4: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 5:** confirm with `update-architecture-docs` that no import edge changed (expected: none); fetch `origin/main`, bump `module.json` (patch); commit `#1592: Water Wisp and Weak Water Wisp Drench (vX.Y.Z)`.
+- [x] **Step 5:** confirm with `update-architecture-docs` that no import edge changed (expected: none); fetch `origin/main`, bump `module.json` (patch); commit `#1592: Water Wisp and Weak Water Wisp Drench (vX.Y.Z)`.
 
 ### Gate
 
