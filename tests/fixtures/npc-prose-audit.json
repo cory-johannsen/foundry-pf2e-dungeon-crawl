@@ -695,32 +695,6 @@
    "text": "The dragon turtle summons a mighty storm to rage around themself. The area in a @Template[emanation|distance:30] around the turtle becomes difficult terrain for all other flying and swimming creatures. The dragon turtle can end the storm by taking this action again."
   },
   {
-   "ability": "Consume Death",
-   "creatureCount": 1,
-   "creatures": [
-    "Nabasu"
-   ],
-   "cost": 1,
-   "descriptionHash": "0ce3edd97cdee0",
-   "category": "selfState",
-   "expressible": "no",
-   "missingPrimitive": "designate-a-target primitive",
-   "text": "The nabasu focuses their death-stealing gaze upon a single target they can see within 30 feet. The target must immediately attempt a Fortitude save against death-stealing gaze. Critical Success The creature is unaffected and the nabasu suffers starvation vulnerability. Success The creature is unaffected. Failure The creature is affected by death-stealing gaze and becomes Drained 1. If the creature"
-  },
-  {
-   "ability": "Consume Death",
-   "creatureCount": 1,
-   "creatures": [
-    "Vrolikai"
-   ],
-   "cost": 1,
-   "descriptionHash": "05324007d5ec35",
-   "category": "selfState",
-   "expressible": "no",
-   "missingPrimitive": "designate-a-target primitive",
-   "text": "The vrolikai focuses their deathstealing gaze upon a single target they can see within 30 feet. The target must immediately attempt a Fortitude save against death-stealing gaze. Success The creature is unaffected. Failure The creature is affected by death-stealing gaze and becomes Drained 1. If the creature was already drained 1 by the death-stealing gaze before attempting the save, a failed save "
-  },
-  {
    "ability": "Consume Flesh",
    "creatureCount": 1,
    "creatures": [

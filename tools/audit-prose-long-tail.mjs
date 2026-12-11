@@ -50,8 +50,6 @@ const U = (unmodeledReason) => ({ unmodeledReason });
 export const SENSE_SCREEN = Object.freeze({
   "Bark Orders:171eadf1ecc6e6": T(1758),
   "Focus Gaze:1ff2e39d3a7ca3": T(1795),
-  "Consume Death:05324007d5ec35": T(1784),
-  "Consume Death:0ce3edd97cdee0": T(1784),
   "Negate Levitation:12b4548960d28b": T(1761),
   "Rider's Bond:1b65d95111991f": U("no AI combat decision; the mount-acts-on-rider-initiative half is a possible later ticket only if AI mounts are wanted"),
   "Diabolic Eye:1e73445d983276": U("replays witnessed events to a touched creature; no combat decision"),
