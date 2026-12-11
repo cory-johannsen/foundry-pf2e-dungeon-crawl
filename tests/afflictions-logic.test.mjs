@@ -27,9 +27,39 @@ describe("npc-afflictions table (#1103)", () => {
     expect([...table.entries.keys()].sort()).toEqual(["black-apoxia", "jungle-drake-venom", "numbing-toxin"]);
   });
 
-  it("Black Apoxia is manualStages (stage 4 is death, the fatigue lock is prose)", () => {
-    expect(resolveAffliction("black apoxia", table).manualStages).toBe(true);
+  it("Black Apoxia is no longer manualStages: stages 2 and 3 lock Fatigued, stage 4 is death (#1666)", () => {
+    const apoxia = resolveAffliction("black apoxia", table);
+    expect(apoxia.manualStages).not.toBe(true);
     expect(jungle().manualStages).not.toBe(true);
+    expect(apoxia.stages.map((s) => s.lockedCondition ?? null)).toEqual([null, "fatigued", "fatigued", null]);
+    expect(apoxia.stages.map((s) => s.outcome ?? null)).toEqual([null, null, null, "death"]);
+    expect(apoxia.stages[3].conditions).toEqual([]);
+  });
+
+  it("the hand validator and the schema both reject a bad lockedCondition, outcome, or a death stage with conditions (#1666)", () => {
+    const ajv = new Ajv({ allErrors: true, strict: false });
+    const validate = ajv.compile(schema);
+    const apoxia = () => structuredClone(raw.find((e) => e.slug === "black-apoxia"));
+    const bad = {
+      "a lock not among the stage's conditions": (d) => { d.stages[1].lockedCondition = "sickened"; },
+      "an unknown outcome": (d) => { d.stages[3].outcome = "petrify"; },
+      "a death stage that lists conditions": (d) => { d.stages[3].conditions = [{ slug: "fatigued" }]; },
+      "a death stage that deals damage": (d) => { d.stages[3].damage = [{ formula: "1d6", type: "fire" }]; },
+    };
+    for (const [name, mutate] of Object.entries(bad)) {
+      const d = apoxia();
+      mutate(d);
+      const out = loadAfflictionTable([d], { hashOf });
+      expect(out.entries.size, name).toBe(0);
+      expect(out.disabled[0].reason, name).toMatch(/lockedCondition|outcome|death/);
+    }
+    // The schema agrees on the two that it can express.
+    for (const mutate of [bad["an unknown outcome"], (d) => { d.stages[1].lockedCondition = 5; }]) {
+      const all = structuredClone(raw);
+      mutate(all.find((e) => e.slug === "black-apoxia"));
+      expect(validate(all)).toBe(false);
+    }
+    expect(validate(raw)).toBe(true);
   });
 
   it("rejects a missing save DC and a bad stage list", () => {
