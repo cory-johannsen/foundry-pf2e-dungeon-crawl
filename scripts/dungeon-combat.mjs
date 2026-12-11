@@ -69,7 +69,7 @@ import {
 } from "./agent-candidates.mjs";
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
-import { evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
+import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp, evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
@@ -25660,6 +25660,7 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
         // #988: a failed save applies the rolled table entry.
         let degree = rolled && descriptor.degrees[outcome]?.randomTable ? rolled.entry.outcome : descriptor.degrees[outcome];
         let auraNotes = [];
+        let raiseState = null;
         if (descriptor.family === "auraLinked") {
           // #1097: the greater block for an already-affected failure, a rolled
           // duration resolved once, and the GM notes for what can't be modeled.
@@ -25667,6 +25668,12 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
           const resolved = await resolveBlockDurations(picked, rollDiceTotal);
           degree = resolved.block;
           auraNotes = [...collectGmNotes(picked), ...resolved.notes];
+          // #1784: a `raise` ability (Consume Death) raises an existing condition this creature's own gaze
+          // applied, instead of applying the fresh value.
+          if (descriptor.raise) {
+            raiseState = planRaise(descriptor.raise, target, combatant, outcome);
+            if (raiseState) degree = { ...degree, conditions: degree.conditions.map((c) => (c.slug === descriptor.raise.slug ? { ...c, value: raiseState.value } : c)) };
+          }
         } else if (descriptor.family === "override") {
           // #1103: a reviewed override may carry GM notes for the pieces the
           // module cannot model (Flash Web's sickened lock, Steal Breath's riders).
@@ -25701,11 +25708,14 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
           // #1610: a destroyLiquids outcome only queues; the dialog after the loop deletes.
           extraCtx: { ...(sustainOptions.extraCtx ?? {}), queueDestruction: (entry) => destructionQueue.push(entry) },
         });
+        // #1784: an unflagged Drained the gaze's aura applied is claimed once this creature raises it.
+        if (raiseState?.claim) await claimRaisedCondition(target, descriptor.raise, raiseState);
+        const selfNotes = await applySelfEffects(combatant, degree?.selfEffects);
         for (const note of auraNotes) await whisperGmContent(`<p>${item.name} vs ${target.name}: ${note}</p>`);
         if (record) sustained.push(record);
         // #1105: a random-table result names the roll that picked its effect.
         const rolledEntry = rolled && descriptor.degrees[outcome]?.randomTable ? `rolled ${rolled.total} on the d${descriptor.random.die}: ` : "";
-        results.push({ targetId: target.id, outcome, applied: `${rolledEntry}${applied}`, ...(rolledNote ? { rolledNote } : {}) });
+        results.push({ targetId: target.id, outcome, applied: [`${rolledEntry}${applied}`, ...selfNotes].join("; "), ...(rolledNote ? { rolledNote } : {}) });
       } else {
         const text = descriptor.degreeText?.[outcome];
         results.push({ targetId: target.id, outcome, ...(rolledNote ? { rolledNote } : {}) });
@@ -25736,6 +25746,62 @@ async function executeNpcAbilityCandidate(combat, combatant, candidate) {
     // #1097: recorded on the turn state by applyAgentDecision.
     ...(usedTargetIds.length ? { auraUsed: { abilityName: item.name, targetIds: usedTargetIds } } : {}),
   };
+}
+
+/**
+ * #1784: the raised value of a `raise` ability's condition on `target` for this save `outcome`: reads the
+ * existing condition item and its source flags; `claim` is true when it is an unflagged one (the aura's
+ * own Drained) this creature is now raising, so it is flagged afterwards. `null` for a success.
+ */
+function planRaise(raise, target, combatant, outcome) {
+  const item = target.actor?.getCondition?.(raise.slug) ?? null;
+  const existing = item ? { value: item.value ?? 0, sourceFamily: sourceFamilyOf(item), sourceActorId: sourceActorOf(item) } : null;
+  const actorId = combatant.actor?.id ?? null;
+  const value = raisedValue({ existing, sourceActorId: actorId, family: raise.family, degree: outcome, raise });
+  if (value == null) return null;
+  const claim = !!item && !existing.sourceFamily && !existing.sourceActorId && isOwnRaisable(existing, { sourceActorId: actorId, family: raise.family, raise });
+  return { value, claim, item, actorId };
+}
+
+/** #1784: flags the raised condition with this creature's family and id so later uses see it as theirs. */
+async function claimRaisedCondition(target, raise, raiseState) {
+  try {
+    const item = target.actor?.getCondition?.(raise.slug) ?? raiseState.item;
+    await item?.setFlag?.(MODULE_ID, "sourceFamily", raise.family);
+    if (raiseState.actorId) await item?.setFlag?.(MODULE_ID, "sourceActorId", raiseState.actorId);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1784: flagging the raised ${raise.slug} failed:`, err?.message);
+  }
+}
+
+/**
+ * #1784: a block's `selfEffects` on the user: temporary HP (never lowering existing temp HP) and self
+ * damage (through the damage path and the normal defeat check). Returns one note per effect; never throws.
+ */
+async function applySelfEffects(combatant, selfEffects) {
+  const notes = [];
+  for (const effect of selfEffects ?? []) {
+    try {
+      if (effect.kind === "tempHp") {
+        const actor = combatant.actor;
+        const existing = actor.system?.attributes?.hp?.temp ?? 0;
+        const next = largerTempHp(existing, effect.amount);
+        if (next !== existing) await actor.update({ "system.attributes.hp.temp": next });
+        notes.push(`${combatant.name} gains ${effect.amount} temporary HP`);
+      } else if (effect.kind === "selfDamage") {
+        const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+        const roll = new DamageRollClass(`${effect.formula}[${effect.damageType}]`);
+        await roll.evaluate();
+        await combatant.actor.applyDamage({ damage: roll, token: combatant.token });
+        await applyDefeatIfReducedToZero(combatant);
+        notes.push(`${combatant.name} takes ${effect.formula} ${effect.damageType} damage`);
+      }
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1784: self effect ${effect?.kind} failed:`, err?.message);
+      notes.push(`${combatant.name}: ${effect?.kind} could not be applied; apply it by hand`);
+    }
+  }
+  return notes;
 }
 
 /** #1610: Corrupt Water's confirmation step. `queue` holds the creatures whose

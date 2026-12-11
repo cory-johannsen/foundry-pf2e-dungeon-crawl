@@ -23,6 +23,40 @@ const effectsOf = (actor) => Array.from(actor?.itemTypes?.effect ?? []);
 export const sourceFamilyOf = (conditionItem) => conditionItem?.flags?.[MODULE_ID]?.sourceFamily ?? null;
 export const sourceActorOf = (conditionItem) => conditionItem?.flags?.[MODULE_ID]?.sourceActorId ?? null;
 
+/**
+ * #1784: whether an existing condition (`{ value, sourceFamily, sourceActorId }`) is "drained by this
+ * creature's gaze". Flagged by this very creature (`sourceActorId`) and family: yes. Flagged by anyone
+ * else, or by another family: no. Unflagged: the gaze AURA's own Drained is applied by hand (the module
+ * does not automate the aura, so it cannot be tagged), so an unflagged condition of exactly the aura's
+ * value (`raise.failure`, Drained 1) counts and any other unflagged value does not (a Drained 2 is not
+ * the aura's). Recorded limitation: another source's unflagged Drained 1 is indistinguishable.
+ */
+export function isOwnRaisable(existing, { sourceActorId, family, raise }) {
+  if (!existing) return false;
+  const { sourceFamily = null, sourceActorId: by = null, value } = existing;
+  if (sourceFamily || by) return sourceFamily === family && !!sourceActorId && by === sourceActorId;
+  return value === raise.failure;
+}
+
+/**
+ * #1784: the new value of the condition a `raise` ability applies: `null` for a success degree (never
+ * affects the target); otherwise the fresh value (`raise.failure` / `raise.criticalFailure`) unless the
+ * target already carries this creature's own condition, which rises by that amount to `raise.max`.
+ * A condition of another source gets the fresh value, which PF2e's "take the higher value" (and
+ * applyNpcAbilityCondition, which never lowers) leaves alone when it is already as high.
+ */
+export function raisedValue({ existing = null, sourceActorId = null, family, degree, raise }) {
+  if (degree !== "failure" && degree !== "criticalFailure") return null;
+  const increment = degree === "criticalFailure" ? raise.criticalFailure : raise.failure;
+  if (!isOwnRaisable(existing, { sourceActorId, family, raise })) return increment;
+  return Math.min(raise.max, existing.value + increment);
+}
+
+/** #1784: the larger of the existing temporary HP and a new grant (temp HP never stack). */
+export function largerTempHp(existing, amount) {
+  return Math.max(Number(existing) || 0, Number(amount) || 0);
+}
+
 /** Whether `effect` is the `auraSlug` aura's effect applied by `source`
  * (matched on the module flags the aura marker carries, token first, then
  * actor). */
