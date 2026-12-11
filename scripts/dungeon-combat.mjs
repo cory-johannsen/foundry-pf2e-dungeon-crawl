@@ -165,6 +165,7 @@ import { loadAfflictionTableCached, cleanupPendingExposures, findAfflictions, on
 import { dropFormRestricted, formExecutionRefusal, formNote, formRestrictsStrike, isRangedStrike } from "./form-state.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { rollOptionIsOn } from "./npc-prose-toggle.mjs"; // #1394
+import { getAbilityMemory, clearAbilityMemory, clearAllAbilityMemory } from "./ability-memory.mjs";
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
 import { auraCenterPoint, candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
 import { extinguish as extinguishFireSource, fireSourcesInEmanation, fireSourcesOnScene } from "./fire-sources.mjs";
@@ -8181,8 +8182,11 @@ function underFearEffect(actor) {
  *  - wieldingRanged (#946): a held ranged weapon.
  * #946: also evaluates a character's own self-effect Requirements
  * (marked-target-requirements.mjs) -- the same closed predicate set. */
-function npcSelfRequirementHolds(predicate, actor, opponents) {
+function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
   switch (predicate?.type) {
+    case "abilityUsedSince":
+      // #1672: the per-combat ability memory (ability-memory.mjs); no combat context -> false.
+      return getAbilityMemory(ctx.combat, ctx.combatantId, predicate.memory) === predicate.state;
     case "handFree": {
       const hands = heldItemsOf(actor).reduce((n, i) => n + (Number(i.system.equipped.handsHeld) || 0), 0);
       return hands < 2;
@@ -9110,7 +9114,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       const needsOpponents = descriptor.requirements.some((r) => r.type === "enemyWithin");
       const opponentsForCheck = needsOpponents ? opponentsInFeet() : [];
       // #982: a corpseNear requirement is resolved per corpse below.
-      if (!descriptor.requirements.every((p) => p.type === "corpseNear" || npcSelfRequirementHolds(p, actor, opponentsForCheck))) continue;
+      if (!descriptor.requirements.every((p) => p.type === "corpseNear" || npcSelfRequirementHolds(p, actor, opponentsForCheck, { combat, combatantId: combatant.id }))) continue;
       const base = {
         itemId: item.id,
         slug,
