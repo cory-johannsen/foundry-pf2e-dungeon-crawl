@@ -12,6 +12,7 @@ import { parseStrikePlusAbility } from "../scripts/npc-strike-shapes.mjs";
 import { matchProseEntry } from "../scripts/npc-prose-table.mjs";
 import { undyingMythEntryFor } from "../scripts/undying-myth.mjs";
 import { matchEventEntry, LEFT_OUT as EVENT_LEFT_OUT } from "../scripts/npc-event-history.mjs";
+import { matchNearbyEntry } from "../scripts/npc-nearby-creature.mjs";
 import { matchTriggerEntry, LEFT_OUT as TRIGGER_LEFT_OUT } from "../scripts/npc-trigger-abilities.mjs";
 import { timedEntryFor } from "../scripts/npc-timed-self-state.mjs"; // #1743
 import { LEFT_OUT as OWN_STATE_LEFT_OUT } from "../scripts/npc-own-state.mjs";
@@ -318,7 +319,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser
  * that throws counts as not matching. */
-export function handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable) {
+export function handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable) {
   const handlers = [];
   for (const [name, parse] of Object.entries(PARSERS)) {
     try {
@@ -348,6 +349,12 @@ export function handlersFor(item, proseEntries, undyingTable, eventTable, trigge
   // #1699: the reviewed trigger-ability table runs through the reaction framework as free actions.
   try {
     if (matchTriggerEntry(triggerTable, item)) handlers.push("triggerAbility");
+  } catch {
+    // not matched
+  }
+  // #1687: the reviewed nearby-creature table (scripts/npc-nearby-creature.mjs) offers its abilities by what is near.
+  try {
+    if (matchNearbyEntry(nearbyTable, item)) handlers.push("nearbyCreature");
   } catch {
     // not matched
   }
@@ -420,8 +427,8 @@ const PATTERNS = [
 
 /** Why `parseSelfAbility` does not offer `item`. Ordered: handledElsewhere,
  * then the pattern table; `unclassified` only if nothing matched. */
-export function classifyRemainder(item, proseEntries, undyingTable, eventTable, triggerTable) {
-  const handlers = handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable);
+export function classifyRemainder(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable) {
+  const handlers = handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable);
   if (handlers.length) return { shape: "handledElsewhere", blockedBy: null, handlers };
   const html = String(item?.system?.description?.value ?? "");
   const text = renderPlain(html);
@@ -440,7 +447,7 @@ export function classifyRemainder(item, proseEntries, undyingTable, eventTable, 
 /** One golden-audit row for a slice entry. Offered rows carry the family and
  * the deterministic summary the reasoning model sees; not-offered rows carry
  * the classifier's shape (and handlers, when another parser claims them). */
-export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable) {
+export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable) {
   const descriptor = parseSelfAbility(entry.item);
   const base = { creature: entry.actor, ability: entry.name };
   if (descriptor) {
@@ -450,7 +457,7 @@ export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerT
     const rageEntry = descriptor.family === "rage" ? rageEntryFor(entry.item) : null;
     return { ...base, family: descriptor.family, summary: describeNpcSelfAbility(descriptor, { ...(timedEntry ? { timedEntry } : {}), ...(rageEntry ? { rageEntry } : {}) }) };
   }
-  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable);
+  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable);
   return { ...base, family: null, summary: null, shape, blockedBy, ...(handlers ? { handlers } : {}) };
 }
 

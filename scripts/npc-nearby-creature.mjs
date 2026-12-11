@@ -261,3 +261,20 @@ export function matchNearbyEntry(entries, item) {
   const hash = descriptionHash(item.system?.description?.value);
   return entries.find((e) => e.name === item.name && e.descriptionHash === hash) ?? null;
 }
+
+/** One line telling the reasoning model what `entry` does for `hit` (the nearest matching creature). */
+export function describeNearbyEntry(entry, name, hit) {
+  const who = hit?.name ?? hit?.id;
+  const parts = [];
+  if (entry.healFormula) parts.push(`regains ${entry.healFormula} HP`);
+  if (entry.tempHp) parts.push(`${entry.tempHp} temporary HP`);
+  if (entry.effectUuid) parts.push("gains its effect");
+  const r = entry.rider;
+  if (r?.kind === "basicSaveDamage") parts.push(`${who} takes ${r.formula} ${r.damageType} (basic DC ${r.dc} ${r.save} save)`);
+  if (r?.kind === "saveCondition") {
+    parts.push(r.saveOnlyWhenMatchedBy && hit?.matchedBy !== r.saveOnlyWhenMatchedBy
+      ? `${who} is consumed for its sap (no save)`
+      : `${who} makes a DC ${r.dc} ${r.save} save or becomes ${r.condition} ${r.failureValue}`);
+  }
+  return `${name}: ${parts.join("; ")}`;
+}

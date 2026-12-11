@@ -66,6 +66,7 @@ import {
   classifyCandidateStage,
   nextFailureRun,
   withLightFacts, // #1424
+  MAX_ACTIONS_PER_TURN, // #1687
 } from "./agent-candidates.mjs";
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
@@ -79,6 +80,7 @@ import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-hist
 import { wieldingTwoMelee, oneHandedWeaponHandFree, onlyWielding, hpBelow, loadOwnStateTable, ownStateEntryFor, withWornMeleeFallback } from "./npc-own-state.mjs"; // #1686
 import { applyOwnState, isApplicableOwnState, describeOwnState, recheckParry, isLivingTarget } from "./npc-own-state-apply.mjs"; // #1686
 import { applyEventHistory } from "./npc-event-history-apply.mjs"; // #1688
+import { loadNearbyTable, matchNearbyEntry, nearbyCreaturesFor, pickNearest, describeNearbyEntry } from "./npc-nearby-creature.mjs"; // #1687
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
@@ -9121,6 +9123,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadTimedTable(); // #1743: ... and the timed self-state table
   await loadOwnStateTable(); // #1686: parseSelfAbility reads the own-state table synchronously
   await loadRageTable(); // #1668: ... and the rage table
+  await loadNearbyTable(); // #1687: nearbyCandidate matches items against the reviewed table
   const inhabitTable = await loadInhabitTable(); // #1674
   await reconcileInhabit(actor, combat); // #1674: the record wins over a hand-toggled roll option
   const gridSize = combat.scene?.grid?.size ?? 100;
@@ -9164,6 +9167,12 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       const history = await eventHistoryCandidate(combat, combatant, item);
       if (history || matchEventEntry(getEventTable(), item)) {
         if (history && history.entry.cost <= actionsRemaining) entries.push(eventHistoryEntry(combat, combatant, item, history));
+        continue;
+      }
+      // #1687: a reviewed nearby-creature ability is offered by its own gate and never falls through.
+      if (matchNearbyEntry(await loadNearbyTable(), item)) {
+        const near = await nearbyCandidate(combat, combatant, item);
+        if (near && near.entry.cost <= actionsRemaining) entries.push(nearbyCreatureEntry(item, near));
         continue;
       }
       const descriptor = parseSelfAbility(item);
@@ -15618,6 +15627,64 @@ export async function eventHistoryCandidate(combat, combatant, item) {
     targetId = ally.id;
   }
   return { entry, targetId, damagedIds };
+}
+
+/**
+ * #1687: whether `item` is a reviewed nearby-creature ability (npc-nearby-creature.mjs) usable right now:
+ * `{ entry, hit }` (hit = the nearest matching creature) or null. Every other living combatant is a candidate
+ * (`isEnemy` from combatantOpponents, footprint-aware distance); the entry's frequency must not be spent, a
+ * heal needs HP missing, its effect must not be active, and a `turnStartOnly` entry needs nothing done yet
+ * this turn. Re-resolved live by the executor. A changed description is not an entry, so never offered.
+ */
+export async function nearbyCandidate(combat, combatant, item) {
+  const entry = matchNearbyEntry(await loadNearbyTable(), item);
+  if (!entry) return null;
+  const actor = combatant.actor;
+  const uses = item.system?.frequency?.value;
+  if (typeof uses === "number" && uses <= 0) return null;
+  if (!isAbilityRecharged(combat, combatant.id, actionItemSlug(item))) return null;
+  const hp = actor?.system?.attributes?.hp;
+  if (entry.healFormula && !(typeof hp?.value === "number" && hp.value < hp.max)) return null;
+  if (entry.turnStartOnly) {
+    const ts = getAgentTurnState(combat, combatant.id);
+    if (ts.lastAction !== null || ts.actionsRemaining !== MAX_ACTIONS_PER_TURN) return null;
+  }
+  if (entry.effectUuid) {
+    const effect = await fromUuid(entry.effectUuid);
+    if (!effect || actorAlreadyHasEffectFrom(actor, item, effect.slug)) return null;
+  }
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const enemyIds = new Set(combatantOpponents(combat, combatant).map((c) => c.id));
+  const creatures = Array.from(combat.combatants ?? [])
+    .filter((c) => c.id !== combatant.id && !c.isDefeated && c.token && c.actor)
+    .map((c) => {
+      const cur = c.actor.system?.attributes?.hp?.value;
+      return {
+        id: c.id, actor: c.actor, name: c.name ?? c.actor.name, isEnemy: enemyIds.has(c.id),
+        distanceFeet: pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt),
+        hp: Number.isFinite(cur) ? cur : Infinity,
+      };
+    });
+  const self = { id: combatant.id, actor };
+  let hit = null;
+  for (const predicate of entry.requirements) {
+    const found = pickNearest(nearbyCreaturesFor(predicate, self, creatures, { underFearEffect }));
+    if (!found) return null;
+    hit ??= found;
+  }
+  return { entry, hit };
+}
+
+/** #1687: the vocabulary entry for an offered nearby-creature ability (family `nearbyCreature`). */
+function nearbyCreatureEntry(item, { entry, hit }) {
+  const targetId = entry.rider ? hit.id : null;
+  return {
+    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "nearbyCreature", cost: entry.cost, traits: featGatingTraits(item),
+    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
+    targetId, affectedIds: targetId ? [targetId] : [],
+    summary: describeNearbyEntry(entry, item.name, hit),
+  };
 }
 
 /** #1688: the vocabulary entry for an offered event-history ability (family `eventHistory`). */
