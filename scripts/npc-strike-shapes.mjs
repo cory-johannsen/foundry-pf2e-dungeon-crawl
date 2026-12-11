@@ -39,6 +39,11 @@
  *     onHit, bleedWhen }` -- Armor-Rending Bite (the damage goes to the
  *     target's armor), Rending Mandibles and Pierce Armor (break armor up to
  *     a Hardness; `bleedWhen` is Pierce Armor's extra bleed damage).
+ *   - strikeWithBleedOnDamage (#1672, override only): `{ limb,
+ *     targetTraitsAny, bleed: { formula, dc }, setMemory }` -- Flay (Skitterstitch,
+ *     Skinstitch): a `limb` Strike against a target with one of the traits; a hit
+ *     records `setMemory` (read by Stitch Skin) and, if it dealt damage, adds the
+ *     persistent bleed.
  * Never throws.
  */
 
@@ -1050,6 +1055,40 @@ export const NPC_STRIKE_OVERRIDES = Object.freeze([
       params: Object.freeze({ perLimbMax: Object.freeze({ vine: "any" }), mapRule: "deferredIncrease", perAttackPenalty: 0 }),
     }),
   }),
+  // #1672: Flay -- a blade Strike against an animal or humanoid; a hit sets the "flay"
+  // use-memory (Stitch Skin) and, when it dealt damage, adds persistent bleed. One
+  // entry per distinct text (the subject word differs per creature).
+  Object.freeze({
+    name: "Flay",
+    text: "The skitterstitch makes a blade Strike against an animal or humanoid. On a success, the skitterstitch slices a long strip of flesh from the target; if the skitterstitch dealt damage, it deals an additional 1d6 persistent bleed damage.",
+    review: "Agents of Edgewatch Bestiary, Skitterstitch: one blade Strike at the current MAP against an animal or humanoid; a success (hit) records Flay as successfully used and, if the Strike dealt damage, adds 1d6 persistent bleed (flat DC 15).",
+    descriptor: Object.freeze({
+      shape: "strikeWithBleedOnDamage",
+      params: Object.freeze({
+        limb: "blade legs", // the Skitterstitch's Strike is named "Blade Legs" (the text says "blade Strike")
+        targetTraitsAny: Object.freeze(["animal", "humanoid"]),
+        bleed: Object.freeze({ formula: "1d6[bleed]", dc: 15 }),
+        setMemory: "flay",
+      }),
+    }),
+  }),
+  // #1672: Flay -- a blade Strike against an animal or humanoid; a hit sets the "flay"
+  // use-memory (Stitch Skin) and, when it dealt damage, adds persistent bleed. One
+  // entry per distinct text (the subject word differs per creature).
+  Object.freeze({
+    name: "Flay",
+    text: "The skinstitch makes a blade Strike against an animal or humanoid. On a success, the skinstitch slices a long strip of flesh from the target; if the skinstitch dealt damage, it deals an additional 1d6 persistent bleed damage.",
+    review: "Bestiary 3, Skinstitch: one blade Strike at the current MAP against an animal or humanoid; a success (hit) records Flay as successfully used and, if the Strike dealt damage, adds 1d6 persistent bleed (flat DC 15).",
+    descriptor: Object.freeze({
+      shape: "strikeWithBleedOnDamage",
+      params: Object.freeze({
+        limb: "blade",
+        targetTraitsAny: Object.freeze(["animal", "humanoid"]),
+        bleed: Object.freeze({ formula: "1d6[bleed]", dc: 15 }),
+        setMemory: "flay",
+      }),
+    }),
+  }),
 ]);
 
 /** The reviewed override whose name and text `item` still matches, or null. */
@@ -1284,6 +1323,8 @@ export function describeStrikePlus(descriptor, targetNames = []) {
       if (b.kind === "bonus") return `${p.limb} Strike on ${who}; ${when}: +${b.value} ${b.type} bonus to ${b.selectors[0] === "ac" ? "AC" : "attack rolls"} until its next turn`;
       return `${p.limb} Strike on ${who}; ${when}: ${b.slug}${b.value != null ? ` ${b.value}` : ""} ${durationText(b.durationSeconds)}`;
     }
+    case "strikeWithBleedOnDamage":
+      return `${p.limb} Strike on ${who} (an ${p.targetTraitsAny.join(" or ")} only); on a hit: records ${p.setMemory} as used, and if it dealt damage, ${p.bleed.formula.replace("[bleed]", "")} persistent bleed (DC ${p.bleed.dc})`;
     case "rend":
       return `${p.limb} damage again to ${who} (hit by two ${p.limb} Strikes in a row); not an attack${p.wound ? "; if it is a living creature with organs and muscle, wounds it: Strikes against it deal +1d6 precision until it is restored to maximum Hit Points" : ""}`;
     // #1047

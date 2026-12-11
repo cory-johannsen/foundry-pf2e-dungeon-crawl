@@ -181,6 +181,16 @@ that `marked-target-requirements.mjs` parses from exact Requirement text.
 `feat-action-shapes.mjs` now imports `marked-target-requirements.mjs` so the
 offline audit stops rejecting those four predicates (it accepts nothing else, and
 the allowlist stays the owner-approval gate).
+#1672 adds `ability-memory.mjs`, a per-combat memory (combat flag `abilityMemory`,
+`{combatantId: {key: value}}`) that `dungeon-combat.mjs` writes when a reviewed
+ability succeeds and reads through `npcSelfRequirementHolds`'s new
+`abilityUsedSince` predicate (`npc-self-parse.mjs` parses "hasn't used this
+ability since the last time it successfully used its <Name> ability"); the entry
+that consumes it clears its key after resolving, and combat end clears the whole
+store. Its first users are the Skitterstitch and Skinstitch: Stitch Skin is an
+ordinary `selfHeal` gated by the predicate, and Flay is a reviewed
+`NPC_STRIKE_OVERRIDES` entry on the new `strikeWithBleedOnDamage` shape that sets
+the memory on a hit.
 #1249 adds `vool-stake-pick.mjs` (reviewed entry `data/vool-stake-pick.json`):
 the text-pinned match for Vool's wooden stake pick, the critical-failure break
 rule, the `pickBroken` flag and persistent effect, and the break/clear
@@ -819,6 +829,7 @@ graph LR
     scripts_token_walk_mjs["token-walk.mjs"]
   end
   subgraph "Combat automation (in-module heuristic)"
+    scripts_ability_memory_mjs["ability-memory.mjs"]
     scripts_action_restriction_install_mjs["action-restriction-install.mjs"]
     scripts_action_restriction_mjs["action-restriction.mjs"]
     scripts_action_tracker_log_mjs["action-tracker-log.mjs"]
@@ -1216,6 +1227,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_form_state_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_prose_abilities_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_prose_toggle_mjs
+  scripts_dungeon_combat_mjs --> scripts_ability_memory_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_prose_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_aura_source_mjs
   scripts_dungeon_combat_mjs --> scripts_fire_sources_mjs

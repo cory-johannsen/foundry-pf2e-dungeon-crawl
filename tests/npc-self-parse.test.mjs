@@ -227,3 +227,25 @@ describe('describeNpcSelfAbility (#934)', () => {
     expect(describeNpcSelfAbility(descriptor, { hpFraction: 0.25 })).toBe('heals itself 2d4 HP (now at 25% HP)');
   });
 });
+
+describe('parseRequirementClause -- abilityUsedSince (#1672)', () => {
+  it('parses the Stitch Skin requirement for both creatures', () => {
+    const want = { type: 'abilityUsedSince', memory: 'flay', state: 'succeeded' };
+    expect(parseRequirementClause("The skitterstitch hasn't used this ability since the last time it successfully used its Flay ability")).toEqual(want);
+    expect(parseRequirementClause("The skinstitch hasn't used this ability since the last time it successfully used its Flay ability")).toEqual(want);
+  });
+  it('rejects a different since clause', () => {
+    expect(parseRequirementClause("The skinstitch hasn't used this ability since the last time it was hit")).toBeNull();
+    expect(parseRequirementClause("The skinstitch hasn't used this ability since the last time it used its Flay ability")).toBeNull();
+  });
+  it('slugifies a multi-word ability name', () => {
+    expect(parseRequirementClause("The x hasn't used this ability since the last time it successfully used its Blood Drink ability")).toEqual({ type: 'abilityUsedSince', memory: 'blood-drink', state: 'succeeded' });
+  });
+  it('the real Stitch Skin rows parse as selfHeal 8 HP with the predicate', () => {
+    for (const actor of ['Skitterstitch', 'Skinstitch']) {
+      const parsed = parseSelfAbility(real(actor, 'Stitch Skin'));
+      expect(parsed).toMatchObject({ family: 'selfHeal', cost: 1, requirements: [{ type: 'abilityUsedSince', memory: 'flay', state: 'succeeded' }] });
+      expect(parsed.params.formula).toBe('8');
+    }
+  });
+});

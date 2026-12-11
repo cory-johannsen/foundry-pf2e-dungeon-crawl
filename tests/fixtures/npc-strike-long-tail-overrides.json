@@ -172,6 +172,111 @@
     },
     "type": "action"
    }
+  },
+  {
+   "pack": "pathfinder-bestiary-3",
+   "actor": "skinstitch",
+   "name": "Flay",
+   "item": {
+    "_id": "kY9XyX74vUAFhali",
+    "img": "systems/pf2e/icons/actions/TwoActions.webp",
+    "name": "Flay",
+    "sort": 400000,
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The skinstitch makes a blade Strike against an animal or humanoid. On a success, the skinstitch slices a long strip of flesh from the target; if the skinstitch dealt damage, it deals an additional 1d6 persistent bleed damage.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [
+      {
+       "domain": "strike-damage",
+       "key": "RollOption",
+       "option": "flay",
+       "toggleable": true
+      },
+      {
+       "damageType": "bleed",
+       "diceNumber": 1,
+       "dieSize": "d6",
+       "key": "DamageDice",
+       "predicate": [
+        "flay"
+       ],
+       "selector": "blade-damage"
+      }
+     ],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": []
+     }
+    },
+    "type": "action"
+   }
+  },
+  {
+   "pack": "agents-of-edgewatch-bestiary",
+   "actor": "skitterstitch",
+   "name": "Flay",
+   "item": {
+    "_id": "S8lzbxGXfumHXYYq",
+    "img": "systems/pf2e/icons/actions/TwoActions.webp",
+    "name": "Flay",
+    "sort": 500000,
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The skitterstitch makes a blade Strike against an animal or humanoid. On a success, the skitterstitch slices a long strip of flesh from the target; if the skitterstitch dealt damage, it deals an additional 1d6 persistent bleed damage.</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [
+      {
+       "domain": "strike-damage",
+       "key": "RollOption",
+       "option": "flay",
+       "toggleable": true
+      },
+      {
+       "damageType": "bleed",
+       "diceNumber": 1,
+       "dieSize": "d6",
+       "key": "DamageDice",
+       "predicate": [
+        "flay"
+       ],
+       "selector": "blade-legs-damage"
+      }
+     ],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "selected": {},
+      "value": []
+     }
+    },
+    "type": "action"
+   }
   }
  ]
 }

@@ -193,6 +193,9 @@ export function parseRequirementClause(clause) {
   if (!text) return null;
   if (CORPSE_OR_KILL_RE.test(text) || DESTROYED_RE.test(text)) return null;
   if (/\bhas (?:a |one |its )?hand free\b/i.test(text)) return { type: "handFree" };
+  // #1672: "hasn't used this ability since the last time it successfully used its Flay ability".
+  const since = /^(?:the [a-z'’ -]+?|it|they|he|she)\s+(?:hasn(?:'|’)t|has not) used this ability since the last time (?:it|they|he|she) successfully used (?:its|their|his|her) ([A-Za-z][A-Za-z' -]*?) ability$/i.exec(text);
+  if (since) return { type: "abilityUsedSince", memory: slugify(since[1]), state: "succeeded" };
   const wearing = /\b(?:is )?wearing (?:a |an |its |their )?([a-z0-9'’ -]+?)\s*$/i.exec(text);
   if (wearing) return { type: "wearing", name: wearing[1].trim().toLowerCase() };
   const wielding = /\b(?:is )?(?:wielding|holding) (?:a |an |its |their )?([a-z0-9'’ -]+?)\s*$/i.exec(text);

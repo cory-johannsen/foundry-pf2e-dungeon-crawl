@@ -27,7 +27,7 @@ import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, S
 // grammar raises the golden file's own offeredCount and MIN_OFFERED_COUNT is
 // raised with it in the same change. (The plan's 93 predates #1176's four
 // checkHeal rows; the live count when this was written was 97.)
-const MIN_OFFERED_COUNT = 97;
+const MIN_OFFERED_COUNT = 99;
 
 const SLICE_URL = new URL('./fixtures/npc-self-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-self-ability-audit.json', import.meta.url);
@@ -57,10 +57,10 @@ describe('npc self-buff/heal parser coverage (#934)', () => {
     expect(entries).toHaveLength(711);
   });
 
-  it('classifies the slice as 26 selfEffectAction / 6 linkedEffectSelf / 44 selfHeal / 7 allyEffectArea / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 614 not offered', () => {
+  it('classifies the slice as 26 selfEffectAction / 6 linkedEffectSelf / 46 selfHeal / 7 allyEffectArea / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 612 not offered', () => {
     const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 6, selfHeal: 44, allyEffectArea: 7, allyEffectSingle: 0, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, none: 614 });
+    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 6, selfHeal: 46, allyEffectArea: 7, allyEffectSingle: 0, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, none: 612 });
   });
 
   it("matches every entry's snapshot classification", () => {
@@ -230,17 +230,17 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(golden.shapeTickets.characterLinkedEffect).toBe(1584);
   });
 
-  it('the statefulResource abilities map to #1671-#1675, Chromatic Aegis is never offered (#1585)', () => {
+  it('the statefulResource abilities map to #1671/#1673-#1675, Chromatic Aegis is never offered (#1585)', () => {
     const ranked = golden.remainder.ranked.filter((x) => x.shape === 'statefulResource');
     const by = (a) => ranked.find((g) => g.ability === a);
     expect(by('Forced Regeneration').ticket).toBe(1671);
-    expect(by('Stitch Skin').ticket).toBe(1672);
+    expect(by('Stitch Skin')).toBeUndefined(); // #1672: modeled (selfHeal + abilityUsedSince)
     expect(by('Interpose').ticket).toBe(1673);
     expect(by('Abandon Body').ticket).toBe(1674);
     expect(by('Undying Myth').ticket).toBe(1675);
     expect(by('Chromatic Aegis')).not.toHaveProperty('ticket');
     expect(by('Chromatic Aegis').neverOffered).toBe('a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)');
-    expect(ranked).toHaveLength(6);
+    expect(ranked).toHaveLength(5);
     expect(golden.shapeTickets.statefulResource).toBe(1585);
   });
 
