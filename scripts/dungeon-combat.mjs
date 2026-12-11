@@ -73,7 +73,7 @@ import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
-import { loadTriggerTable, getTriggerTable, matchTriggerEntry, takeDamageSource, neverFallOffer, useNeverFall, splitFreeOptions } from "./npc-trigger-abilities.mjs"; // #1699
+import { loadTriggerTable, getTriggerTable, matchTriggerEntry, takeDamageSource, neverFallOffer, useNeverFall, splitFreeOptions, executeTriggerAbility } from "./npc-trigger-abilities.mjs"; // #1699
 import { emitOwnEvent, beginOwnDamage, applyTrackedDamage, finishOwnDamage, hasOffGuard, damageTypesOfRoll } from "./npc-own-event.mjs"; // #1699
 import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
 import { applyEventHistory } from "./npc-event-history-apply.mjs"; // #1688
@@ -12545,8 +12545,8 @@ async function executeOtherDeathReaction(combat, chosen, decision) {
   if (def.kind === "preserveDowned" && subject.actor?.getFlag?.(MODULE_ID, "preservePrey")?.round === combat.round) return {};
   if (def.kind === "resurrect" && subject.token?.getFlag?.(MODULE_ID, "resurrected")) return {};
   if (def.kind === "scuttleAway" && (!standing || subject.isDefeated)) return {};
-  // #1699: a free trigger ability spends no reaction (and posts its own card).
-  if (def.free) return {};
+  // #1699: a free trigger ability spends no reaction (and posts its own usage card).
+  if (def.free) return executeFreeTriggerAbility(combat, chosen);
   await markReactionUsed(combat, reactor.id, combat.round);
   const deps = {
     applyNpcSelfHeal,
@@ -12669,11 +12669,32 @@ async function runOtherDeathReactions(combat, subject, trigger) {
 
 // --- #1699: own-event triggers (ownStrikeHit, ownDamageDealt, ownSpellCast) ---
 
-/** The executors for the own-event kinds (#1699 Task 5 fills them in); a free
- * ability spends no reaction and posts its own card. */
-async function executeOwnEventReaction() {
-  return {};
+/** #1699: the Foundry side of the free trigger abilities (npc-trigger-abilities.mjs holds the logic). */
+function triggerAbilityDeps() {
+  const typesOf = (opponent) => [...new Set((opponent.actor?.system?.actions ?? []).filter((a) => a.type === "strike").flatMap((a) => damageTypesForStrike(a)))];
+  return {
+    applyNpcSelfHeal,
+    rollSave: rollNpcAbilitySave,
+    loadEffect: (uuid) => fromUuid(uuid),
+    effectSource: agentSelfEffectSource,
+    createEffectItem: (actor, source) => actor.createEmbeddedDocuments("Item", [source]),
+    grantTempHp: writeLargerTempHp,
+    postUsage: postNpcSelfUsage,
+    emanation: resolveAreaHealRecipients,
+    distanceFeet: (combat, a, b) => pf2eDistanceFeet(a.token, b.token, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5),
+    opponentStrikeTypes: (combat, reactor) => detectableOpponents(combat, reactor).map(typesOf),
+  };
 }
+
+/** #1699: runs a free trigger ability, then tells the GM what it could not automate. Spends no reaction. */
+async function executeFreeTriggerAbility(combat, chosen) {
+  const result = await executeTriggerAbility({ ...chosen, combat }, triggerAbilityDeps());
+  if (result?.gmNote) await whisperGmContent(`<p>${foundry.utils.escapeHTML?.(String(result.gmNote)) ?? result.gmNote}</p>`);
+  return result;
+}
+
+/** The executors for the own-event kinds; a free ability spends no reaction and posts its own card. */
+const executeOwnEventReaction = (combat, chosen) => executeFreeTriggerAbility(combat, chosen);
 
 let ownEventDepsOverride = null;
 /** Test seam: overrides parts of the own-event deps (null restores them). */

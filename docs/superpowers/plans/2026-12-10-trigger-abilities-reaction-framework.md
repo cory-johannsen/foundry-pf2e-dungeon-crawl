@@ -124,11 +124,11 @@
 **Interfaces:**
 - Produces: each executor returns `{ performed, text, tone, gmNote? }`; every executor re-checks its trigger facts against the live board and returns `{ performed: false }` with nothing spent when they no longer hold, then decrements the item frequency (when `frequencyKind: "item"`) exactly once and posts the usage card.
 
-- [ ] **Step 1: Write failing tests:** the Review Focus execution cases per ability: Lifedrinker heal amount and no reaction spent; Thus Always allies get the effect and an enemy fails the DC 18 save and takes –1 while one that passes does not; Numbing Strike applies its effect to the Strike's target; Warded Casting grants 20 temp HP (keeping a larger value) and the chosen resistance effect; Pallid Curse at all four degrees (Sickened 1 / 2, weakness 5 / 5 / 10, the crit-success nothing) with the undead-rise note only on failure and critical failure; frequency used once; a stale trigger aborts with nothing spent.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-trigger-abilities-execute.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the executors; the emanation selection reuses the ally-buff and enemy-radius helpers the area-heal code already uses (`resolveAreaHealRecipients`, `dungeon-combat.mjs` near `:22800`); the copy-with-changed-weakness for the critical failure is built from the compendium effect's `toObject()` and never mutates the compendium document.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-execution.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1699: execute trigger abilities`.
+- [x] **Step 1: Write failing tests:** the Review Focus execution cases per ability: Lifedrinker heal amount and no reaction spent; Thus Always allies get the effect and an enemy fails the DC 18 save and takes –1 while one that passes does not; Numbing Strike applies its effect to the Strike's target; Warded Casting grants 20 temp HP (keeping a larger value) and the chosen resistance effect; Pallid Curse at all four degrees (Sickened 1 / 2, weakness 5 / 5 / 10, the crit-success nothing) with the undead-rise note only on failure and critical failure; frequency used once; a stale trigger aborts with nothing spent.
+- [x] **Step 2: Run** `npx vitest run tests/npc-trigger-abilities-execute.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the executors; the emanation selection reuses the ally-buff and enemy-radius helpers the area-heal code already uses (`resolveAreaHealRecipients`, `dungeon-combat.mjs` near `:22800`); the copy-with-changed-weakness for the critical failure is built from the compendium effect's `toObject()` and never mutates the compendium document.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-execution.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1699: execute trigger abilities`.
 
 ### Task 6: Audit, architecture and release
 

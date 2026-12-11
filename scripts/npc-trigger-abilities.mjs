@@ -9,6 +9,7 @@
  * npc-event-history.mjs. Pure apart from the table load and the actor flag.
  */
 import { descriptionHash, LINKED_EFFECT_UUID_RE } from "./npc-prose-table.mjs";
+import { selectChoice } from "./feat-effect-choices.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -271,4 +272,186 @@ export async function useNeverFall(actor, name, worldTime) {
 export function splitFreeOptions(options) {
   const list = Array.isArray(options) ? options : [];
   return { free: list.filter((o) => o?.def?.free), rest: list.filter((o) => !o?.def?.free) };
+}
+
+// --- #1699 Task 5: executing the abilities ---------------------------------
+//
+// Every executor takes `(args, deps)` like executeSoulFeast (npc-reactions-other-death.mjs) and returns
+// `{ performed, text, tone, gmNote? }`. `args`: { combat, reactor, item, entry, subject?, target? }. `deps` (all
+// injected by dungeon-combat.mjs, so this file stays free of the combat engine):
+//   applyNpcSelfHeal(reactor, item, { params: { formula } }) -> { performed, healed, text, tone }
+//   rollSave(reactor, target, item, { save, dc, traits, rollOptions }) -> degree | null
+//   loadEffect(uuid) -> effect document (toObject()); effectSource(reactor, item, effect, recipient) -> item source
+//   createEffectItem(actor, source) -> created; grantTempHp(actor, amount) (never lowers a larger value)
+//   postUsage(item) (the usage card plus one frequency use); emanation(combat, reactor, feet) -> { allies, enemies }
+//   distanceFeet(combat, a, b); opponentStrikeTypes(combat, reactor) -> string[][]
+// A free ability spends no reaction. Each one re-checks its trigger facts first; a stale one returns
+// `{ performed: false }` having spent nothing (no roll, no effect, no frequency use, no usage card).
+
+const MOD = MODULE_ID;
+const NOT_PERFORMED = Object.freeze({ performed: false });
+const live = (c) => Boolean(c?.actor) && !c.isDefeated;
+const hpOf = (c) => c?.actor?.system?.attributes?.hp?.value ?? 0;
+const nameOf = (c) => c?.name ?? c?.actor?.name ?? "a creature";
+
+/** An item frequency that table-kind `item` says is used up (value 0). Items without a numeric value never block. */
+function frequencySpent(item, entry) {
+  const f = item?.system?.frequency;
+  return entry?.frequencyKind === "item" && Boolean(f) && typeof f.value === "number" && f.value <= 0;
+}
+
+/** The radius of the first `@Template[type:emanation|distance:N]` in the item's own text, or null. */
+export function emanationFeet(item) {
+  const m = /@Template\[[^\]]*type:emanation[^\]]*distance:(\d+)/i.exec(item?.system?.description?.value ?? "");
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * A copy of the effect `source` with each `choose` entry (ChoiceSet flag -> value) preselected, so the system
+ * never prompts (selectChoice also mirrors it into flags.pf2e.rulesSelections). Null when a flag has no
+ * ChoiceSet or the value is not one of its choices. Never mutates `source`. No `choose` returns it unchanged.
+ */
+export function presetChoices(source, choose) {
+  if (!choose || !Object.keys(choose).length) return source;
+  let out = source;
+  for (const [flag, value] of Object.entries(choose)) {
+    const index = (out?.system?.rules ?? []).findIndex((r) => r?.key === "ChoiceSet" && r.flag === flag);
+    if (index < 0) return null;
+    const legal = Array.isArray(out.system.rules[index].choices) && out.system.rules[index].choices.some((c) => c?.value === value);
+    if (!legal) return null;
+    out = selectChoice(out, index, value);
+    if (!out) return null;
+  }
+  return out;
+}
+
+/** Creates one linked effect on `recipient` with the entry's choice preset. True when it was created. Never throws. */
+async function giveEffect(args, deps, spec, recipient, choose = spec.choose) {
+  try {
+    const effect = await deps.loadEffect(spec.uuid);
+    if (typeof effect?.toObject !== "function") return false;
+    let source = presetChoices(deps.effectSource(args.reactor, args.item, effect, recipient), choose);
+    if (!source) return false;
+    // An unlimited effect (Pallid Curse's failure) really lasts until removed; do not drop it at combat end.
+    if (source.system?.duration?.unit === "unlimited" && source.flags?.[MOD]?.agentSelfEffect) {
+      const { agentSelfEffect, ...rest } = source.flags[MOD];
+      source = { ...source, flags: { ...source.flags, [MOD]: rest } };
+    }
+    await deps.createEffectItem(recipient.actor, source);
+    return true;
+  } catch (err) {
+    console.error(`${MOD} | #1699: applying ${args.item?.name}'s effect failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/** The usage card (and, for an item frequency, one use) once the ability really fired. */
+async function finish(args, deps, result) {
+  await deps.postUsage(args.item);
+  return { performed: true, tone: "success", ...result };
+}
+
+/** Lifedrinker: the reactor regains the entry's own formula for the kill. */
+export async function executeHealOnKill(args, deps) {
+  const { reactor, subject, item, entry } = args;
+  if (!live(reactor) || !entry?.healFormula || hpOf(subject) > 0 && !subject?.isDefeated) return NOT_PERFORMED;
+  const healed = await deps.applyNpcSelfHeal(reactor, item, { params: { formula: entry.healFormula } });
+  if (!healed?.performed) return NOT_PERFORMED;
+  return finish(args, deps, { healed: healed.healed, text: healed.text ?? `regains ${healed.healed} HP`, tone: healed.tone ?? "success" });
+}
+
+/** Thus Always to Tyrants: allies in the emanation get the effect (+1 choice); enemies there save and a failure takes the -1 choice. */
+export async function executeKillAura(args, deps) {
+  const { combat, reactor, subject, item, entry } = args;
+  if (!live(reactor) || frequencySpent(item, entry) || (hpOf(subject) > 0 && !subject?.isDefeated)) return NOT_PERFORMED;
+  const feet = emanationFeet(item);
+  if (!feet) return NOT_PERFORMED;
+  const { allies, enemies } = deps.emanation(combat, reactor, feet);
+  const allySpec = entry.effects.find((e) => e.to === "alliesInEmanation");
+  const enemySpec = entry.effects.find((e) => e.to === "enemiesInEmanation");
+  const notes = [];
+  let buffed = 0;
+  let debuffed = 0;
+  for (const ally of allies) if (await giveEffect(args, deps, allySpec, ally)) buffed += 1;
+  const descriptor = { save: entry.save.stat, dc: entry.save.dc, traits: item.system?.traits?.value ?? [], rollOptions: [] };
+  for (const enemy of enemies) {
+    const degree = await deps.rollSave(reactor, enemy, item, descriptor);
+    if (!degree) {
+      notes.push(`${nameOf(enemy)}'s ${entry.save.stat} save could not be rolled; apply ${item.name}'s penalty by hand if it fails.`);
+      continue;
+    }
+    if (!(enemySpec.on ?? ["failure", "criticalFailure"]).includes(degree)) continue;
+    if (await giveEffect(args, deps, enemySpec, enemy)) debuffed += 1;
+  }
+  return finish(args, deps, {
+    text: `${buffed} ${buffed === 1 ? "ally gains" : "allies gain"} +1 to attack rolls, ${debuffed} ${debuffed === 1 ? "enemy takes" : "enemies take"} -1 (Will DC ${entry.save.dc})`,
+    ...(notes.length ? { gmNote: notes.join("\n") } : {}),
+  });
+}
+
+/** Numbing Strike: the Strike's target gets the linked effect, anchored (origin = the reactor) to the reactor's own turn. */
+export async function executeOwnStrikeEffect(args, deps) {
+  const { reactor, target, item, entry } = args;
+  if (!live(reactor) || !live(target) || frequencySpent(item, entry)) return NOT_PERFORMED;
+  if (!(await giveEffect(args, deps, entry.effects[0], target))) return NOT_PERFORMED;
+  return finish(args, deps, { text: `${nameOf(target)} becomes clumsy 1 and slowed by 10 feet until the end of ${nameOf(reactor)}'s next turn`, target });
+}
+
+/** Warded Casting: the item's own effect with the resistance preset to the type most opponents' Strikes deal, plus 20 temp HP that never lower a larger value. */
+export async function executeWardedCasting(args, deps) {
+  const { combat, reactor, item, entry } = args;
+  if (!live(reactor) || frequencySpent(item, entry)) return NOT_PERFORMED;
+  const type = chooseWardType(deps.opponentStrikeTypes(combat, reactor));
+  const before = reactor.actor.system?.attributes?.hp?.temp ?? 0;
+  if (!(await giveEffect(args, deps, entry.effects[0], reactor, { [entry.resistance.flag]: type }))) return NOT_PERFORMED;
+  // The effect's own TempHP rule may overwrite a larger existing value: restore the larger of the two.
+  await deps.grantTempHp(reactor.actor, Math.max(before, entry.tempHp));
+  return finish(args, deps, { text: `gains ${entry.tempHp} temporary HP and resistance ${entry.resistance.amount} to ${type}` });
+}
+
+/** Pallid Curse: the target's Fortitude save picks the effect; the undead-rise sentence goes to the GM on failure and critical failure. */
+export async function executeCurseOnDamage(args, deps) {
+  const { combat, reactor, target, item, entry } = args;
+  if (!live(reactor) || !live(target) || frequencySpent(item, entry)) return NOT_PERFORMED;
+  const within = entry.when?.withinFeet;
+  if (within !== undefined && !(deps.distanceFeet(combat, reactor, target) <= within)) return NOT_PERFORMED;
+  const degree = await deps.rollSave(reactor, target, item, { save: entry.save.stat, dc: entry.save.dc, traits: item.system?.traits?.value ?? [], rollOptions: [] });
+  if (!degree) return NOT_PERFORMED;
+  const notes = [];
+  for (const spec of entry.effects.filter((e) => (e.on ?? []).includes(degree))) {
+    if (!(await giveEffect(args, deps, spec, target))) notes.push(`${item.name}: could not apply its effect to ${nameOf(target)}; add it by hand.`);
+  }
+  if ((entry.notesOn ?? []).includes(degree)) notes.push(...(entry.notes ?? []));
+  const label = { criticalSuccess: "critically succeeds", success: "succeeds", failure: "fails", criticalFailure: "critically fails" }[degree];
+  return finish(args, deps, {
+    text: `${nameOf(target)} ${label} the Fortitude save (DC ${entry.save.dc})`,
+    target,
+    ...(notes.length ? { gmNote: notes.join("\n") } : {}),
+  });
+}
+
+const EXECUTORS = {
+  healOnKill: executeHealOnKill,
+  killAura: executeKillAura,
+  ownStrikeEffect: executeOwnStrikeEffect,
+  wardedCasting: executeWardedCasting,
+  curseOnDamage: executeCurseOnDamage,
+};
+
+/**
+ * Runs the free trigger ability a collector offered: `chosen` is `{ combat?, reactor, def, ctx }` (ctx carries
+ * item, entry, subject for a death, target for an own event). `{}` for a kind that is not one of these. Never
+ * throws: a failure is logged and nothing is reported as performed.
+ */
+export async function executeTriggerAbility(chosen, deps) {
+  const run = EXECUTORS[chosen?.def?.kind];
+  if (!run) return {};
+  const { ctx = {}, ...rest } = chosen;
+  const args = { item: ctx.item, entry: ctx.entry, subject: ctx.subject, target: ctx.target, ...rest };
+  try {
+    return await run(args, deps);
+  } catch (err) {
+    console.error(`${MOD} | #1699: ${chosen.def.label} failed:`, err?.message ?? err);
+    return NOT_PERFORMED;
+  }
 }
