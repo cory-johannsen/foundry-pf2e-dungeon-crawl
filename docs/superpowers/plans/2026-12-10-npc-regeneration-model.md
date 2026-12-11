@@ -73,11 +73,11 @@
 **Interfaces:**
 - Produces: `onFastHealingCard(message, deps): Promise<"applied" | "skipped" | "ignored">` with `deps = { isActiveGm, localize, heal(actor, token, roll), note(html) }`. It returns `"ignored"` unless `isActiveGm()`, the card is recognized, the speaker is an NPC and `flags.pf2e-dungeon-crawl.regenApplied` is unset; `"skipped"` (with `note`) when `type === "regeneration"` and the actor's flag is set; otherwise heals with `message.rolls[0]` through `deps.heal` (the module's normal healing path: `actor.applyDamage({ damage: roll, token })`, which the system treats as healing for a healing roll) and updates the message flags as in the findings.
 
-- [ ] **Step 1: Write failing tests:** apply once and never twice (same message id, a second event, an update event); a player-owned card is ignored; a non-active-GM client ignores it; a deactivated regeneration skips with the note and heals nothing; a failed heal leaves `regenApplied` unset and logs; the message update suppresses the buttons.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-regeneration-card.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** and register `Hooks.on("createChatMessage", (m) => onFastHealingCard(m, liveDeps()))` in `module.mjs` beside the other GM chat hooks.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1671: NPCs apply their fast healing and regeneration`.
+- [x] **Step 1: Write failing tests:** apply once and never twice (same message id, a second event, an update event); a player-owned card is ignored; a non-active-GM client ignores it; a deactivated regeneration skips with the note and heals nothing; a failed heal leaves `regenApplied` unset and logs; the message update suppresses the buttons.
+- [x] **Step 2: Run** `npx vitest run tests/npc-regeneration-card.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** and register `Hooks.on("createChatMessage", (m) => onFastHealingCard(m, liveDeps()))` in `module.mjs` beside the other GM chat hooks.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1671: NPCs apply their fast healing and regeneration`.
 
 ### Task 3: Deactivation before listed damage, and its expiry
 

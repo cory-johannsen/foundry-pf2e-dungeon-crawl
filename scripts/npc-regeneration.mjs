@@ -88,3 +88,63 @@ export function isFastHealingCard(message, { localize }) {
 export function dyingCap(actor) {
   return isRegenerationActive(actor) ? REGENERATION_DYING_CAP : null;
 }
+
+// --- the turn-start card -------------------------------------------------------
+
+/** Message ids being applied or already applied this session (the flag write can be lost). */
+const handled = new Set();
+
+const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v);
+
+const SUPPRESS_AND_MARK = { "flags.pf2e.suppressDamageButtons": true, [`flags.${MODULE_ID}.${APPLIED_FLAG}`]: true };
+
+/**
+ * Heals `actor` by the card's roll the way the system's own "Healing" button does: a
+ * negative number (a healing roll's total, negated) with IWR skipped. A DamageRoll passed
+ * as is would be applied as damage.
+ */
+export async function applyHealing(actor, token, roll) {
+  return actor.applyDamage({ damage: -Math.abs(Math.trunc(Number(roll?.total) || 0)), token, skipIWR: true });
+}
+
+/**
+ * Applies the system's turn-start fast healing / regeneration card for an NPC, once.
+ * `deps = { isActiveGm(), localize(key), heal(actor, token, roll), note(html) }`.
+ * "ignored": not ours (not the active GM, not a card, not an NPC, already applied, or the heal
+ * failed -- logged, flag left unset); "skipped": regeneration is deactivated (a note says why);
+ * "applied": healed. Never throws.
+ */
+export async function onFastHealingCard(message, deps) {
+  let claimed = false;
+  let healed = false;
+  try {
+    if (!deps.isActiveGm()) return "ignored";
+    const card = isFastHealingCard(message, { localize: deps.localize });
+    if (!card) return "ignored";
+    if (message.flags?.[MODULE_ID]?.[APPLIED_FLAG] || handled.has(message.id)) return "ignored";
+    const actor = message.actor ?? null;
+    if (actor?.type !== "npc") return "ignored";
+    if (!fastHealingRules(actor).some((r) => (r.type ?? "fast-healing") === card.type)) return "ignored";
+    handled.add(message.id);
+    claimed = true;
+    if (card.type === "regeneration" && markOf(actor)) {
+      try {
+        deps.note(`<p>${esc(actor.name)}'s regeneration is deactivated, so it does not regain Hit Points this turn.</p>`);
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #1671: regeneration note failed:`, err?.message ?? err);
+      }
+      await message.update(SUPPRESS_AND_MARK);
+      return "skipped";
+    }
+    await deps.heal(actor, message.token ?? null, message.rolls[0]);
+    healed = true;
+    await message.update(SUPPRESS_AND_MARK);
+    return "applied";
+  } catch (err) {
+    // A failed heal stays retryable: nothing is flagged and the id is released. A heal that
+    // landed (only the flag write failed) keeps the id so it can never heal twice.
+    if (claimed && !healed) handled.delete(message?.id);
+    console.error(`${MODULE_ID} | #1671: applying a fast healing card failed:`, err?.message ?? err);
+    return "ignored";
+  }
+}

@@ -203,6 +203,7 @@ import { handleRepairForTinker, clearTinkerLimit } from "./npc-check-heal.mjs"; 
 import { registerProseZoneHooks } from "./prose-zones.mjs";
 import { registerAreaMoveHooks } from "./area-move.mjs";
 import { onEscapeMessage as onFlashWebEscapeMessage } from "./flash-web.mjs";
+import { onFastHealingCard, applyHealing as applyRegenerationHealing } from "./npc-regeneration.mjs"; // #1671
 import { registerAuraSourceHooks } from "./aura-source.mjs";
 import { subtractXpOnLevelUp } from "./dungeon-leveling.mjs";
 import { preserveCombatantFlagNamespaces } from "./combatant-flag-guard.mjs";
@@ -1588,6 +1589,16 @@ Hooks.on("createChatMessage", handleAntagonizeHostileMessage);
 Hooks.on("createChatMessage", (message) => handleRepairForTinker(message, { isActiveGm: game.users?.activeGM?.isSelf ?? game.user?.isGM ?? false, fromUuid }));
 /** #1663: a player's successful Escape frees them from a Flash Web (active GM only). */
 Hooks.on("createChatMessage", (message) => onFlashWebEscapeMessage(message, { isActiveGm: () => game.users?.activeGM?.isSelf ?? game.user?.isGM ?? false }));
+/** #1671: an NPC's turn-start fast healing / regeneration card heals it once (active GM client only, NPCs only). */
+const npcRegenerationDeps = () => ({
+  isActiveGm: () => !!globalThis.game?.users?.activeGM?.isSelf,
+  localize: (key) => game.i18n.localize(key),
+  heal: (actor, token, roll) => applyRegenerationHealing(actor, token, roll),
+  note: (html) => ChatMessage.create({ content: html, whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id) }),
+});
+Hooks.on("createChatMessage", function npcRegenerationCard(message) {
+  return onFastHealingCard(message, npcRegenerationDeps());
+});
 Hooks.on("deleteItem", handleFrightenedRemovedForAntagonize);
 /** #1612: Unveil Secret locks the target's Frightened against reduction. Runs on
  * every client (reads only replicated data); returning false cancels. */

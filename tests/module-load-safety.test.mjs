@@ -81,6 +81,25 @@ describe("module.mjs parry lifecycle hooks (#1686)", () => {
   }, 60_000);
 });
 
+describe("module.mjs regeneration card hook (#1671)", () => {
+  afterEach(() => {
+    for (const k of ["Hooks", "game", "foundry"]) delete globalThis[k];
+    vi.restoreAllMocks();
+  });
+
+  it("registers one createChatMessage regeneration handler that ignores everything off the active GM client", async () => {
+    vi.resetModules();
+    const hooks = stubFoundry();
+    await import("../scripts/module.mjs");
+    const card = hooks.on.createChatMessage.filter((fn) => fn.name === "npcRegenerationCard");
+    expect(card).toHaveLength(1);
+    // Not the active GM (and game is not even set up): nothing happens and nothing throws.
+    await expect(Promise.resolve(card[0]({ id: "m", flavor: "<div>x</div>", rolls: [] }))).resolves.toBe("ignored");
+    globalThis.game = { users: { activeGM: { isSelf: false } } };
+    await expect(Promise.resolve(card[0]({ id: "m", flavor: "<div>x</div>", rolls: [] }))).resolves.toBe("ignored");
+  }, 60_000);
+});
+
 describe("safeRegister (#1568)", () => {
   afterEach(() => vi.restoreAllMocks());
 
