@@ -109,11 +109,11 @@
 - Consumes: Task 1 `noteDamageSource`; Task 3 rows.
 - Produces: `collectOwnEventOptions(combat, reactor, trigger, ctx): Option[]` where `ctx` is `{ target, damageTypes, offGuardBefore, damaged, outcome, distanceFeet }`; `emitOwnEvent(combat, reactor, trigger, ctx): Promise<void>` (awaited by the emitting executor after the damage and defeat handling, never throws).
 
-- [ ] **Step 1: Write failing tests:** a hit that dealt damage to an Off-Guard target emits `ownStrikeHit`; a miss, zero damage and a non-Off-Guard target do not; void damage to a target at 30 ft emits `ownDamageDealt` and at 31 ft or with fire damage does not; a spell cast emits `ownSpellCast` once; the source is noted before the damage so a kill by the reactor reads `killedByReactor` at the death seam; a hazard-caused death has no source.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-own-event-reactions.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the note calls and emitters at the executors named in the findings; capture the target's Off-Guard state before the damage call.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-*strike*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1699: emit own-strike, own-spell and own-damage triggers`.
+- [x] **Step 1: Write failing tests:** a hit that dealt damage to an Off-Guard target emits `ownStrikeHit`; a miss, zero damage and a non-Off-Guard target do not; void damage to a target at 30 ft emits `ownDamageDealt` and at 31 ft or with fire damage does not; a spell cast emits `ownSpellCast` once; the source is noted before the damage so a kill by the reactor reads `killedByReactor` at the death seam; a hazard-caused death has no source.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-own-event-reactions.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the note calls and emitters at the executors named in the findings; capture the target's Off-Guard state before the damage call.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-*strike*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1699: emit own-strike, own-spell and own-damage triggers`.
 
 ### Task 5: Execute the abilities
 

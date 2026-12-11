@@ -1,0 +1,175 @@
+/**
+ * #1699: the creature's own events -- its Strike hit something, it dealt damage
+ * of a given type, it cast a spell -- as reaction triggers (`ownStrikeHit`,
+ * `ownDamageDealt`, `ownSpellCast`) for the free trigger abilities in
+ * npc-reactions.mjs (Numbing Strike, Pallid Curse, Warded Casting).
+ *
+ * Also the damage-source note: `beginOwnDamage` records who is about to damage
+ * a creature (so the death seam can tell who killed it, see
+ * `takeDamageSource`), remembers the target's Off-Guard state and HP before
+ * the damage, and `finishOwnDamage` emits the triggers once the damage and the
+ * defeat handling are done. Everything that needs the combat engine (running
+ * the reactions, measuring distance, the table load) is injected through
+ * `deps`, so this module stays pure of dungeon-combat.mjs.
+ */
+import { reactionItemsFor } from "./npc-reactions.mjs";
+import { getTriggerTable, matchTriggerEntry, noteDamageSource, takeDamageSource } from "./npc-trigger-abilities.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+
+const isHit = (outcome) => outcome === "success" || outcome === "criticalSuccess";
+
+/** Hit points plus temporary HP, or null when unreadable. */
+export function hpPool(actor) {
+  const hp = actor?.system?.attributes?.hp;
+  if (!hp || typeof hp.value !== "number") return null;
+  return hp.value + (Number(hp.temp) || 0);
+}
+
+/** Whether `actor` currently has the Off-Guard condition. */
+export function hasOffGuard(actor) {
+  try {
+    if (Array.from(actor?.conditions ?? []).some((c) => c?.slug === "off-guard")) return true;
+    return actor?.hasCondition?.("off-guard") === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether an attack roll's own options say the target was Off-Guard to it (flanked, ...). */
+export function attackSawOffGuard(attackMessage) {
+  const options = attackMessage?.flags?.pf2e?.context?.options;
+  return Array.isArray(options) && options.includes("target:condition:off-guard");
+}
+
+/** The damage types of a PF2e DamageRoll (`instances[].type`), as dealt. */
+export function damageTypesOfRoll(roll) {
+  try {
+    return (roll?.instances ?? []).map((i) => i.type).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Whether the event `ctx` satisfies the entry's `when` gate for `trigger`:
+ * ownStrikeHit needs a hit that dealt damage (and, when the entry says so, a
+ * target that was Off-Guard BEFORE the hit); ownDamageDealt needs damage dealt
+ * of the entry's type to a target within its range; ownSpellCast has no gate.
+ */
+export function ownEventGatesPass(entry, trigger, ctx) {
+  const when = entry?.when ?? {};
+  if (trigger === "ownStrikeHit") {
+    if (!isHit(ctx?.outcome) || !(ctx?.damaged > 0)) return false;
+    if (when.offGuardTarget && ctx.offGuardBefore !== true) return false;
+  } else if (trigger === "ownDamageDealt") {
+    if (!(ctx?.damaged > 0)) return false;
+    if (when.damageType && !(ctx.damageTypes ?? []).includes(when.damageType)) return false;
+    if (when.withinFeet !== undefined && !(Number.isFinite(ctx.distanceFeet) && ctx.distanceFeet <= when.withinFeet)) return false;
+  }
+  return true;
+}
+
+/**
+ * The reactor's options for its own `trigger`: each free registry row it has
+ * whose reviewed table entry (name + description hash) names the trigger and
+ * whose `when` gates pass. Free means no reaction spend, so the reactor's
+ * reaction state is not consulted.
+ */
+export function collectOwnEventOptions(combat, reactor, trigger, ctx = {}) {
+  const options = [];
+  if (!reactor?.actor || reactor.isDefeated) return options;
+  const table = getTriggerTable();
+  for (const { def, item } of reactionItemsFor(reactor.actor)) {
+    if (!def.free || !def.triggers.includes(trigger)) continue;
+    const entry = matchTriggerEntry(table, item);
+    if (!entry || entry.trigger !== trigger) continue;
+    if (!ownEventGatesPass(entry, trigger, ctx)) continue;
+    options.push({ reactor, def, ctx: { ...ctx, trigger, item, entry } });
+  }
+  return options;
+}
+
+/** Whether `reactor` has any free row for `trigger` (so the table is worth loading). */
+function hasOwnEventRow(reactor, trigger) {
+  return reactionItemsFor(reactor.actor).some(({ def }) => def.free && def.triggers.includes(trigger));
+}
+
+/**
+ * Emits `trigger` for `reactor`: finds its matching reviewed rows and runs
+ * them through `deps.resolveReactions` (free, no reaction spent). A no-op for
+ * a reactor with no matching row; never throws. `deps`: `{ resolveReactions,
+ * execute(combat, chosen, decision), loadTriggerTable(), distanceFeet(combat,
+ * reactor, target) }`. Resolves the executed results.
+ */
+export async function emitOwnEvent(combat, reactor, trigger, ctx, deps) {
+  try {
+    if (!combat || !reactor?.actor || reactor.isDefeated || !reactor.token) return [];
+    if (typeof reactor.getFlag === "function" && !reactor.getFlag(MODULE_ID, "agentControlled")) return [];
+    if (!hasOwnEventRow(reactor, trigger)) return [];
+    await deps.loadTriggerTable?.();
+    const full = { ...ctx };
+    if (full.distanceFeet === undefined && full.target?.token) full.distanceFeet = deps.distanceFeet?.(combat, reactor, full.target);
+    const options = collectOwnEventOptions(combat, reactor, trigger, full);
+    if (!options.length) return [];
+    return await deps.resolveReactions(combat, { trigger, subject: full.target ?? reactor, options }, (chosen, decision) => deps.execute(combat, chosen, decision));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1699: ${trigger} reactions for ${reactor?.name} failed:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/**
+ * Starts tracking one attacker-known damage application: notes the source
+ * (BEFORE the damage, so the death seam reads it), and captures the target's
+ * Off-Guard state and HP. `offGuardBefore`, when given, was read earlier (before
+ * the attack roll and its riders); otherwise it is read now. `attackMessage`'s
+ * own roll options may add that the attack saw the target Off-Guard.
+ */
+export function beginOwnDamage(attacker, target, { damageTypes = [], kind = "save", offGuardBefore = null, attackMessage = null } = {}) {
+  const t = { attacker, target, damageTypes, kind, noted: false, hpBefore: null, damaged: 0, offGuardBefore: false };
+  try {
+    t.offGuardBefore = (offGuardBefore ?? hasOffGuard(target?.actor)) || attackSawOffGuard(attackMessage);
+    t.hpBefore = hpPool(target?.actor);
+    const targetId = target?.actor?.id;
+    if (attacker?.id && targetId) {
+      noteDamageSource(targetId, { attackerCombatantId: attacker.id, damageTypes, kind });
+      t.noted = true;
+    }
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1699: noting a damage source failed:`, err?.message ?? err);
+  }
+  return t;
+}
+
+/** Runs `applyFn` (the damage call) for the tracked damage, then measures the HP it removed. */
+export async function applyTrackedDamage(t, applyFn) {
+  try {
+    return await applyFn();
+  } finally {
+    const after = hpPool(t.target?.actor);
+    t.damaged = t.hpBefore !== null && after !== null ? Math.max(0, t.hpBefore - after) : 0;
+  }
+}
+
+/**
+ * After the damage AND the defeat handling: drops a source note the death
+ * seam did not read (the target lived), then emits `ownStrikeHit` (a Strike
+ * hit that dealt damage) and `ownDamageDealt` (any damage dealt) for the
+ * attacker. `outcome` is the Strike's or the save's degree.
+ */
+export async function finishOwnDamage(combat, t, outcome, deps) {
+  try {
+    const targetId = t.target?.actor?.id;
+    if (t.noted && targetId) {
+      const left = takeDamageSource(targetId);
+      if (left && left.attackerCombatantId !== t.attacker?.id) noteDamageSource(targetId, left);
+    }
+    if (!(t.damaged > 0) || !t.attacker) return;
+    const ctx = { target: t.target, damageTypes: t.damageTypes, offGuardBefore: t.offGuardBefore, damaged: t.damaged, outcome };
+    if (t.kind === "strike") await emitOwnEvent(combat, t.attacker, "ownStrikeHit", ctx, deps);
+    await emitOwnEvent(combat, t.attacker, "ownDamageDealt", ctx, deps);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1699: emitting own damage events failed:`, err?.message ?? err);
+  }
+}
