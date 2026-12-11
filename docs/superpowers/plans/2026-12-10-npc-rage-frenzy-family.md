@@ -132,11 +132,11 @@
 - Modify: `tools/npc-self-audit.mjs` / `tests/fixtures/npc-self-ability-audit.json` (the accepted abilities move to modeled; Fanatical Frenzy, the Drunkard's Drunken Rage and Scent of Blood keep their `#1586` owner with the missing requirement), `docs/architecture.md`, `module.json`
 - Test: `tests/npc-self-parse-coverage.test.mjs`
 
-- [ ] **Step 1: Write failing tests:** the coverage ratchet expects the accepted `characterLinkedEffect` abilities modeled and the three left-out ones listed with owner `#1586`; `MIN_OFFERED_COUNT` is raised only if the regenerated count rises.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3:** Regenerate the audit with `node tools/npc-self-audit.mjs` and update the ticket map; post a pointer comment on #1586 (the three abilities and their unevaluable requirements).
-- [ ] **Step 4: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 5:** Run `update-architecture-docs` (new `npc-rage.mjs` imported by `dungeon-combat.mjs` and `module.mjs`); fetch `origin/main`; bump `module.json` (minor: a new feature family); commit `#1668: NPC rage and frenzy family (vX.Y.0)`.
+- [x] **Step 1: Write failing tests:** the coverage ratchet expects the accepted `characterLinkedEffect` abilities modeled and the three left-out ones listed with owner `#1586`; `MIN_OFFERED_COUNT` is raised only if the regenerated count rises.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3:** Regenerate the audit with `node tools/npc-self-audit.mjs` and update the ticket map; post a pointer comment on #1586 (the three abilities and their unevaluable requirements).
+- [x] **Step 4: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 5:** Run `update-architecture-docs` (new `npc-rage.mjs` imported by `dungeon-combat.mjs` and `module.mjs`); fetch `origin/main`; bump `module.json` (minor: a new feature family); commit `#1668: NPC rage and frenzy family (vX.Y.0)`.
 
 ### Gate
 

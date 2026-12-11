@@ -7,6 +7,7 @@ import { validateUndyingMythTable } from '../scripts/undying-myth.mjs';
 import { validateCorpseTable, setCorpseTable, LEFT_OUT_CORPSE_ABILITIES } from '../scripts/npc-corpse-table.mjs';
 import { validateTimedTable, setTimedTable } from '../scripts/npc-timed-self-state.mjs';
 import { validateOwnStateTable, setOwnStateTable, LEFT_OUT as OWN_STATE_LEFT_OUT } from '../scripts/npc-own-state.mjs';
+import { validateRageTable, setRageTable, LEFT_OUT_RAGE } from '../scripts/npc-rage.mjs';
 import { validateEventTable, LEFT_OUT as EVENT_LEFT_OUT } from '../scripts/npc-event-history.mjs';
 import { validateTriggerTable, LEFT_OUT as TRIGGER_LEFT_OUT } from '../scripts/npc-trigger-abilities.mjs';
 import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, SCREEN_ABILITY_TICKETS, UNMODELED_TARGET_GROUPS, isOwned } from '../tools/npc-self-audit.mjs';
@@ -33,7 +34,7 @@ import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, S
 // grammar raises the golden file's own offeredCount and MIN_OFFERED_COUNT is
 // raised with it in the same change. (The plan's 93 predates #1176's four
 // checkHeal rows; the live count when this was written was 97.)
-const MIN_OFFERED_COUNT = 128; // #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows)
+const MIN_OFFERED_COUNT = 152; // #1668: +24 (the rage and frenzy family: 24 reviewed texts); #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows)
 
 const SLICE_URL = new URL('./fixtures/npc-self-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-self-ability-audit.json', import.meta.url);
@@ -50,6 +51,8 @@ setCorpseTable(validateCorpseTable(JSON.parse(readFileSync(new URL('../data/npc-
 setTimedTable(validateTimedTable(JSON.parse(readFileSync(new URL('../data/npc-timed-self-states.json', import.meta.url), 'utf8'))).entries);
 // #1686: the reviewed own-state abilities are part of what the parser offers.
 setOwnStateTable(validateOwnStateTable(JSON.parse(readFileSync(new URL('../data/npc-own-state-abilities.json', import.meta.url), 'utf8'))).entries);
+// #1668: ... and the reviewed rage and frenzy family.
+setRageTable(validateRageTable(JSON.parse(readFileSync(new URL('../data/npc-rage-abilities.json', import.meta.url), 'utf8'))).entries);
 const eventTable = validateEventTable(
   JSON.parse(readFileSync(new URL('../data/npc-event-history-abilities.json', import.meta.url), 'utf8')),
 ).entries;
@@ -78,10 +81,10 @@ describe('npc self-buff/heal parser coverage (#934)', () => {
     expect(entries).toHaveLength(711);
   });
 
-  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 53 selfHeal / 7 allyEffectArea / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 1 dyingFeed / 12 timedSelfState / 8 ownState / 583 not offered', () => {
-    const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, corpseTempHp: 0, corpseExtractBones: 0, dyingFeed: 0, timedSelfState: 0, ownState: 0, none: 0 };
+  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 53 selfHeal / 7 allyEffectArea / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 1 dyingFeed / 12 timedSelfState / 8 ownState / 24 rage / 559 not offered', () => {
+    const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, corpseTempHp: 0, corpseExtractBones: 0, dyingFeed: 0, timedSelfState: 0, ownState: 0, rage: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 53, allyEffectArea: 7, allyEffectSingle: 0, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, dyingFeed: 1, timedSelfState: 12, ownState: 8, none: 583 });
+    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 53, allyEffectArea: 7, allyEffectSingle: 0, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, dyingFeed: 1, timedSelfState: 12, ownState: 8, rage: 24, none: 559 });
   });
 
   it("matches every entry's snapshot classification", () => {
@@ -237,15 +240,25 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     }
   });
 
-  it('the characterLinkedEffect abilities map to #1668 / #1669 / #1758 / #1586 (#1584)', () => {
+  it('the characterLinkedEffect abilities map to #1669 / #1758 / #1586 (#1584; #1668 modeled the rest)', () => {
     const owners = {};
     for (const g of golden.remainder.ranked.filter((x) => x.shape === 'characterLinkedEffect')) (owners[g.ticket] ??= []).push(g.ability);
-    expect(Object.keys(owners).sort()).toEqual(['1586', '1668', '1669', '1758']);
-    expect(owners[1668]).toHaveLength(12);
+    expect(Object.keys(owners).sort()).toEqual(['1586', '1669', '1758']);
+    expect(owners[1668]).toBeUndefined();
     expect(owners[1669].sort()).toEqual(['Blood Frenzy', 'Poison Frenzy']);
     expect(owners[1758]).toEqual(['Stoke the Fervent']);
-    expect(owners[1586]).toEqual(["Bully's Rage"]);
+    expect(owners[1586].sort()).toEqual(["Bully's Rage", 'Drunken Rage', 'Fanatical Frenzy', 'Scent of Blood']);
     expect(golden.shapeTickets.characterLinkedEffect).toBe(1584);
+  });
+
+  it('the rage and frenzy family: 24 rows are offered as the rage family and exactly the left-out rows stay unmodeled under #1586 (#1668)', () => {
+    const rage = liveRows.filter((r) => r.family === 'rage');
+    expect(rage).toHaveLength(24);
+    for (const r of rage) expect(r.summary, `${r.creature}: ${r.ability}`).toMatch(/^(starts a rage|gains)/);
+    const unmodeled = golden.rows.filter((r) => !r.family && ['Rage', 'Tainted Rage', 'Celestial Rage', "Armag's Rage", 'Badger Rage', 'Ruinous Rage', 'Tempest Rage', 'Divine Frenzy', 'Renewed Vigor', 'Drunken Rage', 'Fanatical Frenzy', 'Scent of Blood'].includes(r.ability));
+    expect(unmodeled.map((r) => `${r.creature}: ${r.ability}`).sort()).toEqual(LEFT_OUT_RAGE.map((x) => `${x.actor}: ${x.name}`).sort());
+    for (const r of unmodeled) expect(golden.abilityTickets[r.ability], r.ability).toBe(1586);
+    for (const x of LEFT_OUT_RAGE) expect(x.reason).toBeTruthy();
   });
 
   it('the three Abandon Body rows are offered as selfHeal gated on inhabitingBody (#1674)', () => {
@@ -373,7 +386,8 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(by('My Turn!').neverOffered).toMatch(/similarity/);
     expect(by('Raise Bone Wall').neverOffered).toMatch(/Droskar/);
     expect(golden.shapeTickets.requirementPredicate).toBe(1586);
-    expect(golden.remainder.ranked.find((g) => g.ability === 'Rage').ticket).toBe(1668);
+    expect(golden.remainder.ranked.find((g) => g.ability === 'Rage')).toBeUndefined(); // #1668: modeled
+    expect(golden.remainder.ranked.find((g) => g.ability === 'Fanatical Frenzy').ticket).toBe(1586);
     expect(golden.remainder.ranked.find((g) => g.ability === 'Interpose').ticket).toBe(1673);
   });
 });
