@@ -1,0 +1,203 @@
+/**
+ * #1759: the reviewed single-ally effect table (data/npc-ally-single-effects.json): buffs, temp HP and heals for
+ * ONE chosen ally (Word of Heroism, Word of Caution, the four Commands, Sting of the Lash, Medic!, Damned
+ * Restoration, Inspiring Display). Each entry is pinned per item by `descriptionHash` and by action count, and
+ * produces the existing `allyEffectSingle` descriptor (#981) so resolveAllyBuffTargets, the vocabulary builder and
+ * applyNpcAllyEffect carry it; the regex parser is untouched and the table wins by name and hash. Mirrors
+ * npc-ally-area-table.mjs (#1758); its validation helpers are not exported, so the few shared ones are repeated here.
+ *
+ * Pure: no Foundry globals except `fetch` in the loader.
+ */
+import { descriptionHash } from "./npc-prose-table.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+
+/** Items deliberately without an entry, with the part of their text the linked effect or the entry's own fields
+ * cannot express (the completeness rule). The regex parser models none of them (they are not plain buffs). */
+export const LEFT_OUT = Object.freeze([
+  { name: "Word of Vigor", reason: "the dragon can Sustain the regeneration once per round as a free action, which extends it past the 1-round Effect: Word of Vigor; no sustain model exists" },
+  { name: "Profane Gift", reason: "a persistent gift with a telepathic link, suggestion through it, worse saves against the succubus's suggestion and a removable curse (Stupefied 3): Effect: Profane Gift covers only the +1 status bonus; 3 texts (one is a statted passive with no action)" },
+  { name: "Eat a Pickle", reason: "the text also gives 'ignores any penalties from emotion effects or fatigue for 1 round' but Effect: Eat a Pickle carries only the 4 temporary HP; and the chef may eat it itself" },
+  { name: "Mend Soul", reason: "heals 'itself or an incorporeal creature it has Grabbed': the target is a creature the eseneth holds, which the single-ally model (an ally within range) does not express" },
+  { name: "Bound in Death", reason: "the strike rider is the tomb or shadow curse, whose second clause (the dead creature's corpse is affected by Peaceful Rest) the linked effect does not carry; the Tomb Jelly's text has no linked effect at all; 3 texts" },
+  { name: "Serve Tea", reason: "a drinking action: a living creature heals only when it drinks the tea with an Interact action, and the tea vanishes at the spellskein's next turn; no item or interact model" },
+  { name: "Restore My Masterpiece", reason: "the target is an 'adjacent, willing aberration or creature they modified using fleshwarping' (no actor trait names the modified creatures) and a healer's toolkit must be held; an aberration-only filter would be incomplete" },
+]);
+
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const isStr = (v) => typeof v === "string" && v.length > 0;
+const posInt = (v) => Number.isInteger(v) && v > 0;
+const HEAL_RE = /^(?:\d+|\d+d\d+(?:\+\d+)?)$/;
+const EFFECT_UUID_RE = /^Compendium\.pf2e\.(?:bestiary|equipment|other)-effects\.Item\.[A-Za-z0-9]{16}$/;
+const TARGET_FILTER_RE = /^[a-z][a-z-]*$/;
+
+const noExtra = (o, allowed, where, p) => {
+  for (const k of Object.keys(o)) if (!allowed.includes(k)) p.push(`${where}: unknown field ${JSON.stringify(k)}`);
+};
+
+function entryProblems(e) {
+  const p = [];
+  if (!isObj(e)) return ["entry must be an object"];
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "rangeFeet", "targetFilter", "filters", "effectUuid", "choices", "tempHp", "heal", "immunityWindow", "requirements", "reviewer", "fixture"], "entry", p);
+  if (!/^ally-single\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be ally-single|<slug>");
+  if (!isStr(e.name)) p.push("name required");
+  if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
+  if (!(Number.isInteger(e.cost) && e.cost >= 0 && e.cost <= 3)) p.push("cost must be an integer 0-3 (0 is a free action)");
+  if (!(posInt(e.rangeFeet) || e.rangeFeet === "reach")) p.push('rangeFeet must be a positive integer or "reach" (the creature\'s own melee reach)');
+  if (!(isStr(e.targetFilter) && (e.targetFilter === "creature" || TARGET_FILTER_RE.test(e.targetFilter)))) p.push('targetFilter must be "creature" or a trait slug (undead, kobold, minion)');
+  if (e.filters !== undefined) {
+    if (!Array.isArray(e.filters)) p.push("filters must be a list");
+    else e.filters.forEach((f, i) => {
+      if (!isObj(f) || f.type !== "hears" || typeof f.understand !== "boolean") p.push(`filters[${i}]: only { type: "hears", understand: boolean } is a reviewed filter`);
+      else noExtra(f, ["type", "understand"], `filters[${i}]`, p);
+    });
+  }
+  if (e.effectUuid !== undefined && !EFFECT_UUID_RE.test(String(e.effectUuid))) p.push("effectUuid must be a Compendium.pf2e.bestiary-effects (or equipment/other-effects) item link by id");
+  if (e.effectUuid === undefined && e.heal === undefined) p.push("an entry needs an effectUuid or a heal (tempHp rides on an effect)");
+  if (e.choices !== undefined) {
+    if (e.effectUuid === undefined) p.push("choices need an effectUuid");
+    if (!Array.isArray(e.choices) || e.choices.length < 2) p.push("choices must list at least two options");
+    else {
+      const keys = new Set();
+      e.choices.forEach((c, i) => {
+        if (!isObj(c)) return p.push(`choices[${i}]: must be an object`);
+        noExtra(c, ["key", "label", "flag", "index"], `choices[${i}]`, p);
+        if (!/^[a-z][a-z0-9-]*$/.test(String(c.key))) p.push(`choices[${i}]: key must be a slug`);
+        if (!isStr(c.label)) p.push(`choices[${i}]: label required`);
+        if (!isStr(c.flag)) p.push(`choices[${i}]: flag (the effect's ChoiceSet flag) required`);
+        if (!(Number.isInteger(c.index) && c.index >= 0)) p.push(`choices[${i}]: index (into the ChoiceSet's own choices) must be a non-negative integer`);
+        if (keys.has(c.key)) p.push(`choices[${i}]: duplicate key`);
+        keys.add(c.key);
+      });
+    }
+  }
+  if (e.tempHp !== undefined) {
+    if (!isObj(e.tempHp)) p.push("tempHp must be an object");
+    else {
+      noExtra(e.tempHp, ["amount"], "tempHp", p);
+      if (!posInt(e.tempHp.amount)) p.push("tempHp: amount must be a positive integer");
+    }
+    if (e.effectUuid === undefined) p.push("tempHp needs the linked effect that tracks and expires it");
+  }
+  if (e.heal !== undefined) {
+    if (!isObj(e.heal)) p.push("heal must be an object");
+    else {
+      noExtra(e.heal, ["formula", "includeSelf", "ignoreImmunity"], "heal", p);
+      if (!HEAL_RE.test(String(e.heal.formula))) p.push("heal: formula must be a number or dice formula");
+      if (e.heal.includeSelf !== false) p.push("heal: includeSelf must be false (one chosen ally)");
+      if (e.heal.ignoreImmunity !== true) p.push("heal: ignoreImmunity must be true (the only reviewed shape)");
+    }
+  }
+  if (e.immunityWindow !== undefined) {
+    const w = e.immunityWindow;
+    if (!isObj(w)) p.push("immunityWindow must be an object");
+    else {
+      noExtra(w, ["seconds", "appliesTo"], "immunityWindow", p);
+      if (!posInt(w.seconds)) p.push("immunityWindow: seconds must be a positive integer");
+      if (w.appliesTo !== "benefited") p.push('immunityWindow: appliesTo must be "benefited"');
+    }
+  }
+  if (e.requirements !== undefined) {
+    if (!Array.isArray(e.requirements)) p.push("requirements must be a list");
+    else e.requirements.forEach((r, i) => {
+      if (!isObj(r) || r.type !== "lastActionWas" || r.kind !== "cast") p.push(`requirements[${i}]: only { type: "lastActionWas", kind: "cast" } is a reviewed requirement`);
+      else noExtra(r, ["type", "kind"], `requirements[${i}]`, p);
+    });
+  }
+  if (!isStr(e.reviewer)) p.push("reviewer required");
+  const f = e.fixture;
+  if (!isObj(f) || f.name !== e.name || f.cost !== e.cost || f.descriptionHash !== e.descriptionHash) p.push("fixture must be { name, cost, descriptionHash } equal to the entry's own");
+  return p;
+}
+
+/** Validates the shipped table: `{ entries, problems }`. A bad or duplicate entry is dropped with a problem; the
+ * rest still load. Mirrors data/schema/npc-ally-single-effects.schema.json. */
+export function validateAllySingleTable(raw) {
+  const entries = [];
+  const problems = [];
+  if (!isObj(raw) || !Array.isArray(raw.entries)) return { entries, problems: ["table must be an object with an entries array"] };
+  const keys = new Set();
+  const pins = new Set();
+  raw.entries.forEach((e, i) => {
+    const where = `entries[${i}]${isObj(e) && e.key ? ` (${e.key})` : ""}`;
+    const bad = entryProblems(e);
+    if (bad.length) return problems.push(...bad.map((m) => `${where}: ${m}`));
+    const pin = `${e.name}|${e.descriptionHash}`;
+    if (keys.has(e.key)) return problems.push(`${where}: duplicate key`);
+    if (pins.has(pin)) return problems.push(`${where}: duplicate name and descriptionHash`);
+    keys.add(e.key);
+    pins.add(pin);
+    entries.push(e);
+  });
+  return { entries, problems };
+}
+
+let TABLE_CACHE = null;
+
+/** The validated shipped table. Never rejects: a failure logs and yields no entries; failures are not cached. */
+export async function loadAllySingleTable() {
+  if (TABLE_CACHE) return TABLE_CACHE;
+  try {
+    const res = await fetch(`modules/${MODULE_ID}/data/npc-ally-single-effects.json`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const { entries, problems } = validateAllySingleTable(await res.json());
+    for (const problem of problems) console.error(`${MODULE_ID} | #1759: skipping ally-single table ${problem}`);
+    TABLE_CACHE = entries;
+    return entries;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1759: ally-single table unavailable:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/** The loaded table, or [] before `loadAllySingleTable` has resolved. */
+export function getAllySingleTable() {
+  return TABLE_CACHE ?? [];
+}
+
+/** Test seam: replaces (or clears, with null) the cached table. */
+export function setAllySingleTable(entries) {
+  TABLE_CACHE = entries;
+}
+
+/** The entry whose name and description hash both match `item`, or null. */
+export function allySingleEntryFor(item, table = getAllySingleTable()) {
+  if (!item || !Array.isArray(table) || !table.length) return null;
+  const hash = descriptionHash(item?.system?.description?.value);
+  return table.find((e) => e.name === item.name && e.descriptionHash === hash) ?? null;
+}
+
+/** A frequency whose remaining `value` is absent (the pack texts of a vizier dragon's per-round words) counts
+ * as unspent: PF2e's own refresh maintains `value` on a live item. */
+function normalFrequency(frequency) {
+  if (!frequency) return null;
+  return typeof frequency.value === "number" || typeof frequency.max !== "number" ? frequency : { ...frequency, value: frequency.max };
+}
+
+/** The `parseSelfAbility` descriptor for a table entry: the shape the regex parser builds for an `allyEffectSingle`
+ * ability (npc-self-parse.mjs recognizeAllyEffect) plus the optional `filters`, `choices`, `tempHp`, `heal` and
+ * `immunityWindow` under `params` and the entry's `requirements`. `allySingleEntryKey` marks a reviewed entry:
+ * its linked effect was checked against the text, so the vocabulary builder's generic self-effect safety screen
+ * does not apply to it. */
+export function descriptorFromSingleEntry(entry, item = null) {
+  const params = { rangeFeet: entry.rangeFeet, targetFilter: entry.targetFilter };
+  if (entry.effectUuid) params.effectUuid = entry.effectUuid;
+  if (entry.filters?.length) params.filters = entry.filters.map((f) => ({ ...f }));
+  if (entry.choices) params.choices = entry.choices.map((c) => ({ ...c }));
+  if (entry.tempHp) params.tempHp = { ...entry.tempHp };
+  if (entry.heal) params.heal = { ...entry.heal };
+  if (entry.immunityWindow) params.immunityWindow = { ...entry.immunityWindow };
+  return {
+    family: "allyEffectSingle",
+    cost: entry.cost,
+    frequency: normalFrequency(item?.system?.frequency),
+    requirements: (entry.requirements ?? []).map((r) => ({ ...r })),
+    rechargeFormula: null,
+    crossRecharge: null,
+    glowRider: false,
+    corpse: null,
+    conditions: [],
+    params,
+    allySingleEntryKey: entry.key,
+  };
+}

@@ -54,11 +54,11 @@
 **Interfaces:**
 - Produces: `validateAllySingleTable(raw): { entries, problems }`, `loadAllySingleTable()`, `getAllySingleTable()`, `setAllySingleTable(entries)`; `allySingleEntryFor(item, table): entry | null`; `descriptorFromSingleEntry(entry): { family: "allyEffectSingle", params, conditions: [] }`. Entry: `{ key, name, descriptionHash, rangeFeet, targetFilter, effectUuid?, choices?, tempHp?, heal?, immunityWindow?, requiresLastAction?, heldBy: [] }`.
 
-- [ ] **Step 1: Write failing tests:** every accepted real item matches its entry and a one-word change does not; `descriptorFromSingleEntry` equals the regex parser's shape for an entry mirroring an existing #981 ability; the validator rejects an entry with neither effect, choices, tempHp nor heal, and an unknown `targetFilter`; the audit test lists Serve Tea and Profane Gift with their missing part and fails on an unreviewed variant.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-ally-single-table.test.mjs tests/npc-ally-single-audit.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Build the slice and table from the pf2e packs (pinned 8.7.2; see #1909), checking each linked effect's rule elements against the completeness rule.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** every accepted real item matches its entry and a one-word change does not; `descriptorFromSingleEntry` equals the regex parser's shape for an entry mirroring an existing #981 ability; the validator rejects an entry with neither effect, choices, tempHp nor heal, and an unknown `targetFilter`; the audit test lists Serve Tea and Profane Gift with their missing part and fails on an unreviewed variant.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-ally-single-table.test.mjs tests/npc-ally-single-audit.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Build the slice and table from the pf2e packs (pinned 8.7.2; see #1909), checking each linked effect's rule elements against the completeness rule.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-ally-single-table.mjs data tests
 git commit -m "feat: reviewed single-ally effect table (Refs #1759)"

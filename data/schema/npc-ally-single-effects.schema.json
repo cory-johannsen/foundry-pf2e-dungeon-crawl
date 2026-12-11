@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-ally-single-effects.json (#1759)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.(bestiary|equipment|other)-effects\\.Item\\.[A-Za-z0-9]{16}$" },
+    "entry": {
+      "type": "object",
+      "required": ["key", "name", "descriptionHash", "cost", "rangeFeet", "targetFilter", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "anyOf": [{ "required": ["effectUuid"] }, { "required": ["heal"] }],
+      "properties": {
+        "key": { "type": "string", "pattern": "^ally-single\\|[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "cost": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "rangeFeet": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "const": "reach" }] },
+        "targetFilter": { "type": "string", "pattern": "^(creature|[a-z][a-z-]*)$" },
+        "filters": {
+          "type": "array",
+          "items": { "type": "object", "required": ["type", "understand"], "additionalProperties": false, "properties": { "type": { "const": "hears" }, "understand": { "type": "boolean" } } }
+        },
+        "effectUuid": { "$ref": "#/definitions/effectUuid" },
+        "choices": {
+          "type": "array", "minItems": 2,
+          "items": {
+            "type": "object", "required": ["key", "label", "flag", "index"], "additionalProperties": false,
+            "properties": { "key": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, "label": { "type": "string", "minLength": 1 }, "flag": { "type": "string", "minLength": 1 }, "index": { "type": "integer", "minimum": 0 } }
+          }
+        },
+        "tempHp": {
+          "type": "object", "required": ["amount"], "additionalProperties": false,
+          "properties": { "amount": { "type": "integer", "minimum": 1 } }
+        },
+        "heal": {
+          "type": "object", "required": ["formula", "includeSelf", "ignoreImmunity"], "additionalProperties": false,
+          "properties": { "formula": { "type": "string", "pattern": "^(\\d+|\\d+d\\d+(\\+\\d+)?)$" }, "includeSelf": { "const": false }, "ignoreImmunity": { "const": true } }
+        },
+        "immunityWindow": {
+          "type": "object", "required": ["seconds", "appliesTo"], "additionalProperties": false,
+          "properties": { "seconds": { "type": "integer", "minimum": 1 }, "appliesTo": { "const": "benefited" } }
+        },
+        "requirements": {
+          "type": "array",
+          "items": { "type": "object", "required": ["type", "kind"], "additionalProperties": false, "properties": { "type": { "const": "lastActionWas" }, "kind": { "const": "cast" } } }
+        },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object", "required": ["name", "cost", "descriptionHash"], "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "cost": { "type": "integer" }, "descriptionHash": { "type": "string" } }
+        }
+      }
+    }
+  }
+}
