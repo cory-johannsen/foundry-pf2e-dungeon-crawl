@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "note": "#1761: reviewed check-and-debuff entries (the pf2e 8.7.2 texts in tests/fixtures/npc-check-abilities-slice.json). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. check is { kind: 'skill', skill, dc } (one roll compared to each target's defence, the natural 1/20 step per target), { kind: 'demoralize' } (the existing Demoralize roll and result; the entry adds only the listed rider outcomes) or null (a debuff with no roll, outcomes in onUse). targets.mode is one foe, the best two, or every foe in range; hear / understand are the foe conditions the traits impose; extraTraits are traits the check carries that the item does not (Goblin Song's Performance). Outcomes are #987-vocabulary: a condition (slug, value, durationSeconds) or a compendium effect granted with the caster as origin (preset sets its ChoiceSet). immunity is the #1056-style temporary-immunity window recorded per target: 'always' after any result, 'critFailure' only after a critical failure. The texts left out and why are LEFT_OUT in scripts/npc-check-abilities.mjs.",
+  "entries": [
+    {
+      "key": "check-vs-dc|call-to-halt",
+      "name": "Call to Halt",
+      "descriptionHash": "13b3174e4dca87",
+      "cost": 2,
+      "check": {
+        "kind": "skill",
+        "skill": "intimidation",
+        "dc": "will"
+      },
+      "targets": {
+        "mode": "area",
+        "rangeFeet": 30,
+        "hear": true
+      },
+      "outcomes": {
+        "criticalSuccess": [
+          {
+            "kind": "condition",
+            "slug": "paralyzed",
+            "durationSeconds": 60
+          },
+          {
+            "kind": "condition",
+            "slug": "frightened",
+            "value": 2
+          }
+        ],
+        "success": [
+          {
+            "kind": "grantEffect",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.pvA97TXnq7wCbXp6",
+            "name": "Effect: Call to Halt (Success)"
+          },
+          {
+            "kind": "condition",
+            "slug": "frightened",
+            "value": 1
+          }
+        ]
+      },
+      "immunity": {
+        "trigger": "always",
+        "seconds": 600
+      },
+      "reviewer": "#1761 worker, read against the real pf2e 8.7.2 text (Andera Paldreen): an Intimidation check compared to the Will DC of 'each creature she chooses within 30 feet' (every foe in range: a foe the agent would not choose is not worth a worse result, and allies are never chosen); the auditory trait needs a foe that can hear; critical success Paralyzed for 1 minute and Frightened 2, success Frightened 1 and Effect: Call to Halt (Success) (a -10-foot status penalty to all Speeds for 1 minute, one FlatModifier on speed), nothing on a failure; 'Regardless of her result, the targets are temporarily immune for 10 minutes' is the always window. Frightened has no duration of its own (it decays each turn).",
+      "fixture": {
+        "name": "Call to Halt",
+        "cost": 2,
+        "descriptionHash": "13b3174e4dca87"
+      }
+    },
+    {
+      "key": "check-vs-dc|goblin-song",
+      "name": "Goblin Song",
+      "descriptionHash": "098abc6aaace61",
+      "cost": 1,
+      "check": {
+        "kind": "skill",
+        "skill": "performance",
+        "dc": "will"
+      },
+      "targets": {
+        "mode": "two",
+        "rangeFeet": 30,
+        "hear": true,
+        "understand": true
+      },
+      "extraTraits": [
+        "auditory"
+      ],
+      "outcomes": {
+        "criticalSuccess": [
+          {
+            "kind": "grantEffect",
+            "uuid": "Compendium.pf2e.feat-effects.Item.bIRIS6mnynr72RDw",
+            "name": "Effect: Goblin Song (Critical Success)"
+          }
+        ],
+        "success": [
+          {
+            "kind": "grantEffect",
+            "uuid": "Compendium.pf2e.feat-effects.Item.5veOBmMYQxywTudd",
+            "name": "Effect: Goblin Song (Success)"
+          }
+        ]
+      },
+      "immunity": {
+        "trigger": "critFailure",
+        "seconds": 3600
+      },
+      "reviewer": "#1761 worker, read against the real pf2e 8.7.2 text (Goblin War Chanter): a Performance check against the Will DCs of 'up to two enemies within 30 feet' (the best two legal foes); the check 'has the usual traits and restrictions for a Performance check' (@Check traits auditory, concentrate, linguistic), so a target must hear and share a language; critical success the -1 status penalty to Perception and Will for 1 minute (Effect: Goblin Song (Critical Success)), success the same for 1 round (Effect: Goblin Song (Success)); on a critical failure the target is temporarily immune for 1 hour (the critFailure window).",
+      "fixture": {
+        "name": "Goblin Song",
+        "cost": 1,
+        "descriptionHash": "098abc6aaace61"
+      }
+    },
+    {
+      "key": "check-vs-dc|fiery-rhetoric",
+      "name": "Fiery Rhetoric",
+      "descriptionHash": "18846941941ed0",
+      "cost": 1,
+      "check": null,
+      "targets": {
+        "mode": "one",
+        "rangeFeet": 30,
+        "hear": true,
+        "understand": true
+      },
+      "onUse": [
+        {
+          "kind": "grantEffect",
+          "uuid": "Compendium.pf2e.bestiary-effects.Item.Sekb8YSa36xlqcgk",
+          "name": "Effect: Fiery Rhetoric"
+        }
+      ],
+      "reviewer": "#1761 worker, read against the real pf2e 8.7.2 text (Political Upstart): no roll or save; the target 'takes a -2 status penalty to Perception and Will saves for 1 minute' (Effect: Fiery Rhetoric, one FlatModifier on perception and will); the item's auditory, concentrate, emotion, linguistic and mental traits need a foe that hears and understands the upstart and is not immune to mental or emotion effects (the item's own traits).",
+      "fixture": {
+        "name": "Fiery Rhetoric",
+        "cost": 1,
+        "descriptionHash": "18846941941ed0"
+      }
+    },
+    {
+      "key": "check-vs-dc|pyres-mercy",
+      "name": "Pyre's Mercy",
+      "descriptionHash": "00108c87d15aaf",
+      "cost": 1,
+      "check": {
+        "kind": "demoralize"
+      },
+      "targets": {
+        "mode": "one",
+        "rangeFeet": 30
+      },
+      "outcomes": {
+        "criticalSuccess": [
+          {
+            "kind": "grantEffect",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.u3Qy9t7RuE4wKV0O",
+            "name": "Effect: Pyre's Mercy"
+          }
+        ],
+        "success": [
+          {
+            "kind": "grantEffect",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.u3Qy9t7RuE4wKV0O",
+            "name": "Effect: Pyre's Mercy"
+          }
+        ]
+      },
+      "reviewer": "#1761 worker, read against the real pf2e 8.7.2 text (Odvolos): the odvolos 'attempts to [[/act demoralize]] a creature within 30 feet' (the existing Demoralize roll, Frightened result and 10-minute immunity run unchanged); 'if the odvolos succeeds' (success and critical success) the creature 'also gains fire weakness 5 while frightened' (Effect: Pyre's Mercy: one Weakness rule predicated on self:condition:frightened, unlimited, swept at combat end like every agent effect).",
+      "fixture": {
+        "name": "Pyre's Mercy",
+        "cost": 1,
+        "descriptionHash": "00108c87d15aaf"
+      }
+    },
+    {
+      "key": "check-vs-dc|remember-youre-under-oath",
+      "name": "Remember, You're Under Oath",
+      "descriptionHash": "01c7c0782ad7ba",
+      "cost": 2,
+      "check": {
+        "kind": "skill",
+        "skill": "intimidation",
+        "dc": "will"
+      },
+      "targets": {
+        "mode": "one",
+        "rangeFeet": 30,
+        "hear": true
+      },
+      "outcomes": {
+        "criticalSuccess": [
+          {
+            "kind": "grantEffect",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.ESvcHy4CQbYLaZVu",
+            "name": "Effect: Remember, You're Under Oath",
+            "preset": {
+              "flag": "penalty",
+              "value": -4
+            }
+          }
+        ],
+        "success": [
+          {
+            "kind": "grantEffect",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.ESvcHy4CQbYLaZVu",
+            "name": "Effect: Remember, You're Under Oath",
+            "preset": {
+              "flag": "penalty",
+              "value": -2
+            }
+          }
+        ]
+      },
+      "immunity": {
+        "trigger": "always",
+        "seconds": 86400
+      },
+      "reviewer": "#1761 worker, read against the real pf2e 8.7.2 text (Judge): an Intimidation check against the target's Will DC (the text names no range, so the table uses 30 feet like the sibling abilities, a worker decision flagged for the owner; the target must be in line of sight and hear the auditory ability); success a -2 status penalty to Deception checks to Lie for 10 minutes, critical success -4 (Effect: Remember, You're Under Oath, whose ChoiceSet prompt 'penalty' (-2 or -4) is preset from the degree); regardless of the result the target is temporarily immune for 24 hours (the always window).",
+      "fixture": {
+        "name": "Remember, You're Under Oath",
+        "cost": 2,
+        "descriptionHash": "01c7c0782ad7ba"
+      }
+    }
+  ]
+}

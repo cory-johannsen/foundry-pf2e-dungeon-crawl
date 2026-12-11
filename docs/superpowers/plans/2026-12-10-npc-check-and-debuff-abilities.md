@@ -52,11 +52,11 @@
 **Interfaces:**
 - Produces: `validateCheckTable(raw): { entries, problems }`, `loadCheckTable()`, `getCheckTable()`, `setCheckTable(entries)`; `checkEntryFor(item, table): entry | null`; `degreesForTargets(total, natural, targets): { targetId, degree }[]`; `outcomesFor(entry, degree)`; `skipImmune(entry, targets, immunityOf): target[]`; `immunityToWrite(entry, degree): { seconds } | null`.
 
-- [ ] **Step 1: Write failing tests:** each accepted real item matches and a one-word change does not; `degreesForTargets` over two DCs from one total; `immunityToWrite` for `always` (any degree) and `critFailure` (only degree 0); `skipImmune`; the validator rejects an outcome kind outside #987's vocabulary and a missing `onUse` on shape B; the audit test lists left-out entries (aura-style, uncovered benefit) with the missing part and fails on an unreviewed variant.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-check-abilities.test.mjs tests/npc-check-abilities-audit.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Build the slice and table from the pf2e packs (pinned 8.7.2; see #1909), applying the completeness rule to each text.
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** each accepted real item matches and a one-word change does not; `degreesForTargets` over two DCs from one total; `immunityToWrite` for `always` (any degree) and `critFailure` (only degree 0); `skipImmune`; the validator rejects an outcome kind outside #987's vocabulary and a missing `onUse` on shape B; the audit test lists left-out entries (aura-style, uncovered benefit) with the missing part and fails on an unreviewed variant.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-check-abilities.test.mjs tests/npc-check-abilities-audit.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Build the slice and table from the pf2e packs (pinned 8.7.2; see #1909), applying the completeness rule to each text.
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-check-abilities.mjs data tests
 git commit -m "feat: reviewed NPC check-ability table and rules (Refs #1761)"
