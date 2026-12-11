@@ -205,16 +205,15 @@
         "name": "Vapor Form",
         "base": { "pack": "pf2e.spell-effects", "name": "Spell Effect: Vapor Form" },
         "dismissCost": 1,
-        "restricts": ["melee-attack", "ranged-attack"]
+        "suspends": ["fast-healing"],
+        "restricts": ["melee-attack", "ranged-attack", "cast-spell", "activate-item", "manipulate-action"]
       }
     ],
     "limitations": [
-      "'Loses fast healing while in gaseous form' is not modeled (the creature keeps its fast healing)",
-      "Vapor Form's 'can't cast spells, activate items or use manipulate actions' is modeled only as the Strike restriction (attack trait); spellcasting and manipulate actions are not blocked",
       "Returning to the normal form is the generated Dismiss entry, which costs the same 1 action"
     ],
-    "summary": "Turn to Mist: become a vapor cloud (Vapor Form: physical resistance 8, immune to precision damage, fly 10 ft, no Strikes) until it uses this action again",
-    "reviewer": "Read from the vampire family (blood-lords-bestiary and others; 14 stat blocks, one text; concentrate, divine; 1 action). Effect: clones pf2e.spell-effects 'Spell Effect: Vapor Form' (Resistance physical 8, Immunity precision, BaseSpeed fly 10, AdjustModifier suppressing item AC bonuses), unlimited duration ('can remain in this form indefinitely'), tagged agentSelfEffect, removed at combat end. The spell's own text bars attack-trait actions, so the form records restricts melee and ranged attacks.",
+    "summary": "Turn to Mist: become a vapor cloud (Vapor Form: physical resistance 8, immune to precision damage, fly 10 ft, loses fast healing, no Strikes, spells, item activations or manipulate actions) until it uses this action again",
+    "reviewer": "Read from the vampire family (blood-lords-bestiary and others; 14 stat blocks, one text; concentrate, divine; 1 action). Effect: clones pf2e.spell-effects 'Spell Effect: Vapor Form' (Resistance physical 8, Immunity precision, BaseSpeed fly 10, AdjustModifier suppressing item AC bonuses), unlimited duration ('can remain in this form indefinitely'), tagged agentSelfEffect, removed at combat end. Fast healing is suspended while in the form (suspends: fast-healing; restored on every exit, #1556). Vapor Form's own text bars attack-trait actions, spellcasting, item activation and manipulate actions, so the form records all five restrictions (#1554, #1556).",
     "fixture": { "name": "Turn to Mist", "cost": 1, "descriptionHash": "00aa5a56583c90" }
   },
   {
@@ -230,16 +229,15 @@
         "name": "Vapor Form",
         "base": { "pack": "pf2e.spell-effects", "name": "Spell Effect: Vapor Form" },
         "dismissCost": 1,
-        "restricts": ["melee-attack", "ranged-attack"]
+        "suspends": ["fast-healing"],
+        "restricts": ["melee-attack", "ranged-attack", "cast-spell", "activate-item", "manipulate-action"]
       }
     ],
     "limitations": [
-      "'Loses fast healing while turned to mist' is not modeled (the creature keeps its fast healing)",
-      "Vapor Form's 'can't cast spells, activate items or use manipulate actions' is modeled only as the Strike restriction (attack trait); spellcasting and manipulate actions are not blocked",
       "Returning to the normal form is the generated Dismiss entry, which costs the same 1 action"
     ],
-    "summary": "Turn to Mist: become a vapor cloud (Vapor Form: physical resistance 8, immune to precision damage, fly 10 ft, no Strikes) until it uses this action again",
-    "reviewer": "Read from Lenore Toriasti (pfs-season-6-bestiary, 2 stat blocks, one text; adds the air and polymorph traits). Same effect as the vampire entry: Spell Effect: Vapor Form, unlimited, Strikes restricted.",
+    "summary": "Turn to Mist: become a vapor cloud (Vapor Form: physical resistance 8, immune to precision damage, fly 10 ft, loses fast healing, no Strikes, spells, item activations or manipulate actions) until it uses this action again",
+    "reviewer": "Read from Lenore Toriasti (pfs-season-6-bestiary, 2 stat blocks, one text; adds the air and polymorph traits). Same effect as the vampire entry: Spell Effect: Vapor Form, unlimited, fast healing suspended, all five restrictions (#1556).",
     "fixture": { "name": "Turn to Mist", "cost": 1, "descriptionHash": "11b243c7c164be" }
   },
   {
@@ -255,16 +253,15 @@
         "name": "Vapor Form",
         "base": { "pack": "pf2e.spell-effects", "name": "Spell Effect: Vapor Form" },
         "dismissCost": 1,
-        "restricts": ["melee-attack", "ranged-attack"]
+        "suspends": ["fast-healing"],
+        "restricts": ["melee-attack", "ranged-attack", "cast-spell", "activate-item", "manipulate-action"]
       }
     ],
     "limitations": [
-      "'Loses fast healing while in gaseous form' is not modeled (the creature keeps its fast healing)",
-      "Vapor Form's 'can't cast spells, activate items or use manipulate actions' is modeled only as the Strike restriction (attack trait); spellcasting and manipulate actions are not blocked",
       "Returning to the normal form is the generated Dismiss entry, which costs the same 1 action"
     ],
-    "summary": "Turn to Mist: become a vapor cloud (Vapor Form: physical resistance 8, immune to precision damage, fly 10 ft, no Strikes) until it uses this action again",
-    "reviewer": "Read from Zinogyvaz (extinction-curse-bestiary): the vampire text with her name. Same effect as the vampire entry: Spell Effect: Vapor Form, unlimited, Strikes restricted.",
+    "summary": "Turn to Mist: become a vapor cloud (Vapor Form: physical resistance 8, immune to precision damage, fly 10 ft, loses fast healing, no Strikes, spells, item activations or manipulate actions) until it uses this action again",
+    "reviewer": "Read from Zinogyvaz (extinction-curse-bestiary): the vampire text with her name. Same effect as the vampire entry: Spell Effect: Vapor Form, unlimited, fast healing suspended, all five restrictions (#1556).",
     "fixture": { "name": "Turn to Mist", "cost": 1, "descriptionHash": "0f71e0bf2429c5" }
   },
   {
@@ -280,16 +277,15 @@
         "name": "Vapor Form",
         "base": { "pack": "pf2e.spell-effects", "name": "Spell Effect: Vapor Form" },
         "dismissCost": 1,
-        "restricts": ["melee-attack", "ranged-attack"]
+        "suspends": ["fast-healing"],
+        "restricts": ["melee-attack", "ranged-attack", "cast-spell", "activate-item", "manipulate-action"]
       }
     ],
     "limitations": [
-      "'Loses fast healing while in gaseous form' is not modeled (the creature keeps its fast healing)",
-      "Vapor Form's 'can't cast spells, activate items or use manipulate actions' is modeled only as the Strike restriction (attack trait); spellcasting and manipulate actions are not blocked",
       "Returning to the normal form is the generated Dismiss entry, which costs the same 1 action"
     ],
-    "summary": "Turn to Mist: become a vapor cloud (Vapor Form: physical resistance 8, immune to precision damage, fly 10 ft, no Strikes) until it uses this action again",
-    "reviewer": "Read from Ezio Gaeta (hellbreakers-bestiary; adds the air and polymorph traits). Same effect as the vampire entry: Spell Effect: Vapor Form, unlimited, Strikes restricted.",
+    "summary": "Turn to Mist: become a vapor cloud (Vapor Form: physical resistance 8, immune to precision damage, fly 10 ft, loses fast healing, no Strikes, spells, item activations or manipulate actions) until it uses this action again",
+    "reviewer": "Read from Ezio Gaeta (hellbreakers-bestiary; adds the air and polymorph traits). Same effect as the vampire entry: Spell Effect: Vapor Form, unlimited, fast healing suspended, all five restrictions (#1556).",
     "fixture": { "name": "Turn to Mist", "cost": 1, "descriptionHash": "0c7bf7bf2999eb" }
   },
   {

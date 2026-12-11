@@ -81,11 +81,11 @@ git commit -m "feat: fast healing is suspended in a form and restored on every e
 - Modify: `data/npc-prose-abilities.json` (the four `turn-to-mist|*` entries: `suspends`, full `restricts`, trimmed `limitations`, updated `summary`/`reviewer`), `tests/fixtures/npc-transformation-audit.json` (Turn to Mist rows modeled)
 - Test: `tests/npc-prose-turn-to-mist.test.mjs` (new)
 
-- [ ] **Step 1: If `formDropsCandidate` is not on `origin/main` (#1554 unmerged), stop and tell the dispatcher; Tasks 1-2 may merge alone with the entries unchanged.**
-- [ ] **Step 2: Write failing tests:** each of the four entries validates, keeps its `descriptionHash` and carries `suspends` and the five restrictions; in the form, spell, item-activation and manipulate/attack candidates are dropped and Dismiss and movement remain; fast healing is ignored then restored; the audit rows read modeled.
-- [ ] **Step 3: Run to verify failure:** `npx vitest run tests/npc-prose-turn-to-mist.test.mjs` Expected: FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify pass:** same command plus `tests/npc-prose*.test.mjs`, `tests/npc-transformation-audit*.test.mjs`. Expected: PASS. Commit:
+- [x] **Step 1: If `formDropsCandidate` is not on `origin/main` (#1554 unmerged), stop and tell the dispatcher; Tasks 1-2 may merge alone with the entries unchanged.**
+- [x] **Step 2: Write failing tests:** each of the four entries validates, keeps its `descriptionHash` and carries `suspends` and the five restrictions; in the form, spell, item-activation and manipulate/attack candidates are dropped and Dismiss and movement remain; fast healing is ignored then restored; the audit rows read modeled.
+- [x] **Step 3: Run to verify failure:** `npx vitest run tests/npc-prose-turn-to-mist.test.mjs` Expected: FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify pass:** same command plus `tests/npc-prose*.test.mjs`, `tests/npc-transformation-audit*.test.mjs`. Expected: PASS. Commit:
 ```bash
 git add data tests
 git commit -m "feat: Turn to Mist loses fast healing and its restrictions apply (Refs #1556)"
