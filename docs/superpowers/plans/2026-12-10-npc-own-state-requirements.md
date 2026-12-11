@@ -117,11 +117,11 @@
 - Modify: `scripts/npc-ability-overrides.mjs` (an `Overtake Soul` entry, save `fortitude`), `scripts/save-outcome-effects.mjs` and `scripts/npc-save-outcome-parse.mjs` (the `killTarget` and `selfTempHp` kinds unless #1666/#1685 added them), the candidate builder for the grabbed-living target and `noAttackActionThisTurn`
 - Test: `tests/overtake-soul.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** the Review Focus Overtake Soul cases (grabbed living target only, before any attack, kill and 10 temp HP on failure/critical failure, the linked effect applied to the user, nothing on success).
-- [ ] **Step 2: Run** `npx vitest run tests/overtake-soul.test.mjs tests/save-outcome*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1686: Overtake Soul`.
+- [x] **Step 1: Write failing tests:** the Review Focus Overtake Soul cases (grabbed living target only, before any attack, kill and 10 temp HP on failure/critical failure, the linked effect applied to the user, nothing on success).
+- [x] **Step 2: Run** `npx vitest run tests/overtake-soul.test.mjs tests/save-outcome*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1686: Overtake Soul`.
 
 ### Task 6: Audit, architecture, release
 

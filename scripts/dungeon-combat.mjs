@@ -77,7 +77,7 @@ import { loadTriggerTable, getTriggerTable, matchTriggerEntry, takeDamageSource,
 import { emitOwnEvent, beginOwnDamage, applyTrackedDamage, finishOwnDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll } from "./npc-own-event.mjs"; // #1699
 import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
 import { wieldingTwoMelee, oneHandedWeaponHandFree, onlyWielding, hpBelow, loadOwnStateTable, ownStateEntryFor, withWornMeleeFallback } from "./npc-own-state.mjs"; // #1686
-import { applyOwnState, isApplicableOwnState, describeOwnState, recheckParry } from "./npc-own-state-apply.mjs"; // #1686
+import { applyOwnState, isApplicableOwnState, describeOwnState, recheckParry, isLivingTarget } from "./npc-own-state-apply.mjs"; // #1686
 import { applyEventHistory } from "./npc-event-history-apply.mjs"; // #1688
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
@@ -23915,6 +23915,12 @@ function ownStateRequirementsHold(combat, combatant, requirements) {
   return requirements.every((p) => npcSelfRequirementHolds(p, combatant.actor, opponents, { combat, combatantId: combatant.id }));
 }
 
+/** #1686: the creature `combatant` really has Grabbed right now, when it is a living one (live read; null otherwise). */
+function grabbedLivingTarget(combat, combatant) {
+  const target = currentGrabTarget(combat, combatant)?.target ?? null;
+  return target && isLivingTarget(target.actor) ? target : null;
+}
+
 /** #1686: the vocabulary entry for an own-state ability, or null when it is not offerable now. */
 async function ownStateOffer(combat, combatant, item, descriptor, actionsRemaining) {
   const own = ownStateEntryFor(item);
@@ -23923,6 +23929,7 @@ async function ownStateOffer(combat, combatant, item, descriptor, actionsRemaini
   const uses = descriptor.frequency?.value;
   if (descriptor.frequency && !(typeof uses === "number" && uses > 0)) return null;
   if (!ownStateRequirementsHold(combat, combatant, own.requirements)) return null;
+  if (own.effect.kind === "killSave" && !grabbedLivingTarget(combat, combatant)) return null; // #1686: Overtake Soul needs a Grabbed living creature
   // A linked effect that is unsafe for an NPC, unresolvable, or already running is not offered; a parry repeats on purpose.
   const effect = own.effect.kind === "linkedEffect" ? await fromUuid(own.effect.uuid) : null;
   if (own.effect.kind === "linkedEffect") {
@@ -23980,6 +23987,10 @@ async function applyNpcOwnState(combat, combatant, item, entry) {
       }
     },
     heal: (formula) => applyNpcSelfHeal(combatant, item, { params: { formula } }),
+    grabbedLivingTarget: () => grabbedLivingTarget(combat, combatant),
+    rollSave: (target, descriptor) => rollNpcAbilitySave(combatant, target, item, descriptor),
+    kill: killCombatant,
+    tempHp: (amount) => writeLargerTempHp(actor, amount),
     raiseCondition: async (slug, value) => {
       const existing = actor.getCondition?.(slug) ?? null;
       const current = existing?.value ?? 0;

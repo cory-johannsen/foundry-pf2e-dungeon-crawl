@@ -139,7 +139,7 @@ describe('No Retreat (Dark Talon Kobold)', () => {
 });
 
 describe('Overtake Soul and the empty table', () => {
-  it('Overtake Soul (killSave) is not offered here (Task 5)', async () => {
+  it('Overtake Soul (killSave) is not offered without a Grabbed living target (tests/overtake-soul.test.mjs covers the rest)', async () => {
     const item = realItem('Overtake Soul');
     expect(await offered(world({ items: [item], foes: [{ id: 'f1', square: 1 }] }))).toEqual([]);
   });

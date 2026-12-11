@@ -2,9 +2,10 @@
  * #1686: executing a reviewed own-state ability (the table of npc-own-state.mjs): Dueling Dance, Aldori Parry,
  * Twin Parry, Chug and No Retreat. The offer has already read the requirements; they are re-evaluated here, live,
  * before anything is spent. Every Foundry-touching step is injected (`deps`), so the file imports only the pure
- * predicates. Overtake Soul (`killSave`) is not applied here.
+ * predicates. Overtake Soul (`killSave`) is a save-or-die against the creature the user has Grabbed.
  */
 import { anyWeaponHasTrait } from "./npc-own-state.mjs";
+import { NON_FLESH_TRAITS } from "./corpses.mjs";
 
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
 
@@ -13,8 +14,16 @@ export function twinParryUuid(effect, heldItems) {
   return anyWeaponHasTrait(heldItems, "parry") ? effect.parryUuid : effect.plainUuid;
 }
 
-/** The kinds this executor applies (killSave is Task 5). */
-export const isApplicableOwnState = (entry) => !!entry && entry.effect?.kind !== "killSave";
+/** Every reviewed kind is applied here. */
+export const isApplicableOwnState = (entry) => !!entry;
+
+/** A living creature: none of the corpse code's non-flesh traits (construct, undead, elemental, incorporeal, spirit). */
+export function isLivingTarget(actor) {
+  const traits = Array.from(actor?.system?.traits?.value ?? actor?.traits ?? []);
+  return !traits.some((t) => NON_FLESH_TRAITS.has(t));
+}
+
+const SAVE_FAILED = new Set(["failure", "criticalFailure"]);
 
 /**
  * Applies `entry`. `ctx`: { combatant, item, entry }. `deps`:
@@ -22,7 +31,8 @@ export const isApplicableOwnState = (entry) => !!entry && entry.effect?.kind !==
  *  parryEffectIds() -> string[] (the actor's parry-flagged effects); deleteEffects(ids);
  *  createEffect(uuid, flags) -> boolean; createAcEffect({ bonus, type }, flags) -> boolean;
  *  heal(formula) -> { performed, healed }; raiseCondition(slug, value) -> { applied };
- *  recordExpiry(slug, seconds).
+ *  recordExpiry(slug, seconds); for `killSave`: grabbedLivingTarget() -> combatant|null (live),
+ *  rollSave(target, { save, dc, traits }) -> outcome|null, kill(target), tempHp(amount) (never lowers a larger value).
  * Returns `{ performed, text, tone, healed? }`; `performed: false` means nothing was spent.
  */
 export async function applyOwnState(ctx, deps) {
@@ -30,6 +40,7 @@ export async function applyOwnState(ctx, deps) {
   if (!isApplicableOwnState(entry)) return { performed: false };
   if (!deps.requirementsHold(entry.requirements)) return { performed: false };
   const effect = entry.effect;
+  if (effect.kind === "killSave") return applyKillSave(ctx, deps);
   const flags = entry.parryTracked ? { parry: { entryKey: entry.key, itemId: item.id } } : null;
 
   if (effect.kind === "heal") {
@@ -62,12 +73,34 @@ export async function applyOwnState(ctx, deps) {
   return { performed: true, text: `${nameOf(combatant)} gains ${label}${notes.length ? ` and becomes ${notes.join(", ")}` : ""}`, tone: "success" };
 }
 
+/**
+ * Overtake Soul: the Grabbed living creature makes the Fortitude save (its incapacitation trait is passed with the
+ * ability's own traits, so pf2e shifts the degree against the user's level); on a failure or critical failure it
+ * dies and the user gains the temporary HP (the larger of that and what it has; the linked Effect is only that
+ * same TempHP rule, so it is never created as well). A success changes nothing, the action is still spent.
+ * No live target, or no save result, spends nothing.
+ */
+async function applyKillSave(ctx, deps) {
+  const { combatant, item, entry } = ctx;
+  const effect = entry.effect;
+  const target = await deps.grabbedLivingTarget();
+  if (!target) return { performed: false };
+  const traits = [...new Set([...(effect.traits ?? []), ...(item?.system?.traits?.value ?? [])])];
+  const outcome = await deps.rollSave(target, { save: effect.save, dc: effect.dc, traits, rollOptions: [] });
+  if (!outcome) return { performed: false };
+  if (!SAVE_FAILED.has(outcome)) return { performed: true, text: `${nameOf(target)} resists ${item?.name ?? entry.name}`, tone: "info" };
+  await deps.kill(target);
+  await deps.tempHp(effect.tempHp);
+  return { performed: true, text: `${nameOf(target)} dies; ${nameOf(combatant)} gains ${effect.tempHp} temporary HP`, tone: "success" };
+}
+
 /** One line for the picker. */
 export function describeOwnState(entry, item = null) {
   const e = entry.effect;
   const what =
     e.kind === "heal" ? `regains ${e.formula} HP`
     : e.kind === "acEffect" ? `+${e.bonus} ${e.type} bonus to AC until the start of its next turn`
+    : e.kind === "killSave" ? `a grabbed living creature makes a ${e.save} DC ${e.dc} save or dies; gains ${e.tempHp} temporary HP`
     : e.kind === "twinParry" ? "+1 circumstance bonus to AC (+2 with a parry-trait weapon) until the start of its next turn"
     : e.condition ? `gains its effect for ${e.condition.minutes} minute and becomes ${e.condition.slug} ${e.condition.value}`
     : "gains its effect";

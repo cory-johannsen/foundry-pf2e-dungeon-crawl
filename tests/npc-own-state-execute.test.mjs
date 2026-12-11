@@ -218,7 +218,7 @@ describe('No Retreat', () => {
 });
 
 describe('Overtake Soul', () => {
-  it('a killSave candidate is refused here (Task 5)', async () => {
+  it('a killSave candidate with no Grabbed target is refused with nothing spent (tests/overtake-soul.test.mjs covers the rest)', async () => {
     const item = realItem('Overtake Soul');
     const w = world({ items: [item] });
     const result = await executeNpcSelfCandidate(w.combat, w.npc, { type: 'npcSelf', family: 'ownState', itemId: item.id, targetId: null });
