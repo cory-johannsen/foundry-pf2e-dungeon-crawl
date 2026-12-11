@@ -71,6 +71,7 @@ import {
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
 import { raiseDyingCapped, isRegenerationActive } from "./npc-regeneration.mjs"; // #1671
+import { bondedWithHost, bondedOrAdjacentToWard } from "./bond.mjs"; // #1673
 import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp, evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, roundGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
@@ -8285,6 +8286,16 @@ function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
       // #1858: the Ascended Celestial nimbus toggle (roll option on the `all` domain; the toggle is disabled
       // while Channel Divine Spark is active, so a disabled option is simply absent/false).
       return actor?.rollOptions?.all?.["ascended-celestial-nimbus"] === true;
+    // #1673: the bond record (bond.mjs): the scene and the guardian's token come from ctx = { combat, combatantId }.
+    case "bondedWithHost":
+      return bondedWithHost(actor, ctx.combat?.scene);
+    case "bondedOrAdjacentToWard": {
+      const gridSize = ctx.combat?.scene?.grid?.size ?? 100;
+      return bondedOrAdjacentToWard(actor, ctx.combat?.scene, {
+        selfToken: combatantById(ctx.combat, ctx.combatantId)?.token,
+        isAdjacent: (a, b) => chebyshevSquares(a, b, gridSize) <= 1,
+      });
+    }
     case "wieldingWarshardWeapon":
     case "wieldingMeleeWarshardWeapon": {
       // #1858: a wielded weapon flagged as the warshard weapon (warshard-weapon.mjs).

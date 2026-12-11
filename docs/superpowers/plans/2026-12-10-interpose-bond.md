@@ -58,11 +58,11 @@ This plan builds on #1759's plan (`docs/superpowers/plans/2026-12-10-single-ally
   - `bondedWithHost(actor, scene): boolean`; `bondedOrAdjacentToWard(actor, scene, { isAdjacent }): boolean`; `bondTargetToken(actor, scene): Token | null` (live and not defeated).
   - Predicates `{ type: "bondedWithHost" }` (clause "is Bonded with a Host", case-insensitive, after the subject) and `{ type: "bondedOrAdjacentToWard" }` (clause "is Bonded with or adjacent to its ward"); `npcSelfRequirementHolds` evaluates them through `bond.mjs` (the worker threads the scene and the adjacency helper the way existing cases get their context).
 
-- [ ] **Step 1: Write failing tests:** the Review Focus record cases (none, malformed, missing host, foreign scene, valid), both predicates for bonded, free-adjacent, free-far, and the clauses parse for the three real wordings and not for a different bond wording.
-- [ ] **Step 2: Run** `npx vitest run tests/bond.test.mjs tests/npc-self-parse*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the module (no Foundry imports; scene and adjacency injected), the two grammar clauses and the evaluator cases.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1673: bond record and predicates`.
+- [x] **Step 1: Write failing tests:** the Review Focus record cases (none, malformed, missing host, foreign scene, valid), both predicates for bonded, free-adjacent, free-far, and the clauses parse for the three real wordings and not for a different bond wording.
+- [x] **Step 2: Run** `npx vitest run tests/bond.test.mjs tests/npc-self-parse*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the module (no Foundry imports; scene and adjacency injected), the two grammar clauses and the evaluator cases.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1673: bond record and predicates`.
 
 ### Task 2: Interpose slice and audit rows
 
