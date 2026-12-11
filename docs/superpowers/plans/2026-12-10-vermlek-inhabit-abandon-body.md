@@ -52,11 +52,11 @@ Needs #1858's requirement predicates (the evaluator `npcSelfRequirementHolds`, `
 - Entry: `{ key, ability: "inhabit" | "abandon", name, descriptionHash, kind: "body" | "centaur", option: "inhabit-body" | "inhabit-centaur", maxAgeSeconds: number | null, dropStrike: string, heal: number | null, reviewer }`; Abandon entries carry `heal` and `kind`, Inhabit entries `maxAgeSeconds`, `option`, `dropStrike`.
 - Produces: `validateInhabitTable(raw)`, `loadInhabitTable()`, `getInhabitTable()`, `setInhabitTable(entries)`, `inhabitEntryFor(item, table): entry | null`; `corpseFitsInhabit(record, entry, { now }): boolean` (size/humanoid or centaur trait, age limit, not husk); `readInhabiting(actor): { tokenId, name, kind, option } | null` (validates shape); `isInhabiting(actor, kind): boolean`; `huskRecord(record): record` (`husk: true`).
 
-- [ ] **Step 1: Write failing tests:** the validator accepts the entries and rejects an unknown kind, a missing hash, `heal` on an Inhabit entry; each real item (3 Inhabit texts, 3 Abandon texts, from the slice) matches exactly one entry and a one-word change does not; `corpseFitsInhabit` for fresh, one week plus a second old, Large, non-humanoid, centaur-for-body, husk; `readInhabiting` for valid, malformed, absent; `isInhabiting` per kind.
-- [ ] **Step 2: Run** `npx vitest run tests/inhabit-body.test.mjs tests/npc-inhabit-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the module and hand-enter the six entries from the real texts (read each item; record the bite/jaws name per creature in `dropStrike`).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1674: inhabit body table and state`.
+- [x] **Step 1: Write failing tests:** the validator accepts the entries and rejects an unknown kind, a missing hash, `heal` on an Inhabit entry; each real item (3 Inhabit texts, 3 Abandon texts, from the slice) matches exactly one entry and a one-word change does not; `corpseFitsInhabit` for fresh, one week plus a second old, Large, non-humanoid, centaur-for-body, husk; `readInhabiting` for valid, malformed, absent; `isInhabiting` per kind.
+- [x] **Step 2: Run** `npx vitest run tests/inhabit-body.test.mjs tests/npc-inhabit-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the module and hand-enter the six entries from the real texts (read each item; record the bite/jaws name per creature in `dropStrike`).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1674: inhabit body table and state`.
 
 ### Task 2: Predicate and husk rule
 
@@ -67,11 +67,11 @@ Needs #1858's requirement predicates (the evaluator `npcSelfRequirementHolds`, `
 **Interfaces:**
 - Predicates `{ type: "inhabitingBody", kind }` and `{ type: "notInhabitingBody" }` from the clauses in the findings; `corpsesNear` never returns a record with `husk: true`.
 
-- [ ] **Step 1: Write failing tests:** the three Abandon wordings and the Inhabit requirement parse to the predicates; evaluator true/false per state and kind; `corpsesNear` skips a husk and still returns a normal corpse (existing corpse tests stay green).
-- [ ] **Step 2: Run** `npx vitest run tests/inhabit-requirements.test.mjs tests/corpses*.test.mjs tests/npc-self-parse*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1674: inhabiting predicate and husk rule`.
+- [x] **Step 1: Write failing tests:** the three Abandon wordings and the Inhabit requirement parse to the predicates; evaluator true/false per state and kind; `corpsesNear` skips a husk and still returns a normal corpse (existing corpse tests stay green).
+- [x] **Step 2: Run** `npx vitest run tests/inhabit-requirements.test.mjs tests/corpses*.test.mjs tests/npc-self-parse*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1674: inhabiting predicate and husk rule`.
 
 ### Task 3: Offer and execute Inhabit and Abandon
 
@@ -83,11 +83,11 @@ Needs #1858's requirement predicates (the evaluator `npcSelfRequirementHolds`, `
 - Inhabit entries: one per eligible corpse (`eligibleCorpsesFor`-style resolver filtered by `corpseFitsInhabit`), `family: "inhabit"`, `cost: 3`, `targetId` the corpse token id. Abandon: one entry, `family: "abandon"`, `cost: 2`, only while the predicate holds.
 - Execute Inhabit: re-resolve the corpse live and re-check fit; toggle the roll option on; write the `inhabiting` flag; return `{ performed: false }` with no state change if either step fails (a failed flag write rolls the toggle back). Execute Abandon: heal through the self-heal path with the entry's amount, toggle the option off, clear the flag, `setFlag` the husk on the corpse token (a missing token is tolerated).
 
-- [ ] **Step 1: Write failing tests:** the offer cases of the Review Focus; execution sets and clears state consistently, heals 10 or 15 capped at max, husks the corpse, a rolled-back failure leaves no half state, a corpse that vanished or became a husk between offer and execution refuses.
-- [ ] **Step 2: Run** `npx vitest run tests/inhabit-body-offer.test.mjs tests/inhabit-body-execute.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1674: vermleks inhabit and abandon bodies`.
+- [x] **Step 1: Write failing tests:** the offer cases of the Review Focus; execution sets and clears state consistently, heals 10 or 15 capped at max, husks the corpse, a rolled-back failure leaves no half state, a corpse that vanished or became a husk between offer and execution refuses.
+- [x] **Step 2: Run** `npx vitest run tests/inhabit-body-offer.test.mjs tests/inhabit-body-execute.test.mjs tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1674: vermleks inhabit and abandon bodies`.
 
 ### Task 4: Bite drop and state reconciliation
 
@@ -98,22 +98,22 @@ Needs #1858's requirement predicates (the evaluator `npcSelfRequirementHolds`, `
 **Interfaces:**
 - `dropInhabitRestricted(candidates, actor): Candidate[]`: while `readInhabiting(actor)` is set, drops Strike candidates whose attack name equals the entry's `dropStrike` (looked up from the actor's inhabit item entry); otherwise unchanged. `reconcileInhabit(actor): Promise<void>`: record absent but roll option on -> toggle off; record present but option off or corpse token gone -> clear the record and toggle off (best-effort, never throws).
 
-- [ ] **Step 1: Write failing tests:** bite/jaws dropped only while inhabiting and other Strikes kept; the reconcile cases; a stale chosen bite candidate is refused at execution while inhabiting.
-- [ ] **Step 2: Run** `npx vitest run tests/inhabit-body-restrictions.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/agent-candidates.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1674: inhabited vermleks lose their bite`.
+- [x] **Step 1: Write failing tests:** bite/jaws dropped only while inhabiting and other Strikes kept; the reconcile cases; a stale chosen bite candidate is refused at execution while inhabiting.
+- [x] **Step 2: Run** `npx vitest run tests/inhabit-body-restrictions.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/agent-candidates.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1674: inhabited vermleks lose their bite`.
 
 ### Task 5: Audit, architecture, release
 
 **Files:**
 - Modify: `tests/fixtures/npc-self-ability-audit.json` (regenerate with `node tools/npc-self-audit.mjs`), `tests/npc-self-parse-coverage.test.mjs`, `docs/architecture.md`, `module.json`
 
-- [ ] **Step 1: Write failing test:** the coverage ratchet expects the three Abandon Body rows modeled (`statefulResource` lowered by three), the Inhabit items covered by the table, Unsettling Movement still listed with its own ticket.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
-- [ ] **Step 3:** Regenerate the audit; comment on #1585 that the rows are modeled.
-- [ ] **Step 4: Run** `npx vitest run`. Expected: PASS.
-- [ ] **Step 5:** Run `update-architecture-docs` (new `inhabit-body.mjs`); fetch `origin/main`; bump `module.json` (patch); commit `#1674: vermlek inhabit and abandon body (vX.Y.Z)`.
+- [x] **Step 1: Write failing test:** the coverage ratchet expects the three Abandon Body rows modeled (`statefulResource` lowered by three), the Inhabit items covered by the table, Unsettling Movement still listed with its own ticket.
+- [x] **Step 2: Run** `npx vitest run tests/npc-self-parse-coverage.test.mjs`. Expected: FAIL.
+- [x] **Step 3:** Regenerate the audit; comment on #1585 that the rows are modeled.
+- [x] **Step 4: Run** `npx vitest run`. Expected: PASS.
+- [x] **Step 5:** Run `update-architecture-docs` (new `inhabit-body.mjs`); fetch `origin/main`; bump `module.json` (patch); commit `#1674: vermlek inhabit and abandon body (vX.Y.Z)`.
 
 ### Gate
 

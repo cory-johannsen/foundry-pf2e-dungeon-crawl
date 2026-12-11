@@ -85,3 +85,11 @@ describe('orNames (#1685, Ore Louse)', () => {
     expect(ids(corpsesNear(tokens, from, { ...base, orNames: ['ore louse'] }))).toEqual(['louse']);
   });
 });
+
+describe('corpsesNear husks (#1674)', () => {
+  it('a husked corpse is never returned, a normal one still is', () => {
+    const tokens = [tok('husk', 100, 0, rec({ husk: true })), tok('fresh', 100, 0, rec())];
+    expect(ids(corpsesNear(tokens, from, base))).toEqual(['fresh']);
+    expect(ids(corpsesNear(tokens, from, { ...base, allowNonFlesh: true }))).toEqual(['fresh']);
+  });
+});

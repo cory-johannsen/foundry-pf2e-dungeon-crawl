@@ -113,6 +113,9 @@ export function splitAbilityBlocks(html) {
 
 /** Corpse/kill wording anywhere (Blood Soak's corpse requirement is plain
  * Effect prose, no Requirements label) -- corpse tracking is #982. */
+/** #1674: Abandon Body's closing flavor ("The corpse they leave behind is little more than a husk"); the
+ * husk itself is the module's own rule, so the corpse-word screen skips this one sentence. */
+const HUSK_SENTENCE_RE = /\s*The corpse (?:they|it) leaves? behind is little more than a husk\.?/i;
 const CORPSE_OR_KILL_RE = /\b(?:corpses?|dead|died|dies|slain|killed|kills|helped kill)\b/i;
 
 /** A requirement clause additionally may not name a destroyed creature
@@ -194,6 +197,9 @@ export function parseRequirementClause(clause) {
   if (!text) return null;
   if (CORPSE_OR_KILL_RE.test(text) || DESTROYED_RE.test(text)) return null;
   if (/\bhas (?:a |one |its )?hand free\b/i.test(text)) return { type: "handFree" };
+  // #1674: the vermleks' inhabited-body state ("is Inhabiting a Body" / "a Centaur Body" / "isn't already Inhabiting a Body").
+  const inhabiting = /^(?:the [a-z'’ -]+?|it|they)\s+(is|isn(?:'|’)t(?: already)?)\s+inhabiting an? (centaur )?body$/i.exec(text);
+  if (inhabiting) return /^is$/i.test(inhabiting[1]) ? { type: "inhabitingBody", kind: inhabiting[2] ? "centaur" : "body" } : inhabiting[2] ? null : { type: "notInhabitingBody" };
   // #1672: "hasn't used this ability since the last time it successfully used its Flay ability".
   const since = /^(?:the [a-z'’ -]+?|it|they|he|she)\s+(?:hasn(?:'|’)t|has not) used this ability since the last time (?:it|they|he|she) successfully used (?:its|their|his|her) ([A-Za-z][A-Za-z' -]*?) ability$/i.exec(text);
   if (since) return { type: "abilityUsedSince", memory: slugify(since[1]), state: "succeeded" };
@@ -719,8 +725,10 @@ function parseUnsafe(item) {
   // flavor and once-per-corpse rider); any other corpse/kill wording is not.
   const corpse = recognizeCorpseClauses(blocks);
   if (corpse && allyRecognized) return null;
-  const effectBlocks0 = corpse ? { ...blocks, requirements: null, effect: corpse.effect } : blocks;
-  const screenHtml = corpse ? [blocks.frequency, corpse.effect].join(" ") : html;
+  // #1674: an Abandon Body text (gated on inhabiting a body) keeps its husk sentence out of the corpse screen.
+  const husk = !corpse && /\binhabiting\b/i.test(renderPlain(blocks.requirements ?? "")) && HUSK_SENTENCE_RE.test(html);
+  const effectBlocks0 = corpse ? { ...blocks, requirements: null, effect: corpse.effect } : husk ? { ...blocks, effect: blocks.effect.replace(HUSK_SENTENCE_RE, "") } : blocks;
+  const screenHtml = corpse ? [blocks.frequency, corpse.effect].join(" ") : husk ? html.replace(HUSK_SENTENCE_RE, "") : html;
   if (CORPSE_OR_KILL_RE.test(renderPlain(screenHtml))) return null;
   const requirements = corpse
     ? [{ type: "corpseNear", adjacent: true, maxAgeSeconds: corpse.maxAgeSeconds }]

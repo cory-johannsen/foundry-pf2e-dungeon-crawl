@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "note": "#1674: reviewed Inhabit Body, Inhabit Centaur Body and Abandon Body texts (the vermlek family). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item; changed text disables it. Generated from the real pf2e 8.7.2 text in tests/fixtures/npc-inhabit-slice.json. kind is the corpse the text names (body: a Medium humanoid; centaur: a dead centaur). Inhabit entries: option is the item's toggleable roll option (+3 circumstance AC rides on it), maxAgeSeconds is how long the corpse may have been dead (null: the text states no limit), dropStrike is the melee Strike lost while inhabited. Abandon entries: heal is the @Damage healing amount.",
+  "entries": [
+    {
+      "key": "inhabit-body-vermlek",
+      "ability": "inhabit",
+      "name": "Inhabit Body",
+      "descriptionHash": "000f032c7be4c7",
+      "kind": "body",
+      "option": "inhabit-body",
+      "maxAgeSeconds": 604800,
+      "dropStrike": "Bite",
+      "reviewer": "Vermlek (Monster Core 2): adjacent Medium humanoid dead no more than 1 week; loses its bite attack; not already inhabiting."
+    },
+    {
+      "key": "inhabit-body-worm-demon",
+      "ability": "inhabit",
+      "name": "Inhabit Body",
+      "descriptionHash": "0a05589cf8a8fd",
+      "kind": "body",
+      "option": "inhabit-body",
+      "maxAgeSeconds": null,
+      "dropStrike": "Bite",
+      "reviewer": "Veteran and Festering Vermlek (PFS S4): adjacent dead Medium humanoid with no stated age limit; loses its bite attack."
+    },
+    {
+      "key": "inhabit-centaur-body",
+      "ability": "inhabit",
+      "name": "Inhabit Centaur Body",
+      "descriptionHash": "118985e509ac48",
+      "kind": "centaur",
+      "option": "inhabit-centaur",
+      "maxAgeSeconds": null,
+      "dropStrike": "Jaws",
+      "reviewer": "Vermlek Centaur 3-4 and 5-6 (PFS S2): adjacent dead centaur, no stated age limit; the text keeps only the hoof attack and Trample, so Jaws is dropped (reviewer inference)."
+    },
+    {
+      "key": "abandon-body-vermlek",
+      "ability": "abandon",
+      "name": "Abandon Body",
+      "descriptionHash": "0445f3c00d9eda",
+      "kind": "body",
+      "heal": 10,
+      "reviewer": "Vermlek (Monster Core 2): requires inhabiting a Body; regains 10 HP and leaves a husk."
+    },
+    {
+      "key": "abandon-body-worm-demon",
+      "ability": "abandon",
+      "name": "Abandon Body",
+      "descriptionHash": "08512d41c20353",
+      "kind": "body",
+      "heal": 10,
+      "reviewer": "Veteran and Festering Vermlek (PFS S4): the worm demon, requires inhabiting a Body; regains 10 HP and leaves a husk."
+    },
+    {
+      "key": "abandon-centaur-body",
+      "ability": "abandon",
+      "name": "Abandon Body",
+      "descriptionHash": "1ac223c79432dd",
+      "kind": "centaur",
+      "heal": 15,
+      "reviewer": "Vermlek Centaur 3-4 and 5-6 (PFS S2): requires inhabiting a Centaur Body; regains 15 HP and leaves a husk."
+    }
+  ]
+}

@@ -1,0 +1,579 @@
+{
+ "source": "pf2e 8.7.2 system data: every vermlek's Inhabit Body / Inhabit Centaur Body and Abandon Body item verbatim (pathfinder-monster-core-2, pfs-season-2-bestiary 2-18, pfs-season-4-bestiary 4-99). strikes lists each actor's melee item names.",
+ "creatures": [
+  {
+   "actor": "Vermlek",
+   "pack": "pathfinder-monster-core-2",
+   "traits": [
+    "demon",
+    "fiend",
+    "unholy"
+   ],
+   "strikes": [
+    "Bite",
+    "Fist",
+    "Longsword"
+   ],
+   "inhabit": {
+    "descriptionHash": "000f032c7be4c7",
+    "item": {
+     "_id": "IPog4z95kZnznJaz",
+     "img": "systems/pf2e/icons/actions/ThreeActions.webp",
+     "name": "Inhabit Body",
+     "sort": 1100000,
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 3
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p><strong>Requirements</strong> The vermlek isn't already Inhabiting a Body</p><hr /><p><strong>Effect</strong> The vermlek crawls into the body of an adjacent Medium humanoid that has been dead for no more than 1 week, consuming the bulk of the victim's skeleton and internal organs as they do so and cramming themself into the cavity. As long as they Inhabit a Body, the vermlek loses their bite attack, can wield weapons like a humanoid, gains a +3 circumstance bonus to AC, and gains a +3 circumstance bonus to Deception checks to [[/act impersonate options=impersonate-inhabited-creature]] the creature they are inhabiting.</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [
+       {
+        "key": "RollOption",
+        "option": "inhabit-body",
+        "toggleable": true
+       },
+       {
+        "key": "FlatModifier",
+        "predicate": [
+         "inhabit-body"
+        ],
+        "selector": "ac",
+        "type": "circumstance",
+        "value": 3
+       },
+       {
+        "key": "FlatModifier",
+        "predicate": [
+         "action:impersonate",
+         "impersonate-inhabited-creature",
+         "inhabit-body"
+        ],
+        "selector": "deception",
+        "type": "circumstance",
+        "value": 3
+       }
+      ],
+      "slug": null,
+      "traits": {
+       "value": [
+        "manipulate"
+       ]
+      }
+     },
+     "type": "action"
+    }
+   },
+   "abandon": {
+    "descriptionHash": "0445f3c00d9eda",
+    "item": {
+     "_id": "LtfuwNFRHolweO6c",
+     "img": "systems/pf2e/icons/actions/TwoActions.webp",
+     "name": "Abandon Body",
+     "sort": 1000000,
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 2
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p><strong>Requirements</strong> The vermlek is Inhabiting a Body</p><hr /><p><strong>Effect</strong> The vermlek crawls out of the body they are inhabiting, devouring much of the body's remaining flesh and regaining @Damage[10[healing]] Hit Points in the process. The corpse they leave behind is little more than a husk.</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [],
+      "slug": null,
+      "traits": {
+       "value": [
+        "manipulate"
+       ]
+      }
+     },
+     "type": "action"
+    }
+   }
+  },
+  {
+   "actor": "Vermlek Centaur (3-4)",
+   "pack": "pfs-season-2-bestiary",
+   "traits": [
+    "chaotic",
+    "demon",
+    "evil",
+    "fiend",
+    "unholy"
+   ],
+   "strikes": [
+    "Jaws",
+    "Hoof",
+    "Longsword",
+    "Light Hammer",
+    "Light Hammer"
+   ],
+   "inhabit": {
+    "descriptionHash": "118985e509ac48",
+    "item": {
+     "_id": "I037b00dCtjP0GRr",
+     "img": "systems/pf2e/icons/actions/ThreeActions.webp",
+     "name": "Inhabit Centaur Body",
+     "sort": 1400000,
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 3
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p>While most vermleks inhabit Medium humanoids, Urxehl has granted this demon the ability to inhabit centaurs instead.</p>\n<p>The vermlek crawls into the body of an adjacent dead centaur, consuming the bulk of the victim's skeleton and internal organs as it does so and cramming itself into the cavity.</p>\n<p>The vermlek can wield weapons and use the centaur's Speed, hoof attack, and Trample ability. It also gains a +3 circumstance bonus to AC. While Inhabiting a Centaur body, a vermlek can't burrow.</p>\n<p>It can't use this ability if it's already Inhabiting a Centaur Body.</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [
+       {
+        "key": "RollOption",
+        "option": "inhabit-centaur",
+        "toggleable": true,
+        "value": true
+       },
+       {
+        "key": "FlatModifier",
+        "predicate": [
+         "inhabit-centaur"
+        ],
+        "selector": "ac",
+        "value": 3
+       },
+       {
+        "key": "BaseSpeed",
+        "predicate": [
+         "inhabit-centaur"
+        ],
+        "selector": "land",
+        "value": 40
+       },
+       {
+        "key": "BaseSpeed",
+        "predicate": [
+         {
+          "not": "inhabit-centaur"
+         }
+        ],
+        "selector": "burrow",
+        "value": 15
+       }
+      ],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": [
+        "manipulate"
+       ]
+      }
+     },
+     "type": "action"
+    }
+   },
+   "abandon": {
+    "descriptionHash": "1ac223c79432dd",
+    "item": {
+     "_id": "l7iQALiinmCkQCGn",
+     "img": "systems/pf2e/icons/actions/TwoActions.webp",
+     "name": "Abandon Body",
+     "sort": 1300000,
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 2
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p><strong>Requirements</strong> The vermlek is Inhabiting a Centaur Body</p>\n<hr />\n<p><strong>Effect</strong> The vermlek crawls out of the body it is inhabiting, devouring much of the body's remaining flesh and regaining @Damage[15[healing]] Hit Points in the process. The corpse it leaves behind is little more than a husk.</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": [
+        "manipulate"
+       ]
+      }
+     },
+     "type": "action"
+    }
+   }
+  },
+  {
+   "actor": "Vermlek Centaur (5-6)",
+   "pack": "pfs-season-2-bestiary",
+   "traits": [
+    "chaotic",
+    "demon",
+    "evil",
+    "fiend",
+    "unholy"
+   ],
+   "strikes": [
+    "Jaws",
+    "Hoof",
+    "Longsword",
+    "Light Hammer",
+    "Light Hammer"
+   ],
+   "inhabit": {
+    "descriptionHash": "118985e509ac48",
+    "item": {
+     "_id": "I037b00dCtjP0GRr",
+     "img": "systems/pf2e/icons/actions/ThreeActions.webp",
+     "name": "Inhabit Centaur Body",
+     "sort": 1400000,
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 3
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p>While most vermleks inhabit Medium humanoids, Urxehl has granted this demon the ability to inhabit centaurs instead.</p>\n<p>The vermlek crawls into the body of an adjacent dead centaur, consuming the bulk of the victim's skeleton and internal organs as it does so and cramming itself into the cavity.</p>\n<p>The vermlek can wield weapons and use the centaur's Speed, hoof attack, and Trample ability. It also gains a +3 circumstance bonus to AC. While Inhabiting a Centaur body, a vermlek can't burrow.</p>\n<p>It can't use this ability if it's already Inhabiting a Centaur Body.</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [
+       {
+        "key": "RollOption",
+        "option": "inhabit-centaur",
+        "toggleable": true,
+        "value": true
+       },
+       {
+        "key": "FlatModifier",
+        "predicate": [
+         "inhabit-centaur"
+        ],
+        "selector": "ac",
+        "value": 3
+       },
+       {
+        "key": "BaseSpeed",
+        "predicate": [
+         "inhabit-centaur"
+        ],
+        "selector": "land",
+        "value": 40
+       },
+       {
+        "key": "BaseSpeed",
+        "predicate": [
+         {
+          "not": "inhabit-centaur"
+         }
+        ],
+        "selector": "burrow",
+        "value": 15
+       }
+      ],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": [
+        "manipulate"
+       ]
+      }
+     },
+     "type": "action"
+    }
+   },
+   "abandon": {
+    "descriptionHash": "1ac223c79432dd",
+    "item": {
+     "_id": "l7iQALiinmCkQCGn",
+     "img": "systems/pf2e/icons/actions/TwoActions.webp",
+     "name": "Abandon Body",
+     "sort": 1300000,
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 2
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p><strong>Requirements</strong> The vermlek is Inhabiting a Centaur Body</p>\n<hr />\n<p><strong>Effect</strong> The vermlek crawls out of the body it is inhabiting, devouring much of the body's remaining flesh and regaining @Damage[15[healing]] Hit Points in the process. The corpse it leaves behind is little more than a husk.</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": [
+        "manipulate"
+       ]
+      }
+     },
+     "type": "action"
+    }
+   }
+  },
+  {
+   "actor": "Veteran Vermlek",
+   "pack": "pfs-season-4-bestiary",
+   "traits": [
+    "chaotic",
+    "demon",
+    "evil",
+    "fiend",
+    "unholy"
+   ],
+   "strikes": [
+    "Bite",
+    "Fist",
+    "Longsword"
+   ],
+   "inhabit": {
+    "descriptionHash": "0a05589cf8a8fd",
+    "item": {
+     "_id": "yVbYX4gSvL0pm4Py",
+     "img": "systems/pf2e/icons/actions/ThreeActions.webp",
+     "name": "Inhabit Body",
+     "sort": 1000000,
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 3
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p>The worm demon crawls into the body of an adjacent dead Medium humanoid, consuming the bulk of the victim's skeleton and internal organs as it does so and cramming itself into the cavity. As long as it Inhabits a Body, the worm demon loses its bite attack, can wield weapons like a humanoid, gains a +3 circumstance bonus to AC, and gains a +3 circumstance bonus to Deception checks to [[/act impersonate options=impersonate-inhabited-creature]] the creature it is inhabiting. It cannot use this ability if it is already Inhabiting a Body.</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [
+       {
+        "key": "RollOption",
+        "option": "inhabit-body",
+        "toggleable": true
+       },
+       {
+        "key": "FlatModifier",
+        "predicate": [
+         "inhabit-body"
+        ],
+        "selector": "ac",
+        "type": "circumstance",
+        "value": 3
+       },
+       {
+        "key": "FlatModifier",
+        "predicate": [
+         "action:impersonate",
+         "impersonate-inhabited-creature",
+         "inhabit-body"
+        ],
+        "selector": "deception",
+        "type": "circumstance",
+        "value": 3
+       }
+      ],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": [
+        "manipulate"
+       ]
+      }
+     },
+     "type": "action"
+    }
+   },
+   "abandon": {
+    "descriptionHash": "08512d41c20353",
+    "item": {
+     "_id": "0eCHhLgu7JC3do8q",
+     "img": "systems/pf2e/icons/actions/TwoActions.webp",
+     "name": "Abandon Body",
+     "sort": 900000,
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 2
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p><strong>Requirements</strong> The worm demon is Inhabiting a Body</p>\n<hr />\n<p><strong>Effect</strong> The worm demon crawls out of the body it is inhabiting, devouring much of the body's remaining flesh and regaining @Damage[10[healing]] Hit Points in the process. The corpse it leaves behind is little more than a husk.</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": [
+        "manipulate"
+       ]
+      }
+     },
+     "type": "action"
+    }
+   }
+  },
+  {
+   "actor": "Festering Vermlek",
+   "pack": "pfs-season-4-bestiary",
+   "traits": [
+    "chaotic",
+    "demon",
+    "evil",
+    "fiend",
+    "unholy"
+   ],
+   "strikes": [
+    "Bite",
+    "Fist",
+    "Mace"
+   ],
+   "inhabit": {
+    "descriptionHash": "0a05589cf8a8fd",
+    "item": {
+     "_id": "yVbYX4gSvL0pm4Py",
+     "img": "systems/pf2e/icons/actions/ThreeActions.webp",
+     "name": "Inhabit Body",
+     "sort": 1100000,
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 3
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p>The worm demon crawls into the body of an adjacent dead Medium humanoid, consuming the bulk of the victim's skeleton and internal organs as it does so and cramming itself into the cavity.</p>\n<p>As long as it Inhabits a Body, the worm demon loses its bite attack, can wield weapons like a humanoid, gains a +3 circumstance bonus to AC, and gains a +3 circumstance bonus to Deception checks to [[/act impersonate options=impersonate-inhabited-creature]] the creature it is inhabiting. It cannot use this ability if it is already Inhabiting a Body.</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [
+       {
+        "key": "RollOption",
+        "option": "inhabit-body",
+        "toggleable": true
+       },
+       {
+        "key": "FlatModifier",
+        "predicate": [
+         "inhabit-body"
+        ],
+        "selector": "ac",
+        "type": "circumstance",
+        "value": 3
+       },
+       {
+        "key": "FlatModifier",
+        "predicate": [
+         "action:impersonate",
+         "impersonate-inhabited-creature",
+         "inhabit-body"
+        ],
+        "selector": "deception",
+        "type": "circumstance",
+        "value": 3
+       }
+      ],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": [
+        "manipulate"
+       ]
+      }
+     },
+     "type": "action"
+    }
+   },
+   "abandon": {
+    "descriptionHash": "08512d41c20353",
+    "item": {
+     "_id": "0eCHhLgu7JC3do8q",
+     "img": "systems/pf2e/icons/actions/TwoActions.webp",
+     "name": "Abandon Body",
+     "sort": 1000000,
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 2
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p><strong>Requirements</strong> The worm demon is Inhabiting a Body</p>\n<hr />\n<p><strong>Effect</strong> The worm demon crawls out of the body it is inhabiting, devouring much of the body's remaining flesh and regaining @Damage[10[healing]] Hit Points in the process. The corpse it leaves behind is little more than a husk.</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": [
+        "manipulate"
+       ]
+      }
+     },
+     "type": "action"
+    }
+   }
+  }
+ ]
+}

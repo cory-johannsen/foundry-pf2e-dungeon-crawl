@@ -107,6 +107,7 @@ import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfir
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { loadCorpseTable } from "./npc-corpse-table.mjs"; // #1685
+import { isInhabiting, loadInhabitTable, inhabitEntryFor, inhabitEntries, performInhabit, performAbandon, reconcileInhabit, dropInhabitRestricted, inhabitExecutionRefusal } from "./inhabit-body.mjs"; // #1674
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { charmCandidates, endCharmOnHostileAction, counteractSpellMarkers } from "./npc-spell-outcome.mjs";
 import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion, restoreAir } from "./breath-hooks.mjs";
@@ -8220,6 +8221,11 @@ function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
       // #946: "You are wielding a ranged weapon" -- a held weapon with a
       // range (WeaponPF2e#isRanged is `!!system.range`).
       return heldItemsOf(actor).some((i) => i?.type === "weapon" && !!i.system?.range);
+    case "inhabitingBody":
+      // #1674: the vermlek's inhabited-body record (inhabit-body.mjs), of the named kind when given.
+      return isInhabiting(actor, predicate.kind ?? null);
+    case "notInhabitingBody":
+      return !isInhabiting(actor);
     case "nimbusActive":
       // #1858: the Ascended Celestial nimbus toggle (roll option on the `all` domain; the toggle is disabled
       // while Channel Divine Spark is active, so a disabled option is simply absent/false).
@@ -9085,6 +9091,8 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   const actor = combatant?.actor;
   if (actor?.type !== "npc") return [];
   await loadCorpseTable(); // #1685: parseSelfAbility reads the reviewed exceptions synchronously
+  const inhabitTable = await loadInhabitTable(); // #1674
+  await reconcileInhabit(actor, combat); // #1674: the record wins over a hand-toggled roll option
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   let opponents = null;
@@ -9096,6 +9104,18 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   const entries = [];
   for (const item of actorActionItems(actor)) {
     try {
+      // #1674: Inhabit Body / Abandon Body are recognized from the reviewed table, not the prose.
+      const inhabit = inhabitEntryFor(item, inhabitTable);
+      if (inhabit) {
+        const cost = item.system?.actionType?.value === "action" ? item.system?.actions?.value : null;
+        if (cost >= 1 && cost <= 3) {
+          entries.push(...inhabitEntries(combat, combatant, item, inhabit, {
+            itemId: item.id, slug: actionItemSlug(item), name: item.name, cost, traits: featGatingTraits(item),
+            hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+          }, actionsRemaining));
+        }
+        continue;
+      }
       // #1421: Swallow Whole is recognized from the reviewed table, not the prose.
       const swallow = await swallowCandidate(combat, combatant, item);
       if (swallow) {
@@ -15203,7 +15223,7 @@ async function buildPendingAgentTurn(combat, timer) {
   const lightFacts = movementLightFacts(combat, combatant, rawOpponents);
   // #1102: Sustain / Dismiss join the list; a compelled creature is narrowed to moving toward its source.
   const withSustained = (list) => withCompulsion(withSustainCandidates(list, combat, combatant, turnState.actionsRemaining, rawOpponents, rawAllies), combat, combatant);
-  const candidates = withLightFacts(dropSpeechRestricted(dropFormRestricted(restrictCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
+  const candidates = withLightFacts(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
     seekTargets,
     opponents,
     readyActions,
@@ -15237,7 +15257,7 @@ async function buildPendingAgentTurn(combat, timer) {
     ),
     hasRangedOrReach,
     carrying: carriedNameFor(combat, combatant, "land"), // #1385
-  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), lightFacts);
+  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), lightFacts);
   return {
     combatId: combat.id,
     combatantId: combatant.id,
@@ -22172,6 +22192,29 @@ async function applyNpcSelfHeal(combatant, item, descriptor, { target = combatan
   return { performed: true, healed, text: `heals ${healed} HP`, tone: healed > 0 ? "success" : "neutral", target };
 }
 
+/** #1674: Inhabit Body / Abandon Body. Abandon heals through the self-heal path, after checking the table's
+ * amount against the item's own @Damage healing (a mismatch refuses); the usage card is posted on success. */
+async function applyNpcInhabit(combat, combatant, item, candidate) {
+  const entry = inhabitEntryFor(item, await loadInhabitTable());
+  if (!entry || entry.ability !== candidate.family) return { performed: false };
+  let result;
+  if (entry.ability === "inhabit") {
+    result = await performInhabit(combat, combatant, item, entry, candidate.targetId);
+  } else {
+    await loadCorpseTable();
+    const parsed = parseSelfAbility(item);
+    if (parsed?.family !== "selfHeal" || parsed.params.formula !== String(entry.heal)) return { performed: false };
+    result = await performAbandon(combat, combatant, item, entry, { heal: () => applyNpcSelfHeal(combatant, item, parsed) });
+  }
+  if (!result.performed) return result;
+  try {
+    await item.toMessage?.();
+  } catch (err) {
+    console.warn(`#1674: posting ${item.name}'s usage card failed:`, err.message);
+  }
+  return { ...result, attacks: 0 };
+}
+
 /** #1685: temporary HP never lowers a larger existing amount (the larger of the two is written). */
 async function writeLargerTempHp(actor, amount) {
   const existing = actor.system?.attributes?.hp?.temp ?? 0;
@@ -23215,6 +23258,8 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   const actor = combatant?.actor;
   const item = actorActionItems(actor).find((i) => i.id === candidate.itemId);
   if (!item) return { performed: false };
+  // #1674: Inhabit / Abandon Body (table families; the corpse and the state are re-read live).
+  if (candidate.family === "inhabit" || candidate.family === "abandon") return applyNpcInhabit(combat, combatant, item, candidate);
   // #1421: Swallow Whole (a table family; re-resolved live inside the executor).
   if (candidate.family === "swallowWhole") {
     const live = await swallowCandidate(combat, combatant, item);
@@ -26998,8 +27043,10 @@ export async function applyAgentDecision(
   const formRefusal = formExecutionRefusal(combatant.actor, candidate, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null));
   // #1664: and one chosen before Steal Breath landed (an auditory action while it can't speak).
   const speechRefusal = formRefusal ? null : speechExecutionRefusal(combatant.actor, candidate, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null));
-  if (formRefusal || speechRefusal) {
-    executionResult = { skipped: formRefusal ?? speechRefusal };
+  // #1674: and a bite chosen before the vermlek crawled into a body.
+  const inhabitRefusal = formRefusal || speechRefusal ? null : inhabitExecutionRefusal(combatant.actor, candidate);
+  if (formRefusal || speechRefusal || inhabitRefusal) {
+    executionResult = { skipped: formRefusal ?? speechRefusal ?? inhabitRefusal };
   } else if (candidate.type === "stride") {
     let target = candidate.targetId
       ? resolveOpponentForTurn(combat, combatant, candidate.targetId)

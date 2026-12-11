@@ -158,6 +158,7 @@ const GROUPS = [
         "scripts/soul-confirm.mjs",
         "scripts/combatant-transform.mjs",
         "scripts/corpses.mjs",
+        "scripts/inhabit-body.mjs",
         "scripts/pc-corpses.mjs",
         "scripts/corpse-cleanup.mjs",
         "scripts/loot-to-stash.mjs",
