@@ -182,7 +182,7 @@ import {
 } from "./creature-events.mjs"; // #1688
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
 import { loadRageTable } from "./npc-rage.mjs"; // #1668
-import { rageEntries, applyRage } from "./npc-rage-execute.mjs"; // #1668
+import { rageEntries, applyRage, endRage, checkRageEnds as checkRageEndsWith, onRageEffectDeleted, endRages } from "./npc-rage-execute.mjs"; // #1668
 import { auraCenterPoint, candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
 import { extinguish as extinguishFireSource, fireSourcesInEmanation, fireSourcesOnScene } from "./fire-sources.mjs";
 import {
@@ -12296,6 +12296,8 @@ export async function applyDefeatIfReducedToZero(target) {
     await clearHeldBrain(target.actor);
     // #1743: a dropped creature stops holding its breath (Death Gasp ends).
     await endTimedSelfStatesOnDefeat(target.actor);
+    // #1668: a defeated creature's rage ends.
+    await endRageOnDefeat(target.actor);
     // #1064: a slain soul eater's drained souls return.
     if (deathCombat) await returnDrainedSouls(deathCombat, target);
     // #1063: a defeated tomb giant's infusion ends with it.
@@ -21341,6 +21343,7 @@ export function bindCurseSuppressCard(message, html) {
 export async function runSaveOutcomeTurnStart(combat) {
   if (!isActiveGmClient()) return;
   const combatant = combat?.combatant;
+  if (combatant) await checkRageEnds(combat, combatant); // #1668: a rage whose end condition held between turns ends first
   if (combatant) await saveOutcomeTurnStart(combat, combatant, saveOutcomeDeps());
   // #1103: recurring affliction saves, stage starts and expiry on this combatant's turn.
   // (Out of combat the clock has no module seam: they resume at the next combat turn.)
@@ -22320,7 +22323,7 @@ async function timedEffectSource(entry) {
 // --- #1668: the rage and frenzy family (npc-rage.mjs / npc-rage-execute.mjs) ----------------------------------
 
 /** The Foundry and combat helpers npc-rage-execute.mjs runs on. */
-function rageDeps(_combat) {
+function rageDeps(combat = null) {
   return {
     actionItemSlug,
     isAbilityRecharged,
@@ -22331,7 +22334,44 @@ function rageDeps(_combat) {
     postUsage: postNpcSelfUsage,
     setTempHp: (actor, value) => actor.update({ "system.attributes.hp.temp": value }),
     now: () => globalThis.game?.time?.worldTime,
+    announce: (content) => ChatMessage.create({ content: foundry.utils.escapeHTML?.(content) ?? content }),
+    applyFatigued: (actor) => actor.increaseCondition("fatigued"),
+    // The cooldown runs on the combat flag the other recharges use, keyed by the rage item's slug.
+    startCooldown: async (actor, record, entry) => {
+      const fight = combat ?? timedCombatOf(actor);
+      const combatant = Array.from(fight?.combatants ?? []).find((c) => c.actor?.uuid === actor.uuid);
+      const item = actorActionItems(actor).find((i) => i.id === record.itemId);
+      if (fight && combatant && item) await setAbilityRecharge(fight, combatant.id, actionItemSlug(item), entry.cooldown);
+    },
   };
+}
+
+/** #1668: ends `combatant`'s rage if an end condition holds (turn start, after each action). */
+export async function checkRageEnds(combat, combatant) {
+  return checkRageEndsWith(combat, combatant, rageDeps(combat));
+}
+
+/** #1668: module.mjs's `deleteItem` hook -- the marker of a live rage that expired or was deleted ends it. Active GM only. */
+export async function handleRageEffectDeleted(item) {
+  try {
+    if (!isActiveGmClient()) return;
+    // A dungeon cleanup deletes the whole actor: its effects go with it, and there is nothing left to end.
+    const parent = item?.parent;
+    if (parent && (parent._deleting === true || parent._deleted === true || (parent.collection && parent.id && !parent.collection.has(parent.id)))) return;
+    await onRageEffectDeleted(item, rageDeps());
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1668: ending a rage whose marker was deleted failed:`, err?.message ?? err);
+  }
+}
+
+/** #1668: combat end -- every rage ends. */
+export async function endRagesAtCombatEnd(combat) {
+  await endRages(combat, rageDeps(combat));
+}
+
+/** #1668: a defeated creature's rage ends (marker and its temp HP cleaned). */
+export async function endRageOnDefeat(actor) {
+  await endRage(actor, rageDeps(), { reason: "unconscious" });
 }
 
 /** #1743: whether the entry's lockout (a world-time stamp on the actor) still holds. */
@@ -24246,6 +24286,7 @@ export async function endProseTogglesAtCombatEnd(combat) {
   const deps = await proseDeps();
   await endProseToggles(combat, deps);
   await endForms(combat, deps); // #1077
+  await endRagesAtCombatEnd(combat); // #1668
   await clearAllAbilityMemory(combat); // #1672
   await clearCreatureEvents(combat); // #1688
 }
@@ -28181,6 +28222,9 @@ export async function applyAgentDecision(
   await recordAgentAction(combat, combatant, candidate, executionResult, rationale, "model", recordInfo);
 
   if (hostileIds.length) await clearAntagonizeOnHostileAction(combat, combatant, hostileIds);
+
+  // #1668: a rage whose last enemy just fell (or whose creature just dropped) ends after the action.
+  await checkRageEnds(combat, combatant);
 
   // #1688: the one write funnel of the creature event log.
   await recordCreatureEvent(combat, combatant, candidate, executionResult, {

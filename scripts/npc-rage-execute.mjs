@@ -104,3 +104,97 @@ export async function applyRage(combat, combatant, item, descriptor, deps) {
   await deps.postUsage(item);
   return { performed: true, attacks: 0, text: `uses ${item.name}${next > current ? ` (${next} temporary HP)` : ""}`, tone: "success" };
 }
+
+const warn = (what, err) => console.error(`${MODULE_ID} | #1668: ${what} failed:`, err?.message ?? err);
+
+/**
+ * The one exit of a rage (`reason`: duration, noPerceivedEnemies, unconscious, effect-deleted, dismiss or
+ * combatEnd). Clears the record first (so a second path is a no-op), removes the marker if it is still there
+ * and only the temp HP the rage granted, applies Fatigued when the entry says so and starts the cooldown (the
+ * last two not at combat end: the fight is over), then posts one line. Returns the ended record or null.
+ * Each step is isolated: one failure never leaves the rest undone.
+ */
+export async function endRage(actor, deps, { reason = "duration" } = {}) {
+  const record = rageRecordOf(actor);
+  if (!record) return null;
+  try {
+    await actor.unsetFlag(MODULE_ID, RAGE_FLAG);
+  } catch (err) {
+    warn("clearing the rage record", err);
+  }
+  const entry = entryByKey(record.entryKey);
+  const marker = markerOn(actor, record.markerId);
+  if (marker) {
+    try {
+      await marker.delete();
+    } catch (err) {
+      warn("removing the rage marker", err);
+    }
+  }
+  try {
+    const current = tempOf(actor);
+    const next = tempHpAfterRage(current, record);
+    if (next !== current) await deps.setTempHp(actor, next);
+  } catch (err) {
+    warn("removing the rage's temporary HP", err);
+  }
+  if (reason !== "combatEnd") {
+    if (entry?.fatiguedAfter) {
+      try {
+        await deps.applyFatigued(actor);
+      } catch (err) {
+        warn("applying Fatigued", err);
+      }
+    }
+    if (entry?.cooldown) {
+      try {
+        await deps.startCooldown(actor, record, entry);
+      } catch (err) {
+        warn("starting the cooldown", err);
+      }
+    }
+  }
+  try {
+    await deps.announce(`${actor?.name ?? "A creature"} stops raging.`);
+  } catch (err) {
+    warn("posting the line", err);
+  }
+  return record;
+}
+
+/** Ends `combatant`'s rage when one of its entry's end conditions holds now (called at the start of its turn
+ * and after each action it takes). Returns the ended record or null. */
+export async function checkRageEnds(combat, combatant, deps) {
+  const actor = combatant?.actor;
+  const record = rageRecordOf(actor);
+  if (!record) return null;
+  const entry = entryByKey(record.entryKey);
+  if (!entry) return endRage(actor, deps, { reason: "duration" });
+  const down = combatant.isDefeated === true || deps.hasCondition(actor, "unconscious") || deps.hasCondition(actor, "dying");
+  const reason = rageEnds({
+    entry, record, now: deps.now(), enemiesPerceived: deps.enemiesPerceived(combat, combatant), unconscious: down, combatEnded: false,
+  });
+  return reason ? endRage(actor, deps, { reason }) : null;
+}
+
+/** The `deleteItem` handler: the marker of a live rage that is gone (expired, removed by hand) ends it. */
+export async function onRageEffectDeleted(item, deps) {
+  const actor = item?.parent;
+  if (item?.type !== "effect" || !actor?.getFlag) return null;
+  const record = rageRecordOf(actor);
+  if (!record || record.markerId !== item.id) return null;
+  return endRage(actor, deps, { reason: "effect-deleted" });
+}
+
+/** Combat end: every combatant's rage ends (marker and temp HP cleaned, no Fatigued, no cooldown). Never throws. */
+export async function endRages(combat, deps) {
+  for (const combatant of Array.from(combat?.combatants ?? [])) {
+    const actor = combatant?.actor;
+    if (!rageRecordOf(actor)) continue;
+    try {
+      await endRage(actor, deps, { reason: "combatEnd" });
+    } catch (err) {
+      warn(`ending ${actor?.name}'s rage`, err);
+    }
+  }
+}

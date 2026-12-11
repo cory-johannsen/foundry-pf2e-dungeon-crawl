@@ -105,11 +105,11 @@
 - `endRage(actor, deps, { reason }): Promise<Record | null>`: reads and clears the `rage` record, deletes the marker if still present, sets temp HP with `tempHpAfterRage`, applies Fatigued when the entry has `fatiguedAfter` and the reason is not `combatEnd`, starts the cooldown through `deps.startCooldown(entry.cooldown)`, posts one line (whoever clears the record posts it, as `endForm`); idempotent.
 - `checkRageEnds(combat, combatant, deps)`: calls `rageEnds` with `enemiesPerceived = detectableOpponents(combat, combatant).length > 0` and `unconscious` from the condition, then `endRage`. Called at the start of the creature's turn and after each action it takes. `onRageEffectDeleted(item, deps)` ends it with reason `duration`/`effect-deleted`; `endRages(combat, deps)` at combat end.
 
-- [ ] **Step 1: Write failing tests:** each end reason per the Review Focus (marker, temp HP, Fatigued, cooldown, one chat line); a second `endRage` is a no-op; Fatigued not applied at combat end; the turn-start and after-action checks end a rage only when no enemy is detectable; an entry that does not list `noPerceivedEnemies` (Tainted Rage, Akki's Rage) is not ended by it; a defeated actor is cleaned without error.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-rage-end.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** and wire the three call sites and the hook.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-rage-offer.test.mjs tests/npc-prose-execute*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1668: rage ends through one funnel`.
+- [x] **Step 1: Write failing tests:** each end reason per the Review Focus (marker, temp HP, Fatigued, cooldown, one chat line); a second `endRage` is a no-op; Fatigued not applied at combat end; the turn-start and after-action checks end a rage only when no enemy is detectable; an entry that does not list `noPerceivedEnemies` (Tainted Rage, Akki's Rage) is not ended by it; a defeated actor is cleaned without error.
+- [x] **Step 2: Run** `npx vitest run tests/npc-rage-end.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** and wire the three call sites and the hook.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-rage-offer.test.mjs tests/npc-prose-execute*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1668: rage ends through one funnel`.
 
 ### Task 5: Concentrate ban and Dismiss
 
