@@ -92,11 +92,11 @@ git commit -m "feat: AI actors use Don Mask (Refs #1748)"
 - Modify: `scripts/dungeon-combat.mjs` (Ballad branch of `applyNpcCastWithAbility`: anthem cast through `castInnateSpell`, then the effect application loop over `resolveAllyBuffTargets`)
 - Test: `tests/dungeon-combat-telepathic-ballad.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** casting Courageous Anthem applies `Effect: Inspire Courage (Love Siktempora)` to the caster and each ally within 200 ft with line of sight, never to an ally at 205 ft, an unconscious ally or one already carrying it; Rallying Anthem applies `Effect: Inspire Defense (Love Siktempora)`; an option for an anthem the creature lacks is not offered; a failed anthem cast applies no effects.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-telepathic-ballad.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Extract the per-target effect creation in `applyNpcHearCommandQuickened` into a shared helper only if it can be done without changing that function's behavior; otherwise call `createEmbeddedDocuments` directly with the same origin context.
-- [ ] **Step 4: Run to verify pass:** same command plus the hear-command tests (`tests/dungeon-combat-hear-command*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** casting Courageous Anthem applies `Effect: Inspire Courage (Love Siktempora)` to the caster and each ally within 200 ft with line of sight, never to an ally at 205 ft, an unconscious ally or one already carrying it; Rallying Anthem applies `Effect: Inspire Defense (Love Siktempora)`; an option for an anthem the creature lacks is not offered; a failed anthem cast applies no effects.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-telepathic-ballad.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Extract the per-target effect creation in `applyNpcHearCommandQuickened` into a shared helper only if it can be done without changing that function's behavior; otherwise call `createEmbeddedDocuments` directly with the same origin context.
+- [x] **Step 4: Run to verify pass:** same command plus the hear-command tests (`tests/dungeon-combat-hear-command*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: AI actors use Telepathic Ballad (Refs #1748)"

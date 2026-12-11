@@ -23,9 +23,39 @@ export const CAST_BOON_FLAG = "castWithAbility";
 /** Flag on the temporary spellcasting entry and spell the executor embeds (a crash leaves them findable). */
 export const TEMP_CAST_FLAG = "castTemporary";
 
-/** The entry kinds the executor can run: Don Mask (Task 2); the Ballad joins in #1748 Task 3. An entry is offered
- * only when its kind is wired. */
-export const WIRED_KINDS = Object.freeze(["donMask"]);
+/** The entry kinds the executor can run: Don Mask and the Telepathic Ballad. An entry is offered only when its
+ * kind is wired. */
+export const WIRED_KINDS = Object.freeze(["donMask", "ballad"]);
+
+/** The `kind` the Ballad's ally effects carry inside the castWithAbility flag: they are not a mask boon (no Fatigued
+ * when they end, no second-mask refusal). */
+export const BALLAD_EFFECT_KIND = "ballad";
+
+/** True for an effect (or its source) that is a Don Mask boon: it carries the family flag and is not a Ballad effect. */
+export function isMaskBoon(effect) {
+  const flag = effect?.flags?.[MODULE_ID]?.[CAST_BOON_FLAG];
+  return Boolean(flag) && flag.kind !== BALLAD_EFFECT_KIND;
+}
+
+/** The descriptor `resolveAllyBuffTargets` reads for a Ballad: an ally effect area of the entry's emanation, the
+ * singer included, no subject filters (the real text names no ally restriction). */
+export function balladDescriptor(entry) {
+  return { family: "allyEffectArea", params: { distanceFeet: entry.emanationFeet, includeSelf: true, filters: [] } };
+}
+
+/**
+ * The effect source the Ballad creates on one ally: `source` (the system-built effect source with its origin
+ * context) with the family's own flag instead of the combat-end sweep's `agentSelfEffect` (the effect ends by its own
+ * turn-start expiry), and the duration overridden to the option's `effectRounds` rounds (the compendium Inspire
+ * Courage is unlimited). A fresh object; `source` is not modified.
+ */
+export function balladEffectSource(source, option) {
+  const copy = structuredClone(source);
+  const { agentSelfEffect, ...rest } = copy.flags?.[MODULE_ID] ?? {};
+  copy.flags = { ...(copy.flags ?? {}), [MODULE_ID]: { ...rest, [CAST_BOON_FLAG]: { entryKey: option.entryKey, optionKey: option.key, kind: BALLAD_EFFECT_KIND } } };
+  copy.system = { ...(copy.system ?? {}), duration: { value: option.effectRounds, unit: "rounds", expiry: "turn-start", sustained: false } };
+  return copy;
+}
 
 /** True when the executor can run `entry` (its kind is in WIRED_KINDS). */
 export function entryWired(entry) {

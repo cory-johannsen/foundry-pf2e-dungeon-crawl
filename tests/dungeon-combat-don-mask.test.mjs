@@ -6,7 +6,7 @@ import { handleCastBoonDeleted } from '../scripts/npc-cast-with-ability-runtime.
 import { installGlobals } from './helpers/feat-execution-fixture.mjs';
 
 // #1748 Task 2: the Don Mask executor, against the real pf2e 8.7.2 item (tests/fixtures/npc-cast-with-ability-slice.json)
-// and the reviewed table. The Telepathic Ballad is Task 3's: its entry is held back until WIRED_KINDS names it.
+// and the reviewed table. The Ballad is dungeon-combat-telepathic-ballad.test.mjs.
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8'));
 const SLICE = load('tests/fixtures/npc-cast-with-ability-slice.json');
 const TABLE = validateCastTable(load('data/npc-cast-with-ability.json')).entries;
@@ -137,10 +137,9 @@ describe('Don Mask: what is offered (#1748)', () => {
     setCastTable([]);
     expect(await offered(world(realItem()))).toEqual([]);
   });
-  it('holds the Telepathic Ballad back until its executor is wired (Task 3 adds "ballad" to WIRED_KINDS and drops this test)', async () => {
-    expect(WIRED_KINDS).toEqual(['donMask']);
-    const w = world(realItem('Telepathic Ballad', 'Love Siktempora'));
-    expect(await offered(w, 3)).toEqual([]);
+  it('a Don Mask creature is never offered the Ballad (each ability matches only its own reviewed entry)', async () => {
+    expect(WIRED_KINDS).toEqual(['donMask', 'ballad']);
+    const w = world(realItem());
     expect((await computeNpcSelfEntries(w.combat, w.npc, 3)).map((e) => e.name)).not.toContain('Telepathic Ballad');
   });
 });

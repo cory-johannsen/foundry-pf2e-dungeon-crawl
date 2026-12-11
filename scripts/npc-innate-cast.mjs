@@ -24,6 +24,26 @@ export function findInnateSpell(actor, spellSlug, entryId = null) {
   return null;
 }
 
+/**
+ * #1748: the creature's own spell for the first of `slugs` that it carries (the slugs are in preference order, e.g.
+ * the remaster name then the pre-remaster one), in ANY spellcasting entry: an innate spell, or a cantrip of a focus
+ * or other entry (the real Love Siktempora keeps Inspire Courage and Inspire Defense as cantrips of its "Bard
+ * Composition Spells" focus entry, which `findInnateSpell` never looks at). A non-innate spell must be a cantrip,
+ * so this never reaches for a slot or a focus point. Returns `{ entry, spell }` or null.
+ */
+export function findSpellBySlugs(actor, slugs) {
+  const entries = Array.from(actor?.spellcasting?.contents ?? actor?.spellcasting ?? []);
+  for (const slug of slugs ?? []) {
+    for (const entry of entries) {
+      const spell = Array.from(entry?.spells?.contents ?? entry?.spells ?? []).find((s) => s?.slug === slug);
+      if (!spell) continue;
+      const cantrip = spell.isCantrip === true || (spell.system?.traits?.value ?? []).includes("cantrip");
+      if (entry.system?.prepared?.value === "innate" || cantrip) return { entry, spell };
+    }
+  }
+  return null;
+}
+
 /** The rank the spell is cast at (its heightened level). */
 export function innateSpellRank(spell) {
   const rank = spell?.rank ?? spell?.system?.location?.heightenedLevel ?? spell?.system?.level?.value;
@@ -42,9 +62,10 @@ function usesSpent(spell) {
  * `{ cast: false }` when the creature lacks the spell, its use is spent, the
  * mode is unsupported or the cast throws.
  */
-export async function castInnateSpell({ combatant, spellSlug, target = null, mode = "utility", entryId = null, castOptions = null }) {
+export async function castInnateSpell({ combatant, spellSlug, target = null, mode = "utility", entryId = null, castOptions = null, found: preFound = null }) {
   if (mode !== "utility") return { cast: false, reason: `unsupported mode ${mode}` };
-  const found = findInnateSpell(combatant?.actor, spellSlug, entryId);
+  // #1748: `found` ({ entry, spell }, from findSpellBySlugs) casts a spell an innate lookup cannot find (a focus cantrip).
+  const found = preFound ?? findInnateSpell(combatant?.actor, spellSlug, entryId);
   if (!found) return { cast: false, reason: `no innate ${spellSlug}` };
   const { entry, spell } = found;
   if (usesSpent(spell)) return { cast: false, reason: `${spellSlug} has no uses left` };

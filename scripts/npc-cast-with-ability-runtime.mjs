@@ -6,11 +6,11 @@
  */
 import {
   loadCastTable, castEntryFor, entryWired, expandOptions, boonEffectSource, temporaryEntrySource, temporarySpellSource,
-  lockedOut, lockoutStamp, CAST_BOON_FLAG, TEMP_CAST_FLAG,
+  lockedOut, lockoutStamp, CAST_BOON_FLAG, TEMP_CAST_FLAG, isMaskBoon, balladDescriptor, balladEffectSource,
 } from "./npc-cast-with-ability.mjs";
-import { applyDonMask } from "./npc-cast-with-ability-apply.mjs";
+import { applyDonMask, applyBallad } from "./npc-cast-with-ability-apply.mjs";
 import { LOCKOUT_FLAG } from "./npc-timed-self-state.mjs";
-import { castInnateSpell } from "./npc-innate-cast.mjs";
+import { castInnateSpell, findSpellBySlugs } from "./npc-innate-cast.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -18,9 +18,9 @@ const worldTime = () => globalThis.game?.time?.worldTime;
 const itemsOf = (actor) => Array.from(actor?.items?.contents ?? actor?.items ?? []);
 const flaggedTemporary = (i) => i?.flags?.[MODULE_ID]?.[TEMP_CAST_FLAG] === true;
 
-/** The mask boon effects on `actor` (any option of any entry): a second mask is refused while one exists. */
+/** The mask boon effects on `actor` (any option of any entry; a Ballad effect is not one): a second mask is refused while one exists. */
 export function boonEffectsOf(actor) {
-  return (actor?.itemTypes?.effect ?? []).filter((e) => e?.flags?.[MODULE_ID]?.[CAST_BOON_FLAG]);
+  return (actor?.itemTypes?.effect ?? []).filter(isMaskBoon);
 }
 
 async function spellAvailable(uuid) {
@@ -36,14 +36,51 @@ async function spellAvailable(uuid) {
  * the entry's kind is wired, its world-time lockout has passed, no mask boon is on the creature, and the option's
  * compendium spell resolves (a mask whose spell is missing is not offered). Re-resolved by the executor.
  */
-export async function castWithAbilityCandidates(actor, item) {
+export async function castWithAbilityCandidates(actor, item, host = null) {
   const entry = castEntryFor(actor, item, await loadCastTable());
   if (!entry || !entryWired(entry)) return [];
+  if (entry.kind === "ballad") return balladCandidates(actor, item, entry, host);
   if (entry.kind !== "donMask") return [];
   if (lockedOut(actor, entry.key, worldTime())) return [];
   if (boonEffectsOf(actor).length) return [];
   const found = [];
   for (const option of expandOptions(entry)) if (await spellAvailable(option.spellUuid)) found.push({ entry, option });
+  return found;
+}
+
+/** The compendium effect document of a Ballad option, or null. */
+async function balladEffect(option) {
+  try {
+    const doc = await fromUuid(option.allyEffectUuid);
+    return typeof doc?.toObject === "function" ? doc : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The recipients of one Ballad option right now: the singer and its allies in the emanation with line of sight, not
+ * unconscious or dying, not already carrying that effect. The range, sight, exclusion and already-has checks are
+ * `host.resolveAllyBuffTargets` (the ally-area resolver of dungeon-combat.mjs), called with the table's emanation as an
+ * `allyEffectArea` descriptor; the item handed to it is keyed by the option, so carrying the OTHER anthem's effect
+ * (also created by this ability) never blocks this one, only the same effect does.
+ */
+function balladTargets(host, item, entry, option, effect) {
+  const stand = { uuid: `${item.uuid}#${option.key}`, name: item.name };
+  return host.resolveAllyBuffTargets(host.combat, host.combatant, balladDescriptor(entry), stand, effect.slug);
+}
+
+/** The Ballad options `actor` can use now: the creature carries the anthem (any of the option's slugs, in any
+ * spellcasting entry), its compendium effect resolves, and someone (the singer included) would receive it. Needs the
+ * board (`host`); without it nothing is offered. */
+async function balladCandidates(actor, item, entry, host) {
+  if (!host?.combat || !host.combatant || typeof host.resolveAllyBuffTargets !== "function") return [];
+  const found = [];
+  for (const option of expandOptions(entry)) {
+    if (!findSpellBySlugs(actor, option.spellSlugs)) continue;
+    const effect = await balladEffect(option);
+    if (effect && balladTargets(host, item, entry, option, effect).length) found.push({ entry, option });
+  }
   return found;
 }
 
@@ -96,8 +133,9 @@ export async function createTemporaryInnateEntry(actor, spellUuid, { rank, dc, t
  * cast, the boon is the option's flagged effect, the lockout a world-time stamp on the actor. Returns
  * `{ performed, text?, tone?, gmNote? }`; the caller posts the usage card when it was performed.
  */
-export async function applyNpcCastWithAbility(combat, combatant, item, { entry, option }) {
+export async function applyNpcCastWithAbility(combat, combatant, item, { entry, option }, host = null) {
   const actor = combatant.actor;
+  if (entry.kind === "ballad") return applyNpcBallad(combat, combatant, item, { entry, option }, host);
   const deps = {
     embed: async () => {
       await sweepStaleTemporaries(actor).catch((err) => console.error(`${MODULE_ID} | #1748: clearing stale temporary entries failed:`, err?.message ?? err));
@@ -123,6 +161,24 @@ export async function applyNpcCastWithAbility(combat, combatant, item, { entry, 
   return applyDonMask({ item, entry, option }, deps);
 }
 
+/** Executes a live Ballad `{ entry, option }`: the anthem is cast from the creature's own spell (a focus cantrip is
+ * not an innate one), then the option's compendium effect (with the table's duration override and the family's own
+ * flag) is created on each live recipient. Returns what `applyBallad` does. */
+async function applyNpcBallad(combat, combatant, item, { entry, option }, host) {
+  const actor = combatant.actor;
+  if (!host?.resolveAllyBuffTargets || typeof host.effectSource !== "function") return { performed: false };
+  const effect = await balladEffect(option);
+  const spell = findSpellBySlugs(actor, option.spellSlugs);
+  if (!effect || !spell) return { performed: false };
+  const hostFull = { ...host, combat, combatant };
+  return applyBallad({ item, entry, option, self: combatant }, {
+    resolveTargets: () => balladTargets(hostFull, item, entry, option, effect),
+    effectName: effect.name ?? option.anthem,
+    cast: async () => (await castInnateSpell({ combatant, spellSlug: spell.spell.slug, found: spell })).cast === true,
+    createEffect: (target) => target.actor.createEmbeddedDocuments("Item", [balladEffectSource(host.effectSource(combatant, item, effect, target), option)]),
+  });
+}
+
 /**
  * The `deleteItem` hook body: a mask boon effect that is gone (it ran its minute, or was removed by hand) leaves the
  * creature Fatigued, once. Active GM only; nothing when the effect went because its actor was deleted (a dungeon
@@ -130,7 +186,7 @@ export async function applyNpcCastWithAbility(combat, combatant, item, { entry, 
  */
 export async function handleCastBoonDeleted(item) {
   try {
-    if (!(globalThis.game?.users?.activeGM?.isSelf ?? false) || item?.type !== "effect" || !item.flags?.[MODULE_ID]?.[CAST_BOON_FLAG]) return;
+    if (!(globalThis.game?.users?.activeGM?.isSelf ?? false) || item?.type !== "effect" || !isMaskBoon(item)) return;
     const parent = item.parent;
     if (!parent || parent._deleting === true || parent._deleted === true || (parent.collection && parent.id && !parent.collection.has(parent.id))) return;
     await parent.increaseCondition("fatigued");

@@ -65,10 +65,11 @@ describe("the shipped table", () => {
     expect(dup.entries).toHaveLength(1);
     expect(dup.problems.join()).toMatch(/duplicate/);
   });
-  it("only Don Mask is wired until Task 3 wires the Ballad", () => {
-    expect(WIRED_KINDS).toEqual(["donMask"]);
+  it("Don Mask and the Ballad are both wired", () => {
+    expect(WIRED_KINDS).toEqual(["donMask", "ballad"]);
     expect(entryWired(mask)).toBe(true);
-    expect(entryWired(ballad)).toBe(false);
+    expect(entryWired(ballad)).toBe(true);
+    expect(entryWired({ kind: "other" })).toBe(false);
   });
 });
 

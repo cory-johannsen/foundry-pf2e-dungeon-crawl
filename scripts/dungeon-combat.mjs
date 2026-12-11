@@ -9402,9 +9402,9 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         for (const found of await checkAbilityCandidates(combat, combatant, item)) if (found.entry.cost <= actionsRemaining) entries.push(checkAbilityEntry(item, found));
         continue;
       }
-      // #1748: a reviewed cast-with-ability ability (Don Mask; the Ballad is held back until its executor is wired) is offered per usable option and never falls through.
+      // #1748: a reviewed cast-with-ability ability (Don Mask, Telepathic Ballad) is offered per usable option and never falls through.
       if (castEntryFor(actor, item, getCastTable())) {
-        for (const found of await castWithAbilityCandidates(actor, item)) if (found.entry.cost <= actionsRemaining) entries.push(castWithAbilityEntry(item, found));
+        for (const found of await castWithAbilityCandidates(actor, item, castAbilityHost(combat, combatant))) if (found.entry.cost <= actionsRemaining) entries.push(castWithAbilityEntry(item, found));
         continue;
       }
       // #1744: a reviewed gated self ability (an item, coins or the scene) is offered only while its gate holds and never falls through.
@@ -16387,6 +16387,11 @@ export function readGateFacts(combat, combatant, entry = null, item = null) {
     roomTags: roomTagsFromFlag(tokenDoc?.flags?.[MODULE_ID]?.terrain),
     immune: entry?.immunityMinutes && item ? hasAbilityImmunity(combatant?.actor, actionItemSlug(item)) : false,
   };
+}
+
+/** #1748: what the Ballad of the cast-with-ability family reads from this file (the ally-area resolver and the system-built effect source), handed to npc-cast-with-ability-runtime.mjs. */
+function castAbilityHost(combat, combatant) {
+  return { combat, combatant, resolveAllyBuffTargets, effectSource: agentSelfEffectSource };
 }
 
 /** #1748: the vocabulary entry for one offered option of a cast-with-ability ability (family `castWithAbility`): its own name and slug, the option key as `effect`. */
@@ -25032,9 +25037,10 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   }
   // #1748: a reviewed cast-with-ability option (the lockout, the boon and the compendium spell are re-resolved live; nothing is spent on a refusal).
   if (candidate.family === "castWithAbility") {
-    const live = (await castWithAbilityCandidates(actor, item)).find((l) => l.option.key === candidate.effect);
+    const host = castAbilityHost(combat, combatant);
+    const live = (await castWithAbilityCandidates(actor, item, host)).find((l) => l.option.key === candidate.effect);
     if (!live) return { performed: false };
-    const result = await applyNpcCastWithAbility(combat, combatant, item, live);
+    const result = await applyNpcCastWithAbility(combat, combatant, item, live, host);
     if (!result.performed) return result;
     await postNpcSelfUsage(item);
     return { ...result, attacks: 0 };
