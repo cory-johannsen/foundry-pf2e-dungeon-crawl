@@ -244,6 +244,7 @@ import { LIGHT_VISIBILITY_SETTING, injectLightFlagFields } from "./light-adapter
 import { registerPhaseChipHook } from "./time-of-day-chip.mjs";
 import { registerMountHooks } from "./mount.mjs"; // #1069
 import { runArtMigration, ART_MIGRATED_SETTING } from "./art-module-migration.mjs"; // #1992
+import { handleWarshardHud } from "./warshard-weapon.mjs"; // #1858
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -1145,6 +1146,7 @@ Hooks.on("preUpdateActor", (actor, changes, options) => handleOstoviteActorPreUp
 Hooks.on("preUpdateActor", (actor, changes) => rememberHpBeforeSleepUpdate(actor, changes));
 // #1247: GM-only "Rebuild bone chariot" action in the Token HUD.
 Hooks.on("renderTokenHUD", (app, element) => handleChariotRebuildHud(app, element));
+Hooks.on("renderTokenHUD", (app, element) => handleWarshardHud(app, element)); // #1858
 // #1421: GM-only "Cut free" action on a dead swallower that still holds a creature.
 Hooks.on("renderTokenHUD", (app, element) => handleSwallowCorpseHud(app, element));
 Hooks.on("updateActor", async (actor, changes, options) => {

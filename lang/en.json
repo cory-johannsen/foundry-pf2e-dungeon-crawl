@@ -628,5 +628,9 @@
   "PF2EDC.TimeOfDay.Day": "Day",
   "PF2EDC.TimeOfDay.Dusk": "Dusk",
   "PF2EDC.TimeOfDay.Night": "Night",
-  "PF2EDC.TimeOfDay.Chip": "Time of day"
+  "PF2EDC.TimeOfDay.Chip": "Time of day",
+  "PF2EDC.Warshard.ChatNote": "{name}'s warshard weapon is now {weapon}.",
+  "PF2EDC.Warshard.DialogPrompt": "Choose the weapon that is this character's warshard weapon (expert proficiency or better).",
+  "PF2EDC.Warshard.DialogTitle": "Set warshard weapon",
+  "PF2EDC.Warshard.HudButton": "Set warshard weapon"
 }

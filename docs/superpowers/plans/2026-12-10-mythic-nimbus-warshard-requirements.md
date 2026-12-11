@@ -84,11 +84,11 @@ git commit -m "feat: parse the five mythic feats' Requirements (Refs #1858)"
 **Interfaces:**
 - Produces: `setWarshardWeapon(actor, weapon): Promise<void>` (sets `flags.pf2e-dungeon-crawl.warshardWeapon = true` on `weapon`, clears it on every other weapon of the actor); `handleWarshardHud(app, element, overrides)` (GM only; offered only when the actor holds the Warshard Warrior Dedication feat; a small dialog listing the actor's weapons at expert proficiency or better).
 
-- [ ] **Step 1: Write failing tests:** choosing a weapon flags it and clears the others (never two flagged); a GM choice replaces a `"default"` flag but a default never replaces a GM choice; the HUD control appears for the Dedication holder on a GM client only, not for other actors or players; a failed update leaves the previous flags and logs; `defaultWarshardWeapon` picks the primary wielded expert weapon for an AI character and none when no weapon qualifies.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/warshard-weapon.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement**, following `handleChariotRebuildHud`'s structure (`scripts/dungeon-combat.mjs:2050`).
-- [ ] **Step 4: Run to verify pass:** same command plus Task 1's tests. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** choosing a weapon flags it and clears the others (never two flagged); a GM choice replaces a `"default"` flag but a default never replaces a GM choice; the HUD control appears for the Dedication holder on a GM client only, not for other actors or players; a failed update leaves the previous flags and logs; `defaultWarshardWeapon` picks the primary wielded expert weapon for an AI character and none when no weapon qualifies.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/warshard-weapon.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement**, following `handleChariotRebuildHud`'s structure (`scripts/dungeon-combat.mjs:2050`).
+- [x] **Step 4: Run to verify pass:** same command plus Task 1's tests. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts lang tests
 git commit -m "feat: GM sets the warshard weapon from the Token HUD (Refs #1858)"
