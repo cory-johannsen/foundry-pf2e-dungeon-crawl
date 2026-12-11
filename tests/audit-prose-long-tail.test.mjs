@@ -15,6 +15,10 @@ describe("classifyLongTail", () => {
     const r = classifyLongTail(row("Manipulate Flames", "The red dragon attempts to take control of a magical fire or a fire spell within 100 feet."));
     expect(r).toMatchObject({ cls: "fire/light", served: false });
   });
+  it("a fire-table group is fire/light and served by hash (#1591): Brilliance of Flame, not the dragon's Manipulate Flames", () => {
+    expect(classifyLongTail(row("Brilliance of Flame", "The font flies 30 feet.", { descriptionHash: "1bcd4d84edc4ac" }))).toMatchObject({ cls: "fire/light", served: true });
+    expect(classifyLongTail(row("Manipulate Flames", "The dragon takes control of a magical fire or a fire spell within 100 feet.", { descriptionHash: "1ab8752a6e971f" }))).toMatchObject({ cls: "fire/light", served: false });
+  });
   it("a halo/aura text is aura-source and served", () => {
     const r = classifyLongTail(row("Direct Halo", "The dragon tosses their halo to a square within 90 feet. While the halo is deployed in this way, the dragon loses their inspiring presence aura, and the aura instead emanates from the halo with the same emanation radius."));
     expect(r).toMatchObject({ cls: "aura-source", served: true });
@@ -147,10 +151,10 @@ describe("shipped fixture", () => {
     // item-handling rows that also match the detector are the known loose-word overlap; the screen's rows were all sense-class before.
     expect(unmapped).toEqual([]);
   });
-  it("byClass has no sense/communication key and unmodeled count is 178 (#1784 served two)", () => {
+  it("byClass has no sense/communication key and unmodeled count is 177 (#1784 served two, #1591 one)", () => {
     const { byClass } = load("tests/fixtures/npc-prose-long-tail-audit.json").counts;
     expect(byClass).not.toHaveProperty("sense/communication");
-    expect(byClass.unmodeled).toBe(178);
+    expect(byClass.unmodeled).toBe(177);
   });
   it("renders a report with every class", () => {
     const report = buildReport(built().groups);

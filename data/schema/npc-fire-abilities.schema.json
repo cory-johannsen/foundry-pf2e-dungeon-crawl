@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-fire-abilities.json (#1591)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "oneOf": [{ "$ref": "#/definitions/foeAreaDamage" }, { "$ref": "#/definitions/moveThenUse" }] } }
+  },
+  "definitions": {
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+    "foeAreaDamage": {
+      "type": "object",
+      "required": ["family", "name", "descriptionHash", "rangeFeet", "persistentType", "damage", "damageType"],
+      "additionalProperties": false,
+      "properties": {
+        "family": { "const": "foeAreaDamage" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "$ref": "#/definitions/hash" },
+        "rangeFeet": { "type": "number", "exclusiveMinimum": 0 },
+        "persistentType": { "type": "string", "minLength": 1 },
+        "damage": { "type": "string", "minLength": 1 },
+        "damageType": { "type": "string", "minLength": 1 }
+      }
+    },
+    "moveThenUse": {
+      "type": "object",
+      "required": ["family", "name", "descriptionHash", "requiresRollOption", "move", "then"],
+      "additionalProperties": false,
+      "properties": {
+        "family": { "const": "moveThenUse" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "$ref": "#/definitions/hash" },
+        "requiresRollOption": { "type": "string", "minLength": 1 },
+        "move": {
+          "type": "object",
+          "required": ["mode", "feet"],
+          "additionalProperties": false,
+          "properties": { "mode": { "const": "fly" }, "feet": { "type": "integer", "minimum": 1 } }
+        },
+        "then": {
+          "type": "object",
+          "required": ["itemSlug", "cost"],
+          "additionalProperties": false,
+          "properties": { "itemSlug": { "type": "string", "minLength": 1 }, "cost": { "type": "integer", "minimum": 0 } }
+        }
+      }
+    }
+  }
+}

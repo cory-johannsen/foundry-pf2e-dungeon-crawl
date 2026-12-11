@@ -959,6 +959,7 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
     riders.push(rider);
   }
   if (plan.postMoveSave) riders.push(`${plan.postMoveSave.save} DC ${plan.postMoveSave.dc} save for adjacent creatures at the end`);
+  if (plan.thenUse) riders.push(`then uses ${String(plan.thenUse.itemSlug).replace(/-/g, " ")} for free`); // #1591
   if (carrying && !carryAction) riders.push(`carrying ${carrying}`);
   if (riders.length) text += `; ${riders.join("; ")}`;
   return text;

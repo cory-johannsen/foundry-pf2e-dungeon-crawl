@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "note": "#1591: reviewed NPC fire abilities (pf2e 8.7.2). Each entry is pinned to its compendium text by descriptionHash; a changed text disables only that entry.",
+  "entries": [
+    {
+      "family": "foeAreaDamage",
+      "name": "Manipulate Flames",
+      "descriptionHash": "10f62a0360895e",
+      "rangeFeet": 60,
+      "persistentType": "fire",
+      "damage": "5d6",
+      "damageType": "fire"
+    },
+    {
+      "family": "moveThenUse",
+      "name": "Brilliance of Flame",
+      "descriptionHash": "1bcd4d84edc4ac",
+      "requiresRollOption": "elemental-attunement:fire",
+      "move": { "mode": "fly", "feet": 30 },
+      "then": { "itemSlug": "elemental-eruption", "cost": 0 }
+    }
+  ]
+}

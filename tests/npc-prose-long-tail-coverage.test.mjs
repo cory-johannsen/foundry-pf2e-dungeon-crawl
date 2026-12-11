@@ -8,6 +8,7 @@ import { matchProseEntry, validateProseTable } from "../scripts/npc-prose-table.
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
 const audit = load("tests/fixtures/npc-prose-long-tail-audit.json");
 const table = load("data/npc-prose-abilities.json");
+const fireTable = load("data/npc-fire-abilities.json").entries;
 
 const LONG_TAIL_OPS = ["extinguishFires", "deployAuraSource"];
 const longTailEntries = table.filter((e) => e.steps.some((s) => LONG_TAIL_OPS.includes(s.op)));
@@ -19,6 +20,8 @@ describe("prose long-tail ratchet (#1078)", () => {
     const served = audit.groups.filter((g) => g.served);
     expect(served.length).toBeGreaterThan(0);
     for (const g of served) {
+      // #1591: a group may instead be served by the reviewed fire-ability table (name + hash).
+      if (fireTable.some((e) => e.name === g.ability && e.descriptionHash === g.hash)) continue;
       const entry = table.find((e) => e.name === g.ability && e.fixture.descriptionHash === g.hash);
       expect(entry, `${g.ability} ${g.hash}`).toBeTruthy();
       expect(entry.steps.some((s) => LONG_TAIL_OPS.includes(s.op)), g.ability).toBe(true);
