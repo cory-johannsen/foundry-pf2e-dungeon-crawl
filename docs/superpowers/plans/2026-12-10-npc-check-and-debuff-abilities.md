@@ -71,11 +71,11 @@ git commit -m "feat: reviewed NPC check-ability table and rules (Refs #1761)"
 **Interfaces:**
 - Consumes: Task 1. Produces: `applyNpcCheckVsDc(combat, combatant, item, descriptor, candidate)`.
 
-- [ ] **Step 1: Write failing tests:** one roll compared to each target's DC; per-degree outcomes applied through `applyOutcomeEffects` with the standard context; immune targets skipped and nothing rolled when all are immune; Call to Halt and Remember, You're Under Oath write their windows after any result, Goblin Song only after a critical failure; a gate that fails at execution spends nothing; one failing outcome never stops the others.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-check-vs-dc.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** one roll compared to each target's DC; per-degree outcomes applied through `applyOutcomeEffects` with the standard context; immune targets skipped and nothing rolled when all are immune; Call to Halt and Remember, You're Under Oath write their windows after any result, Goblin Song only after a critical failure; a gate that fails at execution spends nothing; one failing outcome never stops the others.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-check-vs-dc.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: NPCs roll a skill check against foes' DCs (Refs #1761)"

@@ -31,6 +31,7 @@ import { applyUnveilSecret } from "./unveil-secret.mjs";
 import { applyFlashWeb } from "./flash-web.mjs";
 import { applyStealBreath } from "./steal-breath.mjs";
 import { applySpellEffects } from "./npc-spell-outcome.mjs";
+import { selectChoice } from "./feat-effect-choices.mjs"; // #1761: a granted effect's preset ChoiceSet
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const REMAINING_AIR_PACK = "pf2e.other-effects";
@@ -374,8 +375,17 @@ async function applyGrantEffect(ctx, effect) {
   if (already) return `${describeOutcomeEffect(effect)} (already)`;
   const doc = await (ctx.fromUuid ?? globalThis.fromUuid)(effect.uuid);
   if (typeof doc?.toObject !== "function") throw new Error(`${effect.name ?? effect.uuid} not found`);
-  const source = doc.toObject();
+  let source = doc.toObject();
   delete source._id;
+  // #1761: `effect.preset` ({ flag, value }) answers the effect's own ChoiceSet so the system never prompts (Remember,
+  // You're Under Oath's -2 / -4 Lie penalty); the pack's rules read the selection from flags.system as well.
+  if (effect.preset) {
+    const index = (source.system?.rules ?? []).findIndex((r) => r?.key === "ChoiceSet" && r.flag === effect.preset.flag);
+    const legal = index >= 0 && (source.system.rules[index].choices ?? []).some((c) => c?.value === effect.preset.value);
+    const preset = legal ? selectChoice(source, index, effect.preset.value) : null;
+    if (!preset) throw new Error(`${effect.name ?? effect.uuid}: ${effect.preset.flag} ${effect.preset.value} is not one of its ChoiceSet options`);
+    source = { ...preset, flags: { ...preset.flags, system: { ...preset.flags?.system, rulesSelections: { ...preset.flags?.system?.rulesSelections, [effect.preset.flag]: effect.preset.value } } } };
+  }
   source.flags = {
     ...source.flags,
     [MODULE_ID]: { ...source.flags?.[MODULE_ID], agentSelfEffect: true, saveOutcome: { kind: "grantEffect" }, ...(ctx.effectFlags ?? {}) },
