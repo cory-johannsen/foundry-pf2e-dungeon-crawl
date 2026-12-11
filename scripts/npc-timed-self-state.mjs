@@ -181,6 +181,15 @@ export function durationRounds(entry, actor, roll = null) {
   return spec?.unit === "rounds" ? spec.value : null;
 }
 
+/** A PF2e effect `system.duration` for a `durationSpec` (rounds expire at the start of the creature's turn;
+ * a world-time span becomes whole hours or minutes, else rounds of 6 seconds). */
+export function durationFromSpec(spec) {
+  if (spec.unit === "rounds") return { value: spec.value, unit: "rounds", expiry: "turn-start", sustained: false };
+  if (spec.value % 3600 === 0) return { value: spec.value / 3600, unit: "hours", expiry: null, sustained: false };
+  if (spec.value % 60 === 0) return { value: spec.value / 60, unit: "minutes", expiry: null, sustained: false };
+  return { value: Math.ceil(spec.value / 6), unit: "rounds", expiry: "turn-start", sustained: false };
+}
+
 /** Whether `entryKey` is still locked out on `actor`: a stamp exists and the world clock has not reached
  * it. An unreadable clock keeps a stamped ability locked. */
 export function lockedOut(actor, entryKey, worldTime) {
@@ -201,6 +210,24 @@ export function teleportPreconditionHolds(entry, { terrainKinds = null, lightLev
   if (x.requireTerrain && !(Array.isArray(terrainKinds) && terrainKinds.includes(x.requireTerrain))) return false;
   if (x.requireLight && !(typeof lightLevel === "string" && x.requireLight.includes(lightLevel))) return false;
   return true;
+}
+
+/** The `parseSelfAbility` descriptor for a (non-teleport) entry: family `timedSelfState`; the executor
+ * (dungeon-combat.mjs applyNpcTimedSelfState) reads everything else from the entry by `entryKey`. The
+ * recharge is the executor's (it starts when the state ends), so `rechargeFormula` stays null. */
+export function descriptorFromTimedEntry(entry) {
+  return {
+    family: "timedSelfState",
+    cost: entry.cost,
+    frequency: null,
+    requirements: [],
+    rechargeFormula: null,
+    crossRecharge: null,
+    glowRider: false,
+    corpse: null,
+    conditions: [],
+    params: { entryKey: entry.key },
+  };
 }
 
 /** The audit over a slice (`[{ actor, name, item }]`): one row per item with the entry or the recorded

@@ -148,6 +148,9 @@ import {
   clearForceDecorations,
   handleStealthBreakMessage,
   cleanupAgentSelfEffects,
+  endTimedSelfStatesAtCombatEnd,
+  handleTimedSelfStateEffectDeleted,
+  sweepExpiredTimedSelfStates,
   clearBrainHeld,
   clearInfusedCorpses,
   runSaveOutcomeTurnStart,
@@ -1262,6 +1265,10 @@ Hooks.on("updateCombat", async (combat, changes) => {
   await sweepExpiredNpcAbilityConditions(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #915: npc-ability condition sweep failed:", err.message),
   );
+  // #1743: a timed self-state PF2e's own expiry missed settles a round late.
+  await sweepExpiredTimedSelfStates(combat).catch((err) =>
+    console.error("pf2e-dungeon-crawl | #1743: timed self-state sweep failed:", err?.message),
+  );
   // #1102: sustained save effects lapse when their source does not Sustain.
   await sweepSustainedEffects(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #1102: sustained-effect sweep failed:", err.message),
@@ -1443,6 +1450,9 @@ Hooks.on("deleteItem", (item) => handleGoDarkRevealInvisibleEnded(item));
 /** #1249: a GM deleting the "broken" effect by hand makes the pick usable again. */
 Hooks.on("deleteItem", handleStakePickEffectDeleted);
 
+/** #1743: a timed self-state's effect ending (expired, removed) clears its flags and starts its recharge. */
+Hooks.on("deleteItem", handleTimedSelfStateEffectDeleted);
+
 /** #1278: a player's Defensive Advance raises their shield and auto-Strikes
  * the targeted enemy when the first movement ends in melee reach. */
 safeRegister("registerDefensiveAdvanceHooks", () => registerDefensiveAdvanceHooks());
@@ -1463,6 +1473,10 @@ Hooks.on("deleteCombat", async (combat) => {
   await clearDetection(combat);
   // #1083: restore names/rings of force-spawned tokens.
   await clearForceDecorations(combat);
+  // #1743: round-counted timed self-states (Ectoplasmic Form, Death Gasp) end with the fight, flags cleared.
+  await endTimedSelfStatesAtCombatEnd(combat).catch((err) =>
+    console.error("pf2e-dungeon-crawl | #1743: ending timed self-states failed:", err?.message),
+  );
   // #914: agent-created self-effects with an unlimited duration.
   await cleanupAgentSelfEffects(combat);
   // #1062: a held (not yet secured) brain does not outlive the fight.

@@ -41,6 +41,7 @@ import { recognizeAreaHeal, describeAreaHeal } from "./npc-area-heal.mjs";
 import { recognizeCollectBrain, describeCorpseCollect, describeBrainSecure } from "./npc-brain-collect.mjs";
 import { recognizeCorpseTargeting, describeCorpseTargeting } from "./npc-corpse-targeting-parse.mjs";
 import { corpseEntryFor, descriptorFromCorpseEntry } from "./npc-corpse-table.mjs"; // #1685
+import { timedEntryFor, descriptorFromTimedEntry } from "./npc-timed-self-state.mjs"; // #1743
 import { recognizeDyingAbility, describeDyingAbility } from "./npc-dying-abilities.mjs";
 
 const CONDITION_SET = new Set(KNOWN_CONDITION_SLUGS);
@@ -604,6 +605,11 @@ function parseUnsafe(item) {
   // does not cover the action count, so a mismatch disables the entry.
   const corpseEntry = corpseEntryFor(item);
   if (corpseEntry) return corpseEntry.cost === cost ? descriptorFromCorpseEntry(corpseEntry) : null;
+  // #1743: a reviewed timed self-state (Ectoplasmic Form, Death Gasp, Shed Armor) is read from its table,
+  // pinned by name and description hash; the action count is not in the hash, so a mismatch disables it. A
+  // teleport entry is the movement parser's (npc-move-parse.mjs), never offered here.
+  const timedEntry = timedEntryFor(null, item);
+  if (timedEntry) return timedEntry.teleport || timedEntry.cost !== cost ? null : descriptorFromTimedEntry(timedEntry);
   const blocks = splitAbilityBlocks(html);
   if (blocks.trigger != null || blocks.other) return null;
   // A Frequency paragraph must also be the structured system.frequency.

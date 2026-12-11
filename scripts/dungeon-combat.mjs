@@ -109,6 +109,7 @@ import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfir
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { loadCorpseTable } from "./npc-corpse-table.mjs"; // #1685
+import { loadTimedTable, getTimedTable, timedEntryFor, durationSpec, durationFromSpec } from "./npc-timed-self-state.mjs"; // #1743
 import { isInhabiting, loadInhabitTable, inhabitEntryFor, inhabitEntries, performInhabit, performAbandon, reconcileInhabit, dropInhabitRestricted, inhabitExecutionRefusal } from "./inhabit-body.mjs"; // #1674
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { charmCandidates, endCharmOnHostileAction, counteractSpellMarkers } from "./npc-spell-outcome.mjs";
@@ -9094,6 +9095,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   const actor = combatant?.actor;
   if (actor?.type !== "npc") return [];
   await loadCorpseTable(); // #1685: parseSelfAbility reads the reviewed exceptions synchronously
+  await loadTimedTable(); // #1743: ... and the timed self-state table
   const inhabitTable = await loadInhabitTable(); // #1674
   await reconcileInhabit(actor, combat); // #1674: the record wins over a hand-toggled roll option
   const gridSize = combat.scene?.grid?.size ?? 100;
@@ -9154,6 +9156,14 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
           itemId: item.id, slug, name: item.name, cost: descriptor.cost, traits: featGatingTraits(item),
           hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
         }));
+        continue;
+      }
+      if (descriptor.family === "timedSelfState") {
+        // #1743: a reviewed timed self-state (Ectoplasmic Form, Death Gasp, Shed Armor).
+        entries.push(...(await timedSelfStateEntries(combat, combatant, item, descriptor, {
+          itemId: item.id, slug, name: item.name, family: descriptor.family, cost: descriptor.cost, traits: featGatingTraits(item),
+          hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+        })));
         continue;
       }
       if (descriptor.family === "corpseCollect") {
@@ -9885,6 +9895,11 @@ export async function computeNpcSummonEntries(combat, combatant, actionsRemainin
   // #1097: Dismiss for the lasting effects this creature placed on an ally or
   // neutral creature (cost 1, concentrate).
   for (const entry of dismissCandidates(combatant, combat)) {
+    if (entry.cost <= actionsRemaining) entries.push(entry);
+  }
+
+  // #1743: the free-action early end of a timed self-state (Ectoplasmic Form).
+  for (const entry of timedSelfStateCandidates(combat, combatant)) {
     if (entry.cost <= actionsRemaining) entries.push(entry);
   }
 
@@ -12236,6 +12251,8 @@ export async function applyDefeatIfReducedToZero(target) {
     await writeCorpseRecord(target);
     // #1062: a defeated jah-tohl drops the brain it was holding.
     await clearHeldBrain(target.actor);
+    // #1743: a dropped creature stops holding its breath (Death Gasp ends).
+    await endTimedSelfStatesOnDefeat(target.actor);
     // #1064: a slain soul eater's drained souls return.
     if (deathCombat) await returnDrainedSouls(deathCombat, target);
     // #1063: a defeated tomb giant's infusion ends with it.
@@ -22140,6 +22157,197 @@ async function applyNpcSelfEffect(combatant, item, descriptor) {
   return { performed: true, text: `gains ${effect.name ?? item.name}`, tone: "success" };
 }
 
+// --- #1743: timed self-states (Ectoplasmic Form, Death Gasp, Shed Armor) ----------------------------------------
+
+const timedStateOf = (effect) => effect?.flags?.[MODULE_ID]?.timedSelfState ?? null;
+const timedEntryByKey = (key) => getTimedTable().find((e) => e.key === key) ?? null;
+const timedEffectsOf = (actor) => (actor?.itemTypes?.effect ?? []).filter((e) => timedStateOf(e));
+/** The ability item on `actor` the table entry matches (by name and description hash). */
+const timedItemFor = (actor, entry) => actorActionItems(actor).find((i) => timedEntryFor(actor, i)?.key === entry.key) ?? null;
+const systemFlagScope = () => globalThis.game?.system?.id ?? "pf2e";
+
+/** The effect source for `entry`: the compendium effect (resolved now), or null when it cannot be built. */
+async function timedEffectSource(entry) {
+  if (entry.effect?.uuid) {
+    const effect = await fromUuid(entry.effect.uuid);
+    return typeof effect?.toObject === "function" ? effect : null;
+  }
+  return null;
+}
+
+/** #1743: the entries a timed self-state is offered as: none while it is active or its effect cannot be built. */
+async function timedSelfStateEntries(combat, combatant, item, descriptor, base) {
+  const entry = timedEntryByKey(descriptor.params.entryKey);
+  if (!entry || timedEntryFor(combatant.actor, item)?.key !== entry.key) return [];
+  if (timedEffectsOf(combatant.actor).some((e) => timedStateOf(e).entryKey === entry.key)) return [];
+  if (!(await timedEffectSource(entry))) return [];
+  return [{ ...base, targetId: null, affectedIds: [combatant.id], summary: `uses ${item.name}` }];
+}
+
+/**
+ * #1743: runs a reviewed timed self-state. Re-resolves the entry and its effect (nothing is spent when it
+ * cannot be applied), sets the entry's set-up flags BEFORE the effect exists (Ectoplasmic Form's rule elements
+ * read them), creates the effect with its duration and the `timedSelfState` marker -- deliberately NOT tagged
+ * `agentSelfEffect`, so the combat-end sweep leaves it to its own end rules (#1249) -- then posts the usage card.
+ */
+export async function applyNpcTimedSelfState(combat, combatant, item, descriptor, _candidate) {
+  const actor = combatant.actor;
+  const entry = timedEntryByKey(descriptor.params.entryKey);
+  if (!entry || timedEntryFor(actor, item)?.key !== entry.key) return { performed: false };
+  if (timedEffectsOf(actor).some((e) => timedStateOf(e).entryKey === entry.key)) return { performed: false };
+  if (!isAbilityRecharged(combat, combatant.id, actionItemSlug(item))) return { performed: false };
+  const effect = await timedEffectSource(entry);
+  if (!effect) return { performed: false };
+  const rolled = entry.duration.kind === "dice" ? (await new Roll(entry.duration.value).evaluate()).total : null;
+  const spec = durationSpec(entry, actor, () => rolled);
+  if (!spec) return { performed: false };
+  const source = agentSelfEffectSource(combatant, item, effect);
+  source.system = { ...source.system, duration: durationFromSpec(spec) };
+  source.flags = { ...source.flags, [MODULE_ID]: { timedSelfState: { entryKey: entry.key, ...(spec.unit === "rounds" ? { endsAtRound: combat.round + spec.value } : {}) } } };
+  const flags = entry.setup?.flags ?? {};
+  const set = [];
+  try {
+    for (const [name, value] of Object.entries(flags)) {
+      await actor.setFlag(systemFlagScope(), name, value);
+      set.push(name);
+    }
+    await actor.createEmbeddedDocuments("Item", [source]);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1743: applying ${item.name} failed:`, err?.message ?? err);
+    for (const name of set) await actor.unsetFlag?.(systemFlagScope(), name).catch(() => {});
+    return { performed: false };
+  }
+  await postNpcSelfUsage(item);
+  const lasts = spec.unit === "rounds" ? `${spec.value} round${spec.value === 1 ? "" : "s"}` : "1 hour";
+  return { performed: true, attacks: 0, text: `uses ${item.name} (${lasts})`, tone: "success" };
+}
+
+/** The combat `actor` fights in, or null. */
+function timedCombatOf(actor) {
+  const own = actor?.combatant?.combat;
+  if (own) return own;
+  return globalThis.game?.combats?.find?.((c) => Array.from(c.combatants ?? []).some((cb) => cb.actor?.uuid === actor?.uuid)) ?? null;
+}
+
+/**
+ * #1743: settles a timed self-state exactly once, whichever way it ended: clears its set-up flags, removes the
+ * effect when it is still there, and (for an entry with a recharge) starts the recharge in `combat`. `reason`:
+ * earlyEnd / expired / swept (recharge starts), defeated / combatEnd (it does not). The `settled` mark on the
+ * effect makes a second path (the delete hook after an early end) a no-op.
+ */
+async function settleTimedSelfState(effect, { reason, combat = null }) {
+  const actor = effect?.parent ?? effect?.actor ?? null;
+  const rec = timedStateOf(effect);
+  if (!actor || !rec || rec.settled) return false;
+  await loadTimedTable();
+  const entry = timedEntryByKey(rec.entryKey);
+  try {
+    await effect.setFlag?.(MODULE_ID, "timedSelfState", { ...rec, settled: true });
+  } catch {
+    // the effect may already be gone (natural expiry)
+  }
+  if (entry) {
+    for (const name of Object.keys(entry.setup?.flags ?? {})) {
+      try {
+        await actor.unsetFlag(systemFlagScope(), name);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1743: clearing flag ${name} failed:`, err?.message ?? err);
+      }
+    }
+  }
+  if ((actor.itemTypes?.effect ?? []).includes(effect)) {
+    try {
+      await effect.delete();
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1743: removing ${effect.name} failed:`, err?.message ?? err);
+    }
+  }
+  const rechargeReasons = ["earlyEnd", "expired", "swept"];
+  const fight = combat ?? timedCombatOf(actor);
+  if (entry?.recharge && rechargeReasons.includes(reason) && fight) {
+    const combatant = Array.from(fight.combatants ?? []).find((c) => c.actor?.uuid === actor.uuid);
+    const item = timedItemFor(actor, entry);
+    if (combatant && item) await setAbilityRecharge(fight, combatant.id, actionItemSlug(item), entry.recharge.formula);
+  }
+  return true;
+}
+
+/** #1743: the free-action early-end candidates (type `endTimedSelfState`, cost 0) for the timed self-states
+ * `combatant` has running whose entry allows one; `[]` otherwise. */
+export function timedSelfStateCandidates(_combat, combatant) {
+  const out = [];
+  for (const effect of timedEffectsOf(combatant?.actor)) {
+    const entry = timedEntryByKey(timedStateOf(effect).entryKey);
+    const item = entry?.earlyEnd ? timedItemFor(combatant.actor, entry) : null;
+    if (!item || timedStateOf(effect).settled) continue;
+    const slug = actionItemSlug(item);
+    out.push({
+      type: "endTimedSelfState",
+      id: `endTimedSelfState:${effect.id}`,
+      slug: `end-${slug}`,
+      name: `End ${item.name}`,
+      cost: entry.earlyEnd.cost,
+      traits: [],
+      itemId: item.id,
+      entryKey: entry.key,
+      effectId: effect.id,
+      summary: `ends ${item.name} early (free action); it can't be used again until its recharge ends`,
+    });
+  }
+  return out;
+}
+
+/** #1743: ends a running timed self-state on `combatant` (the one with `effectId`, else the first). */
+export async function endTimedSelfState(combat, combatant, { reason = "earlyEnd", effectId = null } = {}) {
+  const effect = timedEffectsOf(combatant?.actor).find((e) => !timedStateOf(e).settled && (!effectId || e.id === effectId));
+  if (!effect) return { performed: false };
+  const entry = timedEntryByKey(timedStateOf(effect).entryKey);
+  const item = entry ? timedItemFor(combatant.actor, entry) : null;
+  if (!(await settleTimedSelfState(effect, { reason, combat }))) return { performed: false };
+  return { performed: true, attacks: 0, text: `ends ${item?.name ?? effect.name}`, tone: "success" };
+}
+
+/** #1743: the deleteItem hook body: a timed effect that is gone (expired, removed by hand) settles. Active GM only. */
+export async function handleTimedSelfStateEffectDeleted(item) {
+  try {
+    if (!(globalThis.game?.users?.activeGM?.isSelf ?? false) || item?.type !== "effect" || !timedStateOf(item)) return;
+    await settleTimedSelfState(item, { reason: "expired" });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1743: settling a deleted timed self-state failed:`, err?.message ?? err);
+  }
+}
+
+/** #1743: a dropped or defeated creature stops holding its breath: Death Gasp ends (no early-end rules, no recharge). */
+export async function endTimedSelfStatesOnDefeat(actor) {
+  for (const effect of timedEffectsOf(actor)) {
+    if (timedEntryByKey(timedStateOf(effect).entryKey)?.name !== "Death Gasp") continue;
+    await settleTimedSelfState(effect, { reason: "defeated" });
+  }
+}
+
+/** #1743: at combat end the round-counted states (Ectoplasmic Form, Death Gasp) end with the fight, flags
+ * cleared and no recharge; a world-time state (Shed Armor) keeps running. */
+export async function endTimedSelfStatesAtCombatEnd(combat) {
+  for (const combatant of combat?.combatants ?? []) {
+    for (const effect of timedEffectsOf(combatant?.actor)) {
+      if (timedStateOf(effect).endsAtRound === undefined) continue;
+      await settleTimedSelfState(effect, { reason: "combatEnd", combat });
+    }
+  }
+}
+
+/** #1743: safety net on each turn change: a round-counted state still on its actor a full round past its end
+ * (PF2e's own expiry did not remove it) settles as expired. */
+export async function sweepExpiredTimedSelfStates(combat) {
+  if (!(globalThis.game?.users?.activeGM?.isSelf ?? false)) return;
+  for (const combatant of combat?.combatants ?? []) {
+    for (const effect of timedEffectsOf(combatant?.actor)) {
+      const end = timedStateOf(effect).endsAtRound;
+      if (Number.isFinite(end) && combat.round > end) await settleTimedSelfState(effect, { reason: "swept", combat });
+    }
+  }
+}
+
 /** #981: an ally-buff npcSelf (allyEffectArea / allyEffectSingle): the linked
  * effect created on each ally the buff really affects NOW -- the affected set
  * is recomputed from the live board (never trusted from vocabulary-build
@@ -23382,6 +23590,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     return applyNpcSwallowWhole(combat, combatant, item, live.descriptor, candidate);
   }
   await loadCorpseTable(); // #1685
+  await loadTimedTable(); // #1743
   // #1688: a reviewed event-history ability (the history and its target are re-resolved live).
   if (candidate.family === "eventHistory") {
     const live = await eventHistoryCandidate(combat, combatant, item);
@@ -23407,6 +23616,9 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   // #1672: a requirement on the ability memory is re-checked (the memory may have been cleared since the offer).
   const memoryRequirements = descriptor.requirements.filter((p) => p.type === "abilityUsedSince");
   if (memoryRequirements.some((p) => !npcSelfRequirementHolds(p, actor, [], { combat, combatantId: combatant.id }))) return { performed: false };
+
+  // #1743: a reviewed timed self-state runs its own set-up, usage card and end rules.
+  if (descriptor.family === "timedSelfState") return applyNpcTimedSelfState(combat, combatant, item, descriptor, candidate);
 
   // #1064: the dying-creature abilities spend no item frequency (Trap Soul's is
   // per gem, tracked on a flag) and have no recharge; they post the usage card.
@@ -27561,6 +27773,11 @@ export async function applyAgentDecision(
   } else if (candidate.type === "escapeSwallow") {
     // #1421: the swallowed creature's Escape roll.
     const result = await executeSwallowEscape(combat, combatant);
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "endTimedSelfState") {
+    // #1743: the free-action early end of a timed self-state (Ectoplasmic Form).
+    const result = await endTimedSelfState(combat, combatant, { reason: "earlyEnd", effectId: candidate.effectId });
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     executionResult = result;
   } else if (candidate.type === "dismissBeauty") {

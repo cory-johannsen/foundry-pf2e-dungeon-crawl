@@ -76,11 +76,11 @@ git commit -m "feat: reviewed timed self-state table and rules (Refs #1743)"
 **Interfaces:**
 - Consumes: Task 1. Produces: `applyNpcTimedSelfState(combat, combatant, item, descriptor, candidate)`, `endTimedSelfState(combat, combatant, { reason })`, `timedSelfStateCandidates(combat, combatant)` (the early-end candidate).
 
-- [ ] **Step 1: Write failing tests:** Ectoplasmic Form sets both flags, applies the effect, rolls 1d4 rounds; the early end clears the flags, removes the effect and starts the 1d4 recharge; natural expiry does the same; Death Gasp applies the right variant per creature with the duration rule, no early-end candidate, and ends on defeat; the effect is untouched by `cleanupAgentSelfEffects`; a second use while active or recharging is not a candidate.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-timed-self-state.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** Ectoplasmic Form sets both flags, applies the effect, rolls 1d4 rounds; the early end clears the flags, removes the effect and starts the 1d4 recharge; natural expiry does the same; Death Gasp applies the right variant per creature with the duration rule, no early-end candidate, and ends on defeat; the effect is untouched by `cleanupAgentSelfEffects`; a second use while active or recharging is not a candidate.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-timed-self-state.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: AI actors use Ectoplasmic Form and Death Gasp (Refs #1743)"
