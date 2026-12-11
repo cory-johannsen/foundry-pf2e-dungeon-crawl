@@ -71,11 +71,11 @@ This plan builds on #1759's plan (`docs/superpowers/plans/2026-12-10-single-ally
 - Modify: `tests/fixtures/npc-self-ability-audit.json` (regenerate with `node tools/npc-self-audit.mjs` after Task 4), `tests/npc-self-parse-coverage.test.mjs`
 - Test: `tests/npc-interpose-table.test.mjs` (new; runs after #1759's table exists)
 
-- [ ] **Step 1: Write failing tests:** the slice holds exactly the three items; each description contains the pinned requirement wording and the Interpose effect link; the audit lists Bond with Host or Ward, Peel Away, Fly Free and Retaliate as unmodeled with owner #2011.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-interpose-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the slice file.
-- [ ] **Step 4: Run** the same command. Expected: PASS for the slice checks (table checks pass after Task 3).
-- [ ] **Step 5: Commit** `#1673: Interpose slice`.
+- [x] **Step 1: Write failing tests:** the slice holds exactly the three items; each description contains the pinned requirement wording and the Interpose effect link; the audit lists Bond with Host or Ward, Peel Away, Fly Free and Retaliate as unmodeled with owner #2011.
+- [x] **Step 2: Run** `npx vitest run tests/npc-interpose-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the slice file.
+- [x] **Step 4: Run** the same command. Expected: PASS for the slice checks (table checks pass after Task 3).
+- [x] **Step 5: Commit** `#1673: Interpose slice`.
 
 ### Task 3: Interpose entries and the `bondTarget` filter (needs #1759 merged)
 
