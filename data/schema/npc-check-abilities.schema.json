@@ -23,6 +23,15 @@
           }
         },
         {
+          "type": "object", "required": ["kind", "uuid", "markSlug", "abilitySlug"], "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "mark" },
+            "uuid": { "$ref": "#/definitions/effectUuid" },
+            "markSlug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+            "abilitySlug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }
+          }
+        },
+        {
           "type": "object", "required": ["kind", "uuid", "name"], "additionalProperties": false,
           "properties": {
             "kind": { "const": "grantEffect" },

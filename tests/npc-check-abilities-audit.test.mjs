@@ -26,8 +26,8 @@ describe("the check-ability audit", () => {
   it("covers every real text with no unreviewed variant", () => {
     const rows = auditRows();
     expect(rows.filter((r) => r.status === "unreviewed")).toEqual([]);
-    expect(rows.filter((r) => r.status === "accepted")).toHaveLength(5);
-    expect(rows.filter((r) => r.status === "left out")).toHaveLength(10);
+    expect(rows.filter((r) => r.status === "accepted")).toHaveLength(6);
+    expect(rows.filter((r) => r.status === "left out")).toHaveLength(9);
   });
   it("lists the aura-style, uncovered-benefit and unmodelable abilities with the part the table cannot express", () => {
     const rows = auditRows();

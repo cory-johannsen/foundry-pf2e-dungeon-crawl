@@ -22,7 +22,6 @@ const MODULE_ID = "pf2e-dungeon-crawl";
  * own rules nor the entry's own fields can express (the completeness rule). Counts are the real pf2e 8.7.2 texts
  * and rows in tests/fixtures/npc-check-abilities-slice.json. */
 export const LEFT_OUT = Object.freeze([
-  { name: "Unbelievable Connection", reason: "the success mark (the marked creature is off-guard against the conspirator's attacks) needs the #1760 mark outcome, which this table gains with the check-first marks" },
   { name: "Hunted Fear", reason: "rolls ONCE and applies the result to every living creature that hears but cannot see the minotaur, but the module's Demoralize runs the system's action once per target; the +4 circumstance bonus 'in a maze or similarly difficult-to-navigate structure' has no readable condition (the module has no maze model), so an entry would roll below the text" },
   { name: "Cite Precedent", reason: "the -2 circumstance penalty lands on 'the next Diplomacy check an opponent attempts in a legal argument' and later attempts 'fail until a new topic with different precedents is being argued'; the module has no legal-argument or topic model" },
   { name: "Fickle Prophecy", reason: "the target is 'someone' (no ally or foe is named) and the 1d8+4 temporary HP last 'until the false priest removes them by rebuking the target', a rebuke the module has no action for; Effect: Fickle Prophecy's badge value is a number the table cannot supply" },
@@ -44,8 +43,9 @@ export const DEGREES = Object.freeze(["criticalSuccess", "success", "failure", "
 const DC_STATS = ["will", "fortitude", "reflex"];
 const MODES = ["one", "two", "area"];
 const TRIGGERS = ["always", "critFailure"];
-/** The #987 outcome vocabulary this table may use: a timed condition and a granted compendium effect. */
-const OUTCOME_KINDS = ["condition", "grantEffect"];
+/** The #987 outcome vocabulary this table may use: a timed condition, a granted compendium effect and (the check-first
+ * marks) a #1760 mark of the foe on the caster. */
+const OUTCOME_KINDS = ["condition", "grantEffect", "mark"];
 const CONDITION_SLUGS = ["frightened", "paralyzed", "stupefied"];
 const IMMUNITY_TRAITS = Object.freeze({ mental: "mental", emotion: "emotion", fear: "fear-effects", auditory: "auditory", visual: "visual" });
 
@@ -62,6 +62,11 @@ function outcomeProblems(o, where) {
     if (!CONDITION_SLUGS.includes(o.slug)) p.push(`${where}: slug must be one of ${CONDITION_SLUGS.join("/")}`);
     if (o.value !== undefined && !(Number.isInteger(o.value) && o.value >= 1 && o.value <= 4)) p.push(`${where}: value must be an integer 1-4`);
     if (o.durationSeconds !== undefined && !posInt(o.durationSeconds)) p.push(`${where}: durationSeconds must be a positive integer`);
+  } else if (o.kind === "mark") {
+    noExtra(o, ["kind", "uuid", "markSlug", "abilitySlug"], where, p);
+    if (!EFFECT_UUID_RE.test(String(o.uuid))) p.push(`${where}: uuid must be a Compendium.pf2e.<bestiary|feat|equipment|other>-effects item link by id`);
+    if (!SLUG_RE.test(String(o.markSlug))) p.push(`${where}: markSlug must be the slug of the linked effect's TokenMark rule`);
+    if (!SLUG_RE.test(String(o.abilitySlug))) p.push(`${where}: abilitySlug must be a slug (the family's markedBy flag)`);
   } else {
     noExtra(o, ["kind", "uuid", "name", "preset"], where, p);
     if (!EFFECT_UUID_RE.test(String(o.uuid))) p.push(`${where}: uuid must be a Compendium.pf2e.<bestiary|feat|equipment|other>-effects item link by id`);
@@ -157,6 +162,11 @@ export function validateCheckTable(raw, options = {}) {
     if (typeof options.effectRules === "function" && !bad.length) {
       for (const o of allOutcomes(e)) {
         if (o.kind === "grantEffect" && !Array.isArray(options.effectRules(o.uuid))) bad.push(`${o.name}: effect rules unreadable`);
+        if (o.kind === "mark") {
+          const rules = options.effectRules(o.uuid);
+          const marks = Array.isArray(rules) ? rules.filter((r) => r?.key === "TokenMark") : [];
+          if (marks.length !== 1 || marks[0].slug !== o.markSlug) bad.push(`${o.markSlug}: the linked effect must carry exactly one TokenMark rule with that slug`);
+        }
       }
     }
     if (bad.length) return problems.push(...bad.map((m) => `${where}: ${m}`));
@@ -275,7 +285,12 @@ export function immunityToWrite(entry, degree) {
   return null;
 }
 
-/** The `applyNpcAbilityDegree` shape for a list of outcomes: `{ conditions, penalties: [], effects }`. */
+/** The #1760 marks among `outcomes`: `[{ uuid, markSlug, abilitySlug }]`, which the executor creates itself. */
+export function marksOf(outcomes) {
+  return (outcomes ?? []).filter((o) => o.kind === "mark").map(({ uuid, markSlug, abilitySlug }) => ({ uuid, markSlug, abilitySlug }));
+}
+
+/** The `applyNpcAbilityDegree` shape for a list of outcomes (marks are not part of it, see `marksOf`): `{ conditions, penalties: [], effects }`. */
 export function toDegree(outcomes) {
   const conditions = [];
   const effects = [];
@@ -287,7 +302,7 @@ export function toDegree(outcomes) {
 }
 
 const secondsLabel = (s) => (s >= 86400 ? `${Math.round(s / 86400)} day` : s >= 3600 ? `${Math.round(s / 3600)} hour` : s >= 60 ? `${Math.round(s / 60)} min` : `${s} s`);
-const outcomeLabel = (o) => (o.kind === "condition" ? `${o.slug}${o.value ? ` ${o.value}` : ""}${o.durationSeconds ? ` for ${secondsLabel(o.durationSeconds)}` : ""}` : String(o.name).replace(/^Effect:\s*/, ""));
+const outcomeLabel = (o) => (o.kind === "mark" ? "marks the creature" : o.kind === "condition" ? `${o.slug}${o.value ? ` ${o.value}` : ""}${o.durationSeconds ? ` for ${secondsLabel(o.durationSeconds)}` : ""}` : String(o.name).replace(/^Effect:\s*/, ""));
 const DEGREE_WORDS = { criticalSuccess: "critical success", success: "success", failure: "failure", criticalFailure: "critical failure" };
 
 /** The vocabulary wording of one use: who it targets, the check and each degree's outcomes (or the debuff),

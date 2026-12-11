@@ -4,7 +4,7 @@ import Ajv from "ajv";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import {
   validateCheckTable, checkEntryFor, setCheckTable, legalCheckTargets, targetCap, skipImmune, degreesForTargets,
-  outcomesFor, immunityToWrite, toDegree, immuneToTraits, describeCheckEntry, LEFT_OUT,
+  outcomesFor, immunityToWrite, toDegree, marksOf, immuneToTraits, describeCheckEntry, LEFT_OUT,
 } from "../scripts/npc-check-abilities.mjs";
 
 // #1761 Task 1: the reviewed check-and-debuff table, pinned per item by descriptionHash, against the real pf2e
@@ -74,6 +74,8 @@ describe("the shipped table", () => {
     expect(rules("Goblin Song")[0][0]).toMatchObject({ selector: ["perception", "will"], value: -1 });
     expect(rules("Pyre's Mercy")[0][0]).toMatchObject({ key: "Weakness", type: "fire", value: 5, predicate: ["self:condition:frightened"] });
     expect(entryNamed("Fiery Rhetoric").onUse.map((o) => effectRules(o.uuid)[0])).toEqual([{ key: "FlatModifier", selector: ["perception", "will"], type: "status", value: -2 }]);
+    expect(entryNamed("Unbelievable Connection").outcomes.success.map((o) => o.kind)).toEqual(["condition", "mark"]);
+    expect(effectRules(entryNamed("Unbelievable Connection").outcomes.success[1].uuid)[0]).toEqual({ key: "TokenMark", slug: "unbelievable-connection" });
     const oath = effectRules(entryNamed("Remember, You're Under Oath").outcomes.success[0].uuid);
     expect(oath[0]).toMatchObject({ key: "ChoiceSet", flag: "penalty" });
     expect(oath[0].choices.map((c) => c.value)).toEqual([-2, -4]);
@@ -107,6 +109,16 @@ describe("validateCheckTable", () => {
     expect(problemsOf(e)).toMatch(/trigger must be one of/);
     e = base(); e.fixture.cost = 7;
     expect(problemsOf(e)).toMatch(/fixture must be/);
+  });
+  it("a mark outcome's linked effect must carry exactly one TokenMark with its slug (when the effect rules are readable)", () => {
+    const e = structuredClone(raw.entries.find((x) => x.name === "Unbelievable Connection"));
+    const rulesOf = (rules) => () => rules;
+    expect(validateCheckTable({ entries: [e] }, { effectRules: effectRules }).problems).toEqual([]);
+    expect(validateCheckTable({ entries: [e] }, { effectRules: rulesOf([]) }).problems.join()).toMatch(/exactly one TokenMark/);
+    expect(validateCheckTable({ entries: [e] }, { effectRules: rulesOf([{ key: "TokenMark", slug: "other" }]) }).problems.join()).toMatch(/exactly one TokenMark/);
+    expect(validateCheckTable({ entries: [e] }, { effectRules: rulesOf([{ key: "TokenMark", slug: "unbelievable-connection" }, { key: "TokenMark", slug: "unbelievable-connection" }]) }).problems.join()).toMatch(/exactly one TokenMark/);
+    e.outcomes.success[1].markSlug = "Bad Slug";
+    expect(validateCheckTable({ entries: [e] }).problems.join()).toMatch(/markSlug must be/);
   });
   it("drops a duplicate key and a duplicate name and hash but keeps the rest", () => {
     const a = base();
@@ -147,6 +159,9 @@ describe("outcomes, immunity and the degree shape", () => {
   it("toDegree builds the applyNpcAbilityDegree shape: conditions and granted effects, the preset kept", () => {
     const d = toDegree(outcomesFor(entryNamed("Call to Halt"), "criticalSuccess"));
     expect(d.conditions).toEqual([{ slug: "paralyzed", durationSeconds: 60 }, { slug: "frightened", value: 2 }]);
+    const uc = outcomesFor(entryNamed("Unbelievable Connection"), "success");
+    expect(toDegree(uc)).toEqual({ conditions: [{ slug: "stupefied", value: 1, durationSeconds: 60 }], penalties: [], effects: [] });
+    expect(marksOf(uc)).toEqual([{ uuid: "Compendium.pf2e.bestiary-effects.Item.Q4LJQDtEYEYw5Sjo", markSlug: "unbelievable-connection", abilitySlug: "unbelievable-connection" }]);
     const oath = toDegree(outcomesFor(entryNamed("Remember, You're Under Oath"), "criticalSuccess"));
     expect(oath.effects[0]).toMatchObject({ kind: "grantEffect", preset: { flag: "penalty", value: -4 } });
   });

@@ -103,11 +103,11 @@ git commit -m "feat: no-roll debuffs and Demoralize-kind abilities (Refs #1761)"
 - Modify: `data/npc-check-abilities.json` (the four entries), `scripts/dungeon-combat.mjs` (a `mark` outcome kind in the checkVsDc outcome path that calls #1760's mark application with the chosen foe)
 - Test: `tests/dungeon-combat-check-first-marks.test.mjs` (new)
 
-- [ ] **Step 1: If `scripts/npc-marked-target.mjs` is not on `origin/main`, stop and tell the dispatcher; do not rebuild #1760.**
-- [ ] **Step 2: Write failing tests:** a success outcome creates the #1760 mark bound to the chosen foe and a failure creates none; the four entries whose payoff #1760 cannot express are left out and listed in the audit.
-- [ ] **Step 3: Run to verify failure:** `npx vitest run tests/dungeon-combat-check-first-marks.test.mjs` Expected: FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify pass:** same command plus #1760's tests. Expected: PASS. Commit:
+- [x] **Step 1: If `scripts/npc-marked-target.mjs` is not on `origin/main`, stop and tell the dispatcher; do not rebuild #1760.**
+- [x] **Step 2: Write failing tests:** a success outcome creates the #1760 mark bound to the chosen foe and a failure creates none; the four entries whose payoff #1760 cannot express are left out and listed in the audit.
+- [x] **Step 3: Run to verify failure:** `npx vitest run tests/dungeon-combat-check-first-marks.test.mjs` Expected: FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify pass:** same command plus #1760's tests. Expected: PASS. Commit:
 ```bash
 git add scripts data tests
 git commit -m "feat: check-first mark abilities (Refs #1761)"

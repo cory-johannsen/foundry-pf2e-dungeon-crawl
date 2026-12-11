@@ -133,7 +133,7 @@
   "actors": [
    "Enigmatic Conspirant"
   ],
-  "status": "left out",
-  "missing": "the success mark (the marked creature is off-guard against the conspirator's attacks) needs the #1760 mark outcome, which this table gains with the check-first marks"
+  "status": "accepted",
+  "key": "check-vs-dc|unbelievable-connection"
  }
 ]

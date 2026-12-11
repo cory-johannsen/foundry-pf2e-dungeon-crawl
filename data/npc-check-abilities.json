@@ -210,6 +210,58 @@
         "cost": 2,
         "descriptionHash": "01c7c0782ad7ba"
       }
+    },
+    {
+      "key": "check-vs-dc|unbelievable-connection",
+      "name": "Unbelievable Connection",
+      "descriptionHash": "12f7afd8f65a6c",
+      "cost": 2,
+      "check": {
+        "kind": "skill",
+        "skill": "occultism",
+        "dc": "will"
+      },
+      "targets": {
+        "mode": "one",
+        "rangeFeet": 30,
+        "hear": true
+      },
+      "outcomes": {
+        "criticalSuccess": [
+          {
+            "kind": "condition",
+            "slug": "stupefied",
+            "value": 1,
+            "durationSeconds": 60
+          },
+          {
+            "kind": "mark",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.Q4LJQDtEYEYw5Sjo",
+            "markSlug": "unbelievable-connection",
+            "abilitySlug": "unbelievable-connection"
+          }
+        ],
+        "success": [
+          {
+            "kind": "condition",
+            "slug": "stupefied",
+            "value": 1,
+            "durationSeconds": 60
+          },
+          {
+            "kind": "mark",
+            "uuid": "Compendium.pf2e.bestiary-effects.Item.Q4LJQDtEYEYw5Sjo",
+            "markSlug": "unbelievable-connection",
+            "abilitySlug": "unbelievable-connection"
+          }
+        ]
+      },
+      "reviewer": "#1761 worker, read against the real pf2e 8.7.2 text (Enigmatic Conspirant): an occultism check against the Will DC of 'a creature within 30 feet' (the auditory trait needs a foe that hears); 'on a success' (success and critical success) the target is Stupefied 1 for 1 minute and Off-Guard against the conspirator's attacks 'until no longer stupefied': Effect: Unbelievable Connection is one TokenMark 'unbelievable-connection' on the caster whose EphemeralEffect (off-guard against the conspirator's strikes and spell attacks) is predicated on the target being stupefied, so it ends with the Stupefied; the mark is a #1760 mark (agentSelfEffect, markTargetTokenUuid, markedBy, markCasterId), removed with the foe or at combat end; the text does not limit it to one foe at a time, so earlier marks are kept; no immunity is stated.",
+      "fixture": {
+        "name": "Unbelievable Connection",
+        "cost": 2,
+        "descriptionHash": "12f7afd8f65a6c"
+      }
     }
   ]
 }

@@ -92,7 +92,7 @@ import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
 import { applyAllyArea } from "./npc-ally-area-apply.mjs"; // #1758
 import { loadMarkedTable, getMarkedTable, markedEntryFor, legalFoes, allyAudience, markEffectsToRemove, MARKED_BY_FLAG, MARK_CASTER_FLAG } from "./npc-marked-target.mjs"; // #1760
 import { applyMarkedTarget } from "./npc-marked-target-apply.mjs"; // #1760
-import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, degreesForTargets, outcomesFor, immunityToWrite, toDegree, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
+import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, degreesForTargets, outcomesFor, immunityToWrite, toDegree, marksOf, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
@@ -25352,6 +25352,46 @@ async function applyNpcNearbyCreature(combat, combatant, item, { entry, hit }) {
 }
 
 /**
+ * The effect `effectUuid` (exactly one TokenMark `markSlug`) created on `recipient`'s actor, the mark bound to the
+ * foe's token, the way executeTargetedSelfEffectFeat creates a character's mark: origin context from `combatant`
+ * and `item`, `agentSelfEffect` + `markTargetTokenUuid` so removeMarksTargeting ends it when the foe is defeated
+ * or leaves and combat end sweeps it, plus the family's own `flags`. Shared by #1760's marked-target abilities and
+ * #1761's check-first marks. The created effect, or null when refused (an unresolvable or unbindable effect, a
+ * mark the system dropped); never throws.
+ */
+async function createNpcMarkEffect(combatant, item, recipient, target, { effectUuid, markSlug, flags = {}, ticket = "#1761" }) {
+  const actor = combatant.actor;
+  try {
+    const effect = await fromUuid(effectUuid);
+    if (typeof effect?.toObject !== "function") return null;
+    const bound = bindTokenMarkEffect(effect.toObject(), markSlug, target.token?.uuid);
+    if (!bound) {
+      console.error(`${MODULE_ID} | ${ticket}: ${item.name}'s effect has no bindable ${markSlug} mark -- not applied to ${recipient.name}.`);
+      return null;
+    }
+    const tokenUuid = combatant.token?.uuid ?? null;
+    const effectTraits = CONFIG.PF2E?.effectTraits ?? {};
+    const source = foundry.utils.mergeObject(bound, {
+      _id: null,
+      flags: { [MODULE_ID]: { agentSelfEffect: true, markTargetTokenUuid: target.token.uuid, ...flags } },
+      system: {
+        context: {
+          origin: { actor: actor.uuid, token: tokenUuid, item: item.uuid, spellcasting: null, rollOptions: item.getOriginData?.().rollOptions ?? [] },
+          target: { actor: recipient.actor.uuid, token: recipient.token?.uuid ?? null },
+          roll: null,
+        },
+        traits: { value: (item.system?.traits?.value ?? []).filter((t) => t in effectTraits) },
+      },
+    });
+    const [created] = (await recipient.actor.createEmbeddedDocuments("Item", [source])) ?? [];
+    return created ?? null; // TokenMarkRuleElement#preCreate drops the item when the uuid does not resolve to a token
+  } catch (err) {
+    console.error(`${MODULE_ID} | ${ticket}: applying ${item.name}'s effect to ${recipient.name} failed:`, err?.message);
+    return null;
+  }
+}
+
+/**
  * #1760: applies a reviewed marked-target entry (npc-marked-target-apply.mjs orders the steps; this builds its
  * Foundry-touching deps). The caster's effect is created the way executeTargetedSelfEffectFeat creates a
  * character's mark (TokenMark bound to the foe's token, origin context, `agentSelfEffect` + `markTargetTokenUuid`
@@ -25359,38 +25399,10 @@ async function applyNpcNearbyCreature(combat, combatant, item, { entry, hit }) {
  * own `markedBy` / `markCasterId` flags that tell this ability's marks apart. `live` is a `markedTargetCandidates` item.
  */
 async function applyNpcMarkedTarget(combat, combatant, item, { entry, target, audience = [] }) {
-  const actor = combatant.actor;
   // The effect `effectUuid` bound to the foe's token on `recipient` (the caster or an ally); null when refused.
-  const createFor = async (recipient, effectUuid) => {
-    try {
-      const effect = await fromUuid(effectUuid);
-      if (typeof effect?.toObject !== "function") return null;
-      const bound = bindTokenMarkEffect(effect.toObject(), entry.markSlug, target.token?.uuid);
-      if (!bound) {
-        console.error(`${MODULE_ID} | #1760: ${item.name}'s effect has no bindable ${entry.markSlug} mark -- not applied to ${recipient.name}.`);
-        return null;
-      }
-      const tokenUuid = combatant.token?.uuid ?? null;
-      const effectTraits = CONFIG.PF2E?.effectTraits ?? {};
-      const source = foundry.utils.mergeObject(bound, {
-        _id: null,
-        flags: { [MODULE_ID]: { agentSelfEffect: true, markTargetTokenUuid: target.token.uuid, [MARKED_BY_FLAG]: entry.abilitySlug, [MARK_CASTER_FLAG]: combatant.id } },
-        system: {
-          context: {
-            origin: { actor: actor.uuid, token: tokenUuid, item: item.uuid, spellcasting: null, rollOptions: item.getOriginData?.().rollOptions ?? [] },
-            target: { actor: recipient.actor.uuid, token: recipient.token?.uuid ?? null },
-            roll: null,
-          },
-          traits: { value: (item.system?.traits?.value ?? []).filter((t) => t in effectTraits) },
-        },
-      });
-      const [created] = (await recipient.actor.createEmbeddedDocuments("Item", [source])) ?? [];
-      return created ?? null; // TokenMarkRuleElement#preCreate drops the item when the uuid does not resolve to a token
-    } catch (err) {
-      console.error(`${MODULE_ID} | #1760: applying ${item.name}'s effect to ${recipient.name} failed:`, err?.message);
-      return null;
-    }
-  };
+  const createFor = (recipient, effectUuid) => createNpcMarkEffect(combatant, item, recipient, target, {
+    effectUuid, markSlug: entry.markSlug, ticket: "#1760", flags: { [MARKED_BY_FLAG]: entry.abilitySlug, [MARK_CASTER_FLAG]: combatant.id },
+  });
   const deps = {
     createMark: () => createFor(combatant, entry.casterEffectUuid),
     createAllyMark: (ally) => createFor(ally, entry.allyEffect.uuid),
@@ -25454,7 +25466,17 @@ const CHECK_DEGREE_WORDS = { criticalSuccess: "critical success", success: "succ
 async function applyNpcCheckVsDc(combat, combatant, item, { entry, targets }) {
   const now = () => globalThis.game?.time?.worldTime ?? 0;
   const nameOf = (t) => t.name ?? t.actor?.name ?? t.id;
-  const apply = (target, outcomes) => applyNpcAbilityDegree(combat, combatant, item, target, toDegree(outcomes), { dc: null });
+  // The degree's conditions and effects, then its #1760 marks (a check-first mark is created on the caster, bound to the foe).
+  const apply = async (target, outcomes) => {
+    const text = [await applyNpcAbilityDegree(combat, combatant, item, target, toDegree(outcomes), { dc: null })];
+    for (const mark of marksOf(outcomes)) {
+      const made = await createNpcMarkEffect(combatant, item, combatant, target, {
+        effectUuid: mark.uuid, markSlug: mark.markSlug, flags: { [MARKED_BY_FLAG]: mark.abilitySlug, [MARK_CASTER_FLAG]: combatant.id },
+      });
+      text.push(made ? "marked" : "mark FAILED -- apply by hand");
+    }
+    return text.filter((t) => t && t !== "no effect").join(", ") || "no effect";
+  };
   const parts = [];
   if (entry.check === null) {
     for (const t of targets) parts.push(`${nameOf(t)}: ${await apply(t, outcomesFor(entry, "onUse"))}`);
