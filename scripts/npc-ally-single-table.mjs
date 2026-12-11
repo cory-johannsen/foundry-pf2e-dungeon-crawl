@@ -31,6 +31,9 @@ const posInt = (v) => Number.isInteger(v) && v > 0;
 const HEAL_RE = /^(?:\d+|\d+d\d+(?:\+\d+)?)$/;
 const EFFECT_UUID_RE = /^Compendium\.pf2e\.(?:bestiary|equipment|other)-effects\.Item\.[A-Za-z0-9]{16}$/;
 const TARGET_FILTER_RE = /^[a-z][a-z-]*$/;
+/** #1673: the targetFilter slug whose one legal target is the creature the actor's bond record names (bond.mjs). */
+const BOND_TARGET = "bond-target";
+const BOND_REQUIREMENTS = ["bondedWithHost", "bondedOrAdjacentToWard"];
 
 const noExtra = (o, allowed, where, p) => {
   for (const k of Object.keys(o)) if (!allowed.includes(k)) p.push(`${where}: unknown field ${JSON.stringify(k)}`);
@@ -44,7 +47,10 @@ function entryProblems(e) {
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
   if (!(Number.isInteger(e.cost) && e.cost >= 0 && e.cost <= 3)) p.push("cost must be an integer 0-3 (0 is a free action)");
-  if (!(posInt(e.rangeFeet) || e.rangeFeet === "reach")) p.push('rangeFeet must be a positive integer or "reach" (the creature\'s own melee reach)');
+  // #1673: a bond-target entry (Interpose) has one legal target, the creature its bond record names, so it has no range.
+  if (e.targetFilter === BOND_TARGET) {
+    if (e.rangeFeet !== null) p.push('a bond-target entry has no range: rangeFeet must be null');
+  } else if (!(posInt(e.rangeFeet) || e.rangeFeet === "reach")) p.push('rangeFeet must be a positive integer or "reach" (the creature\'s own melee reach; null only with targetFilter "bond-target")');
   if (!(isStr(e.targetFilter) && (e.targetFilter === "creature" || TARGET_FILTER_RE.test(e.targetFilter)))) p.push('targetFilter must be "creature" or a trait slug (undead, kobold, minion)');
   if (e.filters !== undefined) {
     if (!Array.isArray(e.filters)) p.push("filters must be a list");
@@ -101,10 +107,13 @@ function entryProblems(e) {
   if (e.requirements !== undefined) {
     if (!Array.isArray(e.requirements)) p.push("requirements must be a list");
     else e.requirements.forEach((r, i) => {
-      if (!isObj(r) || r.type !== "lastActionWas" || r.kind !== "cast") p.push(`requirements[${i}]: only { type: "lastActionWas", kind: "cast" } is a reviewed requirement`);
+      // #1673: the two bond predicates (bond.mjs) are reviewed requirements too.
+      if (isObj(r) && BOND_REQUIREMENTS.includes(r.type)) return noExtra(r, ["type"], `requirements[${i}]`, p);
+      if (!isObj(r) || r.type !== "lastActionWas" || r.kind !== "cast") p.push(`requirements[${i}]: only { type: "lastActionWas", kind: "cast" } or a bond predicate is a reviewed requirement`);
       else noExtra(r, ["type", "kind"], `requirements[${i}]`, p);
     });
   }
+  if (e.targetFilter === BOND_TARGET && !(Array.isArray(e.requirements) && e.requirements.some((r) => isObj(r) && BOND_REQUIREMENTS.includes(r.type)))) p.push("a bond-target entry needs a bond requirement");
   if (!isStr(e.reviewer)) p.push("reviewer required");
   const f = e.fixture;
   if (!isObj(f) || f.name !== e.name || f.cost !== e.cost || f.descriptionHash !== e.descriptionHash) p.push("fixture must be { name, cost, descriptionHash } equal to the entry's own");

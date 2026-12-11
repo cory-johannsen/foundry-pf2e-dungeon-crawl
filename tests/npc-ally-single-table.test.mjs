@@ -13,7 +13,9 @@ const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.u
 const slice = load("tests/fixtures/npc-ally-single-slice.json");
 const raw = load("data/npc-ally-single-effects.json");
 const schema = load("data/schema/npc-ally-single-effects.schema.json");
-const { entries, problems } = validateAllySingleTable(raw);
+const { entries: allEntries, problems } = validateAllySingleTable(raw);
+// #1673: the Interpose entries (bond-target) are checked in tests/npc-interpose-table.test.mjs against their own slice.
+const entries = allEntries.filter((e) => e.targetFilter !== "bond-target");
 
 const textOf = (f) => f.item.system.description.value;
 const plain = (f) => textOf(f).replace(/<[^>]+>/g, " ").replace(/@Damage\[\(?([^\[\]]*?)\)?\[[^\]]*\]\]/g, "$1").replace(/\s+/g, " ");
@@ -43,7 +45,7 @@ describe("the shipped table", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
     expect(problems).toEqual([]);
-    expect(entries).toHaveLength(raw.entries.length);
+    expect(allEntries).toHaveLength(raw.entries.length);
   });
   it("has unique ally-single|<slug> keys, a reviewer and a matching fixture on each", () => {
     expect(new Set(entries.map((e) => e.key)).size).toBe(entries.length);

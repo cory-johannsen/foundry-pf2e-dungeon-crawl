@@ -87,11 +87,11 @@ This plan builds on #1759's plan (`docs/superpowers/plans/2026-12-10-single-ally
 - Entry shape per creature: `{ key: "interpose|<creature-slug>", name: "Interpose", descriptionHash, rangeFeet: null, targetFilter: "bondTarget", effectUuid: "Compendium.pf2e.bestiary-effects.Item.7PjBr9LsVB0Jjzyu", reviewer }`; the validator accepts `rangeFeet: null` only with `bondTarget`.
 - The candidate builder emits one candidate (the bond token) or none; execution re-checks `bondTargetToken` and spends nothing if the host is gone.
 
-- [ ] **Step 1: Write failing tests:** each entry matches its real item and a one-word change does not; the validator accepts the entry and rejects `bondTarget` with a range; the target is the host or ward token only; not offered when the predicate fails or the host is defeated; a repeat use replaces the effect; the effect carries the AC bonus and ends at the guardian's next turn start.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-interpose-table.test.mjs tests/interpose-target.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the entries, the filter and the branch.
-- [ ] **Step 4: Run** the same command plus #1759's tests (`tests/npc-ally-single*.test.mjs`, `tests/dungeon-combat-ally-single*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit** `#1673: Interpose`.
+- [x] **Step 1: Write failing tests:** each entry matches its real item and a one-word change does not; the validator accepts the entry and rejects `bondTarget` with a range; the target is the host or ward token only; not offered when the predicate fails or the host is defeated; a repeat use replaces the effect; the effect carries the AC bonus and ends at the guardian's next turn start.
+- [x] **Step 2: Run** `npx vitest run tests/npc-interpose-table.test.mjs tests/interpose-target.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the entries, the filter and the branch.
+- [x] **Step 4: Run** the same command plus #1759's tests (`tests/npc-ally-single*.test.mjs`, `tests/dungeon-combat-ally-single*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit** `#1673: Interpose`.
 
 ### Task 4: Audit, architecture, release
 

@@ -16,12 +16,15 @@
       "required": ["key", "name", "descriptionHash", "cost", "rangeFeet", "targetFilter", "reviewer", "fixture"],
       "additionalProperties": false,
       "anyOf": [{ "required": ["effectUuid"] }, { "required": ["heal"] }],
+      "if": { "properties": { "targetFilter": { "const": "bond-target" } }, "required": ["targetFilter"] },
+      "then": { "properties": { "rangeFeet": { "type": "null" } }, "required": ["requirements"] },
+      "else": { "properties": { "rangeFeet": { "not": { "type": "null" } } } },
       "properties": {
         "key": { "type": "string", "pattern": "^ally-single\\|[a-z0-9-]+$" },
         "name": { "type": "string", "minLength": 1 },
         "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
         "cost": { "type": "integer", "minimum": 0, "maximum": 3 },
-        "rangeFeet": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "const": "reach" }] },
+        "rangeFeet": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "const": "reach" }, { "type": "null" }] },
         "targetFilter": { "type": "string", "pattern": "^(creature|[a-z][a-z-]*)$" },
         "filters": {
           "type": "array",
@@ -49,7 +52,12 @@
         },
         "requirements": {
           "type": "array",
-          "items": { "type": "object", "required": ["type", "kind"], "additionalProperties": false, "properties": { "type": { "const": "lastActionWas" }, "kind": { "const": "cast" } } }
+          "items": {
+            "oneOf": [
+              { "type": "object", "required": ["type", "kind"], "additionalProperties": false, "properties": { "type": { "const": "lastActionWas" }, "kind": { "const": "cast" } } },
+              { "type": "object", "required": ["type"], "additionalProperties": false, "properties": { "type": { "enum": ["bondedWithHost", "bondedOrAdjacentToWard"] } } }
+            ]
+          }
         },
         "reviewer": { "type": "string", "minLength": 1 },
         "fixture": {
