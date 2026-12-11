@@ -141,6 +141,7 @@ export function corpsesNear(
     const record = readCorpseRecord(token);
     if (!record) continue;
     if (record.pc && !includePcs) continue;
+    if (record.destroyed) continue; // #1685: Extract Bones leaves nothing to use
     if (!allowNonFlesh && (record.traits ?? []).some((t) => NON_FLESH_TRAITS.has(t))) continue;
     if (minSize) {
       const have = SIZE_ORDER.indexOf(record.size);

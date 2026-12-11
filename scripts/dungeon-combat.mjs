@@ -104,6 +104,7 @@ import { auraRadiusFeet, averageHealFormula } from "./npc-area-heal.mjs";
 import { buildSoulStakesText, soulConfirmCardHtml, soulConfirmRecord, soulConfirmResolvedContent } from "./soul-confirm.mjs"; // #1188
 import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, useTrapSoulGem, soulAbilityPolicy, targetIsPc, readSoulMode, readSoulTimeoutS, SOUL_ALWAYS_ALLOWED_FLAG } from "./npc-dying-abilities.mjs";
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
+import { loadCorpseTable } from "./npc-corpse-table.mjs"; // #1685
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { charmCandidates, endCharmOnHostileAction, counteractSpellMarkers } from "./npc-spell-outcome.mjs";
 import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion, restoreAir } from "./breath-hooks.mjs";
@@ -8990,6 +8991,7 @@ function fontEntries(combat, combatant, descriptor, item, base, actionsRemaining
 export async function computeNpcSelfEntries(combat, combatant, actionsRemaining) {
   const actor = combatant?.actor;
   if (actor?.type !== "npc") return [];
+  await loadCorpseTable(); // #1685: parseSelfAbility reads the reviewed exceptions synchronously
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   let opponents = null;
@@ -9103,7 +9105,8 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         if (isUnsafeSelfEffectForNpc(rules, duration, { stance: traits.includes("stance") })) continue;
         effectSlug = effect.slug;
         // #981: an ally buff is gated per ally below, not on the actor itself.
-        if (!ALLY_BUFF_FAMILIES.has(descriptor.family) && actorAlreadyHasEffectFrom(actor, item, effect.slug)) continue;
+        // #1685: Consume Organ refreshes its effect instead of being hidden by it.
+        if (!ALLY_BUFF_FAMILIES.has(descriptor.family) && descriptor.family !== "corpseTempHp" && actorAlreadyHasEffectFrom(actor, item, effect.slug)) continue;
         if (descriptor.conditions.length) {
           const granted = await grantedConditionSlugs(rules);
           if (descriptor.conditions.some((c) => !granted.has(c))) continue;
@@ -21987,6 +21990,90 @@ async function applyNpcSelfHeal(combatant, item, descriptor, { target = combatan
   return { performed: true, healed, text: `heals ${healed} HP`, tone: healed > 0 ? "success" : "neutral", target };
 }
 
+/** #1685: temporary HP never lowers a larger existing amount (the larger of the two is written). */
+async function writeLargerTempHp(actor, amount) {
+  const existing = actor.system?.attributes?.hp?.temp ?? 0;
+  const next = largerTempHp(existing, amount);
+  if (next !== existing) await actor.update({ "system.attributes.hp.temp": next });
+}
+
+/** #1685: Consume Organ. The linked compendium effect (+1 status to attack and
+ * damage, 10 minutes) replaces any earlier copy from this ability (a second
+ * corpse refreshes, never stacks) and the 15 temporary HP are written as the
+ * larger of the two. A failed effect creation spends nothing. */
+async function applyNpcCorpseTempHp(combatant, item, descriptor) {
+  const actor = combatant.actor;
+  const { amount, effectUuid } = descriptor.params;
+  let effectName = null;
+  if (effectUuid) {
+    const effect = await fromUuid(effectUuid);
+    if (typeof effect?.toObject !== "function") return { performed: false };
+    try {
+      const stale = (actor.itemTypes?.effect ?? [])
+        .filter((e) => e.system?.context?.origin?.item === item.uuid || (effect.slug && e.slug === effect.slug))
+        .map((e) => e.id);
+      if (stale.length) await actor.deleteEmbeddedDocuments("Item", stale);
+      await actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect)]);
+    } catch (err) {
+      console.error(`#1685: applying ${item.name}'s effect failed:`, err.message);
+      return { performed: false };
+    }
+    effectName = effect.name ?? item.name;
+  }
+  try {
+    await writeLargerTempHp(actor, amount);
+  } catch (err) {
+    console.error(`#1685: ${item.name}'s temporary HP failed:`, err.message);
+  }
+  return { performed: true, text: `gains ${amount} temporary HP${effectName ? ` and ${effectName}` : ""}`, tone: "success" };
+}
+
+/** #1685: Extract Bones (the corpse is destroyed by the caller's `destroy` flag). 50 temporary
+ * HP (the larger of existing and new, plus a one-hour effect so they expire) and Quickened for
+ * the creature's next round with the extra action restricted to Stride, through #1772's
+ * restricted-Quickened source. A failure of either effect is a GM note, never a refusal. */
+async function applyNpcExtractBones(combat, combatant, item, descriptor) {
+  const actor = combatant.actor;
+  const { tempHp, restrictTo } = descriptor.params;
+  const notes = [];
+  const origin = {
+    actor: actor.uuid, token: combatant.token?.uuid ?? null, item: item.uuid, spellcasting: null,
+    rollOptions: item.getOriginData?.().rollOptions ?? [],
+  };
+  const context = { origin, target: { actor: actor.uuid, token: combatant.token?.uuid ?? null }, roll: null };
+  try {
+    await actor.createEmbeddedDocuments("Item", [{
+      name: `${item.name} (temporary HP)`, type: "effect", img: "icons/svg/aura.svg",
+      system: {
+        description: { value: `<p>${tempHp} temporary Hit Points from ${item.name}.</p>` },
+        duration: { value: 1, unit: "hours", expiry: "turn-start", sustained: false },
+        rules: [{ key: "TempHP", value: tempHp }], tokenIcon: { show: true }, traits: { value: [] }, context,
+      },
+      flags: { [MODULE_ID]: { agentSelfEffect: true } },
+    }]);
+  } catch (err) {
+    console.error(`#1685: ${item.name}'s temporary HP effect failed:`, err.message);
+    notes.push(`${item.name}: could not create the 1-hour temporary HP effect; the temporary HP will not expire on their own.`);
+  }
+  try {
+    await writeLargerTempHp(actor, tempHp);
+  } catch (err) {
+    console.error(`#1685: ${item.name}'s temporary HP failed:`, err.message);
+    notes.push(`${item.name}: could not set ${tempHp} temporary HP -- apply by hand.`);
+  }
+  try {
+    const source = foundry.utils.mergeObject(
+      restrictedQuickenedSource({ name: combatant.name ?? actor.name, abilityName: item.name, restrictTo, round: combat.round + 1 }),
+      { system: { context } },
+    );
+    await actor.createEmbeddedDocuments("Item", [source]);
+  } catch (err) {
+    console.error(`#1685: applying ${item.name}'s Quickened failed:`, err.message);
+    notes.push(`${item.name}: could not apply Quickened (${restrictTo.join(" or ")} only); add it by hand.`);
+  }
+  return { performed: true, text: `destroys the corpse for ${tempHp} temporary HP and a ${restrictTo.join(" or ")}-only extra action`, tone: "success", ...(notes.length ? { gmNote: notes.join("\n") } : {}) };
+}
+
 /** #1056: an allyHeal npcSelf (Dero Medicine). The target is re-resolved from
  * the live board (stale/immune/out of reach -> nothing spent); the heal rolls
  * and applies first, then the linked rider effect is created on the target
@@ -22885,6 +22972,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     if (!live || live.target.id !== candidate.targetId) return { performed: false };
     return applyNpcSwallowWhole(combat, combatant, item, live.descriptor, candidate);
   }
+  await loadCorpseTable(); // #1685
   const descriptor = parseSelfAbility(item);
   // #1062: Secure Brain is a synthetic entry built from the Collect Brain item.
   if (candidate.family === "brainSecure") {
@@ -22927,6 +23015,8 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
 
   let result;
   if (descriptor.family === "selfHeal") result = await applyNpcSelfHeal(combatant, item, descriptor);
+  else if (descriptor.family === "corpseTempHp") result = await applyNpcCorpseTempHp(combatant, item, descriptor);
+  else if (descriptor.family === "corpseExtractBones") result = await applyNpcExtractBones(combat, combatant, item, descriptor);
   else if (descriptor.family === "corpseCollect") result = await applyNpcCollectBrain(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "corpseStrikeTransform") result = await applyNpcCorpseStrikeTransform(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "corpseInfuse") result = await applyNpcInfuseCorpse(combat, combatant, item, descriptor, candidate);
@@ -22943,8 +23033,12 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   if (corpse) {
     // #982: the corpse is spent for this (eater, ability); the loot is untouched.
     // #1065: a party character's corpse gets the shared PC announcements.
-    const consumed = await recordCorpseConsumed(combat, combatant, corpse, actionItemSlug(item), item.name);
-    if (consumed.gmNote) result = { ...result, gmNote: consumed.gmNote };
+    // #1685: a text with no once-per-corpse sentence leaves the corpse unmarked; Extract Bones destroys it.
+    const consumed = await recordCorpseConsumed(combat, combatant, corpse, actionItemSlug(item), item.name, {
+      mark: descriptor.corpse.oncePerCorpse !== false,
+      destroy: !!descriptor.corpse.destroysCorpse,
+    });
+    if (consumed.gmNote) result = { ...result, gmNote: [result.gmNote, consumed.gmNote].filter(Boolean).join("\n") };
     if (!consumed.announced) {
       try {
         const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);

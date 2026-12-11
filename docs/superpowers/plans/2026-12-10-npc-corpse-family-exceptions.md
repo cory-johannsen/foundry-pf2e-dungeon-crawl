@@ -85,11 +85,11 @@
 **Interfaces:**
 - Consumes: Tasks 1-2. The corpse executor reads `descriptor.corpse` filters and the entry effect; Extract Bones builds `restrictedQuickenedSource({ name, abilityName: item.name, restrictTo: ["stride"], round })` as the Bellowing Command caller does.
 
-- [ ] **Step 1: Write failing tests:** each accepted entry is offered against a valid corpse and not an invalid one, applies its effect and marks the corpse consumed (except the Leshy Ghoul); temp HP larger-of; Consume Organ's effect created once; Extract Bones destroys the corpse, gives 50 temp HP and the restricted Quickened source; the existing #982 standard rows still parse and run unchanged.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-corpse-exceptions.test.mjs tests/npc-corpse-execute.test.mjs tests/npc-self-parse*.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1685: NPCs use the corpse exceptions`.
+- [x] **Step 1: Write failing tests:** each accepted entry is offered against a valid corpse and not an invalid one, applies its effect and marks the corpse consumed (except the Leshy Ghoul); temp HP larger-of; Consume Organ's effect created once; Extract Bones destroys the corpse, gives 50 temp HP and the restricted Quickened source; the existing #982 standard rows still parse and run unchanged.
+- [x] **Step 2: Run** `npx vitest run tests/npc-corpse-exceptions.test.mjs tests/npc-corpse-execute.test.mjs tests/npc-self-parse*.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1685: NPCs use the corpse exceptions`.
 
 ### Task 4: Soul Feeding
 
