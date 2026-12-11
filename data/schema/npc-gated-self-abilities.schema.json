@@ -1,0 +1,279 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-gated-self-abilities.json (#1744)",
+  "type": "object",
+  "required": [
+    "version",
+    "entries"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "note": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/entry"
+      }
+    }
+  },
+  "definitions": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "gate": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "itemSlug",
+            "itemType"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "item"
+            },
+            "itemSlug": {
+              "$ref": "#/definitions/slug"
+            },
+            "itemType": {
+              "$ref": "#/definitions/slug"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "coin",
+            "amount"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "coins"
+            },
+            "coin": {
+              "enum": [
+                "pp",
+                "gp",
+                "sp",
+                "cp"
+              ]
+            },
+            "amount": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "regionKinds",
+            "withinSquares"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "terrain"
+            },
+            "regionKinds": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/definitions/slug"
+              }
+            },
+            "withinSquares": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "none"
+            }
+          }
+        }
+      ]
+    },
+    "entry": {
+      "type": "object",
+      "required": [
+        "key",
+        "name",
+        "abilitySlug",
+        "descriptionHash",
+        "cost",
+        "gate",
+        "reviewer",
+        "fixture"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^gated-self\\|[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "abilitySlug": {
+          "$ref": "#/definitions/slug"
+        },
+        "descriptionHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{14}$"
+        },
+        "cost": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "gate": {
+          "$ref": "#/definitions/gate"
+        },
+        "consumes": {
+          "const": true
+        },
+        "effectUuid": {
+          "type": "string",
+          "pattern": "^Compendium\\.pf2e\\.(bestiary|feat|equipment|other)-effects\\.Item\\.[A-Za-z0-9]{16}$"
+        },
+        "heal": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*d[1-9][0-9]*$"
+        },
+        "amounts": {
+          "type": "object",
+          "required": [
+            "base",
+            "enhanced"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "base": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*d[1-9][0-9]*$"
+            },
+            "enhanced": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*d[1-9][0-9]*$"
+            }
+          }
+        },
+        "enhancedWhen": {
+          "type": "object",
+          "required": [
+            "terrain",
+            "roomTags"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "terrain": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/definitions/slug"
+              }
+            },
+            "roomTags": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/definitions/slug"
+              }
+            }
+          }
+        },
+        "enhancedDcReduction": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "persistentRecovery": {
+          "type": "object",
+          "required": [
+            "types",
+            "count"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "types": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "enum": [
+                  "acid",
+                  "fire",
+                  "mental",
+                  "bleed",
+                  "poison",
+                  "cold",
+                  "electricity"
+                ]
+              }
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "immunityMinutes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "heldBy": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "reviewer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fixture": {
+          "type": "object",
+          "required": [
+            "name",
+            "cost",
+            "descriptionHash"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "cost": {
+              "type": "integer"
+            },
+            "descriptionHash": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

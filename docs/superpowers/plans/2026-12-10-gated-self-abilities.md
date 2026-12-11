@@ -55,11 +55,11 @@
 **Interfaces:**
 - Produces: `validateGatedTable(raw): { entries, problems }`, `loadGatedTable()`, `getGatedTable()`, `setGatedTable(entries)`; `gatedEntryFor(actor, item, table): entry | null`; `evaluateGate(entry, facts): { ok, reason? }` with `facts = { itemNames: string[], coinsSp: number | null, terrainKinds: Set | null, roomTags: string[] }`; `wallowAmounts(entry, facts): { formula, dcReduction }`.
 
-- [ ] **Step 1: Write failing tests:** every real item in the slice matches its entry and a one-word change does not; `evaluateGate` for each gate kind pass, fail and unreadable (`terrainKinds: null`); `wallowAmounts` for the four terrain cases; the audit test fails for a slice item with no entry and no recorded exclusion (Water Healing's reason is the recorded one).
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/npc-gated-self.test.mjs tests/npc-gated-self-audit.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.** Build the slice and table from the pf2e packs (the pinned 8.7.2 data; see #1909).
-- [ ] **Step 4: Run to verify pass:** same command. Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** every real item in the slice matches its entry and a one-word change does not; `evaluateGate` for each gate kind pass, fail and unreadable (`terrainKinds: null`); `wallowAmounts` for the four terrain cases; the audit test fails for a slice item with no entry and no recorded exclusion (Water Healing's reason is the recorded one).
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/npc-gated-self.test.mjs tests/npc-gated-self-audit.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.** Build the slice and table from the pf2e packs (the pinned 8.7.2 data; see #1909).
+- [x] **Step 4: Run to verify pass:** same command. Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts/npc-gated-self.mjs data tests
 git commit -m "feat: reviewed gated self-ability table and gates (Refs #1744)"
