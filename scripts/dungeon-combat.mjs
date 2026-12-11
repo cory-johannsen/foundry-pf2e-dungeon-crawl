@@ -99,7 +99,7 @@ import { applyGatedSelf } from "./npc-gated-self-apply.mjs"; // #1744
 import { loadCastTable, getCastTable, castEntryFor, describeOption } from "./npc-cast-with-ability.mjs"; // #1748
 import { castWithAbilityCandidates, applyNpcCastWithAbility } from "./npc-cast-with-ability-runtime.mjs"; // #1748
 import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, degreesForTargets, outcomesFor, immunityToWrite, toDegree, marksOf, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
-import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType } from "./npc-fire-abilities.mjs"; // #1591
+import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType, readEruption, getFireTable } from "./npc-fire-abilities.mjs"; // #1591
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
@@ -15056,6 +15056,7 @@ async function buildPendingAgentTurn(combat, timer) {
   // #932: NPC movement abilities (Gallop, Swift Leap, Swoop, Phase Jump,
   // ...), the fourth category in the same once-per-turn call.
   await ensureCarryTable(combat, combatant); // #1385: the Speed fraction shows in the planned distance
+  await loadFireTable(); // #1591: fireMoveDescriptor matches items against the reviewed table
   await loadTimedTable(); // #1743: parseMovementAbility reads the reviewed teleports through a lookup
   const npcMoveVocabulary = buildNpcMoveVocabulary({
     npcMoveEntries: timer.time("npcMove", () =>
@@ -17185,6 +17186,41 @@ function carryActionDescriptor(combat, combatant, item) {
   };
 }
 
+/**
+ * #1591: a parse-shaped descriptor for a reviewed `moveThenUse` ability (the Totum Font's Brilliance of Flame):
+ * a plain fixed-distance move whose plan carries `thenUse`, the free use that follows it. Null for a drifted
+ * text, a non-action item, an unmet attunement (the actor's roll options must hold `requiresRollOption`; an
+ * unreadable list never does) or an actor with no Speed for the move's mode. Sync: the table must be loaded.
+ */
+function fireMoveDescriptor(combat, combatant, item) {
+  if (!item) return null;
+  if (item.system?.actionType?.value !== "action") return null;
+  const entry = fireEntryFor(item, getFireTable());
+  if (entry?.family !== "moveThenUse") return null;
+  let options = null;
+  try {
+    options = combatant.actor?.getRollOptions?.() ?? null;
+  } catch {
+    options = null;
+  }
+  if (entry.requiresRollOption && !attunementMet(options, entry.requiresRollOption)) return null;
+  if (!(moverSpeedsOf(combatant.actor)[entry.move.mode] > 0)) return null;
+  const cost = Number(item.system?.actions?.value);
+  if (!(cost >= 1 && cost <= 3)) return null;
+  return {
+    cost,
+    frequency: item.system?.frequency ?? null,
+    rechargeFormula: null,
+    mode: "auto",
+    plan: {
+      kind: "move", modes: [entry.move.mode], speedFactor: 1, repeat: 1, fixedFeet: entry.move.feet, bonusFeet: 0, bonusType: null, straightLine: false,
+      elevationNote: null, strike: null, jump: false, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false,
+      postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, strikeDamageBonus: null,
+      thenUse: { itemSlug: entry.then.itemSlug, cost: entry.then.cost },
+    },
+  };
+}
+
 /** `budget` (npcMoveBudget's `{ mode, squares, feet }`) as a carrying
  * `combatant` could really move: a carry ability's Speed fraction applied
  * (`floor(squares x speedFraction)`), `null` when nothing is left or when the
@@ -18174,7 +18210,7 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
   const entries = [];
   for (const item of actorActionItems(actor)) {
     // #1385: an `action` entry of the carry table is a Stride-and-carry move while its grab is live.
-    const descriptor = parseMovementAbility(item, timedMoveLookup(actor)) ?? carryActionDescriptor(combat, combatant, item);
+    const descriptor = parseMovementAbility(item, timedMoveLookup(actor)) ?? carryActionDescriptor(combat, combatant, item) ?? fireMoveDescriptor(combat, combatant, item);
     if (!descriptor) continue;
     if (descriptor.cost > actionsRemaining) continue;
     const uses = descriptor.frequency?.value;
@@ -18553,7 +18589,8 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
   await ensureCarryTable(combat, combatant); // #1385
   await loadTimedTable(); // #1743
   const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
-  const descriptor = item ? parseMovementAbility(item, timedMoveLookup(combatant.actor)) ?? carryActionDescriptor(combat, combatant, item) : null;
+  await loadFireTable(); // #1591
+  const descriptor = item ? parseMovementAbility(item, timedMoveLookup(combatant.actor)) ?? carryActionDescriptor(combat, combatant, item) ?? fireMoveDescriptor(combat, combatant, item) : null;
   if (!descriptor) return { performed: false };
   // #1743: Shadow Step's 2-action heal variant must match its entry; anything else is stale.
   if (candidate.variant === "heal" && !(descriptor.plan.extras?.heal && descriptor.plan.extras.healAtCost === candidate.cost)) return { performed: false };
@@ -18647,6 +18684,13 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
         : ["no adjacent creature, no save"];
       if (saves.lines.length) result.gmNote = [result.gmNote, ...saves.lines].filter(Boolean).join("\n");
     }
+    // #1591: a reviewed move-then-use (Brilliance of Flame): the free use after a move that was not disrupted.
+    if (plan.thenUse && !walk.disrupted && !combatant.isDefeated) {
+      const then = await executeFireThenUse(combat, combatant, item, plan.thenUse);
+      result.riders = [...(result.riders ?? []), then.rider];
+      if (then.gmNote) result.gmNote = [result.gmNote, then.gmNote].filter(Boolean).join("\n");
+      if (then.results) result.results = then.results;
+    }
     return result;
   }
 
@@ -18657,6 +18701,37 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
     return await executeNpcMoveStrike(combat, combatant, candidate, planned, plan, result, target, { gridSize, gridDistanceFt, suppressReactions });
   } finally {
     if (pounce?.wasHidden) await clearPounceDeferral(combat, combatant);
+  }
+}
+
+/**
+ * #1591: the free use a `moveThenUse` ability makes after its move: the creature's own `thenUse.itemSlug` action
+ * (the Totum Font's Elemental Eruption), read by readEruption, its damage type taken from the attunement, against
+ * the detectable opponents within its emanation of the NEW position. Opponents only (the shared breath path hits
+ * foes), so an ally in the blast is left to the GM; says so in the GM note. A missing item or an unreadable text
+ * skips the use with a GM note: the move stands. Never throws.
+ */
+async function executeFireThenUse(combat, combatant, item, thenUse) {
+  const eruption = actorActionItems(combatant.actor).find((i) => actionItemSlug(i) === thenUse.itemSlug);
+  const read = eruption ? readEruption(eruption) : null;
+  if (!read) return { rider: `no ${thenUse.itemSlug}`, gmNote: `${item.name}: ${thenUse.itemSlug} is missing or its text changed; use it by hand.` };
+  try {
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    const targets = detectableOpponents(combat, combatant).filter((c) => pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) <= read.distanceFeet);
+    const damageType = breathDamageType(eruption, combatant.actor, read.damageType);
+    const outcomes = targets.length
+      ? await castBreathWeaponAndApplyDamage(combat, combatant, targets, eruption.id, read.formula, damageType, read.save, read.dc, null)
+      : [];
+    const named = targets.map((t) => t.name ?? t.actor?.name ?? t.id);
+    return {
+      rider: targets.length ? `${eruption.name}: ${read.formula} ${damageType} (basic ${read.save} DC ${read.dc}) to ${named.join(", ")}` : `${eruption.name}: no creature in range`,
+      gmNote: `${eruption.name}: opponents only; apply it by hand to any ally within ${read.distanceFeet} feet.`,
+      results: (outcomes ?? []).map((o) => ({ targetId: o.targetId, outcome: o.outcome, text: o.outcome })),
+    };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1591: ${eruption.name} failed:`, err?.message ?? err);
+    return { rider: `${eruption.name} failed`, gmNote: `${eruption.name}: failed (${err?.message ?? err}); resolve it by hand.` };
   }
 }
 

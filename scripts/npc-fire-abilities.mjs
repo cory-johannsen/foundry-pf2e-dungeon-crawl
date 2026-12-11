@@ -128,3 +128,19 @@ export function breathDamageType(item, actor, parsedType) {
   }
   return damageTypeOverride(item, Array.isArray(options) ? options : null) ?? parsedType;
 }
+
+/**
+ * What the Totum Font's Elemental Eruption text says it does: `{ distanceFeet, formula, damageType, save, dc }`
+ * from its `@Template[type:emanation|distance:N]`, `@Damage[NdM[type]...]` and `@Check[save|dc:N|basic]`
+ * enrichers, or null when any is missing (a changed text is never guessed at). The shared breath-weapon parser
+ * does not read this item (its `@Template` carries a `type:` prefix), so this is the Eruption's own reader.
+ */
+export function readEruption(item) {
+  const text = item?.system?.description?.value;
+  if (typeof text !== "string") return null;
+  const area = /@Template\[type:emanation\|distance:(\d+)\]/.exec(text);
+  const damage = /@Damage\[(\d+d\d+)\[(\w+)\]/.exec(text);
+  const check = /@Check\[(\w+)\|dc:(\d+)\|basic\]/.exec(text);
+  if (!area || !damage || !check) return null;
+  return { distanceFeet: Number(area[1]), formula: damage[1], damageType: damage[2], save: check[1], dc: Number(check[2]) };
+}
