@@ -169,6 +169,18 @@ Away cell scoring, plus the idempotent transition and the `preUpdateActor`/
 `updateActor` damage detector that `dungeon-combat.mjs` wires (via `module.mjs`'s
 hooks, ahead of the defeat work) and that emits the `chariotDestroyed` trigger
 for the self-subject Scuttle Away row.
+#1858 adds `warshard-weapon.mjs`: the module flag `warshardWeapon` on a
+weapon item (`true` is a GM choice, a lazily computed default applies only to an
+AI-controlled Warshard Warrior), `isWarshardWeapon`/`defaultWarshardWeapon`/`rankOf`
+(pf2e's own category, group and base-item proficiency maximum), and the GM Token
+HUD action `module.mjs` registers beside the chariot rebuild one. It imports
+`firearm-state.mjs`'s `wieldedWeapons`, and `dungeon-combat.mjs`'s
+`npcSelfRequirementHolds` gains four sheet-derived predicates (`nimbusActive`,
+`wieldingWarshardWeapon`, `wieldingMeleeWarshardWeapon`, `wieldingWeaponGroup`)
+that `marked-target-requirements.mjs` parses from exact Requirement text.
+`feat-action-shapes.mjs` now imports `marked-target-requirements.mjs` so the
+offline audit stops rejecting those four predicates (it accepts nothing else, and
+the allowlist stays the owner-approval gate).
 #1249 adds `vool-stake-pick.mjs` (reviewed entry `data/vool-stake-pick.json`):
 the text-pinned match for Vool's wooden stake pick, the critical-failure break
 rule, the `pickBroken` flag and persistent effect, and the break/clear
@@ -966,6 +978,7 @@ graph LR
     scripts_vicious_swing_logic_mjs["vicious-swing-logic.mjs"]
     scripts_vicious_swing_mjs["vicious-swing.mjs"]
     scripts_vool_stake_pick_mjs["vool-stake-pick.mjs"]
+    scripts_warshard_weapon_mjs["warshard-weapon.mjs"]
   end
   subgraph "Puzzle / trap / skill-challenge / treasure mechanics"
     scripts_choice_set_mjs["choice-set.mjs"]
@@ -1137,6 +1150,7 @@ graph LR
   scripts_defensive_advance_mjs --> scripts_force_hostility_mjs
   scripts_defensive_advance_mjs --> scripts_defensive_advance_logic_mjs
   scripts_defensive_advance_mjs --> scripts_strike_damage_mjs
+  scripts_dungeon_combat_mjs --> scripts_warshard_weapon_mjs
   scripts_dungeon_combat_mjs --> scripts_foundry_api_mjs
   scripts_dungeon_combat_mjs --> scripts_force_hostility_mjs
   scripts_dungeon_combat_mjs --> scripts_player_initiative_mjs
@@ -1394,6 +1408,7 @@ graph LR
   scripts_feat_action_shapes_mjs --> scripts_npc_ability_parse_mjs
   scripts_feat_action_shapes_mjs --> scripts_feat_action_overrides_mjs
   scripts_feat_action_shapes_mjs --> scripts_feat_action_sequences_mjs
+  scripts_feat_action_shapes_mjs --> scripts_marked_target_requirements_mjs
   scripts_feat_action_shapes_mjs --> scripts_kinetic_requires_mjs
   scripts_feat_action_shapes_mjs --> scripts_spellshape_state_mjs
   scripts_feat_action_shapes_mjs --> scripts_feat_action_allowlist_mjs
@@ -1526,6 +1541,7 @@ graph LR
   scripts_module_mjs --> scripts_time_of_day_chip_mjs
   scripts_module_mjs --> scripts_mount_mjs
   scripts_module_mjs --> scripts_art_module_migration_mjs
+  scripts_module_mjs --> scripts_warshard_weapon_mjs
   scripts_mount_mjs --> scripts_placement_mjs
   scripts_mount_mjs --> scripts_pathfinding_mjs
   scripts_mount_mjs --> scripts_npc_summon_mjs
@@ -1719,6 +1735,7 @@ graph LR
   scripts_vicious_swing_mjs --> scripts_defensive_advance_mjs
   scripts_vicious_swing_mjs --> scripts_vicious_swing_logic_mjs
   scripts_vool_stake_pick_mjs --> scripts_npc_prose_table_mjs
+  scripts_warshard_weapon_mjs --> scripts_firearm_state_mjs
   tools_agent_service_candidate_generator_mjs --> tools_agent_service_node_fetch_mjs
   tools_agent_service_candidate_generator_mjs --> tools_agent_service_env_mjs
   tools_agent_service_candidate_generator_mjs --> tools_agent_service_providers_decision_meta_mjs
