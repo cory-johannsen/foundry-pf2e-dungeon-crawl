@@ -103,12 +103,12 @@ git commit -m "feat: allied marks and mark lifecycle for NPC abilities (Refs #17
 
 ### Task 4: Vocabulary, audit, architecture, version, PR
 
-- [ ] **Step 1:** Add `tests/npc-marked-target-vocabulary.test.mjs` asserting each entry names its foe and any allies receiving the bonus.
-- [ ] **Step 2:** Regenerate the self-ability audit fixture rows (`unmodeledTarget` to modeled for accepted entries; the left-out ones, and the four #1761 abilities, keep their class with the recorded reason) and review the diff.
-- [ ] **Step 3:** Run `update-architecture-docs` (new `scripts/npc-marked-target.mjs`, imported by `npc-self-parse.mjs` and `dungeon-combat.mjs`) and commit its output.
-- [ ] **Step 4:** `npx vitest run` Expected: PASS.
-- [ ] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
-- [ ] **Step 6: PR.** Body says "Refs #1760" (no closing keyword), lists accepted and left-out entries. It needs a live check (a Hunt Prey wolf; a Denounce with a deaf ally), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
+- [x] **Step 1:** Add `tests/npc-marked-target-vocabulary.test.mjs` asserting each entry names its foe and any allies receiving the bonus.
+- [x] **Step 2:** Regenerate the self-ability audit fixture rows (`unmodeledTarget` to modeled for accepted entries; the left-out ones, and the four #1761 abilities, keep their class with the recorded reason) and review the diff.
+- [x] **Step 3:** Run `update-architecture-docs` (new `scripts/npc-marked-target.mjs`, imported by `npc-self-parse.mjs` and `dungeon-combat.mjs`) and commit its output.
+- [x] **Step 4:** `npx vitest run` Expected: PASS.
+- [x] **Step 5:** Bump `module.json` (`git fetch origin`, read `origin/main`'s version, add one patch, never reuse).
+- [x] **Step 6: PR.** Body says "Refs #1760" (no closing keyword), lists accepted and left-out entries. It needs a live check (a Hunt Prey wolf; a Denounce with a deaf ally), so after merge with an explicit `--subject/--body` the worker sets `verification`, removes `in progress` and `claimed`, keeps the issue open.
 ```bash
 git add docs scripts data tests module.json
 git commit -m "feat: marked-target vocabulary, audit rows, architecture; bump version for #1760"

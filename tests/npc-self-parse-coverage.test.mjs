@@ -11,6 +11,7 @@ import { validateRageTable, setRageTable, LEFT_OUT_RAGE } from '../scripts/npc-r
 import { validateNearbyTable } from '../scripts/npc-nearby-creature.mjs';
 import { validateAllyAreaTable, setAllyAreaTable, LEFT_OUT as ALLY_AREA_LEFT_OUT } from '../scripts/npc-ally-area-table.mjs';
 import { validateDrainTable } from '../scripts/npc-drain.mjs';
+import { validateMarkedTable } from '../scripts/npc-marked-target.mjs';
 import { validateEventTable, LEFT_OUT as EVENT_LEFT_OUT } from '../scripts/npc-event-history.mjs';
 import { validateTriggerTable, LEFT_OUT as TRIGGER_LEFT_OUT } from '../scripts/npc-trigger-abilities.mjs';
 import { validateRiderTable, LEFT_OUT as RIDER_LEFT_OUT } from '../scripts/npc-spell-weapon-riders.mjs';
@@ -74,7 +75,9 @@ const riderTable = validateRiderTable(JSON.parse(readFileSync(new URL('../data/n
 const drainTable = validateDrainTable(JSON.parse(readFileSync(new URL('../data/npc-drain-abilities.json', import.meta.url), 'utf8'))).entries;
 // #1701: the reviewed choose-one table (Wicked Bite, Debilitating Strike, Precise Debilitations).
 const chooseOneTable = validateChooseOneTable(JSON.parse(readFileSync(new URL('../data/npc-choose-one-abilities.json', import.meta.url), 'utf8'))).entries;
-const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable));
+// #1760: the reviewed marked-target table.
+const markedTable = validateMarkedTable(JSON.parse(readFileSync(new URL('../data/npc-marked-target-abilities.json', import.meta.url), 'utf8'))).entries;
+const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable));
 if (process.env.UPDATE_NPC_SELF_AUDIT) {
   let existingTickets = {};
   let existingAbilityTickets = SCREEN_ABILITY_TICKETS;
@@ -219,10 +222,10 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     const golden_set = [...new Set(golden.rows.filter((r) => r.shape === 'unmodeledTarget').map((r) => r.ability))].sort();
     const groups = Object.values(UNMODELED_TARGET_GROUPS);
     const all = groups.flatMap((g) => g.abilities);
-    expect(all).toHaveLength(86); // #1758: six ally-area abilities are modeled; #1743: Forest Step is a reviewed teleport now; #1747: Hunter's Precision, Imbue Righteousness, Monologue and Hobgoblin Phalanx are modeled
+    expect(all).toHaveLength(82); // #1760: Denounce, Guiding Words, Davai! and Magnificent…! are modeled (marked-target table); #1758: six ally-area abilities are modeled; #1743: Forest Step is a reviewed teleport now; #1747: Hunter's Precision, Imbue Righteousness, Monologue and Hobgoblin Phalanx are modeled
     expect(new Set(all).size).toBe(all.length);
     expect([...all].sort()).toEqual(golden_set);
-    expect(Object.values(UNMODELED_TARGET_GROUPS).map((g) => g.abilities.length)).toEqual([11, 28, 16, 12, 6, 1, 6, 4, 2]);
+    expect(Object.values(UNMODELED_TARGET_GROUPS).map((g) => g.abilities.length)).toEqual([11, 28, 12, 12, 6, 1, 6, 4, 2]);
     for (const a of golden_set) expect(isOwned(golden.abilityTickets[a])).toBe(true);
     const t = golden.abilityTickets;
     expect(t['No Quarter!']).toBe(1758); // #1758: Dire Warning, Battle Cry and the others are modeled; the left-out texts keep the ticket
