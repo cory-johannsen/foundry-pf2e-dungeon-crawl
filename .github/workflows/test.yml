@@ -1,0 +1,53 @@
+# #2037: run the full vitest suite on GitHub Actions for every PR and for main,
+# so concurrent agent sessions do not each run it on the owner's machine.
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * *" # nightly full run on main
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # The pinned pf2e version the tests and audit tools read (tools/lib/pf2e-data-dir.mjs, EXPECTED_PF2E_VERSION).
+  PF2E_TAG: pf2e-8.7.2
+
+jobs:
+  vitest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      # Tests that read the pf2e compendium data (summon oracle, audit fixtures, ...) need a
+      # checkout of foundryvtt/pf2e at the pinned tag at ~/pf2e-data. Only the pack JSON and
+      # the version files are fetched.
+      - name: Restore pf2e data
+        id: pf2e-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/pf2e-data
+          key: pf2e-data-${{ env.PF2E_TAG }}
+
+      - name: Fetch pf2e data
+        if: steps.pf2e-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch "$PF2E_TAG" --filter=blob:none --sparse https://github.com/foundryvtt/pf2e "$HOME/pf2e-data"
+          git -C "$HOME/pf2e-data" sparse-checkout set --no-cone /packs/pf2e /package.json /system.json /system.pf2e.json
+
+      - run: npm test
