@@ -87,11 +87,11 @@ git commit -m "feat: NPCs roll a skill check against foes' DCs (Refs #1761)"
 - Modify: `scripts/dungeon-combat.mjs` (the `check: null` path; the Demoralize-kind path with rider outcomes)
 - Test: `tests/dungeon-combat-check-shape-b.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** a shape B ability applies `onUse` to every selected target with no roll; Hunted Fear and Pyre's Mercy run the existing Demoralize flow and apply the rider on success and critical success only, with Demoralize's own immunity recorded once; plain Demoralize candidates are unchanged.
-- [ ] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-check-shape-b.test.mjs` Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify pass:** same command plus Task 2's and the existing Demoralize tests (`tests/dungeon-combat-demoralize*.test.mjs`). Expected: PASS.
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing tests:** a shape B ability applies `onUse` to every selected target with no roll; Hunted Fear and Pyre's Mercy run the existing Demoralize flow and apply the rider on success and critical success only, with Demoralize's own immunity recorded once; plain Demoralize candidates are unchanged.
+- [x] **Step 2: Run to verify failure:** `npx vitest run tests/dungeon-combat-check-shape-b.test.mjs` Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify pass:** same command plus Task 2's and the existing Demoralize tests (`tests/dungeon-combat-demoralize*.test.mjs`). Expected: PASS.
+- [x] **Step 5: Commit**
 ```bash
 git add scripts tests
 git commit -m "feat: no-roll debuffs and Demoralize-kind abilities (Refs #1761)"
