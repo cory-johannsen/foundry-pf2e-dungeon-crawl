@@ -114,6 +114,7 @@ import {
   maybeResolveCombatForCombatant,
   autoPlayCombatantTurnIfDue,
   runProximityTurnReactions,
+  runCreatureEventsTurnChange,
   applyErosionAuraTurnStart,
   sweepExpiredManeuverRiders,
   sweepExpiredNpcAbilityConditions,
@@ -1299,6 +1300,8 @@ Hooks.on("updateCombat", async (combat, changes) => {
   // #1344: proximity reactions (previous combatant's end of turn, current
   // combatant's start of turn) resolve before the next AI turn plays.
   await runProximityTurnReactions(combat, changes);
+  // #1688: held-creature HP snapshot for the turn that ended, log rollover for the turn that starts.
+  await runCreatureEventsTurnChange(combat, changes);
   autoPlayCombatantTurnIfDue(combat);
 });
 

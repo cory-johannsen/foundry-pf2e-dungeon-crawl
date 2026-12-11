@@ -168,6 +168,10 @@ import { dropFormRestricted, formExecutionRefusal, formNote, formRestrictsStrike
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { rollOptionIsOn } from "./npc-prose-toggle.mjs"; // #1394
 import { getAbilityMemory, setAbilityMemory, clearAbilityMemory, clearAllAbilityMemory } from "./ability-memory.mjs";
+import {
+  buildEvent, appendEvent, rollTurn, snapshotHeld, getCreatureLog, setCreatureLog, clearCreatureEvents,
+  lastActionWas, usedAbilityRecently, heldCreatureTookDamage,
+} from "./creature-events.mjs"; // #1688
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
 import { auraCenterPoint, candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
 import { extinguish as extinguishFireSource, fireSourcesInEmanation, fireSourcesOnScene } from "./fire-sources.mjs";
@@ -8191,6 +8195,21 @@ function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
     case "abilityUsedSince":
       // #1672: the per-combat ability memory (ability-memory.mjs); no combat context -> false.
       return getAbilityMemory(ctx.combat, ctx.combatantId, predicate.memory) === predicate.state;
+    // #1688: the creature event log (creature-events.mjs); ctx.events overrides the combat flag.
+    case "lastActionWas":
+      return lastActionWas(eventsOfCtx(ctx), predicate, {
+        conditionsOf: (id) => Array.from(combatantById(ctx.combat, id)?.actor?.conditions ?? []).map((c) => c.slug),
+        traitsOf: (id) => Array.from(combatantById(ctx.combat, id)?.actor?.system?.traits?.value ?? []),
+      });
+    case "usedAbilityRecently":
+      return usedAbilityRecently(eventsOfCtx(ctx), predicate, { round: ctx.combat?.round ?? 0, worldTime: globalThis.game?.time?.worldTime ?? 0 });
+    case "heldCreatureTookDamage": {
+      const held = heldCreaturesOf(ctx.combat, ctx.combatantId)[predicate.source] ?? [];
+      return heldCreatureTookDamage(eventsOfCtx(ctx), predicate, {
+        heldIds: held.map((c) => c.id),
+        hpOf: (id) => combatantById(ctx.combat, id)?.actor?.system?.attributes?.hp?.value,
+      });
+    }
     case "handFree": {
       const hands = heldItemsOf(actor).reduce((n, i) => n + (Number(i.system.equipped.handsHeld) || 0), 0);
       return hands < 2;
@@ -8234,6 +8253,77 @@ function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
       );
     default:
       return false;
+  }
+}
+
+/** #1688: the creature log an evaluator context names: `ctx.events`, else the combatant's own in the combat flag. */
+const eventsOfCtx = (ctx) => ctx.events ?? getCreatureLog(ctx.combat, ctx.combatantId);
+
+/** #1688: the creatures `combatantId` holds right now, `{ swallowed: Combatant[], grabbed: Combatant[] }`
+ * (the `swallows` records naming it as swallower; the live grab record). */
+export function heldCreaturesOf(combat, combatantId) {
+  const holder = combatantById(combat, combatantId);
+  const swallowed = Object.entries(readSwallows(combat))
+    .filter(([, r]) => r?.swallowerId === combatantId)
+    .map(([id]) => combatantById(combat, id))
+    .filter(Boolean);
+  const grab = holder ? currentGrabTarget(combat, holder) : null;
+  return { swallowed, grabbed: grab?.target ? [grab.target] : [] };
+}
+
+/** #1688: the funnel's write -- the event an executed candidate left, appended to the combatant's log.
+ * Never throws (the log is advisory; a failed write must not stall the turn). */
+async function recordCreatureEvent(combat, combatant, candidate, executionResult, { strikeRecords, move }) {
+  try {
+    const log = getCreatureLog(combat, combatant.id);
+    const item = candidate.itemId ? Array.from(combatant.actor?.items ?? []).find((i) => i.id === candidate.itemId) : null;
+    const event = buildEvent(candidate, executionResult, {
+      round: combat.round ?? 0,
+      index: log.current.length,
+      worldTime: globalThis.game?.time?.worldTime ?? 0,
+      name: item?.name ?? null,
+      strikeRecords,
+      move,
+    });
+    if (event) await setCreatureLog(combat, combatant.id, appendEvent(log, event));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1688: recording the creature event failed:`, err?.message ?? err);
+  }
+}
+
+/** #1688: the feet an npcMove walked: the squares of `steps` reached (a disrupted move stops at `here`). */
+export function walkedFeet(steps, { disrupted = false, here = null, gridDistanceFt = 5 } = {}) {
+  let walked = steps ?? [];
+  if (disrupted) {
+    const idx = walked.findIndex((c) => here && c.gx === here.gx && c.gy === here.gy);
+    walked = idx >= 0 ? walked.slice(0, idx + 1) : [];
+  }
+  return walked.length * gridDistanceFt;
+}
+
+/**
+ * #1688: a turn change (the updateCombat hook). The combatant whose turn just ended snapshots the HP of the
+ * creatures it holds (`heldHpAtTurnEnd`, the baseline of "has taken damage since the end of its last turn");
+ * the combatant whose turn starts rolls its log (current -> previous). Never throws.
+ */
+export async function runCreatureEventsTurnChange(combat, changes) {
+  if (!combat || (changes?.turn === undefined && changes?.round === undefined)) return;
+  try {
+    if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
+    const previousId = combat.previous?.combatantId ?? null;
+    if (previousId && combatantById(combat, previousId)) {
+      const held = heldCreaturesOf(combat, previousId);
+      const hpById = Object.fromEntries(
+        [...held.swallowed, ...held.grabbed]
+          .map((c) => [c.id, c.actor?.system?.attributes?.hp?.value])
+          .filter(([, hp]) => typeof hp === "number"),
+      );
+      await setCreatureLog(combat, previousId, snapshotHeld(getCreatureLog(combat, previousId), hpById));
+    }
+    const current = combat.combatant ?? null;
+    if (current?.id) await setCreatureLog(combat, current.id, rollTurn(getCreatureLog(combat, current.id)));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1688: creature event turn change failed:`, err?.message ?? err);
   }
 }
 
@@ -17212,6 +17302,11 @@ async function executeNpcMoveCandidate(combat, combatant, candidate) {
   if (planned.kind === "move") {
     const walk = await walkNpcMoveSteps(combat, combatant, planned.walk.start, planned.walk.waypoint.steps, gridSize, { suppressReactions });
     result.moveStatus = walk.disrupted ? "disrupted" : "moved";
+    // #1688: the mode and feet this move covered, for the creature event log.
+    result.move = {
+      mode: planned.budget.mode,
+      feet: walkedFeet(planned.walk.waypoint.steps, { disrupted: walk.disrupted, here: tokenCell(combatant.token, gridSize), gridDistanceFt }),
+    };
     if (carry.carrying) await finishCarry(combat, combatant, { start: planned.walk.start, gridSize });
     // #1037: damage along the path actually walked (a disrupted move stops
     // where the token did), the starting square included.
@@ -23255,6 +23350,7 @@ export async function endProseTogglesAtCombatEnd(combat) {
   await endProseToggles(combat, deps);
   await endForms(combat, deps); // #1077
   await clearAllAbilityMemory(combat); // #1672
+  await clearCreatureEvents(combat); // #1688
 }
 
 // --- #983: NPC summon/conjure execution ------------------------------------
@@ -26727,6 +26823,8 @@ export async function applyAgentDecision(
   // and agentLog (recordAgentAction below). Stays undefined when the
   // branch found nothing to act on (target gone).
   let executionResult;
+  // #1688: how far a Stride moved (strideByPosture returns only a status string).
+  let strideMove = null;
   // #920: who this action is hostile against, resolved under the same
   // detection filter every executor below uses -- ends any Antagonize floor
   // those combatants hold on this one once the action is really taken.
@@ -26764,7 +26862,11 @@ export async function applyAgentDecision(
       );
       target = hazard ? { token: { x: hazard.x, y: hazard.y } } : null;
     }
+    const strideFrom = { x: combatant.token.x, y: combatant.token.y };
     executionResult = await strideByPosture(combat, combatant, candidate.posture, target);
+    // #1688: the log records how far the Stride went (straight-line squares between start and end).
+    const gridFt = combat.scene?.grid?.distance ?? 5;
+    strideMove = { mode: "land", feet: chebyshevSquares(strideFrom, { x: combatant.token.x, y: combatant.token.y }, combat.scene?.grid?.size ?? 100) * gridFt };
   } else if (candidate.type === "seek") {
     // #616: matrix/conditions refresh inside performSeek, so the next
     // getPendingAgentTurn (below) rebuilds candidates from the new matrix.
@@ -27175,6 +27277,12 @@ export async function applyAgentDecision(
   await recordAgentAction(combat, combatant, candidate, executionResult, rationale, "model", recordInfo);
 
   if (hostileIds.length) await clearAntagonizeOnHostileAction(combat, combatant, hostileIds);
+
+  // #1688: the one write funnel of the creature event log.
+  await recordCreatureEvent(combat, combatant, candidate, executionResult, {
+    strikeRecords: strikeRecordsOf(candidate, executionResult),
+    move: strideMove,
+  });
 
   const turnState = getAgentTurnState(combat, combatantId);
   const nextTurnState = recordLastAction(applyCandidateToTurnState(turnState, applied), {

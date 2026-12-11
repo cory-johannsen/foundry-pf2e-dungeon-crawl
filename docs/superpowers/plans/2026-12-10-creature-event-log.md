@@ -72,11 +72,11 @@
   - `lastActionWas(log, predicate, { conditionsOf, traitsOf }): boolean`, `usedAbilityRecently(log, predicate, { round, worldTime }): boolean`, `heldCreatureTookDamage(log, predicate, { heldIds, hpOf }): boolean`
   - (impure, in the same file) `getCreatureLog(combat, combatantId)`, `setCreatureLog(combat, combatantId, log)`, `clearCreatureEvents(combat)`; the flag is `creatureEvents` `{ [combatantId]: CreatureLog }`.
 
-- [ ] **Step 1: Write failing tests:** every Review Focus predicate case (including the Strike cases cross-checked against `lastActionSatisfies` from `npc-strike-shapes.mjs` for agreement), the lifetime and window cases, `buildEvent` for a Strike (outcome and targets from `strikeRecordsOf`-shaped records), a Fly (`move`), an ability named from `candidate.name`, a cast.
-- [ ] **Step 2: Run** `npx vitest run tests/creature-events.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the exports above; the flag helpers mirror `ability-memory.mjs`.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1688: creature event log and history predicates`.
+- [x] **Step 1: Write failing tests:** every Review Focus predicate case (including the Strike cases cross-checked against `lastActionSatisfies` from `npc-strike-shapes.mjs` for agreement), the lifetime and window cases, `buildEvent` for a Strike (outcome and targets from `strikeRecordsOf`-shaped records), a Fly (`move`), an ability named from `candidate.name`, a cast.
+- [x] **Step 2: Run** `npx vitest run tests/creature-events.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the exports above; the flag helpers mirror `ability-memory.mjs`.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1688: creature event log and history predicates`.
 
 ### Task 2: Wire the log into combat
 
@@ -88,11 +88,11 @@
 - Consumes: Task 1 exports.
 - Produces: after each executed candidate the actor's log holds its event; at a turn change the previous combatant's `heldHpAtTurnEnd` holds each held creature's HP (swallowed via the `swallows` flag, grabbed via `currentGrabTarget`) and the log rolls over when that creature's next turn starts; `npcSelfRequirementHolds(predicate, actor, opponents, ctx)` with cases `lastActionWas`, `usedAbilityRecently`, `heldCreatureTookDamage`.
 
-- [ ] **Step 1: Write failing tests** (stub combat as `dungeon-combat-npc-self-execution.test.mjs` does): a Strike, a Stride-with-fly of 45 ft and a Soulfire-Breath-like save ability each leave the right event (with `damagedIds`); a turn change snapshots held HP; the rollover keeps one previous turn; combat end clears; the evaluator cases answer from the log.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-creature-events.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the wiring; add `damagedIds` / `move` to only those executor results that lack them (read each executor's return before editing).
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-execution.test.mjs tests/npc-strike-shapes*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1688: write the creature event log from the action funnel`.
+- [x] **Step 1: Write failing tests** (stub combat as `dungeon-combat-npc-self-execution.test.mjs` does): a Strike, a Stride-with-fly of 45 ft and a Soulfire-Breath-like save ability each leave the right event (with `damagedIds`); a turn change snapshots held HP; the rollover keeps one previous turn; combat end clears; the evaluator cases answer from the log.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-creature-events.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the wiring; add `damagedIds` / `move` to only those executor results that lack them (read each executor's return before editing).
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-npc-self-execution.test.mjs tests/npc-strike-shapes*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1688: write the creature event log from the action funnel`.
 
 ### Task 3: Reviewed table
 
