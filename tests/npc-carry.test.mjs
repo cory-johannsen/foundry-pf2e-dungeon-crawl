@@ -73,6 +73,35 @@ describe("data/npc-carry-abilities.json (#1385)", () => {
   });
 });
 
+describe("the giant ant army's Haul Away (#1865)", () => {
+  const army = () => fix("Haul Away", "Giant Ant Army");
+  it("is a fixture entry, no longer excluded, and the shipped table has exactly one reviewed row for it", () => {
+    expect(army()).toBeTruthy();
+    expect(fixture.excluded.map((x) => x.name)).not.toContain("Haul Away (Giant Ant Army)");
+    const hash = descriptionHash(army().item.system.description.value);
+    const rows = TABLE.filter((e) => e.name === "Haul Away" && e.descriptionHash === hash);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      mode: "stride", speedFraction: 1, conditions: ["restrained"], kind: "action", encumberedAtSize: "gargantuan", heldBy: ["Giant Ant Army"],
+    });
+    expect(rows[0].maxSize).toBeUndefined();
+  });
+  it("a drifted text matches nothing", () => {
+    const drifted = itemOf(army());
+    drifted.system.description.value = drifted.system.description.value.replace("any restrained", "all restrained");
+    expect(carryEntries(actorHolding(drifted), TABLE)).toEqual([]);
+  });
+  it("carries a Restrained creature at full Speed, encumbered only when Gargantuan", () => {
+    const item = itemOf(army());
+    const restrained = (size) => targetOf(size, { conditions: ["restrained"] });
+    expect(allow(army(), restrained("huge"), "stride")).toMatchObject({ carry: true, speedFraction: 1, encumbered: false });
+    expect(allow(army(), restrained("grg"), "stride")).toMatchObject({ carry: true, speedFraction: 1, encumbered: true });
+    expect(allow(army(), targetOf("med", { conditions: ["grabbed"] }), "stride").carry).toBe(false);
+    expect(allow(army(), restrained("med"), "fly").carry).toBe(false);
+    void item;
+  });
+});
+
 describe("carryEntries (#1385)", () => {
   const roc = fix("Carry", "Roc");
   it("a one-word text change matches nothing", () => {

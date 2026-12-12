@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#1385: reviewed NPC abilities that carry a grabbed creature along with a move. An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item; changed text disables it. Authored from the real pf2e 8.7.2 text in tests/fixtures/npc-carry-ability-slice.json (heldBy lists the actors with that exact text). mode is a move kind or a list of them; speedFraction is the share of the Speed the move may use; fullSpeedMaxSize raises it to 1 for captives at or under that size; maxSize is the largest captive carried; encumberedAtSize applies Encumbered to the carrier for captives at or over that size. Abilities that impale, or need a save/check to carry, are excluded (see the fixture's excluded list). #1862: an action entry may carry a dragRider (damage dice and type, a basic save and DC, and the Clumsy a failure or critical failure applies until the creature Escapes) that resolves once for the carried creature after the move; the module stores one grab per carrier, so a carry hits that one captive.",
+  "note": "#1385: reviewed NPC abilities that carry a grabbed creature along with a move. An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item; changed text disables it. Authored from the real pf2e 8.7.2 text in tests/fixtures/npc-carry-ability-slice.json (heldBy lists the actors with that exact text). mode is a move kind or a list of them; speedFraction is the share of the Speed the move may use; fullSpeedMaxSize raises it to 1 for captives at or under that size; maxSize is the largest captive carried; encumberedAtSize applies Encumbered to the carrier for captives at or over that size. Abilities that impale, or need a save/check to carry, are excluded (see the fixture's excluded list). #1862: an action entry may carry a dragRider (damage dice and type, a basic save and DC, and the Clumsy a failure or critical failure applies until the creature Escapes) that resolves once for the carried creature after the move; #1865: a grabber may hold several creatures; a carry brings every held creature the entry permits, each set down in its own square, and the giant ant army's Haul Away (Restrained creatures only, Encumbered for a Gargantuan one) is modelled.",
   "entries": [
     {
       "name": "Snatch",
@@ -537,6 +537,20 @@
       ],
       "heldBy": [
         "Giant Ant"
+      ]
+    },
+    {
+      "name": "Haul Away",
+      "descriptionHash": "0399504f47c252",
+      "mode": "stride",
+      "kind": "action",
+      "speedFraction": 1,
+      "encumberedAtSize": "gargantuan",
+      "conditions": [
+        "restrained"
+      ],
+      "heldBy": [
+        "Giant Ant Army"
       ]
     },
     {

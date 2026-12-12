@@ -316,7 +316,8 @@ function actorHasAnyCondition(actor, slugs) {
 /** #1385: writes the grab map. Foundry's setFlag MERGES plain objects, so a
  * record that ended (or an optional field a new record omits, such as
  * `carry`) must go out as a `-=key` deletion marker or it stays stored; this
- * is the module's `forcesWriteValue` convention (#1444). */
+ * is the module's `forcesWriteValue` convention (#1444). #1865: this is also
+ * how an old flat record's keys go out when the first write converts it. */
 async function writeGrabs(combat, next) {
   await combat.setFlag(MODULE_ID, GRABS_FLAG, forcesWriteValue(readGrabs(combat), next));
 }
@@ -327,16 +328,44 @@ function readGrabs(combat) {
 }
 
 /**
+ * #1865: a grabber's stored record as a list, `{ targets: entry[] }` (entry =
+ * `{ targetId, targetActorUuid, limb, round, escapeDc?, expiresOnGrabberTurn?, carry? }`).
+ * Pure. Nothing or a malformed value gives no targets; an old flat record (it has
+ * a `targetId`) reads as a list of one, so a live combat needs no migration; a list
+ * record is returned with any entry that has no `targetId` dropped.
+ */
+export function normalizeGrabRecord(stored) {
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) return { targets: [] };
+  if (Array.isArray(stored.targets)) {
+    return { targets: stored.targets.filter((e) => e && typeof e === "object" && e.targetId != null) };
+  }
+  if (stored.targetId != null) return { targets: [stored] };
+  return { targets: [] };
+}
+
+/** #1865: `grabberId`'s entries (the list form), possibly none. */
+export function grabEntriesOf(combat, grabberId) {
+  return normalizeGrabRecord(readGrabs(combat)[grabberId]).targets;
+}
+
+/** #1865: the grab map with `grabberId`'s list replaced by `entries` (the key goes when the list is empty). */
+function withEntries(grabs, grabberId, entries) {
+  const { [grabberId]: _old, ...rest } = grabs;
+  return entries.length ? { ...rest, [grabberId]: { targets: entries } } : rest;
+}
+
+/**
  * #933: records that `grabber` (a combatant) has `target` (a combatant)
  * Grabbed/Restrained -- PF2e's own `increaseCondition("grabbed")` carries
  * no origin, and the grab follow-up abilities (Wrestle, Death Roll, Gnaw,
- * Constrict) all need to know who holds whom. One entry per grabber (one
- * grabbed creature at a time is the supported case), on the Combat document
- * so it ends with the fight. `limb` is the body part the grab was made
+ * Constrict) all need to know who holds whom. #1865: a grabber's record is a
+ * list of targets; `single` (the default) keeps today's one-creature rule (a
+ * different target replaces the record), `single: false` adds an entry (or
+ * refreshes the matching one). On the Combat document so it ends with the fight. `limb` is the body part the grab was made
  * with (the Grab rider's Strike), or null (the Grapple action).
  */
-export async function recordGrab(combat, grabber, target, { limb = null, expiresOnGrabberTurn = false, escapeDc = null } = {}) {
-  await storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, escapeDc });
+export async function recordGrab(combat, grabber, target, { limb = null, expiresOnGrabberTurn = false, escapeDc = null, single = true } = {}) {
+  await storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, escapeDc, single });
   if (!combat || !grabber?.id || !target?.id) return;
   // #1030: observers (Liberating Step's grab trigger) run once the record is
   // stored, each isolated; they never change this function's result.
@@ -365,50 +394,57 @@ export function onGrabRecorded(fn) {
   };
 }
 
-async function storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, escapeDc }) {
+async function storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, escapeDc, single = true }) {
   if (!combat || !grabber?.id || !target?.id) return;
   const grabs = readGrabs(combat);
+  const entries = grabEntriesOf(combat, grabber.id);
   // #1038: a grab that ends at the start of the grabber's next turn (Impaling
   // Charge) keeps its expiry when the same grabber re-records it on the same
   // target ("can't Grapple to extend the duration of this grab").
-  const previous = grabs[grabber.id];
-  const keepsExpiry = previous?.targetId === target.id && previous?.expiresOnGrabberTurn === true;
+  const previous = entries.find((e) => e.targetId === target.id);
+  const keepsExpiry = previous?.expiresOnGrabberTurn === true;
   // #1385: a re-Grab of the creature already being carried keeps its carry block.
-  const keepsCarry = previous?.targetId === target.id && previous?.carry;
-  // #1907: grabbing a different creature while carrying the first settles the
-  // old carry block (captive elevation, module-applied Encumbered) before the
-  // new record replaces it; settleCarry isolates each step.
-  if (previous?.carry && previous.targetId !== target.id) await settleCarry(combat, grabber.id, previous);
-  await writeGrabs(combat, {
-    ...grabs,
-    [grabber.id]: {
-      targetId: target.id,
-      targetActorUuid: target.actor?.uuid ?? null,
-      limb: limb ? String(limb).toLowerCase() : null,
-      round: keepsExpiry ? (previous.round ?? 0) : (combat.round ?? 0),
-      ...(expiresOnGrabberTurn || keepsExpiry ? { expiresOnGrabberTurn: true, escapeDc: keepsExpiry ? previous.escapeDc ?? null : escapeDc } : {}),
-      ...(keepsCarry ? { carry: previous.carry } : {}),
-    },
-  });
+  const keepsCarry = previous?.carry;
+  const entry = {
+    targetId: target.id,
+    targetActorUuid: target.actor?.uuid ?? null,
+    limb: limb ? String(limb).toLowerCase() : null,
+    round: keepsExpiry ? (previous.round ?? 0) : (combat.round ?? 0),
+    ...(expiresOnGrabberTurn || keepsExpiry ? { expiresOnGrabberTurn: true, escapeDc: keepsExpiry ? previous.escapeDc ?? null : escapeDc } : {}),
+    ...(keepsCarry ? { carry: previous.carry } : {}),
+  };
+  let next;
+  if (single) {
+    // #1907: grabbing a different creature while carrying the first settles the
+    // old carry block (captive elevation, module-applied Encumbered) before the
+    // new record replaces it; settleCarry isolates each step.
+    next = [entry];
+    const replaced = entries.filter((e) => e.targetId !== target.id);
+    await writeGrabs(combat, withEntries(grabs, grabber.id, next));
+    for (const old of replaced) if (old.carry) await settleCarry(combat, grabber.id, old);
+    return;
+  }
+  next = previous ? entries.map((e) => (e === previous ? entry : e)) : [...entries, entry];
+  await writeGrabs(combat, withEntries(grabs, grabber.id, next));
 }
 
 /**
  * #1385: merges a `carry` block `{ mode, restoreElevation, encumberedApplied, clumsyApplied? }`
- * into `grabberId`'s record: the grabber is carrying the creature along with
+ * into `grabberId`'s entry for `targetId` (default: the first entry): the grabber is carrying the creature along with
  * its moves. `restoreElevation` is the elevation the carried token gets back
  * when the carry ends; `encumberedApplied` says the module (not the actor's
  * own state) put Encumbered on the carrier, so only then is it removed. #1862: `clumsyApplied` `{ slug, value }` is the
  * Clumsy a carry rider added to the captive; it comes off when the record ends.
+ * #1865: `encumbering` marks an entry that itself needs the Encumbered the module applied.
  * No record, no change. Never throws.
  */
-export async function setGrabCarry(combat, grabberId, carry) {
+export async function setGrabCarry(combat, grabberId, carry, { targetId = null } = {}) {
   try {
-    const record = grabRecordOf(combat, grabberId);
-    if (!record) return;
-    await writeGrabs(combat, {
-      ...readGrabs(combat),
-      [grabberId]: { ...record, carry: { ...(record.carry ?? {}), ...carry } },
-    });
+    const entries = grabEntriesOf(combat, grabberId);
+    const entry = targetId == null ? entries[0] : entries.find((e) => e.targetId === targetId);
+    if (!entry) return;
+    const next = entries.map((e) => (e === entry ? { ...entry, carry: { ...(entry.carry ?? {}), ...carry } } : e));
+    await writeGrabs(combat, withEntries(readGrabs(combat), grabberId, next));
   } catch (err) {
     console.error(`${MODULE_ID} | #1385: recording a carry failed:`, err?.message ?? err);
   }
@@ -418,7 +454,9 @@ export async function setGrabCarry(combat, grabberId, carry) {
  * #1385: undoes what a carry did when its grab record ends, every step
  * isolated: the carried token gets its elevation back (unless the captive is
  * the one that left the fight), and Encumbered comes off the carrier when the
- * module applied it. A record without a carry block does nothing.
+ * module applied it. A record without a carry block does nothing. `record` is
+ * the one entry that ended. #1865: Encumbered stays while another entry the grabber still holds
+ * needs it (`carry.encumbering`); when none does, it comes off and the remaining entries' marker is cleared.
  */
 async function settleCarry(combat, grabberId, record, { restoreCaptive = true } = {}) {
   const carry = record?.carry;
@@ -433,8 +471,14 @@ async function settleCarry(combat, grabberId, record, { restoreCaptive = true } 
   }
   if (carry.encumberedApplied) {
     try {
-      const actor = find(grabberId)?.actor;
-      if (actorHasAnyCondition(actor, ["encumbered"])) await actor.decreaseCondition?.("encumbered", { forceRemove: true });
+      const remaining = grabEntriesOf(combat, grabberId);
+      if (!remaining.some((e) => e.carry?.encumbering === true)) {
+        const actor = find(grabberId)?.actor;
+        if (actorHasAnyCondition(actor, ["encumbered"])) await actor.decreaseCondition?.("encumbered", { forceRemove: true });
+        // The marker says the module applied it; it no longer does, so the others stop claiming it.
+        const cleared = remaining.map((e) => (e.carry?.encumberedApplied ? { ...e, carry: { ...e.carry, encumberedApplied: false } } : e));
+        if (cleared.some((e, i) => e !== remaining[i])) await writeGrabs(combat, withEntries(readGrabs(combat), grabberId, cleared));
+      }
     } catch (err) {
       console.error(`${MODULE_ID} | #1385: removing Encumbered failed:`, err?.message ?? err);
     }
@@ -455,33 +499,63 @@ async function settleCarry(combat, grabberId, record, { restoreCaptive = true } 
   }
 }
 
-/** #933: forgets `grabberId`'s grab record (no condition change). */
-export async function clearGrab(combat, grabberId) {
+/** #933: forgets `grabberId`'s grab record (no condition change). #1865: with
+ * `targetId`, only that entry; without, every entry (today's meaning). */
+export async function clearGrab(combat, grabberId, { targetId = null } = {}) {
   const grabs = readGrabs(combat);
   if (!(grabberId in grabs)) return;
-  const { [grabberId]: removed, ...rest } = grabs;
-  await writeGrabs(combat, rest);
-  await settleCarry(combat, grabberId, removed);
+  const entries = grabEntriesOf(combat, grabberId);
+  const removed = targetId == null ? entries : entries.filter((e) => e.targetId === targetId);
+  const kept = entries.filter((e) => !removed.includes(e));
+  if (!removed.length && entries.length) return;
+  await writeGrabs(combat, withEntries(grabs, grabberId, kept));
+  for (const entry of removed) await settleCarry(combat, grabberId, entry);
 }
 
 /** #933: forgets every grab record that involves `combatantId` as grabber
- * or target -- that creature was defeated or left the fight. */
+ * or target -- that creature was defeated or left the fight. #1865: a defeated
+ * carrier loses its whole list; a defeated target only its own entry. */
 export async function clearGrabsInvolving(combat, combatantId) {
   const grabs = readGrabs(combat);
-  const ended = Object.entries(grabs).filter(([grabberId, g]) => grabberId === combatantId || g?.targetId === combatantId);
-  const rest = Object.fromEntries(
-    Object.entries(grabs).filter(([grabberId, g]) => grabberId !== combatantId && g?.targetId !== combatantId),
-  );
-  if (Object.keys(rest).length !== Object.keys(grabs).length) {
-    await writeGrabs(combat, rest);
-    // #1385: a carried grab ends with the fight's loss of either party.
-    for (const [grabberId, g] of ended) await settleCarry(combat, grabberId, g, { restoreCaptive: g?.targetId !== combatantId });
+  let next = grabs;
+  const ended = [];
+  for (const grabberId of Object.keys(grabs)) {
+    const entries = grabEntriesOf(combat, grabberId);
+    const removed = grabberId === combatantId ? entries : entries.filter((e) => e.targetId === combatantId);
+    if (!removed.length && entries.length) continue;
+    next = withEntries(next, grabberId, entries.filter((e) => !removed.includes(e)));
+    for (const entry of removed) ended.push([grabberId, entry]);
   }
+  if (next === grabs) return;
+  await writeGrabs(combat, next);
+  // #1385: a carried grab ends with the fight's loss of either party.
+  for (const [grabberId, entry] of ended) await settleCarry(combat, grabberId, entry, { restoreCaptive: entry?.targetId !== combatantId });
 }
 
-/** #933: the raw grab record for `grabberId`, or null. */
+/** #933: the raw grab record for `grabberId`, or null. #1865: the FIRST entry of
+ * its list (flat-shaped, so every single-grab caller is unchanged);
+ * the list readers are `grabEntriesOf` and `currentGrabTargets`. */
 export function grabRecordOf(combat, grabberId) {
-  return readGrabs(combat)[grabberId] ?? null;
+  return grabEntriesOf(combat, grabberId)[0] ?? null;
+}
+
+/**
+ * #1865: every creature `grabber` really holds right now, `[{ record, target }]`
+ * in list order: the entry's target is in the combat, alive, and still carries
+ * Grabbed/Restrained (a stale entry a cleanup path missed never counts). Empty
+ * when the grabber is defeated or holds nothing.
+ */
+export function currentGrabTargets(combat, grabber) {
+  if (!combat || !grabber || grabber.isDefeated) return [];
+  const combatants = Array.from(combat.combatants ?? []);
+  const live = [];
+  for (const entry of grabEntriesOf(combat, grabber.id)) {
+    const target = combatants.find((c) => c.id === entry.targetId);
+    if (!target || target.isDefeated || !target.actor) continue;
+    if (!actorHasAnyCondition(target.actor, GRAB_CONDITION_SLUGS)) continue;
+    live.push({ record: entry, target });
+  }
+  return live;
 }
 
 /**
@@ -490,32 +564,30 @@ export function grabRecordOf(combat, grabberId) {
  * target left the combat or was defeated, the grabber was defeated, or the
  * target no longer carries Grabbed/Restrained. Every grab follow-up reads
  * through this, so a record a cleanup path missed can never unlock one.
+ * #1865: the first live entry of the list.
  */
 export function currentGrabTarget(combat, grabber) {
-  if (!combat || !grabber || grabber.isDefeated) return null;
-  const record = grabRecordOf(combat, grabber.id);
-  if (!record) return null;
-  const target = Array.from(combat.combatants ?? []).find((c) => c.id === record.targetId);
-  if (!target || target.isDefeated || !target.actor) return null;
-  if (!actorHasAnyCondition(target.actor, GRAB_CONDITION_SLUGS)) return null;
-  return { record, target };
+  return currentGrabTargets(combat, grabber)[0] ?? null;
 }
 
 /**
  * #933: RAW (Player Core, Grapple; the Grab glossary): the creature stays
  * grabbed "unless you move" -- when the grabber moves, the grab ends. Removes
  * the Grabbed/Restrained the module applied and forgets the record. Also the
- * "it releases the creature" of Death Roll's failure. #1385: a carried grab's block is settled by `clearGrab` (elevation restored, module-applied Encumbered removed). Never throws.
+ * "it releases the creature" of Death Roll's failure. #1385: a carried grab's block is settled by `clearGrab` (elevation restored, module-applied Encumbered removed).
+ * #1865: `targetId` releases that creature only; without it every held creature goes (today's meaning). Never throws.
  */
-export async function releaseGrab(combat, grabber) {
+export async function releaseGrab(combat, grabber, { targetId = null } = {}) {
   try {
-    const record = grabRecordOf(combat, grabber?.id);
-    if (!record) return false;
-    const target = Array.from(combat.combatants ?? []).find((c) => c.id === record.targetId);
-    await clearGrab(combat, grabber.id);
-    for (const slug of GRAB_CONDITION_SLUGS) {
-      if (actorHasAnyCondition(target?.actor, [slug])) {
-        await target.actor.decreaseCondition?.(slug, { forceRemove: true });
+    const entries = grabEntriesOf(combat, grabber?.id).filter((e) => targetId == null || e.targetId === targetId);
+    if (!entries.length) return false;
+    for (const entry of entries) {
+      const target = Array.from(combat.combatants ?? []).find((c) => c.id === entry.targetId);
+      await clearGrab(combat, grabber.id, { targetId: entry.targetId });
+      for (const slug of GRAB_CONDITION_SLUGS) {
+        if (actorHasAnyCondition(target?.actor, [slug])) {
+          await target.actor.decreaseCondition?.(slug, { forceRemove: true });
+        }
       }
     }
     return true;
@@ -529,7 +601,8 @@ export async function releaseGrab(combat, grabber) {
  * #933: `deleteItem` hook body -- when a Grabbed/Restrained condition leaves
  * an actor (it Escaped, the GM removed it, a release), every grab record
  * that targets that actor in any combat is forgotten, unless the actor still
- * carries the other grab condition. Active GM only (`isGm`). Never throws.
+ * carries the other grab condition. Active GM only (`isGm`). #1865: only the entry
+ * naming that actor goes; a grabber's other captives stay held. Never throws.
  */
 export async function handleGrabConditionRemoved(item, { combats = [], isGm = true } = {}) {
   try {
@@ -538,12 +611,13 @@ export async function handleGrabConditionRemoved(item, { combats = [], isGm = tr
     const actor = item.actor ?? item.parent;
     if (!actor || actorHasAnyCondition(actor, GRAB_CONDITION_SLUGS)) return;
     for (const combat of combats) {
-      const grabs = readGrabs(combat);
-      for (const [grabberId, record] of Object.entries(grabs)) {
-        const target = Array.from(combat.combatants ?? []).find((c) => c.id === record?.targetId);
-        const sameActor =
-          (record?.targetActorUuid && record.targetActorUuid === actor.uuid) || target?.actor === actor;
-        if (sameActor) await clearGrab(combat, grabberId);
+      for (const grabberId of Object.keys(readGrabs(combat))) {
+        for (const record of grabEntriesOf(combat, grabberId)) {
+          const target = Array.from(combat.combatants ?? []).find((c) => c.id === record?.targetId);
+          const sameActor =
+            (record?.targetActorUuid && record.targetActorUuid === actor.uuid) || target?.actor === actor;
+          if (sameActor) await clearGrab(combat, grabberId, { targetId: record.targetId });
+        }
       }
     }
   } catch (err) {

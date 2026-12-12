@@ -51,8 +51,15 @@ export async function applyGrabOnHit(combat, combatant, target, outcome, plan, d
  * then (Impaling Charge): releases it (the Grabbed condition included).
  * Never throws. `deps.grabRecordOf` / `deps.releaseGrab` are required.
  */
-export async function releaseExpiredGrab(combat, combatant, { grabRecordOf, releaseGrab }) {
+export async function releaseExpiredGrab(combat, combatant, { grabRecordOf, releaseGrab, grabEntriesOf }) {
   try {
+    // #1865: a grabber may hold several creatures; each expiring entry is released on its own.
+    if (typeof grabEntriesOf === "function") {
+      const expired = grabEntriesOf(combat, combatant?.id).filter((e) => e?.expiresOnGrabberTurn && (e.round ?? 0) < (combat?.round ?? 0));
+      let any = false;
+      for (const e of expired) any = (await releaseGrab(combat, combatant, { targetId: e.targetId })) || any;
+      return any;
+    }
     const record = grabRecordOf(combat, combatant?.id);
     if (!record?.expiresOnGrabberTurn) return false;
     if ((record.round ?? 0) >= (combat?.round ?? 0)) return false;

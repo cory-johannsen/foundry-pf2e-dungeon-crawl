@@ -263,6 +263,8 @@ import {
   recordGrab,
   clearGrabsInvolving,
   currentGrabTarget,
+  currentGrabTargets,
+  grabEntriesOf,
   releaseGrab,
   setGrabCarry,
   grabRecordOf,
@@ -6118,13 +6120,23 @@ const IMMOBILIZING_CONDITION_SLUGS = Object.freeze(["grabbed", "restrained", "im
 
 /** #1030: the grab record (plus its `grabberId`) holding `ally`, preferring
  * `preferGrabberId`'s own record, or null. */
-function grabHolding(combat, ally, preferGrabberId = null) {
+export function grabHolding(combat, ally, preferGrabberId = null) {
+  // #1865: a grabber holds a list of targets; the entry naming `ally` is the one that holds it.
   const grabs = combat?.getFlag?.(MODULE_ID, "grabs");
   if (!grabs || typeof grabs !== "object") return null;
-  const preferred = preferGrabberId ? grabs[preferGrabberId] : null;
-  if (preferred?.targetId === ally.id) return { ...preferred, grabberId: preferGrabberId };
-  const hit = Object.entries(grabs).find(([, g]) => g?.targetId === ally.id);
-  return hit ? { ...hit[1], grabberId: hit[0] } : null;
+  const entryFor = (grabberId) => grabEntriesOf(combat, grabberId).find((e) => e.targetId === ally.id);
+  const preferred = preferGrabberId ? entryFor(preferGrabberId) : null;
+  if (preferred) return { ...preferred, grabberId: preferGrabberId };
+  for (const grabberId of Object.keys(grabs)) {
+    const hit = entryFor(grabberId);
+    if (hit) return { ...hit, grabberId };
+  }
+  return null;
+}
+
+/** #1865: the limb (body part) `grabberId` holds `targetId` with, or null. */
+export function grabLimbOf(combat, grabberId, targetId) {
+  return grabEntriesOf(combat, grabberId).find((e) => e.targetId === targetId)?.limb ?? null;
 }
 
 /**
@@ -6178,7 +6190,7 @@ export async function attemptEscapeFromGrab(combat, ally, grab, deps = {}) {
       outcome = game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
     }
     if (outcome === "success" || outcome === "criticalSuccess") {
-      await releaseGrab(combat, { id: grab.grabberId });
+      await releaseGrab(combat, { id: grab.grabberId }, { targetId: ally.id }); // #1865: only this captive
       return { freed: true, text: `${ally.name} Escapes (${best.slug} vs DC ${dc}, ${outcome}).` };
     }
     return { freed: false, text: `${ally.name} fails to break free (${best.slug} vs DC ${dc}, ${outcome ?? "no result"}); still grabbed.` };
@@ -6375,7 +6387,7 @@ export function registerNpcGrabReactions() {
     if (answered.size > 200) answered.clear();
     answered.add(key);
     try {
-      const limb = combat.getFlag?.(MODULE_ID, "grabs")?.[grabber.id]?.limb ?? null;
+      const limb = grabLimbOf(combat, grabber.id, target.id); // #1865: the entry for this target
       const options = [...collectGrabReactorOptions(combat, grabber, target, limb), ...(await collectFastSwallowOptions(combat, grabber, target, limb))];
       if (!options.length) return;
       await resolveReactions(combat, { trigger: "reactorGrabs", mover: target, options }, (chosen, decision) =>
@@ -8422,8 +8434,9 @@ export function heldCreaturesOf(combat, combatantId) {
     .filter(([, r]) => r?.swallowerId === combatantId)
     .map(([id]) => combatantById(combat, id))
     .filter(Boolean);
-  const grab = holder ? currentGrabTarget(combat, holder) : null;
-  return { swallowed, grabbed: grab?.target ? [grab.target] : [] };
+  // #1865: every creature the holder grabs, not just the first.
+  const grabbed = holder ? currentGrabTargets(combat, holder).map((g) => g.target) : [];
+  return { swallowed, grabbed };
 }
 
 /** #1700: `{ rank, cantrip }` of the spell a cast candidate names, or null when it cannot be read. */
@@ -17354,7 +17367,7 @@ const CARRY_MODE_OF = Object.freeze({ land: "stride", stride: "stride", fly: "fl
 /** Loads the reviewed carry table, but only when `combatant` really holds a
  * grab (nothing to decide otherwise), so a scene without grabs never fetches it. */
 async function ensureCarryTable(combat, combatant) {
-  if (currentGrabTarget(combat, combatant)) await loadCarryTable();
+  if (currentGrabTargets(combat, combatant).length) await loadCarryTable();
 }
 
 /**
@@ -17365,22 +17378,38 @@ async function ensureCarryTable(combat, combatant) {
  * creature that cannot Fly (Predatory Grab). Sync: the table must be loaded.
  */
 function carryPlanFor(combat, combatant, mode) {
-  const grab = currentGrabTarget(combat, combatant);
-  if (!grab) return null;
+  const live = currentGrabTargets(combat, combatant);
+  if (!live.length) return null;
   const key = CARRY_MODE_OF[mode];
-  if (!key) return { grab, key: null, allowance: { carry: false, reason: `a ${mode} move cannot carry` }, blocked: false };
+  if (!key) return { grab: live[0], grabs: live.map((grab) => ({ grab, allowance: { carry: false, reason: `a ${mode} move cannot carry` } })), key: null, allowance: { carry: false, reason: `a ${mode} move cannot carry` }, blocked: false };
   const table = getCarryTable();
-  const targetActor = grab.target.actor;
-  const allowance = carryAllowance({ actor: combatant.actor, grabRecord: grab.record, targetActor, mode: key, table });
-  const blocked = key === "fly" && carryForbidsFly({ actor: combatant.actor, targetActor, table });
-  return { grab, key, allowance, blocked };
+  // #1865: each held creature is judged on its own (its size and grab condition); the plan names
+  // them all, and the single-creature fields (`grab`, `allowance`) are the first one the ability
+  // permits (else the first held), with the lowest Speed fraction and any Encumbered of the permitted ones.
+  const grabs = live.map((grab) => ({
+    grab,
+    allowance: carryAllowance({ actor: combatant.actor, grabRecord: grab.record, targetActor: grab.target.actor, mode: key, table }),
+  }));
+  const permitted = grabs.filter((g) => g.allowance.carry);
+  const lead = permitted[0] ?? grabs[0];
+  const allowance = permitted.length
+    ? {
+        ...lead.allowance,
+        speedFraction: Math.min(...permitted.map((g) => g.allowance.speedFraction)),
+        encumbered: permitted.some((g) => g.allowance.encumbered),
+      }
+    : lead.allowance;
+  const blocked = key === "fly" && grabs.some((g) => carryForbidsFly({ actor: combatant.actor, targetActor: g.grab.target.actor, table }));
+  return { grab: lead.grab, grabs, key, allowance, blocked };
 }
 
 /** Whom a plain Stride of `combatant` would bring along (the captive's name),
  * or null: no live grab, no permitting carry ability, or a blocked move. */
 function carriedNameFor(combat, combatant, mode = "land") {
   const cp = carryPlanFor(combat, combatant, mode);
-  return cp && cp.allowance.carry && !cp.blocked ? cp.grab.target.name ?? "the captive" : null;
+  if (!cp || !cp.allowance.carry || cp.blocked) return null;
+  // #1865: every creature the move brings along, by name.
+  return cp.grabs.filter((g) => g.allowance.carry).map((g) => g.grab.target.name ?? "the captive").join(", ");
 }
 
 /**
@@ -17391,7 +17420,7 @@ function carriedNameFor(combat, combatant, mode = "land") {
  * The Speed fraction is not part of the plan: carryCappedBudget applies it.
  */
 function carryActionDescriptor(combat, combatant, item) {
-  if (!item || !currentGrabTarget(combat, combatant)) return null;
+  if (!item || !currentGrabTargets(combat, combatant).length) return null; // #1865
   const actionType = item.system?.actionType?.value;
   if (actionType && actionType !== "action") return null;
   const hash = descriptionHash(item.system?.description?.value);
@@ -17493,8 +17522,12 @@ export async function beginCarryOrRelease(combat, combatant, mode, { speedSquare
     await ensureCarryTable(combat, combatant);
     const cp = carryPlanFor(combat, combatant, mode);
     if (!cp?.allowance.carry) return await release();
-    const { grab, key, allowance } = cp;
-    const prior = grab.record.carry ?? {};
+    const { key, allowance } = cp;
+    // #1865: a creature the ability does not permit is released as a plain move releases it (RAW: the
+    // grab ends when the grabber moves away); the permitted ones stay held and come along.
+    const carried = cp.grabs.filter((g) => g.allowance.carry);
+    for (const g of cp.grabs) if (!g.allowance.carry) await releaseGrab(combat, combatant, { targetId: g.grab.target.id });
+    const prior = grabEntriesOf(combat, combatant.id).find((e) => e.carry?.encumberedApplied === true)?.carry ?? {};
     let encumberedApplied = prior.encumberedApplied === true;
     const alreadyEncumbered = Array.from(combatant.actor?.conditions ?? []).some((c) => c?.slug === "encumbered");
     if (allowance.encumbered && !encumberedApplied && !alreadyEncumbered) {
@@ -17505,8 +17538,11 @@ export async function beginCarryOrRelease(combat, combatant, mode, { speedSquare
         console.error(`${MODULE_ID} | #1385: applying Encumbered failed:`, err?.message ?? err);
       }
     }
-    const restoreElevation = Number.isFinite(prior.restoreElevation) ? prior.restoreElevation : Number(grab.target.token?.elevation) || 0;
-    await setGrabCarry(combat, combatant.id, { mode: key, restoreElevation, encumberedApplied });
+    for (const { grab, allowance: own } of carried) {
+      const before = grab.record.carry ?? {};
+      const restoreElevation = Number.isFinite(before.restoreElevation) ? before.restoreElevation : Number(grab.target.token?.elevation) || 0;
+      await setGrabCarry(combat, combatant.id, { mode: key, restoreElevation, encumberedApplied, encumbering: own.encumbered === true }, { targetId: grab.target.id });
+    }
     const maxSquares = speedSquares != null && allowance.speedFraction < 1 ? Math.floor(speedSquares * allowance.speedFraction) : null;
     return { carrying: true, maxSquares };
   } catch (err) {
@@ -17527,59 +17563,84 @@ export async function beginCarryOrRelease(combat, combatant, mode, { speedSquare
  * left alone. Returns `{ placed, released }`; never throws.
  */
 export async function finishCarry(combat, combatant, { start = null, gridSize = combat?.scene?.grid?.size ?? 100 } = {}) {
-  let record = null;
-  const release = async (why) => {
-    await releaseGrab(combat, combatant);
-    if (why) {
-      try {
-        await whisperGmContent(`<p><strong>${combatant?.name ?? "A creature"}</strong>: ${why}</p>`);
-      } catch (err) {
-        console.error(`${MODULE_ID} | #1385: posting the GM note failed:`, err?.message ?? err);
-      }
+  const note = async (why) => {
+    if (!why) return;
+    try {
+      await whisperGmContent(`<p><strong>${combatant?.name ?? "A creature"}</strong>: ${why}</p>`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1385: posting the GM note failed:`, err?.message ?? err);
     }
-    return { placed: false, released: true };
   };
+  // #1865: a creature that cannot be set down is released on its own; the others are still placed.
+  const releaseOne = async (targetId, why) => {
+    await releaseGrab(combat, combatant, { targetId });
+    await note(why);
+  };
+  let placed = false;
+  let released = false;
   try {
-    record = grabRecordOf(combat, combatant?.id);
-    if (!record?.carry) return { placed: false, released: false };
-    if (combatant.isDefeated) return await release(null);
-    const captive = Array.from(combat.combatants ?? []).find((c) => c.id === record.targetId);
-    if (!captive?.token || captive.isDefeated) return await release(null);
+    const carried = grabEntriesOf(combat, combatant?.id).filter((e) => e.carry);
+    if (!carried.length) return { placed: false, released: false };
+    if (combatant.isDefeated) {
+      await releaseGrab(combat, combatant);
+      return { placed: false, released: true };
+    }
     const carrierFp = footprint(combatant.token, gridSize);
-    const carriedFp = footprint(captive.token, gridSize);
     const occupants = otherCombatantFootprints(combat, combatant, gridSize);
-    const own = occupants.findIndex((f) => f.gx === carriedFp.gx && f.gy === carriedFp.gy && f.gw === carriedFp.gw && f.gh === carriedFp.gh);
-    if (own >= 0) occupants.splice(own, 1);
     const bounds = sceneBounds(combat, gridSize);
     const wallBlocked = sceneWallBlockedEdges(combat);
-    const isForbidden = forbiddenCellChecker(combat, captive.token); // #1843
     const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
-    const isFree = (cell, { w, h }) => {
-      if (bounds && (cell.gx < bounds.gx0 || cell.gy < bounds.gy0 || cell.gx + w - 1 > bounds.gx1 || cell.gy + h - 1 > bounds.gy1)) return false;
-      if (cellOccupied(cell, occupants, { gw: w, gh: h })) return false;
-      if (isForbidden?.(cell, { gw: w, gh: h })) return false;
-      // The two nearest squares of the carrier and the placed token: no wall between them.
-      const a = { gx: clamp(cell.gx, carrierFp.gx, carrierFp.gx + carrierFp.gw - 1), gy: clamp(cell.gy, carrierFp.gy, carrierFp.gy + carrierFp.gh - 1) };
-      const b = { gx: clamp(a.gx, cell.gx, cell.gx + w - 1), gy: clamp(a.gy, cell.gy, cell.gy + h - 1) };
-      return !wallBlocked(a, b);
-    };
-    const dest = carryDestination({
-      carrierCell: start ?? { gx: carrierFp.gx, gy: carrierFp.gy },
-      carrierFootprint: { gx: carrierFp.gx, gy: carrierFp.gy, w: carrierFp.gw, h: carrierFp.gh },
-      carriedFootprint: { w: carriedFp.gw, h: carriedFp.gh },
-      isFree,
-    });
-    if (!dest) return await release(`no open square beside it to set ${captive.name ?? "the carried creature"} down, so the grab is released.`);
-    try {
-      await captive.token.update(
-        { x: dest.gx * gridSize, y: dest.gy * gridSize, elevation: Number(combatant.token.elevation) || 0 },
-        { teleport: true },
-      );
-    } catch (err) {
-      console.error(`${MODULE_ID} | #1385: placing the carried token failed:`, err?.message ?? err);
-      return await release(`could not place ${captive.name ?? "the carried creature"} beside it, so the grab is released.`);
+    for (const entry of carried) {
+      const captive = Array.from(combat.combatants ?? []).find((c) => c.id === entry.targetId);
+      if (!captive?.token || captive.isDefeated) {
+        await releaseOne(entry.targetId, null);
+        released = true;
+        continue;
+      }
+      const name = captive.name ?? "the carried creature";
+      const carriedFp = footprint(captive.token, gridSize);
+      // The captive's own square is free for it (it may land beside where it was); every square given
+      // to an earlier captive below stays taken.
+      const own = occupants.findIndex((f) => f.gx === carriedFp.gx && f.gy === carriedFp.gy && f.gw === carriedFp.gw && f.gh === carriedFp.gh);
+      const taken = occupants.filter((_, i) => i !== own);
+      const isForbidden = forbiddenCellChecker(combat, captive.token); // #1843
+      const isFree = (cell, { w, h }) => {
+        if (bounds && (cell.gx < bounds.gx0 || cell.gy < bounds.gy0 || cell.gx + w - 1 > bounds.gx1 || cell.gy + h - 1 > bounds.gy1)) return false;
+        if (cellOccupied(cell, taken, { gw: w, gh: h })) return false;
+        if (isForbidden?.(cell, { gw: w, gh: h })) return false;
+        // The two nearest squares of the carrier and the placed token: no wall between them.
+        const a = { gx: clamp(cell.gx, carrierFp.gx, carrierFp.gx + carrierFp.gw - 1), gy: clamp(cell.gy, carrierFp.gy, carrierFp.gy + carrierFp.gh - 1) };
+        const b = { gx: clamp(a.gx, cell.gx, cell.gx + w - 1), gy: clamp(a.gy, cell.gy, cell.gy + h - 1) };
+        return !wallBlocked(a, b);
+      };
+      const dest = carryDestination({
+        carrierCell: start ?? { gx: carrierFp.gx, gy: carrierFp.gy },
+        carrierFootprint: { gx: carrierFp.gx, gy: carrierFp.gy, w: carrierFp.gw, h: carrierFp.gh },
+        carriedFootprint: { w: carriedFp.gw, h: carriedFp.gh },
+        isFree,
+      });
+      if (!dest) {
+        await releaseOne(entry.targetId, `no open square beside it to set ${name} down, so the grab is released.`);
+        released = true;
+        continue;
+      }
+      try {
+        await captive.token.update(
+          { x: dest.gx * gridSize, y: dest.gy * gridSize, elevation: Number(combatant.token.elevation) || 0 },
+          { teleport: true },
+        );
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1385: placing the carried token failed:`, err?.message ?? err);
+        await releaseOne(entry.targetId, `could not place ${name} beside it, so the grab is released.`);
+        released = true;
+        continue;
+      }
+      // The captive moved: its old square opens (it is not in `occupants` any more) and its new one is taken.
+      if (own >= 0) occupants.splice(own, 1);
+      occupants.push({ gx: dest.gx, gy: dest.gy, gw: carriedFp.gw, gh: carriedFp.gh });
+      placed = true;
     }
-    return { placed: true, released: false };
+    return { placed, released };
   } catch (err) {
     console.error(`${MODULE_ID} | #1385: finishing a carry failed:`, err?.message ?? err);
     try {
@@ -19243,7 +19304,7 @@ async function executeStrideStrikeChain(combat, combatant, planned, plan, result
 export async function expireImpalingGrabs(combat) {
   if (!isActiveGmClient()) return;
   const combatant = combat?.combatant;
-  if (combatant) await releaseExpiredGrab(combat, combatant, { grabRecordOf, releaseGrab });
+  if (combatant) await releaseExpiredGrab(combat, combatant, { grabRecordOf, releaseGrab, grabEntriesOf });
 }
 
 /** A combatant's display name by id (report lines). */

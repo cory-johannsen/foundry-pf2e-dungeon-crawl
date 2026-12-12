@@ -411,3 +411,43 @@ describe("the Clumsy a carry rider applied comes off with the grab (#1862)", () 
     spy.mockRestore();
   });
 });
+
+describe("Clumsy removal is per target with several captives (#1865)", () => {
+  function clumsyCaptive(id, clumsy) {
+    const c = combatant(id, { conditions: ["restrained"] });
+    c.actor.conditions = [{ slug: "restrained" }, { slug: "clumsy", value: clumsy }];
+    c.actor.getCondition = (slug) => c.actor.conditions.find((x) => x.slug === slug) ?? null;
+    c.actor.decreaseCondition = vi.fn(async function (slug, opts = {}) {
+      const have = this.conditions.find((x) => x.slug === slug);
+      if (!have) return;
+      if (opts.forceRemove || have.value == null || have.value <= 1) this.conditions = this.conditions.filter((x) => x !== have);
+      else have.value -= 1;
+    });
+    return c;
+  }
+  const clumsyOf = (c) => c.actor.conditions.find((x) => x.slug === "clumsy")?.value ?? 0;
+  async function two() {
+    const sorvuth = combatant("sorvuth");
+    const [a, b] = [clumsyCaptive("a", 2), clumsyCaptive("b", 3)];
+    const combat = makeCombat([sorvuth, a, b]);
+    await recordGrab(combat, sorvuth, a, { single: false });
+    await recordGrab(combat, sorvuth, b, { single: false });
+    await setGrabCarry(combat, "sorvuth", { mode: "stride", restoreElevation: 0, clumsyApplied: { slug: "clumsy", value: 2 } }, { targetId: "a" });
+    await setGrabCarry(combat, "sorvuth", { mode: "stride", restoreElevation: 0, clumsyApplied: { slug: "clumsy", value: 3 } }, { targetId: "b" });
+    return { sorvuth, a, b, combat };
+  }
+
+  it("releasing one captive removes only its Clumsy", async () => {
+    const { sorvuth, a, b, combat } = await two();
+    await releaseGrab(combat, sorvuth, { targetId: "a" });
+    expect(clumsyOf(a)).toBe(0);
+    expect(clumsyOf(b)).toBe(3);
+  });
+
+  it("the carrier's defeat removes every captive's Clumsy", async () => {
+    const { a, b, combat } = await two();
+    await clearGrabsInvolving(combat, "sorvuth");
+    expect(clumsyOf(a)).toBe(0);
+    expect(clumsyOf(b)).toBe(0);
+  });
+});
