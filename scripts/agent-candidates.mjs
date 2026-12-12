@@ -9,7 +9,7 @@
  */
 
 import { buildNpcSummonCandidates } from "./npc-summon-vocabulary.mjs";
-import { applyPendingSpellshape, isSpellCandidate, modificationExecutable, pendingRecord, widenSpellRanges } from './spellshape-pending.mjs';
+import { applyPendingSpellshape, modificationExecutable, pendingRecord, widenSpellRanges } from './spellshape-pending.mjs';
 
 export const MAX_ACTIONS_PER_TURN = 3;
 export const AGENT_MELEE_REACH_SQUARES = 1;
@@ -2091,9 +2091,10 @@ export function applyCandidateToTurnState(turnState, candidate) {
   // #1686: any action with the attack trait (a Strike, a spell attack, an attack-trait maneuver, a Strike-plus
   // ability, anything that made attacks) ends "no attack action yet this turn".
   if (turnState.attackActionUsed || isAttackCandidate(candidate) || candidate.attacks > 0 || candidate.traits?.includes('attack')) next.attackActionUsed = true;
-  // #1120: a spellshape feat sets the pending record; any spell cast spends it.
+  // #1120: a spellshape feat sets the pending record; any spell cast spends it. #2190: any OTHER action wastes it
+  // (the Spellshape trait: "any action (including free actions and reactions) other than casting a spell").
   if (candidate.type === 'feat' && candidate.kind === 'spellshape') next.pendingSpellshape = pendingRecord(candidate, turnState, MAX_ACTIONS_PER_TURN);
-  else if (turnState.pendingSpellshape && isSpellCandidate(candidate)) next.pendingSpellshape = null;
+  else if (turnState.pendingSpellshape) next.pendingSpellshape = null;
   // #983: a command is issued once per minion per turn.
   if (candidate.type === "commandMinion") next.commanded = [...(turnState.commanded ?? []), ...(candidate.minionIds ?? [])];
   if (candidate.type === 'feat' || candidate.type === 'npcMove' || candidate.type === 'npcStrike' || candidate.type === 'npcSelf') {

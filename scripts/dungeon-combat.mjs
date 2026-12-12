@@ -314,7 +314,7 @@ import {
 } from "./feat-effect-choices.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 import { parseTargetedFeat, summarizeTargetedFeat, OFF_GUARD_CONDITION_UUID } from "./feat-action-shapes.mjs";
-import { applyModificationToCast, describeModification, readyRange, sameModification, spellshapeCastFailed, spellshapeHistory, widenSpellRanges } from "./spellshape-state.mjs";
+import { applyModificationToCast, consumeSpellshape, describeModification, readyRange, reactionWastesSpellshape, sameModification, spellshapeCastFailed, spellshapeHistory, widenSpellRanges } from "./spellshape-state.mjs";
 import { mythicSpendLevels } from "./feat-action-allowlist.mjs";
 import {
   KINETIC_SLUGS,
@@ -4671,6 +4671,11 @@ export async function resolveReactions(
       const result = await execute(chosen, decision);
       ran.push({ ...chosen, decision, result });
       if (result?.disrupted) disruptedAt = Math.min(disruptedAt, chosen.ctx?.triggerIndex ?? 0);
+      // #2190: a reaction on the caster's own turn wastes a pending spellshape
+      if (reactionWastesSpellshape({ currentCombatantId: combat.combatant?.id, reactorId: reactor.id, free: chosen.def?.free })) {
+        const turnState = getAgentTurnState(combat, reactor.id);
+        if (turnState?.pendingSpellshape) await setAgentTurnState(combat, reactor.id, consumeSpellshape(turnState));
+      }
     } catch (err) {
       console.error(`${MODULE_ID} | #931: resolving ${reactor.name}'s reaction failed:`, err?.message ?? err);
     }

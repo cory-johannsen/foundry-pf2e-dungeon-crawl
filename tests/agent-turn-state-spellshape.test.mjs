@@ -66,9 +66,9 @@ describe("pendingSpellshape turn state (#1120)", () => {
     expect(getAgentTurnState(combat, "caster").pendingSpellshape).toBeNull();
   });
 
-  it("ending the turn clears an unused record in the pure transition (and spending actions keeps it)", () => {
+  it("ending the turn or taking any other action clears an unused record in the pure transition", () => {
     const ts = { ...initAgentTurnState(), pendingSpellshape: RECORD };
     expect(applyCandidateToTurnState(ts, { type: "endTurn", cost: 0 }).pendingSpellshape).toBeNull();
-    expect(applyCandidateToTurnState(ts, { type: "stride", cost: 1 }).pendingSpellshape).toEqual(RECORD);
+    expect(applyCandidateToTurnState(ts, { type: "stride", cost: 1 }).pendingSpellshape).toBeNull();
   });
 });
