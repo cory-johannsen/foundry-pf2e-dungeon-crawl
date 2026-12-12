@@ -48,9 +48,10 @@ export const MYTHIC_POOL_MAX = 3;
  */
 export const FEAT_ALLOWLIST = {
   kineticist: new Set([]),
-  // #1120: Dizzying Spell is the only owner-approved spellshape (Reach Spell and
-  // every kinetic impulse stay out). Its reviewed modification is in FEAT_STATE_META.
-  caster: new Set(["dizzying-spell"]),
+  // #1120: Dizzying Spell is an owner-approved spellshape; #1856 adds Reach Spell once the
+  // extendRange executor shipped (every kinetic impulse stays out). Their reviewed
+  // modifications are in FEAT_STATE_META.
+  caster: new Set(["dizzying-spell", "reach-spell"]),
   ancestrySkill: new Set([]),
   // #997: magus and gunslinger feats. Empty: all 88 audited feats fail the shapes
   // (Spellstrike/firearm state is not modeled; follow-up machinery is a new ticket).
@@ -65,9 +66,12 @@ export const FEAT_ALLOWLIST = {
  * (spellshape-state.mjs) is what an allowlisted spellshape sets as the pending
  * record. A slug is only admitted to FEAT_ALLOWLIST with metadata after the owner
  * approves it from the audit's parses-with-state / parses-with-modification rows.
- * Today only Dizzying Spell is approved (owner decision on #1120): the next Cast a
+ * Today Dizzying Spell (owner decision on #1120) and Reach Spell (#1856) are approved. Dizzying Spell: the next Cast a
  * Spell that needs a Will save and targets a single creature leaves a failed target
- * Stupefied 2 for 1 round (Stupefied 3 on a critical failure). No kinetic impulse is
+ * Stupefied 2 for 1 round (Stupefied 3 on a critical failure). Reach Spell: the next Cast a
+ * Spell that has a range gains +30 feet of range, and a touch spell becomes 30 feet
+ * (extendRange; the text pin is parseTargetedFeat re-classifying the live feat text
+ * against this modification, so a reworded feat disables the entry). No kinetic impulse is
  * approved; the kinetic machinery is tested against fixture slugs only.
  */
 export const FEAT_STATE_META = {
@@ -78,6 +82,10 @@ export const FEAT_STATE_META = {
       onFailure: { slug: "stupefied", value: 2, durationRounds: 1 },
       onCriticalFailure: { slug: "stupefied", value: 3, durationRounds: 1 },
     },
+  },
+  // #1856: exactly what classifySpellshape reduces the pf2e 8.7.2 Reach Spell text to.
+  "reach-spell": {
+    modification: { kind: "extendRange", feet: 30, touchFeet: 30, appliesTo: { hasRange: true } },
   },
 };
 

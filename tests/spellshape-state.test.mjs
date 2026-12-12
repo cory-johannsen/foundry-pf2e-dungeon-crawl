@@ -168,9 +168,9 @@ const shape = (slug, text, traits = ["wizard", "concentrate", "spellshape"]) => 
 afterEach(() => { FEAT_ALLOWLIST.caster.delete("test-dizzy"); delete FEAT_STATE_META["test-dizzy"]; FEAT_ALLOWLIST.caster.delete("test-reach"); delete FEAT_STATE_META["test-reach"]; });
 
 describe("spellshape descriptor (explainTargetedFeat)", () => {
-  it("ships only Dizzying Spell (#1120) and a non-allowlisted spellshape is never offered", () => {
-    expect(Object.keys(FEAT_STATE_META)).toEqual(["dizzying-spell"]);
-    expect([...FEAT_ALLOWLIST.caster]).toEqual(["dizzying-spell"]);
+  it("ships only Dizzying Spell (#1120) and Reach Spell (#1856); a non-allowlisted spellshape is never offered", () => {
+    expect(Object.keys(FEAT_STATE_META).sort()).toEqual(["dizzying-spell", "reach-spell"]);
+    expect([...FEAT_ALLOWLIST.caster].sort()).toEqual(["dizzying-spell", "reach-spell"]);
     expect(parseTargetedFeat(shape("test-dizzy", DIZZY_TEXT))).toBeNull();
   });
   it("an allowlisted spellshape whose reviewed modification matches its text parses to a spellshape descriptor", () => {
