@@ -2,25 +2,28 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 9, partial: 42, unsupported: 35, noMechanicalOutcome: 2
+Counts: override: 12, partial: 39, unsupported: 35, noMechanicalOutcome: 2
 
 Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## override (9)
+## override (12)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
 | Rapid Recharge | rapid-recharge | free |  | shape: spellstrike:rapidRecharge |
 | Cascading Ray | cascading-ray | 1 |  | shape: spellstrike:cascadingRay |
 | Reloading Strike | reloading-strike | 1 |  | shape: gunslinger:reloadingStrike |
+| Risky Reload | risky-reload | 1 |  | shape: gunslinger:riskyReload |
 | Running Reload | running-reload | 1 |  | shape: gunslinger:runningReload |
 | Warning Shot | warning-shot | 1 |  | shape: gunslinger:warningShot |
 | Distracting Spellstrike | distracting-spellstrike | 2 |  | shape: spellstrike:distracting |
 | Lunging Spellstrike | lunging-spellstrike | 2 |  | shape: spellstrike:lunging |
 | Phalanx Breaker | phalanx-breaker | 2 |  | shape: gunslinger:phalanxBreaker |
+| Scatter Blast | scatter-blast | 2 |  | shape: gunslinger:scatterBlast |
+| Final Shot | final-shot | 3 |  | shape: gunslinger:finalShot |
 | Spell Swipe | spell-swipe | 3 |  | shape: spellstrike:spellSwipe |
 
-## partial (42)
+## partial (39)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -33,7 +36,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Finish The Job | finish-the-job | 1 |  | requirement outside the closed set |
 | Ostentatious Reload | ostentatious-reload | 1 |  | requirement outside the closed set |
 | Pistol Twirl | pistol-twirl | 1 |  | requirement outside the closed set |
-| Risky Reload | risky-reload | 1 |  | requirement outside the closed set |
 | Seize an Advantage | seize-an-advantage | 1 |  | requirement outside the closed set |
 | Shattering Shot | shattering-shot | 1 |  | requirement outside the closed set |
 | Stab and Blast | stab-and-blast | 1 |  | requirement outside the closed set |
@@ -53,7 +55,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Penetrating Fire | penetrating-fire | 2 |  | requirement outside the closed set |
 | Rebounding Assault | rebounding-assault | 2 |  | requirement outside the closed set |
 | Recharging Flurry | recharging-flurry | 2 |  | requirement outside the closed set |
-| Scatter Blast | scatter-blast | 2 |  | requirement outside the closed set |
 | Shattering Spellstrike | shattering-spellstrike | 2 |  | requirement outside the closed set |
 | Siegebreaker | siegebreaker | 2 |  | requirement outside the closed set |
 | Smoke Curtain | smoke-curtain | 2 |  | requirement outside the closed set |
@@ -63,7 +64,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Twin Shot Knockdown | twin-shot-knockdown | 2 |  | requirement outside the closed set |
 | Unsheathing the Sword-Light | unsheathing-the-sword-light | 2 |  | requirement outside the closed set |
 | Dispelling Spellstrike | dispelling-spellstrike | 3 |  | requirement outside the closed set |
-| Final Shot | final-shot | 3 |  | requirement outside the closed set |
 | Spinning Crush | spinning-crush | 3 |  | requirement outside the closed set |
 | Whirlwind Spell | whirlwind-spell | 3 |  | requirement outside the closed set |
 

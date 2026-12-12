@@ -87,6 +87,12 @@ describe("generalized feat-population audit (#999)", () => {
     }
   });
 
+  it("Trick Shot stays unmodelled (#1876: only Risky Reload, Final Shot and Scatter Blast of the misfire group are reviewed)", () => {
+    const trick = FIXTURES["magus-gunslinger"].entries.find((r) => r.slug === "trick-shot");
+    expect(trick).toBeTruthy();
+    expect(trick.outcome).not.toBe("override");
+  });
+
   it("a Gunslinger feat whose text drifted from its pinned verifiedText falls back to the ordinary classification (#1390)", () => {
     const real = FIXTURES["magus-gunslinger"].entries.find((r) => r.slug === "phalanx-breaker");
     expect(classifyEntry(real, "magus-gunslinger").outcome).toBe("override");

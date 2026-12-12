@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import {
   ammoCapacity,
   ammoLoaded,
@@ -212,5 +212,70 @@ describe("firearmFacts", () => {
   });
   it("is closed-world: no actor is no wielded weapons", () => {
     expect(firearmFacts(null)).toEqual({ wielded: [] });
+  });
+});
+
+// ---- #1876: the misfire rule gate, the jam flag and black powder ----
+import { MISFIRE_RULE, validateMisfireRule, misfireRulePinned, misfireOutcome, setMisfireRule, isJammed, firearmFunctional, blackPowderCount, scatterFeet } from "../scripts/firearm-state.mjs";
+
+describe("the misfire rule (#1876)", () => {
+  afterEach(() => setMisfireRule(null));
+  it("ships pinned with the owner's verbatim text and the jam effect", () => {
+    expect(MISFIRE_RULE).toMatchObject({ pinned: true, reviewer: "owner", flatCheckDc: null, effect: "jam" });
+    expect(MISFIRE_RULE.text).toContain("If you fail this misfire check, the weapon misfires and jams. The attack is an automatic critical failure, and you must use an Interact action to clear the jam");
+    expect(MISFIRE_RULE.text).toContain("it retroactively makes the attack a critical failure.");
+    expect(misfireRulePinned()).toBe(true);
+    expect(validateMisfireRule(MISFIRE_RULE)).toEqual([]);
+  });
+  it("an unpinned rule is off and has no validation problems", () => {
+    const unpinned = { pinned: false, text: "", reviewer: null, flatCheckDc: null, effect: "jam" };
+    expect(misfireRulePinned(unpinned)).toBe(false);
+    expect(validateMisfireRule(unpinned)).toEqual([]);
+    expect(misfireOutcome(unpinned)).toBeNull();
+  });
+  it("a pinned rule missing its text or reviewer, or with an unknown effect, is rejected", () => {
+    expect(validateMisfireRule({ pinned: true, text: "", reviewer: "owner", effect: "jam" })).toHaveLength(1);
+    expect(validateMisfireRule({ pinned: true, text: "x", reviewer: "", effect: "jam" })).toHaveLength(1);
+    for (const effect of ["explodes", "broken", undefined]) {
+      const rule = { pinned: true, text: "x", reviewer: "owner", effect };
+      expect(validateMisfireRule(rule)).toHaveLength(1);
+      expect(misfireRulePinned(rule)).toBe(false);
+      expect(misfireOutcome(rule)).toBeNull();
+    }
+    expect(validateMisfireRule(null)).toHaveLength(1);
+  });
+  it("a pinned jam rule misfires: jammed, an automatic critical failure", () => {
+    expect(misfireOutcome()).toMatchObject({ misfired: true, jammed: true, autoCriticalFailure: true });
+    expect(misfireOutcome({ pinned: true, text: "x", reviewer: "owner", effect: "jam" })).toMatchObject({ jammed: true });
+  });
+  it("setMisfireRule injects a rule for the gate and null restores the shipped one", () => {
+    setMisfireRule({ pinned: false, text: "", reviewer: null, effect: "jam" });
+    expect(misfireRulePinned()).toBe(false);
+    expect(misfireOutcome()).toBeNull();
+    setMisfireRule(null);
+    expect(misfireRulePinned()).toBe(true);
+  });
+});
+
+describe("jam, black powder and scatter helpers (#1876)", () => {
+  it("a jammed, broken or destroyed firearm is not functional", () => {
+    expect(firearmFunctional({ isBroken: false })).toBe(true);
+    expect(isJammed({ flags: { "pf2e-dungeon-crawl": { jammed: true } } })).toBe(true);
+    expect(isJammed({ getFlag: () => true })).toBe(true);
+    expect(isJammed({ flags: {} })).toBe(false);
+    expect(firearmFunctional({ flags: { "pf2e-dungeon-crawl": { jammed: true } } })).toBe(false);
+    expect(firearmFunctional({ isBroken: true })).toBe(false);
+    expect(firearmFunctional({ isDestroyed: true })).toBe(false);
+    expect(firearmFunctional(null)).toBe(false);
+  });
+  it("counts black powder doses across stacks, ignoring other items and empty stacks", () => {
+    const dose = (quantity, slug = "black-powder-dose") => ({ slug, quantity });
+    const actor = { itemTypes: { consumable: [dose(2), dose(1), dose(5, "other"), dose(0)] }, items: [] };
+    expect(blackPowderCount(actor)).toBe(3);
+    expect(blackPowderCount({ itemTypes: {}, items: [] })).toBe(0);
+  });
+  it("reads a scatter-N trait", () => {
+    expect(scatterFeet({ system: { traits: { value: ["concussive", "scatter-10"] } } })).toBe(10);
+    expect(scatterFeet({ system: { traits: { value: ["concussive"] } } })).toBeNull();
   });
 });
