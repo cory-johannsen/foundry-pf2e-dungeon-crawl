@@ -23,10 +23,18 @@ function wallItem(description = WALL_TEXT) {
 }
 
 /** A creature whose Fortitude save rolls `outcome`; `conditions` are slugs. */
-function victim({ id, gx, gy, disposition = 1, outcome = "failure", conditions = [], size = 1 }) {
+/** The live shape of `actor.conditions` (PF2e's ActorConditions, a Foundry
+ * Collection): a Map keyed by document id whose iterator yields the condition
+ * documents (values), not [id, doc] entries. */
+class LiveCollection extends Map {
+  [Symbol.iterator]() { return this.values(); }
+}
+const liveConditions = (slugs) => new LiveCollection(slugs.map((slug, i) => [`cond${i}`, { id: `cond${i}`, slug }]));
+
+function victim({ id, gx, gy, disposition = 1, outcome = "failure", conditions = [], size = 1, live = false }) {
   const c = makeCombatant({ id, gx, gy, disposition });
   c.token.width = size; c.token.height = size; c.token.elevation = 0;
-  c.actor.conditions = conditions.map((slug) => ({ slug }));
+  c.actor.conditions = live ? liveConditions(conditions) : conditions.map((slug) => ({ slug }));
   c.actor.saves = {
     fortitude: {
       roll: vi.fn(async () => {
@@ -170,6 +178,23 @@ describe("executing Shoving Shield Wall (#1864)", () => {
     await run(b);
     expect(a.actor.applyDamage).toHaveBeenCalledTimes(1);
     expect(cellOf(a)).toEqual({ gx: 1, gy: 1 });
+  });
+
+  it.each([
+    ["Immobilized", ["immobilized"]],
+    ["Paralyzed", ["paralyzed"]],
+  ])("a %s creature is not towed when actor.conditions has the live Collection shape", async (_label, conditions) => {
+    const a = victim({ id: "a", gx: 1, gy: 1, conditions, live: true });
+    const b = board([a]);
+    await run(b);
+    expect(cellOf(a)).toEqual({ gx: 1, gy: 1 });
+  });
+
+  it("a creature with no relevant condition is still towed when actor.conditions is the live Collection", async () => {
+    const a = victim({ id: "a", gx: 1, gy: 1, conditions: ["frightened"], live: true });
+    const b = board([a]);
+    await run(b);
+    expect(cellOf(a)).not.toEqual({ gx: 1, gy: 1 });
   });
 
   it("a creature defeated by the damage is not towed", async () => {
