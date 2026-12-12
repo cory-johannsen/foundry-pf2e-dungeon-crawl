@@ -169,6 +169,13 @@ Away cell scoring, plus the idempotent transition and the `preUpdateActor`/
 `updateActor` damage detector that `dungeon-combat.mjs` wires (via `module.mjs`'s
 hooks, ahead of the defeat work) and that emits the `chariotDestroyed` trigger
 for the self-subject Scuttle Away row.
+#2088 adds Blood Soak and Bloodletting. `npc-own-event.mjs` imports `corpses.mjs` (`withDamager`) and, in
+`applyTrackedDamage`, records each attacker that removed HP in the combat's `damagers` flag (combatant ids only,
+never a dotted key); `corpses.mjs` copies the target's list into its corpse record as `helpedKillBy`, which the new
+`corpsesNear` filter reads. Blood Soak is two entries in the corpse table (effect kind `selfEffect`, corpse filters
+`helpedKillBySelf` and `foeOnly`, family `corpseSelfEffect`); Bloodletting is a trigger-table entry with the new
+trigger `nearbyPersistentBleed`, read from a persistent-damage chat message by `persistentBleedFrom` and emitted by
+`handlePersistentBleedForBloodletting` in `dungeon-combat.mjs` (registered in `module.mjs`). No other new import edge.
 #1858 adds `warshard-weapon.mjs`: the module flag `warshardWeapon` on a
 weapon item (`true` is a GM choice, a lazily computed default applies only to an
 AI-controlled Warshard Warrior), `isWarshardWeapon`/`defaultWarshardWeapon`/`rankOf`
@@ -1902,6 +1909,7 @@ graph LR
   scripts_npc_nearby_creature_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_own_event_mjs --> scripts_npc_reactions_mjs
   scripts_npc_own_event_mjs --> scripts_npc_trigger_abilities_mjs
+  scripts_npc_own_event_mjs --> scripts_corpses_mjs
   scripts_npc_own_event_mjs --> scripts_npc_rage_execute_mjs
   scripts_npc_own_event_mjs --> scripts_npc_rage_mjs
   scripts_npc_own_event_mjs --> scripts_npc_spell_weapon_riders_mjs
