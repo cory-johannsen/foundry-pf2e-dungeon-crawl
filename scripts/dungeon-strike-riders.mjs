@@ -45,6 +45,7 @@
  *     read above plus unit tests against real bestiary fixture data.
  */
 import { forcesWriteValue } from "./force-hostility.mjs";
+import { conditionValueOf, clumsyToRemove } from "./npc-carry-rider.mjs";
 
 const CRIT_SPEC_NOTE_TITLE = "PF2E.Actor.Creature.CriticalSpecialization";
 
@@ -392,11 +393,12 @@ async function storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, 
 }
 
 /**
- * #1385: merges a `carry` block `{ mode, restoreElevation, encumberedApplied }`
+ * #1385: merges a `carry` block `{ mode, restoreElevation, encumberedApplied, clumsyApplied? }`
  * into `grabberId`'s record: the grabber is carrying the creature along with
  * its moves. `restoreElevation` is the elevation the carried token gets back
  * when the carry ends; `encumberedApplied` says the module (not the actor's
- * own state) put Encumbered on the carrier, so only then is it removed.
+ * own state) put Encumbered on the carrier, so only then is it removed. #1862: `clumsyApplied` `{ slug, value }` is the
+ * Clumsy a carry rider added to the captive; it comes off when the record ends.
  * No record, no change. Never throws.
  */
 export async function setGrabCarry(combat, grabberId, carry) {
@@ -435,6 +437,20 @@ async function settleCarry(combat, grabberId, record, { restoreCaptive = true } 
       if (actorHasAnyCondition(actor, ["encumbered"])) await actor.decreaseCondition?.("encumbered", { forceRemove: true });
     } catch (err) {
       console.error(`${MODULE_ID} | #1385: removing Encumbered failed:`, err?.message ?? err);
+    }
+  }
+  // #1862: the Clumsy a carry rider (Rough Rampage) put on the captive lasts "until it Escapes",
+  // i.e. until this record ends. Only the amount the module added comes off, never more than is there.
+  const clumsy = carry.clumsyApplied;
+  if (clumsy?.slug) {
+    try {
+      const actor = find(record.targetId)?.actor;
+      const current = conditionValueOf(actor, clumsy.slug);
+      const remove = clumsyToRemove(current, clumsy.value);
+      if (remove >= current && remove > 0) await actor.decreaseCondition?.(clumsy.slug, { forceRemove: true });
+      else for (let i = 0; i < remove; i++) await actor.decreaseCondition?.(clumsy.slug);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1862: removing the carry rider's ${clumsy.slug} failed:`, err?.message ?? err);
     }
   }
 }

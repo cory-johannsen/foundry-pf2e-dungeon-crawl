@@ -15,13 +15,16 @@ export function riderDegreeBlock(rider, outcome) {
 /** The dice string to roll once for the carried creature. */
 export const riderDamageFormula = (rider) => String(rider?.dice ?? "");
 
-/** `actor`'s current Clumsy value (0 when it has none). */
-export function clumsyValueOf(actor) {
-  const live = actor?.getCondition?.("clumsy");
+/** `actor`'s current value of the valued condition `slug` (0 when it has none). */
+export function conditionValueOf(actor, slug) {
+  const live = actor?.getCondition?.(slug);
   if (live) return Number(live.value ?? 1) || 0;
-  const c = Array.from(actor?.conditions ?? []).find((x) => x?.slug === "clumsy");
+  const c = Array.from(actor?.conditions ?? []).find((x) => x?.slug === slug);
   return c ? Number(c.value ?? 1) || 0 : 0;
 }
+
+/** `actor`'s current Clumsy value (0 when it has none). */
+export const clumsyValueOf = (actor) => conditionValueOf(actor, "clumsy");
 
 /** How much Clumsy to take off: the module-applied amount, capped at what the actor has. */
 export const clumsyToRemove = (current, applied) => Math.max(0, Math.min(Number(current) || 0, Number(applied) || 0));

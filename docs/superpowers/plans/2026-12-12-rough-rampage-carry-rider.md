@@ -1,6 +1,6 @@
 # Rough Rampage: damage and Clumsy on a carry Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Sorvuth-ka's Rough Rampage Strides at full Speed carrying its grabbed or restrained creature, which then takes 11d6 bludgeoning (basic Fortitude DC 48) and, on a failure, Clumsy 2 (critical failure Clumsy 3) until it Escapes.
 
@@ -51,11 +51,11 @@
 **Interfaces:**
 - Produces: a validated carry entry may carry `dragRider: { dice, type, save, dc, onFailure, onCriticalFailure }` (shape in Global Constraints). `validateCarryTable` rejects the entry (with a problem naming `dragRider.<field>`) when `dice` is not `^\d+d\d+$`, `type` is empty, `save` is not one of `fortitude|reflex|will`, `dc` is not a positive integer, or a degree condition is not `{ slug: string, value: positive integer }`; `onFailure` and `onCriticalFailure` are both optional. `dragRider` is only valid with `kind: "action"` (a passive carry has no action to resolve it).
 
-- [ ] **Step 1: Write the failing tests** in `tests/npc-carry.test.mjs`: the shipped table loads with no problems and has a `Rough Rampage` entry matching the constants above (`toMatchObject`); each malformed `dragRider` variant from the Review Focus fails with the matching field name and leaves the other entries loaded; `dragRider` on a `passive` entry fails; the slice fixture test (`tests/fixtures/npc-carry-ability-slice.json` against the table) now expects Rough Rampage in entries and `heldBy` matches the item text hash for Sorvuth-ka.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-carry.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the validation in `entryProblems`. Author the row in `data/npc-carry-abilities.json` from the real 8.7.2 item (`~/pf2e-data/packs/pf2e/*/sorvuth-ka.json`, the Rough Rampage item) and compute its `descriptionHash` with the repo's helper; copy the item text into the fixture.
-- [ ] **Step 4: Run to verify they pass.** `npx vitest run tests/npc-carry.test.mjs tests/npc-carry-vocabulary.test.mjs tests/npc-carry-move.test.mjs` PASS.
-- [ ] **Step 5: Commit** `feat(#1862): dragRider block and the Rough Rampage carry row` (Refs #1862, stays open).
+- [x] **Step 1: Write the failing tests** in `tests/npc-carry.test.mjs`: the shipped table loads with no problems and has a `Rough Rampage` entry matching the constants above (`toMatchObject`); each malformed `dragRider` variant from the Review Focus fails with the matching field name and leaves the other entries loaded; `dragRider` on a `passive` entry fails; the slice fixture test (`tests/fixtures/npc-carry-ability-slice.json` against the table) now expects Rough Rampage in entries and `heldBy` matches the item text hash for Sorvuth-ka.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-carry.test.mjs` FAIL.
+- [x] **Step 3: Implement** the validation in `entryProblems`. Author the row in `data/npc-carry-abilities.json` from the real 8.7.2 item (`~/pf2e-data/packs/pf2e/*/sorvuth-ka.json`, the Rough Rampage item) and compute its `descriptionHash` with the repo's helper; copy the item text into the fixture.
+- [x] **Step 4: Run to verify they pass.** `npx vitest run tests/npc-carry.test.mjs tests/npc-carry-vocabulary.test.mjs tests/npc-carry-move.test.mjs` PASS.
+- [x] **Step 5: Commit** `feat(#1862): dragRider block and the Rough Rampage carry row` (Refs #1862, stays open).
 
 ---
 
@@ -70,11 +70,11 @@
 - Consumes: Task 1's `dragRider`; `carryEntries(actor, table)` to find the entry the descriptor used; `setGrabCarry(combat, grabberId, carry)` (`dungeon-strike-riders.mjs:402`).
 - Produces: pure `riderDegreeBlock(dragRider, outcome) -> { conditions: [{ slug, value, durationSeconds: null }] }` (empty `conditions` for success and critical success) and `riderDamageFormula(dragRider) -> string` (`"11d6"`); `applyCarryRider(combat, combatant, item, entry, carry) -> { results: [{ targetId, outcome, text }], lines: string[] }` in `dungeon-combat.mjs`, never throws. It returns `{ results: [], lines: [] }` when the grab record is gone or the captive is defeated or no longer the recorded target.
 
-- [ ] **Step 1: Write the failing tests.** Pure: `riderDegreeBlock` gives Clumsy 2 for `failure`, Clumsy 3 for `criticalFailure`, none otherwise. Integration (the `npc-carry-move.test.mjs` harness): a Rough Rampage Stride with a grabbed captive moves both tokens at full Speed (no `speedFraction` cut), rolls 11d6 once, rolls the captive's Fortitude save at DC 48, applies basic-save damage (full on failure, double on critical failure, half on success, none on critical success) and the matching Clumsy; the result carries the rider text; a captive that Escaped before the rider (record cleared) takes nothing; a defeated captive takes nothing; a disrupted move still resolves the rider for a captive that moved and skips it for one that did not; a failed damage or save roll is caught and reported as a GM line, and the move stands.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-carry-rider.test.mjs tests/npc-carry-move.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the pure helpers and `applyCarryRider` (model: `applyPathDamage`; the damage is rolled once, the save by `rollNpcAbilitySave` with `{ save: "fortitude", dc: 48 }`, the damage by `applyBasicSaveDamage`, the Clumsy through `applyNpcAbilityDegree` with the `riderDegreeBlock`). After applying Clumsy, record `clumsyApplied: { slug: "clumsy", value }` with `setGrabCarry`. Hook it into the move branch after `finishCarry`, guarded by `carry.carrying && entry.dragRider`, adding its lines to `result.riders` and `result.gmNote` exactly like `postMoveSave` does.
-- [ ] **Step 4: Run to verify they pass.** Same command PASS.
-- [ ] **Step 5: Commit** `feat(#1862): Rough Rampage damage and Clumsy after the carried Stride`.
+- [x] **Step 1: Write the failing tests.** Pure: `riderDegreeBlock` gives Clumsy 2 for `failure`, Clumsy 3 for `criticalFailure`, none otherwise. Integration (the `npc-carry-move.test.mjs` harness): a Rough Rampage Stride with a grabbed captive moves both tokens at full Speed (no `speedFraction` cut), rolls 11d6 once, rolls the captive's Fortitude save at DC 48, applies basic-save damage (full on failure, double on critical failure, half on success, none on critical success) and the matching Clumsy; the result carries the rider text; a captive that Escaped before the rider (record cleared) takes nothing; a defeated captive takes nothing; a disrupted move still resolves the rider for a captive that moved and skips it for one that did not; a failed damage or save roll is caught and reported as a GM line, and the move stands.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-carry-rider.test.mjs tests/npc-carry-move.test.mjs` FAIL.
+- [x] **Step 3: Implement** the pure helpers and `applyCarryRider` (model: `applyPathDamage`; the damage is rolled once, the save by `rollNpcAbilitySave` with `{ save: "fortitude", dc: 48 }`, the damage by `applyBasicSaveDamage`, the Clumsy through `applyNpcAbilityDegree` with the `riderDegreeBlock`). After applying Clumsy, record `clumsyApplied: { slug: "clumsy", value }` with `setGrabCarry`. Hook it into the move branch after `finishCarry`, guarded by `carry.carrying && entry.dragRider`, adding its lines to `result.riders` and `result.gmNote` exactly like `postMoveSave` does.
+- [x] **Step 4: Run to verify they pass.** Same command PASS.
+- [x] **Step 5: Commit** `feat(#1862): Rough Rampage damage and Clumsy after the carried Stride`.
 
 ---
 
@@ -89,12 +89,12 @@
 - Consumes: Task 2's `carry.clumsyApplied = { slug: "clumsy", value }` on the grab record.
 - Produces: `settleCarry` removes the module-applied Clumsy: it lowers the captive's Clumsy by `clumsyApplied.value` (`decreaseCondition("clumsy", { forceRemove: true })` when that leaves none, otherwise decrease by the applied amount), only when the captive actor still exists and has the condition; each step isolated and logged like the existing two.
 
-- [ ] **Step 1: Write the failing tests** (`dungeon-strike-riders-carry.test.mjs` pattern): `clearGrab` after a rider-applied Clumsy 2 removes it; `clearGrabsInvolving` for the captive does not throw on a gone actor; a pre-existing Clumsy 1 from another source plus a module Clumsy 2 ends at Clumsy 1 (only the module's part is removed); a re-Grab of the same target keeps the block and its `clumsyApplied`; a grab of a different creature (replacing the record) settles the old Clumsy first (the #1907 path); a record with a carry block and no `clumsyApplied` behaves as before.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/dungeon-strike-riders-carry.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the `settleCarry` step. Update the table `note` sentence that says abilities that deal damage are excluded: damage riders on a carry are modelled by `dragRider`, and one captive per carrier is the module's limit.
-- [ ] **Step 4: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
-- [ ] **Step 5: Run the neighbours.** `npx vitest run tests/dungeon-strike-riders-carry.test.mjs tests/npc-carry.test.mjs tests/npc-carry-move.test.mjs tests/npc-carry-vocabulary.test.mjs tests/npc-carry-rider.test.mjs tests/npc-carry-swim-placement.test.mjs` PASS (one full suite on the branch before the PR).
-- [ ] **Step 6: Commit** `feat(#1862): Clumsy ends with the grab (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1862, stays open"), then comment and move the ticket to `verification`.
+- [x] **Step 1: Write the failing tests** (`dungeon-strike-riders-carry.test.mjs` pattern): `clearGrab` after a rider-applied Clumsy 2 removes it; `clearGrabsInvolving` for the captive does not throw on a gone actor; a pre-existing Clumsy 1 from another source plus a module Clumsy 2 ends at Clumsy 1 (only the module's part is removed); a re-Grab of the same target keeps the block and its `clumsyApplied`; a grab of a different creature (replacing the record) settles the old Clumsy first (the #1907 path); a record with a carry block and no `clumsyApplied` behaves as before.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/dungeon-strike-riders-carry.test.mjs` FAIL.
+- [x] **Step 3: Implement** the `settleCarry` step. Update the table `note` sentence that says abilities that deal damage are excluded: damage riders on a carry are modelled by `dragRider`, and one captive per carrier is the module's limit.
+- [x] **Step 4: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
+- [x] **Step 5: Run the neighbours.** `npx vitest run tests/dungeon-strike-riders-carry.test.mjs tests/npc-carry.test.mjs tests/npc-carry-move.test.mjs tests/npc-carry-vocabulary.test.mjs tests/npc-carry-rider.test.mjs tests/npc-carry-swim-placement.test.mjs` PASS (one full suite on the branch before the PR).
+- [x] **Step 6: Commit** `feat(#1862): Clumsy ends with the grab (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1862, stays open"), then comment and move the ticket to `verification`.
 
 ---
 
