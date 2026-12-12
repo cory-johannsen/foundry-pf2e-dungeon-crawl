@@ -96,10 +96,10 @@ No actor, item or spell fields are read. The reaction registry entry `chosen.def
   - `spell-intercept.mjs`: `executeSpellCastReaction` twice via `deps.markReactionUsed` (`none`);
   - `npc-ambush.mjs` is listed as a deliberate non-caller (its header says it bypasses it) and must stay one.
 
-- [ ] **Step 1: Write the failing audit test** (it fails first because the table is empty or the sound argument of the two named call sites is missing). **Step 2: Run to verify it fails.** `npx vitest run tests/mark-reaction-used-callers.test.mjs` FAIL.
-- [ ] **Step 3: Fill the table and make the two named call sites pass their keys (Task 2 already did).** **Step 4: Run to verify it passes.** PASS.
-- [ ] **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; `npx vitest run tests/module-manifests.test.mjs tests/mark-reaction-used-callers.test.mjs tests/dungeon-combat-reaction-sound.test.mjs tests/sound-slots.test.mjs tests/dungeon-sound-slots.test.mjs tests/sound-shortlist-layout.test.mjs tests/sound-preview-app.test.mjs` PASS; one full suite on the branch before the PR.
-- [ ] **Step 6: Commit** `feat(#2236): reaction sound caller audit (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2236, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Write the failing audit test** (it fails first because the table is empty or the sound argument of the two named call sites is missing). **Step 2: Run to verify it fails.** `npx vitest run tests/mark-reaction-used-callers.test.mjs` FAIL.
+- [x] **Step 3: Fill the table and make the two named call sites pass their keys (Task 2 already did).** **Step 4: Run to verify it passes.** PASS.
+- [x] **Step 5: Bump the version (NOT done in this pass: dispatcher instruction; the targeted run below passed)** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; `npx vitest run tests/module-manifests.test.mjs tests/mark-reaction-used-callers.test.mjs tests/dungeon-combat-reaction-sound.test.mjs tests/sound-slots.test.mjs tests/dungeon-sound-slots.test.mjs tests/sound-shortlist-layout.test.mjs tests/sound-preview-app.test.mjs` PASS; one full suite on the branch before the PR.
+- [x] **Step 6: Commit (local commit only; no push or PR in this pass)** `feat(#2236): reaction sound caller audit (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2236, stays open"); the ticket moves to `verification`.
 
 ---
 
