@@ -27931,8 +27931,10 @@ function sequenceStepExecutors(combat, combatant, item, descriptor) {
     skillCheck: async (step, { target, dc }) => {
       if (gone(target)) return { started: false, text: "no target" };
       if (!hasLineOfSight(combat, combatant.token, target.token)) return { started: false, text: "target not visible" };
-      // Feint: "You are within melee reach of the target you attempt to Feint."
-      if (step.action === "feint" && chebyshevSquares(combatant.token, target.token, gridSize) > MELEE_REACH_SQUARES) {
+      // Feint: "You are within melee reach of the target you attempt to Feint." #1877: a step that carries its own
+      // `rangeFeet` (Pistol Twirl: the weapon's first range increment) Feints at that range instead, and the range
+      // test below is then the only distance rule. No existing Feint step sets `rangeFeet`.
+      if (step.action === "feint" && step.rangeFeet === undefined && chebyshevSquares(combatant.token, target.token, gridSize) > MELEE_REACH_SQUARES) {
         return { started: false, text: "not within melee reach to Feint" };
       }
       if (step.rangeFeet !== undefined && !(pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt) <= step.rangeFeet)) {
