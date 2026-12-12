@@ -103,7 +103,7 @@ import { castWithAbilityCandidates, applyNpcCastWithAbility } from "./npc-cast-w
 import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, degreesForTargets, outcomesFor, immunityToWrite, toDegree, marksOf, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
 import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType, readEruption, getFireTable } from "./npc-fire-abilities.mjs"; // #1591
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
-import { riderDegreeBlock, riderDamageFormula, conditionValueOf } from "./npc-carry-rider.mjs";
+import { riderDegreeBlock, riderDamageFormula, conditionValueOf as riderConditionValueOf } from "./npc-carry-rider.mjs";
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
 import { makeTerrainContext, terrainAt } from "./terrain.mjs";
@@ -18741,9 +18741,9 @@ export async function applyCarryRider(combat, combatant, item, entry) {
       const block = riderDegreeBlock(rider, done.outcome);
       if (block.conditions.length) {
         const slug = block.conditions[0].slug;
-        const before = conditionValueOf(captive.actor, slug);
+        const before = riderConditionValueOf(captive.actor, slug);
         const applied = await applyNpcAbilityDegree(combat, combatant, item, captive, block);
-        const gained = Math.max(0, conditionValueOf(captive.actor, slug) - before);
+        const gained = Math.max(0, riderConditionValueOf(captive.actor, slug) - before);
         if (gained > 0) {
           const prior = still.carry?.clumsyApplied?.slug === slug ? Number(still.carry.clumsyApplied.value) || 0 : 0;
           await setGrabCarry(combat, combatant.id, { clumsyApplied: { slug, value: prior + gained } });
