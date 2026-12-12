@@ -14,11 +14,18 @@ export { hashText };
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource", "selfEffect"]);
+export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource", "selfEffect", "heal", "endEffect"]);
 /** #1077: BaseSpeed/CreatureSize/ActorTraits/Weakness let a form effect change
  * speed, size, traits and weaknesses; the set stays closed (BattleForm, which
  * replaces the whole stat block, is never allowed). */
 export const PROSE_EFFECT_RULE_KEYS = Object.freeze(["FlatModifier", "DamageDice", "Resistance", "Sense", "BaseSpeed", "CreatureSize", "ActorTraits", "Weakness", "Immunity"]);
+/** #1931: rule keys allowed only inside an `assumeForm` step (never in `applyEffect`): a form's own Strikes and notes. */
+export const PROSE_FORM_RULE_KEYS = Object.freeze(["Strike", "Note"]);
+const STRIKE_DICE = ["d4", "d6", "d8", "d10", "d12"];
+const STRIKE_KEYS = ["key", "slug", "label", "attackModifier", "damage", "traits", "category", "range"];
+const STRIKE_CATEGORIES = ["unarmed", "simple", "martial", "advanced"];
+const NOTE_KEYS = ["key", "selector", "title", "text", "visibility"];
+const FORM_SPEED_TYPES = ["land", "fly", "swim", "climb", "burrow"];
 /** #1554: the immunity types an `Immunity` rule may grant (closed; a new type needs review). */
 export const PROSE_IMMUNITY_TYPES = Object.freeze(["precision"]);
 /** #1077: the packs a form's base effect may be cloned from. */
@@ -33,7 +40,7 @@ export const PROSE_ZONE_EFFECT_WHO = Object.freeze(["any", "notSource", "foes", 
 const ZONE_MODES = ["land", "fly", "swim", "burrow", "climb"];
 const ZONE_EXEMPT_SPEEDS = ["fly", "swim", "climb", "burrow"];
 const TERRAIN_KINDS = ["water", "lava", "chasm", "rubble", "stone", "climbable", "ceiling", "uneven"];
-const REQUIREMENT_RE = new RegExp(`^(?:(?:not)?HasCondition:[a-z][a-z-]*|inForm(?::[a-z][a-z0-9-]*)?|notInForm|onTerrain:(?:${TERRAIN_KINDS.join("|")})|grabbedCountAtMost:\\d+)$`);
+const REQUIREMENT_RE = new RegExp(`^(?:(?:not)?HasCondition:[a-z][a-z-]*|inForm(?::[a-z][a-z0-9-]*)?|notInForm|onTerrain:(?:${TERRAIN_KINDS.join("|")})|grabbedCountAtMost:\\d+|hasEffect:[a-z0-9][a-z0-9-]*)$`);
 /** #1774: a recharge is a dice formula like "2d6" (rolled in rounds). */
 const RECHARGE_RE = /^[1-9]\d?d[1-9]\d?$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
@@ -55,8 +62,40 @@ function validateDuration(duration, where, problems, { allowKeywords = true } = 
   problems.push(`${where}: duration must be seconds${allowKeywords ? " or one of " + PROSE_DURATION_KEYWORDS.join("/") : ""}`);
 }
 
-/** A rule element's problem, or null: its key is in the closed set and an `Immunity` lists only allowed types. */
-function ruleProblem(rule) {
+/** #1931: a form `Strike` rule element's problem, or null: the closed shape the system's own NPC effects use. */
+function strikeRuleProblem(rule) {
+  const bad = [];
+  const extra = Object.keys(rule).filter((k) => !STRIKE_KEYS.includes(k));
+  if (extra.length) bad.push(`unknown field ${extra.join(", ")}`);
+  if (!SLUG_RE.test(String(rule.slug ?? ""))) bad.push("slug must be kebab-case");
+  if (!isStr(rule.label)) bad.push("label required");
+  if (!Number.isInteger(rule.attackModifier)) bad.push("attackModifier must be an integer");
+  const base = rule.damage?.base;
+  if (!isObj(rule.damage) || Object.keys(rule.damage).some((k) => k !== "base") || !isObj(base) || Object.keys(base).some((k) => !["damageType", "dice", "die", "modifier"].includes(k))) bad.push("damage must be { base: { damageType, dice, die, modifier } }");
+  else {
+    if (!isStr(base.damageType)) bad.push("damage.base.damageType required");
+    if (!(Number.isInteger(base.dice) && base.dice >= 0)) bad.push("damage.base.dice must be a non-negative integer");
+    if (!STRIKE_DICE.includes(base.die)) bad.push(`damage.base.die must be one of ${STRIKE_DICE.join("/")}`);
+    if (!Number.isInteger(base.modifier)) bad.push("damage.base.modifier must be an integer");
+  }
+  if (rule.traits !== undefined && !(Array.isArray(rule.traits) && rule.traits.length && rule.traits.every(isStr))) bad.push("traits must be a non-empty list of strings");
+  if (rule.category !== undefined && !STRIKE_CATEGORIES.includes(rule.category)) bad.push(`category must be one of ${STRIKE_CATEGORIES.join("/")}`);
+  if (rule.range !== undefined && !(Number.isInteger(rule.range) && rule.range > 0)) bad.push("range must be a positive integer");
+  return bad.length ? `rule element "Strike": ${bad.join("; ")}` : null;
+}
+
+/** #1931: a form `Note` rule element's problem, or null. */
+function noteRuleProblem(rule) {
+  const extra = Object.keys(rule).filter((k) => !NOTE_KEYS.includes(k));
+  if (extra.length) return `rule element "Note": unknown field ${extra.join(", ")}`;
+  if (!isStr(rule.selector) || !isStr(rule.text) || (rule.title !== undefined && !isStr(rule.title)) || (rule.visibility !== undefined && !isStr(rule.visibility))) return 'rule element "Note" needs selector and text (title and visibility optional strings)';
+  return null;
+}
+
+/** A rule element's problem, or null: its key is in the closed set and an `Immunity` lists only allowed types. `form` also admits the form-only keys (#1931). */
+function ruleProblem(rule, { form = false } = {}) {
+  if (form && rule?.key === "Strike") return strikeRuleProblem(rule);
+  if (form && rule?.key === "Note") return noteRuleProblem(rule);
   if (!PROSE_EFFECT_RULE_KEYS.includes(rule?.key)) return `rule element ${JSON.stringify(rule?.key)} is not allowed`;
   if (rule.key !== "Immunity") return null;
   const types = rule.type;
@@ -69,6 +108,45 @@ function ruleProblem(rule) {
 function zoneEffectProblems(ef, where, problems) {
   if (!isObj(ef) || Object.keys(ef).some((k) => !["uuid", "who"].includes(k)) || !LINKED_EFFECT_UUID_RE.test(String(ef.uuid ?? ""))) problems.push(`${where}: effect must be { uuid: Compendium.pf2e.bestiary-effects.Item.<id>, who? }`);
   else if (ef.who !== undefined && !PROSE_ZONE_EFFECT_WHO.includes(ef.who)) problems.push(`${where}: effect.who must be one of ${PROSE_ZONE_EFFECT_WHO.join("/")}`);
+}
+
+/**
+ * #1931: the body fields an `assumeForm` step (or one entry of its `forms`) carries:
+ * base/rules/removeRules/selections/speeds and the Strike-replacement options.
+ * A plain step needs exactly one of base and rules; a form entry at most one, and
+ * at least one of base, rules and speeds.
+ */
+function formBodyProblems(body, where, problems, { isForm }) {
+  const hasBase = body.base !== undefined;
+  const hasRules = body.rules !== undefined;
+  if (isForm) {
+    if (hasBase && hasRules) problems.push(`${where}: base and rules are mutually exclusive`);
+    if (!hasBase && !hasRules && body.speeds === undefined) problems.push(`${where}: a form needs base, rules or speeds`);
+  } else if (hasBase === hasRules) problems.push(`${where}: exactly one of base and rules is required`);
+  if (hasBase) {
+    if (!isObj(body.base) || !FORM_BASE_PACKS.includes(body.base.pack) || !isStr(body.base.name)) problems.push(`${where}: base must be { pack: ${FORM_BASE_PACKS.join("|")}, name }`);
+  }
+  if (hasRules) {
+    if (!Array.isArray(body.rules) || !body.rules.length) problems.push(`${where}: rules must be a non-empty list`);
+    else for (const rule of body.rules) { const p = ruleProblem(rule, { form: true }); if (p) problems.push(`${where}: ${p}`); }
+  }
+  if (body.removeRules !== undefined) {
+    if (!hasBase) problems.push(`${where}: removeRules only applies to a base effect`);
+    if (!Array.isArray(body.removeRules) || !body.removeRules.length || body.removeRules.some((r) => !isObj(r) || !isStr(r.key) || !isStr(r.selector) || (r.slug !== undefined && !isStr(r.slug)))) problems.push(`${where}: removeRules must be a list of { key, selector, slug? }`);
+  }
+  if (body.selections !== undefined) {
+    if (!hasBase) problems.push(`${where}: selections only applies to a base effect`);
+    if (!isObj(body.selections) || Object.values(body.selections).some((v) => !(isStr(v) || (isObj(v) && Object.values(v).every((x) => isStr(x) || isNum(x)))))) problems.push(`${where}: selections must map choice flags to a string or a flat { key: string|number } value`);
+  }
+  if (body.speeds !== undefined && !(isObj(body.speeds) && Object.keys(body.speeds).length && Object.entries(body.speeds).every(([type, v]) => FORM_SPEED_TYPES.includes(type) && isNum(v) && v > 0))) problems.push(`${where}: speeds must map ${FORM_SPEED_TYPES.join("/")} to positive numbers`);
+  strikeOptionProblems(body, where, problems);
+}
+
+/** #1931: `replacesStrikes` (which of the creature's own Strikes the form hides while it lasts) and `endsOnUnconscious`. */
+function strikeOptionProblems(body, where, problems) {
+  const r = body.replacesStrikes;
+  if (r !== undefined && r !== "all" && !(Array.isArray(r) && r.length && r.every((s) => SLUG_RE.test(String(s))))) problems.push(`${where}: replacesStrikes must be "all" or a non-empty list of Strike slugs`);
+  if (body.endsOnUnconscious !== undefined && typeof body.endsOnUnconscious !== "boolean") problems.push(`${where}: endsOnUnconscious must be boolean`);
 }
 
 function validateStep(step, where, problems) {
@@ -130,26 +208,31 @@ function validateStep(step, where, problems) {
       if (!isStr(step.text)) problems.push(`${where}: text required`);
       break;
     case "assumeForm": {
-      if (!SLUG_RE.test(String(step.slug ?? ""))) problems.push(`${where}: slug must be kebab-case`);
-      if (!isStr(step.name)) problems.push(`${where}: name required`);
-      const hasBase = step.base !== undefined;
-      const hasRules = step.rules !== undefined;
-      if (hasBase === hasRules) problems.push(`${where}: exactly one of base and rules is required`);
-      if (hasBase) {
-        if (!isObj(step.base) || !FORM_BASE_PACKS.includes(step.base.pack) || !isStr(step.base.name)) problems.push(`${where}: base must be { pack: ${FORM_BASE_PACKS.join("|")}, name }`);
-      }
-      const checkRules = (rules, what) => {
-        if (!Array.isArray(rules) || !rules.length) return problems.push(`${where}: ${what} must be a non-empty list`);
-        for (const rule of rules) { const p = ruleProblem(rule); if (p) problems.push(`${where}: ${p}`); }
-      };
-      if (hasRules) checkRules(step.rules, "rules");
-      if (step.removeRules !== undefined) {
-        if (!hasBase) problems.push(`${where}: removeRules only applies to a base effect`);
-        if (!Array.isArray(step.removeRules) || !step.removeRules.length || step.removeRules.some((r) => !isObj(r) || !isStr(r.key) || !isStr(r.selector) || (r.slug !== undefined && !isStr(r.slug)))) problems.push(`${where}: removeRules must be a list of { key, selector, slug? }`);
-      }
-      if (step.selections !== undefined) {
-        if (!hasBase) problems.push(`${where}: selections only applies to a base effect`);
-        if (!isObj(step.selections) || Object.values(step.selections).some((v) => !(isStr(v) || (isObj(v) && Object.values(v).every((x) => isStr(x) || isNum(x)))))) problems.push(`${where}: selections must map choice flags to a string or a flat { key: string|number } value`);
+      const hasForms = step.forms !== undefined;
+      if (!hasForms) {
+        if (!SLUG_RE.test(String(step.slug ?? ""))) problems.push(`${where}: slug must be kebab-case`);
+        if (!isStr(step.name)) problems.push(`${where}: name required`);
+        formBodyProblems(step, where, problems, { isForm: false });
+      } else {
+        // #1931: one candidate per form; the step's own body fields live on each form.
+        for (const own of ["base", "rules", "removeRules", "selections", "speeds"]) if (step[own] !== undefined) problems.push(`${where}: ${own} belongs on each form when forms is given`);
+        strikeOptionProblems(step, where, problems);
+        if (!Array.isArray(step.forms) || !step.forms.length) problems.push(`${where}: forms must be a non-empty list`);
+        else {
+          const seen = new Set();
+          step.forms.forEach((form, i) => {
+            const at = `${where} form ${i}`;
+            if (!isObj(form)) return problems.push(`${at}: must be an object`);
+            if (!SLUG_RE.test(String(form.slug ?? ""))) problems.push(`${at}: slug must be kebab-case`);
+            else if (seen.has(form.slug)) problems.push(`${at}: duplicate slug ${form.slug}`);
+            else seen.add(form.slug);
+            if (!isStr(form.name)) problems.push(`${at}: name required`);
+            const unknown = Object.keys(form).filter((k) => !["slug", "name", "when", "base", "rules", "removeRules", "selections", "speeds", "replacesStrikes", "endsOnUnconscious"].includes(k));
+            if (unknown.length) problems.push(`${at}: unknown field ${unknown.join(", ")}`);
+            if (form.when !== undefined && (!isObj(form.when) || !isStr(form.when.flag) || !isStr(form.when.equals) || Object.keys(form.when).some((k) => !["flag", "equals"].includes(k)))) problems.push(`${at}: when must be { flag, equals }`);
+            formBodyProblems(form, at, problems, { isForm: true });
+          });
+        }
       }
       if (step.durationSeconds !== undefined && !(isNum(step.durationSeconds) && step.durationSeconds > 0)) problems.push(`${where}: durationSeconds must be a positive number`);
       if (step.dismissCost !== undefined && step.dismissCost !== 0 && step.dismissCost !== 1) problems.push(`${where}: dismissCost must be 0 or 1`);
@@ -158,6 +241,14 @@ function validateStep(step, where, problems) {
       if (step.scraps !== undefined && typeof step.scraps !== "boolean") problems.push(`${where}: scraps must be boolean`);
       break;
     }
+    case "heal": // #1931: heals the creature itself
+      if (step.target !== "self") problems.push(`${where}: target must be "self"`);
+      if (!RECHARGE_RE.test(String(step.formula ?? ""))) problems.push(`${where}: formula must be a dice formula like 2d6`);
+      break;
+    case "endEffect": // #1931: removes the creature's own effect (by item slug)
+      if (step.target !== "self") problems.push(`${where}: target must be "self"`);
+      if (!SLUG_RE.test(String(step.slug ?? ""))) problems.push(`${where}: slug must be the effect's kebab-case slug`);
+      break;
     case "leaveForm":
       break;
     case "grantLinkedEffect":
@@ -192,7 +283,7 @@ export function validateProseEntry(entry) {
   if (!isObj(entry)) return [`${where}: must be an object`];
   for (const field of ["key", "name", "source", "summary", "reviewer"]) if (!isStr(entry[field])) problems.push(`${where}: ${field} required`);
   if (!(Number.isInteger(entry.cost) && entry.cost >= 0 && entry.cost <= 3)) problems.push(`${where}: cost must be 0-3`);
-  if (!Array.isArray(entry.requirements) || entry.requirements.some((r) => !REQUIREMENT_RE.test(String(r)))) problems.push(`${where}: requirements must be hasCondition:<slug> / notHasCondition:<slug> / inForm[:<slug>] / notInForm / onTerrain:<kind> / grabbedCountAtMost:<n>`);
+  if (!Array.isArray(entry.requirements) || entry.requirements.some((r) => !REQUIREMENT_RE.test(String(r)))) problems.push(`${where}: requirements must be hasCondition:<slug> / notHasCondition:<slug> / inForm[:<slug>] / notInForm / onTerrain:<kind> / grabbedCountAtMost:<n> / hasEffect:<effect slug>`);
   if (entry.recharge !== undefined && !RECHARGE_RE.test(String(entry.recharge))) problems.push(`${where}: recharge must be a dice formula like 2d6`);
   if (!Array.isArray(entry.limitations) || entry.limitations.some((l) => !isStr(l))) problems.push(`${where}: limitations must be a list of strings`);
   if (!Array.isArray(entry.steps)) problems.push(`${where}: steps must be a list`);

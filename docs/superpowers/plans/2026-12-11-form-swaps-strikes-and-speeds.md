@@ -54,11 +54,11 @@
   - `expandForms(step, actor): { slug, name, step }[]` — the step's `forms` filtered by each form's optional `when: { flag, equals }` (read from the actor's module flags), each carrying a normal single-form `assumeForm` step (`base` or `rules`, plus the form's `replacesStrikes`, `restricts`, `suspends`, `selections`, `endsOnUnconscious`). A step with no `forms` expands to itself.
 - Validator additions: `assumeForm.forms[]` entries need `slug`, `name`, exactly one of `base`/`rules`, optional `when`, `replacesStrikes`, `selections`; a step has exactly one of `forms` and its own `base`/`rules`. `heal`: `{ op:"heal", target:"self", formula:"2d6" }`; `endEffect`: `{ op:"endEffect", target:"self", slug }` (the effect's slug on the actor). Requirement regex gains `hasEffect:<kebab slug>`.
 
-- [ ] **Step 1: Write failing tests:** `isOwnStrike` (embedded item true; synthetic item not on `actor.items` false; missing item false); `strikeReplaced` for `"all"`, a named list, a name not in the list, and a synthetic form Strike never replaced; `formSpeedRules` for Toad vs Quasit speeds (land 15, fly 35 to land 5: one FlatModifier -10 on land, one -35 on fly), Wolf (land 40 BaseSpeed, climb 10 BaseSpeed, fly -35), Bat (fly 30: -5), equal speeds no rules; `expandForms` with and without `when`; validator accepts a valid `forms` step and rejects: `replacesStrikes` of `"some"`, an empty list, a `Strike` rule in an `applyEffect` step, a `Strike` rule missing `attackModifier`, both `forms` and `rules`, `heal` with a non-dice formula, `hasEffect:Bad Slug`.
-- [ ] **Step 2: Run** `npx vitest run tests/form-strikes.test.mjs tests/npc-prose-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the helpers (pure, no Foundry globals) and the validator additions; extend the schema file in step.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1931: form grammar (forms, replacesStrikes, Strike rules) and pure helpers`.
+- [x] **Step 1: Write failing tests:** `isOwnStrike` (embedded item true; synthetic item not on `actor.items` false; missing item false); `strikeReplaced` for `"all"`, a named list, a name not in the list, and a synthetic form Strike never replaced; `formSpeedRules` for Toad vs Quasit speeds (land 15, fly 35 to land 5: one FlatModifier -10 on land, one -35 on fly), Wolf (land 40 BaseSpeed, climb 10 BaseSpeed, fly -35), Bat (fly 30: -5), equal speeds no rules; `expandForms` with and without `when`; validator accepts a valid `forms` step and rejects: `replacesStrikes` of `"some"`, an empty list, a `Strike` rule in an `applyEffect` step, a `Strike` rule missing `attackModifier`, both `forms` and `rules`, `heal` with a non-dice formula, `hasEffect:Bad Slug`.
+- [x] **Step 2: Run** `npx vitest run tests/form-strikes.test.mjs tests/npc-prose-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the helpers (pure, no Foundry globals) and the validator additions; extend the schema file in step.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1931: form grammar (forms, replacesStrikes, Strike rules) and pure helpers`.
 
 ### Task 2: Runtime: candidates, execution, Strike replacement, Unconscious
 

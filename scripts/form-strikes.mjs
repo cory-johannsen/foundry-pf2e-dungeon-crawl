@@ -1,0 +1,93 @@
+/**
+ * #1931: pure helpers for form swaps that replace Strikes and Speeds (Change
+ * Shape, Fold Form, ...). No Foundry globals: the actor is read through plain
+ * property access so the helpers run in tests.
+ *
+ * - `isOwnStrike` / `strikeReplaced`: which Strike actions a form record hides
+ *   (`replacesStrikes`). The creature's own Strike items are never deleted or
+ *   disabled; the form record just names them.
+ * - `formSpeedRules`: BaseSpeed can only raise or add a Speed, so a form that
+ *   lowers or drops one of the creature's own Speeds needs a computed
+ *   FlatModifier delta.
+ * - `expandForms`: a table step with a `forms` list becomes one ordinary
+ *   single-form `assumeForm` step per form the creature can take.
+ */
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+
+export const SPEED_TYPES = Object.freeze(["land", "fly", "swim", "climb", "burrow"]);
+
+/** Whether `action` is a Strike backed by an item embedded on `actor` (not a synthetic Strike rule element). Unreadable is false (fail open). */
+export function isOwnStrike(actor, action) {
+  try {
+    const item = action?.item;
+    if (!item || item.id == null || !actor?.items?.get) return false;
+    return actor.items.get(item.id) === item;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether the form `record` hides this Strike action: it names the actor's own Strike ("all" or by slug). */
+export function strikeReplaced(record, actor, action) {
+  const replaces = record?.replacesStrikes;
+  if (replaces == null || replaces === false) return false;
+  if (!isOwnStrike(actor, action)) return false;
+  if (replaces === "all") return true;
+  if (!Array.isArray(replaces)) return false;
+  const slug = String(action?.item?.slug ?? action?.slug ?? "").toLowerCase();
+  return slug !== "" && replaces.some((s) => String(s).toLowerCase() === slug);
+}
+
+/** The actor's current Speeds as `{ land, fly?, ... }` from `system.attributes.speed` (`value` is land, `otherSpeeds` the rest). */
+export function actorSpeedsOf(actor) {
+  const speed = actor?.system?.attributes?.speed;
+  const out = {};
+  const land = Number(speed?.value);
+  if (Number.isFinite(land) && land > 0) out.land = land;
+  for (const other of Array.isArray(speed?.otherSpeeds) ? speed.otherSpeeds : []) {
+    const value = Number(other?.value);
+    if (SPEED_TYPES.includes(other?.type) && Number.isFinite(value) && value > 0) out[other.type] = value;
+  }
+  return out;
+}
+
+/**
+ * The rules that turn the creature's own Speeds into the form's: a `BaseSpeed`
+ * for every Speed the form has above the creature's own (or the creature lacks),
+ * a negative untyped `FlatModifier` on `<type>-speed` for every own Speed the
+ * form lowers or drops. Equal Speeds give no rule.
+ */
+export function formSpeedRules(actorSpeeds, formSpeeds) {
+  const rules = [];
+  for (const type of SPEED_TYPES) {
+    const own = Number(actorSpeeds?.[type]) > 0 ? Number(actorSpeeds[type]) : 0;
+    const form = Number(formSpeeds?.[type]) > 0 ? Number(formSpeeds[type]) : 0;
+    if (form > own) rules.push({ key: "BaseSpeed", selector: type, value: form });
+    else if (form < own) rules.push({ key: "FlatModifier", selector: `${type}-speed`, type: "untyped", value: form - own });
+  }
+  return rules;
+}
+
+/** `when: { flag, equals }` against the actor's module flags; a form without `when` is always available. */
+function formAvailable(form, actor) {
+  if (!form.when) return true;
+  return actor?.getFlag?.(MODULE_ID, form.when.flag) === form.when.equals;
+}
+
+/**
+ * The single-form `assumeForm` steps a step offers this actor: its `forms`
+ * filtered by each form's optional `when`, each carrying the step's shared
+ * fields (dismissCost, durationSeconds, restricts, ...) with the form's own
+ * overriding them. A step with no `forms` expands to itself.
+ */
+export function expandForms(step, actor) {
+  if (!Array.isArray(step?.forms)) return [{ slug: step?.slug, name: step?.name, step }];
+  const { forms, slug: _slug, name: _name, ...shared } = step;
+  return forms
+    .filter((form) => formAvailable(form, actor))
+    .map((form) => {
+      const { when: _when, ...own } = form;
+      return { slug: form.slug, name: form.name, step: { ...shared, ...own, op: "assumeForm" } };
+    });
+}
