@@ -17407,7 +17407,9 @@ function carryPlanFor(combat, combatant, mode) {
  * or null: no live grab, no permitting carry ability, or a blocked move. */
 function carriedNameFor(combat, combatant, mode = "land") {
   const cp = carryPlanFor(combat, combatant, mode);
-  return cp && cp.allowance.carry && !cp.blocked ? cp.grab.target.name ?? "the captive" : null;
+  if (!cp || !cp.allowance.carry || cp.blocked) return null;
+  // #1865: every creature the move brings along, by name.
+  return cp.grabs.filter((g) => g.allowance.carry).map((g) => g.grab.target.name ?? "the captive").join(", ");
 }
 
 /**

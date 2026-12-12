@@ -26,10 +26,6 @@
    "reason": "damage and carry-push (#1864)"
   },
   {
-   "name": "Haul Away (Giant Ant Army)",
-   "reason": "army, Restrained only (#1865)"
-  },
-  {
    "name": "Lift and Drop",
    "reason": "drops the creature for fall damage"
   },
@@ -984,6 +980,24 @@
      },
      "description": {
       "value": "<p><strong>Requirements</strong> Sorvuth-ka has at least one creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] or @UUID[Compendium.pf2e.conditionitems.Item.Restrained]</p><hr /><p><strong>Effect</strong> Sorvuth-ka Strides, dragging any creatures it's grabbed or restrained along with it. Each grabbed or restrained creature takes @Damage[11d6[bludgeoning]] damage (@Check[fortitude|dc:48|basic] save). On a failure, the creature is also @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 2} (or @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 3} on a critical failure) until it Escapes.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "battlecry-bestiary",
+   "actors": [
+    "Giant Ant Army"
+   ],
+   "name": "Haul Away",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The giant ant army has at least one creature @UUID[Compendium.pf2e.conditionitems.Item.Restrained]</p><hr /><p><strong>Effect</strong> The army Strides up to its Speed, carrying any restrained creatures with it. If the creature is Gargantuan, the giant ant army is @UUID[Compendium.pf2e.conditionitems.Item.Encumbered].</p>"
      }
     }
    }

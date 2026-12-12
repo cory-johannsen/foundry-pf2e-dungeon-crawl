@@ -1,8 +1,9 @@
 // tests/npc-carry-multi.test.mjs
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { strideByPosture, finishCarry } from "../scripts/dungeon-combat.mjs";
+import { readFileSync } from "node:fs";
+import { strideByPosture, finishCarry, computeNpcMoveEntries } from "../scripts/dungeon-combat.mjs";
 import { recordGrab, grabEntriesOf, releaseGrab, setGrabCarry } from "../scripts/dungeon-strike-riders.mjs";
-import { setCarryTable } from "../scripts/npc-carry.mjs";
+import { setCarryTable, validateCarryTable } from "../scripts/npc-carry.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { G, installGlobals, makeCombatant, makeCombat } from "./helpers/feat-execution-fixture.mjs";
 
@@ -163,5 +164,63 @@ describe("a captive the ability does not permit (#1865)", () => {
     expect(grabEntriesOf(combat, "carrier").map((e) => e.targetId)).toEqual(["b"]);
     expect(slugs(held[0])).not.toContain("grabbed");
     expect(cheb(cellOf(held[1]), cellOf(carrier))).toBe(1);
+  });
+});
+
+describe("the army's Haul Away row, end to end (#1865)", () => {
+  const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
+  const TABLE = validateCarryTable(load("data/npc-carry-abilities.json")).entries;
+  const fx = load("tests/fixtures/npc-carry-ability-slice.json").entries.find((e) => e.name === "Haul Away" && e.actors.includes("Giant Ant Army"));
+  const real = () => ({
+    id: "h1", name: "Haul Away", slug: null, type: "action",
+    system: { actionType: { value: "action" }, actions: { value: 1 }, traits: { value: [] }, frequency: null, description: { value: fx.item.system.description.value } },
+    update: vi.fn(async () => {}), toMessage: vi.fn(async () => {}),
+  });
+  async function armyBoard(captives, extra = {}) {
+    const b = await board({ captives, ...extra });
+    const item = real();
+    b.carrier.actor.items = [item];
+    b.carrier.actor.itemTypes.action = [item];
+    setCarryTable(TABLE);
+    return b;
+  }
+
+  it("is offered with a restrained creature held, at the item's cost", async () => {
+    const { combat, carrier, gob } = await armyBoard([A]);
+    const [entry] = computeNpcMoveEntries(combat, carrier, [gob], 3);
+    expect(entry).toMatchObject({ name: "Haul Away", mode: "land", cost: 1, carrying: "a", carryAction: true });
+  });
+
+  it("is not offered with no grab record, or with a merely Grabbed creature held", async () => {
+    const none = await armyBoard([]);
+    expect(computeNpcMoveEntries(none.combat, none.carrier, [none.gob], 3)).toEqual([]);
+    const grabbed = await armyBoard([{ ...A, conditions: ["grabbed"] }]);
+    expect(computeNpcMoveEntries(grabbed.combat, grabbed.carrier, [grabbed.gob], 3)).toEqual([]);
+  });
+
+  it("a Haul Away Stride at full Speed carries two restrained creatures into two squares", async () => {
+    const { combat, carrier, held, gob } = await armyBoard([A, B]);
+    const [entry] = computeNpcMoveEntries(combat, carrier, [gob], 3);
+    expect(entry.carrying).toBe("a, b");
+    expect(await strideByPosture(combat, carrier, "approach", gob)).toBe("moved");
+    expect(cellOf(carrier).gx).toBe(1 + 6);
+    expect(cheb(cellOf(held[0]), cellOf(carrier))).toBe(1);
+    expect(cheb(cellOf(held[1]), cellOf(carrier))).toBe(1);
+    expect(cellOf(held[0])).not.toEqual(cellOf(held[1]));
+    expect(carrier.actor.increaseCondition).not.toHaveBeenCalled();
+  });
+
+  it("one restrained and one Grabbed: only the restrained one is carried (the other is not moved with it)", async () => {
+    const { combat, carrier, held, gob } = await armyBoard([{ ...A, conditions: ["grabbed"] }, B]);
+    await strideByPosture(combat, carrier, "approach", gob);
+    expect(grabEntriesOf(combat, "carrier").map((e) => e.targetId)).toEqual(["b"]);
+    expect(cheb(cellOf(held[1]), cellOf(carrier))).toBe(1);
+    expect(cellOf(held[0])).toEqual({ gx: 0, gy: 1 });
+  });
+
+  it("a Gargantuan captive encumbers the army", async () => {
+    const { combat, carrier, gob } = await armyBoard([A, { ...B, size: "grg" }]);
+    await strideByPosture(combat, carrier, "approach", gob);
+    expect(carrier.actor.increaseCondition).toHaveBeenCalledWith("encumbered");
   });
 });
