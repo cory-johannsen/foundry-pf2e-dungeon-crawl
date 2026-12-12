@@ -110,6 +110,7 @@ describe.skipIf(data.missing)("transformation entries against the real packs (#1
     "sand-form|mummy-prophet-of-set": "book-of-the-dead-bestiary/mummy-prophet-of-set.json",
     "change-shape|quasit": "pathfinder-bestiary/quasit.json", // #1931
     "change-shape|barrow-quasit": "pfs-season-2-bestiary/2-15/barrow-quasit.json", // #1931
+    "change-shape|greater-barghest": "pathfinder-bestiary/greater-barghest.json", // #1931
   };
 
   it("covers every shipped transformation entry", () => {

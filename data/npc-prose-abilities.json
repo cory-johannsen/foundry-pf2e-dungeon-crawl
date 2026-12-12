@@ -1179,5 +1179,93 @@
       "cost": 1,
       "descriptionHash": "00e86a6d263432"
     }
+  },
+  {
+    "key": "change-shape|greater-barghest",
+    "name": "Change Shape",
+    "source": "pathfinder-bestiary",
+    "cost": 1,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "assumeForm",
+        "dismissCost": 1,
+        "forms": [
+          {
+            "slug": "goblin",
+            "name": "Goblin Form",
+            "when": {
+              "flag": "changeShapeGoblinoid",
+              "equals": "goblin"
+            },
+            "speeds": {
+              "land": 20
+            },
+            "replacesStrikes": [
+              "jaws",
+              "claw"
+            ],
+            "rules": [
+              {
+                "key": "CreatureSize",
+                "value": "sm"
+              }
+            ]
+          },
+          {
+            "slug": "hobgoblin",
+            "name": "Hobgoblin Form",
+            "when": {
+              "flag": "changeShapeGoblinoid",
+              "equals": "hobgoblin"
+            },
+            "speeds": {
+              "land": 20
+            },
+            "replacesStrikes": [
+              "jaws",
+              "claw"
+            ]
+          },
+          {
+            "slug": "bugbear",
+            "name": "Bugbear Form",
+            "when": {
+              "flag": "changeShapeGoblinoid",
+              "equals": "bugbear"
+            },
+            "speeds": {
+              "land": 20
+            },
+            "replacesStrikes": [
+              "jaws",
+              "claw"
+            ]
+          },
+          {
+            "slug": "wolf",
+            "name": "Wolf Form",
+            "base": {
+              "pack": "pf2e.bestiary-effects",
+              "name": "Effect: Wolf Shape"
+            }
+          }
+        ]
+      }
+    ],
+    "limitations": [
+      "Which goblinoid the barghest is comes from the GM-set actor flag flags.pf2e-dungeon-crawl.changeShapeGoblinoid (goblin, hobgoblin or bugbear); without it the goblinoid form is not offered and only the wolf form is (generated encounters do not set it yet)",
+      "The goblinoid form has no Strikes of its own: the jaws and claw are hidden and nothing replaces them (the text gives it none)",
+      "Only the goblin is Small; the hobgoblin and bugbear keep the barghest's size, as the text says",
+      "The wolf form is the system's Effect: Wolf Shape (Speed 40, jaws gain Knockdown as a damage-roll note and the Knockdown action); the goblinoid Speed is worked out once, when the form is taken, from the barghest's Speed at that moment",
+      "The form lasts until the barghest takes another form, Dismisses it or combat ends"
+    ],
+    "summary": "Change Shape: take a goblinoid form (loses jaws and claw, Speed 20, Small if a goblin) or the wolf form (Speed 40, jaws gain Knockdown); Dismiss to return",
+    "reviewer": "Read from pf2e 8.7.2 pathfinder-bestiary greater-barghest.json and barghest.json (Change Shape, 1 action, concentrate divine polymorph; both items carry the identical text and hash, so one entry serves the Barghest and the Greater Barghest; Monster Core's Barghest is a different text and stays unmodeled). Goblinoid: loses jaws and claw Strikes, Small if a goblin, Speed 20. Wolf: Speed 40, jaws gain Knockdown; links Effect: Wolf Shape (bestiary-effects: BaseSpeed land 40, GrantItem Knockdown, Note on jaws-attack), cloned as the base. Each individual has one goblinoid form and one wolf form: the goblinoid is read from the GM flag, so exactly one goblinoid form is ever offered. Barghest Speed 25 and Greater Barghest 35, no other Speeds.",
+    "fixture": {
+      "name": "Change Shape",
+      "cost": 1,
+      "descriptionHash": "0bf0f0de74b623"
+    }
   }
 ]

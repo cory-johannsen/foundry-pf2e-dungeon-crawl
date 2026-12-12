@@ -92,11 +92,11 @@
 **Files:**
 - Modify: `data/npc-prose-abilities.json` (`change-shape|greater-barghest`; the plain Barghest of the Bestiary carries the identical text, so it shares the entry if its hash matches, else gets its own), `tests/npc-prose-change-shape-barghest.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** forms `goblin` (when `changeShapeGoblinoid` equals goblin: `CreatureSize` sm, land Speed delta to 20, `replacesStrikes ["jaws","claw"]`), `hobgoblin` and `bugbear` (same without the size rule), `wolf` (base `Effect: Wolf Shape`, Speed 40; keeps its Strikes); no flag: only the wolf form is offered; an unknown flag value offers no goblinoid form; the Greater Barghest's jaws and claw are unusable in goblinoid form and usable in wolf form.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-change-shape-barghest.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Write the entry** (real hash from the item).
-- [ ] **Step 4: Run** it and `npx vitest run tests/npc-transformation-coverage.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1931: Greater Barghest Change Shape`.
+- [x] **Step 1: Write failing tests:** forms `goblin` (when `changeShapeGoblinoid` equals goblin: `CreatureSize` sm, land Speed delta to 20, `replacesStrikes ["jaws","claw"]`), `hobgoblin` and `bugbear` (same without the size rule), `wolf` (base `Effect: Wolf Shape`, Speed 40; keeps its Strikes); no flag: only the wolf form is offered; an unknown flag value offers no goblinoid form; the Greater Barghest's jaws and claw are unusable in goblinoid form and usable in wolf form.
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-change-shape-barghest.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Write the entry** (real hash from the item).
+- [x] **Step 4: Run** it and `npx vitest run tests/npc-transformation-coverage.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1931: Greater Barghest Change Shape`.
 
 ### Task 5: Fold Form (Kinzaruk)
 
