@@ -446,6 +446,7 @@ const EXPECTED_SITES = [
   "scripts/dungeon-combat.mjs :: <ally-protection>",
   "scripts/dungeon-combat.mjs :: <ally-protection>",
   "scripts/dungeon-combat.mjs :: <ally-protection>", // #1718: executeTwoUnarmedStrikes' combined damage (AI-origin, awaited)
+  "scripts/dungeon-combat.mjs :: collectCoordinatedChargeOptions", // #1859: raised after an AI user's own sequence resolves (AI-origin, awaited)
 ].sort();
 
 function siteList() {

@@ -64,11 +64,11 @@
 **Interfaces:**
 - Produces: `collectCoordinatedChargeOptions(combat, user, struck): { reactor, def, ctx: { struck, summary } }[]`, one per qualifying ally, in initiative order; `executeCoordinatedChargeReaction(combat, chosen, struck)` spends the reaction, Strides closer, returns `{ performed, disrupted? }`.
 
-- [ ] **Step 1: Write failing tests (fake combat and scene):** hit-and-damage on an enemy offers the reaction to each qualifying ally and a miss, an ally target and a 0-damage hit offer none; allies at 65 ft, without line of sight, with `getReactionUsed` true or with no closer reachable space are not offered; an AI ally that takes it ends strictly closer to the struck creature, spends its reaction and cannot react again that round; two allies both react once, in initiative order; a disrupted Stride stops and does not throw; the user's first step failing raises nothing; the user itself is never an option.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-coordinated-charge.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the collector, executor and emit; `resolveReactions(combat, { trigger: "coordinatedCharge", mover: user, options }, execute)`.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-reactions*.test.mjs tests/dungeon-combat-reaction*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1859: allies' Coordinated Charge reaction`.
+- [x] **Step 1: Write failing tests (fake combat and scene):** hit-and-damage on an enemy offers the reaction to each qualifying ally and a miss, an ally target and a 0-damage hit offer none; allies at 65 ft, without line of sight, with `getReactionUsed` true or with no closer reachable space are not offered; an AI ally that takes it ends strictly closer to the struck creature, spends its reaction and cannot react again that round; two allies both react once, in initiative order; a disrupted Stride stops and does not throw; the user's first step failing raises nothing; the user itself is never an option.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-coordinated-charge.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the collector, executor and emit; `resolveReactions(combat, { trigger: "coordinatedCharge", mover: user, options }, execute)`.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-reactions*.test.mjs tests/dungeon-combat-reaction*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1859: allies' Coordinated Charge reaction`.
 
 ### Task 3: Player-character allies and release
 
