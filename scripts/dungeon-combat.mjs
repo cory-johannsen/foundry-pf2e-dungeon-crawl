@@ -312,7 +312,7 @@ import {
 } from "./feat-effect-choices.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 import { parseTargetedFeat, summarizeTargetedFeat, OFF_GUARD_CONDITION_UUID } from "./feat-action-shapes.mjs";
-import { applyModificationToCast, describeModification, sameModification, spellshapeCastFailed, spellshapeHistory } from "./spellshape-state.mjs";
+import { applyModificationToCast, describeModification, readyRange, sameModification, spellshapeCastFailed, spellshapeHistory, widenSpellRanges } from "./spellshape-state.mjs";
 import { mythicSpendLevels } from "./feat-action-allowlist.mjs";
 import {
   KINETIC_SLUGS,
@@ -2989,6 +2989,20 @@ function spellRangeSquares(spell, gridDistanceFt) {
     (spell.system?.range?.value ?? "").trim(),
   );
   return match ? Number(match[1]) / gridDistanceFt : null;
+}
+
+/** #1856: whether a cast candidate carrying a Reach Spell (extendRange) record has its
+ * target beyond the extended range now (a stale pick: the target moved since the
+ * candidates were built). False for every cast without such a record. */
+function reachCastOutOfRange(combat, combatant, target, candidate) {
+  const mod = candidate.spellshape?.modification;
+  if (mod?.kind !== "extendRange") return false;
+  const spell = combatant.actor?.spellcasting?.contents?.find((e) => e.id === candidate.entryId)?.spells?.contents?.find((sp) => sp.id === candidate.spellId);
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const range = readyRange(spell?.system?.range?.value, gridDistanceFt, mod);
+  if (!range) return true;
+  const [widened] = widenSpellRanges([range], mod, gridDistanceFt);
+  return chebyshevSquares(combatant.token, target.token, combat.scene?.grid?.size ?? 100) > widened.rangeSquares;
 }
 
 /**
@@ -15170,14 +15184,14 @@ async function buildPendingAgentTurn(combat, timer) {
         .filter(hasSpellUsesRemaining)
         .filter((spell) => hasSpellSlotRemaining(spell, entry))
         .map((spell) => {
-          const rangeSquares = spellRangeSquares(spell, gridDistanceFt);
-          if (rangeSquares == null) return null;
+          const range = readyRange(spell.system?.range?.value, gridDistanceFt, turnState.pendingSpellshape?.modification); // #1856
+          if (range == null) return null;
           return {
             id: spell.id,
             slug: spell.slug,
             label: spell.name,
             cost: Number(spell.system.time.value),
-            rangeSquares,
+            ...range,
             save: spell.system.defense.save.statistic,
             basic: spell.system.defense.save.basic,
             entryId: entry.id,
@@ -15375,14 +15389,14 @@ async function buildPendingAgentTurn(combat, timer) {
         .filter(hasSpellUsesRemaining)
         .filter((spell) => hasSpellSlotRemaining(spell, entry))
         .map((spell) => {
-          const rangeSquares = spellRangeSquares(spell, gridDistanceFt);
-          if (rangeSquares == null) return null;
+          const range = readyRange(spell.system?.range?.value, gridDistanceFt, turnState.pendingSpellshape?.modification); // #1856
+          if (range == null) return null;
           return {
             id: spell.id,
             slug: spell.slug,
             label: spell.name,
             cost: Number(spell.system.time.value),
-            rangeSquares,
+            ...range,
             entryId: entry.id,
           };
         }),
@@ -15783,6 +15797,7 @@ async function buildPendingAgentTurn(combat, timer) {
     opponents,
     readyActions,
     readySpells: [...readySpells, ...readyVariableCostSpells],
+    gridDistanceFt,
     readyAreaSpells,
     readyAttackSpells,
     readyDebuffSpells,
@@ -30019,7 +30034,7 @@ export async function applyAgentDecision(
     }
   } else if (candidate.type === "cast") {
     const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
-    if (target)
+    if (target && !reachCastOutOfRange(combat, combatant, target, candidate))
       executionResult = await castSpellAndApplySave(
         combatant,
         target,
@@ -30044,7 +30059,7 @@ export async function applyAgentDecision(
       );
   } else if (candidate.type === "castAttack") {
     const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
-    if (target)
+    if (target && !reachCastOutOfRange(combat, combatant, target, candidate))
       executionResult = await castAttackSpellAndApplyRoll(
         combatant,
         target,

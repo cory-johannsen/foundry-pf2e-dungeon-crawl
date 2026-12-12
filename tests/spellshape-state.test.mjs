@@ -51,10 +51,12 @@ describe("applyPendingSpellshape", () => {
     const out = applyPendingSpellshape([cast({ basic: false }), heal, stride, strike, endTurn], pending(EXTRA));
     expect(out.map((c) => c.id)).toEqual(["stride:t", "strike:s:o1", "endTurn"]);
   });
-  it("a modification the executors cannot honor yet (extendRange) filters every spell and keeps the rest", () => {
-    expect(modificationExecutable(REACH)).toBe(false);
+  it("a modification the executors cannot honor yet (extraTargets) filters every spell and keeps the rest", () => {
+    const TARGETS = { kind: "extraTargets", count: 1 };
+    expect(modificationExecutable(TARGETS)).toBe(false);
+    expect(modificationExecutable(REACH)).toBe(true); // #1856
     expect(modificationExecutable(EXTRA)).toBe(true);
-    const out = applyPendingSpellshape([cast(), area(), stride, endTurn], pending(REACH));
+    const out = applyPendingSpellshape([cast(), area(), stride, endTurn], pending(TARGETS));
     expect(out.map((c) => c.id)).toEqual(["stride:t", "endTurn"]);
   });
   it("a second spellshape feat is not offered while one is pending", () => {
@@ -132,7 +134,8 @@ describe("applyModificationToCast", () => {
     });
   });
   it("a kind with no executor yet (or an invalid modification) yields null, never a silent no-op", () => {
-    expect(applyModificationToCast({ candidate: cast(), modification: REACH })).toBeNull();
+    expect(applyModificationToCast({ candidate: cast(), modification: { kind: "extraTargets", count: 1 } })).toBeNull();
+    expect(applyModificationToCast({ candidate: cast(), modification: REACH })).toBeNull(); // #1856: acts in the candidate list, no cast option
     expect(applyModificationToCast({ candidate: cast(), modification: { kind: "bogus" } })).toBeNull();
     expect(applyModificationToCast({ candidate: cast(), modification: null })).toBeNull();
   });
@@ -165,9 +168,9 @@ const shape = (slug, text, traits = ["wizard", "concentrate", "spellshape"]) => 
 afterEach(() => { FEAT_ALLOWLIST.caster.delete("test-dizzy"); delete FEAT_STATE_META["test-dizzy"]; FEAT_ALLOWLIST.caster.delete("test-reach"); delete FEAT_STATE_META["test-reach"]; });
 
 describe("spellshape descriptor (explainTargetedFeat)", () => {
-  it("ships only Dizzying Spell (#1120) and a non-allowlisted spellshape is never offered", () => {
-    expect(Object.keys(FEAT_STATE_META)).toEqual(["dizzying-spell"]);
-    expect([...FEAT_ALLOWLIST.caster]).toEqual(["dizzying-spell"]);
+  it("ships only Dizzying Spell (#1120) and Reach Spell (#1856); a non-allowlisted spellshape is never offered", () => {
+    expect(Object.keys(FEAT_STATE_META).sort()).toEqual(["dizzying-spell", "reach-spell"]);
+    expect([...FEAT_ALLOWLIST.caster].sort()).toEqual(["dizzying-spell", "reach-spell"]);
     expect(parseTargetedFeat(shape("test-dizzy", DIZZY_TEXT))).toBeNull();
   });
   it("an allowlisted spellshape whose reviewed modification matches its text parses to a spellshape descriptor", () => {

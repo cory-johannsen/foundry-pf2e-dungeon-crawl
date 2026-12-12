@@ -156,10 +156,10 @@ describe("applySpellshapeEffects", () => {
 
 // --- full stack: a real single-target spell candidate through the pending turn -------------------------
 
-function spellActor({ createSave = true } = {}) {
+function spellActor({ createSave = true, foeGx = 1, range = "30 feet" } = {}) {
   const spell = {
     id: "sp1", slug: "burn", name: "Burn", system: {
-      traits: { value: [] }, level: { value: 1 }, location: {}, area: null, target: { value: "1 creature" }, time: { value: "2" }, range: { value: "30 feet" },
+      traits: { value: [] }, level: { value: 1 }, location: {}, area: null, target: { value: "1 creature" }, time: { value: "2" }, range: { value: range },
       defense: { save: { statistic: "reflex", basic: true } }, damage: { d1: { type: "fire" } },
     },
     rollDamage: async () => baseRoll(),
@@ -170,7 +170,7 @@ function spellActor({ createSave = true } = {}) {
   attacker.actor.spellcasting = { contents: [entry] };
   attacker.actor.level = 5;
   attacker.actor.getActiveTokens = () => [{}];
-  const foe = makeCombatant({ id: "opp", gx: 1, gy: 0, disposition: 1 });
+  const foe = makeCombatant({ id: "opp", gx: foeGx, gy: 0, disposition: 1 });
   Object.assign(foe.actor, { conditions: [], getCondition: () => null, armorClass: { value: 18 }, size: "med", isImmuneTo: () => false });
   foe.actor.saves = createSave ? { reflex: { roll: async () => { game.messages.contents.push({ flags: { pf2e: { context: { outcome: "failure" } } } }); } } } : {};
   foe.actor.applyDamage = vi.fn(async () => {});
@@ -234,6 +234,7 @@ describe("spellshape through the pending turn (#1120)", () => {
 // --- setting the record: an allowlisted spellshape feat ------------------------------------------------
 
 const SHAPE_SLUG = "test-dizzy";
+const REACH_TEXT = "<p>You can extend your spells' range. If the next action you use is to Cast a Spell that has a range, increase that spell's range by 30 feet. As is standard for increasing spell ranges, if the spell normally has a range of touch, you extend its range to 30 feet.</p>";
 const DIZZY_TEXT = "<p>Your spell leaves a foe's head spinning and unable to concentrate. If your next action is to Cast a Spell that requires a Will saving throw and targets a single creature, the target is Stupefied 2 for 1 round if it fails its saving throw (or Stupefied 3 on a critical failure).</p>";
 describe("setting the pending spellshape (#1120)", () => {
   beforeEach(() => {
@@ -243,13 +244,13 @@ describe("setting the pending spellshape (#1120)", () => {
     FEAT_STATE_META[SHAPE_SLUG] = { modification: RIDER };
     return () => { FEAT_ALLOWLIST.caster.delete(SHAPE_SLUG); delete FEAT_STATE_META[SHAPE_SLUG]; };
   });
-  const feat = () => ({
+  const feat = (text = DIZZY_TEXT) => ({
     id: "ss1", slug: SHAPE_SLUG, name: "Test Dizzy", type: "feat", uuid: "Actor.atk.Item.ss1", img: "x.webp",
-    system: { actionType: { value: "action" }, actions: { value: 1 }, traits: { value: ["wizard", "concentrate", "spellshape"] }, frequency: null, selfEffect: null, rules: [], description: { value: DIZZY_TEXT } },
+    system: { actionType: { value: "action" }, actions: { value: 1 }, traits: { value: ["wizard", "concentrate", "spellshape"] }, frequency: null, selfEffect: null, rules: [], description: { value: text } },
     flags: { pf2e: { rulesSelections: {} } }, toMessage: vi.fn(async () => {}), update: vi.fn(async () => {}),
   });
-  function setup() {
-    const f = feat();
+  function setup(text) {
+    const f = feat(text);
     const s = spellActor();
     s.attacker.actor.itemTypes.feat = [f];
     s.combat.getFlag(MODULE_ID, "agentTurnState").maneuverPicks = [{ type: "feat", slug: SHAPE_SLUG, targetId: null, rationale: "r" }];
@@ -272,10 +273,15 @@ describe("setting the pending spellshape (#1120)", () => {
     combat.getFlag(MODULE_ID, "agentTurnState").pendingSpellshape = { slug: "other", modification: RIDER, setAtAction: 1 };
     expect((await getPendingAgentTurn(combat)).candidates.some((x) => x.kind === "spellshape")).toBe(false);
   });
-  it("a feat whose reviewed modification has no executor yet (extendRange) is never offered", async () => {
-    FEAT_STATE_META[SHAPE_SLUG] = { modification: { kind: "extendRange", feet: 30, touchFeet: 30, appliesTo: { hasRange: true } } };
+  it("a feat whose reviewed modification has no executor yet (extraTargets) is never offered", async () => {
+    FEAT_STATE_META[SHAPE_SLUG] = { modification: { kind: "extraTargets", count: 1 } };
     const { combat } = setup();
     expect((await getPendingAgentTurn(combat)).candidates.some((x) => x.kind === "spellshape")).toBe(false);
+  });
+  it("an extendRange feat (Reach Spell, #1856) IS offered", async () => {
+    FEAT_STATE_META[SHAPE_SLUG] = { modification: { kind: "extendRange", feet: 30, touchFeet: 30, appliesTo: { hasRange: true } } };
+    const { combat } = setup(REACH_TEXT);
+    expect((await getPendingAgentTurn(combat)).candidates.some((x) => x.kind === "spellshape")).toBe(true);
   });
   it("a spellshape that cannot start (stale re-check) spends nothing", async () => {
     const { combat, attacker } = setup();
@@ -285,5 +291,66 @@ describe("setting the pending spellshape (#1120)", () => {
     expect(turnState(combat)).toMatchObject({ actionsRemaining: 3 });
     expect(turnState(combat).pendingSpellshape ?? null).toBeNull();
     expect(attacker).toBeTruthy();
+  });
+});
+
+describe("Reach Spell widening through the pending turn (#1856)", () => {
+  beforeEach(() => {
+    installGlobals();
+    globalThis.game.settings = { get: () => undefined };
+    globalThis.CONFIG.Dice = { rolls: [class { constructor(f) { this.formula = f; } async evaluate() { return this; } async alter(m) { return { mult: m }; } }] };
+  });
+  const REACH = { kind: "extendRange", feet: 30, touchFeet: 30, appliesTo: { hasRange: true } };
+  const withReach = (combat) => { combat.getFlag(MODULE_ID, "agentTurnState").pendingSpellshape = { slug: "reach-spell", modification: REACH, setAtAction: 1 }; };
+  const castOf = async (combat) => (await getPendingAgentTurn(combat)).candidates.find((c) => c.type === "cast");
+
+  it("a 30 ft spell and a target at 40 ft: offered only with Reach Spell pending; at 65 ft never", async () => {
+    const near = spellActor({ foeGx: 8 });
+    expect(await castOf(near.combat)).toBeUndefined();
+    withReach(near.combat);
+    expect((await castOf(near.combat)).summary).toBe("Burn vs opp [Reach Spell: +30 ft range]");
+    const far = spellActor({ foeGx: 13 });
+    withReach(far.combat);
+    expect(await castOf(far.combat)).toBeUndefined();
+  });
+  it("a touch spell and a target at 25 ft: offered only with Reach Spell pending; at 35 ft never; not at all without a record", async () => {
+    const none = spellActor({ foeGx: 5, range: "touch" });
+    expect(await castOf(none.combat)).toBeUndefined();
+    const at25 = spellActor({ foeGx: 5, range: "touch" });
+    withReach(at25.combat);
+    expect(await castOf(at25.combat)).toBeDefined();
+    const at35 = spellActor({ foeGx: 7, range: "touch" });
+    withReach(at35.combat);
+    expect(await castOf(at35.combat)).toBeUndefined();
+  });
+  it("a spell with no parseable range (self) is neither offered nor changes anything", async () => {
+    const s = spellActor({ foeGx: 2, range: "" });
+    withReach(s.combat);
+    expect(await castOf(s.combat)).toBeUndefined();
+  });
+  it("casting the widened candidate runs, consumes the record and spends the action", async () => {
+    const { combat, foe, entry } = spellActor({ foeGx: 8 });
+    withReach(combat);
+    const cast = await castOf(combat);
+    await applyAgentDecision(combat, "atk", cast.id, "r");
+    expect(entry.cast).toHaveBeenCalled();
+    expect(foe.actor.applyDamage).toHaveBeenCalledTimes(1);
+    expect(turnState(combat)).toMatchObject({ actionsRemaining: 1, pendingSpellshape: null });
+  });
+  it("a target beyond the extended range at cast time is refused: nothing cast, record kept, action not spent", async () => {
+    const { combat, foe, entry } = spellActor({ foeGx: 8 });
+    withReach(combat);
+    const cast = await castOf(combat);
+    foe.token.x = 13 * 100; // moved out of the extended range before the cast resolved
+    await applyAgentDecision(combat, "atk", cast.id, "r");
+    expect(entry.cast).not.toHaveBeenCalled();
+    expect(turnState(combat)).toMatchObject({ actionsRemaining: 3, pendingSpellshape: { slug: "reach-spell" } });
+  });
+  it("Reach Spell pending with no spell candidate available leaves the record and the turn playable", async () => {
+    const { combat } = spellActor({ foeGx: 13 });
+    withReach(combat);
+    const { candidates } = await getPendingAgentTurn(combat);
+    expect(candidates.some((c) => c.type === "endTurn")).toBe(true);
+    expect(turnState(combat).pendingSpellshape).toMatchObject({ slug: "reach-spell" });
   });
 });

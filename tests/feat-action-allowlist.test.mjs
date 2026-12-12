@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, it, expect, afterEach } from "vitest";
 import {
   ARCHETYPE_MYTHIC_ALLOWLIST,
@@ -12,6 +12,7 @@ import {
 } from "../scripts/feat-action-allowlist.mjs";
 import { parseTargetedFeat, explainTargetedFeat } from "../scripts/feat-action-shapes.mjs";
 import { FEAT_ACTION_OVERRIDES } from "../scripts/feat-action-overrides.mjs";
+import { buildFeatVocabulary, initAgentTurnState } from "../scripts/agent-candidates.mjs";
 
 const AUDIT = JSON.parse(readFileSync(new URL("./fixtures/archetype-mythic-feat-audit.json", import.meta.url), "utf8"));
 
@@ -94,27 +95,51 @@ describe("state metadata (#1120)", () => {
   });
   const impulse = (description = IMPULSE) => feat({ slug: "test-impulse", traits: ["kineticist", "impulse", "fire"], description });
 
-  it("ships only the owner-approved Dizzying Spell (#1120): no kinetic impulse, no Reach Spell", () => {
-    expect(Object.keys(FEAT_STATE_META)).toEqual(["dizzying-spell"]);
-    expect(FEAT_STATE_META["dizzying-spell"]).toEqual({
-      modification: {
-        kind: "addRider",
-        appliesTo: { save: "will", singleTarget: true },
-        onFailure: { slug: "stupefied", value: 2, durationRounds: 1 },
-        onCriticalFailure: { slug: "stupefied", value: 3, durationRounds: 1 },
-      },
-    });
+  const DIZZYING = {
+    kind: "addRider",
+    appliesTo: { save: "will", singleTarget: true },
+    onFailure: { slug: "stupefied", value: 2, durationRounds: 1 },
+    onCriticalFailure: { slug: "stupefied", value: 3, durationRounds: 1 },
+  };
+  const REACH = { kind: "extendRange", feet: 30, touchFeet: 30, appliesTo: { hasRange: true } };
+  // The real item, read from the pf2e data checkout (the pack is the truth, #1668).
+  const REACH_FILE = `${process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`}/feats/class/shared-class-feats/level-1/reach-spell.json`;
+  const reachItem = (over = {}) => {
+    const doc = JSON.parse(readFileSync(REACH_FILE, "utf8"));
+    const sys = doc.system;
+    return { type: "feat", slug: sys.slug ?? "reach-spell", name: doc.name, system: { actionType: sys.actionType, actions: sys.actions, traits: { value: sys.traits.value }, frequency: sys.frequency ?? null, selfEffect: null, description: { value: over.description ?? sys.description.value } } };
+  };
+
+  it("ships the owner-approved Dizzying Spell (#1120) and Reach Spell (#1856): no kinetic impulse, nothing else", () => {
+    expect(Object.keys(FEAT_STATE_META).sort()).toEqual(["dizzying-spell", "reach-spell"]);
+    expect(FEAT_STATE_META["dizzying-spell"]).toEqual({ modification: DIZZYING });
+    expect(FEAT_STATE_META["reach-spell"]).toEqual({ modification: REACH });
+    expect(featStateMeta("reach-spell")).toEqual({ modification: REACH });
     expect(FEAT_ALLOWLIST.kineticist.size).toBe(0);
-    expect([...FEAT_ALLOWLIST.caster]).toEqual(["dizzying-spell"]);
+    expect([...FEAT_ALLOWLIST.caster].sort()).toEqual(["dizzying-spell", "reach-spell"]);
   });
-  it("the real Dizzying Spell text from the pf2e pack parses to the spellshape descriptor; Reach Spell stays excluded", () => {
+  it("the real Dizzying Spell text from the pf2e pack parses to the spellshape descriptor", () => {
     const fx = JSON.parse(readFileSync("tests/fixtures/caster-feat-audit.json", "utf8"));
-    const rows = fx.entries;
-    const row = (slug) => rows.find((r) => r.slug === slug);
-    const item = (r) => ({ type: "feat", slug: r.slug, name: r.name, system: { actionType: { value: "action" }, actions: { value: 1 }, traits: { value: r.traits ?? ["concentrate", "spellshape"] }, frequency: null, selfEffect: null, description: { value: r.description } } });
-    expect(row("dizzying-spell")).toBeTruthy();
-    expect(parseTargetedFeat(item(row("dizzying-spell")))).toMatchObject({ shape: "spellshape", cost: 1, params: { modification: FEAT_STATE_META["dizzying-spell"].modification } });
-    expect(parseTargetedFeat(item(row("reach-spell")))).toBeNull();
+    const row = fx.entries.find((r) => r.slug === "dizzying-spell");
+    const item = { type: "feat", slug: row.slug, name: row.name, system: { actionType: { value: "action" }, actions: { value: 1 }, traits: { value: row.traits }, frequency: null, selfEffect: null, description: { value: row.description } } };
+    expect(parseTargetedFeat(item)).toMatchObject({ shape: "spellshape", cost: 1, params: { modification: DIZZYING } });
+  });
+  it.skipIf(!existsSync(REACH_FILE))("the real Reach Spell item from the pf2e pack parses to the spellshape descriptor with the reviewed extendRange", () => {
+    expect(parseTargetedFeat(reachItem())).toMatchObject({ shape: "spellshape", cost: 1, params: { modification: REACH } });
+  });
+  it.skipIf(!existsSync(REACH_FILE))("a changed Reach Spell text disables the entry (the text is the pin)", () => {
+    const real = reachItem().system.description.value;
+    for (const drifted of [real.replace("30 feet", "60 feet"), real.replace("range of touch, you extend its range to 30 feet", "range of touch, you extend its range to 15 feet"), real + "<p>The spell gains the nonlethal trait.</p>"]) {
+      expect(explainTargetedFeat(reachItem({ description: drifted })).reason).toBe("spellshape metadata disagrees with the feat text");
+    }
+  });
+  it.skipIf(!existsSync(REACH_FILE))("Reach Spell is offered to a caster with no record pending, not while one is, and again once it is spent", () => {
+    const d = parseTargetedFeat(reachItem());
+    const entry = { itemId: "r1", slug: "reach-spell", name: "Reach Spell", cost: d.cost, traits: [], modification: d.params.modification, effectSummary: "your next spell gains +30 ft range" };
+    const offered = (turnState) => buildFeatVocabulary({ spellshapeEntries: [entry], turnState }).some((v) => v.kind === "spellshape" && v.slug === "reach-spell");
+    expect(offered(initAgentTurnState())).toBe(true);
+    expect(offered({ ...initAgentTurnState(), pendingSpellshape: { slug: "reach-spell", modification: REACH, setAtAction: 1 } })).toBe(false);
+    expect(offered({ ...initAgentTurnState(), pendingSpellshape: null })).toBe(true); // no frequency in the text: usable again after the cast spent the record
   });
   it("an impulse with a state Requirements line is excluded without metadata, offered with it (predicates attached)", () => {
     FEAT_ALLOWLIST.kineticist.add("test-impulse");
