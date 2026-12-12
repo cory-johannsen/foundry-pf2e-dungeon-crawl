@@ -114,11 +114,11 @@
 **Files:**
 - Modify: `data/npc-prose-abilities.json` (`metabolize-mutagen|darius`), `tests/npc-prose-metabolize-mutagen.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** requirement `hasEffect:active-mutagen` (the effect's real slug, read from the item) gates the ability; steps `heal 2d6` then `endEffect active-mutagen`; with Darius's real item data, after the steps jaws and claw are gone, Athletics is 2 lower, AC 1 higher and Reflex 2 higher than before (compute from the effect's rules); a second use is not offered (no effect left); no Dismiss; the stealthy-party case is listed in `limitations` as not modeled.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-metabolize-mutagen.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Write the entry.**
-- [ ] **Step 4: Run** it. Expected: PASS.
-- [ ] **Step 5: Commit** `#1931: Darius Metabolize Mutagen`.
+- [x] **Step 1: Write failing tests:** requirement `hasEffect:active-mutagen` (the effect's real slug, read from the item) gates the ability; steps `heal 2d6` then `endEffect active-mutagen`; with Darius's real item data, after the steps jaws and claw are gone, Athletics is 2 lower, AC 1 higher and Reflex 2 higher than before (compute from the effect's rules); a second use is not offered (no effect left); no Dismiss; the stealthy-party case is listed in `limitations` as not modeled.
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-metabolize-mutagen.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Write the entry.**
+- [x] **Step 4: Run** it. Expected: PASS.
+- [x] **Step 5: Commit** `#1931: Darius Metabolize Mutagen`.
 
 ### Task 7: Audit rows, architecture and release
 

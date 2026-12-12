@@ -1411,5 +1411,37 @@
       "cost": 1,
       "descriptionHash": "0478464eb551be"
     }
+  },
+  {
+    "key": "metabolize-mutagen|darius",
+    "name": "Metabolize Mutagen",
+    "source": "one-shot-bestiary",
+    "cost": 1,
+    "requirements": [
+      "hasEffect:effect-active-mutagen"
+    ],
+    "steps": [
+      {
+        "op": "heal",
+        "target": "self",
+        "formula": "2d6"
+      },
+      {
+        "op": "endEffect",
+        "target": "self",
+        "slug": "effect-active-mutagen"
+      }
+    ],
+    "limitations": [
+      "The 'confronted by a stealthy party before he has had a chance to drink a mutagen' case is an encounter-start trigger, not an action: it is not modeled (a GM can delete his Effect: Active Mutagen by hand for the same change without the heal)",
+      "One-way: there is no Dismiss and the mutagen cannot be drunk again by this ability"
+    ],
+    "summary": "Metabolize Mutagen: regain 2d6 Hit Points from the active mutagen, then lose the jaws and claw it gave (Athletics -2, AC +1, Reflex +2 as the mutagen's bonuses and penalties end)",
+    "reviewer": "Read from pf2e 8.7.2 one-shot-bestiary/a-fistful-of-flowers/darius.json (Metabolize Mutagen, 1 action, concentrate manipulate): regain 2d6 healing; then he loses his jaws and claw unarmed attacks, his Athletics bonus decreases by 2, AC increases by 1 and Reflex increases by 2. Darius carries 'Effect: Active Mutagen' (item slug effect-active-mutagen) whose rules are the jaws (+12, 1d8+5 piercing) and claw (+12, 1d10+5 slashing) Strike rules, FlatModifier athletics +2, ac -1, reflex -2; ending that effect removes the Strikes and reverses all three modifiers exactly as the text says. Requires that effect on the creature; the effect is the source of truth, nothing is added.",
+    "fixture": {
+      "name": "Metabolize Mutagen",
+      "cost": 1,
+      "descriptionHash": "0c4e170e8dbd61"
+    }
   }
 ]
