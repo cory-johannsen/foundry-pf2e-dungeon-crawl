@@ -82,6 +82,7 @@ import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-hist
 import { loadPossessionTable, matchPossessionEntry, hostSpaceOrigin } from "./npc-fungal-possession.mjs"; // #1702
 import { loadChooseOneTable, getChooseOneTable, matchChooseOneEntry, expandOptions, describeChooseOne, applyChooseOne, conditionValueOf, debilitationHeld, debilitationUseful } from "./npc-choose-one.mjs"; // #1701
 import { inMarkerHolds } from "./scene-marker.mjs"; // #1935
+import { entrySlug, lockedOut as healLockedOut, recordLockout as recordHealLockout, readCounter, ensureCounter, spendCounter } from "./npc-heal-records.mjs"; // #1935
 import { wieldingTwoMelee, oneHandedWeaponHandFree, onlyWielding, hpBelow, loadOwnStateTable, ownStateEntryFor, withWornMeleeFallback } from "./npc-own-state.mjs"; // #1686
 import { applyOwnState, isApplicableOwnState, describeOwnState, recheckParry, isLivingTarget } from "./npc-own-state-apply.mjs"; // #1686
 import { applyEventHistory } from "./npc-event-history-apply.mjs"; // #1688
@@ -25460,6 +25461,23 @@ function grabbedLivingTarget(combat, combatant) {
   return target && isLivingTarget(target.actor) ? target : null;
 }
 
+/** #1935: whether a heal entry's 24-hour lockout is running or its counter is spent (rolled and stored the first time). */
+async function ownStateHealBlocked(actor, entry, { roll = true } = {}) {
+  const effect = entry.effect;
+  if (effect.kind !== "heal") return false;
+  const now = globalThis.game?.time?.worldTime ?? 0;
+  if (effect.lockoutSeconds && healLockedOut(actor, entrySlug(entry), now)) return true;
+  const spec = effect.spendsCounter;
+  if (!spec) return false;
+  if (!roll) return !((readCounter(actor, spec.key) ?? 0) > 0);
+  const source = Array.from(actor?.items ?? []).find((i) => i?.name === spec.sourceItem.name);
+  const value = await ensureCounter(actor, spec, {
+    itemText: source?.system?.description?.value,
+    roll: async (formula) => (await new Roll(formula).evaluate()).total,
+  });
+  return !(value > 0);
+}
+
 /** #1686: the vocabulary entry for an own-state ability, or null when it is not offerable now. */
 async function ownStateOffer(combat, combatant, item, descriptor, actionsRemaining) {
   const own = ownStateEntryFor(item);
@@ -25468,6 +25486,7 @@ async function ownStateOffer(combat, combatant, item, descriptor, actionsRemaini
   const uses = descriptor.frequency?.value;
   if (descriptor.frequency && !(typeof uses === "number" && uses > 0)) return null;
   if (!ownStateRequirementsHold(combat, combatant, own.requirements)) return null;
+  if (await ownStateHealBlocked(actor, own)) return null; // #1935
   if (own.effect.kind === "killSave" && !grabbedLivingTarget(combat, combatant)) return null; // #1686: Overtake Soul needs a Grabbed living creature
   // A linked effect that is unsafe for an NPC, unresolvable, or already running is not offered; a parry repeats on purpose.
   const effect = own.effect.kind === "linkedEffect" ? await fromUuid(own.effect.uuid) : null;
@@ -25526,6 +25545,9 @@ async function applyNpcOwnState(combat, combatant, item, entry) {
       }
     },
     heal: (formula) => applyNpcSelfHeal(combatant, item, { params: { formula } }),
+    healBlocked: (e) => ownStateHealBlocked(actor, e, { roll: false }), // #1935
+    recordLockout: (e, seconds) => recordHealLockout(actor, entrySlug(e), seconds, globalThis.game?.time?.worldTime ?? 0),
+    spendCounter: (spec) => spendCounter(actor, spec.key),
     grabbedLivingTarget: () => grabbedLivingTarget(combat, combatant),
     rollSave: (target, descriptor) => rollNpcAbilitySave(combatant, target, item, descriptor),
     kill: killCombatant,

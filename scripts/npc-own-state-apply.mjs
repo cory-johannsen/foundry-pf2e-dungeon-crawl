@@ -31,7 +31,8 @@ const SAVE_FAILED = new Set(["failure", "criticalFailure"]);
  *  parryEffectIds() -> string[] (the actor's parry-flagged effects); deleteEffects(ids);
  *  createEffect(uuid, flags) -> boolean; createAcEffect({ bonus, type }, flags) -> boolean;
  *  heal(formula) -> { performed, healed }; raiseCondition(slug, value) -> { applied };
- *  recordExpiry(slug, seconds); for `killSave`: grabbedLivingTarget() -> combatant|null (live),
+ *  recordExpiry(slug, seconds); healBlocked(entry) -> boolean, recordLockout(entry, seconds) and
+ *  spendCounter(spec) (#1935, heal entries); for `killSave`: grabbedLivingTarget() -> combatant|null (live),
  *  rollSave(target, { save, dc, traits }) -> outcome|null, kill(target), tempHp(amount) (never lowers a larger value).
  * Returns `{ performed, text, tone, healed? }`; `performed: false` means nothing was spent.
  */
@@ -39,6 +40,8 @@ export async function applyOwnState(ctx, deps) {
   const { combatant, item, entry } = ctx;
   if (!isApplicableOwnState(entry)) return { performed: false };
   if (!deps.requirementsHold(entry.requirements)) return { performed: false };
+  // #1935: a lockout or an empty counter, re-read live like the requirements.
+  if (entry.effect.kind === "heal" && (await deps.healBlocked?.(entry))) return { performed: false };
   const effect = entry.effect;
   if (effect.kind === "killSave") return applyKillSave(ctx, deps);
   const flags = entry.parryTracked ? { parry: { entryKey: entry.key, itemId: item.id } } : null;
@@ -46,6 +49,14 @@ export async function applyOwnState(ctx, deps) {
   if (effect.kind === "heal") {
     const result = await deps.heal(effect.formula);
     if (!result?.performed) return { performed: false };
+    // #1935: the heal was performed (even at full HP), so the lockout starts and a counter use is spent; a failed
+    // write is the dependency's to log and never blocks the heal.
+    try {
+      if (effect.lockoutSeconds) await deps.recordLockout?.(entry, effect.lockoutSeconds);
+      if (effect.spendsCounter) await deps.spendCounter?.(effect.spendsCounter);
+    } catch (err) {
+      console.error(`pf2e-dungeon-crawl | #1935: recording ${entry.name}'s use failed:`, err?.message ?? err);
+    }
     return { performed: true, healed: result.healed ?? 0, text: `regains ${result.healed ?? 0} HP`, tone: "success" };
   }
 
