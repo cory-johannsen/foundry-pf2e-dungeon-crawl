@@ -136,6 +136,19 @@ covers only about 5%, most mapped entries are derived from traits, and the
 Monster Core creatures of levels -1..8 were hand-reviewed at about 94%.
 Unmapped creatures are only used once the environment has been dropped.
 
+### Broken firearms with no hit points
+
+A Scatter Blast critical failure makes the firearm Broken. A firearm that has
+hit points is broken through them. A firearm with none (the compendium
+Blunderbuss has hit points 0/0 and hardness 0) cannot be, so the module marks
+it with the item flag `flags.pf2e-dungeon-crawl.firearmBroken`, and the AI no
+longer fires or reloads it. The module does not clear the flag on its own:
+once the firearm is repaired, the GM clears it by hand, from the console:
+
+```js
+await item.unsetFlag("pf2e-dungeon-crawl", "firearmBroken");
+```
+
 ### Battle-map scenes for encounters
 
 Generate Encounter has a **Use custom scene for combat** option. The

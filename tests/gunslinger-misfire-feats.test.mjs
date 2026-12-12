@@ -3,11 +3,11 @@
 // (the owner's text), so the feats are on; an injected unpinned rule turns each off.
 import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { applyAgentDecision, computeGunslingerVocabularyEntries, executeGunslingerFeat, damagePartsFromFormula, finalShotAftermathSource } from "../scripts/dungeon-combat.mjs";
-import { firearmFacts, isJammed, setMisfireRule } from "../scripts/firearm-state.mjs";
+import { applyAgentDecision, computeGunslingerVocabularyEntries, executeGunslingerFeat, damagePartsFromFormula, finalShotAftermathSource, strikeUsable } from "../scripts/dungeon-combat.mjs";
+import { firearmFacts, firearmFunctional, isFlaggedBroken, isJammed, setMisfireRule } from "../scripts/firearm-state.mjs";
 import { buildFeatVocabulary } from "../scripts/agent-candidates.mjs";
 import { makeCombatant } from "./helpers/feat-execution-fixture.mjs";
-import { ammoItem, firearmStrike, gunslingerSetup, installGlobals, liveWeapon, turnState } from "./helpers/firearm-fixture.mjs";
+import { ammoItem, firearmStrike, gunslingerSetup, installGlobals, liveWeapon, SLICE, turnState } from "./helpers/firearm-fixture.mjs";
 
 const AUDIT = JSON.parse(readFileSync(new URL("./fixtures/magus-gunslinger-feat-audit.json", import.meta.url), "utf8")).entries;
 const real = (slug) => {
@@ -316,6 +316,28 @@ describe("Scatter Blast", () => {
     await direct(s);
     expect(s.strike.damage).toHaveBeenCalledWith({ getFormula: true });
   });
+  // #2341: the live Blunderbuss has no hit points (hp {value 0, max 0, brokenThreshold 0}, hardness 0), so
+  // pf2e's own broken state (hp.value <= brokenThreshold with max > 0) never applies: the module flags it broken.
+  it("a firearm with no hit points is marked broken by the module flag, rolls the live formula, and is unusable", async () => {
+    const orc = foeAt("orc", 1, { outcome: "failure" });
+    const weapon = liveWeapon("blunderbuss", { rounds: 1, handsHeld: 2, sys: { hp: { value: 0, max: 0, brokenThreshold: 0 }, hardness: 0 } });
+    const s = setup({ weapon, feat: "scatter-blast", stack: [ammoItem(BLUNDERBUSS_ROUNDS, 3)], outcomes: ["criticalFailure"], foes: [orc], formula: "(2d8 + 2) piercing + 1d6 fire" });
+    const result = await direct(s);
+    expect(weapon.isBroken).toBe(false); // pf2e's own state cannot represent it
+    expect(isFlaggedBroken(weapon)).toBe(true);
+    expect(firearmFunctional(weapon)).toBe(false);
+    expect(strikeUsable({ type: "strike", ready: true, item: weapon })).toBe(false);
+    expect(orc.actor.applyDamage).toHaveBeenCalledTimes(1);
+    expect(result.gmNote ?? "").not.toContain("damage could not be read");
+    expect(result.gmNote ?? "").not.toContain("could not be broken automatically");
+    expect(result.gmNote ?? "").toContain("firearmBroken");
+  });
+  it("a firearm with hit points is still broken through them, not the flag", async () => {
+    const s = sb({ outcomes: ["criticalFailure"], foes: [foeAt("orc", 1, { outcome: "failure" })] });
+    await direct(s);
+    expect(s.weapon.isBroken).toBe(true);
+    expect(isFlaggedBroken(s.weapon)).toBe(false);
+  });
   it("when the damage formula cannot be read, the firearm still breaks and a GM note asks for a hand roll", async () => {
     const orc = foeAt("orc", 1, { outcome: "failure" });
     const s = sb({ outcomes: ["criticalFailure"], foes: [orc], formula: "" });
@@ -335,5 +357,20 @@ describe("damagePartsFromFormula", () => {
     expect(damagePartsFromFormula("1d6 bludgeoning")).toEqual([{ formula: "1d6", type: "bludgeoning" }]);
     expect(damagePartsFromFormula("2d8+4 piercing + 1d6 fire")).toEqual([{ formula: "2d8+4", type: "piercing" }, { formula: "1d6", type: "fire" }]);
     for (const bad of ["", null, undefined, "garbage", "1d6"]) expect(damagePartsFromFormula(bad)).toBeNull();
+  });
+  // #2341: the live formulas for the compendium Blunderbuss (+1 striking flaming) are parenthesised.
+  it("reads a parenthesised modifier and a rune chunk (live shapes)", () => {
+    expect(damagePartsFromFormula("(2d8 + 2) piercing + 1d6 fire")).toEqual([{ formula: "2d8 + 2", type: "piercing" }, { formula: "1d6", type: "fire" }]);
+    expect(damagePartsFromFormula("(1d8 + 2) piercing")).toEqual([{ formula: "1d8 + 2", type: "piercing" }]);
+    expect(damagePartsFromFormula("1d8 piercing")).toEqual([{ formula: "1d8", type: "piercing" }]);
+  });
+  it("reads the real compendium Blunderbuss die as a formula", () => {
+    const sys = SLICE.weapons.blunderbuss.system.damage;
+    expect(damagePartsFromFormula(`${sys.dice}${sys.die} ${sys.damageType}`)).toEqual([{ formula: "1d8", type: "piercing" }]);
+  });
+  it("refuses a persistent chunk or an untyped chunk rather than guess (GM-note fallback)", () => {
+    expect(damagePartsFromFormula("1d8 piercing + 1d4 persistent fire")).toBeNull();
+    expect(damagePartsFromFormula("(1d8 + 2) piercing + 1d6")).toBeNull();
+    expect(damagePartsFromFormula("(1d8 + 2 piercing")).toBeNull();
   });
 });

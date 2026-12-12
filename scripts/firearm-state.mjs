@@ -438,9 +438,29 @@ export function isJammed(weapon) {
   return weapon?.getFlag?.("pf2e-dungeon-crawl", JAMMED_FLAG) === true || weapon?.flags?.["pf2e-dungeon-crawl"]?.[JAMMED_FLAG] === true;
 }
 
+/** #2341: the flag a firearm with no hit points carries once it is Broken. pf2e's own broken state is
+ * `hp.value <= hp.brokenThreshold` on an item with hit points, so the compendium Blunderbuss (hp 0/0, hardness 0)
+ * can never reach it; this module records the break itself, as it does for Vool's stake pick (`pickBroken`). */
+export const FIREARM_BROKEN_FLAG = "firearmBroken";
+
+/** Whether `item` carries the module's broken marker (read live from the item's module flag). */
+export function isFlaggedBroken(item) {
+  return item?.getFlag?.("pf2e-dungeon-crawl", FIREARM_BROKEN_FLAG) === true || item?.flags?.["pf2e-dungeon-crawl"]?.[FIREARM_BROKEN_FLAG] === true;
+}
+
+/** Marks a firearm with no hit points Broken (it cannot be fired or reloaded until repaired). */
+export async function markFirearmBroken(item) {
+  await item.setFlag("pf2e-dungeon-crawl", FIREARM_BROKEN_FLAG, true);
+}
+
+/** Clears the broken marker: the firearm has been repaired. */
+export async function clearFirearmBroken(item) {
+  await item.unsetFlag("pf2e-dungeon-crawl", FIREARM_BROKEN_FLAG);
+}
+
 /** Whether `weapon` can be reloaded or fired at all: not jammed, not broken, not destroyed. */
 export function firearmFunctional(weapon) {
-  return !!weapon && !isJammed(weapon) && weapon.isBroken !== true && weapon.isDestroyed !== true;
+  return !!weapon && !isJammed(weapon) && !isFlaggedBroken(weapon) && weapon.isBroken !== true && weapon.isDestroyed !== true;
 }
 
 const BLACK_POWDER_SLUG = "black-powder-dose";
