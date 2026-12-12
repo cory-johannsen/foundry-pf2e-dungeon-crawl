@@ -1348,6 +1348,7 @@ graph LR
     scripts_world_macros_mjs["world-macros.mjs"]
   end
   subgraph "Other"
+    scripts_linked_effect_mjs["linked-effect.mjs"]
     scripts_pathfinding_mjs["pathfinding.mjs"]
   end
   scripts_action_restriction_install_mjs --> scripts_action_restriction_mjs
@@ -1528,6 +1529,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_prose_toggle_mjs
   scripts_dungeon_combat_mjs --> scripts_ability_memory_mjs
   scripts_dungeon_combat_mjs --> scripts_creature_events_mjs
+  scripts_dungeon_combat_mjs --> scripts_linked_effect_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_prose_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_rage_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ally_area_table_mjs
@@ -1950,6 +1952,7 @@ graph LR
   scripts_npc_prose_abilities_mjs --> scripts_form_state_mjs
   scripts_npc_prose_abilities_mjs --> scripts_form_strikes_mjs
   scripts_npc_prose_execute_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_prose_execute_mjs --> scripts_linked_effect_mjs
   scripts_npc_prose_execute_mjs --> scripts_npc_prose_toggle_mjs
   scripts_npc_prose_execute_mjs --> scripts_prose_zones_mjs
   scripts_npc_prose_execute_mjs --> scripts_condition_timers_mjs

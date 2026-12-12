@@ -12,6 +12,7 @@
  * toggle the same way it was turned on and removes the ability's zones.
  */
 import { matchProseEntry } from "./npc-prose-table.mjs";
+import { effectIsLinked } from "./linked-effect.mjs";
 import { toggleProseEntry } from "./npc-prose-toggle.mjs";
 import { createZone, removeZonesOfSource, bestConeFacing } from "./prose-zones.mjs";
 import { scheduleConditionRemoval } from "./condition-timers.mjs";
@@ -152,6 +153,7 @@ export function counteractFireSource(combatant, item, source, rng = Math.random)
   return { counteracted: result.counteracted, detail: `${source.kind}: counteract ${result.total} vs DC ${source.casterDc} (${result.degree})` };
 }
 
+export { runStep as runProseStep };
 async function runStep(step, ctx) {
   const { combat, combatant, item, entry, deps, report } = ctx;
   const actor = combatant.actor;
@@ -324,8 +326,9 @@ async function runStep(step, ctx) {
       // #1702: the system's own bestiary effect on the creature (its rules and duration are the system's);
       // a replaced one goes first so a recast leaves one.
       if (step.replaceExisting) {
-        const name = String(step.uuid).replace(/^.*\.Item\./, "");
-        for (const effect of Array.from(actor?.itemTypes?.effect ?? []).filter((e) => e?.name === name)) await effect.delete?.();
+        // #2343: match by the effect's source uuid, or by the pack entry's name (the table carries an id, not a name).
+        const name = (await deps.linkedEffectName?.(step.uuid)) ?? null;
+        for (const effect of Array.from(actor?.itemTypes?.effect ?? []).filter((e) => effectIsLinked(e, step.uuid, name))) await effect.delete?.();
       }
       if (!(await deps.createLinkedEffect(combatant, item, step.uuid))) throw new Error(`effect ${step.uuid} not created`);
       report.applied.push("effect");
