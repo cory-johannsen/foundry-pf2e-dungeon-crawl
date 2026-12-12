@@ -166,6 +166,18 @@ describe('describeNpcMove (#932)', () => {
       .toBe('Leap, 10 ft in all away from Fighter; no reactions');
   });
 
+  it('describes a reposition for a chain plan (#1564)', () => {
+    const dance = parseMovementAbility({
+      name: 'Dance of Burning War', type: 'action',
+      system: { actionType: { value: 'action' }, actions: { value: 3 }, traits: { value: [] }, frequency: { value: 1, max: 1, per: 'PT1M' },
+        description: { value: "<p><strong>Frequency</strong> once per minute</p>\n<hr />\n<p><strong>Effect</strong> The oni's heat becomes overwhelming, causing them to breathe out superheated ash and dance across the battlefield. The caldera oni Strides, then makes a melee Strike. If the Strike hits, the oni can Stride again and Strike again, repeating this until they have either missed with a Strike or made three Strikes total.</p>\n<p>The oni then finishes the dance by calling down volcanic lightning through the cloud of ash. Each creature hit by a Strike during the dance takes @Damage[3d6[fire],3d6[electricity]]{3d6 fire damage and 3d6 electricity damage} with a @Check[reflex|dc:34|basic] save.</p>" } },
+    }).plan;
+    expect(describeNpcMove(dance, { posture: 'reposition', targetName: 'Valeros' })).toContain('circles Valeros');
+    expect(describeNpcMove(dance, { posture: 'approach', targetName: 'Valeros' })).toContain('toward Valeros');
+    const swings = parseMovementAbility(JSON.parse(readFileSync(new URL('./fixtures/npc-move-multi-strike-8.7.2.json', import.meta.url), 'utf8')).entries.find((e) => e.name === 'Lumbering Swings').item).plan;
+    expect(describeNpcMove(swings, { mode: 'land', feet: 30, posture: 'reposition', targetName: 'Valeros' })).toContain('circles Valeros');
+  });
+
   it('describes a teleport and a move-plus-Strike', () => {
     expect(describeNpcMove(parse('Poracha', 'Jaunt').plan, { posture: 'next-to', targetName: 'Cleric' }))
       .toBe('teleport up to 40 ft, next to Cleric; no reactions');

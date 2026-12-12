@@ -8,6 +8,7 @@ import {
   initAgentTurnState,
   NPC_MOVE_VOCABULARY_CAP,
 } from '../scripts/agent-candidates.mjs';
+import { publicActionLabel } from '../scripts/agent-action-display.mjs';
 
 // #932: the npcMove vocabulary/candidate builders (pure).
 
@@ -147,5 +148,44 @@ describe('buildNpcMoveVocabulary path-damage ordering (#1388)', () => {
     const seen = [];
     buildNpcMoveVocabulary({ npcMoveEntries: [strafe([[3, 1]])], opponents: [foe(0)], describe: (e, o) => { seen.push(o.hits); return 'x'; } });
     expect(seen).toEqual([{ enemies: 3, allies: 1 }]);
+  });
+});
+
+describe('buildNpcMoveVocabulary reposition (#1564)', () => {
+  const near = { id: 'n1', name: 'Valeros', distanceSquares: 1 };
+  const far = { id: 'f1', name: 'Goblin', distanceSquares: 6 };
+  const dance = (extra = {}) => gallop({ slug: 'dance-of-burning-war', name: 'Dance of Burning War', cost: 3, chain: true, ...extra });
+  const pairs = (vocab) => vocab.map((v) => `${v.posture}:${v.targetId}`);
+
+  it('a chain entry is offered reposition for an adjacent opponent and approach for a farther one', () => {
+    const entry = dance({ validPostures: [{ posture: 'reposition', targetId: 'n1' }, { posture: 'approach', targetId: 'f1' }] });
+    expect(pairs(buildNpcMoveVocabulary({ npcMoveEntries: [entry], opponents: [near, far] }))).toEqual(['reposition:n1', 'approach:f1']);
+  });
+
+  it('without reposition in validPostures an adjacent opponent gets nothing new', () => {
+    const entry = dance({ validPostures: [{ posture: 'approach', targetId: 'f1' }] });
+    expect(pairs(buildNpcMoveVocabulary({ npcMoveEntries: [entry], opponents: [near, far] }))).toEqual(['approach:f1']);
+  });
+
+  it('a reposition is never offered for a farther opponent, a non-chain move, or a strike entry', () => {
+    const stale = [{ posture: 'reposition', targetId: 'f1' }, { posture: 'reposition', targetId: 'n1' }];
+    expect(pairs(buildNpcMoveVocabulary({ npcMoveEntries: [dance({ validPostures: stale })], opponents: [far] }))).toEqual([]);
+    expect(pairs(buildNpcMoveVocabulary({ npcMoveEntries: [gallop({ validPostures: stale })], opponents: [near] }))).toEqual([]);
+    const strike = { itemId: 'i2', slug: 'swoop', name: 'Swoop', cost: 2, kind: 'strike', chain: true, strikeOptions: [{ posture: 'approach', targetId: 'f1' }] };
+    expect(pairs(buildNpcMoveVocabulary({ npcMoveEntries: [strike], opponents: [near, far] }))).toEqual(['approach:f1']);
+  });
+
+  it('the cap still interleaves by rank across abilities with a reposition present', () => {
+    const opponents = [near, ...Array.from({ length: 9 }, (_, i) => ({ id: `o${i}`, name: `O${i}`, distanceSquares: 5 }))];
+    const entry = dance({ validPostures: opponents.map((o) => ({ posture: o.distanceSquares <= 1 ? 'reposition' : 'approach', targetId: o.id })) });
+    const jaunt = { itemId: 'i3', slug: 'jaunt', name: 'Jaunt', cost: 1, kind: 'teleport', teleportOptions: [{ posture: 'next-to', targetId: 'o0' }] };
+    const vocab = buildNpcMoveVocabulary({ npcMoveEntries: [entry, jaunt], opponents });
+    expect(vocab).toHaveLength(NPC_MOVE_VOCABULARY_CAP);
+    expect(vocab.some((v) => v.slug === 'jaunt')).toBe(true);
+  });
+
+  it('an npcMove reposition never reads as the hazard-escape stride on the public card', () => {
+    expect(publicActionLabel({ type: 'npcMove', posture: 'reposition', name: 'Dance of Burning War', slug: 'dance-of-burning-war' })).toBe('Dance of Burning War');
+    expect(publicActionLabel({ type: 'stride', posture: 'reposition' })).toBe('Move away from a hazard');
   });
 });

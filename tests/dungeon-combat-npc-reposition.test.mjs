@@ -1,7 +1,7 @@
 // tests/dungeon-combat-npc-reposition.test.mjs
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { planNpcMove, computeNpcMoveEntries, executeNpcMoveCandidate } from "../scripts/dungeon-combat.mjs";
+import { planNpcMove, computeNpcMoveEntries, executeNpcMoveCandidate, getPendingAgentTurn, applyAgentDecision } from "../scripts/dungeon-combat.mjs";
 import { parseMovementAbility } from "../scripts/npc-move-parse.mjs";
 import { G, installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon } from "./helpers/feat-execution-fixture.mjs";
 
@@ -255,5 +255,24 @@ describe("reposition execution (#1564)", () => {
     }
     const rush = setup({ item: plainStrideStrike(), foes: [foe("a", 4, 3)], strikes: [scriptedStrike(["success"])] });
     expect(await executeNpcMoveCandidate(rush.combat, rush.mover, candidate("approach"))).toMatchObject({ performed: false, reason: "already-in-reach" });
+  });
+});
+
+describe("Dance of Burning War, every opponent adjacent, end to end (#1564)", () => {
+  it("the model-facing vocabulary offers reposition and applying it runs the dance", async () => {
+    globalThis.game.pf2e = { Modifier: class { constructor(data) { Object.assign(this, data); } } };
+    globalThis.CONFIG.Dice.rolls = [class { constructor(f) { this.formula = f; this.total = 20; } async evaluate() { return this; } async alter() { return this; } toMessage = vi.fn(async () => {}); }];
+    globalThis.ChatMessage.getSpeaker ??= () => ({});
+    const strike = fist();
+    for (const variant of strike.variants) variant.roll = vi.fn(async () => { globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome: "failure" } } }, rolls: [] }); });
+    const a = foe("a", 4, 3);
+    const s = setup({ foes: [a], strikes: [strike] });
+    s.combat.getFlag("pf2e-dungeon-crawl", "agentTurnState").maneuverPicks = [{ type: "npcMove", slug: "dance-of-burning-war", targetId: "a" }];
+    const pending = await getPendingAgentTurn(s.combat);
+    expect(pending.npcMoveVocabulary).toEqual([expect.objectContaining({ type: "npcMove", slug: "dance-of-burning-war", posture: "reposition", targetId: "a" })]);
+    expect(pending.npcMoveVocabulary[0].summary).toContain("circles a");
+    await applyAgentDecision(s.combat, "npc", "npcMove:ab1:reposition:a", "r");
+    expect(strike.variants[0].roll).toHaveBeenCalledTimes(1);
+    expect(s.mover.token.move).toHaveBeenCalled();
   });
 });

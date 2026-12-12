@@ -1712,7 +1712,10 @@ export function buildNpcMoveVocabulary({ npcMoveEntries = [], opponents = [], ha
       options = [];
       for (const opponent of opponents) {
         if (opponent.distanceSquares > AGENT_MELEE_REACH_SQUARES) options.push({ posture: 'approach', targetId: opponent.id });
-        else if (hasRangedOrReach) options.push({ posture: 'retreat', targetId: opponent.id });
+        else if (entry.chain && entry.validPostures?.some((v) => v.posture === 'reposition' && v.targetId === opponent.id)) {
+          // #1564: a Stride-and-Strike chain with a real first Stride that stays in reach of an adjacent opponent.
+          options.push({ posture: 'reposition', targetId: opponent.id });
+        } else if (hasRangedOrReach) options.push({ posture: 'retreat', targetId: opponent.id });
       }
       // #973: in a scene with terrain, only the (posture, target) pairs
       // dungeon-combat.mjs really found a route for (swim needs water, ...).
