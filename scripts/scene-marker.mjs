@@ -65,3 +65,40 @@ export function tokenInMarker(token, regions, slug, { adjacent = false, gridSize
     return false;
   }
 }
+
+const NOTED = new Set();
+
+/** Test seam: forgets which (scene, slug) pairs were already reported. */
+export function resetMarkerNotes() {
+  NOTED.clear();
+}
+
+/**
+ * The `inMarker` requirement: `{ slug, adjacent? }` holds when `token` stands in (or, with `adjacent`, beside)
+ * a Region of `scene` carrying the slug. A scene with no such Region, or an unreadable scene or token, is false
+ * (never a guessed location); the first time per scene and slug that no Region exists, `note({ slug, sceneId })`
+ * is called so the GM learns which marker the ability needs. `note` never throws into the caller.
+ */
+export function inMarkerHolds(predicate, { scene, token, note } = {}) {
+  try {
+    const slug = predicate?.slug;
+    if (typeof slug !== "string" || !slug || !scene) return false;
+    const regions = markerRegionsOf(scene, slug);
+    if (!regions.length) {
+      const id = scene.id ?? scene.uuid ?? "scene";
+      const key = `${id}|${slug}`;
+      if (!NOTED.has(key)) {
+        NOTED.add(key);
+        try {
+          note?.({ slug, sceneId: id, sceneName: scene.name ?? null });
+        } catch {
+          /* a failed note never blocks the check */
+        }
+      }
+      return false;
+    }
+    return tokenInMarker(token, regions, slug, { adjacent: predicate.adjacent === true, gridSize: scene.grid?.size });
+  } catch {
+    return false;
+  }
+}
