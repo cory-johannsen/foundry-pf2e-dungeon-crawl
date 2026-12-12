@@ -1,7 +1,7 @@
 // tests/dungeon-combat-npc-reposition.test.mjs
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { planNpcMove } from "../scripts/dungeon-combat.mjs";
+import { planNpcMove, computeNpcMoveEntries, executeNpcMoveCandidate } from "../scripts/dungeon-combat.mjs";
 import { parseMovementAbility } from "../scripts/npc-move-parse.mjs";
 import { G, installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon } from "./helpers/feat-execution-fixture.mjs";
 
@@ -134,5 +134,126 @@ describe("reposition is for chain plans only (#1564)", () => {
   it("reposition against an opponent not in reach to start is refused (approach is the posture for that)", () => {
     const far = foe("a", 6, 3);
     expect(plan(setup({ name: "Dance of Burning War", foes: [far] }), "reposition", far).ok).toBe(false);
+  });
+});
+
+describe("reposition entries (#1564)", () => {
+  it("a chain entry lists reposition for an adjacent opponent and approach for a far one, flagged chain", () => {
+    for (const name of ["Dance of Burning War", "Lumbering Swings"]) {
+      const near = foe("a", 4, 3);
+      const far = foe("f", 7, 3);
+      const s = setup({ name, foes: [near, far] });
+      const entry = computeNpcMoveEntries(s.combat, s.mover, [near, far], 3).find((e) => e.itemId === "ab1");
+      expect(entry.chain).toBe(true);
+      expect(entry.validPostures).toEqual(expect.arrayContaining([{ posture: "reposition", targetId: "a" }, { posture: "approach", targetId: "f" }]));
+      expect(entry.validPostures).not.toContainEqual({ posture: "reposition", targetId: "f" });
+      expect(entry.validPostures).not.toContainEqual({ posture: "approach", targetId: "a" });
+    }
+  });
+
+  it("a plain move entry carries neither the flag nor the posture", () => {
+    const near = foe("a", 4, 3);
+    const s = setup({ item: GALLOP(), foes: [near] });
+    const entry = computeNpcMoveEntries(s.combat, s.mover, [near], 3).find((e) => e.itemId === "ab1");
+    expect(entry.chain).toBeUndefined();
+    expect(JSON.stringify(entry.validPostures ?? [])).not.toContain("reposition");
+  });
+
+  it("a chain entry boxed in by adjacent opponents is not offered reposition", () => {
+    const a = foe("a", 4, 3);
+    const ring = [[3, 2], [4, 2], [5, 2], [5, 3], [3, 4], [4, 4], [5, 4], [2, 2], [2, 3], [2, 4]].map(([x, y], i) => foe(`b${i}`, x, y));
+    const s = setup({ name: "Dance of Burning War", foes: [a, ...ring] });
+    const entries = computeNpcMoveEntries(s.combat, s.mover, [a, ...ring], 3);
+    expect(entries.flatMap((e) => e.validPostures ?? []).filter((v) => v.posture === "reposition")).toEqual([]);
+  });
+});
+
+/** A melee Strike whose successive attack rolls post the queued outcomes; records the MAP variant rolled. */
+function scriptedStrike(outcomes) {
+  const strike = fist();
+  const queue = [...outcomes];
+  strike.rolledVariants = [];
+  strike.variants.forEach((variant, index) => {
+    variant.roll = vi.fn(async () => {
+      strike.rolledVariants.push(index);
+      globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome: queue.shift() ?? "failure" } } }, rolls: [] });
+    });
+  });
+  return strike;
+}
+const withSave = (c, degree) => {
+  c.actor.saves = { reflex: { roll: vi.fn(async () => ({ degreeOfSuccess: degree })) } };
+  return c;
+};
+const candidate = (posture, targetId = "a") => ({ itemId: "ab1", posture, targetId, cost: 3 });
+
+describe("reposition execution (#1564)", () => {
+  let damageRolls;
+  beforeEach(() => {
+    damageRolls = [];
+    globalThis.game.pf2e = { Modifier: class { constructor(data) { Object.assign(this, data); } } };
+    globalThis.CONFIG.Dice.rolls = [
+      class DamageRoll {
+        constructor(formula) { this.formula = formula; this.total = 20; damageRolls.push(this); }
+        async evaluate() { return this; }
+        async alter(multiplier) { const r = new DamageRoll(`${this.formula}x${multiplier}`); r.total = 20 * multiplier; return r; }
+        toMessage = vi.fn(async () => {});
+      },
+    ];
+    globalThis.ChatMessage.getSpeaker ??= () => ({});
+  });
+
+  it("Lumbering Swings: walks a first Stride that ends in reach, then Strikes the adjacent opponent", async () => {
+    const strike = scriptedStrike(["success"]);
+    const a = foe("a", 4, 3);
+    const s = setup({ name: "Lumbering Swings", foes: [a], strikes: [strike] });
+    const result = await executeNpcMoveCandidate(s.combat, s.mover, candidate("reposition"));
+    expect(result.performed).toBe(true);
+    expect(result.attacks).toBe(1);
+    expect(strike.rolledVariants).toEqual([0]);
+    const here = { gx: Math.round(s.mover.token.x / G), gy: Math.round(s.mover.token.y / G) };
+    expect(here).not.toEqual({ gx: 3, gy: 3 });
+    expect(cheb(here, { gx: 4, gy: 3 })).toBe(1);
+    expect(s.mover.token.move).toHaveBeenCalled();
+  });
+
+  it("Dance of Burning War, every opponent adjacent: Strides within reach, Strikes until a miss, then the shared fire and electricity save", async () => {
+    const strike = scriptedStrike(["success", "failure"]);
+    const a = withSave(foe("a", 4, 3), 1);
+    const s = setup({ name: "Dance of Burning War", foes: [a], strikes: [strike] });
+    const result = await executeNpcMoveCandidate(s.combat, s.mover, candidate("reposition"));
+    expect(result.performed).toBe(true);
+    expect(result.attacks).toBe(2);
+    expect(strike.rolledVariants).toEqual([0, 1]);
+    expect(damageRolls[0].formula).toBe("{(3d6)[fire],(3d6)[electricity]}");
+    expect(a.actor.saves.reflex.roll).toHaveBeenCalledTimes(1);
+    const here = { gx: Math.round(s.mover.token.x / G), gy: Math.round(s.mover.token.y / G) };
+    expect(here).not.toEqual({ gx: 3, gy: 3 });
+    expect(cheb(here, { gx: 4, gy: 3 })).toBe(1);
+  });
+
+  it("a disrupted first Stride ends the chain: no Strike, no damage, frequency spent", async () => {
+    const strike = scriptedStrike(["success"]);
+    const a = withSave(foe("a", 4, 3), 1);
+    const s = setup({ name: "Dance of Burning War", foes: [a], strikes: [strike] });
+    s.mover.token.move = vi.fn(async function ({ x, y }) { Object.assign(this, { x, y }); s.mover.isDefeated = true; });
+    const result = await executeNpcMoveCandidate(s.combat, s.mover, candidate("reposition"));
+    expect(result.moveStatus).toBe("disrupted");
+    expect(result.attacks).toBe(0);
+    expect(strike.rolledVariants).toEqual([]);
+    expect(damageRolls).toHaveLength(0);
+  });
+
+  it("approach against an adjacent opponent is still refused at execution and spends nothing", async () => {
+    for (const name of ["Dance of Burning War", "Lumbering Swings"]) {
+      const strike = scriptedStrike(["success"]);
+      const a = foe("a", 4, 3);
+      const s = setup({ name, foes: [a], strikes: [strike] });
+      const result = await executeNpcMoveCandidate(s.combat, s.mover, candidate("approach"));
+      expect(result.performed).toBe(false);
+      expect(strike.rolledVariants).toEqual([]);
+    }
+    const rush = setup({ item: plainStrideStrike(), foes: [foe("a", 4, 3)], strikes: [scriptedStrike(["success"])] });
+    expect(await executeNpcMoveCandidate(rush.combat, rush.mover, candidate("approach"))).toMatchObject({ performed: false, reason: "already-in-reach" });
   });
 });

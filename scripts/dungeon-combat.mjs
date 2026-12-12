@@ -18415,6 +18415,7 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
     if (!budget) continue;
     const movement = { mode: budget.mode, feet: budget.feet, speedSquares: budget.squares };
     if (!plan.strike) {
+      const chain = !!(plan.strideStrikes || plan.strideStrikeChain); // #1564
       // #973: in a scene with terrain, a plain move is only offered for the
       // (posture, target) pairs its mode can really route (no swim move
       // without water, no fly move under a ceiling); a terrain-free scene keeps
@@ -18425,7 +18426,8 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
         const gridSize = combat.scene?.grid?.size ?? 100;
         const enemyIds = plan.pathDamage ? new Set(combatantOpponents(combat, combatant).map((c) => c.id)) : null;
         for (const t of targets) {
-          for (const posture of ["approach", "retreat"]) {
+          // #1564: a chain plan may also take a first Stride that stays in reach of an adjacent opponent.
+          for (const posture of chain ? ["approach", "retreat", "reposition"] : ["approach", "retreat"]) {
             const planned = planNpcMove(combat, combatant, descriptor, posture, t);
             if (!planned.ok) continue;
             const option = { posture, targetId: t.id };
@@ -18443,7 +18445,7 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
       // #1385: a move that really brings the captive along says so (a Strike-plus or chain variant releases instead).
       const carrying = plan.strideStrikes || plan.strideStrikeChain ? null : carriedNameFor(combat, combatant, budget.mode);
       entries.push({
-        ...base, kind: "move", ...movement, ...(validPostures ? { validPostures } : {}),
+        ...base, kind: "move", ...movement, ...(chain ? { chain: true } : {}), ...(validPostures ? { validPostures } : {}),
         ...(carrying ? { carrying, carryAction: descriptor.carryAction === true } : {}),
       });
       continue;
@@ -18750,7 +18752,7 @@ async function rollSharedDamageAndSaves(combat, mover, victims, { parts, save, d
  * Returns `{ performed, moveStatus, attacks, strikeOutcomes, strikeSkipped,
  * gmNote }` for the AI turn card.
  */
-async function executeNpcMoveCandidate(combat, combatant, candidate) {
+export async function executeNpcMoveCandidate(combat, combatant, candidate) {
   await ensureCarryTable(combat, combatant); // #1385
   await loadTimedTable(); // #1743
   const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
@@ -18992,6 +18994,11 @@ async function executeStrideStrikeChain(combat, combatant, planned, plan, result
     const walk = planPostureWalk(combat, combatant, "approach", opponent, squares, { mode: planned.budget.mode });
     return walk.status === "ok" && !!npcMoveStrikeFrom(combat, combatant, opponent, walk.waypoint.steps.at(-1) ?? here, actions, gridSize);
   };
+  // #1564: a reposition is the first Stride, walked before the chain starts from the cell it reaches.
+  if (planned.reposition) {
+    const walked = await walkNpcMoveSteps(combat, combatant, planned.walk.start, planned.walk.waypoint.steps, gridSize, { suppressReactions });
+    if (walked.disrupted || combatant.isDefeated === true) return { ...result, moveStatus: "disrupted", riders: ["first Stride disrupted; no Strike made"] };
+  }
   let made = 0;
   const run = await runStrideStrikeChain(
     { firstTarget: target, maxStrikes: chain.maxStrikes, start: tokenCell(combatant.token, gridSize) },
