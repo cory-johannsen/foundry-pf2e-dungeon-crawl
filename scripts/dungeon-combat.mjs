@@ -206,6 +206,7 @@ import {
   buildEvent, appendEvent, rollTurn, snapshotHeld, getCreatureLog, setCreatureLog, clearCreatureEvents,
   lastActionWas, usedAbilityRecently, heldCreatureTookDamage,
 } from "./creature-events.mjs"; // #1688
+import { findBestiaryEntry } from "./linked-effect.mjs";
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted, onFormConditionCreated } from "./npc-prose-execute.mjs";
 import { loadRageTable } from "./npc-rage.mjs"; // #1668
 import { loadAllyAreaTable } from "./npc-ally-area-table.mjs"; // #1758
@@ -20426,11 +20427,13 @@ async function applyBestiaryEffect(combatant, item, target, effectName, { select
   try {
     const pack = game.packs?.get?.("pf2e.bestiary-effects");
     const index = await pack?.getIndex?.();
-    const entry = Array.from(index ?? []).find((e) => e.name === effectName);
+    const entry = findBestiaryEntry(index, effectName);
     const doc = entry ? await pack.getDocument(entry._id) : null;
     if (typeof doc?.toObject !== "function") return false;
     const source = doc.toObject();
     delete source._id;
+    // #2343: remember the pack entry, so a recast finds (and replaces) it by source.
+    source._stats = { ...(source._stats ?? {}), compendiumSource: `Compendium.pf2e.bestiary-effects.Item.${entry._id}` };
     if (flags) source.flags = foundry.utils.mergeObject(source.flags ?? {}, flags);
     if (selection) {
       for (const rule of source.system?.rules ?? []) {
@@ -20457,6 +20460,12 @@ async function applyBestiaryEffect(combatant, item, target, effectName, { select
     console.error(`${MODULE_ID} | #933: applying ${effectName} failed:`, err?.message);
     return false;
   }
+}
+
+/** #2343: the prose ops' `createLinkedEffect`: a table uuid (`Compendium.pf2e.bestiary-effects.Item.<id>`) or a name,
+ * resolved by id first. */
+export function createLinkedEffectOnSelf(combatant, item, uuid) {
+  return applyBestiaryEffect(combatant, item, combatant, uuid, { flags: { [MODULE_ID]: { agentSelfEffect: true } } });
 }
 
 /** Rolls the given Strikes against `target` one after another (each at its
@@ -27058,8 +27067,12 @@ async function proseDeps() {
       const doc = entry ? await p.getDocument(entry._id) : null;
       return typeof doc?.toObject === "function" ? doc.toObject() : null;
     },
-    createLinkedEffect: (combatant, item, uuid) =>
-      applyBestiaryEffect(combatant, item, combatant, uuid.replace(/^.*\.Item\./, ""), { flags: { [MODULE_ID]: { agentSelfEffect: true } } }),
+    createLinkedEffect: createLinkedEffectOnSelf,
+    // #2343: the pack entry's name for a linked-effect uuid (the recast match falls back to it).
+    linkedEffectName: async (uuid) => {
+      const pack = game.packs?.get?.("pf2e.bestiary-effects");
+      return findBestiaryEntry(await pack?.getIndex?.(), uuid)?.name ?? null;
+    },
     announce: (content) => ChatMessage.create({ content: foundry.utils.escapeHTML?.(content) ?? content }),
     // #1931: Metabolize Mutagen's healing roll and its application (the system's own healing path).
     rollTotal: (formula) => rollDiceTotal(formula),

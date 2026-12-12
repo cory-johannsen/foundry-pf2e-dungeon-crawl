@@ -136,7 +136,8 @@ function world({ grabbed = 0 } = {}) {
     opponentPoints: () => opponents.map(centre),
     endOfNextTurn: () => ({ round: 2, turn: 1 }),
     createLinkedEffect: vi.fn(async (_c, _i, uuid) => {
-      const eff = { id: `e${effects.length + 1}`, name: uuid.replace(/^.*\.Item\./, ""), type: "effect", delete: vi.fn(async function () { effects.splice(effects.indexOf(this), 1); }) };
+      const eff = { id: `e${effects.length + 1}`, name: "Effect: Grasping Tendrils", _stats: { compendiumSource: uuid }, type: "effect", // #2343: live shape (pack name, source uuid)
+        delete: vi.fn(async function () { effects.splice(effects.indexOf(this), 1); }) };
       effects.push(eff);
       return true;
     }),
@@ -179,7 +180,7 @@ describe("executing Grasping Tendrils", () => {
     expect(inCone(w.opponents[0])).toBe(true); // 2 squares east
     expect(inCone(w.opponents[1])).toBe(true);
     expect(inCone(w.opponents[2])).toBe(false); // behind
-    expect(w.effects.map((e) => e.name)).toEqual(["ddfrT7Q9Qe2IzKRB"]);
+    expect(w.effects.map((e) => e.name)).toEqual(["Effect: Grasping Tendrils"]);
   });
 
   it("a second use leaves one zone and one effect", async () => {
