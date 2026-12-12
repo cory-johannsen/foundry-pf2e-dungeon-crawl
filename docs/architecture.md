@@ -62,7 +62,7 @@ door) each room's actual spawned content.
 **Encounter generation** (`encounter-generator.mjs`, `encounter-deck.mjs`,
 `encounter-roster.mjs`, `generator-registry.mjs`, `default-generator.mjs`,
 `creature-art.mjs`, `art-module.mjs` (#1992: owner of the art module id, path prefix and active check; creature art URLs resolve through it), `art-module-migration.mjs` (#1992: one-time GM `ready` rewrite of old art paths), `trait-picker.mjs`, `cover-items.mjs`, `force-budget.mjs`,
-`force-hostility.mjs`, `force-hostility-dialog.mjs`, `tracker-context-menu.mjs` (#1630: adapts legacy combat-tracker menu entries to the Foundry 14 hook and entry shape), `force-allied.mjs`, `encounter-forces-dialog.mjs`, `encounter-pins.mjs`,
+`force-hostility.mjs`, `force-hostility-dialog.mjs`, `tracker-context-menu.mjs` (#1630: adapts legacy combat-tracker menu entries to the Foundry 14 hook and entry shape), `force-allied.mjs`, `encounter-forces-dialog.mjs`, `encounter-loot.mjs` (#1562: the pure GM-specified loot record for a Generate Encounter fight), `encounter-pins.mjs`,
 `encounter-force-model.mjs`, `force-presets.mjs`,
 `creature-picker-dialog.mjs`, `environments.mjs` for the pure environment
 vocabulary, adjacency and fit logic, #1272, `time-of-day.mjs` and
@@ -1279,6 +1279,7 @@ graph LR
     scripts_encounter_force_model_mjs["encounter-force-model.mjs"]
     scripts_encounter_forces_dialog_mjs["encounter-forces-dialog.mjs"]
     scripts_encounter_generator_mjs["encounter-generator.mjs"]
+    scripts_encounter_loot_mjs["encounter-loot.mjs"]
     scripts_encounter_maps_mjs["encounter-maps.mjs"]
     scripts_encounter_pins_mjs["encounter-pins.mjs"]
     scripts_encounter_roster_mjs["encounter-roster.mjs"]
@@ -1540,6 +1541,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_trigger_region_behavior_mjs
   scripts_dungeon_combat_mjs --> scripts_area_move_mjs
   scripts_dungeon_combat_mjs --> scripts_treasure_mjs
+  scripts_dungeon_combat_mjs --> scripts_encounter_loot_mjs
   scripts_dungeon_combat_mjs --> scripts_encounter_scene_mjs
   scripts_dungeon_combat_mjs --> scripts_cover_items_mjs
   scripts_dungeon_combat_mjs --> scripts_cover_calc_mjs
@@ -1688,6 +1690,7 @@ graph LR
   scripts_encounter_forces_dialog_mjs --> scripts_encounter_pins_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_force_presets_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_agent_seat_mjs
+  scripts_encounter_forces_dialog_mjs --> scripts_encounter_loot_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_creature_picker_dialog_mjs
   scripts_encounter_forces_dialog_mjs --> scripts_encounter_force_model_mjs
   scripts_encounter_generator_mjs --> scripts_foundry_api_mjs
@@ -1707,7 +1710,9 @@ graph LR
   scripts_encounter_generator_mjs --> scripts_encounter_roster_mjs
   scripts_encounter_generator_mjs --> scripts_encounter_pins_mjs
   scripts_encounter_generator_mjs --> scripts_encounter_forces_dialog_mjs
+  scripts_encounter_generator_mjs --> scripts_encounter_loot_mjs
   scripts_encounter_generator_mjs --> scripts_force_budget_mjs
+  scripts_encounter_loot_mjs --> scripts_treasure_mjs
   scripts_encounter_maps_mjs --> scripts_environments_mjs
   scripts_encounter_roster_mjs --> scripts_environments_mjs
   scripts_encounter_roster_mjs --> scripts_time_of_day_mjs

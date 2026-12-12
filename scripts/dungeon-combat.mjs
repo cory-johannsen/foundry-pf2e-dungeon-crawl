@@ -1457,12 +1457,14 @@ async function resolveCombat(combat, outcome, api) {
 /**
  * #1296: copies the lootable items and coins of defeated hostiles onto the
  * party actor. Returns what moved; skips safely with no party or no loot.
+ * #1562: `loot` (the GM's list from the Generate Encounter dialog) is paid in the same transfer; with
+ * `includeNpcGear: false` it replaces the defeated hostiles' own gear and coins.
  */
-export async function moveLootToParty(defeatedCombatants, party) {
+export async function moveLootToParty(defeatedCombatants, party, { loot = null, includeNpcGear = true } = {}) {
   if (!party) return { items: 0, coins: false, coinText: "" };
   const itemDataList = [];
   const totals = {};
-  for (const c of defeatedCombatants ?? []) {
+  for (const c of includeNpcGear ? (defeatedCombatants ?? []) : []) {
     const source = c.actor.toObject();
     for (const i of source.items ?? []) {
       // Coins are `treasure` items; addCoins pays them below. The pf2e
@@ -1474,6 +1476,11 @@ export async function moveLootToParty(defeatedCombatants, party) {
     for (const [k, v] of Object.entries(coinsObj)) {
       if (Number(v) > 0) totals[k] = (totals[k] ?? 0) + Number(v);
     }
+  }
+  if (loot && !isEmptyLoot(loot)) {
+    const extra = payoutFromLoot(loot);
+    itemDataList.push(...extra.itemDataList);
+    for (const [k, v] of Object.entries(extra.totals)) totals[k] = (totals[k] ?? 0) + v;
   }
   const hasCoins = Object.keys(totals).length > 0;
   if (!itemDataList.length && !hasCoins) return { items: 0, coins: false, coinText: "" };
@@ -1551,7 +1558,13 @@ async function resolveCombatInner(combat, outcome, api, encScene) {
     if (encScene || !isDungeonRunCombat) {
       let moved = null;
       try {
-        moved = await moveLootToParty(defeatedHostileCombatants, game.actors?.party);
+        // #1562: a GM-specified loot list (a malformed flag reads as empty and #1309 runs unchanged).
+        const gmLoot = normalizeLoot(combat.getFlag(MODULE_ID, "loot"));
+        moved = await moveLootToParty(
+          defeatedHostileCombatants,
+          game.actors?.party,
+          isEmptyLoot(gmLoot) ? undefined : { loot: gmLoot, includeNpcGear: gmLoot.includeNpcGear },
+        );
       } catch (err) {
         console.error("pf2e-dungeon-crawl | #1296: loot transfer failed:", err);
         ui.notifications?.warn(game.i18n.localize("PF2EDC.Encounter.LootFailed"));
