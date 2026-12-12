@@ -2,9 +2,9 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "magus-gunslinger",
  "counts": {
-  "override": 12,
-  "partial": 39,
-  "unsupported": 35,
+  "override": 13,
+  "partial": 35,
+  "unsupported": 38,
   "noMechanicalOutcome": 2
  },
  "entries": [
@@ -114,6 +114,23 @@
    "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm.</p><hr /><p>Who needs words when the roar of a gun is so much more succinct? You attempt to @UUID[Compendium.pf2e.actionspf2e.Item.2u915NdUyQan6uKF]{Demoralize} a foe by firing your weapon into the air, using the firearm's maximum range rather than the usual range of 30 feet. This check doesn't take the –4 circumstance penalty if the target doesn't share a language with you.</p>",
    "outcome": "override",
    "shape": "gunslinger:warningShot",
+   "reason": null
+  },
+  {
+   "name": "Devastating Spellstrike",
+   "slug": "devastating-spellstrike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>Your Spellstrike sweeps are so wide and devastating, they smash into nearby foes. Make a Spellstrike with a spell that can deal damage. Enemies in a @Template[type:emanation|distance:5] around the target (not including the target) take 2 damage of the same damage type your spell could deal. This damage increases to 3 at 9th level, 4 at 14th level, and 5 at 19th level.</p>\n<p>If you're in the Arcane Cascade stance, the emanation's damage gains a status bonus to damage equal to the extra damage from your Arcane Cascade.</p>",
+   "outcome": "override",
+   "shape": "spellstrike:devastating",
    "reason": null
   },
   {
@@ -517,22 +534,6 @@
    "reason": "requirement outside the closed set"
   },
   {
-   "name": "Devastating Spellstrike",
-   "slug": "devastating-spellstrike",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "magus"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>Your Spellstrike sweeps are so wide and devastating, they smash into nearby foes. Make a Spellstrike with a spell that can deal damage. Enemies in a @Template[type:emanation|distance:5] around the target (not including the target) take 2 damage of the same damage type your spell could deal. This damage increases to 3 at 9th level, 4 at 14th level, and 5 at 19th level.</p>\n<p>If you're in the Arcane Cascade stance, the emanation's damage gains a status bonus to damage equal to the extra damage from your Arcane Cascade.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
    "name": "Drifter's Juke",
    "slug": "drifters-juke",
    "pack": "pf2e.feats-srd",
@@ -584,23 +585,6 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm or crossbow.</p><hr /><p>You attempt to finish your target with a final, well-placed shot. Make a crossbow or firearm Strike. If you've damaged the target within the last minute with the same weapon and you get a critical success on your attack roll, the target must succeed at a @Check[fortitude|against:gunslinger|traits:death,incapacitation] save against your class DC or die; this is a death and incapacitation effect. A creature that survives is temporarily immune for 1 day. Creatures with no head (such as dullahans or oozes) are immune to this ability, and creatures with redundant heads (such as ettins) might survive the destruction of a head.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
-   "name": "Meteoric Spellstrike",
-   "slug": "meteoric-spellstrike",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "arcane",
-    "magus"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding a ranged or thrown weapon, or have a ranged unarmed attack.</p><hr /><p>A trail of energy flows from your target back to you. Make a Spellstrike with a ranged weapon or ranged unarmed attack against a target within the ranged weapon or unarmed attack's first range increment. The spell you cast for the Spellstrike can't be a cantrip or focus spell. Each creature in a line between you and the target, excluding you and the target, takes damage equal to double the spell's rank. Determine the damage type as described in Arcane Cascade.</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },
@@ -681,23 +665,6 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> You're wielding two melee weapons, each in a different hand.</p><hr /><p>The clash of steel fuels your magic, preparing you to unleash another magic-infused assault. Make one Strike with each of your weapons, then recharge your Spellstrike (regardless of whether the Strikes hit). Your multiple attack penalty increases after each Strike as normal. If the second Strike targets a creature you haven't attacked yet this turn, its multiple attack penalty is –4 if it's your second attack this turn (–3 if you're using an agile weapon) or –8 if it's your third or further Strike (–6 with an agile weapon).</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
-   "name": "Shattering Spellstrike",
-   "slug": "shattering-spellstrike",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "force",
-    "magus"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're in Arcane Cascade stance and wielding an improvised weapon.</p><hr /><p>You intentionally channel a rampaging cascade of magic through your weapon, breaking it to deal more damage. Make a Spellstrike against a target with your improvised weapon. If the attack hits, it deals an additional @Damage[2d6[force]] damage as your improvised weapon breaks. If the spell used with the Spellstrike wasn't a cantrip or focus spell, increase this additional damage by the spell's rank.</p>\n<p>If the item has a Hardness greater than your level, or if it's an artifact, cursed item, or other item that's difficult to break or destroy, it doesn't break and you don't deal additional damage.</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },
@@ -814,22 +781,6 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> Your @UUID[Compendium.pf2e.actionspf2e.Item.QDW9H8XLIjuW2fE4]{Spellstrike} is charged, and you're wielding a one-handed weapon in the sword group.</p><hr /><p>Honed through 10,000 battles, your sword's mere light can shatter ambitions and break armies. Make a melee Spellstrike with a sword, with a spell that isn't a cantrip or focus spell. Countless copies of your sword, made of light, fall around you, dealing damage equal to double the spell's rank to each creature within a @Template[type:emanation|distance:10] of the target, excluding you and the target of the Spellstrike. The damage is of the same type dealt by your sword Strike and is treated as cold iron and silver.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
-   "name": "Dispelling Spellstrike",
-   "slug": "dispelling-spellstrike",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 3,
-   "traits": [
-    "magus"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>The spell you deliver tries to force out magic affecting your enemy. Make a Spellstrike. If it hits, you also attempt to counteract a single spell of your choice that is active on the target.</p>\n<p>The counteract rank is half your level rounded up, and the counteract check modifier is the standard modifier for counteracting with a spell (your Intelligence modifier plus your spellcasting proficiency bonus, plus any bonuses or penalties that specifically apply to counteract checks).</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },
@@ -1345,6 +1296,40 @@
    "reason": "has a Special/other labelled block"
   },
   {
+   "name": "Meteoric Spellstrike",
+   "slug": "meteoric-spellstrike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "arcane",
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a ranged or thrown weapon, or have a ranged unarmed attack.</p><hr /><p>A trail of energy flows from your target back to you. Make a Spellstrike with a ranged weapon or ranged unarmed attack against a target within the ranged weapon or unarmed attack's first range increment. The spell you cast for the Spellstrike can't be a cantrip or focus spell. Each creature in a line between you and the target, excluding you and the target, takes damage equal to double the spell's rank. Determine the damage type as described in Arcane Cascade.</p>",
+   "outcome": "unsupported",
+   "reason": "needs a ranged Spellstrike and damage to every creature along a line; filed as #2225"
+  },
+  {
+   "name": "Shattering Spellstrike",
+   "slug": "shattering-spellstrike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "force",
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're in Arcane Cascade stance and wielding an improvised weapon.</p><hr /><p>You intentionally channel a rampaging cascade of magic through your weapon, breaking it to deal more damage. Make a Spellstrike against a target with your improvised weapon. If the attack hits, it deals an additional @Damage[2d6[force]] damage as your improvised weapon breaks. If the spell used with the Spellstrike wasn't a cantrip or focus spell, increase this additional damage by the spell's rank.</p>\n<p>If the item has a Hardness greater than your level, or if it's an artifact, cursed item, or other item that's difficult to break or destroy, it doesn't break and you don't deal additional damage.</p>",
+   "outcome": "unsupported",
+   "reason": "needs an improvised weapon and breaking it; filed as #2227"
+  },
+  {
    "name": "Sniper's Aim",
    "slug": "snipers-aim",
    "pack": "pf2e.feats-srd",
@@ -1428,6 +1413,22 @@
    "description": "<p><strong>Frequency</strong> once per minute</p>\n<p><strong>Requirements</strong> You're wielding a loaded firearm or crossbow and are not @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued}.</p><hr /><p>Your steps echo with the thunderous retort of exploding black powder as you dance a dance of death. Take any of the following actions you choose in any order: Step, Strike against a target within your firearm's first range increment, and Interact to reload. If you attempted a Strike and it succeeded, you can repeat these three actions again in any order. If you attempted a Strike in the second set and succeeded, you can repeat the actions one last time.</p>\n<p>After using Dance of Thunder, you become fatigued for 1 minute.</p>",
    "outcome": "unsupported",
    "reason": "has a frequency"
+  },
+  {
+   "name": "Dispelling Spellstrike",
+   "slug": "dispelling-spellstrike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 3,
+   "traits": [
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>The spell you deliver tries to force out magic affecting your enemy. Make a Spellstrike. If it hits, you also attempt to counteract a single spell of your choice that is active on the target.</p>\n<p>The counteract rank is half your level rounded up, and the counteract check modifier is the standard modifier for counteracting with a spell (your Intelligence modifier plus your spellcasting proficiency bonus, plus any bonuses or penalties that specifically apply to counteract checks).</p>",
+   "outcome": "unsupported",
+   "reason": "needs a counteract check against a spell of the target's choice; filed as #2226"
   },
   {
    "name": "Drifter's Wake",
