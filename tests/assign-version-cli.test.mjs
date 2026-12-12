@@ -1,0 +1,159 @@
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, writeFileSync, mkdirSync, rmSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { runAssignVersion } from "../tools/assign-version.mjs";
+import { labelNames } from "../tools/lib/assign-version.mjs";
+
+// #2386: the git half, against a throwaway work clone and a bare origin.
+let root, work, origin;
+const sh = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+const g = (...args) => sh(work, ...args);
+const write = (rel, text, cwd = work) => { mkdirSync(dirname(join(cwd, rel)), { recursive: true }); writeFileSync(join(cwd, rel), text); };
+const manifest = (version, prefix = "v") => JSON.stringify({ id: "m", version, download: `https://github.com/o/r/releases/download/${prefix}${version}/module.zip` }, null, 2) + "\n";
+const commit = (msg, cwd = work) => { sh(cwd, "add", "-A"); sh(cwd, "commit", "-q", "-m", msg); return sh(cwd, "rev-parse", "HEAD"); };
+const noLabels = async () => [];
+const readVersion = (rel, rev = "origin/main") => JSON.parse(sh(work, "show", `${rev}:${rel}`)).version;
+const subjects = (n = 5) => sh(work, "log", "origin/main", `-${n}`, "--format=%s").split("\n");
+
+function clone(name) {
+  const dir = join(root, name);
+  execFileSync("git", ["clone", "-q", origin, dir]);
+  for (const [k, v] of [["user.email", "t@example.com"], ["user.name", "t"], ["commit.gpgsign", "false"]]) sh(dir, "config", k, v);
+  return dir;
+}
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "assign-"));
+  origin = join(root, "origin.git");
+  execFileSync("git", ["init", "-q", "--bare", "-b", "main", origin]);
+  work = join(root, "seed");
+  mkdirSync(work);
+  sh(work, "init", "-q", "-b", "main");
+  for (const [k, v] of [["user.email", "t@example.com"], ["user.name", "t"], ["commit.gpgsign", "false"]]) sh(work, "config", k, v);
+  sh(work, "remote", "add", "origin", origin);
+  write("module.json", manifest("0.1.0"));
+  write("modules/art/module.json", manifest("1.0.0", "art-v"));
+  commit("seed");
+  g("tag", "v0.1.0");
+  g("tag", "art-v1.0.0");
+  g("push", "-q", "origin", "main");
+  g("fetch", "-q", "origin");
+});
+afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+const go = (extra = {}) => runAssignVersion({ cwd: work, labelsFor: noLabels, ...extra });
+
+describe("runAssignVersion", () => {
+  it("a code change since the tag with no bump: one release commit, manifest and download updated", async () => {
+    write("scripts/a.mjs", "x"); commit("code"); g("push", "-q", "origin", "main");
+    const r = await go();
+    expect(r).toMatchObject({ outcome: "pushed", versions: { code: "0.1.1" } });
+    expect(subjects(1)).toEqual(["chore(release): v0.1.1"]);
+    const parsed = JSON.parse(sh(work, "show", "origin/main:module.json"));
+    expect(parsed).toMatchObject({ version: "0.1.1", download: "https://github.com/o/r/releases/download/v0.1.1/module.zip" });
+    expect(readVersion("modules/art/module.json")).toBe("1.0.0");
+  });
+  it("docs-only changes since the tag are skipped and origin is unchanged", async () => {
+    write("docs/a.md", "x"); commit("docs"); g("push", "-q", "origin", "main");
+    const before = sh(work, "rev-parse", "origin/main");
+    expect(await go()).toMatchObject({ outcome: "skipped" });
+    expect(sh(work, "ls-remote", "origin", "main").split("\t")[0]).toBe(before);
+  });
+  it("a code change and an art change give one commit with both versions, art bumped from its own tag", async () => {
+    write("scripts/a.mjs", "x"); write("modules/art/x.webp", "y"); commit("both"); g("push", "-q", "origin", "main");
+    const r = await go();
+    expect(r.versions).toEqual({ code: "0.1.1", art: "1.0.1" });
+    expect(subjects(1)).toEqual(["chore(release): v0.1.1, art v1.0.1"]);
+  });
+  it("an art-only change bumps only the art manifest", async () => {
+    write("modules/art/x.webp", "y"); commit("art"); g("push", "-q", "origin", "main");
+    expect((await go()).versions).toEqual({ art: "1.0.1" });
+    expect(readVersion("module.json")).toBe("0.1.0");
+  });
+  it("a hand-bumped, untagged manifest is fresh: no second bump", async () => {
+    write("scripts/a.mjs", "x"); write("module.json", manifest("0.1.5")); commit("code+bump"); g("push", "-q", "origin", "main");
+    const r = await go();
+    expect(r.outcome).toBe("skipped");
+    expect(r.reasons.code).toBe("fresh");
+    expect(readVersion("module.json")).toBe("0.1.5");
+  });
+  it("replaced run: two merges since the tag, run once at the second: one patch, not two", async () => {
+    write("scripts/a.mjs", "1"); commit("one"); write("scripts/b.mjs", "2"); commit("two"); g("push", "-q", "origin", "main");
+    expect((await go()).versions).toEqual({ code: "0.1.1" });
+  });
+  it("a minor label on an older merge is honoured; the live PR object shape runs through labelNames", async () => {
+    write("scripts/a.mjs", "1"); const minorSha = commit("big"); write("scripts/b.mjs", "2"); commit("small"); write("scripts/c.mjs", "3"); commit("small2"); g("push", "-q", "origin", "main");
+    const labelsFor = async (sha) => labelNames(sha === minorSha ? [{ number: 1, state: "closed", labels: [{ id: 9, name: "minor", color: "fff" }] }] : [{ number: 2, labels: [{ name: "bug" }] }]);
+    expect((await go({ labelsFor })).versions).toEqual({ code: "0.2.0" });
+  });
+  it("a direct-to-main commit (no PRs) is fine", async () => {
+    write("scripts/a.mjs", "1"); commit("direct"); g("push", "-q", "origin", "main");
+    expect((await go({ labelsFor: async (sha) => labelNames([]) })).outcome).toBe("pushed");
+  });
+  it("a release commit at the head is skipped (loop guard) even if code changed since the tag", async () => {
+    write("scripts/a.mjs", "1"); commit("code"); write("module.json", manifest("0.1.1")); commit("chore(release): v0.1.1"); g("push", "-q", "origin", "main");
+    const r = await go();
+    expect(r).toMatchObject({ outcome: "skipped", reasons: { all: "release-commit" } });
+  });
+  it("a push rejected once: fetch, recompute and push again above the interloper", async () => {
+    write("scripts/a.mjs", "1"); commit("code"); g("push", "-q", "origin", "main");
+    const other = clone("other");
+    const r = await go({
+      beforePush: async (attempt) => {
+        if (attempt !== 1) return;
+        // someone else lands a release on origin first
+        write("module.json", manifest("0.1.1"), other);
+        commit("chore(release): v0.1.1", other);
+        sh(other, "push", "-q", "origin", "main");
+      },
+    });
+    // after the interloper the head is a release commit: the recompute skips, so nothing is bumped twice
+    expect(r.outcome).toBe("skipped");
+    expect(readVersion("module.json")).toBe("0.1.1");
+    expect(subjects(3).filter((s) => s.startsWith("chore(release)"))).toHaveLength(1);
+  });
+  it("a push rejected after an interloper's code merge bumps above it", async () => {
+    write("scripts/a.mjs", "1"); commit("code"); g("push", "-q", "origin", "main");
+    const other = clone("other2");
+    const r = await go({
+      beforePush: async (attempt) => {
+        if (attempt !== 1) return;
+        write("scripts/z.mjs", "z", other); commit("more code", other); sh(other, "push", "-q", "origin", "main");
+      },
+    });
+    expect(r).toMatchObject({ outcome: "pushed", versions: { code: "0.1.1" } });
+    expect(subjects(2)).toEqual(["chore(release): v0.1.1", "more code"]);
+  });
+  it("a push rejected every time throws after 3 attempts", async () => {
+    write("scripts/a.mjs", "1"); commit("code"); g("push", "-q", "origin", "main");
+    const other = clone("other3");
+    let n = 0;
+    await expect(go({
+      beforePush: async () => { n += 1; write(`scripts/z${n}.mjs`, "z", other); commit(`more ${n}`, other); sh(other, "push", "-q", "origin", "main"); },
+    })).rejects.toThrow(/rejected 3 times/);
+    expect(n).toBe(3);
+  });
+  it("--branch semantics: pushBranch leaves main untouched", async () => {
+    write("scripts/a.mjs", "1"); commit("code"); g("push", "-q", "origin", "main");
+    const mainBefore = sh(work, "ls-remote", "origin", "main").split("\t")[0];
+    const r = await go({ pushBranch: "release-dry-run/1" });
+    expect(r.outcome).toBe("pushed");
+    expect(sh(work, "ls-remote", "origin", "main").split("\t")[0]).toBe(mainBefore);
+    expect(sh(work, "ls-remote", "origin", "release-dry-run/1")).toContain(r.head);
+  });
+  it("the commit author is the generic identity, not the clone's configured user", async () => {
+    write("scripts/a.mjs", "1"); commit("code"); g("push", "-q", "origin", "main");
+    await go();
+    expect(sh(work, "log", "origin/main", "-1", "--format=%an <%ae>")).toBe("github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>");
+  });
+});
+
+describe("labelNames", () => {
+  it("flattens the live shape (label objects) and tolerates empty and string labels", () => {
+    expect(labelNames([{ labels: [{ name: "minor" }, { name: "x" }] }, { labels: ["y"] }])).toEqual(["minor", "x", "y"]);
+    expect(labelNames([])).toEqual([]);
+    expect(labelNames(null)).toEqual([]);
+  });
+});
