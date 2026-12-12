@@ -37,7 +37,30 @@
           "uniqueItems": true,
           "items": { "enum": ["grabbed", "restrained"] }
         },
+        "dragRider": { "$ref": "#/definitions/dragRider" },
         "heldBy": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "riderCondition": {
+      "type": "object",
+      "required": ["slug", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "slug": { "type": "string", "minLength": 1 },
+        "value": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "dragRider": {
+      "type": "object",
+      "required": ["dice", "type", "save", "dc"],
+      "additionalProperties": false,
+      "properties": {
+        "dice": { "type": "string", "pattern": "^\\d+d\\d+$" },
+        "type": { "type": "string", "minLength": 1 },
+        "save": { "enum": ["fortitude", "reflex", "will"] },
+        "dc": { "type": "integer", "minimum": 1 },
+        "onFailure": { "$ref": "#/definitions/riderCondition" },
+        "onCriticalFailure": { "$ref": "#/definitions/riderCondition" }
       }
     }
   }

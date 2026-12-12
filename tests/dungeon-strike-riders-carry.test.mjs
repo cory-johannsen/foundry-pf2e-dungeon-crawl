@@ -303,3 +303,111 @@ describe("re-grab of a different creature settles the old carry (#1907)", () => 
     spy.mockRestore();
   });
 });
+
+describe("the Clumsy a carry rider applied comes off with the grab (#1862)", () => {
+  /** A captive with a valued Clumsy: decreaseCondition lowers by 1 (or removes with forceRemove). */
+  function withClumsy(c, value) {
+    c.actor.conditions = [{ slug: "grabbed" }, ...(value ? [{ slug: "clumsy", value }] : [])];
+    c.actor.getCondition = (slug) => c.actor.conditions.find((x) => x.slug === slug) ?? null;
+    c.actor.decreaseCondition = vi.fn(async function (slug, opts = {}) {
+      const have = this.conditions.find((x) => x.slug === slug);
+      if (!have) return;
+      if (opts.forceRemove || have.value == null || have.value <= 1) this.conditions = this.conditions.filter((x) => x !== have);
+      else have.value -= 1;
+    });
+    return c;
+  }
+  const clumsyOf = (c) => c.actor.conditions.find((x) => x.slug === "clumsy")?.value ?? 0;
+  async function rampaged({ applied = 2, have = 2 } = {}) {
+    const sorvuth = combatant("sorvuth");
+    const pc = withClumsy(combatant("pc", { conditions: ["grabbed"] }), have);
+    const combat = makeCombat([sorvuth, pc]);
+    await recordGrab(combat, sorvuth, pc, { limb: "tentacle" });
+    await setGrabCarry(combat, "sorvuth", { mode: "stride", restoreElevation: 0, encumberedApplied: false, clumsyApplied: { slug: "clumsy", value: applied } });
+    return { sorvuth, pc, combat };
+  }
+
+  it("clearGrab removes the Clumsy the module applied", async () => {
+    const { pc, combat } = await rampaged();
+    await clearGrab(combat, "sorvuth");
+    expect(clumsyOf(pc)).toBe(0);
+  });
+
+  it("the Escape path (Grabbed removed) removes it", async () => {
+    const { pc, combat } = await rampaged();
+    pc.actor.conditions = pc.actor.conditions.filter((c) => c.slug !== "grabbed");
+    await handleGrabConditionRemoved({ type: "condition", slug: "grabbed", parent: pc.actor }, { combats: [combat] });
+    expect(grabRecordOf(combat, "sorvuth")).toBeNull();
+    expect(clumsyOf(pc)).toBe(0);
+  });
+
+  it("releaseGrab removes it", async () => {
+    const { sorvuth, pc, combat } = await rampaged();
+    await releaseGrab(combat, sorvuth);
+    expect(clumsyOf(pc)).toBe(0);
+  });
+
+  it("clearGrabsInvolving the carrier removes it; for a gone captive actor it does not throw", async () => {
+    const a = await rampaged();
+    await clearGrabsInvolving(a.combat, "sorvuth");
+    expect(clumsyOf(a.pc)).toBe(0);
+    const b = await rampaged();
+    b.pc.actor = null;
+    await expect(clearGrabsInvolving(b.combat, "pc")).resolves.toBeUndefined();
+    await expect(clearGrabsInvolving((await rampaged()).combat, "sorvuth")).resolves.toBeUndefined();
+  });
+
+  it("only the Clumsy the module applied: a pre-existing Clumsy 1 plus the module's 2 ends at Clumsy 1", async () => {
+    const { pc, combat } = await rampaged({ applied: 2, have: 3 });
+    await clearGrab(combat, "sorvuth");
+    expect(clumsyOf(pc)).toBe(1);
+  });
+
+  it("never removes more than the captive has (the GM already lowered it)", async () => {
+    const { pc, combat } = await rampaged({ applied: 3, have: 1 });
+    await clearGrab(combat, "sorvuth");
+    expect(clumsyOf(pc)).toBe(0);
+  });
+
+  it("a captive with no Clumsy left is left alone", async () => {
+    const { pc, combat } = await rampaged({ applied: 2, have: 0 });
+    await clearGrab(combat, "sorvuth");
+    expect(pc.actor.decreaseCondition).not.toHaveBeenCalledWith("clumsy", expect.anything());
+  });
+
+  it("a re-Grab of the same creature keeps the block and its clumsyApplied", async () => {
+    const { sorvuth, pc, combat } = await rampaged();
+    await recordGrab(combat, sorvuth, pc, { limb: "tentacle" });
+    expect(grabRecordOf(combat, "sorvuth").carry.clumsyApplied).toEqual({ slug: "clumsy", value: 2 });
+    expect(clumsyOf(pc)).toBe(2);
+  });
+
+  it("grabbing a different creature settles the old captive's Clumsy first", async () => {
+    const { sorvuth, pc, combat } = await rampaged();
+    const other = combatant("other");
+    combat.combatants.push(other);
+    await recordGrab(combat, sorvuth, other, { limb: "tentacle" });
+    expect(clumsyOf(pc)).toBe(0);
+    expect(grabRecordOf(combat, "sorvuth").carry).toBeUndefined();
+  });
+
+  it("a carry block with no clumsyApplied behaves as before", async () => {
+    const { pc, combat } = await carried();
+    pc.actor.conditions = [{ slug: "grabbed" }, { slug: "clumsy", value: 1 }];
+    await setGrabCarry(combat, "roc", { mode: "fly", restoreElevation: 0 });
+    await clearGrab(combat, "roc");
+    expect(pc.actor.conditions.some((c) => c.slug === "clumsy")).toBe(true);
+  });
+
+  it("a throwing Clumsy removal is logged and does not block the other steps", async () => {
+    const { sorvuth, pc, combat } = await rampaged();
+    sorvuth.actor.conditions = [{ slug: "encumbered" }];
+    await setGrabCarry(combat, "sorvuth", { encumberedApplied: true });
+    pc.actor.decreaseCondition = vi.fn(async () => { throw new Error("nope"); });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await clearGrab(combat, "sorvuth");
+    expect(sorvuth.actor.decreaseCondition).toHaveBeenCalledWith("encumbered", { forceRemove: true });
+    expect(spy).toHaveBeenCalled();
+    spy.mockRestore();
+  });
+});
