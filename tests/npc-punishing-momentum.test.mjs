@@ -1,8 +1,8 @@
 // tests/npc-punishing-momentum.test.mjs
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { computeNpcMoveEntries, applyAgentDecision, getPendingAgentTurn, strideByPosture } from "../scripts/dungeon-combat.mjs";
-import { recordGrab, grabRecordOf, clearGrab } from "../scripts/dungeon-strike-riders.mjs";
+import { computeNpcMoveEntries, applyAgentDecision, getPendingAgentTurn, strideByPosture, registerCarryFallApplier } from "../scripts/dungeon-combat.mjs";
+import { recordGrab, grabRecordOf, clearGrab, setCarryFallApplier } from "../scripts/dungeon-strike-riders.mjs";
 import { setCarryTable, validateCarryTable } from "../scripts/npc-carry.mjs";
 import { setCreatureLog, emptyLog, rollTurn } from "../scripts/creature-events.mjs";
 import { buildNpcMoveVocabulary } from "../scripts/agent-candidates.mjs";
@@ -158,10 +158,25 @@ describe("the Fly option (#1864)", () => {
     expect(cellOf(b.carrier).gx).toBe(1 + 6); // 60 ft fly Speed halved
     expect(b.carrier.token.elevation).toBe(10);
     expect(cheb(cellOf(b.pc), cellOf(b.carrier))).toBe(1);
-    expect(b.pc.token.elevation).toBe(0); // dropped to the ground (no fall damage until #1868)
+    expect(b.pc.token.elevation).toBe(0); // dropped to the ground
     expect(grabRecordOf(b.combat, "carrier")).toBeNull();
     expect(b.pc.actor.conditions.map((c) => c.slug)).not.toContain("grabbed");
     expect(turnState(b.combat).actionsRemaining).toBe(2);
+  });
+
+  it("#1868: the dropped creature takes the fall from the carrier's flight height (10 ft: 5 bludgeoning, Prone) and no 'by hand' note is left", async () => {
+    registerCarryFallApplier();
+    try {
+      globalThis.CONFIG = { ...(globalThis.CONFIG ?? {}), Dice: { rolls: [class DamageRoll { constructor(f) { this.f = f; } async evaluate() { this.total = Number.parseInt(this.f, 10); return this; } }] } };
+      const b = await fly((x) => { x.pc.actor.applyDamage = vi.fn(async () => {}); });
+      expect(b.pc.actor.applyDamage).toHaveBeenCalledTimes(1);
+      expect(b.pc.actor.applyDamage.mock.calls[0][0].damage.total).toBe(5);
+      expect(b.pc.actor.conditions.map((c) => c.slug)).toContain("prone");
+      const notes = globalThis.ChatMessage?.create?.mock?.calls?.map(([m]) => m.content).join("") ?? "";
+      expect(notes).not.toContain("apply any falling damage by hand");
+    } finally {
+      setCarryFallApplier(null);
+    }
   });
 
   it("a disrupted move still sets the creature down and releases it", async () => {
