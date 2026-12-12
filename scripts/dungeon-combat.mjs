@@ -271,6 +271,7 @@ import {
   grabRecordOf,
   carrierHasImpaled,
   onGrabRecorded,
+  setCarryFallApplier,
   GRAB_CONDITION_SLUGS,
   handleGrabConditionRemoved,
 } from "./dungeon-strike-riders.mjs";
@@ -9891,15 +9892,27 @@ function forcedMoveHazardDeps(combat) {
     isHazardousCell: (cell, member) => hazardousRegionAt(combat, cell, member),
     untriggeredTrapsAt: (cell, member) => untriggeredTrapNamesAt(combat, cell, member ?? { token: { width: 1, height: 1, x: 0, y: 0 } }),
     isPartyActor: (actor) => !!actor && (globalThis.game?.actors?.party?.members ?? []).some((m) => m.id === actor.id),
-    applyFall: async (target, fall) => {
-      const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
-      const roll = new DamageRollClass(`${fall.damage}[${fall.damageType}]`);
-      await roll.evaluate();
-      await target.actor.applyDamage({ damage: roll, token: target.token });
-      await applyDefeatIfReducedToZero(target);
-      if (fall.prone) await applyConditionWithReactions(combat, target, { slug: "prone", value: null, durationSeconds: null });
-    },
+    applyFall: (target, fall) => applyFallToCombatant(combat, target, fall),
   };
+}
+
+/**
+ * #1104/#1868: applies a fall `{ damage, damageType, prone }` (area-move.mjs's `fallDamage`) to a
+ * combatant: the damage through the system's applyDamage, the normal defeat step when it drops, and
+ * Prone through the condition-reaction path. Shared by forced-move drop-offs and carry releases.
+ */
+export async function applyFallToCombatant(combat, target, fall) {
+  const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+  const roll = new DamageRollClass(`${fall.damage}[${fall.damageType}]`);
+  await roll.evaluate();
+  await target.actor.applyDamage({ damage: roll, token: target.token });
+  await applyDefeatIfReducedToZero(target);
+  if (fall.prone) await applyConditionWithReactions(combat, target, { slug: "prone", value: null, durationSeconds: null });
+}
+
+/** #1868: registers the fall applier a carried creature's release uses (called once at `ready`). */
+export function registerCarryFallApplier() {
+  setCarryFallApplier((combat, captive, fall) => applyFallToCombatant(combat, captive, fall));
 }
 
 /** #1104: the deps area-move.mjs's chooser and executors need, bound to this
@@ -19408,13 +19421,12 @@ export async function executeNpcMoveCandidate(combat, combatant, candidate) {
       }
     }
     // #1864: Punishing Momentum drops the creature at the end of the movement: it lands where finishCarry set it, the
-    // grab and Grabbed end. Fall damage is #1868's and is not applied until it lands.
+    // grab and Grabbed end. #1868: the release applies the fall from the carrier's flight height.
     if (plan.carryVia?.dropAtEnd) {
       const droppedIds = grabEntriesOf(combat, combatant.id).map((e) => e.targetId);
       if (droppedIds.length) {
         await releaseGrab(combat, combatant);
         result.riders = [...(result.riders ?? []), `drops ${droppedIds.map((id) => resolveCombatantName(combat, id)).join(", ")} at the end of its movement`];
-        result.gmNote = [result.gmNote, "The creature was dropped: apply any falling damage by hand (not modelled yet, #1868)."].filter(Boolean).join("\n");
       }
     }
     // #1037: damage along the path actually walked (a disrupted move stops

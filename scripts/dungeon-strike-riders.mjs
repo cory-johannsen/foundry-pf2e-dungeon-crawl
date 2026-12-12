@@ -47,7 +47,7 @@
 import { forcesWriteValue } from "./force-hostility.mjs";
 import { conditionValueOf, clumsyToRemove } from "./npc-carry-rider.mjs";
 import { carryEntries } from "./npc-carry.mjs"; // #1863
-import { sizeRank, actorSizeOf } from "./area-move.mjs"; // #1863
+import { sizeRank, actorSizeOf, fallDamage } from "./area-move.mjs"; // #1863, #1868
 
 const CRIT_SPEC_NOTE_TITLE = "PF2E.Actor.Creature.CriticalSpecialization";
 
@@ -530,6 +530,49 @@ export async function setGrabCarry(combat, grabberId, carry, { targetId = null }
 }
 
 /**
+ * #1868: the distance (feet) a carried creature falls when its grab ends: the positive difference
+ * between its current elevation and the elevation it gets back, only when both are finite numbers
+ * and it is more than 5 ft (pf2e Falling: "more than 5 feet"). Anything else is 0. Pure.
+ */
+export function carryFall(currentElevation, restoreElevation) {
+  if (!Number.isFinite(currentElevation) || !Number.isFinite(restoreElevation)) return 0;
+  const feet = currentElevation - restoreElevation;
+  return feet > 5 ? feet : 0;
+}
+
+let carryFallApplier = null;
+
+/**
+ * #1868: registers the async `(combat, captiveCombatant, fall, { feet }) => void` that applies a
+ * carried creature's fall damage and Prone (`null` clears it). A registry rather than an import so
+ * this file does not depend on the combat code (same pattern as `onGrabRecorded`).
+ */
+export function setCarryFallApplier(fn) {
+  carryFallApplier = typeof fn === "function" ? fn : null;
+}
+
+/** #1868: applies the base fall of a carried creature set down `feet` above where it lands. Landing on a
+ * creature (DC 15 Reflex) and soft landings are #2220 and not modelled. Isolated: a failure is logged,
+ * the GM is told to resolve it by hand, and the release is never undone. */
+async function applyCarryFall(combat, captive, feet) {
+  const fall = fallDamage(feet);
+  if (!fall.damage) return;
+  const name = captive?.name ?? "A creature";
+  try {
+    if (!carryFallApplier) throw new Error("no fall applier registered");
+    await carryFallApplier(combat, captive, fall, { feet });
+    await whisperGm(`<p>${escapeHtml(name)} falls ${feet} ft: ${fall.damage} bludgeoning damage and lands Prone.</p>`);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1868: applying ${name}'s fall failed:`, err?.message ?? err);
+    try {
+      await whisperGm(`<p>${escapeHtml(name)} falls ${feet} ft (${fall.damage} bludgeoning damage and Prone) -- resolve by hand.</p>`);
+    } catch (noteErr) {
+      console.error(`${MODULE_ID} | #1868: posting the GM note failed:`, noteErr?.message ?? noteErr);
+    }
+  }
+}
+
+/**
  * #1385: undoes what a carry did when its grab record ends, every step
  * isolated: the carried token gets its elevation back (unless the captive is
  * the one that left the fight), and Encumbered comes off the carrier when the
@@ -542,11 +585,15 @@ async function settleCarry(combat, grabberId, record, { restoreCaptive = true } 
   if (!carry) return;
   const find = (id) => Array.from(combat?.combatants ?? []).find((c) => c.id === id);
   if (restoreCaptive && Number.isFinite(carry.restoreElevation)) {
+    const captive = find(record.targetId);
+    // #1868: read where the token is BEFORE it is put back; the difference is the fall.
+    const feet = carryFall(captive?.token?.elevation, carry.restoreElevation);
     try {
-      await find(record.targetId)?.token?.update?.({ elevation: carry.restoreElevation });
+      await captive?.token?.update?.({ elevation: carry.restoreElevation });
     } catch (err) {
       console.error(`${MODULE_ID} | #1385: restoring the carried token's elevation failed:`, err?.message ?? err);
     }
+    if (feet > 0) await applyCarryFall(combat, captive, feet);
   }
   if (carry.encumberedApplied) {
     try {

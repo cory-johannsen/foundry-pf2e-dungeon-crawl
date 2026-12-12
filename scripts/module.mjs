@@ -196,6 +196,7 @@ import {
   dismissSummonsOfDefeatedSummoner,
   isSummonRemovalRunning,
   registerChampionGrabReactions,
+  registerCarryFallApplier,
   registerNpcGrabReactions,
   recordMythicEvent,
   gmSustainedDeps, // #1624 #1625
@@ -768,6 +769,7 @@ Hooks.once("ready", installCheckRollInterception);
 Hooks.once("ready", () => registerUnveilSecretSocket());
 // #1030: Liberating Step reacts to a recorded grab/restrain of a champion's ally.
 Hooks.once("ready", registerChampionGrabReactions);
+Hooks.once("ready", registerCarryFallApplier); // #1868
 // #1403: a mantis's leg grab triggers Deadly Mandibles (pull, then a mandibles Strike).
 Hooks.once("ready", registerNpcGrabReactions);
 // #963: player-flow reaction interception (kill switch: reactionInterception setting).
