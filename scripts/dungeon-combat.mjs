@@ -302,6 +302,7 @@ import { toggleBeneficiaryHolds, toggleEntryForEffect } from "./marked-toggle-ef
 import { parseFeatRequirements } from "./marked-target-requirements.mjs";
 import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
 import { SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides.mjs";
+import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
 import { findMagusFeat, rechargesSpellstrike, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
 import { ammoLoaded, findGunslingerFeat, findReloadAmmo, handsOf, hasEmptyChamber, isLoadable, isRangedFirearm, maxRangeFeet, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, wieldedWeapons } from "./firearm-state.mjs";
 import { buildFeatureContext, divineSlotCastRecorded, isDivineSlotCast, isSpellstrikeCharged, readFeatureState, recordOathInvoked, recordSpellstrikeCharge, recordStrikeHarm } from "./agent-feature-state.mjs";
@@ -27738,8 +27739,10 @@ function sequenceStepExecutors(combat, combatant, item, descriptor) {
         outcome = typeof roll?.degreeOfSuccess === "number" ? DEGREE_OUTCOMES[roll.degreeOfSuccess] : null;
       }
       if (!outcome) return { started: false, text: `${skill} check gave no result` };
-      const conditions = outcome === "criticalSuccess" ? (step.onCriticalSuccess ?? step.onSuccess) : outcome === "success" ? step.onSuccess : [];
-      let applied = "";
+      // #1860: Feint's Off-Guard is a melee-only timed effect (feint-off-guard-effect.mjs).
+      const feintFx = step.offGuardAgainst ? await applyFeintOffGuard({ offGuardAgainst: step.offGuardAgainst, outcome, actor, target: target.actor, sourceName: item.name }) : null;
+      const conditions = feintFx ? [] : outcome === "criticalSuccess" ? (step.onCriticalSuccess ?? step.onSuccess) : outcome === "success" ? step.onSuccess : [];
+      let applied = feintFx?.text ?? "";
       if (conditions.length && !immuneTo(target, conditions)) {
         applied = await applyNpcAbilityDegree(combat, combatant, item, target, conditionBlock(conditions));
       } else if (conditions.length) {
@@ -27763,6 +27766,7 @@ function sequenceStepExecutors(combat, combatant, item, descriptor) {
       });
       if (!result?.performed) return { started: false, text: "no Strike possible" };
       state.attacksMade = (state.attacksMade ?? 0) + (result.attacks ?? 0);
+      await endFeintOffGuard(target.actor, actor); // #1860: the Strike is the "next melee attack"
       return { started: true, ...result };
     },
 
@@ -28407,6 +28411,7 @@ export async function executeSpellstrike(combat, combatant, candidate) {
         if (feint.gmNote) gmLines.push(feint.gmNote);
       }
       const outcome = (await rollAndApplyStrikeAtVariant(combat, combatant, target, weaponSlug, mapIncrement)) ?? null;
+      await endFeintOffGuard(target.actor, combatant.actor); // #1860
       outcomes.push(outcome);
       strikeRecords.push({ slug: weaponSlug, targetId: target.id, outcome });
     }

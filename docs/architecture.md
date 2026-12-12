@@ -934,6 +934,8 @@ id, removal on entry, `restoreSuspended`, and the load-time `sweepStaleSuspended
 imports its category list to validate the entries' `suspends` field; `dungeon-combat.mjs` calls it after Death
 Gasp's effect is created and from `settleTimedSelfState`, and `module.mjs` runs the sweep beside #1556's.
 
+#1860 adds `feint-off-guard-effect.mjs` (pure, zero imports; imported only by `dungeon-combat.mjs`): Scout's Charge's Feint (and Distracting Spellstrike's, which reuses that step) applies Off-Guard as the Feint rules text gives it -- a timed effect with one `ac` FlatModifier predicated on the Feinting creature's melee attacks -- instead of the Off-Guard condition. The `skillCheck` executor creates it through `applyFeintOffGuard`, and the `strike` executor and `executeSpellstrike` end the plain-success one through `endFeintOffGuard` after the Strike.
+
 #1719 adds a GM-only "Generate encounter" control to every journal sheet's header
 controls: `journal-encounter.mjs` (imported by `module.mjs`) sends the entry text to the
 agent service (`fetchEncounterSuggestion` in `agent-service-client.mjs`, route
@@ -1092,6 +1094,7 @@ graph LR
     scripts_feat_action_shapes_mjs["feat-action-shapes.mjs"]
     scripts_feat_effect_choices_mjs["feat-effect-choices.mjs"]
     scripts_feat_requirement_predicates_mjs["feat-requirement-predicates.mjs"]
+    scripts_feint_off_guard_effect_mjs["feint-off-guard-effect.mjs"]
     scripts_fire_sources_mjs["fire-sources.mjs"]
     scripts_firearm_state_mjs["firearm-state.mjs"]
     scripts_flanking_indicator_mjs["flanking-indicator.mjs"]
@@ -1554,6 +1557,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_marked_target_requirements_mjs
   scripts_dungeon_combat_mjs --> scripts_feat_requirement_predicates_mjs
   scripts_dungeon_combat_mjs --> scripts_feat_action_overrides_mjs
+  scripts_dungeon_combat_mjs --> scripts_feint_off_guard_effect_mjs
   scripts_dungeon_combat_mjs --> scripts_spellstrike_mjs
   scripts_dungeon_combat_mjs --> scripts_firearm_state_mjs
   scripts_dungeon_combat_mjs --> scripts_agent_feature_state_mjs
