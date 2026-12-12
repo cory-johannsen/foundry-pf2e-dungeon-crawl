@@ -125,9 +125,9 @@
 **Files:**
 - Modify: `tests/npc-transformation-coverage.test.mjs` and the prose/transformation audit expectations only where the new entries change a group from unmodeled to table-clean (list each in the PR; the fixture regeneration stays #1909's), `docs/architecture.md` (via `update-architecture-docs`), `module.json`
 
-- [ ] **Step 1:** Run `npx vitest run`; fix only failures caused by this change (a count ratchet gets a `// #1931` comment).
-- [ ] **Step 2:** Run `update-architecture-docs` (new `scripts/form-strikes.mjs` and its imports).
-- [ ] **Step 3:** Fetch `origin/main`; bump `module.json` (patch, `download` URL); commit `#1931: form swaps that replace Strikes and Speeds (vX.Y.Z)`; merge with `Refs #1931` and `Refs #1743`, no closing keyword; comment the PR's list of left-out rows (Monster Core Barghest, the other ~68 Change Shape stat blocks, the stealthy-party case) on #1931.
+- [x] **Step 1:** Run `npx vitest run`; fix only failures caused by this change (a count ratchet gets a `// #1931` comment).
+- [x] **Step 2:** Run `update-architecture-docs` (new `scripts/form-strikes.mjs` and its imports).
+- [x] **Step 3:** Fetch `origin/main`; bump `module.json` (patch, `download` URL); commit `#1931: form swaps that replace Strikes and Speeds (vX.Y.Z)`; merge with `Refs #1931` and `Refs #1743`, no closing keyword; comment the PR's list of left-out rows (Monster Core Barghest, the other ~68 Change Shape stat blocks, the stealthy-party case) on #1931.
 
 ### Gate
 
