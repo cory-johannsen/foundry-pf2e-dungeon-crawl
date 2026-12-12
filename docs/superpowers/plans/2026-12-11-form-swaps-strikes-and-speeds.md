@@ -54,11 +54,11 @@
   - `expandForms(step, actor): { slug, name, step }[]` — the step's `forms` filtered by each form's optional `when: { flag, equals }` (read from the actor's module flags), each carrying a normal single-form `assumeForm` step (`base` or `rules`, plus the form's `replacesStrikes`, `restricts`, `suspends`, `selections`, `endsOnUnconscious`). A step with no `forms` expands to itself.
 - Validator additions: `assumeForm.forms[]` entries need `slug`, `name`, exactly one of `base`/`rules`, optional `when`, `replacesStrikes`, `selections`; a step has exactly one of `forms` and its own `base`/`rules`. `heal`: `{ op:"heal", target:"self", formula:"2d6" }`; `endEffect`: `{ op:"endEffect", target:"self", slug }` (the effect's slug on the actor). Requirement regex gains `hasEffect:<kebab slug>`.
 
-- [ ] **Step 1: Write failing tests:** `isOwnStrike` (embedded item true; synthetic item not on `actor.items` false; missing item false); `strikeReplaced` for `"all"`, a named list, a name not in the list, and a synthetic form Strike never replaced; `formSpeedRules` for Toad vs Quasit speeds (land 15, fly 35 to land 5: one FlatModifier -10 on land, one -35 on fly), Wolf (land 40 BaseSpeed, climb 10 BaseSpeed, fly -35), Bat (fly 30: -5), equal speeds no rules; `expandForms` with and without `when`; validator accepts a valid `forms` step and rejects: `replacesStrikes` of `"some"`, an empty list, a `Strike` rule in an `applyEffect` step, a `Strike` rule missing `attackModifier`, both `forms` and `rules`, `heal` with a non-dice formula, `hasEffect:Bad Slug`.
-- [ ] **Step 2: Run** `npx vitest run tests/form-strikes.test.mjs tests/npc-prose-table.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the helpers (pure, no Foundry globals) and the validator additions; extend the schema file in step.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1931: form grammar (forms, replacesStrikes, Strike rules) and pure helpers`.
+- [x] **Step 1: Write failing tests:** `isOwnStrike` (embedded item true; synthetic item not on `actor.items` false; missing item false); `strikeReplaced` for `"all"`, a named list, a name not in the list, and a synthetic form Strike never replaced; `formSpeedRules` for Toad vs Quasit speeds (land 15, fly 35 to land 5: one FlatModifier -10 on land, one -35 on fly), Wolf (land 40 BaseSpeed, climb 10 BaseSpeed, fly -35), Bat (fly 30: -5), equal speeds no rules; `expandForms` with and without `when`; validator accepts a valid `forms` step and rejects: `replacesStrikes` of `"some"`, an empty list, a `Strike` rule in an `applyEffect` step, a `Strike` rule missing `attackModifier`, both `forms` and `rules`, `heal` with a non-dice formula, `hasEffect:Bad Slug`.
+- [x] **Step 2: Run** `npx vitest run tests/form-strikes.test.mjs tests/npc-prose-table.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the helpers (pure, no Foundry globals) and the validator additions; extend the schema file in step.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1931: form grammar (forms, replacesStrikes, Strike rules) and pure helpers`.
 
 ### Task 2: Runtime: candidates, execution, Strike replacement, Unconscious
 
@@ -70,64 +70,64 @@
 - Consumes: Task 1's helpers and grammar.
 - Produces: record fields `replacesStrikes`, `endsOnUnconscious`, `formSlug`; `formRestrictsStrike(actor, action)` unchanged signature, true also for a replaced own Strike; `onFormConditionCreated(item, deps): Promise<void>`.
 
-- [ ] **Step 1: Live check, then write failing tests.** First, in a scratch world (or from the `Effect: Fold Form` on Kinzaruk), confirm a `Strike` rule from a module-built effect appears in `actor.system.actions` of an NPC and rolls; record the result in the PR (the system's own NPC effects already rely on it). Tests: one candidate per form (`:on:bat` .. `:on:wolf`), a form hidden by `when`, the record carries `replacesStrikes`, the creature's own `claw` action is unusable (`strikeUsable` false) while the form lasts and usable again after Dismiss, after the effect is deleted by hand (record read as stale and cleaned), and after combat end; the form's synthetic Strike stays usable; entering a second form replaces the first's rules; `heal` raises HP by the rolled amount (capped at max); `endEffect` removes the named effect and is a no-op when absent; `onFormConditionCreated` ends a form with `endsOnUnconscious` on an `unconscious` condition and ignores other conditions and forms without the flag.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-form-strikes.test.mjs tests/npc-prose-forms.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** as listed; the Speed deltas are computed once at assume time from `actor.system.attributes.speed` (`value`, `otherSpeeds`) and baked into the effect's rules.
-- [ ] **Step 4: Run** the new tests plus `tests/npc-prose-turn-to-mist.test.mjs`, `tests/dungeon-combat-npc-prose-execution.test.mjs` (or the closest existing prose execution/form tests found by `grep -l assumeForm tests`). Expected: PASS.
-- [ ] **Step 5: Commit** `#1931: forms replace Strikes and Speeds at runtime`.
+- [x] **Step 1: Live check, then write failing tests.** First, in a scratch world (or from the `Effect: Fold Form` on Kinzaruk), confirm a `Strike` rule from a module-built effect appears in `actor.system.actions` of an NPC and rolls; record the result in the PR (the system's own NPC effects already rely on it). Tests: one candidate per form (`:on:bat` .. `:on:wolf`), a form hidden by `when`, the record carries `replacesStrikes`, the creature's own `claw` action is unusable (`strikeUsable` false) while the form lasts and usable again after Dismiss, after the effect is deleted by hand (record read as stale and cleaned), and after combat end; the form's synthetic Strike stays usable; entering a second form replaces the first's rules; `heal` raises HP by the rolled amount (capped at max); `endEffect` removes the named effect and is a no-op when absent; `onFormConditionCreated` ends a form with `endsOnUnconscious` on an `unconscious` condition and ignores other conditions and forms without the flag.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-form-strikes.test.mjs tests/npc-prose-forms.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** as listed; the Speed deltas are computed once at assume time from `actor.system.attributes.speed` (`value`, `otherSpeeds`) and baked into the effect's rules.
+- [x] **Step 4: Run** the new tests plus `tests/npc-prose-turn-to-mist.test.mjs`, `tests/dungeon-combat-npc-prose-execution.test.mjs` (or the closest existing prose execution/form tests found by `grep -l assumeForm tests`). Expected: PASS.
+- [x] **Step 5: Commit** `#1931: forms replace Strikes and Speeds at runtime`.
 
 ### Task 3: Quasit and Barrow Quasit entries
 
 **Files:**
 - Modify: `data/npc-prose-abilities.json` (two entries: `change-shape|quasit`, `change-shape|barrow-quasit`), `tests/npc-prose-change-shape-quasit.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** each entry validates and is hash-pinned to the real item's `descriptionHash` (computed from the real 8.7.2 item, never copied from this plan); four forms each; Bat/Centipede/Toad/Wolf rules produce the Speeds, senses, size and `Strike` rules from Global Constraints (assert the Strike attack modifier, dice, die, modifier, damage type and traits per form; Centipede's extra poison damage as a `DamageDice` rule on `mandibles-damage`; Wolf's Knockdown as a `Note` or the system glossary item as the Quasit's own rules do); every form has `replacesStrikes: "all"`; the two creatures' entries differ in numbers; the transformation audit group for each hash is table-clean (tolerant until #1909 regenerates, as #2082).
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-change-shape-quasit.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Write both entries** (key, name, source, cost 1, requirements `[]`, one `assumeForm` step with the four `forms`, a Dismiss `dismissCost: 1` as the vampire entry, `limitations`, `summary`, `reviewer` quoting each form's numbers, `fixture`).
-- [ ] **Step 4: Run** the new test and `npx vitest run tests/npc-transformation-coverage.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1931: Quasit and Barrow Quasit Change Shape`.
+- [x] **Step 1: Write failing tests:** each entry validates and is hash-pinned to the real item's `descriptionHash` (computed from the real 8.7.2 item, never copied from this plan); four forms each; Bat/Centipede/Toad/Wolf rules produce the Speeds, senses, size and `Strike` rules from Global Constraints (assert the Strike attack modifier, dice, die, modifier, damage type and traits per form; Centipede's extra poison damage as a `DamageDice` rule on `mandibles-damage`; Wolf's Knockdown as a `Note` or the system glossary item as the Quasit's own rules do); every form has `replacesStrikes: "all"`; the two creatures' entries differ in numbers; the transformation audit group for each hash is table-clean (tolerant until #1909 regenerates, as #2082).
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-change-shape-quasit.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Write both entries** (key, name, source, cost 1, requirements `[]`, one `assumeForm` step with the four `forms`, a Dismiss `dismissCost: 1` as the vampire entry, `limitations`, `summary`, `reviewer` quoting each form's numbers, `fixture`).
+- [x] **Step 4: Run** the new test and `npx vitest run tests/npc-transformation-coverage.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1931: Quasit and Barrow Quasit Change Shape`.
 
 ### Task 4: Greater Barghest entry
 
 **Files:**
 - Modify: `data/npc-prose-abilities.json` (`change-shape|greater-barghest`; the plain Barghest of the Bestiary carries the identical text, so it shares the entry if its hash matches, else gets its own), `tests/npc-prose-change-shape-barghest.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** forms `goblin` (when `changeShapeGoblinoid` equals goblin: `CreatureSize` sm, land Speed delta to 20, `replacesStrikes ["jaws","claw"]`), `hobgoblin` and `bugbear` (same without the size rule), `wolf` (base `Effect: Wolf Shape`, Speed 40; keeps its Strikes); no flag: only the wolf form is offered; an unknown flag value offers no goblinoid form; the Greater Barghest's jaws and claw are unusable in goblinoid form and usable in wolf form.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-change-shape-barghest.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Write the entry** (real hash from the item).
-- [ ] **Step 4: Run** it and `npx vitest run tests/npc-transformation-coverage.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1931: Greater Barghest Change Shape`.
+- [x] **Step 1: Write failing tests:** forms `goblin` (when `changeShapeGoblinoid` equals goblin: `CreatureSize` sm, land Speed delta to 20, `replacesStrikes ["jaws","claw"]`), `hobgoblin` and `bugbear` (same without the size rule), `wolf` (base `Effect: Wolf Shape`, Speed 40; keeps its Strikes); no flag: only the wolf form is offered; an unknown flag value offers no goblinoid form; the Greater Barghest's jaws and claw are unusable in goblinoid form and usable in wolf form.
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-change-shape-barghest.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Write the entry** (real hash from the item).
+- [x] **Step 4: Run** it and `npx vitest run tests/npc-transformation-coverage.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1931: Greater Barghest Change Shape`.
 
 ### Task 5: Fold Form (Kinzaruk)
 
 **Files:**
 - Modify: `data/npc-prose-abilities.json` (`fold-form|kinzaruk`), `tests/npc-prose-fold-form.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** one form per `Effect: Fold Form` choice (ape, bear, bull, canine, cat, deer, frog, shark, snake; read from the 8.7.2 effect, not this plan), each `base: { pack: "pf2e.bestiary-effects", name: "Effect: Fold Form" }` with `selections: { "fold-form": <choice> }`, `replacesStrikes: "all"`, `endsOnUnconscious: true`, `dismissCost: 1`; the built effect keeps only that choice's BaseSpeed and `Strike` rules active (the ChoiceSet is baked, as Rushed Transformation's is); Razor's Edge is unusable while folded and usable after; falling Unconscious ends the form (Task 2's handler).
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-fold-form.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Write the entry.**
-- [ ] **Step 4: Run** it and `npx vitest run tests/npc-transformation-coverage.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1931: Kinzaruk Fold Form`.
+- [x] **Step 1: Write failing tests:** one form per `Effect: Fold Form` choice (ape, bear, bull, canine, cat, deer, frog, shark, snake; read from the 8.7.2 effect, not this plan), each `base: { pack: "pf2e.bestiary-effects", name: "Effect: Fold Form" }` with `selections: { "fold-form": <choice> }`, `replacesStrikes: "all"`, `endsOnUnconscious: true`, `dismissCost: 1`; the built effect keeps only that choice's BaseSpeed and `Strike` rules active (the ChoiceSet is baked, as Rushed Transformation's is); Razor's Edge is unusable while folded and usable after; falling Unconscious ends the form (Task 2's handler).
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-fold-form.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Write the entry.**
+- [x] **Step 4: Run** it and `npx vitest run tests/npc-transformation-coverage.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1931: Kinzaruk Fold Form`.
 
 ### Task 6: Metabolize Mutagen (Darius)
 
 **Files:**
 - Modify: `data/npc-prose-abilities.json` (`metabolize-mutagen|darius`), `tests/npc-prose-metabolize-mutagen.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** requirement `hasEffect:active-mutagen` (the effect's real slug, read from the item) gates the ability; steps `heal 2d6` then `endEffect active-mutagen`; with Darius's real item data, after the steps jaws and claw are gone, Athletics is 2 lower, AC 1 higher and Reflex 2 higher than before (compute from the effect's rules); a second use is not offered (no effect left); no Dismiss; the stealthy-party case is listed in `limitations` as not modeled.
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-metabolize-mutagen.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Write the entry.**
-- [ ] **Step 4: Run** it. Expected: PASS.
-- [ ] **Step 5: Commit** `#1931: Darius Metabolize Mutagen`.
+- [x] **Step 1: Write failing tests:** requirement `hasEffect:active-mutagen` (the effect's real slug, read from the item) gates the ability; steps `heal 2d6` then `endEffect active-mutagen`; with Darius's real item data, after the steps jaws and claw are gone, Athletics is 2 lower, AC 1 higher and Reflex 2 higher than before (compute from the effect's rules); a second use is not offered (no effect left); no Dismiss; the stealthy-party case is listed in `limitations` as not modeled.
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-metabolize-mutagen.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Write the entry.**
+- [x] **Step 4: Run** it. Expected: PASS.
+- [x] **Step 5: Commit** `#1931: Darius Metabolize Mutagen`.
 
 ### Task 7: Audit rows, architecture and release
 
 **Files:**
 - Modify: `tests/npc-transformation-coverage.test.mjs` and the prose/transformation audit expectations only where the new entries change a group from unmodeled to table-clean (list each in the PR; the fixture regeneration stays #1909's), `docs/architecture.md` (via `update-architecture-docs`), `module.json`
 
-- [ ] **Step 1:** Run `npx vitest run`; fix only failures caused by this change (a count ratchet gets a `// #1931` comment).
-- [ ] **Step 2:** Run `update-architecture-docs` (new `scripts/form-strikes.mjs` and its imports).
-- [ ] **Step 3:** Fetch `origin/main`; bump `module.json` (patch, `download` URL); commit `#1931: form swaps that replace Strikes and Speeds (vX.Y.Z)`; merge with `Refs #1931` and `Refs #1743`, no closing keyword; comment the PR's list of left-out rows (Monster Core Barghest, the other ~68 Change Shape stat blocks, the stealthy-party case) on #1931.
+- [x] **Step 1:** Run `npx vitest run`; fix only failures caused by this change (a count ratchet gets a `// #1931` comment).
+- [x] **Step 2:** Run `update-architecture-docs` (new `scripts/form-strikes.mjs` and its imports).
+- [x] **Step 3:** Fetch `origin/main`; bump `module.json` (patch, `download` URL); commit `#1931: form swaps that replace Strikes and Speeds (vX.Y.Z)`; merge with `Refs #1931` and `Refs #1743`, no closing keyword; comment the PR's list of left-out rows (Monster Core Barghest, the other ~68 Change Shape stat blocks, the stealthy-party case) on #1931.
 
 ### Gate
 

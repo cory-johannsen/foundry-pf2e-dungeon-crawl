@@ -246,25 +246,62 @@
                   "minProperties": 1,
                   "additionalProperties": false,
                   "properties": {
-                    "land": { "type": "integer", "minimum": 0, "maximum": 2 },
-                    "fly": { "type": "integer", "minimum": 0, "maximum": 2 },
-                    "swim": { "type": "integer", "minimum": 0, "maximum": 2 },
-                    "burrow": { "type": "integer", "minimum": 0, "maximum": 2 },
-                    "climb": { "type": "integer", "minimum": 0, "maximum": 2 }
+                    "land": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "fly": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "swim": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "burrow": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "climb": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2
+                    }
                   }
                 },
                 "exemptIfSpeed": {
-                  "enum": ["fly", "swim", "climb", "burrow"]
+                  "enum": [
+                    "fly",
+                    "swim",
+                    "climb",
+                    "burrow"
+                  ]
                 }
               }
             },
             "effect": {
               "type": "object",
-              "required": ["uuid"],
+              "required": [
+                "uuid"
+              ],
               "additionalProperties": false,
               "properties": {
-                "uuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$" },
-                "who": { "enum": ["any", "notSource", "foes", "allies"] }
+                "uuid": {
+                  "type": "string",
+                  "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$"
+                },
+                "who": {
+                  "enum": [
+                    "any",
+                    "notSource",
+                    "foes",
+                    "allies"
+                  ]
+                }
               }
             },
             "duration": {
@@ -329,9 +366,7 @@
         {
           "type": "object",
           "required": [
-            "op",
-            "slug",
-            "name"
+            "op"
           ],
           "additionalProperties": false,
           "properties": {
@@ -370,48 +405,7 @@
               "type": "array",
               "minItems": 1,
               "items": {
-                "type": "object",
-                "required": [
-                  "key"
-                ],
-                "properties": {
-                  "key": {
-                    "enum": [
-                      "FlatModifier",
-                      "DamageDice",
-                      "Resistance",
-                      "Sense",
-                      "BaseSpeed",
-                      "CreatureSize",
-                      "ActorTraits",
-                      "Weakness",
-                      "Immunity"
-                    ]
-                  }
-                },
-                "if": {
-                  "properties": {
-                    "key": {
-                      "const": "Immunity"
-                    }
-                  }
-                },
-                "then": {
-                  "required": [
-                    "type"
-                  ],
-                  "properties": {
-                    "type": {
-                      "type": "array",
-                      "minItems": 1,
-                      "items": {
-                        "enum": [
-                          "precision"
-                        ]
-                      }
-                    }
-                  }
-                }
+                "$ref": "#/definitions/formRule"
               }
             },
             "removeRules": {
@@ -494,26 +488,284 @@
             },
             "scraps": {
               "type": "boolean"
+            },
+            "forms": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "slug",
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "slug": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]*$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "when": {
+                    "type": "object",
+                    "required": [
+                      "flag",
+                      "equals"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "flag": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "equals": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  },
+                  "base": {
+                    "type": "object",
+                    "required": [
+                      "pack",
+                      "name"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "pack": {
+                        "enum": [
+                          "pf2e.spell-effects",
+                          "pf2e.bestiary-effects"
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  },
+                  "rules": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "$ref": "#/definitions/formRule"
+                    }
+                  },
+                  "removeRules": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "key",
+                        "selector"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "selector": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "slug": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  },
+                  "selections": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "oneOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "string",
+                              "number"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "speeds": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "additionalProperties": false,
+                    "properties": {
+                      "land": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "fly": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "swim": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "climb": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "burrow": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      }
+                    }
+                  },
+                  "replacesStrikes": {
+                    "oneOf": [
+                      {
+                        "const": "all"
+                      },
+                      {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9-]*$"
+                        }
+                      }
+                    ]
+                  },
+                  "endsOnUnconscious": {
+                    "type": "boolean"
+                  }
+                },
+                "not": {
+                  "required": [
+                    "base",
+                    "rules"
+                  ]
+                },
+                "anyOf": [
+                  {
+                    "required": [
+                      "base"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "rules"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "speeds"
+                    ]
+                  }
+                ],
+                "dependencies": {
+                  "removeRules": [
+                    "base"
+                  ],
+                  "selections": [
+                    "base"
+                  ]
+                }
+              }
+            },
+            "replacesStrikes": {
+              "oneOf": [
+                {
+                  "const": "all"
+                },
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]*$"
+                  }
+                }
+              ]
+            },
+            "endsOnUnconscious": {
+              "type": "boolean"
             }
           },
           "oneOf": [
             {
               "required": [
+                "slug",
+                "name",
                 "base"
               ],
               "not": {
-                "required": [
-                  "rules"
+                "anyOf": [
+                  {
+                    "required": [
+                      "rules"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "forms"
+                    ]
+                  }
                 ]
               }
             },
             {
               "required": [
+                "slug",
+                "name",
                 "rules"
               ],
               "not": {
-                "required": [
-                  "base"
+                "anyOf": [
+                  {
+                    "required": [
+                      "base"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "forms"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "required": [
+                "forms"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "base"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "rules"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "removeRules"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "selections"
+                    ]
+                  }
                 ]
               }
             }
@@ -610,11 +862,23 @@
             },
             "effect": {
               "type": "object",
-              "required": ["uuid"],
+              "required": [
+                "uuid"
+              ],
               "additionalProperties": false,
               "properties": {
-                "uuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$" },
-                "who": { "enum": ["any", "notSource", "foes", "allies"] }
+                "uuid": {
+                  "type": "string",
+                  "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$"
+                },
+                "who": {
+                  "enum": [
+                    "any",
+                    "notSource",
+                    "foes",
+                    "allies"
+                  ]
+                }
               }
             }
           }
@@ -628,6 +892,48 @@
           "properties": {
             "op": {
               "const": "recallAuraSource"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "target",
+            "formula"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "heal"
+            },
+            "target": {
+              "const": "self"
+            },
+            "formula": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]?d[1-9][0-9]?$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "target",
+            "slug"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "endEffect"
+            },
+            "target": {
+              "const": "self"
+            },
+            "slug": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
             }
           }
         }
@@ -670,7 +976,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^(?:(?:not)?HasCondition:[a-z][a-z-]*|inForm(?::[a-z][a-z0-9-]*)?|notInForm|onTerrain:(?:water|lava|chasm|rubble|stone|climbable|ceiling|uneven)|grabbedCountAtMost:\\d+)$"
+            "pattern": "^(?:(?:not)?HasCondition:[a-z][a-z-]*|inForm(?::[a-z][a-z0-9-]*)?|notInForm|onTerrain:(?:water|lava|chasm|rubble|stone|climbable|ceiling|uneven)|grabbedCountAtMost:\\d+|hasEffect:[a-z0-9][a-z0-9-]*)$"
           }
         },
         "recharge": {
@@ -771,6 +1077,188 @@
           }
         }
       }
+    },
+    "formRule": {
+      "type": "object",
+      "required": [
+        "key"
+      ],
+      "properties": {
+        "key": {
+          "enum": [
+            "FlatModifier",
+            "DamageDice",
+            "Resistance",
+            "Sense",
+            "BaseSpeed",
+            "CreatureSize",
+            "ActorTraits",
+            "Weakness",
+            "Immunity",
+            "Strike",
+            "Note"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "key": {
+                "const": "Immunity"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "enum": [
+                    "precision"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "key": {
+                "const": "Strike"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "slug",
+              "label",
+              "attackModifier",
+              "damage"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "const": "Strike"
+              },
+              "slug": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "attackModifier": {
+                "type": "integer"
+              },
+              "damage": {
+                "type": "object",
+                "required": [
+                  "base"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "base": {
+                    "type": "object",
+                    "required": [
+                      "damageType",
+                      "dice",
+                      "die",
+                      "modifier"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "damageType": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "dice": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "die": {
+                        "enum": [
+                          "d4",
+                          "d6",
+                          "d8",
+                          "d10",
+                          "d12"
+                        ]
+                      },
+                      "modifier": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                }
+              },
+              "traits": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "category": {
+                "enum": [
+                  "unarmed",
+                  "simple",
+                  "martial",
+                  "advanced"
+                ]
+              },
+              "range": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "key": {
+                "const": "Note"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "selector",
+              "text"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "const": "Note"
+              },
+              "selector": {
+                "type": "string",
+                "minLength": 1
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "visibility": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }

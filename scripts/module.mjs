@@ -187,6 +187,7 @@ import {
   handleSwallowCombatantGone,
   handleSwallowerTokenDeleted,
   handleFormEffectDeleted,
+  handleFormConditionCreated,
   handleMemoryMarkerDeleted,
   handleStealKnowledgePartnerDeleted,
   dismissSummonsOfDefeatedSummoner,
@@ -1216,6 +1217,8 @@ Hooks.on("updateCombatant", (combatant, changes) => {
   if (changes?.defeated === false) return onPcReviveSignal(combatant.actor);
 });
 Hooks.on("createItem", async (item) => {
+  // #1931: falling Unconscious ends a form that says so (Fold Form); a failure here never blocks the rest.
+  Promise.resolve(handleFormConditionCreated(item)).catch((err) => console.warn(`${MODULE_ID} | #1931: ending a form on Unconscious failed:`, err?.message ?? err));
   onCombatAutoResolved(await maybeResolveCombatForCondition(item));
 });
 /** #960: Slough Skin negation of a harmful condition the system applied. */

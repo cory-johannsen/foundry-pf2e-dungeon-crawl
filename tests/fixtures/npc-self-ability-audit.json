@@ -21,11 +21,11 @@
   "shapeCounts": {
     "characterLinkedEffect": 8,
     "conditionalRider": 25,
-    "handledElsewhere": 172,
+    "handledElsewhere": 175,
     "multiStep": 9,
     "notSelfBuff": 97,
     "requirementPredicate": 57,
-    "selfEffectOutsideGrammar": 14,
+    "selfEffectOutsideGrammar": 11,
     "statefulResource": 1,
     "strikeRider": 45,
     "unmodeledTarget": 86
@@ -774,8 +774,8 @@
       {
         "ability": "Change Shape",
         "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1743
       },
       {
@@ -1223,8 +1223,8 @@
       {
         "ability": "Fold Form",
         "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1743
       },
       {
@@ -1538,8 +1538,8 @@
       {
         "ability": "Metabolize Mutagen",
         "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1743
       },
       {
@@ -4928,8 +4928,11 @@
       "ability": "Metabolize Mutagen",
       "family": null,
       "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "prose"
+      ]
     },
     {
       "creature": "Darius",
@@ -5389,8 +5392,11 @@
       "ability": "Change Shape",
       "family": null,
       "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "prose"
+      ]
     },
     {
       "creature": "Grig",
@@ -7453,8 +7459,11 @@
       "ability": "Fold Form",
       "family": null,
       "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "prose"
+      ]
     },
     {
       "creature": "Ore Louse",

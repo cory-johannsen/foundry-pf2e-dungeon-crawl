@@ -9,6 +9,7 @@
 import { matchProseEntry } from "./npc-prose-table.mjs";
 import { rollOptionIsOn } from "./npc-prose-toggle.mjs";
 import { currentForm, formRequirementHolds } from "./form-state.mjs";
+import { expandForms } from "./form-strikes.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TOGGLES_FLAG = "activeToggles";
@@ -41,6 +42,11 @@ function hasCondition(actor, slug) {
   return Array.from(actor?.conditions ?? actor?.itemTypes?.condition ?? []).some((c) => c?.slug === slug);
 }
 
+/** #1931: whether the actor holds an effect item with this slug (the item's own slug, e.g. "effect-active-mutagen"). */
+export function hasEffectSlug(actor, slug) {
+  return Array.from(actor?.items?.values?.() ?? []).some((i) => i?.type === "effect" && i.slug === slug);
+}
+
 /** A table requirement ("hasCondition:x" / "notHasCondition:x") against the actor. */
 export function proseRequirementHolds(requirement, actor, ctx = {}) {
   // #1774: onTerrain:<kind> reads the kinds under the user; unreadable terrain
@@ -54,6 +60,7 @@ export function proseRequirementHolds(requirement, actor, ctx = {}) {
     return Number.isFinite(limit) && Number.isFinite(ctx?.grabbedCount) && ctx.grabbedCount <= limit;
   }
   const [kind, slug] = String(requirement).split(":");
+  if (kind === "hasEffect") return hasEffectSlug(actor, slug); // #1931
   if (kind === "hasCondition") return hasCondition(actor, slug);
   if (kind === "notHasCondition") return !hasCondition(actor, slug);
   return false;
@@ -150,6 +157,29 @@ export function buildNpcProseVocabulary(combat, combatant, actionsRemaining, dep
         const fires = deps.fireSourcesNear?.(combatant, fireStep.radiusFeet) ?? [];
         if (!fires.length) continue;
         summary = `${item.name}: extinguish ${fires.length} ${fires.length === 1 ? "fire" : "fires"} within ${fireStep.radiusFeet} ft`;
+      }
+      // #1931: a Change Shape style ability is offered once per form the creature can take
+      // (a form already worn is not offered again; a form whose `when` flag is unset is not offered).
+      const formsStep = on ? null : entry.steps.find((s) => s.op === "assumeForm" && Array.isArray(s.forms));
+      if (formsStep) {
+        for (const form of expandForms(formsStep, actor)) {
+          if (currentForm(actor)?.entryKey === entry.key && currentForm(actor)?.formSlug === form.slug) continue;
+          entries.push({
+            type: "npcSelf",
+            family: "prose",
+            itemId: item.id,
+            slug: `${slug}:on:${form.slug}`,
+            name: item.name,
+            cost,
+            traits: [],
+            tier: 2,
+            entryKey: entry.key,
+            mode: "on",
+            formSlug: form.slug,
+            summary: `${item.name}: take ${form.name}`,
+          });
+        }
+        continue;
       }
       // #1078: Direct Halo is offered once per good square (the best three).
       const haloStep = on ? null : entry.steps.find((s) => s.op === "deployAuraSource");
