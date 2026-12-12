@@ -88,31 +88,103 @@ export function validateRelayMessage(msg, { combat, senderUser }) {
 /**
  * #1327: a player rolling their own initiative writes `initiative` on their
  * Combatant, which Foundry rejects for non-GMs ("lacks permission to update
- * Combatant"). Only a bare, finite `initiative` change is relayed.
+ * Combatant"). A finite `initiative` change is relayed.
+ *
+ * #2314: the pf2e system's own roll path (EncounterPF2e#setMultipleInitiatives, read from the live 14.371 world)
+ * does not write a bare initiative. It writes
+ *   { _id, initiative: value, flags: { pf2e: { initiativeStatistic: statistic ?? null, overridePriority: { [value]: overridePriority } } } }
+ * and `overridePriority` is undefined for an ordinary roll (the key is present, the value undefined). That change was
+ * not on the closed list, so the server rejected it. It is relayed now, but only in exactly that shape: the
+ * `flags` object holds the `pf2e` namespace only, whose keys are `initiativeStatistic` (a short slug or null) and
+ * `overridePriority` (one entry, keyed by the rolled value, holding a finite number or nothing). Anything else
+ * (another namespace, another pf2e key such as `roundOfLastTurn`, an odd value) is not relayed. The relay carries
+ * primitives (`pf2e: { statistic, priority }`), never the object, and the GM side rebuilds pf2e's own shape.
  */
 export const MAX_INITIATIVE = 200;
+export const MAX_PRIORITY = 100;
+const STATISTIC_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
+const PF2E_FLAG_KEYS = ["initiativeStatistic", "overridePriority"];
 
 export function isValidInitiative(v) {
   return typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= MAX_INITIATIVE;
 }
 
+const isValidStatistic = (v) => v === null || (typeof v === "string" && STATISTIC_PATTERN.test(v));
+const isValidPriority = (v) => v === null || (typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= MAX_PRIORITY);
+
+/** #2314: the pf2e flags of an initiative change as primitives `{ statistic?, priority? }`, or null when they are not
+ * exactly the pf2e roll shape. `priority` is null for "no override" (undefined or null in the write). */
+function readPf2eInitiativeFlags(flags, value) {
+  if (!isObj(flags) || Object.keys(flags).length !== 1 || !isObj(flags.pf2e)) return null;
+  const keys = Object.keys(flags.pf2e);
+  if (!keys.length || keys.some((k) => !PF2E_FLAG_KEYS.includes(k))) return null;
+  const out = {};
+  if ("initiativeStatistic" in flags.pf2e) {
+    if (!isValidStatistic(flags.pf2e.initiativeStatistic)) return null;
+    out.statistic = flags.pf2e.initiativeStatistic;
+  }
+  if ("overridePriority" in flags.pf2e) {
+    const op = flags.pf2e.overridePriority;
+    if (!isObj(op)) return null;
+    const opKeys = Object.keys(op);
+    if (opKeys.length > 1 || opKeys.some((k) => k !== String(value))) return null; // keyed by the rolled value
+    const p = op[String(value)];
+    const priority = p === undefined ? null : p;
+    if (!isValidPriority(priority)) return null;
+    out.priority = priority;
+  }
+  return out;
+}
+
+/** #2314: pf2e's own flags shape rebuilt from validated primitives (the player's local source and the GM's update
+ * both use it). `overridePriority` is `{ [value]: undefined }` for no override, exactly as the system writes it. */
+export function pf2eInitiativeFlags(value, pf2e) {
+  const out = {};
+  if ("statistic" in pf2e) out.initiativeStatistic = pf2e.statistic;
+  if ("priority" in pf2e) out.overridePriority = { [value]: pf2e.priority ?? undefined };
+  return { pf2e: out };
+}
+
 export function classifyInitiativeUpdate(changes, userIsGM) {
   const NO = { relay: false };
   if (userIsGM || !isObj(changes)) return NO;
-  const keys = Object.keys(changes).filter((k) => k !== "_id");
-  if (keys.length !== 1 || keys[0] !== "initiative") return NO;
-  if (!isValidInitiative(changes.initiative)) return NO;
-  return { relay: true, value: changes.initiative };
+  let expanded;
+  try {
+    expanded = expand(changes); // the dotted form of the same write ("flags.pf2e.initiativeStatistic") is seen too
+  } catch {
+    return NO;
+  }
+  const keys = Object.keys(expanded).filter((k) => k !== "_id");
+  if (!keys.includes("initiative") || keys.some((k) => k !== "initiative" && k !== "flags")) return NO;
+  if (!isValidInitiative(expanded.initiative)) return NO;
+  if (!keys.includes("flags")) return { relay: true, value: expanded.initiative };
+  const pf2e = readPf2eInitiativeFlags(expanded.flags, expanded.initiative);
+  if (!pf2e) return NO;
+  return { relay: true, value: expanded.initiative, pf2e };
 }
 
 export function validateInitiativeRelay(msg, { combat, senderUser }) {
   if (!isValidInitiative(msg?.value)) return { ok: false, reason: "bad value" };
+  // #2314: optional pf2e statistic and priority, as primitives; rebuilt into pf2e's own flags shape here.
+  let flags;
+  if (msg.pf2e !== undefined) {
+    const p = msg.pf2e;
+    const keys = isObj(p) ? Object.keys(p) : [];
+    const ok =
+      isObj(p) &&
+      keys.length > 0 &&
+      keys.every((k) => k === "statistic" || k === "priority") &&
+      (!("statistic" in p) || isValidStatistic(p.statistic)) &&
+      (!("priority" in p) || isValidPriority(p.priority));
+    if (!ok) return { ok: false, reason: "bad flags" };
+    flags = pf2eInitiativeFlags(msg.value, p);
+  }
   if (!combat) return { ok: false, reason: "unknown combat" };
   const combatant = combat.combatants?.get?.(msg.combatantId);
   if (!combatant) return { ok: false, reason: "unknown combatant" };
   if (!senderUser) return { ok: false, reason: "unknown sender" };
   if (!combatant.actor?.testUserPermission?.(senderUser, "OWNER")) return { ok: false, reason: "sender does not own the actor" };
-  return { ok: true, combatant, value: msg.value };
+  return { ok: true, combatant, value: msg.value, ...(flags ? { flags } : {}) };
 }
 
 const SOCKET = "module.pf2e-dungeon-crawl";
@@ -134,13 +206,14 @@ export function onPreUpdateCombatantRelay(combatant, changes, options, userId, d
         log.debug?.("pf2e-dungeon-crawl | #1327: no GM online, initiative not persisted");
         return undefined;
       }
-      combatant.updateSource({ initiative: ini.value });
+      combatant.updateSource({ initiative: ini.value, ...(ini.pf2e ? { flags: pf2eInitiativeFlags(ini.value, ini.pf2e) } : {}) });
       game.socket.emit(SOCKET, {
         type: "combatantInitiativeRelay",
         combatId: combatant.parent?.id,
         combatantId: combatant.id,
         value: ini.value,
         userId: game.user.id,
+        ...(ini.pf2e ? { pf2e: ini.pf2e } : {}),
       });
       return false;
     }
@@ -200,7 +273,7 @@ export async function handleCombatantInitiativeRelay(msg, deps = {}) {
       log.debug?.(`pf2e-dungeon-crawl | #1327: initiative relay rejected: ${v.reason}`);
       return false;
     }
-    await v.combatant.update({ initiative: v.value });
+    await v.combatant.update({ initiative: v.value, ...(v.flags ? { flags: v.flags } : {}) });
     return true;
   } catch (err) {
     log.error?.("pf2e-dungeon-crawl | #1327: initiative relay apply failed:", err?.message ?? err);
