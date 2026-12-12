@@ -1,4 +1,7 @@
 /* ----- Dungeon crawl tracker ----- */
+/* #1562: the Loot box of the Generate Encounter dialog lights up while an item is dragged over any part of it. */
+.pf2edc-loot.pf2edc-loot-dragover { outline: 2px dashed var(--color-border-highlight, #ff6400); outline-offset: 2px; background: rgba(255, 100, 0, 0.08); }
+.pf2edc-loot .pf2edc-loot-drop { min-height: 2.2rem; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--color-border-light-primary, #999); border-radius: 4px; }
 .pf2edc-dungeon { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.5rem; }
 .pf2edc-dungeon label { display: flex; flex-direction: column; gap: 0.2rem; font-weight: 600; }
 .pf2edc-dungeon footer { display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap; }

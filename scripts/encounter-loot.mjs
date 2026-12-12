@@ -96,6 +96,44 @@ export function lootSectionHtml({ loot, labels = {} } = {}) {
   );
 }
 
+/** The class a drop zone carries while a drag is over any part of it. */
+export const LOOT_DRAGOVER_CLASS = "pf2edc-loot-dragover";
+
+/**
+ * #1562: makes the whole Loot fieldset the drop zone, not only its "Drop items here" strip (live check: a drop on
+ * the list, a coin field or the fieldset itself was silently ignored). One listener set on `zone` handles drops on
+ * every descendant by bubbling, so nothing fires twice; `dragover`/`dragenter` are accepted so the browser allows the
+ * drop and an input never inserts the dragged text; the zone is highlighted while a drag is over any part of it.
+ * `onDrop(event)` is called once per drop; a throwing handler is swallowed (logged) and the highlight is still
+ * cleared. Attaching twice to the same element is a no-op.
+ */
+export function wireLootDropZone(zone, onDrop) {
+  if (!zone || zone.dataset?.lootDropWired === "1") return;
+  if (zone.dataset) zone.dataset.lootDropWired = "1";
+  const accept = (ev) => {
+    ev.preventDefault();
+    if (ev.dataTransfer) ev.dataTransfer.dropEffect = "copy";
+    zone.classList.add(LOOT_DRAGOVER_CLASS);
+  };
+  zone.addEventListener("dragenter", accept);
+  zone.addEventListener("dragover", accept);
+  zone.addEventListener("dragleave", (ev) => {
+    // Moving between two children of the zone fires a dragleave too: keep the highlight while still inside it.
+    if (ev.relatedTarget && zone.contains(ev.relatedTarget)) return;
+    zone.classList.remove(LOOT_DRAGOVER_CLASS);
+  });
+  zone.addEventListener("drop", (ev) => {
+    ev.preventDefault();
+    zone.classList.remove(LOOT_DRAGOVER_CLASS);
+    try {
+      const result = onDrop(ev);
+      if (result && typeof result.catch === "function") result.catch((err) => console.warn("pf2e-dungeon-crawl | #1562: loot drop failed:", err?.message ?? err));
+    } catch (err) {
+      console.warn("pf2e-dungeon-crawl | #1562: loot drop failed:", err?.message ?? err);
+    }
+  });
+}
+
 /** The loot record from the dialog's form: coin inputs and the checkbox from `root`, item rows from `items`
  * (the dialog's in-memory rows, whose quantities are read from their inputs when present). */
 export function readLootFromForm(root, items = []) {
