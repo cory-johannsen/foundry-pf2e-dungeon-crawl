@@ -29626,10 +29626,28 @@ export function finalShotAftermathSource(combatant, item) {
 export function damagePartsFromFormula(formula) {
   if (typeof formula !== "string" || !formula.trim()) return null;
   const parts = [];
-  for (const chunk of formula.split(/\s+\+\s+/)) {
+  // #2341: split only on a " + " outside parentheses ("(2d8 + 2) piercing + 1d6 fire").
+  const chunks = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < formula.length; i++) {
+    const ch = formula[i];
+    if (ch === "(") depth++;
+    else if (ch === ")") depth--;
+    else if (depth === 0 && /^\s\+\s/.test(formula.slice(i, i + 3))) {
+      chunks.push(formula.slice(from, i));
+      from = i + 3;
+      i += 2;
+    }
+    if (depth < 0) return null;
+  }
+  if (depth !== 0) return null;
+  chunks.push(formula.slice(from));
+  for (const chunk of chunks) {
     const m = /^(.+)\s+([a-z]+)$/i.exec(chunk.trim());
-    if (!m) return null;
-    parts.push({ formula: m[1].trim(), type: m[2].toLowerCase() });
+    // Dice, numbers, + - * and parentheses only: a persistent or otherwise worded chunk is not guessed at.
+    if (!m || !/^[\d\sdD+\-*()]+$/.test(m[1])) return null;
+    parts.push({ formula: m[1].trim().replace(/^\((.*)\)$/, (all, inner) => (/[()]/.test(inner) ? all : inner)), type: m[2].toLowerCase() });
   }
   return parts.length ? parts : null;
 }

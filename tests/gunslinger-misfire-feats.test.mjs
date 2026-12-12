@@ -7,7 +7,7 @@ import { applyAgentDecision, computeGunslingerVocabularyEntries, executeGunsling
 import { firearmFacts, isJammed, setMisfireRule } from "../scripts/firearm-state.mjs";
 import { buildFeatVocabulary } from "../scripts/agent-candidates.mjs";
 import { makeCombatant } from "./helpers/feat-execution-fixture.mjs";
-import { ammoItem, firearmStrike, gunslingerSetup, installGlobals, liveWeapon, turnState } from "./helpers/firearm-fixture.mjs";
+import { ammoItem, firearmStrike, gunslingerSetup, installGlobals, liveWeapon, SLICE, turnState } from "./helpers/firearm-fixture.mjs";
 
 const AUDIT = JSON.parse(readFileSync(new URL("./fixtures/magus-gunslinger-feat-audit.json", import.meta.url), "utf8")).entries;
 const real = (slug) => {
@@ -335,5 +335,20 @@ describe("damagePartsFromFormula", () => {
     expect(damagePartsFromFormula("1d6 bludgeoning")).toEqual([{ formula: "1d6", type: "bludgeoning" }]);
     expect(damagePartsFromFormula("2d8+4 piercing + 1d6 fire")).toEqual([{ formula: "2d8+4", type: "piercing" }, { formula: "1d6", type: "fire" }]);
     for (const bad of ["", null, undefined, "garbage", "1d6"]) expect(damagePartsFromFormula(bad)).toBeNull();
+  });
+  // #2341: the live formulas for the compendium Blunderbuss (+1 striking flaming) are parenthesised.
+  it("reads a parenthesised modifier and a rune chunk (live shapes)", () => {
+    expect(damagePartsFromFormula("(2d8 + 2) piercing + 1d6 fire")).toEqual([{ formula: "2d8 + 2", type: "piercing" }, { formula: "1d6", type: "fire" }]);
+    expect(damagePartsFromFormula("(1d8 + 2) piercing")).toEqual([{ formula: "1d8 + 2", type: "piercing" }]);
+    expect(damagePartsFromFormula("1d8 piercing")).toEqual([{ formula: "1d8", type: "piercing" }]);
+  });
+  it("reads the real compendium Blunderbuss die as a formula", () => {
+    const sys = SLICE.weapons.blunderbuss.system.damage;
+    expect(damagePartsFromFormula(`${sys.dice}${sys.die} ${sys.damageType}`)).toEqual([{ formula: "1d8", type: "piercing" }]);
+  });
+  it("refuses a persistent chunk or an untyped chunk rather than guess (GM-note fallback)", () => {
+    expect(damagePartsFromFormula("1d8 piercing + 1d4 persistent fire")).toBeNull();
+    expect(damagePartsFromFormula("(1d8 + 2) piercing + 1d6")).toBeNull();
+    expect(damagePartsFromFormula("(1d8 + 2 piercing")).toBeNull();
   });
 });
