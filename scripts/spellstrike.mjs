@@ -19,6 +19,21 @@ export function spellstrikeSpellRank(spell) {
   return Number.isFinite(rank) ? rank : 0;
 }
 
+/** #1873: Double Spellstrike's combined-rank cap (the real action text: "10 or less"). */
+export const DOUBLE_SPELLSTRIKE_MAX_RANK = 10;
+
+/**
+ * #1873 (shared with Cascading Ray): the rank a spell is cast at for rank
+ * arithmetic. A cantrip is auto-heightened to half the caster's level rounded
+ * up, and so is a focus spell (PF2e); any other spell is the `recorded` rank.
+ */
+export function effectiveSpellRank(spell, actorLevel, recorded) {
+  const traits = traitsOf(spell);
+  if (!traits.includes("cantrip") && !traits.includes("focus")) return recorded;
+  const level = Number(actorLevel);
+  return Number.isFinite(level) && level > 0 ? Math.ceil(level / 2) : Math.max(recorded, 1);
+}
+
 /**
  * Spellstrike's legal spells: 1 or 2 actions to cast (a "1 to 2" spell is
  * cast at whichever), needing a spell attack roll (the `attack` trait) or a
@@ -221,6 +236,22 @@ export const MAGUS_FEATS = new Map([
     },
   ],
   [
+    // #1873: the 2-action level-19 activity (an `action` item). The class-feature
+    // `feat` of the same slug is passive text and is not this entry (itemType).
+    "double-spellstrike",
+    {
+      kind: "doubleSpellstrike",
+      itemType: "action",
+      verifiedText: [
+        "Frequency once per day",
+        "You Spellstrike, but you cast two spells instead of one.",
+        "The combined rank of the spells must be 10 or less",
+        "they must both meet the normal criteria for spells you can cast in a Spellstrike.",
+      ],
+      reviewer: "#1873 worker, read against pf2e 8.7.2 double-spellstrike (action)",
+    },
+  ],
+  [
     "rapid-recharge",
     {
       kind: "rapidRecharge",
@@ -250,6 +281,7 @@ export function findMagusFeat(item, table = MAGUS_FEATS) {
   if (!item?.slug) return null;
   const entry = table.get(item.slug);
   if (!entry) return null;
+  if (entry.itemType && item.type !== entry.itemType) return null;
   const pins = entry.verifiedText;
   if (!Array.isArray(pins) || !pins.length || pins.some((t) => typeof t !== "string" || !normalize(t))) {
     warnOnce(entry, "unpinned", `#1389: rejecting the Magus feat ${item.slug}: it has no verifiedText pinning it to the item's compendium text`);
@@ -274,4 +306,56 @@ export function magusAuditRows(table = MAGUS_FEATS) {
       reviewer: entry.reviewer ?? null,
       verifiedTextCount: (entry.verifiedText ?? []).length,
     }));
+}
+
+/**
+ * #1873: the pairs Double Spellstrike may cast. `choices` are
+ * `{ spell, entry, rank }` (rank = the recorded rank); an ineligible spell is
+ * ignored. `slotsAvailable(entry, spell, rank)` is how many casts of that spell
+ * are left (cantrips and focus spells are not asked); the optional
+ * `sharedPool(entry, rank)` is a spontaneous entry's slot count at that rank,
+ * shared by every spell of the rank (null/absent: prepared, no shared pool).
+ * Two focus spells need 2 focus points, one focus spell 1. The pair's effective
+ * ranks (effectiveSpellRank) must total DOUBLE_SPELLSTRIKE_MAX_RANK or less.
+ * Each pair is `{ first, second, combinedRank }`, the higher rank first;
+ * sorted by combinedRank descending then slugs.
+ */
+export function doubleSpellstrikePairs(choices, { actorLevel, focusPoints = 0, slotsAvailable, sharedPool = null } = {}) {
+  const list = (choices ?? [])
+    .filter((c) => spellstrikeEligibleSpell(c?.spell))
+    .map((c) => {
+      const traits = traitsOf(c.spell);
+      const free = traits.includes("cantrip");
+      const focus = !free && traits.includes("focus");
+      return { choice: c, free, focus, eff: effectiveSpellRank(c.spell, actorLevel, c.rank) };
+    });
+  const pairs = [];
+  const castsLeft = (x) => {
+    if (x.free) return Infinity;
+    if (x.focus) return Infinity; // priced by focusPoints below
+    const own = Number(slotsAvailable?.(x.choice.entry, x.choice.spell, x.choice.rank) ?? 0);
+    return own;
+  };
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i; j < list.length; j++) {
+      const a = list[i];
+      const b = list[j];
+      const combinedRank = a.eff + b.eff;
+      if (combinedRank > DOUBLE_SPELLSTRIKE_MAX_RANK) continue;
+      const same = i === j;
+      if (same && !a.free && !a.focus && castsLeft(a) < 2) continue;
+      if (!same && !a.free && !a.focus && castsLeft(a) < 1) continue;
+      if (!same && !b.free && !b.focus && castsLeft(b) < 1) continue;
+      const slotted = [a, b].filter((x) => !x.free && !x.focus);
+      if (slotted.length === 2 && a.choice.entry === b.choice.entry && a.choice.rank === b.choice.rank) {
+        const pool = sharedPool?.(a.choice.entry, a.choice.rank);
+        if (pool !== null && pool !== undefined && pool < 2) continue;
+      }
+      if ([a, b].filter((x) => x.focus).length > Number(focusPoints)) continue;
+      const [first, second] = a.eff >= b.eff ? [a, b] : [b, a];
+      pairs.push({ first: first.choice, second: second.choice, combinedRank });
+    }
+  }
+  const slugOf = (p) => `${p.first.spell.slug}+${p.second.spell.slug}`;
+  return pairs.sort((x, y) => y.combinedRank - x.combinedRank || slugOf(x).localeCompare(slugOf(y)));
 }

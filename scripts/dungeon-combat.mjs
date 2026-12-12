@@ -311,7 +311,7 @@ import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
 import { PISTOL_TWIRL_STEP, SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides.mjs";
 import { COVER_FIRE_ROUND_FLAG, coverFireDuckOption, coverFireSpent, duckAcBonus, duckAcEffectSource, gunslingerAttackBonus, rangedPenaltyEffectSource } from "./cover-fire.mjs"; // #1878
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
-import { arcaneCascadeBonus, devastatingDamage, findMagusFeat, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
+import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
 import { ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { itemBreak, snapshotItem } from "./equipment-damage.mjs"; // #1876
 import { conditionItemUuid } from "./condition-uuid.mjs"; // #1876
@@ -10798,6 +10798,31 @@ function spellstrikeSpellChoices(actor) {
   return choices.sort((a, b) => b.rank - a.rank || String(a.spell.slug).localeCompare(String(b.spell.slug)));
 }
 
+/** #1873: how many casts of `spell` the entry still has at its rank, for the
+ * Double Spellstrike pair builder: unexpended prepared instances of that spell, a
+ * spontaneous slot count, else 1 (the single-cast check spellstrikeSpellChoices
+ * already made), capped by a per-spell `uses` count. */
+function spellCastsLeft(spell, entry) {
+  const type = entry?.system?.prepared?.value;
+  const rank = spellstrikeSpellRank(spell);
+  const slot = entry?.system?.slots?.[`slot${rank}`];
+  let n = 1;
+  if (slot && type === "spontaneous") n = Number(slot.value ?? 0);
+  else if (slot && type === "prepared") {
+    const mine = (slot.prepared ?? []).filter((p) => p.id === spell.id);
+    if (mine.length) n = mine.filter((p) => !p.expended).length;
+  }
+  const uses = spell.system?.location?.uses?.value;
+  return Number.isFinite(uses) ? Math.min(n, uses) : n;
+}
+
+/** #1873: a spontaneous entry's slot count at `rank`, shared by all its spells; null for any other entry. */
+function spontaneousSlotPool(entry, rank) {
+  if (entry?.system?.prepared?.value !== "spontaneous") return null;
+  const slot = entry.system?.slots?.[`slot${rank}`];
+  return slot ? Number(slot.value ?? 0) : null;
+}
+
 /**
  * #1390: the Reload candidates for buildFeatVocabulary's `reloadEntries`: one
  * per held, loadable firearm or crossbow with an empty chamber that the actor
@@ -11188,6 +11213,34 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
       } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting" || magusFeat.kind === "devastating") {
         if (!charged) continue;
         entries.push(...strikeEntries(base, item, cost, magusFeat, singles));
+      } else if (magusFeat.kind === "doubleSpellstrike") {
+        // #1873: the real action is once per day: offered only while a use is left (the Rapid Recharge pattern).
+        if (!charged || !(item.system?.frequency?.value > 0)) continue;
+        const level = Number(actor.system?.details?.level?.value ?? actor.level);
+        const pairs = doubleSpellstrikePairs(spellstrikeSpellChoices(actor), {
+          actorLevel: level,
+          focusPoints: actor.system?.resources?.focus?.value ?? 0,
+          slotsAvailable: (e, spell) => spellCastsLeft(spell, e),
+          sharedPool: spontaneousSlotPool,
+        });
+        const out = [];
+        for (const { first, second } of pairs) {
+          for (const weapon of readyMeleeStrikeActions(actor)) {
+            const weaponSlug = weapon.item?.slug ?? weapon.slug ?? weapon.label;
+            if (!weaponSlug) continue;
+            const reach = Math.min(reachable(weapon, first.spell, null), reachable(weapon, second.spell, null));
+            const key = `${weaponSlug}:${first.spell.slug}-r${first.rank}+${second.spell.slug}-r${second.rank}`;
+            for (const o of inReachOf(reach)) {
+              out.push({
+                kind: "spellstrike", itemId: item.id, slug: `${base}:${key}`, baseSlug: base, name: item.name, cost, targetId: o.id,
+                weaponSlug, spellId: first.spell.id, entryId: first.entry.id, spellRank: first.rank,
+                secondSpellId: second.spell.id, secondEntryId: second.entry.id, secondSpellRank: second.rank,
+                summary: `${item.name} (once per day): Strike ${o.name ?? o.id} with your ${weapon.label ?? weaponSlug}, casting ${first.spell.name} (rank ${first.rank}) and ${second.spell.name} (rank ${second.rank}) through it (${cost} actions)`,
+              });
+            }
+          }
+        }
+        entries.push(...out.slice(0, SPELLSTRIKE_VOCABULARY_CAP));
       } else if (magusFeat.kind === "cascadingRay") {
         const last = featureCtx?.lastSpellstrike;
         const damaged = new Set(last?.targetIds ?? [featureCtx?.lastAction?.strike?.targetId].filter(Boolean));
@@ -29110,9 +29163,7 @@ const CASCADING_RAY_ENERGY = new Set(["acid", "cold", "electricity", "fire", "fo
 /** #1389: a cantrip's rank is half the caster's level rounded up; any other
  * spell's rank is the one the Spellstrike recorded. */
 function spellstrikeRayRank(actor, spell, recorded) {
-  if (!(spell?.system?.traits?.value ?? []).includes("cantrip")) return recorded;
-  const level = Number(actor?.system?.details?.level?.value ?? actor?.level);
-  return Number.isFinite(level) && level > 0 ? Math.ceil(level / 2) : Math.max(recorded, 1);
+  return effectiveSpellRank(spell, Number(actor?.system?.details?.level?.value ?? actor?.level), recorded);
 }
 
 /**

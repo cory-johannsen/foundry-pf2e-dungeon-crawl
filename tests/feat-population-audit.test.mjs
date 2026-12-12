@@ -74,10 +74,13 @@ describe("generalized feat-population audit (#999)", () => {
   it("marks the reviewed Magus feats (MAGUS_FEATS, #1389) and Gunslinger feats (GUNSLINGER_FEATS, #1390) as modeled and nothing else in the group", () => {
     const rows = FIXTURES["magus-gunslinger"].entries;
     const modeled = rows.filter((r) => r.outcome === "override").map((r) => r.slug).sort();
-    const reviewed = ["cascading-ray", "devastating-spellstrike", "distracting-spellstrike", "lunging-spellstrike", "rapid-recharge", "spell-swipe", ...GUNSLINGER_FEATS.keys()];
+    const reviewed = ["cascading-ray", "devastating-spellstrike", "distracting-spellstrike", "double-spellstrike", "lunging-spellstrike", "rapid-recharge", "spell-swipe", ...GUNSLINGER_FEATS.keys()];
     expect(modeled).toEqual(reviewed.filter((slug) => rows.some((r) => r.slug === slug)).sort());
     expect(modeled.length).toBeGreaterThanOrEqual(8);
     expect(rows.find((r) => r.slug === "spell-swipe")).toMatchObject({ outcome: "override", shape: "spellstrike:spellSwipe", reason: null });
+    // #1873: Double Spellstrike is modeled; Split Spellstrike stays out (#2246).
+    expect(rows.find((r) => r.slug === "double-spellstrike")).toMatchObject({ outcome: "override", shape: "spellstrike:doubleSpellstrike", reason: null });
+    expect(rows.find((r) => r.slug === "split-spellstrike")).toMatchObject({ outcome: "partial", reason: "requirement outside the closed set" });
   });
 
   it("marks each reviewed Gunslinger feat as an override with its own shape (#1390)", () => {

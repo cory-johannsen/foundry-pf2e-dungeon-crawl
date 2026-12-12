@@ -275,3 +275,105 @@ describe("through buildFeatVocabulary and buildFeatCandidates", () => {
     expect(buildFeatVocabulary({ spellstrikeEntries: spent, turnState: { finisherUsed: true } })).toHaveLength(1);
   });
 });
+
+describe("#1873 Double Spellstrike pairs", () => {
+  const AUDIT = JSON.parse(readFileSync(new URL("./fixtures/magus-gunslinger-feat-audit.json", import.meta.url), "utf8")).entries;
+  const doubleAction = (value = 1, over = {}) => {
+    const row = AUDIT.find((r) => r.slug === "double-spellstrike");
+    return {
+      id: "id-double-spellstrike", slug: "double-spellstrike", name: "Double Spellstrike", type: "action",
+      system: {
+        actionType: { value: "action" }, actions: { value: 2 }, traits: { value: ["magus"] },
+        frequency: { max: 1, per: "day", value }, description: { value: row.description },
+      },
+      ...over,
+    };
+  };
+  const passiveFeat = () => ({
+    id: "id-double-feat", slug: "double-spellstrike", name: "Double Spellstrike", type: "feat",
+    system: { actionType: { value: "passive" }, actions: { value: null }, traits: { value: ["magus"] }, description: { value: "<p>You gain the @UUID[Compendium.pf2e.actionspf2e.Item.Double Spellstrike] activity.</p>" } },
+  });
+  const ranked = (slug, rank) => leveled(slug, rank);
+  const actorOf = (opts = {}) => {
+    const { level = 19, action = doubleAction(), feats = [], ...rest } = opts;
+    const actor = magus({ feats: [...feats], ...rest });
+    actor.level = level;
+    actor.system.details = { level: { value: level } };
+    actor.itemTypes.action = action ? [action] : [];
+    return actor;
+  };
+  const dbl = (actor, opponents = [foe("orc")], actions = 3, ctx = ctxOf()) => run(actor, opponents, actions, ctx).filter((e) => e.baseSlug === "spellstrike:double-spellstrike");
+  const spells = () => [ranked("ray-of-frost", 6), ranked("daze", 4), ranked("electric-arc", 5), ranked("telekinetic-projectile", 5)];
+  const pairNames = (entries) => entries.map((e) => `${e.spellId}+${e.secondSpellId}`);
+
+  it("offers the pairs that fit, one per weapon and target, with both spells' data", () => {
+    const out = dbl(actorOf({ spells: spells() }));
+    expect(pairNames(out)).toEqual([
+      "id-electric-arc+id-telekinetic-projectile", // 5+5
+      "id-ray-of-frost+id-daze", // 6+4
+      "id-electric-arc+id-daze", // 5+4
+      "id-telekinetic-projectile+id-daze", // 5+4
+    ]);
+    expect(out[1]).toMatchObject({
+      kind: "spellstrike", cost: 2, itemId: "id-double-spellstrike", baseSlug: "spellstrike:double-spellstrike", targetId: "orc", weaponSlug: "longsword",
+      entryId: "e1", spellRank: 6, secondEntryId: "e1", secondSpellRank: 4,
+    });
+    expect(out[1].slug).toBe("spellstrike:double-spellstrike:longsword:ray-of-frost-r6+daze-r4");
+    expect(new Set(out.map((e) => e.slug)).size).toBe(out.length);
+    expect(out[1].summary).toContain("Ray of Frost");
+    expect(out[1].summary).toContain("Daze");
+  });
+
+  it("none without the daily use, uncharged, with fewer than 2 actions, or when no pair fits the cap", () => {
+    expect(dbl(actorOf({ spells: spells(), action: doubleAction(0) }))).toEqual([]);
+    expect(dbl(actorOf({ spells: spells() }), [foe("orc")], 3, ctxOf({ featureCtx: { spellstrikeCharged: false } }))).toEqual([]);
+    expect(dbl(actorOf({ spells: spells() }), [foe("orc")], 1)).toEqual([]);
+    expect(dbl(actorOf({ spells: [ranked("ray-of-frost", 6), ranked("daze", 5)] }))).toEqual([]); // 11
+  });
+
+  it("none for the passive class-feature feat of the same slug, with no warning", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(dbl(actorOf({ spells: spells(), action: null, feats: [passiveFeat()] }))).toEqual([]);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("the same spell twice is offered only with two casts of it", () => {
+    const one = ranked("ray-of-frost", 5);
+    const prepared = (instances) => [entry([one], { slots: { slot5: { prepared: instances } } })];
+    expect(dbl(actorOf({ entries: prepared([{ id: "id-ray-of-frost", expended: false }]) }))).toEqual([]);
+    const two = dbl(actorOf({ entries: prepared([{ id: "id-ray-of-frost", expended: false }, { id: "id-ray-of-frost", expended: false }]) }));
+    expect(pairNames(two)).toEqual(["id-ray-of-frost+id-ray-of-frost"]);
+    expect(dbl(actorOf({ entries: prepared([{ id: "id-ray-of-frost", expended: false }, { id: "id-ray-of-frost", expended: true }]) }))).toEqual([]);
+    const spont = (value) => [entry([one], { prepared: "spontaneous", slots: { slot5: { value, max: 3 } } })];
+    expect(dbl(actorOf({ entries: spont(1) }))).toEqual([]);
+    expect(pairNames(dbl(actorOf({ entries: spont(2) })))).toEqual(["id-ray-of-frost+id-ray-of-frost"]);
+  });
+
+  it("two different spontaneous spells of one rank need two slots of that rank", () => {
+    const pair = [ranked("ray-of-frost", 5), ranked("daze", 5)];
+    const spont = (value) => [entry(pair, { prepared: "spontaneous", slots: { slot5: { value, max: 3 } } })];
+    expect(dbl(actorOf({ entries: spont(1) }))).toEqual([]);
+    expect(pairNames(dbl(actorOf({ entries: spont(2) })))).toContain("id-daze+id-ray-of-frost");
+  });
+
+  it("the list is capped by SPELLSTRIKE_VOCABULARY_CAP (8)", () => {
+    const many = ["ray-of-frost", "daze", "electric-arc", "telekinetic-projectile"].map((s) => ranked(s, 1));
+    const foes = ["a", "b", "c"].map((id) => foe(id));
+    expect(dbl(actorOf({ spells: many, strikes: [strike("longsword"), strike("fist", { baseItem: "fist" })] }), foes)).toHaveLength(8);
+  });
+
+  it("carries the second-spell fields through buildFeatVocabulary and buildFeatCandidates", () => {
+    const out = dbl(actorOf({ spells: spells() }));
+    const vocabulary = buildFeatVocabulary({ spellstrikeEntries: out, turnState: {} });
+    expect(vocabulary).toHaveLength(4);
+    expect(vocabulary[1]).toMatchObject({ secondSpellId: "id-daze", secondEntryId: "e1", secondSpellRank: 4, spellId: "id-ray-of-frost", spellRank: 6 });
+    const [candidate] = buildFeatCandidates({ featVocabulary: vocabulary, picks: [{ type: "feat", slug: vocabulary[1].slug, targetId: "orc" }], opponents: [{ id: "orc", name: "ORC" }] });
+    expect(candidate).toMatchObject({ kind: "spellstrike", slug: "spellstrike:double-spellstrike", cost: 2, secondSpellId: "id-daze", secondEntryId: "e1", secondSpellRank: 4 });
+    expect(lastActionTypeOf(candidate)).toBe("spellstrike");
+  });
+
+  it("plain Spellstrike entries are unchanged by the feat's presence", () => {
+    const plain = (actor) => run(actor).filter((e) => e.baseSlug === "spellstrike").map((e) => e.slug);
+    expect(plain(actorOf({ spells: spells() }))).toEqual(plain(actorOf({ spells: spells(), action: null })));
+  });
+});
