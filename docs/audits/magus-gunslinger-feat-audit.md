@@ -2,16 +2,17 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 14, partial: 34, unsupported: 38, noMechanicalOutcome: 2
+Counts: override: 15, partial: 34, unsupported: 37, noMechanicalOutcome: 2
 
 Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## override (14)
+## override (15)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
 | Rapid Recharge | rapid-recharge | free |  | shape: spellstrike:rapidRecharge |
 | Cascading Ray | cascading-ray | 1 |  | shape: spellstrike:cascadingRay |
+| Cover Fire | cover-fire | 1 |  | shape: gunslinger:coverFire |
 | Pistol Twirl | pistol-twirl | 1 |  | shape: gunslinger:pistolTwirl |
 | Reloading Strike | reloading-strike | 1 |  | shape: gunslinger:reloadingStrike |
 | Risky Reload | risky-reload | 1 |  | shape: gunslinger:riskyReload |
@@ -64,7 +65,7 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Spinning Crush | spinning-crush | 3 |  | requirement outside the closed set |
 | Whirlwind Spell | whirlwind-spell | 3 |  | requirement outside the closed set |
 
-## unsupported (38)
+## unsupported (37)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -79,7 +80,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Ten Paces | ten-paces | free |  | has a trigger |
 | Black Powder Boost | black-powder-boost | 1 |  | has a Special/other labelled block |
 | Cannonball Fall | cannonball-fall | 1 |  | no 'Choose a target within N feet.' sentence |
-| Cover Fire | cover-fire | 1 |  | has a frequency |
 | Covered Reload | covered-reload | 1 |  | no 'Choose a target within N feet.' sentence |
 | Deadeye | deadeye | 1 |  | no 'Choose a target within N feet.' sentence |
 | Flesh Wound | flesh-wound | 1 |  | no plain 'Make a Strike.' sentence |

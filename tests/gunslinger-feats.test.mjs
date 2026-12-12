@@ -22,17 +22,18 @@ const real = (slug, over = {}) => {
 beforeEach(() => installGlobals());
 afterEach(() => vi.restoreAllMocks());
 
-const SLUGS = ["reloading-strike", "running-reload", "phalanx-breaker", "warning-shot", "risky-reload", "final-shot", "scatter-blast", "pistol-twirl"]; // #1876 adds three, #1877 one
+const SLUGS = ["reloading-strike", "running-reload", "phalanx-breaker", "warning-shot", "risky-reload", "final-shot", "scatter-blast", "pistol-twirl", "cover-fire"]; // #1876 adds three, #1877 one, #1878 one
 const PISTOL_ROUNDS = "rounds-flintlock-pistol";
 
 describe("GUNSLINGER_FEATS table and findGunslingerFeat", () => {
-  it("pins the eight reviewed feats, each to its own kind", () => {
+  it("pins the nine reviewed feats, each to its own kind", () => {
     expect([...GUNSLINGER_FEATS.keys()].sort()).toEqual([...SLUGS].sort());
     expect(GUNSLINGER_FEATS.get("reloading-strike").kind).toBe("reloadingStrike");
     expect(GUNSLINGER_FEATS.get("running-reload").kind).toBe("runningReload");
     expect(GUNSLINGER_FEATS.get("phalanx-breaker").kind).toBe("phalanxBreaker");
     expect(GUNSLINGER_FEATS.get("warning-shot").kind).toBe("warningShot");
     expect(GUNSLINGER_FEATS.get("pistol-twirl").kind).toBe("pistolTwirl");
+    expect(GUNSLINGER_FEATS.get("cover-fire").kind).toBe("coverFire");
     expect(GUNSLINGER_FEATS.get("risky-reload").kind).toBe("riskyReload");
     expect(GUNSLINGER_FEATS.get("final-shot").kind).toBe("finalShot");
     expect(GUNSLINGER_FEATS.get("scatter-blast").kind).toBe("scatterBlast");
@@ -41,7 +42,7 @@ describe("GUNSLINGER_FEATS table and findGunslingerFeat", () => {
     const entry = findGunslingerFeat(real(slug));
     expect(entry).toBe(GUNSLINGER_FEATS.get(slug));
     expect(entry.verifiedText.length).toBeGreaterThan(0);
-    expect(entry.reviewer).toMatch(/#1390|#1876|#1877/);
+    expect(entry.reviewer).toMatch(/#1390|#1876|#1877|#1878/);
   });
   it("a one-word text change disables the entry and warns once, naming the feat", () => {
     const item = real("phalanx-breaker");
@@ -61,7 +62,7 @@ describe("GUNSLINGER_FEATS table and findGunslingerFeat", () => {
   it("gunslingerAuditRows lists the table sorted by slug", () => {
     const rows = gunslingerAuditRows();
     expect(rows.map((r) => r.slug)).toEqual([...SLUGS].sort());
-    expect(rows[0]).toMatchObject({ slug: "final-shot", kind: "finalShot" });
+    expect(rows[0]).toMatchObject({ slug: "cover-fire", kind: "coverFire" });
     expect(rows.find((r) => r.slug === "phalanx-breaker")).toMatchObject({ kind: "phalanxBreaker" });
     expect(rows.every((r) => r.verifiedTextCount > 0 && r.reviewer)).toBe(true);
   });

@@ -308,6 +308,7 @@ import { toggleBeneficiaryHolds, toggleEntryForEffect } from "./marked-toggle-ef
 import { parseFeatRequirements } from "./marked-target-requirements.mjs";
 import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
 import { PISTOL_TWIRL_STEP, SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides.mjs";
+import { COVER_FIRE_ROUND_FLAG, coverFireDuckOption, coverFireSpent, duckAcBonus, duckAcEffectSource, gunslingerAttackBonus, rangedPenaltyEffectSource } from "./cover-fire.mjs"; // #1878
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
 import { arcaneCascadeBonus, devastatingDamage, findMagusFeat, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
 import { ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
@@ -4625,7 +4626,7 @@ export async function resolveReactions(
   combat,
   event,
   execute,
-  { requestDecisionFor = null, requestPlayerDecisionFor = null, ownersFor = null } = {},
+  { requestDecisionFor = null, requestPlayerDecisionFor = null, ownersFor = null, onDecision = null } = {},
 ) {
   const groups = new Map();
   for (const option of event.options ?? []) {
@@ -4683,6 +4684,8 @@ export async function resolveReactions(
           describe: (o) => o.ctx?.summary ?? `${reactor.name}: ${o.def.label} against ${event.mover?.name ?? event.subject?.name ?? "the attacker"}`,
         },
       );
+      // #1878: the caller may want the decision's source (model, player, timeout, declined ...) even for a decline.
+      try { onDecision?.(decision, reactor); } catch { /* a reporting hook never blocks the reaction */ }
       if (!decision.choice) continue;
       // #1386: the player may have taken a while; re-check the economy and
       // that the reactor and mover are still standing before executing.
@@ -4707,6 +4710,31 @@ export async function resolveReactions(
   return ran;
 }
 
+/**
+ * #1878: Cover Fire's duck decision. The target decides before the Strike is rolled, through the reaction decision
+ * plumbing (an NPC target by the hybrid decision with the 5 s agent request, a player-character target by the
+ * Use/Decline card). It is not a reaction and spends none. Every fallback declines: a timeout, no answer, a closed
+ * card, no connected owner or a service failure means no duck. Never throws. Returns `{ ducked, source }` where
+ * `source` is the decision's own (`model`, `player`, `timeout`, `declined`, `fallback`) or `"none"` (no decision
+ * was reached, for example a player target with no connected owner).
+ */
+export async function askCoverFireDuck(combat, gunslinger, target, { hasCover = false, deps = {} } = {}) {
+  if (!target || target.isDefeated || !target.token) return { ducked: false, source: "none" };
+  let source = "none";
+  try {
+    const ran = await resolveReactions(
+      combat,
+      { trigger: "coverFire", mover: gunslinger, subject: target, options: [coverFireDuckOption({ gunslinger, target, hasCover })] },
+      async () => ({ performed: true }),
+      { ...deps, onDecision: (decision) => { source = decision?.source ?? "none"; } },
+    );
+    return { ducked: ran.length > 0, source };
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1878: the Cover Fire duck decision failed; no duck:`, err?.message ?? err);
+    return { ducked: false, source };
+  }
+}
+
 /** #1386: the module's pending player reaction prompts (GM client). Timers
  * go through `globalThis` at call time so tests can fake them. */
 export const playerReactionRegistry = createPromptRegistry({
@@ -4721,6 +4749,8 @@ export function promptEffectText(option) {
   // #1859: Coordinated Charge's Stride must end closer to the creature that was hit.
   if (def.kind === "allyStride") return `Stride toward ${ctx?.struck?.name ?? "the creature that was hit"}, ending closer to it.`;
   if (def.kind === "acBonus") return `+${def.acBonus} circumstance bonus to AC against this attack.`;
+  // #1878: Cover Fire's duck.
+  if (def.kind === "coverFireDuck") return "+2 circumstance bonus to AC against this attack (+4 with cover); -2 circumstance penalty to your ranged attack rolls until the end of your next turn.";
   if (def.kind === "damageReduction") {
     return `Block ${ctx?.incomingDamage ?? "the"} damage with ${ctx?.shieldName ?? "your shield"} (Hardness ${ctx?.shieldHardness ?? "?"}).`;
   }
@@ -10963,6 +10993,21 @@ export function computeGunslingerVocabularyEntries(actor, opponents, actionsRema
               `${item.name} (1 action): fire your ${weapon.name} into the air to Demoralize ${label(o)} at up to ${range} feet, with no language penalty (spends a round)`));
           }
         }
+      } else if (feat.kind === "coverFire") {
+        // #1878: once per round; a loaded firearm or crossbow and a foe within its maximum range.
+        if (ctx?.coverFireSpent === true) continue;
+        for (const weapon of wieldedWeapons(actor)) {
+          if (!isRangedFirearm(weapon) || !ammoLoaded(weapon)) continue;
+          const range = maxRangeFeet(weapon);
+          const strike = strikeFor(weapon);
+          if (range === null || !strike) continue;
+          const strikerSlug = strike.item?.slug ?? strike.slug ?? strike.label;
+          const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}`, weapon);
+          for (const o of foes.filter((x) => x.distanceFeet <= range + REACH_EPSILON)) {
+            entries.push(make("coverFire", slug, weapon, strikerSlug, o,
+              `${item.name} (1 action): ${label(o)} decides whether to duck, then you shoot it with your ${weapon.name}; a duck gives it +2 AC (+4 with cover) and -2 to its ranged attacks until the end of its next turn, no duck gives you +1 to hit`));
+          }
+        }
       } else if (feat.kind === "pistolTwirl") {
         // #1877: a Feint from range. The prerequisite is trained Deception; the Requirements are a wielded, loaded,
         // one-handed ranged weapon (any ranged weapon, not only a firearm); the foe must be inside its first increment.
@@ -15290,6 +15335,7 @@ async function buildPendingAgentTurn(combat, timer) {
       featureCtx: featureContextFor(combat, combatant, turnState),
       gridDistanceFt,
       demoralizeImmune: (o) => immuneToDemoralize(o.actor) || (globalThis.game?.time?.worldTime ?? 0) < getDemoralizeImmunityUntil(combat, combatant.id, o.id),
+      coverFireSpent: coverFireSpent(combatant.actor, combat.round), // #1878: once per round
     }),
     // #1389: a magus's Spellstrike, Recharge Spellstrike and the reviewed Magus feats.
     spellstrikeEntries: timer.time("spellstrike", () =>
@@ -29318,6 +29364,71 @@ export async function executeGunslingerFeat(combat, combatant, candidate) {
     const text = await applyManeuverOutcome("demoralize", combat, combatant, target, outcome, MANEUVER_DEFS.demoralize?.skill);
     return { performed: true, attacks: 0, results: [], text: `${now.item.name}: ${outcome} (${text})`, tone: HIT_TONES.has(outcome) ? "success" : "failure" };
   }
+  if (kind === "coverFire") {
+    // #1878: every requirement is re-read now; a pick that no longer holds spends nothing.
+    const weapon = wieldedWeapons(actor).find((w) => w.id === candidate.weaponId);
+    if (!weapon || !isRangedFirearm(weapon) || !ammoLoaded(weapon)) return noop;
+    const range = maxRangeFeet(weapon);
+    if (range === null || feet > range + REACH_EPSILON) return noop;
+    if (coverFireSpent(actor, combat.round)) return noop;
+    const strike = (actor.system?.actions ?? []).find((a) => strikeUsable(a) && a.item?.id === weapon.id && strikerSlugOf(a) === candidate.weaponSlug);
+    if (!strike) return noop;
+    let hasCover = false;
+    try {
+      hasCover = coverBetween(coverInputFor(combat, combatant, target)).bonus > 0;
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1878: cover calculation failed; the duck gets +2:`, err?.message ?? err);
+    }
+    // Spent once the decision is asked: the Strike always happens, the target cannot cancel it.
+    await actor.setFlag?.(MODULE_ID, COVER_FIRE_ROUND_FLAG, combat.round);
+    const duck = await askCoverFireDuck(combat, combatant, target, { hasCover });
+    const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+    const notes = [];
+    let acEffect = null;
+    let outcome;
+    try {
+      let extras = null;
+      if (duck.ducked) {
+        const bonus = duckAcBonus(hasCover);
+        try {
+          [acEffect] = await target.actor.createEmbeddedDocuments("Item", [duckAcEffectSource({ bonus })]);
+        } catch (err) {
+          console.warn(`${MODULE_ID} | #1878: the duck's AC effect failed:`, err?.message ?? err);
+          notes.push(`${now.item.name}: the target ducked but its +${bonus} AC could not be applied -- adjust the result by hand.`);
+        }
+      } else {
+        const Modifier = game.pf2e?.Modifier;
+        if (typeof Modifier === "function") extras = { modifiers: [new Modifier(gunslingerAttackBonus())] };
+        else notes.push(`${now.item.name}: the target did not duck; the +1 circumstance bonus to hit could not be applied -- adjust the result by hand.`);
+      }
+      outcome = await rollAndApplyStrikeAtVariant(combat, combatant, target, candidate.weaponSlug, mapIncrement, extras);
+    } finally {
+      if (acEffect) {
+        try { await acEffect.delete(); } catch (err) { console.warn(`${MODULE_ID} | #1878: could not remove the duck's AC effect:`, err?.message ?? err); }
+      }
+    }
+    if (outcome === null || outcome === undefined) return noop;
+    if (duck.ducked && !target.isDefeated) {
+      const turns = Array.from(combat.turns ?? []);
+      const [t, g] = [target.initiative, combatant.initiative];
+      const later = Number.isFinite(t) && Number.isFinite(g) && t !== g ? t < g : turns.findIndex((c) => c.id === target.id) > turns.findIndex((c) => c.id === combatant.id);
+      try {
+        await target.actor.createEmbeddedDocuments("Item", [rangedPenaltyEffectSource({ targetInitiative: t, targetActsLaterThisRound: later, worldTime: game.time?.worldTime ?? 0 })]);
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #1878: the ranged penalty effect failed:`, err?.message ?? err);
+        notes.push(`${now.item.name}: apply the -2 circumstance penalty to ${target.name}'s ranged attack rolls until the end of its next turn by hand.`);
+      }
+    }
+    const decisionText = duck.ducked ? `${target.name} ducks (${duck.source}): +${duckAcBonus(hasCover)} AC, -2 to its ranged attacks` : `${target.name} does not duck (${duck.source}): +1 to hit`;
+    return {
+      performed: true,
+      attacks: 1,
+      strikeRecords: [{ slug: candidate.weaponSlug, targetId: target.id, outcome }],
+      results: [{ targetId: target.id, text: `${decisionText}; ${weapon.name}: ${outcome}`, tone: HIT_TONES.has(outcome) ? "success" : "failure" }],
+      ...(notes.length ? { gmNote: notes.join("\n") } : {}),
+    };
+  }
+
   if (kind === "pistolTwirl") {
     // #1877: every requirement is re-read now; a pick that no longer holds spends nothing.
     const weapon = wieldedWeapons(actor).find((w) => w.id === candidate.weaponId);

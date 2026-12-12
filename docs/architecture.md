@@ -936,6 +936,8 @@ Gasp's effect is created and from `settleTimedSelfState`, and `module.mjs` runs 
 
 #1860 adds `feint-off-guard-effect.mjs` (pure, zero imports; imported only by `dungeon-combat.mjs`): Scout's Charge's Feint (and Distracting Spellstrike's, which reuses that step) applies Off-Guard as the Feint rules text gives it -- a timed effect with one `ac` FlatModifier predicated on the Feinting creature's melee attacks -- instead of the Off-Guard condition. The `skillCheck` executor creates it through `applyFeintOffGuard`, and the `strike` executor and `executeSpellstrike` end the plain-success one through `endFeintOffGuard` after the Strike.
 
+#1878 adds `cover-fire.mjs` (pure, zero imports; imported only by `dungeon-combat.mjs`): the Gunslinger Cover Fire feat's duck decision row (`COVER_FIRE_DUCK_DEF`, run through `resolveReactions` by `askCoverFireDuck` but free of the reaction economy, every fallback declines), the target's AC and ranged-penalty effect sources, the Gunslinger's +1 modifier and the once-per-round actor flag (`coverFireSpent`), used by `computeGunslingerVocabularyEntries` and the `coverFire` branch of `executeGunslingerFeat`.
+
 #1719 adds a GM-only "Generate encounter" control to every journal sheet's header
 controls: `journal-encounter.mjs` (imported by `module.mjs`) sends the entry text to the
 agent service (`fetchEncounterSuggestion` in `agent-service-client.mjs`, route
@@ -1076,6 +1078,7 @@ graph LR
     scripts_corpses_mjs["corpses.mjs"]
     scripts_counteract_mjs["counteract.mjs"]
     scripts_cover_calc_mjs["cover-calc.mjs"]
+    scripts_cover_fire_mjs["cover-fire.mjs"]
     scripts_cover_indicator_mjs["cover-indicator.mjs"]
     scripts_creature_events_mjs["creature-events.mjs"]
     scripts_curse_panel_mjs["curse-panel.mjs"]
@@ -1561,6 +1564,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_marked_target_requirements_mjs
   scripts_dungeon_combat_mjs --> scripts_feat_requirement_predicates_mjs
   scripts_dungeon_combat_mjs --> scripts_feat_action_overrides_mjs
+  scripts_dungeon_combat_mjs --> scripts_cover_fire_mjs
   scripts_dungeon_combat_mjs --> scripts_feint_off_guard_effect_mjs
   scripts_dungeon_combat_mjs --> scripts_spellstrike_mjs
   scripts_dungeon_combat_mjs --> scripts_firearm_state_mjs
