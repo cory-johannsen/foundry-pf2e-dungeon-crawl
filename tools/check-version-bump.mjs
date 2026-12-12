@@ -103,39 +103,77 @@ function tagsOf(cwd, ignoreAt) {
   return map;
 }
 
+/** The raw `download` field of `manifest` at `rev`, or null. */
+function downloadAt(cwd, rev, manifest) {
+  try {
+    return JSON.parse(git(cwd, ["show", `${rev}:${manifest}`])).download ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Runs the check. `pr`: HEAD against origin/main. `push`: HEAD against HEAD^ (detection only). Throws on a
- * git error (shallow clone, missing origin/main), so a broken checkout never passes silently.
+ * Runs the check (#2386: versions are assigned at merge, so a PR does not have to bump).
+ * `pr` (tolerant, default): HEAD against the merge base with origin/main; a changed version passes unless it is
+ *   malformed or lower than the merge base's, so a stale or duplicate hand bump never fails a PR.
+ * `pr` + `strict`: any change to a needed manifest's `version` or `download` fails (the job assigns them).
+ * `push`: HEAD against HEAD^; no bump is required, but a version that changed is evaluated as before
+ *   (above the parent, never released or used before) so a duplicate on main still fails.
+ * Throws on a git error (shallow clone, missing origin/main), so a broken checkout never passes silently.
  */
-export function runCheck({ mode, cwd = process.cwd() }) {
-  const baseRef = mode === "push" ? "HEAD^" : "origin/main";
+export function runCheck({ mode, strict = false, cwd = process.cwd() }) {
+  const pushMode = mode === "push";
+  const baseRef = pushMode ? "HEAD^" : "origin/main";
   git(cwd, ["rev-parse", "--verify", `${baseRef}^{commit}`]);
-  const changed = lines(git(cwd, mode === "push" ? ["diff", "--name-only", "HEAD^", "HEAD"] : ["diff", "--name-only", `${baseRef}...HEAD`]));
-  const manifests = requiredManifests(changed);
+  const changed = lines(git(cwd, pushMode ? ["diff", "--name-only", "HEAD^", "HEAD"] : ["diff", "--name-only", `${baseRef}...HEAD`]));
+  const required = requiredManifests(changed);
+  if (!required.length) return { ok: true, messages: ["docs-only or empty diff: no version bump required"] };
   const messages = [];
-  if (!manifests.length) return { ok: true, messages: ["docs-only or empty diff: no version bump required"] };
-  const tags = tagsOf(cwd, mode === "push" ? "HEAD" : null);
-  for (const manifest of manifests) {
+  if (pushMode) {
+    const tags = tagsOf(cwd, "HEAD");
+    for (const manifest of required) {
+      const head = versionAt(cwd, "HEAD", manifest);
+      const base = versionAt(cwd, baseRef, manifest);
+      if (base !== null && head === base) { messages.push(`${manifest}: version unchanged at ${head}`); continue; }
+      const history = historyOf(cwd, baseRef, manifest);
+      // an art version is never checked against the code module's tags, and vice versa
+      const own = new Map([...tags].filter(([, name]) => (manifest === ART_MANIFEST) === name.startsWith("art-v")));
+      const result = evaluateVersion({ manifest, head, base, tags: own, history });
+      messages.push(result.ok ? `${manifest}: ${head} is a new version` : result.reason);
+      if (!result.ok) return { ok: false, messages };
+    }
+    return { ok: true, messages };
+  }
+  const mergeBase = git(cwd, ["merge-base", baseRef, "HEAD"]).trim();
+  for (const manifest of required) {
     const head = versionAt(cwd, "HEAD", manifest);
-    const base = versionAt(cwd, baseRef, manifest);
-    const history = historyOf(cwd, baseRef, manifest);
-    // an art version is never checked against the code module's tags, and vice versa
-    const own = new Map([...tags].filter(([, name]) => (manifest === ART_MANIFEST) === name.startsWith("art-v")));
-    const result = evaluateVersion({ manifest, head, base, tags: own, history });
-    messages.push(result.ok ? `${manifest}: ${head} is a new version` : result.reason);
-    if (!result.ok) return { ok: false, messages };
+    const base = versionAt(cwd, mergeBase, manifest);
+    const versionChanged = head !== base;
+    const downloadChanged = downloadAt(cwd, "HEAD", manifest) !== downloadAt(cwd, mergeBase, manifest);
+    if (strict && (versionChanged || downloadChanged)) {
+      messages.push(`${manifest}: ${versionChanged ? "version" : "download"} changed in this PR; the version is assigned at merge, so leave ${manifest} unchanged`);
+      return { ok: false, messages };
+    }
+    if (!versionChanged) { messages.push(`${manifest}: version unchanged at ${head} (assigned at merge)`); continue; }
+    if (!parseVersion(head)) { messages.push(`${manifest}: version "${head}" is not x.y.z`); return { ok: false, messages }; }
+    if (base && parseVersion(base) && compareVersions(head, base) < 0) {
+      messages.push(`${manifest}: version ${head} is lower than the merge base's ${base}`);
+      return { ok: false, messages };
+    }
+    messages.push(`${manifest}: ${head} accepted (hand bump above the merge base's ${base ?? "none"})`);
   }
   return { ok: true, messages };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const mode = process.argv.includes("--push") ? "push" : process.argv.includes("--pr") ? "pr" : null;
+  const strict = process.argv.includes("--strict");
   if (!mode) {
-    console.error("usage: node tools/check-version-bump.mjs --pr|--push");
+    console.error("usage: node tools/check-version-bump.mjs --pr [--strict]|--push");
     process.exit(2);
   }
   try {
-    const { ok, messages } = runCheck({ mode });
+    const { ok, messages } = runCheck({ mode, strict });
     for (const m of messages) (ok ? console.log : console.error)(m);
     process.exit(ok ? 0 : 1);
   } catch (err) {
