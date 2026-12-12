@@ -30,64 +30,59 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-describe("pr mode", () => {
-  it("a docs-only diff passes without needing a bump", () => {
+describe("pr mode, tolerant (#2386: the version is assigned at merge)", () => {
+  it("a docs-only diff passes", () => {
     write("docs/a.md", "x");
     commit("docs");
     expect(runCheck({ mode: "pr", cwd: dir }).ok).toBe(true);
   });
-  it("a code change with the same version fails", () => {
+  it("a code change with no bump passes", () => {
     write("scripts/a.mjs", "x");
     commit("code");
     const r = runCheck({ mode: "pr", cwd: dir });
-    expect(r.ok).toBe(false);
-    expect(r.messages[0]).toMatch(/0\.1\.1.*0\.1\.2/);
+    expect(r.ok).toBe(true);
+    expect(r.messages[0]).toContain("assigned at merge");
   });
-  it("a code change with a higher version passes", () => {
+  it("a hand bump above the merge base passes", () => {
     write("scripts/a.mjs", "x");
     write("module.json", manifest("0.1.2"));
     commit("code");
     expect(runCheck({ mode: "pr", cwd: dir }).ok).toBe(true);
   });
-  it("a version main once had fails naming the commit", () => {
-    // main went 0.1.0 -> 0.1.1; a PR that moves the manifest back to 0.1.0 is lower, so use a gap: main 0.1.5 once, now 0.1.6
-    git("checkout", "-q", "main");
-    write("module.json", manifest("0.1.5"));
-    const sha = commit("five");
-    write("module.json", manifest("0.1.3"));
-    commit("down");
-    setMain();
-    git("checkout", "-q", "-B", "pr2");
+  it("a stale hand bump, equal to a version main has since taken, passes (the merge base is older)", () => {
+    git("checkout", "-q", "-b", "stale");
     write("scripts/a.mjs", "x");
-    write("module.json", manifest("0.1.5"));
+    write("module.json", manifest("0.1.2"));
     commit("code");
-    const r = runCheck({ mode: "pr", cwd: dir });
-    expect(r.ok).toBe(false);
-    expect(r.messages[0]).toContain(sha);
+    git("checkout", "-q", "main");
+    write("module.json", manifest("0.1.2"));
+    commit("main took 0.1.2");
+    setMain();
+    git("checkout", "-q", "stale");
+    expect(runCheck({ mode: "pr", cwd: dir }).ok).toBe(true);
   });
-  it("a version equal to a v tag fails naming the tag", () => {
+  it("a version equal to a v tag passes (the job decides at merge)", () => {
     git("tag", "v0.1.9");
     write("scripts/a.mjs", "x");
     write("module.json", manifest("0.1.9"));
     commit("code");
+    expect(runCheck({ mode: "pr", cwd: dir }).ok).toBe(true);
+  });
+  it("a version below the merge base fails", () => {
+    write("scripts/a.mjs", "x");
+    write("module.json", manifest("0.1.0"));
+    commit("code");
     const r = runCheck({ mode: "pr", cwd: dir });
     expect(r.ok).toBe(false);
-    expect(r.messages[0]).toContain("v0.1.9");
+    expect(r.messages[0]).toMatch(/lower than the merge base's 0\.1\.1/);
   });
-  it("the art manifest is checked only when modules/art/ changed", () => {
-    write("modules/art/module.json", manifest("0.1.0"));
-    git("checkout", "-q", "main");
-    git("merge", "-q", "pr");
-    commit("art base");
-    setMain();
-    git("checkout", "-q", "-B", "pr3");
+  it("a malformed version fails", () => {
     write("scripts/a.mjs", "x");
-    write("module.json", manifest("0.1.2"));
+    write("module.json", manifest("not-a-version"));
     commit("code");
-    expect(runCheck({ mode: "pr", cwd: dir }).ok).toBe(true);
-    write("modules/art/x.json", "{}");
-    commit("art file");
-    expect(runCheck({ mode: "pr", cwd: dir }).ok).toBe(false);
+    const r = runCheck({ mode: "pr", cwd: dir });
+    expect(r.ok).toBe(false);
+    expect(r.messages[0]).toContain("not x.y.z");
   });
   it("a missing origin/main throws (the CLI exits 2)", () => {
     git("update-ref", "-d", "refs/remotes/origin/main");
@@ -98,7 +93,68 @@ describe("pr mode", () => {
   });
 });
 
-describe("push mode", () => {
+describe("pr mode, strict", () => {
+  it("an unchanged version passes", () => {
+    write("scripts/a.mjs", "x");
+    commit("code");
+    expect(runCheck({ mode: "pr", strict: true, cwd: dir }).ok).toBe(true);
+  });
+  it("a changed version fails naming the manifest", () => {
+    write("scripts/a.mjs", "x");
+    write("module.json", manifest("0.1.2"));
+    commit("code");
+    const r = runCheck({ mode: "pr", strict: true, cwd: dir });
+    expect(r.ok).toBe(false);
+    expect(r.messages[0]).toContain("module.json");
+    expect(r.messages[0]).toContain("assigned at merge");
+  });
+  it("a changed download alone fails", () => {
+    write("scripts/a.mjs", "x");
+    write("module.json", JSON.stringify({ id: "m", version: "0.1.1", download: "https://example.com/other.zip" }, null, 2) + "\n");
+    commit("code");
+    // the fixture manifests carry no download, so the base value is null and this differs
+    const r = runCheck({ mode: "pr", strict: true, cwd: dir });
+    expect(r.ok).toBe(false);
+    expect(r.messages[0]).toContain("download");
+  });
+  it("the art manifest is checked only when modules/art/ changed", () => {
+    write("modules/art/module.json", manifest("0.1.0"));
+    git("checkout", "-q", "main");
+    git("merge", "-q", "pr");
+    commit("art base");
+    setMain();
+    git("checkout", "-q", "-B", "pr3");
+    write("scripts/a.mjs", "x");
+    commit("code");
+    expect(runCheck({ mode: "pr", strict: true, cwd: dir }).ok).toBe(true);
+    write("modules/art/module.json", manifest("0.1.1"));
+    commit("art version");
+    expect(runCheck({ mode: "pr", strict: true, cwd: dir }).ok).toBe(false);
+  });
+  it("a docs-only diff passes", () => {
+    write("docs/a.md", "x");
+    commit("docs");
+    expect(runCheck({ mode: "pr", strict: true, cwd: dir }).ok).toBe(true);
+  });
+  it("the CLI accepts --strict and the usage names it", () => {
+    write("scripts/a.mjs", "x");
+    write("module.json", manifest("0.1.2"));
+    commit("code");
+    let code = null;
+    try { execFileSync("node", [CLI, "--pr", "--strict"], { cwd: dir, stdio: "ignore" }); } catch (err) { code = err.status; }
+    expect(code).toBe(1);
+    let usage = "";
+    try { execFileSync("node", [CLI], { cwd: dir, stdio: ["ignore", "ignore", "pipe"] }); } catch (err) { usage = String(err.stderr); }
+    expect(usage).toContain("--strict");
+  });
+});
+
+describe("push mode (no bump required)", () => {
+  it("a runtime change without a bump passes", () => {
+    write("scripts/a.mjs", "x");
+    commit("code");
+    expect(runCheck({ mode: "push", cwd: dir }).ok).toBe(true);
+  });
   it("a bump above the parent passes, ignoring a release tag on HEAD", () => {
     write("scripts/a.mjs", "x");
     write("module.json", manifest("0.1.2"));
@@ -106,9 +162,29 @@ describe("push mode", () => {
     git("tag", "v0.1.2");
     expect(runCheck({ mode: "push", cwd: dir }).ok).toBe(true);
   });
-  it("an unchanged version fails", () => {
+  it("a bump to an already-tagged version fails", () => {
+    git("tag", "v0.1.9");
     write("scripts/a.mjs", "x");
+    write("module.json", manifest("0.1.9"));
     commit("code");
-    expect(runCheck({ mode: "push", cwd: dir }).ok).toBe(false);
+    const r = runCheck({ mode: "push", cwd: dir });
+    expect(r.ok).toBe(false);
+    expect(r.messages[0]).toContain("v0.1.9");
+  });
+  it("a bump to a version main already used fails naming the commit", () => {
+    write("module.json", manifest("0.1.5"));
+    const sha = commit("five");
+    write("module.json", manifest("0.1.3"));
+    commit("down");
+    write("module.json", manifest("0.1.5"));
+    commit("five again");
+    const r = runCheck({ mode: "push", cwd: dir });
+    expect(r.ok).toBe(false);
+    expect(r.messages[0]).toContain(sha);
+  });
+  it("a chore(release) commit that raises the version passes", () => {
+    write("module.json", manifest("0.1.2"));
+    commit("chore(release): v0.1.2");
+    expect(runCheck({ mode: "push", cwd: dir }).ok).toBe(true);
   });
 });

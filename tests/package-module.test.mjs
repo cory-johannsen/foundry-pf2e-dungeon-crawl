@@ -61,13 +61,14 @@ describe("release workflow (#1992)", () => {
     expect(artJob).toContain("art-v");
     expect(codeJob).toMatch(/[^-]v\$\{?[A-Za-z_]*VERSION/);
   });
-  it("releases art first: code needs art, art needs nothing, no always()/continue-on-error", () => {
-    expect(artJob).not.toMatch(/^    needs:/m);
-    expect(codeJob).toMatch(/^    needs: art\s*$/m);
+  it("releases art first: code needs art, art needs only the version job (#2386), no always()/continue-on-error", () => {
+    expect(artJob).toMatch(/^    needs: assign-version\s*$/m);
+    expect(codeJob).toMatch(/^    needs: \[assign-version, art\]\s*$/m);
     for (const job of [artJob, codeJob]) {
       expect(job).not.toMatch(/always\(\)/);
       expect(job).not.toMatch(/continue-on-error/);
-      expect(job).not.toMatch(/^    if:/m);
+      // #2386: the only condition is "a push" (a workflow_dispatch run is the dry-run and releases nothing)
+      expect(job.match(/^    if:.*$/gm)).toEqual(["    if: github.event_name == 'push'"]);
     }
   });
   it("each job skips when its own tag already exists (gh release view)", () => {
