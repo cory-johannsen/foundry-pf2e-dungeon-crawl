@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { executeNpcSelfCandidate } from '../scripts/dungeon-combat.mjs';
+import { executeNpcSelfCandidate, handleTimedSelfStateEffectDeleted, endTimedSelfStatesOnDefeat, endTimedSelfStatesAtCombatEnd, sweepExpiredTimedSelfStates, endTimedSelfState } from '../scripts/dungeon-combat.mjs';
 import { realItem, scene, installGlobals, cleanup, MODULE } from './helpers/timed-self-state-harness.mjs';
 import { foundrySetFlag } from './helpers/foundry-flag-store.mjs';
 import { data, persistentDamage, condition, effectItem, makeItem } from './helpers/death-gasp-items.mjs';
@@ -24,7 +24,9 @@ function sceneWith(who, extra, opts) {
   actor.items.get = (id) => actor.items.find((i) => i.id === id);
   const origCreate = actor.createEmbeddedDocuments;
   actor.createEmbeddedDocuments = vi_fn(async (t, sources, o) => {
-    if (sources.every((s) => s._id)) { for (const s of sources) actor.items.push(makeItem(s, { now: () => state.worldTime })); return []; }
+    if (sources.every((s) => s._id)) {
+      if (actor.effects.some((e) => e.flags?.[MODULE]?.timedSelfState)) throw new Error('immune'); // Death Gasp's Immunity refuses while the effect exists
+      for (const s of sources) actor.items.push(makeItem(s, { now: () => state.worldTime })); return []; }
     return origCreate(t, sources, o);
   });
   actor.deleteEmbeddedDocuments = vi_fn(async (_t, ids) => {
@@ -95,5 +97,54 @@ describe.skipIf(data.missing)('Death Gasp suspends existing effects (#1932)', ()
     expect(names(ctx.actor)).toEqual(expect.arrayContaining(['Paralyzed', 'Persistent Damage']));
     expect(r.gmNote).toMatch(/could not suspend/i);
     expect(ctx.record()?.[ctx.actor.effects[0].id]).toBeUndefined();
+  });
+});
+
+describe.skipIf(data.missing)('Death Gasp restores or drops them when it ends (#1932)', () => {
+  const four = () => [bleeds(), para(), venom(), venomChild(), sleepFx()];
+  const effectOf = (actor) => actor.effects.find((e) => e.flags?.[MODULE]?.timedSelfState);
+  const fullNames = ['Paralyzed', 'Persistent Damage', 'Sickened', 'Slumber', 'Spider Venom'];
+  const start = async (who = 'Gray Gardener Enforcer') => {
+    const ctx = sceneWith(who, four());
+    state.combats = [ctx.combat];
+    await executeNpcSelfCandidate(ctx.combat, ctx.combatant, cand(ctx.gasp));
+    expect(names(ctx.actor)).not.toContain('Paralyzed');
+    return ctx;
+  };
+  const back = (ctx) => names(ctx.actor).filter((n) => n !== 'Death Gasp').sort();
+  const remaining = (ctx) => { const v = ctx.actor.items.find((i) => i.id === 'venomxxxxxxxxxx'); return v.remainingDuration.remaining; };
+
+  it.each([
+    ['expired', async (ctx) => { const e = effectOf(ctx.actor); await e.delete(); await handleTimedSelfStateEffectDeleted(e); }],
+    ['swept', async (ctx) => { ctx.combat.round += 30; await sweepExpiredTimedSelfStates(ctx.combat); }],
+    ['earlyEnd', async (ctx) => { await endTimedSelfState(ctx.combat, ctx.combatant, { reason: 'earlyEnd' }); }],
+    ['combatEnd', async (ctx) => { await endTimedSelfStatesAtCombatEnd(ctx.combat); }],
+  ])('on %s every item comes back with the time it had left, an hour of world time later', async (_reason, end) => {
+    const ctx = await start();
+    state.worldTime += 3600;
+    await end(ctx);
+    expect(effectOf(ctx.actor)).toBeUndefined();
+    expect(back(ctx)).toEqual(fullNames);
+    expect(remaining(ctx)).toBe(24);
+    expect(ctx.record()).toEqual({});
+  });
+  it('defeated drops the snapshot and restores nothing', async () => {
+    const ctx = await start();
+    await endTimedSelfStatesOnDefeat(ctx.actor);
+    expect(effectOf(ctx.actor)).toBeUndefined();
+    expect(back(ctx)).toEqual([]);
+    expect(ctx.record()).toEqual({});
+  });
+  it('Iloise restores what it suspended and keeps its sleep effect throughout', async () => {
+    const ctx = await start('Iloise (7-8)');
+    expect(names(ctx.actor)).toContain('Slumber');
+    await endTimedSelfStatesAtCombatEnd(ctx.combat);
+    expect(back(ctx)).toEqual(fullNames);
+  });
+  it('a creature with nothing to suspend ends without touching its items or flags', async () => {
+    const ctx = sceneWith('Gurgist Mauler', []);
+    await executeNpcSelfCandidate(ctx.combat, ctx.combatant, cand(ctx.gasp));
+    await endTimedSelfStatesAtCombatEnd(ctx.combat);
+    expect(ctx.actor.setFlag).not.toHaveBeenCalled();
   });
 });

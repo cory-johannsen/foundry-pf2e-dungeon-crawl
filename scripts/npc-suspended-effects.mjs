@@ -152,3 +152,57 @@ export function suspensionNotes(item, result) {
   if (result?.unclassified?.length) notes.push(`${item.name}: ${result.unclassified.join(", ")} could not be classified (no origin to read) and stays; suspend it by hand if it comes from a suspended effect.`);
   return notes;
 }
+
+/**
+ * End of the breath (#1932): recreates the items snapshotted for the Death Gasp effect `effectId`, parents
+ * first, with `{ keepId: true }` (parent and child references stay valid) and their durations paused, then
+ * clears the record. Does nothing while the Death Gasp effect is still on the actor (its Immunity would
+ * refuse them). `drop` discards the snapshot instead (the creature was defeated). A creation failure keeps
+ * the record for the load-time sweep. Returns `{ restored, dropped[, failed] }`.
+ */
+export async function restoreSuspended(actor, effectId, { drop = false, now = worldNow() } = {}) {
+  const record = recordsOf(actor)[effectId];
+  if (!record || holds(actor, effectId)) return { restored: 0, dropped: false };
+  if (drop) {
+    await dropRecord(actor, effectId);
+    return { restored: 0, dropped: true };
+  }
+  const sources = (record.items ?? []).filter((s) => s?.source && !holds(actor, s.source._id)).map((s) => pausedSource(s, now));
+  try {
+    if (sources.length) await actor.createEmbeddedDocuments("Item", sources, { keepId: true });
+    await dropRecord(actor, effectId);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1932: giving ${actor?.name}'s suspended effects back failed; the record stays for the next sweep:`, err?.message ?? err);
+    return { restored: 0, dropped: false, failed: true };
+  }
+  return { restored: sources.length, dropped: false };
+}
+
+/** A creature that is out of the fight: 0 Hit Points or dying. */
+function isDown(actor) {
+  const hp = actor?.system?.attributes?.hp?.value;
+  if (typeof hp === "number" && hp <= 0) return true;
+  return (actor?.itemTypes?.condition ?? []).some((c) => (c.slug ?? c.system?.slug) === "dying");
+}
+
+/**
+ * World-load sweep (#1932): every record whose Death Gasp effect is no longer on the actor (the world closed
+ * mid-breath, or the effect was deleted while no GM was online) is restored, or dropped for a creature that is
+ * down. Returns how many records it handled. The caller checks for the active GM.
+ */
+export async function sweepStaleSuspended(actors, { now = worldNow() } = {}) {
+  let handled = 0;
+  for (const actor of Array.from(actors ?? [])) {
+    if (!actor) continue;
+    try {
+      for (const effectId of Object.keys(recordsOf(actor))) {
+        if (holds(actor, effectId)) continue;
+        const r = await restoreSuspended(actor, effectId, { drop: isDown(actor), now });
+        if (r.restored || r.dropped) handled += 1;
+      }
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1932: sweeping ${actor?.name}'s suspended effects failed:`, err?.message ?? err);
+    }
+  }
+  return handled;
+}
