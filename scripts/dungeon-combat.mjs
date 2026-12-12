@@ -4687,8 +4687,10 @@ export const playerReactionRegistry = createPromptRegistry({
 });
 
 /** One-line effect text for a reaction option on a prompt card. */
-function promptEffectText(option) {
+export function promptEffectText(option) {
   const { def, ctx } = option;
+  // #1859: Coordinated Charge's Stride must end closer to the creature that was hit.
+  if (def.kind === "allyStride") return `Stride toward ${ctx?.struck?.name ?? "the creature that was hit"}, ending closer to it.`;
   if (def.kind === "acBonus") return `+${def.acBonus} circumstance bonus to AC against this attack.`;
   if (def.kind === "damageReduction") {
     return `Block ${ctx?.incomingDamage ?? "the"} damage with ${ctx?.shieldName ?? "your shield"} (Hardness ${ctx?.shieldHardness ?? "?"}).`;

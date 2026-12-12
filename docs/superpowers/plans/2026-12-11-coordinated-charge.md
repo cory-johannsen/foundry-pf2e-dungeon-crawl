@@ -76,11 +76,11 @@
 - Modify: `scripts/dungeon-combat.mjs` (`promptEffectText`: "Stride toward <creature>, ending closer to it." for the def kind), `module.json`
 - Test: `tests/dungeon-combat-coordinated-charge.test.mjs` (extend)
 
-- [ ] **Step 1: Write failing tests:** a player-character ally (not agent-controlled) goes through `requestPlayerReactionDecision` (stubbed) and gets exactly one prompt whose option label and effect text name the struck creature; Use runs the Stride and spends the reaction; Decline and timeout do nothing and leave the reaction unspent; no connected owner means no prompt and no reaction; an AI ally never gets a prompt.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-coordinated-charge.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the card text; the routing already exists.
-- [ ] **Step 4: Run** `npx vitest run`. Fix only failures this change causes (override-table counts, trigger-list snapshot tests). Expected: PASS.
-- [ ] **Step 5:** Fetch `origin/main`; bump `module.json` (patch, `download` URL); commit `#1859: Coordinated Charge (vX.Y.Z)`; merge with `Refs #1859`, no closing keyword; the ticket goes to `verification`.
+- [x] **Step 1: Write failing tests:** a player-character ally (not agent-controlled) goes through `requestPlayerReactionDecision` (stubbed) and gets exactly one prompt whose option label and effect text name the struck creature; Use runs the Stride and spends the reaction; Decline and timeout do nothing and leave the reaction unspent; no connected owner means no prompt and no reaction; an AI ally never gets a prompt.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-coordinated-charge.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the card text; the routing already exists.
+- [x] **Step 4: Run** `npx vitest run`. Fix only failures this change causes (override-table counts, trigger-list snapshot tests). Expected: PASS.
+- [x] **Step 5:** Fetch `origin/main`; bump `module.json` (patch, `download` URL); commit `#1859: Coordinated Charge (vX.Y.Z)`; merge with `Refs #1859`, no closing keyword; the ticket goes to `verification`.
 
 ### Gate
 

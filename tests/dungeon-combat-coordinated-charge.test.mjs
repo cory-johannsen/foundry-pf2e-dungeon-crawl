@@ -10,6 +10,7 @@ import {
   executeCoordinatedChargeReaction,
   coordinatedChargeTriggered,
   raiseCoordinatedCharge,
+  promptEffectText,
   getReactionUsed,
   markReactionUsed,
 } from "../scripts/dungeon-combat.mjs";
@@ -216,6 +217,62 @@ describe("the allies' reaction Stride (#1859)", () => {
     const result = await executeCoordinatedChargeReaction(combat, { reactor: a1, def: COORDINATED_CHARGE_REACTION_DEF, ctx: { struck } }, struck);
     expect(result).toEqual({ performed: false });
     expect(getReactionUsed(combat, "a1", combat.round)).toBe(false);
+  });
+});
+
+describe("player-character allies (#1859)", () => {
+  const owner = { id: "p1", active: true, isGM: false };
+  const ownersFor = () => [owner];
+
+  it("get exactly one prompt naming the struck creature; Use runs the Stride and spends the reaction", async () => {
+    const { user, struck, allies, combat } = scenario([{ id: "pc", gx: 2, gy: 5, player: true }]);
+    const [pc] = allies;
+    const before = cheb(pc, struck);
+    const prompt = vi.fn(async (_c, _r, _o, { candidates, options }) => {
+      expect(options).toHaveLength(1);
+      expect(options[0].ctx.summary).toContain(struck.name);
+      return { choiceId: candidates[0].id, source: "player" };
+    });
+    const ran = await raiseCoordinatedCharge(combat, user, struck, hit(), { ownersFor, requestPlayerDecisionFor: prompt });
+    expect(prompt).toHaveBeenCalledTimes(1);
+    expect(ran).toHaveLength(1);
+    expect(cheb(pc, struck)).toBeLessThan(before);
+    expect(getReactionUsed(combat, "pc", combat.round)).toBe(true);
+  });
+
+  it("Decline and timeout do nothing and leave the reaction unspent", async () => {
+    for (const answer of [{ choiceId: null, source: "declined" }, { choiceId: null, source: "timeout" }]) {
+      const { user, struck, allies, combat } = scenario([{ id: "pc", gx: 2, gy: 5, player: true }]);
+      const prompt = vi.fn(async () => answer);
+      const ran = await raiseCoordinatedCharge(combat, user, struck, hit(), { ownersFor, requestPlayerDecisionFor: prompt });
+      expect(ran).toEqual([]);
+      expect(allies[0].token.move).not.toHaveBeenCalled();
+      expect(getReactionUsed(combat, "pc", combat.round)).toBe(false);
+    }
+  });
+
+  it("no connected owner means no prompt and no reaction", async () => {
+    const { user, struck, combat } = scenario([{ id: "pc", gx: 2, gy: 5, player: true }]);
+    const prompt = vi.fn(async () => ({ choiceId: "x", source: "player" }));
+    expect(collectCoordinatedChargeOptions(combat, user, struck, { ownersFor: () => [] })).toEqual([]);
+    const ran = await raiseCoordinatedCharge(combat, user, struck, hit(), { ownersFor: () => [], requestPlayerDecisionFor: prompt });
+    expect(ran).toEqual([]);
+    expect(prompt).not.toHaveBeenCalled();
+  });
+
+  it("an AI ally never gets a prompt", async () => {
+    const { user, struck, combat } = scenario([{ id: "ai", gx: 2, gy: 5 }]);
+    const prompt = vi.fn(async () => ({ choiceId: null, source: "declined" }));
+    const ran = await raiseCoordinatedCharge(combat, user, struck, hit(), { ownersFor, requestPlayerDecisionFor: prompt });
+    expect(ran).toHaveLength(1);
+    expect(prompt).not.toHaveBeenCalled();
+  });
+
+  it("the prompt card's effect line and label name the struck creature", () => {
+    const { user, struck, combat } = scenario([{ id: "pc", gx: 2, gy: 5, player: true }]);
+    const [option] = collectCoordinatedChargeOptions(combat, user, struck, { ownersFor });
+    expect(option.def.label).toBe("Coordinated Charge");
+    expect(promptEffectText(option)).toBe("Stride toward foe, ending closer to it.");
   });
 });
 
