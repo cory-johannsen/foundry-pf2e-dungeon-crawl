@@ -118,7 +118,7 @@ const OVERRIDES = {
   "Ink Cloud": { category: "zone", expressible: "yes", missingPrimitive: undefined },
 };
 for (const row of rows) Object.assign(row, OVERRIDES[row.ability] ?? {});
-const SHIPPED = new Set(["Go Dark", "Belly Grease", "Conjure Storm", "Ink Cloud"]);
+const SHIPPED = new Set(["Go Dark", "Belly Grease", "Conjure Storm", "Ink Cloud", "Conductive Downpour"]); // #2081: Conductive Downpour (#1762) was hand-flagged in the fixture; the tool now emits it
 for (const row of rows) if (SHIPPED.has(row.ability)) row.shipped = true;
 
 const out = {

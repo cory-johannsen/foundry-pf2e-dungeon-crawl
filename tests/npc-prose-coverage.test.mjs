@@ -24,11 +24,12 @@ const MIN_TABLE_ENTRIES = 19;
 // #1385: the carry table models Haul Away, Predatory Grab and both Slithers, so those four rows left it (207 -> 203, 227 -> 223, 159 -> 156 names).
 // #1906: the swim entries (Aquatic Drag, x2 creatures) join the carry table's modeled rows (203 -> 201, 223 -> 221, 156 -> 155 names).
 // #1784: the two Consume Death rows (Vrolikai, Nabasu) are served by the aura-linked table (201 -> 199, 221 -> 219, 155 -> 154 names).
+// #2081 (2026-12-11): fixtures regenerated on pf2e 8.7.2 after the later modeling tickets and the Rider's Bond screen retirement (199 -> 190, 219 -> 209, 154 -> 146 names).
 describe("prose-ability inventory (#984)", () => {
   it("covers the whole measured population", () => {
-    expect(entries).toHaveLength(199);
-    expect(entries.reduce((n, e) => n + e.creatureCount, 0)).toBe(219);
-    expect(new Set(entries.map((e) => e.ability)).size).toBe(154);
+    expect(entries).toHaveLength(190);
+    expect(entries.reduce((n, e) => n + e.creatureCount, 0)).toBe(209);
+    expect(new Set(entries.map((e) => e.ability)).size).toBe(146);
   });
 
   it("every row has a known category, and every non-expressible row names the missing capability", () => {

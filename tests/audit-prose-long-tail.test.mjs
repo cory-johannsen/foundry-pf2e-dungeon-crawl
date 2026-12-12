@@ -49,14 +49,14 @@ describe("classifyLongTail", () => {
     expect(unknown.cls).toBe("unmodeled");
     expect(unknown).not.toHaveProperty("ticket");
   });
-  it("SENSE_SCREEN has 13 entries with the spec's per-ticket counts (#1784 served the two Consume Death rows)", () => {
+  it("SENSE_SCREEN has 12 entries with the spec's per-ticket counts (#1784 served the two Consume Death rows)", () => {
     const entries = Object.values(SENSE_SCREEN);
-    expect(entries).toHaveLength(13);
+    expect(entries).toHaveLength(12);
     const byTicket = {};
     for (const e of entries) if ("ticket" in e) byTicket[e.ticket] = (byTicket[e.ticket] ?? 0) + 1;
     expect(byTicket).toEqual({ 1758: 1, 1795: 1, 1761: 1 });
     const reasons = entries.filter((e) => "unmodeledReason" in e);
-    expect(reasons).toHaveLength(10);
+    expect(reasons).toHaveLength(9);
     for (const e of reasons) {
       expect(e).not.toHaveProperty("ticket");
       expect(e.unmodeledReason.length).toBeGreaterThan(0);
@@ -151,10 +151,10 @@ describe("shipped fixture", () => {
     // item-handling rows that also match the detector are the known loose-word overlap; the screen's rows were all sense-class before.
     expect(unmapped).toEqual([]);
   });
-  it("byClass has no sense/communication key and unmodeled count is 177 (#1784 served two, #1591 one)", () => {
+  it("byClass has no sense/communication key and unmodeled count is 168 (#1784 served two, #1591 one, #2081 regenerated)", () => {
     const { byClass } = load("tests/fixtures/npc-prose-long-tail-audit.json").counts;
     expect(byClass).not.toHaveProperty("sense/communication");
-    expect(byClass.unmodeled).toBe(177);
+    expect(byClass.unmodeled).toBe(168);
   });
   it("renders a report with every class", () => {
     const report = buildReport(built().groups);

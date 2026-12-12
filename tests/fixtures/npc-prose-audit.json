@@ -1,5 +1,5 @@
 {
- "source": "pf2e compiled bestiary packs (the five source books: Bestiary 1-3, Monster Core 1-2; 5 packs, 1433 NPC actors scanned): active 1-3 action NPC actions with prose-only effects (no selfEffect, only RollOption/Aura rule elements, no check/damage enrichers, no trigger or frequency, not recognized by any other NPC ability parser), grouped by name and text hash.",
+ "source": "pf2e compiled bestiary packs (the five source books: Bestiary 1-3, Monster Core 1-2; 5 packs, 1410 NPC actors scanned): active 1-3 action NPC actions with prose-only effects (no selfEffect, only RollOption/Aura rule elements, no check/damage enrichers, no trigger or frequency, not recognized by any other NPC ability parser), grouped by name and text hash.",
  "entries": [
   {
    "ability": "Direct Halo",
@@ -37,9 +37,8 @@
   },
   {
    "ability": "Bramble Jump",
-   "creatureCount": 3,
+   "creatureCount": 2,
    "creatures": [
-    "Twigjack",
     "Sprigjack",
     "Twigjack"
    ],
@@ -195,11 +194,11 @@
     "Clockwork Soldier"
    ],
    "cost": 1,
-   "descriptionHash": "050bb420d2f4d7",
+   "descriptionHash": "14835f7e978a68",
    "category": "other",
    "expressible": "no",
    "missingPrimitive": "unclassified prose",
-   "text": "One of the soldier's external plates extends on a mechanical actuator to defend the soldier or an adjacent creature of the soldier's choice. The creature gains a +2 circumstance bonus to AC until the start of the soldier's next turn, or until it is no longer adjacent to the soldier, whichever comes first. The soldier can have no more than one plate extended at a time. Effect: Activate Defenses"
+   "text": "One of the soldier's external plates extends on a mechanical actuator to defend the soldier or an adjacent creature of the soldier's choice. The creature gains a +2 circumstance bonus to AC until the start of the soldier's next turn or until it is no longer adjacent to the soldier, whichever comes first. The soldier can have no more than one plate extended at a time. Effect: Activate Defenses"
   },
   {
    "ability": "Anchor",
@@ -252,6 +251,19 @@
    "expressible": "no",
    "missingPrimitive": "designate-a-target primitive",
    "text": "Requirements The sedacthy speaker is adjacent to a Large or larger animal ally Effect The speaker gains cover until the start of their next turn or when they're no longer adjacent to the animal, whichever comes first."
+  },
+  {
+   "ability": "Arc Lightning",
+   "creatureCount": 1,
+   "creatures": [
+    "Spark Moth"
+   ],
+   "cost": 1,
+   "descriptionHash": "1b7c8fb704cb94",
+   "category": "transformation",
+   "expressible": "no",
+   "missingPrimitive": "transformation (#1077)",
+   "text": "The spark moth transforms into lightning that arcs to a large piece of metal within 100 feet, such as a suit of metal armor or metal weapon. The elemental then returns to its normal form in a space adjacent to the metal. This movement doesn't trigger reactions."
   },
   {
    "ability": "Assisted Mount",
@@ -447,19 +459,6 @@
    "expressible": "no",
    "missingPrimitive": "unclassified prose",
    "text": "The cecaelia moves up to 140 feet in a straight line through the water."
-  },
-  {
-   "ability": "Change Shape",
-   "creatureCount": 1,
-   "creatures": [
-    "Baobhan Sith"
-   ],
-   "cost": 1,
-   "descriptionHash": "1f875c6a8cca19",
-   "category": "transformation",
-   "expressible": "no",
-   "missingPrimitive": "transformation (#1077)",
-   "text": "The baobhan sith can transform into a large raven, with the effects from the bird option in the Aerial Form spell. @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
   },
   {
    "ability": "Change Shape",
@@ -696,19 +695,6 @@
    "text": "The dragon turtle summons a mighty storm to rage around themself. The area in a @Template[emanation|distance:30] around the turtle becomes difficult terrain for all other flying and swimming creatures. The dragon turtle can end the storm by taking this action again."
   },
   {
-   "ability": "Consume Flesh",
-   "creatureCount": 1,
-   "creatures": [
-    "Skaveling"
-   ],
-   "cost": 1,
-   "descriptionHash": "077c958c523454",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "unclassified prose",
-   "text": "Requirements The skaveling is adjacent to the corpse of a creature that died within the last hour Effect The skaveling devours a chunk of the corpse and regains 1d6 Hit Points plus 1d6 for every 2 levels the skaveling has. They can regain Hit Points from any given corpse only once."
-  },
-  {
    "ability": "Create Golden Apple",
    "creatureCount": 1,
    "creatures": [
@@ -798,19 +784,6 @@
    "expressible": "no",
    "missingPrimitive": "self effect outside the closed primitives",
    "text": "The lifeleecher draws in a deep breath and holds it, temporarily suspending their biological processes and becoming undead. The lifeleecher gains the undead trait and becomes immune to bleed, death effects, disease, Paralyzed, poison, and sleep. Any such effects the angheuvore is currently suffering from are suspended, but take effect again once they take a breath. Death Gasp lasts as long as the "
-  },
-  {
-   "ability": "Deceptive Reposition",
-   "creatureCount": 1,
-   "creatures": [
-    "Coil Spy"
-   ],
-   "cost": 1,
-   "descriptionHash": "19c4cd6d88595e",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "unclassified prose",
-   "text": "The Coil spy Strides up to half their Speed and attempts a Feint, in either order."
   },
   {
    "ability": "Deep Plunge",
@@ -975,11 +948,11 @@
     "Caligni Hunter"
    ],
    "cost": 1,
-   "descriptionHash": "0c84522e2761ac",
+   "descriptionHash": "147cc5de0282ed",
    "category": "other",
    "expressible": "no",
    "missingPrimitive": "unclassified prose",
-   "text": "Each caligni skulker within 30 feet of the skulker can Step. Each creeper can benefit from Encircling Command only once per round."
+   "text": "Each caligni skulker within 30 feet of the skulker can Step. Each skulker can benefit from Encircling Command only once per round."
   },
   {
    "ability": "Ethereal Step",
@@ -1073,19 +1046,6 @@
    "text": "The vescavor queen causes any number of vescavor swarms within 100 feet to immediately use their reaction to perform the Ravenous Bites action."
   },
   {
-   "ability": "Flight Commander of Dis",
-   "creatureCount": 1,
-   "creatures": [
-    "Munagola"
-   ],
-   "cost": 1,
-   "descriptionHash": "11d39f220347a1",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "designate-a-target primitive",
-   "text": "The munagola directs aerial maneuvers, granting themself and evil allies with fly Speeds a +20-foot status bonus to their fly Speeds for 1 round."
-  },
-  {
    "ability": "Fly Free",
    "creatureCount": 1,
    "creatures": [
@@ -1123,19 +1083,6 @@
    "expressible": "no",
    "missingPrimitive": "unclassified prose",
    "text": "A levaloch reforges part of their barbed iron substance into a new +1 Striking trident or barbed net. Their previous trident crumbles to rust. When the levaloch is destroyed, any tridents or barbed nets they created crumble to rust."
-  },
-  {
-   "ability": "Furious Fusillade",
-   "creatureCount": 1,
-   "creatures": [
-    "Erinys"
-   ],
-   "cost": 3,
-   "descriptionHash": "1eb09f0c5d8ad1",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "fire/light-source concept (#1078)",
-   "text": "The erinys hovers in place if they are flying and fires one arrow at any number of creatures in a @Template[cone|distance:30]. Each attack is rolled separately. This counts as one attack for the purpose of the erinys's multiple attack penalty."
   },
   {
    "ability": "Gift of Hospitality",
@@ -1540,19 +1487,6 @@
    "text": "Requirements The relic detects at least one creature using its lifesense. Effect The spirit within the relic manifests in an open space within 10 feet of the amulet. When it does, the relic teleports around its neck. The spirit remains in its manifested state until it no longer senses any living creatures within range of its lifesense."
   },
   {
-   "ability": "Manifest Shawl",
-   "creatureCount": 1,
-   "creatures": [
-    "Nereid"
-   ],
-   "cost": 3,
-   "descriptionHash": "0847e9a3957c38",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "unclassified prose",
-   "text": "The nereid divests themself of part of their connection to the First World and imbues this essence into a flowing shawl that enables them to function on land. The nereid can Dismiss this effect as long as they are touching the shawl. As long as the shawl exists, the nereid gains the amphibious trait. A non-nereid who carries the shawl also gains the amphibious trait. If a nereid's shawl is destroy"
-  },
-  {
    "ability": "Metal Blink",
    "creatureCount": 1,
    "creatures": [
@@ -1694,19 +1628,6 @@
    "expressible": "no",
    "missingPrimitive": "unclassified prose",
    "text": "Requirements The skull peeler is in a treetop or standing on a tree limb Effect Until the next time it acts, the skull peeler hangs perfectly still, blending into the treetop surroundings. It has an automatic result of 36 on Stealth checks and DCs to Hide from any creature more than 10 feet away from it."
-  },
-  {
-   "ability": "Play the Pipes",
-   "creatureCount": 1,
-   "creatures": [
-    "Satyr"
-   ],
-   "cost": 3,
-   "descriptionHash": "15c842f560db42",
-   "category": "zone",
-   "expressible": "no",
-   "missingPrimitive": "zone effect other than difficult/uneven terrain",
-   "text": "Requirements The satyr is holding a musical instrument. Effect The satyr plays a melody on his instrument to cast Charm, Fear, Sleep, or Suggestion without expending the spell slot. The spell gains the auditory trait and targets all creatures in a @Template[emanation|distance:60] instead of its usual targets. A creature that succeeds at its Will save against any spell is then temporarily immune fr"
   },
   {
    "ability": "Pruning",
@@ -1897,37 +1818,11 @@
     "Penanggalan"
    ],
    "cost": 3,
-   "descriptionHash": "0eb2b1cbd69b60",
+   "descriptionHash": "16ad02789cc093",
    "category": "selfState",
    "expressible": "no",
    "missingPrimitive": "self effect outside the closed primitives",
-   "text": "The penanggalan inserts their entrails into their humanoid body, allowing them to appear as and move about like a normal human. The body has 10 Hit Points and the same defenses as the penanggalan. When the body is destroyed, the penanggalan is ejected unharmed. The body becomes a corpse, and if it is neither controlled by the penanggalan nor stored in an alchemical vat, it decays as normal."
-  },
-  {
-   "ability": "Rider's Bond",
-   "creatureCount": 1,
-   "creatures": [
-    "Thrasfyr"
-   ],
-   "cost": 1,
-   "descriptionHash": "1b65d95111991f",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "designate-a-target primitive",
-   "text": "The thrasfyr designates one creature as its rider by touching the rider with its claw. The thrasfyr and rider can communicate with each other telepathically at any range on the same plane and are aware of each other's present state, direction from each other, distance from each other, and any conditions affecting either."
-  },
-  {
-   "ability": "Ritual Gate",
-   "creatureCount": 1,
-   "creatures": [
-    "Lurker In Light"
-   ],
-   "cost": 1,
-   "descriptionHash": "07e0058bdc85ce",
-   "category": "senses",
-   "expressible": "no",
-   "missingPrimitive": "senses/communication/light source (#1078)",
-   "text": "Requirements The lurker in light has reduced a living creature to 0 Hit Points on this turn or its previous turn and has a Summon Fey innate spell available Effect The lurker in light casts summon fey with only a verbal component, using the act of slaughter to replace the normal material and somatic components for the spell. If the fey creature summoned has the same alignment as the lurker in ligh"
+   "text": "The penanggalan inserts their entrails into their humanoid body, allowing them to appear as and move about like a normal human. The body has 10 Hit Points and the same defenses as the penanggalan. When the body is destroyed, the penanggalan is ejected unharmed. The body becomes a corpse, and if it's neither controlled by the penanggalan nor stored in an alchemical vat, it decays as normal."
   },
   {
    "ability": "Root",
@@ -2175,19 +2070,6 @@
    "expressible": "no",
    "missingPrimitive": "unclassified prose",
    "text": "Requirements The tolokand hasn't cast any of its spontaneous spells this turn Effect The tolokand casts one of its spontaneous spells, using up the spell slot normally. The tolokand can't cast any further spontaneous spells this turn and can't use this ability again for [[/gmr 1d4 #Recharge Sudden Destruction]]{1d4 rounds}."
-  },
-  {
-   "ability": "Sugar Rush",
-   "creatureCount": 1,
-   "creatures": [
-    "Melixie"
-   ],
-   "cost": 1,
-   "descriptionHash": "003d0f367e51d5",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "unclassified prose",
-   "text": "The melixie consumes a large quantity of sugar, honey, nectar, or similar sweets and goes into a frenzied state. The melixie immediately Strides or Flies. For the next [[/gmr 1d4+1 #Duration Sugar Rush]]{1d4+1 rounds}, the melixie is Quickened, and can use the additional action only to Stride or Fly. As soon as the rush ends, the melixie is Fatigued for 1 minute."
   },
   {
    "ability": "Surge of Speed",
