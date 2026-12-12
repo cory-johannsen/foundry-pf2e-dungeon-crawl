@@ -64,11 +64,11 @@
 **Interfaces:**
 - Produces: `imprisonTurnOutcome(outcome: string, remainingSeconds: number): { action: "none" | "shorten" | "end", remainingSeconds: number }` (criticalSuccess: end; success: shorten by 6, end when <= 0; failure and criticalFailure: none); `runImprisonedTurnStart(combat): Promise<boolean>` true when it skipped a turn.
 
-- [ ] **Step 1: Write failing tests:** `imprisonTurnOutcome` for all four degrees and the 60/6/3 s boundaries; with fake combat: an imprisoned NPC and an imprisoned PC combatant both get one Will save at the marker's DC, one chat card, and the turn advances once; success lowers the marker duration by 6 s; critical success deletes the marker (token un-hidden by Task 3's path); failure leaves it; a second `updateCombat` for the same turn does nothing; a marker without `dc` skips the turn with a GM note and no save; a non-imprisoned combatant is untouched; a defeated imprisoned combatant is not rolled for.
-- [ ] **Step 2: Run** `npx vitest run tests/imprison-turn.test.mjs tests/dungeon-combat-imprison-turn.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the pure outcome function and the hook step (find the marker by `REMOVED_FROM_PLAY_FLAG` with `dc`, roll through `rollSaveWithReactions`, update the effect's remaining duration or delete it, post the card, `combat.nextTurn()`).
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-auto-play*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1855: skip an imprisoned creature's turn and roll its save`.
+- [x] **Step 1: Write failing tests:** `imprisonTurnOutcome` for all four degrees and the 60/6/3 s boundaries; with fake combat: an imprisoned NPC and an imprisoned PC combatant both get one Will save at the marker's DC, one chat card, and the turn advances once; success lowers the marker duration by 6 s; critical success deletes the marker (token un-hidden by Task 3's path); failure leaves it; a second `updateCombat` for the same turn does nothing; a marker without `dc` skips the turn with a GM note and no save; a non-imprisoned combatant is untouched; a defeated imprisoned combatant is not rolled for.
+- [x] **Step 2: Run** `npx vitest run tests/imprison-turn.test.mjs tests/dungeon-combat-imprison-turn.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the pure outcome function and the hook step (find the marker by `REMOVED_FROM_PLAY_FLAG` with `dc`, roll through `rollSaveWithReactions`, update the effect's remaining duration or delete it, post the card, `combat.nextTurn()`).
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-auto-play*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1855: skip an imprisoned creature's turn and roll its save`.
 
 ### Task 3: The return and release
 

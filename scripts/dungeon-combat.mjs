@@ -324,6 +324,7 @@ import {
   runJunction,
 } from "./kinetic-state.mjs";
 import { canSpendMythic, gainMythic, mythicPoints, spendMythic } from "./mythic-points.mjs";
+import { ROUND_SECONDS, durationSecondsOf, imprisonTurnOutcome, shortenedDuration } from "./imprison-turn.mjs";
 import { REMOVED_FROM_PLAY_FLAG, applyApproximate, resolveFeatDC, restoreFromPlay, runSequence, sequenceRequirementsHold } from "./feat-action-sequences.mjs";
 import {
   ANTAGONIZE_FEAT_SLUG,
@@ -27602,6 +27603,67 @@ const removedFromPlayDeps = {
       .map((e) => ({ id: e.id, flag: e.flags[MODULE_ID][REMOVED_FROM_PLAY_FLAG] })),
   deleteMarkers: (actor, ids) => actor.deleteEmbeddedDocuments("Item", ids),
 };
+
+/** #1855: an imprisoned creature's turn (Imprison Foe). Its turn is skipped:
+ * the end-of-turn Will save runs for it at the DC stored on its removed-from-
+ * play marker, one chat card reports it, the outcome shortens or ends the
+ * marker (ending it returns the token through the deleteItem hook), and the
+ * turn advances. Active GM only; guarded so a repeated updateCombat for the
+ * same turn does nothing more. A marker without a stored DC (made before
+ * #1855) skips the turn without a save and says so. Resolves true when the
+ * turn was skipped (or already had been); never throws. */
+export async function runImprisonedTurnStart(combat) {
+  if (!isActiveGmClient()) return false;
+  const combatant = combat?.combatant;
+  if (!combatant?.actor || combatant.isDefeated) return false;
+  let skipped = false;
+  try {
+    const effect = Array.from(combatant.actor.itemTypes?.effect ?? []).find((e) => e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG]);
+    if (!effect) return false;
+    const key = { combatantId: combatant.id, round: combat.round, turn: combat.turn };
+    const handled = combat.getFlag?.(MODULE_ID, "imprisonTurnHandled");
+    if (handled && handled.combatantId === key.combatantId && handled.round === key.round && handled.turn === key.turn) return true;
+    await combat.setFlag?.(MODULE_ID, "imprisonTurnHandled", key);
+    skipped = true;
+    const flag = effect.flags[MODULE_ID][REMOVED_FROM_PLAY_FLAG];
+    const esc = (v) => foundry.utils?.escapeHTML?.(String(v)) ?? String(v);
+    const name = esc(combatant.name);
+    let line;
+    if (!Number.isFinite(flag.dc)) {
+      line = `${name} is imprisoned and its turn is skipped. The end-of-turn Will save is unavailable (this imprisonment predates the stored save DC): the GM can end the effect by hand.`;
+    } else {
+      const imprisoner = combatantById(combat, flag.imprisonerId) ?? combatant;
+      const outcome = await rollSaveWithReactions(combat, imprisoner, combatant, "will", flag.dc, {});
+      const total = durationSecondsOf(effect.system?.duration);
+      const remaining = Number.isFinite(effect.remainingDuration?.remaining) ? effect.remainingDuration.remaining : (total ?? NaN);
+      const result = imprisonTurnOutcome(outcome, remaining);
+      let effectText = "the imprisonment is unchanged";
+      if (!outcome) effectText = "the save gave no result, so the imprisonment is unchanged";
+      else if (result.action === "end") {
+        await combatant.actor.deleteEmbeddedDocuments("Item", [effect.id]);
+        effectText = "the imprisonment ends and it returns";
+      } else if (result.action === "shorten") {
+        const shorter = shortenedDuration(effect.system?.duration, ROUND_SECONDS);
+        if (shorter) {
+          await effect.update({ "system.duration": shorter });
+          effectText = `the imprisonment is shortened by 1 round (${result.remainingSeconds} seconds left)`;
+        }
+      }
+      line = `${name} is imprisoned and its turn is skipped. End-of-turn Will save vs DC ${flag.dc}: ${esc(outcome ?? "no result")}; ${effectText}.`;
+    }
+    await ChatMessage.create({ content: `<p>${line}</p>` });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1855: imprisoned turn failed:`, err?.message);
+  }
+  if (skipped) {
+    try {
+      await combat.nextTurn();
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1855: advancing past an imprisoned turn failed:`, err?.message);
+    }
+  }
+  return skipped;
+}
 
 /** #1118: hook target for `deleteItem`: a removeFromPlay marker effect that
  * expired, was removed by hand, or was cleaned up at combat end shows its
