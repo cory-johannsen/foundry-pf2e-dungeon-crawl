@@ -572,6 +572,31 @@ export async function applyApproximate({ approximate, target, source, deps, dc =
   return { applied, note: notes.join("\n"), text: texts.join(", ") };
 }
 
+/** #1855: before the token is shown, put it on the space it occupied when it
+ * was removed (`flag.space`), or the nearest free one (`deps.placeFree`, which
+ * reports `{ moved, note? }`). A marker without a recorded space returns the
+ * token in place and whispers a GM note. Never throws: the token is shown
+ * whatever happens here. */
+async function returnToSpace(token, flag, deps) {
+  let note = null;
+  try {
+    if (flag?.space && Number.isFinite(flag.space.x) && Number.isFinite(flag.space.y) && typeof deps.placeFree === "function") {
+      note = (await deps.placeFree(token, flag.space))?.note ?? null;
+    } else if (!flag?.space) {
+      note = `${token?.name ?? "A creature"} returns in place: the space it occupied was not recorded.`;
+    }
+  } catch (err) {
+    console.error(`#1855: placing a returning creature failed: ${errText(err)}`);
+  }
+  if (note && typeof deps.whisper === "function") {
+    try {
+      await deps.whisper(note);
+    } catch {
+      // a lost whisper never blocks the return
+    }
+  }
+}
+
 /**
  * Shows a removed creature's token again. `opts.markers` is the list of
  * marker flags (`{ restoreHidden, tokenUuid }`) to restore from -- the
@@ -579,7 +604,8 @@ export async function applyApproximate({ approximate, target, source, deps, dc =
  * `deps.markers(subject)` lists `{ id, flag }` and `deps.deleteMarkers(subject,
  * ids)` removes them afterwards. A token that was already hidden before the
  * removal (`restoreHidden`) stays hidden. Idempotent (a visible token is not
- * written again) and never throws: a failure is logged and reported as
+ * written again; #1855: it is first put back on its recorded space, or the
+ * nearest free one) and never throws: a failure is logged and reported as
  * `false`. Resolves true when a token was shown.
  */
 export async function restoreFromPlay(subject, deps, { markers = null } = {}) {
@@ -589,6 +615,7 @@ export async function restoreFromPlay(subject, deps, { markers = null } = {}) {
     for (const { flag } of entries) {
       const token = await deps.tokenOf(subject, flag);
       if (token && flag?.restoreHidden !== true && token.hidden === true) {
+        await returnToSpace(token, flag, deps);
         await token.update({ hidden: false });
         restored = true;
       }

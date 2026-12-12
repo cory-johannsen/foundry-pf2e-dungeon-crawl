@@ -230,7 +230,7 @@ import {
   hasLineOfSight as sightLineClear,
   wallBlocksMovement,
 } from "./pathfinding.mjs";
-import { footprint, overlaps } from "./placement.mjs";
+import { footprint, overlaps, freeSpot } from "./placement.mjs";
 import { readPacingSetting, walkTokenThroughSteps } from "./token-walk.mjs";
 import { createZone, findZones, removeZone, withZoneTargetToggle } from "./prose-zones.mjs";
 import { executeEntanglingRune, onRuneEvent, removeRune, freeRuneHeld, interactRemoveRune, handleRuneRemoveRequest, runeCardHtml, runeCardFlags, bindRuneCard, RUNE_MARKER } from "./trigger-rune.mjs"; // #1611
@@ -27602,7 +27602,40 @@ const removedFromPlayDeps = {
       .filter((e) => e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG])
       .map((e) => ({ id: e.id, flag: e.flags[MODULE_ID][REMOVED_FROM_PLAY_FLAG] })),
   deleteMarkers: (actor, ids) => actor.deleteEmbeddedDocuments("Item", ids),
+  // #1855: a returning creature goes back to the space it occupied, or the nearest free one by footprint.
+  placeFree: (token, space) => placeReturningToken(token, space),
+  whisper: (text) => whisperGmContent(`<p>${foundry.utils?.escapeHTML?.(String(text)) ?? String(text)}</p>`),
 };
+
+/** #1855: the cells every OTHER visible token on `token`'s scene covers. */
+function otherVisibleTokenFootprints(token, gridSize) {
+  return Array.from(token.parent?.tokens ?? [])
+    .filter((t) => t && t.id !== token.id && t.hidden !== true)
+    .map((t) => footprint(t, gridSize));
+}
+
+/** #1855: puts `token` on `space` ({ x, y } pixels) when that footprint is
+ * free of other visible tokens, else on the nearest free footprint (rings,
+ * placement.mjs's freeSpot), inside the scene. Moves with `{ teleport: true }`
+ * (a scripted placement, #141). Returns `{ moved, note? }`; with no free
+ * footprint the token stays where it is. */
+export async function placeReturningToken(token, space) {
+  const gridSize = token.parent?.grid?.size ?? 100;
+  const mine = footprint(token, gridSize);
+  const wanted = { gx: Math.round(space.x / gridSize), gy: Math.round(space.y / gridSize), gw: mine.gw, gh: mine.gh };
+  const occupied = otherVisibleTokenFootprints(token, gridSize);
+  const rect = token.parent?.dimensions?.sceneRect;
+  const inScene = (spot) =>
+    !rect || (spot.gx * gridSize >= rect.x && spot.gy * gridSize >= rect.y && (spot.gx + spot.gw) * gridSize <= rect.x + rect.width && (spot.gy + spot.gh) * gridSize <= rect.y + rect.height);
+  const free = (spot) => inScene(spot) && !occupied.some((o) => overlaps(spot, o));
+  let destination = free(wanted) ? wanted : null;
+  const filled = !destination;
+  if (!destination) destination = freeSpot({ occupied, gx: wanted.gx, gy: wanted.gy, gw: wanted.gw, gh: wanted.gh, accept: inScene });
+  if (!destination) return { moved: false, note: `${token.name ?? "A creature"} returns in place: its original space is filled and there is no free space nearby. Move it by hand.` };
+  if (destination.gx === mine.gx && destination.gy === mine.gy) return { moved: false };
+  await token.update({ x: destination.gx * gridSize, y: destination.gy * gridSize }, { teleport: true });
+  return { moved: true, ...(filled ? { note: `${token.name ?? "A creature"} returns to the nearest free space: its original space is now filled.` } : {}) };
+}
 
 /** #1855: an imprisoned creature's turn (Imprison Foe). Its turn is skipped:
  * the end-of-turn Will save runs for it at the DC stored on its removed-from-

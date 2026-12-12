@@ -79,11 +79,11 @@
 **Interfaces:**
 - Produces: `deps.placeFree(token, space): Promise<{ moved: boolean, note?: string }>`; with no recorded `space` the token returns in place and `restoreFromPlay` whispers a GM note.
 
-- [ ] **Step 1: Write failing tests:** a free original space: token un-hidden in place; occupied by another token: moved to the nearest free cell by footprint (a 2x2 target gets a 2x2 gap); no recorded space: returns in place with a note; a manual marker delete, duration expiry and combat end all restore once (idempotent); a token already hidden before imprisonment stays hidden (existing rule).
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-imprison-return.test.mjs tests/feat-action-sequence-approximate.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** `placeFree` and the `restoreFromPlay` hook-up.
-- [ ] **Step 4: Run** `npx vitest run`. Fix only failures this change causes. Expected: PASS.
-- [ ] **Step 5:** Fetch `origin/main`; bump `module.json` (patch, `download` URL); commit `#1855: Imprison Foe full mechanics (vX.Y.Z)`; merge with `Refs #1855`, no closing keyword.
+- [x] **Step 1: Write failing tests:** a free original space: token un-hidden in place; occupied by another token: moved to the nearest free cell by footprint (a 2x2 target gets a 2x2 gap); no recorded space: returns in place with a note; a manual marker delete, duration expiry and combat end all restore once (idempotent); a token already hidden before imprisonment stays hidden (existing rule).
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-imprison-return.test.mjs tests/feat-action-sequence-approximate.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** `placeFree` and the `restoreFromPlay` hook-up.
+- [x] **Step 4: Run** `npx vitest run`. Fix only failures this change causes. Expected: PASS.
+- [x] **Step 5:** Fetch `origin/main`; bump `module.json` (patch, `download` URL); commit `#1855: Imprison Foe full mechanics (vX.Y.Z)`; merge with `Refs #1855`, no closing keyword.
 
 ### Gate
 

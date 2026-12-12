@@ -138,6 +138,32 @@ describe("restoreFromPlay", () => {
     expect(token.update).not.toHaveBeenCalled();
   });
 
+  it("with a recorded space it asks deps.placeFree to put the token there before showing it (#1855)", async () => {
+    const order = [];
+    const token = { hidden: true, update: vi.fn(async (p) => { order.push("show"); Object.assign(token, p); }) };
+    const deps = { tokenOf: async () => token, placeFree: vi.fn(async () => { order.push("place"); return { moved: true, note: "the original space was filled" }; }), whisper: vi.fn(async () => {}) };
+    const flag = { ...flagFor(false), space: { x: 200, y: 300 } };
+    expect(await restoreFromPlay("subject", deps, { markers: [flag] })).toBe(true);
+    expect(deps.placeFree).toHaveBeenCalledWith(token, { x: 200, y: 300 });
+    expect(order).toEqual(["place", "show"]);
+    expect(deps.whisper.mock.calls[0][0]).toMatch(/original space was filled/);
+  });
+
+  it("without a recorded space it returns in place and whispers a note (#1855)", async () => {
+    const token = { hidden: true, update: vi.fn(async (p) => Object.assign(token, p)) };
+    const deps = { tokenOf: async () => token, placeFree: vi.fn(), whisper: vi.fn(async () => {}) };
+    expect(await restoreFromPlay("subject", deps, { markers: [flagFor(false)] })).toBe(true);
+    expect(deps.placeFree).not.toHaveBeenCalled();
+    expect(deps.whisper.mock.calls[0][0]).toMatch(/not recorded/i);
+  });
+
+  it("a placement failure still shows the token (#1855)", async () => {
+    const token = { hidden: true, update: vi.fn(async (p) => Object.assign(token, p)) };
+    const deps = { tokenOf: async () => token, placeFree: vi.fn(async () => { throw new Error("no"); }), whisper: vi.fn(async () => {}) };
+    expect(await restoreFromPlay("subject", deps, { markers: [{ ...flagFor(false), space: { x: 1, y: 1 } }] })).toBe(true);
+    expect(token.hidden).toBe(false);
+  });
+
   it("a token that was already hidden before stays hidden", async () => {
     const token = { hidden: true, update: vi.fn(async (p) => Object.assign(token, p)) };
     const deps = { tokenOf: async () => token };
