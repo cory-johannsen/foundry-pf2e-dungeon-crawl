@@ -263,6 +263,20 @@ export const GUNSLINGER_FEATS = new Map([
       reviewer: "#1390 worker, read against pf2e 8.7.2 warning-shot",
     },
   ],
+  // #1878: Cover Fire -- a firearm or crossbow Strike after the target decides whether to duck (cover-fire.mjs).
+  [
+    "cover-fire",
+    {
+      kind: "coverFire",
+      verifiedText: [
+        "Make a firearm or crossbow Strike; the target must decide before you roll your attack whether it will duck out of the way.",
+        "If the target ducks, it gains a +2 circumstance bonus to AC against your attack, or a +4 circumstance bonus to AC if it has cover.",
+        "It also takes a -2 circumstance penalty to ranged attack rolls until the end of its next turn.",
+        "If the target chooses not to duck, you gain a +1 circumstance bonus to your attack roll for that Strike.",
+      ],
+      reviewer: "#1878 planner, read against pf2e 8.7.2 cover-fire",
+    },
+  ],
   // #1877: Pistol Twirl -- a Feint from the required weapon's first range increment, with the Off-Guard widened to
   // melee and ranged attacks (feint-off-guard-effect.mjs, `attacks: "any"`). Paired Shots (#2276) and Ostentatious
   // Reload (#2277), cut from the same ticket, are not modelled and stay unoffered (the audit lists them as unmodelled).

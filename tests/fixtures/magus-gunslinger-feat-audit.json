@@ -2,9 +2,9 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "magus-gunslinger",
  "counts": {
-  "override": 14,
+  "override": 15,
   "partial": 34,
-  "unsupported": 38,
+  "unsupported": 37,
   "noMechanicalOutcome": 2
  },
  "entries": [
@@ -44,6 +44,27 @@
    "description": "<p><strong>Requirements</strong> Your last action was a successful Spellstrike, and the spell you cast dealt energy damage (acid, cold, electricity, fire, force, sonic, vitality, or void).</p><hr /><p>Magical energy spills out to extend beyond the creature you struck. The flowing energy forms a ray with a range of 120 feet originating from the creature you damaged. You can't target any of the creatures you damaged with your Spellstrike with the ray. Make a spell attack against the new target's AC, at the same multiple attack penalty as the Strike. On a hit, the target of the ray takes 1d4 damage per spell rank of the spell you used for Spellstrike, or 1d8 damage per rank if you cast the spell from a spell slot. The ray uses the same damage type as the spell dealt (choose one if it dealt more than one type of damage). This ray has the attack trait, the tradition trait of the original spell, and the trait matching the damage type.</p>",
    "outcome": "override",
    "shape": "spellstrike:cascadingRay",
+   "reason": null
+  },
+  {
+   "name": "Cover Fire",
+   "slug": "cover-fire",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "round",
+    "value": 1
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirements</strong> You're wielding a loaded firearm or crossbow.</p>\n<hr />\n<p>You lay down suppressive fire to protect allies by forcing foes to take cover from your wild attacks. Make a firearm or crossbow Strike; the target must decide before you roll your attack whether it will duck out of the way. If the target ducks, it gains a +2 circumstance bonus to AC against your attack, or a +4 circumstance bonus to AC if it has cover. It also takes a -2 circumstance penalty to ranged attack rolls until the end of its next turn. If the target chooses not to duck, you gain a +1 circumstance bonus to your attack roll for that Strike.</p>",
+   "outcome": "override",
+   "shape": "gunslinger:coverFire",
    "reason": null
   },
   {
@@ -1004,26 +1025,6 @@
    "description": "<p>You've learned how to make a quick descent with a sudden stop—directly on an enemy. You intentionally fall onto an enemy within 10 feet of you horizontally and can accurately target them from up to a height equal to 5 feet times your level. You take damage as normal; the enemy must attempt a @Check[reflex|against:class] save against your class DC with the following results, instead of the usual rules for falling on a creature. If an ability reduces the amount of damage you take from falling, the enemy's damage is based on the damage you would have taken before that reduction. In addition, if you have a means of controlling your descent, such as holding onto a rope or sliding down an adjacent wall, you do not land @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone} even if you take damage from the fall.</p><hr /><p><strong>Critical Success</strong> The enemy takes no damage.</p>\n<p><strong>Success</strong> The enemy takes bludgeoning damage equal to one-quarter the falling damage you took.</p>\n<p><strong>Failure</strong> The creature takes bludgeoning damage equal to half the falling damage you took and is knocked prone.</p>\n<p><strong>Critical Failure</strong> The creature takes the same amount of bludgeoning damage you took from the fall, is knocked prone, and is @UUID[Compendium.pf2e.conditionitems.Item.dfCMdR4wnpbYNTix]{Stunned 1}.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
-  },
-  {
-   "name": "Cover Fire",
-   "slug": "cover-fire",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "gunslinger"
-   ],
-   "frequency": {
-    "max": 1,
-    "per": "round",
-    "value": 1
-   },
-   "selfEffect": null,
-   "description": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirements</strong> You're wielding a loaded firearm or crossbow.</p>\n<hr />\n<p>You lay down suppressive fire to protect allies by forcing foes to take cover from your wild attacks. Make a firearm or crossbow Strike; the target must decide before you roll your attack whether it will duck out of the way. If the target ducks, it gains a +2 circumstance bonus to AC against your attack, or a +4 circumstance bonus to AC if it has cover. It also takes a -2 circumstance penalty to ranged attack rolls until the end of its next turn. If the target chooses not to duck, you gain a +1 circumstance bonus to your attack roll for that Strike.</p>",
-   "outcome": "unsupported",
-   "reason": "has a frequency"
   },
   {
    "name": "Covered Reload",
