@@ -23261,10 +23261,15 @@ function agentSelfEffectSource(combatant, item, effect, target = combatant) {
   const tokenUuid = combatant.token?.uuid ?? null;
   const effectTraits = CONFIG.PF2E?.effectTraits ?? {};
   const traits = (item.system.traits?.value ?? []).filter((t) => t in effectTraits);
+  // #1762: PF2e counts a turn-start/turn-end expiry from `system.start.initiative`, which the system fills from the
+  // target's own combatant. A copy made on another creature must count from the ORIGIN's turn (the acting NPC's),
+  // so its initiative goes in with the world time, as for an effect a combatant applies.
+  const initiative = Number.isFinite(combatant.initiative) ? combatant.initiative : null;
   return foundry.utils.mergeObject(effect.toObject(), {
     _id: null,
     flags: { [MODULE_ID]: { agentSelfEffect: true } },
     system: {
+      ...(initiative === null ? {} : { start: { value: globalThis.game?.time?.worldTime ?? 0, initiative } }),
       context: {
         origin: {
           actor: actor.uuid,

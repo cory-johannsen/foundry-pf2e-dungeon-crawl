@@ -169,6 +169,29 @@ describe("Scraping Clamor reaches every creature within 30 ft", () => {
     expect(docs[0].system.context.target.actor).toBe("Actor.foe");
     expect(item.toMessage).toHaveBeenCalledTimes(1);
   });
+  it("every copy counts its turn-start expiry from the NPC's turn: start.initiative is the NPC's (#1762)", async () => {
+    const item = realItem();
+    const ally = member("ally", 3, 1);
+    const foe = member("foe", 1, 4, { disposition: 1 });
+    const { npc, combat } = setup(item, { allies: [ally], foes: [foe] });
+    npc.initiative = 18;
+    foe.initiative = 25;
+    ally.initiative = 9;
+    await run(combat, npc, item);
+    for (const c of [npc, ally, foe]) {
+      const [[, docs]] = c.actor.createEmbeddedDocuments.mock.calls;
+      expect(docs[0].system.start, c.id).toEqual({ value: globalThis.game.time.worldTime, initiative: 18 });
+    }
+  });
+  it("an NPC with no rolled initiative leaves the copy's start to the system", async () => {
+    const item = realItem();
+    const foe = member("foe", 1, 4, { disposition: 1 });
+    const { npc, combat } = setup(item, { foes: [foe] });
+    npc.initiative = null;
+    await run(combat, npc, item);
+    const [[, docs]] = foe.actor.createEmbeddedDocuments.mock.calls;
+    expect(docs[0].system.start).toBeUndefined();
+  });
   it("a foe that is defeated, unconscious or dying, or that cannot hear, is not given it", async () => {
     const item = realItem();
     const deaf = member("deaf", 3, 1, { disposition: 1, conditions: [{ slug: "deafened" }] });
