@@ -121,3 +121,29 @@ describe('effects, temp HP and flat heals', () => {
     expect(m.deps.createEffect).not.toHaveBeenCalled();
   });
 });
+
+// #2033: Feed on Sorrow heals 10 per qualifying enemy, to a maximum of 40.
+describe('Feed on Sorrow', () => {
+  const sorrow = entryOf('Feed on Sorrow');
+  it('heals 10 for one, 40 for four and for five (the cap), passing the number string to heal', async () => {
+    for (const [count, formula] of [[1, '10'], [2, '20'], [4, '40'], [5, '40'], [9, '40']]) {
+      const m = make({ healed: Number(formula) });
+      const r = await applyNearbyCreature({ ...m.ctx(sorrow), count }, m.deps);
+      expect(m.deps.heal, String(count)).toHaveBeenCalledWith(formula);
+      expect(r, String(count)).toMatchObject({ performed: true, healed: Number(formula), tone: 'success' });
+      expect(r.target).toBeUndefined();
+    }
+  });
+  it('a count of 0 (or none) heals nothing and spends nothing', async () => {
+    for (const count of [0, undefined]) {
+      const m = make();
+      expect(await applyNearbyCreature({ ...m.ctx(sorrow), count }, m.deps)).toEqual({ performed: false });
+      expect(m.deps.heal).not.toHaveBeenCalled();
+    }
+  });
+  it('spends nothing when the heal itself does nothing', async () => {
+    const m = make();
+    m.deps.heal.mockResolvedValue({ performed: false });
+    expect(await applyNearbyCreature({ ...m.ctx(sorrow), count: 3 }, m.deps)).toEqual({ performed: false });
+  });
+});

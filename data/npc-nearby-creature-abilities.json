@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#1687: reviewed nearby-creature ability variants (the five abilities of tests/fixtures/npc-nearby-slice.json, pf2e 8.7.2). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. requirements are creatureNear predicates evaluated by scripts/npc-nearby-creature.mjs; cost 0 is a free action. Frequency is the item's own. The items left out and why are LEFT_OUT in scripts/npc-nearby-creature.mjs.",
+  "note": "#1687: reviewed nearby-creature ability variants (the five abilities of tests/fixtures/npc-nearby-slice.json, and #2033's Feed on Sorrow; pf2e 8.7.2). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. requirements are creatureNear predicates evaluated by scripts/npc-nearby-creature.mjs; cost 0 is a free action. Frequency is the item's own. The items left out and why are LEFT_OUT in scripts/npc-nearby-creature.mjs.",
   "entries": [
     {
       "key": "nearby-creature|feed-on-despair",
@@ -143,6 +143,44 @@
         "name": "Siphon Blood",
         "cost": 2,
         "descriptionHash": "16b06b589a1d85"
+      }
+    },
+    {
+      "key": "nearby-creature|feed-on-sorrow",
+      "name": "Feed on Sorrow",
+      "descriptionHash": "0dc7ea0fa9a639",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "creatureNear",
+          "within": 30,
+          "relation": "enemy",
+          "filter": {
+            "states": [
+              "confused",
+              "doomed",
+              "dying",
+              "enfeebled",
+              "fatigued",
+              "frightened",
+              "sickened",
+              "slowed",
+              "stunned",
+              "stupefied",
+              "wounded"
+            ]
+          }
+        }
+      ],
+      "healPerMatch": {
+        "amount": 10,
+        "max": 40
+      },
+      "reviewer": "#2033 worker, read against the real pf2e 8.7.2 pack items (~/pf2e-data pathfinder-bestiary-3/popobawa and stolen-fate-bestiary/book-1-the-choosing/ndede; both Feed on Sorrow items hash to 0dc7ea0fa9a639): 1 action, concentrate/healing/occult/vitality, once per round (the item's own frequency, max 1 per round); regains 10 Hit Points for each enemy within a 30 foot emanation that has one of eleven conditions (Confused, Doomed, Dying, Enfeebled, Fatigued, Frightened, Sickened, Slowed, Stunned, Stupefied, Wounded), to a maximum of 40 Hit Points. All eleven slugs exist in the pf2e conditions pack. Each enemy counts once however many listed conditions it has; the heal is min(40, 10 x count) as vitality healing, clamped at maximum HP by the self-heal path.",
+      "fixture": {
+        "name": "Feed on Sorrow",
+        "cost": 1,
+        "descriptionHash": "0dc7ea0fa9a639"
       }
     }
   ]

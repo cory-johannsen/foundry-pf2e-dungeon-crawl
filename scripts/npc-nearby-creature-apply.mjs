@@ -12,6 +12,7 @@ const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
 /**
  * `ctx`: { combatant, item, entry, hit, target } (`hit.matchedBy` is 'trait' | 'name' | null; `target` is the
  * picked creature's combatant, only for entries with a rider). `deps`:
+ * `ctx.count` (#2033) is the live number of matching creatures, for an entry with `healPerMatch`.
  *  heal(formula) -> { performed, healed }; rollSave(target, descriptor) -> outcome | null;
  *  rollDamage(formula, damageType) -> roll; applyBasicSave(roll, outcome, target);
  *  raiseCondition(actor, slug, value) -> { applied }; createEffect(uuid) -> boolean; grantTempHp(actor, amount).
@@ -36,6 +37,17 @@ export async function applyNearbyCreature(ctx, deps) {
 
   if (entry.healFormula) {
     const result = await deps.heal(entry.healFormula);
+    if (!result?.performed) return { performed: false };
+    healed = result.healed ?? 0;
+    done = true;
+    parts.push(`regains ${healed} HP`);
+  }
+
+  if (entry.healPerMatch) {
+    // #2033: `amount` per matching creature up to `max`; nothing matching heals nothing and spends nothing
+    const count = Number.isInteger(ctx.count) ? ctx.count : 0;
+    if (count < 1) return { performed: false };
+    const result = await deps.heal(String(Math.min(entry.healPerMatch.max, entry.healPerMatch.amount * count)));
     if (!result?.performed) return { performed: false };
     healed = result.healed ?? 0;
     done = true;

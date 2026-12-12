@@ -15,12 +15,11 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 /** The reserved `states` slug that asks the caller's `underFearEffect`. */
 export const FEAR_EFFECT_STATE = "fear-effect";
 
-/** Items deliberately never offered, with why. Feed on Sorrow is re-pointed by Task 5. */
+/** Items deliberately never offered, with why. Feed on Sorrow (#2033) is built, so it is not here. */
 export const LEFT_OUT = Object.freeze([
   { name: "Consume Confusion", reason: "it extends another creature's Confused duration, which the module cannot adjust on a condition it does not own" },
   { name: "Feed on Magic", reason: "a spell-cast interception on the target, and 'a creature who can cast spells' has no definition in the module" },
   { name: "Siphon Blood (Junth Rundel)", reason: "it needs a blood siphon attached to a target, an item state the module lacks" },
-  { name: "Feed on Sorrow", reason: "it heals 10 per enemy with a listed condition within a 30 foot emanation, a per-creature count that is a different shape from a single nearby creature" },
 ]);
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -183,7 +182,7 @@ function riderProblems(r) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "requirements", "turnStartOnly", "healFormula", "rider", "effectUuid", "tempHp", "tempHpFromEffect", "gmNote", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "requirements", "turnStartOnly", "healFormula", "healPerMatch", "rider", "effectUuid", "tempHp", "tempHpFromEffect", "gmNote", "reviewer", "fixture"], "entry", p);
   if (!/^nearby-creature\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be nearby-creature|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -192,13 +191,24 @@ function entryProblems(e) {
   else e.requirements.forEach((r, i) => p.push(...requirementProblems(r).map((m) => `requirements[${i}]: ${m}`)));
   if (e.turnStartOnly !== undefined && e.turnStartOnly !== true) p.push("turnStartOnly must be true");
   if (e.healFormula !== undefined && !HEAL_RE.test(String(e.healFormula))) p.push("healFormula must be a number or dice formula");
+  if (e.healPerMatch !== undefined) {
+    // #2033: heal `amount` per qualifying creature, to a total of `max`
+    const h = e.healPerMatch;
+    if (e.healFormula !== undefined) p.push("healPerMatch is exclusive with healFormula");
+    if (!isObj(h)) p.push("healPerMatch must be { amount, max }");
+    else {
+      noExtra(h, ["amount", "max"], "healPerMatch", p);
+      if (!posInt(h.amount)) p.push("healPerMatch.amount must be a positive integer");
+      if (!posInt(h.max) || (posInt(h.amount) && h.max < h.amount)) p.push("healPerMatch.max must be a positive integer >= amount");
+    }
+  }
   if (e.rider !== undefined) p.push(...riderProblems(e.rider));
   if (e.effectUuid !== undefined && !(typeof e.effectUuid === "string" && LINKED_EFFECT_UUID_RE.test(e.effectUuid))) p.push("effectUuid must be a bestiary-effects item UUID");
   if (e.tempHp !== undefined && !posInt(e.tempHp)) p.push("tempHp must be a positive integer");
   if (e.tempHpFromEffect !== undefined && typeof e.tempHpFromEffect !== "boolean") p.push("tempHpFromEffect must be a boolean");
   if (e.gmNote !== undefined && !isStr(e.gmNote)) p.push("gmNote must be a non-empty string");
   if (!isStr(e.reviewer)) p.push("reviewer required");
-  if (e.healFormula === undefined && e.rider === undefined && e.effectUuid === undefined && e.tempHp === undefined) p.push("entry must have a healFormula, rider, effectUuid or tempHp");
+  if (e.healFormula === undefined && e.healPerMatch === undefined && e.rider === undefined && e.effectUuid === undefined && e.tempHp === undefined) p.push("entry must have a healFormula, healPerMatch, rider, effectUuid or tempHp");
   const f = e.fixture;
   if (!isObj(f) || f.name !== e.name || f.cost !== e.cost || f.descriptionHash !== e.descriptionHash) p.push("fixture must be { name, cost, descriptionHash } equal to the entry's own");
   return p;
@@ -262,11 +272,15 @@ export function matchNearbyEntry(entries, item) {
   return entries.find((e) => e.name === item.name && e.descriptionHash === hash) ?? null;
 }
 
-/** One line telling the reasoning model what `entry` does for `hit` (the nearest matching creature). */
-export function describeNearbyEntry(entry, name, hit) {
+/** One line telling the reasoning model what `entry` does for `hit` (the nearest matching creature); `count` is the live number of matches (#2033). */
+export function describeNearbyEntry(entry, name, hit, count = 0) {
   const who = hit?.name ?? hit?.id;
   const parts = [];
   if (entry.healFormula) parts.push(`regains ${entry.healFormula} HP`);
+  if (entry.healPerMatch) {
+    const { amount, max } = entry.healPerMatch;
+    parts.push(`regains ${amount} HP per enemy with a listed condition (${count} now, ${Math.min(max, amount * count)} HP)`);
+  }
   if (entry.tempHp) parts.push(`${entry.tempHp} temporary HP`);
   if (entry.effectUuid) parts.push("gains its effect");
   const r = entry.rider;
