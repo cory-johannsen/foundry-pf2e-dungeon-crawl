@@ -97,7 +97,10 @@ describe('parseSelfAbility -- linkedEffectSelf (#934)', () => {
   });
 
   it("excludes a link to a character's effect (the ragewight's Rage -> the barbarian's Effect: Rage)", () => {
-    expect(parseSelfAbility(real('Ragewight (3-4)', 'Rage'))).toBeNull();
+    // #1668: 8.7.2's row has a selfEffect instead of the text link, so rebuild the 8.5.0 form (a link in the text) from the real row.
+    const item = real('Ragewight (3-4)', 'Rage');
+    const linked = { ...item, system: { ...item.system, selfEffect: null, description: { value: `${item.system.description.value}\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>` } } };
+    expect(parseSelfAbility(linked)).toBeNull();
   });
 
   it('excludes prose that also Strikes (Defensive Slam: "Strikes once and gains")', () => {

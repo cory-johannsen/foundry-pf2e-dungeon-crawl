@@ -34,9 +34,12 @@
       ]
      },
      "frequency": null,
-     "selfEffect": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Rage"
+     },
      "description": {
-      "value": "<p><strong>Requirements</strong> Bolar isn't fatigued or raging</p>\n<hr />\n<p><strong>Effect</strong> Bolar gains 3 temporary Hit Points that last until the rage ends. While raging, he deals 2 additional damage with melee attacks and takes a -1 penalty to AC. The rage lasts for 1 minute, until there are no enemies Bolar can perceive, or until Bolar falls unconscious.</p>\n<p>Once the rage ends, Bolar can't Rage again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+      "value": "<p><strong>Requirements</strong> Bolar isn't @UUID[Compendium.pf2e.conditionitems.Item.Fatigued] or raging</p><hr /><p><strong>Effect</strong> Bolar gains 3 temporary Hit Points that last until the rage ends. While raging, he deals 2 additional damage with melee attacks and takes a -1 penalty to AC. The rage lasts for 1 minute, until there are no enemies Bolar can perceive, or until Bolar falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious].</p>\n<p>Once the rage ends, Bolar can't Rage again for 1 minute.</p>"
      },
      "rules": [
       {
@@ -108,9 +111,12 @@
       "value": []
      },
      "frequency": null,
-     "selfEffect": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Rage"
+     },
      "description": {
-      "value": "<p><strong>Requirements</strong> Grace isn't @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging</p>\n<hr />\n<p><strong>Effect</strong> Grace unleashes her inner fury. She gains 20 temporary Hit Points that last until her Celestial Rage ends and she casts one divine innate spell or focus spell she knows. While raging, she gains weakness to unholy 10, gains a +10-foot status bonus to her Speed, and takes a -1 penalty to AC. She can't use actions with the concentrate trait unless they also have the rage trait. This Celestial Rage lasts for 1 minute, until there are no enemies Grace can perceive, or until she falls @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious}, whichever comes first. When the Celestial Rage ends, Grace can't use Celestial Rage again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Celestial Rage}</p>"
+      "value": "<p><strong>Requirements</strong> Grace isn't @UUID[Compendium.pf2e.conditionitems.Item.Fatigued] or raging</p><hr /><p><strong>Effect</strong> Grace unleashes her inner fury. She gains 20 temporary Hit Points that last until her Celestial Rage ends and she casts one divine innate spell or focus spell she knows. While raging, she gains weakness to unholy 10, gains a +10-foot status bonus to her Speed, and takes a -1 penalty to AC. She can't use actions with the concentrate trait unless they also have the rage trait. This Celestial Rage lasts for 1 minute, until there are no enemies Grace can perceive, or until she falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious], whichever comes first. When the Celestial Rage ends, Grace can't use Celestial Rage again for 1 minute.</p>"
      },
      "rules": [
       {
@@ -182,9 +188,12 @@
       ]
      },
      "frequency": null,
-     "selfEffect": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Rage"
+     },
      "description": {
-      "value": "<p>The corrupted retainer begins to rage and gains 5 temporary Hit Points. The rage lasts for 1 minute or until they fall unconscious, whichever happens first. While raging, the corrupted retainer deals 2 additional damage with melee weapons, has a -1 penalty to AC, and cannot use actions that have the concentrate trait unless those actions also have the rage trait. The corrupted retainer can still @UUID[Compendium.pf2e.actionspf2e.Item.BlAOM2X92SI6HMtJ]{Seek} while raging.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+      "value": "<p>The corrupted retainer begins to rage and gains 5 temporary Hit Points. The rage lasts for 1 minute or until they fall @UUID[Compendium.pf2e.conditionitems.Item.Unconscious], whichever happens first. While raging, the corrupted retainer deals 2 additional damage with melee weapons, has a -1 penalty to AC, and cannot use actions that have the concentrate trait unless those actions also have the rage trait. The corrupted retainer can still @UUID[Compendium.pf2e.actionspf2e.Item.Seek] while raging.</p>"
      },
      "rules": [
       {
@@ -247,9 +256,12 @@
       ]
      },
      "frequency": null,
-     "selfEffect": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Rage"
+     },
      "description": {
-      "value": "<p><strong>Requirements</strong> The drunken brawler isn't @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging</p>\n<hr />\n<p><strong>Effect</strong> The drunken brawler begins raging. They gain 4 temporary Hit Points and deal 1 additional damage with fist Strikes. They have a -1 penalty to AC and can't use actions with the concentrate trait unless those actions also have the rage trait. The drunken brawler can still @UUID[Compendium.pf2e.actionspf2e.Item.BlAOM2X92SI6HMtJ]{Seek} while in a drunken rage. The rage lasts for 1 minute or until the drunken brawler falls @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious}, whichever comes first. When the drunken rage is over, the drunken brawler is fatigued, loses all temporary Hit Points they received from the rage, and cannot rage again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+      "value": "<p><strong>Requirements</strong> The drunken brawler isn't @UUID[Compendium.pf2e.conditionitems.Item.Fatigued] or raging</p><hr /><p><strong>Effect</strong> The drunken brawler begins raging. They gain 4 temporary Hit Points and deal 1 additional damage with fist Strikes. They have a -1 penalty to AC and can't use actions with the concentrate trait unless those actions also have the rage trait. The drunken brawler can still @UUID[Compendium.pf2e.actionspf2e.Item.Seek] while in a drunken rage. The rage lasts for 1 minute or until the drunken brawler falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious], whichever comes first. When the drunken rage is over, the drunken brawler is fatigued, loses all temporary Hit Points they received from the rage, and cannot rage again for 1 minute.</p>"
      },
      "rules": [
       {
@@ -313,9 +325,12 @@
       ]
      },
      "frequency": null,
-     "selfEffect": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Rage"
+     },
      "description": {
-      "value": "<p>Horba begins to rage and gains 5 temporary Hit Points. The rage lasts for 1 minute or until she falls unconscious, whichever happens first. While raging, Horba deals 2 additional damage with melee weapons, has a -1 penalty to AC, and cannot use actions that have the concentrate trait unless those actions also have the rage trait. Horba can still @UUID[Compendium.pf2e.actionspf2e.Item.BlAOM2X92SI6HMtJ]{Seek} while raging.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+      "value": "<p>Horba begins to rage and gains 5 temporary Hit Points. The rage lasts for 1 minute or until she falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious], whichever happens first. While raging, Horba deals 2 additional damage with melee weapons, has a -1 penalty to AC, and cannot use actions that have the concentrate trait unless those actions also have the rage trait. Horba can still @UUID[Compendium.pf2e.actionspf2e.Item.Seek] while raging.</p>"
      },
      "rules": [
       {
@@ -385,9 +400,12 @@
       ]
      },
      "frequency": null,
-     "selfEffect": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Rage"
+     },
      "description": {
-      "value": "<p><strong>Requirements</strong> Kharostan isn't @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging</p>\n<hr />\n<p><strong>Effect</strong> Kharostan gains 30 temporary Hit Points that last until the rage ends. While raging, he deals an additional 12 damage with melee attacks and takes a -1 penalty to AC.</p>\n<p>Kharostan can't use concentrate actions except Seek and actions with the rage trait. The rage lasts for 1 minute, until there are no enemies Kharostan can perceive, or until Kharostan falls unconscious. Once the rage ends, Kharostan can't again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+      "value": "<p><strong>Requirements</strong> Kharostan isn't @UUID[Compendium.pf2e.conditionitems.Item.Fatigued] or raging</p><hr /><p><strong>Effect</strong> Kharostan gains 30 temporary Hit Points that last until the rage ends. While raging, he deals an additional 12 damage with melee attacks and takes a -1 penalty to AC.</p>\n<p>Kharostan can't use concentrate actions except Seek and actions with the rage trait. The rage lasts for 1 minute, until there are no enemies Kharostan can perceive, or until Kharostan falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious]. Once the rage ends, Kharostan can't again for 1 minute.</p>"
      },
      "rules": [
       {
@@ -470,9 +488,12 @@
       ]
      },
      "frequency": null,
-     "selfEffect": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Rage"
+     },
      "description": {
-      "value": "<p><strong>Requirements</strong> Zashathal isn't @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging</p>\n<hr />\n<p><strong>Effect</strong> Zashathal gains 20 temporary Hit Points that last until the rage ends. While raging, he deals 12 additional damage with melee attacks and takes a -1 penalty to AC. Zashathal can't use concentrate actions except Seek and rage actions. The rage lasts for 1 minute, until there are no enemies Zashathal can perceive, or until Zashathal falls unconscious. Once the rage ends, Zashathal can't again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+      "value": "<p><strong>Requirements</strong> Zashathal isn't @UUID[Compendium.pf2e.conditionitems.Item.Fatigued] or raging</p><hr /><p><strong>Effect</strong> Zashathal gains 20 temporary Hit Points that last until the rage ends. While raging, he deals 12 additional damage with melee attacks and takes a -1 penalty to AC. Zashathal can't use concentrate actions except Seek and rage actions. The rage lasts for 1 minute, until there are no enemies Zashathal can perceive, or until Zashathal falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious]. Once the rage ends, Zashathal can't again for 1 minute.</p>"
      },
      "rules": [
       {
@@ -602,9 +623,12 @@
       ]
      },
      "frequency": null,
-     "selfEffect": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Rage"
+     },
      "description": {
-      "value": "<p>Akiros flies into a rage. He gains 6 temporary Hit Points, deals 2 additional Damage with melee Strikes, takes a -1 penalty to AC, and can't use other actions with the concentrate trait. This effect lasts for 1 minute, until he falls @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious}, or until there are no enemies he can perceive, whichever comes first, at which point he loses any remaining temporary Hit Points from Rage and can't Rage again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+      "value": "<p>Akiros flies into a rage. He gains 6 temporary Hit Points, deals 2 additional Damage with melee Strikes, takes a -1 penalty to AC, and can't use other actions with the concentrate trait. This effect lasts for 1 minute, until he falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious], or until there are no enemies he can perceive, whichever comes first, at which point he loses any remaining temporary Hit Points from Rage and can't Rage again for 1 minute.</p>"
      },
      "rules": [
       {
@@ -752,9 +776,12 @@
       "value": []
      },
      "frequency": null,
-     "selfEffect": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Rage"
+     },
      "description": {
-      "value": "<p><strong>Requirements</strong> Armag is not @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging.</p>\n<hr />\n<p><strong>Effect</strong> Armag flies into a rage that lasts 1 minute. While raging, he gains a +6 status bonus to damage rolls and suffers a -1 status penalty to AC. During his rage, Armag gains an additional reaction at the start of his turn, but he can only use this additional reaction for @UUID[Compendium.pf2e.bestiary-ability-glossary-srd.Item.hFtNbo1LKYCoDy2O]{Attacks of Opportunity}. After the rage ends, Armag is fatigued.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+      "value": "<p><strong>Requirements</strong> Armag is not @UUID[Compendium.pf2e.conditionitems.Item.Fatigued] or raging.</p><hr /><p><strong>Effect</strong> Armag flies into a rage that lasts 1 minute. While raging, he gains a +6 status bonus to damage rolls and suffers a -1 status penalty to AC. During his rage, Armag gains an additional reaction at the start of his turn, but he can only use this additional reaction for @UUID[Compendium.pf2e.bestiary-ability-glossary-srd.Item.Attack of Opportunity]{Attacks of Opportunity}. After the rage ends, Armag is fatigued.</p>"
      },
      "rules": [
       {
@@ -824,9 +851,12 @@
       "value": []
      },
      "frequency": null,
-     "selfEffect": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Rage"
+     },
      "description": {
-      "value": "<p><strong>Requirements</strong> Kargstaad isn't @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging.</p>\n<hr />\n<p><strong>Effect</strong> Kargstaad gains 25 temporary hit points, deals an extra 12 points of damage with thrown rocks, and deals an extra 6 points of damage with hatchets. He takes a -1 penalty to AC and can't use actions with the concentrate trait (except @UUID[Compendium.pf2e.actionspf2e.Item.BlAOM2X92SI6HMtJ]{Seek}) unless they also have the rage trait.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+      "value": "<p><strong>Requirements</strong> Kargstaad isn't @UUID[Compendium.pf2e.conditionitems.Item.Fatigued] or raging.</p><hr /><p><strong>Effect</strong> Kargstaad gains 25 temporary hit points, deals an extra 12 points of damage with thrown rocks, and deals an extra 6 points of damage with hatchets. He takes a -1 penalty to AC and can't use actions with the concentrate trait (except @UUID[Compendium.pf2e.actionspf2e.Item.Seek]) unless they also have the rage trait.</p>"
      },
      "rules": [
       {
@@ -899,9 +929,12 @@
       "value": []
      },
      "frequency": null,
-     "selfEffect": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Rage"
+     },
      "description": {
-      "value": "<p>Villamor begins raging. He gains 19 temporary Hit Points. This frenzy lasts for 1 minute, until there are no enemies he can perceive, or until he falls @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious}, whichever comes first. He can't voluntarily stop raging. While he is raging, he deals 12 additional Damage with melee weapons and unarmed attacks. This additional damage is halved if his weapon or unarmed attack is agile. While raging, Villamor Koth's AC is 33.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+      "value": "<p>Villamor begins raging. He gains 19 temporary Hit Points. This frenzy lasts for 1 minute, until there are no enemies he can perceive, or until he falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious], whichever comes first. He can't voluntarily stop raging. While he is raging, he deals 12 additional Damage with melee weapons and unarmed attacks. This additional damage is halved if his weapon or unarmed attack is agile. While raging, Villamor Koth's AC is 33.</p>"
      },
      "rules": [
       {
@@ -974,9 +1007,12 @@
       "value": []
      },
      "frequency": null,
-     "selfEffect": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Rage"
+     },
      "description": {
-      "value": "<p><strong>Requirements</strong> The Charau-ka Butcher isn't @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging</p>\n<p>The Charau-ka Butcher taps into its inner fury and begins raging. The Charau-ka Butcher gains a number of temporary Hit Points equal to it's level plus it's Constitution modifier. This frenzy lasts for 1 minute, until there are no enemies they can perceive, or until they fall unconscious, whichever comes first. They can't voluntarily stop raging. While they are raging:</p>\n<ul>\n<li>They deal 2 additional damage on melee Strikes. This additional damage is halved if their weapon or unarmed attack is agile.</li>\n<li>They take a -1 penalty to AC.</li>\n<li>They can't use actions with the concentrate trait unless they also have the rage trait. They can Seek while raging.</li>\n</ul>\n<p>After they stop raging, they lose any remaining temporary Hit Points from Rage, and they can't Rage again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+      "value": "<p><strong>Requirements</strong> The Charau-ka Butcher isn't @UUID[Compendium.pf2e.conditionitems.Item.Fatigued] or raging</p>\n<p>The Charau-ka Butcher taps into its inner fury and begins raging. The Charau-ka Butcher gains a number of temporary Hit Points equal to it's level plus it's Constitution modifier. This frenzy lasts for 1 minute, until there are no enemies they can perceive, or until they fall @UUID[Compendium.pf2e.conditionitems.Item.Unconscious], whichever comes first. They can't voluntarily stop raging. While they are raging:</p><ul><li><p>They deal 2 additional damage on melee Strikes. This additional damage is halved if their weapon or unarmed attack is agile.</p></li><li><p>They take a -1 penalty to AC.</p></li><li><p>They can't use actions with the concentrate trait unless they also have the rage trait. They can Seek while raging.</p></li></ul><p>After they stop raging, they lose any remaining temporary Hit Points from Rage, and they can't Rage again for 1 minute.</p>"
      },
      "rules": [
       {
@@ -1190,9 +1226,12 @@
       ]
      },
      "frequency": null,
-     "selfEffect": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Rage"
+     },
      "description": {
-      "value": "<p>The giant badger enters a state of pure rage that lasts for 1 minute, until there are no enemies it can perceive, or until it falls @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious}, whichever comes first.</p>\n<p>While raging, the giant badger has AC 17, its jaws Strike deals 1d8+8 damage, and its claw Strike deals 1d6+6 damage. While raging, the giant badger also can't use actions that have the concentrate trait except for @UUID[Compendium.pf2e.actionspf2e.Item.BlAOM2X92SI6HMtJ]{Seek}.</p>\n<p>After it has stopped raging, a giant badger can't use Badger Rage again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+      "value": "<p>The giant badger enters a state of pure rage that lasts for 1 minute, until there are no enemies it can perceive, or until it falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious], whichever comes first.</p>\n<p>While raging, the giant badger has AC 17, its jaws Strike deals 1d8+8 damage, and its claw Strike deals 1d6+6 damage. While raging, the giant badger also can't use actions that have the concentrate trait except for @UUID[Compendium.pf2e.actionspf2e.Item.Seek].</p>\n<p>After it has stopped raging, a giant badger can't use Badger Rage again for 1 minute.</p>"
      },
      "rules": [
       {
@@ -1320,9 +1359,12 @@
       "value": []
      },
      "frequency": null,
-     "selfEffect": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Rage"
+     },
      "description": {
-      "value": "<p>The ragewight goes into a frenzy, gaining 8 temporary Hit Points. Its Strikes deal 2 additional damage, and it takes a -1 penalty to AC.</p>\n<p>This lasts for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+      "value": "<p>The ragewight goes into a frenzy, gaining 8 temporary Hit Points. Its Strikes deal 2 additional damage, and it takes a -1 penalty to AC.</p>\n<p>This lasts for 1 minute.</p>"
      },
      "rules": [
       {
@@ -1380,9 +1422,12 @@
       "value": []
      },
      "frequency": null,
-     "selfEffect": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Rage"
+     },
      "description": {
-      "value": "<p>The ragewight goes into a frenzy, gaining 10 temporary Hit Points. Its Strikes deal 2 additional damage, and it takes a -1 penalty to AC.</p>\n<p>This lasts for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+      "value": "<p>The ragewight goes into a frenzy, gaining 10 temporary Hit Points. Its Strikes deal 2 additional damage, and it takes a -1 penalty to AC.</p>\n<p>This lasts for 1 minute.</p>"
      },
      "rules": [
       {
@@ -1451,9 +1496,12 @@
       ]
      },
      "frequency": null,
-     "selfEffect": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Rage"
+     },
      "description": {
-      "value": "<p><strong>Requirements</strong> The recon scout isn't @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging</p>\n<hr />\n<p><strong>Effects</strong> The recon scout gains 9 temporary Hit Points that last until the rage ends. While raging, they deal 8 additional damage with melee attacks, gain a +10-foot status bonus to their Speed, and take a –1 penalty to AC. The recon scout can't use concentrate actions except @UUID[Compendium.pf2e.actionspf2e.Item.BlAOM2X92SI6HMtJ]{Seek} and rage actions. The rage lasts for 1 minute, until there are no enemies the recon scout can perceive, or until the recon scout falls @UUID[Compendium.pf2e.conditionitems.Item.fBnFDH2MTzgFijKf]{Unconscious}. Once the rage ends, the recon scout can't Rage again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+      "value": "<p><strong>Requirements</strong> The recon scout isn't @UUID[Compendium.pf2e.conditionitems.Item.Fatigued] or raging</p><hr /><p><strong>Effects</strong> The recon scout gains 9 temporary Hit Points that last until the rage ends. While raging, they deal 8 additional damage with melee attacks, gain a +10-foot status bonus to their Speed, and take a –1 penalty to AC. The recon scout can't use concentrate actions except @UUID[Compendium.pf2e.actionspf2e.Item.Seek] and rage actions. The rage lasts for 1 minute, until there are no enemies the recon scout can perceive, or until the recon scout falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious]. Once the rage ends, the recon scout can't Rage again for 1 minute.</p>"
      },
      "rules": [
       {
@@ -1611,9 +1659,12 @@
       ]
      },
      "frequency": null,
-     "selfEffect": null,
+     "selfEffect": {
+      "name": "Effect: Rage",
+      "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Rage"
+     },
      "description": {
-      "value": "<p><strong>Requirements</strong> The monster hunter isn't @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} or raging</p>\n<hr />\n<p><strong>Effect</strong> The monster hunter gains 9 temporary Hit Points that last until the rage ends. While raging, they deal 8 additional damage with melee attacks, gain a +10-foot status bonus to their Speed, and take a -1 penalty to AC. The monster hunter can't use concentrate actions except @UUID[Compendium.pf2e.actionspf2e.Item.BlAOM2X92SI6HMtJ]{Seek} and rage actions.</p>\n<p>The rage lasts for 1 minute, until there are no enemies the monster hunter can perceive, or until the monster hunter falls unconscious.</p>\n<p>Once the rage ends, the monster hunter can't again for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>"
+      "value": "<p><strong>Requirements</strong> The monster hunter isn't @UUID[Compendium.pf2e.conditionitems.Item.Fatigued] or raging</p><hr /><p><strong>Effect</strong> The monster hunter gains 9 temporary Hit Points that last until the rage ends. While raging, they deal 8 additional damage with melee attacks, gain a +10-foot status bonus to their Speed, and take a -1 penalty to AC. The monster hunter can't use concentrate actions except @UUID[Compendium.pf2e.actionspf2e.Item.Seek] and rage actions.</p>\n<p>The rage lasts for 1 minute, until there are no enemies the monster hunter can perceive, or until the monster hunter falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious].</p>\n<p>Once the rage ends, the monster hunter can't again for 1 minute.</p>"
      },
      "rules": [
       {

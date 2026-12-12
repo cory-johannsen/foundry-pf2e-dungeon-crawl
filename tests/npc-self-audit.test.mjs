@@ -21,6 +21,14 @@ const find = (actor, name) => {
   return entry;
 };
 
+// #1668: pf2e 8.7.2's Ragewight Rage carries a selfEffect instead of the text link to the barbarian's Effect: Rage that the
+// 8.5.0 text had. The shape these tests pin (a link to a character's effect) is the 8.5.0 form, so build that row from the real one.
+const LINK = '<p>@UUID[Compendium.pf2e.feat-effects.Item.z3uyCMBddrPK5umr]{Effect: Rage}</p>';
+const withCharacterLink = (row) => {
+  const system = { ...row.item.system, selfEffect: null, description: { value: `${row.item.system.description.value}\n${LINK}` } };
+  return { ...row, item: { ...row.item, system } };
+};
+
 describe('classifyRemainder (#1024)', () => {
   // Real not-offered rows, one per shape (chosen from the audited remainder).
   it.each([
@@ -29,7 +37,7 @@ describe('classifyRemainder (#1024)', () => {
     ['Khurfel', 'Wicked Bite', 'conditionalRider'],
     ['Capstan Swabbie', 'Jury-Rig', 'multiStep'],
   ])('%s: %s -> %s', (actor, name, shape) => {
-    const row = find(actor, name);
+    const row = actor.startsWith('Ragewight') ? withCharacterLink(find(actor, name)) : find(actor, name);
     expect(parseSelfAbility(row.item)).toBeNull();
     const result = classifyRemainder(row.item, prose);
     expect(result.shape).toBe(shape);
@@ -102,8 +110,8 @@ describe('auditRow / buildAudit / ratchetViolations (#1024)', () => {
   });
 
   it('same ability name on two creatures is one ranked group; different text stays separate rows', () => {
-    const a = find('Ragewight (3-4)', 'Rage');
-    const b = find('Ragewight (5-6)', 'Rage');
+    const a = withCharacterLink(find('Ragewight (3-4)', 'Rage'));
+    const b = withCharacterLink(find('Ragewight (5-6)', 'Rage'));
     const audit = buildAudit([auditRow(a, prose), auditRow(b, prose)]);
     expect(audit.remainder.ranked).toHaveLength(1);
     expect(audit.remainder.ranked[0]).toMatchObject({ ability: 'Rage', creatureCount: 2, shape: 'characterLinkedEffect' });
