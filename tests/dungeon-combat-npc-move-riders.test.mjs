@@ -225,7 +225,7 @@ describe("npcMove riders end to end", () => {
       }
       expect(evaluated.map((r) => r.formula)).toContain("(1d10)[untyped]");
       expect(goblin.actor.increaseCondition).toHaveBeenCalledWith("grabbed");
-      expect(combat.getFlag("pf2e-dungeon-crawl", "grabs").npc).toMatchObject({ targetId: "gob", expiresOnGrabberTurn: true, escapeDc: 20 });
+      expect(combat.getFlag("pf2e-dungeon-crawl", "grabs").npc.targets[0]).toMatchObject({ targetId: "gob", expiresOnGrabberTurn: true, escapeDc: 20 });
     }
   });
 

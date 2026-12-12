@@ -594,3 +594,17 @@ describe('runMoveStrikes (#1408)', () => {
     expect(h.log.walks).toEqual([]);
   });
 });
+
+describe("releaseExpiredGrab with several entries (#1865)", () => {
+  it("releases only the expired entries, each by target", async () => {
+    const entries = [
+      { targetId: "a", expiresOnGrabberTurn: true, round: 1 },
+      { targetId: "b", round: 1 },
+      { targetId: "c", expiresOnGrabberTurn: true, round: 3 },
+    ];
+    const releaseGrab = vi.fn(async () => true);
+    const done = await releaseExpiredGrab({ round: 3 }, { id: "g" }, { grabRecordOf: () => entries[0], releaseGrab, grabEntriesOf: () => entries });
+    expect(done).toBe(true);
+    expect(releaseGrab.mock.calls.map((c) => c[2])).toEqual([{ targetId: "a" }]);
+  });
+});

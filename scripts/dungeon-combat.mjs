@@ -263,6 +263,8 @@ import {
   recordGrab,
   clearGrabsInvolving,
   currentGrabTarget,
+  currentGrabTargets,
+  grabEntriesOf,
   releaseGrab,
   setGrabCarry,
   grabRecordOf,
@@ -6118,13 +6120,23 @@ const IMMOBILIZING_CONDITION_SLUGS = Object.freeze(["grabbed", "restrained", "im
 
 /** #1030: the grab record (plus its `grabberId`) holding `ally`, preferring
  * `preferGrabberId`'s own record, or null. */
-function grabHolding(combat, ally, preferGrabberId = null) {
+export function grabHolding(combat, ally, preferGrabberId = null) {
+  // #1865: a grabber holds a list of targets; the entry naming `ally` is the one that holds it.
   const grabs = combat?.getFlag?.(MODULE_ID, "grabs");
   if (!grabs || typeof grabs !== "object") return null;
-  const preferred = preferGrabberId ? grabs[preferGrabberId] : null;
-  if (preferred?.targetId === ally.id) return { ...preferred, grabberId: preferGrabberId };
-  const hit = Object.entries(grabs).find(([, g]) => g?.targetId === ally.id);
-  return hit ? { ...hit[1], grabberId: hit[0] } : null;
+  const entryFor = (grabberId) => grabEntriesOf(combat, grabberId).find((e) => e.targetId === ally.id);
+  const preferred = preferGrabberId ? entryFor(preferGrabberId) : null;
+  if (preferred) return { ...preferred, grabberId: preferGrabberId };
+  for (const grabberId of Object.keys(grabs)) {
+    const hit = entryFor(grabberId);
+    if (hit) return { ...hit, grabberId };
+  }
+  return null;
+}
+
+/** #1865: the limb (body part) `grabberId` holds `targetId` with, or null. */
+export function grabLimbOf(combat, grabberId, targetId) {
+  return grabEntriesOf(combat, grabberId).find((e) => e.targetId === targetId)?.limb ?? null;
 }
 
 /**
@@ -6178,7 +6190,7 @@ export async function attemptEscapeFromGrab(combat, ally, grab, deps = {}) {
       outcome = game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
     }
     if (outcome === "success" || outcome === "criticalSuccess") {
-      await releaseGrab(combat, { id: grab.grabberId });
+      await releaseGrab(combat, { id: grab.grabberId }, { targetId: ally.id }); // #1865: only this captive
       return { freed: true, text: `${ally.name} Escapes (${best.slug} vs DC ${dc}, ${outcome}).` };
     }
     return { freed: false, text: `${ally.name} fails to break free (${best.slug} vs DC ${dc}, ${outcome ?? "no result"}); still grabbed.` };
@@ -6375,7 +6387,7 @@ export function registerNpcGrabReactions() {
     if (answered.size > 200) answered.clear();
     answered.add(key);
     try {
-      const limb = combat.getFlag?.(MODULE_ID, "grabs")?.[grabber.id]?.limb ?? null;
+      const limb = grabLimbOf(combat, grabber.id, target.id); // #1865: the entry for this target
       const options = [...collectGrabReactorOptions(combat, grabber, target, limb), ...(await collectFastSwallowOptions(combat, grabber, target, limb))];
       if (!options.length) return;
       await resolveReactions(combat, { trigger: "reactorGrabs", mover: target, options }, (chosen, decision) =>
@@ -8422,8 +8434,9 @@ export function heldCreaturesOf(combat, combatantId) {
     .filter(([, r]) => r?.swallowerId === combatantId)
     .map(([id]) => combatantById(combat, id))
     .filter(Boolean);
-  const grab = holder ? currentGrabTarget(combat, holder) : null;
-  return { swallowed, grabbed: grab?.target ? [grab.target] : [] };
+  // #1865: every creature the holder grabs, not just the first.
+  const grabbed = holder ? currentGrabTargets(combat, holder).map((g) => g.target) : [];
+  return { swallowed, grabbed };
 }
 
 /** #1700: `{ rank, cantrip }` of the spell a cast candidate names, or null when it cannot be read. */
@@ -19243,7 +19256,7 @@ async function executeStrideStrikeChain(combat, combatant, planned, plan, result
 export async function expireImpalingGrabs(combat) {
   if (!isActiveGmClient()) return;
   const combatant = combat?.combatant;
-  if (combatant) await releaseExpiredGrab(combat, combatant, { grabRecordOf, releaseGrab });
+  if (combatant) await releaseExpiredGrab(combat, combatant, { grabRecordOf, releaseGrab, grabEntriesOf });
 }
 
 /** A combatant's display name by id (report lines). */
