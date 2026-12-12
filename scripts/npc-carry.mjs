@@ -12,6 +12,7 @@
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { sizeRank, actorSizeOf } from "./area-move.mjs";
+import { predicateProblems } from "./creature-events.mjs"; // #1864
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -37,11 +38,53 @@ function entryProblems(e) {
     if (e[key] !== undefined && !SIZES.includes(e[key])) p.push(`${key} must be one of ${SIZES.join("/")}`);
   }
   if (e.flyOnlyIfCarriedCanFly !== undefined && typeof e.flyOnlyIfCarriedCanFly !== "boolean") p.push("flyOnlyIfCarriedCanFly must be a boolean");
-  if (!Array.isArray(e.conditions) || !e.conditions.length || !e.conditions.every((c) => CARRY_CONDITIONS.includes(c))) {
+  // #1864: a path-damage row that carries on failure (Shoving Shield Wall) carries creatures with no grab condition.
+  // (A malformed pathDamage is reported by its own problem, not as a missing conditions list.)
+  const grabless = e.pathDamage !== undefined && e.conditions === undefined && !(isObj(e.pathDamage) && e.pathDamage.carryOnFailure === false);
+  if (!grabless && (!Array.isArray(e.conditions) || !e.conditions.length || !e.conditions.every((c) => CARRY_CONDITIONS.includes(c)))) {
     p.push(`conditions must be a non-empty list of ${CARRY_CONDITIONS.join("/")}`);
   }
+  if (e.requires !== undefined) p.push(...requiresProblems(e));
+  if (e.dropAtEnd !== undefined) {
+    if (typeof e.dropAtEnd !== "boolean") p.push("dropAtEnd must be a boolean");
+    else if (!modes.includes("fly")) p.push("dropAtEnd is only valid on a row whose mode includes fly");
+  }
+  if (e.strikeOption !== undefined) p.push(...strikeOptionProblems(e));
+  if (e.pathDamage !== undefined) p.push(...pathDamageProblems(e));
   if (e.dragRider !== undefined) p.push(...dragRiderProblems(e.dragRider, e.kind));
   if (e.impale !== undefined) p.push(...impaleProblems(e));
+  return p;
+}
+
+/** #1864: validates an action entry's `requires` (event-log predicates, all of which must hold). */
+function requiresProblems(e) {
+  if (e.kind !== "action") return ["requires is only valid on an action entry"];
+  if (!Array.isArray(e.requires) || !e.requires.length) return ["requires must be a non-empty list of predicates"];
+  return e.requires.flatMap((pred, i) => predicateProblems(pred).map((m) => `requires[${i}]: ${m}`));
+}
+
+/** #1864: validates an action entry's alternative Strike (Punishing Momentum's stinger, +2 circumstance). */
+function strikeOptionProblems(e) {
+  const o = e.strikeOption;
+  if (e.kind !== "action") return ["strikeOption is only valid on an action entry"];
+  if (!isObj(o)) return ["strikeOption must be an object"];
+  const p = [];
+  if (typeof o.limb !== "string" || !o.limb) p.push("strikeOption.limb required");
+  if (!(Number.isInteger(o.circumstanceBonus) && o.circumstanceBonus > 0)) p.push("strikeOption.circumstanceBonus must be a positive integer");
+  return p;
+}
+
+/** #1864: validates an action entry's `pathDamage` (Shoving Shield Wall: shared damage, a basic save, a tow on failure). */
+function pathDamageProblems(e) {
+  const o = e.pathDamage;
+  if (e.kind !== "action") return ["pathDamage is only valid on an action entry"];
+  if (!isObj(o)) return ["pathDamage must be an object"];
+  const p = [];
+  if (!/^\d+d\d+$/.test(String(o.formula))) p.push("pathDamage.formula must look like 5d6");
+  if (typeof o.type !== "string" || !o.type) p.push("pathDamage.type required");
+  if (!RIDER_SAVES.includes(o.save)) p.push(`pathDamage.save must be ${RIDER_SAVES.join("/")}`);
+  if (!(Number.isInteger(o.dc) && o.dc > 0)) p.push("pathDamage.dc must be a positive integer");
+  if (typeof o.carryOnFailure !== "boolean") p.push("pathDamage.carryOnFailure must be a boolean");
   return p;
 }
 
@@ -185,12 +228,14 @@ function judge(entry, { targetActor, mode }) {
  * `{ carry: false, reason }`. Several matching entries: the most generous one
  * (highest `speedFraction`) wins. Never throws.
  */
-export function carryAllowance({ actor, grabRecord, targetActor, mode, table } = {}) {
+export function carryAllowance({ actor, grabRecord, targetActor, mode, table, via = null } = {}) {
   try {
     if (!grabRecord) return { carry: false, reason: "no grab record" };
     if (!targetActor) return { carry: false, reason: "the grabbed creature is unreadable" };
     // #1863: an impale row carries only a creature actually impaled by it, never a plain grab.
-    const entries = carryEntries(actor, table).filter((e) => !e.impale || grabRecord.impaled === true);
+    // #1864: a row gated by `requires` or ending the carry (`dropAtEnd`) belongs to its own action only: a plain move
+    // never carries through it, so it counts only when that action's entry is passed as `via`.
+    const entries = carryEntries(actor, table).filter((e) => !e.pathDamage && (!e.impale || grabRecord.impaled === true) && (!(e.requires || e.dropAtEnd) || e === via));
     if (!entries.length) return { carry: false, reason: "no matching carry ability" };
     const verdicts = entries.map((entry) => judge(entry, { targetActor, mode }));
     const yes = verdicts.filter((v) => v.carry).sort((a, b) => b.speedFraction - a.speedFraction);
@@ -209,7 +254,7 @@ export function carryAllowance({ actor, grabRecord, targetActor, mode, table } =
  */
 export function carryForbidsFly({ actor, targetActor, table } = {}) {
   try {
-    const flyEntries = carryEntries(actor, table).filter((e) => modesOf(e).includes("fly"));
+    const flyEntries = carryEntries(actor, table).filter((e) => !e.pathDamage && modesOf(e).includes("fly"));
     if (!flyEntries.length || !targetActor) return false;
     return flyEntries.every((e) => e.flyOnlyIfCarriedCanFly === true) && !hasFlySpeed(targetActor);
   } catch {

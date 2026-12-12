@@ -152,11 +152,14 @@ export function lastActionWas(log, predicate, { conditionsOf = null, traitsOf = 
   return true;
 }
 
-/** `usedAbilityRecently`: an `ability` entry of that name in the window (minute = within 60 s of `worldTime`). */
+/** `usedAbilityRecently`: an entry of that name in the window (minute = within 60 s of `worldTime`). Its
+ * event kind defaults to `ability`; #1864's optional `kind` names another (`strike`, `move`, ...) or `any`
+ * (a move-plus-Strike ability logs as the kind of its candidate, so the row cannot assume one). */
 export function usedAbilityRecently(log, predicate, { worldTime = 0 } = {}) {
   const l = normalize(log);
   const want = slug(predicate?.name);
-  const named = (entries) => entries.filter((e) => e?.kind === "ability" && slug(e.name) === want);
+  const kind = predicate?.kind ?? "ability";
+  const named = (entries) => entries.filter((e) => (kind === "any" || e?.kind === kind) && slug(e?.name) === want);
   switch (predicate?.window) {
     case "turn":
       return named(l.current).length > 0;
@@ -223,7 +226,8 @@ export function predicateProblems(p) {
       return out;
     }
     case "usedAbilityRecently":
-      only(["name", "window"]);
+      only(["name", "window", "kind"]);
+      if (p.kind !== undefined && !(p.kind === "any" || EVENT_KINDS.includes(p.kind))) out.push(`usedAbilityRecently: kind must be any or one of ${EVENT_KINDS.join("/")}`);
       if (!isStr(p.name)) out.push("usedAbilityRecently: name required");
       if (!WINDOWS.includes(p.window)) out.push(`usedAbilityRecently: window must be one of ${WINDOWS.join("/")}`);
       return out;

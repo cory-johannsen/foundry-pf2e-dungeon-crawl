@@ -14,7 +14,7 @@
     "size": { "enum": ["tiny", "small", "medium", "large", "huge", "gargantuan"] },
     "entry": {
       "type": "object",
-      "required": ["name", "descriptionHash", "mode", "kind", "speedFraction", "conditions"],
+      "required": ["name", "descriptionHash", "mode", "kind", "speedFraction"],
       "additionalProperties": false,
       "properties": {
         "name": { "type": "string", "minLength": 1 },
@@ -38,8 +38,33 @@
           "items": { "enum": ["grabbed", "restrained"] }
         },
         "dragRider": { "$ref": "#/definitions/dragRider" },
+        "requires": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["type"] } },
+        "dropAtEnd": { "type": "boolean" },
+        "strikeOption": { "$ref": "#/definitions/strikeOption" },
+        "pathDamage": { "$ref": "#/definitions/pathDamage" },
         "impale": { "$ref": "#/definitions/impale" },
         "heldBy": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "strikeOption": {
+      "type": "object",
+      "required": ["limb", "circumstanceBonus"],
+      "additionalProperties": false,
+      "properties": {
+        "limb": { "type": "string", "minLength": 1 },
+        "circumstanceBonus": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "pathDamage": {
+      "type": "object",
+      "required": ["formula", "type", "save", "dc", "carryOnFailure"],
+      "additionalProperties": false,
+      "properties": {
+        "formula": { "type": "string", "pattern": "^\\d+d\\d+$" },
+        "type": { "type": "string", "minLength": 1 },
+        "save": { "enum": ["fortitude", "reflex", "will"] },
+        "dc": { "type": "integer", "minimum": 1 },
+        "carryOnFailure": { "type": "boolean" }
       }
     },
     "impale": {

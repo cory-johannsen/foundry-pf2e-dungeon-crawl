@@ -887,6 +887,11 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   if (!plan) return "";
   if (plan.kind === "trample") return describeTrample(plan, { count, targetName });
   const who = targetName ?? "the target";
+  // #1864: a Strike at a held creature (Punishing Momentum's stinger option).
+  if (plan.kind === "heldStrike") {
+    const { limb, circumstanceBonus } = plan.heldStrike;
+    return `${limb} Strike at ${who}, whom it holds, with a +${circumstanceBonus} circumstance bonus to the attack roll; no movement`;
+  }
   if (plan.kind === "teleport") {
     const where = posture === "away-from" ? `away from ${who}` : `next to ${who}`;
     // #1743: the reviewed extras (preconditions, heal, granted Speed) in the description the model sees.
@@ -953,8 +958,9 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   if (plan.pounceHidden) riders.push("stays hidden until the Strike");
   if (plan.pathDamage) {
     const { feet: reach, formula, type, save, dc } = plan.pathDamage;
-    const where = reach === "adjacent" ? "every creature it passes adjacent to" : `every creature within ${reach} ft of its path`;
-    let rider = `${formula} ${type} to ${where} (basic ${save} DC ${dc})`;
+    // #1864: reach 0 is a footprint overlap: the creatures whose square it begins in or passes through (enemies only).
+    const where = reach === 0 ? "every enemy whose square it begins in or passes through" : reach === "adjacent" ? "every creature it passes adjacent to" : `every creature within ${reach} ft of its path`;
+    let rider = `${formula} ${type} to ${where} (basic ${save} DC ${dc})${plan.pathDamage.carryOnFailure ? "; a creature that fails is carried along for the rest of the Stride" : ""}`;
     if (hits) {
       const enemies = hits.enemies ? `${hits.enemies} ${hits.enemies === 1 ? "enemy" : "enemies"}` : "no enemies";
       const allies = hits.allies ? `, ${hits.allies} ${hits.allies === 1 ? "ally" : "allies"}` : "";
@@ -963,6 +969,7 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
     riders.push(rider);
   }
   if (plan.postMoveSave) riders.push(`${plan.postMoveSave.save} DC ${plan.postMoveSave.dc} save for adjacent creatures at the end`);
+  if (plan.carryVia?.dropAtEnd) riders.push("drops the creature at the end of the movement"); // #1864
   if (plan.thenUse) riders.push(`then uses ${String(plan.thenUse.itemSlug).replace(/-/g, " ")} for free`); // #1591
   if (carrying && !carryAction) riders.push(`carrying ${carrying}`);
   if (riders.length) text += `; ${riders.join("; ")}`;

@@ -14,10 +14,6 @@
    "reason": "damage and impale"
   },
   {
-   "name": "Punishing Momentum",
-   "reason": "damage and carry-push (#1864)"
-  },
-  {
    "name": "Lift and Drop",
    "reason": "drops the creature for fall damage"
   },
@@ -1076,6 +1072,96 @@
      },
      "description": {
       "value": "<p>A creature hit by a pagulin's tail becomes impaled on one of the tail's spikes. The creature becomes @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]. If the pagulin moves, it brings the grabbed creature along with it. The pagulin doesn't need to use additional actions to keep the creature grabbed; the creature remains grabbed as long as it's impaled. The grabbed creature can attempt to @UUID[Compendium.pf2e.actionspf2e.Item.Escape] as normal. Large and larger creatures are immune to a pagulin's Tail Impalement.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "triumph-of-the-tusk-bestiary",
+   "actors": [
+    "Bloodwing"
+   ],
+   "name": "Punishing Momentum",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> Bloodwing @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] a creature this turn using Powerful Dive</p><hr /><p><strong>Effect</strong> Bloodwing can Fly at half Speed while holding the creature in her claws, carrying that creature along with her and dropping it at the end of her movement. Alternatively, Bloodwing can Strike the creature with her stinger with a +2 circumstance bonus.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "actors": [
+    "Bloom Wyvern"
+   ],
+   "name": "Punishing Momentum",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The wyvern @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] a creature this turn using Powerful Dive.</p>\n<hr />\n<p><strong>Effect</strong> The wyvern can Fly at half Speed while holding the creature in its claws, carrying that creature along with it and dropping it at the end of its movement. Alternatively, the wyvern can Strike the creature with its stinger with a +2 circumstance bonus.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "kingmaker-bestiary",
+   "actors": [
+    "Minognos-Ushad"
+   ],
+   "name": "Punishing Momentum",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> Minognos-Ushad @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] a creature this turn using Powerful Dive</p>\n<p><strong>Effect</strong> Minognos-Ushad can Fly at half Speed while holding the creature in her claws, carrying that creature along with her and dropping it at the end of her movement. Alternatively, she can Strike the creature with her stinger with a +2 circumstance bonus.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "actors": [
+    "Wyvern"
+   ],
+   "name": "Punishing Momentum",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The wyvern @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] a creature this turn using Powerful Dive</p>\n<hr />\n<p><strong>Effect</strong> The wyvern can Fly at half Speed while holding the creature in their claws, carrying that creature along with them and dropping it at the end of their movement. Alternatively, the wyvern can Strike the creature with their stinger with a +2 circumstance bonus.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "battlecry-bestiary",
+   "actors": [
+    "Arboreal Copse"
+   ],
+   "name": "Shoving Shield Wall",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p>The arboreal copse Strides. All enemies whose square the copse begins in or passes through during their movement take @Damage[5d6[bludgeoning]|options:area-damage] damage (@Check[fortitude|dc:25|basic|options:area-effect,forced-movement]). On a failed saving throw, the arboreal copse carries the creature along on their shields, moving them in the same distance and direction for the rest of their Stride.</p>"
      }
     }
    }
