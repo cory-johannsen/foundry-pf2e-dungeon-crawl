@@ -305,7 +305,7 @@ injected deps) writes the per-ally immunity windows and runs Healing Pulse's sin
 called from a thin `applyNpcAllyEffect`.
 #1817 adds `npc-ability-immunity-record.mjs` (no imports): the post-save "temporarily immune for N"
 window is also recorded as an `npcAbilityImmunity` flag on the target actor, keyed by the source token
-UUID and the ability slug, so it outlives the combat. `immunity-effect.mjs`'s `resolveImmunityContext`
+UUID (dots replaced, because `setFlag` expands dotted keys; the first release stored the raw UUID and is still read and migrated) and the ability slug, so it outlives the combat. `immunity-effect.mjs`'s `resolveImmunityContext`
 imports its `immunitySourceKey`, and `dungeon-combat.mjs`'s `getNpcAbilityImmunityUntil` /
 `setNpcAbilityImmunityUntil` read and write it alongside the Combat flag (the later expiry wins).
 #1594 adds lasting-fire spell detection: `fire-sources.mjs` imports `resolveSpellOrigin` (rank and DC of

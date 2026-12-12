@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   immunitySourceKey,
+  encodeSourceKey,
   readActorImmunity,
   withImmunityEntry,
 } from "../scripts/npc-ability-immunity-record.mjs";
@@ -48,9 +49,19 @@ describe("withImmunityEntry (#1817)", () => {
     const out = withImmunityEntry({ k1: { roar: 800 } }, "k1", "gaze", 600, 100);
     expect(out).toEqual({ k1: { roar: 800, gaze: 600 } });
   });
+  it("encodes a dotted UUID key (no dots reach setFlag)", () => {
+    expect(encodeSourceKey("Scene.a1.Token.b2")).toBe("Scene_a1_Token_b2");
+    expect(withImmunityEntry({}, "Scene.a1.Token.b2", "gaze", 600, 100)).toEqual({ Scene_a1_Token_b2: { gaze: 600 } });
+  });
+  it("reads the nested shape Foundry stored for a dotted key, and writes a migration with a removal marker", () => {
+    const stored = { Scene: { a1: { Token: { b2: { gaze: 900 } } } } };
+    const a = actorWith(stored);
+    expect(readActorImmunity(a, "Scene.a1.Token.b2", "gaze")).toBe(900);
+    expect(withImmunityEntry(stored, "Scene.a1.Token.b2", "roar", 700, 100)).toEqual({ Scene_a1_Token_b2: { gaze: 900, roar: 700 }, "-=Scene": null });
+  });
   it("drops entries <= now and emptied source keys", () => {
     const out = withImmunityEntry({ k1: { roar: 100 }, k2: { x: 50 }, k3: { y: 101 } }, "k4", "gaze", 600, 100);
-    expect(out).toEqual({ k3: { y: 101 }, k4: { gaze: 600 } });
+    expect(out).toEqual({ k3: { y: 101 }, k4: { gaze: 600 }, "-=k1": null, "-=k2": null });
   });
   it("does not mutate its input", () => {
     const rec = { k1: { roar: 50, gaze: 700 } };
@@ -60,6 +71,9 @@ describe("withImmunityEntry (#1817)", () => {
   });
   it("replaces an existing entry, even with a smaller expiry", () => {
     expect(withImmunityEntry({ k1: { gaze: 900 } }, "k1", "gaze", 300, 100)).toEqual({ k1: { gaze: 300 } });
+  });
+  it("marks a pruned slug inside a kept source for removal", () => {
+    expect(withImmunityEntry({ k1: { roar: 50, gaze: 700 } }, "k1", "x", 600, 100)).toEqual({ k1: { gaze: 700, x: 600, "-=roar": null } });
   });
   it("treats a non-object record as empty", () => {
     for (const bad of [null, undefined, "s", [], 3]) {

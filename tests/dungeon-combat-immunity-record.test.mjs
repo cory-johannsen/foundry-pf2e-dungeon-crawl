@@ -6,6 +6,7 @@ import {
   executePostMoveSave,
 } from "../scripts/dungeon-combat.mjs";
 import { installGlobals, makeCombatant, makeCombat } from "./helpers/feat-execution-fixture.mjs";
+import { foundrySetFlag } from "./helpers/foundry-flag-store.mjs";
 
 // #1817: the post-save immunity window is also recorded on the target actor,
 // so it survives the combat and a second copy of the creature does not share it.
@@ -23,7 +24,7 @@ function actorStub(id, items = []) {
     items: { get: (iid) => items.find((i) => i.id === iid) },
     itemTypes: { effect: [] },
     getFlag: (_m, k) => flags[k],
-    setFlag: vi.fn(async (_m, k, v) => { flags[k] = v; }),
+    setFlag: vi.fn(async (_m, k, v) => { foundrySetFlag(flags, k, v); }),
     createEmbeddedDocuments: vi.fn(async () => []),
     deleteEmbeddedDocuments: vi.fn(async () => []),
   };
@@ -65,7 +66,7 @@ describe("actor-level post-save immunity record (#1817)", () => {
   it("writes the entry on the target actor under token uuid and ability slug", async () => {
     const { combat, target } = setup();
     await setNpcAbilityImmunityUntil(combat, "gaze1", "ct", NOW + 60);
-    expect(target.flags.npcAbilityImmunity).toEqual({ "Scene.s.Token.shade1": { "gaze-of-doom": NOW + 60 } });
+    expect(target.flags.npcAbilityImmunity).toEqual({ Scene_s_Token_shade1: { "gaze-of-doom": NOW + 60 } });
   });
 
   it("is readable after the combat flag is cleared, and from a fresh combat", async () => {
@@ -91,7 +92,7 @@ describe("actor-level post-save immunity record (#1817)", () => {
     const { combat, store, target } = setup();
     store.npcAbilityImmunity = { gaze1: { ct: NOW + 30 } };
     expect(getNpcAbilityImmunityUntil(combat, "gaze1", "ct")).toBe(NOW + 30);
-    target.flags.npcAbilityImmunity = { "Scene.s.Token.shade1": { "gaze-of-doom": NOW + 90 } };
+    target.flags.npcAbilityImmunity = { Scene_s_Token_shade1: { "gaze-of-doom": NOW + 90 } };
     expect(getNpcAbilityImmunityUntil(combat, "gaze1", "ct")).toBe(NOW + 90);
     store.npcAbilityImmunity = { gaze1: { ct: NOW + 120 } };
     expect(getNpcAbilityImmunityUntil(combat, "gaze1", "ct")).toBe(NOW + 120);
@@ -116,10 +117,39 @@ describe("actor-level post-save immunity record (#1817)", () => {
 
   it("prunes expired entries on the next write and ignores an expired actor entry on read", async () => {
     const { combat, target } = setup();
-    target.flags.npcAbilityImmunity = { "Scene.s.Token.shade1": { "gaze-of-doom": NOW - 1 } };
+    target.flags.npcAbilityImmunity = { Scene_s_Token_shade1: { "gaze-of-doom": NOW - 1 } };
     expect(getNpcAbilityImmunityUntil(combat, "gaze1", "ct")).toBe(0);
     await setNpcAbilityImmunityUntil(combat, "roar1", "ct", NOW + 60);
-    expect(target.flags.npcAbilityImmunity).toEqual({ "Scene.s.Token.shade1": { roar: NOW + 60 } });
+    expect(target.flags.npcAbilityImmunity).toEqual({ Scene_s_Token_shade1: { roar: NOW + 60 } });
+  });
+
+  it("round-trips through a store that expands dotted keys: a second combat on the same scene still reads it (live failure)", async () => {
+    const { combat, target } = setup();
+    await setNpcAbilityImmunityUntil(combat, "gaze1", "ct", NOW + 3600);
+    const fresh = combatOf(combat.combatants, {}); // a new combat, same tokens, no combat flag
+    expect(target.flags.npcAbilityImmunity).toEqual({ Scene_s_Token_shade1: { "gaze-of-doom": NOW + 3600 } });
+    expect(getNpcAbilityImmunityUntil(fresh, "gaze1", "ct")).toBe(NOW + 3600);
+    expect(Object.keys(target.flags.npcAbilityImmunity).some((k) => k.includes("."))).toBe(false);
+  });
+
+  it("reads the first release's nested record and migrates it on the next write (the stale tree is removed)", async () => {
+    const { combat, target } = setup();
+    target.flags.npcAbilityImmunity = { Scene: { s: { Token: { shade1: { "gaze-of-doom": NOW + 90 } } } } };
+    expect(getNpcAbilityImmunityUntil(combat, "gaze1", "ct")).toBe(NOW + 90);
+    await setNpcAbilityImmunityUntil(combat, "roar1", "ct", NOW + 60);
+    expect(target.flags.npcAbilityImmunity).toEqual({ Scene_s_Token_shade1: { "gaze-of-doom": NOW + 90, roar: NOW + 60 } });
+  });
+
+  it("two creature copies (different token uuids) keep separate entries side by side after several writes", async () => {
+    const { combat, target } = setup();
+    await setNpcAbilityImmunityUntil(combat, "gaze1", "ct", NOW + 60);
+    const other = combatOf([{ id: "cs", actor: combat.combatants[0].actor, token: { uuid: "Scene.s.Token.shade2" } }, combat.combatants[1]], {});
+    await setNpcAbilityImmunityUntil(other, "gaze1", "ct", NOW + 90);
+    await setNpcAbilityImmunityUntil(combat, "roar1", "ct", NOW + 30);
+    expect(target.flags.npcAbilityImmunity).toEqual({
+      Scene_s_Token_shade1: { "gaze-of-doom": NOW + 60, roar: NOW + 30 },
+      Scene_s_Token_shade2: { "gaze-of-doom": NOW + 90 },
+    });
   });
 
   it("does not write an actor flag for round/turn windows", async () => {
@@ -138,7 +168,8 @@ describe("executePostMoveSave gate reads the actor record (#1817)", () => {
     const item = { id: "ab1", name: "Intimidating Display", slug: null };
     mover.actor.items = { get: (id) => (id === "ab1" ? item : undefined) };
     mover.token.uuid = "Scene.s.Token.npc";
-    const flags = { npcAbilityImmunity: { "Scene.s.Token.npc": { "intimidating-display": NOW + 60 } } };
+    // stored the way Foundry saves a dotted UUID key (nested), as the first release wrote it
+    const flags = { npcAbilityImmunity: { Scene: { s: { Token: { npc: { "intimidating-display": NOW + 60 } } } } } };
     target.actor.getFlag = (_m, k) => flags[k];
     target.actor.setFlag = vi.fn(async () => {});
     const roll = vi.fn(async () => ({ degreeOfSuccess: 1 }));
