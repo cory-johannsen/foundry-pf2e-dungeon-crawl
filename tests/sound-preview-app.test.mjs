@@ -152,6 +152,26 @@ describe("candidates (#2120)", () => {
     expect(death.candidates).toEqual([{ path: `${F}/Troll_Monster_Death_01.ogg`, name: "Troll_Monster_Death_01.ogg" }]);
     expect(death.packMissing).toBe(false);
   });
+  it("filters bundle candidates by the slot's name pattern, with the live URL-encoded browse shape (#2326)", async () => {
+    setup();
+    const F = "modules/gAudioBundle-3/src/Monsters";
+    const names = ["Troll_Monster_Death_01", "Troll_Monster_Growl_Long_05", "Zombie_Groan_Pitched_Down_6", "Monster_Yeti_Breathe_05"];
+    const enc = (n) => `${F}/${encodeURIComponent(n)}.ogg`;
+    setBrowseForTests(async (f) => (f === F ? { files: names.map(enc), dirs: [] } : { files: [], dirs: [] }));
+    const ctx = await new SoundPreviewApp()._prepareContext();
+    const death = ctx.sounds.find((r) => r.key === "creatureDeath");
+    expect(death.candidates).toEqual([{ path: enc("Troll_Monster_Death_01"), name: "Troll_Monster_Death_01.ogg" }]);
+    expect(death.packMissing).toBe(false);
+  });
+  it("a bundle folder whose files all fail the pattern lists nothing but is not 'missing'", async () => {
+    setup();
+    const F = "modules/gAudioBundle-3/src/Monsters";
+    setBrowseForTests(async (f) => (f === F ? { files: [`${F}/Monster_Yeti_Breathe_05.ogg`], dirs: [] } : { files: [], dirs: [] }));
+    const ctx = await new SoundPreviewApp()._prepareContext();
+    const death = ctx.sounds.find((r) => r.key === "creatureDeath");
+    expect(death.candidates).toEqual([]);
+    expect(death.packMissing).toBe(false);
+  });
   it("recurses into nested sub-folders (impacts/slashing -> v1/, doors/clean -> wooden/)", async () => {
     setup();
     const L = "modules/psfx/library";
@@ -234,9 +254,9 @@ describe("candidates (#2120)", () => {
     const heal = ctx.sounds.find((r) => r.key === "heal");
     expect(heal.candidates).toEqual([]);
     expect(heal.packMissing).toBe(true);
-    const generic = ctx.sounds.find((r) => r.key === "spellHit");
+    const generic = ctx.sounds.find((r) => r.key === "strikeCriticalMiss");
     expect(generic.packMissing).toBe(false);
-    expect(SHORTLIST.spellHit).toBeUndefined();
+    expect(SHORTLIST.strikeCriticalMiss).toBeUndefined();
   });
   it("shows the current override as the pool and flags it", async () => {
     setup();

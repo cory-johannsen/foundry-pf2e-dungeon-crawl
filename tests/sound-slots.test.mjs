@@ -4,6 +4,8 @@ import {
   SLOT_DEFAULTS,
   BUNDLED_FALLBACK,
   SHORTLIST,
+  SHORTLIST_NAME_PATTERNS,
+  shortlistFileMatches,
   MAX_POOL_SIZE,
   isAllowedSoundPath,
   isAllowedSoundFolder,
@@ -61,7 +63,11 @@ describe("slot table", () => {
         expect(isAllowedSoundFolder(f)).toBe(true);
       }
     }
-    expect(SHORTLIST.strikeHitSlashing).toEqual(["modules/psfx/library/impacts/slashing", "modules/psfx/library/weapon-attacks/sword"]);
+    // PSFX entries come first and are unchanged; bundle folders (#2238) follow.
+    expect(SHORTLIST.strikeHitSlashing.filter((f) => f.startsWith("modules/psfx/"))).toEqual([
+      "modules/psfx/library/impacts/slashing",
+      "modules/psfx/library/weapon-attacks/sword",
+    ]);
     expect(SHORTLIST.spellHitFire).toContain("modules/psfx/library/cantrips/fire-bolt");
     expect(SHORTLIST.heal).toEqual(["modules/psfx/library/1st-level-spells/cure-wounds"]);
   });
@@ -241,7 +247,6 @@ describe("creature death candidates (#2326)", () => {
     "modules/gAudioBundle-3/src/Monsters",
     "modules/gAudioBundle-2/src/Creatures Zone",
     "modules/gAudioBundle-1/src/6monsters",
-    "modules/gAudioBundle-1/src/Bodyfall",
     "modules/gAudioBundle-4/src/Scream",
   ];
   it("creatureDeath's shortlist is the Game Audio Bundle folders", () => {
@@ -256,11 +261,82 @@ describe("creature death candidates (#2326)", () => {
     for (const f of BUNDLE_FOLDERS) expect(isAllowedSoundFolder(f)).toBe(true);
   });
   it("strikeCriticalHit offers the Gore bundle folder, not creatureDeath (#2326)", () => {
-    expect(SHORTLIST.strikeCriticalHit).toEqual(["modules/gAudioBundle-2/src/Gore"]);
+    expect(SHORTLIST.strikeCriticalHit).toContain("modules/gAudioBundle-2/src/Gore");
     expect(SHORTLIST.creatureDeath).not.toContain("modules/gAudioBundle-2/src/Gore");
   });
   it("the bundled creature-death.ogg stays the default and the fallback", () => {
     expect(SLOT_DEFAULTS.creatureDeath).toEqual(["modules/pf2e-dungeon-crawl/assets/sounds/creature-death.ogg"]);
     expect(BUNDLED_FALLBACK.creatureDeath).toBe("modules/pf2e-dungeon-crawl/assets/sounds/creature-death.ogg");
+  });
+});
+
+describe("name filter for bundle candidates (#2326, #2238)", () => {
+  const MON = "modules/gAudioBundle-3/src/Monsters";
+  it("the three owner-cited death names match creatureDeath", () => {
+    expect(shortlistFileMatches("creatureDeath", `${MON}/Troll_Monster_Death_01.ogg`)).toBe(true);
+    expect(shortlistFileMatches("creatureDeath", "modules/gAudioBundle-2/src/Creatures Zone/Creature_Alien_Death_01.ogg")).toBe(true);
+    expect(shortlistFileMatches("creatureDeath", "modules/gAudioBundle-1/src/6monsters/6monsters_Twinhead_Death_03.ogg")).toBe(true);
+  });
+  it("growls, groans and breathing do not", () => {
+    for (const n of ["Troll_Monster_Growl_Long_05", "Zombie_Groan_Pitched_Down_6", "Monster_Yeti_Breathe_05"]) {
+      expect(shortlistFileMatches("creatureDeath", `${MON}/${n}.ogg`), n).toBe(false);
+    }
+  });
+  it("matches whole words only (a name that merely contains dead/die is not a death)", () => {
+    for (const n of ["Deadbaby_Talk_01", "Diesel_Engine_01", "Deadly_Poison_02", "Soldier_Hum"]) {
+      expect(shortlistFileMatches("creatureDeath", `${MON}/${n}.ogg`), n).toBe(false);
+    }
+    expect(shortlistFileMatches("creatureDeath", `${MON}/Orc_Dying_02.ogg`)).toBe(true);
+  });
+  it("works on the live browse shape: URL-encoded paths, hyphens and dots as separators", () => {
+    expect(shortlistFileMatches("creatureDeath", "modules/gAudioBundle-2/src/Creatures%20Zone/Creature_Alien_Death_01.ogg")).toBe(true);
+    expect(shortlistFileMatches("creatureDeath", `${MON}/Monster-Pain-Death.121.ogg`)).toBe(true);
+    expect(shortlistFileMatches("creatureDeath", `${MON}/Troll%20Monster%20Death%2001.ogg`)).toBe(true);
+    expect(shortlistFileMatches("creatureDeath", `${MON}/%E0%A4%A_Death.ogg`)).toBe(true);
+  });
+  it("is case-insensitive", () => {
+    expect(shortlistFileMatches("creatureDeath", `${MON}/TROLL_DEATH.OGG`)).toBe(true);
+  });
+  it("PSFX and own-asset paths always pass, whatever the slot", () => {
+    expect(shortlistFileMatches("creatureDeath", "modules/psfx/library/creature/dragons/x-001.ogg")).toBe(true);
+    expect(shortlistFileMatches("heal", "modules/psfx/library/1st-level-spells/cure-wounds/a.ogg")).toBe(true);
+    expect(shortlistFileMatches("nope", "modules/pf2e-dungeon-crawl/assets/sounds/a.ogg")).toBe(true);
+  });
+  it("a bundle file under a slot with no pattern does not pass (closed world)", () => {
+    expect(SHORTLIST_NAME_PATTERNS.heal).toBeUndefined();
+    expect(shortlistFileMatches("heal", `${MON}/Troll_Monster_Death_01.ogg`)).toBe(false);
+    expect(shortlistFileMatches("unknownSlot", `${MON}/Troll_Monster_Death_01.ogg`)).toBe(false);
+  });
+  it("every pattern is a case-insensitive RegExp on a known slot, and every slot with a bundle folder has one", () => {
+    for (const [slot, re] of Object.entries(SHORTLIST_NAME_PATTERNS)) {
+      expect(re).toBeInstanceOf(RegExp);
+      expect(re.flags).toContain("i");
+      expect(Object.keys(SLOT_DEFAULTS)).toContain(slot);
+    }
+    for (const [slot, folders] of Object.entries(SHORTLIST)) {
+      if (folders.some((f) => f.startsWith("modules/gAudioBundle-"))) expect(SHORTLIST_NAME_PATTERNS[slot], slot).toBeInstanceOf(RegExp);
+    }
+  });
+  it("slots with no good bundle candidates get no bundle folders", () => {
+    for (const slot of ["strikeHitBow", "strikeCriticalMiss", "heal", "spellHitPoison", "spellMissPoison"]) {
+      expect((SHORTLIST[slot] ?? []).some((f) => f.startsWith("modules/gAudioBundle-")), slot).toBe(false);
+    }
+  });
+  it("bundle folder names with spaces and commas are allowed (decoded or encoded)", () => {
+    expect(isAllowedSoundFolder("modules/gAudioBundle-3/src/Magic Spells, Buffs And Attacks")).toBe(true);
+    expect(isAllowedSoundFolder("modules/gAudioBundle-3/src/Magic%20Spells%2C%20Buffs%20And%20Attacks")).toBe(true);
+    expect(isAllowedSoundPath("modules/gAudioBundle-3/src/Magic Spells, Buffs And Attacks/Ice_Spell_01.ogg")).toBe(true);
+    expect(SHORTLIST.spellHit).toContain("modules/gAudioBundle-3/src/Magic Spells, Buffs And Attacks");
+  });
+  it("sample names fit or miss their slots", () => {
+    const B = "modules/gAudioBundle-3/src";
+    expect(shortlistFileMatches("doorLock", "modules/gAudioBundle-2/src/Doors/Door_Lock_007.ogg")).toBe(true);
+    expect(shortlistFileMatches("doorLock", "modules/gAudioBundle-2/src/Doors/Door_Open_004.ogg")).toBe(false);
+    expect(shortlistFileMatches("doorOpen", "modules/gAudioBundle-2/src/Doors/Door_Open_004.ogg")).toBe(true);
+    expect(shortlistFileMatches("doorOpen", "modules/gAudioBundle-2/src/Doors/Microwave_Door_Open_001.ogg")).toBe(false);
+    expect(shortlistFileMatches("strikeBlocked", `${B}/Medieval Armor And Impacts/Weapon_Impact_Parry_01.ogg`)).toBe(true);
+    expect(shortlistFileMatches("strikeHitBludgeoning", `${B}/Punch Sound Pack/Punch_Blocked_02.ogg`)).toBe(false);
+    expect(shortlistFileMatches("strikeCriticalHit", "modules/gAudioBundle-2/src/Gore/Gore_Head_Explode_6.ogg")).toBe(false);
+    expect(shortlistFileMatches("strikeCriticalHit", "modules/gAudioBundle-2/src/Gore/Gore_Impact_Stab_Dagger_In_Bodyparts_Flesh.ogg")).toBe(true);
   });
 });

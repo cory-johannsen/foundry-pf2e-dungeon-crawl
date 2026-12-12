@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { existsSync } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
-import { SHORTLIST } from "../scripts/sound-slots.mjs";
+import { SHORTLIST, shortlistFileMatches } from "../scripts/sound-slots.mjs";
 
 const ROOT = "/srv/foundry/data/Data";
 const AUDIO = /\.(ogg|mp3|wav|flac|webm|m4a)$/i;
@@ -43,3 +43,37 @@ for (const n of [1, 2, 3, 4]) {
     });
   });
 }
+
+// #2326/#2238: the name filter against the REAL installed file names (readdir/stat only; no audio is opened).
+async function listAudioPaths(folder, rel = "", depth = 6) {
+  const out = [];
+  if (depth < 0) return out;
+  for (const name of await readdir(`${ROOT}/${folder}${rel ? `/${rel}` : ""}`)) {
+    const sub = rel ? `${rel}/${name}` : name;
+    if (AUDIO.test(name)) out.push(`${folder}/${sub}`);
+    else if ((await stat(`${ROOT}/${folder}/${sub}`)).isDirectory()) out.push(...(await listAudioPaths(folder, sub, depth - 1)));
+  }
+  return out;
+}
+
+const bundleSlots = Object.entries(SHORTLIST).filter(([, fs]) => fs.some((f) => f.startsWith("modules/gAudioBundle-")));
+describe("shortlist name filter against the installed bundle file names (#2326, #2238)", () => {
+  it.each(bundleSlots.map(([slot]) => slot))("%s: every bundle folder it lists contributes a match", async (slot) => {
+    let total = 0;
+    for (const folder of SHORTLIST[slot].filter((f) => f.startsWith("modules/gAudioBundle-"))) {
+      if (!existsSync(`${ROOT}/${folder}`)) continue; // that bundle is not installed here
+      const matches = (await listAudioPaths(folder)).filter((p) => shortlistFileMatches(slot, p));
+      expect(matches.length, `${slot}: ${folder}`).toBeGreaterThan(0);
+      total += matches.length;
+    }
+    if (SHORTLIST[slot].some((f) => f.startsWith("modules/gAudioBundle-") && existsSync(`${ROOT}/${f}`))) expect(total).toBeGreaterThan(0);
+  });
+  it("creatureDeath: every matching name independently contains a death word", async () => {
+    for (const folder of SHORTLIST.creatureDeath) {
+      if (!existsSync(`${ROOT}/${folder}`)) continue;
+      for (const p of (await listAudioPaths(folder)).filter((x) => shortlistFileMatches("creatureDeath", x))) {
+        expect(/dea|die|dyi|kill|slain/i.test(decodeURIComponent(p.split("/").pop())), p).toBe(true);
+      }
+    }
+  });
+});
