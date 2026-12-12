@@ -45,7 +45,7 @@ Type branches: an override found by the in-file table or by the JSON table; a te
 
 The umbrella lists 30 class A abilities. Reading the full 8.7.2 texts (51 distinct text hashes) against the rule gives:
 
-**Fits (13 abilities, 17 hashes, proposed for batch 1):**
+**Fits (12 abilities, 16 hashes, proposed for batch 1):**
 
 | # | Ability (creatures) | Hash | Save, DC | Targets | Degrees (as written) | Window | Notes |
 |---|---|---|---|---|---|---|---|
@@ -59,12 +59,12 @@ The umbrella lists 30 class A abilities. Reading the full 8.7.2 texts (51 distin
 | 10 | Sleep Gas (Verdurous Ooze) | `175bec3d0b2d1a` | Will 24 | living creatures, 20 ft emanation | crit success none, immune 24 hours; success Stupefied 1 for 1 round; failure Unconscious (wakes after 1 minute); crit failure Unconscious (wakes after 1 hour) | immune 24 hours on crit success | |
 | 11 | Spray Blinding Musk (Giant Skunk) | `09e8526b6c0f92` | Fort 17 | 15 ft cone | success Sickened 1; failure Sickened 3; crit failure Blinded 1 round, Sickened 3, -2 Stealth for 24 hours (`Effect: Musk`) | none | effect link |
 | 12 | Spray Musk (Skunk) | `1edf67a94e331d` | Fort 16 | 10 ft line | success Sickened 1; failure Sickened 2; crit failure Sickened 2 and -2 Stealth for 24 hours (`Effect: Musk`) | none | effect link |
-| 13-14 | Stunning Screech, terror shrike | `08d3867ada3ba1` | Will 19 | non-terror-bird creatures, 30 ft emanation | failure Stunned 1; crit failure Stunned 2 | immune 1 minute regardless of result | filter `notTerrorBird` |
-| 15 | Stunning Screech, vrock | `14c00c9731c628` | Fort 28 | non-demons, 30 ft burst | failure Stunned 2; crit failure Stunned 3 | none | once per minute is the item's own |
-| 16 | Torturous Buzz (Hellwasp Swarm) | `01963a4ce20344` | Will 26 | 20 ft emanation | crit success none and immune 1 minute; success none; failure Confused 1 round; crit failure Confused `1d4 rounds` | immune 1 minute on crit success | rolled duration |
-| 17 | Light Pulse (Moonflower) | `14105d754eefee` | Fort 23 | non-moonflower, 50 ft emanation | success none; failure Dazzled `1d4 rounds`; crit failure Blinded `1d4 rounds` | none | rolled duration; recharge 1d4 is the item's own |
+| 13 | Stunning Screech, terror shrike | `08d3867ada3ba1` | Will 19 | non-terror-bird creatures, 30 ft emanation | failure Stunned 1; crit failure Stunned 2 | immune 1 minute regardless of result | filter `notTerrorBird` |
+| 14 | Stunning Screech, vrock | `14c00c9731c628` | Fort 28 | non-demons, 30 ft burst | failure Stunned 2; crit failure Stunned 3 | none | once per minute is the item's own |
+| 15 | Torturous Buzz (Hellwasp Swarm) | `01963a4ce20344` | Will 26 | 20 ft emanation | crit success none and immune 1 minute; success none; failure Confused 1 round; crit failure Confused `1d4 rounds` | immune 1 minute on crit success | rolled duration |
+| 16 | Light Pulse (Moonflower) | `14105d754eefee` | Fort 23 | non-moonflower, 50 ft emanation | success none; failure Dazzled `1d4 rounds`; crit failure Blinded `1d4 rounds` | none | rolled duration; recharge 1d4 is the item's own |
 
-(rows 13-14 are one ability's single hash; the count of 17 hashes is rows 1-5, 6-8 (3), 9-12, 13, 15, 16, 17.)
+(16 hashes: rows 1-16, one row per hash; rows 6-8 are Mesmerizing Melody's three.)
 
 **Does not fit (the rest of class A; each is reclassified in Task 1's fixture, none shipped):**
 
