@@ -9,7 +9,7 @@
  */
 
 import { buildNpcSummonCandidates } from "./npc-summon-vocabulary.mjs";
-import { applyPendingSpellshape, isSpellCandidate, modificationExecutable, pendingRecord } from './spellshape-pending.mjs';
+import { applyPendingSpellshape, isSpellCandidate, modificationExecutable, pendingRecord, widenSpellRanges } from './spellshape-pending.mjs';
 
 export const MAX_ACTIONS_PER_TURN = 3;
 export const AGENT_MELEE_REACH_SQUARES = 1;
@@ -2000,10 +2000,16 @@ export function isExcluded(candidate, excluded) {
 }
 
 /** Full candidate list for one decision iteration. */
-export function buildCandidateList({ opponents, readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, carrying = null, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [], npcSummonVocabulary = [] }) {
+export function buildCandidateList({ opponents, readyActions, readySpells = [], readyAreaSpells = [], readyAttackSpells = [], readyDebuffSpells = [], readyBreathWeapons = [], readyMultiStrikeBundles = [], readyChainSpells = [], readyHealSpells = [], readyBuffSpells = [], readyTierScalingAreaSpells = [], readyDualNatureSpells = [], readyTargetCountSpells = [], readyAutoHitAreaSpells = [], gridDistanceFt = 5, allies = [], seekTargets = [], turnState, hazard = null, hasRangedOrReach = false, carrying = null, maneuverVocabulary = [], maneuverPicks = null, featVocabulary = [], npcAbilityVocabulary = [], npcMoveVocabulary = [], npcStrikeVocabulary = [], npcSelfVocabulary = [], npcSummonVocabulary = [] }) {
   // #978: with no normal action left, only a live restricted extra action
   // (Quickened for Strike/Stride) keeps the turn going.
   if (turnState.actionsRemaining <= 0) return candidatesFromExtraActions(turnState, (next) => buildCandidateList({ ...arguments[0], turnState: next }));
+  // #1856: a pending extendRange (Reach Spell) widens the ranges the single-target spell builders check.
+  const reach = turnState.pendingSpellshape?.modification;
+  if (reach?.kind === 'extendRange') {
+    readySpells = widenSpellRanges(readySpells, reach, gridDistanceFt);
+    readyAttackSpells = widenSpellRanges(readyAttackSpells, reach, gridDistanceFt);
+  }
   const candidates = [
     ...buildMovementCandidates({ opponents, hazard, hasRangedOrReach, carrying }),
     ...buildStrikeCandidates({ readyActions, opponents, mapIncrement: turnState.mapIncrement }),

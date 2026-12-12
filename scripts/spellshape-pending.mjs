@@ -49,6 +49,20 @@ export function widenSpellRanges(spells, mod, gridDistanceFt = 5) {
   });
 }
 
+/**
+ * #1856: the ready-list range entry for a spell whose free-text `range.value` is
+ * `rangeText`: `{ rangeSquares }` for "N feet", `{ rangeSquares: 1, touch: true }` for a
+ * touch spell ONLY while an `extendRange` record is pending (a touch spell is not a
+ * ranged candidate without Reach Spell, so nothing changes without the feat), else null.
+ */
+export function readyRange(rangeText, gridDistanceFt, mod) {
+  const text = String(rangeText ?? "").trim();
+  const feet = /^(\d+)\s*feet$/i.exec(text);
+  if (feet) return { rangeSquares: Number(feet[1]) / gridDistanceFt };
+  if (mod?.kind === "extendRange" && /^touch$/i.test(text)) return { rangeSquares: 1, touch: true };
+  return null;
+}
+
 /** Every candidate type that casts a spell (agent-candidates.mjs builders). */
 export const isSpellCandidate = (c) => typeof c?.type === "string" && c.type.startsWith("cast");
 
