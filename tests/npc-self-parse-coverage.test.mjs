@@ -220,7 +220,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
 
   it('the selfEffectOutsideGrammar abilities each name their owners (#1589)', () => {
     const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'selfEffectOutsideGrammar').map((r) => r.ability))];
-    expect(abilities).toHaveLength(14); // #1748: Don Mask and Telepathic Ballad are modeled (cast-with-ability table); #1744: Silver Sustenance, Rebuild and the Cultist Swig are modeled (gated table); // #1758: Enraging Whistle is modeled; #1743: Death Gasp, Shed Armor and Shadow Step are modeled; #1747: Harden Chitin, Crimson Shroud, Beseech the Spirits, Pray to the Rotting God, Recalibrate and Defensive Slam too
+    expect(abilities).toHaveLength(11); // #1931: Change Shape (Greater Barghest), Fold Form and Metabolize Mutagen are modeled (prose table); // #1748: Don Mask and Telepathic Ballad are modeled (cast-with-ability table); #1744: Silver Sustenance, Rebuild and the Cultist Swig are modeled (gated table); // #1758: Enraging Whistle is modeled; #1743: Death Gasp, Shed Armor and Shadow Step are modeled; #1747: Harden Chitin, Crimson Shroud, Beseech the Spirits, Pray to the Rotting God, Recalibrate and Defensive Slam too
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
     expect(t['Death Gasp']).toBeUndefined(); // #1743: modeled (timedSelfState)
