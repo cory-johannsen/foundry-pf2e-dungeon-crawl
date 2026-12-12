@@ -1,7 +1,7 @@
 // #1856: extendRange is an executable spellshape kind (Reach Spell): the runnable
 // check, the pure range widening and the candidate rewrite.
 import { describe, it, expect } from "vitest";
-import { modificationRunnable, EXECUTABLE_KINDS, widenSpellRanges, applyPendingSpellshape } from "../scripts/spellshape-pending.mjs";
+import { modificationRunnable, EXECUTABLE_KINDS, widenSpellRanges, applyPendingSpellshape, WASTES_SPELLSHAPE_NOTE } from "../scripts/spellshape-pending.mjs";
 
 const REACH = { kind: "extendRange", feet: 30, touchFeet: 30, appliesTo: { hasRange: true } };
 const pending = (modification) => ({ slug: "reach-spell", modification, setAtAction: 1 });
@@ -50,6 +50,19 @@ describe("widenSpellRanges", () => {
     const spells = [{ rangeSquares: 6 }];
     expect(widenSpellRanges(spells, { kind: "extraDice", dice: "1d6", damageType: "fire" }, 5)).toBe(spells);
     expect(widenSpellRanges(spells, null, 5)).toBe(spells);
+  });
+});
+
+describe("non-spell candidates while a spellshape is pending (#2190)", () => {
+  it("carry the wastes note; endTurn stays plain; ids unchanged; the input is not mutated", () => {
+    const strikeC = { id: "strike:o1", type: "strike", cost: 1, summary: "Strike Orc" };
+    const endTurn = { id: "endTurn", type: "endTurn", cost: 0, summary: "End turn" };
+    const out = applyPendingSpellshape([stride, strikeC, endTurn], pending(REACH));
+    expect(out.map((c) => c.id)).toEqual(["stride:t", "strike:o1", "endTurn"]);
+    expect(out[0].summary).toBe("Stride" + WASTES_SPELLSHAPE_NOTE);
+    expect(out[1].summary).toBe("Strike Orc [wastes the pending spellshape]");
+    expect(out[2]).toBe(endTurn);
+    expect(stride.summary).toBe("Stride");
   });
 });
 

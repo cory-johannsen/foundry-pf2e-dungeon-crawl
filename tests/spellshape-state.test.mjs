@@ -2,6 +2,7 @@
 // filtering, consumption, the cast options per modification kind, the vocabulary
 // and descriptor for an allowlisted spellshape feat (FIXTURE slugs only; the
 // shipped FEAT_ALLOWLIST/FEAT_STATE_META stay empty until the owner approves).
+import { readFileSync } from "node:fs";
 import { describe, it, expect, afterEach } from "vitest";
 import {
   applyPendingSpellshape, consumeSpellshape, applyModificationToCast, describeModification, pendingRecord,
@@ -85,14 +86,38 @@ describe("turn-state transitions", () => {
     expect(next.mapIncrement).toBe(0);
     expect(pendingRecord({ slug: "test-shape", modification: EXTRA }, ts({ actionsRemaining: 2 })).setAtAction).toBe(2);
   });
-  it("any spell cast consumes the record; a Strike or Stride keeps it; nothing added when none was pending", () => {
+  it("any spell cast consumes the record; a Stride wastes it (#2190); nothing added when none was pending", () => {
     const pend = ts({ pendingSpellshape: pending(EXTRA) });
     expect(applyCandidateToTurnState(pend, cast()).pendingSpellshape).toBeNull();
     expect(applyCandidateToTurnState(pend, { ...cast(), spellshape: { slug: "x", modification: EXTRA } }).pendingSpellshape).toBeNull();
-    expect(applyCandidateToTurnState(pend, stride).pendingSpellshape).toEqual(pending(EXTRA));
+    expect(applyCandidateToTurnState(pend, stride).pendingSpellshape).toBeNull();
     const bare = { actionsRemaining: 3, mapIncrement: 0 };
     expect(applyCandidateToTurnState(bare, cast())).toEqual({ actionsRemaining: 1, mapIncrement: 0 });
     expect(consumeSpellshape(pend).pendingSpellshape).toBeNull();
+  });
+  it("#2190: a Strike, a maneuver, a multiStrike and an npcMove each drop the record", () => {
+    const pend = ts({ pendingSpellshape: pending(EXTRA) });
+    for (const c of [{ type: "strike", cost: 1 }, { type: "maneuver", slug: "trip", cost: 1 }, { type: "multiStrike", cost: 2, strikes: [{ count: 2 }] }, { type: "npcMove", cost: 1 }]) {
+      expect(applyCandidateToTurnState(pend, c).pendingSpellshape).toBeNull();
+    }
+  });
+  it("#2190: every candidate type the builders emit drops the record, except the spellshape feat that sets it", () => {
+    const src = readFileSync(new URL("../scripts/agent-candidates.mjs", import.meta.url), "utf8");
+    const types = [...new Set([...src.matchAll(/type: '([A-Za-z]+)'/g)].map((m) => m[1]))];
+    expect(types.length).toBeGreaterThan(8);
+    const pend = ts({ pendingSpellshape: pending(EXTRA) });
+    for (const type of types) {
+      expect(applyCandidateToTurnState(pend, { type, cost: 1, strikes: [] }).pendingSpellshape, type).toBeNull();
+    }
+    expect(applyCandidateToTurnState(pend, { type: "feat", kind: "elementalTransformation", cost: 1 }).pendingSpellshape).toBeNull();
+  });
+  it("#2190: spellshape then Stride then cast gets no benefit; spellshape then cast is consumed", () => {
+    const feat = { id: "feat:s", type: "feat", kind: "spellshape", slug: "test-shape", modification: EXTRA, cost: 1, traits: [] };
+    const set = applyCandidateToTurnState(ts(), feat);
+    expect(set.pendingSpellshape).not.toBeNull();
+    expect(applyCandidateToTurnState(set, stride).pendingSpellshape).toBeNull();
+    expect(applyCandidateToTurnState(applyCandidateToTurnState(set, stride), cast()).pendingSpellshape).toBeNull();
+    expect(applyCandidateToTurnState(set, cast()).pendingSpellshape).toBeNull();
   });
   it("spellshapeCastFailed: only a pending-spellshape cast with no result counts as failed to start", () => {
     const shaped = { ...cast(), spellshape: { slug: "x", modification: EXTRA } };

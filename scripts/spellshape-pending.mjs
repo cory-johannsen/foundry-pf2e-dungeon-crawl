@@ -104,6 +104,9 @@ export function pendingRecord(candidate, turnState, maxActions = 3) {
   return { slug: candidate.slug, modification: candidate.modification, setAtAction: maxActions - (turnState?.actionsRemaining ?? maxActions) + 1 };
 }
 
+/** #2190: appended to a non-spell candidate's summary while a spellshape is pending. */
+export const WASTES_SPELLSHAPE_NOTE = " [wastes the pending spellshape]";
+
 /** The turn state after a spell is cast: the pending record is spent. */
 export const consumeSpellshape = (turnState) => ({ ...turnState, pendingSpellshape: null });
 
@@ -132,7 +135,8 @@ function applies(mod, c) {
  * with `spellshape: { slug, modification }` and a summary suffix; a spell
  * candidate it cannot apply to is FILTERED OUT (the rule: the modification
  * applies to the next spell cast); a second spellshape feat is dropped; every
- * non-spell candidate is untouched. With nothing pending the SAME array is
+ * other non-spell candidate is offered with a note that it wastes the spellshape
+ * (#2190; `endTurn` stays plain). With nothing pending the SAME array is
  * returned. Pure.
  */
 export function applyPendingSpellshape(candidates, pending) {
@@ -143,7 +147,7 @@ export function applyPendingSpellshape(candidates, pending) {
   for (const c of candidates) {
     if (c?.type === "feat" && c.kind === "spellshape") continue;
     if (!isSpellCandidate(c)) {
-      out.push(c);
+      out.push(c?.type === "endTurn" ? c : { ...c, summary: `${c.summary}${WASTES_SPELLSHAPE_NOTE}` });
       continue;
     }
     if (!applies(mod, c)) continue;
