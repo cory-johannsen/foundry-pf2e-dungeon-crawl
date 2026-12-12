@@ -49,11 +49,11 @@
 **Interfaces:**
 - Produces: table entry `coordinated-charge` `{ shape: "sequence", params, verifiedText, reviewer }`; params pass `validateSequence`.
 
-- [ ] **Step 1: Write failing tests:** the entry loads from the real item, parses to a 2-step sequence, has no `approximate`, and a changed description disables it; `"fated-duel"` is not in the table; the ratchet equals the golden file's `minEntries`.
-- [ ] **Step 2: Run** `npx vitest run tests/feat-action-overrides.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the entry and regenerate the golden file (the test names its update env var).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1859: Coordinated Charge sequence entry`.
+- [x] **Step 1: Write failing tests:** the entry loads from the real item, parses to a 2-step sequence, has no `approximate`, and a changed description disables it; `"fated-duel"` is not in the table; the ratchet equals the golden file's `minEntries`.
+- [x] **Step 2: Run** `npx vitest run tests/feat-action-overrides.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the entry and regenerate the golden file (the test names its update env var).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1859: Coordinated Charge sequence entry`.
 
 ### Task 2: The trigger and the AI allies' reaction
 
@@ -64,11 +64,11 @@
 **Interfaces:**
 - Produces: `collectCoordinatedChargeOptions(combat, user, struck): { reactor, def, ctx: { struck, summary } }[]`, one per qualifying ally, in initiative order; `executeCoordinatedChargeReaction(combat, chosen, struck)` spends the reaction, Strides closer, returns `{ performed, disrupted? }`.
 
-- [ ] **Step 1: Write failing tests (fake combat and scene):** hit-and-damage on an enemy offers the reaction to each qualifying ally and a miss, an ally target and a 0-damage hit offer none; allies at 65 ft, without line of sight, with `getReactionUsed` true or with no closer reachable space are not offered; an AI ally that takes it ends strictly closer to the struck creature, spends its reaction and cannot react again that round; two allies both react once, in initiative order; a disrupted Stride stops and does not throw; the user's first step failing raises nothing; the user itself is never an option.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-coordinated-charge.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the collector, executor and emit; `resolveReactions(combat, { trigger: "coordinatedCharge", mover: user, options }, execute)`.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/npc-reactions*.test.mjs tests/dungeon-combat-reaction*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1859: allies' Coordinated Charge reaction`.
+- [x] **Step 1: Write failing tests (fake combat and scene):** hit-and-damage on an enemy offers the reaction to each qualifying ally and a miss, an ally target and a 0-damage hit offer none; allies at 65 ft, without line of sight, with `getReactionUsed` true or with no closer reachable space are not offered; an AI ally that takes it ends strictly closer to the struck creature, spends its reaction and cannot react again that round; two allies both react once, in initiative order; a disrupted Stride stops and does not throw; the user's first step failing raises nothing; the user itself is never an option.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-coordinated-charge.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the collector, executor and emit; `resolveReactions(combat, { trigger: "coordinatedCharge", mover: user, options }, execute)`.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/npc-reactions*.test.mjs tests/dungeon-combat-reaction*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1859: allies' Coordinated Charge reaction`.
 
 ### Task 3: Player-character allies and release
 
@@ -76,11 +76,11 @@
 - Modify: `scripts/dungeon-combat.mjs` (`promptEffectText`: "Stride toward <creature>, ending closer to it." for the def kind), `module.json`
 - Test: `tests/dungeon-combat-coordinated-charge.test.mjs` (extend)
 
-- [ ] **Step 1: Write failing tests:** a player-character ally (not agent-controlled) goes through `requestPlayerReactionDecision` (stubbed) and gets exactly one prompt whose option label and effect text name the struck creature; Use runs the Stride and spends the reaction; Decline and timeout do nothing and leave the reaction unspent; no connected owner means no prompt and no reaction; an AI ally never gets a prompt.
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-coordinated-charge.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the card text; the routing already exists.
-- [ ] **Step 4: Run** `npx vitest run`. Fix only failures this change causes (override-table counts, trigger-list snapshot tests). Expected: PASS.
-- [ ] **Step 5:** Fetch `origin/main`; bump `module.json` (patch, `download` URL); commit `#1859: Coordinated Charge (vX.Y.Z)`; merge with `Refs #1859`, no closing keyword; the ticket goes to `verification`.
+- [x] **Step 1: Write failing tests:** a player-character ally (not agent-controlled) goes through `requestPlayerReactionDecision` (stubbed) and gets exactly one prompt whose option label and effect text name the struck creature; Use runs the Stride and spends the reaction; Decline and timeout do nothing and leave the reaction unspent; no connected owner means no prompt and no reaction; an AI ally never gets a prompt.
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-coordinated-charge.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the card text; the routing already exists.
+- [x] **Step 4: Run** `npx vitest run`. Fix only failures this change causes (override-table counts, trigger-list snapshot tests). Expected: PASS.
+- [x] **Step 5:** Fetch `origin/main`; bump `module.json` (patch, `download` URL); commit `#1859: Coordinated Charge (vX.Y.Z)`; merge with `Refs #1859`, no closing keyword; the ticket goes to `verification`.
 
 ### Gate
 

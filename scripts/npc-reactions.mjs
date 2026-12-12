@@ -124,9 +124,29 @@ export const REACTION_TRIGGERS = Object.freeze([
   // #2088: a creature within reach of the reactor took persistent bleed damage (Bloodletting; see
   // handlePersistentBleedForBloodletting in dungeon-combat.mjs).
   "nearbyPersistentBleed",
+  // #1859: Coordinated Charge -- the user's Strike hit and damaged an enemy;
+  // each ally within 60 feet who saw it may Stride closer to that creature.
+  // Event `{ user, struck }`; options are built from the event itself (the
+  // reaction is granted by the feat on the user, no item on the ally), see
+  // COORDINATED_CHARGE_REACTION_DEF.
+  "coordinatedCharge",
 ]);
 
 const always = () => true;
+
+/** #1859: the reaction Coordinated Charge grants every ally who saw the hit.
+ * It is NOT in REACTION_DEFS: those rows are matched to an item on the reactor
+ * (`reactionItemsFor` tests `def.match`), and this one needs no item -- the
+ * collector (dungeon-combat's collectCoordinatedChargeOptions) builds its
+ * options straight from the event. */
+export const COORDINATED_CHARGE_REACTION_DEF = Object.freeze({
+  id: "coordinated-charge",
+  label: "Coordinated Charge",
+  triggers: Object.freeze(["coordinatedCharge"]),
+  kind: "allyStride",
+  priority: 10,
+  policy: always,
+});
 
 /** The registry. `priority` breaks ties in the deterministic fallback
  * (higher first). `moveTrigger` says how a `move` event fires the

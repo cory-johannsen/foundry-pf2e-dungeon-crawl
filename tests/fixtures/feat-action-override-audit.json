@@ -1,7 +1,21 @@
 {
   "source": "golden list of the shipped FEAT_ACTION_OVERRIDES entries (scripts/feat-action-overrides.mjs), as overrideAuditRows() reports them; a change to the table shows in this diff (#1118)",
-  "minEntries": 2,
+  "minEntries": 3,
   "entries": [
+    {
+      "slug": "coordinated-charge",
+      "shape": "sequence",
+      "steps": [
+        "stride",
+        "strike"
+      ],
+      "spendMythic": 0,
+      "dc": null,
+      "requires": [],
+      "approximate": false,
+      "reviewer": "#1859 worker, read against pf2e 8.7.2 coordinated-charge",
+      "verifiedTextCount": 3
+    },
     {
       "slug": "imprison-foe",
       "shape": "sequence",

@@ -361,6 +361,7 @@ import {
   isActionSkillCheck,
   hasAttackTraitOption,
   SKILL_REACTION_HANDLED_OPTION,
+  COORDINATED_CHARGE_REACTION_DEF,
 } from "./npc-reactions.mjs";
 import { counteractRank, rollCounteract, parseCounteractStats } from "./counteract.mjs";
 import {
@@ -4686,8 +4687,10 @@ export const playerReactionRegistry = createPromptRegistry({
 });
 
 /** One-line effect text for a reaction option on a prompt card. */
-function promptEffectText(option) {
+export function promptEffectText(option) {
   const { def, ctx } = option;
+  // #1859: Coordinated Charge's Stride must end closer to the creature that was hit.
+  if (def.kind === "allyStride") return `Stride toward ${ctx?.struck?.name ?? "the creature that was hit"}, ending closer to it.`;
   if (def.kind === "acBonus") return `+${def.acBonus} circumstance bonus to AC against this attack.`;
   if (def.kind === "damageReduction") {
     return `Block ${ctx?.incomingDamage ?? "the"} damage with ${ctx?.shieldName ?? "your shield"} (Hardness ${ctx?.shieldHardness ?? "?"}).`;
@@ -12226,24 +12229,15 @@ async function postMoveDisruptedNote(mover, disruptor) {
 }
 
 /**
- * Moves `combatant`'s token toward `target`'s token along a real,
- * wall-aware path (#100), up to its own speed, stopping once adjacent
- * (MELEE_REACH_SQUARES). A no-op (beyond `snapTokenToGrid`'s own possible
- * correction, #86) if already adjacent, if the combatant has no speed to
- * move with, or if no path to the target exists at all.
+ * The route stepToward walks, planned without moving anything: the wall-aware
+ * path, the speed budget and the landing waypoint. Returns the failure string
+ * stepToward reports ("already-there", "no-speed", "no-route", "blocked") or
+ * `{ gridSize, start, goal, path, occupants, speedSquares, waypoint }`.
+ * Shared with the Coordinated Charge collector (#1859), which asks whether an
+ * ally's Stride would end closer before offering the reaction.
  */
-export async function stepToward(combat, combatant, target, distanceSquares, { maxFeet = null } = {}) {
+function planStrideToward(combat, combatant, target, distanceSquares, { maxFeet = null } = {}) {
   const gridSize = combat.scene?.grid?.size ?? 100;
-  const preSnap = rawPosition(combatant.token);
-  await snapTokenToGrid(combatant.token, gridSize);
-  const preReported = await reportPreMoveOverlap(
-    "stepToward",
-    combat,
-    combatant,
-    preSnap,
-    gridSize,
-    target,
-  );
   if (distanceSquares <= MELEE_REACH_SQUARES) return "already-there";
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   // Confirmed live: an NPC's land speed lives at system.movement.speeds.land,
@@ -12285,6 +12279,41 @@ export async function stepToward(combat, combatant, target, distanceSquares, { m
       moverFootprint,
     );
   if (!waypoint) return "blocked";
+  return { gridSize, start, goal, path, occupants, speedSquares, waypoint };
+}
+
+/** #1859: whether the planned Stride lands the mover strictly closer to `target`
+ * (footprint-aware squares) than where it stands. */
+function strideEndsCloser(plan, mover, target) {
+  const { gridSize, waypoint } = plan;
+  const there = { x: waypoint.cell.gx * gridSize, y: waypoint.cell.gy * gridSize, width: mover.token.width, height: mover.token.height };
+  return chebyshevSquares(there, target.token, gridSize) < chebyshevSquares(mover.token, target.token, gridSize);
+}
+
+/**
+ * Moves `combatant`'s token toward `target`'s token along a real,
+ * wall-aware path (#100), up to its own speed, stopping once adjacent
+ * (MELEE_REACH_SQUARES). A no-op (beyond `snapTokenToGrid`'s own possible
+ * correction, #86) if already adjacent, if the combatant has no speed to
+ * move with, or if no path to the target exists at all.
+ */
+export async function stepToward(combat, combatant, target, distanceSquares, { maxFeet = null, requireCloser = false } = {}) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const preSnap = rawPosition(combatant.token);
+  await snapTokenToGrid(combatant.token, gridSize);
+  const preReported = await reportPreMoveOverlap(
+    "stepToward",
+    combat,
+    combatant,
+    preSnap,
+    gridSize,
+    target,
+  );
+  const plan = planStrideToward(combat, combatant, target, distanceSquares, { maxFeet });
+  if (typeof plan === "string") return plan;
+  // #1859: an ally's Coordinated Charge Stride must end closer than it started.
+  if (requireCloser && !strideEndsCloser(plan, combatant, target)) return "no-closer";
+  const { start, goal, path, occupants, speedSquares, waypoint } = plan;
   // #931: Twisting Tail / Wing Rebuff fire mid-move and can stop it.
   const walk = await walkWithMoveReactions(combat, combatant, start, waypoint.steps, gridSize);
   if (!preReported && !walk.disrupted)
@@ -27473,6 +27502,8 @@ async function executeTargetedStrikeFeat(combat, combatant, item, descriptor, ta
     performed: true,
     attacks: 1,
     strikeOutcomes: [outcome ?? null],
+    // #1859: whether the Strike really took HP off its target (Coordinated Charge reads it).
+    strikeDamaged: [hitPointsOf(target.actor) < hpBefore],
     text: rider ? `${attackText}; ${rider}` : attackText,
     tone: outcome === "success" || outcome === "criticalSuccess" ? "success" : outcome ? "failure" : "neutral",
     ...(gmLines.length ? { gmNote: gmLines.join("\n") } : {}),
@@ -27946,7 +27977,108 @@ async function executeSequenceFeat(combat, combatant, item, descriptor, target) 
     applyApproximate: (args) => applyApproximate({ ...args, deps: sequenceApproximateDeps(combatant, item) }),
   };
   // The result's gmNote reaches the GM on the AI turn card (#925).
-  return runSequence({ descriptor: { ...descriptor, slug: item.slug }, combat, combatant, target, deps });
+  const result = await runSequence({ descriptor: { ...descriptor, slug: item.slug }, combat, combatant, target, deps });
+  // #1859: Coordinated Charge's allies' half rides the strike step's own result.
+  if (item.slug === "coordinated-charge") {
+    try {
+      await raiseCoordinatedCharge(combat, combatant, target, result);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1859: the Coordinated Charge reaction failed:`, err?.message ?? err);
+    }
+  }
+  return result;
+}
+
+/**
+ * #1859: whether Coordinated Charge's trigger fires: the sequence's own final
+ * Strike hit (success or critical success) AND took hit points off an enemy
+ * of `user`. A miss, a hit that dealt no damage, an ally target, and a
+ * sequence whose Strike never resolved (the Stride failed) raise nothing.
+ */
+export function coordinatedChargeTriggered(user, struck, result, combat = null) {
+  if (!user || !struck || user.isDefeated || !user.token || !struck.token) return false;
+  const outcome = Array.isArray(result?.strikeOutcomes) ? result.strikeOutcomes.at(-1) : null;
+  if (outcome !== "success" && outcome !== "criticalSuccess") return false;
+  if (result.strikeDamaged?.at(-1) !== true) return false;
+  // An enemy: hostile by the combat's own sides (forces), else by token disposition.
+  return combat ? combatantOpponents(combat, user).some((c) => c.id === struck.id) : struck.token.disposition !== user.token.disposition;
+}
+
+/**
+ * #1859: the allies of `user` who may Stride closer to `struck` as a reaction:
+ * an ally (not the user, not defeated or downed, with a token) within 60 feet
+ * of the user, with line of sight to it ("saw you hit"), a reaction free this
+ * round, and a Stride within its Speed that ends strictly closer to `struck`
+ * (planStrideToward, the same plan the Stride walks). `[{ reactor, def, ctx }]`.
+ * A player-character ally is admitted only through the awaitable AI-origin
+ * path (isReactionActor), i.e. with a connected owner to prompt.
+ */
+export function collectCoordinatedChargeOptions(combat, user, struck, { ownersFor = null } = {}) {
+  if (!user?.token || !struck?.token) return [];
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const options = [];
+  for (const ally of combatantAllies(combat, user)) {
+    if (ally.id === user.id || ally.id === struck.id || ally.isDefeated || !ally.actor || !ally.token) continue;
+    if (isDownedCharacter(ally)) continue;
+    if (!isReactionActor(ally, { allowPlayers: true, sourceIsAi: isAiSource(user), ...(ownersFor ? { ownersOf: ownersFor } : {}) })) continue;
+    if (getReactionUsed(combat, ally.id, combat.round)) continue;
+    if (!(pf2eDistanceFeet(ally.token, user.token, gridSize, gridDistanceFt) <= 60)) continue;
+    if (!hasLineOfSight(combat, ally.token, user.token)) continue;
+    const plan = planStrideToward(combat, ally, struck, chebyshevSquares(ally.token, struck.token, gridSize));
+    if (typeof plan === "string" || !strideEndsCloser(plan, ally, struck)) continue;
+    options.push({
+      reactor: ally,
+      def: COORDINATED_CHARGE_REACTION_DEF,
+      ctx: { struck, user, summary: `${ally.name}: Stride toward ${struck.name} (Coordinated Charge)` },
+    });
+  }
+  return options;
+}
+
+/**
+ * #1859: an ally's Coordinated Charge Stride. Walks it toward `struck`
+ * through the module's own movement path (stepToward: wall-aware route,
+ * terrain, occupancy, movement reactions), refusing any Stride that would not
+ * end closer. The reaction is spent once the Stride happened (a disrupted one
+ * included); a Stride that cannot be made spends nothing. Never throws.
+ * Returns `{ performed, disrupted? }`.
+ */
+export async function executeCoordinatedChargeReaction(combat, chosen, struck = chosen?.ctx?.struck) {
+  const reactor = chosen?.reactor;
+  if (!reactor?.token || !struck?.token || reactor.isDefeated) return { performed: false };
+  if (getReactionUsed(combat, reactor.id, combat.round)) return { performed: false };
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  let moved;
+  try {
+    moved = await stepToward(combat, reactor, struck, chebyshevSquares(reactor.token, struck.token, gridSize), { requireCloser: true });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1859: ${reactor.name}'s Coordinated Charge Stride failed:`, err?.message ?? err);
+    return { performed: false };
+  }
+  if (moved !== "moved" && moved !== "disrupted") return { performed: false };
+  await markReactionUsed(combat, reactor.id, combat.round);
+  return { performed: true, ...(moved === "disrupted" ? { disrupted: true } : {}) };
+}
+
+/**
+ * #1859: raises Coordinated Charge's reaction after the sequence resolves.
+ * Does nothing unless the trigger fired (`coordinatedChargeTriggered`); then
+ * offers the Stride to each qualifying ally through the reaction framework
+ * (initiative order, one reaction each, the hybrid decision for AI allies, the
+ * player prompt for player-character allies). `hooks` are resolveReactions'
+ * test seams. Returns what ran.
+ */
+export async function raiseCoordinatedCharge(combat, user, struck, result, hooks = {}) {
+  if (!coordinatedChargeTriggered(user, struck, result, combat)) return [];
+  const options = collectCoordinatedChargeOptions(combat, user, struck, { ownersFor: hooks.ownersFor ?? null });
+  if (!options.length) return [];
+  return resolveReactions(
+    combat,
+    { trigger: "coordinatedCharge", mover: user, options },
+    (chosen) => executeCoordinatedChargeReaction(combat, chosen, struck),
+    hooks,
+  );
 }
 
 /** #947: a targeted feat with no selfEffect (feat-action-shapes.mjs).
