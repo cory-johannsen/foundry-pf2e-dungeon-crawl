@@ -55,8 +55,16 @@ export function corpseDisplayName(corpse) {
   return corpse?.record?.pc ? `${name} (a fallen party member)` : name;
 }
 
-/** The record for a newly defeated combatant (pure). */
-export function buildCorpseRecord(combatant, { now, round = null } = {}) {
+/** #2088: `record` ({targetId: [attackerId, ...]}) with `attackerId` added to the target's list (pure, de-duplicating, never mutating). */
+export function withDamager(record, targetId, attackerId) {
+  const base = record && typeof record === "object" ? record : {};
+  if (targetId == null || attackerId == null) return { ...base };
+  const list = Array.isArray(base[targetId]) ? base[targetId] : [];
+  return { ...base, [targetId]: list.includes(attackerId) ? [...list] : [...list, attackerId] };
+}
+
+/** The record for a newly defeated combatant (pure). `helpedKillBy` (#2088): the combatant ids that damaged it. */
+export function buildCorpseRecord(combatant, { now, round = null, helpedKillBy = [] } = {}) {
   const actor = combatant?.actor;
   const token = combatant?.token;
   const traits = [...new Set([...(actor?.system?.traits?.value ?? []), ...Array.from(actor?.traits ?? [])])].map(String);
@@ -72,6 +80,7 @@ export function buildCorpseRecord(combatant, { now, round = null } = {}) {
     consumedBy: [],
     pc: actor?.type === "character",
     creatureType: corpseCreatureType(traits),
+    helpedKillBy: [...helpedKillBy],
   };
 }
 
@@ -90,7 +99,12 @@ export async function writeCorpseRecord(combatant) {
     const now = globalThis.game?.time?.worldTime;
     if (!Number.isFinite(now)) return false;
     const round = globalThis.game?.combat?.round ?? combatant.parent?.round ?? null;
-    await token.setFlag(MODULE_ID, FLAG, buildCorpseRecord(combatant, { now, round }));
+    let helpedKillBy = [];
+    try { // #2088: a failed read of the damagers record never blocks the corpse
+      const list = combatant.parent?.getFlag?.(MODULE_ID, "damagers")?.[combatant.id];
+      if (Array.isArray(list)) helpedKillBy = list.map(String);
+    } catch { /* unknown: empty */ }
+    await token.setFlag(MODULE_ID, FLAG, buildCorpseRecord(combatant, { now, round, helpedKillBy }));
     return true;
   } catch (err) {
     console.warn("#982: writing the corpse record failed:", err?.message ?? err);
@@ -127,11 +141,12 @@ function squaresBetween(a, b, gridSize) {
  * without a known size never passes), `requireTraits` (any of; `orNames` is an
  * alternative to it, a substring of the record's name -- "another ore louse"),
  * `excludeTraits` and `sameSpace` (the footprints overlap, no gap squares).
+ * #2088: `helpedKillBy` (a combatant id) keeps only corpses whose record lists it.
  */
 export function corpsesNear(
   tokens,
   from,
-  { adjacent = false, withinFeet = null, maxAgeSeconds = Infinity, now, gridSize = 100, gridDistanceFt = 5, measure = null, allowNonFlesh = false, includePcs = pcCorpsesEnabled(), minSize = null, requireTraits = null, orNames = null, excludeTraits = null, sameSpace = false } = {},
+  { adjacent = false, withinFeet = null, maxAgeSeconds = Infinity, now, gridSize = 100, gridDistanceFt = 5, measure = null, allowNonFlesh = false, includePcs = pcCorpsesEnabled(), minSize = null, requireTraits = null, orNames = null, excludeTraits = null, sameSpace = false, helpedKillBy = null } = {},
 ) {
   if (!Number.isFinite(now)) return [];
   const limitSquares = adjacent ? 1 : withinFeet != null ? withinFeet / gridDistanceFt : null;
@@ -156,6 +171,7 @@ export function corpsesNear(
       if (!hasTrait && !hasName) continue;
     }
     if (excludeTraits?.length && excludeTraits.some((t) => traits.includes(t))) continue;
+    if (helpedKillBy != null && !(record.helpedKillBy ?? []).includes(helpedKillBy)) continue; // #2088
     const age = now - record.diedAtWorldTime;
     if (age < 0 || age > maxAgeSeconds) continue;
     const snapshot = {

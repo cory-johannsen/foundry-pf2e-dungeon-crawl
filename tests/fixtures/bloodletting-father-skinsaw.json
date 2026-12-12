@@ -1,0 +1,41 @@
+{
+ "note": "#2088: the real pf2e 8.7.2 Father Skinsaw Bloodletting item and its linked Effect: Bloodletting.",
+ "item": {
+  "type": "action",
+  "name": "Bloodletting",
+  "system": {
+   "actionType": {
+    "value": "free"
+   },
+   "actions": {
+    "value": null
+   },
+   "traits": {
+    "value": []
+   },
+   "frequency": {
+    "max": 1,
+    "per": "round"
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Father Skinsaw is adjacent to a creature that takes persistent bleed damage</p>\n<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> Blood writhes from the bleeding creature to splash onto Father Skinsaw, granting him 40 temporary Hit Points for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Bloodletting]</p>"
+   }
+  }
+ },
+ "effect": {
+  "id": "fLaHBJFV02m25j4c",
+  "name": "Effect: Bloodletting",
+  "rules": [
+   {
+    "key": "TempHP",
+    "value": 40
+   }
+  ],
+  "duration": {
+   "expiry": "turn-start",
+   "sustained": false,
+   "unit": "minutes",
+   "value": 1
+  }
+ }
+}

@@ -76,7 +76,7 @@ import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
-import { loadTriggerTable, getTriggerTable, matchTriggerEntry, takeDamageSource, clearDamageSources, neverFallOffer, useNeverFall, splitFreeOptions, executeTriggerAbility, presetChoices } from "./npc-trigger-abilities.mjs"; // #1699, #1759
+import { loadTriggerTable, getTriggerTable, matchTriggerEntry, persistentBleedFrom, takeDamageSource, clearDamageSources, neverFallOffer, useNeverFall, splitFreeOptions, executeTriggerAbility, presetChoices } from "./npc-trigger-abilities.mjs"; // #1699, #1759
 import { emitOwnEvent, chooseOneStrikeGatesPass, beginOwnDamage, applyTrackedDamage, finishOwnDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll, attackSawOffGuard, noteStrikeOffGuard, annotateStrikeRecords } from "./npc-own-event.mjs"; // #1699, #1701
 import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
 import { loadPossessionTable, matchPossessionEntry, hostSpaceOrigin } from "./npc-fungal-possession.mjs"; // #1702
@@ -8945,7 +8945,16 @@ function eligibleCorpsesFor(combat, combatant, descriptor, slug) {
     excludeTraits: descriptor.corpse.excludeTraits ?? null,
     sameSpace: !!descriptor.corpse.sameSpace,
     allowNonFlesh: !!descriptor.corpse.allowNonFlesh,
-  }).filter((c) => c.tokenId !== combatant.token?.id && !(descriptor.corpse.oncePerCorpse && isConsumedBy(c.record, eater, slug)));
+    helpedKillBy: descriptor.corpse.helpedKillBySelf ? combatant.id : null, // #2088
+  }).filter((c) => c.tokenId !== combatant.token?.id && !(descriptor.corpse.oncePerCorpse && isConsumedBy(c.record, eater, slug)) && (!descriptor.corpse.foeOnly || isFoeCorpse(combat, combatant, c)));
+}
+
+/** #2088: whether the slain creature behind `corpse` was a foe of `combatant` (its combatant in this combat, hostile
+ * by forces when set, else by token disposition). A corpse with no combatant in the combat is not a known foe. */
+function isFoeCorpse(combat, combatant, corpse) {
+  const dead = combat.combatants.find((c) => c.id !== combatant.id && (c.token?.id ?? c.tokenId) === corpse.tokenId);
+  if (!dead?.token) return false;
+  return readForces(combat) ? areHostile(combat, combatant, dead) : dead.token.disposition !== combatant.token?.disposition;
 }
 
 /**
@@ -13123,6 +13132,29 @@ const ownEventDeps = () => ({
   distanceFeet: (combat, a, b) => pf2eDistanceFeet(a.token, b.token, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5),
   ...(ownEventDepsOverride ?? {}),
 });
+
+/**
+ * #2088: createChatMessage (active GM only): a persistent bleed tick makes every creature within reach of the bleeding
+ * one a reactor for `nearbyPersistentBleed` (Bloodletting). The bleeding creature's own ability does not fire (it is
+ * not adjacent to itself); reach and the once-per-round frequency are the table entry's and the executor's checks.
+ */
+export async function handlePersistentBleedForBloodletting(message) {
+  try {
+    if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
+    const bleed = persistentBleedFrom(message);
+    if (!bleed) return;
+    const combat = game.combats.contents.find((c) => (!bleed.sceneId || c.scene?.id === bleed.sceneId) && isModuleCombat(c));
+    const damaged = combat?.combatants.find((c) => (bleed.targetTokenId && c.tokenId === bleed.targetTokenId) || (!bleed.targetTokenId && c.actorId === bleed.targetActorId));
+    if (!damaged?.token) return;
+    const ctx = { target: damaged, damageTypes: ["bleed"], damaged: bleed.amount };
+    for (const reactor of combat.combatants) {
+      if (reactor.id === damaged.id) continue;
+      await emitOwnEvent(combat, reactor, "nearbyPersistentBleed", ctx, ownEventDeps());
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2088: persistent bleed reactions failed:`, err?.message ?? err);
+  }
+}
 
 /** #1699: `ownSpellCast`, once per cast, right after the spell is cast. */
 async function emitOwnSpellCast(combatant, { divineSlot = false } = {}) {
@@ -24206,6 +24238,7 @@ async function applyNpcCorpseTempHp(combatant, item, descriptor) {
     }
     effectName = effect.name ?? item.name;
   }
+  if (!amount) return { performed: true, text: `gains ${effectName}`, tone: "success" }; // #2088: an effect-only corpse ability
   try {
     await writeLargerTempHp(actor, amount);
   } catch (err) {
@@ -25400,7 +25433,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
 
   let result;
   if (descriptor.family === "selfHeal") result = await applyNpcSelfHeal(combatant, item, descriptor);
-  else if (descriptor.family === "corpseTempHp") result = await applyNpcCorpseTempHp(combatant, item, descriptor);
+  else if (descriptor.family === "corpseTempHp" || descriptor.family === "corpseSelfEffect") result = await applyNpcCorpseTempHp(combatant, item, descriptor); // #2088: Blood Soak has no temporary HP
   else if (descriptor.family === "corpseExtractBones") result = await applyNpcExtractBones(combat, combatant, item, descriptor);
   else if (descriptor.family === "corpseCollect") result = await applyNpcCollectBrain(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "corpseStrikeTransform") result = await applyNpcCorpseStrikeTransform(combat, combatant, item, descriptor, candidate);

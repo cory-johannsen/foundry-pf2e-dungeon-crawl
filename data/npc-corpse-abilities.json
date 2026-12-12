@@ -141,6 +141,42 @@
       },
       "destroysCorpse": true,
       "reviewer": "#1685 (Klacktel): a Small or larger dead body in the klacktel's own space (no age limit; null maxAgeSeconds); destroys the corpse, 50 temporary HP for 1 hour, Quickened for 1 round with the extra action usable only to Stride."
+    },
+    {
+      "key": "blood-soak-their",
+      "name": "Blood Soak",
+      "descriptionHash": "171a224d303e7a",
+      "cost": 1,
+      "corpse": {
+        "maxAgeSeconds": 60,
+        "oncePerCorpse": false,
+        "helpedKillBySelf": true,
+        "foeOnly": true
+      },
+      "effect": {
+        "kind": "selfEffect",
+        "effectUuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Blood Soak"
+      },
+      "destroysCorpse": false,
+      "reviewer": "#2088 (Redcap in Hellbreakers and Monster Core, Shankfingers; the text says \"their cap\"): a foe that died within the last minute and that the redcap helped kill; +4 status bonus to damage rolls for 1 minute through Effect: Blood Soak. Owner review: the text names no reach, so the corpse must be adjacent to the redcap. Limit: only damage the module tracks counts toward helping kill (module-driven strikes, saves and damage); persistent ticks, player-rolled damage and a system-applied defeat are not recorded, so the redcap then has no kill to dip in (the safe direction). No once-per-corpse limit (the text has none); the active effect blocks a second dip. The Redcap Brigade's Blood Soak is a different text and is left out."
+    },
+    {
+      "key": "blood-soak-its",
+      "name": "Blood Soak",
+      "descriptionHash": "1747a7d4629ec5",
+      "cost": 1,
+      "corpse": {
+        "maxAgeSeconds": 60,
+        "oncePerCorpse": false,
+        "helpedKillBySelf": true,
+        "foeOnly": true
+      },
+      "effect": {
+        "kind": "selfEffect",
+        "effectUuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Blood Soak"
+      },
+      "destroysCorpse": false,
+      "reviewer": "#2088 (Carl the Cobbler, Redcap Cavalry; the text says \"its cap\"): a foe that died within the last minute and that the redcap helped kill; +4 status bonus to damage rolls for 1 minute through Effect: Blood Soak. Owner review: the text names no reach, so the corpse must be adjacent to the redcap. Limit: only damage the module tracks counts toward helping kill (module-driven strikes, saves and damage); persistent ticks, player-rolled damage and a system-applied defeat are not recorded, so the redcap then has no kill to dip in (the safe direction). No once-per-corpse limit (the text has none); the active effect blocks a second dip. The Redcap Brigade's Blood Soak is a different text and is left out."
     }
   ]
 }

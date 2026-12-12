@@ -11,7 +11,7 @@ import { descriptionHash } from "./npc-prose-table.mjs";
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 const SIZES = Object.freeze(["tiny", "sm", "med", "lg", "huge", "grg"]);
-const EFFECT_KINDS = Object.freeze(["heal", "tempHp", "extractBones"]);
+const EFFECT_KINDS = Object.freeze(["heal", "tempHp", "extractBones", "selfEffect"]);
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStrList = (v) => Array.isArray(v) && v.length > 0 && v.every((t) => typeof t === "string" && t);
 const posInt = (v) => Number.isInteger(v) && v > 0;
@@ -33,7 +33,7 @@ function corpseProblems(c) {
   if (c.maxAgeSeconds !== null && !posInt(c.maxAgeSeconds)) p.push("corpse.maxAgeSeconds must be a positive integer or null");
   if (c.minSize !== undefined && !SIZES.includes(c.minSize)) p.push(`corpse.minSize must be one of ${SIZES.join("/")}`);
   for (const k of ["requireTraits", "excludeTraits", "orNames"]) if (c[k] !== undefined && !isStrList(c[k])) p.push(`corpse.${k} must be a non-empty list of strings`);
-  for (const k of ["sameSpace", "allowNonFlesh"]) if (c[k] !== undefined && typeof c[k] !== "boolean") p.push(`corpse.${k} must be a boolean`);
+  for (const k of ["sameSpace", "allowNonFlesh", "helpedKillBySelf", "foeOnly"]) if (c[k] !== undefined && typeof c[k] !== "boolean") p.push(`corpse.${k} must be a boolean`);
   if (typeof c.oncePerCorpse !== "boolean") p.push("corpse.oncePerCorpse must be a boolean");
   return p;
 }
@@ -47,6 +47,9 @@ function effectProblems(e) {
     if (e.effectUuid !== undefined && !/^Compendium\.pf2e\.bestiary-effects\.Item\./.test(String(e.effectUuid))) p.push("effect.effectUuid must be a bestiary-effects uuid");
     if (e.durationSeconds !== undefined && !posInt(e.durationSeconds)) p.push("effect.durationSeconds must be a positive integer");
     return p;
+  }
+  if (e.kind === "selfEffect") { // #2088: the linked effect only (Blood Soak)
+    return /^Compendium\.pf2e\.bestiary-effects\.Item\./.test(String(e.effectUuid)) ? [] : ["effect.effectUuid must be a bestiary-effects uuid"];
   }
   const p = [];
   if (!posInt(e.tempHp)) p.push("effect.tempHp must be a positive integer");
@@ -140,6 +143,8 @@ export function descriptorFromCorpseEntry(entry) {
     excludeTraits: c.excludeTraits ?? null,
     sameSpace: !!c.sameSpace,
     allowNonFlesh: !!c.allowNonFlesh,
+    helpedKillBySelf: !!c.helpedKillBySelf, // #2088: the user helped kill the creature
+    foeOnly: !!c.foeOnly, // #2088: the slain creature was a foe of the user
     destroysCorpse: entry.destroysCorpse,
   };
   const e = entry.effect;
@@ -151,6 +156,9 @@ export function descriptorFromCorpseEntry(entry) {
   } else if (e.kind === "tempHp") {
     family = "corpseTempHp";
     params = { amount: e.amount, effectUuid: e.effectUuid ?? null, durationSeconds: e.durationSeconds ?? null };
+  } else if (e.kind === "selfEffect") {
+    family = "corpseSelfEffect"; // #2088
+    params = { effectUuid: e.effectUuid };
   } else {
     family = "corpseExtractBones";
     params = { tempHp: e.tempHp, tempHpSeconds: e.tempHpSeconds, restrictTo: [...e.quickenedRestrictTo], destroysCorpse: true };

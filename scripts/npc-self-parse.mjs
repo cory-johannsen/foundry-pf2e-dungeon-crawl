@@ -866,6 +866,7 @@ function describeNpcSelfAbilityBase(descriptor, { hpFraction, effectSummary, dur
     const { amount } = descriptor.params;
     return effectSummary ? `gains ${amount} temporary HP and ${effectSummary}` : `gains ${amount} temporary HP`;
   }
+  if (descriptor.family === "corpseSelfEffect") return `dips its cap in the blood of a slain foe it helped kill: ${effectSummary ?? "gains an effect"}${durationLabel ? `; lasts ${durationLabel}` : ""}`; // #2088
   if (descriptor.family === "corpseExtractBones") {
     const { tempHp, restrictTo } = descriptor.params;
     return `destroys the corpse in its space for ${tempHp} temporary HP and an extra action (Quickened, ${restrictTo.join(" or ")} only)`;

@@ -114,6 +114,6 @@ describe('computeNpcSelfEntries: each accepted entry is offered for a valid corp
     expect(entries[0]).toMatchObject({ family: 'corpseExtractBones', slug: 'extract-bones' });
   });
   it('the table in use is the shipped one', () => {
-    expect(table).toHaveLength(7);
+    expect(table).toHaveLength(9); // #2088: + the two Blood Soak entries
   });
 });

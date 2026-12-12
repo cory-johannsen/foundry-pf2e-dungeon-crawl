@@ -45,7 +45,7 @@ import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, S
 // grammar raises the golden file's own offeredCount and MIN_OFFERED_COUNT is
 // raised with it in the same change. (The plan's 93 predates #1176's four
 // checkHeal rows; the live count when this was written was 97.)
-const MIN_OFFERED_COUNT = 196; // #1759: +16 (the reviewed single-ally buffs, temp HP and heals); #1747: +12 (Harden Chitin, Crimson Shroud x2, Beseech the Spirits, Pray to the Rotting God, Recalibrate, Defensive Slam, Hunter's Precision, Imbue Righteousness, Monologue x2, Hobgoblin Phalanx); #1758: +9 (the reviewed ally-area effects, Healing Pulse's heal); #1668: +24 (the rage and frenzy family: 24 reviewed texts); #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows); #1671: +4 (Forced Regeneration); #1935: +3 (Dunk in Wax, Absorb the Bloom, Consume Berries); #2033: +0 (Feed on Sorrow moves two rows from multiStep to handledElsewhere, which the offered count does not include)
+const MIN_OFFERED_COUNT = 198; // #2088: +2 (Blood Soak on the Redcap and Carl the Cobbler rows); #1759: +16 (the reviewed single-ally buffs, temp HP and heals); #1747: +12 (Harden Chitin, Crimson Shroud x2, Beseech the Spirits, Pray to the Rotting God, Recalibrate, Defensive Slam, Hunter's Precision, Imbue Righteousness, Monologue x2, Hobgoblin Phalanx); #1758: +9 (the reviewed ally-area effects, Healing Pulse's heal); #1668: +24 (the rage and frenzy family: 24 reviewed texts); #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows); #1671: +4 (Forced Regeneration); #1935: +3 (Dunk in Wax, Absorb the Bloom, Consume Berries); #2033: +0 (Feed on Sorrow moves two rows from multiStep to handledElsewhere, which the offered count does not include)
 
 const SLICE_URL = new URL('./fixtures/npc-self-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-self-ability-audit.json', import.meta.url);
@@ -114,10 +114,10 @@ describe('npc self-buff/heal parser coverage (#934)', () => {
     expect(entries).toHaveLength(711);
   });
 
-  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 57 selfHeal / 17 allyEffectArea / 19 allyEffectSingle / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 1 dyingFeed / 24 timedSelfState / 11 ownState / 24 rage / 511 not offered', () => {
-    const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, corpseTempHp: 0, corpseExtractBones: 0, dyingFeed: 0, timedSelfState: 0, ownState: 0, rage: 0, none: 0 };
+  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 57 selfHeal / 17 allyEffectArea / 19 allyEffectSingle / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 2 corpseSelfEffect / 1 dyingFeed / 24 timedSelfState / 11 ownState / 24 rage / 509 not offered', () => {
+    const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, corpseTempHp: 0, corpseExtractBones: 0, corpseSelfEffect: 0, dyingFeed: 0, timedSelfState: 0, ownState: 0, rage: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 57, allyEffectArea: 17, allyEffectSingle: 19, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, dyingFeed: 1, timedSelfState: 24, ownState: 11, rage: 24, none: 511 });
+    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 57, allyEffectArea: 17, allyEffectSingle: 19, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, corpseSelfEffect: 2, dyingFeed: 1, timedSelfState: 24, ownState: 11, rage: 24, none: 509 });
   });
 
   it("matches every entry's snapshot classification", () => {
@@ -172,7 +172,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
 
   it('the conditionalRider abilities each name their owners (#1587)', () => {
     const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'conditionalRider').map((r) => r.ability))];
-    expect(abilities).toHaveLength(21); // #1702: Fungal Possession is modeled (its own table); #1759: Inspiring Display is modeled; #1688: seven, #1699: six, #1700: seven and #1701: three moved to handledElsewhere
+    expect(abilities).toHaveLength(20); // #2088: Bloodletting moved to handledElsewhere (trigger table); #1702: Fungal Possession is modeled (its own table); #1759: Inspiring Display is modeled; #1688: seven, #1699: six, #1700: seven and #1701: three moved to handledElsewhere
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
     expect(t['Wicked Bite']).toBeUndefined(); // #1701: handled by the choose-one table
@@ -242,10 +242,10 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     const golden_set = [...new Set(golden.rows.filter((r) => r.shape === 'unmodeledTarget').map((r) => r.ability))].sort();
     const groups = Object.values(UNMODELED_TARGET_GROUPS);
     const all = groups.flatMap((g) => g.abilities);
-    expect(all).toHaveLength(66); // #1761: Call to Halt, Goblin Song, Fiery Rhetoric, Pyre's Mercy and Remember, You're Under Oath are modeled (check-ability table); #1762: Conductive Downpour and Scraping Clamor are modeled; #1759: Word of Heroism, Word of Caution, the four Commands, Sting of the Lash, Medic! and Damned Restoration are modeled; #1760: Denounce, Guiding Words, Davai! and Magnificent…! are modeled (marked-target table); #1758: six ally-area abilities are modeled; #1743: Forest Step is a reviewed teleport now; #1747: Hunter's Precision, Imbue Righteousness, Monologue and Hobgoblin Phalanx are modeled
+    expect(all).toHaveLength(65); // #2088: Blood Soak is modeled (the corpse table), and Icy Protection is split to #2149; // #1761: Call to Halt, Goblin Song, Fiery Rhetoric, Pyre's Mercy and Remember, You're Under Oath are modeled (check-ability table); #1762: Conductive Downpour and Scraping Clamor are modeled; #1759: Word of Heroism, Word of Caution, the four Commands, Sting of the Lash, Medic! and Damned Restoration are modeled; #1760: Denounce, Guiding Words, Davai! and Magnificent…! are modeled (marked-target table); #1758: six ally-area abilities are modeled; #1743: Forest Step is a reviewed teleport now; #1747: Hunter's Precision, Imbue Righteousness, Monologue and Hobgoblin Phalanx are modeled
     expect(new Set(all).size).toBe(all.length);
     expect([...all].sort()).toEqual(golden_set);
-    expect(Object.values(UNMODELED_TARGET_GROUPS).map((g) => g.abilities.length)).toEqual([11, 19, 12, 7, 6, 1, 4, 4, 2]);
+    expect(Object.values(UNMODELED_TARGET_GROUPS).map((g) => g.abilities.length)).toEqual([11, 19, 12, 7, 6, 1, 4, 4, 1]); // #2088: group H is Icy Protection alone
     for (const a of golden_set) expect(isOwned(golden.abilityTickets[a])).toBe(true);
     const t = golden.abilityTickets;
     expect(t['No Quarter!']).toBe(1758); // #1758: Dire Warning, Battle Cry and the others are modeled; the left-out texts keep the ticket
@@ -257,7 +257,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(t['Drain Blood']).toBe(1684);
     expect(t['Sanguine Rain']).toBe(1762);
     expect(t['Asp Stance']).toBe(1747);
-    expect(t['Icy Protection']).toBe(1699);
+    expect(t['Icy Protection']).toBe(2149); // #2088: split from #1699
     expect(t['Forest Step']).toBe(1743); // #1743: now handledElsewhere (a reviewed teleport), the ticket echo stays
     expect(golden.shapeTickets.unmodeledTarget).toBe(1590);
   });
@@ -383,8 +383,8 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     const t = golden.abilityTickets;
     expect(t['Warning Hoot']).toEqual([1758, 2051]);
     expect(t['Read the Cards']).toBe(2051); // #1701: the initiative-timing follow-up
-    expect(t['Blood Soak']).toBe(1699); // unmodeledTarget group H still owns it
-    expect(t.Bloodletting).toBe(1688);
+    expect(t['Blood Soak']).toBe(2088); // #2088: modeled; the Redcap Brigade's text stays with the tracker
+    expect(t.Bloodletting).toBe(2088); // #2088
     expect(t['Unleash Psyche']).toBe(1701);
     expect(t['Debilitating Strike']).toBeUndefined(); // #1701: handled by the choose-one table
     expect(t['Precise Debilitations']).toBeUndefined();

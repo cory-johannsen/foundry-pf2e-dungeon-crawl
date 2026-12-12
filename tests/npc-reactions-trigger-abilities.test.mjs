@@ -55,8 +55,8 @@ describe("#1699 registry rows and triggers", () => {
     expect(def("never-fall").subject).toBeUndefined();
   });
 
-  it("no other registry row is free (#1669 adds the frenzy decision row, #1700 Divine Weapon, #1701 the two choose-one rows)", () => {
-    expect(REACTION_DEFS.filter((d) => d.free).map((d) => d.id).sort()).toEqual([...ROWS.map((r) => r.id), "frenzy", "divine-weapon", "debilitating-strike", "kharostan-wicked-bite"].sort());
+  it("no other registry row is free (#1669 adds the frenzy decision row, #1700 Divine Weapon, #1701 the two choose-one rows, #2088 Bloodletting)", () => {
+    expect(REACTION_DEFS.filter((d) => d.free).map((d) => d.id).sort()).toEqual([...ROWS.map((r) => r.id), "frenzy", "divine-weapon", "debilitating-strike", "kharostan-wicked-bite", "bloodletting"].sort());
   });
 });
 

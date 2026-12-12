@@ -186,6 +186,30 @@
         "cost": 0,
         "descriptionHash": "0e8d1a38797c00"
       }
+    },
+    {
+      "key": "bloodletting|father-skinsaw",
+      "name": "Bloodletting",
+      "descriptionHash": "1bebdfad1f61f2",
+      "trigger": "nearbyPersistentBleed",
+      "when": {
+        "withinFeet": 5,
+        "damageType": "bleed"
+      },
+      "tempHp": 40,
+      "frequencyKind": "item",
+      "effects": [
+        {
+          "uuid": "Compendium.pf2e.bestiary-effects.Item.fLaHBJFV02m25j4c",
+          "to": "self"
+        }
+      ],
+      "reviewer": "Checked against the pf2e 8.7.2 text (Father Skinsaw, curtain-call-bestiary): trigger 'Father Skinsaw is adjacent to a creature that takes persistent bleed damage', once per round, 40 temporary Hit Points for 1 minute. Linked Effect: Bloodletting (fLaHBJFV02m25j4c) is a TempHP 40 rule, 1 minute, which the system only applies when it exceeds the current temporary HP. Owner review: 'adjacent' is read as within 5 feet, footprint-aware (any creature, ally or foe; the user's own bleed does not count); 'takes persistent bleed damage' is the end-of-turn persistent-damage roll posted by the system (rolls[0].options.evaluatePersistent with a persistent bleed instance), not the moment the GM clicks Apply, and a tick later reduced to 0 by immunity or resistance still counts. The other eight Bloodletting texts are different abilities.",
+      "fixture": {
+        "name": "Bloodletting",
+        "cost": 0,
+        "descriptionHash": "1bebdfad1f61f2"
+      }
     }
   ]
 }

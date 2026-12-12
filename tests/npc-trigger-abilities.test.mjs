@@ -86,7 +86,7 @@ describe("validateTriggerTable", () => {
   it("accepts a good entry and exposes the closed trigger list", () => {
     expect(run(good).problems).toEqual([]);
     expect(run(good).entries).toHaveLength(1);
-    expect([...TRIGGERS]).toEqual(["reducedToZero", "died", "ownStrikeHit", "ownSpellCast", "ownDamageDealt"]);
+    expect([...TRIGGERS]).toEqual(["reducedToZero", "died", "ownStrikeHit", "ownSpellCast", "ownDamageDealt", "nearbyPersistentBleed"]); // #2088
   });
   it("rejects an unknown trigger, a missing hash and a non-numeric DC", () => {
     for (const bad of [

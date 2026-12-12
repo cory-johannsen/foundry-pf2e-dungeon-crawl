@@ -1,0 +1,76 @@
+{
+ "note": "#2088: real pf2e 8.7.2 Blood Soak items (their / its / Redcap Brigade), copied from the pinned packs.",
+ "entries": [
+  {
+   "actor": "Redcap",
+   "variant": "their",
+   "item": {
+    "type": "action",
+    "name": "Blood Soak",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "description": {
+      "value": "<p>The redcap dips their cap in the blood of a slain foe. The foe must have died in the last minute, and the redcap must have helped kill it. The redcap gains a +4 status bonus to damage rolls for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Blood Soak]</p>"
+     }
+    }
+   }
+  },
+  {
+   "actor": "Carl the Cobbler",
+   "variant": "its",
+   "item": {
+    "type": "action",
+    "name": "Blood Soak",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "manipulate"
+      ]
+     },
+     "description": {
+      "value": "<p>The redcap dips its cap in the blood of a slain foe. The foe must have died in the last minute, and the redcap must have helped kill it. The redcap gains a +4 status bonus to damage rolls for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Blood Soak]</p>"
+     }
+    }
+   }
+  },
+  {
+   "actor": "Redcap Brigade",
+   "variant": "brigade",
+   "item": {
+    "type": "action",
+    "name": "Blood Soak",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The redcap brigade loses its first segment, causes another troop to lose its first segment, or is otherwise exposed to copious amounts of blood</p><hr /><p><strong>Effect</strong> The redcap brigade gains a status bonus to damage rolls for 1 minute. The bonus is +2 if they spend one action on Bloody Reaping, +6 if they spend two actions, or +8 if they spend 3 actions. They gain a +4 status bonus to damage rolls with Bowl Over and Stomp.</p>"
+     }
+    }
+   }
+  }
+ ]
+}

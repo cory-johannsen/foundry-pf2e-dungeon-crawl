@@ -1,6 +1,6 @@
 {
-  "offeredCount": 200,
-  "notOfferedCount": 511,
+  "offeredCount": 202,
+  "notOfferedCount": 509,
   "familyCounts": {
     "allyEffectArea": 17,
     "allyEffectSingle": 19,
@@ -9,6 +9,7 @@
     "checkHeal": 4,
     "corpseCollect": 1,
     "corpseExtractBones": 1,
+    "corpseSelfEffect": 2,
     "corpseTempHp": 1,
     "dyingFeed": 1,
     "linkedEffectSelf": 5,
@@ -20,15 +21,15 @@
   },
   "shapeCounts": {
     "characterLinkedEffect": 8,
-    "conditionalRider": 25,
-    "handledElsewhere": 177,
+    "conditionalRider": 24,
+    "handledElsewhere": 178,
     "multiStep": 7,
     "notSelfBuff": 97,
     "requirementPredicate": 57,
     "selfEffectOutsideGrammar": 8,
     "statefulResource": 1,
     "strikeRider": 45,
-    "unmodeledTarget": 86
+    "unmodeledTarget": 84
   },
   "remainder": {
     "ranked": [
@@ -148,13 +149,6 @@
         "shape": "multiStep",
         "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
         "ticket": 1759
-      },
-      {
-        "ability": "Blood Soak",
-        "creatureCount": 3,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1699
       },
       {
         "ability": "Break Legs!",
@@ -371,7 +365,7 @@
         "creatureCount": 2,
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1699
+        "ticket": 2149
       },
       {
         "ability": "Inflict Lesser Warpwave",
@@ -636,11 +630,18 @@
         "blockedBy": null
       },
       {
-        "ability": "Bloodletting",
+        "ability": "Blood Soak",
         "creatureCount": 1,
         "shape": "conditionalRider",
         "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 1688
+        "ticket": 2088
+      },
+      {
+        "ability": "Bloodletting",
+        "creatureCount": 1,
+        "shape": "handledElsewhere",
+        "blockedBy": null,
+        "ticket": 2088
       },
       {
         "ability": "Body Shield",
@@ -2320,8 +2321,8 @@
       "neverOffered": "a persisting curse (roll twice, take the lower, on attacks and saves) that ends on a later success or an hourly new Will save, with a 24-hour immunity"
     },
     "Blood Drain": 1684,
-    "Blood Soak": 1699,
-    "Bloodletting": 1688,
+    "Blood Soak": 2088,
+    "Bloodletting": 2088,
     "Body Shield": 1758,
     "Bodyguard's Defense": 1759,
     "Bond in Light": 1759,
@@ -2419,7 +2420,7 @@
     "Hunter's Onslaught": 1760,
     "Hypnotic Stare": 1761,
     "I Am the Law!": 1759,
-    "Icy Protection": 1699,
+    "Icy Protection": 2149,
     "Inhale Light": 1761,
     "Inspiration": 1759,
     "Inspire Envoy": 1759,
@@ -3579,8 +3580,11 @@
       "ability": "Bloodletting",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "triggerAbility"
+      ]
     },
     {
       "creature": "Furnerico",
@@ -4037,10 +4041,8 @@
     {
       "creature": "Redcap",
       "ability": "Blood Soak",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "corpseSelfEffect",
+      "summary": "dips its cap in the blood of a slain foe it helped kill: gains an effect"
     },
     {
       "creature": "Ritual Backlash",
@@ -4888,10 +4890,8 @@
     {
       "creature": "Carl The Cobbler",
       "ability": "Blood Soak",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "corpseSelfEffect",
+      "summary": "dips its cap in the blood of a slain foe it helped kill: gains an effect"
     },
     {
       "creature": "Darius",

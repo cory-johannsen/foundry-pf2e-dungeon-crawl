@@ -121,6 +121,9 @@ export const REACTION_TRIGGERS = Object.freeze([
   "ownStrikeHit",
   "ownSpellCast",
   "ownDamageDealt",
+  // #2088: a creature within reach of the reactor took persistent bleed damage (Bloodletting; see
+  // handlePersistentBleedForBloodletting in dungeon-combat.mjs).
+  "nearbyPersistentBleed",
 ]);
 
 const always = () => true;
@@ -406,6 +409,17 @@ export const REACTION_DEFS = Object.freeze([
     match: /^Pallid Curse\b/i,
     triggers: ["ownDamageDealt"],
     kind: "curseOnDamage",
+    priority: 10,
+    policy: always,
+    free: true,
+  }),
+  // #2088: Bloodletting (Father Skinsaw), a free action when a creature within 5 feet takes persistent bleed damage.
+  Object.freeze({
+    id: "bloodletting",
+    label: "Bloodletting",
+    match: /^Bloodletting\b/i,
+    triggers: ["nearbyPersistentBleed"],
+    kind: "nearbyBleedEffect",
     priority: 10,
     policy: always,
     free: true,

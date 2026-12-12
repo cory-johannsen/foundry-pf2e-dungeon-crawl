@@ -14,6 +14,7 @@
  */
 import { reactionItemsFor } from "./npc-reactions.mjs";
 import { getTriggerTable, matchTriggerEntry, noteDamageSource, takeDamageSource } from "./npc-trigger-abilities.mjs";
+import { withDamager } from "./corpses.mjs"; // #2088
 import { frenzyEntryFor } from "./npc-rage-execute.mjs"; // #1669
 import { describeFrenzy } from "./npc-rage.mjs"; // #1669
 import { divineWeaponEntryFor, getRiderTable } from "./npc-spell-weapon-riders.mjs"; // #1700
@@ -92,7 +93,7 @@ export function ownEventGatesPass(entry, trigger, ctx) {
   if (trigger === "ownStrikeHit") {
     if (!isHit(ctx?.outcome) || !(ctx?.damaged > 0)) return false;
     if (when.offGuardTarget && ctx.offGuardBefore !== true) return false;
-  } else if (trigger === "ownDamageDealt") {
+  } else if (trigger === "ownDamageDealt" || trigger === "nearbyPersistentBleed") { // #2088: the bleeding creature is the target
     if (!(ctx?.damaged > 0)) return false;
     if (when.damageType && !(ctx.damageTypes ?? []).includes(when.damageType)) return false;
     if (when.withinFeet !== undefined && !(Number.isFinite(ctx.distanceFeet) && ctx.distanceFeet <= when.withinFeet)) return false;
@@ -252,6 +253,21 @@ export async function withOwnDamage(t, fn) {
   }
 }
 
+/**
+ * #2088: notes in the combat's `damagers` flag ({targetCombatantId: [attackerCombatantId, ...]}) that `attacker`
+ * damaged `target`, so the corpse record can list who helped kill it. Best-effort: a failure is logged only.
+ * The flag is keyed by combatant ids (alphanumeric), never a dotted string.
+ */
+export async function recordDamager(combat, target, attacker) {
+  try {
+    if (!combat?.setFlag || !target?.id || !attacker?.id) return;
+    const next = withDamager(combat.getFlag?.(MODULE_ID, "damagers") ?? {}, target.id, attacker.id);
+    await combat.setFlag(MODULE_ID, "damagers", { [target.id]: next[target.id] });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #2088: recording a damager failed:`, err?.message ?? err);
+  }
+}
+
 /** Runs `applyFn` (the damage call) for the tracked damage, then measures the HP it removed. */
 export async function applyTrackedDamage(t, applyFn) {
   try {
@@ -262,6 +278,8 @@ export async function applyTrackedDamage(t, applyFn) {
   } finally {
     const after = hpPool(t.target?.actor);
     t.damaged = t.hpBefore !== null && after !== null ? Math.max(0, t.hpBefore - after) : 0;
+    // #2088: before the caller's defeat step, so the killing blow's attacker is in the corpse record
+    if (t.damaged > 0) await recordDamager(t.attacker?.parent ?? t.target?.parent, t.target, t.attacker);
   }
 }
 
