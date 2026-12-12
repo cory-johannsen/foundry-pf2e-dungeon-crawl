@@ -103,11 +103,11 @@
 **Files:**
 - Modify: `data/npc-prose-abilities.json` (`fold-form|kinzaruk`), `tests/npc-prose-fold-form.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** one form per `Effect: Fold Form` choice (ape, bear, bull, canine, cat, deer, frog, shark, snake; read from the 8.7.2 effect, not this plan), each `base: { pack: "pf2e.bestiary-effects", name: "Effect: Fold Form" }` with `selections: { "fold-form": <choice> }`, `replacesStrikes: "all"`, `endsOnUnconscious: true`, `dismissCost: 1`; the built effect keeps only that choice's BaseSpeed and `Strike` rules active (the ChoiceSet is baked, as Rushed Transformation's is); Razor's Edge is unusable while folded and usable after; falling Unconscious ends the form (Task 2's handler).
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-fold-form.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Write the entry.**
-- [ ] **Step 4: Run** it and `npx vitest run tests/npc-transformation-coverage.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1931: Kinzaruk Fold Form`.
+- [x] **Step 1: Write failing tests:** one form per `Effect: Fold Form` choice (ape, bear, bull, canine, cat, deer, frog, shark, snake; read from the 8.7.2 effect, not this plan), each `base: { pack: "pf2e.bestiary-effects", name: "Effect: Fold Form" }` with `selections: { "fold-form": <choice> }`, `replacesStrikes: "all"`, `endsOnUnconscious: true`, `dismissCost: 1`; the built effect keeps only that choice's BaseSpeed and `Strike` rules active (the ChoiceSet is baked, as Rushed Transformation's is); Razor's Edge is unusable while folded and usable after; falling Unconscious ends the form (Task 2's handler).
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-fold-form.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Write the entry.**
+- [x] **Step 4: Run** it and `npx vitest run tests/npc-transformation-coverage.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1931: Kinzaruk Fold Form`.
 
 ### Task 6: Metabolize Mutagen (Darius)
 

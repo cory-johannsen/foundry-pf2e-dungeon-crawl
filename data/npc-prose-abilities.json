@@ -1267,5 +1267,149 @@
       "cost": 1,
       "descriptionHash": "0bf0f0de74b623"
     }
+  },
+  {
+    "key": "fold-form|kinzaruk",
+    "name": "Fold Form",
+    "source": "rage-of-elements-bestiary",
+    "cost": 1,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "assumeForm",
+        "dismissCost": 1,
+        "forms": [
+          {
+            "slug": "ape",
+            "name": "Fold Form (Ape)",
+            "base": {
+              "pack": "pf2e.bestiary-effects",
+              "name": "Effect: Fold Form"
+            },
+            "selections": {
+              "fold-form": "ape"
+            },
+            "replacesStrikes": "all",
+            "endsOnUnconscious": true
+          },
+          {
+            "slug": "bear",
+            "name": "Fold Form (Bear)",
+            "base": {
+              "pack": "pf2e.bestiary-effects",
+              "name": "Effect: Fold Form"
+            },
+            "selections": {
+              "fold-form": "bear"
+            },
+            "replacesStrikes": "all",
+            "endsOnUnconscious": true
+          },
+          {
+            "slug": "bull",
+            "name": "Fold Form (Bull)",
+            "base": {
+              "pack": "pf2e.bestiary-effects",
+              "name": "Effect: Fold Form"
+            },
+            "selections": {
+              "fold-form": "bull"
+            },
+            "replacesStrikes": "all",
+            "endsOnUnconscious": true
+          },
+          {
+            "slug": "canine",
+            "name": "Fold Form (Canine)",
+            "base": {
+              "pack": "pf2e.bestiary-effects",
+              "name": "Effect: Fold Form"
+            },
+            "selections": {
+              "fold-form": "canine"
+            },
+            "replacesStrikes": "all",
+            "endsOnUnconscious": true
+          },
+          {
+            "slug": "cat",
+            "name": "Fold Form (Cat)",
+            "base": {
+              "pack": "pf2e.bestiary-effects",
+              "name": "Effect: Fold Form"
+            },
+            "selections": {
+              "fold-form": "cat"
+            },
+            "replacesStrikes": "all",
+            "endsOnUnconscious": true
+          },
+          {
+            "slug": "deer",
+            "name": "Fold Form (Deer)",
+            "base": {
+              "pack": "pf2e.bestiary-effects",
+              "name": "Effect: Fold Form"
+            },
+            "selections": {
+              "fold-form": "deer"
+            },
+            "replacesStrikes": "all",
+            "endsOnUnconscious": true
+          },
+          {
+            "slug": "frog",
+            "name": "Fold Form (Frog)",
+            "base": {
+              "pack": "pf2e.bestiary-effects",
+              "name": "Effect: Fold Form"
+            },
+            "selections": {
+              "fold-form": "frog"
+            },
+            "replacesStrikes": "all",
+            "endsOnUnconscious": true
+          },
+          {
+            "slug": "shark",
+            "name": "Fold Form (Shark)",
+            "base": {
+              "pack": "pf2e.bestiary-effects",
+              "name": "Effect: Fold Form"
+            },
+            "selections": {
+              "fold-form": "shark"
+            },
+            "replacesStrikes": "all",
+            "endsOnUnconscious": true
+          },
+          {
+            "slug": "snake",
+            "name": "Fold Form (Snake)",
+            "base": {
+              "pack": "pf2e.bestiary-effects",
+              "name": "Effect: Fold Form"
+            },
+            "selections": {
+              "fold-form": "snake"
+            },
+            "replacesStrikes": "all",
+            "endsOnUnconscious": true
+          }
+        ]
+      }
+    ],
+    "limitations": [
+      "The kinzaruk keeps its own 10 foot fly Speed in the form (the system's Effect: Fold Form only adds the form's Speeds)",
+      "The form's Strikes use the system effect's numbers (attack +11, the kinzaruk's own bonus; damage bonus +3)",
+      "The form lasts until the kinzaruk folds into another form, Dismisses it (takes the action again), falls Unconscious, or combat ends"
+    ],
+    "summary": "Fold Form: fold into one of the nine Animal Form options, gaining its movement Speeds and Strikes (attack bonus unchanged, damage bonus +3) in place of Razor's Edge; Dismiss to return, and it returns on its own if it falls Unconscious",
+    "reviewer": "Read from pf2e 8.7.2 rage-of-elements-bestiary/kinzaruk.json (Fold Form, 1 action, concentrate polymorph primal): the form's movement Speeds and Strikes only, attack bonus unchanged, damage bonus +3, return by taking the action again or automatically on falling Unconscious. Clones pf2e.bestiary-effects 'Effect: Fold Form' (ChoiceSet rollOption fold-form with nine choices ape, bear, bull, canine, cat, deer, frog, shark, snake; BaseSpeed rules and Strike rules at attackModifier +11, damage modifier +3, each predicated on its choice) with the choice pre-selected, one form per choice. Kinzaruk's own Razor's Edge is +11, 1d10+3, so the attack bonus is unchanged; the form replaces all its own Strikes. Kinzaruk has no land Speed of its own and fly 10 (cannot ascend more than 5 feet).",
+    "fixture": {
+      "name": "Fold Form",
+      "cost": 1,
+      "descriptionHash": "0478464eb551be"
+    }
   }
 ]

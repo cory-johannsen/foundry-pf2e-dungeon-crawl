@@ -111,6 +111,7 @@ describe.skipIf(data.missing)("transformation entries against the real packs (#1
     "change-shape|quasit": "pathfinder-bestiary/quasit.json", // #1931
     "change-shape|barrow-quasit": "pfs-season-2-bestiary/2-15/barrow-quasit.json", // #1931
     "change-shape|greater-barghest": "pathfinder-bestiary/greater-barghest.json", // #1931
+    "fold-form|kinzaruk": "rage-of-elements-bestiary/kinzaruk.json", // #1931
   };
 
   it("covers every shipped transformation entry", () => {
