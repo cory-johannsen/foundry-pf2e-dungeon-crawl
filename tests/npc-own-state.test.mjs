@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { initAgentTurnState, applyCandidateToTurnState } from "../scripts/agent-candidates.mjs";
 import { getAgentTurnState, setAgentTurnState, __test__npcSelfRequirementHolds as holds } from "../scripts/dungeon-combat.mjs";
 import {
-  wieldingTwoMelee, oneHandedWeaponHandFree, onlyWielding, hpBelow, anyWeaponHasTrait,
+  wieldingTwoMelee, oneHandedWeaponHandFree, onlyWielding, hpBelow, anyWeaponHasTrait, validateOwnStateTable,
 } from "../scripts/npc-own-state.mjs";
 
 // #1686: the own-state predicates read the creature's own held items, HP and turn state. The held items
@@ -153,5 +153,40 @@ describe("the attackActionUsed turn-state field", () => {
     const flags = { agentTurnState: { combatantId: "c1", round: 1, turn: 0, actionsRemaining: 2, mapIncrement: 1, counter: 3 } };
     const combat = { round: 1, turn: 0, getFlag: (_m, k) => flags[k], setFlag: async () => {} };
     expect(getAgentTurnState(combat, "c1").attackActionUsed).toBe(false);
+  });
+});
+
+// #1935: the inMarker predicate and the heal effect's lockoutSeconds / spendsCounter fields.
+describe("validateOwnStateTable: scene-gated heals (#1935)", () => {
+  const base = (over = {}) => ({
+    key: "own-state|t", name: "T", descriptionHash: "0123456789abcd", cost: 1,
+    requirements: [{ type: "inMarker", slug: "wax-cauldron" }],
+    effect: { kind: "heal", formula: "2d6" }, parryTracked: false, reviewer: "reviewer note long enough",
+    fixture: { name: "T", cost: 1, descriptionHash: "0123456789abcd" }, ...over,
+  });
+  const ok = (e) => validateOwnStateTable({ version: 1, entries: [e] });
+  const spends = { key: "blood-berries", rollFormula: "1d6+3", sourceItem: { name: "Blood Berries", descriptionHash: "fedcba9876543a" } };
+  it("accepts inMarker (with and without adjacent), lockoutSeconds and spendsCounter", () => {
+    expect(ok(base()).problems).toEqual([]);
+    expect(ok(base({ requirements: [{ type: "inMarker", slug: "wax-cauldron", adjacent: true }] })).problems).toEqual([]);
+    expect(ok(base({ effect: { kind: "heal", formula: "4d6", lockoutSeconds: 86400 } })).problems).toEqual([]);
+    expect(ok(base({ effect: { kind: "heal", formula: "2d8+10", spendsCounter: spends } })).problems).toEqual([]);
+  });
+  it("rejects inMarker without a slug, with a bad slug, a non-boolean adjacent or an extra field", () => {
+    for (const r of [{ type: "inMarker" }, { type: "inMarker", slug: "Wax Cauldron" }, { type: "inMarker", slug: "-x" }, { type: "inMarker", slug: "a", adjacent: "yes" }, { type: "inMarker", slug: "a", extra: 1 }]) {
+      expect(ok(base({ requirements: [r] })).entries, JSON.stringify(r)).toHaveLength(0);
+    }
+  });
+  it("rejects a zero or fractional lockoutSeconds, an incomplete spendsCounter and unknown heal fields", () => {
+    const heal = (extra) => ({ kind: "heal", formula: "2d6", ...extra });
+    for (const effect of [
+      heal({ lockoutSeconds: 0 }), heal({ lockoutSeconds: 1.5 }), heal({ lockoutSeconds: "86400" }),
+      heal({ spendsCounter: { ...spends, key: undefined } }), heal({ spendsCounter: { ...spends, key: "Blood Berries" } }),
+      heal({ spendsCounter: { ...spends, rollFormula: "lots" } }), heal({ spendsCounter: { ...spends, sourceItem: { name: "x" } } }),
+      heal({ spendsCounter: { ...spends, sourceItem: { name: "x", descriptionHash: "zz" } } }),
+      heal({ spendsCounter: { ...spends, extra: 1 } }), heal({ bogus: 1 }),
+    ]) {
+      expect(ok(base({ effect })).entries, JSON.stringify(effect)).toHaveLength(0);
+    }
   });
 });

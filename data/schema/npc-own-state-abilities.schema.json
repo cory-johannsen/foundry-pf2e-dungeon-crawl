@@ -11,11 +11,14 @@
   },
   "definitions": {
     "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.(bestiary|feat)-effects\\.Item\\.[A-Za-z0-9]{16}$" },
+    "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
     "predicate": {
       "oneOf": [
         { "type": "object", "required": ["type"], "additionalProperties": false, "properties": { "type": { "enum": ["wieldingTwoMelee", "oneHandedWeaponHandFree", "handFree", "noAttackActionThisTurn"] } } },
         { "type": "object", "required": ["type", "name"], "additionalProperties": false, "properties": { "type": { "enum": ["onlyWielding", "wielding"] }, "name": { "type": "string", "minLength": 1 } } },
-        { "type": "object", "required": ["type", "value"], "additionalProperties": false, "properties": { "type": { "const": "hpBelow" }, "value": { "type": "integer", "minimum": 1 }, "enemyAdjacent": { "type": "boolean" } } }
+        { "type": "object", "required": ["type", "value"], "additionalProperties": false, "properties": { "type": { "const": "hpBelow" }, "value": { "type": "integer", "minimum": 1 }, "enemyAdjacent": { "type": "boolean" } } },
+        { "type": "object", "required": ["type", "slug"], "additionalProperties": false, "properties": { "type": { "const": "inMarker" }, "slug": { "$ref": "#/definitions/slug" }, "adjacent": { "type": "boolean" } } }
       ]
     },
     "effect": {
@@ -30,7 +33,22 @@
           }
         },
         { "type": "object", "required": ["kind", "plainUuid", "parryUuid"], "additionalProperties": false, "properties": { "kind": { "const": "twinParry" }, "plainUuid": { "$ref": "#/definitions/effectUuid" }, "parryUuid": { "$ref": "#/definitions/effectUuid" } } },
-        { "type": "object", "required": ["kind", "formula"], "additionalProperties": false, "properties": { "kind": { "const": "heal" }, "formula": { "type": "string", "pattern": "^(\\d+|\\d+d\\d+(\\+\\d+)?)$" } } },
+        {
+          "type": "object", "required": ["kind", "formula"], "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "heal" },
+            "formula": { "type": "string", "pattern": "^(\\d+|\\d+d\\d+(\\+\\d+)?)$" },
+            "lockoutSeconds": { "type": "integer", "minimum": 1 },
+            "spendsCounter": {
+              "type": "object", "required": ["key", "rollFormula", "sourceItem"], "additionalProperties": false,
+              "properties": {
+                "key": { "$ref": "#/definitions/slug" },
+                "rollFormula": { "type": "string", "pattern": "^\\d+d\\d+(\\+\\d+)?$" },
+                "sourceItem": { "type": "object", "required": ["name", "descriptionHash"], "additionalProperties": false, "properties": { "name": { "type": "string", "minLength": 1 }, "descriptionHash": { "$ref": "#/definitions/descriptionHash" } } }
+              }
+            }
+          }
+        },
         {
           "type": "object", "required": ["kind", "save", "dc", "tempHp", "effectUuid", "target"], "additionalProperties": false,
           "properties": {
@@ -54,7 +72,7 @@
         "name": { "type": "string", "minLength": 1 },
         "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
         "cost": { "type": "integer", "minimum": 0, "maximum": 3 },
-        "requirements": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/predicate" } },
+        "requirements": { "type": "array", "description": "non-empty, except a heal with spendsCounter (#1935), which the runtime validator allows to be empty", "items": { "$ref": "#/definitions/predicate" } },
         "effect": { "$ref": "#/definitions/effect" },
         "parryTracked": { "type": "boolean" },
         "frequency": { "type": "object", "required": ["max", "per"], "additionalProperties": false, "properties": { "max": { "type": "integer", "minimum": 1 }, "per": { "enum": ["round", "minute", "hour", "day"] } } },

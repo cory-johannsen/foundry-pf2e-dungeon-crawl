@@ -225,6 +225,80 @@
         "cost": 1,
         "descriptionHash": "0928711b0cbaa0"
       }
+    },
+    {
+      "key": "own-state|dunk-in-wax",
+      "name": "Dunk in Wax",
+      "descriptionHash": "0bf2c1f700e11a",
+      "cost": 2,
+      "requirements": [
+        {
+          "type": "inMarker",
+          "slug": "wax-cauldron",
+          "adjacent": true
+        }
+      ],
+      "effect": {
+        "kind": "heal",
+        "formula": "2d6"
+      },
+      "parryTracked": false,
+      "reviewer": "#1935 worker, read against the real pf2e 8.7.2 item text (Scented Candle Homunculus, A Fistful of Flowers; 2 actions, move): a homunculus adjacent to the large wax cauldron dunks itself in wax, healing 2d6, no frequency. The cauldron is a scene object the GM marks with a Scene marker Region (slug wax-cauldron, an invented name); adjacent holds when the token footprint is inside the Region or within one square of it. Nothing else in the text is left out.",
+      "fixture": {
+        "name": "Dunk in Wax",
+        "cost": 2,
+        "descriptionHash": "0bf2c1f700e11a"
+      }
+    },
+    {
+      "key": "own-state|absorb-the-bloom",
+      "name": "Absorb the Bloom",
+      "descriptionHash": "14a9aff2f10aeb",
+      "cost": 1,
+      "requirements": [
+        {
+          "type": "inMarker",
+          "slug": "cradle-of-lamashtu"
+        }
+      ],
+      "effect": {
+        "kind": "heal",
+        "formula": "4d6",
+        "lockoutSeconds": 86400
+      },
+      "parryTracked": false,
+      "reviewer": "#1935 worker, read against the real pf2e 8.7.2 item text (Bloom Cultist, Kingmaker; 1 action, divine manipulate): places a hand against the wall or floor in the Cradle of Lamashtu, healing 4d6, and cannot Absorb the Bloom for 24 hours. The Cradle is a location the GM marks with a Scene marker Region (slug cradle-of-lamashtu, an invented name); the creature must stand inside it. The 24-hour lockout (86400 s of world time) starts once the heal is performed, even at full HP, and is kept as an actor flag so it survives combat deletion. Left out: that the hand touches a wall or floor (not modeled; any position inside the Region counts).",
+      "fixture": {
+        "name": "Absorb the Bloom",
+        "cost": 1,
+        "descriptionHash": "14a9aff2f10aeb"
+      }
+    },
+    {
+      "key": "own-state|consume-berries",
+      "name": "Consume Berries",
+      "descriptionHash": "0e99237bb65c5c",
+      "cost": 1,
+      "requirements": [],
+      "effect": {
+        "kind": "heal",
+        "formula": "2d8+10",
+        "spendsCounter": {
+          "key": "blood-berries",
+          "rollFormula": "1d6+3",
+          "sourceItem": {
+            "name": "Blood Berries",
+            "descriptionHash": "0e5e20e4e55b97"
+          }
+        }
+      },
+      "parryTracked": false,
+      "reviewer": "#1935 worker, read against the real pf2e 8.7.2 item text (Drainberry Bush, Monster Core 2; 1 action, healing primal vitality): the bush draws nourishment from one cluster of blood berries, regaining 2d8+10 HP, and that cluster dies. Not a scene object: its own Blood Berries item (pinned by hash) says it typically has 1d6+3 clusters when encountered, so the module rolls 1d6+3 once per bush, stores it as an actor counter, spends one per use and offers nothing at zero. No requirement predicate: the counter is the gate. Left out and ticketed: berry growth from Drain Blood (a cluster grows for every creature damaged), the one-day expiry of a cluster, and players consuming berries (the Blood Berries ability's own healing property).",
+      "fixture": {
+        "name": "Consume Berries",
+        "cost": 1,
+        "descriptionHash": "0e99237bb65c5c"
+      }
     }
   ]
 }

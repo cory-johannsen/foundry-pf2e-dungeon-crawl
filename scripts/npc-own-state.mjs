@@ -48,6 +48,11 @@ function predicateProblems(r) {
     noExtra(r, ["type", "value", "enemyAdjacent"], "predicate hpBelow", p);
     if (!posInt(r.value)) p.push("predicate hpBelow: value must be a positive integer");
     if (r.enemyAdjacent !== undefined && typeof r.enemyAdjacent !== "boolean") p.push("predicate hpBelow: enemyAdjacent must be a boolean");
+  } else if (r.type === "inMarker") {
+    // #1935: the creature stands in (or, with adjacent, beside) a GM-drawn Scene marker Region with this slug.
+    noExtra(r, ["type", "slug", "adjacent"], "predicate inMarker", p);
+    if (!isStr(r.slug) || !/^[a-z0-9][a-z0-9-]*$/.test(r.slug)) p.push("predicate inMarker: slug must be kebab-case");
+    if (r.adjacent !== undefined && typeof r.adjacent !== "boolean") p.push("predicate inMarker: adjacent must be a boolean");
   } else p.push(`predicate type ${JSON.stringify(r?.type)} is not in the own-state set`);
   return p;
 }
@@ -83,8 +88,26 @@ function effectProblems(e) {
       uuid(e.parryUuid, "effect twinParry: parryUuid");
       return p;
     case "heal":
-      noExtra(e, ["kind", "formula"], "effect heal", p);
+      noExtra(e, ["kind", "formula", "lockoutSeconds", "spendsCounter"], "effect heal", p);
       if (!HEAL_RE.test(String(e.formula))) p.push("effect heal: formula must be a number or dice formula");
+      // #1935: a world-time lockout after the heal, and a creature counter the heal spends one of.
+      if (e.lockoutSeconds !== undefined && !posInt(e.lockoutSeconds)) p.push("effect heal: lockoutSeconds must be a positive integer");
+      if (e.spendsCounter !== undefined) {
+        const c = e.spendsCounter;
+        if (!isObj(c)) p.push("effect heal: spendsCounter must be an object");
+        else {
+          noExtra(c, ["key", "rollFormula", "sourceItem"], "effect heal spendsCounter", p);
+          if (!isStr(c.key) || !/^[a-z0-9][a-z0-9-]*$/.test(c.key)) p.push("effect heal spendsCounter: key must be kebab-case");
+          if (!/^\d+d\d+(?:\+\d+)?$/.test(String(c.rollFormula))) p.push("effect heal spendsCounter: rollFormula must be a dice formula");
+          const src = c.sourceItem;
+          if (!isObj(src)) p.push("effect heal spendsCounter: sourceItem required");
+          else {
+            noExtra(src, ["name", "descriptionHash"], "effect heal spendsCounter sourceItem", p);
+            if (!isStr(src.name)) p.push("effect heal spendsCounter: sourceItem.name required");
+            if (!/^[0-9a-f]{14}$/.test(String(src.descriptionHash))) p.push("effect heal spendsCounter: sourceItem.descriptionHash must be 14 hex digits");
+          }
+        }
+      }
       return p;
     case "killSave":
       noExtra(e, ["kind", "save", "dc", "traits", "tempHp", "effectUuid", "target"], "effect killSave", p);
@@ -108,7 +131,9 @@ function entryProblems(e) {
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
   if (!(Number.isInteger(e.cost) && e.cost >= 0 && e.cost <= 3)) p.push("cost must be an integer 0-3 (0 is a free action)");
-  if (!Array.isArray(e.requirements) || !e.requirements.length) p.push("requirements must be a non-empty list of predicates");
+  // #1935: only a heal gated by its own counter (Consume Berries) may list no predicate; every other entry needs one.
+  const counterGated = isObj(e.effect) && e.effect.kind === "heal" && isObj(e.effect.spendsCounter);
+  if (!Array.isArray(e.requirements) || (!e.requirements.length && !counterGated)) p.push("requirements must be a non-empty list of predicates");
   else e.requirements.forEach((r, i) => p.push(...predicateProblems(r).map((m) => `requirements[${i}]: ${m}`)));
   p.push(...effectProblems(e.effect));
   if (typeof e.parryTracked !== "boolean") p.push("parryTracked must be a boolean");

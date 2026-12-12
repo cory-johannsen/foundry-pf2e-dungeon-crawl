@@ -303,6 +303,16 @@ before the regex grammar. `allyMatchesBuffFilter` in `dungeon-combat.mjs` gains 
 `alignmentTrait`, `traitGroup` and `living` filters. `npc-ally-area-apply.mjs` (no imports,
 injected deps) writes the per-ally immunity windows and runs Healing Pulse's single shared heal,
 called from a thin `applyNpcAllyEffect`.
+#1935 adds the scene-gated heals (Dunk in Wax, Absorb the Bloom, Consume Berries): `scene-marker.mjs`
+(pure, no imports) reads a GM-drawn Region's "Scene marker" behavior slugs and tests whether a token's
+footprint (or, for Dunk in Wax, the ring one square out) lies in a Region carrying a slug, with the
+once-per-scene-and-slug "no such marker" note; `scene-marker-region-behavior.mjs` (imports
+`scene-marker.mjs`; registered at `init` by `module.mjs` beside the Terrain, Trigger and Zone Effect
+behaviors) is the Region behavior type itself. `dungeon-combat.mjs`'s `npcSelfRequirementHolds` gains the
+`inMarker` predicate through `scene-marker.mjs`. `npc-heal-records.mjs` (imports `npc-prose-table.mjs`'s
+`descriptionHash`) reads and writes the 24-hour heal lockout and the rolled berry counter as actor flags;
+`dungeon-combat.mjs` builds the `healBlocked`, `recordLockout` and `spendCounter` deps `npc-own-state-apply.mjs`
+calls around a heal. The three entries are rows of the own-state table.
 #1817 adds `npc-ability-immunity-record.mjs` (no imports): the post-save "temporarily immune for N"
 window is also recorded as an `npcAbilityImmunity` flag on the target actor, keyed by the source token
 UUID (dots replaced, because `setFlag` expands dotted keys; the first release stored the raw UUID and is still read and migrated) and the ability slug, so it outlives the combat. `immunity-effect.mjs`'s `resolveImmunityContext`
@@ -1125,6 +1135,7 @@ graph LR
     scripts_npc_fungal_possession_mjs["npc-fungal-possession.mjs"]
     scripts_npc_gated_self_apply_mjs["npc-gated-self-apply.mjs"]
     scripts_npc_gated_self_mjs["npc-gated-self.mjs"]
+    scripts_npc_heal_records_mjs["npc-heal-records.mjs"]
     scripts_npc_hear_command_parse_mjs["npc-hear-command-parse.mjs"]
     scripts_npc_innate_cast_mjs["npc-innate-cast.mjs"]
     scripts_npc_marked_target_apply_mjs["npc-marked-target-apply.mjs"]
@@ -1182,6 +1193,8 @@ graph LR
     scripts_safe_register_mjs["safe-register.mjs"]
     scripts_save_outcome_effects_mjs["save-outcome-effects.mjs"]
     scripts_save_outcome_hooks_mjs["save-outcome-hooks.mjs"]
+    scripts_scene_marker_region_behavior_mjs["scene-marker-region-behavior.mjs"]
+    scripts_scene_marker_mjs["scene-marker.mjs"]
     scripts_self_effect_denylist_mjs["self-effect-denylist.mjs"]
     scripts_self_effect_summary_mjs["self-effect-summary.mjs"]
     scripts_setup_timing_mjs["setup-timing.mjs"]
@@ -1413,6 +1426,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_event_history_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_fungal_possession_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_choose_one_mjs
+  scripts_dungeon_combat_mjs --> scripts_scene_marker_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_heal_records_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_own_state_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_own_state_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_event_history_apply_mjs
@@ -1817,6 +1832,7 @@ graph LR
   scripts_module_mjs --> scripts_default_generator_mjs
   scripts_module_mjs --> scripts_world_macros_mjs
   scripts_module_mjs --> scripts_terrain_region_behavior_mjs
+  scripts_module_mjs --> scripts_scene_marker_region_behavior_mjs
   scripts_module_mjs --> scripts_trigger_region_behavior_mjs
   scripts_module_mjs --> scripts_zone_effect_region_behavior_mjs
   scripts_module_mjs --> scripts_game_clock_mjs
@@ -1867,6 +1883,7 @@ graph LR
   scripts_npc_fungal_possession_mjs --> scripts_creature_events_mjs
   scripts_npc_gated_self_apply_mjs --> scripts_npc_gated_self_mjs
   scripts_npc_gated_self_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_heal_records_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_marked_target_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_trample_mjs
@@ -1993,6 +2010,7 @@ graph LR
   scripts_save_outcome_hooks_mjs --> scripts_breath_math_mjs
   scripts_save_outcome_hooks_mjs --> scripts_npc_spell_outcome_mjs
   scripts_save_outcome_hooks_mjs --> scripts_curse_mjs
+  scripts_scene_marker_region_behavior_mjs --> scripts_scene_marker_mjs
   scripts_skill_challenge_mechanics_mjs --> scripts_prng_mjs
   scripts_skill_challenge_mechanics_mjs --> scripts_dungeon_deck_mjs
   scripts_skill_challenge_mjs --> scripts_skill_critical_failure_flavor_mjs

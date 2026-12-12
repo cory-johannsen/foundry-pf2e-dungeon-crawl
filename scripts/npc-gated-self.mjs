@@ -33,9 +33,6 @@ export const LEFT_OUT = Object.freeze([
   { name: "Water Healing", texts: 5, rows: 7, reason: "out-of-combat recovery (a naiad soaking in her body of water heals every 10 minutes); a round is 6 seconds, so a combat never reaches the first tick, and the text carries no use that matters in a fight" },
   { name: "Unbelievable Connection", texts: 1, rows: 1, reason: "an enemy skill check against a Will DC with a stupefied/off-guard rider, owned by #1761 (NPC enemy skill checks and debuffs), not a gated self ability" },
   { name: "Drain Light", texts: 1, rows: 1, reason: "a spell attack to counteract a light source within 30 feet whose success heals the shimmerthief: an enemy counteract, owned by #1761" },
-  { name: "Dunk in Wax", texts: 1, rows: 1, reason: "heals from a scene object (the large wax cauldron) the module does not model: #1935" },
-  { name: "Consume Berries", texts: 1, rows: 1, reason: "heals from a scene object (one cluster of blood berries that then dies) the module does not model: #1935" },
-  { name: "Absorb the Bloom", texts: 1, rows: 1, reason: "heals from a location (the Cradle of Lamashtu) the module does not model, once per 24 hours: #1935" },
   { name: "Wallow (Magnegor)", texts: 1, rows: 1, reason: "a different ability sharing the name: a 3-action move that rolls over foes for 4d10 damage; nothing in common with the war pig's Wallow, and no entry matches its hash" },
 ]);
 

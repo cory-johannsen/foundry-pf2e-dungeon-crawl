@@ -253,9 +253,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Change Characters": 1743,
   "Shadow Step": 1743,
   "Rebuild": 1744,
-  "Dunk in Wax": 1744,
-  "Consume Berries": 1744,
-  "Absorb the Bloom": 1744,
+  // #1935: Dunk in Wax, Consume Berries and Absorb the Bloom are served by the own-state table (scene marker Regions, a lockout, a counter).
   "Silver Sustenance": 1744,
   "Water Healing": 1744,
   "Artificer's Command": 1759,
