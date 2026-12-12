@@ -511,6 +511,13 @@ Hooks.once("init", () => {
     range: { min: 15, max: 900, step: 5 },
     default: 120,
   });
+  // #2120: per-slot sound overrides ({ slot: path | [paths] }), edited only in the sound preview window.
+  game.settings.register(MODULE_ID, "soundOverrides", {
+    scope: "world",
+    config: false,
+    type: Object,
+    default: {},
+  });
   // #600: lets a GM audition every dungeon-crawl sound effect without
   // triggering the real game event each one is tied to.
   game.settings.registerMenu(MODULE_ID, "soundPreview", {

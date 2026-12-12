@@ -248,7 +248,9 @@ import {
   playSpellSaveSound,
   playAttackSpellSound,
   playCreatureDeathSound,
+  playHealSound,
 } from "./dungeon-sound.mjs";
+import { spellDamageType } from "./sound-slots.mjs"; // #2120
 import {
   postStrikeRiderReminder,
   postCriticalSpecializationReminder,
@@ -21278,7 +21280,7 @@ export async function applySaveSpellOutcome(combatant, target, spell, entry, sav
   const dc = entry.statistic?.dc?.value ?? 10;
   const intercepted = await interceptSpellCasting(combatant.combat, combatant, [target], spell, dc, { autoRedirect: true, tradition: entry.tradition }); // #1021
   const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, intercepted });
-  playSpellSaveSound(outcome);
+  playSpellSaveSound(outcome, { damageType: spellDamageType(spell) });
   const damageRoll = await spell.rollDamage?.({
     target: targetRef,
     outcome,
@@ -21397,7 +21399,7 @@ export async function castAreaSpellAndApplySaves(
       if (!saveStat) continue;
       const targetRef = { document: target.token };
       const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, intercepted, area });
-      playSpellSaveSound(outcome);
+      playSpellSaveSound(outcome, { damageType: spellDamageType(spell) });
       const damageRoll = await spell.rollDamage?.({
         target: targetRef,
         outcome,
@@ -21472,7 +21474,7 @@ export async function castTierScalingAreaSpellAndApplySaves(
       const saveStat = target.actor?.saves?.[save];
       if (!saveStat) continue;
       const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, intercepted, area });
-      playSpellSaveSound(outcome);
+      playSpellSaveSound(outcome, { damageType: spellDamageType(spell) });
       if (outcome !== "criticalSuccess") {
         const roll = new DamageRollClass(formula);
         await roll.evaluate();
@@ -21619,7 +21621,7 @@ export async function castAttackSpellAndApplyRoll(
     });
     const attackMessage = game.messages.contents.at(-1);
     const outcome = attackMessage?.flags?.pf2e?.context?.outcome ?? null;
-    playAttackSpellSound(outcome);
+    playAttackSpellSound(outcome, { damageType: spellDamageType(spell) });
     await applyAttackSpellOutcome(combatant, target, spell, outcome, castOptions, { natural: naturalD20(attackMessage?.rolls?.[0]) });
     return outcome;
   } finally {
@@ -21800,6 +21802,7 @@ async function castHealSpellAndApply(combatant, target, spellId, entryId) {
         damage: -healRoll.total,
         token: target.token,
       });
+      if (healRoll.total > 0) playHealSound(); // #2120
     }
     return healRoll?.total ?? null;
   } finally {
@@ -21899,6 +21902,7 @@ async function castDualHealAndApply(
         damage: -(healRoll.total + bonus),
         token: target.token,
       });
+      if (healRoll.total + bonus > 0) playHealSound(); // #2120
     }
     return healRoll?.total != null ? healRoll.total + bonus : null;
   } finally {
@@ -21956,7 +21960,7 @@ export async function castDualAreaAndApply(
       if (!saveStat) continue;
       const targetRef = { document: target.token };
       const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, area });
-      playSpellSaveSound(outcome);
+      playSpellSaveSound(outcome, { damageType: spellDamageType(spell) });
       const damageRoll = await spell.rollDamage?.({
         target: targetRef,
         outcome,
@@ -21983,6 +21987,7 @@ export async function castDualAreaAndApply(
         healed: healRoll?.total ?? null,
       });
     }
+    if (outcomes.some((o) => o.healed > 0)) playHealSound(); // #2120: once per area heal
     return outcomes;
   } finally {
     await game.user.update({
@@ -22046,7 +22051,7 @@ export async function castTargetCountSpellAndApply(
         const saveStat = target.actor?.saves?.[save];
         if (!saveStat) continue;
         const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell });
-        playSpellSaveSound(outcome);
+        playSpellSaveSound(outcome, { damageType: spellDamageType(spell) });
         const damageRoll = await spell.rollDamage?.({
           target: targetRef,
           outcome,
@@ -22068,6 +22073,7 @@ export async function castTargetCountSpellAndApply(
         outcomes.push({ targetId: target.id, healed: healRoll?.total ?? null });
       }
     }
+    if (outcomes.some((o) => o.healed > 0)) playHealSound(); // #2120: once per area heal
     return outcomes;
   } finally {
     await game.user.update({
@@ -22139,7 +22145,7 @@ export async function castAutoHitAreaSpellAndApplyDamage(
         if (!saveStat) continue;
         const targetRef = { document: target.token };
         const outcome = await rollSaveWithReactions(combatant.combat, combatant, target, save, dc, { spell, area });
-        playSpellSaveSound(outcome);
+        playSpellSaveSound(outcome, { damageType: spellDamageType(spell) });
         if (outcome !== "criticalSuccess") {
           const roll = new DamageRollClass(formula);
           await roll.evaluate();
@@ -24131,6 +24137,7 @@ async function applyNpcAllyEffect(combat, combatant, item, descriptor, candidate
     {
       createEffect: (target) => target.actor.createEmbeddedDocuments("Item", [withChoice(agentSelfEffectSource(combatant, item, effect, target))]),
       writeTempHp: (target, amount) => writeLargerTempHp(target.actor, amount),
+      onHealed: () => playHealSound(), // #2120
       rollHeal: async (formula) => {
         const roll = await new Roll(formula, combatant.actor.getRollData?.() ?? {}).evaluate();
         try {
@@ -24290,6 +24297,7 @@ async function applyNpcSelfHeal(combatant, item, descriptor, { target = combatan
     typeof before === "number" && typeof after === "number" && after !== before
       ? Math.max(0, after - before)
       : Math.max(0, Math.min(total, (typeof max === "number" ? max : Infinity) - (before ?? 0)));
+  if (healed > 0) playHealSound(); // #2120
   return { performed: true, healed, text: `heals ${healed} HP`, tone: healed > 0 ? "success" : "neutral", target };
 }
 
@@ -28378,7 +28386,7 @@ export async function executeSpellstrikeSupport(combat, combatant, candidate) {
     await spell.rollAttack(null, attackNumber, { target: target.actor, createMessage: true });
     const attackMessage = game.messages.contents.at(-1);
     const outcome = attackMessage?.flags?.pf2e?.context?.outcome ?? null;
-    playAttackSpellSound(outcome);
+    playAttackSpellSound(outcome, { damageType: energy });
     let text = `${energy} ray: ${outcome ?? "no result"}`;
     if (outcome === "success" || outcome === "criticalSuccess") {
       const roll = new DamageRollClass(`${Math.max(rank, 1)}d${last.fromSlot ? 8 : 4}[${energy}]`);

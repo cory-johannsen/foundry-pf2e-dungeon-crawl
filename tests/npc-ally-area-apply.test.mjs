@@ -97,3 +97,22 @@ describe("the real entries' data", () => {
     expect(eff.system.rules).toEqual(expect.arrayContaining([expect.objectContaining({ key: "TempHP", value: 10 })]));
   });
 });
+
+describe("#2120: one heal sound hook per area heal, only when HP was restored", () => {
+  const e = entry("Healing Pulse");
+  const ctx = { item: { name: "Healing Pulse" }, params: { heal: e.heal }, targets: [t("a"), t("b")], self: t("me") };
+  it("calls onHealed once for several healed allies", async () => {
+    const onHealed = vi.fn();
+    await applyAllyArea(ctx, deps({ onHealed }));
+    expect(onHealed).toHaveBeenCalledTimes(1);
+  });
+  it("is silent when every ally regained 0 HP or every heal failed", async () => {
+    const onHealed = vi.fn();
+    await applyAllyArea(ctx, deps({ onHealed, heal: vi.fn(async () => 0) }));
+    await applyAllyArea(ctx, deps({ onHealed, heal: vi.fn(async () => { throw new Error("x"); }) }));
+    expect(onHealed).not.toHaveBeenCalled();
+  });
+  it("works without the optional dep", async () => {
+    await expect(applyAllyArea(ctx, deps())).resolves.toMatchObject({ performed: true });
+  });
+});

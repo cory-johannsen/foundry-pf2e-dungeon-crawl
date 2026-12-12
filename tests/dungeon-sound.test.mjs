@@ -166,9 +166,9 @@ describe("spellAttackSoundPath", () => {
 describe("soundPreviewEntries", () => {
   const SOUND_DIR = "modules/pf2e-dungeon-crawl/assets/sounds";
 
-  it("returns one row per DUNGEON_SOUND_FILES key plus the two spell-outcome sounds", () => {
+  it("returns one row per DUNGEON_SOUND_FILES key plus the two spell-outcome sounds, 20 per-type spell slots and heal (#2120)", () => {
     expect(soundPreviewEntries()).toHaveLength(
-      Object.keys(DUNGEON_SOUND_FILES).length + 2,
+      Object.keys(DUNGEON_SOUND_FILES).length + 2 + 20 + 1,
     );
   });
 

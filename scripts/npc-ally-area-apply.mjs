@@ -16,6 +16,7 @@ const list = (xs) => xs.map(nameOf).join(", ");
  *  rollHeal(formula) -> total (rolled ONCE for every target, as the real text reads);
  *  heal(target, total) -> HP actually regained (throws on failure);
  *  writeWindow(target, seconds) -> void (writes abilityImmunity[slug] = worldTime + seconds);
+ *  onHealed() -> void (optional, #2120: called once when the heal restored HP to at least one ally);
  *  writeTempHp(target, amount) -> void (#1759: the larger of the ally's temp HP and `amount`; its effect tracks it).
  * An `appliesTo: "benefited"` window is written on each ally that received the effect (or the heal), never on
  * one whose application failed; `"self"` is written on the user once the ability landed. One failed ally never
@@ -72,6 +73,7 @@ export async function applyAllyArea(ctx, deps) {
           console.error(`#1758: healing ${nameOf(target)} with ${item.name} failed:`, err?.message);
         }
       }
+      if (healed.some((h) => h.hp > 0)) deps.onHealed?.(); // #2120: one heal sound per heal event
       if (healed.length) parts.push(`heals ${healed.map(({ target, hp }) => `${nameOf(target)} ${hp}`).join(", ")}`);
       if (failed.length) notes.push(`${item.name}: could not heal ${list(failed)}.`);
       benefited.push(...healed.map((h) => h.target));
