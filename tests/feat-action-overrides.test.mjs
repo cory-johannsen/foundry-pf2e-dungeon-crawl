@@ -44,10 +44,10 @@ afterEach(() => {
 });
 
 describe("the shipped table (ratchet)", () => {
-  it("ships exactly the two owner-approved entries (#1118), and the golden file agrees with it", () => {
-    expect([...SHIPPED.keys()].sort()).toEqual(["imprison-foe", "scouts-charge"]);
-    expect(MIN_OVERRIDE_ENTRIES).toBe(2);
-    expect(GOLDEN.minEntries).toBe(2);
+  it("ships the owner-approved entries (#1118) plus Coordinated Charge (#1859), and the golden file agrees with it", () => {
+    expect([...SHIPPED.keys()].sort()).toEqual(["coordinated-charge", "imprison-foe", "scouts-charge"]);
+    expect(MIN_OVERRIDE_ENTRIES).toBe(SHIPPED.size);
+    expect(GOLDEN.minEntries).toBe(SHIPPED.size);
     FEAT_ACTION_OVERRIDES.clear();
     for (const [slug, entry] of SHIPPED) FEAT_ACTION_OVERRIDES.set(slug, entry);
     expect(MIN_OVERRIDE_ENTRIES).toBe(GOLDEN.minEntries);
@@ -164,6 +164,57 @@ describe("the shipped entries run end to end (mocked deps)", () => {
     const deps = mkDeps({ canSpendMythic: vi.fn(() => false) });
     expect((await go("imprison-foe", deps)).performed).toBe(false);
     expect(SHIPPED.get("imprison-foe").params.requires).toEqual([{ type: "lastActionDealtDamage", target: "same" }]);
+  });
+});
+
+describe("Coordinated Charge (#1859)", () => {
+  const shipped = () => {
+    FEAT_ACTION_OVERRIDES.clear();
+    for (const [slug, entry] of SHIPPED) FEAT_ACTION_OVERRIDES.set(slug, entry);
+  };
+
+  it("is a Stride then a melee Strike, with no approximate list and no GM-note rider", () => {
+    const entry = SHIPPED.get("coordinated-charge");
+    expect(entry).toBeTruthy();
+    expect(entry.shape).toBe("sequence");
+    expect(entry.params).toEqual({
+      steps: [
+        { kind: "stride", toward: "target", endAdjacent: true },
+        { kind: "strike", weaponRequirement: { melee: true }, onHit: [] },
+      ],
+    });
+    expect(JSON.stringify(entry.params)).not.toMatch(/approximate|gmNote/);
+    expect(validateSequence(entry.params, { slug: "coordinated-charge" }).ok).toBe(true);
+    expect(entry.reviewer).toMatch(/#1859/);
+  });
+
+  it("is loaded from the real item, offered as an override with 2 actions", () => {
+    shipped();
+    const item = itemOf("coordinated-charge");
+    expect(findFeatActionOverride(item)).toBe(SHIPPED.get("coordinated-charge"));
+    const { descriptor } = explainTargetedFeat(item);
+    expect(descriptor).toMatchObject({ source: "override", cost: 2, shape: "sequence" });
+    expect(descriptor.params.steps.map((st) => st.kind)).toEqual(["stride", "strike"]);
+  });
+
+  it("pins the real sentences verbatim", () => {
+    const pins = SHIPPED.get("coordinated-charge").verifiedText;
+    expect(pins).toContain("You Stride up to your Speed and make a melee Strike.");
+    expect(pins).toContain("If your Strike hits and damages an enemy, each ally within 60 feet who saw you hit can use a reaction to Stride,");
+    expect(pins).toContain("but they each must end their Stride closer to the creature you hit than where they started.");
+  });
+
+  it("a changed description disables it", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    shipped();
+    const item = itemOf("coordinated-charge");
+    item.system.description.value = item.system.description.value.replace("within 60 feet", "within 30 feet");
+    expect(findFeatActionOverride(item)).toBeNull();
+    warn.mockRestore();
+  });
+
+  it("Fated Duel is not in the table (#2175)", () => {
+    expect(SHIPPED.has("fated-duel")).toBe(false);
   });
 });
 

@@ -49,11 +49,11 @@
 **Interfaces:**
 - Produces: table entry `coordinated-charge` `{ shape: "sequence", params, verifiedText, reviewer }`; params pass `validateSequence`.
 
-- [ ] **Step 1: Write failing tests:** the entry loads from the real item, parses to a 2-step sequence, has no `approximate`, and a changed description disables it; `"fated-duel"` is not in the table; the ratchet equals the golden file's `minEntries`.
-- [ ] **Step 2: Run** `npx vitest run tests/feat-action-overrides.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the entry and regenerate the golden file (the test names its update env var).
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `#1859: Coordinated Charge sequence entry`.
+- [x] **Step 1: Write failing tests:** the entry loads from the real item, parses to a 2-step sequence, has no `approximate`, and a changed description disables it; `"fated-duel"` is not in the table; the ratchet equals the golden file's `minEntries`.
+- [x] **Step 2: Run** `npx vitest run tests/feat-action-overrides.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the entry and regenerate the golden file (the test names its update env var).
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `#1859: Coordinated Charge sequence entry`.
 
 ### Task 2: The trigger and the AI allies' reaction
 

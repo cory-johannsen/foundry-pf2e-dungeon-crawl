@@ -11,9 +11,11 @@
  * `params` is validated (validateSequence) when looked up: an entry that
  * fails is rejected with its slug in a warning and never offered.
  *
- * #1118: it ships exactly two owner-approved entries, Scout's Charge and
- * Imprison Foe (decision recorded on the issue). Nothing else is authored
- * here without a further owner decision.
+ * #1118: it ships two owner-approved entries, Scout's Charge and Imprison Foe
+ * (decision recorded on the issue). #1859 adds Coordinated Charge; its allies'
+ * reaction half is raised by executeSequenceFeat, not by this table. Fated
+ * Duel stays out (#2175). Nothing else is authored here without a further
+ * owner decision.
  */
 import { renderPlain } from "./npc-self-parse.mjs";
 import { validateSequence } from "./feat-action-sequences.mjs";
@@ -85,6 +87,20 @@ export const IMPRISON_FOE_PARAMS = Object.freeze({
 });
 
 /**
+ * Coordinated Charge (pf2e feats, archetype marshal, 2 actions, visual, #1859):
+ * Stride up to your Speed, then a melee Strike. The allies' reaction Stride
+ * (when the Strike hits and damages an enemy) is not a step here: it is raised
+ * from the strike step's own result by executeSequenceFeat through the
+ * reaction framework, so there is no approximate list and no GM-note rider.
+ */
+export const COORDINATED_CHARGE_PARAMS = Object.freeze({
+  steps: [
+    { kind: "stride", toward: "target", endAdjacent: true },
+    { kind: "strike", weaponRequirement: { melee: true }, onHit: [] },
+  ],
+});
+
+/**
  * slug -> `{ shape: "sequence", params, verifiedText: string[], reviewer }`.
  * `verifiedText` pins the entry to the item's own compendium text (as
  * npc-ability-overrides.mjs does): every string must still occur in the item's
@@ -125,12 +141,25 @@ export const FEAT_ACTION_OVERRIDES = new Map([
       reviewer: "#1118 worker (owner-approved), read against pf2e 8.7.2 imprison-foe",
     },
   ],
+  [
+    "coordinated-charge",
+    {
+      shape: "sequence",
+      params: COORDINATED_CHARGE_PARAMS,
+      verifiedText: [
+        "You Stride up to your Speed and make a melee Strike.",
+        "If your Strike hits and damages an enemy, each ally within 60 feet who saw you hit can use a reaction to Stride,",
+        "but they each must end their Stride closer to the creature you hit than where they started.",
+      ],
+      reviewer: "#1859 worker, read against pf2e 8.7.2 coordinated-charge",
+    },
+  ],
 ]);
 
 /** The ratchet (#1118): the table never shrinks below this without the
  * golden file tests/fixtures/feat-action-override-audit.json changing with it.
  * Raise it when entries are added. */
-export const MIN_OVERRIDE_ENTRIES = 2;
+export const MIN_OVERRIDE_ENTRIES = 3;
 
 /** Entries already warned about, so a rejected or drifted entry logs once. */
 const warned = new WeakMap();
