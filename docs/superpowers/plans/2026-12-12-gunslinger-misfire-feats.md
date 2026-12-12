@@ -14,14 +14,14 @@
 
 - **OWNER-REVIEW GATE (blocking): the base misfire rule is not in the 8.7.2 data** (only Cobbled's "DC 5 flat check" and the Immolation Clan Pistol's "the flat check to avoid a misfire is DC 7 rather than DC 5" in equipment text; `grep -ril misfire ~/pf2e-data/packs/pf2e` shows no rules entry). `MISFIRE_RULE` therefore ships as `{ pinned: false, text: null, reviewer: null, flatCheckDc: null, effect: null }`, and **none of the three entries is offered or executed while `MISFIRE_RULE.pinned` is false**. The worker does not pin it; the owner supplies the rule text, and a follow-up one-line change sets the constant. Everything else in this plan is built and tested against an injected rule so the merge is safe with the entries off.
 - The pins are exact substrings of the real 8.7.2 text (`feats/class/gunslinger/level-2/risky-reload.json`, `level-18/final-shot.json`, `level-6/scatter-blast.json`); a drifted text disables the entry.
-- A broken firearm (`item.isBroken`) cannot be reloaded or fired: a misfire that breaks it goes through the durability model (`itemBreak`, `snapshotItem` in `scripts/equipment-damage.mjs`), and the offer builders and `reloadsWithOneInteract` exclude a broken weapon (`strikeUsable` already does, `dungeon-combat.mjs:10423`).
+- **Corrected 2026-12-12 against the book (Misfires, Classic Firearms, Guns & Gears (Remastered) pg. 150, https://2e.aonprd.com/Rules.aspx?ID=1649; the source limits quotation, the owner confirms the wording):** a misfire JAMS the firearm, it does not break it. The attack is an automatic critical failure (retroactively when the misfire comes from an attack), and an Interact action is needed to clear the jam before reloading and firing again. A jammed firearm (a `jammed` flag on the weapon) cannot be reloaded or fired: the offer builders and `reloadsWithOneInteract` exclude it, and a one-action Interact candidate clears the flag. Only Scatter Blast's explosion breaks the firearm (the feat's own text), through the durability model (`itemBreak`, `snapshotItem` in `scripts/equipment-damage.mjs`); a broken firearm is excluded as before (`strikeUsable` already does, `dungeon-combat.mjs:10423`). The base rule's DC 5 flat check for an uncleaned firearm is not modelled.
 - Foundry 14 only. Runtime change (`scripts/`): world reload, no restart. The worker bumps `module.json` `version` (fetch first, never reuse a number) and the manifest `download` URL. This plan PR is docs-only and does not bump.
 - "Refs #1876, stays open". The ticket goes to `verification` only after the rule is pinned and the owner's live check passes; until then it stays `planned`-complete but gated (see Gate).
 
 ## Review Focus
 
 - With `MISFIRE_RULE.pinned` false: no entry offered, an executor called anyway returns `performed: false` and spends nothing (Task 1 and every later task).
-- A misfire that breaks the firearm: it cannot be reloaded or Struck with afterwards, and a broken firearm is never offered Risky Reload, Final Shot or Scatter Blast (Task 1).
+- A misfire jams the firearm and makes the attack an automatic critical failure: it cannot be reloaded or Struck with until an Interact clears the jam, a jammed firearm is never offered Risky Reload, Final Shot or Scatter Blast, and the clear-jam Interact is offered for a jammed firearm (Task 1). A broken firearm (Scatter Blast's explosion) is excluded as before.
 - Final Shot with only two spare black powder doses is not offered; with three, exactly three extra are spent on top of the normal reload, and Off-Guard and Stunned 1 land on a success, a failure and a critical failure alike (Task 2).
 - Final Shot on a success becomes a critical success for damage and the event log; on a failure it misfires (Task 2).
 - Scatter Blast critical failure: the firearm breaks and every creature within 20 ft of the shooter takes the weapon's normal damage with its own basic Reflex save against the class DC, the shooter and allies included, defeated creatures excluded (Task 3).
@@ -39,20 +39,20 @@
 
 ---
 
-### Task 1: The pinned-rule gate, `misfireOutcome` and the broken-firearm guards (pure)
+### Task 1: The pinned-rule gate, `misfireOutcome`, the jam flag and the firearm guards (pure)
 
 **Files:**
 - Modify: `scripts/firearm-state.mjs` (`MISFIRE_RULE`, `misfireRulePinned`, `misfireOutcome`, `GUNSLINGER_FEATS` unchanged until Task 2), `scripts/dungeon-combat.mjs` (`reloadsWithOneInteract` ~10786)
 - Test: `tests/firearm-state.test.mjs`, `tests/gunslinger-feats.test.mjs`
 
 **Interfaces:**
-- Produces: `export const MISFIRE_RULE = Object.freeze({ pinned: false, text: null, reviewer: null, flatCheckDc: null, effect: null })` (the owner pins `text`, `reviewer`, `flatCheckDc` (a number or null for "always") and `effect` (`"broken"`; any other value is rejected by the validator and needs a plan amendment)); `validateMisfireRule(rule): string[]` (problems; an unpinned rule has none, a pinned rule with no `text`, no `reviewer` or an unknown `effect` has problems); `misfireRulePinned(rule = MISFIRE_RULE): boolean` (true only when pinned and valid); `misfireOutcome(rule, { flatTotal }): null | { misfired: true, broken: boolean, text: string }` (null while the rule is unpinned; with `flatCheckDc` set the effect applies only when `flatTotal < flatCheckDc`, with it null the effect always applies); `reloadsWithOneInteract` returns false for a weapon with `isBroken === true`.
+- Produces: `export const MISFIRE_RULE = Object.freeze({ pinned: false, text: null, reviewer: null, flatCheckDc: null, effect: null })` (the owner pins `text`, `reviewer` and `effect` (`"jam"`; any other value is rejected by the validator and needs a plan amendment); `flatCheckDc` stays null because the feats' misfires are direct); `validateMisfireRule(rule): string[]` (problems; an unpinned rule has none, a pinned rule with no `text`, no `reviewer` or an unknown `effect` has problems); `misfireRulePinned(rule = MISFIRE_RULE): boolean` (true only when pinned and valid); `misfireOutcome(rule): null | { misfired: true, jammed: true, autoCriticalFailure: true, text: string }` (null while the rule is unpinned; the effect always applies); `reloadsWithOneInteract` returns false for a weapon that is jammed or has `isBroken === true`; a `clearJam` Interact candidate and executor clear the flag.
 
-- [ ] **Step 1: Write the failing tests.** `firearm-state.test.mjs`: the shipped `MISFIRE_RULE` is unpinned and `misfireRulePinned()` is false; `validateMisfireRule` rejects a pinned rule missing `text` or `reviewer` and one with `effect: "explodes"`; with an injected pinned rule (`flatCheckDc: 5`, `effect: "broken"`) `misfireOutcome` is `{ misfired: true, broken: false }` on `flatTotal` 5 or more and `broken: true` on 4 or less; with `flatCheckDc: null` it always breaks; with an unpinned rule it returns null. `gunslinger-feats.test.mjs`: `reloadsWithOneInteract` is false for a broken firearm that is otherwise reloadable.
+- [ ] **Step 1: Write the failing tests.** `firearm-state.test.mjs`: the shipped `MISFIRE_RULE` is unpinned and `misfireRulePinned()` is false; `validateMisfireRule` rejects a pinned rule missing `text` or `reviewer` and one with `effect: "explodes"` or `"broken"`; with an injected pinned rule (`effect: "jam"`) `misfireOutcome` is `{ misfired: true, jammed: true, autoCriticalFailure: true }`; with an unpinned rule it returns null. `gunslinger-feats.test.mjs`: `reloadsWithOneInteract` is false for a jammed or broken firearm that is otherwise reloadable; a jammed firearm is offered the clear-jam Interact and none of the three feats; clearing the jam makes it usable again.
 - [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/firearm-state.test.mjs tests/gunslinger-feats.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the rule constant, the validator, `misfireRulePinned`, `misfireOutcome` and the broken check.
+- [ ] **Step 3: Implement** the rule constant, the validator, `misfireRulePinned`, `misfireOutcome`, the jam flag and the clear-jam Interact, and the broken check.
 - [ ] **Step 4: Run to verify they pass, then the neighbours.** The two files above plus `tests/dungeon-combat-gunslinger.test.mjs` (`ls tests | grep -i gunslinger` for the exact names) PASS.
-- [ ] **Step 5: Commit** `feat(#1876): misfire rule gate, misfireOutcome and broken-firearm guard`.
+- [ ] **Step 5: Commit** `feat(#1876): misfire rule gate, misfireOutcome, jam flag and firearm guards`.
 
 ---
 
@@ -97,7 +97,7 @@
 
 ## Gate
 
-- **Owner review gate (blocking for the feature, not for the merge):** the owner supplies the base misfire rule text (what a misfire does to the weapon, whether a flat check decides it and its DC, and that the effect is "broken"); a one-line change then sets `MISFIRE_RULE` (`pinned: true`, `text`, `reviewer`, `flatCheckDc`, `effect: "broken"`). Until then the three entries are off by construction, the merge changes no behaviour, and the ticket stays open.
+- **Owner review gate (blocking for the feature, not for the merge):** the owner supplies the base misfire rule text (the exact wording of the Misfires section cited above: a misfire jams the firearm, the attack is an automatic critical failure, an Interact clears the jam); a one-line change then sets `MISFIRE_RULE` (`pinned: true`, `text`, `reviewer`, `effect: "jam"`). Until then the three entries are off by construction, the merge changes no behaviour, and the ticket stays open.
 - **Architecture impact:** none (edits to existing files).
 - **Deployment impact:** `scripts/` only: world reload after the update, no restart, no `ops` ticket.
 - **Verification (live, after the rule is pinned, ticket to `verification`):** a live AI gunslinger uses each feat, with a forced failed roll to see the misfire and a forced critical failure of Scatter Blast to see the explosion and the basic Reflex saves.
