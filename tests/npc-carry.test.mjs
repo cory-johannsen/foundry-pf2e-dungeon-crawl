@@ -54,8 +54,8 @@ describe("data/npc-carry-abilities.json (#1385)", () => {
 
   it("excluded abilities (damage, impale, saves, armies) have no entry", () => {
     const names = new Set(TABLE.map((e) => e.name));
-    for (const n of ["Impaling Charge", "Rough Rampage", "Aquatic Feast", "Punishing Momentum", "Tail Impalement", "Electrifying Pierce", "Lift and Drop"]) expect(names.has(n), n).toBe(false);
-    expect(fixture.excluded.map((x) => x.name)).toContain("Rough Rampage");
+    for (const n of ["Impaling Charge", "Aquatic Feast", "Punishing Momentum", "Tail Impalement", "Electrifying Pierce", "Lift and Drop"]) expect(names.has(n), n).toBe(false);
+    expect(fixture.excluded.map((x) => x.name)).not.toContain("Rough Rampage");
   });
 
   it("encodes the real limits", () => {
@@ -302,5 +302,65 @@ describe("carryDestination (#1385)", () => {
   });
   it("tolerates a missing isFree or footprint with null", () => {
     expect(carryDestination({})).toBeNull();
+  });
+});
+
+describe("dragRider block (#1862)", () => {
+  const RIDER = {
+    dice: "11d6", type: "bludgeoning", save: "fortitude", dc: 48,
+    onFailure: { slug: "clumsy", value: 2 }, onCriticalFailure: { slug: "clumsy", value: 3 },
+  };
+  const rampage = () => {
+    const f = fix("Rough Rampage", "Sorvuth-ka");
+    return TABLE.find((e) => e.name === "Rough Rampage" && e.descriptionHash === descriptionHash(f.item.system.description.value));
+  };
+  const withRider = (rider, over = {}) => ({ ...raw, entries: [...raw.entries, { ...rampage(), name: "Test Rider", ...over, dragRider: rider }] });
+
+  it("the shipped table has the Rough Rampage row, pinned to the 8.7.2 text", () => {
+    expect(rampage()).toMatchObject({
+      kind: "action", mode: "stride", speedFraction: 1, conditions: ["grabbed", "restrained"],
+      heldBy: ["Sorvuth-ka"], dragRider: RIDER,
+    });
+    expect(rampage().maxSize).toBeUndefined();
+    expect(fixture.excluded.map((x) => x.name)).not.toContain("Rough Rampage");
+  });
+
+  it("a well-formed dragRider loads; onFailure and onCriticalFailure are optional", () => {
+    const { dice, type, save, dc } = RIDER;
+    expect(validateCarryTable(withRider(RIDER)).problems).toEqual([]);
+    expect(validateCarryTable(withRider({ dice, type, save, dc })).problems).toEqual([]);
+    expect(validateSchema(withRider(RIDER)), JSON.stringify(validateSchema.errors)).toBe(true);
+  });
+
+  it.each([
+    ["dice", { ...RIDER, dice: "eleven d6" }],
+    ["dice", { ...RIDER, dice: undefined }],
+    ["type", { ...RIDER, type: "" }],
+    ["save", { ...RIDER, save: "luck" }],
+    ["dc", { ...RIDER, dc: undefined }],
+    ["dc", { ...RIDER, dc: 0 }],
+    ["dc", { ...RIDER, dc: 4.5 }],
+    ["onFailure", { ...RIDER, onFailure: { slug: "clumsy", value: 0 } }],
+    ["onFailure", { ...RIDER, onFailure: { slug: "", value: 2 } }],
+    ["onCriticalFailure", { ...RIDER, onCriticalFailure: "clumsy 3" }],
+  ])("rejects a malformed dragRider.%s and keeps the rest of the table", (field, rider) => {
+    const { entries, problems: probs } = validateCarryTable(withRider(rider));
+    expect(probs).toHaveLength(1);
+    expect(probs[0]).toContain(`dragRider.${field}`);
+    expect(entries).toHaveLength(TABLE.length);
+  });
+
+  it("rejects a dragRider that is not an object", () => {
+    expect(validateCarryTable(withRider("11d6")).problems[0]).toContain("dragRider");
+  });
+
+  it("rejects a dragRider on a passive entry", () => {
+    const { entries, problems: probs } = validateCarryTable(withRider(RIDER, { kind: "passive" }));
+    expect(probs[0]).toContain("dragRider");
+    expect(entries).toHaveLength(TABLE.length);
+  });
+
+  it("an entry without dragRider is untouched", () => {
+    expect(TABLE.filter((e) => e.dragRider).map((e) => e.name)).toEqual(["Rough Rampage"]);
   });
 });

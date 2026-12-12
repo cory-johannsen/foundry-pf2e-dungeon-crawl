@@ -6,10 +6,6 @@
    "reason": "damage (Harbor Seal)"
   },
   {
-   "name": "Rough Rampage",
-   "reason": "damage and Clumsy (#1862)"
-  },
-  {
    "name": "Impaling Charge",
    "reason": "impale (#1863)"
   },
@@ -970,6 +966,24 @@
      },
      "description": {
       "value": "<p><strong>Requirements</strong> The tylosaurus has a creature @UUID[Compendium.pf2e.conditionitems.Item.kWc1fhmv9LBiTuei]{Grabbed}</p>\n<hr />\n<p><strong>Effect</strong> The tylosaurus Swims up to half its Speed, carrying the grabbed creature with it.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "actors": [
+    "Sorvuth-ka"
+   ],
+   "name": "Rough Rampage",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> Sorvuth-ka has at least one creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] or @UUID[Compendium.pf2e.conditionitems.Item.Restrained]</p><hr /><p><strong>Effect</strong> Sorvuth-ka Strides, dragging any creatures it's grabbed or restrained along with it. Each grabbed or restrained creature takes @Damage[11d6[bludgeoning]] damage (@Check[fortitude|dc:48|basic] save). On a failure, the creature is also @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 2} (or @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 3} on a critical failure) until it Escapes.</p>"
      }
     }
    }

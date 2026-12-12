@@ -40,6 +40,28 @@ function entryProblems(e) {
   if (!Array.isArray(e.conditions) || !e.conditions.length || !e.conditions.every((c) => CARRY_CONDITIONS.includes(c))) {
     p.push(`conditions must be a non-empty list of ${CARRY_CONDITIONS.join("/")}`);
   }
+  if (e.dragRider !== undefined) p.push(...dragRiderProblems(e.dragRider, e.kind));
+  return p;
+}
+
+export const RIDER_SAVES = Object.freeze(["fortitude", "reflex", "will"]);
+
+/** #1862: validates an action entry's damage-and-condition rider. */
+function dragRiderProblems(r, kind) {
+  if (kind !== "action") return ["dragRider is only valid on an action entry"];
+  if (!isObj(r)) return ["dragRider must be an object"];
+  const p = [];
+  if (!/^\d+d\d+$/.test(String(r.dice))) p.push("dragRider.dice must look like 11d6");
+  if (typeof r.type !== "string" || !r.type) p.push("dragRider.type required");
+  if (!RIDER_SAVES.includes(r.save)) p.push(`dragRider.save must be ${RIDER_SAVES.join("/")}`);
+  if (!(Number.isInteger(r.dc) && r.dc > 0)) p.push("dragRider.dc must be a positive integer");
+  for (const key of ["onFailure", "onCriticalFailure"]) {
+    const c = r[key];
+    if (c === undefined) continue;
+    if (!isObj(c) || typeof c.slug !== "string" || !c.slug || !(Number.isInteger(c.value) && c.value > 0)) {
+      p.push(`dragRider.${key} must be { slug, value } with a positive integer value`);
+    }
+  }
   return p;
 }
 
