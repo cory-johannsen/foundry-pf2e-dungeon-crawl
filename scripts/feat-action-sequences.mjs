@@ -113,6 +113,25 @@ function checkRange(step, where) {
   if (step.rangeFeet !== undefined && !isPosNum(step.rangeFeet)) fail(`${where}: bad rangeFeet`);
 }
 
+const OFF_GUARD_DEGREES = ["criticalSuccess", "success", "criticalFailure"];
+const OFF_GUARD_UNTIL = new Set(["actorNextTurnEnd", "nextMeleeOrTurnEnd"]);
+
+/** #1860: a skillCheck's `offGuardAgainst` -- per degree, who becomes
+ * off-guard against whose melee attacks, and until when. */
+function checkOffGuardAgainst(block, where) {
+  const w = `${where} offGuardAgainst`;
+  if (!isObj(block)) fail(`${w}: must be an object`);
+  for (const key of Object.keys(block)) if (!OFF_GUARD_DEGREES.includes(key)) fail(`${w}: unknown degree ${key}`);
+  for (const degree of OFF_GUARD_DEGREES) {
+    const spec = block[degree];
+    if (spec === undefined) continue;
+    if (!isObj(spec) || Object.keys(spec).some((k) => k !== "on" && k !== "until")) fail(`${w} ${degree}: needs only on and until`);
+    if (spec.on !== "target" && spec.on !== "actor") fail(`${w} ${degree}: on must be "target" or "actor"`);
+    if (!OFF_GUARD_UNTIL.has(spec.until)) fail(`${w} ${degree}: bad until ${JSON.stringify(spec.until)}`);
+    if (spec.until === "nextMeleeOrTurnEnd" && (degree !== "success" || spec.on !== "target")) fail(`${w} ${degree}: nextMeleeOrTurnEnd is only valid for success on the target`);
+  }
+}
+
 function checkStep(step, index, params) {
   const where = `step ${index + 1}`;
   if (!isObj(step)) fail(`${where}: must be an object`);
@@ -126,16 +145,18 @@ function checkStep(step, index, params) {
       if (step.endAdjacent !== undefined && typeof step.endAdjacent !== "boolean") fail(`${where}: bad endAdjacent`);
       break;
     case "skillCheck":
-      allowedKeys(step, new Set(["kind", "action", "skill", "alternateSkill", "against", "rangeFeet", "onSuccess", "onCriticalSuccess", "onCriticalFailure"]), where);
+      allowedKeys(step, new Set(["kind", "action", "skill", "alternateSkill", "against", "rangeFeet", "onSuccess", "onCriticalSuccess", "onCriticalFailure", "offGuardAgainst"]), where);
       if (step.action !== undefined && !SKILL_ACTIONS.has(step.action)) fail(`${where}: unknown action ${JSON.stringify(step.action)}`);
       checkRange(step, where);
       if (!SKILLS.has(step.skill)) fail(`${where}: unknown skill ${JSON.stringify(step.skill)}`);
       if (step.alternateSkill !== undefined && !SKILLS.has(step.alternateSkill)) fail(`${where}: unknown alternateSkill`);
       if (step.against !== "perceptionDC" && step.against !== "dc") fail(`${where}: against must be "perceptionDC" or "dc"`);
       if (step.against === "dc" && !hasDc) fail(`${where}: against "dc" needs the sequence's dc`);
-      checkConditions(step.onSuccess, `${where} onSuccess`);
+      if (step.offGuardAgainst !== undefined) checkOffGuardAgainst(step.offGuardAgainst, where);
+      if (step.onSuccess !== undefined || step.offGuardAgainst === undefined) checkConditions(step.onSuccess, `${where} onSuccess`);
       if (step.onCriticalSuccess !== undefined) checkConditions(step.onCriticalSuccess, `${where} onCriticalSuccess`);
       if (step.onCriticalFailure !== undefined) {
+        if (step.offGuardAgainst?.criticalFailure !== undefined) fail(`${where}: onCriticalFailure and offGuardAgainst.criticalFailure would both handle the critical failure`);
         // The only approximated skill-check outcome: a gmNote for a backfire
         // the module does not model (Feint's "you are off-guard against its
         // melee attacks").

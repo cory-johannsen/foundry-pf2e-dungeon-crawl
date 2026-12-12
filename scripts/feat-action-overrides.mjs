@@ -23,10 +23,12 @@ import { validateSequence } from "./feat-action-sequences.mjs";
 /**
  * Scout's Charge (pf2e feats, archetype scout, 2 actions, flourish): Stride,
  * Feint the chosen enemy (Stealth may replace Deception), then Strike it.
- * Feint's Off-Guard follows the real Feint outcomes, except that on a plain
- * success the owner decided it lasts through the actor's next turn start
- * (the repo's actorNextTurnStart expiry), not only the next melee attack this
- * turn; a critical success lasts until the end of the actor's next turn.
+ * Feint's Off-Guard matches the Feint rules text (#1860, pf2e 8.7.2
+ * actions/skill/feint.json): a critical success is off-guard against the
+ * actor's melee attacks until the end of its next turn, a success against its
+ * next melee attack this turn, a critical failure makes the actor off-guard
+ * against the target's melee attacks until the end of the actor's next turn.
+ * No owner deviation remains.
  */
 export const SCOUTS_CHARGE_PARAMS = Object.freeze({
   steps: [
@@ -37,8 +39,11 @@ export const SCOUTS_CHARGE_PARAMS = Object.freeze({
       skill: "deception",
       alternateSkill: "stealth",
       against: "perceptionDC",
-      onCriticalSuccess: [{ slug: "off-guard", durationSeconds: "actorNextTurnEnd" }],
-      onSuccess: [{ slug: "off-guard", durationSeconds: "actorNextTurnStart" }],
+      offGuardAgainst: {
+        criticalSuccess: { on: "target", until: "actorNextTurnEnd" },
+        success: { on: "target", until: "nextMeleeOrTurnEnd" },
+        criticalFailure: { on: "actor", until: "actorNextTurnEnd" },
+      },
     },
     { kind: "strike", weaponRequirement: { melee: true }, onHit: [] },
   ],
