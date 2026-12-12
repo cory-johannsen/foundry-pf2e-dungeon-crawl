@@ -54,6 +54,41 @@ export function rechargesSpellstrike({ spell, cost }) {
   return isConfluxSpell(spell) && Number(cost) >= 1;
 }
 
+/**
+ * #1871: the damage entries of a spell that can deal damage, in the spell's own
+ * order. pf2e 8.7.2 spell damage entries carry `kinds` (an array holding
+ * "damage" and/or "healing"; Heal holds both), not a single `kind`. Closed
+ * world: an entry without a `kinds` array is not counted.
+ */
+function spellDamageEntries(spell) {
+  const damage = spell?.system?.damage;
+  if (!damage || typeof damage !== "object") return [];
+  return Object.values(damage).filter((d) => Array.isArray(d?.kinds) && d.kinds.includes("damage"));
+}
+
+/** #1871: "a spell that can deal damage" (Devastating Spellstrike): at least
+ * one damage entry whose `kinds` includes "damage". A healing-only or utility
+ * spell cannot. */
+export function spellCanDealDamage(spell) {
+  return spellDamageEntries(spell).length > 0;
+}
+
+/** #1871: the damage type of the spell's first damage entry ("the same damage
+ * type your spell could deal"; a spell with several types uses the first), plus
+ * every type the spell could deal. `{ type: null, all: [] }` when none. */
+export function spellFirstDamageType(spell) {
+  const all = [...new Set(spellDamageEntries(spell).map((d) => d.type).filter((t) => typeof t === "string" && t))];
+  return { type: all[0] ?? null, all };
+}
+
+/** #1871: Devastating Spellstrike's fixed emanation damage: 2, 3 at 9th level,
+ * 4 at 14th, 5 at 19th (the item text). A non-finite level is the base 2. */
+export function devastatingDamage(level) {
+  const n = Number(level);
+  if (!Number.isFinite(n)) return 2;
+  return n >= 19 ? 5 : n >= 14 ? 4 : n >= 9 ? 3 : 2;
+}
+
 const isStaff = (weapon) => weapon?.baseItem === "staff" || weapon?.slug === "staff";
 
 /**
@@ -127,6 +162,23 @@ export const MAGUS_FEATS = new Map([
         "Execute your Feint immediately before making the Strike, but after choosing your target.",
       ],
       reviewer: "#1389 worker, read against pf2e 8.7.2 distracting-spellstrike",
+    },
+  ],
+  [
+    // #1871: the emanation damage and the Arcane Cascade bonus are modelled by
+    // devastatingDamage / applyDevastatingEmanation; the Spellstrike itself is
+    // the plain executor. Pins are the real 8.7.2 sentences ("5-foot emanation"
+    // is the item's @Template[type:emanation|distance:5] link).
+    "devastating-spellstrike",
+    {
+      kind: "devastating",
+      verifiedText: [
+        "Make a Spellstrike with a spell that can deal damage.",
+        "Enemies in a @Template[type:emanation|distance:5] around the target (not including the target) take 2 damage of the same damage type your spell could deal.",
+        "This damage increases to 3 at 9th level, 4 at 14th level, and 5 at 19th level.",
+        "If you're in the Arcane Cascade stance, the emanation's damage gains a status bonus to damage equal to the extra damage from your Arcane Cascade.",
+      ],
+      reviewer: "#1871 worker, read against pf2e 8.7.2 devastating-spellstrike",
     },
   ],
   [

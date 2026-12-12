@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
-  MAGUS_FEATS, findMagusFeat, isConfluxSpell, magusAuditRows, rechargesSpellstrike, spellstrikeEligibleSpell, spellstrikeReach,
+  MAGUS_FEATS, findMagusFeat, isConfluxSpell, magusAuditRows, rechargesSpellstrike, spellCanDealDamage, spellstrikeEligibleSpell, spellstrikeReach,
 } from "../scripts/spellstrike.mjs";
 
 // #1389: real item text from the pf2e 8.7.2 compendium packs (classfeatures, feats-srd, spells-srd).
@@ -60,7 +60,7 @@ describe("conflux spells and the recharge rule", () => {
 });
 
 describe("the reviewed Magus feat table", () => {
-  const SLUGS = ["cascading-ray", "distracting-spellstrike", "lunging-spellstrike", "rapid-recharge", "spell-swipe"];
+  const SLUGS = ["cascading-ray", "devastating-spellstrike", "distracting-spellstrike", "lunging-spellstrike", "rapid-recharge", "spell-swipe"];
   it("holds exactly the first-slice feats, each pinned", () => {
     expect([...MAGUS_FEATS.keys()].sort()).toEqual(SLUGS);
     for (const entry of MAGUS_FEATS.values()) {
@@ -78,7 +78,7 @@ describe("the reviewed Magus feat table", () => {
   it("kinds", () => {
     expect(Object.fromEntries([...MAGUS_FEATS].map(([k, v]) => [k, v.kind]))).toEqual({
       "spell-swipe": "spellSwipe", "cascading-ray": "cascadingRay", "lunging-spellstrike": "lunging",
-      "distracting-spellstrike": "distracting", "rapid-recharge": "rapidRecharge",
+      "distracting-spellstrike": "distracting", "rapid-recharge": "rapidRecharge", "devastating-spellstrike": "devastating",
     });
   });
   it("a one-word change in the item's text disables the entry and warns once", () => {
@@ -98,6 +98,25 @@ describe("the reviewed Magus feat table", () => {
     expect(warn).toHaveBeenCalledTimes(2);
     expect(findMagusFeat(real("daze"))).toBeNull();
     expect(findMagusFeat(null)).toBeNull();
+  });
+  it("#1871: Devastating Spellstrike is pinned to the real emanation, damage-step and Arcane Cascade sentences", () => {
+    const entry = MAGUS_FEATS.get("devastating-spellstrike");
+    expect(entry.reviewer).toContain("#1871");
+    const text = real("devastating-spellstrike").system.description.value;
+    for (const pin of entry.verifiedText) expect(text, pin).toContain(pin);
+    expect(entry.verifiedText.join(" ")).toContain("not including the target");
+    expect(entry.verifiedText.join(" ")).toContain("3 at 9th level, 4 at 14th level, and 5 at 19th level");
+    expect(entry.verifiedText.join(" ")).toContain("Arcane Cascade");
+  });
+  it("#1871: a changed Devastating Spellstrike damage step disables it", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const item = real("devastating-spellstrike");
+    item.system.description.value = item.system.description.value.replace("increases to 3 at 9th level", "increases to 4 at 9th level");
+    expect(findMagusFeat(item)).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+  it("#1871: Overwhelming Spellstrike is not in the table (its resistance-ignore cannot be capped by the system)", () => {
+    expect(MAGUS_FEATS.has("overwhelming-spellstrike")).toBe(false);
   });
   it("magusAuditRows is sorted by slug", () => {
     const rows = magusAuditRows();
@@ -124,5 +143,33 @@ describe("Lunging Spellstrike reach", () => {
   it("uses the heightened rank when the spell is cast at a higher rank", () => {
     const heightened = { system: { level: { value: 1 }, location: { heightenedLevel: 3 }, traits: { value: [] } } };
     expect(spellstrikeReach(staff, heightened, "lunging")).toBe(20);
+  });
+});
+
+describe("#1871: spellCanDealDamage", () => {
+  const withDamage = (damage) => ({ slug: "x", system: { damage } });
+  it("real damage spells can; a healing-only spell and a utility spell cannot; heal-and-harm spells can", () => {
+    expect(spellCanDealDamage(withDamage({ 0: { formula: "2d4", type: "cold", kinds: ["damage"] } }))).toBe(true);
+    expect(spellCanDealDamage(withDamage({ 0: { formula: "1d8", type: "vitality", kinds: ["damage", "healing"] } }))).toBe(true);
+    expect(spellCanDealDamage(withDamage({ 0: { formula: "1d8", type: "vitality", kinds: ["healing"] } }))).toBe(false);
+    expect(spellCanDealDamage(withDamage({}))).toBe(false);
+    expect(spellCanDealDamage({ slug: "x", system: {} })).toBe(false);
+    expect(spellCanDealDamage(null)).toBe(false);
+  });
+});
+
+describe("#1871: the magus-gunslinger audit fixture", () => {
+  const rows = JSON.parse(readFileSync(new URL("./fixtures/magus-gunslinger-feat-audit.json", import.meta.url), "utf8")).entries;
+  const row = (slug) => rows.find((r) => r.slug === slug);
+  it("Devastating Spellstrike is an override of kind devastating", () => {
+    expect(row("devastating-spellstrike")).toMatchObject({ outcome: "override", shape: "spellstrike:devastating", reason: null });
+  });
+  it("Meteoric, Dispelling and Shattering Spellstrike are unsupported, with the filed ticket in the reason", () => {
+    expect(row("meteoric-spellstrike")).toMatchObject({ outcome: "unsupported" });
+    expect(row("meteoric-spellstrike").reason).toContain("#2225");
+    expect(row("dispelling-spellstrike")).toMatchObject({ outcome: "unsupported" });
+    expect(row("dispelling-spellstrike").reason).toContain("#2226");
+    expect(row("shattering-spellstrike")).toMatchObject({ outcome: "unsupported" });
+    expect(row("shattering-spellstrike").reason).toContain("#2227");
   });
 });

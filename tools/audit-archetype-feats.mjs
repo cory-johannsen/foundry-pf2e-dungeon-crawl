@@ -41,6 +41,14 @@ export { spendsMythicPoints };
 const CLASS_TRAITS_947 = new Set(["fighter", "rogue", "champion", "swashbuckler", "monk", "ranger", "barbarian", "investigator", "thaumaturge"]);
 const CASTER_TRAITS = new Set(["cleric", "wizard", "sorcerer", "druid", "witch", "oracle", "inventor", "psychic"]);
 const ANCESTRY_SKILL_TRAITS = new Set(["ancestry", "skill", "general"]);
+// #1871: Magus Spellstrike feats reviewed and left out on purpose, each with the ticket
+// that tracks the mechanism it needs (the generic shape reason would only say
+// "requirement outside the closed set").
+export const MAGUS_LEFT_OUT = {
+  "meteoric-spellstrike": "needs a ranged Spellstrike and damage to every creature along a line; filed as #2225",
+  "dispelling-spellstrike": "needs a counteract check against a spell of the target's choice; filed as #2226",
+  "shattering-spellstrike": "needs an improvised weapon and breaking it; filed as #2227",
+};
 export const GROUPS = {
   // #997: magus and gunslinger classes (need Spellstrike/firearm state, not modeled).
   "magus-gunslinger": { fixture: "magus-gunslinger-feat-audit.json", match: (t) => t.includes("magus") || t.includes("gunslinger") },
@@ -113,6 +121,7 @@ export function classifyEntry(entry, group = "archetype-mythic") {
   if (group === "magus-gunslinger") {
     const magusFeat = findMagusFeat(asItem(entry));
     if (magusFeat) return { outcome: "override", shape: `spellstrike:${magusFeat.kind}`, reason: null };
+    if (MAGUS_LEFT_OUT[entry.slug]) return { outcome: "unsupported", reason: MAGUS_LEFT_OUT[entry.slug] };
     // #1390: likewise a reviewed Gunslinger feat (scripts/firearm-state.mjs GUNSLINGER_FEATS).
     const gunslingerFeat = findGunslingerFeat(asItem(entry));
     if (gunslingerFeat) return { outcome: "override", shape: `gunslinger:${gunslingerFeat.kind}`, reason: null };

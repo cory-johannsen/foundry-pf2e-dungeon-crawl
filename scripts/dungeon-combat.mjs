@@ -307,7 +307,7 @@ import { parseFeatRequirements } from "./marked-target-requirements.mjs";
 import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
 import { SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides.mjs";
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
-import { findMagusFeat, rechargesSpellstrike, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
+import { findMagusFeat, rechargesSpellstrike, spellCanDealDamage, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
 import { ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { itemBreak, snapshotItem } from "./equipment-damage.mjs"; // #1876
 import { conditionItemUuid } from "./condition-uuid.mjs"; // #1876
@@ -11060,6 +11060,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
       const out = [];
       const seen = new Set();
       for (const { spell, entry, rank } of spellstrikeSpellChoices(actor)) {
+        if (magusFeat?.kind === "devastating" && !spellCanDealDamage(spell)) continue; // #1871
         if (magusFeat?.kind === "lunging") {
           const traits = spell.system?.traits?.value ?? [];
           if (traits.includes("cantrip") || traits.includes("focus")) continue;
@@ -11104,7 +11105,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
             return partner ? [{ targetId: a.id, secondTargetId: partner.id, label: `${a.name ?? a.id} and ${partner.name ?? partner.id}` }] : [];
           }),
         ));
-      } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting") {
+      } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting" || magusFeat.kind === "devastating") {
         if (!charged) continue;
         entries.push(...strikeEntries(base, item, cost, magusFeat, singles));
       } else if (magusFeat.kind === "cascadingRay") {
