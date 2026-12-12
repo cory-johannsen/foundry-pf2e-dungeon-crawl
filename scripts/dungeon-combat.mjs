@@ -29019,16 +29019,21 @@ export async function executeSpellstrike(combat, combatant, candidate) {
   const featNow = spellstrikeFeatNow(combat, combatant, candidate);
   if (!featNow) return noop;
   const kind = featNow.magusFeat?.kind ?? null;
-  if (kind !== null && !["spellSwipe", "lunging", "distracting", "devastating"].includes(kind)) return noop;
+  if (kind !== null && !["spellSwipe", "lunging", "distracting", "devastating", "doubleSpellstrike"].includes(kind)) return noop;
   const targetIds = kind === "spellSwipe" ? [candidate.targetId, candidate.secondTargetId] : [candidate.targetId];
   if (targetIds.some((id) => !id) || new Set(targetIds).size !== targetIds.length) return noop;
   const picked = resolveSpellstrikePick(combat, combatant, candidate, kind, targetIds);
   if (!picked) return noop;
   const { entry, spell, targets, weaponSlug } = picked;
+  // #1873: Double Spellstrike's second pick, re-judged with the same rules, then the pair as a whole.
+  let second = null;
+  if (kind === "doubleSpellstrike") {
+    second = resolveSpellstrikePick(combat, combatant, { ...candidate, entryId: candidate.secondEntryId, spellId: candidate.secondSpellId, spellRank: candidate.secondSpellRank }, kind, targetIds);
+    if (!second || !(featNow.item.system?.frequency?.value > 0) || !doubleSpellstrikePairNow(combatant.actor, picked, second)) return noop;
+  }
   const { mapIncrement } = getAgentTurnState(combat, combatant.id);
-  const spellTraits = spell.system?.traits?.value ?? [];
-  const fromSlot = !spellTraits.includes("cantrip") && !spellTraits.includes("focus");
-  const saveStat = spell.system?.defense?.save?.statistic ?? null;
+  const saveStatOf = (sp) => sp.system?.defense?.save?.statistic ?? null;
+  const castSpells = [{ entry, spell }]; // the spells actually cast, in order of application
 
   await recordSpellstrikeCharge(combat, combatant.id, false);
   const prevShowCheck = game.user.flags?.pf2e?.settings?.showCheckDialogs;
@@ -29045,6 +29050,17 @@ export async function executeSpellstrike(combat, combatant, candidate) {
       await recordSpellstrikeCharge(combat, combatant.id, true);
       console.error(`#1389: casting ${spell.name} for Spellstrike failed:`, err?.message ?? err);
       return noop;
+    }
+    if (second) {
+      // The daily use is spent once the first spell is cast; a failed second cast cannot refund the first slot (#1873).
+      await spendTargetedFeatUse(featNow.item);
+      try {
+        await castSpellEntry(combatant, second.entry, second.spell, { target: { document: targets[0].token }, createMessage: true });
+        castSpells.push({ entry: second.entry, spell: second.spell });
+      } catch (err) {
+        console.error(`#1873: casting ${second.spell.name} for Double Spellstrike failed:`, err?.message ?? err);
+        gmLines.push(`Double Spellstrike: casting ${second.spell.name} failed after ${spell.name} was cast -- the Strike continues with ${spell.name} alone`);
+      }
     }
     const outcomes = [];
     for (const target of targets) {
@@ -29064,28 +29080,37 @@ export async function executeSpellstrike(combat, combatant, candidate) {
     const at = index >= 0 ? index : fallback >= 0 ? fallback : 0;
     chosen = { target: targets[at], outcome: outcomes[at] };
     const damagedIds = new Set(targets.filter((_t, i) => SPELLSTRIKE_HIT.has(outcomes[i])).map((t) => t.id));
-    if (saveStat) {
-      if (chosen.outcome === "criticalFailure") {
-        results.push({ targetId: chosen.target.id, text: `${spell.name} disrupted by the critical failure`, tone: "failure" });
-      } else if (chosen.target.actor?.saves?.[saveStat]) {
-        const saved = await applySaveSpellOutcome(combatant, chosen.target, spell, entry, saveStat);
-        results.push({ targetId: chosen.target.id, text: `${spell.name}: ${saved ?? "no save result"}`, tone: "neutral" });
-        if (saved && saved !== "criticalSuccess") damagedIds.add(chosen.target.id);
-        if (!saved) gmLines.push(`${spell.name}: no ${saveStat} save result for ${chosen.target.name} -- resolve it by hand`);
-      } else {
-        gmLines.push(`${spell.name}: ${chosen.target.name} has no ${saveStat} save -- resolve it by hand`);
+    // Each cast spell takes the one Strike result (an attack spell) or the target's own save (a save spell).
+    for (const [n, { entry: castEntry, spell: castSpell }] of castSpells.entries()) {
+      if (n > 0 && chosen.target.isDefeated) {
+        results.push({ targetId: chosen.target.id, text: `${castSpell.name}: skipped, ${chosen.target.name ?? chosen.target.id} is already defeated`, tone: "neutral" });
+        continue;
       }
-    } else if (SPELLSTRIKE_HIT.has(chosen.outcome)) {
-      await applyAttackSpellOutcome(combatant, chosen.target, spell, chosen.outcome);
-      results.push({ targetId: chosen.target.id, text: `${spell.name}: ${chosen.outcome === "criticalSuccess" ? "critical hit" : "hit"}`, tone: "success" });
-    } else {
-      results.push({ targetId: chosen.target.id, text: `${spell.name}: miss`, tone: "failure" });
+      const saveStat = saveStatOf(castSpell);
+      if (saveStat) {
+        if (chosen.outcome === "criticalFailure") {
+          results.push({ targetId: chosen.target.id, text: `${castSpell.name} disrupted by the critical failure`, tone: "failure" });
+        } else if (chosen.target.actor?.saves?.[saveStat]) {
+          const saved = await applySaveSpellOutcome(combatant, chosen.target, castSpell, castEntry, saveStat);
+          results.push({ targetId: chosen.target.id, text: `${castSpell.name}: ${saved ?? "no save result"}`, tone: "neutral" });
+          if (saved && saved !== "criticalSuccess") damagedIds.add(chosen.target.id);
+          if (!saved) gmLines.push(`${castSpell.name}: no ${saveStat} save result for ${chosen.target.name} -- resolve it by hand`);
+        } else {
+          gmLines.push(`${castSpell.name}: ${chosen.target.name} has no ${saveStat} save -- resolve it by hand`);
+        }
+      } else if (SPELLSTRIKE_HIT.has(chosen.outcome)) {
+        await applyAttackSpellOutcome(combatant, chosen.target, castSpell, chosen.outcome);
+        results.push({ targetId: chosen.target.id, text: `${castSpell.name}: ${chosen.outcome === "criticalSuccess" ? "critical hit" : "hit"}`, tone: "success" });
+      } else {
+        results.push({ targetId: chosen.target.id, text: `${castSpell.name}: miss`, tone: "failure" });
+      }
     }
     // #1871: Devastating Spellstrike's emanation is part of the feat, not of the hit: it resolves once the Spellstrike was made.
     if (kind === "devastating") {
       const level = Number(combatant.actor?.system?.details?.level?.value ?? combatant.actor?.level);
       gmLines.push(...(await applyDevastatingEmanation(combat, combatant, targets[0], { spell, level })).gmLines);
     }
+    const spellTraits = spell.system?.traits?.value ?? [];
     return {
       performed: true,
       attacks: 2,
@@ -29095,10 +29120,11 @@ export async function executeSpellstrike(combat, combatant, candidate) {
       spellstrike: {
         hit: outcomes.some((o) => SPELLSTRIKE_HIT.has(o)),
         spellRank: candidate.spellRank,
-        fromSlot,
+        fromSlot: !spellTraits.includes("cantrip") && !spellTraits.includes("focus"),
         damageTypes: spellDamageTypes(spell),
         targetIds: [...damagedIds],
         spellId: spell.id,
+        ...(second ? { spellIds: castSpells.map((c) => c.spell.id) } : {}),
         entryId: entry.id,
         mapVariant: mapIncrement,
       },
@@ -29106,6 +29132,20 @@ export async function executeSpellstrike(combat, combatant, candidate) {
   } finally {
     await game.user.update({ "flags.pf2e.settings.showCheckDialogs": prevShowCheck, "flags.pf2e.settings.showDamageDialogs": prevShowDamage });
   }
+}
+
+/** #1873: whether the two re-resolved picks still form a legal Double Spellstrike pair now
+ * (combined rank, per-pair slot and focus counts), through the same builder the vocabulary uses. */
+function doubleSpellstrikePairNow(actor, a, b) {
+  const choice = (p) => ({ spell: p.spell, entry: p.entry, rank: spellstrikeSpellRank(p.spell) });
+  const sameSpell = a.spell.id === b.spell.id && a.entry.id === b.entry.id;
+  const pairs = doubleSpellstrikePairs(sameSpell ? [choice(a)] : [choice(a), choice(b)], {
+    actorLevel: Number(actor?.system?.details?.level?.value ?? actor?.level),
+    focusPoints: actor?.system?.resources?.focus?.value ?? 0,
+    slotsAvailable: (e, spell) => spellCastsLeft(spell, e),
+    sharedPool: spontaneousSlotPool,
+  });
+  return pairs.some((p) => (p.first.spell.id === a.spell.id && p.second.spell.id === b.spell.id) || (p.first.spell.id === b.spell.id && p.second.spell.id === a.spell.id));
 }
 
 /**
