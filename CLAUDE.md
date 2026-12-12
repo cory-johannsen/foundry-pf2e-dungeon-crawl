@@ -36,8 +36,8 @@ outside `modules/art/`) bumps `module.json`'s `version`; a change under
 release workflow releases each module when its own version has no tag, so an
 un-bumped art version means installed copies never get the new art.  The rules
 below (docs-only exemption, patch/minor, never reuse a number) apply to each
-version separately.  `modules/` counts as runtime, not docs, and so does
-`.github/` (workflows): a change there bumps the code version.  Every bump also
+version separately.  `modules/art/` changes bump the art version; `.github/`
+and the rest of `modules/` bump the code version.  Every bump also
 edits the manifest's `download` URL to match the new version
 (`.../releases/download/v<version>/module.zip` for the code module,
 `.../releases/download/art-v<version>/module.zip` for the art module);
