@@ -370,6 +370,7 @@ const GROUPS = [
         "scripts/placement.mjs",
         "scripts/data-loader.mjs",
         "scripts/dungeon-sound.mjs",
+        "scripts/sound-slots.mjs",
         "scripts/audio.mjs",
       ].includes(p),
   },
