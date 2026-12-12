@@ -171,6 +171,24 @@ describe("skillCheck offGuardAgainst (#1860)", () => {
     expect(bad(check({ offGuardAgainst: { criticalSuccess: { on: "target", until: "nextMeleeOrTurnEnd" } } }))).toContain("offGuardAgainst");
     expect(bad(check({ offGuardAgainst: { success: { on: "actor", until: "nextMeleeOrTurnEnd" } } }))).toContain("offGuardAgainst");
   });
+  it("#1877: accepts attacks \"melee\" or \"any\" and nextAttackOrTurnEnd (success, on the target)", () => {
+    const any = {
+      criticalSuccess: { on: "target", until: "actorNextTurnEnd", attacks: "any" },
+      success: { on: "target", until: "nextAttackOrTurnEnd", attacks: "any" },
+      criticalFailure: { on: "actor", until: "actorNextTurnEnd", attacks: "any" },
+    };
+    expect(ok(check({ offGuardAgainst: any }))).toEqual({ ok: true });
+    expect(ok(check({ offGuardAgainst: { success: { on: "target", until: "nextMeleeOrTurnEnd", attacks: "melee" } } }))).toEqual({ ok: true });
+  });
+  it("#1877: rejects attacks \"ranged\", a non-string attacks, and nextAttackOrTurnEnd off the success-on-target slot", () => {
+    expect(bad(check({ offGuardAgainst: { success: { on: "target", until: "actorNextTurnEnd", attacks: "ranged" } } }))).toContain("attacks");
+    expect(bad(check({ offGuardAgainst: { success: { on: "target", until: "actorNextTurnEnd", attacks: true } } }))).toContain("attacks");
+    expect(bad(check({ offGuardAgainst: { success: { on: "actor", until: "nextAttackOrTurnEnd" } } }))).toContain("nextAttackOrTurnEnd");
+    expect(bad(check({ offGuardAgainst: { criticalSuccess: { on: "target", until: "nextAttackOrTurnEnd" } } }))).toContain("nextAttackOrTurnEnd");
+  });
+  it("#1877: attacks outside offGuardAgainst is an unknown field", () => {
+    expect(bad(check({ attacks: "any", offGuardAgainst: full }))).toContain("attacks");
+  });
   it("still needs onSuccess when there is no offGuardAgainst", () => {
     bad(check({}));
   });
