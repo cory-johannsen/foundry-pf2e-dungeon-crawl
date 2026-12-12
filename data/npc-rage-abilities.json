@@ -5,7 +5,7 @@
     {
       "key": "rage|bolar-of-stonemoor",
       "name": "Rage",
-      "descriptionHash": "030f84c9cacf86",
+      "descriptionHash": "19456fb2bb7ab3",
       "cost": 1,
       "startsRage": true,
       "requirements": [
@@ -40,7 +40,7 @@
     {
       "key": "celestial-rage|grace-the-rhino-owano",
       "name": "Celestial Rage",
-      "descriptionHash": "1aa06c26712a79",
+      "descriptionHash": "1609d85ae41693",
       "cost": 2,
       "startsRage": true,
       "requirements": [
@@ -76,7 +76,7 @@
     {
       "key": "tainted-rage|corrupted-retainer",
       "name": "Tainted Rage",
-      "descriptionHash": "16f95c326d7bd0",
+      "descriptionHash": "0da44c5d68e537",
       "cost": 1,
       "startsRage": true,
       "requirements": [
@@ -110,7 +110,7 @@
     {
       "key": "drunken-rage|drunken-brawler",
       "name": "Drunken Rage",
-      "descriptionHash": "038d8c550b86ab",
+      "descriptionHash": "07147114329ba5",
       "cost": 1,
       "startsRage": true,
       "requirements": [
@@ -145,7 +145,7 @@
     {
       "key": "tainted-rage|horba",
       "name": "Tainted Rage",
-      "descriptionHash": "0979b21f3e2c7e",
+      "descriptionHash": "0c48a828864713",
       "cost": 1,
       "startsRage": true,
       "requirements": [
@@ -179,7 +179,7 @@
     {
       "key": "rage|kharostan",
       "name": "Rage",
-      "descriptionHash": "059dd951d6dfb7",
+      "descriptionHash": "178958c9c315a1",
       "cost": 1,
       "startsRage": true,
       "requirements": [
@@ -214,7 +214,7 @@
     {
       "key": "rage|zashathal-head-taker",
       "name": "Rage",
-      "descriptionHash": "11455f6f111239",
+      "descriptionHash": "1d678fe213c074",
       "cost": 1,
       "startsRage": true,
       "requirements": [
@@ -268,7 +268,7 @@
     {
       "key": "rage|akiros-ismort",
       "name": "Rage",
-      "descriptionHash": "00186c2c2718fb",
+      "descriptionHash": "101ec6698cbd5f",
       "cost": 1,
       "startsRage": true,
       "requirements": [
@@ -341,7 +341,7 @@
     {
       "key": "armags-rage|armag-twice-born",
       "name": "Armag's Rage",
-      "descriptionHash": "16a8ea9fa0132e",
+      "descriptionHash": "1a3357d4b92f3a",
       "cost": 0,
       "startsRage": true,
       "requirements": [
@@ -377,7 +377,7 @@
     {
       "key": "rage|kargstaad",
       "name": "Rage",
-      "descriptionHash": "0c7f6a0d102ddc",
+      "descriptionHash": "1eac61ad58e3d6",
       "cost": 1,
       "startsRage": true,
       "requirements": [
@@ -417,7 +417,7 @@
     {
       "key": "rage|villamor-koth",
       "name": "Rage",
-      "descriptionHash": "19790b16bc00a2",
+      "descriptionHash": "0bfcdc838a9ba3",
       "cost": 1,
       "startsRage": true,
       "requirements": [
@@ -454,7 +454,7 @@
     {
       "key": "rage|charau-ka-butcher",
       "name": "Rage",
-      "descriptionHash": "0b6cf4d9b6f457",
+      "descriptionHash": "07b6d00fed8afe",
       "cost": 1,
       "startsRage": true,
       "requirements": [
@@ -560,7 +560,7 @@
     {
       "key": "badger-rage|giant-badger",
       "name": "Badger Rage",
-      "descriptionHash": "081dca88d8eae6",
+      "descriptionHash": "03009803115de6",
       "cost": 1,
       "startsRage": true,
       "requirements": [
@@ -660,7 +660,7 @@
     {
       "key": "rage|ragewight-3-4",
       "name": "Rage",
-      "descriptionHash": "17232edd31a8fa",
+      "descriptionHash": "1c2cb34a0d2652",
       "cost": 1,
       "startsRage": true,
       "requirements": [
@@ -694,7 +694,7 @@
     {
       "key": "rage|ragewight-5-6",
       "name": "Rage",
-      "descriptionHash": "0b353d0e90aa5c",
+      "descriptionHash": "08e110b325baa0",
       "cost": 1,
       "startsRage": true,
       "requirements": [
@@ -728,7 +728,7 @@
     {
       "key": "rage|recon-scout",
       "name": "Rage",
-      "descriptionHash": "086c36799077b1",
+      "descriptionHash": "0b44ff7524e7a9",
       "cost": 1,
       "startsRage": true,
       "requirements": [
@@ -811,7 +811,7 @@
     {
       "key": "rage|hryngar-rager",
       "name": "Rage",
-      "descriptionHash": "131095c948c20b",
+      "descriptionHash": "11a3bc3fe4ffba",
       "cost": 1,
       "startsRage": true,
       "requirements": [

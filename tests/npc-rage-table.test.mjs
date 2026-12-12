@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { validateRageTable, rageEntryFor, LEFT_OUT_RAGE, RAGE_ABILITY_NAMES, rageMarkerRules } from '../scripts/npc-rage.mjs';
 import { descriptionHash } from '../scripts/npc-prose-table.mjs';
 
@@ -81,5 +81,32 @@ describe('completeness', () => {
   });
   it('Blood Frenzy, Poison Frenzy (#1669) and Bully\'s Rage (#1586) are not in the family', () => {
     for (const n of ['Blood Frenzy', 'Poison Frenzy', "Bully's Rage"]) expect(RAGE_ABILITY_NAMES).not.toContain(n);
+  });
+});
+
+// #1668 (live check on 0.134.18): the fixtures are older pf2e text (8.5.0), so a row's hash could pass every fixture
+// test and still match no installed item. Every row's name and hash must be found on a real item in the pinned pf2e
+// packs (this needs the data checkout; it is skipped without one).
+const PACKS = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
+describe.skipIf(!existsSync(PACKS))('every row matches a real pf2e item (pf2e data)', () => {
+  const names = new Set(entries.map((e) => e.name));
+  const seen = new Map();
+  for (const pack of readdirSync(PACKS)) {
+    let files;
+    try { files = readdirSync(`${PACKS}/${pack}`, { recursive: true }).filter((f) => f.endsWith('.json')); } catch { continue; }
+    for (const f of files) {
+      const text = readFileSync(`${PACKS}/${pack}/${f}`, 'utf8');
+      if (![...names].some((n) => text.includes(`"name": ${JSON.stringify(n)}`))) continue;
+      let j; try { j = JSON.parse(text); } catch { continue; }
+      for (const it of j.items ?? []) {
+        if (!names.has(it.name)) continue;
+        const set = seen.get(it.name) ?? new Set();
+        set.add(hashOf(it));
+        seen.set(it.name, set);
+      }
+    }
+  }
+  it('finds every entry\'s descriptionHash on an item of the same name', () => {
+    expect(entries.filter((e) => !seen.get(e.name)?.has(e.descriptionHash)).map((e) => `${e.key} ${e.descriptionHash}`)).toEqual([]);
   });
 });
