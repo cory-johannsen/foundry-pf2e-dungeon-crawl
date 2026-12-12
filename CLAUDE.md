@@ -104,8 +104,32 @@ real play history) before assuming.
 ## Pull requests
 
 Always automerge PRs once opened, unless the user has instructed otherwise
-(in this session or for that specific PR). Don't wait for a separate
-merge approval each time.
+(in this session or for that specific PR). Use `gh pr merge <n> --auto
+--squash --subject "..." --body "..."`: `main` requires the `test` check,
+and auto-merge waits for it. Don't relabel the ticket until the PR has
+actually merged (`gh pr checks <n> --watch`, then check its state).
+Re-check `module.json` against `origin/main` right before enabling
+auto-merge, because `main` can move while the check runs.
+
+## Testing
+
+The full vitest suite runs on GitHub Actions as the `test` check: on every
+PR, on every push to `main`, and nightly. `main` is protected: a PR cannot
+merge until `test` is green.
+
+- **Locally, run targeted tests only.** Run the test files your branch adds
+  or changes, plus the test files for the modules you touched. Name the
+  files. Don't use `vitest related` on widely imported files
+  (`dungeon-combat.mjs`, `cover-calc.mjs`): it pulls in most of the suite.
+- **Don't run the full suite locally.** CI does it. Any local run of more
+  than about 5 files goes through the shared lock, so concurrent sessions
+  don't overload the host:
+  `flock -w 3600 ~/.claude/locks/test-suite.lock npx vitest run <files>`.
+- **If `test` fails on your PR, fix the cause.** Don't bypass it, skip a
+  test or loosen an assertion. If a failure looks unrelated to your change,
+  tell the dispatcher.
+- Tests that read pf2e data use `~/pf2e-data` locally (tag `pf2e-8.7.2`);
+  CI fetches the same tag.
 
 ## Issue status
 
