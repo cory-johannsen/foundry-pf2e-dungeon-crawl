@@ -1,11 +1,67 @@
 <section class="pf2edc-sound-preview">
+  {{#if isGM}}
+    <p class="pf2edc-sound-preview__toolbar">
+      <button type="button" data-action="clearAll">{{localize "PF2EDC.SoundPreview.ClearAll"}}</button>
+    </p>
+  {{/if}}
   <ul class="pf2edc-sound-preview__list">
     {{#each sounds}}
-      <li class="pf2edc-sound-preview__row">
-        <span class="pf2edc-sound-preview__label">{{this.label}}</span>
+      <li class="pf2edc-sound-preview__row" data-slot="{{this.key}}">
+        <span class="pf2edc-sound-preview__label">{{this.label}}{{#if this.overridden}}
+            <em>({{localize "PF2EDC.SoundPreview.Overridden"}})</em>{{/if}}</span>
         <button type="button" data-action="play" data-sound-path="{{this.path}}">{{localize
             "PF2EDC.SoundPreview.PlayButtonLabel"
           }}</button>
+        {{#if ../isGM}}
+          {{#if this.overridden}}
+            <button type="button" data-action="resetSlot" data-slot="{{this.key}}">{{localize
+                "PF2EDC.SoundPreview.Reset"
+              }}</button>
+          {{/if}}
+        {{/if}}
+        {{#if this.overridden}}
+          <ul class="pf2edc-sound-preview__pool">
+            {{#each this.poolRows}}
+              <li>
+                <span>{{this.name}}</span>
+                <button type="button" data-action="play" data-sound-path="{{this.path}}">{{localize
+                    "PF2EDC.SoundPreview.PlayButtonLabel"
+                  }}</button>
+                {{#if ../../isGM}}
+                  <button type="button" data-action="removeFromPool" data-slot="{{../key}}" data-sound-path="{{this.path}}">{{localize
+                      "PF2EDC.SoundPreview.RemoveFromPool"
+                    }}</button>
+                {{/if}}
+              </li>
+            {{/each}}
+          </ul>
+        {{/if}}
+        {{#if this.packMissing}}
+          <p class="pf2edc-sound-preview__missing">{{localize "PF2EDC.SoundPreview.PackNotInstalled"}}</p>
+        {{/if}}
+        {{#if this.candidates.length}}
+          <details class="pf2edc-sound-preview__candidates">
+            <summary>{{localize "PF2EDC.SoundPreview.Candidates"}} ({{this.candidates.length}})</summary>
+            <ul>
+              {{#each this.candidates}}
+                <li>
+                  <span>{{this.name}}</span>
+                  <button type="button" data-action="play" data-sound-path="{{this.path}}">{{localize
+                      "PF2EDC.SoundPreview.PlayButtonLabel"
+                    }}</button>
+                  {{#if ../../isGM}}
+                    <button type="button" data-action="useThis" data-slot="{{../key}}" data-sound-path="{{this.path}}">{{localize
+                        "PF2EDC.SoundPreview.UseThis"
+                      }}</button>
+                    <button type="button" data-action="addToPool" data-slot="{{../key}}" data-sound-path="{{this.path}}">{{localize
+                        "PF2EDC.SoundPreview.AddToPool"
+                      }}</button>
+                  {{/if}}
+                </li>
+              {{/each}}
+            </ul>
+          </details>
+        {{/if}}
       </li>
     {{/each}}
   </ul>

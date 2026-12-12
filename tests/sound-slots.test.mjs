@@ -1,0 +1,209 @@
+// #2120: slot table, pool resolution and override validation (pure; no Foundry, no audio).
+import { describe, it, expect, vi } from "vitest";
+import {
+  SLOT_DEFAULTS,
+  BUNDLED_FALLBACK,
+  SHORTLIST,
+  MAX_POOL_SIZE,
+  isAllowedSoundPath,
+  isAllowedSoundFolder,
+  validateOverrides,
+  resolveSlot,
+  makeExistsCache,
+  spellDamageType,
+  spellSlotKey,
+} from "../scripts/sound-slots.mjs";
+import { soundPath, DUNGEON_SOUND_FILES } from "../scripts/dungeon-sound.mjs";
+
+const OWN = "modules/pf2e-dungeon-crawl/assets/sounds";
+const TYPES = ["Fire", "Cold", "Electricity", "Acid", "Force", "Sonic", "Mental", "Poison", "Void", "Vitality"];
+
+describe("slot table", () => {
+  it("has the 14 existing slots, generic and per-type spell slots, and heal", () => {
+    const keys = Object.keys(SLOT_DEFAULTS);
+    for (const k of Object.keys(DUNGEON_SOUND_FILES)) expect(keys).toContain(k);
+    for (const k of ["spellHit", "spellMiss", "heal"]) expect(keys).toContain(k);
+    for (const t of TYPES) {
+      expect(keys).toContain(`spellHit${t}`);
+      expect(keys).toContain(`spellMiss${t}`);
+    }
+    expect(keys).toHaveLength(14 + 2 + 20 + 1);
+    expect(Object.keys(BUNDLED_FALLBACK).sort()).toEqual([...keys].sort());
+  });
+
+  it("every default path is an allowed string; pre-existing slots equal today's soundPath", () => {
+    for (const [slot, pool] of Object.entries(SLOT_DEFAULTS)) {
+      expect(pool.length).toBeGreaterThan(0);
+      for (const p of pool) {
+        expect(typeof p).toBe("string");
+        expect(isAllowedSoundPath(p)).toBe(true);
+      }
+      expect(isAllowedSoundPath(BUNDLED_FALLBACK[slot])).toBe(true);
+    }
+    for (const k of Object.keys(DUNGEON_SOUND_FILES)) {
+      expect(SLOT_DEFAULTS[k]).toEqual([soundPath(k)]);
+      expect(BUNDLED_FALLBACK[k]).toBe(soundPath(k));
+    }
+  });
+
+  it("spell and heal slots default to the card sounds", () => {
+    expect(SLOT_DEFAULTS.spellHit).toEqual([`${OWN}/card-arcane.ogg`]);
+    expect(SLOT_DEFAULTS.spellMissCold).toEqual([`${OWN}/card-query.ogg`]);
+    expect(SLOT_DEFAULTS.spellHitFire).toEqual([`${OWN}/card-arcane.ogg`]);
+    expect(SLOT_DEFAULTS.heal).toEqual([`${OWN}/card-restore.ogg`]);
+  });
+
+  it("every shortlist entry is a known slot with allowed folders", () => {
+    for (const [slot, folders] of Object.entries(SHORTLIST)) {
+      expect(Object.keys(SLOT_DEFAULTS)).toContain(slot);
+      for (const f of folders) {
+        expect(typeof f).toBe("string");
+        expect(isAllowedSoundFolder(f)).toBe(true);
+      }
+    }
+    expect(SHORTLIST.strikeHitSlashing).toEqual(["modules/psfx/impacts/slashing", "modules/psfx/weapon-attacks/sword"]);
+    expect(SHORTLIST.spellHitFire).toContain("modules/psfx/cantrips/fire-bolt");
+    expect(SHORTLIST.heal).toEqual(["modules/psfx/1st-level-spells/cure-wounds"]);
+  });
+});
+
+describe("isAllowedSoundPath", () => {
+  it("accepts pack and own paths with audio extensions", () => {
+    expect(isAllowedSoundPath("modules/psfx/impacts/slashing/a.ogg")).toBe(true);
+    expect(isAllowedSoundPath("modules/gAudioBundle-3/x/y.wav")).toBe(true);
+    expect(isAllowedSoundPath(`${OWN}/door-open.ogg`)).toBe(true);
+  });
+  it("rejects traversal, urls, other modules, non-audio and non-strings", () => {
+    expect(isAllowedSoundPath("modules/psfx/../secret.ogg")).toBe(false);
+    expect(isAllowedSoundPath("http://example.com/x.ogg")).toBe(false);
+    expect(isAllowedSoundPath("modules/other/x.ogg")).toBe(false);
+    expect(isAllowedSoundPath("modules/psfx/x.txt")).toBe(false);
+    expect(isAllowedSoundPath("modules/psfx//x.ogg")).toBe(false);
+    expect(isAllowedSoundPath("modules/gAudioBundle-5/x.ogg")).toBe(false);
+    expect(isAllowedSoundPath(null)).toBe(false);
+    expect(isAllowedSoundPath(7)).toBe(false);
+  });
+});
+
+describe("validateOverrides", () => {
+  const A = "modules/psfx/a.ogg";
+  const B = "modules/psfx/b.ogg";
+  it("accepts a path and a pool", () => {
+    const { overrides, problems } = validateOverrides({ heal: A, doorOpen: [A, B] });
+    expect(overrides).toEqual({ heal: [A], doorOpen: [A, B] });
+    expect(problems).toEqual([]);
+  });
+  it("drops unknown slots and bad paths, one problem each", () => {
+    const { overrides, problems } = validateOverrides({ nope: A, heal: [A, "../x.ogg"], doorLock: "modules/other/x.ogg" });
+    expect(overrides).toEqual({ heal: [A] });
+    expect(problems).toHaveLength(3);
+  });
+  it("rejects a pool over the cap", () => {
+    const big = Array.from({ length: MAX_POOL_SIZE + 1 }, (_, i) => `modules/psfx/s${i}.ogg`);
+    const { overrides, problems } = validateOverrides({ heal: big });
+    expect(overrides).toEqual({});
+    expect(problems).toHaveLength(1);
+    expect(MAX_POOL_SIZE).toBe(40);
+  });
+  it("handles null, a string and an array", () => {
+    expect(validateOverrides(null).overrides).toEqual({});
+    expect(validateOverrides(null).problems).toEqual([]);
+    expect(validateOverrides("x").overrides).toEqual({});
+    expect(validateOverrides("x").problems).toHaveLength(1);
+    expect(validateOverrides([A]).overrides).toEqual({});
+    expect(validateOverrides([A]).problems).toHaveLength(1);
+  });
+  it("de-duplicates a pool", () => {
+    expect(validateOverrides({ heal: [A, A, B] }).overrides.heal).toEqual([A, B]);
+  });
+});
+
+describe("resolveSlot", () => {
+  const A = "modules/psfx/a.ogg";
+  const B = "modules/psfx/b.ogg";
+  const yes = async () => true;
+
+  it("returns a member of the pool (seeded rng)", async () => {
+    const opts = { overrides: { heal: [A, B] }, exists: yes };
+    expect(await resolveSlot("heal", { ...opts, rng: () => 0 })).toBe(A);
+    expect(await resolveSlot("heal", { ...opts, rng: () => 0.99 })).toBe(B);
+  });
+  it("skips a missing member", async () => {
+    const exists = async (p) => p !== A;
+    expect(await resolveSlot("heal", { overrides: { heal: [A, B] }, exists, rng: () => 0 })).toBe(B);
+  });
+  it("falls back to the bundled file when all are missing and logs once across three calls", async () => {
+    const log = vi.fn();
+    const loggedMissing = new Set();
+    const opts = { overrides: { heal: [A, B] }, exists: async () => false, loggedMissing, log };
+    for (let i = 0; i < 3; i++) expect(await resolveSlot("heal", opts)).toBe(BUNDLED_FALLBACK.heal);
+    expect(log).toHaveBeenCalledTimes(1);
+  });
+  it("plays the default pool when no override and never checks the module's own files", async () => {
+    const exists = vi.fn(async () => false);
+    expect(await resolveSlot("doorOpen", { overrides: {}, exists })).toBe(soundPath("doorOpen"));
+    expect(exists).not.toHaveBeenCalled();
+  });
+  it("uses an override over the default", async () => {
+    expect(await resolveSlot("doorOpen", { overrides: { doorOpen: [A] }, exists: yes })).toBe(A);
+  });
+  it("ignores an invalid override entry", async () => {
+    const r = await resolveSlot("doorOpen", { overrides: { doorOpen: ["../evil.ogg", "http://x/y.ogg"] }, exists: yes });
+    expect(r).toBe(soundPath("doorOpen"));
+  });
+  it("treats a throwing or rejecting exists as missing", async () => {
+    const log = vi.fn();
+    const throwing = () => {
+      throw new Error("boom");
+    };
+    expect(await resolveSlot("heal", { overrides: { heal: [A] }, exists: throwing, log })).toBe(BUNDLED_FALLBACK.heal);
+    const rejecting = () => Promise.reject(new Error("boom"));
+    expect(await resolveSlot("heal", { overrides: { heal: [A] }, exists: rejecting, log })).toBe(BUNDLED_FALLBACK.heal);
+  });
+  it("returns null for an unknown slot", async () => {
+    expect(await resolveSlot("nope", { overrides: {}, exists: yes })).toBeNull();
+  });
+});
+
+describe("makeExistsCache", () => {
+  it("asks srcExists once per path for definite answers", async () => {
+    const src = vi.fn(async (p) => p === "a");
+    const ex = makeExistsCache(src);
+    expect(await ex("a")).toBe(true);
+    expect(await ex("a")).toBe(true);
+    expect(await ex("b")).toBe(false);
+    expect(await ex("b")).toBe(false);
+    expect(src).toHaveBeenCalledTimes(2);
+  });
+  it("retries after a throw and after a rejection", async () => {
+    const src = vi.fn().mockRejectedValueOnce(new Error("x")).mockResolvedValueOnce(true);
+    const ex = makeExistsCache(src);
+    expect(await ex("a")).toBe(false);
+    expect(await ex("a")).toBe(true);
+    expect(src).toHaveBeenCalledTimes(2);
+    const sync = vi.fn(() => {
+      throw new Error("y");
+    });
+    const ex2 = makeExistsCache(sync);
+    expect(await ex2("a")).toBe(false);
+    expect(await ex2("a")).toBe(false);
+    expect(sync).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("spell slot keys", () => {
+  it("maps outcome kind and type", () => {
+    expect(spellSlotKey("hit", "fire")).toBe("spellHitFire");
+    expect(spellSlotKey("miss", "void")).toBe("spellMissVoid");
+    expect(spellSlotKey("miss", "bogus")).toBe("spellMiss");
+    expect(spellSlotKey("hit", null)).toBe("spellHit");
+    expect(spellSlotKey("hit", undefined)).toBe("spellHit");
+  });
+  it("spellDamageType reads the first damage entry (keyed or array form)", () => {
+    expect(spellDamageType({ system: { damage: { a: { damageType: "cold" }, b: { damageType: "fire" } } } })).toBe("cold");
+    expect(spellDamageType({ system: { damage: [{ damageType: "acid" }] } })).toBe("acid");
+    expect(spellDamageType({ system: { damage: {} } })).toBeNull();
+    expect(spellDamageType({ system: {} })).toBeNull();
+    expect(spellDamageType(null)).toBeNull();
+  });
+});

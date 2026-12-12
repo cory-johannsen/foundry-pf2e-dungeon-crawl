@@ -925,6 +925,8 @@ builds them from the sheet's document flag, using `dungeonNameFromJournalName`
 `downloadAiHistory` (`ai-history-download.mjs`); the audience follows the
 current user's role and the last-used format is a hidden client setting.
 
+#2120 adds `sound-slots.mjs` (pure, zero imports; imported by `dungeon-sound.mjs`, `ui/sound-preview-app.mjs` and `dungeon-combat.mjs`): the slot table (the 14 strike, door and death slots, `spellHit`/`spellMiss`, per-damage-type spell slots and `heal`), the default pools (today's bundled sounds), the candidate folder shortlist (names only; no pack audio is in the repo), override validation (allowed module-path prefixes and audio extensions only, no `..`) and the async slot resolver with its definite-answers-only existence cache. `dungeon-sound.mjs` routes every `play*Sound` through it, reading the GM-only `soundOverrides` world setting; the preview window audits shortlisted folders (browsed by name) and builds override pools. The installed PSFX and Game Audio Bundle packs are only recommended in `module.json`, never required.
+
 #1932 adds `npc-suspended-effects.mjs`: the first half is pure (which of a creature's items fall in Death
 Gasp's bleed, death, disease, Paralyzed, poison and sleep categories, the snapshot, and the paused-duration
 recreate source); the second half touches the actor (the `suspendedEffects` flag keyed by the Death Gasp effect's
@@ -1307,6 +1309,7 @@ graph LR
     scripts_dungeon_sound_mjs["dungeon-sound.mjs"]
     scripts_foundry_api_mjs["foundry-api.mjs"]
     scripts_placement_mjs["placement.mjs"]
+    scripts_sound_slots_mjs["sound-slots.mjs"]
   end
   subgraph "Run state & UI"
     scripts_ai_action_digest_mjs["ai-action-digest.mjs"]
@@ -1536,6 +1539,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_cover_items_mjs
   scripts_dungeon_combat_mjs --> scripts_cover_calc_mjs
   scripts_dungeon_combat_mjs --> scripts_dungeon_sound_mjs
+  scripts_dungeon_combat_mjs --> scripts_sound_slots_mjs
   scripts_dungeon_combat_mjs --> scripts_dungeon_strike_riders_mjs
   scripts_dungeon_combat_mjs --> scripts_dungeon_critical_deck_mjs
   scripts_dungeon_combat_mjs --> scripts_agent_service_client_mjs
@@ -1655,6 +1659,7 @@ graph LR
   scripts_dungeon_scene_mjs --> scripts_prng_mjs
   scripts_dungeon_scene_mjs --> scripts_corridor_pieces_mjs
   scripts_dungeon_sound_mjs --> scripts_audio_mjs
+  scripts_dungeon_sound_mjs --> scripts_sound_slots_mjs
   scripts_dungeon_stairs_mjs --> scripts_dungeon_levels_mjs
   scripts_dungeon_stairs_mjs --> scripts_dungeon_layout_mjs
   scripts_dungeon_stairs_mjs --> scripts_prng_mjs
@@ -2113,6 +2118,7 @@ graph LR
   scripts_ui_skill_challenge_dialog_mjs --> scripts_room_description_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_dungeon_sound_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_audio_mjs
+  scripts_ui_sound_preview_app_mjs --> scripts_sound_slots_mjs
   scripts_undying_myth_mjs --> scripts_npc_prose_table_mjs
   scripts_vicious_swing_mjs --> scripts_dungeon_combat_mjs
   scripts_vicious_swing_mjs --> scripts_force_hostility_mjs

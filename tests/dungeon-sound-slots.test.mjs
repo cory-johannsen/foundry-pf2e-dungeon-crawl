@@ -1,0 +1,139 @@
+// #2120: the play*Sound wrappers resolve a slot pool (pack path or bundled fallback) before playing.
+import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
+
+vi.mock("../scripts/audio.mjs", () => ({ playSound: vi.fn() }));
+
+const { playSound } = await import("../scripts/audio.mjs");
+const {
+  playStrikeSound,
+  playSpellSaveSound,
+  playAttackSpellSound,
+  playCreatureDeathSound,
+  playDoorSound,
+  playHealSound,
+  getSoundOverrides,
+  strikeSlotKey,
+  spellSaveSlotKey,
+  spellAttackSlotKey,
+  setSoundTestHooks,
+  soundPath,
+} = await import("../scripts/dungeon-sound.mjs");
+
+const OWN = "modules/pf2e-dungeon-crawl/assets/sounds";
+const priorGame = globalThis.game;
+let overrides;
+function setOverrides(v) {
+  overrides = v;
+}
+beforeEach(() => {
+  playSound.mockReset();
+  overrides = undefined;
+  globalThis.game = { settings: { get: vi.fn(() => overrides) } };
+  setSoundTestHooks({ exists: async () => true, rng: () => 0, log: () => {} });
+});
+afterAll(() => {
+  globalThis.game = priorGame;
+  setSoundTestHooks(null);
+});
+
+describe("slot keys", () => {
+  it("strike outcomes map to the slot keys", () => {
+    expect(strikeSlotKey("success", { damageType: "slashing" })).toBe("strikeHitSlashing");
+    expect(strikeSlotKey("success", { isRanged: true, weaponGroup: "bow" })).toBe("strikeHitBow");
+    expect(strikeSlotKey("success", { blocked: true })).toBe("strikeBlocked");
+    expect(strikeSlotKey("criticalSuccess")).toBe("strikeCriticalHit");
+    expect(strikeSlotKey("criticalFailure")).toBe("strikeCriticalMiss");
+    expect(strikeSlotKey("failure")).toBe("strikeMiss");
+    expect(strikeSlotKey("bogus")).toBeNull();
+  });
+  it("save spells invert the outcome and pick the damage-type slot", () => {
+    expect(spellSaveSlotKey("failure", { damageType: "fire" })).toBe("spellHitFire");
+    expect(spellSaveSlotKey("criticalSuccess", { damageType: "cold" })).toBe("spellMissCold");
+    expect(spellSaveSlotKey("failure", { damageType: "bogus" })).toBe("spellHit");
+    expect(spellSaveSlotKey("failure")).toBe("spellHit");
+    expect(spellSaveSlotKey("nope")).toBeNull();
+  });
+  it("attack spells keep the strike direction", () => {
+    expect(spellAttackSlotKey("success", { damageType: "acid" })).toBe("spellHitAcid");
+    expect(spellAttackSlotKey("failure", { damageType: "acid" })).toBe("spellMissAcid");
+    expect(spellAttackSlotKey(null)).toBeNull();
+  });
+});
+
+describe("play wrappers", () => {
+  it("a hit plays the pack path from an override when it exists", async () => {
+    setOverrides({ strikeHitSlashing: ["modules/psfx/impacts/slashing/a.ogg"] });
+    await playStrikeSound("success", { damageType: "slashing" });
+    expect(playSound).toHaveBeenCalledWith("modules/psfx/impacts/slashing/a.ogg", undefined);
+  });
+  it("falls back to the bundled path when the pack path does not exist", async () => {
+    setOverrides({ strikeHitSlashing: ["modules/psfx/impacts/slashing/a.ogg"] });
+    setSoundTestHooks({ exists: async () => false, rng: () => 0, log: () => {} });
+    await playStrikeSound("success", { damageType: "slashing" });
+    expect(playSound).toHaveBeenCalledWith(soundPath("strikeHitSlashing"), undefined);
+  });
+  it("a slashing strike plays the slashing slot by default", async () => {
+    await playStrikeSound("success", { damageType: "slashing" });
+    expect(playSound).toHaveBeenCalledWith(`${OWN}/strike-hit-slashing.ogg`, undefined);
+  });
+  it("a fire save spell failure plays spellHitFire's override; an unmapped type plays spellHit", async () => {
+    setOverrides({ spellHitFire: ["modules/psfx/cantrips/fire-bolt/x.ogg"] });
+    await playSpellSaveSound("failure", { damageType: "fire" });
+    expect(playSound).toHaveBeenLastCalledWith("modules/psfx/cantrips/fire-bolt/x.ogg", undefined);
+    await playSpellSaveSound("failure", { damageType: "bogus" });
+    expect(playSound).toHaveBeenLastCalledWith(`${OWN}/card-arcane.ogg`, undefined);
+  });
+  it("the old one-argument spell calls still work", async () => {
+    await playSpellSaveSound("success");
+    expect(playSound).toHaveBeenLastCalledWith(`${OWN}/card-query.ogg`, undefined);
+    await playAttackSpellSound("success");
+    expect(playSound).toHaveBeenLastCalledWith(`${OWN}/card-arcane.ogg`, undefined);
+  });
+  it("an outcome with no sound plays nothing", async () => {
+    await playSpellSaveSound(null);
+    await playStrikeSound("bogus");
+    expect(playSound).not.toHaveBeenCalled();
+  });
+  it("playHealSound plays the heal slot once", async () => {
+    await playHealSound();
+    expect(playSound).toHaveBeenCalledTimes(1);
+    expect(playSound).toHaveBeenCalledWith(`${OWN}/card-restore.ogg`, undefined);
+  });
+  it("death plays its slot", async () => {
+    await playCreatureDeathSound();
+    expect(playSound).toHaveBeenCalledWith(`${OWN}/creature-death.ogg`, undefined);
+  });
+  it("a door sound broadcasts by default and honors broadcast:false", async () => {
+    await playDoorSound("open");
+    expect(playSound).toHaveBeenLastCalledWith(`${OWN}/door-open.ogg`, { broadcast: true });
+    await playDoorSound("lock", { broadcast: false });
+    expect(playSound).toHaveBeenLastCalledWith(`${OWN}/door-lock.ogg`, { broadcast: false });
+    playSound.mockClear();
+    await playDoorSound("bogus");
+    expect(playSound).not.toHaveBeenCalled();
+  });
+  it("a throwing playSound or exists never throws out of a play function", async () => {
+    playSound.mockImplementation(() => {
+      throw new Error("boom");
+    });
+    await expect(playHealSound()).resolves.not.toThrow();
+    setSoundTestHooks({ exists: () => { throw new Error("x"); }, rng: () => 0, log: () => {} });
+    setOverrides({ heal: ["modules/psfx/a.ogg"] });
+    await expect(playHealSound()).resolves.not.toThrow();
+  });
+});
+
+describe("getSoundOverrides", () => {
+  it("returns validated overrides", () => {
+    setOverrides({ heal: "modules/psfx/a.ogg", bogus: "modules/psfx/b.ogg" });
+    expect(getSoundOverrides()).toEqual({ heal: ["modules/psfx/a.ogg"] });
+  });
+  it("a corrupt value yields no overrides and no throw", () => {
+    for (const bad of ["junk", 7, [1, 2], null]) {
+      setOverrides(bad);
+      expect(getSoundOverrides()).toEqual({});
+    }
+    globalThis.game = { settings: { get: () => { throw new Error("unregistered"); } } };
+    expect(getSoundOverrides()).toEqual({});
+  });
+});

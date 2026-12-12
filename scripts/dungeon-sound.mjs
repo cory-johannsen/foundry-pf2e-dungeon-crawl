@@ -23,6 +23,13 @@
  *     items above.
  */
 import { playSound } from "./audio.mjs";
+import {
+  SLOT_DEFAULTS,
+  validateOverrides,
+  resolveSlot,
+  makeExistsCache,
+  spellSlotKey,
+} from "./sound-slots.mjs"; // #2120
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const SOUND_DIR = `modules/${MODULE_ID}/assets/sounds`;
@@ -62,6 +69,16 @@ export function soundPath(key) {
  * DUNGEON_SOUND_FILES directly (not a separate hardcoded list) so a sound
  * added to the catalog later is automatically previewable too. */
 export function soundPreviewEntries() {
+  const base = baseSoundPreviewEntries();
+  const seen = new Set(base.map((r) => r.key));
+  // #2120: the per-damage-type spell slots and heal, each at its default path.
+  const added = Object.keys(SLOT_DEFAULTS)
+    .filter((key) => !seen.has(key))
+    .map((key) => ({ key, label: humanizeSoundKey(key), path: SLOT_DEFAULTS[key][0] }));
+  return [...base, ...added];
+}
+
+function baseSoundPreviewEntries() {
   const fromCatalog = Object.keys(DUNGEON_SOUND_FILES).map((key) => ({
     key,
     label: humanizeSoundKey(key),
@@ -169,23 +186,109 @@ export function spellAttackSoundPath(outcome) {
   return null;
 }
 
+/** #2120: the slot a strike outcome plays (strikeSoundPath's mapping, as a slot key), or null. */
+export function strikeSlotKey(outcome, { isRanged, weaponGroup, damageType, blocked } = {}) {
+  if (outcome === "criticalSuccess") return "strikeCriticalHit";
+  if (outcome === "criticalFailure") return "strikeCriticalMiss";
+  if (outcome === "failure") return "strikeMiss";
+  if (outcome !== "success") return null;
+  if (blocked) return "strikeBlocked";
+  return strikeHitSoundKey({ isRanged, weaponGroup, damageType });
+}
+
+/** #2120: save-spell slot (outcome inverted, as spellSaveSoundPath); `damageType` picks the per-type slot. */
+export function spellSaveSlotKey(outcome, { damageType } = {}) {
+  if (outcome === "criticalFailure" || outcome === "failure") return spellSlotKey("hit", damageType);
+  if (outcome === "success" || outcome === "criticalSuccess") return spellSlotKey("miss", damageType);
+  return null;
+}
+
+/** #2120: attack-roll spell slot (not inverted, as spellAttackSoundPath). */
+export function spellAttackSlotKey(outcome, { damageType } = {}) {
+  if (outcome === "success" || outcome === "criticalSuccess") return spellSlotKey("hit", damageType);
+  if (outcome === "failure" || outcome === "criticalFailure") return spellSlotKey("miss", damageType);
+  return null;
+}
+
+const MODULE_LOG = `${MODULE_ID} | sound`;
+let existsFn = null;
+let rngFn = Math.random;
+let logFn = (m) => console.warn(m);
+const loggedMissing = new Set();
+const loggedProblems = new Set();
+
+/** Test seam: inject `exists`, `rng`, `log`; `null` restores the defaults. */
+export function setSoundTestHooks(hooks) {
+  existsFn = hooks?.exists ? makeExistsCache(hooks.exists) : null;
+  rngFn = hooks?.rng ?? Math.random;
+  logFn = hooks?.log ?? ((m) => console.warn(m));
+  loggedMissing.clear();
+  loggedProblems.clear();
+}
+
+function exists(path) {
+  existsFn ??= makeExistsCache((p) => foundry.utils.srcExists(p));
+  return existsFn(path);
+}
+
+/** The GM's validated slot overrides (world setting `soundOverrides`); `{}` on any error. */
+export function getSoundOverrides() {
+  try {
+    const { overrides, problems } = validateOverrides(game.settings.get(MODULE_ID, "soundOverrides"));
+    for (const p of problems) {
+      if (loggedProblems.has(p)) continue;
+      loggedProblems.add(p);
+      logFn(`${MODULE_LOG} | #2120: ${p}`);
+    }
+    return overrides;
+  } catch {
+    return {};
+  }
+}
+
+/** Resolve `slotKey`'s pool and play the pick. Never throws; the promise is only for tests (an all-bundled pool plays synchronously). */
+async function playSlot(slotKey, opts) {
+  if (!slotKey) return;
+  try {
+    // A pool of only the module's own bundled files needs no existence check, so it plays at once (no await).
+    const pool = getSoundOverrides()[slotKey] ?? SLOT_DEFAULTS[slotKey];
+    if (pool?.length && pool.every((p) => p.startsWith(`${SOUND_DIR}/`))) {
+      playSound(pool[Math.min(pool.length - 1, Math.floor(rngFn() * pool.length))], opts);
+      return;
+    }
+    const path = await resolveSlot(slotKey, {
+      overrides: getSoundOverrides(),
+      exists,
+      rng: rngFn,
+      loggedMissing,
+      log: logFn,
+    });
+    if (path) playSound(path, opts);
+  } catch (e) {
+    console.warn(`${MODULE_LOG} | #2120: playing slot ${slotKey} failed`, e);
+  }
+}
+
 export function playStrikeSound(outcome, context) {
-  const p = strikeSoundPath(outcome, context);
-  if (p) playSound(p);
+  return playSlot(strikeSlotKey(outcome, context));
 }
 
-export function playSpellSaveSound(outcome) {
-  const p = spellSaveSoundPath(outcome);
-  if (p) playSound(p);
+/** `context.damageType` (spellDamageType(spell)) picks the per-type slot; omitted = the generic one. */
+export function playSpellSaveSound(outcome, context) {
+  return playSlot(spellSaveSlotKey(outcome, context));
 }
 
-export function playAttackSpellSound(outcome) {
-  const p = spellAttackSoundPath(outcome);
-  if (p) playSound(p);
+export function playAttackSpellSound(outcome, context) {
+  return playSlot(spellAttackSlotKey(outcome, context));
 }
 
 export function playCreatureDeathSound() {
-  playSound(soundPath("creatureDeath"));
+  return playSlot("creatureDeath");
+}
+
+/** #2120: one healing sound per heal event, called only when healing landed. */
+export function playHealSound() {
+  return playSlot("heal");
 }
 
 /** `kind` is `'open' | 'lock' | 'unlock'` -- the three door-state
@@ -199,8 +302,7 @@ export function playDoorSound(kind, { broadcast = true } = {}) {
         : kind === "unlock"
           ? "doorUnlock"
           : null;
-  const p = key ? soundPath(key) : null;
-  if (p) playSound(p, { broadcast });
+  return playSlot(key, { broadcast });
 }
 
 /**
