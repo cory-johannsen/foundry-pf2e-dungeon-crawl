@@ -2,10 +2,10 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "magus-gunslinger",
  "counts": {
-  "override": 15,
+  "override": 16,
   "partial": 34,
   "unsupported": 37,
-  "noMechanicalOutcome": 2
+  "noMechanicalOutcome": 1
  },
  "entries": [
   {
@@ -186,6 +186,26 @@
    "description": "<p><strong>Requirements</strong> You have a hand free, and your Spellstrike is charged.</p><hr /><p>You weave distracting magic with one hand to enhance the efficacy of your Spellstrike. Make a Spellstrike and [[/act feint traits=arcane,visual]] against the target of your Strike. Execute your Feint immediately before making the Strike, but after choosing your target. The Feint gains the arcane and visual traits, and it always has the basic effects of a Feint, rather than applying any adjustments or alternate effects from other feats or abilities.</p>\n<p>If you're in the Arcane Cascade stance, you gain a status bonus to your Deception check equal to your extra damage from Arcane Cascade (typically 1, increasing to 2 if you have weapon specialization and 3 if you have greater weapon specialization).</p>",
    "outcome": "override",
    "shape": "spellstrike:distracting",
+   "reason": null
+  },
+  {
+   "name": "Double Spellstrike",
+   "slug": "double-spellstrike",
+   "pack": "pf2e.actionspf2e",
+   "type": "action",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "magus"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "day"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Requirements</strong> Your @UUID[Compendium.pf2e.actionspf2e.Item.QDW9H8XLIjuW2fE4]{Spellstrike} is charged.</p><hr /><p>You Spellstrike, but you cast two spells instead of one. The combined rank of the spells must be 10 or less, and they must both meet the normal criteria for spells you can cast in a Spellstrike.</p>",
+   "outcome": "override",
+   "shape": "spellstrike:doubleSpellstrike",
    "reason": null
   },
   {
@@ -1483,25 +1503,6 @@
    },
    "selfEffect": null,
    "description": "<p><strong>Frequency</strong> once per hour</p>\n<p><strong>Requirements</strong> You're wielding an improvised weapon.</p><hr /><p>You pour energy into an improvised weapon, speeding its destruction to grant it power. The overloaded energy grants your improvised weapon the effect of the astral, corrosive, extending, or frost rune for 1 minute, after which the item is destroyed. If the item has a Hardness greater than your level, or if it's an artifact, cursed item, or other item that's difficult to break or destroy, it is not destroyed, and this ability only lasts until the end of your turn.</p>\n<p>This effect doesn't count against the number of property runes a weapon can have based on its potency rune, but a given weapon can only have one application of Maelstrom Flow at a time.</p>",
-   "outcome": "noMechanicalOutcome",
-   "reason": "no roll, condition, penalty or damage language"
-  },
-  {
-   "name": "Double Spellstrike",
-   "slug": "double-spellstrike",
-   "pack": "pf2e.actionspf2e",
-   "type": "action",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "magus"
-   ],
-   "frequency": {
-    "max": 1,
-    "per": "day"
-   },
-   "selfEffect": null,
-   "description": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Requirements</strong> Your @UUID[Compendium.pf2e.actionspf2e.Item.QDW9H8XLIjuW2fE4]{Spellstrike} is charged.</p><hr /><p>You Spellstrike, but you cast two spells instead of one. The combined rank of the spells must be 10 or less, and they must both meet the normal criteria for spells you can cast in a Spellstrike.</p>",
    "outcome": "noMechanicalOutcome",
    "reason": "no roll, condition, penalty or damage language"
   }

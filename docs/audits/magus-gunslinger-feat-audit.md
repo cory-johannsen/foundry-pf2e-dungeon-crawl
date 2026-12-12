@@ -2,11 +2,11 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 15, partial: 34, unsupported: 37, noMechanicalOutcome: 2
+Counts: override: 16, partial: 34, unsupported: 37, noMechanicalOutcome: 1
 
 Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## override (15)
+## override (16)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -20,6 +20,7 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Warning Shot | warning-shot | 1 |  | shape: gunslinger:warningShot |
 | Devastating Spellstrike | devastating-spellstrike | 2 |  | shape: spellstrike:devastating |
 | Distracting Spellstrike | distracting-spellstrike | 2 |  | shape: spellstrike:distracting |
+| Double Spellstrike | double-spellstrike | 2 |  | shape: spellstrike:doubleSpellstrike |
 | Lunging Spellstrike | lunging-spellstrike | 2 |  | shape: spellstrike:lunging |
 | Phalanx Breaker | phalanx-breaker | 2 |  | shape: gunslinger:phalanxBreaker |
 | Scatter Blast | scatter-blast | 2 |  | shape: gunslinger:scatterBlast |
@@ -107,9 +108,8 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Drifter's Wake | drifters-wake | 3 |  | no plain 'Make a Strike.' sentence |
 | Triggerbrand Blitz | triggerbrand-blitz | 3 |  | has a frequency |
 
-## noMechanicalOutcome (2)
+## noMechanicalOutcome (1)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
 | Maelstrom Flow | maelstrom-flow | 1 |  | no roll, condition, penalty or damage language |
-| Double Spellstrike | double-spellstrike | 2 |  | no roll, condition, penalty or damage language |

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { applyAgentDecision, executeSpellstrike, computeSpellstrikeVocabularyEntries } from "../scripts/dungeon-combat.mjs";
 import { isSpellstrikeCharged } from "../scripts/agent-feature-state.mjs";
@@ -300,5 +301,194 @@ describe("Devastating Spellstrike's emanation", () => {
     diag.toggleDefeated = vi.fn(async () => { diag.isDefeated = true; });
     await applyAgentDecision(combat, "mag", id, "r");
     expect(diag.actor.applyDamage).toHaveBeenCalledTimes(1);
+  });
+});
+
+// #1873: Double Spellstrike -- two spells, one Strike.
+describe("executing Double Spellstrike", () => {
+  const AUDIT = JSON.parse(readFileSync(new URL("./fixtures/magus-gunslinger-feat-audit.json", import.meta.url), "utf8")).entries;
+  const doubleAction = (value = 1) => ({
+    id: "id-double-spellstrike", slug: "double-spellstrike", name: "Double Spellstrike", type: "action",
+    system: {
+      actionType: { value: "action" }, actions: { value: 2 }, traits: { value: ["magus"] },
+      frequency: { max: 1, per: "day", value }, description: { value: AUDIT.find((r) => r.slug === "double-spellstrike").description },
+    },
+    update: vi.fn(async () => {}), toMessage: vi.fn(async () => {}),
+  });
+  const ray = (rank = 6, attackOutcome = null) => spellDoc("ray-of-frost", { rank, attackOutcome });
+  const daze = (rank = 4) => spellDoc("daze", { rank });
+  const arc = (rank = 4) => spellDoc("telekinetic-projectile", { rank });
+
+  /** A level-19 magus with `spells`, the Double Spellstrike action, and an orc one square away. */
+  function dsetup({ spells = [ray(), daze()], strikeOutcomes = ["success"], saveOutcome = "failure", freq = 1, slots = {}, mapIncrement = 0, pairFilter = () => true } = {}) {
+    const strike = scriptedStrike("longsword", strikeOutcomes);
+    const orc = targetFixture({ id: "orc", gx: 1, gy: 0, saveOutcome });
+    const action = doubleAction(freq);
+    const base = magusSetup({ strikes: [strike], spells, feats: [action], foes: [orc], picks: [], mapIncrement });
+    base.entry.system.slots = slots;
+    base.magus.actor.level = 19;
+    base.magus.actor.system.details = { level: { value: 19 } };
+    const entries = computeSpellstrikeVocabularyEntries(base.magus.actor, [{ id: "orc", name: "orc", hasLineOfSight: true, distanceSquares: 1, distanceFeet: 5, token: orc.token, actor: orc.actor }], 3, {
+      featureCtx: { spellstrikeCharged: true, lastAction: null, lastSpellstrike: null }, gridDistanceFt: 5, adjacent: () => true,
+    });
+    const offered = entries.filter((e) => e.baseSlug === "spellstrike:double-spellstrike");
+    const pair = offered.find(pairFilter);
+    base.combat.getFlag("pf2e-dungeon-crawl", "agentTurnState").maneuverPicks = pair ? [{ type: "feat", slug: pair.slug, targetId: "orc", rationale: "r" }] : [];
+    const candidate = pair && { id: `feat:${pair.itemId}:orc:${pair.slug}`, type: "feat", ...pair, slug: pair.baseSlug, traits: [] };
+    return { ...base, strike, orc, action, spells, pair, offered, candidate, id: candidate?.id };
+  }
+  const casts = (magus) => magus.actor.spellcasting.contents[0].cast;
+  const gm = () => globalThis.ChatMessage.create.mock.calls.map(([m]) => String(m?.content ?? "")).join("\n");
+
+  it("two attack spells: both cast, one Strike at the current MAP, both damage rolls, attacks 2", async () => {
+    const [a, b] = [ray(6), arc(4)];
+    const { combat, magus, strike, orc, id, pair } = dsetup({ spells: [a, b], mapIncrement: 1 });
+    expect(pair).toBeTruthy();
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(casts(magus)).toHaveBeenCalledTimes(2);
+    expect(strike.variants[1].roll).toHaveBeenCalledTimes(1);
+    expect(strike.variants[0].roll).not.toHaveBeenCalled();
+    expect(a.rollAttack).not.toHaveBeenCalled();
+    expect(b.rollAttack).not.toHaveBeenCalled();
+    expect(a.rollDamage).toHaveBeenCalledTimes(1);
+    expect(b.rollDamage).toHaveBeenCalledTimes(1);
+    expect(orc.actor.applyDamage).toHaveBeenCalledTimes(2);
+    const ts = turnState(combat);
+    expect(ts.actionsRemaining).toBe(1);
+    expect(ts.mapIncrement).toBe(3); // from 1: one Spellstrike counts two attacks, however many spells
+    expect(isSpellstrikeCharged(combat, "mag")).toBe(false);
+    expect(ts.lastAction.spellstrike).toMatchObject({ hit: true, spellId: a.id, spellIds: [a.id, b.id], targetIds: ["orc"] });
+  });
+
+  it("a critical hit doubles both spells", async () => {
+    const [a, b] = [ray(6), arc(4)];
+    const { combat, id } = dsetup({ spells: [a, b], strikeOutcomes: ["criticalSuccess"] });
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(a.roll.alter).toHaveBeenCalledWith(2, 0);
+    expect(b.roll.alter).toHaveBeenCalledWith(2, 0);
+  });
+
+  it("a miss applies neither spell but both slots are spent", async () => {
+    const [a, b] = [ray(6), arc(4)];
+    const { combat, magus, orc, id } = dsetup({ spells: [a, b], strikeOutcomes: ["failure"] });
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(a.rollDamage).not.toHaveBeenCalled();
+    expect(b.rollDamage).not.toHaveBeenCalled();
+    expect(orc.actor.applyDamage).not.toHaveBeenCalled();
+    expect(casts(magus)).toHaveBeenCalledTimes(2);
+  });
+
+  it("a critical-failure Strike disrupts both spells: both slots spent, no save, no effect", async () => {
+    const [a, b] = [ray(6), daze(4)];
+    const { combat, magus, orc, id } = dsetup({ spells: [a, b], strikeOutcomes: ["criticalFailure"] });
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(casts(magus)).toHaveBeenCalledTimes(2);
+    expect(orc.actor.saves.will.roll).not.toHaveBeenCalled();
+    expect(a.rollDamage).not.toHaveBeenCalled();
+    expect(b.rollDamage).not.toHaveBeenCalled();
+    expect(orc.actor.applyDamage).not.toHaveBeenCalled();
+  });
+
+  it("an attack spell plus a save spell: the target rolls one save, not two", async () => {
+    const [a, b] = [ray(6), daze(4)];
+    const { combat, orc, id } = dsetup({ spells: [a, b] });
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(orc.actor.saves.will.roll).toHaveBeenCalledTimes(1);
+    expect(a.rollDamage).toHaveBeenCalledTimes(1);
+    expect(b.rollDamage).toHaveBeenCalledTimes(1);
+  });
+
+  it("the daily use is spent once, after the first cast succeeds", async () => {
+    const { combat, action, id } = dsetup();
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(action.update).toHaveBeenCalledTimes(1);
+    expect(action.update).toHaveBeenCalledWith({ "system.frequency.value": 0 });
+    expect(action.toMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("not offered once the daily use is spent", () => {
+    expect(dsetup({ freq: 0 }).offered).toEqual([]);
+  });
+
+  it("the first cast throwing restores the charge and spends no use", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { combat, magus, action, strike, candidate } = dsetup();
+    casts(magus).mockImplementationOnce(async () => { throw new Error("no slot"); });
+    const result = await executeSpellstrike(combat, magus, candidate);
+    expect(result.performed).toBe(false);
+    expect(isSpellstrikeCharged(combat, "mag")).toBe(true);
+    expect(action.update).not.toHaveBeenCalled();
+    expect(casts(magus)).toHaveBeenCalledTimes(1);
+    expect(strike.variants[0].roll).not.toHaveBeenCalled();
+  });
+
+  it("the second cast throwing after the first succeeded: the Strike goes on with the first spell, charge and use stay spent, a GM note names the second", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const [a, b] = [ray(6), daze(4)];
+    const { combat, magus, action, strike, orc, candidate } = dsetup({ spells: [a, b] });
+    casts(magus).mockImplementationOnce(async () => {}).mockImplementationOnce(async () => { throw new Error("fizzled"); });
+    const result = await executeSpellstrike(combat, magus, candidate);
+    expect(result).toMatchObject({ performed: true, attacks: 2 });
+    expect(result.gmNote).toContain("Daze");
+    expect(strike.variants[0].roll).toHaveBeenCalledTimes(1);
+    expect(a.rollDamage).toHaveBeenCalledTimes(1);
+    expect(b.rollDamage).not.toHaveBeenCalled();
+    expect(orc.actor.saves.will.roll).not.toHaveBeenCalled();
+    expect(isSpellstrikeCharged(combat, "mag")).toBe(false);
+    expect(action.update).toHaveBeenCalledTimes(1);
+    expect(result.spellstrike.spellIds).toEqual([a.id]);
+  });
+
+  it("the second spell is skipped when the first defeats the target; its slot is still spent", async () => {
+    const [a, b] = [ray(6), arc(4)];
+    const { combat, magus, orc, id } = dsetup({ spells: [a, b] });
+    orc.actor.applyDamage.mockImplementationOnce(async () => { orc.isDefeated = true; });
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(casts(magus)).toHaveBeenCalledTimes(2);
+    expect(a.rollDamage).toHaveBeenCalledTimes(1);
+    expect(b.rollDamage).not.toHaveBeenCalled();
+  });
+
+  describe("a stale pick spends nothing", () => {
+    const stale = async (mut) => {
+      const s = dsetup();
+      mut(s);
+      const result = await executeSpellstrike(s.combat, s.magus, s.candidate);
+      return { ...s, result };
+    };
+    const nothingSpent = (s) => {
+      expect(s.result.performed).toBe(false);
+      expect(casts(s.magus)).not.toHaveBeenCalled();
+      expect(s.action.update).not.toHaveBeenCalled();
+      expect(s.strike.variants[0].roll).not.toHaveBeenCalled();
+      expect(isSpellstrikeCharged(s.combat, "mag")).toBe(true);
+    };
+    it("the combined rank is now over 10", async () => {
+      nothingSpent(await stale(({ spells, candidate }) => {
+        spells[1].system.level = { value: 5 };
+        candidate.secondSpellRank = 5;
+      }));
+    });
+    it("the same spell twice with one slot left", async () => {
+      nothingSpent(await stale(({ spells, candidate, entry }) => {
+        entry.system.prepared = { value: "spontaneous" };
+        entry.system.slots = { slot6: { value: 1, max: 3 } };
+        Object.assign(candidate, { secondSpellId: candidate.spellId, secondSpellRank: candidate.spellRank });
+      }));
+    });
+    it("the daily use gone between the offer and the execution", async () => {
+      nothingSpent(await stale(({ action }) => { action.system.frequency.value = 0; }));
+    });
+    it("the second spell no longer eligible", async () => {
+      nothingSpent(await stale(({ spells }) => { spells[1].system.time = { value: "3" }; }));
+    });
+    it("the Spellstrike already spent", async () => {
+      const s = dsetup();
+      s.combat.setFlag("pf2e-dungeon-crawl", "agentFeatureState", { harmed: {}, oath: {}, course: {}, spellstrike: { mag: { charged: false } } });
+      const result = await executeSpellstrike(s.combat, s.magus, s.candidate);
+      expect(result.performed).toBe(false);
+      expect(casts(s.magus)).not.toHaveBeenCalled();
+      expect(s.action.update).not.toHaveBeenCalled();
+    });
   });
 });
