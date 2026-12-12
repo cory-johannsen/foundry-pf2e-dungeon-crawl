@@ -15,8 +15,9 @@ import { matchProseEntry } from "./npc-prose-table.mjs";
 import { toggleProseEntry } from "./npc-prose-toggle.mjs";
 import { createZone, removeZonesOfSource, bestConeFacing } from "./prose-zones.mjs";
 import { scheduleConditionRemoval } from "./condition-timers.mjs";
-import { activeToggleList, getActiveToggle, isProseToggleOn, proseRequirementHolds, setActiveToggleList } from "./npc-prose-abilities.mjs";
+import { activeToggleList, getActiveToggle, hasEffectSlug, isProseToggleOn, proseRequirementHolds, setActiveToggleList } from "./npc-prose-abilities.mjs";
 import { currentForm, enterForm, formEffectId, leaveForm, suspendRules } from "./form-state.mjs";
+import { actorSpeedsOf, expandForms, formSpeedRules } from "./form-strikes.mjs";
 import { deployAura, recallAura } from "./aura-source.mjs";
 import { isOversizedFire } from "./fire-sources.mjs";
 import { auraRadiusFeet } from "./npc-area-heal.mjs";
@@ -94,6 +95,18 @@ export async function onFormEffectDeleted(item, deps) {
   const record = actor.getFlag(MODULE_ID, "form");
   if (!record || formEffectId(record) !== item.id) return;
   await endForm(actor, deps, { reason: "effect-deleted" });
+}
+
+/**
+ * #1931: the `createItem` handler -- a creature that falls Unconscious leaves a form recorded
+ * `endsOnUnconscious` (Fold Form). Other conditions, and forms without the flag, are left alone.
+ */
+export async function onFormConditionCreated(item, deps) {
+  const actor = item?.parent;
+  if (item?.type !== "condition" || item?.slug !== "unconscious" || !actor?.getFlag) return;
+  const record = actor.getFlag(MODULE_ID, "form");
+  if (!record?.endsOnUnconscious) return;
+  await endForm(actor, deps, { reason: "unconscious" });
 }
 
 /** #1077: combat end -- every combatant's form ends. Never throws. */
@@ -232,15 +245,44 @@ async function runStep(step, ctx) {
     case "note":
       report.notes.push(step.text);
       return;
+    case "heal": {
+      // #1931: the creature's own healing roll (Metabolize Mutagen), capped at its maximum Hit Points.
+      const total = Number(await deps.rollTotal?.(step.formula));
+      if (!Number.isFinite(total) || total <= 0) throw new Error(`the ${step.formula} healing roll failed`);
+      const hp = actor?.system?.attributes?.hp;
+      const room = Number.isFinite(hp?.max) && Number.isFinite(hp?.value) ? Math.max(0, hp.max - hp.value) : total;
+      const amount = Math.min(total, room);
+      if (amount > 0) await deps.healActor(combatant, amount);
+      report.applied.push(`heals ${amount}`);
+      return;
+    }
+    case "endEffect": {
+      // #1931: removes the creature's own effect by slug; a no-op when it is not there.
+      const ids = Array.from(actor?.items?.values?.() ?? []).filter((i) => i?.type === "effect" && i.slug === step.slug).map((i) => i.id);
+      if (!ids.length) return;
+      await actor.deleteEmbeddedDocuments("Item", ids);
+      report.applied.push(`${step.slug} ends`);
+      return;
+    }
     case "assumeForm": {
-      let data = { rules: step.rules, img: null, description: null, flags: {} };
-      if (step.base) {
-        const source = await deps.loadFormBase(step.base);
-        if (!source) throw new Error(`base effect ${step.base.name} unavailable`);
-        data = buildFormEffectData(source, step);
+      let formStep = step;
+      if (Array.isArray(step.forms)) {
+        // #1931: the candidate names which of the step's forms; one the creature cannot take is refused.
+        const picked = expandForms(step, actor).find((f) => f.slug === ctx.candidate?.formSlug);
+        if (!picked) throw new Error(`form ${ctx.candidate?.formSlug ?? "?"} is not available`);
+        formStep = picked.step;
       }
+      // #1931: Speed deltas read the creature's own Speeds, so a form it is already in goes first.
+      if (formStep.speeds && currentForm(actor)) await endForm(actor, deps, { reason: "replaced" });
+      let data = { rules: formStep.rules ?? [], img: null, description: null, flags: {} };
+      if (formStep.base) {
+        const source = await deps.loadFormBase(formStep.base);
+        if (!source) throw new Error(`base effect ${formStep.base.name} unavailable`);
+        data = buildFormEffectData(source, formStep);
+      }
+      if (formStep.speeds) data = { ...data, rules: [...data.rules, ...formSpeedRules(actorSpeedsOf(actor), formStep.speeds)] };
       const created = await deps.createTimedEffectFromRules(combatant, item, combatant, data.rules, step.durationSeconds ?? null, {
-        name: step.name,
+        name: formStep.name,
         img: data.img,
         description: data.description,
         flags: { ...data.flags, [MODULE_ID]: { agentSelfEffect: true, formEffect: true } },
@@ -248,8 +290,8 @@ async function runStep(step, ctx) {
       if (!created?.uuid) throw new Error("the form effect was not created");
       const now = globalThis.game?.time?.worldTime ?? 0;
       const previous = await enterForm(actor, {
-        slug: step.slug,
-        name: step.name,
+        slug: formStep.slug,
+        name: formStep.name,
         source: item.name,
         entryKey: entry.key,
         effectUuid: created.uuid,
@@ -258,6 +300,9 @@ async function runStep(step, ctx) {
         dismissCost: step.dismissCost ?? null,
         scraps: step.scraps === true,
         restricts: step.restricts ?? [],
+        ...(Array.isArray(step.forms) ? { formSlug: formStep.slug } : {}),
+        ...(formStep.replacesStrikes !== undefined ? { replacesStrikes: formStep.replacesStrikes } : {}),
+        ...(formStep.endsOnUnconscious === true ? { endsOnUnconscious: true } : {}),
       });
       if (previous?.scraps) await postScraps(actor, deps);
       if (step.suspends?.includes("fast-healing")) {
@@ -265,7 +310,7 @@ async function runStep(step, ctx) {
         const suspended = await suspendRules(actor);
         if (suspended.length) await actor.setFlag(MODULE_ID, "form", { ...actor.getFlag(MODULE_ID, "form"), suspended });
       }
-      report.applied.push(`assumes ${step.name}`);
+      report.applied.push(`assumes ${formStep.name}`);
       return;
     }
     case "leaveForm":
@@ -355,6 +400,8 @@ export async function executeNpcProseCandidate(combat, combatant, candidate, dep
   // #1077: a form requirement is re-checked against the live record.
   const formReqs = entry.requirements.filter((r) => /^(?:inForm|notInForm)/.test(r));
   if (turnOn && formReqs.some((r) => !proseRequirementHolds(r, actor))) return { performed: false };
+  // #1931: an effect requirement (Metabolize Mutagen needs the mutagen effect) is re-checked live.
+  if (turnOn && entry.requirements.some((r) => /^hasEffect:/.test(r) && !hasEffectSlug(actor, r.slice("hasEffect:".length)))) return { performed: false };
   // #1774: a terrain requirement is re-checked against the live scene.
   const terrainReqs = entry.requirements.filter((r) => /^onTerrain:/.test(r));
   if (turnOn && terrainReqs.length) {

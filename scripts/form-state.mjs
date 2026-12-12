@@ -8,9 +8,11 @@
  * Record: { slug, name, source, entryKey, effectUuid, enteredAtWorldTime,
  * expiresAtWorldTime: number | null, dismissCost: 0 | 1, scraps: boolean,
  * restricts: ("melee-attack" | "ranged-attack" | "cast-spell" | "activate-item"
- * | "manipulate-action")[] }.
+ * | "manipulate-action")[], formSlug?: string, replacesStrikes?: "all" | string[],
+ * endsOnUnconscious?: boolean } (#1931: the last three for forms that swap Strikes).
  */
 import { isAttackCandidate } from "./agent-candidates.mjs";
+import { strikeReplaced } from "./form-strikes.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const FLAG = "form";
@@ -284,10 +286,18 @@ export function formExecutionRefusal(actor, candidate, itemOf = () => null) {
   return hit ? `in a form that cannot ${RESTRICTION_REFUSAL[hit]}` : null;
 }
 
-/** Whether the actor's current form forbids this Strike action (melee and/or ranged). */
+/**
+ * Whether the actor's current form forbids this Strike action: melee and/or ranged
+ * (`restricts`), or, #1931, one of the creature's own Strikes the form replaces
+ * (`replacesStrikes`; the form's own synthetic Strikes stay usable). The own Strike
+ * item is never touched: once the record is gone the Strike is usable again.
+ */
 export function formRestrictsStrike(actor, action) {
   if (action?.type !== "strike") return false;
-  const restricts = currentForm(actor)?.restricts;
+  const record = currentForm(actor);
+  if (!record) return false;
+  if (strikeReplaced(record, actor, action)) return true;
+  const restricts = record.restricts;
   if (!Array.isArray(restricts) || !restricts.length) return false;
   return restricts.includes(isRangedStrike(action) ? "ranged-attack" : "melee-attack");
 }

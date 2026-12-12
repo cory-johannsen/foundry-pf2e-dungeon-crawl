@@ -70,7 +70,7 @@ import {
 } from "./agent-candidates.mjs";
 import { NOOP_TIMER, createSetupTimer, summarizeSetup, formatSetupLine } from "./setup-timing.mjs";
 import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-table.mjs";
-import { raiseDyingCapped, isRegenerationActive } from "./npc-regeneration.mjs"; // #1671
+import { raiseDyingCapped, isRegenerationActive, applyHealing as applyNpcHealing } from "./npc-regeneration.mjs"; // #1671, #1931
 import { bondedWithHost, bondedOrAdjacentToWard, bondTargetToken } from "./bond.mjs"; // #1673
 import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp, evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, roundGuard, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
@@ -202,7 +202,7 @@ import {
   buildEvent, appendEvent, rollTurn, snapshotHeld, getCreatureLog, setCreatureLog, clearCreatureEvents,
   lastActionWas, usedAbilityRecently, heldCreatureTookDamage,
 } from "./creature-events.mjs"; // #1688
-import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted } from "./npc-prose-execute.mjs";
+import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted, onFormConditionCreated } from "./npc-prose-execute.mjs";
 import { loadRageTable } from "./npc-rage.mjs"; // #1668
 import { loadAllyAreaTable } from "./npc-ally-area-table.mjs"; // #1758
 import { loadAllySingleTable } from "./npc-ally-single-table.mjs"; // #1759
@@ -26177,6 +26177,9 @@ async function proseDeps() {
     createLinkedEffect: (combatant, item, uuid) =>
       applyBestiaryEffect(combatant, item, combatant, uuid.replace(/^.*\.Item\./, ""), { flags: { [MODULE_ID]: { agentSelfEffect: true } } }),
     announce: (content) => ChatMessage.create({ content: foundry.utils.escapeHTML?.(content) ?? content }),
+    // #1931: Metabolize Mutagen's healing roll and its application (the system's own healing path).
+    rollTotal: (formula) => rollDiceTotal(formula),
+    healActor: (combatant, amount) => applyNpcHealing(combatant.actor, combatant.token?.object ?? combatant.token ?? null, { total: amount }),
     // #1078: Drench -- the lit fires in the creature's emanation, and putting one out.
     fireSourcesNear: (combatant, feet) => {
       const scene = combatant?.parent?.scene ?? combatant?.combat?.scene ?? combatant?.token?.parent ?? null;
@@ -26215,6 +26218,13 @@ async function proseDeps() {
 export async function handleFormEffectDeleted(item) {
   if (!isActiveGmClient()) return;
   await onFormEffectDeleted(item, await proseDeps());
+}
+
+/** #1931: module.mjs's `createItem` hook -- falling Unconscious ends a form recorded `endsOnUnconscious` (Fold Form). Active GM only. */
+export async function handleFormConditionCreated(item) {
+  if (!isActiveGmClient()) return;
+  if (item?.type !== "condition" || item?.slug !== "unconscious") return;
+  await onFormConditionCreated(item, await proseDeps());
 }
 
 /** #1214: module.mjs's `deleteItem` hook -- a timed memory marker that ended tells the GM the creature forgets. Active GM only. */
