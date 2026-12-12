@@ -942,7 +942,8 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
     riders.push(`${gain} if it moves ${plan.charge.minFeet}+ ft`);
   }
   if (plan.charge?.extraDamage) riders.push(`+${plan.charge.extraDamage.formula} damage if it moves ${plan.charge.minFeet}+ ft`);
-  if (plan.grabOnHit) riders.push(`grabs the target on a hit until its next turn (Escape DC ${plan.grabOnHit.escapeDc})`);
+  if (plan.grabOnHit?.impaled) riders.push(`impales the target on a hit (it stays Grabbed and is carried along${plan.grabOnHit.escapeDc ? `; Escape DC ${plan.grabOnHit.escapeDc}` : ""}${plan.grabOnHit.criticalRestrainedRounds ? `; Restrained ${plan.grabOnHit.criticalRestrainedRounds} round on a critical hit` : ""})`);
+  else if (plan.grabOnHit) riders.push(`grabs the target on a hit until its next turn (Escape DC ${plan.grabOnHit.escapeDc})`);
   if (plan.pushOnHit) riders.push(`pushes the target ${plan.pushOnHit.feet} ft on a hit`);
   if (plan.strikeDamageBonus) riders.push(`+${plan.strikeDamageBonus.amount} damage on the Strike`);
   if (plan.postHitSave) {

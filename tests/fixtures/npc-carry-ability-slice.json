@@ -6,16 +6,8 @@
    "reason": "damage (Harbor Seal)"
   },
   {
-   "name": "Impaling Charge",
-   "reason": "impale (#1863)"
-  },
-  {
    "name": "Diabolic Impalement",
-   "reason": "impale (#1863)"
-  },
-  {
-   "name": "Tail Impalement",
-   "reason": "impale"
+   "reason": "impale with damage and ongoing damage (#2213)"
   },
   {
    "name": "Electrifying Pierce",
@@ -128,6 +120,10 @@
   {
    "name": "Cage Prey",
    "reason": "caging"
+  },
+  {
+   "name": "Impaling Charge (Karkadann, Narwhal)",
+   "reason": "no impale: bleed (Karkadann), timed grab (#1038 Narwhal)"
   }
  ],
  "entries": [
@@ -998,6 +994,88 @@
      },
      "description": {
       "value": "<p><strong>Requirements</strong> The giant ant army has at least one creature @UUID[Compendium.pf2e.conditionitems.Item.Restrained]</p><hr /><p><strong>Effect</strong> The army Strides up to its Speed, carrying any restrained creatures with it. If the creature is Gargantuan, the giant ant army is @UUID[Compendium.pf2e.conditionitems.Item.Encumbered].</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actors": [
+    "Cuetzmonquali"
+   ],
+   "name": "Impaling Charge",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p>Cuetzmonquali charges forward and attempts to gore a foe. It Strides and attempts a horn Strike. On a hit, the target becomes impaled on one of Cuetzmonquali's horns. The creature becomes @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]. If Cuetzmonquali moves, it brings the grabbed creature along with it. Cuetzmonquali doesn't need to use additional actions to keep the creature grabbed; the creature remains grabbed as long as it's impaled. The grabbed creature can attempt to Escape as normal, but the DC to do so is 40, rather than Cuetzmonquali's Athletics DC. If Cuetzmonquali critically hit the creature to impale it, that creature is @UUID[Compendium.pf2e.conditionitems.Item.Restrained] for 1 round, in addition to being grabbed and impaled as per a success.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actors": [
+    "Horned Archdragon",
+    "Horned Archdragon (Spellcaster)",
+    "Horned Dragon (Adult)",
+    "Horned Dragon (Adult, Spellcaster)",
+    "Horned Dragon (Ancient)",
+    "Horned Dragon (Ancient, Spellcaster)",
+    "Horned Dragon (Young)",
+    "Horned Dragon (Young, Spellcaster)",
+    "Ulugurnix",
+    "Weak Xurgimoth",
+    "Zauglagaul"
+   ],
+   "name": "Impaling Charge",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The dragon doesn't have a creature impaled on their horn</p>\n<hr />\n<p><strong>Effect</strong> The dragon attempts to gore a foe. They Stride, then attempt a horn Strike. On a hit, the target becomes impaled on the dragon's horn. The creature is @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] while on the horn (and can attempt to @UUID[Compendium.pf2e.actionspf2e.Item.Escape] as normal). The dragon doesn't need to use additional actions to keep the impaled creature grabbed. If the dragon moves, they bring the grabbed creature along with them.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "hells-destiny-bestiary",
+   "actors": [
+    "Athervox"
+   ],
+   "name": "Impaling Charge",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> Athervox doesn't have a creature impaled on her horn</p><hr /><p><strong>Effect</strong> Athervox attempts to gore a foe. She Strides, then attempts a horn Strike. On a hit, the target becomes impaled on Athervox's horn. The creature is @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] while on the horn (and can Escape as normal). Athervox doesn't need to use additional actions to keep the impaled creature grabbed. If Athervox moves, she brings the grabbed creature along with her.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actors": [
+    "Pagulin"
+   ],
+   "name": "Tail Impalement",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>A creature hit by a pagulin's tail becomes impaled on one of the tail's spikes. The creature becomes @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]. If the pagulin moves, it brings the grabbed creature along with it. The pagulin doesn't need to use additional actions to keep the creature grabbed; the creature remains grabbed as long as it's impaled. The grabbed creature can attempt to @UUID[Compendium.pf2e.actionspf2e.Item.Escape] as normal. Large and larger creatures are immune to a pagulin's Tail Impalement.</p>"
      }
     }
    }

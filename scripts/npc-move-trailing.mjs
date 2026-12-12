@@ -37,6 +37,7 @@ export async function applyGrabOnHit(combat, combatant, target, outcome, plan, d
   if (!grab) return { grabbed: false, note: null };
   if (!HIT.has(outcome) || !target?.actor || target.isDefeated) return { grabbed: false, note: null };
   const record = deps.recordGrab ?? recordGrab;
+  if (grab.impaled === true) return await applyImpale(combat, combatant, target, outcome, grab, record, deps);
   await target.actor.increaseCondition("grabbed");
   await record(combat, combatant, target, {
     expiresOnGrabberTurn: grab.untilNextTurn === true,
@@ -44,6 +45,37 @@ export async function applyGrabOnHit(combat, combatant, target, outcome, plan, d
   });
   const dc = grab.escapeDc ? ` (Escape DC ${grab.escapeDc})` : "";
   return { grabbed: true, note: `${target.name ?? "target"} is Grabbed until the start of its next turn${dc}` };
+}
+
+/**
+ * #1863: Impaling Charge / Tail Impalement on a hit: the target becomes Grabbed and the grab is
+ * recorded as impaled (no expiry; `grab.escapeDc` when the text fixes one). A critical hit also
+ * makes it Restrained for `grab.criticalRestrainedRounds` rounds where the row says so
+ * (`deps.applyRestrained(target, rounds)`). A target that did not take Grabbed (immune, or the
+ * actor threw) leaves no record. Never throws. Returns `{ grabbed, note }`.
+ */
+export async function applyImpale(combat, combatant, target, outcome, grab, record, deps = {}) {
+  const name = target?.name ?? "target";
+  try {
+    await target.actor.increaseCondition("grabbed");
+    const held = Array.from(target.actor.conditions ?? []).some((c) => c?.slug === "grabbed" || c?.slug === "restrained");
+    if (!held) return { grabbed: false, note: `${name} is immune to Grabbed and is not impaled` };
+    await record(combat, combatant, target, { limb: deps.limb ?? grab.limb ?? null, escapeDc: grab.escapeDc ?? null, impaled: true, single: false });
+  } catch (err) {
+    console.error("pf2e-dungeon-crawl | #1863: impaling failed:", err?.message);
+    return { grabbed: false, note: null };
+  }
+  const parts = [`${name} is impaled and Grabbed`];
+  if (grab.escapeDc) parts.push(`(Escape DC ${grab.escapeDc})`);
+  if (outcome === "criticalSuccess" && grab.criticalRestrainedRounds && typeof deps.applyRestrained === "function") {
+    try {
+      await deps.applyRestrained(target, grab.criticalRestrainedRounds);
+      parts.push(`and Restrained for ${grab.criticalRestrainedRounds} round${grab.criticalRestrainedRounds === 1 ? "" : "s"}`);
+    } catch (err) {
+      console.error("pf2e-dungeon-crawl | #1863: applying Restrained failed:", err?.message);
+    }
+  }
+  return { grabbed: true, note: parts.join(" ") };
 }
 
 /**

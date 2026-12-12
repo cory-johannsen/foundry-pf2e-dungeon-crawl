@@ -41,6 +41,31 @@ function entryProblems(e) {
     p.push(`conditions must be a non-empty list of ${CARRY_CONDITIONS.join("/")}`);
   }
   if (e.dragRider !== undefined) p.push(...dragRiderProblems(e.dragRider, e.kind));
+  if (e.impale !== undefined) p.push(...impaleProblems(e));
+  return p;
+}
+
+export const IMPALE_TRIGGERS = Object.freeze(["action", "strikeHit"]);
+
+/** #1863: validates an entry's `impale` block (Impaling Charge, Tail Impalement). */
+function impaleProblems(e) {
+  const r = e.impale;
+  if (!isObj(r)) return ["impale must be an object"];
+  const p = [];
+  const positive = (v) => v === null || (Number.isInteger(v) && v > 0);
+  if (!IMPALE_TRIGGERS.includes(r.trigger)) p.push(`impale.trigger must be ${IMPALE_TRIGGERS.join("/")}`);
+  if (!positive(r.escapeDC)) p.push("impale.escapeDC must be null or a positive integer");
+  if (!positive(r.criticalRestrainedRounds)) p.push("impale.criticalRestrainedRounds must be null or a positive integer");
+  if (r.trigger === "action" && e.kind !== "action") p.push("impale.trigger action needs kind action");
+  if (r.trigger === "strikeHit" && e.kind !== "passive") p.push("impale.trigger strikeHit needs kind passive");
+  if (r.trigger === "strikeHit") {
+    if (typeof r.strikeLimb !== "string" || !r.strikeLimb) p.push("impale.strikeLimb required for a strikeHit trigger");
+  } else if (r.strikeLimb !== undefined) p.push("impale.strikeLimb is only valid on a strikeHit trigger");
+  if (r.immuneAtSizeOrLarger !== undefined) {
+    if (r.trigger !== "strikeHit") p.push("impale.immuneAtSizeOrLarger is only valid on a strikeHit trigger");
+    else if (!SIZES.includes(r.immuneAtSizeOrLarger)) p.push(`impale.immuneAtSizeOrLarger must be one of ${SIZES.join("/")}`);
+  }
+  if (!Array.isArray(e.conditions) || !e.conditions.includes("grabbed")) p.push("impale needs conditions to include grabbed");
   return p;
 }
 
@@ -164,7 +189,8 @@ export function carryAllowance({ actor, grabRecord, targetActor, mode, table } =
   try {
     if (!grabRecord) return { carry: false, reason: "no grab record" };
     if (!targetActor) return { carry: false, reason: "the grabbed creature is unreadable" };
-    const entries = carryEntries(actor, table);
+    // #1863: an impale row carries only a creature actually impaled by it, never a plain grab.
+    const entries = carryEntries(actor, table).filter((e) => !e.impale || grabRecord.impaled === true);
     if (!entries.length) return { carry: false, reason: "no matching carry ability" };
     const verdicts = entries.map((entry) => judge(entry, { targetActor, mode }));
     const yes = verdicts.filter((v) => v.carry).sort((a, b) => b.speedFraction - a.speedFraction);

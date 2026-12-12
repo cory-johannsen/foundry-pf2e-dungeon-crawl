@@ -54,7 +54,7 @@ describe("data/npc-carry-abilities.json (#1385)", () => {
 
   it("excluded abilities (damage, impale, saves, armies) have no entry", () => {
     const names = new Set(TABLE.map((e) => e.name));
-    for (const n of ["Impaling Charge", "Aquatic Feast", "Punishing Momentum", "Tail Impalement", "Electrifying Pierce", "Lift and Drop"]) expect(names.has(n), n).toBe(false);
+    for (const n of ["Aquatic Feast", "Punishing Momentum", "Electrifying Pierce", "Lift and Drop", "Diabolic Impalement"]) expect(names.has(n), n).toBe(false);
     expect(fixture.excluded.map((x) => x.name)).not.toContain("Rough Rampage");
   });
 
@@ -391,5 +391,86 @@ describe("dragRider block (#1862)", () => {
 
   it("an entry without dragRider is untouched", () => {
     expect(TABLE.filter((e) => e.dragRider).map((e) => e.name)).toEqual(["Rough Rampage"]);
+  });
+});
+
+describe("the impale rows (#1863)", () => {
+  const hashOf = (f) => descriptionHash(f.item.system.description.value);
+  const rowsFor = (name) => TABLE.filter((e) => e.impale && e.name === name);
+  const base = () => structuredClone(TABLE.find((e) => e.impale?.trigger === "action"));
+
+  it("moves the four modelled rows from excluded to entries; Diabolic Impalement and Electrifying Pierce stay excluded", () => {
+    const excluded = fixture.excluded.map((x) => x.name);
+    expect(excluded).not.toContain("Impaling Charge");
+    expect(excluded).not.toContain("Tail Impalement");
+    expect(excluded).toContain("Diabolic Impalement");
+    expect(excluded).toContain("Electrifying Pierce");
+    expect(fixture.entries.filter((f) => f.name === "Impaling Charge").length).toBe(3);
+    expect(fixture.entries.filter((f) => f.name === "Tail Impalement").length).toBe(1);
+  });
+
+  it("the horned dragon row is held by the whole horned family (real 8.7.2 text)", () => {
+    const f = fixture.entries.find((x) => x.name === "Impaling Charge" && x.actors.includes("Horned Dragon (Young)"));
+    expect(f).toBeTruthy();
+    const row = TABLE.find((e) => e.name === "Impaling Charge" && e.descriptionHash === hashOf(f));
+    expect(row).toMatchObject({ kind: "action", mode: "stride", speedFraction: 1, conditions: ["grabbed"], impale: { trigger: "action", escapeDC: null, criticalRestrainedRounds: null } });
+    for (const n of ["Horned Dragon (Adult)", "Horned Dragon (Ancient, Spellcaster)", "Horned Archdragon", "Weak Xurgimoth", "Ulugurnix", "Zauglagaul"]) expect(row.heldBy, n).toContain(n);
+  });
+
+  it("Athervox has her own row, Cuetzmonquali a fixed Escape DC 40 and a 1 round Restrained on a critical", () => {
+    const ath = fixture.entries.find((x) => x.name === "Impaling Charge" && x.actors.includes("Athervox"));
+    expect(TABLE.find((e) => e.name === "Impaling Charge" && e.descriptionHash === hashOf(ath))).toMatchObject({ heldBy: ["Athervox"], impale: { trigger: "action", escapeDC: null } });
+    const cue = fixture.entries.find((x) => x.name === "Impaling Charge" && x.actors.includes("Cuetzmonquali"));
+    expect(TABLE.find((e) => e.name === "Impaling Charge" && e.descriptionHash === hashOf(cue))).toMatchObject({
+      heldBy: ["Cuetzmonquali"], impale: { trigger: "action", escapeDC: 40, criticalRestrainedRounds: 1 },
+      // Restrained for the critical round must not stop it carrying the creature it impaled.
+      conditions: ["grabbed", "restrained"],
+    });
+  });
+
+  it("the Pagulin's Tail Impalement is a passive Strike-hit rider immune at Large and larger", () => {
+    const f = fixture.entries.find((x) => x.name === "Tail Impalement");
+    expect(TABLE.find((e) => e.name === "Tail Impalement" && e.descriptionHash === hashOf(f))).toMatchObject({
+      kind: "passive", heldBy: ["Pagulin"], impale: { trigger: "strikeHit", strikeLimb: "tail", immuneAtSizeOrLarger: "large" },
+    });
+  });
+
+  it("the Karkadann's Impaling Charge (a bleed, no impale) and the narwhal's stay unmodelled", () => {
+    expect(TABLE.filter((e) => e.name === "Impaling Charge").every((e) => e.impale)).toBe(true);
+    for (const a of ["Karkadann", "Narwhal"]) expect(rowsFor("Impaling Charge").some((r) => r.heldBy.includes(a)), a).toBe(false);
+  });
+
+  it("rejects malformed impale blocks naming the field, while the other rows load", () => {
+    const bad = (mutate) => {
+      const row = base();
+      mutate(row);
+      const { entries, problems: probs } = validateCarryTable({ version: 1, entries: [row] });
+      return { entries, probs: probs.join("\n") };
+    };
+    const cases = [
+      [(r) => { r.impale.escapeDC = 0; }, "impale.escapeDC"],
+      [(r) => { r.impale.escapeDC = 4.5; }, "impale.escapeDC"],
+      [(r) => { r.impale.criticalRestrainedRounds = -1; }, "impale.criticalRestrainedRounds"],
+      [(r) => { r.impale.trigger = "sometimes"; }, "impale.trigger"],
+      [(r) => { r.impale.strikeLimb = "tail"; }, "impale.strikeLimb"],
+      [(r) => { r.impale.immuneAtSizeOrLarger = "large"; }, "impale.immuneAtSizeOrLarger"],
+      [(r) => { r.conditions = ["restrained"]; }, "impale"],
+      [(r) => { r.kind = "passive"; }, "impale.trigger"],
+      [(r) => { r.impale = "yes"; }, "impale"],
+    ];
+    for (const [mutate, field] of cases) {
+      const out = bad(mutate);
+      expect(out.entries).toEqual([]);
+      expect(out.probs, field).toContain(field);
+    }
+    const tail = structuredClone(TABLE.find((e) => e.impale?.trigger === "strikeHit"));
+    delete tail.impale.strikeLimb;
+    expect(validateCarryTable({ version: 1, entries: [tail] }).problems.join()).toContain("impale.strikeLimb");
+    const tail2 = structuredClone(TABLE.find((e) => e.impale?.trigger === "strikeHit"));
+    tail2.impale.immuneAtSizeOrLarger = "enormous";
+    expect(validateCarryTable({ version: 1, entries: [tail2] }).problems.join()).toContain("impale.immuneAtSizeOrLarger");
+    tail2.impale.immuneAtSizeOrLarger = "large";
+    tail2.kind = "action";
+    expect(validateCarryTable({ version: 1, entries: [tail2] }).problems.join()).toContain("impale.trigger");
   });
 });

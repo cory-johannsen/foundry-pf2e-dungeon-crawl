@@ -46,6 +46,8 @@
  */
 import { forcesWriteValue } from "./force-hostility.mjs";
 import { conditionValueOf, clumsyToRemove } from "./npc-carry-rider.mjs";
+import { carryEntries } from "./npc-carry.mjs"; // #1863
+import { sizeRank, actorSizeOf } from "./area-move.mjs"; // #1863
 
 const CRIT_SPEC_NOTE_TITLE = "PF2E.Actor.Creature.CriticalSpecialization";
 
@@ -298,6 +300,52 @@ export async function resolveGrabRider(combatant, target, strike, outcome, comba
   });
 }
 
+/**
+ * #1863: the Pagulin's Tail Impalement, a passive Strike rider ("A creature hit by a pagulin's tail
+ * becomes impaled ... The creature becomes Grabbed ... Large and larger creatures are immune").
+ * Hook point: both Strike resolvers in dungeon-combat.mjs (`rollAndApplyStrike`,
+ * `rollAndApplyStrikeAtVariant`) call `resolveTailImpalement` right after `resolveGrabRider`, with the
+ * attacker, target, Strike and the final outcome. Runs only for a hit by the Strike whose slug or
+ * label equals the reviewed row's `strikeLimb`, on a row the attacker holds with an unchanged text
+ * (`carryEntries`), while no creature is impaled, and on a target whose size is readable and below
+ * `immuneAtSizeOrLarger`. Never throws. Returns `{ impaled, note }`.
+ */
+export async function applyTailImpale({ combat, attacker, target, strike, outcome, table } = {}) {
+  const none = { impaled: false, note: null };
+  try {
+    if (outcome !== "success" && outcome !== "criticalSuccess") return none;
+    if (!combat || !attacker?.id || !target?.id || !target.actor || target.isDefeated) return none;
+    const limb = String(strike?.item?.slug ?? strike?.slug ?? strike?.label ?? "").toLowerCase();
+    const entry = carryEntries(attacker.actor, table).find((e) => e.impale?.trigger === "strikeHit" && e.impale.strikeLimb === limb);
+    if (!entry) return none;
+    if (carrierHasImpaled(combat, attacker.id)) return none;
+    const size = actorSizeOf(target.actor);
+    if (size === null) return none; // fail closed: an unreadable size cannot be shown to be below the immunity
+    const immuneAt = entry.impale.immuneAtSizeOrLarger;
+    if (immuneAt && sizeRank(size) >= sizeRank(immuneAt)) return none;
+    await target.actor.increaseCondition("grabbed");
+    if (!actorHasAnyCondition(target.actor, GRAB_CONDITION_SLUGS)) return none; // immune: no half record
+    await recordGrab(combat, attacker, target, { limb, escapeDc: entry.impale.escapeDC ?? null, impaled: true, single: false });
+    return { impaled: true, note: `${target.name ?? "target"} is impaled on ${attacker.name ?? "the attacker"}'s ${limb} and Grabbed` };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1863: tail impalement failed:`, err?.message ?? err);
+    return none;
+  }
+}
+
+/** #1863: the post-hit call (see applyTailImpale): impales, then whispers the GM the result. Never throws. */
+export async function resolveTailImpalement(combatant, target, strike, outcome, combat, table) {
+  const result = await applyTailImpale({ combat, attacker: combatant, target, strike, outcome, table });
+  if (result.note) {
+    try {
+      await whisperGm(`<p><strong>Tail Impalement (${escapeHtml(combatant?.name ?? "Attacker")}):</strong> ${escapeHtml(result.note)}; it is carried along when the attacker moves and escapes as normal.</p>`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1863: posting the impalement note failed:`, err?.message ?? err);
+    }
+  }
+  return result;
+}
+
 // --- #933: grab-state tracking ------------------------------------------
 
 const GRABS_FLAG = "grabs";
@@ -362,10 +410,12 @@ function withEntries(grabs, grabberId, entries) {
  * list of targets; `single` (the default) keeps today's one-creature rule (a
  * different target replaces the record), `single: false` adds an entry (or
  * refreshes the matching one). On the Combat document so it ends with the fight. `limb` is the body part the grab was made
- * with (the Grab rider's Strike), or null (the Grapple action).
+ * with (the Grab rider's Strike), or null (the Grapple action). #1863: `impaled`
+ * marks an Impaling Charge / Tail Impalement grab: it has no expiry, may carry its own `escapeDc`
+ * (Cuetzmonquali's 40; none means the grabber's Athletics DC), and a re-record of the same target keeps both.
  */
-export async function recordGrab(combat, grabber, target, { limb = null, expiresOnGrabberTurn = false, escapeDc = null, single = true } = {}) {
-  await storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, escapeDc, single });
+export async function recordGrab(combat, grabber, target, { limb = null, expiresOnGrabberTurn = false, escapeDc = null, single = true, impaled = false } = {}) {
+  await storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, escapeDc, single, impaled });
   if (!combat || !grabber?.id || !target?.id) return;
   // #1030: observers (Liberating Step's grab trigger) run once the record is
   // stored, each isolated; they never change this function's result.
@@ -394,7 +444,7 @@ export function onGrabRecorded(fn) {
   };
 }
 
-async function storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, escapeDc, single = true }) {
+async function storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, escapeDc, single = true, impaled = false }) {
   if (!combat || !grabber?.id || !target?.id) return;
   const grabs = readGrabs(combat);
   const entries = grabEntriesOf(combat, grabber.id);
@@ -402,15 +452,21 @@ async function storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, 
   // Charge) keeps its expiry when the same grabber re-records it on the same
   // target ("can't Grapple to extend the duration of this grab").
   const previous = entries.find((e) => e.targetId === target.id);
-  const keepsExpiry = previous?.expiresOnGrabberTurn === true;
+  const keepsExpiry = previous?.expiresOnGrabberTurn === true && !impaled; // #1863: an explicit impale replaces a timed grab
   // #1385: a re-Grab of the creature already being carried keeps its carry block.
   const keepsCarry = previous?.carry;
+  // #1863: an impaled grab (no expiry) keeps its flag and Escape DC through a re-record of the same target.
+  const keepsImpaled = previous?.impaled === true && !expiresOnGrabberTurn;
+  const impaledDc = keepsImpaled ? previous.escapeDc : escapeDc;
   const entry = {
     targetId: target.id,
     targetActorUuid: target.actor?.uuid ?? null,
     limb: limb ? String(limb).toLowerCase() : null,
     round: keepsExpiry ? (previous.round ?? 0) : (combat.round ?? 0),
     ...(expiresOnGrabberTurn || keepsExpiry ? { expiresOnGrabberTurn: true, escapeDc: keepsExpiry ? previous.escapeDc ?? null : escapeDc } : {}),
+    ...((impaled || keepsImpaled) && !(expiresOnGrabberTurn || keepsExpiry)
+      ? { impaled: true, ...(Number.isFinite(impaledDc) && impaledDc > 0 ? { escapeDc: impaledDc } : {}) }
+      : {}),
     ...(keepsCarry ? { carry: previous.carry } : {}),
   };
   let next;
@@ -426,6 +482,29 @@ async function storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, 
   }
   next = previous ? entries.map((e) => (e === previous ? entry : e)) : [...entries, entry];
   await writeGrabs(combat, withEntries(grabs, grabber.id, next));
+}
+
+/** #1863: whether a grab entry is an impaling one (Impaling Charge, Tail Impalement). */
+export function isImpaled(record) {
+  return record?.impaled === true;
+}
+
+/**
+ * #1863: whether `carrierId` really has a creature impaled right now: an `impaled` entry whose target is
+ * in the combat, alive and still Grabbed/Restrained (a stale entry a cleanup path missed never blocks a new
+ * impale). The "doesn't have a creature impaled" gate of Impaling Charge. Pure; never throws.
+ */
+export function carrierHasImpaled(combat, carrierId) {
+  try {
+    const combatants = Array.from(combat?.combatants ?? []);
+    return grabEntriesOf(combat, carrierId).some((entry) => {
+      if (!isImpaled(entry)) return false;
+      const target = combatants.find((c) => c.id === entry.targetId);
+      return !!target && !target.isDefeated && !!target.actor && actorHasAnyCondition(target.actor, GRAB_CONDITION_SLUGS);
+    });
+  } catch {
+    return false;
+  }
 }
 
 /**
