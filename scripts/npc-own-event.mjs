@@ -93,7 +93,7 @@ export function ownEventGatesPass(entry, trigger, ctx) {
   if (trigger === "ownStrikeHit") {
     if (!isHit(ctx?.outcome) || !(ctx?.damaged > 0)) return false;
     if (when.offGuardTarget && ctx.offGuardBefore !== true) return false;
-  } else if (trigger === "ownDamageDealt") {
+  } else if (trigger === "ownDamageDealt" || trigger === "nearbyPersistentBleed") { // #2088: the bleeding creature is the target
     if (!(ctx?.damaged > 0)) return false;
     if (when.damageType && !(ctx.damageTypes ?? []).includes(when.damageType)) return false;
     if (when.withinFeet !== undefined && !(Number.isFinite(ctx.distanceFeet) && ctx.distanceFeet <= when.withinFeet)) return false;

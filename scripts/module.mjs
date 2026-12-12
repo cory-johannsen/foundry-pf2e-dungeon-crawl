@@ -136,6 +136,7 @@ import {
   handleAttackRollForOtherReactions,
   handleSkillCheckForReactions,
   handleManualStrikeDamage,
+  handlePersistentBleedForBloodletting,
   handleAttackRollForReactions,
   handleSaveRollForReactions,
   handleConditionCreatedForReactions,
@@ -1486,6 +1487,8 @@ Hooks.on("moveToken", (tokenDoc, movement) => handleTokenMoveForReactions(tokenD
  * roll's own already-correct target, instead of relying on PF2e's own
  * manual "Apply Damage" button (which resolves from live selection state). */
 Hooks.on("createChatMessage", handleManualStrikeDamage);
+// #2088: a persistent bleed tick next to Father Skinsaw gives him Bloodletting (active GM only).
+Hooks.on("createChatMessage", handlePersistentBleedForBloodletting);
 // #1763: a wounded creature (Surgical Rend) takes +1d6 precision from any Strike that hits it.
 Hooks.on("createChatMessage", handleDamageRollForWound);
 

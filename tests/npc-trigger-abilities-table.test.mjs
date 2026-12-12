@@ -10,7 +10,9 @@ const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.u
 const slice = load("tests/fixtures/npc-trigger-slice.json");
 const raw = load("data/npc-trigger-abilities.json");
 const schema = load("data/schema/npc-trigger-abilities.schema.json");
-const { entries, problems } = validateTriggerTable(raw);
+const { entries: allEntries, problems } = validateTriggerTable(raw);
+// #2088: Bloodletting (nearbyPersistentBleed) is pinned in tests/npc-trigger-abilities-bloodletting.test.mjs, not by this slice.
+const entries = allEntries.filter((e) => e.trigger !== "nearbyPersistentBleed");
 
 const textOf = (f) => f.item.system.description.value;
 const itemOf = (f, desc = textOf(f)) => ({ name: f.name, system: { description: { value: desc } } });
@@ -38,7 +40,7 @@ describe("the shipped table", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
     expect(problems).toEqual([]);
-    expect(entries).toHaveLength(raw.entries.length);
+    expect(allEntries).toHaveLength(raw.entries.length);
   });
   it("has the six plan keys, unique, with a reviewer and a matching fixture", () => {
     expect(entries.map((e) => e.key)).toEqual([

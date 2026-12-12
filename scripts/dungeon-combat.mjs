@@ -76,7 +76,7 @@ import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
-import { loadTriggerTable, getTriggerTable, matchTriggerEntry, takeDamageSource, clearDamageSources, neverFallOffer, useNeverFall, splitFreeOptions, executeTriggerAbility, presetChoices } from "./npc-trigger-abilities.mjs"; // #1699, #1759
+import { loadTriggerTable, getTriggerTable, matchTriggerEntry, persistentBleedFrom, takeDamageSource, clearDamageSources, neverFallOffer, useNeverFall, splitFreeOptions, executeTriggerAbility, presetChoices } from "./npc-trigger-abilities.mjs"; // #1699, #1759
 import { emitOwnEvent, chooseOneStrikeGatesPass, beginOwnDamage, applyTrackedDamage, finishOwnDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll, attackSawOffGuard, noteStrikeOffGuard, annotateStrikeRecords } from "./npc-own-event.mjs"; // #1699, #1701
 import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
 import { loadPossessionTable, matchPossessionEntry, hostSpaceOrigin } from "./npc-fungal-possession.mjs"; // #1702
@@ -13132,6 +13132,29 @@ const ownEventDeps = () => ({
   distanceFeet: (combat, a, b) => pf2eDistanceFeet(a.token, b.token, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5),
   ...(ownEventDepsOverride ?? {}),
 });
+
+/**
+ * #2088: createChatMessage (active GM only): a persistent bleed tick makes every creature within reach of the bleeding
+ * one a reactor for `nearbyPersistentBleed` (Bloodletting). The bleeding creature's own ability does not fire (it is
+ * not adjacent to itself); reach and the once-per-round frequency are the table entry's and the executor's checks.
+ */
+export async function handlePersistentBleedForBloodletting(message) {
+  try {
+    if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
+    const bleed = persistentBleedFrom(message);
+    if (!bleed) return;
+    const combat = game.combats.contents.find((c) => (!bleed.sceneId || c.scene?.id === bleed.sceneId) && isModuleCombat(c));
+    const damaged = combat?.combatants.find((c) => (bleed.targetTokenId && c.tokenId === bleed.targetTokenId) || (!bleed.targetTokenId && c.actorId === bleed.targetActorId));
+    if (!damaged?.token) return;
+    const ctx = { target: damaged, damageTypes: ["bleed"], damaged: bleed.amount };
+    for (const reactor of combat.combatants) {
+      if (reactor.id === damaged.id) continue;
+      await emitOwnEvent(combat, reactor, "nearbyPersistentBleed", ctx, ownEventDeps());
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2088: persistent bleed reactions failed:`, err?.message ?? err);
+  }
+}
 
 /** #1699: `ownSpellCast`, once per cast, right after the spell is cast. */
 async function emitOwnSpellCast(combatant, { divineSlot = false } = {}) {

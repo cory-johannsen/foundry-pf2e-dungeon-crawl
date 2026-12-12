@@ -13,10 +13,10 @@ import { selectChoice } from "./feat-effect-choices.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-/** The triggers a table entry may name (the first two exist in npc-reactions.mjs, the rest are #1699's emitters). */
-export const TRIGGERS = Object.freeze(["reducedToZero", "died", "ownStrikeHit", "ownSpellCast", "ownDamageDealt"]);
+/** The triggers a table entry may name (the first two exist in npc-reactions.mjs, the rest are #1699's emitters; `nearbyPersistentBleed` is #2088's: another creature within reach took persistent bleed damage). */
+export const TRIGGERS = Object.freeze(["reducedToZero", "died", "ownStrikeHit", "ownSpellCast", "ownDamageDealt", "nearbyPersistentBleed"]);
 
-/** Items deliberately never offered, with why. Warning Hoot, Read the Cards, Blood Soak, Bloodletting, Unleash Psyche, Debilitating Strike and Precise Debilitations belong to other tickets. */
+/** Items deliberately never offered, with why. Warning Hoot, Read the Cards, Unleash Psyche, Debilitating Strike and Precise Debilitations belong to other tickets. */
 export const LEFT_OUT = Object.freeze([
   { name: "Recovery", reason: "the Spiral Seal is a hazard, not a creature combatant, so the reaction framework never reacts for it, and its data has no broken threshold field to test 'above its Broken Threshold' against" },
   { name: "Absorb Sin", reason: "it needs a creature the atrixyl can smell with its true sin scent, and the item leaves which creatures are sinful to the GM; evaluating it would mean inventing a sin test" },
@@ -430,7 +430,46 @@ export async function executeCurseOnDamage(args, deps) {
   });
 }
 
+/**
+ * #2088: persistent bleed damage in a chat message, or null. The pf2e system posts a persistent-damage tick at the end
+ * of the afflicted creature's turn as `DamageRoll#toMessage` of a roll built with `evaluatePersistent: true` and the
+ * flavor `[persistent,<type>]` (ConditionPF2e#onEndTurn), so the roll's `options.evaluatePersistent` marks a tick (a
+ * direct `[bleed]` damage roll never carries it) and an instance's `persistent` and `type` give the damage type. The
+ * speaker is the afflicted creature. Pure.
+ */
+export function persistentBleedFrom(message) {
+  try {
+    const roll = message?.rolls?.[0];
+    if (roll?.options?.evaluatePersistent !== true) return null;
+    const bleed = (roll.instances ?? []).filter((i) => i?.persistent === true && i.type === "bleed");
+    const amount = bleed.reduce((sum, i) => sum + (Number(i.total) || 0), 0);
+    const speaker = message.speaker ?? {};
+    if (!bleed.length || !(amount > 0) || (!speaker.actor && !speaker.token)) return null;
+    return { targetActorId: speaker.actor ?? null, targetTokenId: speaker.token ?? null, sceneId: speaker.scene ?? null, amount };
+  } catch {
+    return null;
+  }
+}
+
+/** Bloodletting (Father Skinsaw): a creature within 5 feet took persistent bleed damage, so the reactor gains the entry's linked effect (40 temporary HP, 1 minute), once per round by the item's own frequency. The temporary HP never lower a larger existing amount. */
+export async function executeNearbyBleedEffect(args, deps) {
+  const { combat, reactor, target, item, entry } = args;
+  if (!live(reactor) || !target || target.id === reactor.id || frequencySpent(item, entry)) return NOT_PERFORMED;
+  const within = entry.when?.withinFeet;
+  if (within !== undefined && !(deps.distanceFeet(combat, reactor, target) <= within)) return NOT_PERFORMED;
+  const before = reactor.actor.system?.attributes?.hp?.temp ?? 0;
+  if (!(await giveEffect(args, deps, entry.effects[0], reactor))) return NOT_PERFORMED;
+  // The system's TempHP rule only raises temporary HP; restore the larger of the two if anything lowered it.
+  try {
+    await deps.grantTempHp(reactor.actor, Math.max(before, entry.tempHp));
+  } catch (err) { // the effect is already on: spend the use rather than leave a free repeat
+    console.error(`${MOD} | #2088: ${item.name}'s temporary HP check failed:`, err?.message ?? err);
+  }
+  return finish(args, deps, { text: `gains ${entry.tempHp} temporary HP for 1 minute as ${nameOf(target)} bleeds` });
+}
+
 const EXECUTORS = {
+  nearbyBleedEffect: executeNearbyBleedEffect,
   healOnKill: executeHealOnKill,
   killAura: executeKillAura,
   ownStrikeEffect: executeOwnStrikeEffect,
