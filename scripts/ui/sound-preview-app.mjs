@@ -1,6 +1,6 @@
 import { soundPreviewEntries, getSoundOverrides } from "../dungeon-sound.mjs";
 import { playSound } from "../audio.mjs";
-import { SLOT_DEFAULTS, SHORTLIST, MAX_POOL_SIZE, isAllowedSoundPath, validateOverrides } from "../sound-slots.mjs";
+import { SLOT_DEFAULTS, SHORTLIST, MAX_POOL_SIZE, isAllowedSoundPath, shortlistFileMatches, validateOverrides } from "../sound-slots.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -104,7 +104,8 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
       soundPreviewEntries().map(async (entry) => {
         const folders = SHORTLIST[entry.key] ?? [];
         const browsed = await Promise.all(folders.map((f) => this.#browseFolder(f)));
-        const candidates = browsed.flatMap((b) => b.files).map((path) => ({ path, name: fileName(path) }));
+        // #2326/#2238: bundle files are listed only when their name fits the slot (PSFX candidates pass unfiltered).
+        const candidates = browsed.flatMap((b) => b.files).filter((p) => shortlistFileMatches(entry.key, p)).map((path) => ({ path, name: fileName(path) }));
         const defaults = SLOT_DEFAULTS[entry.key] ?? [entry.path];
         const pool = overrides[entry.key] ?? defaults;
         return {

@@ -115,10 +115,8 @@ export const SHORTLIST = (() => {
       "modules/gAudioBundle-3/src/Monsters",
       "modules/gAudioBundle-2/src/Creatures Zone",
       "modules/gAudioBundle-1/src/6monsters",
-      "modules/gAudioBundle-1/src/Bodyfall",
       "modules/gAudioBundle-4/src/Scream",
     ],
-    strikeCriticalHit: ["modules/gAudioBundle-2/src/Gore"],
     heal: psfx("1st-level-spells/cure-wounds"),
   };
   for (const t of SPELL_DAMAGE_TYPES) {
@@ -127,6 +125,101 @@ export const SHORTLIST = (() => {
   }
   return out;
 })();
+
+/**
+ * #2326/#2238: bundle FILE names carry the meaning (Troll_Monster_Death_01), so a bundle folder
+ * contributes only the files whose name matches the slot's pattern. Matched against the decoded
+ * base name without extension, with `_`, `-`, `.` and spaces all folded to one space, case-insensitive.
+ * A bundle file under a slot with no pattern never matches (closed world); PSFX candidates are unfiltered.
+ */
+export const SHORTLIST_NAME_PATTERNS = {
+  creatureDeath: /\b(death|die|dies|dying|dead|kill|killed|slain)\b/i,
+  strikeCriticalHit: /\b(wounds?|stabs?|slash|chops?|smash|rip|crush|attack|disembowel|shovel|heavy huge)\b/i,
+  strikeHitBludgeoning: /\b(punch(?! blocked)|slap|slam|smack|headbutt|thud|bat)\b/i,
+  strikeHitPiercing: /\bstabs?\b/i,
+  strikeHitSlashing: /\b(chops?|slash\w*)\b/i,
+  strikeHitCrossbow: /\b(windup|lever)\b/i,
+  strikeHitThrown: /\b(passby|by|doppler|rod|pole|torch|airy)\b/i,
+  strikeMiss: /\b(swipes?|swings?|swoosh|whip|rope|cloth|fabric|knife|airy)\b/i,
+  strikeBlocked: /\b(parry|blocked|plate|chainmail|metal impact|bang)\b/i,
+  spellHit: /\b(spell|sorcery|cast|surge|blast|arcane|barrier|force field)\b/i,
+  spellMiss: /\bwhoosh\b/i,
+  doorOpen: /^(?!.*\b(close|lock|knob|microwave|fridge|impact|trailer)\b).*\b(doors?)\b.*\b(open|creaks?|creaking|squeaks?)\b/i,
+  doorLock: /\b(lock\w*|latch\w*|bolt|keys?)\b/i,
+  doorUnlock: /\b(unlock\w*|opening|release|knob|scratch|click)\b/i,
+};
+const FIRE = /\b(fire (spell|impacts|swooshes|winds)|ignition|burst|explosion)\b/i;
+const COLD = /\b(ice (spell|whoosh|hit|impact|smash)\w*|freeze|shatter|iceberg|icicle)\b/i;
+const ELECTRICITY = /\b(electric\w*|arcs?|shock|sparks?)\b/i;
+const ACID = /\b(acid|sizzle|splat|bubbles?)\b/i;
+const FORCE = /\b(force field|barrier|impact boom|arcane|blast (energy|tonal))\b/i;
+const SONIC = /\b(impact boom|blast tonal|dramatic|ruin|angry)\b/i;
+const MENTAL = /\b(distortion|interference|drone|whisper|ethereal|ghosts (spell|tremor)|aura)\b/i;
+const VOID = /\b(dark|necromancer|hell|corpse\w*|ghosts (atmosphere|pass by|tremor))\b/i;
+const VITALITY = /\b(buff|organic)\b/i;
+for (const [t, re] of Object.entries({ fire: FIRE, cold: COLD, electricity: ELECTRICITY, acid: ACID, force: FORCE, sonic: SONIC, mental: MENTAL, void: VOID, vitality: VITALITY })) {
+  SHORTLIST_NAME_PATTERNS[`spellHit${cap(t)}`] = re;
+  SHORTLIST_NAME_PATTERNS[`spellMiss${cap(t)}`] = re;
+}
+
+const MAGIC = "3/src/Magic Spells, Buffs And Attacks";
+/** Bundle folders per slot as `<N>/src/<Library>`; every folder here contributes at least one file under its slot's pattern (tested against the install). */
+const BUNDLE_FOLDERS = (() => {
+  const elem = {
+    spellHitFire: ["2/src/Fire", "2/src/Explosion Sound Pack", MAGIC],
+    spellHitCold: ["2/src/Ice", "2/src/Elements Ice", "2/src/Elements Glacier Ice", "2/src/Elements Ice And Snow", MAGIC],
+    spellHitElectricity: ["2/src/Electricity High Voltage", "2/src/Electric Magnetic", "4/src/Sorcery", MAGIC],
+    spellHitAcid: ["2/src/Elemental", "2/src/Hydrology Bubbles And Splashes", "4/src/Sorcery"],
+    spellHitForce: ["2/src/Energy", "3/src/Power Accents", "2/src/Impacts", MAGIC],
+    spellHitSonic: ["2/src/Impacts", "3/src/Power Accents", "4/src/Trailer Hits And Impacts"],
+    spellHitMental: ["3/src/Mental Strain", "2/src/Ghosts", "2/src/Ethereal Breaths"],
+    spellHitVoid: [MAGIC, "4/src/Sorcery", "1/src/Breathing In Hell", "2/src/Ghosts", "2/src/Dark Materials"],
+    spellHitVitality: [MAGIC, "3/src/Organic Lifeform Textures"],
+  };
+  const out = {
+    strikeCriticalHit: ["2/src/Gore", "1/src/Bloodbath", "4/src/Trailer Hits And Impacts", "3/src/Punch Sound Pack"],
+    strikeHitBludgeoning: ["3/src/Punch Sound Pack", "2/src/Hand To Hand Combat Body Hits and Vocal Excursions", "3/src/Melee", "2/src/Impacts"],
+    strikeHitPiercing: ["1/src/Bloodbath", "2/src/Dark Materials"],
+    strikeHitSlashing: ["1/src/Bloodbath"],
+    strikeHitCrossbow: ["3/src/Mechanism"],
+    strikeHitThrown: ["4/src/Whooshes", "1/src/Airy Whooshes", "3/src/Power Accents"],
+    strikeMiss: ["4/src/Whooshes", "1/src/Airy Whooshes", "3/src/Melee"],
+    strikeBlocked: ["3/src/Medieval Armor And Impacts", "3/src/Punch Sound Pack", "2/src/Heavy Metal Impact Sound Effects"],
+    spellHit: [MAGIC, "4/src/Sorcery", "2/src/Elemental", "2/src/Energy"],
+    spellMiss: ["3/src/Power Accents", "1/src/Airy Whooshes"],
+    doorOpen: ["2/src/Doors", "2/src/Creepy Door", "4/src/Squeaks And Creaks"],
+    doorLock: ["2/src/Doors", "3/src/Locks And Keys", "3/src/Latchlocker", "4/src/Tools And Wood"],
+    doorUnlock: ["3/src/Locks And Keys", "3/src/Latchlocker", "2/src/Doors"],
+  };
+  for (const [k, v] of Object.entries(elem)) {
+    out[k] = v;
+    out[k.replace("spellHit", "spellMiss")] = v;
+  }
+  return out;
+})();
+
+// #2238: append the Game Audio Bundle folders (on-disk names, spaces and commas as is) to each slot's
+// PSFX folders; SHORTLIST_NAME_PATTERNS filters their files. PSFX entries are unchanged. Slots with no
+// good bundle candidates (bow, critical miss, poison, heal) get none; creatureDeath's folders are above.
+for (const [slot, folders] of Object.entries(BUNDLE_FOLDERS)) {
+  SHORTLIST[slot] = [...(SHORTLIST[slot] ?? []), ...folders.map((f) => `modules/gAudioBundle-${f}`)];
+}
+
+const BUNDLE_SEP = /[\s_.-]+/g;
+const BUNDLE_PREFIX = "modules/gAudioBundle-";
+/** Whether a candidate file path should be listed for `slotKey`: non-bundle paths always; bundle files only when their name matches the slot's pattern. */
+export function shortlistFileMatches(slotKey, path) {
+  if (typeof path !== "string" || !path.startsWith(BUNDLE_PREFIX)) return true;
+  const re = SHORTLIST_NAME_PATTERNS[slotKey];
+  if (!re) return false;
+  let name = path.split("/").pop() ?? "";
+  try {
+    name = decodeURIComponent(name);
+  } catch {
+    /* keep the raw name when it is not valid percent-encoding */
+  }
+  return re.test(name.replace(AUDIO_EXT, "").replace(BUNDLE_SEP, " ").trim());
+}
 
 /**
  * Raw setting value -> { overrides: { slot: [path, ...] }, problems }. Unknown
