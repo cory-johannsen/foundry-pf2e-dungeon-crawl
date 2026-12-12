@@ -54,7 +54,8 @@ describe("kineticRequiresHold", () => {
   });
   it("parseStateRequirement reads the one closed Requirements phrase", () => {
     expect(parseStateRequirement("Your kinetic aura is active.")).toEqual([{ type: "auraActive" }]);
-    expect(parseStateRequirement("Your kinetic gate is deactivated.")).toBeNull();
+    expect(parseStateRequirement("Your kinetic gate is deactivated.")).toEqual([{ type: "gateDeactivated" }]); // #1857
+    expect(parseStateRequirement("Your kinetic gate is open.")).toBeNull();
   });
 });
 
@@ -97,11 +98,11 @@ beforeEach(() => reviewed());
 afterEach(() => { FEAT_ALLOWLIST.kineticist.delete(FIXTURE); delete FEAT_STATE_META[FIXTURE]; });
 
 describe("FEAT_STATE_META and explainTargetedFeat (#1120)", () => {
-  it("ships only the approved Dizzying Spell and Reach Spell (#1856): no real impulse is approved", async () => {
+  it("ships only the approved Dizzying Spell, Reach Spell (#1856) and Elemental Transformation (#1857): no kinetic impulse is approved", async () => {
     delete FEAT_STATE_META[FIXTURE];
     FEAT_ALLOWLIST.kineticist.delete(FIXTURE);
-    expect(Object.keys(FEAT_STATE_META)).toEqual(["dizzying-spell", "reach-spell"]);
-    expect([...FEAT_ALLOWLIST.kineticist]).toEqual([]);
+    expect(Object.keys(FEAT_STATE_META)).toEqual(["elemental-transformation", "dizzying-spell", "reach-spell"]);
+    expect([...FEAT_ALLOWLIST.kineticist]).toEqual(["elemental-transformation"]);
     expect([...FEAT_ALLOWLIST.caster]).toEqual(["dizzying-spell", "reach-spell"]);
   });
   it("an allowlisted impulse with reviewed state metadata parses, carrying `requires`", () => {

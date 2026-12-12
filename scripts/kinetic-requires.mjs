@@ -5,6 +5,7 @@
  * predicates a kineticist impulse's gating reduces to:
  *
  *   { type: "auraActive" }                 the kinetic aura is up
+ *   { type: "gateDeactivated" }           #1857: the kinetic gate is deactivated (the aura is off)
  *   { type: "elementIs", element }         `element` is one of the actor's kinetic elements
  *   { type: "usesElement", element }       as elementIs, and (when the aura carries a
  *                                          single element) the aura's element matches
@@ -21,7 +22,7 @@
  */
 
 export const KINETIC_ELEMENTS = Object.freeze(["air", "earth", "fire", "metal", "water", "wood"]);
-export const KINETIC_PREDICATE_TYPES = Object.freeze(["auraActive", "elementIs", "usesElement", "junctionAvailable", "gateDepthAtLeast"]);
+export const KINETIC_PREDICATE_TYPES = Object.freeze(["auraActive", "gateDeactivated", "elementIs", "usesElement", "junctionAvailable", "gateDepthAtLeast"]);
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
@@ -38,7 +39,10 @@ export function validateKineticRequires(requires) {
 
 /** Closed Requirements phrases that reduce to predicates (the plain text of
  * a Requirements block, trailing period optional). */
-const STATE_REQUIREMENT_PHRASES = [[/^your kinetic aura is (?:currently )?active\.?$/i, [{ type: "auraActive" }]]];
+const STATE_REQUIREMENT_PHRASES = [
+  [/^your kinetic aura is (?:currently )?active\.?$/i, [{ type: "auraActive" }]],
+  [/^your kinetic gate is deactivated\.?$/i, [{ type: "gateDeactivated" }]],
+];
 
 /** Anything naming the kinetic aura, a junction or the gate -- the #999 text
  * the closed predicates must fully account for. */
@@ -67,6 +71,8 @@ export function kineticRequiresHold(requires, { state, actionCost = null, impuls
       switch (p?.type) {
         case "auraActive":
           return state.auraActive === true;
+        case "gateDeactivated":
+          return state.auraActive === false;
         case "elementIs":
           return state.elements.includes(p.element);
         case "usesElement":

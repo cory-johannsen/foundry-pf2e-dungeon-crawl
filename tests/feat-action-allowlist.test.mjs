@@ -110,12 +110,12 @@ describe("state metadata (#1120)", () => {
     return { type: "feat", slug: sys.slug ?? "reach-spell", name: doc.name, system: { actionType: sys.actionType, actions: sys.actions, traits: { value: sys.traits.value }, frequency: sys.frequency ?? null, selfEffect: null, description: { value: over.description ?? sys.description.value } } };
   };
 
-  it("ships the owner-approved Dizzying Spell (#1120) and Reach Spell (#1856): no kinetic impulse, nothing else", () => {
-    expect(Object.keys(FEAT_STATE_META).sort()).toEqual(["dizzying-spell", "reach-spell"]);
+  it("ships the owner-approved Dizzying Spell (#1120), Reach Spell (#1856) and Elemental Transformation (#1857): no kinetic impulse, nothing else", () => {
+    expect(Object.keys(FEAT_STATE_META).sort()).toEqual(["dizzying-spell", "elemental-transformation", "reach-spell"]);
     expect(FEAT_STATE_META["dizzying-spell"]).toEqual({ modification: DIZZYING });
     expect(FEAT_STATE_META["reach-spell"]).toEqual({ modification: REACH });
     expect(featStateMeta("reach-spell")).toEqual({ modification: REACH });
-    expect(FEAT_ALLOWLIST.kineticist.size).toBe(0);
+    expect([...FEAT_ALLOWLIST.kineticist]).toEqual(["elemental-transformation"]); // #1857: the one modelled kineticist feat, not an impulse
     expect([...FEAT_ALLOWLIST.caster].sort()).toEqual(["dizzying-spell", "reach-spell"]);
   });
   it("the real Dizzying Spell text from the pf2e pack parses to the spellshape descriptor", () => {

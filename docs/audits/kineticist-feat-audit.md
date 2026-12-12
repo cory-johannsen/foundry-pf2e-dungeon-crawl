@@ -2,9 +2,15 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "kineticist" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: unsupported: 77, noMechanicalOutcome: 5, impulse-state: 14
+Counts: parses-with-state: 1, unsupported: 77, noMechanicalOutcome: 5, impulse-state: 13
 
 Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineticist`
+
+## parses-with-state (1)
+
+| Feat | Slug | Cost | Mythic Points | Detail |
+| --- | --- | --- | --- | --- |
+| Elemental Transformation | elemental-transformation | 1 |  | shape: spellEffectSelf; requires: gateDeactivated |
 
 ## unsupported (77)
 
@@ -98,21 +104,20 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs kine
 | Barrier of Boreal Frost | barrier-of-boreal-frost | 3 |  | no roll, condition, penalty or damage language |
 | Fearsome Familiar | fearsome-familiar | 3 |  | no roll, condition, penalty or damage language |
 
-## impulse-state (14)
+## impulse-state (13)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
-| Effortless Impulse | effortless-impulse | free |  | effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120) |
-| Imperious Aura | imperious-aura | free |  | effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120) |
-| Two-Element Infusion | two-element-infusion | free |  | effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120) |
-| Elemental Transformation | elemental-transformation | 1 |  | requirement refers to the kinetic aura/gate/junction outside the closed phrases (#1120) |
-| Eternal Torch | eternal-torch | 1 |  | effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120) |
-| Extract Element | extract-element | 1 |  | effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120) |
-| Fresh Produce | fresh-produce | 1 |  | effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120) |
-| Omnikinesis | omnikinesis | 1 |  | effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120) |
-| Clear as Air | clear-as-air | 2 |  | effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120) |
-| Crawling Fire | crawling-fire | 2 |  | effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120) |
-| Drowning Mist | drowning-mist | 2 |  | effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120) |
-| Igneogenesis | igneogenesis | 2 |  | effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120) |
-| Rattle the Earth | rattle-the-earth | 2 |  | effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120) |
-| Walk Through the Conflagration | walk-through-the-conflagration | 2 |  | effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120) |
+| Effortless Impulse | effortless-impulse | free |  | trigger is the start of your turn (Sustain an active impulse); needs a turn-start trigger shape for feats (#2166) and sustained-impulse tracking, which does not exist |
+| Imperious Aura | imperious-aura | free |  | trigger is the start of your turn (use a stance impulse that affects your kinetic aura); scripts/ has no turn-start trigger shape for feats (#2166) |
+| Two-Element Infusion | two-element-infusion | free |  | an infusion that splits the damage into two element types, with an odd-total choice; needs split damage types (#2169) |
+| Eternal Torch | eternal-torch | 1 |  | lights an object with unlimited-duration light; unlimited-duration light sources are not modelled; reason only, no ticket |
+| Extract Element | extract-element | 1 |  | not found in the pf2e 8.7.2 packs by name, so the audit entry is the only reference and no reviewed text exists to pin; reason only, no ticket |
+| Fresh Produce | fresh-produce | 1 |  | creates an item a creature in your aura eats; needs a created-consumable path for an aura-targeted item (#2170) |
+| Omnikinesis | omnikinesis | 1 |  | replaces one of your impulse feats outside combat; feat replacement is not modelled; reason only, no ticket |
+| Clear as Air | clear-as-air | 2 |  | an invisibility effect you Sustain, with a reuse penalty after it ends and a kinetic-aura condition; none of it modelled (#2167) |
+| Crawling Fire | crawling-fire | 2 |  | summons a creature (a fire that crawls), which an impulse cannot yet request from the summon machinery; reason only, no ticket |
+| Drowning Mist | drowning-mist | 2 |  | a stance that makes the aura terrain and imposes breath-holding on creatures in it; aura terrain and breath tracking for it are not modelled; reason only, no ticket |
+| Igneogenesis | igneogenesis | 2 |  | creates a stone object from fire in the aura; object creation is not modelled; reason only, no ticket |
+| Rattle the Earth | rattle-the-earth | 2 |  | casts Earthquake with you as the source; the spell's area and terrain effects from the actor are not modelled; reason only, no ticket |
+| Walk Through the Conflagration | walk-through-the-conflagration | 2 |  | teleports between open flames in the aura; needs open-flame detection on the scene (#2168) |

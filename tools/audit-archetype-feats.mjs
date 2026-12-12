@@ -157,7 +157,7 @@ function costCell(r) {
 function detailCell(r) {
   if (r.reason) return r.reason;
   if (r.modification) return `modification: ${r.modification.kind ?? r.modification}`;
-  if (r.shape) return `shape: ${r.shape}` + (r.requires ? `; requires: ${r.requires}` : "");
+  if (r.shape) return `shape: ${r.shape}` + (r.requires ? `; requires: ${Array.isArray(r.requires) ? r.requires.map((q) => q.type + (q.element ? `(${q.element})` : q.n ? `(${q.n})` : "")).join(", ") : r.requires}` : "");
   return "";
 }
 

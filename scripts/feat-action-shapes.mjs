@@ -316,6 +316,17 @@ export function explainTargetedFeat(item, opts = {}) {
       return { descriptor: { shape: "spellshape", params: { modification: meta.modification }, cost, traits, requirements: { weapon: null }, source: "shape" }, reason: null };
     }
 
+    // #1857: a reviewed spellEffectSelf entry (Elemental Transformation) is its own shape: its frequency is
+    // the item's own, spent by the executor, and its text must still be exactly the reviewed text.
+    const selfSpellMeta = opts.stateMeta !== undefined ? opts.stateMeta : featStateMeta(item.slug);
+    if (selfSpellMeta?.spellEffectSelf) {
+      const parsed = classifyElementalTransformation(item.system?.description?.value);
+      if (!parsed || !selfSpellMeta.requires?.length || JSON.stringify(parsed.requires) !== JSON.stringify(selfSpellMeta.requires)) {
+        return { descriptor: null, reason: "elemental transformation metadata disagrees with the feat text" };
+      }
+      return { descriptor: { shape: "spellEffectSelf", params: { ...selfSpellMeta.spellEffectSelf }, cost, traits, requirements: { weapon: null }, requires: selfSpellMeta.requires, source: "shape" }, reason: null };
+    }
+
     const html = String(item.system?.description?.value ?? "");
     const blocks = splitAbilityBlocks(html);
     if (blocks.trigger != null) return { descriptor: null, reason: "has a trigger" };
@@ -369,6 +380,29 @@ export function explainTargetedFeat(item, opts = {}) {
     return { descriptor: { ...found, cost, traits, requirements, source: "shape", ...(mythic ? { mythic } : {}), ...(stateRequires ? { requires: stateRequires } : {}) }, reason: null };
   } catch {
     return { descriptor: null, reason: "unreadable" };
+  }
+}
+
+/**
+ * #1857: the reviewed pf2e 8.7.2 text of Elemental Transformation (the Requirements, the frequency and the
+ * whole effect, curly apostrophes and whitespace normalized). A reworded feat no longer classifies, which
+ * disables its FEAT_STATE_META entry (the allowlist's text pin is this classifier, not a hash).
+ */
+const ELEMENTAL_TRANSFORMATION_EFFECT =
+  "You open your kinetic gate, but rather than activating your kinetic aura, you instead become overwhelmed with transformative elemental energy. You're affected by an Elemental Form spell with the same trait as your kinetic element. You can heighten it to any spell rank up to half your level rounded up.";
+const flatText = (t) => String(t ?? "").replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ").trim();
+
+/** `{ requires }` when `description` is exactly the reviewed Elemental Transformation text, else null. Never throws. */
+export function classifyElementalTransformation(description) {
+  try {
+    const blocks = splitAbilityBlocks(String(description ?? ""));
+    if (blocks.trigger != null || blocks.other || flatText(blocks.frequency).toLowerCase() !== "once per day") return null;
+    const requires = blocks.requirements == null ? null : parseStateRequirement(renderPlain(blocks.requirements));
+    if (!requires || requires.length !== 1 || requires[0].type !== "gateDeactivated") return null;
+    if (flatText(renderPlain(blocks.effect)) !== ELEMENTAL_TRANSFORMATION_EFFECT) return null;
+    return { requires };
+  } catch {
+    return null;
   }
 }
 
