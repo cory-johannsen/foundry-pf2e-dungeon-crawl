@@ -259,3 +259,104 @@ describe("resolveCombat on a standalone encounter (#1309)", () => {
     expect(api.postChatCard).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("GM-specified encounter loot (#1562)", () => {
+  const rope = { name: "Rope", type: "equipment", uuid: "Item.r", system: { quantity: 1 } };
+  const LOOT = { items: [{ source: rope, quantity: 2 }], coins: { pp: 0, gp: 5, sp: 0, cp: 0 }, includeNpcGear: false };
+
+  describe("moveLootToParty", () => {
+    it("replace: pays only the listed items and coins, not the NPC's own gear or coins", async () => {
+      setup(true);
+      const r = await moveLootToParty([npc("a", [{ type: "weapon", name: "Sword" }], { gp: 3 })], party, { loot: LOOT, includeNpcGear: false });
+      const paid = party.createEmbeddedDocuments.mock.calls[0][1];
+      expect(paid.map((i) => i.name)).toEqual(["Rope"]);
+      expect(paid[0].system.quantity).toBe(2);
+      expect(party.inventory.addCoins).toHaveBeenCalledWith({ gp: 5 });
+      expect(r).toMatchObject({ items: 1, coins: true, coinText: "5 gp" });
+    });
+    it("also pay NPC gear: both, coins summed", async () => {
+      setup(true);
+      const r = await moveLootToParty([npc("a", [{ type: "weapon", name: "Sword" }], { gp: 3 })], party, { loot: LOOT, includeNpcGear: true });
+      expect(party.createEmbeddedDocuments.mock.calls[0][1].map((i) => i.name).sort()).toEqual(["Rope", "Sword"]);
+      expect(party.inventory.addCoins).toHaveBeenCalledWith({ gp: 8 });
+      expect(r.coinText).toBe("8 gp");
+    });
+    it("no list, an empty list or no options behaves exactly as #1309", async () => {
+      for (const opts of [undefined, {}, { loot: null }, { loot: { items: [], coins: { gp: 0 }, includeNpcGear: false }, includeNpcGear: true }]) {
+        setup(true);
+        const r = await moveLootToParty([npc("a")], party, opts);
+        expect(party.createEmbeddedDocuments.mock.calls[0][1].map((i) => i.name)).toEqual(["Sword"]);
+        expect(r).toMatchObject({ items: 1, coins: true, coinText: "3 gp" });
+      }
+    });
+    it("pays from the stored source doc after the original item is gone, without mutating the record", async () => {
+      setup(true);
+      const record = JSON.parse(JSON.stringify(LOOT));
+      await moveLootToParty([], party, { loot: record, includeNpcGear: false });
+      expect(record).toEqual(LOOT);
+      expect(party.createEmbeddedDocuments.mock.calls[0][1][0]).toMatchObject({ name: "Rope", type: "equipment" });
+    });
+  });
+
+  describe("resolving the combat", () => {
+    function setupStandaloneLoot(flag) {
+      setup(false);
+      let lookedUp = false;
+      combat.getFlag = (_m, k) => {
+        if (k === "loot") return flag;
+        if (lookedUp) return undefined;
+        lookedUp = true;
+        return 1;
+      };
+    }
+    it("a victory with the flag and the checkbox off replaces the NPC's gear; one card with the counts", async () => {
+      setupStandaloneLoot(LOOT);
+      await run("victory");
+      expect(party.createEmbeddedDocuments.mock.calls[0][1].map((i) => i.name)).toEqual(["Rope"]);
+      expect(party.inventory.addCoins).toHaveBeenCalledWith({ gp: 5 });
+      expect(api.postChatCard).toHaveBeenCalledTimes(1);
+      expect(api.postChatCard).toHaveBeenCalledWith({ content: "PF2EDC.Encounter.LootToParty|1|5 gp" });
+    });
+    it("with the checkbox on it adds to the NPC's gear", async () => {
+      setupStandaloneLoot({ ...LOOT, includeNpcGear: true });
+      await run("victory");
+      expect(party.createEmbeddedDocuments.mock.calls[0][1].map((i) => i.name).sort()).toEqual(["Rope", "Sword"]);
+      expect(api.postChatCard).toHaveBeenCalledWith({ content: "PF2EDC.Encounter.LootToParty|2|8 gp" });
+    });
+    it("an empty flag, no flag, or a malformed flag pays the #1309 loot", async () => {
+      for (const flag of [undefined, { items: [], coins: { gp: 0 }, includeNpcGear: true }, "junk", 7]) {
+        setupStandaloneLoot(flag);
+        await run("victory");
+        expect(party.createEmbeddedDocuments.mock.calls[0][1].map((i) => i.name)).toEqual(["Sword"]);
+        expect(api.postChatCard).toHaveBeenCalledWith({ content: "PF2EDC.Encounter.LootToParty|1|3 gp" });
+      }
+    });
+    it("a defeat (flee or wipe) pays nothing", async () => {
+      setupStandaloneLoot(LOOT);
+      await run("defeat");
+      expect(party.createEmbeddedDocuments).not.toHaveBeenCalled();
+      expect(party.inventory.addCoins).not.toHaveBeenCalled();
+    });
+    it("a dungeon-run combat (dungeonSlot) is unaffected by the flag", async () => {
+      setup(false);
+      combat.getFlag = (_m, k) => (k === "loot" ? LOOT : k === "dungeonSlot" ? 1 : undefined);
+      await run("victory");
+      expect(party.createEmbeddedDocuments).not.toHaveBeenCalled();
+    });
+    it("a throwing transfer warns and the combat still resolves", async () => {
+      setupStandaloneLoot(LOOT);
+      party.createEmbeddedDocuments = vi.fn(async () => { throw new Error("x"); });
+      const err = vi.spyOn(console, "error").mockImplementation(() => {});
+      await run("victory");
+      err.mockRestore();
+      expect(ui.notifications.warn).toHaveBeenCalledWith("PF2EDC.Encounter.LootFailed");
+      expect(order).toContain("delete");
+    });
+    it("replace with nobody carrying anything still pays the list", async () => {
+      setupStandaloneLoot(LOOT);
+      combat.combatants = [npc("n1", [{ type: "effect" }], { gp: 0 })];
+      await run("victory");
+      expect(party.createEmbeddedDocuments.mock.calls[0][1].map((i) => i.name)).toEqual(["Rope"]);
+    });
+  });
+});

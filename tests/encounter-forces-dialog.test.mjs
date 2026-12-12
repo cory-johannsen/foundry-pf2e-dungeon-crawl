@@ -22,6 +22,7 @@ import {
   budgetTableHtml,
   canGenerate,
   encounterResult,
+  defaultEncounterResult,
   presetsRowHtml,
   presetControlState,
   createPresetActions,
@@ -455,6 +456,17 @@ describe('#1226 canGenerate / encounterResult / readForcesFromForm tier', () => 
     });
     root.querySelectorAll = (sel) => (sel.startsWith('fieldset') ? [{ dataset: { force: 'f1' } }] : []);
     expect(readForcesFromForm(root)[0].tier).toBe('extreme');
+  });
+  it('#1562: the result carries the normalized loot from the coin inputs, the checkbox and the passed rows', () => {
+    const rope = { name: 'Rope', type: 'equipment', uuid: 'Item.r' };
+    const root = stubRoot({ vals: { lootGp: '7', lootSp: 'abc' } });
+    const base = root.querySelector;
+    root.querySelector = (sel) => (sel.includes('lootIncludeGear') ? { checked: true } : base(sel));
+    const scene = { enabled: false, mapId: null, start: 'manual' };
+    const r = encounterResult(root, scene, [{ source: rope, quantity: 3 }]);
+    expect(r.loot).toEqual({ items: [{ source: rope, quantity: 3 }], coins: { pp: 0, gp: 7, sp: 0, cp: 0 }, includeNpcGear: true });
+    expect(encounterResult(stubRoot({ vals: {} }), scene).loot).toEqual({ items: [], coins: { pp: 0, gp: 0, sp: 0, cp: 0 }, includeNpcGear: false });
+    expect(defaultEncounterResult().loot).toEqual({ items: [], coins: { pp: 0, gp: 0, sp: 0, cp: 0 }, includeNpcGear: false });
   });
   it('the dialog result carries budgetMode alongside the existing keys', () => {
     const root = stubRoot({ checked: 'perForce', vals: { difficulty: 'low' } });

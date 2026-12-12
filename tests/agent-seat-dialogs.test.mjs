@@ -112,6 +112,7 @@ describe("#1269 chooseEncounterForces", () => {
       environments: [],
       scene: { enabled: false, mapId: null, start: "manual" },
       forces: [normalizeForce(defaultForce(0), 0)],
+      loot: { items: [], coins: { pp: 0, gp: 0, sp: 0, cp: 0 }, includeNpcGear: false }, // #1562
     });
   });
   it("on the seat: returns the default without touching the api or rendering (relay Generate Encounter proceeds)", async () => {

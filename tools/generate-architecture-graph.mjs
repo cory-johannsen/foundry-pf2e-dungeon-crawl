@@ -337,6 +337,7 @@ const GROUPS = [
         "scripts/tracker-context-menu.mjs",
         "scripts/force-allied.mjs",
         "scripts/encounter-forces-dialog.mjs",
+        "scripts/encounter-loot.mjs",
         "scripts/encounter-pins.mjs",
         "scripts/encounter-force-model.mjs",
         "scripts/force-presets.mjs",

@@ -188,6 +188,7 @@ exports[`#1269 chooseEncounterForces > off the seat: opens the dialog as before 
       </label>
     </div>
     <p class="pf2edc-scene-warning"></p>
+      <div class="pf2edc-loot-host"></div>
       <div class="pf2edc-presets-host"></div><p class="pf2edc-presets-note"></p>
       <button type="button" class="pf2edc-force-collapse-all"></button>
       <div class="pf2edc-forces"></div>

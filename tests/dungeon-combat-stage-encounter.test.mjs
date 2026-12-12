@@ -67,6 +67,19 @@ describe("stageCombatForEncounterId", () => {
     expect(combat.startCombat).not.toHaveBeenCalled();
   });
 
+  it("#1562: a non-empty loot record is stored as the loot flag; null or empty stores nothing", async () => {
+    const loot = { items: [{ source: { name: "Rope", type: "equipment" }, quantity: 2 }], coins: { pp: 0, gp: 5, sp: 0, cp: 0 }, includeNpcGear: false };
+    await stageCombatForEncounterId(scene, "enc1", { loot });
+    expect(combat.flags["pf2e-dungeon-crawl.loot"]).toEqual(loot);
+    for (const none of [null, { items: [], coins: { gp: 0 }, includeNpcGear: true }]) {
+      const c2 = makeCombat();
+      globalThis.Combat = { create: vi.fn(async () => c2) };
+      c2.createEmbeddedDocuments = combat.createEmbeddedDocuments;
+      await stageCombatForEncounterId(scene, "enc1", { loot: none });
+      expect(c2.flags).not.toHaveProperty("pf2e-dungeon-crawl.loot");
+    }
+  });
+
   it("startCombatForEncounterId rolls initiative and starts", async () => {
     await startCombatForEncounterId(scene, "enc1");
     expect(combat.rollInitiative).toHaveBeenCalledTimes(1);
