@@ -189,7 +189,8 @@ export function carryAllowance({ actor, grabRecord, targetActor, mode, table } =
   try {
     if (!grabRecord) return { carry: false, reason: "no grab record" };
     if (!targetActor) return { carry: false, reason: "the grabbed creature is unreadable" };
-    const entries = carryEntries(actor, table);
+    // #1863: an impale row carries only a creature actually impaled by it, never a plain grab.
+    const entries = carryEntries(actor, table).filter((e) => !e.impale || grabRecord.impaled === true);
     if (!entries.length) return { carry: false, reason: "no matching carry ability" };
     const verdicts = entries.map((entry) => judge(entry, { targetActor, mode }));
     const yes = verdicts.filter((v) => v.carry).sort((a, b) => b.speedFraction - a.speedFraction);

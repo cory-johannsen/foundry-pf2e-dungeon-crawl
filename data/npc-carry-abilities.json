@@ -702,7 +702,8 @@
       "kind": "action",
       "speedFraction": 1,
       "conditions": [
-        "grabbed"
+        "grabbed",
+        "restrained"
       ],
       "impale": {
         "trigger": "action",

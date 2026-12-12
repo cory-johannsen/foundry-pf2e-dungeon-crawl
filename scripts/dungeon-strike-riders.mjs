@@ -362,10 +362,12 @@ function withEntries(grabs, grabberId, entries) {
  * list of targets; `single` (the default) keeps today's one-creature rule (a
  * different target replaces the record), `single: false` adds an entry (or
  * refreshes the matching one). On the Combat document so it ends with the fight. `limb` is the body part the grab was made
- * with (the Grab rider's Strike), or null (the Grapple action).
+ * with (the Grab rider's Strike), or null (the Grapple action). #1863: `impaled`
+ * marks an Impaling Charge / Tail Impalement grab: it has no expiry, may carry its own `escapeDc`
+ * (Cuetzmonquali's 40; none means the grabber's Athletics DC), and a re-record of the same target keeps both.
  */
-export async function recordGrab(combat, grabber, target, { limb = null, expiresOnGrabberTurn = false, escapeDc = null, single = true } = {}) {
-  await storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, escapeDc, single });
+export async function recordGrab(combat, grabber, target, { limb = null, expiresOnGrabberTurn = false, escapeDc = null, single = true, impaled = false } = {}) {
+  await storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, escapeDc, single, impaled });
   if (!combat || !grabber?.id || !target?.id) return;
   // #1030: observers (Liberating Step's grab trigger) run once the record is
   // stored, each isolated; they never change this function's result.
@@ -394,7 +396,7 @@ export function onGrabRecorded(fn) {
   };
 }
 
-async function storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, escapeDc, single = true }) {
+async function storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, escapeDc, single = true, impaled = false }) {
   if (!combat || !grabber?.id || !target?.id) return;
   const grabs = readGrabs(combat);
   const entries = grabEntriesOf(combat, grabber.id);
@@ -402,15 +404,21 @@ async function storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, 
   // Charge) keeps its expiry when the same grabber re-records it on the same
   // target ("can't Grapple to extend the duration of this grab").
   const previous = entries.find((e) => e.targetId === target.id);
-  const keepsExpiry = previous?.expiresOnGrabberTurn === true;
+  const keepsExpiry = previous?.expiresOnGrabberTurn === true && !impaled; // #1863: an explicit impale replaces a timed grab
   // #1385: a re-Grab of the creature already being carried keeps its carry block.
   const keepsCarry = previous?.carry;
+  // #1863: an impaled grab (no expiry) keeps its flag and Escape DC through a re-record of the same target.
+  const keepsImpaled = previous?.impaled === true && !expiresOnGrabberTurn;
+  const impaledDc = keepsImpaled ? previous.escapeDc : escapeDc;
   const entry = {
     targetId: target.id,
     targetActorUuid: target.actor?.uuid ?? null,
     limb: limb ? String(limb).toLowerCase() : null,
     round: keepsExpiry ? (previous.round ?? 0) : (combat.round ?? 0),
     ...(expiresOnGrabberTurn || keepsExpiry ? { expiresOnGrabberTurn: true, escapeDc: keepsExpiry ? previous.escapeDc ?? null : escapeDc } : {}),
+    ...((impaled || keepsImpaled) && !(expiresOnGrabberTurn || keepsExpiry)
+      ? { impaled: true, ...(Number.isFinite(impaledDc) && impaledDc > 0 ? { escapeDc: impaledDc } : {}) }
+      : {}),
     ...(keepsCarry ? { carry: previous.carry } : {}),
   };
   let next;
@@ -426,6 +434,29 @@ async function storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, 
   }
   next = previous ? entries.map((e) => (e === previous ? entry : e)) : [...entries, entry];
   await writeGrabs(combat, withEntries(grabs, grabber.id, next));
+}
+
+/** #1863: whether a grab entry is an impaling one (Impaling Charge, Tail Impalement). */
+export function isImpaled(record) {
+  return record?.impaled === true;
+}
+
+/**
+ * #1863: whether `carrierId` really has a creature impaled right now: an `impaled` entry whose target is
+ * in the combat, alive and still Grabbed/Restrained (a stale entry a cleanup path missed never blocks a new
+ * impale). The "doesn't have a creature impaled" gate of Impaling Charge. Pure; never throws.
+ */
+export function carrierHasImpaled(combat, carrierId) {
+  try {
+    const combatants = Array.from(combat?.combatants ?? []);
+    return grabEntriesOf(combat, carrierId).some((entry) => {
+      if (!isImpaled(entry)) return false;
+      const target = combatants.find((c) => c.id === entry.targetId);
+      return !!target && !target.isDefeated && !!target.actor && actorHasAnyCondition(target.actor, GRAB_CONDITION_SLUGS);
+    });
+  } catch {
+    return false;
+  }
 }
 
 /**

@@ -423,6 +423,8 @@ describe("the impale rows (#1863)", () => {
     const cue = fixture.entries.find((x) => x.name === "Impaling Charge" && x.actors.includes("Cuetzmonquali"));
     expect(TABLE.find((e) => e.name === "Impaling Charge" && e.descriptionHash === hashOf(cue))).toMatchObject({
       heldBy: ["Cuetzmonquali"], impale: { trigger: "action", escapeDC: 40, criticalRestrainedRounds: 1 },
+      // Restrained for the critical round must not stop it carrying the creature it impaled.
+      conditions: ["grabbed", "restrained"],
     });
   });
 

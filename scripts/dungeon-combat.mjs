@@ -268,6 +268,7 @@ import {
   releaseGrab,
   setGrabCarry,
   grabRecordOf,
+  carrierHasImpaled,
   onGrabRecorded,
   GRAB_CONDITION_SLUGS,
   handleGrabConditionRemoved,
@@ -15318,6 +15319,7 @@ async function buildPendingAgentTurn(combat, timer) {
   // #932: NPC movement abilities (Gallop, Swift Leap, Swoop, Phase Jump,
   // ...), the fourth category in the same once-per-turn call.
   await ensureCarryTable(combat, combatant); // #1385: the Speed fraction shows in the planned distance
+  await ensureImpaleTable(combatant); // #1863
   await loadFireTable(); // #1591: fireMoveDescriptor matches items against the reviewed table
   await loadTimedTable(); // #1743: parseMovementAbility reads the reviewed teleports through a lookup
   const npcMoveVocabulary = buildNpcMoveVocabulary({
@@ -17445,7 +17447,7 @@ function carryActionDescriptor(combat, combatant, item) {
   const actionType = item.system?.actionType?.value;
   if (actionType && actionType !== "action") return null;
   const hash = descriptionHash(item.system?.description?.value);
-  const entries = carryEntries(combatant.actor, getCarryTable()).filter((e) => e.kind === "action" && e.name === item.name && e.descriptionHash === hash);
+  const entries = carryEntries(combatant.actor, getCarryTable()).filter((e) => e.kind === "action" && !e.impale && e.name === item.name && e.descriptionHash === hash);
   if (!entries.length) return null;
   const modes = [];
   for (const entry of entries) {
@@ -17469,6 +17471,54 @@ function carryActionDescriptor(combat, combatant, item) {
       postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, strikeDamageBonus: null,
     },
   };
+}
+
+/** #1863: the reviewed `impale` action row `item` matches on `combatant`'s actor (by name and pinned text), or null. */
+function impaleActionEntry(combatant, item) {
+  if (!item) return null;
+  const hash = descriptionHash(item.system?.description?.value);
+  return carryEntries(combatant?.actor, getCarryTable()).find((e) => e.impale?.trigger === "action" && e.name === item.name && e.descriptionHash === hash) ?? null;
+}
+
+/** #1863: loads the carry table when `combatant` holds an Impaling Charge or Tail Impalement item (no grab needed to offer it). */
+async function ensureImpaleTable(combatant) {
+  if (Array.from(combatant?.actor?.items ?? []).some((i) => i?.name === "Impaling Charge" || i?.name === "Tail Impalement")) await loadCarryTable();
+}
+
+/**
+ * #1863: a parse-shaped descriptor for a reviewed Impaling Charge (`impale` action row): Stride, then a horn Strike;
+ * on a hit the target is impaled (Grabbed, no expiry, the row's fixed Escape DC) and a critical hit adds the row's
+ * Restrained rounds. Null for a non-action item, a drifted text, an unreadable limb, and while the carrier has
+ * a creature impaled ("The dragon doesn't have a creature impaled on their horn"). Sync: the table must be loaded.
+ */
+export function impaleActionDescriptor(combat, combatant, item) {
+  if (!item) return null;
+  const actionType = item.system?.actionType?.value;
+  if (actionType && actionType !== "action") return null;
+  const entry = impaleActionEntry(combatant, item);
+  if (!entry) return null;
+  if (carrierHasImpaled(combat, combatant.id)) return null;
+  const limb = /\battempts? an? ([a-z]+) Strike\b/i.exec(String(item.system?.description?.value ?? "").replace(/<[^>]+>/g, " "))?.[1]?.toLowerCase();
+  if (!limb) return null;
+  return {
+    cost: Number(item.system?.actions?.value) || 2,
+    frequency: item.system?.frequency ?? null,
+    rechargeFormula: null,
+    mode: "auto",
+    plan: {
+      kind: "move", modes: ["land"], speedFactor: 1, repeat: 1, fixedFeet: null, bonusFeet: 0, bonusType: null, straightLine: false,
+      elevationNote: null, strike: { limbs: [limb], timing: "end" }, jump: false, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false,
+      postMoveSave: null, pathDamage: null, strideStrikes: null, postHitSave: null, strikeDamageBonus: null,
+      grabOnHit: { impaled: true, untilNextTurn: false, escapeDc: entry.impale.escapeDC ?? null, criticalRestrainedRounds: entry.impale.criticalRestrainedRounds ?? null },
+    },
+  };
+}
+
+/** The movement descriptor of `item` for `combatant`: a reviewed impale row decides on its own (it never falls through to
+ * the generic parse, which would drop the impale), else the parsed, carry-table and fire-table chain. */
+function npcMoveDescriptorFor(combat, combatant, item, actor = combatant?.actor) {
+  if (impaleActionEntry(combatant, item)) return impaleActionDescriptor(combat, combatant, item);
+  return parseMovementAbility(item, timedMoveLookup(actor)) ?? carryActionDescriptor(combat, combatant, item) ?? fireMoveDescriptor(combat, combatant, item);
 }
 
 /**
@@ -18579,7 +18629,7 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
   const entries = [];
   for (const item of actorActionItems(actor)) {
     // #1385: an `action` entry of the carry table is a Stride-and-carry move while its grab is live.
-    const descriptor = parseMovementAbility(item, timedMoveLookup(actor)) ?? carryActionDescriptor(combat, combatant, item) ?? fireMoveDescriptor(combat, combatant, item);
+    const descriptor = npcMoveDescriptorFor(combat, combatant, item, actor);
     if (!descriptor) continue;
     if (descriptor.cost > actionsRemaining) continue;
     const uses = descriptor.frequency?.value;
@@ -19006,10 +19056,11 @@ async function rollSharedDamageAndSaves(combat, mover, victims, { parts, save, d
  */
 export async function executeNpcMoveCandidate(combat, combatant, candidate) {
   await ensureCarryTable(combat, combatant); // #1385
+  await ensureImpaleTable(combatant); // #1863
   await loadTimedTable(); // #1743
   const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
   await loadFireTable(); // #1591
-  const descriptor = item ? parseMovementAbility(item, timedMoveLookup(combatant.actor)) ?? carryActionDescriptor(combat, combatant, item) ?? fireMoveDescriptor(combat, combatant, item) : null;
+  const descriptor = item ? npcMoveDescriptorFor(combat, combatant, item) : null;
   if (!descriptor) return { performed: false };
   // #1743: Shadow Step's 2-action heal variant must match its entry; anything else is stale.
   if (candidate.variant === "heal" && !(descriptor.plan.extras?.heal && descriptor.plan.extras.healAtCost === candidate.cost)) return { performed: false };
@@ -19371,10 +19422,19 @@ async function executeNpcMoveStrike(combat, combatant, candidate, planned, plan,
       });
       if (extra) riders.push(extra);
     }
-    const grab = await applyGrabOnHit(combat, combatant, target, outcome, plan);
+    const abilityItem = candidate.item ?? actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
+    const grab = await applyGrabOnHit(combat, combatant, target, outcome, plan, {
+      limb: action.slug,
+      // #1863: Cuetzmonquali's critical hit adds Restrained for the row's rounds (6 seconds each).
+      applyRestrained: (t, rounds) => applyNpcAbilityDegree(combat, combatant, abilityItem, t, { conditions: [{ slug: "restrained", durationSeconds: rounds * 6 }] }),
+    });
     if (grab.note) {
       riders.push(grab.note);
-      result.gmNote = [result.gmNote, `Impaling grab: Escape DC ${plan.grabOnHit.escapeDc}; it ends at the start of ${combatant.name}'s next turn.`].filter(Boolean).join("\n");
+      if (plan.grabOnHit.impaled) {
+        if (grab.grabbed && plan.grabOnHit.escapeDc) result.gmNote = [result.gmNote, `Impaled: Escape DC ${plan.grabOnHit.escapeDc} (not the Athletics DC) for ${target.name}; it stays impaled and is carried along until it Escapes or is freed.`].filter(Boolean).join("\n");
+      } else {
+        result.gmNote = [result.gmNote, `Impaling grab: Escape DC ${plan.grabOnHit.escapeDc}; it ends at the start of ${combatant.name}'s next turn.`].filter(Boolean).join("\n");
+      }
     }
     // #1345: Massive Rush's damage bonus, then Daeodon / Rhinoceros Charge's
     // save-or-Prone, both only on a hit (the helpers check the outcome).
