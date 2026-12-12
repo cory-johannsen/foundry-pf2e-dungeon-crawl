@@ -903,7 +903,9 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   if (plan.strideStrikeChain) {
     const { maxStrikes, damage, save, dc } = plan.strideStrikeChain;
     const dealt = damage.map((d) => `${d.formula} ${d.type}`).join(" + ");
-    return `Stride and Strike up to ${maxStrikes} times toward ${who}, ending on a miss; ${dealt} to each creature hit (basic ${save[0].toUpperCase()}${save.slice(1)} DC ${dc})`;
+    // #1564: an adjacent opponent: a first Stride to another square in reach, then the chain.
+    const direction = posture === "reposition" ? `circles ${who} (a first Stride that stays in reach)` : `toward ${who}`;
+    return `Stride and Strike up to ${maxStrikes} times ${direction}, ending on a miss; ${dealt} to each creature hit (basic ${save[0].toUpperCase()}${save.slice(1)} DC ${dc})`;
   }
   const verb = plan.jump ? "Leap" : (MODE_LABEL[mode] ?? MODE_LABEL[plan.modes?.[0]] ?? "Move");
   const times = plan.repeat === 2 ? " twice" : plan.repeat === 3 ? " three times" : "";
@@ -917,6 +919,7 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   let direction;
   if (posture === "retreat") direction = `away from ${who}`;
   else if (posture === "hitAndRun") direction = `to ${who}, Strike, then away`;
+  else if (posture === "reposition") direction = `to another square still in reach (circles ${who}, then Strikes)`; // #1564
   else direction = `toward ${who}`;
   let text = `${parts.join(", ")} ${direction}`;
   if (plan.strike && posture !== "hitAndRun") {
