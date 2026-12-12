@@ -9,3 +9,5 @@ export function safeRegister(name, fn) {
     return undefined;
   }
 }
+
+// #2064 live check: throwaway change to trigger the version check; this PR is closed unmerged.
