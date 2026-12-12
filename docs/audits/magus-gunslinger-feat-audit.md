@@ -2,16 +2,17 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 13, partial: 35, unsupported: 38, noMechanicalOutcome: 2
+Counts: override: 14, partial: 34, unsupported: 38, noMechanicalOutcome: 2
 
 Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## override (13)
+## override (14)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
 | Rapid Recharge | rapid-recharge | free |  | shape: spellstrike:rapidRecharge |
 | Cascading Ray | cascading-ray | 1 |  | shape: spellstrike:cascadingRay |
+| Pistol Twirl | pistol-twirl | 1 |  | shape: gunslinger:pistolTwirl |
 | Reloading Strike | reloading-strike | 1 |  | shape: gunslinger:reloadingStrike |
 | Risky Reload | risky-reload | 1 |  | shape: gunslinger:riskyReload |
 | Running Reload | running-reload | 1 |  | shape: gunslinger:runningReload |
@@ -24,7 +25,7 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Final Shot | final-shot | 3 |  | shape: gunslinger:finalShot |
 | Spell Swipe | spell-swipe | 3 |  | shape: spellstrike:spellSwipe |
 
-## partial (35)
+## partial (34)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -36,7 +37,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Clear a Path | clear-a-path | 1 |  | requirement outside the closed set |
 | Finish The Job | finish-the-job | 1 |  | requirement outside the closed set |
 | Ostentatious Reload | ostentatious-reload | 1 |  | requirement outside the closed set |
-| Pistol Twirl | pistol-twirl | 1 |  | requirement outside the closed set |
 | Seize an Advantage | seize-an-advantage | 1 |  | requirement outside the closed set |
 | Shattering Shot | shattering-shot | 1 |  | requirement outside the closed set |
 | Stab and Blast | stab-and-blast | 1 |  | requirement outside the closed set |

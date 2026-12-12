@@ -296,6 +296,52 @@ describe("applyAgentDecision sequence: Scout's Charge (#1118)", () => {
   });
 });
 
+// #1877: a Feint step is melee-only unless it carries its own `rangeFeet` (Pistol Twirl's first range increment).
+describe("applyAgentDecision sequence: a Feint step with its own range (#1877)", () => {
+  const RANGED = "fixture-ranged-feint";
+  const feintStep = (extra = {}) => ({
+    kind: "skillCheck",
+    action: "feint",
+    skill: "deception",
+    against: "perceptionDC",
+    offGuardAgainst: {
+      criticalSuccess: { on: "target", until: "actorNextTurnEnd", attacks: "any" },
+      success: { on: "target", until: "nextAttackOrTurnEnd", attacks: "any" },
+      criticalFailure: { on: "actor", until: "actorNextTurnEnd", attacks: "any" },
+    },
+    ...extra,
+  });
+  const install = (step) => FEAT_ACTION_OVERRIDES.set(RANGED, { shape: "sequence", params: { steps: [step] }, verifiedText: ["fixture"] });
+  const item = () => featItem({ id: "rf1", slug: RANGED, name: "Fixture Ranged Feint", traits: ["archetype"], actions: 1 });
+  const run = async (step, gx) => {
+    install(step);
+    const s = setup({ item: item(), foe: opponent("opp", gx) });
+    await applyAgentDecision(s.combat, "atk", "feat:rf1:opp", "r");
+    return s;
+  };
+  afterEach(() => FEAT_ACTION_OVERRIDES.delete(RANGED));
+
+  it("an ordinary Feint step 10 ft away still fails: not within melee reach", async () => {
+    await run(feintStep(), 2);
+    expect(game.pf2e.actions.feint).not.toHaveBeenCalled();
+  });
+  it("the same step with rangeFeet runs the check from 10 ft away and puts the widened effect on the target", async () => {
+    const { foe } = await run(feintStep({ rangeFeet: 30 }), 2);
+    expect(game.pf2e.actions.feint).toHaveBeenCalledTimes(1);
+    const [fx] = foe.actor.items.filter((i) => i.flags?.[MODULE_ID]?.feintOffGuard);
+    expect(fx.system.rules[0].predicate[1]).toEqual({ or: ["item:melee", "item:ranged"] });
+    expect(fx.flags[MODULE_ID].attacks).toBe("any");
+  });
+  it("beyond rangeFeet it is out of range and nothing is rolled", async () => {
+    await run(feintStep({ rangeFeet: 30 }), 8); // 40 ft
+    expect(game.pf2e.actions.feint).not.toHaveBeenCalled();
+  });
+  it("rangeFeet does not shorten an adjacent Feint", async () => {
+    await run(feintStep({ rangeFeet: 30 }), 1);
+    expect(game.pf2e.actions.feint).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("applyAgentDecision sequence: Imprison Foe (#1118)", () => {
   const imprisonPick = (foe) => ({ item: imprisonItem(), foe, points: 3, classDC: 36, spellDCs: [41], lastEvent: damaged(foe.id), actionsRemaining: 3 });
   const run = async (opts) => {

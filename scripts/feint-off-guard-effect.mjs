@@ -31,6 +31,16 @@ export const MODULE_ID = "pf2e-dungeon-crawl";
 
 export const FEINT_OFF_GUARD_PREDICATE = Object.freeze(["origin:signature:{item|origin.signature}", "item:melee"]);
 
+// #1877: Pistol Twirl widens the same effect to "melee and ranged attacks". A ranged weapon Strike carries
+// `item:ranged` (gate: WeaponPF2e#getRollOptions("item") on a Flintlock Pistol returns
+// ["item:range-increment:40", "item:ranged"], read on the live Foundry 14.371 / pf2e 8.7.2 world), so the
+// widened predicate keeps the origin clause and accepts either option. Opt-in per spec (`attacks: "any"`);
+// every other Feint keeps FEINT_OFF_GUARD_PREDICATE.
+export const FEINT_OFF_GUARD_ANY_PREDICATE = Object.freeze(["origin:signature:{item|origin.signature}", Object.freeze({ or: Object.freeze(["item:melee", "item:ranged"]) })]);
+
+/** The success `until` values: they end with the Feinter's next qualifying attack or the end of the turn. */
+const SUCCESS_UNTIL = new Set(["nextMeleeOrTurnEnd", "nextAttackOrTurnEnd"]);
+
 /** The spec for an outcome from a skillCheck's `offGuardAgainst`, or null. */
 export function feintOffGuardSpec(offGuardAgainst, outcome) {
   return offGuardAgainst?.[outcome] ?? null;
@@ -47,17 +57,19 @@ export function buildFeintOffGuardEffect({ spec, originActor, targetActor, sourc
   const benefits = bearerIsTarget ? originActor : targetActor;
   const bearer = bearerIsTarget ? targetActor : originActor;
   const lv = Number.isFinite(level) ? Math.max(0, Math.floor(level)) : 0;
-  const value = spec.until === "nextMeleeOrTurnEnd" ? 0 : 1;
+  const value = SUCCESS_UNTIL.has(spec.until) ? 0 : 1;
+  const any = spec.attacks === "any";
+  const predicate = any ? [FEINT_OFF_GUARD_ANY_PREDICATE[0], { or: [...FEINT_OFF_GUARD_ANY_PREDICATE[1].or] }] : [...FEINT_OFF_GUARD_PREDICATE];
   return {
     name: "Effect: Feint (off-guard)",
     type: "effect",
     img: "icons/svg/aura.svg",
     system: {
       slug: "effect-feint-off-guard",
-      description: { value: `<p>Off-guard (-2 circumstance to AC) against ${bearerIsTarget ? "the Feinting creature's" : "the Feint target's"} melee attacks (${sourceName ?? "Feint"}).</p>` },
+      description: { value: `<p>Off-guard (-2 circumstance to AC) against ${bearerIsTarget ? "the Feinting creature's" : "the Feint target's"} ${any ? "melee and ranged attacks" : "melee attacks"} (${sourceName ?? "Feint"}).</p>` },
       duration: { value, unit: "rounds", expiry: "turn-end", sustained: false },
       level: { value: lv },
-      rules: [{ key: "FlatModifier", selector: "ac", type: "circumstance", value: -2, slug: "feint-off-guard", predicate: [...FEINT_OFF_GUARD_PREDICATE] }],
+      rules: [{ key: "FlatModifier", selector: "ac", type: "circumstance", value: -2, slug: "feint-off-guard", predicate }],
       tokenIcon: { show: true },
       traits: { value: [] },
       context: {
@@ -66,7 +78,7 @@ export function buildFeintOffGuardEffect({ spec, originActor, targetActor, sourc
         roll: null,
       },
     },
-    flags: { [MODULE_ID]: { feintOffGuard: true, until: spec.until, originActorUuid: benefits?.uuid ?? null } },
+    flags: { [MODULE_ID]: { feintOffGuard: true, until: spec.until, originActorUuid: benefits?.uuid ?? null, ...(any ? { attacks: "any" } : {}) } },
   };
 }
 
@@ -74,6 +86,12 @@ const TEXT = {
   criticalSuccess: "off-guard against your melee attacks until the end of your next turn",
   success: "off-guard against your next melee attack this turn",
   criticalFailure: "the feint backfires: you are off-guard against its melee attacks until the end of your next turn",
+};
+// #1877: the same outcomes for a Feint that widens Off-Guard to ranged attacks too.
+const TEXT_ANY = {
+  criticalSuccess: "off-guard against your melee and ranged attacks until the end of your next turn",
+  success: "off-guard against your next melee or ranged attack this turn",
+  criticalFailure: "the feint backfires: you are off-guard against its melee and ranged attacks until the end of your next turn",
 };
 
 /**
@@ -88,21 +106,21 @@ export async function applyFeintOffGuard({ offGuardAgainst, outcome, actor, targ
     if (bearer?.isImmuneTo?.("off-guard") === true) return { text: "immune" };
     const source = buildFeintOffGuardEffect({ spec, originActor: actor, targetActor: target, sourceName, level: actor?.level });
     await bearer.createEmbeddedDocuments("Item", [source]);
-    return { text: TEXT[outcome] };
+    return { text: (spec.attacks === "any" ? TEXT_ANY : TEXT)[outcome] };
   } catch (err) {
     return { text: `could not apply Off-Guard (${err?.message ?? err})` };
   }
 }
 
 /**
- * The Feinter's Strike is "the next melee attack": delete the success effect
- * (`until: nextMeleeOrTurnEnd`) this creature put on `bearer`. Never throws.
+ * The Feinter's Strike is "the next melee attack" (#1877: or, for Pistol Twirl, the next ranged one): delete
+ * the success effect (`until: nextMeleeOrTurnEnd` or `nextAttackOrTurnEnd`) this creature put on `bearer`. Never throws.
  */
 export async function endFeintOffGuard(bearer, originActor) {
   try {
     if (!bearer || !originActor) return;
     const ids = [...(bearer.items ?? [])]
-      .filter((i) => i?.flags?.[MODULE_ID]?.feintOffGuard === true && i.flags[MODULE_ID].until === "nextMeleeOrTurnEnd" && i.flags[MODULE_ID].originActorUuid === originActor.uuid)
+      .filter((i) => i?.flags?.[MODULE_ID]?.feintOffGuard === true && SUCCESS_UNTIL.has(i.flags[MODULE_ID].until) && i.flags[MODULE_ID].originActorUuid === originActor.uuid)
       .map((i) => i.id);
     if (ids.length) await bearer.deleteEmbeddedDocuments("Item", ids);
   } catch (err) {

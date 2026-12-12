@@ -50,6 +50,24 @@ export const SCOUTS_CHARGE_PARAMS = Object.freeze({
 });
 
 /**
+ * #1877: Pistol Twirl's Feint (pf2e 8.7.2 pistol-twirl): the Scout's Charge Feint step minus the Stealth swap (that is
+ * Scout's Charge's own), widened to "melee and ranged attacks" (`attacks: "any"`). The success Off-Guard ends with the
+ * Feinter's next sequence or Spellstrike Strike or the end of the turn (`nextAttackOrTurnEnd`). The executor adds the
+ * step's `rangeFeet` (the required weapon's first range increment), which also lifts the melee-reach rule.
+ */
+export const PISTOL_TWIRL_STEP = Object.freeze({
+  kind: "skillCheck",
+  action: "feint",
+  skill: "deception",
+  against: "perceptionDC",
+  offGuardAgainst: {
+    criticalSuccess: { on: "target", until: "actorNextTurnEnd", attacks: "any" },
+    success: { on: "target", until: "nextAttackOrTurnEnd", attacks: "any" },
+    criticalFailure: { on: "actor", until: "actorNextTurnEnd", attacks: "any" },
+  },
+});
+
+/**
  * Imprison Foe (pf2e feats, archetype archfiend, 1 action, mythic): spend 1
  * Mythic Point after damaging a creature; Will save against the higher of the
  * actor's class DC and spell DC. Any damaging action counts as the last action

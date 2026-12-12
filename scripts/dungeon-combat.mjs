@@ -305,7 +305,7 @@ import {
 import { toggleBeneficiaryHolds, toggleEntryForEffect } from "./marked-toggle-effects.mjs";
 import { parseFeatRequirements } from "./marked-target-requirements.mjs";
 import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
-import { SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides.mjs";
+import { PISTOL_TWIRL_STEP, SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides.mjs";
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
 import { arcaneCascadeBonus, devastatingDamage, findMagusFeat, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
 import { ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
@@ -10839,9 +10839,16 @@ const GUNSLINGER_VOCABULARY_CAP = 12;
  * Requirements the closed predicate set does not read. The parsed predicate is `{ type: "wielding", name }` with
  * exactly these names; the vocabulary builder and the executor check the weapon's real state themselves
  * (`loadedRounds`, `scatterFeet`), so the generic check passes them through and nothing else. */
-const GUNSLINGER_OWN_REQUIREMENT = { finalShot: "unloaded firearm", scatterBlast: "loaded firearm that has the scatter trait" };
+const GUNSLINGER_OWN_REQUIREMENT = { finalShot: "unloaded firearm", scatterBlast: "loaded firearm that has the scatter trait", pistolTwirl: "loaded one-handed ranged weapon" }; // #1877
 const gunslingerBaseHolds = (feat, baseHolds) => (p) =>
   p?.type === "wielding" && GUNSLINGER_OWN_REQUIREMENT[feat.kind] === p.name ? true : baseHolds(p);
+
+/** #1877: Pistol Twirl's prerequisite, "trained in Deception". */
+const trainedInDeception = (actor) => Number(actor?.skills?.deception?.rank) >= 1;
+
+/** #1877: Pistol Twirl's Requirements -- "a loaded one-handed ranged weapon": ranged (it has a first range increment;
+ * a thrown weapon reads as unloaded and is not offered), loaded and held in one hand. */
+const pistolTwirlWeapon = (weapon) => rangeIncrementFeet(weapon) !== null && ammoLoaded(weapon) && handsOf(weapon) === 1;
 
 /** #1876: `weapon`'s Strike action as the actor lists it, whether or not it is loaded yet (Risky Reload and Final
  * Shot reload first); null when it is broken, jammed or not ready. */
@@ -10952,6 +10959,19 @@ export function computeGunslingerVocabularyEntries(actor, opponents, actionsRema
           for (const o of foes.filter((x) => x.distanceFeet <= range + REACH_EPSILON && ctx?.demoralizeImmune?.(x) !== true)) {
             entries.push(make("warningShot", slug, weapon, null, o,
               `${item.name} (1 action): fire your ${weapon.name} into the air to Demoralize ${label(o)} at up to ${range} feet, with no language penalty (spends a round)`));
+          }
+        }
+      } else if (feat.kind === "pistolTwirl") {
+        // #1877: a Feint from range. The prerequisite is trained Deception; the Requirements are a wielded, loaded,
+        // one-handed ranged weapon (any ranged weapon, not only a firearm); the foe must be inside its first increment.
+        if (!trainedInDeception(actor)) continue;
+        for (const weapon of wieldedWeapons(actor)) {
+          if (!pistolTwirlWeapon(weapon)) continue;
+          const increment = rangeIncrementFeet(weapon);
+          const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}`, weapon);
+          for (const o of foes.filter((x) => x.distanceFeet <= increment + REACH_EPSILON)) {
+            entries.push(make("pistolTwirl", slug, weapon, null, o,
+              `${item.name} (1 action): Feint ${label(o)} from range with your ${weapon.name} (Deception against its Perception DC, up to ${increment} feet); a success makes it Off-Guard against your melee and ranged attacks, a critical failure makes you Off-Guard against its melee and ranged attacks`));
           }
         }
       } else if (feat.kind === "riskyReload" || feat.kind === "finalShot" || feat.kind === "scatterBlast") {
@@ -27931,8 +27951,10 @@ function sequenceStepExecutors(combat, combatant, item, descriptor) {
     skillCheck: async (step, { target, dc }) => {
       if (gone(target)) return { started: false, text: "no target" };
       if (!hasLineOfSight(combat, combatant.token, target.token)) return { started: false, text: "target not visible" };
-      // Feint: "You are within melee reach of the target you attempt to Feint."
-      if (step.action === "feint" && chebyshevSquares(combatant.token, target.token, gridSize) > MELEE_REACH_SQUARES) {
+      // Feint: "You are within melee reach of the target you attempt to Feint." #1877: a step that carries its own
+      // `rangeFeet` (Pistol Twirl: the weapon's first range increment) Feints at that range instead, and the range
+      // test below is then the only distance rule. No existing Feint step sets `rangeFeet`.
+      if (step.action === "feint" && step.rangeFeet === undefined && chebyshevSquares(combatant.token, target.token, gridSize) > MELEE_REACH_SQUARES) {
         return { started: false, text: "not within melee reach to Feint" };
       }
       if (step.rangeFeet !== undefined && !(pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt) <= step.rangeFeet)) {
@@ -28999,6 +29021,30 @@ export async function executeGunslingerFeat(combat, combatant, candidate) {
     }
     const text = await applyManeuverOutcome("demoralize", combat, combatant, target, outcome, MANEUVER_DEFS.demoralize?.skill);
     return { performed: true, attacks: 0, results: [], text: `${now.item.name}: ${outcome} (${text})`, tone: HIT_TONES.has(outcome) ? "success" : "failure" };
+  }
+  if (kind === "pistolTwirl") {
+    // #1877: every requirement is re-read now; a pick that no longer holds spends nothing.
+    const weapon = wieldedWeapons(actor).find((w) => w.id === candidate.weaponId);
+    if (!weapon || !pistolTwirlWeapon(weapon) || !trainedInDeception(actor)) return noop;
+    const increment = rangeIncrementFeet(weapon);
+    if (feet > increment + REACH_EPSILON) return noop;
+    // A Feint is not an attack: no round is spent and the multiple attack penalty is untouched.
+    let feint;
+    try {
+      feint = await sequenceStepExecutors(combat, combatant, now.item, {}).skillCheck({ ...PISTOL_TWIRL_STEP, rangeFeet: increment }, { target });
+    } catch (err) {
+      console.warn("#1877: the Pistol Twirl Feint failed:", err?.message ?? err);
+      return noop;
+    }
+    if (!feint?.started) return noop;
+    return {
+      performed: true,
+      attacks: 0,
+      results: [],
+      text: `${now.item.name}: ${feint.text}`,
+      tone: HIT_TONES.has(feint.outcome) ? "success" : "failure",
+      ...(feint.gmNote ? { gmNote: feint.gmNote } : {}),
+    };
   }
   if (kind === "riskyReload" || kind === "finalShot" || kind === "scatterBlast") return executeMisfireFeat(combat, combatant, candidate, now, { kind, target, feet, noop });
   return noop;

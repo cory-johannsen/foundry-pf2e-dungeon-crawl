@@ -263,6 +263,21 @@ export const GUNSLINGER_FEATS = new Map([
       reviewer: "#1390 worker, read against pf2e 8.7.2 warning-shot",
     },
   ],
+  // #1877: Pistol Twirl -- a Feint from the required weapon's first range increment, with the Off-Guard widened to
+  // melee and ranged attacks (feint-off-guard-effect.mjs, `attacks: "any"`). Paired Shots (#2276) and Ostentatious
+  // Reload (#2277), cut from the same ticket, are not modelled and stay unoffered (the audit lists them as unmodelled).
+  [
+    "pistol-twirl",
+    {
+      kind: "pistolTwirl",
+      verifiedText: [
+        "You Feint against an opponent within the required weapon's first range increment, rather than an opponent within melee reach.",
+        "If you succeed, the foe is Off-Guard against your melee and ranged attacks, rather than only your melee attacks.",
+        "On a critical failure, you're off-guard against the target's melee and ranged attacks, rather than only its melee attacks.",
+      ],
+      reviewer: "#1877 planner, read against pf2e 8.7.2 pistol-twirl",
+    },
+  ],
   // #1876: the misfire feats. Each is offered only while MISFIRE_RULE is pinned (misfireRulePinned).
   [
     "risky-reload",
