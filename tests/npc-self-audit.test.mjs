@@ -237,11 +237,11 @@ describe('handlersFor with the nearby-creature table (#1687)', () => {
   const table = validateNearbyTable(JSON.parse(readFileSync(new URL('../data/npc-nearby-creature-abilities.json', import.meta.url), 'utf8'))).entries;
   const slice = JSON.parse(readFileSync(new URL('./fixtures/npc-nearby-slice.json', import.meta.url), 'utf8')).entries;
   const asItem = (f) => ({ name: f.name, type: 'action', system: f.item.system });
-  const offered = ['Feed on Despair', 'Consume Essence', 'Drink Emotions', 'Blood in the Water', 'Siphon Blood'];
+  const offered = ['Feed on Despair', 'Consume Essence', 'Drink Emotions', 'Blood in the Water', 'Siphon Blood', 'Feed on Sorrow']; // #2033: Feed on Sorrow (Popobawa, Ndede)
 
   it('names nearbyCreature as the handler of each of the five reviewed texts, and of nothing without the table', () => {
     const five = slice.filter((f) => offered.includes(f.name) && f.actor !== 'Junth Rundel');
-    expect(five).toHaveLength(5);
+    expect(five).toHaveLength(7); // #2033: the five plus Feed on Sorrow on two actors
     for (const f of five) {
       expect(handlersFor(asItem(f), [], undefined, undefined, undefined, table)).toContain('nearbyCreature');
       expect(handlersFor(asItem(f), [], undefined, undefined, undefined, undefined)).not.toContain('nearbyCreature');

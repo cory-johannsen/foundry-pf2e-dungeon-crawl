@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import Ajv from "ajv";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
-import { validateNearbyTable, matchNearbyEntry, LEFT_OUT } from "../scripts/npc-nearby-creature.mjs";
+import { validateNearbyTable, matchNearbyEntry, describeNearbyEntry, LEFT_OUT } from "../scripts/npc-nearby-creature.mjs";
 
 // #1687: the reviewed nearby-creature ability table, pinned per item by descriptionHash,
 // against the real pf2e 8.7.2 items (tests/fixtures/npc-nearby-slice.json).
@@ -17,11 +17,11 @@ const itemOf = (f, desc = textOf(f)) => ({ name: f.name, system: { description: 
 const fx = (actor) => slice.entries.find((f) => f.actor === actor);
 const entryOf = (actor) => matchNearbyEntry(entries, itemOf(fx(actor)));
 const effectUuid = (id) => `Compendium.pf2e.bestiary-effects.Item.${id}`;
-const BUILT = { "Dread Wisp": "Feed on Despair", "Spitting Sawfly": "Consume Essence", "Unfeeling Empath": "Drink Emotions", "Ulat-Kini Scout": "Blood in the Water", Turkek: "Siphon Blood" };
-const LEFT = ["Flickerwisp", "Sacuishu", "Spellvoid", "Junth Rundel", "Popobawa", "Ndede"];
+const BUILT = { "Dread Wisp": "Feed on Despair", "Spitting Sawfly": "Consume Essence", "Unfeeling Empath": "Drink Emotions", "Ulat-Kini Scout": "Blood in the Water", Turkek: "Siphon Blood", Popobawa: "Feed on Sorrow", Ndede: "Feed on Sorrow" }; // #2033: Popobawa and Ndede are built
+const LEFT = ["Flickerwisp", "Sacuishu", "Spellvoid", "Junth Rundel"];
 
 describe("the slice of real pf2e items", () => {
-  it("holds the five built items and the left-out items, each hashed as its own text", () => {
+  it("holds the built items (five #1687 abilities, and #2033's Feed on Sorrow on two actors) and the left-out items, each hashed as its own text", () => {
     expect(slice.entries.map((f) => f.actor).sort()).toEqual([...Object.keys(BUILT), ...LEFT].sort());
     for (const [actor, name] of Object.entries(BUILT)) expect(fx(actor).name).toBe(name);
   });
@@ -37,13 +37,13 @@ describe("the shipped table", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
     expect(problems).toEqual([]);
-    expect(entries).toHaveLength(5);
-    expect(raw.entries).toHaveLength(5);
+    expect(entries).toHaveLength(6); // #2033: Feed on Sorrow
+    expect(raw.entries).toHaveLength(6);
   });
   it("has unique nearby-creature|<slug> keys, the plan's five, and a reviewer on each", () => {
     expect(entries.map((e) => e.key)).toEqual([
       "nearby-creature|feed-on-despair", "nearby-creature|consume-essence", "nearby-creature|drink-emotions",
-      "nearby-creature|blood-in-the-water", "nearby-creature|siphon-blood-turkek",
+      "nearby-creature|blood-in-the-water", "nearby-creature|siphon-blood-turkek", "nearby-creature|feed-on-sorrow",
     ]);
     for (const e of entries) {
       expect(e.reviewer.length).toBeGreaterThan(10);
@@ -69,12 +69,13 @@ describe("the shipped table", () => {
   });
   it("LEFT_OUT lists each left-out ability with a reason", () => {
     const names = LEFT_OUT.map((l) => l.name);
-    for (const n of ["Consume Confusion", "Feed on Magic", "Siphon Blood (Junth Rundel)", "Feed on Sorrow"]) expect(names).toContain(n);
+    for (const n of ["Consume Confusion", "Feed on Magic", "Siphon Blood (Junth Rundel)"]) expect(names).toContain(n);
+    expect(names).not.toContain("Feed on Sorrow"); // #2033: built
     for (const l of LEFT_OUT) expect(l.reason.length, l.name).toBeGreaterThan(20);
     const builtNames = new Set(entries.map((e) => `${e.name}`));
     expect(builtNames.has("Consume Confusion")).toBe(false);
     expect(builtNames.has("Feed on Magic")).toBe(false);
-    expect(builtNames.has("Feed on Sorrow")).toBe(false);
+    expect(builtNames.has("Feed on Sorrow")).toBe(true); // #2033
   });
   it("uses only creatureNear requirements, one filter each", () => {
     for (const e of entries) for (const r of e.requirements) {
@@ -91,7 +92,7 @@ describe("costs, requirements, numbers, DCs and UUIDs equal the item's own text"
       expect(e.cost, actor).toBe(s.actionType.value === "free" ? 0 : s.actions.value);
     }
     expect(entryOf("Ulat-Kini Scout").turnStartOnly).toBe(true);
-    for (const a of ["Dread Wisp", "Spitting Sawfly", "Unfeeling Empath", "Turkek"]) expect(entryOf(a).turnStartOnly, a).toBeUndefined();
+    for (const a of ["Dread Wisp", "Spitting Sawfly", "Unfeeling Empath", "Turkek", "Popobawa", "Ndede"]) expect(entryOf(a).turnStartOnly, a).toBeUndefined();
   });
   it("requirements: ranges, relation and filter as each text states", () => {
     const req = (a) => entryOf(a).requirements;
@@ -168,5 +169,81 @@ describe("costs, requirements, numbers, DCs and UUIDs equal the item's own text"
   it("Feed on Despair carries the Gone Dark reignite GM note", () => {
     expect(entryOf("Dread Wisp").gmNote).toMatch(/Gone Dark/);
     expect(textOf(fx("Dread Wisp"))).toMatch(/Gone Dark, their Dread Flickering reignites/);
+  });
+});
+
+// #2033: Feed on Sorrow (Popobawa, Ndede): 10 HP per enemy within 30 feet with one of eleven conditions, max 40.
+const SORROW_SLUGS = ["confused", "doomed", "dying", "enfeebled", "fatigued", "frightened", "sickened", "slowed", "stunned", "stupefied", "wounded"];
+const sorrow = () => entries.find((e) => e.key === "nearby-creature|feed-on-sorrow");
+
+describe("Feed on Sorrow (#2033)", () => {
+  it("one entry matches both the Popobawa and the Ndede item and no other item", () => {
+    expect(sorrow()).toBeTruthy();
+    for (const a of ["Popobawa", "Ndede"]) expect(matchNearbyEntry(entries, itemOf(fx(a))), a).toBe(sorrow());
+    for (const a of ["Dread Wisp", "Flickerwisp", "Turkek"]) expect(matchNearbyEntry(entries, itemOf(fx(a))), a).not.toBe(sorrow());
+  });
+  it("is one action, 30 feet, enemies, the eleven listed conditions, 10 per match up to 40", () => {
+    const e = sorrow();
+    expect(e.cost).toBe(1);
+    expect(e.requirements).toEqual([{ type: "creatureNear", within: 30, relation: "enemy", filter: { states: SORROW_SLUGS } }]);
+    expect(e.healPerMatch).toEqual({ amount: 10, max: 40 });
+    expect(e.healFormula).toBeUndefined();
+    expect(e.rider).toBeUndefined();
+    expect(e.turnStartOnly).toBeUndefined();
+  });
+  it("each number and condition equals the item's own text", () => {
+    for (const a of ["Popobawa", "Ndede"]) {
+      const t = textOf(fx(a));
+      expect(fx(a).item.system.actions.value, a).toBe(1);
+      expect(fx(a).item.system.frequency, a).toMatchObject({ max: 1, per: "round" });
+      expect(t).toMatch(/regains @Damage\[10\[healing\]\] Hit Points for each enemy within @Template\[emanation\|distance:30\]/);
+      expect(t).toMatch(/to a maximum of 40 Hit Points/);
+      expect([...t.matchAll(/conditionitems\.Item\.(\w+)\]/g)].map((m) => m[1].toLowerCase()).sort(), a).toEqual([...SORROW_SLUGS].sort());
+      expect(fx(a).item.system.traits.value, a).toEqual(expect.arrayContaining(["concentrate", "healing", "occult", "vitality"]));
+    }
+  });
+  it("healPerMatch validates: positive integers, max >= amount, no extra key, exclusive with healFormula", () => {
+    const base = () => structuredClone(raw.entries.find((e) => e.key === "nearby-creature|feed-on-sorrow"));
+    const check = (mut) => { const e = base(); mut(e); return validateNearbyTable({ entries: [e] }); };
+    expect(check(() => {}).problems).toEqual([]);
+    for (const hp of [{ amount: 10, max: 5 }, { amount: 0, max: 40 }, { amount: 2.5, max: 40 }, { amount: 10, max: "40" }, { amount: 10 }, { max: 40 }, { amount: 10, max: 40, extra: 1 }, 10, null]) {
+      expect(check((e) => { e.healPerMatch = hp; }).entries, JSON.stringify(hp)).toEqual([]);
+    }
+    expect(check((e) => { e.healFormula = "1d4"; }).problems.join()).toMatch(/healPerMatch/);
+    expect(check((e) => { delete e.healPerMatch; }).entries).toEqual([]); // nothing left to do
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+    const bad = base(); bad.healPerMatch = { amount: 10, max: 40, extra: 1 };
+    expect(validate({ version: 1, entries: [bad] })).toBe(false);
+    const both = base(); both.healFormula = "1d4";
+    expect(validate({ version: 1, entries: [both] })).toBe(false);
+  });
+  it("describeNearbyEntry states the per-enemy heal, the count and the capped amount", () => {
+    const e = sorrow();
+    expect(describeNearbyEntry(e, "Feed on Sorrow", { id: "f1" }, 2)).toBe("Feed on Sorrow: regains 10 HP per enemy with a listed condition (2 now, 20 HP)");
+    expect(describeNearbyEntry(e, "Feed on Sorrow", { id: "f1" }, 5)).toMatch(/\(5 now, 40 HP\)/);
+  });
+});
+
+// #1668: the fixture text is not the truth, the pinned pf2e packs are. Both actors' items must hash to the entry
+// and every condition slug must exist in the conditions pack (skipped without the data checkout).
+const PACKS = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
+describe.skipIf(!existsSync(PACKS))("Feed on Sorrow matches the real pf2e items (pf2e data)", () => {
+  const found = [];
+  for (const pack of readdirSync(PACKS)) {
+    let files;
+    try { files = readdirSync(`${PACKS}/${pack}`, { recursive: true }).filter((f) => f.endsWith(".json")); } catch { continue; }
+    for (const f of files) {
+      const text = readFileSync(`${PACKS}/${pack}/${f}`, "utf8");
+      if (!text.includes('"name": "Feed on Sorrow"')) continue;
+      let j; try { j = JSON.parse(text); } catch { continue; }
+      for (const it of j.items ?? []) if (it.name === "Feed on Sorrow") found.push({ actor: j.name, hash: descriptionHash(it.system?.description?.value) });
+    }
+  }
+  it("finds Feed on Sorrow on the Popobawa and the Ndede, both hashing to the entry", () => {
+    expect(found.map((f) => f.actor).sort()).toEqual(["Ndede", "Popobawa"]);
+    for (const f of found) expect(f.hash, f.actor).toBe(sorrow().descriptionHash);
+  });
+  it("the eleven condition slugs exist in the conditions pack", () => {
+    for (const s of SORROW_SLUGS) expect(existsSync(`${PACKS}/conditions/${s}.json`), s).toBe(true);
   });
 });

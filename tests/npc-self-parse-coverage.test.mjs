@@ -45,7 +45,7 @@ import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, S
 // grammar raises the golden file's own offeredCount and MIN_OFFERED_COUNT is
 // raised with it in the same change. (The plan's 93 predates #1176's four
 // checkHeal rows; the live count when this was written was 97.)
-const MIN_OFFERED_COUNT = 196; // #1759: +16 (the reviewed single-ally buffs, temp HP and heals); #1747: +12 (Harden Chitin, Crimson Shroud x2, Beseech the Spirits, Pray to the Rotting God, Recalibrate, Defensive Slam, Hunter's Precision, Imbue Righteousness, Monologue x2, Hobgoblin Phalanx); #1758: +9 (the reviewed ally-area effects, Healing Pulse's heal); #1668: +24 (the rage and frenzy family: 24 reviewed texts); #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows); #1671: +4 (Forced Regeneration); #1935: +3 (Dunk in Wax, Absorb the Bloom, Consume Berries)
+const MIN_OFFERED_COUNT = 196; // #1759: +16 (the reviewed single-ally buffs, temp HP and heals); #1747: +12 (Harden Chitin, Crimson Shroud x2, Beseech the Spirits, Pray to the Rotting God, Recalibrate, Defensive Slam, Hunter's Precision, Imbue Righteousness, Monologue x2, Hobgoblin Phalanx); #1758: +9 (the reviewed ally-area effects, Healing Pulse's heal); #1668: +24 (the rage and frenzy family: 24 reviewed texts); #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows); #1671: +4 (Forced Regeneration); #1935: +3 (Dunk in Wax, Absorb the Bloom, Consume Berries); #2033: +0 (Feed on Sorrow moves two rows from multiStep to handledElsewhere, which the offered count does not include)
 
 const SLICE_URL = new URL('./fixtures/npc-self-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-self-ability-audit.json', import.meta.url);
@@ -196,10 +196,11 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
 
   it('the multiStep abilities each name their owners (#1588)', () => {
     const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'multiStep').map((r) => r.ability))];
-    expect(abilities).toHaveLength(5); // #1744: Swig (Dockhand), Wallow and Jury-Rig are modeled (gated table); // #1761: Unbelievable Connection is modeled (check-first mark); #1759: Words of Encouragement is modeled; #1743: Ectoplasmic Form and Ride the Moonbeams are modeled
+    expect(abilities).toHaveLength(4); // #2033: Feed on Sorrow is modeled (nearbyCreature, healPerMatch); #1744: Swig (Dockhand), Wallow and Jury-Rig are modeled (gated table); // #1761: Unbelievable Connection is modeled (check-first mark); #1759: Words of Encouragement is modeled; #1743: Ectoplasmic Form and Ride the Moonbeams are modeled
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
-    expect(t['Feed on Sorrow'].neverOffered).toMatch(/per-creature count/); // #1687: reviewed and left out
+    expect(t['Feed on Sorrow']).toBeUndefined(); // #2033: modeled (nearbyCreature, healPerMatch)
+    expect(golden.rows.filter((r) => r.ability === 'Feed on Sorrow').map((r) => [r.shape, r.handlers])).toEqual([['handledElsewhere', ['nearbyCreature']], ['handledElsewhere', ['nearbyCreature']]]); // #2033: Popobawa, Ndede
     expect(t['Word of Advice']).toBe(1759);
     expect(t['Consume Soul']).toBe(1701);
     expect(t['Ectoplasmic Form']).toBeUndefined(); // #1743: modeled (timedSelfState)

@@ -21,8 +21,8 @@
   "shapeCounts": {
     "characterLinkedEffect": 8,
     "conditionalRider": 25,
-    "handledElsewhere": 175,
-    "multiStep": 9,
+    "handledElsewhere": 177,
+    "multiStep": 7,
     "notSelfBuff": 97,
     "requirementPredicate": 57,
     "selfEffectOutsideGrammar": 8,
@@ -344,9 +344,8 @@
       {
         "ability": "Feed on Sorrow",
         "creatureCount": 2,
-        "shape": "multiStep",
-        "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one",
-        "neverOffered": "it heals 10 per enemy with a listed condition within a 30 foot emanation, a per-creature count that is a different shape from a single nearby creature"
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Fiddle",
@@ -2396,9 +2395,6 @@
     "Feed": 1688,
     "Feed on Magic": {
       "neverOffered": "a spell-cast interception on the target, and 'a creature who can cast spells' has no definition in the module"
-    },
-    "Feed on Sorrow": {
-      "neverOffered": "it heals 10 per enemy with a listed condition within a 30 foot emanation, a per-creature count that is a different shape from a single nearby creature"
     },
     "Fickle Prophecy": 1761,
     "Fiery Rhetoric": 1761,
@@ -5245,8 +5241,11 @@
       "ability": "Feed on Sorrow",
       "family": null,
       "summary": null,
-      "shape": "multiStep",
-      "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "nearbyCreature"
+      ]
     },
     {
       "creature": "Rokurokubi",
@@ -8058,8 +8057,11 @@
       "ability": "Feed on Sorrow",
       "family": null,
       "summary": null,
-      "shape": "multiStep",
-      "blockedBy": "a sequence of dependent steps, a die roll that selects the effect, or several actions in one"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "nearbyCreature"
+      ]
     },
     {
       "creature": "Raven Nicoletta",

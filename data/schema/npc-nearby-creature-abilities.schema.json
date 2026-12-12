@@ -80,7 +80,8 @@
       "type": "object",
       "required": ["key", "name", "descriptionHash", "cost", "requirements", "reviewer", "fixture"],
       "additionalProperties": false,
-      "anyOf": [{ "required": ["healFormula"] }, { "required": ["rider"] }, { "required": ["effectUuid"] }, { "required": ["tempHp"] }],
+      "anyOf": [{ "required": ["healFormula"] }, { "required": ["healPerMatch"] }, { "required": ["rider"] }, { "required": ["effectUuid"] }, { "required": ["tempHp"] }],
+      "not": { "required": ["healFormula", "healPerMatch"] },
       "properties": {
         "key": { "type": "string", "pattern": "^nearby-creature\\|[a-z0-9-]+$" },
         "name": { "type": "string", "minLength": 1 },
@@ -89,6 +90,12 @@
         "requirements": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/requirement" } },
         "turnStartOnly": { "const": true },
         "healFormula": { "$ref": "#/definitions/formula" },
+        "healPerMatch": {
+          "type": "object",
+          "required": ["amount", "max"],
+          "additionalProperties": false,
+          "properties": { "amount": { "$ref": "#/definitions/posInt" }, "max": { "$ref": "#/definitions/posInt" } }
+        },
         "rider": { "$ref": "#/definitions/rider" },
         "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$" },
         "tempHp": { "$ref": "#/definitions/posInt" },
