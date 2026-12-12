@@ -245,7 +245,7 @@
         },
         "effectUuid": {
           "type": "string",
-          "pattern": "^Compendium\\.pf2e\\.(?:bestiary-effects|feat-effects)\\.Item\\.[A-Za-z0-9]+$"
+          "pattern": "^Compendium\\.pf2e\\.(?:bestiary-effects|feat-effects)\\.Item\\.[A-Za-z0-9]{16}$"
         }
       }
     },

@@ -45,7 +45,7 @@ const isStr = (v) => typeof v === "string" && v.length > 0;
 const posInt = (v) => Number.isInteger(v) && v > 0;
 const KINDS = ["wickedBite", "debilitation"];
 const OPTION_KEYS = ["drainBlood", "drainVitality", "speed", "enfeebled", "offGuard"];
-const EFFECT_UUID_RE = /^Compendium\.pf2e\.(?:bestiary-effects|feat-effects)\.Item\.[A-Za-z0-9]+$/;
+const EFFECT_UUID_RE = /^Compendium\.pf2e\.(?:bestiary-effects|feat-effects)\.Item\.[A-Za-z0-9]{16}$/;
 const DEGREES = ["criticalSuccess", "success", "failure", "criticalFailure"];
 
 const noExtra = (o, allowed, where, p) => {

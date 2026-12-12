@@ -102,7 +102,7 @@ describe("descriptorFromCorpseEntry", () => {
   it("Consume Organ carries temp HP and the compendium effect", () => {
     const d = descriptorFromCorpseEntry(get("consume-organ"));
     expect(d.family).toBe("corpseTempHp");
-    expect(d.params).toMatchObject({ amount: 15, effectUuid: "Compendium.pf2e.bestiary-effects.Item.Effect: Consume Organ" });
+    expect(d.params).toMatchObject({ amount: 15, effectUuid: "Compendium.pf2e.bestiary-effects.Item.Qa0HP5uCuqh4vxBh" });
     expect(d.corpse).toMatchObject({ maxAgeSeconds: 60, minSize: "sm", oncePerCorpse: true });
   });
   it("Extract Bones is same-space, destroys the corpse and has no age limit", () => {
@@ -127,7 +127,7 @@ describe("the module table", () => {
 // #2088: the Blood Soak entries (the self-effect kind and the two new corpse filters).
 describe("selfEffect entries and the helpedKillBySelf / foeOnly filters (#2088)", () => {
   const good = entries.find((e) => e.key === "blood-soak-their");
-  const BLOOD = "Compendium.pf2e.bestiary-effects.Item.Effect: Blood Soak";
+  const BLOOD = "Compendium.pf2e.bestiary-effects.Item.wPIGBcpCqCWgrCiq";
   it("the shipped table holds the two Blood Soak entries with the real effect", () => {
     expect(good).toBeTruthy();
     expect(entries.find((e) => e.key === "blood-soak-its")).toBeTruthy();
@@ -169,6 +169,6 @@ describe.skipIf(!existsSync(PACKS))("Blood Soak entries match the real pf2e item
     expect(eff.name).toBe("Effect: Blood Soak");
     expect(eff.system.rules).toEqual([{ key: "FlatModifier", selector: "damage", type: "status", value: 4 }]);
     expect(eff.system.duration).toMatchObject({ unit: "minutes", value: 1 });
-    expect(entries.find((e) => e.key === "blood-soak-their").effect.effectUuid).toBe(`Compendium.pf2e.bestiary-effects.Item.${eff.name}`);
+    expect(entries.find((e) => e.key === "blood-soak-their").effect.effectUuid).toBe(`Compendium.pf2e.bestiary-effects.Item.${eff._id}`);
   });
 });

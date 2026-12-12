@@ -6,7 +6,7 @@ import { setCorpseTable } from '../../scripts/npc-corpse-table.mjs';
 export const MODULE = 'pf2e-dungeon-crawl';
 export const slice = JSON.parse(readFileSync(new URL('../fixtures/npc-corpse-exceptions-slice.json', import.meta.url), 'utf8'));
 export const table = JSON.parse(readFileSync(new URL('../../data/npc-corpse-abilities.json', import.meta.url), 'utf8')).entries;
-export const ORGAN_UUID = 'Compendium.pf2e.bestiary-effects.Item.Effect: Consume Organ';
+export const ORGAN_UUID = 'Compendium.pf2e.bestiary-effects.Item.Qa0HP5uCuqh4vxBh';
 
 export function realItem(actorName, id = 'ab1') {
   const entry = slice.entries.find((e) => e.actors.includes(actorName));

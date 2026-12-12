@@ -125,7 +125,7 @@
     "requirements": ["inForm"],
     "steps": [
       { "op": "leaveForm" },
-      { "op": "grantLinkedEffect", "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Revert Form" }
+      { "op": "grantLinkedEffect", "uuid": "Compendium.pf2e.bestiary-effects.Item.SA5f54t1dVah5fJm" }
     ],
     "limitations": [
       "Only a form the module recorded (an assumed-form ability in the prose table) counts as 'an assumed form'; a form assumed by any other means is not seen, so Revert Form is not offered then"
@@ -754,7 +754,7 @@
       },
       {
         "op": "selfEffect",
-        "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Grasping Tendrils",
+        "uuid": "Compendium.pf2e.bestiary-effects.Item.ddfrT7Q9Qe2IzKRB",
         "replaceExisting": true
       }
     ],

@@ -44,12 +44,12 @@ function effectProblems(e) {
   if (e.kind === "tempHp") {
     const p = [];
     if (!posInt(e.amount)) p.push("effect.amount must be a positive integer");
-    if (e.effectUuid !== undefined && !/^Compendium\.pf2e\.bestiary-effects\.Item\./.test(String(e.effectUuid))) p.push("effect.effectUuid must be a bestiary-effects uuid");
+    if (e.effectUuid !== undefined && !/^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9]{16}$/.test(String(e.effectUuid))) p.push("effect.effectUuid must be a bestiary-effects uuid");
     if (e.durationSeconds !== undefined && !posInt(e.durationSeconds)) p.push("effect.durationSeconds must be a positive integer");
     return p;
   }
   if (e.kind === "selfEffect") { // #2088: the linked effect only (Blood Soak)
-    return /^Compendium\.pf2e\.bestiary-effects\.Item\./.test(String(e.effectUuid)) ? [] : ["effect.effectUuid must be a bestiary-effects uuid"];
+    return /^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9]{16}$/.test(String(e.effectUuid)) ? [] : ["effect.effectUuid must be a bestiary-effects uuid"];
   }
   const p = [];
   if (!posInt(e.tempHp)) p.push("effect.tempHp must be a positive integer");

@@ -7,7 +7,7 @@ import { corpseToken, rec, scene, installGlobals } from './helpers/corpse-except
 
 // #2088: Blood Soak through the reviewed corpse table, on the real 8.7.2 items (tests/fixtures/blood-soak-items.json).
 const FIX = JSON.parse(readFileSync(new URL('./fixtures/blood-soak-items.json', import.meta.url), 'utf8')).entries;
-const BLOOD_UUID = 'Compendium.pf2e.bestiary-effects.Item.Effect: Blood Soak';
+const BLOOD_UUID = 'Compendium.pf2e.bestiary-effects.Item.wPIGBcpCqCWgrCiq';
 const bloodDoc = {
   slug: 'effect-blood-soak', name: 'Effect: Blood Soak',
   system: { rules: [{ key: 'FlatModifier', selector: 'damage', type: 'status', value: 4 }], duration: { unit: 'minutes', value: 1, expiry: 'turn-start', sustained: false } },

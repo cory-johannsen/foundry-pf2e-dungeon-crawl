@@ -15,7 +15,7 @@
       "effect": {
         "kind": "tempHp",
         "amount": 15,
-        "effectUuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Consume Organ",
+        "effectUuid": "Compendium.pf2e.bestiary-effects.Item.Qa0HP5uCuqh4vxBh",
         "durationSeconds": 600
       },
       "destroysCorpse": false,
@@ -155,7 +155,7 @@
       },
       "effect": {
         "kind": "selfEffect",
-        "effectUuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Blood Soak"
+        "effectUuid": "Compendium.pf2e.bestiary-effects.Item.wPIGBcpCqCWgrCiq"
       },
       "destroysCorpse": false,
       "reviewer": "#2088 (Redcap in Hellbreakers and Monster Core, Shankfingers; the text says \"their cap\"): a foe that died within the last minute and that the redcap helped kill; +4 status bonus to damage rolls for 1 minute through Effect: Blood Soak. Owner review: the text names no reach, so the corpse must be adjacent to the redcap. Limit: only damage the module tracks counts toward helping kill (module-driven strikes, saves and damage); persistent ticks, player-rolled damage and a system-applied defeat are not recorded, so the redcap then has no kill to dip in (the safe direction). No once-per-corpse limit (the text has none); the active effect blocks a second dip. The Redcap Brigade's Blood Soak is a different text and is left out."
@@ -173,7 +173,7 @@
       },
       "effect": {
         "kind": "selfEffect",
-        "effectUuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Blood Soak"
+        "effectUuid": "Compendium.pf2e.bestiary-effects.Item.wPIGBcpCqCWgrCiq"
       },
       "destroysCorpse": false,
       "reviewer": "#2088 (Carl the Cobbler, Redcap Cavalry; the text says \"its cap\"): a foe that died within the last minute and that the redcap helped kill; +4 status bonus to damage rolls for 1 minute through Effect: Blood Soak. Owner review: the text names no reach, so the corpse must be adjacent to the redcap. Limit: only damage the module tracks counts toward helping kill (module-driven strikes, saves and damage); persistent ticks, player-rolled damage and a system-applied defeat are not recorded, so the redcap then has no kill to dip in (the safe direction). No once-per-corpse limit (the text has none); the active effect blocks a second dip. The Redcap Brigade's Blood Soak is a different text and is left out."

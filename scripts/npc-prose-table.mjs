@@ -33,7 +33,7 @@ export const FORM_BASE_PACKS = Object.freeze(["pf2e.spell-effects", "pf2e.bestia
 export const FORM_RESTRICTS = Object.freeze(["melee-attack", "ranged-attack", "cast-spell", "activate-item", "manipulate-action"]);
 /** #1556: what a form may suspend on the creature while it lasts (closed; the rule elements are set ignored). */
 export const FORM_SUSPENDS = Object.freeze(["fast-healing"]);
-export const LINKED_EFFECT_UUID_RE = /^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$/;
+export const LINKED_EFFECT_UUID_RE = /^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9]{16}$/;
 export const PROSE_DURATION_KEYWORDS = Object.freeze(["untilStartOfNextTurn", "untilEndOfNextTurn", "untilToggledOff"]);
 /** #1762: who a zone's creature effect reaches (mirrors ZONE_EFFECT_WHO in prose-zones.mjs; a test keeps them equal). */
 export const PROSE_ZONE_EFFECT_WHO = Object.freeze(["any", "notSource", "foes", "allies"]);
@@ -252,10 +252,10 @@ function validateStep(step, where, problems) {
     case "leaveForm":
       break;
     case "grantLinkedEffect":
-      if (!LINKED_EFFECT_UUID_RE.test(String(step.uuid ?? ""))) problems.push(`${where}: uuid must be a Compendium.pf2e.bestiary-effects.Item.<name> link`);
+      if (!LINKED_EFFECT_UUID_RE.test(String(step.uuid ?? ""))) problems.push(`${where}: uuid must be a Compendium.pf2e.bestiary-effects.Item.<id> link`);
       break;
     case "selfEffect": // #1702: a bestiary effect on the creature itself (the system's own, rules and duration)
-      if (!LINKED_EFFECT_UUID_RE.test(String(step.uuid ?? ""))) problems.push(`${where}: uuid must be a Compendium.pf2e.bestiary-effects.Item.<name> link`);
+      if (!LINKED_EFFECT_UUID_RE.test(String(step.uuid ?? ""))) problems.push(`${where}: uuid must be a Compendium.pf2e.bestiary-effects.Item.<id> link`);
       if (step.replaceExisting !== undefined && typeof step.replaceExisting !== "boolean") problems.push(`${where}: replaceExisting must be boolean`);
       break;
     case "extinguishFires":
