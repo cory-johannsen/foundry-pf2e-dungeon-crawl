@@ -52,7 +52,7 @@ describe("SoundPreviewApp", () => {
   });
 });
 
-const PACK = "modules/psfx/1st-level-spells/cure-wounds";
+const PACK = "modules/psfx/library/1st-level-spells/cure-wounds";
 const A = `${PACK}/a.ogg`;
 const B = `${PACK}/b.ogg`;
 let stored;
@@ -140,6 +140,79 @@ describe("candidates (#2120)", () => {
     expect(heal.candidates).toHaveLength(60);
     expect(heal.candidates[0]).toEqual({ path: `${PACK}/f0.ogg`, name: "f0.ogg" });
     expect(heal.packMissing).toBe(false);
+  });
+  it("recurses into nested sub-folders (impacts/slashing -> v1/, doors/clean -> wooden/)", async () => {
+    setup();
+    const L = "modules/psfx/library";
+    const tree = {
+      [`${L}/impacts/slashing`]: { files: [], dirs: [`${L}/impacts/slashing/v1`] },
+      [`${L}/impacts/slashing/v1`]: { files: [`${L}/impacts/slashing/v1/a.ogg`, `${L}/impacts/slashing/v1/n.txt`], dirs: [] },
+      [`${L}/weapon-attacks/sword`]: { files: [], dirs: [] },
+      [`${L}/doors/clean`]: { files: [], dirs: [`${L}/doors/clean/wooden`] },
+      [`${L}/doors/clean/wooden`]: { files: [`${L}/doors/clean/wooden/b.ogg`], dirs: [] },
+    };
+    setBrowseForTests(async (f) => tree[f] ?? { files: [], dirs: [] });
+    const ctx = await new SoundPreviewApp()._prepareContext();
+    expect(ctx.sounds.find((r) => r.key === "strikeHitSlashing").candidates.map((c) => c.path)).toEqual([
+      `${L}/impacts/slashing/v1/a.ogg`,
+    ]);
+    const door = ctx.sounds.find((r) => r.key === "doorOpen");
+    expect(door.candidates.map((c) => c.path)).toEqual([`${L}/doors/clean/wooden/b.ogg`]);
+    expect(door.packMissing).toBe(false);
+  });
+  it("stops recursing past 4 sub-folder levels", async () => {
+    setup();
+    const dirAt = (n) => `${PACK}${"/d".repeat(n)}`;
+    // files at the folder itself stop the descent, so make the top folder empty
+    const orig = async (f) => {
+      const n = (f.slice(PACK.length).match(/\/d/g) ?? []).length;
+      return { files: n === 4 ? [`${f}/deep.ogg`] : [], dirs: [dirAt(n + 1)] };
+    };
+    setBrowseForTests(orig);
+    let ctx = await new SoundPreviewApp()._prepareContext();
+    expect(ctx.sounds.find((r) => r.key === "heal").candidates.map((c) => c.name)).toEqual(["deep.ogg"]);
+    setBrowseForTests(async (f) => {
+      const n = (f.slice(PACK.length).match(/\/d/g) ?? []).length;
+      return { files: n === 5 ? [`${f}/toodeep.ogg`] : [], dirs: [dirAt(n + 1)] };
+    });
+    ctx = await new SoundPreviewApp()._prepareContext();
+    expect(ctx.sounds.find((r) => r.key === "heal").candidates).toEqual([]);
+  });
+  it("caps nested results at 60 and drops disallowed paths from every level", async () => {
+    setup();
+    setBrowseForTests(async (f) =>
+      f === PACK
+        ? { files: [], dirs: [`${PACK}/v1`, `${PACK}/v2`] }
+        : {
+            files: Array.from({ length: 50 }, (_, i) => `${f}/f${i}.ogg`).concat(["modules/evil/x.ogg", `${f}/../y.ogg`]),
+            dirs: [],
+          },
+    );
+    const heal = (await new SoundPreviewApp()._prepareContext()).sounds.find((r) => r.key === "heal");
+    expect(heal.candidates).toHaveLength(60);
+    expect(heal.candidates.every((c) => c.path.startsWith("modules/psfx/") && !c.path.includes(".."))).toBe(true);
+  });
+  it("a sub-folder that cannot be listed is skipped, not thrown", async () => {
+    setup();
+    setBrowseForTests(async (f) => {
+      if (f === PACK) return { files: [], dirs: [`${PACK}/bad`, `${PACK}/ok`] };
+      if (f.endsWith("/bad")) throw new Error("nope");
+      return { files: [`${f}/z.ogg`], dirs: [] };
+    });
+    const heal = (await new SoundPreviewApp()._prepareContext()).sounds.find((r) => r.key === "heal");
+    expect(heal.candidates.map((c) => c.name)).toEqual(["z.ogg"]);
+  });
+  it("an empty folder reports packMissing (no sounds found), not only a throwing browse", async () => {
+    setup();
+    setBrowseForTests(async () => ({ files: [], dirs: [] }));
+    const heal = (await new SoundPreviewApp()._prepareContext()).sounds.find((r) => r.key === "heal");
+    expect(heal.packMissing).toBe(true);
+  });
+  it("the packMissing text no longer claims the pack is not installed", () => {
+    const lang = JSON.parse(readFileSync(fileURLToPath(new URL("../lang/en.json", import.meta.url)), "utf8"));
+    const t = lang["PF2EDC.SoundPreview.PackNotInstalled"];
+    expect(t).toMatch(/no sounds found at the shortlisted folders/i);
+    expect(t).not.toMatch(/not installed/i);
   });
   it("a failing browse gives no candidates and packMissing, never an exception", async () => {
     setup();
