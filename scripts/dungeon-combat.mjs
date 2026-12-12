@@ -8945,7 +8945,16 @@ function eligibleCorpsesFor(combat, combatant, descriptor, slug) {
     excludeTraits: descriptor.corpse.excludeTraits ?? null,
     sameSpace: !!descriptor.corpse.sameSpace,
     allowNonFlesh: !!descriptor.corpse.allowNonFlesh,
-  }).filter((c) => c.tokenId !== combatant.token?.id && !(descriptor.corpse.oncePerCorpse && isConsumedBy(c.record, eater, slug)));
+    helpedKillBy: descriptor.corpse.helpedKillBySelf ? combatant.id : null, // #2088
+  }).filter((c) => c.tokenId !== combatant.token?.id && !(descriptor.corpse.oncePerCorpse && isConsumedBy(c.record, eater, slug)) && (!descriptor.corpse.foeOnly || isFoeCorpse(combat, combatant, c)));
+}
+
+/** #2088: whether the slain creature behind `corpse` was a foe of `combatant` (its combatant in this combat, hostile
+ * by forces when set, else by token disposition). A corpse with no combatant in the combat is not a known foe. */
+function isFoeCorpse(combat, combatant, corpse) {
+  const dead = combat.combatants.find((c) => c.id !== combatant.id && (c.token?.id ?? c.tokenId) === corpse.tokenId);
+  if (!dead?.token) return false;
+  return readForces(combat) ? areHostile(combat, combatant, dead) : dead.token.disposition !== combatant.token?.disposition;
 }
 
 /**
@@ -24206,6 +24215,7 @@ async function applyNpcCorpseTempHp(combatant, item, descriptor) {
     }
     effectName = effect.name ?? item.name;
   }
+  if (!amount) return { performed: true, text: `gains ${effectName}`, tone: "success" }; // #2088: an effect-only corpse ability
   try {
     await writeLargerTempHp(actor, amount);
   } catch (err) {
@@ -25400,7 +25410,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
 
   let result;
   if (descriptor.family === "selfHeal") result = await applyNpcSelfHeal(combatant, item, descriptor);
-  else if (descriptor.family === "corpseTempHp") result = await applyNpcCorpseTempHp(combatant, item, descriptor);
+  else if (descriptor.family === "corpseTempHp" || descriptor.family === "corpseSelfEffect") result = await applyNpcCorpseTempHp(combatant, item, descriptor); // #2088: Blood Soak has no temporary HP
   else if (descriptor.family === "corpseExtractBones") result = await applyNpcExtractBones(combat, combatant, item, descriptor);
   else if (descriptor.family === "corpseCollect") result = await applyNpcCollectBrain(combat, combatant, item, descriptor, candidate);
   else if (descriptor.family === "corpseStrikeTransform") result = await applyNpcCorpseStrikeTransform(combat, combatant, item, descriptor, candidate);

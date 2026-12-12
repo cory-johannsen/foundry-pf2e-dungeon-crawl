@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import Ajv from "ajv";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import {
@@ -15,18 +15,19 @@ const sliceItem = (actor) => slice.entries.find((e) => e.actors.includes(actor))
 const asItem = (f, desc = f.item.system.description.value) => ({ type: "action", name: f.name, system: { ...f.item.system, description: { value: desc } } });
 
 describe("the shipped table", () => {
-  it("validates with no problems and holds the seven accepted entries", () => {
+  it("validates with no problems and holds the seven accepted entries and the two Blood Soak entries (#2088)", () => {
     expect(problems).toEqual([]);
     expect(entries.map((e) => e.key).sort()).toEqual([
       "augrael-consume-flesh", "consume-living-metal", "consume-organ", "extract-bones", "ghoul-stalker-bb-consume-flesh", "leshy-ghoul-consume-flesh", "zeal-damned-consume-flesh",
-    ]);
+      "blood-soak-its", "blood-soak-their", // #2088
+    ].sort());
   });
   it("conforms to its JSON schema", () => {
     const validate = new Ajv({ allErrors: true }).compile(load("data/schema/npc-corpse-abilities.schema.json"));
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
   });
   it("every entry's hash equals a real item's and no accepted item has two entries", () => {
-    for (const e of entries) {
+    for (const e of entries.filter((x) => !x.key.startsWith("blood-soak-"))) { // #2088: Blood Soak is pinned against the real pack below
       const real = slice.entries.filter((f) => f.role === "accepted" && f.descriptionHash === e.descriptionHash);
       expect(real, e.key).toHaveLength(1);
       expect(descriptionHash(real[0].item.system.description.value)).toBe(e.descriptionHash);
@@ -120,5 +121,54 @@ describe("the module table", () => {
     setCorpseTable(entries);
     expect(getCorpseTable()).toBe(entries);
     setCorpseTable(null);
+  });
+});
+
+// #2088: the Blood Soak entries (the self-effect kind and the two new corpse filters).
+describe("selfEffect entries and the helpedKillBySelf / foeOnly filters (#2088)", () => {
+  const good = entries.find((e) => e.key === "blood-soak-their");
+  const BLOOD = "Compendium.pf2e.bestiary-effects.Item.Effect: Blood Soak";
+  it("the shipped table holds the two Blood Soak entries with the real effect", () => {
+    expect(good).toBeTruthy();
+    expect(entries.find((e) => e.key === "blood-soak-its")).toBeTruthy();
+    expect(good).toMatchObject({ name: "Blood Soak", cost: 1, destroysCorpse: false, effect: { kind: "selfEffect", effectUuid: BLOOD }, corpse: { maxAgeSeconds: 60, oncePerCorpse: false, helpedKillBySelf: true, foeOnly: true } });
+  });
+  it("accepts the flags and a selfEffect with a uuid; rejects a selfEffect without one or with a non-boolean flag", () => {
+    expect(validateCorpseTable({ entries: [good] })).toMatchObject({ problems: [] });
+    const res = validateCorpseTable({ entries: [
+      { ...good, key: "a", effect: { kind: "selfEffect" } },
+      { ...good, key: "b", effect: { kind: "selfEffect", effectUuid: "Compendium.pf2e.spells.Item.x" } },
+      { ...good, key: "c", corpse: { ...good.corpse, foeOnly: "yes" } },
+      { ...good, key: "d", corpse: { ...good.corpse, helpedKillBySelf: 1 } },
+    ] });
+    expect(res.entries).toEqual([]);
+    expect(res.problems).toHaveLength(4);
+  });
+  it("maps to the corpseSelfEffect family carrying both filters", () => {
+    const d = descriptorFromCorpseEntry(good);
+    expect(d).toMatchObject({ family: "corpseSelfEffect", cost: 1, params: { effectUuid: BLOOD }, requirements: [{ type: "corpseNear", adjacent: true, maxAgeSeconds: 60 }] });
+    expect(d.corpse).toMatchObject({ helpedKillBySelf: true, foeOnly: true, oncePerCorpse: false, destroysCorpse: false });
+  });
+  it("conforms to the schema (checked above) and the schema rejects a selfEffect without a uuid", () => {
+    const validate = new Ajv({ allErrors: true }).compile(load("data/schema/npc-corpse-abilities.schema.json"));
+    expect(validate({ ...raw, entries: [{ ...good, effect: { kind: "selfEffect" } }] })).toBe(false);
+  });
+});
+
+// #2088: the Blood Soak entries are pinned against the real 8.7.2 pack items (skipped without the data checkout).
+const PACKS = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
+describe.skipIf(!existsSync(PACKS))("Blood Soak entries match the real pf2e items (pf2e data)", () => {
+  const packItem = (file, name = "Blood Soak") => JSON.parse(readFileSync(`${PACKS}/${file}`, "utf8")).items.find((i) => i.name === name);
+  const their = ["hellbreakers-bestiary/redcap.json", "pathfinder-monster-core/redcap.json", "shades-of-blood-bestiary/book-2-the-broken-palace/shankfingers.json"];
+  const its = ["one-shot-bestiary/a-few-flowers-more/carl-the-cobbler.json", "sky-kings-tomb-bestiary/book-2-cult-of-the-cave-worm/redcap-cavalry.json"];
+  it.each(their)("%s matches the \"their\" entry only", (f) => expect(corpseEntryFor(packItem(f), entries)?.key).toBe("blood-soak-their"));
+  it.each(its)("%s matches the \"its\" entry only", (f) => expect(corpseEntryFor(packItem(f), entries)?.key).toBe("blood-soak-its"));
+  it("the Redcap Brigade's Blood Soak (a different text) matches no entry", () => expect(corpseEntryFor(packItem("battlecry-bestiary/redcap-brigade.json"), entries)).toBeNull());
+  it("the linked Effect: Blood Soak exists in bestiary-effects with a +4 status damage modifier for 1 minute", () => {
+    const eff = JSON.parse(readFileSync(`${PACKS}/bestiary-effects/effect-blood-soak.json`, "utf8"));
+    expect(eff.name).toBe("Effect: Blood Soak");
+    expect(eff.system.rules).toEqual([{ key: "FlatModifier", selector: "damage", type: "status", value: 4 }]);
+    expect(eff.system.duration).toMatchObject({ unit: "minutes", value: 1 });
+    expect(entries.find((e) => e.key === "blood-soak-their").effect.effectUuid).toBe(`Compendium.pf2e.bestiary-effects.Item.${eff.name}`);
   });
 });

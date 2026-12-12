@@ -23,6 +23,8 @@
         "excludeTraits": { "$ref": "#/definitions/traits" },
         "sameSpace": { "type": "boolean" },
         "allowNonFlesh": { "type": "boolean" },
+        "helpedKillBySelf": { "type": "boolean" },
+        "foeOnly": { "type": "boolean" },
         "oncePerCorpse": { "type": "boolean" }
       }
     },
@@ -39,6 +41,13 @@
             "amount": { "type": "integer", "minimum": 1 },
             "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\." },
             "durationSeconds": { "type": "integer", "minimum": 1 }
+          }
+        },
+        {
+          "type": "object", "required": ["kind", "effectUuid"], "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "selfEffect" },
+            "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\." }
           }
         },
         {
