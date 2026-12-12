@@ -60,8 +60,6 @@ describe("transformation inventory (#1077)", () => {
   it("every transformation entry corresponds to a table-clean audit group", () => {
     for (const e of transforms) {
       const g = audit.groups.find((x) => x.name === e.name && x.hash === e.fixture.descriptionHash);
-      // #2082: the fixture lists the Count only after #1909 regenerates it
-      if (!g && e.key === "turn-to-mist|count-of-petals") continue;
       expect(g?.cls, `${e.key} not in the audit as table-clean`).toBe("table-clean");
     }
   });

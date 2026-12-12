@@ -1,23 +1,23 @@
 {
- "source": "pf2e compiled packs (every bestiary pack, 6161 NPC actors scanned): active NPC actions with the polymorph trait or transform/shift/reshape/assume-form text, grouped by name and description hash and ranked by creatures x encounter frequency.",
+ "source": "pf2e compiled packs (every bestiary pack, 6570 NPC actors scanned): active NPC actions with the polymorph trait or transform/shift/reshape/assume-form text, grouped by name and description hash and ranked by creatures x encounter frequency.",
  "counts": {
-  "groups": 570,
+  "groups": 612,
   "byClass": {
-   "needs-battleform": 36,
-   "table-clean": 10,
-   "unsupported": 524
+   "needs-battleform": 39,
+   "table-clean": 11,
+   "unsupported": 562
   },
   "byReason": {
-   "appearance-only": 9,
+   "appearance-only": 12,
    "battle-form-stat-block": 5,
-   "change-shape-appearance": 215,
-   "change-shape-stat-block": 31,
+   "change-shape-appearance": 226,
+   "change-shape-stat-block": 34,
    "named-entry": 3,
    "needs-a-choice": 4,
-   "not-an-active-action": 167,
-   "other-mechanics": 96,
+   "not-an-active-action": 180,
+   "other-mechanics": 107,
    "outlasts-the-encounter": 1,
-   "spell-effect-base": 7,
+   "spell-effect-base": 8,
    "unclassified": 32
   }
  },
@@ -27,9 +27,9 @@
    "hash": "00aa5a56583c90",
    "cls": "table-clean",
    "reason": "spell-effect-base",
-   "score": 2156,
-   "creaturesSharingName": 14,
-   "encounterFrequency": 154,
+   "score": 2325,
+   "creaturesSharingName": 15,
+   "encounterFrequency": 155,
    "creatures": [
     "Enraged The Heartwood Rots",
     "Freileth",
@@ -37,7 +37,7 @@
     "Hyrune Loxenna",
     "Ilnaphrae"
    ],
-   "creatureCount": 14,
+   "creatureCount": 15,
    "text": "The vampire turns into a cloud of vapor, as the Vapor Form spell, or back to its normal form. The vampire loses fast healing while in gaseous form. The vampire can remain in this form indefinitely.",
    "proposal": {
     "base": "Spell Effect: Vapor Form",
@@ -50,9 +50,9 @@
    "hash": "166fd7a5aedd1d",
    "cls": "unsupported",
    "reason": "not-an-active-action",
-   "score": 400,
-   "creaturesSharingName": 20,
-   "encounterFrequency": 20,
+   "score": 484,
+   "creaturesSharingName": 22,
+   "encounterFrequency": 22,
    "creatures": [
     "Arrester Squadron",
     "Bandit Gang",
@@ -60,7 +60,7 @@
     "City Guard Squadron",
     "Conscript Squad"
    ],
-   "creatureCount": 20,
+   "creatureCount": 22,
    "text": "Whenever a troop moves, you move one of its segments and the other segments follow behind it. At the end of the movement, you can group the other segments adjacent to the one you moved as you see fit, provided none of th"
   },
   {
@@ -68,17 +68,17 @@
    "hash": "1f735229e4f76a",
    "cls": "needs-battleform",
    "reason": "change-shape-stat-block",
-   "score": 275,
-   "creaturesSharingName": 5,
-   "encounterFrequency": 55,
+   "score": 336,
+   "creaturesSharingName": 6,
+   "encounterFrequency": 56,
    "creatures": [
     "Ilnaphrae",
     "Kaba",
     "Lenore Toriasti",
-    "Vampire Count",
-    "Xarbaene"
+    "The Count of Petals",
+    "Vampire Count"
    ],
-   "creatureCount": 5,
+   "creatureCount": 6,
    "text": "The vampire transforms into one of its animal forms or back into its normal form. Most vampires can turn into a bat, but some can turn into a different creature, such as a rat or a wolf. Giant Bat Senses echolocation 40 "
   },
   {
@@ -130,6 +130,63 @@
    ],
    "creatureCount": 3,
    "text": "Unlike most other undead, a vetalarana isn't destroyed when they reach 0 HP. Instead, their body is destroyed, crumbling to ash, and their mind is immediately transferred into a creature they rendered comatose through Dr"
+  },
+  {
+   "name": "Assume Form",
+   "hash": "0a5c2273be681e",
+   "cls": "unsupported",
+   "reason": "not-an-active-action",
+   "score": 75,
+   "creaturesSharingName": 5,
+   "encounterFrequency": 15,
+   "creatures": [
+    "Danrasteian The Magnificent",
+    "Danva",
+    "Glormungost",
+    "Reglok",
+    "Ugothol"
+   ],
+   "creatureCount": 5,
+   "text": "The ugothol spends 10 minutes reshaping its appearance to take on the shape of any Small or Medium humanoid. It gains a +4 circumstance bonus to Deception checks to pass as that creature."
+  },
+  {
+   "name": "Revert Form",
+   "hash": "04e939686b575d",
+   "cls": "table-clean",
+   "reason": "named-entry",
+   "score": 75,
+   "creaturesSharingName": 5,
+   "encounterFrequency": 15,
+   "creatures": [
+    "Danrasteian The Magnificent",
+    "Danva",
+    "Glormungost",
+    "Reglok",
+    "Ugothol"
+   ],
+   "creatureCount": 5,
+   "text": "Requirements The ugothol is in an assumed form Effect The ugothol resumes its true form. Until the start of its next turn, it gains a +2 status bonus to attack rolls, damage rolls, saving throws, and skill checks. Effect",
+   "proposal": {
+    "note": "ends the recorded form and grants the linked +2 bestiary effect"
+   }
+  },
+  {
+   "name": "Moon Frenzy",
+   "hash": "168e0fba8b7b6e",
+   "cls": "unsupported",
+   "reason": "not-an-active-action",
+   "score": 72,
+   "creaturesSharingName": 8,
+   "encounterFrequency": 9,
+   "creatures": [
+    "Dazerien Arudora",
+    "Romi Bracken",
+    "Werebat Warrior",
+    "Werebear",
+    "Wererat"
+   ],
+   "creatureCount": 8,
+   "text": "When a full moon appears in the night sky, the werecreature must enter hybrid form, can't Change Shape thereafter, becomes one size larger, increases its reach by 5 feet, and increases the damage of its jaws by 2. When t"
   },
   {
    "name": "Corrupting Spite",
@@ -189,24 +246,6 @@
    }
   },
   {
-   "name": "Moon Frenzy",
-   "hash": "168e0fba8b7b6e",
-   "cls": "unsupported",
-   "reason": "not-an-active-action",
-   "score": 56,
-   "creaturesSharingName": 7,
-   "encounterFrequency": 8,
-   "creatures": [
-    "Romi Bracken",
-    "Werebat Warrior",
-    "Werebear",
-    "Wererat",
-    "Wereshark"
-   ],
-   "creatureCount": 7,
-   "text": "When a full moon appears in the night sky, the werecreature must enter hybrid form, can't Change Shape thereafter, becomes one size larger, increases its reach by 5 feet, and increases the damage of its jaws by 2. When t"
-  },
-  {
    "name": "Change Shape",
    "hash": "0bf5fd6f7f1bbc",
    "cls": "unsupported",
@@ -217,9 +256,9 @@
    "creatures": [
     "Dryad Queen",
     "Naiad Queen",
+    "Nemyra",
     "Nyrissa",
-    "Pholebis",
-    "Summer Hora Queen"
+    "Pholebis"
    ],
    "creatureCount": 7,
    "text": "Nymph queens can transform between their original form, which looks much like a typical nymph of their kind, and any Small or Medium humanoid form, typically choosing a more humanoid-looking version of their natural form"
@@ -290,41 +329,6 @@
    }
   },
   {
-   "name": "Assume Form",
-   "hash": "0a5c2273be681e",
-   "cls": "unsupported",
-   "reason": "not-an-active-action",
-   "score": 39,
-   "creaturesSharingName": 3,
-   "encounterFrequency": 13,
-   "creatures": [
-    "Danva",
-    "Glormungost",
-    "Ugothol"
-   ],
-   "creatureCount": 3,
-   "text": "The ugothol spends 10 minutes reshaping its appearance to take on the shape of any Small or Medium humanoid. It gains a +4 circumstance bonus to Deception checks to pass as that creature."
-  },
-  {
-   "name": "Revert Form",
-   "hash": "04e939686b575d",
-   "cls": "table-clean",
-   "reason": "named-entry",
-   "score": 39,
-   "creaturesSharingName": 3,
-   "encounterFrequency": 13,
-   "creatures": [
-    "Danva",
-    "Glormungost",
-    "Ugothol"
-   ],
-   "creatureCount": 3,
-   "text": "Requirements The ugothol is in an assumed form Effect The ugothol resumes its true form. Until the start of its next turn, it gains a +2 status bonus to attack rolls, damage rolls, saving throws, and skill checks. Effect",
-   "proposal": {
-    "note": "ends the recorded form and grants the linked +2 bestiary effect"
-   }
-  },
-  {
    "name": "Change Shape",
    "hash": "05fe1566ae8a13",
    "cls": "unsupported",
@@ -341,6 +345,24 @@
    ],
    "creatureCount": 6,
    "text": "The dragon takes on the appearance of a Medium humanoid. This does not change their Speed or their attack and damage bonuses with their Strikes but might change the damage type their Strikes deal (typically to bludgeonin"
+  },
+  {
+   "name": "Change Shape",
+   "hash": "1ca7fbd1bd2a62",
+   "cls": "unsupported",
+   "reason": "change-shape-appearance",
+   "score": 36,
+   "creaturesSharingName": 6,
+   "encounterFrequency": 6,
+   "creatures": [
+    "Accursed Succubus",
+    "Amyleda Blackwell",
+    "Enava",
+    "Fate's Prophet",
+    "Miranette"
+   ],
+   "creatureCount": 6,
+   "text": "The succubus can take on the appearance of any Small or Medium humanoid. This doesn't change their Speed or their attack and damage modifiers with their Strikes, but it might change the damage type their Strikes deal (ty"
   },
   {
    "name": "Fed by Metal",
@@ -395,24 +417,6 @@
    ],
    "creatureCount": 5,
    "text": "The jorogumo takes on the appearance of any Small or Medium spider. This doesn't change their Speed or Strikes. @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
-  },
-  {
-   "name": "Change Shape",
-   "hash": "1ca7fbd1bd2a62",
-   "cls": "unsupported",
-   "reason": "change-shape-appearance",
-   "score": 25,
-   "creaturesSharingName": 5,
-   "encounterFrequency": 5,
-   "creatures": [
-    "Accursed Succubus",
-    "Enava",
-    "Fate's Prophet",
-    "Miranette",
-    "Succubus"
-   ],
-   "creatureCount": 5,
-   "text": "The succubus can take on the appearance of any Small or Medium humanoid. This doesn't change their Speed or their attack and damage modifiers with their Strikes, but it might change the damage type their Strikes deal (ty"
   },
   {
    "name": "Change Shape",
@@ -626,35 +630,7 @@
   },
   {
    "name": "Awful Approach",
-   "hash": "02351c45899be2",
-   "cls": "unsupported",
-   "reason": "other-mechanics",
-   "score": 11,
-   "creaturesSharingName": 1,
-   "encounterFrequency": 11,
-   "creatures": [
-    "Unrisen Slithermaw"
-   ],
-   "creatureCount": 1,
-   "text": "The unrisen reshapes its grotesque form to move swiftly. It Strides twice. Any living creature that can see the unrisen during this movement must succeed at a @Check[fortitude|dc:37] save or be Sickened 1 (Sickened 2 on "
-  },
-  {
-   "name": "Awful Approach",
-   "hash": "03f420156b7dde",
-   "cls": "unsupported",
-   "reason": "other-mechanics",
-   "score": 11,
-   "creaturesSharingName": 1,
-   "encounterFrequency": 11,
-   "creatures": [
-    "Unrisen"
-   ],
-   "creatureCount": 1,
-   "text": "Frequency once per 10 minutes Effect The unrisen reshapes its grotesque form to move swiftly. It Strides twice. Any living creature that can see the unrisen during this movement must succeed at a @Check[fortitude|dc:28] "
-  },
-  {
-   "name": "Awful Approach",
-   "hash": "1bd7c6dff33a49",
+   "hash": "11c4e9c987dd51",
    "cls": "unsupported",
    "reason": "other-mechanics",
    "score": 11,
@@ -664,7 +640,35 @@
     "The Disciples"
    ],
    "creatureCount": 1,
-   "text": "The unrisen reshapes its grotesque form to move swiftly. It Strides twice. Any living creature that can see the unrisen during this movement must succeed at a @Check[fortitude|dc:22] save or be Sickened 1 (Sickened 2 on "
+   "text": "The unrisen reshapes its grotesque form to move swiftly. It Strides twice. Any living creature that can see the unrisen during this movement must succeed at a @Check[fortitude|dc:22|traits:mental,visual|options:inflicts:"
+  },
+  {
+   "name": "Awful Approach",
+   "hash": "1d9129a6f0ed47",
+   "cls": "unsupported",
+   "reason": "other-mechanics",
+   "score": 11,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 11,
+   "creatures": [
+    "Unrisen Slithermaw"
+   ],
+   "creatureCount": 1,
+   "text": "The unrisen reshapes its grotesque form to move swiftly. It Strides twice. Any living creature that can see the unrisen during this movement must succeed at a @Check[fortitude|dc:37|options:area-effect,inflicts:sickened|"
+  },
+  {
+   "name": "Awful Approach",
+   "hash": "1e062d2879040a",
+   "cls": "unsupported",
+   "reason": "other-mechanics",
+   "score": 11,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 11,
+   "creatures": [
+    "Unrisen"
+   ],
+   "creatureCount": 1,
+   "text": "Frequency once per 10 minutes Effect The unrisen reshapes its grotesque form to move swiftly. It Strides twice. Any living creature that can see the unrisen during this movement must succeed at a @Check[fortitude|dc:28|o"
   },
   {
    "name": "Change Shape",
@@ -1577,9 +1581,9 @@
   },
   {
    "name": "Wear Skin",
-   "hash": "0596c6edce9dc9",
+   "hash": "16c3f286e12da6",
    "cls": "unsupported",
-   "reason": "other-mechanics",
+   "reason": "appearance-only",
    "score": 11,
    "creaturesSharingName": 1,
    "encounterFrequency": 11,
@@ -1855,9 +1859,9 @@
   },
   {
    "name": "Impersonate Shape",
-   "hash": "104d8f2cbfd03e",
+   "hash": "09d08c3663d1d0",
    "cls": "unsupported",
-   "reason": "unclassified",
+   "reason": "other-mechanics",
    "score": 9,
    "creaturesSharingName": 3,
    "encounterFrequency": 3,
@@ -1919,6 +1923,21 @@
   },
   {
    "name": "Change Shape",
+   "hash": "07e817152ebb3d",
+   "cls": "unsupported",
+   "reason": "change-shape-appearance",
+   "score": 6,
+   "creaturesSharingName": 2,
+   "encounterFrequency": 3,
+   "creatures": [
+    "Barrow Claw Leshy",
+    "Fungus Leshy"
+   ],
+   "creatureCount": 2,
+   "text": "The fungus leshy transforms into a giant mushroom or patch of fungi. This ability otherwise uses the effects of One with Plants. @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
+  },
+  {
+   "name": "Change Shape",
    "hash": "1c0e188c0690e3",
    "cls": "unsupported",
    "reason": "change-shape-appearance",
@@ -1931,6 +1950,21 @@
    ],
    "creatureCount": 2,
    "text": "The lamia matriarch can take on the appearance of a Medium humanoid. This doesn't change their Speed or their attack and damage modifiers with their Strikes, but it does prevent them from using their cursed touch. Each l"
+  },
+  {
+   "name": "(Nymph Queen) Change Shape",
+   "hash": "0bf5fd6f7f1bbc",
+   "cls": "unsupported",
+   "reason": "change-shape-appearance",
+   "score": 4,
+   "creaturesSharingName": 2,
+   "encounterFrequency": 2,
+   "creatures": [
+    "Asterid Queen",
+    "Oceanid Queen"
+   ],
+   "creatureCount": 2,
+   "text": "Nymph queens can transform between their original form, which looks much like a typical nymph of their kind, and any Small or Medium humanoid form, typically choosing a more humanoid-looking version of their natural form"
   },
   {
    "name": "Absorb Magic",
@@ -1961,6 +1995,21 @@
    ],
    "creatureCount": 2,
    "text": "A living humanoid slain by a cairn wight's weapon or claw Strike rises as a Spawned Wight after [[/gmr 1d4 #Cairn Wight Spawn Transformation]]{1d4 rounds}. This spawned wight is under the command of the cairn wight that "
+  },
+  {
+   "name": "Change Shape",
+   "hash": "019c2083308937",
+   "cls": "unsupported",
+   "reason": "change-shape-appearance",
+   "score": 4,
+   "creaturesSharingName": 2,
+   "encounterFrequency": 2,
+   "creatures": [
+    "Barghest",
+    "Rembles Worthy"
+   ],
+   "creatureCount": 2,
+   "text": "The barghest takes on the shape of a humanoid, a dog, or its true form. Their size changes to match the new form. When the barghest is a humanoid, their claw Strike deals bludgeoning damage and they lose their jaws Strik"
   },
   {
    "name": "Change Shape",
@@ -2144,6 +2193,21 @@
   },
   {
    "name": "Change Shape",
+   "hash": "124f8a94c6b951",
+   "cls": "unsupported",
+   "reason": "change-shape-appearance",
+   "score": 4,
+   "creaturesSharingName": 2,
+   "encounterFrequency": 2,
+   "creatures": [
+    "Imp",
+    "Sahkil Imp"
+   ],
+   "creatureCount": 2,
+   "text": "The imp takes on the appearance of a Medium or smaller animal. While transformed, the imp loses their normal senses, innate spells, and special actions, but doesn't otherwise change their statistics and can still speak a"
+  },
+  {
+   "name": "Change Shape",
    "hash": "133bf61b6e50c4",
    "cls": "unsupported",
    "reason": "change-shape-appearance",
@@ -2171,6 +2235,21 @@
    ],
    "creatureCount": 2,
    "text": "The mezlan assumes the form of any Medium or Small creature, excluding those with the elemental, incorporeal, or swarm traits but including specific individuals whose appearance they've seen. This doesn't change the mezl"
+  },
+  {
+   "name": "Change Shape",
+   "hash": "14a0e3714cdd46",
+   "cls": "unsupported",
+   "reason": "change-shape-appearance",
+   "score": 4,
+   "creaturesSharingName": 2,
+   "encounterFrequency": 2,
+   "creatures": [
+    "Elder Sweet Hag",
+    "Sweet Hag"
+   ],
+   "creatureCount": 2,
+   "text": "The sweet hag can take on the appearance of any Medium humanoid woman. This doesn't change their Speed or their attack and damage bonuses with their Strikes, but it might change the damage type their Strikes deal (typica"
   },
   {
    "name": "Change Shape",
@@ -2261,6 +2340,21 @@
    ],
    "creatureCount": 2,
    "text": "The transmuter becomes a Medium air elemental or returns to her gnoll form. As an elemental, she has a fly Speed of 60 feet, her movement doesn't trigger reactions, and the only Strike she can make is an agile gust Strik"
+  },
+  {
+   "name": "Change Shape",
+   "hash": "1905fa4871df8a",
+   "cls": "unsupported",
+   "reason": "change-shape-appearance",
+   "score": 4,
+   "creaturesSharingName": 2,
+   "encounterFrequency": 2,
+   "creatures": [
+    "Vidileth",
+    "Vidileth"
+   ],
+   "creatureCount": 2,
+   "text": "Frequency once per round Effect A vidileth takes on the appearance of a humanoid of Large, Medium, or Small size or resumes its true form. While in humanoid form, the vidileth's Speed is 30 feet, and it loses its numbing"
   },
   {
    "name": "Change Shape",
@@ -2558,6 +2652,21 @@
    "text": "60 feet. Living creatures in the area other than plants slowly transform into non-creature plants. The green man can exclude creatures from this effect, but they must be aware of a creature's presence and location to do "
   },
   {
+   "name": "Leech Thought",
+   "hash": "1da6a8ee95582d",
+   "cls": "unsupported",
+   "reason": "not-an-active-action",
+   "score": 4,
+   "creaturesSharingName": 2,
+   "encounterFrequency": 2,
+   "creatures": [
+    "Ioton",
+    "Ioton (F6)"
+   ],
+   "creatureCount": 2,
+   "text": "While a creature is taking persistent mental damage from the ioton, the ioton takes the shape of a creature familiar to the target, such as an acquaintance, pet, or common animal, though the appearance is imperfect and g"
+  },
+  {
    "name": "Liquefy",
    "hash": "1a9b0fdaf27380",
    "cls": "unsupported",
@@ -2574,7 +2683,7 @@
   },
   {
    "name": "Luminous Form",
-   "hash": "1f7a635e12d6a9",
+   "hash": "19069d27dc2106",
    "cls": "unsupported",
    "reason": "other-mechanics",
    "score": 4,
@@ -2585,7 +2694,7 @@
     "Empyreal Archdragon (Spellcaster)"
    ],
    "creatureCount": 2,
-   "text": "The dragon transforms into a being of pure light for 1 minute, shedding bright light in a @Template[type:emanation|distance:30]. While in their heavenly form, the dragon's melee Strikes deal an additional @Damage[1d6[fir"
+   "text": "The dragon transforms into a being of pure light for 1 minute, shedding bright light in a @Template[type:emanation|distance:30]. While in their heavenly form, the dragon's melee Strikes deal an additional 1d6 fire damage"
   },
   {
    "name": "Moon Frenzy",
@@ -2723,6 +2832,21 @@
    "text": "Frequency once per minute Effect The barrage archdragon transforms into pure energy and surges across the battlefield. They Fly up to their Speed, and during this movement they have resistance 30 to all damage (except sp"
   },
   {
+   "name": "Volcanic Eruption",
+   "hash": "08602859f599b0",
+   "cls": "unsupported",
+   "reason": "other-mechanics",
+   "score": 4,
+   "creaturesSharingName": 2,
+   "encounterFrequency": 2,
+   "creatures": [
+    "Ancient Lerritan",
+    "Lerritan"
+   ],
+   "creatureCount": 2,
+   "text": "The volcano on the lerritan's back erupts and sends lava bombs raining down in a @Template[emanation|distance:30], dealing @Damage[12d12[fire]|options:area-damage] damage. Each creature in the area must attempt a @Check["
+  },
+  {
    "name": "Wear Pelt",
    "hash": "062414378d53b5",
    "cls": "unsupported",
@@ -2750,20 +2874,6 @@
    ],
    "creatureCount": 1,
    "text": "The seaweed leshy transforms into a Small patch of seaweed. This ability otherwise uses the effects of One with Plants. @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
-  },
-  {
-   "name": "Change Shape",
-   "hash": "07e817152ebb3d",
-   "cls": "unsupported",
-   "reason": "change-shape-appearance",
-   "score": 2,
-   "creaturesSharingName": 1,
-   "encounterFrequency": 2,
-   "creatures": [
-    "Fungus Leshy"
-   ],
-   "creatureCount": 1,
-   "text": "The fungus leshy transforms into a giant mushroom or patch of fungi. This ability otherwise uses the effects of One with Plants. @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
   },
   {
    "name": "Change Shape",
@@ -2881,7 +2991,7 @@
    "name": "Arc Lightning",
    "hash": "1b7c8fb704cb94",
    "cls": "unsupported",
-   "reason": "not-an-active-action",
+   "reason": "unclassified",
    "score": 1,
    "creaturesSharingName": 1,
    "encounterFrequency": 1,
@@ -2949,6 +3059,20 @@
   },
   {
    "name": "Assume Fiery Form",
+   "hash": "05a9e8dc81fba2",
+   "cls": "unsupported",
+   "reason": "other-mechanics",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Alisendra Arudora"
+   ],
+   "creatureCount": 1,
+   "text": "The blood hag removes their borrowed skin and transforms into a brilliant ball of fire. They become amorphous (allowing them to move through a gap at least 1 foot wide without Squeezing and move at full Speed while Squee"
+  },
+  {
+   "name": "Assume Fiery Form",
    "hash": "19c98ab01d3627",
    "cls": "unsupported",
    "reason": "other-mechanics",
@@ -2974,6 +3098,20 @@
    ],
    "creatureCount": 1,
    "text": "120 feet. Plants near Treerazer twist, deform, and transform into thorny or fungoid parodies of their natural shapes. A living creature in this area must succeed at a @Check[fortitude|dc:47] save each round or become par"
+  },
+  {
+   "name": "Awful Approach",
+   "hash": "1dc8171909e858",
+   "cls": "unsupported",
+   "reason": "other-mechanics",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "The Mistake"
+   ],
+   "creatureCount": 1,
+   "text": "Frequency once per 10 minutes Effect The unrisen reshapes its grotesque form to move swiftly. It Strides twice. Any living creature that can see the unrisen during this movement must succeed at a @Check[fortitude|dc:29] "
   },
   {
    "name": "Barrier Form",
@@ -3016,6 +3154,20 @@
    ],
    "creatureCount": 1,
    "text": "When Telandia is under the effects of a polymorph spell, she can cast spells and speak normally."
+  },
+  {
+   "name": "Biting Whip",
+   "hash": "1919b387bb18f0",
+   "cls": "unsupported",
+   "reason": "other-mechanics",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Tenazki"
+   ],
+   "creatureCount": 1,
+   "text": "Tenazki calls upon the power of Abraxus, briefly transforming the end of his whip into writhing viper. If Tenazki's next attack is to make a whip Strike, the target is also subjected to Potent Serpentfolk Venom."
   },
   {
    "name": "Blades of Shade",
@@ -3327,20 +3479,6 @@
   },
   {
    "name": "Change Shape",
-   "hash": "019c2083308937",
-   "cls": "unsupported",
-   "reason": "change-shape-appearance",
-   "score": 1,
-   "creaturesSharingName": 1,
-   "encounterFrequency": 1,
-   "creatures": [
-    "Barghest"
-   ],
-   "creatureCount": 1,
-   "text": "The barghest takes on the shape of a humanoid, a dog, or its true form. Their size changes to match the new form. When the barghest is a humanoid, their claw Strike deals bludgeoning damage and they lose their jaws Strik"
-  },
-  {
-   "name": "Change Shape",
    "hash": "0207e23526c6e6",
    "cls": "unsupported",
    "reason": "change-shape-appearance",
@@ -3394,6 +3532,20 @@
    ],
    "creatureCount": 1,
    "text": "Human Melee fist [[/r 1d20+10 #Fist]]{+10}/[[/r 1d20+6 #Fist]]{+6}/[[/r 1d20+2 #Fist]]{+2} (agile, nonlethal), Damage @Damage[(1d4+2)[bludgeoning]] damage Crocodile Melee jaws[[/r 1d20+10 #Jaws]]{+10}/[[/r 1d20+5 #Jaws]]"
+  },
+  {
+   "name": "Change Shape",
+   "hash": "0236f60043b701",
+   "cls": "unsupported",
+   "reason": "change-shape-appearance",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Yig"
+   ],
+   "creatureCount": 1,
+   "text": "Yig transforms into a snake or other serpentine creature. This doesn't affect his statistics other than to prevent him from making claw Strikes. @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
   },
   {
    "name": "Change Shape",
@@ -3551,6 +3703,20 @@
   },
   {
    "name": "Change Shape",
+   "hash": "05461bee58b61e",
+   "cls": "unsupported",
+   "reason": "change-shape-appearance",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Raudltz Arudora"
+   ],
+   "creatureCount": 1,
+   "text": "Giant bat with fangs +24 for 3d8+16 piercing @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
+  },
+  {
+   "name": "Change Shape",
    "hash": "057c21d2cf06d6",
    "cls": "unsupported",
    "reason": "change-shape-appearance",
@@ -3590,6 +3756,20 @@
    ],
    "creatureCount": 1,
    "text": "The miastrilek can take on the appearance of any Small or Medium humanoid. This doesn't change their Speed but does prevent them from making fangs Strikes."
+  },
+  {
+   "name": "Change Shape",
+   "hash": "05e0a3db76c69d",
+   "cls": "needs-battleform",
+   "reason": "change-shape-stat-block",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Booted Tom"
+   ],
+   "creatureCount": 1,
+   "text": "The booted tom changes into their humanoid, animal, or true form. A booted tom's true form is that of a Tiny, upright, booted feline. In humanoid form, the booted tom is Medium size of any common ancestry, but they must "
   },
   {
    "name": "Change Shape",
@@ -3646,6 +3826,20 @@
    ],
    "creatureCount": 1,
    "text": "Human with fist +18 for 1d4+5 bludgeoning, or Small rat with Speed 30 feet, climb Speed 10 feet The werecreature changes into its humanoid, hybrid, or animal shape. Each shape has a specific, persistent appearance. A tru"
+  },
+  {
+   "name": "Change Shape",
+   "hash": "07a6af3908a9a7",
+   "cls": "unsupported",
+   "reason": "change-shape-appearance",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Gorthoklek"
+   ],
+   "creatureCount": 1,
+   "text": "Gorthoklek takes on the shape of any Large or smaller humanoid. This doesn't change his Speed or attack and damage bonuses with his Strikes but might change the damage type his Strikes deal (typically to bludgeoning). @L"
   },
   {
    "name": "Change Shape",
@@ -4195,6 +4389,20 @@
   },
   {
    "name": "Change Shape",
+   "hash": "0da8969d2761d0",
+   "cls": "unsupported",
+   "reason": "change-shape-appearance",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Puka"
+   ],
+   "creatureCount": 1,
+   "text": "The puka takes on the appearance of one of the following creatures: a Tiny fox, hare, house cat, or raven; a Small dog, goat, or humanoid (most often a gnome or goblin); a Medium wolf or humanoid (most often an elf or hu"
+  },
+  {
+   "name": "Change Shape",
    "hash": "0e15b20c5c5699",
    "cls": "unsupported",
    "reason": "change-shape-appearance",
@@ -4248,20 +4456,6 @@
    ],
    "creatureCount": 1,
    "text": "Lizard Speed 20 feet Melee jaws +8 (agile, finesse), Damage 1d8+1 piercing Octopus Size Small Speed 20 feet, swim 30 feet Skills Athletics +6 Melee tentacle +8 (finesse), Damage 1d8+1 bludgeoning plus Grab Melee beak +8 "
-  },
-  {
-   "name": "Change Shape",
-   "hash": "0e970554f6deae",
-   "cls": "unsupported",
-   "reason": "change-shape-appearance",
-   "score": 1,
-   "creaturesSharingName": 1,
-   "encounterFrequency": 1,
-   "creatures": [
-    "Sublime Breath"
-   ],
-   "creatureCount": 1,
-   "text": "The sublime breath can take on the appearance of any Medium or Large humanoid creature. This doesn't change their Speed or their attack and damage bonuses with their Strikes, but might change the damage type their Strike"
   },
   {
    "name": "Change Shape",
@@ -4475,6 +4669,20 @@
   },
   {
    "name": "Change Shape",
+   "hash": "115423d618e772",
+   "cls": "unsupported",
+   "reason": "change-shape-appearance",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Sublime Breath"
+   ],
+   "creatureCount": 1,
+   "text": "The sublime breath can take on the appearance of any Medium or Large humanoid creature. This doesn't change their Speed or their attack and damage bonuses with their Strikes, but might change the damage type their Strike"
+  },
+  {
+   "name": "Change Shape",
    "hash": "117bd7b9c7eb82",
    "cls": "unsupported",
    "reason": "change-shape-appearance",
@@ -4503,6 +4711,20 @@
   },
   {
    "name": "Change Shape",
+   "hash": "11af705281bcdc",
+   "cls": "unsupported",
+   "reason": "change-shape-appearance",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Ujdavipr"
+   ],
+   "creatureCount": 1,
+   "text": "The ujdavipr takes on the appearance of a Small or Medium humanoid, snake, squirrel, giant flying squirrel, or a hybrid with both snake and squirrel parts. They can also assume their scout form: a Medium, snake-headed hu"
+  },
+  {
+   "name": "Change Shape",
    "hash": "1210fe305e0d92",
    "cls": "unsupported",
    "reason": "change-shape-appearance",
@@ -4514,20 +4736,6 @@
    ],
    "creatureCount": 1,
    "text": "The root leshy groundskeeper transforms into a Small root vegetable. This ability otherwise uses the effects of One with Plants. @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
-  },
-  {
-   "name": "Change Shape",
-   "hash": "124f8a94c6b951",
-   "cls": "unsupported",
-   "reason": "change-shape-appearance",
-   "score": 1,
-   "creaturesSharingName": 1,
-   "encounterFrequency": 1,
-   "creatures": [
-    "Imp"
-   ],
-   "creatureCount": 1,
-   "text": "The imp takes on the appearance of a Medium or smaller animal. While transformed, the imp loses their normal senses, innate spells, and special actions, but doesn't otherwise change their statistics and can still speak a"
   },
   {
    "name": "Change Shape",
@@ -4601,6 +4809,20 @@
   },
   {
    "name": "Change Shape",
+   "hash": "13fb534053a39f",
+   "cls": "unsupported",
+   "reason": "change-shape-appearance",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Enfiron"
+   ],
+   "creatureCount": 1,
+   "text": "The enfiron can take the appearance of any Small or Medium humanoid. This doesn't change their Speed or their attack and damage modifiers with their Strikes but might change the damage type their Strikes deal (typically "
+  },
+  {
+   "name": "Change Shape",
    "hash": "141741011a78f1",
    "cls": "unsupported",
    "reason": "change-shape-appearance",
@@ -4654,20 +4876,6 @@
    ],
    "creatureCount": 1,
    "text": "The atrixyl takes on the appearance of any Medium humanoid. This doesn't change the atrixyl's Speed or their attack and damage modifers with their Strikes but might change the damage type their Strikes deal. @Localize[PF"
-  },
-  {
-   "name": "Change Shape",
-   "hash": "14a0e3714cdd46",
-   "cls": "unsupported",
-   "reason": "change-shape-appearance",
-   "score": 1,
-   "creaturesSharingName": 1,
-   "encounterFrequency": 1,
-   "creatures": [
-    "Sweet Hag"
-   ],
-   "creatureCount": 1,
-   "text": "The sweet hag can take on the appearance of any Medium humanoid woman. This doesn't change their Speed or their attack and damage bonuses with their Strikes, but it might change the damage type their Strikes deal (typica"
   },
   {
    "name": "Change Shape",
@@ -4937,6 +5145,20 @@
   },
   {
    "name": "Change Shape",
+   "hash": "16f44be8cf1036",
+   "cls": "needs-battleform",
+   "reason": "change-shape-stat-block",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Selkie"
+   ],
+   "creatureCount": 1,
+   "text": "Selkies can transform between their original seal-like form and a human form. In human form, they have a land Speed of 25 feet and lose their swim Speed and jaws Strike. They gain the following unarmed attack: Melee 1 fi"
+  },
+  {
+   "name": "Change Shape",
    "hash": "16f9b41a79739d",
    "cls": "unsupported",
    "reason": "change-shape-appearance",
@@ -5032,20 +5254,6 @@
    ],
    "creatureCount": 1,
    "text": "Human Melee fist +11 Damage 1d4+2 Animal The werecreature changes into its humanoid, hybrid, or animal shape. Each shape has a specific, persistent appearance. A true werecreature's natural form is its hybrid shape. In h"
-  },
-  {
-   "name": "Change Shape",
-   "hash": "1905fa4871df8a",
-   "cls": "unsupported",
-   "reason": "change-shape-appearance",
-   "score": 1,
-   "creaturesSharingName": 1,
-   "encounterFrequency": 1,
-   "creatures": [
-    "Vidileth"
-   ],
-   "creatureCount": 1,
-   "text": "Frequency once per round Effect A vidileth takes on the appearance of a humanoid of Large, Medium, or Small size or resumes its true form. While in humanoid form, the vidileth's Speed is 30 feet, and it loses its numbing"
   },
   {
    "name": "Change Shape",
@@ -5175,6 +5383,20 @@
   },
   {
    "name": "Change Shape",
+   "hash": "1b59672b0396d7",
+   "cls": "unsupported",
+   "reason": "change-shape-appearance",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Ochiastis"
+   ],
+   "creatureCount": 1,
+   "text": "The ochiastis can take the appearance of any Small or Medium humanoid creature. This doesn't change the ochiastis's Speed or their attack and damage bonuses with their claw Strike but might change the damage type this St"
+  },
+  {
+   "name": "Change Shape",
    "hash": "1b8230b79fa96f",
    "cls": "unsupported",
    "reason": "change-shape-appearance",
@@ -5259,6 +5481,20 @@
   },
   {
    "name": "Change Shape",
+   "hash": "1d1d13a21b9e29",
+   "cls": "needs-battleform",
+   "reason": "change-shape-stat-block",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Dazerien Arudora"
+   ],
+   "creatureCount": 1,
+   "text": "Human Melee fist +24 Damage 1d4+13 Wolf Speed 40 feet Knockdown The werecreature changes into its humanoid, hybrid, or animal shape. Each shape has a specific, persistent appearance. A true werecreature's natural form is"
+  },
+  {
+   "name": "Change Shape",
    "hash": "1d2500783acd3a",
    "cls": "unsupported",
    "reason": "change-shape-appearance",
@@ -5301,6 +5537,20 @@
   },
   {
    "name": "Change Shape",
+   "hash": "1d97d94834bbaf",
+   "cls": "unsupported",
+   "reason": "change-shape-appearance",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Shulgurk"
+   ],
+   "creatureCount": 1,
+   "text": "Shulgurk changes into his hybrid form, spider form, or human form. The above statistics assume he's in his hybrid form. While in human form, he can't use his fangs attack and loses his climb speed. While in spider form, "
+  },
+  {
+   "name": "Change Shape",
    "hash": "1dbc286db5204c",
    "cls": "unsupported",
    "reason": "change-shape-appearance",
@@ -5312,6 +5562,20 @@
    ],
    "creatureCount": 1,
    "text": "Blackfingers can take the shape of a Tiny spider. This doesn't change his Speed or jaws Strike, but prevents him from making dagger Strikes. @Localize[PF2E.NPC.Abilities.Glossary.ChangeShape]"
+  },
+  {
+   "name": "Change Shape",
+   "hash": "1e25460c2325ba",
+   "cls": "unsupported",
+   "reason": "change-shape-appearance",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Summer Hora Queen"
+   ],
+   "creatureCount": 1,
+   "text": "A summer hora queen can transform between her original form, which looks much like a typical nymph of her kind, and any Small or Medium humanoid form, typically choosing a version of her natural form that more closely re"
   },
   {
    "name": "Change Shape",
@@ -5455,6 +5719,20 @@
   },
   {
    "name": "Change Shape",
+   "hash": "1faea77d2ca132",
+   "cls": "unsupported",
+   "reason": "change-shape-appearance",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Dedalon"
+   ],
+   "creatureCount": 1,
+   "text": "The dedalon takes on the appearance of a Medium humanoid. This doesn't change their Speeds or their attack and damage bonuses with their Strikes but might change the damage type their Strikes deal (typically to bludgeoni"
+  },
+  {
+   "name": "Change Shape",
    "hash": "1fc396d5258e16",
    "cls": "unsupported",
    "reason": "change-shape-appearance",
@@ -5552,6 +5830,34 @@
    "text": "Frequency Once per day. Effect The efreeti changes a creature's size. This works as a 4th-rank Enlarge or Shrink spell but can target an unwilling creature (@Check[fortitude|dc:29] save negates)."
   },
   {
+   "name": "Charg's Blessing",
+   "hash": "0f92da74efccf0",
+   "cls": "unsupported",
+   "reason": "other-mechanics",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Caydserris Arudora"
+   ],
+   "creatureCount": 1,
+   "text": "Caydserris increases his Cursebound condition's value by 1, then targets a creature he can see within 60 feet. That creature's body distorts and partially transforms, changing limbs into monstrous appendages that are dif"
+  },
+  {
+   "name": "Charg's Final Gift",
+   "hash": "0975c475de13cd",
+   "cls": "unsupported",
+   "reason": "not-an-active-action",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Caydserris Arudora"
+   ],
+   "creatureCount": 1,
+   "text": "As soon as Caydserris is reduced to 0 Hit Points, he shrieks in exaltation. His head rips free from his body, which crumbles to the ground as a matrix of flesh and bone extend outward around his head, transforming him in"
+  },
+  {
    "name": "Claimer of the Heroic Dead",
    "hash": "02c2fd12468192",
    "cls": "unsupported",
@@ -5620,6 +5926,20 @@
    ],
    "creatureCount": 1,
    "text": "The picture-in-clouds shifts into their choice of an eagle shape, elephant shape, or sword shape."
+  },
+  {
+   "name": "Cold Ray",
+   "hash": "0859d085ab8e60",
+   "cls": "unsupported",
+   "reason": "other-mechanics",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Corundumite"
+   ],
+   "creatureCount": 1,
+   "text": "The corundumite fires a beam of freezing blue light in a @Template[type:line|distance:60]. Any creature in the area takes @Damage[6d10[cold]|options:area-damage] damage and must attempt a @Check[reflex|dc:38|options:area"
   },
   {
    "name": "Collective Swarm",
@@ -5692,6 +6012,48 @@
    "text": "The jiidon takes on the form of any Medium or Small humanoid creature whose fingernails or similar fragments they've consumed within the last week, gaining the effects of a 3rd-rank illusory disguise spell to impersonate"
   },
   {
+   "name": "Corrupting Spite",
+   "hash": "18451f0cd7ac88",
+   "cls": "unsupported",
+   "reason": "not-an-active-action",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Deathless Smith"
+   ],
+   "creatureCount": 1,
+   "text": "The wight's unarmed attacks and bound weapons inflict a curse that makes a creature grow weak and spiteful. If a wight inflicts corrupting spite on a creature already afflicted by it, the victim attempts a new save, igno"
+  },
+  {
+   "name": "Coruscating Charge",
+   "hash": "0273ac2dbca892",
+   "cls": "unsupported",
+   "reason": "other-mechanics",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Talmandor"
+   ],
+   "creatureCount": 1,
+   "text": "Talmandor briefly transforms into a luminous cloud, which doubles his resistance to physical damage, grants him immunity to precision damage, and allows him to move through most creatures and tiny cracks. He then Flies h"
+  },
+  {
+   "name": "Council Marraine",
+   "hash": "1ccf02a78c486d",
+   "cls": "unsupported",
+   "reason": "not-an-active-action",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Marraine"
+   ],
+   "creatureCount": 1,
+   "text": "For their mutual benefit, marraines form councils of exactly three or seven members. A council marraine acts as a hag's coven but has the arcane trait instead of occult and their granted spells also include Creation, Ill"
+  },
+  {
    "name": "Create Poison",
    "hash": "08620858244658",
    "cls": "unsupported",
@@ -5745,7 +6107,7 @@
     "Axiomite"
    ],
    "creatureCount": 1,
-   "text": "The axiomite shifts their form to a cloud of crystalline dust in which strange symbols and equations flash. They gain a fly Speed of 40 feet and can fit through even tiny apertures, similar to vapor form. They can cast s",
+   "text": "The axiomite shifts their form to a cloud of crystalline dust in which strange symbols and equations flash. They gain a fly Speed of 40 feet and can fit through even tiny apertures, similar to Vapor Form. They can cast s",
    "proposal": {
     "note": "inline BaseSpeed fly 40 and CreatureSize tiny, a Strike restriction and Dismiss"
    }
@@ -5990,6 +6352,20 @@
   },
   {
    "name": "Curse of the Werewolf",
+   "hash": "13a1d009eb9c0b",
+   "cls": "unsupported",
+   "reason": "not-an-active-action",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Dazerien Arudora"
+   ],
+   "creatureCount": 1,
+   "text": "This curse affects only humanoids. Saving Throw @Check[fortitude|dc:30] On each full moon, the cursed creature must succeed at another Fortitude save or turn into the same kind of werecreature until dawn. The creature is"
+  },
+  {
+   "name": "Curse of the Werewolf",
    "hash": "1409fbf9e48764",
    "cls": "unsupported",
    "reason": "not-an-active-action",
@@ -6074,7 +6450,7 @@
   },
   {
    "name": "Devour Soul",
-   "hash": "1e547cd08fcd29",
+   "hash": "0c0de80b1bdb5b",
    "cls": "unsupported",
    "reason": "unclassified",
    "score": 1,
@@ -6084,11 +6460,11 @@
     "Bugaboo"
    ],
    "creatureCount": 1,
-   "text": "Requirements The bugaboo has killed a creature within the last round and is adjacent to the creature Effect The bugaboo consumes the creature's soul. The soul is utterly destroyed-nothing short of Wish or a similar effec"
+   "text": "Requirements The bugaboo has killed a creature within the last round and is adjacent to its corpse Effect The bugaboo consumes the creature's soul. The soul is utterly destroyed—nothing short of a Wish ritual or similar "
   },
   {
    "name": "Devour Soul",
-   "hash": "1e8f674798cd8c",
+   "hash": "15fa4f4f66d485",
    "cls": "unsupported",
    "reason": "unclassified",
    "score": 1,
@@ -6098,7 +6474,21 @@
     "Bogey"
    ],
    "creatureCount": 1,
-   "text": "Requirements The bogey has killed a creature within the last round and is adjacent to the creature Effect The bogey consumes the creature's soul. The soul is utterly destroyed-nothing short of Wish or a similar effect ca"
+   "text": "Requirements The bogey has killed a creature within the last round and is adjacent to its corpse Effect The bogey consumes the creature's soul. The soul is utterly destroyed—nothing short of a Wish ritual or similar magi"
+  },
+  {
+   "name": "Discorporation",
+   "hash": "0d5bf13c08b67b",
+   "cls": "unsupported",
+   "reason": "not-an-active-action",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Velicarn (Death Coach)"
+   ],
+   "creatureCount": 1,
+   "text": "If Velicarn is reduced to 0 Hit Points, the Black Coach and the two fiendish horses that drive it vanish immediately, and Velicarn transforms into a dullahan armed with a +2 greater striking astral battle axe. He falls P"
   },
   {
    "name": "Disquieting Change Shape",
@@ -6113,6 +6503,20 @@
    ],
    "creatureCount": 1,
    "text": "Ji-yook selects one enemy within 60 feet, then Changes Shape into humanoid form, taking the form of a person emotionally close to that enemy, such as a dead family member. Ji-yook is not aware of the form she will take u"
+  },
+  {
+   "name": "Dreambuild",
+   "hash": "04f148bfdb1683",
+   "cls": "unsupported",
+   "reason": "not-an-active-action",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Dream Builder"
+   ],
+   "creatureCount": 1,
+   "text": "A dream builder can conjure a permanent structure or reshape an existing structure within the First World while they sleep. After the dream builder sleeps for at least 8 uninterrupted hours, the changes occur within 100 "
   },
   {
    "name": "Dubious Shifting",
@@ -6157,6 +6561,20 @@
    "text": "When a nanoshard swarm takes electricity damage, they automatically shift into swarm form."
   },
   {
+   "name": "Elixir of Restored Youth",
+   "hash": "1371543eda0393",
+   "cls": "unsupported",
+   "reason": "not-an-active-action",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Bagman"
+   ],
+   "creatureCount": 1,
+   "text": "Ten minutes after a living creature drinks this elixir, they transform into a young adult version of themself, though the effect is merely cosmetic. After 1 hour in this form, the creature must succeed at a @Check[fortit"
+  },
+  {
    "name": "End the Charade",
    "hash": "0bab903bf8c3b0",
    "cls": "unsupported",
@@ -6169,6 +6587,20 @@
    ],
    "creatureCount": 1,
    "text": "When the doppelganger is transformed with Change Shape and another creature moves adjacent to them or uses a Strike or another hostile action against them, the doppelganger can use its reaction to revert to its natural f"
+  },
+  {
+   "name": "Enraged Growth",
+   "hash": "07bf5a73ca9025",
+   "cls": "unsupported",
+   "reason": "not-an-active-action",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Spriggan Stooge"
+   ],
+   "creatureCount": 1,
+   "text": "Trigger The spriggan bully takes damage Effect The spriggan stooge grows to Large size, along with their equipment (which returns to natural size if removed). The spriggan bully's reach increases by 5 feet. They regain @"
   },
   {
    "name": "Enraged Growth",
@@ -6297,6 +6729,20 @@
    "text": "The tomb giant turns the spiritual tide on a creature that has just died, temporarily transforming it into a volatile vessel powered by the Void. The tomb giant touches a creature that died within the past 24 hours, infu"
   },
   {
+   "name": "Font of Death",
+   "hash": "0a2d35a3407b76",
+   "cls": "unsupported",
+   "reason": "other-mechanics",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Sanctum Guardian"
+   ],
+   "creatureCount": 1,
+   "text": "The tomb giant turns the spiritual tide on a creature that has just died, temporarily transforming it into a volatile vessel powered by the Void. The tomb giant touches a creature that died within the past 24 hours, infu"
+  },
+  {
    "name": "Form Control",
    "hash": "132fc582fe6b2d",
    "cls": "needs-battleform",
@@ -6312,9 +6758,9 @@
   },
   {
    "name": "Form Tool",
-   "hash": "11b4cde5583975",
+   "hash": "083a68682ac971",
    "cls": "unsupported",
-   "reason": "unclassified",
+   "reason": "other-mechanics",
    "score": 1,
    "creaturesSharingName": 1,
    "encounterFrequency": 1,
@@ -6322,7 +6768,7 @@
     "Vaultbreaker Ooze"
    ],
    "creatureCount": 1,
-   "text": "The vaultbreaker ooze instinctually shapes its pseudopod into a key, lockpick, or tool required to bypass a locking mechanism; it uses this pseudopod as thieves' tools to Pick a Lock or Disable a Device."
+   "text": "The vaultbreaker ooze instinctually shapes its pseudopod into a key, lockpick, or tool required to bypass a locking mechanism; it uses this pseudopod as thieves' tools to [[/act pick-a-lock]] or [[/act disable-device]]."
   },
   {
    "name": "Fortune's Favor",
@@ -6409,6 +6855,48 @@
    "text": "Saving Throw @Check[fortitude|dc:40] Stage 1 Stupefied 1 and cosmetic signs appear of turning into an animal, fungus, or plant (1 round) Stage 2 Stupefied 2 and Clumsy 2 (1 round) Stage 3 Stupefied 4 and Clumsy 4 (1 roun"
   },
   {
+   "name": "Graveknight's Curse",
+   "hash": "16f87bda94174c",
+   "cls": "unsupported",
+   "reason": "not-an-active-action",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Mavanagiti"
+   ],
+   "creatureCount": 1,
+   "text": "This curse affects anyone who wears a graveknight's armor for at least 1 hour. Saving Throw @Check[will|dc:42|options:inflicts:doomed] save Onset 1 hour Stage 1 Doomed 1 and cannot remove the armor (1 day) Stage 2 Doomed"
+  },
+  {
+   "name": "Graveknight's Curse",
+   "hash": "17eb66abe63c94",
+   "cls": "unsupported",
+   "reason": "not-an-active-action",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Daidian Ruel"
+   ],
+   "creatureCount": 1,
+   "text": "This curse affects anyone who wears a graveknight's armor for at least 1 hour Saving Throw @Check[will|dc:42] save Onset 1 hour Stage 1 Doomed 1 and can't remove armor (1 day) Stage 2 Doomed 2, –10-foot status penalty to"
+  },
+  {
+   "name": "Graveknight's Curse",
+   "hash": "18af4103920b4f",
+   "cls": "unsupported",
+   "reason": "not-an-active-action",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "The Foresworn"
+   ],
+   "creatureCount": 1,
+   "text": "This curse affects anyone who wears a graveknight's armor for at least 1 hour Saving Throw @Check[will|dc:37] save Onset 1 hour Stage 1 Doomed 1 and can't remove armor (1 day) Stage 2 Doomed 2, –10-foot status penalty to"
+  },
+  {
    "name": "Guardian Monolith",
    "hash": "0fec8aa2e601b3",
    "cls": "unsupported",
@@ -6493,10 +6981,38 @@
    "text": "The basidirond releases a cloud of invisible spores in a @Template[emanation|distance:20]. Each creature in the area must succeed at a @Check[fortitude|dc:22] save or experience powerful hallucinations as long as it rema"
   },
   {
-   "name": "Impersonate Shape",
-   "hash": "030148bb17af40",
+   "name": "Hardlight Projection",
+   "hash": "15163c022da49b",
    "cls": "unsupported",
-   "reason": "unclassified",
+   "reason": "appearance-only",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Facetal Branch"
+   ],
+   "creatureCount": 1,
+   "text": "The node projects a new Huge, insect-like form around itself, changing its appearance but not its statistics. The node's projected form is a solid body made of hardlight. While using a projected form, the node's true for"
+  },
+  {
+   "name": "Hardlight Projection",
+   "hash": "17027550152f5e",
+   "cls": "unsupported",
+   "reason": "appearance-only",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Facetal Node"
+   ],
+   "creatureCount": 1,
+   "text": "The node projects a new Small or Medium humanoid form around itself, changing its appearance but not its statistics. The node's projected form is a solid body made of hardlight. While using a projected form, the node's t"
+  },
+  {
+   "name": "Impersonate Shape",
+   "hash": "1c23c28c44eda0",
+   "cls": "unsupported",
+   "reason": "other-mechanics",
    "score": 1,
    "creaturesSharingName": 1,
    "encounterFrequency": 1,
@@ -6504,7 +7020,7 @@
     "Noppera-bo Grunt"
    ],
    "creatureCount": 1,
-   "text": "The noppera-bo grunt changes into a faceless version of a Small or Medium humanoid they've touched during the last 24 hours. While transformed and their face is covered, the grunt gains a +2 circumstance bonus to Imperso"
+   "text": "The noppera-bo grunt changes into a faceless version of a Small or Medium humanoid they've touched during the last 24 hours. While transformed and their face is covered, the grunt gains a +2 circumstance bonus to [[/act "
   },
   {
    "name": "Impersonated Abilities",
@@ -6589,34 +7105,6 @@
    ],
    "creatureCount": 1,
    "text": "The vargouille kisses an adjacent creature that's asleep, Paralyzed, or Unconscious, exposing it to the vargouille transformation disease."
-  },
-  {
-   "name": "Leech Thought",
-   "hash": "017e49f109ac43",
-   "cls": "unsupported",
-   "reason": "not-an-active-action",
-   "score": 1,
-   "creaturesSharingName": 1,
-   "encounterFrequency": 1,
-   "creatures": [
-    "Ioton (F6)"
-   ],
-   "creatureCount": 1,
-   "text": "While a creature is taking persistent mental damage from the ioton, the ioton takes the shape of a creature familiar to the target, such as an acquaintance, pet, or common animal, though the appearance is imperfect and g"
-  },
-  {
-   "name": "Leech Thought",
-   "hash": "1c29b210a68f93",
-   "cls": "unsupported",
-   "reason": "not-an-active-action",
-   "score": 1,
-   "creaturesSharingName": 1,
-   "encounterFrequency": 1,
-   "creatures": [
-    "Ioton"
-   ],
-   "creatureCount": 1,
-   "text": "While a creature is taking Persistent Mental Damage from the ioton, the ioton takes the shape of a creature familiar to the target, such as an acquaintance, pet, or common animal, though the appearance is imperfect and g"
   },
   {
    "name": "Light Reflection",
@@ -7123,6 +7611,20 @@
    "text": "Temperbrand's body becomes amorphous. Her AC becomes 30, and she becomes immune to critical hits and precision damage. While in this form she is blind (but retains her tremorsense), and her Speeds are reduced by 15 feet "
   },
   {
+   "name": "Petalsight",
+   "hash": "0eebfb39c1fff5",
+   "cls": "unsupported",
+   "reason": "not-an-active-action",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Sprilbrahn"
+   ],
+   "creatureCount": 1,
+   "text": "A sprilbrahn can see through any flower within 10 miles. They can use a single action, which has the the concentrate trait, to either shift their vision to a flower within range or return it to their body. While perceivi"
+  },
+  {
    "name": "Plant Mimicry",
    "hash": "0cf81a22559cfe",
    "cls": "unsupported",
@@ -7432,7 +7934,7 @@
   },
   {
    "name": "Regain Anonymity",
-   "hash": "09e06254146870",
+   "hash": "1f6dce241ac638",
    "cls": "unsupported",
    "reason": "other-mechanics",
    "score": 1,
@@ -7442,7 +7944,7 @@
     "Zoudou the Zealous"
    ],
    "creatureCount": 1,
-   "text": "Requirements Zoudou has a face Effect Zoudou causes the face she's wearing to melt away like running wax and gains [[/r 3d6 #Temp HP]] temporary Hit Points. She can't Regain Anonymity again for [[/br 1d4 #Recharge Regain"
+   "text": "Requirements Zoudou has a face Effect Zoudou causes the face she's wearing to melt away like running wax and gains 3d6 temporary Hit Points. She can't Regain Anonymity again for [[/gmr 1d4 #Recharge Regain Anonymity]]{1d"
   },
   {
    "name": "Regenerative Blood",
@@ -7503,6 +8005,20 @@
   {
    "name": "Ride Corpse",
    "hash": "0eb2b1cbd69b60",
+   "cls": "unsupported",
+   "reason": "unclassified",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Sovina Vosslund"
+   ],
+   "creatureCount": 1,
+   "text": "The penanggalan inserts their entrails into their humanoid body, allowing them to appear as and move about like a normal human. The body has 10 Hit Points and the same defenses as the penanggalan. When the body is destro"
+  },
+  {
+   "name": "Ride Corpse",
+   "hash": "16ad02789cc093",
    "cls": "unsupported",
    "reason": "unclassified",
    "score": 1,
@@ -7618,6 +8134,34 @@
    "text": "Trigger The stony goat gains the Frightened condition or takes more than 8 damage in a single hit Effect The stony goat turns to stone in self-defense. It gains the Petrified condition for [[/gmr 1d4 #rounds]]{1d4 rounds"
   },
   {
+   "name": "Serpentine Dreams",
+   "hash": "0096f521a8e359",
+   "cls": "unsupported",
+   "reason": "not-an-active-action",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Yig"
+   ],
+   "creatureCount": 1,
+   "text": "When a creature experiences a nightmare due to a Nightmare spell cast by Yig and that creature has at any point in their life willingly harmed a snake, suffered from the Curse of Yig, or has slain a cleric of Yig, the cr"
+  },
+  {
+   "name": "Shadow Form",
+   "hash": "0f7c13ca753a59",
+   "cls": "unsupported",
+   "reason": "unclassified",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Shadowbound Mare"
+   ],
+   "creatureCount": 1,
+   "text": "A shadowbound creature can assume a shadowy form. In this state, the creature gains the incorporeal trait. It has resistance 10 to all damage (except force, ghost touch, spirit, or vitality; double resistance vs. non-mag"
+  },
+  {
    "name": "Shake It Off",
    "hash": "0c6fa985861cb8",
    "cls": "unsupported",
@@ -7630,6 +8174,20 @@
    ],
    "creatureCount": 1,
    "text": "Frequency once per day Trigger The glacial worm would be affected by a condition or adverse effect (such as baleful polymorph ) Effect The glacial worm negates the triggering condition or effect. Effects from artifacts, "
+  },
+  {
+   "name": "Shape Devils",
+   "hash": "059ecd5e0516b2",
+   "cls": "unsupported",
+   "reason": "not-an-active-action",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Gorthoklek"
+   ],
+   "creatureCount": 1,
+   "text": "Gorthoklek reshapes a large number of orts within a @Template[type:emanation|distance:600] into more powerful devils to swell Hell's legions. Gorthoklek must have available the number of orts listed on the table below. D"
   },
   {
    "name": "Shape Devils",
@@ -7717,7 +8275,7 @@
   },
   {
    "name": "Siphon Mind",
-   "hash": "11b59b4c46d209",
+   "hash": "144a78c8d65502",
    "cls": "unsupported",
    "reason": "other-mechanics",
    "score": 1,
@@ -7820,7 +8378,7 @@
   },
   {
    "name": "Steal Face",
-   "hash": "02e81534ea18aa",
+   "hash": "04bb4a6ef231cc",
    "cls": "unsupported",
    "reason": "other-mechanics",
    "score": 1,
@@ -7830,11 +8388,11 @@
     "Zoudou the Zealous"
    ],
    "creatureCount": 1,
-   "text": "Frequency once per day Requirements Zoudou is faceless Effect Zoudou targets one creature within 30 feet. The creature must attempt a @Check[fortitude|dc:20] save. Critical Success The target is unaffected. Success The t"
+   "text": "Frequency once per day Requirements Zoudou is faceless Effect Zoudou targets one creature within 30 feet. The creature must attempt a @Check[fortitude|dc:20|options:inflicts:dazzled,inflicts:blinded] save. Critical Succe"
   },
   {
    "name": "Steal Face",
-   "hash": "1c738656ef1711",
+   "hash": "13296e0ed96c7f",
    "cls": "unsupported",
    "reason": "other-mechanics",
    "score": 1,
@@ -7844,7 +8402,7 @@
     "Noppera-bo Occultist"
    ],
    "creatureCount": 1,
-   "text": "Frequency once per day Requirements The noppera-bo occultist is faceless Effect The noppera-bo occultist targets one creature within 30 feet. The creature must attempt a @Check[fortitude|dc:18] save. Critical Success The"
+   "text": "Frequency once per day Requirements The noppera-bo occultist is faceless Effect The noppera-bo occultist targets one creature within 30 feet. The creature must attempt a @Check[fortitude|dc:18|options:inflicts:dazzled,in"
   },
   {
    "name": "Stone Spittle",
@@ -7876,7 +8434,7 @@
   },
   {
    "name": "Telepathic Escape",
-   "hash": "040492ef520989",
+   "hash": "1e7fb3a740b50d",
    "cls": "unsupported",
    "reason": "not-an-active-action",
    "score": 1,
@@ -7945,6 +8503,39 @@
    "text": "Trigger The Stabbing Beast is transformed with Change Shape and rolls for initiative Effect The Stabbing Beast ends Change Shape."
   },
   {
+   "name": "True Love's Bond",
+   "hash": "094c5714acd3f5",
+   "cls": "unsupported",
+   "reason": "other-mechanics",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Frog Prince"
+   ],
+   "creatureCount": 1,
+   "text": "Frequency once per year Trigger A humanoid creature who truly loves the frog prince kisses him Effect The frog prince permanently transforms into a Small or Medium humanoid. He chooses his ancestry and the details of his"
+  },
+  {
+   "name": "Turn to Mist",
+   "hash": "16dddd27ae5ebd",
+   "cls": "table-clean",
+   "reason": "spell-effect-base",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "The Count of Petals"
+   ],
+   "creatureCount": 1,
+   "text": "The Count of Petals turns into a cloud of vapor, as the Vapor Form spell, or back to his normal form. He loses fast healing while turned to mist. The count can remain in this form indefinitely.",
+   "proposal": {
+    "base": "Spell Effect: Vapor Form",
+    "durationSeconds": null,
+    "dismiss": true
+   }
+  },
+  {
    "name": "Twisting Tree",
    "hash": "103f8d12cea9ea",
    "cls": "unsupported",
@@ -7973,8 +8564,22 @@
    "text": "Requirements Adimar is in human or rat form Effect Adimar uses Change Shape to transform into his hybrid form and attempts to Demoralize one target within 30 feet, gaining a +2 circumstance bonus to his Intimidation chec"
   },
   {
+   "name": "Unknowable Truth",
+   "hash": "0109c001fe6451",
+   "cls": "unsupported",
+   "reason": "not-an-active-action",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Puka"
+   ],
+   "creatureCount": 1,
+   "text": "Except when transformed with Change Shape, a puka is invisible and intangible, able to move through the Universe but unable to interact with physical objects or creatures except to speak. Even then, a creature must succe"
+  },
+  {
    "name": "Unsettling Revelation",
-   "hash": "1d5407634e0e18",
+   "hash": "15ea4bdbd8a8a5",
    "cls": "unsupported",
    "reason": "not-an-active-action",
    "score": 1,
@@ -8027,20 +8632,6 @@
    ],
    "creatureCount": 1,
    "text": "Mantis Keeper has cultivated a unique seed to serve as a special verdant weapon. When they activate this ability, the seed transforms into a scythe, or the scythe transforms back into a seed. This scythe appears to be ma"
-  },
-  {
-   "name": "Volcanic Eruption",
-   "hash": "08602859f599b0",
-   "cls": "unsupported",
-   "reason": "other-mechanics",
-   "score": 1,
-   "creaturesSharingName": 1,
-   "encounterFrequency": 1,
-   "creatures": [
-    "Lerritan"
-   ],
-   "creatureCount": 1,
-   "text": "The volcano on the lerritan's back erupts and sends lava bombs raining down in a @Template[emanation|distance:30], dealing @Damage[12d12[fire]|options:area-damage] damage. Each creature in the area must attempt a @Check["
   },
   {
    "name": "Warp Reality",
@@ -8209,6 +8800,20 @@
    ],
    "creatureCount": 1,
    "text": "Frequency once per round Requirements The geist is within 100 feet of an active haunt Effect The haunt feeds necromantic power into the geist, becoming inactive until the end of the geist's next turn and deactivating the"
+  },
+  {
+   "name": "You Are What You Eat",
+   "hash": "0989083440ca38",
+   "cls": "unsupported",
+   "reason": "other-mechanics",
+   "score": 1,
+   "creaturesSharingName": 1,
+   "encounterFrequency": 1,
+   "creatures": [
+    "Hungersome Wolf"
+   ],
+   "creatureCount": 1,
+   "text": "This functions as Change Shape, except the hungersome wolf must transform into the last creature they Swallowed Whole. This doesn't change their Speed or their attack and damage bonuses, but it might change the damage ty"
   },
   {
    "name": "Zombification",

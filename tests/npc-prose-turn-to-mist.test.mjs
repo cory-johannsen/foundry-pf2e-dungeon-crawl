@@ -51,8 +51,6 @@ describe("Turn to Mist table entries (#1556)", () => {
   it("the transformation audit lists each as a table-clean group (no fixture change needed)", () => {
     for (const e of mistEntries) {
       const g = audit.groups.find((x) => x.name === "Turn to Mist" && x.hash === e.fixture.descriptionHash);
-      // #2082: the fixture lists the Count only after #1909 regenerates it
-      if (!g && e.key === "turn-to-mist|count-of-petals") continue;
       expect(g?.cls, e.key).toBe("table-clean");
     }
   });

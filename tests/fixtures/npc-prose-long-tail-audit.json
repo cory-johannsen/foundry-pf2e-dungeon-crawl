@@ -1,13 +1,13 @@
 {
  "source": "tests/fixtures/npc-prose-audit.json rows with expressible \"no\" (#984's inventory of the five source books), classified by the concept they need and ranked by creatures x encounter frequency.",
  "counts": {
-  "groups": 189,
+  "groups": 180,
   "served": 2,
   "byClass": {
    "aura-source": 1,
    "fire/light": 2,
    "item-handling": 9,
-   "unmodeled": 177
+   "unmodeled": 168
   }
  },
  "groups": [
@@ -40,7 +40,7 @@
   },
   {
    "ability": "Activate Defenses",
-   "hash": "050bb420d2f4d7",
+   "hash": "14835f7e978a68",
    "cls": "unmodeled",
    "served": false,
    "reason": "no closed primitive fits",
@@ -50,15 +50,6 @@
   {
    "ability": "Breath Weapon",
    "hash": "1c3edca7e57531",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "no closed primitive fits",
-   "creatureCount": 1,
-   "score": 11
-  },
-  {
-   "ability": "Consume Flesh",
-   "hash": "077c958c523454",
    "cls": "unmodeled",
    "served": false,
    "reason": "no closed primitive fits",
@@ -144,8 +135,8 @@
    "cls": "unmodeled",
    "served": false,
    "reason": "no closed primitive fits",
-   "creatureCount": 3,
-   "score": 9
+   "creatureCount": 2,
+   "score": 4
   },
   {
    "ability": "Emotional Frenzy",
@@ -400,6 +391,15 @@
    "score": 1
   },
   {
+   "ability": "Arc Lightning",
+   "hash": "1b7c8fb704cb94",
+   "cls": "unmodeled",
+   "served": false,
+   "reason": "a transformation (#1077's audit)",
+   "creatureCount": 1,
+   "score": 1
+  },
+  {
    "ability": "Assisted Mount",
    "hash": "01faa1c3a7bdac",
    "cls": "unmodeled",
@@ -593,15 +593,6 @@
    "score": 1
   },
   {
-   "ability": "Change Shape",
-   "hash": "1f875c6a8cca19",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "a transformation (#1077's audit)",
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
    "ability": "Change Size",
    "hash": "174d6cd006e502",
    "cls": "unmodeled",
@@ -711,15 +702,6 @@
    "score": 1
   },
   {
-   "ability": "Deceptive Reposition",
-   "hash": "19c4cd6d88595e",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "no closed primitive fits",
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
    "ability": "Deep Plunge",
    "hash": "17e73dff25335e",
    "cls": "unmodeled",
@@ -812,7 +794,7 @@
   },
   {
    "ability": "Encircling Command",
-   "hash": "0c84522e2761ac",
+   "hash": "147cc5de0282ed",
    "cls": "unmodeled",
    "served": false,
    "reason": "no closed primitive fits",
@@ -884,15 +866,6 @@
    "score": 1
   },
   {
-   "ability": "Flight Commander of Dis",
-   "hash": "11d39f220347a1",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "no closed primitive fits",
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
    "ability": "Focus Gaze",
    "hash": "1ff2e39d3a7ca3",
    "cls": "unmodeled",
@@ -905,15 +878,6 @@
   {
    "ability": "Forge Weapon",
    "hash": "054139872034e1",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "no closed primitive fits",
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Furious Fusillade",
-   "hash": "1eb09f0c5d8ad1",
    "cls": "unmodeled",
    "served": false,
    "reason": "no closed primitive fits",
@@ -1093,15 +1057,6 @@
    "score": 1
   },
   {
-   "ability": "Manifest Shawl",
-   "hash": "0847e9a3957c38",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "no closed primitive fits",
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
    "ability": "Metal Blink",
    "hash": "067fdec9dcae02",
    "cls": "unmodeled",
@@ -1177,15 +1132,6 @@
   {
    "ability": "Perfect Camouflage",
    "hash": "10dd692840e166",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "no closed primitive fits",
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Play the Pipes",
-   "hash": "15c842f560db42",
    "cls": "unmodeled",
    "served": false,
    "reason": "no closed primitive fits",
@@ -1311,26 +1257,7 @@
   },
   {
    "ability": "Ride Corpse",
-   "hash": "0eb2b1cbd69b60",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "no closed primitive fits",
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Rider's Bond",
-   "hash": "1b65d95111991f",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "no AI combat decision; the mount-acts-on-rider-initiative half is a possible later ticket only if AI mounts are wanted",
-   "unmodeledReason": "no AI combat decision; the mount-acts-on-rider-initiative half is a possible later ticket only if AI mounts are wanted",
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Ritual Gate",
-   "hash": "07e0058bdc85ce",
+   "hash": "16ad02789cc093",
    "cls": "unmodeled",
    "served": false,
    "reason": "no closed primitive fits",
@@ -1466,15 +1393,6 @@
   {
    "ability": "Sudden Destruction",
    "hash": "052513743c564c",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "no closed primitive fits",
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Sugar Rush",
-   "hash": "003d0f367e51d5",
    "cls": "unmodeled",
    "served": false,
    "reason": "no closed primitive fits",
