@@ -32,7 +32,7 @@ import {
   FORCE_PRESETS_SETTING,
 } from "./force-presets.mjs";
 import { seatDialog } from "./agent-seat.mjs"; // #1269
-import { normalizeLoot, readLootFromForm, lootSectionHtml, addLootItem, lootRowFromDrop } from "./encounter-loot.mjs"; // #1562
+import { normalizeLoot, readLootFromForm, lootSectionHtml, addLootItem, lootRowFromDrop, wireLootDropZone } from "./encounter-loot.mjs"; // #1562
 import { pickCreature } from "./creature-picker-dialog.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -662,10 +662,8 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, pref
       const renderLoot = (loot) => {
         lootItems = loot.items;
         lootHost.innerHTML = lootSectionHtml({ loot, labels: lootLabels });
-        const drop = lootHost.querySelector(".pf2edc-loot-drop");
-        drop.addEventListener("dragover", (ev) => ev.preventDefault());
-        drop.addEventListener("drop", async (ev) => {
-          ev.preventDefault();
+        // #1562: the whole Loot box is the drop zone (a drop on the list, a coin field or the box itself used to be ignored).
+        wireLootDropZone(lootHost.querySelector(".pf2edc-loot"), async (ev) => {
           // Foundry 14 (confirmed on 14.371): TextEditor.implementation.getDragEventData(event) parses the drop to { type, uuid }.
           let data = null;
           try {
