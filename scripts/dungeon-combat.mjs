@@ -10822,6 +10822,14 @@ export async function executeReload(combat, combatant, candidate) {
 
 const GUNSLINGER_VOCABULARY_CAP = 12;
 
+/** #1876: Final Shot ("an unloaded firearm") and Scatter Blast ("a loaded firearm that has the scatter trait") state
+ * Requirements the closed predicate set does not read. The parsed predicate is `{ type: "wielding", name }` with
+ * exactly these names; the vocabulary builder and the executor check the weapon's real state themselves
+ * (`loadedRounds`, `scatterFeet`), so the generic check passes them through and nothing else. */
+const GUNSLINGER_OWN_REQUIREMENT = { finalShot: "unloaded firearm", scatterBlast: "loaded firearm that has the scatter trait" };
+const gunslingerBaseHolds = (feat, baseHolds) => (p) =>
+  p?.type === "wielding" && GUNSLINGER_OWN_REQUIREMENT[feat.kind] === p.name ? true : baseHolds(p);
+
 /** #1876: `weapon`'s Strike action as the actor lists it, whether or not it is loaded yet (Risky Reload and Final
  * Shot reload first); null when it is broken, jammed or not ready. */
 function misfireStrikeFor(actor, weapon) {
@@ -10874,7 +10882,7 @@ export function computeGunslingerVocabularyEntries(actor, opponents, actionsRema
       const cost = featActionCost(item);
       if (cost === null || cost > actionsRemaining) continue;
       const requirements = parseFeatRequirements(item.system?.description?.value);
-      if (requirements === null || !featRequirementsHold(requirements, featureCtx, baseHolds)) continue;
+      if (requirements === null || !featRequirementsHold(requirements, featureCtx, gunslingerBaseHolds(feat, baseHolds))) continue;
       const baseSlug = `gunslinger:${item.slug}`;
       const make = (gunslingerKind, slug, weapon, strikerSlug, target, summary) => ({
         kind: "gunslinger", gunslingerKind, itemId: item.id, slug, baseSlug, name: item.name, cost, targetId: target.id,
@@ -28747,7 +28755,7 @@ function gunslingerFeatNow(combat, combatant, candidate) {
   const requirements = parseFeatRequirements(item.system?.description?.value);
   if (requirements === null) return false;
   const foes = spellstrikeFoes(combat, combatant);
-  if (!featRequirementsHold(requirements, featureContextFor(combat, combatant), (p) => npcSelfRequirementHolds(p, actor, foes))) return false;
+  if (!featRequirementsHold(requirements, featureContextFor(combat, combatant), gunslingerBaseHolds(feat, (p) => npcSelfRequirementHolds(p, actor, foes)))) return false;
   return { item, feat };
 }
 

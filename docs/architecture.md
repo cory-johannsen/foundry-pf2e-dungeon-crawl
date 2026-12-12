@@ -1564,6 +1564,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_feint_off_guard_effect_mjs
   scripts_dungeon_combat_mjs --> scripts_spellstrike_mjs
   scripts_dungeon_combat_mjs --> scripts_firearm_state_mjs
+  scripts_dungeon_combat_mjs --> scripts_equipment_damage_mjs
+  scripts_dungeon_combat_mjs --> scripts_condition_uuid_mjs
   scripts_dungeon_combat_mjs --> scripts_agent_feature_state_mjs
   scripts_dungeon_combat_mjs --> scripts_feat_effect_choices_mjs
   scripts_dungeon_combat_mjs --> scripts_strike_damage_mjs
