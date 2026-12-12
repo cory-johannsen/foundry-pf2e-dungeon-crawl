@@ -197,7 +197,7 @@ import {
 } from "./mount.mjs";
 import { loadProseAbilityTable, descriptionHash } from "./npc-prose-table.mjs";
 import { loadAfflictionTableCached, cleanupPendingExposures, findAfflictions, onAfflictionTurn, handleAfflictionMessage, classifyTreatMessage } from "./afflictions.mjs";
-import { dropFormRestricted, formExecutionRefusal, formNote, formRestrictsStrike, isRangedStrike } from "./form-state.mjs";
+import { currentForm, dropFormRestricted, formExecutionRefusal, formNote, formRestrictsStrike, isRangedStrike } from "./form-state.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { rollOptionIsOn } from "./npc-prose-toggle.mjs"; // #1394
 import { getAbilityMemory, setAbilityMemory, clearAbilityMemory, clearAllAbilityMemory } from "./ability-memory.mjs";
@@ -317,6 +317,7 @@ import { mythicSpendLevels } from "./feat-action-allowlist.mjs";
 import {
   KINETIC_SLUGS,
   auraEffectSource,
+  elementalTransformationPlan,
   impulseElementOf,
   kineticAuraEntry,
   kineticHistory,
@@ -11042,6 +11043,37 @@ export function computeSpellshapeEntries(actor, turnState) {
   return entries;
 }
 
+/** #1857: `{ descriptor, element, rank }` when Elemental Transformation (`item`) may be used by `actor` now, else null:
+ * its gate is deactivated, it has exactly one kinetic element, the heightened rank reaches the spell's own rank, and
+ * it is neither in a #1077 form nor already in Elemental Form (no stacking). Never throws. */
+function elementalTransformationNow(actor, item) {
+  try {
+    const descriptor = parseTargetedFeat(item);
+    if (descriptor?.shape !== "spellEffectSelf" || !kineticImpulseRequirementsHold(actor, descriptor)) return null;
+    if (currentForm(actor) || (actor.itemTypes?.effect ?? []).some((e) => e?.slug === "spell-effect-elemental-form")) return null;
+    const plan = elementalTransformationPlan(kineticState(actor), actor.level);
+    return plan ? { descriptor, ...plan } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** #1857: the Elemental Transformation vocabulary entry (0 or 1) for `actor`. */
+export function computeElementalTransformationEntries(actor, turnState) {
+  if (actor?.type !== "character") return [];
+  const entries = [];
+  for (const item of [...(actor.itemTypes?.action ?? []), ...(actor.itemTypes?.feat ?? [])]) {
+    const now = elementalTransformationNow(actor, item);
+    if (!now || !targetedActionUsable(actor, item, now.descriptor, turnState)) continue;
+    entries.push({
+      itemId: item.id, slug: item.slug, name: item.name, cost: now.descriptor.cost, traits: featGatingTraits(item),
+      element: now.element, rank: now.rank,
+      effectSummary: `become an Elemental Form (${now.element}, rank ${now.rank}); once per day`,
+    });
+  }
+  return entries;
+}
+
 let kineticJunctionOverride = null;
 let kineticJunctionRaw;
 /** #1120 (tests): replaces the junction table (a Map from loadJunctions); null restores the module's data file. */
@@ -11200,7 +11232,7 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
       // `assumeAura` evaluates them as if the aura were up -- Channel Elements'
       // "does it unlock something" check.
       if (descriptor.requires && !kineticImpulseRequirementsHold(actor, descriptor, { assumeAura })) continue;
-      if (descriptor.shape === "spellshape") continue; // #1120: offered by computeSpellshapeEntries
+      if (descriptor.shape === "spellshape" || descriptor.shape === "spellEffectSelf") continue; // #1120/#1857: offered by computeSpellshapeEntries / computeElementalTransformationEntries
       if (descriptor.shape === "sequence") {
         entries.push(...sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState, gridDistanceFt, lastEvent));
         continue;
@@ -15088,6 +15120,8 @@ async function buildPendingAgentTurn(combat, timer) {
     ),
     // #1120: allowlisted spellshape feats (set the pending record).
     spellshapeEntries: computeSpellshapeEntries(combatant.actor, turnState),
+    // #1857: Elemental Transformation (the gate is deactivated: become an Elemental Form).
+    elementalTransformationEntries: computeElementalTransformationEntries(combatant.actor, turnState),
     // #1390: Reload, one per unloaded firearm or crossbow the actor holds and can feed.
     reloadEntries: computeReloadVocabularyEntries(combatant.actor, turnState.actionsRemaining),
     // #1390: the reviewed Gunslinger feats (Reloading Strike, Running Reload, Phalanx Breaker, Warning Shot).
@@ -27957,6 +27991,31 @@ async function executeSpellshapeFeat(combat, combatant, candidate) {
   return { performed: true, attacks: 0, text: `${item.name}: next spell gains ${describeModification(candidate.modification)}`, tone: "success" };
 }
 
+/** #1857: Elemental Transformation -- creates the system's own Spell Effect: Elemental Form on the actor with its
+ * ChoiceSet preset to the kinetic element and the heightened rank as the effect's level (the BattleForm brackets
+ * read it). Everything is re-derived from the live actor; the candidate's element/rank must agree. The effect is
+ * created first, so a failure spends nothing; the use is not recorded as a #1077 form. */
+async function executeElementalTransformationFeat(combat, combatant, candidate) {
+  const actor = combatant.actor;
+  const item = findFeatItem(actor, candidate.itemId);
+  const now = item ? elementalTransformationNow(actor, item) : null;
+  if (!now || now.element !== candidate.element || now.rank !== candidate.rank || !(item.system?.frequency?.value > 0)) return { performed: false };
+  const { effectUuid, choiceFlag } = now.descriptor.params;
+  const effect = await fromUuid(effectUuid);
+  if (typeof effect?.toObject !== "function") return { performed: false };
+  try {
+    const preset = presetChoices(agentSelfEffectSource(combatant, item, effect), { [choiceFlag]: now.element });
+    if (!preset) return { performed: false };
+    const source = foundry.utils.mergeObject(preset, { system: { level: { value: now.rank } } });
+    await actor.createEmbeddedDocuments("Item", [source]);
+  } catch (err) {
+    console.error("#1857: applying Elemental Form failed:", err.message);
+    return { performed: false };
+  }
+  await spendTargetedFeatUse(item);
+  return { performed: true, attacks: 0, text: `${item.name}: Elemental Form (${now.element}, rank ${now.rank})`, tone: "success" };
+}
+
 /** #1117: runs `run(extraDice)` after spending `candidate.mythicSpend` points.
  * The level is validated against the feat's own metadata (a forged level
  * never runs) and re-checked against the points on hand NOW -- a reaction may
@@ -28477,6 +28536,7 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "targetedAction") return executeTargetedActionFeat(combat, combatant, candidate);
   if (candidate.kind === "kineticAura") return executeKineticAuraFeat(combat, combatant, candidate);
   if (candidate.kind === "spellshape") return executeSpellshapeFeat(combat, combatant, candidate);
+  if (candidate.kind === "elementalTransformation") return executeElementalTransformationFeat(combat, combatant, candidate); // #1857
   if (candidate.kind === "reload") return executeReload(combat, combatant, candidate); // #1390
   if (candidate.kind === "gunslinger") return executeGunslingerFeat(combat, combatant, candidate); // #1390
   if (candidate.kind === "spellstrike") return executeSpellstrike(combat, combatant, candidate); // #1389

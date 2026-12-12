@@ -47,7 +47,8 @@ export const MYTHIC_POOL_MAX = 3;
  * kinetic-aura/gate impulses stay out until #1120.
  */
 export const FEAT_ALLOWLIST = {
-  kineticist: new Set([]),
+  // #1857: Elemental Transformation is the one reviewed kineticist entry (every impulse stays out).
+  kineticist: new Set(["elemental-transformation"]),
   // #1120: Dizzying Spell is an owner-approved spellshape; #1856 adds Reach Spell once the
   // extendRange executor shipped (every kinetic impulse stays out). Their reviewed
   // modifications are in FEAT_STATE_META.
@@ -66,7 +67,7 @@ export const FEAT_ALLOWLIST = {
  * (spellshape-state.mjs) is what an allowlisted spellshape sets as the pending
  * record. A slug is only admitted to FEAT_ALLOWLIST with metadata after the owner
  * approves it from the audit's parses-with-state / parses-with-modification rows.
- * Today Dizzying Spell (owner decision on #1120) and Reach Spell (#1856) are approved. Dizzying Spell: the next Cast a
+ * Today Dizzying Spell (owner decision on #1120), Reach Spell (#1856) and Elemental Transformation (#1857) are approved. Dizzying Spell: the next Cast a
  * Spell that needs a Will save and targets a single creature leaves a failed target
  * Stupefied 2 for 1 round (Stupefied 3 on a critical failure). Reach Spell: the next Cast a
  * Spell that has a range gains +30 feet of range, and a touch spell becomes 30 feet
@@ -75,6 +76,14 @@ export const FEAT_ALLOWLIST = {
  * approved; the kinetic machinery is tested against fixture slugs only.
  */
 export const FEAT_STATE_META = {
+  // #1857: Elemental Transformation (pf2e 8.7.2): Requirements "Your kinetic gate is deactivated." and "You're
+  // affected by an Elemental Form spell with the same trait as your kinetic element. You can heighten it to any
+  // spell rank up to half your level rounded up." The effect is the system's own Spell Effect: Elemental Form
+  // (its ChoiceSet flag is the element); the text pin is feat-action-shapes.mjs's classifyElementalTransformation.
+  "elemental-transformation": {
+    requires: [{ type: "gateDeactivated" }],
+    spellEffectSelf: { effectUuid: "Compendium.pf2e.spell-effects.Item.Qp0dlhJaCzXIx73r", choiceFlag: "spellEffectElementalForm" },
+  },
   "dizzying-spell": {
     modification: {
       kind: "addRider",
@@ -97,6 +106,7 @@ export function featStateMeta(slug) {
   if (!meta || typeof meta !== "object") return null;
   if (meta.requires !== undefined && !validateKineticRequires(meta.requires)) return null;
   if (meta.modification !== undefined && !validateModification(meta.modification)) return null;
+  if (meta.spellEffectSelf !== undefined && !(typeof meta.spellEffectSelf?.effectUuid === "string" && typeof meta.spellEffectSelf?.choiceFlag === "string" && meta.spellEffectSelf.effectUuid && meta.spellEffectSelf.choiceFlag)) return null;
   if (meta.requires === undefined && meta.modification === undefined) return null;
   return meta;
 }

@@ -1376,7 +1376,7 @@ export function buildManeuverCandidates({ maneuverVocabulary = [], maneuverPicks
  * once this turn already spent a flourish/stance/finisher action, and after
  * a finisher no entry that makes a Strike is offered (#947).
  */
-export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], gunslingerEntries = [], turnState = null }) {
+export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], elementalTransformationEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], gunslingerEntries = [], turnState = null }) {
   const blocked = (traits = []) =>
     (turnState?.flourishUsed && traits.includes('flourish')) ||
     (turnState?.stanceUsed && traits.includes('stance')) ||
@@ -1448,6 +1448,15 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
       type: 'feat', kind: 'kineticAura',
       itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,
       targetId: null, traits: entry.traits ?? [], effectSummary: entry.effectSummary ?? null,
+    });
+  }
+  // #1857: Elemental Transformation -- self-targeted; the entry carries its element and heightened rank.
+  for (const entry of elementalTransformationEntries) {
+    if (blocked(entry.traits)) continue;
+    vocabulary.push({
+      type: 'feat', kind: 'elementalTransformation',
+      itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,
+      targetId: null, traits: entry.traits ?? [], effectSummary: entry.effectSummary ?? null, element: entry.element, rank: entry.rank,
     });
   }
   // #1120: an allowlisted spellshape feat sets the pending record; none is offered
@@ -1559,6 +1568,7 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
     if (match.kind === 'selfEffect') candidate.replacesStance = match.replacesStance ?? null;
     if (match.kind === 'targetedAction') candidate.attack = match.attack === true;
     if (match.kind === 'spellshape') candidate.modification = match.modification;
+    if (match.kind === 'elementalTransformation') { candidate.element = match.element; candidate.rank = match.rank; } // #1857
     if (match.requires) candidate.requires = match.requires;
     if (SPELLSTRIKE_KINDS.has(match.kind)) {
       for (const f of SPELLSTRIKE_FIELDS) if (match[f] !== undefined) candidate[f] = match[f];

@@ -29,7 +29,7 @@
  * options the live actor exposes.
  */
 import { splitAbilityBlocks, renderPlain } from "./npc-self-parse.mjs";
-import { explainTargetedFeat } from "./feat-action-shapes.mjs";
+import { explainTargetedFeat, classifyElementalTransformation } from "./feat-action-shapes.mjs";
 import { KINETIC_ELEMENTS, KINETIC_STATE_TEXT_RE, kineticRequiresHold, parseStateRequirement } from "./kinetic-requires.mjs";
 
 export { KINETIC_ELEMENTS, kineticRequiresHold };
@@ -138,6 +138,64 @@ export async function markJunctionUsed(actor, round) {
   }
 }
 
+// --- per-row impulse-state reasons (#1857) -------------------------------------------------------
+
+/**
+ * #1857: why each kineticist `impulse-state` row stays unmodelled, keyed by the feat's slug (the audit
+ * fixture's `reason` column). A row names its follow-up ticket where one exists; a "reason only" row has
+ * none (the machinery it would need is out of scope). Elemental Transformation is modelled (spellEffectSelf);
+ * its reason applies only if its text drifts from the reviewed wording.
+ */
+export const IMPULSE_STATE_REASONS = Object.freeze({
+  "imperious-aura": "trigger is the start of your turn (use a stance impulse that affects your kinetic aura); scripts/ has no turn-start trigger shape for feats (#2166)",
+  "effortless-impulse": "trigger is the start of your turn (Sustain an active impulse); needs a turn-start trigger shape for feats (#2166) and sustained-impulse tracking, which does not exist",
+  "clear-as-air": "an invisibility effect you Sustain, with a reuse penalty after it ends and a kinetic-aura condition; none of it modelled (#2167)",
+  "walk-through-the-conflagration": "teleports between open flames in the aura; needs open-flame detection on the scene (#2168)",
+  "two-element-infusion": "an infusion that splits the damage into two element types, with an odd-total choice; needs split damage types (#2169)",
+  "fresh-produce": "creates an item a creature in your aura eats; needs a created-consumable path for an aura-targeted item (#2170)",
+  "crawling-fire": "summons a creature (a fire that crawls), which an impulse cannot yet request from the summon machinery; reason only, no ticket",
+  "igneogenesis": "creates a stone object from fire in the aura; object creation is not modelled; reason only, no ticket",
+  "rattle-the-earth": "casts Earthquake with you as the source; the spell's area and terrain effects from the actor are not modelled; reason only, no ticket",
+  "drowning-mist": "a stance that makes the aura terrain and imposes breath-holding on creatures in it; aura terrain and breath tracking for it are not modelled; reason only, no ticket",
+  "eternal-torch": "lights an object with unlimited-duration light; unlimited-duration light sources are not modelled; reason only, no ticket",
+  "omnikinesis": "replaces one of your impulse feats outside combat; feat replacement is not modelled; reason only, no ticket",
+  "extract-element": "not found in the pf2e 8.7.2 packs by name, so the audit entry is the only reference and no reviewed text exists to pin; reason only, no ticket",
+  "elemental-transformation": "its text no longer matches the reviewed pf2e 8.7.2 wording, so the modelled entry is disabled (#1857)",
+});
+
+/** The recorded reason for a row, or null when the slug has none (a row outside the 14). */
+export function impulseStateReason(slug) {
+  return Object.hasOwn(IMPULSE_STATE_REASONS, slug) ? IMPULSE_STATE_REASONS[slug] : null;
+}
+
+// --- Elemental Transformation (#1857) -----------------------------------------------------------
+
+/** The lowest spell rank Elemental Form can be cast at (it is a 5th-rank spell). */
+export const ELEMENTAL_FORM_MIN_RANK = 5;
+const MAX_SPELL_RANK = 10;
+
+/**
+ * The spell rank Elemental Transformation heightens Elemental Form to: "any spell rank up to half your
+ * level rounded up", taken at the highest, capped at the top spell rank (10). Null when that is below the
+ * spell's own rank 5 (a rank-4 Elemental Form does not exist) or the level is not a number.
+ */
+export function elementalFormRank(level) {
+  if (!Number.isFinite(level)) return null;
+  const rank = Math.min(MAX_SPELL_RANK, Math.ceil(level / 2));
+  return rank >= ELEMENTAL_FORM_MIN_RANK ? rank : null;
+}
+
+/**
+ * `{ element, rank }` for an actor with `state` (kineticState) at `level`, or null. The feat's prerequisite is
+ * exactly one kinetic element and its effect is "the same trait as your kinetic element", so a kineticist
+ * with two elements is not offered it: no element is chosen for it.
+ */
+export function elementalTransformationPlan(state, level) {
+  if (!state?.isKineticist || state.elements?.length !== 1) return null;
+  const rank = elementalFormRank(level);
+  return rank === null ? null : { element: state.elements[0], rank };
+}
+
 // --- audit classification ---------------------------------------------------
 
 const elementTraitsOf = (traits) => (traits ?? []).filter((t) => KINETIC_ELEMENTS.includes(t));
@@ -156,10 +214,13 @@ export function classifyImpulseState(entry) {
     if (requirementText) {
       const parsed = parseStateRequirement(requirementText);
       if (parsed) requires.push(...parsed);
-      else if (KINETIC_STATE_TEXT_RE.test(requirementText)) return { outcome: "impulse-state", reason: "requirement refers to the kinetic aura/gate/junction outside the closed phrases (#1120)" };
+      else if (KINETIC_STATE_TEXT_RE.test(requirementText)) return { outcome: "impulse-state", reason: impulseStateReason(entry.slug) ?? "requirement refers to the kinetic aura/gate/junction outside the closed phrases (#1120)" };
     }
+    // #1857: Elemental Transformation's reviewed text reduces to the spellEffectSelf shape.
+    const transformation = classifyElementalTransformation(entry.description);
+    if (transformation && entry.slug === "elemental-transformation") return { outcome: "parses-with-state", shape: "spellEffectSelf", requires: transformation.requires };
     const effectText = renderPlain(blocks.effect);
-    if (KINETIC_STATE_TEXT_RE.test(effectText)) return { outcome: "impulse-state", reason: "effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120)" };
+    if (KINETIC_STATE_TEXT_RE.test(effectText)) return { outcome: "impulse-state", reason: impulseStateReason(entry.slug) ?? "effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120)" };
     // Rules-implied gating: an impulse can't be used with the aura down, and is
     // of the actor's own element.
     const isImpulse = (entry.traits ?? []).includes("impulse");
