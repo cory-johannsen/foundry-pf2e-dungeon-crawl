@@ -17,6 +17,10 @@ describe("module manifests (#1992)", () => {
     expect(art.version).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
+  it("#1935: the code manifest declares the sceneMarker Region behavior", () => {
+    expect(code.documentTypes.RegionBehavior).toHaveProperty("sceneMarker");
+  });
+
   it("only the art manifest carries packs", () => {
     expect(code.packs ?? []).toEqual([]);
     expect(art.packs.length).toBeGreaterThan(0);

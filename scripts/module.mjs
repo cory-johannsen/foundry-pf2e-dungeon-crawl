@@ -246,6 +246,7 @@ import { registerGenerator } from "./generator-registry.mjs";
 import { DefaultGenerator } from "./default-generator.mjs";
 import { ensureWorldMacros } from "./world-macros.mjs";
 import { registerTerrainRegionBehavior } from "./terrain-region-behavior.mjs";
+import { registerSceneMarkerRegionBehavior } from "./scene-marker-region-behavior.mjs"; // #1935
 import { registerTriggerRegionBehavior } from "./trigger-region-behavior.mjs"; // #1611
 import { registerZoneEffectRegionBehavior, setZoneEffectHandler } from "./zone-effect-region-behavior.mjs"; // #1762
 import {
@@ -271,6 +272,12 @@ Hooks.once("init", () => {
     registerTerrainRegionBehavior();
   } catch (err) {
     console.error(`${MODULE_ID} | #973: registering the Terrain Region behavior failed:`, err?.message ?? err);
+  }
+  // #1935: the Scene Marker Region behavior (a slug labelling a GM-drawn object or location).
+  try {
+    registerSceneMarkerRegionBehavior();
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1935: registering the Scene Marker Region behavior failed:`, err?.message ?? err);
   }
   // #1611: the Trigger Region behavior (Entangling Rune); its handler is wired from dungeon-combat.mjs.
   try {

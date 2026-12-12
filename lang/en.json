@@ -560,6 +560,8 @@
   "PF2EDC.Ostovite.RebuildTitle": "Rebuild bone chariot",
   "PF2EDC.Ostovite.ScuttleBlocked": "{name} uses Scuttle Away but has no room to move.",
   "PF2EDC.Ostovite.Scuttles": "{name} scuttles away.",
+  "PF2EDC.Region.SceneMarker.Label": "Dungeon Crawl Scene Marker",
+  "PF2EDC.Region.SceneMarker.Slug": "Marker slug",
   "PF2EDC.Region.Terrain.Kind": "Terrain kind",
   "PF2EDC.Region.Terrain.Label": "Dungeon Crawl Terrain",
   "PF2EDC.Region.Terrain.Submerged": "Submerged (creatures hold their breath; water kind only)",

@@ -16,6 +16,7 @@
   "documentTypes": {
     "RegionBehavior": {
       "terrain": {},
+      "sceneMarker": {},
       "trigger": {},
       "zoneEffect": {}
     }
