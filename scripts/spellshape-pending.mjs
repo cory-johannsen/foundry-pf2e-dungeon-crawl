@@ -107,6 +107,11 @@ export function pendingRecord(candidate, turnState, maxActions = 3) {
 /** #2190: appended to a non-spell candidate's summary while a spellshape is pending. */
 export const WASTES_SPELLSHAPE_NOTE = " [wastes the pending spellshape]";
 
+/** #2190: whether a reaction that just ran wastes the reactor's pending spellshape: only when it is the
+ * reactor's own turn and the option spent a reaction (a #1699 free option is a passive trigger, not an action). */
+export const reactionWastesSpellshape = ({ currentCombatantId, reactorId, free } = {}) =>
+  !!currentCombatantId && currentCombatantId === reactorId && !free;
+
 /** The turn state after a spell is cast: the pending record is spent. */
 export const consumeSpellshape = (turnState) => ({ ...turnState, pendingSpellshape: null });
 
