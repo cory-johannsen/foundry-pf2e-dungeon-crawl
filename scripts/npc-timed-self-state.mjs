@@ -14,6 +14,7 @@
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { maxAirRounds } from "./breath-math.mjs";
+import { SUSPEND_CATEGORIES } from "./npc-suspended-effects.mjs"; // #1932
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const LOCKOUT_FLAG = "timedLockouts";
@@ -93,6 +94,11 @@ function vocabularyProblems(e) {
   if (e.permanentCost !== undefined) {
     const c = e.permanentCost;
     if (!(isObj(c) && c.kind === "deactivateMeleeStrike" && c.pick === "lowestDamage")) p.push("permanentCost must be { kind: deactivateMeleeStrike, pick: lowestDamage }");
+  }
+  // #1932: the existing-effect categories Death Gasp suspends and gives back.
+  if (e.suspends !== undefined) {
+    if (!(Array.isArray(e.suspends) && e.suspends.length > 0 && e.suspends.every((c) => SUSPEND_CATEGORIES.includes(c)) && new Set(e.suspends).size === e.suspends.length)) p.push(`suspends must be a non-empty list of distinct ${SUSPEND_CATEGORIES.join("/")}`);
+    else if (!e.effect || e.teleport) p.push("suspends needs an effect and is not for teleport entries");
   }
   if (e.afterStrike !== undefined && e.afterStrike !== true) p.push("afterStrike must be true");
   if (e.escalates !== undefined) {

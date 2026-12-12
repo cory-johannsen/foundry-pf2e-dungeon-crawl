@@ -17,6 +17,14 @@
         "kind": "statedCap",
         "value": 8
       },
+      "suspends": [
+        "bleed",
+        "death",
+        "disease",
+        "paralyzed",
+        "poison",
+        "sleep"
+      ],
       "reviewer": "Jitterbone Contortionist (Book of the Dead): lasts as long as the breath is held, up to 8 rounds."
     },
     {
@@ -34,6 +42,14 @@
         "kind": "statedCap",
         "value": 12
       },
+      "suspends": [
+        "bleed",
+        "death",
+        "disease",
+        "paralyzed",
+        "poison",
+        "sleep"
+      ],
       "reviewer": "Relictner Eroder (Book of the Dead): up to 12 rounds."
     },
     {
@@ -51,6 +67,14 @@
         "kind": "statedCap",
         "value": 8
       },
+      "suspends": [
+        "bleed",
+        "death",
+        "disease",
+        "paralyzed",
+        "poison",
+        "sleep"
+      ],
       "reviewer": "Shadern Immolator (Book of the Dead): up to 8 rounds."
     },
     {
@@ -67,6 +91,14 @@
       "duration": {
         "kind": "breath"
       },
+      "suspends": [
+        "bleed",
+        "death",
+        "disease",
+        "paralyzed",
+        "poison",
+        "sleep"
+      ],
       "reviewer": "Gray Gardener Enforcer (Night of the Gray Death): no stated cap, so the breath rule (5 + Con modifier) applies."
     },
     {
@@ -84,6 +116,14 @@
         "kind": "statedCap",
         "value": 8
       },
+      "suspends": [
+        "bleed",
+        "death",
+        "disease",
+        "paralyzed",
+        "poison",
+        "sleep"
+      ],
       "reviewer": "Angheuvore Flesh-Gnawer (Bestiary 3): up to 8 rounds."
     },
     {
@@ -101,6 +141,14 @@
         "kind": "statedCap",
         "value": 8
       },
+      "suspends": [
+        "bleed",
+        "death",
+        "disease",
+        "paralyzed",
+        "poison",
+        "sleep"
+      ],
       "reviewer": "Etioling Blightmage (Bestiary 3): the Etioling variant effect (incorporeal, fly 25, resistance 10); up to 8 rounds, which is also the effect own duration."
     },
     {
@@ -118,6 +166,14 @@
         "kind": "statedCap",
         "value": 9
       },
+      "suspends": [
+        "bleed",
+        "death",
+        "disease",
+        "paralyzed",
+        "poison",
+        "sleep"
+      ],
       "reviewer": "Gurgist Mauler (Bestiary 3): up to 9 rounds."
     },
     {
@@ -135,6 +191,14 @@
         "kind": "statedCap",
         "value": 11
       },
+      "suspends": [
+        "bleed",
+        "death",
+        "disease",
+        "paralyzed",
+        "poison",
+        "sleep"
+      ],
       "reviewer": "Lifeleecher Brawler (Bestiary 3): up to 11 rounds."
     },
     {
@@ -152,6 +216,13 @@
       "duration": {
         "kind": "breath"
       },
+      "suspends": [
+        "bleed",
+        "death",
+        "disease",
+        "paralyzed",
+        "poison"
+      ],
       "reviewer": "Iloise (PFS Season 1, both tiers): no stated cap, so the breath rule applies."
     },
     {

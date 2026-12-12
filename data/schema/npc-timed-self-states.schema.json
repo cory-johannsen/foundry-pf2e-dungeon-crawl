@@ -92,6 +92,7 @@
           "additionalProperties": false,
           "properties": { "kind": { "const": "deactivateMeleeStrike" }, "pick": { "const": "lowestDamage" } }
         },
+        "suspends": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["bleed", "death", "disease", "paralyzed", "poison", "sleep"] } },
         "afterStrike": { "const": true },
         "escalates": {
           "type": "object",

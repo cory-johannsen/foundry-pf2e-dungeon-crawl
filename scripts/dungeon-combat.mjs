@@ -135,6 +135,7 @@ import { dyingStakes, readTrapSoulGems, dyingTargetScore, soulReturnCandidates, 
 import { isPcDead, writePcCorpseRecords, recordCorpseConsumed } from "./pc-corpses.mjs";
 import { loadCorpseTable } from "./npc-corpse-table.mjs"; // #1685
 import { loadTimedTable, getTimedTable, timedEntryFor, durationSpec, durationFromSpec, describeTimedSelfState, teleportPreconditionHolds, lockedOut, lockoutStamp, buildShedArmorEffect, buildImbueRighteousnessEffect, buildCrimsonShroudEffect, buildCrimsonShroudSwirlEffect, buildDrawbackEffect, escalatedModifier, reduceConditionValue, lowestDamageMeleeStrike, isDeactivatedItem, DEACTIVATED_FLAG, CANNOT_ACT_CONDITIONS, LOCKOUT_FLAG } from "./npc-timed-self-state.mjs"; // #1743, #1747
+import { suspendMatchingEffects, suspensionNotes, restoreSuspended } from "./npc-suspended-effects.mjs"; // #1932
 import { isInhabiting, loadInhabitTable, inhabitEntryFor, inhabitEntries, performInhabit, performAbandon, reconcileInhabit, dropInhabitRestricted, inhabitExecutionRefusal } from "./inhabit-body.mjs"; // #1674
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
 import { charmCandidates, endCharmOnHostileAction, counteractSpellMarkers } from "./npc-spell-outcome.mjs";
@@ -23572,12 +23573,13 @@ export async function applyNpcTimedSelfState(combat, combatant, item, descriptor
   const previousStance = (item.system?.traits?.value ?? []).includes("stance") ? await findActiveStanceEffectId(actor) : null;
   const flags = entry.setup?.flags ?? {};
   const set = [];
+  let created = null;
   try {
     for (const [name, value] of Object.entries(flags)) {
       await actor.setFlag(systemFlagScope(), name, value);
       set.push(name);
     }
-    if (source) await actor.createEmbeddedDocuments("Item", [source]);
+    if (source) created = (await actor.createEmbeddedDocuments("Item", [source]))?.[0] ?? null;
     // #1747: the arm is lost before the heal lands; a failure here spends nothing.
     if (arm) await arm.setFlag(MODULE_ID, DEACTIVATED_FLAG, true);
   } catch (err) {
@@ -23594,6 +23596,8 @@ export async function applyNpcTimedSelfState(combat, combatant, item, descriptor
   }
   await postNpcSelfUsage(item);
   const notes = [];
+  // #1932: Death Gasp takes the creature's existing bleed, Paralyzed, poison and the like out of play until the breath ends.
+  if (entry.suspends && created) notes.push(...suspensionNotes(item, await suspendMatchingEffects(actor, created, entry)));
   if (entry.lockoutSeconds) {
     const now = globalThis.game?.time?.worldTime;
     try {
@@ -23724,6 +23728,8 @@ async function settleTimedSelfState(effect, { reason, combat = null }) {
       console.error(`${MODULE_ID} | #1743: removing ${effect.name} failed:`, err?.message ?? err);
     }
   }
+  // #1932: the breath is over: suspended effects come back (a defeated creature's are dropped).
+  if (entry?.suspends) await restoreSuspended(actor, effect.id, { drop: reason === "defeated" }).catch((err) => console.error(`${MODULE_ID} | #1932: restoring failed:`, err?.message ?? err));
   // #1743: a creature still airborne on Ride the Moonbeams' flight floats down: no fall damage, just the ground.
   if (entry?.teleport?.extras?.grantEffect) await landAfterTimedFlight(actor, rec.startElevation);
   const rechargeReasons = ["earlyEnd", "expired", "swept"];

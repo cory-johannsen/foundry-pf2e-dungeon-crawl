@@ -13,6 +13,7 @@ import { AGENT_USER_SETTING, agentUserChoices, installToastGate, refreshAgentUse
 import { generateEncounter } from "./encounter-generator.mjs";
 import { registerModuleActorSweep } from "./module-actor-folder.mjs"; // #1650
 import { restoreStaleSuspensions } from "./form-state.mjs"; // #1556
+import { sweepStaleSuspended } from "./npc-suspended-effects.mjs"; // #1932
 import { announceAgentModels, fetchAgentHealth, formatModelStatusLines } from "./agent-model-status.mjs"; // #1656
 import { registerTrackerContextMenu } from "./tracker-context-menu.mjs"; // #1630
 import { forceHostilityMenuItem } from "./force-hostility-dialog.mjs"; // #1224
@@ -747,7 +748,9 @@ Hooks.once("ready", registerModuleActorSweep); // #1650
 Hooks.once("ready", async () => {
   if (game.users?.activeGM?.isSelf !== true) return;
   const tokenActors = Array.from(game.scenes ?? []).flatMap((sc) => Array.from(sc.tokens ?? []).map((t) => t.actor)).filter((a) => a && !a.token?.actorLink);
-  await restoreStaleSuspensions([...Array.from(game.actors ?? []), ...tokenActors]);
+  const everyActor = [...Array.from(game.actors ?? []), ...tokenActors];
+  await restoreStaleSuspensions(everyActor);
+  await sweepStaleSuspended(everyActor); // #1932: effects Death Gasp suspended when the world was left mid-breath
 });
 Hooks.once("ready", registerCombatantWriteRelay);
 Hooks.once("ready", registerTriggerRuneWiring); // #1611
