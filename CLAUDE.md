@@ -130,6 +130,13 @@ merge until `test` is green.
   tell the dispatcher.
 - Tests that read pf2e data use `~/pf2e-data` locally (tag `pf2e-8.7.2`);
   CI fetches the same tag.
+- **Base test fixtures on the live shape of the data, not only the
+  compendium or on-disk shape.** For every field the code reads from a live
+  actor, item or spell, check its live shape (Set vs Array, derived vs
+  source, id vs name, flags vs system data) with a read-only live query or
+  the pf2e source, and give at least one fixture the live shape alongside
+  the compendium shape. Where code branches on a type, cover both shapes.
+  (#2088 and #1871 passed CI and failed live for this reason.)
 
 ## Issue status
 
