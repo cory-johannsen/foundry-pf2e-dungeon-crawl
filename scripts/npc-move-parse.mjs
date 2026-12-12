@@ -958,8 +958,9 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   if (plan.pounceHidden) riders.push("stays hidden until the Strike");
   if (plan.pathDamage) {
     const { feet: reach, formula, type, save, dc } = plan.pathDamage;
-    const where = reach === "adjacent" ? "every creature it passes adjacent to" : `every creature within ${reach} ft of its path`;
-    let rider = `${formula} ${type} to ${where} (basic ${save} DC ${dc})`;
+    // #1864: reach 0 is a footprint overlap: the creatures whose square it begins in or passes through (enemies only).
+    const where = reach === 0 ? "every enemy whose square it begins in or passes through" : reach === "adjacent" ? "every creature it passes adjacent to" : `every creature within ${reach} ft of its path`;
+    let rider = `${formula} ${type} to ${where} (basic ${save} DC ${dc})${plan.pathDamage.carryOnFailure ? "; a creature that fails is carried along for the rest of the Stride" : ""}`;
     if (hits) {
       const enemies = hits.enemies ? `${hits.enemies} ${hits.enemies === 1 ? "enemy" : "enemies"}` : "no enemies";
       const allies = hits.allies ? `, ${hits.allies} ${hits.allies === 1 ? "ally" : "allies"}` : "";

@@ -11723,10 +11723,11 @@ function sceneWallBlockedEdges(combat) {
  * enemy's space, any more than it can pass through a wall. `excludeCell`,
  * if given, is dropped from the hostile-block list (see
  * `hostileFootprints`'s own docblock for why that's needed). */
-function movementBlockedEdges(combat, combatant, excludeCell = null) {
+function movementBlockedEdges(combat, combatant, excludeCell = null, { passThroughHostiles = false } = {}) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const wallBlocked = sceneWallBlockedEdges(combat);
-  const hostiles = hostileFootprints(combat, combatant, gridSize, excludeCell);
+  // #1864: Shoving Shield Wall passes through enemies' squares; walls and living cover still block.
+  const hostiles = passThroughHostiles ? [] : hostileFootprints(combat, combatant, gridSize, excludeCell);
   // #567: living cover is never subject to the excludeCell exemption.
   const cover = livingCoverFootprints(combat, gridSize);
   return (a, b) =>
@@ -17485,6 +17486,41 @@ function carryActionDescriptor(combat, combatant, item) {
   };
 }
 
+/** The `pathDamage` carry row (Shoving Shield Wall) `item` matches on `combatant`'s actor (by name and pinned text), or null. */
+function shieldWallEntry(combatant, item) {
+  if (!item) return null;
+  const hash = descriptionHash(item.system?.description?.value);
+  return carryEntries(combatant?.actor, getCarryTable()).find((e) => e.kind === "action" && e.pathDamage && e.name === item.name && e.descriptionHash === hash) ?? null;
+}
+
+/**
+ * #1864: a parse-shaped descriptor for a reviewed `pathDamage` row (Shoving Shield Wall): a Stride whose path damages
+ * every enemy whose square the mover begins in or passes through (`feet: 0`, a footprint overlap; enemies only) with a
+ * shared roll and one basic save each, and tows a creature that fails for the rest of the Stride. It needs no grab, passes
+ * through enemies' squares, and costs the item's own actions. Null for a non-action item or a drifted text. Sync: the
+ * table must be loaded.
+ */
+function shieldWallDescriptor(combatant, item) {
+  const entry = shieldWallEntry(combatant, item);
+  if (!entry) return null;
+  const actionType = item.system?.actionType?.value;
+  if (actionType && actionType !== "action") return null;
+  const { formula, type, save, dc, carryOnFailure } = entry.pathDamage;
+  return {
+    cost: Number(item.system?.actions?.value) || 2,
+    frequency: item.system?.frequency ?? null,
+    rechargeFormula: null,
+    mode: "auto",
+    plan: {
+      kind: "move", modes: ["land"], speedFactor: 1, repeat: 1, fixedFeet: null, bonusFeet: 0, bonusType: null, straightLine: false,
+      elevationNote: null, strike: null, jump: false, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false,
+      postMoveSave: null, grabOnHit: null, strideStrikes: null, postHitSave: null, strikeDamageBonus: null,
+      pathDamage: { formula, type, save, dc, feet: 0, carryOnFailure, enemiesOnly: true },
+      passThroughEnemies: true,
+    },
+  };
+}
+
 /**
  * #1864: whether a carry row's `requires` (the #1688 event-log predicates) all hold for `combatant` now. A row with no
  * `requires` always passes. A missing or unreadable log, a thrown predicate or an unknown predicate fails closed.
@@ -17571,7 +17607,8 @@ function impaleActionEntry(combatant, item) {
 
 /** #1863: loads the carry table when `combatant` holds an Impaling Charge or Tail Impalement item (no grab needed to offer it). */
 async function ensureImpaleTable(combatant) {
-  if (Array.from(combatant?.actor?.items ?? []).some((i) => i?.name === "Impaling Charge" || i?.name === "Tail Impalement")) await loadCarryTable();
+  // #1864: Shoving Shield Wall is a carry-table row that needs no grab.
+  if (Array.from(combatant?.actor?.items ?? []).some((i) => i?.name === "Impaling Charge" || i?.name === "Tail Impalement" || i?.name === "Shoving Shield Wall")) await loadCarryTable();
 }
 
 /**
@@ -17607,7 +17644,7 @@ export function impaleActionDescriptor(combat, combatant, item) {
  * the generic parse, which would drop the impale), else the parsed, carry-table and fire-table chain. */
 function npcMoveDescriptorFor(combat, combatant, item, actor = combatant?.actor) {
   if (impaleActionEntry(combatant, item)) return impaleActionDescriptor(combat, combatant, item);
-  return parseMovementAbility(item, timedMoveLookup(actor)) ?? carryActionDescriptor(combat, combatant, item) ?? fireMoveDescriptor(combat, combatant, item);
+  return parseMovementAbility(item, timedMoveLookup(actor)) ?? shieldWallDescriptor(combatant, item) ?? carryActionDescriptor(combat, combatant, item) ?? fireMoveDescriptor(combat, combatant, item);
 }
 
 /**
@@ -18038,11 +18075,11 @@ async function setMoverElevation(combatant, mode) {
  * `{ status: "ok"|"no-route"|"blocked", start, targetCell, path, waypoint,
  * occupants, stopWithin }`.
  */
-function planPostureWalk(combat, combatant, posture, target, speedSquares, { straightLine = false, mode = "land" } = {}) {
-  const planned = planPostureWalkWith(combat, combatant, posture, target, speedSquares, straightLine, mode);
+function planPostureWalk(combat, combatant, posture, target, speedSquares, { straightLine = false, mode = "land", passThroughHostiles = false } = {}) {
+  const planned = planPostureWalkWith(combat, combatant, posture, target, speedSquares, straightLine, mode, false, passThroughHostiles);
   // #973: a route cut off ONLY by terrain says so (and what blocked it).
   if (planned.cellCost && (planned.status === "no-route" || planned.status === "blocked")) {
-    const plain = planPostureWalkWith(combat, combatant, posture, target, speedSquares, straightLine, mode, true);
+    const plain = planPostureWalkWith(combat, combatant, posture, target, speedSquares, straightLine, mode, true, passThroughHostiles);
     if (plain.status === "ok") {
       return { ...planned, status: "blocked-by-terrain", terrainKind: blockingTerrainKind(combat, combatant, plain, mode) };
     }
@@ -18050,7 +18087,7 @@ function planPostureWalk(combat, combatant, posture, target, speedSquares, { str
   return planned;
 }
 
-function planPostureWalkWith(combat, combatant, posture, target, speedSquares, straightLine, mode, ignoreTerrain = false) {
+function planPostureWalkWith(combat, combatant, posture, target, speedSquares, straightLine, mode, ignoreTerrain = false, passThroughHostiles = false) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const moverCost = ignoreTerrain ? undefined : buildMoverCellCost(combat, combatant, mode);
   // The approach goal is the target's own square, only a pathfinding anchor
@@ -18068,6 +18105,7 @@ function planPostureWalkWith(combat, combatant, posture, target, speedSquares, s
     combat,
     combatant,
     posture === "approach" ? targetCell : null,
+    { passThroughHostiles },
   );
   const stopWithin = posture === "approach" ? MELEE_REACH_SQUARES : 0;
   const base = { start, targetCell, stopWithin };
@@ -18442,7 +18480,7 @@ export function planNpcMove(combat, combatant, descriptor, posture, target) {
       if (!npcMoveStrikeFrom(combat, combatant, target, end, actions, gridSize)) return { ok: false, reason: "out-of-reach" };
       return { ok: true, kind: "move", budget, walk: chainWalk };
     }
-    const walk = planPostureWalk(combat, combatant, posture, target, budget.squares, { straightLine: plan.straightLine, mode: budget.mode });
+    const walk = planPostureWalk(combat, combatant, posture, target, budget.squares, { straightLine: plan.straightLine, mode: budget.mode, passThroughHostiles: plan.passThroughEnemies === true });
     if (plan.strideStrikes && walk.status === "ok" && !walk.waypoint.steps.length) return { ok: false, reason: "already-in-reach" };
     return walk.status === "ok" ? { ok: true, kind: "move", budget, walk } : { ok: false, reason: walk.status, terrainKind: walk.terrainKind };
   }
@@ -18782,7 +18820,8 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
             if (plan.pathDamage) {
               // #1388: advisory counts at the planning position (execution recomputes from the walked path).
               const path = [planned.walk.start, ...planned.walk.waypoint.steps];
-              const affected = affectedCreaturesAlongPath(combat, combatant, path, { feet: plan.pathDamage.feet, gridSize, gridDistanceFt });
+              const affected = affectedCreaturesAlongPath(combat, combatant, path, { feet: plan.pathDamage.feet, gridSize, gridDistanceFt })
+                .filter((c) => !plan.pathDamage.enemiesOnly || enemyIds.has(c.id)); // #1864
               option.hits = scorePathHits(affected, (c) => enemyIds.has(c.id));
             }
             validPostures.push(option);
@@ -19010,7 +19049,12 @@ export async function applyPathDamage(combat, mover, plan, path) {
   if (!rider) return undefined;
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const affected = affectedCreaturesAlongPath(combat, mover, path, { feet: rider.feet, gridSize, gridDistanceFt });
+  let affected = affectedCreaturesAlongPath(combat, mover, path, { feet: rider.feet, gridSize, gridDistanceFt });
+  // #1864: "enemies" (Shoving Shield Wall) leaves allies and neutrals alone; the other path-damage texts say "each creature".
+  if (rider.enemiesOnly) {
+    const enemyIds = new Set(combatantOpponents(combat, mover).map((c) => c.id));
+    affected = affected.filter((c) => enemyIds.has(c.id));
+  }
   return rollSharedDamageAndSaves(combat, mover, affected, {
     parts: [{ formula: rider.formula, type: rider.type }],
     save: rider.save,
@@ -19018,6 +19062,84 @@ export async function applyPathDamage(combat, mover, plan, path) {
     flavor: "along its path",
     lead: "Path damage",
   });
+}
+
+/** The conditions that keep a creature from being carried along by Shoving Shield Wall (Immobilized and Restrained
+ * imply it; Paralyzed cannot be moved by its own accord and the creature is not on the copse's shields; Grabbed is held elsewhere). */
+const TOW_IMMOBILE_CONDITIONS = Object.freeze(["immobilized", "paralyzed", "grabbed", "restrained"]);
+
+/**
+ * #1864: tows `creature` along `path` (the cells the mover walked, start included) for the rest of the Stride: the
+ * creature moves the same distance and direction as the mover did from `path[fromIndex]` to the end of the path, one
+ * square at a time, and stops at the first square that is out of the scene, behind a wall, in a forbidden zone or
+ * occupied by another creature (the mover itself never blocks: the creature rides on its shields). It is placed once,
+ * with `{ teleport: true }` like every scripted placement (#141). `{ moved, stoppedShort }`; never throws (a failed
+ * placement is `moved: false`).
+ */
+export async function towCreature(combat, creature, { mover = null, path, fromIndex, gridSize = combat?.scene?.grid?.size ?? 100 } = {}) {
+  const none = { moved: false, stoppedShort: false };
+  try {
+    if (!creature?.token || !Array.isArray(path) || !Number.isInteger(fromIndex) || fromIndex < 0 || fromIndex >= path.length - 1) return none;
+    const fp = footprint(creature.token, gridSize);
+    const bounds = sceneBounds(combat, gridSize);
+    const wallBlocked = sceneWallBlockedEdges(combat);
+    const isForbidden = forbiddenCellChecker(combat, creature.token);
+    const taken = [
+      ...Array.from(combat.combatants ?? [])
+        .filter((c) => c?.token && !c.isDefeated && c.id !== creature.id && c.id !== mover?.id)
+        .map((c) => footprint(c.token, gridSize)),
+      ...livingCoverFootprints(combat, gridSize),
+    ];
+    let cur = { gx: fp.gx, gy: fp.gy };
+    let stoppedShort = false;
+    for (let k = fromIndex + 1; k < path.length; k += 1) {
+      const next = { gx: cur.gx + (path[k].gx - path[k - 1].gx), gy: cur.gy + (path[k].gy - path[k - 1].gy) };
+      const outside = bounds && (next.gx < bounds.gx0 || next.gy < bounds.gy0 || next.gx + fp.gw - 1 > bounds.gx1 || next.gy + fp.gh - 1 > bounds.gy1);
+      let blocked = outside || cellOccupied(next, taken, { gw: fp.gw, gh: fp.gh }) || isForbidden?.(next, { gw: fp.gw, gh: fp.gh });
+      for (let oy = 0; !blocked && oy < fp.gh; oy += 1) {
+        for (let ox = 0; !blocked && ox < fp.gw; ox += 1) {
+          if (wallBlocked({ gx: cur.gx + ox, gy: cur.gy + oy }, { gx: next.gx + ox, gy: next.gy + oy })) blocked = true;
+        }
+      }
+      if (blocked) {
+        stoppedShort = true;
+        break;
+      }
+      cur = next;
+    }
+    if (cur.gx === fp.gx && cur.gy === fp.gy) return { moved: false, stoppedShort };
+    await creature.token.update({ x: cur.gx * gridSize, y: cur.gy * gridSize }, { teleport: true });
+    return { moved: true, stoppedShort };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1864: towing a creature failed:`, err?.message ?? err);
+    return none;
+  }
+}
+
+/**
+ * #1864: Shoving Shield Wall's tow: every creature in `hit.results` (applyPathDamage's) that failed or critically failed
+ * its save, is still up, is not Immobilized, Paralyzed, Restrained or Grabbed, and has a token, is towed from the first
+ * square of `path` whose footprint overlaps it (towCreature). Returns the report lines: `{ towed: names, notes }`.
+ */
+async function towFailedSaves(combat, mover, hit, path, { gridSize, gridDistanceFt }) {
+  const towed = [];
+  const notes = [];
+  for (const r of hit?.results ?? []) {
+    if (r.outcome !== "failure" && r.outcome !== "criticalFailure") continue;
+    const creature = combatantById(combat, r.targetId);
+    if (!creature?.token || creature.isDefeated || creature.id === mover.id) continue;
+    const slugs = Array.from(creature.actor?.conditions ?? []).map((c) => c?.slug);
+    if (TOW_IMMOBILE_CONDITIONS.some((c) => slugs.includes(c))) {
+      notes.push(`${creature.name ?? "A creature"} is ${slugs.find((x) => TOW_IMMOBILE_CONDITIONS.includes(x))} and is not carried along.`);
+      continue;
+    }
+    const contact = path.findIndex((cell) => affectedCreaturesAlongPath(combat, mover, [cell], { feet: 0, gridSize, gridDistanceFt }).some((c) => c.id === creature.id));
+    if (contact < 0) continue;
+    const out = await towCreature(combat, creature, { mover, path, fromIndex: contact, gridSize });
+    if (out.moved) towed.push(creature.name ?? creature.id);
+    if (out.stoppedShort) notes.push(`${creature.name ?? "A creature"} was stopped short by a wall or another creature while being carried along.`);
+  }
+  return { towed, notes };
 }
 
 /**
@@ -19267,6 +19389,12 @@ export async function executeNpcMoveCandidate(combat, combatant, candidate) {
           : "no creature along the path",
       ];
       if (hit.lines.length) result.gmNote = [result.gmNote, ...hit.lines].filter(Boolean).join("\n");
+      // #1864: Shoving Shield Wall carries a creature that failed its save along for the rest of the Stride.
+      if (plan.pathDamage.carryOnFailure && hit.results.length) {
+        const tow = await towFailedSaves(combat, combatant, hit, [planned.walk.start, ...walked], { gridSize, gridDistanceFt });
+        if (tow.towed.length) result.riders = [...(result.riders ?? []), `carried along: ${tow.towed.join(", ")}`];
+        if (tow.notes.length) result.gmNote = [result.gmNote, ...tow.notes].filter(Boolean).join("\n");
+      }
     }
     // #972: Intimidating Display-style save for creatures the move ends beside.
     if (plan.postMoveSave && !walk.disrupted && !combatant.isDefeated) {
