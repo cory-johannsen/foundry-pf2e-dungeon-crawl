@@ -195,6 +195,37 @@ describe("Distracting Spellstrike", () => {
   });
 });
 
+describe("Distracting Spellstrike Feint effect (#1860)", () => {
+  it("a Feint success puts the melee-only Off-Guard on the target and the Spellstrike's Strike ends it", async () => {
+    const strike = scriptedStrike("longsword", ["success"]);
+    const orc = targetFixture({ id: "orc", gx: 1, gy: 0 });
+    orc.actor.getStatistic = () => ({ dc: { value: 15 } });
+    orc.actor.items = [];
+    orc.actor.createEmbeddedDocuments = vi.fn(async (_t, docs) => {
+      orc.actor.items.push(...docs.map((d, i) => ({ ...d, id: `fx${i}` })));
+      return docs;
+    });
+    orc.actor.deleteEmbeddedDocuments = vi.fn(async (_t, ids) => {
+      orc.actor.items = orc.actor.items.filter((i) => !ids.includes(i.id));
+    });
+    const spell = spellDoc("ray-of-frost", { rank: 0 });
+    const base = magusSetup({ strikes: [strike], spells: [spell], foes: [orc], picks: [], feats: [real("distracting-spellstrike")] });
+    base.magus.actor.skills = { deception: { mod: 5 } };
+    let during = null;
+    const roll = strike.variants[0].roll;
+    strike.variants[0].roll = vi.fn(async (...a) => {
+      during = orc.actor.items.length;
+      return roll(...a);
+    });
+    globalThis.game.pf2e = { actions: { feint: vi.fn(({ callback }) => callback({ outcome: "success" })) } };
+    const { id } = pick(base, "spellstrike:distracting-spellstrike", [[orc, 1]]);
+    await applyAgentDecision(base.combat, "mag", id, "r");
+    expect(orc.actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    expect(during).toBe(1);
+    expect(orc.actor.items).toHaveLength(0);
+  });
+});
+
 describe("Cascading Ray", () => {
   const ray = ({ spellstrike, outcome = "success", rank = 2, fromSlot = true, damageTypes = ["fire"], foeAt = 6 } = {}) => {
     const rolls = [];

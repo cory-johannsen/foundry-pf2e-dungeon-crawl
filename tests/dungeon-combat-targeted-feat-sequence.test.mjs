@@ -67,6 +67,15 @@ function opponent(id, gx, { saveOutcome = "failure" } = {}) {
     c.actor.system.attributes.hp.value -= 7;
   });
   c.actor.isImmuneTo = vi.fn(() => false);
+  // #1860: Feint's Off-Guard is a timed effect item, not the condition.
+  c.actor.items = [];
+  c.actor.createEmbeddedDocuments = vi.fn(async (_t, docs) => {
+    for (const d of docs) c.actor.items.push({ ...d, id: `fx${c.actor.items.length}` });
+    return docs;
+  });
+  c.actor.deleteEmbeddedDocuments = vi.fn(async (_t, ids) => {
+    c.actor.items = c.actor.items.filter((i) => !ids.includes(i.id));
+  });
   c.actor.perception = { dc: { value: 20 } };
   c.actor.getStatistic = vi.fn((slug) => (slug === "perception" ? { dc: { value: 20 } } : null));
   const DEGREES = ["criticalFailure", "failure", "success", "criticalSuccess"];
@@ -191,13 +200,15 @@ describe("sequence vocabulary (#1118)", () => {
 });
 
 describe("applyAgentDecision sequence: Scout's Charge (#1118)", () => {
-  it("strides adjacent, Feints (off-guard on success) then Strikes once; spends 2 actions, one attack of MAP, the flourish", async () => {
+  const feintEffects = (actor) => actor.items.filter((i) => i.flags?.[MODULE_ID]?.feintOffGuard);
+
+  it("strides adjacent, Feints then Strikes once; spends 2 actions, one attack of MAP, the flourish", async () => {
     const { attacker, foe, combat } = setup({ item: scoutItem() });
     await applyAgentDecision(combat, "atk", "feat:sc1:opp", "r");
     expect(attacker.token.x).toBe(7 * G);
     expect(game.pf2e.actions.feint).toHaveBeenCalledTimes(1);
     expect(game.pf2e.actions.feint.mock.calls[0][0]).toMatchObject({ skill: "deception", difficultyClass: { value: 20 } });
-    expect(foe.actor.increaseCondition).toHaveBeenCalledWith("off-guard");
+    expect(foe.actor.increaseCondition).not.toHaveBeenCalled();
     const sword = attacker.actor.system.actions[0];
     expect(sword.variants[0].roll).toHaveBeenCalledTimes(1);
     const ts = turnState(combat);
@@ -206,18 +217,56 @@ describe("applyAgentDecision sequence: Scout's Charge (#1118)", () => {
     expect(ts.flourishUsed).toBe(true);
   });
 
-  it("a critical Feint success applies the longer off-guard", async () => {
+  it("a Feint success puts the melee-only Off-Guard effect on the target, and the sequence's own Strike ends it (#1860)", async () => {
+    const { foe, combat } = setup({ item: scoutItem() });
+    // the Strike runs after the Feint: record what the target carried when it rolled
+    let during = null;
+    const sword = combat.turns[0].actor.system.actions[0];
+    const roll = sword.variants[0].roll;
+    sword.variants[0].roll = vi.fn(async (...a) => {
+      during = feintEffects(foe.actor).length;
+      return roll(...a);
+    });
+    await applyAgentDecision(combat, "atk", "feat:sc1:opp", "r");
+    expect(foe.actor.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    expect(during).toBe(1);
+    expect(feintEffects(foe.actor)).toHaveLength(0);
+  });
+
+  it("a critical Feint success applies the longer effect and the Strike keeps it (#1860)", async () => {
     game.pf2e.actions.feint = vi.fn(({ callback }) => callback({ outcome: "criticalSuccess" }));
     const { foe, combat } = setup({ item: scoutItem() });
     await applyAgentDecision(combat, "atk", "feat:sc1:opp", "r");
-    expect(foe.actor.increaseCondition).toHaveBeenCalledWith("off-guard");
+    expect(feintEffects(foe.actor).map((i) => i.system.duration.value)).toEqual([1]);
+  });
+
+  it("a Feint critical failure puts the effect on the Scout with the target as origin (#1860)", async () => {
+    game.pf2e.actions.feint = vi.fn(({ callback }) => callback({ outcome: "criticalFailure" }));
+    const { attacker, foe, combat } = setup({ item: scoutItem() });
+    attacker.actor.items = [];
+    attacker.actor.createEmbeddedDocuments = vi.fn(async (_t, docs) => {
+      attacker.actor.items.push(...docs);
+      return docs;
+    });
+    await applyAgentDecision(combat, "atk", "feat:sc1:opp", "r");
+    expect(foe.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(attacker.actor.items).toHaveLength(1);
+    expect(attacker.actor.items[0].system.context.origin.actor).toBe(foe.actor.uuid);
+  });
+
+  it("an immune target gets no effect; the Strike still happens (#1860)", async () => {
+    const { attacker, foe, combat } = setup({ item: scoutItem() });
+    foe.actor.isImmuneTo = vi.fn(() => true);
+    await applyAgentDecision(combat, "atk", "feat:sc1:opp", "r");
+    expect(foe.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
+    expect(attacker.actor.system.actions[0].variants[0].roll).toHaveBeenCalledTimes(1);
   });
 
   it("a failed Feint applies nothing but the Strike still happens", async () => {
     game.pf2e.actions.feint = vi.fn(({ callback }) => callback({ outcome: "failure" }));
     const { attacker, foe, combat } = setup({ item: scoutItem() });
     await applyAgentDecision(combat, "atk", "feat:sc1:opp", "r");
-    expect(foe.actor.increaseCondition).not.toHaveBeenCalled();
+    expect(foe.actor.createEmbeddedDocuments).not.toHaveBeenCalled();
     expect(attacker.actor.system.actions[0].variants[0].roll).toHaveBeenCalledTimes(1);
   });
 

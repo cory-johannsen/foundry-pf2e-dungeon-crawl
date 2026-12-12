@@ -233,6 +233,7 @@ const GROUPS = [
         "scripts/feat-action-shapes.mjs",
         "scripts/feat-action-overrides.mjs",
         "scripts/feat-action-sequences.mjs",
+        "scripts/feint-off-guard-effect.mjs",
         "scripts/imprison-turn.mjs",
         "scripts/feat-action-allowlist.mjs",
         "scripts/mythic-points.mjs",

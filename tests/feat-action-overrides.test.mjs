@@ -92,15 +92,21 @@ describe("the shipped entries run end to end (mocked deps)", () => {
   };
   const go = (slug, deps) => runSequence({ descriptor: SHIPPED.get(slug), combat: {}, combatant, target, deps });
 
-  it("Scout's Charge: Stride, Feint (Stealth alternate, Perception DC), Strike; Off-Guard lasts to the actor's next turn start on a success, next turn end on a critical success", async () => {
+  it("Scout's Charge: Feint follows the rules text (#1860)", async () => {
     const deps = mkDeps();
     const r = await go("scouts-charge", deps);
     expect(deps.calls.map((c) => c[0])).toEqual(["stride", "skillCheck", "strike"]);
     expect(r.performed).toBe(true);
     const feint = SHIPPED.get("scouts-charge").params.steps[1];
     expect(feint).toMatchObject({ action: "feint", skill: "deception", alternateSkill: "stealth", against: "perceptionDC" });
-    expect(feint.onSuccess).toEqual([{ slug: "off-guard", durationSeconds: "actorNextTurnStart" }]);
-    expect(feint.onCriticalSuccess).toEqual([{ slug: "off-guard", durationSeconds: "actorNextTurnEnd" }]);
+    expect(feint.offGuardAgainst).toEqual({
+      criticalSuccess: { on: "target", until: "actorNextTurnEnd" },
+      success: { on: "target", until: "nextMeleeOrTurnEnd" },
+      criticalFailure: { on: "actor", until: "actorNextTurnEnd" },
+    });
+    expect(feint.onSuccess).toBeUndefined();
+    expect(feint.onCriticalSuccess).toBeUndefined();
+    expect(feint.onCriticalFailure).toBeUndefined();
     expect(feint.onFailure ?? []).toEqual([]);
   });
 

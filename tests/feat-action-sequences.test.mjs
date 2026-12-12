@@ -151,3 +151,33 @@ describe("summarizeSequence", () => {
     expect(summarizeSequence(null, "x")).toBe("x");
   });
 });
+
+describe("skillCheck offGuardAgainst (#1860)", () => {
+  const full = {
+    criticalSuccess: { on: "target", until: "actorNextTurnEnd" },
+    success: { on: "target", until: "nextMeleeOrTurnEnd" },
+    criticalFailure: { on: "actor", until: "actorNextTurnEnd" },
+  };
+  const check = (extra) => ({ steps: [{ kind: "skillCheck", skill: "deception", against: "perceptionDC", ...extra }] });
+  it("accepts all three degrees without onSuccess", () => {
+    expect(ok(check({ offGuardAgainst: full }))).toEqual({ ok: true });
+  });
+  it("rejects an unknown degree key, a bad on, a bad until", () => {
+    expect(bad(check({ offGuardAgainst: { failure: full.success } }))).toContain("offGuardAgainst");
+    expect(bad(check({ offGuardAgainst: { success: { on: "ally", until: "actorNextTurnEnd" } } }))).toContain("offGuardAgainst");
+    expect(bad(check({ offGuardAgainst: { success: { on: "target", until: "forever" } } }))).toContain("offGuardAgainst");
+  });
+  it("nextMeleeOrTurnEnd is only valid for success on the target", () => {
+    expect(bad(check({ offGuardAgainst: { criticalSuccess: { on: "target", until: "nextMeleeOrTurnEnd" } } }))).toContain("offGuardAgainst");
+    expect(bad(check({ offGuardAgainst: { success: { on: "actor", until: "nextMeleeOrTurnEnd" } } }))).toContain("offGuardAgainst");
+  });
+  it("still needs onSuccess when there is no offGuardAgainst", () => {
+    bad(check({}));
+  });
+  it("rejects onCriticalFailure.approximate alongside offGuardAgainst.criticalFailure", () => {
+    expect(bad(check({ offGuardAgainst: full, onCriticalFailure: { approximate: [{ kind: "gmNote", text: "x" }] } }))).toContain("offGuardAgainst");
+  });
+  it("summarizeSequence is unchanged for the Scout's Charge params", () => {
+    expect(summarizeSequence(SCOUTS_CHARGE_PARAMS, "Goblin")).toBe("Stride, Feint Goblin, Strike Goblin");
+  });
+});
