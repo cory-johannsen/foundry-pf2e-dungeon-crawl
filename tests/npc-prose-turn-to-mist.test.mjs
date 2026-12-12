@@ -14,11 +14,11 @@ const audit = load("tests/fixtures/npc-transformation-audit.json");
 const ajvValidate = new Ajv({ allErrors: true, strict: false }).compile(schema);
 const MODULE_ID = "pf2e-dungeon-crawl";
 const mistEntries = table.filter((e) => e.key.startsWith("turn-to-mist|"));
-const PINNED = { "turn-to-mist|vampire": "00aa5a56583c90", "turn-to-mist|lenore": "11b243c7c164be", "turn-to-mist|zinogyvaz": "0f71e0bf2429c5", "turn-to-mist|ezio-gaeta": "0c7bf7bf2999eb" };
+const PINNED = { "turn-to-mist|vampire": "00aa5a56583c90", "turn-to-mist|lenore": "11b243c7c164be", "turn-to-mist|zinogyvaz": "0f71e0bf2429c5", "turn-to-mist|ezio-gaeta": "0c7bf7bf2999eb", "turn-to-mist|count-of-petals": "16dddd27ae5ebd" };
 const FIVE = ["melee-attack", "ranged-attack", "cast-spell", "activate-item", "manipulate-action"];
 
 describe("Turn to Mist table entries (#1556)", () => {
-  it("are the four entries, each valid, hash-pinned and carrying suspends plus all five restrictions", () => {
+  it("are the five entries, each valid, hash-pinned and carrying suspends plus all five restrictions", () => {
     expect(mistEntries.map((e) => e.key).sort()).toEqual(Object.keys(PINNED).sort());
     for (const e of mistEntries) {
       expect(validateProseEntry(e), e.key).toEqual([]);
@@ -32,6 +32,17 @@ describe("Turn to Mist table entries (#1556)", () => {
     }
   });
 
+  it("the Count of Petals entry matches the vampire's steps, requirements, limitations and cost (#2082)", () => {
+    const vamp = mistEntries.find((e) => e.key === "turn-to-mist|vampire");
+    const count = mistEntries.find((e) => e.key === "turn-to-mist|count-of-petals");
+    expect(count.steps).toEqual(vamp.steps);
+    expect(count.requirements).toEqual(vamp.requirements);
+    expect(count.limitations).toEqual(vamp.limitations);
+    expect(count.cost).toBe(vamp.cost);
+    expect(count.source).toBe("troubles-in-grayce-bestiary");
+    expect(vamp.fixture.descriptionHash).toBe("00aa5a56583c90");
+  });
+
   it("no other entry suspends anything", () => {
     const others = table.filter((e) => !e.key.startsWith("turn-to-mist|") && e.steps.some((s) => s.suspends));
     expect(others.map((e) => e.key)).toEqual([]);
@@ -40,6 +51,8 @@ describe("Turn to Mist table entries (#1556)", () => {
   it("the transformation audit lists each as a table-clean group (no fixture change needed)", () => {
     for (const e of mistEntries) {
       const g = audit.groups.find((x) => x.name === "Turn to Mist" && x.hash === e.fixture.descriptionHash);
+      // #2082: the fixture lists the Count only after #1909 regenerates it
+      if (!g && e.key === "turn-to-mist|count-of-petals") continue;
       expect(g?.cls, e.key).toBe("table-clean");
     }
   });
