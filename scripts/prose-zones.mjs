@@ -222,13 +222,31 @@ export function zoneEffectSource(doc, regionId) {
   return { ...data, flags: { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], zoneEffect: { regionId } } } };
 }
 
+/** #1593: one queue per actor and region. The creation sweep and the token-enter event both give the effect,
+ * and each checks "already held" before an await, so unserialized they both pass and the actor ends up with
+ * two copies. Serialized, the second finds the first's copy. Gives and removals share the queue, so an exit
+ * cannot land between a give's check and its create. */
+const zoneEffectQueues = new Map();
+function withZoneEffectLock(actor, regionId, run) {
+  const key = `${actor?.uuid ?? actor?.id ?? "?"}|${regionId}`;
+  const prev = zoneEffectQueues.get(key) ?? Promise.resolve();
+  const next = prev.catch(() => {}).then(run);
+  const tail = next.catch(() => {});
+  zoneEffectQueues.set(key, tail);
+  tail.then(() => { if (zoneEffectQueues.get(key) === tail) zoneEffectQueues.delete(key); });
+  return next;
+}
+
 async function giveEffect(region, zone, tokenDocument, deps) {
   const actor = tokenDocument?.actor;
-  if (!actor || deps.holdsEffect(actor, region.id)) return;
+  if (!actor) return;
   if (!whoMatches(zone.effect.who, zone.sourceTokenId, tokenDocument, deps.dispositionOf)) return;
-  const doc = await deps.fromUuid(zone.effect.uuid);
-  if (!doc) return;
-  await deps.createEffectOn(actor, zoneEffectSource(doc, region.id));
+  await withZoneEffectLock(actor, region.id, async () => {
+    if (deps.holdsEffect(actor, region.id)) return;
+    const doc = await deps.fromUuid(zone.effect.uuid);
+    if (!doc || deps.holdsEffect(actor, region.id)) return;
+    await deps.createEffectOn(actor, zoneEffectSource(doc, region.id));
+  });
 }
 
 /** Foundry 14 region token enter / exit: the effect is given on enter (never twice) and removed on exit. */
@@ -238,7 +256,7 @@ export async function onZoneEffectEvent({ event, region, tokenDocument }, deps =
     if (!deps || !zone?.effect || !tokenDocument?.actor) return;
     if (deps.isActiveGM && !deps.isActiveGM()) return; // only the active GM client writes the effect
     if (event === "enter") await giveEffect(region, zone, tokenDocument, deps);
-    else if (event === "exit") await deps.removeEffectFrom(tokenDocument.actor, region.id);
+    else if (event === "exit") await withZoneEffectLock(tokenDocument.actor, region.id, () => deps.removeEffectFrom(tokenDocument.actor, region.id));
   } catch (err) {
     console.warn(`${MODULE_ID} | #1762: zone effect ${event} failed:`, err?.message);
   }
@@ -272,7 +290,7 @@ async function stripEffectFromHolders(scene, regionId, deps) {
   if (!deps) return;
   for (const token of tokensOf(scene)) {
     try {
-      if (token.actor) await deps.removeEffectFrom(token.actor, regionId);
+      if (token.actor) await withZoneEffectLock(token.actor, regionId, () => deps.removeEffectFrom(token.actor, regionId));
     } catch (err) {
       console.warn(`${MODULE_ID} | #1762: removing a zone effect from ${token?.id} failed:`, err?.message);
     }

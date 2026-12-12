@@ -105,6 +105,28 @@ describe("onZoneEffectEvent (#1762)", () => {
     await onZoneEffectEvent({ event: "exit", region, tokenDocument: a }, deps);
     expect(a.actor.items).toHaveLength(0);
   });
+  it("#1593: two concurrent enters (creation sweep + enter event) give the effect once", async () => {
+    const { tokens, deps, region } = await setup();
+    const a = tokens[1];
+    await Promise.all([
+      onZoneEffectEvent({ event: "enter", region, tokenDocument: a }, deps),
+      onZoneEffectEvent({ event: "enter", region, tokenDocument: a }, deps),
+      onZoneEffectEvent({ event: "enter", region, tokenDocument: a }, deps),
+    ]);
+    expect(a.actor.items).toHaveLength(1);
+    expect(deps.createEffectOn).toHaveBeenCalledTimes(1);
+  });
+  it("#1593: the creation sweep racing an enter event gives each occupant one copy", async () => {
+    const f = fakeScene([{ id: "src" }, { id: "a" }]);
+    f.inside.add("a");
+    const deps = makeDeps();
+    const zoneP = createZone(f.scene, params(), opts(deps));
+    await Promise.resolve();
+    const region = f.regions[0];
+    const enter = region ? onZoneEffectEvent({ event: "enter", region, tokenDocument: f.tokens[1] }, deps) : null;
+    await Promise.all([zoneP, enter]);
+    expect(f.tokens[1].actor.items).toHaveLength(1);
+  });
   it("ignores a region with no zone effect and a token with no actor", async () => {
     const { tokens, deps } = await setup();
     await onZoneEffectEvent({ event: "enter", region: { id: "x", getFlag: () => ({ itemKey: "k" }) }, tokenDocument: tokens[1] }, deps);
