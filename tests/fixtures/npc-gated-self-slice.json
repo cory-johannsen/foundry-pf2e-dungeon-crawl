@@ -206,72 +206,6 @@
  ],
  "leftOut": [
   {
-   "pack": "kingmaker-bestiary",
-   "name": "Absorb the Bloom",
-   "descriptionHash": "14a9aff2f10aeb",
-   "actors": [
-    "Bloom Cultist"
-   ],
-   "item": {
-    "type": "action",
-    "name": "Absorb the Bloom",
-    "system": {
-     "actionType": {
-      "value": "action"
-     },
-     "actions": {
-      "value": 1
-     },
-     "traits": {
-      "rarity": "common",
-      "value": [
-       "divine",
-       "manipulate"
-      ]
-     },
-     "frequency": null,
-     "selfEffect": null,
-     "description": {
-      "value": "<p>The bloom cultist places a hand against the wall or floor in the Cradle of Lamashtu and utters a prayer to the Mother of Monsters. Filaments of fungus slither up into the cultist's flesh, healing @Damage[4d6[healing]] points of damage. The cultist can't Absorb the Bloom for 24 hours.</p>"
-     },
-     "rules": []
-    }
-   }
-  },
-  {
-   "pack": "pathfinder-monster-core-2",
-   "name": "Consume Berries",
-   "descriptionHash": "0e99237bb65c5c",
-   "actors": [
-    "Drainberry Bush"
-   ],
-   "item": {
-    "type": "action",
-    "name": "Consume Berries",
-    "system": {
-     "actionType": {
-      "value": "action"
-     },
-     "actions": {
-      "value": 1
-     },
-     "traits": {
-      "value": [
-       "healing",
-       "primal",
-       "vitality"
-      ]
-     },
-     "frequency": null,
-     "selfEffect": null,
-     "description": {
-      "value": "<p>The bush draws nourishment from one cluster of blood berries, regaining @Damage[(2d8+10)[healing]] Hit Points. That berry cluster wrinkles and dies.</p>"
-     },
-     "rules": []
-    }
-   }
-  },
-  {
    "pack": "season-of-ghosts-bestiary",
    "name": "Drain Light",
    "descriptionHash": "08bd99c393692e",
@@ -298,38 +232,6 @@
      "selfEffect": null,
      "description": {
       "value": "<p>The shimmerthief targets a light source within 30 feet, then attempts to counteract it with a spell attack roll. If they succeed, the shimmerthief regains @Damage[(2d8+10)[healing]] Hit Points (@Damage[(4d8+20)[healing]] Hit Points on a critical success).</p>"
-     },
-     "rules": []
-    }
-   }
-  },
-  {
-   "pack": "one-shot-bestiary",
-   "name": "Dunk in Wax",
-   "descriptionHash": "0bf2c1f700e11a",
-   "actors": [
-    "Scented Candle Homunculus"
-   ],
-   "item": {
-    "type": "action",
-    "name": "Dunk in Wax",
-    "system": {
-     "actionType": {
-      "value": "action"
-     },
-     "actions": {
-      "value": 2
-     },
-     "traits": {
-      "rarity": "common",
-      "value": [
-       "move"
-      ]
-     },
-     "frequency": null,
-     "selfEffect": null,
-     "description": {
-      "value": "<p>A scented candle homunculus who is adjacent to the large wax cauldron can dunk itself in wax, healing @Damage[2d6[healing]] damage.</p>"
      },
      "rules": []
     }

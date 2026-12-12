@@ -131,7 +131,9 @@ function entryProblems(e) {
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
   if (!(Number.isInteger(e.cost) && e.cost >= 0 && e.cost <= 3)) p.push("cost must be an integer 0-3 (0 is a free action)");
-  if (!Array.isArray(e.requirements) || !e.requirements.length) p.push("requirements must be a non-empty list of predicates");
+  // #1935: only a heal gated by its own counter (Consume Berries) may list no predicate; every other entry needs one.
+  const counterGated = isObj(e.effect) && e.effect.kind === "heal" && isObj(e.effect.spendsCounter);
+  if (!Array.isArray(e.requirements) || (!e.requirements.length && !counterGated)) p.push("requirements must be a non-empty list of predicates");
   else e.requirements.forEach((r, i) => p.push(...predicateProblems(r).map((m) => `requirements[${i}]: ${m}`)));
   p.push(...effectProblems(e.effect));
   if (typeof e.parryTracked !== "boolean") p.push("parryTracked must be a boolean");

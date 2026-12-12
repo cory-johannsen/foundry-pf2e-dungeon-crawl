@@ -1,6 +1,6 @@
 {
-  "offeredCount": 197,
-  "notOfferedCount": 514,
+  "offeredCount": 200,
+  "notOfferedCount": 511,
   "familyCounts": {
     "allyEffectArea": 17,
     "allyEffectSingle": 19,
@@ -12,7 +12,7 @@
     "corpseTempHp": 1,
     "dyingFeed": 1,
     "linkedEffectSelf": 5,
-    "ownState": 8,
+    "ownState": 11,
     "rage": 24,
     "selfEffectAction": 26,
     "selfHeal": 57,
@@ -25,7 +25,7 @@
     "multiStep": 9,
     "notSelfBuff": 97,
     "requirementPredicate": 57,
-    "selfEffectOutsideGrammar": 11,
+    "selfEffectOutsideGrammar": 8,
     "statefulResource": 1,
     "strikeRider": 45,
     "unmodeledTarget": 86
@@ -506,13 +506,6 @@
         "neverOffered": "it needs a creature the atrixyl can smell with its true sin scent, and the item leaves which creatures are sinful to the GM; evaluating it would mean inventing a sin test"
       },
       {
-        "ability": "Absorb the Bloom",
-        "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1744
-      },
-      {
         "ability": "Accelerating Inquest",
         "creatureCount": 1,
         "shape": "unmodeledTarget",
@@ -890,13 +883,6 @@
         "blockedBy": null
       },
       {
-        "ability": "Consume Berries",
-        "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1744
-      },
-      {
         "ability": "Consume Confusion",
         "creatureCount": 1,
         "shape": "requirementPredicate",
@@ -1092,13 +1078,6 @@
         "shape": "characterLinkedEffect",
         "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
         "ticket": 1586
-      },
-      {
-        "ability": "Dunk in Wax",
-        "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "ticket": 1744
       },
       {
         "ability": "Eat a Pickle",
@@ -2322,7 +2301,6 @@
     "Absorb Sin": {
       "neverOffered": "it needs a creature the atrixyl can smell with its true sin scent, and the item leaves which creatures are sinful to the GM; evaluating it would mean inventing a sin test"
     },
-    "Absorb the Bloom": 1744,
     "Accelerating Inquest": 1760,
     "Activate Defenses": 1759,
     "All Are One": 1672,
@@ -2383,7 +2361,6 @@
     "Commanding Shout": 1747,
     "Conduct the Experiment": 1760,
     "Conductive Downpour": 1762,
-    "Consume Berries": 1744,
     "Consume Confusion": {
       "neverOffered": "it extends another creature's Confused duration, which the module cannot adjust on a condition it does not own"
     },
@@ -2408,7 +2385,6 @@
     "Drain Thoughts": 1684,
     "Drink Blood": 1684,
     "Drunken Rage": 1586,
-    "Dunk in Wax": 1744,
     "Eat a Pickle": 1759,
     "Engaging Duel": 1760,
     "Evoke Fault": 1760,
@@ -4312,10 +4288,8 @@
     {
       "creature": "Bloom Cultist",
       "ability": "Absorb the Bloom",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "ownState",
+      "summary": "self-buff (effect)"
     },
     {
       "creature": "Chief Sootscale",
@@ -4945,10 +4919,8 @@
     {
       "creature": "Scented Candle Homunculus",
       "ability": "Dunk in Wax",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "ownState",
+      "summary": "self-buff (effect)"
     },
     {
       "creature": "Corrupt Shieldmarshal (Clan Pistol)",
@@ -5570,10 +5542,8 @@
     {
       "creature": "Drainberry Bush",
       "ability": "Consume Berries",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "ownState",
+      "summary": "self-buff (effect)"
     },
     {
       "creature": "Einherji",

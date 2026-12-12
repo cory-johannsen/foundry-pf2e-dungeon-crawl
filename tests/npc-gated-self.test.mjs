@@ -278,19 +278,16 @@ describe("the left-out and excluded texts", () => {
       ["Water Healing", 5, 7],
       ["Unbelievable Connection", 1, 1],
       ["Drain Light", 1, 1],
-      ["Dunk in Wax", 1, 1],
-      ["Consume Berries", 1, 1],
-      ["Absorb the Bloom", 1, 1],
       ["Wallow (Magnegor)", 1, 1],
     ]);
     for (const x of LEFT_OUT) expect(x.reason.length, x.name).toBeGreaterThan(30);
   });
   it("the slice's left-out texts are exactly those, each hashing to a text nothing matches", () => {
     setGatedTable(entries);
-    expect(slice.leftOut.map((f) => f.name).sort()).toEqual(["Absorb the Bloom", "Consume Berries", "Drain Light", "Dunk in Wax", "Unbelievable Connection", "Wallow", "Water Healing", "Water Healing", "Water Healing", "Water Healing", "Water Healing"]);
+    expect(slice.leftOut.map((f) => f.name).sort()).toEqual(["Drain Light", "Unbelievable Connection", "Wallow", "Water Healing", "Water Healing", "Water Healing", "Water Healing", "Water Healing"]);
     const rows = {};
     for (const f of slice.leftOut) rows[f.name] = (rows[f.name] ?? 0) + f.actors.length;
-    expect(rows).toEqual({ "Absorb the Bloom": 1, "Consume Berries": 1, "Drain Light": 1, "Dunk in Wax": 1, "Unbelievable Connection": 1, Wallow: 1, "Water Healing": 7 });
+    expect(rows).toEqual({ "Drain Light": 1, "Unbelievable Connection": 1, Wallow: 1, "Water Healing": 7 });
     for (const f of slice.leftOut) {
       expect(gatedEntryFor(f.item), f.name).toBeNull();
       expect(entries.some((e) => e.descriptionHash === f.descriptionHash), f.name).toBe(false);
@@ -300,12 +297,7 @@ describe("the left-out and excluded texts", () => {
     expect(byName("Water Healing").reason).toMatch(/out of combat|10 minutes/);
     for (const f of slice.leftOut.filter((x) => x.name === "Water Healing")) expect(plain(f)).toMatch(/every 10 minutes/);
   });
-  it("Dunk in Wax, Consume Berries and Absorb the Bloom heal from a scene object or location the module does not model (#1935)", () => {
-    for (const n of ["Dunk in Wax", "Consume Berries", "Absorb the Bloom"]) expect(byName(n).reason).toMatch(/#1935/);
-    expect(plain(slice.leftOut.find((f) => f.name === "Dunk in Wax"))).toMatch(/adjacent to the large wax cauldron/);
-    expect(plain(slice.leftOut.find((f) => f.name === "Consume Berries"))).toMatch(/cluster of blood berries/);
-    expect(plain(slice.leftOut.find((f) => f.name === "Absorb the Bloom"))).toMatch(/Cradle of Lamashtu/);
-  });
+  // #1935: Dunk in Wax, Consume Berries and Absorb the Bloom are served by the own-state table (tests/npc-own-state-scene-heals.test.mjs).
   it("Unbelievable Connection and Drain Light are enemy checks and counteracts owned by #1761", () => {
     for (const n of ["Unbelievable Connection", "Drain Light"]) expect(byName(n).reason).toMatch(/#1761/);
   });

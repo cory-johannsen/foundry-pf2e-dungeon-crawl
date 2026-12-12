@@ -52,7 +52,7 @@ describe("the shipped table", () => {
     }
   });
   it("every real text matches exactly its own entry (the four Twin Parry texts distinct); a one-word change matches none", () => {
-    expect(entries).toHaveLength(slice.entries.length);
+    expect(entries).toHaveLength(slice.entries.length + 3); // #1935: Dunk in Wax, Absorb the Bloom and Consume Berries are pinned in tests/npc-own-state-scene-heals.test.mjs
     for (const f of slice.entries) {
       const hits = entries.filter((e) => e.name === f.name && e.descriptionHash === descriptionHash(textOf(f)));
       expect(hits, f.actors.join()).toHaveLength(1);
