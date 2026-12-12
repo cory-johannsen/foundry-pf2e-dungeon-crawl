@@ -236,6 +236,20 @@ describe("generateEncounter multi-force (#1083)", () => {
     expect(a.depthBias).toBeNull();
   });
 
+  it("#1562: a non-empty loot list rides with the forces into the started combat; an empty one leaves the call unchanged", async () => {
+    const loot = { items: [{ source: { name: "Rope", type: "equipment" }, quantity: 2 }], coins: { pp: 0, gp: 5, sp: 0, cp: 0 }, includeNpcGear: false };
+    install(4);
+    chooseEncounterForces.mockResolvedValue({ ...twoForces(), loot });
+    generateEncounterRoster.mockResolvedValue(roster());
+    await generateEncounter({ scene: { id: "scene1" } });
+    expect(startCombatForEncounterId.mock.calls[0][2].loot).toEqual(loot);
+    expect(Object.keys(startCombatForEncounterId.mock.calls[0][2].forces)).toEqual(["f1", "f2"]);
+    startCombatForEncounterId.mockClear();
+    chooseEncounterForces.mockResolvedValue({ ...twoForces(), loot: { items: [], coins: { pp: 0, gp: 0, sp: 0, cp: 0 }, includeNpcGear: true } });
+    await generateEncounter({ scene: { id: "scene1" } });
+    expect(startCombatForEncounterId.mock.calls[0][2]).not.toHaveProperty("loot");
+  });
+
   it("spawns each force hostile with forceId flag, offset and ring color, then starts combat once with the table", async () => {
     install(4);
     chooseEncounterForces.mockResolvedValue(twoForces());

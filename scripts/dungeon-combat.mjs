@@ -241,6 +241,7 @@ import { executeEntanglingRune, onRuneEvent, removeRune, freeRuneHeld, interactR
 import { setTriggerHandler } from "./trigger-region-behavior.mjs"; // #1611
 import { sizeRank as areaSizeRank, actorSizeOf as areaActorSizeOf, orbitToken, affectedSetInAura, chooseAreaMove, areaMoveSummary, planStraightLine, executeAreaMove, resolveForcedMoveHazards, executeSolidifyMist, escapeMistCandidates, executeEscapeMist, escapeRuneCandidates, executeEscapeRune, SOLIDIFY_MARKER } from "./area-move.mjs";
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
+import { isEmptyLoot, normalizeLoot, payoutFromLoot } from "./encounter-loot.mjs"; // #1562
 import { markResolving, clearResolving, returnFromEncounterScene } from "./encounter-scene.mjs";
 import { coverFlatEffectData } from "./cover-items.mjs";
 import { coverBetween, COVER_BONUS } from "./cover-calc.mjs";
@@ -590,13 +591,15 @@ function combatantTokens(scene, flagKey, flagValue) {
  * get{Combat,Encounter}TrackerContextOptions hooks). Party combatants never get the flag,
  * matching the partyActorIds() split ITEM-8's own reopening already uses.
  */
-async function createCombat(scene, flagKey, flagValue, { forces = null } = {}) {
+async function createCombat(scene, flagKey, flagValue, { forces = null, loot = null } = {}) {
   const tokens = combatantTokens(scene, flagKey, flagValue);
   if (!tokens.length) return null;
   const combat = await Combat.create({ scene: scene.id });
   await combat.setFlag(MODULE_ID, flagKey, flagValue);
   // #1083: multi-force encounters carry their forces table from the start.
   if (forces) await combat.setFlag(MODULE_ID, "forces", forces);
+  // #1562: the GM-specified loot of this encounter (source docs + quantities), paid on a victory.
+  if (loot && !isEmptyLoot(loot)) await combat.setFlag(MODULE_ID, "loot", normalizeLoot(loot));
   const partyIds = partyActorIds();
   const aiControlledIds = new Set(
     getRunState(scene.id)?.aiControlledActorIds ?? [],
@@ -614,8 +617,8 @@ async function createCombat(scene, flagKey, flagValue, { forces = null } = {}) {
   return { combat, combatants, partyIds };
 }
 
-export async function startCombat(scene, flagKey, flagValue, { forces = null } = {}, deps = {}) {
-  const created = await createCombat(scene, flagKey, flagValue, { forces });
+export async function startCombat(scene, flagKey, flagValue, { forces = null, loot = null } = {}, deps = {}) {
+  const created = await createCombat(scene, flagKey, flagValue, { forces, loot });
   if (!created) return null;
   const { combat, combatants, partyIds } = created;
   // #1026: Spring upon Prey / Rise Up act before ANY initiative is rolled.
@@ -1209,12 +1212,12 @@ export async function toggleAgentControlled(combatant) {
 export const startCombatForRoom = (scene, slot) =>
   startCombat(scene, "dungeonSlot", slot);
 /** #1296: create the Combat (flags, forces, combatants) without rolling initiative or starting it. */
-export async function stageCombatForEncounterId(scene, encounterId, { forces = null } = {}) {
-  const created = await createCombat(scene, "encounterId", encounterId, { forces });
+export async function stageCombatForEncounterId(scene, encounterId, { forces = null, loot = null } = {}) {
+  const created = await createCombat(scene, "encounterId", encounterId, { forces, loot });
   return created?.combat ?? null;
 }
-export const startCombatForEncounterId = (scene, encounterId, { forces = null } = {}) =>
-  startCombat(scene, "encounterId", encounterId, { forces });
+export const startCombatForEncounterId = (scene, encounterId, { forces = null, loot = null } = {}) =>
+  startCombat(scene, "encounterId", encounterId, { forces, loot });
 
 export function getCombatForRoom(scene, slot) {
   return (

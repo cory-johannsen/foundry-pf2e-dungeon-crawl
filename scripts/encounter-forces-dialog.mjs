@@ -32,6 +32,7 @@ import {
   FORCE_PRESETS_SETTING,
 } from "./force-presets.mjs";
 import { seatDialog } from "./agent-seat.mjs"; // #1269
+import { normalizeLoot, readLootFromForm, lootSectionHtml, addLootItem, lootRowFromDrop } from "./encounter-loot.mjs"; // #1562
 import { pickCreature } from "./creature-picker-dialog.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -203,13 +204,14 @@ export function canGenerate({ mode, sharesOk, sceneOk }) {
 }
 
 /** #1226: the dialog's result object (pure so the callback is testable). */
-export function encounterResult(root, scene) {
+export function encounterResult(root, scene, lootItems = []) {
   return {
     difficulty: root.querySelector('[name="difficulty"]')?.value || "moderate",
     budgetMode: readBudgetMode(root),
     environments: readEnvironmentChecks(root, "environment"),
     scene,
     forces: readForcesFromForm(root),
+    loot: readLootFromForm(root, lootItems), // #1562
   };
 }
 
@@ -551,6 +553,7 @@ export function defaultEncounterResult() {
     environments: [],
     scene: normalizeSceneOptions({}),
     forces: [normalizeForce(defaultForce(0), 0)],
+    loot: normalizeLoot(), // #1562: the GM-less seat has no loot list
   };
 }
 
@@ -585,6 +588,7 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, pref
   ];
   let nextIndex = 1;
   const collapsed = new Set(); // #1313: collapsed force ids, per dialog session
+  let lootItems = []; // #1562: the GM's dropped loot rows (source doc + quantity), per dialog session
 
   const budgetModeHtml = `
     <div class="form-group pf2edc-budget-mode"><label>${L("BudgetMode")}</label>
@@ -632,6 +636,7 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, pref
   return {
     ...encounterDialogWindow(L("Title")),
     content: `<form>${prefillReasonsHtml(reasons, { header: game.i18n.localize("PF2EDC.JournalEncounter.ReasonsHeader") })}${budgetModeHtml}${difficultyHtml}${environmentHtml}
+      <div class="pf2edc-loot-host"></div>
       <div class="pf2edc-presets-host"></div><p class="pf2edc-presets-note"></p>
       <button type="button" class="pf2edc-force-collapse-all"></button>
       <div class="pf2edc-forces"></div>
@@ -646,6 +651,50 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, pref
       const touched = new Set(); // #1226: force ids whose tier the GM chose by hand
       const overallTier = () => root.querySelector('[name="difficulty"]')?.value ?? "moderate";
       const generate = root.querySelector('button[data-action="generate"]');
+
+      // #1562: the Loot section. Rows live in `lootItems`; coins and the checkbox are read from the form, so a
+      // re-render keeps what the GM typed.
+      const lootHost = root.querySelector(".pf2edc-loot-host");
+      const lootLabels = {
+        title: L("LootTitle"), dropHint: L("LootDropHint"), quantity: L("LootQuantity"), remove: L("LootRemove"),
+        includeGear: L("LootIncludeGear"), coins: { pp: L("LootPp"), gp: L("LootGp"), sp: L("LootSp"), cp: L("LootCp") },
+      };
+      const renderLoot = (loot) => {
+        lootItems = loot.items;
+        lootHost.innerHTML = lootSectionHtml({ loot, labels: lootLabels });
+        const drop = lootHost.querySelector(".pf2edc-loot-drop");
+        drop.addEventListener("dragover", (ev) => ev.preventDefault());
+        drop.addEventListener("drop", async (ev) => {
+          ev.preventDefault();
+          // Foundry 14 (confirmed on 14.371): TextEditor.implementation.getDragEventData(event) parses the drop to { type, uuid }.
+          let data = null;
+          try {
+            data = foundry.applications.ux.TextEditor.implementation.getDragEventData(ev);
+          } catch {
+            data = null;
+          }
+          const row = await lootRowFromDrop(data, (uuid) => fromUuid(uuid));
+          if (!row) {
+            ui.notifications.warn(L("LootDropIgnored"));
+            return;
+          }
+          renderLoot(addLootItem(readLootFromForm(root, lootItems), row.source, 1));
+        });
+        lootHost.querySelectorAll(".pf2edc-loot-remove").forEach((b) =>
+          b.addEventListener("click", () => {
+            const cur = readLootFromForm(root, lootItems);
+            const at = Number(b.dataset.lootIndex);
+            renderLoot({ ...cur, items: cur.items.filter((_, i) => i !== at) });
+          }),
+        );
+        lootHost.querySelectorAll('input[name^="lootQty"]').forEach((el) =>
+          el.addEventListener("change", () => {
+            lootItems = readLootFromForm(root, lootItems).items;
+          }),
+        );
+        applyViewportFit(dialog);
+      };
+      renderLoot(normalizeLoot());
 
       const refreshBudget = () => {
         const current = readForcesFromForm(root);
@@ -904,7 +953,7 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, pref
         action: "generate",
         label: L("GenerateButton"),
         default: true,
-        callback: (_event, _button, dialog) => encounterResult(dialog.element, readScene(dialog.element)),
+        callback: (_event, _button, dialog) => encounterResult(dialog.element, readScene(dialog.element), lootItems),
       },
       { action: "cancel", label: "Cancel" },
     ],

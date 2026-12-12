@@ -45,6 +45,7 @@ import { chooseCoverItemTypes } from "./cover-items.mjs";
 import { depthBiasForDifficultyTier, xpBudget, xpFor } from "./encounter-roster.mjs";
 import { normalizePins, pinnedXp, fillerCap, mergePinsIntoRoster } from "./encounter-pins.mjs";
 import { chooseEncounterForces } from "./encounter-forces-dialog.mjs";
+import { isEmptyLoot, normalizeLoot } from "./encounter-loot.mjs"; // #1562
 import {
   splitBudget,
   validateShares,
@@ -517,10 +518,12 @@ async function generateForces({
   }
   if (!originArea) {
     const forceTable = buildForceTable(survivors.map((s) => s.force), flippedByForce);
+    // #1562: the GM's loot list rides with the forces; an empty list leaves the call exactly as before.
+    const combatOpts = { forces: forceTable, ...(chosen.loot && !isEmptyLoot(chosen.loot) ? { loot: normalizeLoot(chosen.loot) } : {}) };
     if (chosenMap && sceneOpts.start !== "auto") {
-      await stageCombatForEncounterId(combatScene, encounterId, { forces: forceTable });
+      await stageCombatForEncounterId(combatScene, encounterId, combatOpts);
     } else {
-      await startCombatForEncounterId(combatScene, encounterId, { forces: forceTable });
+      await startCombatForEncounterId(combatScene, encounterId, combatOpts);
     }
   }
   } catch (err) {
@@ -697,6 +700,7 @@ export async function generateEncounter({
   // the moment it's merely built. The standalone macro has no such reveal
   // step, so it starts Combat immediately for whatever just spawned.
   if (!originArea) {
-    await startCombatForEncounterId(scene, encounterId);
+    // #1562: the bare-result path forwards a loot list the same way (the dialog result is the only source).
+    await startCombatForEncounterId(scene, encounterId, ...(theme?.loot && !isEmptyLoot(theme.loot) ? [{ loot: normalizeLoot(theme.loot) }] : []));
   }
 }
