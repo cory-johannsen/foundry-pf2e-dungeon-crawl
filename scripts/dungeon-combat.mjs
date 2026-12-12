@@ -306,7 +306,9 @@ import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
 import { SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides.mjs";
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
 import { findMagusFeat, rechargesSpellstrike, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
-import { ammoLoaded, findGunslingerFeat, findReloadAmmo, handsOf, hasEmptyChamber, isLoadable, isRangedFirearm, maxRangeFeet, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, wieldedWeapons } from "./firearm-state.mjs";
+import { ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
+import { itemBreak, snapshotItem } from "./equipment-damage.mjs"; // #1876
+import { conditionItemUuid } from "./condition-uuid.mjs"; // #1876
 import { buildFeatureContext, divineSlotCastRecorded, isDivineSlotCast, isSpellstrikeCharged, readFeatureState, recordOathInvoked, recordSpellstrikeCharge, recordStrikeHarm } from "./agent-feature-state.mjs";
 import {
   CHOICE_EFFECT_ALLOWLIST,
@@ -334,7 +336,7 @@ import {
 } from "./kinetic-state.mjs";
 import { canSpendMythic, gainMythic, mythicPoints, spendMythic } from "./mythic-points.mjs";
 import { ROUND_SECONDS, durationSecondsOf, imprisonTurnOutcome, shortenedDuration } from "./imprison-turn.mjs";
-import { REMOVED_FROM_PLAY_FLAG, applyApproximate, resolveFeatDC, restoreFromPlay, runSequence, sequenceRequirementsHold } from "./feat-action-sequences.mjs";
+import { REMOVED_FROM_PLAY_FLAG, applyApproximate, classDcOf, resolveFeatDC, restoreFromPlay, runSequence, sequenceRequirementsHold } from "./feat-action-sequences.mjs";
 import {
   ANTAGONIZE_FEAT_SLUG,
   readAntagonizeMap,
@@ -10450,7 +10452,9 @@ export function strikeUsable(action) {
     // #1390: PF2e leaves `ready` true for an unloaded firearm or crossbow, and its roll then
     // warns "no ammo" and returns null. Read live each call: the round a Strike spends makes
     // the next one unusable. Melee weapons and weapons with no ammo model are unaffected.
-    !(isLoadable(action.item) && !ammoLoaded(action.item))
+    !(isLoadable(action.item) && !ammoLoaded(action.item)) &&
+    // #1876: a misfire jams the firearm until an Interact clears it.
+    !isJammed(action.item)
   );
 }
 
@@ -10751,7 +10755,21 @@ export function computeReloadVocabularyEntries(actor, actionsRemaining) {
     const used = new Set();
     const entries = [];
     for (const weapon of wieldedWeapons(actor)) {
-      if (!hasEmptyChamber(weapon)) continue;
+      // #1876: a jammed firearm is offered the one-action Interact that clears the jam, and nothing else.
+      if (isJammed(weapon) && isLoadable(weapon) && weapon.isBroken !== true) {
+        if (actionsRemaining >= 1) {
+          const jamBase = `clear-jam:${weapon.slug ?? weapon.system?.slug ?? weapon.id}`;
+          const jamSlug = used.has(jamBase) ? `${jamBase}:${weapon.id}` : jamBase;
+          used.add(jamSlug);
+          entries.push({
+            kind: "reload", itemId: weapon.id, weaponId: weapon.id, slug: jamSlug, baseSlug: "clear-jam", clearJam: true,
+            name: `Clear the jam in ${weapon.name}`, cost: 1, targetId: null,
+            summary: `Clear the jam (1 action, Interact): your ${weapon.name} misfired; it cannot be reloaded or fired until the jam is cleared`,
+          });
+        }
+        continue;
+      }
+      if (!hasEmptyChamber(weapon) || weapon.isBroken === true) continue;
       const cost = reloadCost(weapon);
       if (cost === null || cost < 1 || cost > actionsRemaining) continue;
       if (!findReloadAmmo(actor, weapon)) continue;
@@ -10783,7 +10801,13 @@ export async function executeReload(combat, combatant, candidate) {
   try {
     const actor = combatant?.actor;
     const weapon = wieldedWeapons(actor).find((w) => w.id === candidate?.weaponId);
-    if (!weapon || !hasEmptyChamber(weapon)) return noop;
+    // #1876: the Interact that clears a misfire's jam (the weapon can be reloaded and fired again afterwards).
+    if (candidate?.clearJam) {
+      if (!weapon || !isJammed(weapon) || weapon.isBroken === true || candidate.cost !== 1) return noop;
+      await weapon.setFlag(MODULE_ID, JAMMED_FLAG, false);
+      return { performed: true, attacks: 0, results: [], gmNote: null, text: `Cleared the jam in the ${weapon.name}`, tone: "success" };
+    }
+    if (!weapon || !hasEmptyChamber(weapon) || !firearmFunctional(weapon)) return noop;
     const cost = reloadCost(weapon);
     if (cost === null || cost < 1 || cost !== candidate.cost) return noop;
     const ammo = findReloadAmmo(actor, weapon);
@@ -10798,10 +10822,17 @@ export async function executeReload(combat, combatant, candidate) {
 
 const GUNSLINGER_VOCABULARY_CAP = 12;
 
+/** #1876: `weapon`'s Strike action as the actor lists it, whether or not it is loaded yet (Risky Reload and Final
+ * Shot reload first); null when it is broken, jammed or not ready. */
+function misfireStrikeFor(actor, weapon) {
+  return (actor.system?.actions ?? []).find((a) => a?.type === "strike" && a.ready !== false && a.item?.id === weapon.id && firearmFunctional(a.item)) ?? null;
+}
+
 /** #1390: whether `weapon` can be reloaded by ONE Interact now: an empty chamber, ammunition on hand and a reload
  * of exactly 1 action (a slower weapon needs more Interacts than Reloading Strike or Running Reload give). */
 function reloadsWithOneInteract(actor, weapon) {
-  return hasEmptyChamber(weapon) && reloadCost(weapon) === 1 && !!findReloadAmmo(actor, weapon);
+  // #1876: a jammed or broken firearm cannot be reloaded.
+  return firearmFunctional(weapon) && hasEmptyChamber(weapon) && reloadCost(weapon) === 1 && !!findReloadAmmo(actor, weapon);
 }
 
 /**
@@ -10900,6 +10931,35 @@ export function computeGunslingerVocabularyEntries(actor, opponents, actionsRema
           for (const o of foes.filter((x) => x.distanceFeet <= range + REACH_EPSILON && ctx?.demoralizeImmune?.(x) !== true)) {
             entries.push(make("warningShot", slug, weapon, null, o,
               `${item.name} (1 action): fire your ${weapon.name} into the air to Demoralize ${label(o)} at up to ${range} feet, with no language penalty (spends a round)`));
+          }
+        }
+      } else if (feat.kind === "riskyReload" || feat.kind === "finalShot" || feat.kind === "scatterBlast") {
+        // #1876: the misfire feats are offered only while the misfire rule is pinned.
+        if (!misfireRulePinned()) continue;
+        for (const weapon of wieldedWeapons(actor)) {
+          if (!isRangedFirearm(weapon) || !firearmFunctional(weapon)) continue;
+          const strike = misfireStrikeFor(actor, weapon);
+          if (!strike) continue;
+          let reach;
+          let line;
+          if (feat.kind === "riskyReload") {
+            if (!reloadsWithOneInteract(actor, weapon)) continue;
+            reach = maxRangeFeet(weapon);
+            line = (o) => `${item.name} (1 action): reload your ${weapon.name} and Strike ${label(o)}; if the Strike fails, the firearm misfires and jams`;
+          } else if (feat.kind === "finalShot") {
+            if (!isLoadable(weapon) || loadedRounds(weapon) !== 0 || !reloadsWithOneInteract(actor, weapon) || blackPowderCount(actor) < 3) continue;
+            reach = rangeIncrementFeet(weapon);
+            line = (o) => `${item.name} (3 actions): reload your ${weapon.name} with three extra doses of black powder and Strike ${label(o)}; a success becomes a critical success, a failure misfires, and you are Off-Guard and Stunned 1 until your next turn`;
+          } else {
+            if (scatterFeet(weapon) === null || !ammoLoaded(weapon)) continue;
+            reach = rangeIncrementFeet(weapon); // the +20 ft increment and scatter radius are not modelled: offered inside the normal first increment only
+            line = (o) => `${item.name} (2 actions): shoot ${label(o)} with your ${weapon.name}; a failure misfires, a critical failure misfires and the firearm explodes (breaks, and deals its damage in a 20-foot burst around you, basic Reflex)`;
+          }
+          if (reach === null) continue;
+          const strikerSlug = strike.item?.slug ?? strike.slug ?? strike.label;
+          const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}`, weapon);
+          for (const o of foes.filter((x) => x.distanceFeet <= reach + REACH_EPSILON)) {
+            entries.push(make(feat.kind, slug, weapon, strikerSlug, o, line(o)));
           }
         }
       }
@@ -21171,7 +21231,9 @@ async function rollAndApplyStrikeAtVariant(
       );
       // #961: attack-triggered counter-Strikes (Tail Lash, Avenging Bite, ...)
       // -- a retroactive penalty may likewise turn the hit into a miss.
-      const outcome = await applyOtherTriggeredReactions(combat, combatant, target, attackMessage, acOutcome);
+      const reactedOutcome = await applyOtherTriggeredReactions(combat, combatant, target, attackMessage, acOutcome);
+      // #1876: Final Shot -- "If you roll a success, the attack is instead a critical success."
+      const outcome = extras?.upgradeSuccessToCrit && reactedOutcome === "success" ? "criticalSuccess" : reactedOutcome;
       await maybeBreakStakePick(combatant.actor, strike.item, outcome); // #1249
       await maybeRevealGoDark(combatant.actor, strike.item); // #1394
       const natural = naturalD20(attackMessage?.rolls?.[0]);
@@ -28813,7 +28875,164 @@ export async function executeGunslingerFeat(combat, combatant, candidate) {
     const text = await applyManeuverOutcome("demoralize", combat, combatant, target, outcome, MANEUVER_DEFS.demoralize?.skill);
     return { performed: true, attacks: 0, results: [], text: `${now.item.name}: ${outcome} (${text})`, tone: HIT_TONES.has(outcome) ? "success" : "failure" };
   }
+  if (kind === "riskyReload" || kind === "finalShot" || kind === "scatterBlast") return executeMisfireFeat(combat, combatant, candidate, now, { kind, target, feet, noop });
   return noop;
+}
+
+/** #1876: a misfire. The base rule (firearm-state.mjs MISFIRE_RULE, pinned from the owner's text) jams the firearm:
+ * the attack is an automatic critical failure and an Interact must clear the jam before it can be reloaded or
+ * fired. Null while the rule is unpinned (the feats are then off and never reach here). */
+export async function applyMisfire(combat, combatant, weapon) {
+  const outcome = misfireOutcome();
+  if (!outcome) return null;
+  await weapon.setFlag(MODULE_ID, JAMMED_FLAG, true);
+  return { text: outcome.text };
+}
+
+/** #1876: spends `count` black powder doses across the actor's dose stacks; false when it could not. */
+async function spendBlackPowder(actor, count) {
+  let need = count;
+  for (const item of blackPowderItems(actor)) {
+    if (need <= 0) break;
+    const have = Number(item.quantity ?? item.system?.quantity);
+    const take = Math.min(have, need);
+    if (take >= have) await item.delete();
+    else await item.update({ "system.quantity": have - take });
+    need -= take;
+  }
+  return need === 0;
+}
+
+/** #1876: Final Shot's aftermath, "Regardless of your roll, after the attack you're Off-Guard until the start of
+ * your next turn and Stunned 1", as one effect on the shooter that grants both conditions (a turn-start expiry,
+ * counted from the shooter's own initiative as #1762 does). Tagged agentSelfEffect so combat end removes it. */
+export function finalShotAftermathSource(combatant, item) {
+  const initiative = Number.isFinite(combatant.initiative) ? combatant.initiative : null;
+  return {
+    name: `Effect: ${item?.name ?? "Final Shot"}`,
+    type: "effect",
+    img: item?.img ?? "icons/svg/clockwork.svg",
+    system: {
+      description: { value: "<p>After the attack you are Off-Guard until the start of your next turn and Stunned 1.</p>" },
+      duration: { value: 1, unit: "rounds", expiry: "turn-start", sustained: false },
+      ...(initiative === null ? {} : { start: { value: globalThis.game?.time?.worldTime ?? 0, initiative } }),
+      rules: [
+        { key: "GrantItem", uuid: conditionItemUuid("off-guard"), inMemoryOnly: true },
+        { key: "GrantItem", uuid: conditionItemUuid("stunned"), inMemoryOnly: true, alterations: [{ mode: "override", property: "badge-value", value: 1 }] },
+      ],
+      tokenIcon: { show: true },
+      traits: { value: [] },
+    },
+    flags: { [MODULE_ID]: { agentSelfEffect: true } },
+  };
+}
+
+/** #1876: a weapon damage formula string ("1d8 piercing", or "1d8 piercing + 1d6 fire") as shared-damage parts, or
+ * null when it cannot be read. */
+export function damagePartsFromFormula(formula) {
+  if (typeof formula !== "string" || !formula.trim()) return null;
+  const parts = [];
+  for (const chunk of formula.split(/\s+\+\s+/)) {
+    const m = /^(.+)\s+([a-z]+)$/i.exec(chunk.trim());
+    if (!m) return null;
+    parts.push({ formula: m[1].trim(), type: m[2].toLowerCase() });
+  }
+  return parts.length ? parts : null;
+}
+
+/** #1876: Scatter Blast's critical failure. Breaks the firearm (the durability model: broken, not destroyed) and
+ * deals its normal weapon damage -- fundamental and property runes included, read through the Strike's own
+ * `damage({ getFormula: true })`, confirmed on a live Foundry 14 world to return a string such as "1d6 bludgeoning" --
+ * to every non-defeated creature within 20 feet of the shooter (the shooter included), each with its own basic
+ * Reflex save against the shooter's class DC. When the formula cannot be read the firearm still breaks and a GM
+ * note asks for the damage to be rolled by hand. */
+export async function explodeFirearm(combat, combatant, weapon) {
+  const actor = combatant.actor;
+  const lines = [];
+  const strike = (actor.system?.actions ?? []).find((a) => a?.type === "strike" && a.item?.id === weapon.id);
+  let parts = null;
+  try {
+    parts = damagePartsFromFormula(await strike?.damage?.({ getFormula: true }));
+  } catch (err) {
+    console.warn("#1876: could not read the firearm's damage formula:", err?.message ?? err);
+  }
+  const snap = snapshotItem(weapon);
+  const broke = snap ? itemBreak(snap) : null;
+  if (broke?.nowBroken) await weapon.update({ "system.hp.value": broke.newHp });
+  else if (!broke?.wasBroken) lines.push(`The ${weapon.name} could not be broken automatically (no readable hit points): mark it broken by hand.`);
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const victims = combat.combatants.filter(
+    (c) => c.token && !c.isDefeated && pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) <= 20 + REACH_EPSILON,
+  );
+  if (!parts) {
+    lines.push(`The ${weapon.name}'s damage could not be read: roll its normal damage by hand for ${victims.map((v) => v.name).join(", ")} (basic Reflex save, class DC ${classDcOf(actor) ?? "?"}).`);
+    return { results: [], lines };
+  }
+  const shared = await rollSharedDamageAndSaves(combat, combatant, victims, { parts, save: "reflex", dc: classDcOf(actor), flavor: "(Scatter Blast explosion)", lead: "Explosion" });
+  return { results: shared.results, lines: [...lines, ...shared.lines] };
+}
+
+/** #1876: Risky Reload, Final Shot and Scatter Blast. Everything is re-read now, as for the other Gunslinger feats. */
+async function executeMisfireFeat(combat, combatant, candidate, now, { kind, target, feet, noop }) {
+  if (!misfireRulePinned()) return noop;
+  const actor = combatant.actor;
+  const weapon = wieldedWeapons(actor).find((w) => w.id === candidate.weaponId);
+  if (!weapon || !isRangedFirearm(weapon) || !firearmFunctional(weapon)) return noop;
+  const notes = [];
+  let upgradeSuccess = false;
+  if (kind === "riskyReload") {
+    const range = maxRangeFeet(weapon);
+    if (!reloadsWithOneInteract(actor, weapon) || range === null || feet > range + REACH_EPSILON) return noop;
+    if (!(await reloadOneInteract(actor, weapon.id))) return noop;
+  } else if (kind === "finalShot") {
+    const increment = rangeIncrementFeet(weapon);
+    if (!isLoadable(weapon) || loadedRounds(weapon) !== 0 || !reloadsWithOneInteract(actor, weapon) || blackPowderCount(actor) < 3) return noop;
+    if (increment === null || feet > increment + REACH_EPSILON) return noop;
+    if (!(await reloadOneInteract(actor, weapon.id))) return noop;
+    if (!(await spendBlackPowder(actor, 3))) notes.push(`${now.item.name}: the three extra black powder doses could not all be spent -- adjust the inventory by hand.`);
+    upgradeSuccess = true;
+  } else {
+    const increment = rangeIncrementFeet(weapon);
+    if (scatterFeet(weapon) === null || !ammoLoaded(weapon) || increment === null || feet > increment + REACH_EPSILON) return noop;
+    notes.push(`${now.item.name}: the +20 ft range increment and +20 ft scatter radius are not modelled; the shot was taken inside the normal first increment.`);
+  }
+  const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+  const rolled = await rollAndApplyStrikeAtVariant(combat, combatant, target, candidate.weaponSlug, mapIncrement, upgradeSuccess ? { upgradeSuccessToCrit: true } : null);
+  if (rolled === null || rolled === undefined) {
+    // The firearm was already reloaded (and the doses spent); the Strike could not be made.
+    return { performed: true, attacks: 0, results: [], text: `${now.item.name}: reloaded, but no Strike could be made`, tone: "failure", gmNote: [...notes, `${now.item.name}: no Strike could be made after the reload.`].join("\n") };
+  }
+  let outcome = rolled;
+  const texts = [`${weapon.name}: ${rolled}`];
+  if (rolled === "failure" || rolled === "criticalFailure") {
+    const misfire = await applyMisfire(combat, combatant, weapon);
+    if (misfire) {
+      outcome = "criticalFailure"; // a misfire from an attack retroactively makes it a critical failure
+      texts.push(misfire.text);
+    }
+    if (kind === "scatterBlast" && rolled === "criticalFailure") {
+      const blast = await explodeFirearm(combat, combatant, weapon);
+      texts.push(`the ${weapon.name} explodes${blast.results.length ? ` (${blast.results.map((r) => `${combat.combatants.get?.(r.targetId)?.name ?? r.targetId}: ${r.outcome}`).join(", ")})` : ""}`);
+      notes.push(...blast.lines);
+    }
+  }
+  if (kind === "finalShot" && !combatant.isDefeated) {
+    try {
+      await actor.createEmbeddedDocuments("Item", [finalShotAftermathSource(combatant, now.item)]);
+      texts.push("Off-Guard and Stunned 1 until the start of your next turn");
+    } catch (err) {
+      console.warn("#1876: Final Shot's aftermath effect failed:", err?.message ?? err);
+      notes.push(`${now.item.name}: apply Off-Guard and Stunned 1 (until the start of your next turn) by hand.`);
+    }
+  }
+  return {
+    performed: true,
+    attacks: 1,
+    strikeRecords: [{ slug: candidate.weaponSlug, targetId: target.id, outcome }],
+    results: [{ targetId: target.id, text: texts.join("; "), tone: HIT_TONES.has(outcome) ? "success" : "failure" }],
+    ...(notes.length ? { gmNote: notes.join("\n") } : {}),
+  };
 }
 
 const HIT_TONES = new Set(["success", "criticalSuccess"]);

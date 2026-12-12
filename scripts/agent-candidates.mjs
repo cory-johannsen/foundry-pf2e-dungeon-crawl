@@ -1492,6 +1492,7 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
       type: 'feat', kind: 'reload',
       itemId: entry.itemId, slug: entry.slug, baseSlug: entry.baseSlug, name: entry.name, cost: entry.cost,
       targetId: null, traits: entry.traits ?? [], effectSummary: entry.summary ?? null, weaponId: entry.weaponId,
+      ...(entry.clearJam ? { clearJam: true } : {}), // #1876
     });
   }
   // #1390: the reviewed Gunslinger feats. Reloading Strike and Phalanx Breaker make a Strike, so a
@@ -1510,7 +1511,7 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
 
 /** #1390: what a Gunslinger entry carries to its candidate; the kinds that make a Strike. */
 const GUNSLINGER_FIELDS = ['gunslingerKind', 'weaponId', 'weaponSlug'];
-const GUNSLINGER_STRIKE_KINDS = new Set(['reloadingStrike', 'phalanxBreaker']);
+const GUNSLINGER_STRIKE_KINDS = new Set(['reloadingStrike', 'phalanxBreaker', 'riskyReload', 'finalShot', 'scatterBlast']); // #1876
 
 /** #1389: what a Spellstrike entry carries to its candidate. */
 const SPELLSTRIKE_FIELDS = ['weaponSlug', 'spellId', 'entryId', 'spellRank', 'secondTargetId'];
@@ -1574,7 +1575,7 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
       for (const f of SPELLSTRIKE_FIELDS) if (match[f] !== undefined) candidate[f] = match[f];
     }
     if (match.mythicSpend) candidate.mythicSpend = match.mythicSpend;
-    if (match.kind === 'reload') candidate.weaponId = match.weaponId; // #1390
+    if (match.kind === 'reload') { candidate.weaponId = match.weaponId; if (match.clearJam) candidate.clearJam = true; } // #1390, #1876
     if (match.kind === 'gunslinger') {
       for (const f of GUNSLINGER_FIELDS) if (match[f] !== undefined) candidate[f] = match[f];
     }

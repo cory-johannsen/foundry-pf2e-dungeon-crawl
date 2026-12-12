@@ -263,6 +263,40 @@ export const GUNSLINGER_FEATS = new Map([
       reviewer: "#1390 worker, read against pf2e 8.7.2 warning-shot",
     },
   ],
+  // #1876: the misfire feats. Each is offered only while MISFIRE_RULE is pinned (misfireRulePinned).
+  [
+    "risky-reload",
+    {
+      kind: "riskyReload",
+      verifiedText: ["Interact to reload a firearm, then make a Strike with that firearm. If the Strike fails, the firearm misfires."],
+      reviewer: "#1876 worker, read against pf2e 8.7.2 risky-reload",
+    },
+  ],
+  [
+    "final-shot",
+    {
+      kind: "finalShot",
+      verifiedText: [
+        "expending three doses of black powder in addition to your normal black powder or ammunition",
+        "If you roll a success, the attack is instead a critical success, but if you roll a failure, the weapon misfires.",
+        "Regardless of your roll, after the attack you're",
+        "until the start of your next turn and",
+      ],
+      reviewer: "#1876 worker, read against pf2e 8.7.2 final-shot",
+    },
+  ],
+  [
+    "scatter-blast",
+    {
+      kind: "scatterBlast",
+      verifiedText: [
+        "The firearm's range increment increases by 20 feet and the radius of its scatter increases by 20 feet.",
+        "The firearm misfires, but it doesn't cause the other critical failure effects listed below.",
+        "It becomes broken, and it deals its normal weapon damage to all creatures in a",
+      ],
+      reviewer: "#1876 worker, read against pf2e 8.7.2 scatter-blast",
+    },
+  ],
 ]);
 
 /** Entries already warned about, so a rejected or drifted entry logs once. */
@@ -308,4 +342,101 @@ export function gunslingerAuditRows(table = GUNSLINGER_FEATS) {
       reviewer: entry.reviewer ?? null,
       verifiedTextCount: (entry.verifiedText ?? []).length,
     }));
+}
+
+// ---- #1876: misfires, jams and black powder ----
+
+/**
+ * The base misfire rule (Guns & Gears (Remastered) pg. 150, "Misfires"; https://2e.aonprd.com/Rules.aspx?ID=1649),
+ * supplied verbatim by the owner on 2026-12-12 because it is not in the pf2e 8.7.2 data. A misfire JAMS the
+ * firearm: the attack is an automatic critical failure (retroactively when it comes from an attack) and an
+ * Interact must clear the jam before the weapon can be reloaded or fired. Only Scatter Blast's explosion breaks
+ * a firearm. `flatCheckDc` is null: the feats' misfires are direct. The DC 5 flat check for a firearm not
+ * cleaned since the previous day, and cleaning, are not modelled (the module has no maintenance state).
+ */
+export const MISFIRE_RULE = Object.freeze({
+  pinned: true,
+  text:
+    "Firearms that are improperly maintained or subjected to unusual strain can misfire. If you attempt to fire a firearm that was fired the previous day or earlier and hasn't been cleaned since then, roll a DC 5 flat check before making your attack roll. If you fail this misfire check, the weapon misfires and jams. The attack is an automatic critical failure, and you must use an Interact action to clear the jam before you can reload the weapon and fire again. Once you have spent at least an hour cleaning a weapon, you don't need to roll for a misfire until the next day unless an effect says otherwise. You can clean multiple firearms during this hour, up to a reasonable limit as determined by the GM (typically no more than five).\n" +
+    "Some abilities cause a weapon to misfire as part of their effects. If such a misfire happens as a result of an attack (due to an action that causes a misfire on a failed attack, for example), it retroactively makes the attack a critical failure.",
+  reviewer: "owner",
+  flatCheckDc: null,
+  effect: "jam",
+});
+
+const MISFIRE_EFFECTS = new Set(["jam"]);
+
+/** The rule in force: the shipped one, unless a test injects another (the unpinned-rule cases). */
+let activeRule = MISFIRE_RULE;
+export function setMisfireRule(rule) {
+  activeRule = rule ?? MISFIRE_RULE;
+}
+export const currentMisfireRule = () => activeRule;
+
+/** Problems with a misfire rule: an unpinned rule has none (it is simply off); a pinned rule needs its text, its
+ * reviewer and a known effect (`jam`; anything else needs a plan amendment). */
+export function validateMisfireRule(rule) {
+  const problems = [];
+  if (!rule || typeof rule !== "object") return ["the misfire rule is missing"];
+  if (rule.pinned !== true) return problems;
+  if (typeof rule.text !== "string" || !normalize(rule.text)) problems.push("a pinned misfire rule needs its verbatim text");
+  if (typeof rule.reviewer !== "string" || !rule.reviewer.trim()) problems.push("a pinned misfire rule needs a reviewer");
+  if (!MISFIRE_EFFECTS.has(rule.effect)) problems.push(`unknown misfire effect ${JSON.stringify(rule.effect)}`);
+  return problems;
+}
+
+/** Whether the misfire rule is pinned and valid: the three misfire feats are offered only then. */
+export function misfireRulePinned(rule = activeRule) {
+  return rule?.pinned === true && validateMisfireRule(rule).length === 0;
+}
+
+/** What a misfire does: `{ misfired, jammed, autoCriticalFailure, text }`, or null while the rule is not pinned. */
+export function misfireOutcome(rule = activeRule) {
+  if (!misfireRulePinned(rule)) return null;
+  return {
+    misfired: true,
+    jammed: true,
+    autoCriticalFailure: true,
+    text: "the firearm misfires and jams: the attack is a critical failure, and an Interact is needed to clear the jam before it can be reloaded or fired",
+  };
+}
+
+/** The flag (under the module's namespace) a jammed firearm carries. */
+export const JAMMED_FLAG = "jammed";
+
+/** Whether `weapon` is jammed by a misfire (read live from the item's module flag). */
+export function isJammed(weapon) {
+  return weapon?.getFlag?.("pf2e-dungeon-crawl", JAMMED_FLAG) === true || weapon?.flags?.["pf2e-dungeon-crawl"]?.[JAMMED_FLAG] === true;
+}
+
+/** Whether `weapon` can be reloaded or fired at all: not jammed, not broken, not destroyed. */
+export function firearmFunctional(weapon) {
+  return !!weapon && !isJammed(weapon) && weapon.isBroken !== true && weapon.isDestroyed !== true;
+}
+
+const BLACK_POWDER_SLUG = "black-powder-dose";
+
+/** The actor's black powder dose items (consumables, quantity-stacked). */
+export function blackPowderItems(actor) {
+  const pool = [...Array.from(actor?.itemTypes?.consumable ?? []), ...Array.from(actor?.items ?? [])];
+  const seen = new Set();
+  return pool.filter((i) => {
+    if ((i?.slug ?? i?.system?.slug) !== BLACK_POWDER_SLUG || seen.has(i)) return false;
+    seen.add(i);
+    return Number(i.quantity ?? i.system?.quantity) > 0;
+  });
+}
+
+/** How many black powder doses the actor carries in all. */
+export function blackPowderCount(actor) {
+  return blackPowderItems(actor).reduce((sum, i) => sum + Number(i.quantity ?? i.system?.quantity), 0);
+}
+
+/** Whether `weapon` has the `scatter-N` trait (its N in feet), or null. */
+export function scatterFeet(weapon) {
+  for (const trait of weapon?.system?.traits?.value ?? []) {
+    const m = /^scatter-(\d+)$/.exec(String(trait));
+    if (m) return Number(m[1]);
+  }
+  return null;
 }

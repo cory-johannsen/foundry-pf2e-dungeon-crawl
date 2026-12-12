@@ -62,6 +62,19 @@ export function liveWeapon(slug, { carryType = "held", handsHeld = 1, rounds = 0
     else weapon.subitems.push(ammoItem(ammo.system.baseItem, quantity));
     ammo.quantity -= quantity;
   });
+  // #1876: the module's own flag (a misfire's jam) and the hit-point update an explosion's break goes through.
+  weapon.flags = {};
+  weapon.getFlag = (_m, key) => weapon.flags["pf2e-dungeon-crawl"]?.[key];
+  weapon.setFlag = vi.fn(async (_m, key, value) => {
+    weapon.flags = { ...weapon.flags, "pf2e-dungeon-crawl": { ...weapon.flags["pf2e-dungeon-crawl"], [key]: value } };
+  });
+  weapon.update = vi.fn(async (changes) => {
+    const hp = changes["system.hp.value"];
+    if (hp !== undefined) {
+      weapon.system.hp = { ...weapon.system.hp, value: hp };
+      weapon.isBroken = hp <= (weapon.system.hp.brokenThreshold ?? 0);
+    }
+  });
   weapon.consumeAmmo = vi.fn(async () => {
     const first = weapon.subitems.find((s) => s.quantity > 0);
     if (first) first.quantity -= 1;
