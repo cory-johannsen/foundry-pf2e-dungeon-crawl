@@ -103,6 +103,7 @@ import { castWithAbilityCandidates, applyNpcCastWithAbility } from "./npc-cast-w
 import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, degreesForTargets, outcomesFor, immunityToWrite, toDegree, marksOf, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
 import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType, readEruption, getFireTable } from "./npc-fire-abilities.mjs"; // #1591
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
+import { riderDegreeBlock, riderDamageFormula, clumsyValueOf } from "./npc-carry-rider.mjs";
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
 import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
 import { makeTerrainContext, terrainAt } from "./terrain.mjs";
@@ -18710,6 +18711,54 @@ export async function applyPathDamage(combat, mover, plan, path) {
 }
 
 /**
+ * #1862: a carry entry's `dragRider` (Rough Rampage) for the creature the carrier just dragged along.
+ * The damage is rolled ONCE through the shared damage-and-basic-save body, then a failure applies the
+ * entry's Clumsy (a critical failure its stronger one) with no duration; the Clumsy the module really
+ * added is recorded on the grab record's carry block so the grab ending takes it off again
+ * (settleCarry). The captive is the grab record's target; no record, a defeated captive or a
+ * `dragRider`-less entry is a no-op. Never throws; a failure becomes a GM line.
+ * Returns `{ results: [{ targetId, outcome, text }], lines }`.
+ */
+export async function applyCarryRider(combat, combatant, item, entry) {
+  const none = { results: [], lines: [] };
+  try {
+    const rider = entry?.dragRider;
+    const record = grabRecordOf(combat, combatant?.id);
+    if (!rider || !record?.carry) return none;
+    const captive = Array.from(combat.combatants ?? []).find((c) => c.id === record.targetId);
+    if (!captive?.actor || captive.isDefeated) return none;
+    const hit = await rollSharedDamageAndSaves(combat, combatant, [captive], {
+      parts: [{ formula: riderDamageFormula(rider), type: rider.type }],
+      save: rider.save,
+      dc: rider.dc,
+      flavor: `dragging ${captive.name ?? "its captive"} (${item?.name ?? "carry"})`,
+      lead: item?.name ?? "Carry",
+    });
+    const [done] = hit.results;
+    // The damage may have defeated the captive (which ends the grab and its carry): nothing more to add.
+    const still = grabRecordOf(combat, combatant.id);
+    if (done && still?.targetId === captive.id && !captive.isDefeated) {
+      const block = riderDegreeBlock(rider, done.outcome);
+      if (block.conditions.length) {
+        const before = clumsyValueOf(captive.actor);
+        const applied = await applyNpcAbilityDegree(combat, combatant, item, captive, block);
+        const gained = Math.max(0, clumsyValueOf(captive.actor) - before);
+        if (gained > 0) {
+          const slug = block.conditions[0].slug;
+          const prior = still.carry?.clumsyApplied?.slug === slug ? Number(still.carry.clumsyApplied.value) || 0 : 0;
+          await setGrabCarry(combat, combatant.id, { clumsyApplied: { slug, value: prior + gained } });
+        }
+        hit.lines.push(`${captive.name ?? "The captive"}: ${applied}`);
+      }
+    }
+    return hit;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1862: the carry rider failed:`, err?.message ?? err);
+    return { results: [], lines: [`${item?.name ?? "Carry"}: the damage and condition rider failed (${err?.message ?? err}); resolve it by hand.`] };
+  }
+}
+
+/**
  * #1388: the damage-and-save body shared by path damage and Dance of Burning
  * War. Rolls the damage ONCE (one `DamageRoll`; several `parts` become a
  * pool `{(f1)[t1],(f2)[t2]}`, so each type is its own instance and per-type
@@ -18859,7 +18908,24 @@ export async function executeNpcMoveCandidate(combat, combatant, candidate) {
       mode: planned.budget.mode,
       feet: walkedFeet(planned.walk.waypoint.steps, { disrupted: walk.disrupted, here: tokenCell(combatant.token, gridSize), gridDistanceFt }),
     };
-    if (carry.carrying) await finishCarry(combat, combatant, { start: planned.walk.start, gridSize });
+    const landed = carry.carrying ? await finishCarry(combat, combatant, { start: planned.walk.start, gridSize }) : null;
+    // #1862: Rough Rampage-style damage and Clumsy for the creature that was dragged along.
+    // Only when the carrier actually left its square (a Stride stopped before the first step
+    // dragged nothing) and the captive was set down beside it.
+    if (landed?.placed && !combatant.isDefeated) {
+      const here = tokenCell(combatant.token, gridSize);
+      const moved = here.gx !== planned.walk.start.gx || here.gy !== planned.walk.start.gy;
+      const hash = descriptionHash(item.system?.description?.value);
+      const entry = carryEntries(combatant.actor, getCarryTable()).find((e) => e.dragRider && e.kind === "action" && e.name === item.name && e.descriptionHash === hash);
+      if (moved && entry) {
+        const dragged = await applyCarryRider(combat, combatant, item, entry);
+        if (dragged.results.length) {
+          result.results = dragged.results;
+          result.riders = [`${entry.dragRider.save} save: ${dragged.results.map((r) => `${resolveCombatantName(combat, r.targetId)} ${r.text}`).join(", ")}`];
+        }
+        if (dragged.lines.length) result.gmNote = [result.gmNote, ...dragged.lines].filter(Boolean).join("\n");
+      }
+    }
     // #1037: damage along the path actually walked (a disrupted move stops
     // where the token did), the starting square included.
     if (plan.pathDamage && !combatant.isDefeated) {

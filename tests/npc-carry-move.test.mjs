@@ -9,7 +9,7 @@ import {
   beginCarryOrRelease,
   finishCarry,
 } from "../scripts/dungeon-combat.mjs";
-import { recordGrab, grabRecordOf, setGrabCarry, resolveGrabRider, postStrikeRiderReminder } from "../scripts/dungeon-strike-riders.mjs";
+import { recordGrab, clearGrab, grabRecordOf, setGrabCarry, resolveGrabRider, postStrikeRiderReminder } from "../scripts/dungeon-strike-riders.mjs";
 import { setCarryTable, validateCarryTable, carryForbidsFly } from "../scripts/npc-carry.mjs";
 import { G, installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon } from "./helpers/feat-execution-fixture.mjs";
 
@@ -494,5 +494,132 @@ describe("#1906: carrying a grabbed creature through a swim move", () => {
     const pull = TABLE.filter((e) => e.name === "Pull Under");
     expect(pull).toHaveLength(1);
     expect(pull[0].heldBy).toEqual(["Drthak"]);
+  });
+});
+
+describe("#1862: Rough Rampage damage and Clumsy on the carried creature", () => {
+  const rampageItem = () => {
+    const base = realItem("Rough Rampage", "Sorvuth-ka");
+    return { ...base, id: "rr1", slug: null, system: { ...base.system, actionType: { value: "action" }, actions: { value: 1 }, traits: { value: [] }, frequency: null }, update: vi.fn(async () => {}), toMessage: vi.fn(async () => {}) };
+  };
+  let damageRolls;
+  beforeEach(() => {
+    damageRolls = [];
+    globalThis.CONFIG.Dice.rolls = [
+      class DamageRoll {
+        constructor(formula) { this.formula = formula; this.total = 40; damageRolls.push(this); }
+        async evaluate() { return this; }
+        async alter(multiplier) { const r = new DamageRoll(`${this.formula}x${multiplier}`); r.total = 40 * multiplier; return r; }
+        toMessage = vi.fn(async () => {});
+      },
+    ];
+    globalThis.ChatMessage.getSpeaker ??= () => ({});
+  });
+
+  /** A real-valued Clumsy on the captive (increaseCondition adds, decreaseCondition lowers by 1 or removes). */
+  function clumsyAware(c, start = 0) {
+    c.actor.conditions = [...c.actor.conditions.filter((x) => x.slug !== "clumsy"), ...(start ? [{ slug: "clumsy", value: start }] : [])];
+    c.actor.getCondition = (slug) => c.actor.conditions.find((x) => x.slug === slug) ?? null;
+    c.actor.increaseCondition = vi.fn(async function (slug, opts = {}) {
+      const have = this.conditions.find((x) => x.slug === slug);
+      if (have && have.value != null) have.value += opts.value ?? 1;
+      else this.conditions.push(opts.value != null ? { slug, value: opts.value } : { slug });
+      return { slug, setFlag: vi.fn() };
+    });
+    c.actor.decreaseCondition = vi.fn(async function (slug, opts = {}) {
+      const have = this.conditions.find((x) => x.slug === slug);
+      if (!have) return;
+      if (opts.forceRemove || have.value == null || have.value <= 1) this.conditions = this.conditions.filter((x) => x !== have);
+      else have.value -= 1;
+    });
+  }
+  const saveOutcome = (c, outcome) => {
+    c.actor.saves = {
+      fortitude: {
+        roll: vi.fn(async () => {
+          globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome } } }, rolls: [] });
+          return { degreeOfSuccess: 1 };
+        }),
+      },
+    };
+  };
+  async function rampage({ outcome = "failure", clumsy = 0, speed = 30, mutate } = {}) {
+    const item = rampageItem();
+    const b = await board({ item, abilities: [item], carrierSpeeds: { land: speed } });
+    clumsyAware(b.pc, clumsy);
+    saveOutcome(b.pc, outcome);
+    b.combat.getFlag("pf2e-dungeon-crawl", "agentTurnState").maneuverPicks = [{ type: "npcMove", slug: "rough-rampage", targetId: "gob" }];
+    await getPendingAgentTurn(b.combat);
+    if (mutate) mutate(b);
+    await applyAgentDecision(b.combat, "carrier", "npcMove:rr1:approach:gob", "r");
+    return b;
+  }
+  const clumsyOf = (c) => c.actor.conditions.find((x) => x.slug === "clumsy")?.value ?? 0;
+
+  it("Strides at full Speed with the captive, rolls 11d6 once and the Fortitude save at DC 48", async () => {
+    const b = await rampage({ outcome: "failure" });
+    expect(cellOf(b.carrier).gx).toBe(1 + 6); // 30 ft, no half-Speed cut
+    expect(cheb(cellOf(b.pc), cellOf(b.carrier))).toBe(1);
+    expect(damageRolls.filter((r) => !r.formula.includes("x"))).toHaveLength(1);
+    expect(damageRolls[0].formula).toBe("(11d6)[bludgeoning]");
+    expect(b.pc.actor.saves.fortitude.roll).toHaveBeenCalledTimes(1);
+    expect(b.pc.actor.saves.fortitude.roll.mock.calls[0][0].dc).toEqual({ value: 48 });
+    expect(b.pc.actor.applyDamage).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["criticalSuccess", 0, 0],
+    ["success", 20, 0],
+    ["failure", 40, 2],
+    ["criticalFailure", 80, 3],
+  ])("a %s save takes %i damage and Clumsy %i", async (outcome, damage, clumsy) => {
+    const b = await rampage({ outcome });
+    if (damage) expect(b.pc.actor.applyDamage.mock.calls[0][0].damage.total).toBe(damage);
+    else expect(b.pc.actor.applyDamage).not.toHaveBeenCalled();
+    expect(clumsyOf(b.pc)).toBe(clumsy);
+    expect(grabRecordOf(b.combat, "carrier").carry.clumsyApplied?.value ?? 0).toBe(clumsy);
+  });
+
+  it("a captive that is no longer held when the rider runs takes nothing", async () => {
+    const b = await rampage({
+      mutate: (x) => {
+        // the grab ends (Escape) just as the Stride resolves: the record is gone before the rider
+        x.pc.token.update = vi.fn(async function () { await clearGrab(x.combat, "carrier"); });
+      },
+    });
+    expect(b.pc.actor.applyDamage).not.toHaveBeenCalled();
+    expect(clumsyOf(b.pc)).toBe(0);
+  });
+
+  it("a defeated captive takes nothing", async () => {
+    const b = await rampage({ mutate: (x) => { x.pc.isDefeated = true; } });
+    expect(b.pc.actor.applyDamage).not.toHaveBeenCalled();
+    expect(clumsyOf(b.pc)).toBe(0);
+  });
+
+  it("a carrier whose Stride does not move it (disrupted at the start) does not hit a captive that never moved", async () => {
+    const b = await rampage({
+      mutate: (x) => {
+        x.carrier.token.move = vi.fn(async () => false);
+        x.carrier.token.update = vi.fn(async () => false);
+      },
+    });
+    expect(cellOf(b.carrier)).toEqual({ gx: 1, gy: 1 });
+    expect(b.pc.actor.applyDamage).not.toHaveBeenCalled();
+    expect(clumsyOf(b.pc)).toBe(0);
+  });
+
+  it("a failed save roll is reported to the GM and the move stands", async () => {
+    const b = await rampage({ mutate: (x) => { x.pc.actor.saves.fortitude.roll = vi.fn(async () => { throw new Error("boom"); }); } });
+    expect(cellOf(b.carrier).gx).toBe(7);
+    expect(grabRecordOf(b.combat, "carrier")).toMatchObject({ targetId: "pc" });
+    expect(clumsyOf(b.pc)).toBe(0);
+  });
+
+  it("a second Rampage on an already Clumsy 2 captive: Clumsy never lowers, a higher value replaces", async () => {
+    const b = await rampage({ outcome: "criticalFailure", clumsy: 2 });
+    expect(clumsyOf(b.pc)).toBe(3);
+    const low = await rampage({ outcome: "failure", clumsy: 3 });
+    expect(clumsyOf(low.pc)).toBe(3);
   });
 });
