@@ -75,7 +75,7 @@ describe('writeCorpseRecord (#982)', () => {
     globalThis.game = { time: { worldTime: 1840 }, combat: { round: 3 } };
     expect(await writeCorpseRecord(combatant)).toBe(true);
     expect(setFlag).toHaveBeenCalledWith(MODULE, 'corpse', {
-      diedAtWorldTime: 1840, round: 3, x: 1200, y: 1500, name: 'Goblin Warrior', level: 1, size: 'sm', traits: ['goblin', 'humanoid'], consumedBy: [], pc: false, creatureType: 'humanoid',
+      diedAtWorldTime: 1840, round: 3, x: 1200, y: 1500, name: 'Goblin Warrior', level: 1, size: 'sm', traits: ['goblin', 'humanoid'], consumedBy: [], pc: false, creatureType: 'humanoid', helpedKillBy: [],
     });
   });
 
