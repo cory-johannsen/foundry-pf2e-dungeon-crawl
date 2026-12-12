@@ -1,9 +1,9 @@
 {
  "source": "pf2e system compendia (feats, actions): action/free-action feats with an archetype or mythic trait and no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#998)",
  "counts": {
-  "override": 2,
+  "override": 3,
   "partial": 189,
-  "unsupported": 390,
+  "unsupported": 389,
   "mythicPointExcluded": 41
  },
  "entries": [
@@ -24,6 +24,25 @@
    "outcome": "override",
    "reason": null,
    "spendsMythicPoints": true,
+   "shape": "sequence"
+  },
+  {
+   "name": "Coordinated Charge",
+   "slug": "coordinated-charge",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "archetype",
+    "visual"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>You heroically dash into the fray, inspiring your allies to follow. You Stride up to your Speed and make a melee Strike. If your Strike hits and damages an enemy, each ally within 60 feet who saw you hit can use a reaction to Stride, but they each must end their Stride closer to the creature you hit than where they started.</p>",
+   "outcome": "override",
+   "reason": null,
+   "spendsMythicPoints": false,
    "shape": "sequence"
   },
   {
@@ -8332,24 +8351,6 @@
    "description": "<p><strong>Frequency</strong> once per day</p><hr /><p>You guide your weapon's next shot by taking control of the projectile directly, steering it through the air to hit target after target. Make a beast gun Strike against a creature within the first range increment. On a hit, the shot tears through the target and continues toward another target you can see. You make a Strike against this new target. The new target must be no farther from the previous target than a distance equal to the beast gun's range increment. For example, the new target must be within 150 feet of the previous target when attacking with a <em>drake rifle</em>. On a hit, you can direct the bullet toward a new target.</p>\n<p>You can continue to make Strikes against new targets in this same way until your attack misses, at which point your shot dissipates. You can't make a Strike against a target you already attacked during this use of Controlled Bullet, but you can otherwise continue to make attacks against valid targets until you miss. Each attack counts toward your multiple attack penalty, but don't increase your penalty until you've made all your attacks.</p>",
    "outcome": "unsupported",
    "reason": "has a frequency",
-   "spendsMythicPoints": false
-  },
-  {
-   "name": "Coordinated Charge",
-   "slug": "coordinated-charge",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "archetype",
-    "visual"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p>You heroically dash into the fray, inspiring your allies to follow. You Stride up to your Speed and make a melee Strike. If your Strike hits and damages an enemy, each ally within 60 feet who saw you hit can use a reaction to Stride, but they each must end their Stride closer to the creature you hit than where they started.</p>",
-   "outcome": "unsupported",
-   "reason": "no plain 'Make a Strike.' sentence",
    "spendsMythicPoints": false
   },
   {

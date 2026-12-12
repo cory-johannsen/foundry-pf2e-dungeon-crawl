@@ -2,15 +2,16 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats with an archetype or mythic trait and no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#998)
 
-Counts: override: 2, partial: 189, unsupported: 390, mythicPointExcluded: 41
+Counts: override: 3, partial: 189, unsupported: 389, mythicPointExcluded: 41
 
 Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs archetype-mythic`
 
-## override (2)
+## override (3)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
 | Imprison Foe | imprison-foe | 1 |  | shape: sequence |
+| Coordinated Charge | coordinated-charge | 2 |  | shape: sequence |
 | Scout's Charge | scouts-charge | 2 |  | shape: sequence |
 
 ## partial (189)
@@ -207,7 +208,7 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs arch
 | Unwind Death | unwind-death | 3 |  | requirement outside the closed set |
 | Whirling Clobber | whirling-clobber | 3 |  | requirement outside the closed set |
 
-## unsupported (390)
+## unsupported (389)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -462,7 +463,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs arch
 | Commitment to Equality | commitment-to-equality | 2 |  | no 'Choose a target within N feet.' sentence |
 | Conjure Hell | conjure-hell | 2 |  | has a frequency |
 | Controlled Bullet | controlled-bullet | 2 |  | has a frequency |
-| Coordinated Charge | coordinated-charge | 2 |  | no plain 'Make a Strike.' sentence |
 | Crimson Breath | crimson-breath | 2 |  | has a frequency |
 | Curse of the Saumen Kar | curse-of-the-saumen-kar | 2 |  | has a frequency |
 | Danse Macabre | danse-macabre | 2 |  | has a frequency |
