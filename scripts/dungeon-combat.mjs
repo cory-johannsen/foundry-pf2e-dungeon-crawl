@@ -17774,6 +17774,46 @@ function planPostureWalkWith(combat, combatant, posture, target, speedSquares, s
 }
 
 /**
+ * #1564: the first Stride of a Stride-and-Strike chain when the target is already in reach: the cheapest walk
+ * of at least one square, within `speedSquares`, to a free cell that is still in reach of `target` (`inReach(cell)`;
+ * default one square, footprint-aware), by the same terrain, edge-blocking and token-occupancy rules as an approach.
+ * Ties on cost go to the cell nearest the start, then lowest row, then lowest column. Same walk shape as
+ * planPostureWalk (`status` "ok" | "no-route"); moves nothing.
+ */
+function planRepositionWalk(combat, combatant, target, speedSquares, { mode = "land", inReach = null } = {}) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const cellCost = buildMoverCellCost(combat, combatant, mode);
+  const me = combatant.token;
+  const moverFootprint = footprint(me, gridSize);
+  const start = tokenCell(me, gridSize);
+  const targetCell = tokenCell(target.token, gridSize);
+  const bounds = sceneBounds(combat, gridSize);
+  const isBlocked = movementBlockedEdges(combat, combatant, null);
+  const occupants = otherCombatantFootprints(combat, combatant, gridSize);
+  const reaches = inReach ?? ((cell) => chebyshevSquares(positionAt(cell, me, gridSize), target.token, gridSize) <= MELEE_REACH_SQUARES + REACH_EPSILON);
+  const base = { start, targetCell, stopWithin: 0, occupants, cellCost };
+  let best = null;
+  for (let dy = -speedSquares; dy <= speedSquares; dy += 1) {
+    for (let dx = -speedSquares; dx <= speedSquares; dx += 1) {
+      if (dx === 0 && dy === 0) continue;
+      const cell = { gx: start.gx + dx, gy: start.gy + dy };
+      if (bounds && (cell.gx < bounds.gx0 || cell.gx > bounds.gx1 || cell.gy < bounds.gy0 || cell.gy > bounds.gy1)) continue;
+      if (cellOccupied(cell, occupants, moverFootprint) || !reaches(cell)) continue;
+      const path = findPath(start, cell, isBlocked, bounds, 2000, moverFootprint, cellCost);
+      if (!path || path.length < 2) continue;
+      const cost = pathCost(path, cellCost);
+      if (cost > speedSquares) continue;
+      const key = [cost, Math.max(Math.abs(dx), Math.abs(dy)), cell.gy, cell.gx];
+      const differs = best ? key.findIndex((v, i) => v !== best.key[i]) : -1;
+      if (!best || (differs >= 0 && key[differs] < best.key[differs])) best = { key, path };
+    }
+  }
+  if (!best) return { ...base, status: "no-route", path: null, waypoint: null };
+  const steps = best.path.slice(1);
+  return { ...base, status: "ok", path: best.path, waypoint: { cell: steps.at(-1), steps } };
+}
+
+/**
  * #932: "in a straight line" (Eagle Dive, Sprint) -- the grid line from
  * `start` toward `targetCell` (approach) or directly away from it
  * (retreat), walked square by square until the budget runs out, a wall or
@@ -17881,6 +17921,16 @@ function npcMoveStrikeFrom(combat, mover, target, cell, actions, gridSize) {
   const action = actions.find((a) => distance <= a.reachSquares + REACH_EPSILON);
   if (!action) return null;
   return hasLineOfSight(combat, position, target.token) ? action : null;
+}
+
+/** #1564: planNpcMove's `reposition` for a Stride-and-Strike chain plan: the target must already be in reach, and
+ * a real first Stride must keep it there. Returns planNpcMove's move result, flagged `reposition`. */
+function planChainReposition(combat, combatant, plan, target, budget, gridSize, gridDistanceFt) {
+  const actions = npcMoveStrikeActions(combatant.actor, plan.strideStrikeChain ? [] : strideStrikeLimbs(plan.strideStrikes), gridDistanceFt);
+  if (!actions.length) return { ok: false, reason: "no-ready-strike" };
+  if (!npcMoveStrikeFrom(combat, combatant, target, tokenCell(combatant.token, gridSize), actions, gridSize)) return { ok: false, reason: "not-in-reach" };
+  const walk = planRepositionWalk(combat, combatant, target, budget.squares, { mode: budget.mode, inReach: (cell) => !!npcMoveStrikeFrom(combat, combatant, target, cell, actions, gridSize) });
+  return walk.status === "ok" ? { ok: true, kind: "move", budget, walk, reposition: true } : { ok: false, reason: walk.status };
 }
 
 /** #1743: the lookup `parseMovementAbility` takes: the reviewed table entry for an item of `actor`. */
@@ -18010,7 +18060,7 @@ function planNpcTeleport(combat, combatant, posture, target, rangeSquares, { des
  *    square in reach. An approach that already starts in reach is not
  *    offered (that is a plain Strike).
  */
-function planNpcMove(combat, combatant, descriptor, posture, target) {
+export function planNpcMove(combat, combatant, descriptor, posture, target) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const plan = descriptor?.plan;
@@ -18030,6 +18080,8 @@ function planNpcMove(combat, combatant, descriptor, posture, target) {
   const budget = plan.strike || plan.strideStrikes || plan.strideStrikeChain ? moveBudget : carryCappedBudget(combat, combatant, moveBudget);
   if (!budget) return { ok: false, reason: moveBudget ? "carry-blocked" : "no-speed" };
   if (!plan.strike) {
+    // #1564: a chain plan standing in reach of the target may take a real first Stride to another square in reach.
+    if (posture === "reposition" && (plan.strideStrikes || plan.strideStrikeChain)) return planChainReposition(combat, combatant, plan, target, budget, gridSize, gridDistanceFt);
     if (posture !== "approach" && posture !== "retreat") return { ok: false, reason: "posture" };
     // #1038: Skittering Assault Strides toward the target, Striking on the way.
     if (plan.strideStrikes) {
