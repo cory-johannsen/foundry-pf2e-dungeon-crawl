@@ -8,17 +8,19 @@
 
 // --- pending record, candidate modification, consumption ----------------------------------------
 
-/** Kinds the cast executors can honor today (dungeon-combat.mjs applySpellshapeEffects):
- * extra damage instances and a condition rider on a failed save. The other
- * reviewed kinds (extendRange, extraTargets, changeDamageType) are VALID but not
- * executable yet -- a spellshape of one of those kinds is never offered, and while
- * one is somehow pending every spell candidate is filtered rather than silently
- * ignoring the modification (follow-up: widening targets/range needs a vocabulary
- * rebuild). */
-export const EXECUTABLE_KINDS = Object.freeze(["addDamageType", "extraDice", "addRider"]);
+/** Kinds the cast executors can honor today (dungeon-combat.mjs applySpellshapeEffects
+ * and the candidate builders): extra damage instances, a condition rider on a failed
+ * save, and (#1856) a range extension (Reach Spell), which widens the ranges the spell
+ * candidate builders check. The other reviewed kinds (extraTargets, changeDamageType)
+ * are VALID but not executable yet -- a spellshape of one of those kinds is never
+ * offered, and while one is somehow pending every spell candidate is filtered rather
+ * than silently ignoring the modification (#2162 and #2163 own them). */
+export const EXECUTABLE_KINDS = Object.freeze(["addDamageType", "extraDice", "addRider", "extendRange"]);
 
 /** The spell candidate types the executors support in this first batch. */
 const SUPPORTED_SPELL_TYPES = new Set(["cast", "castArea", "castAttack"]);
+
+const posInt = (v) => Number.isInteger(v) && v >= 1;
 
 /** Whether `mod` is a shape-valid modification of a kind the executors can honor. A
  * rider's condition slug is checked by the stricter validateModification at the
@@ -27,9 +29,25 @@ const SUPPORTED_SPELL_TYPES = new Set(["cast", "castArea", "castAttack"]);
 export function modificationRunnable(mod) {
   if (mod === null || typeof mod !== "object" || !EXECUTABLE_KINDS.includes(mod.kind)) return false;
   if (mod.kind === "addRider") return !!(mod.onFailure || mod.onCriticalFailure);
+  if (mod.kind === "extendRange") return posInt(mod.feet) && (mod.touchFeet === undefined || posInt(mod.touchFeet));
   return typeof mod.dice === "string" && typeof mod.damageType === "string";
 }
 export const modificationExecutable = modificationRunnable;
+
+/**
+ * #1856: the ready-spell list with each range widened by a pending `extendRange`
+ * record (Reach Spell): "increase that spell's range by 30 feet ... if the spell
+ * normally has a range of touch, you extend its range to 30 feet". A touch spell
+ * (`touch: true`) becomes `touchFeet` (not touch plus feet); any other kind of record
+ * returns `spells` itself. Returns new objects; inputs are untouched. Pure.
+ */
+export function widenSpellRanges(spells, mod, gridDistanceFt = 5) {
+  if (mod?.kind !== "extendRange") return spells;
+  return spells.map((spell) => {
+    if (spell.touch) return mod.touchFeet === undefined ? { ...spell } : { ...spell, rangeSquares: mod.touchFeet / gridDistanceFt };
+    return { ...spell, rangeSquares: spell.rangeSquares + mod.feet / gridDistanceFt };
+  });
+}
 
 /** Every candidate type that casts a spell (agent-candidates.mjs builders). */
 export const isSpellCandidate = (c) => typeof c?.type === "string" && c.type.startsWith("cast");
@@ -87,6 +105,9 @@ function applies(mod, c) {
   if (at.save && c.save !== at.save) return false;
   if (at.singleTarget && c.type === "castArea") return false;
   if (mod.kind === "addRider") return c.type !== "castAttack" && !!c.save;
+  // #1856: only a spell that has a range benefits -- a single-target or attack spell (the
+  // ready lists hold ranged spells only) or a burst centred on a creature, never a self emanation
+  if (mod.kind === "extendRange") return c.type !== "castArea" || c.centerType === "opponent";
   // extra damage: a basic-save spell's damage scales with the save; an attack spell's with the hit
   return c.type === "castAttack" || c.basic === true;
 }
@@ -124,6 +145,8 @@ export function applyPendingSpellshape(candidates, pending) {
  */
 export function applyModificationToCast({ candidate, modification } = {}) {
   if (!modificationExecutable(modification) || !isSpellCandidate(candidate ?? {})) return null;
+  // #1856: a range extension has no cast-time option; it acts in the candidate list (widenSpellRanges).
+  if (modification.kind === "extendRange") return null;
   const label = describeModification(modification);
   if (modification.kind === "addRider") {
     const sec = (r) => (r ? { slug: r.slug, ...(r.value != null ? { value: r.value } : {}), durationSeconds: (r.durationRounds ?? 1) * 6 } : undefined);

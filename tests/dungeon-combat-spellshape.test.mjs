@@ -234,6 +234,7 @@ describe("spellshape through the pending turn (#1120)", () => {
 // --- setting the record: an allowlisted spellshape feat ------------------------------------------------
 
 const SHAPE_SLUG = "test-dizzy";
+const REACH_TEXT = "<p>You can extend your spells' range. If the next action you use is to Cast a Spell that has a range, increase that spell's range by 30 feet. As is standard for increasing spell ranges, if the spell normally has a range of touch, you extend its range to 30 feet.</p>";
 const DIZZY_TEXT = "<p>Your spell leaves a foe's head spinning and unable to concentrate. If your next action is to Cast a Spell that requires a Will saving throw and targets a single creature, the target is Stupefied 2 for 1 round if it fails its saving throw (or Stupefied 3 on a critical failure).</p>";
 describe("setting the pending spellshape (#1120)", () => {
   beforeEach(() => {
@@ -243,13 +244,13 @@ describe("setting the pending spellshape (#1120)", () => {
     FEAT_STATE_META[SHAPE_SLUG] = { modification: RIDER };
     return () => { FEAT_ALLOWLIST.caster.delete(SHAPE_SLUG); delete FEAT_STATE_META[SHAPE_SLUG]; };
   });
-  const feat = () => ({
+  const feat = (text = DIZZY_TEXT) => ({
     id: "ss1", slug: SHAPE_SLUG, name: "Test Dizzy", type: "feat", uuid: "Actor.atk.Item.ss1", img: "x.webp",
-    system: { actionType: { value: "action" }, actions: { value: 1 }, traits: { value: ["wizard", "concentrate", "spellshape"] }, frequency: null, selfEffect: null, rules: [], description: { value: DIZZY_TEXT } },
+    system: { actionType: { value: "action" }, actions: { value: 1 }, traits: { value: ["wizard", "concentrate", "spellshape"] }, frequency: null, selfEffect: null, rules: [], description: { value: text } },
     flags: { pf2e: { rulesSelections: {} } }, toMessage: vi.fn(async () => {}), update: vi.fn(async () => {}),
   });
-  function setup() {
-    const f = feat();
+  function setup(text) {
+    const f = feat(text);
     const s = spellActor();
     s.attacker.actor.itemTypes.feat = [f];
     s.combat.getFlag(MODULE_ID, "agentTurnState").maneuverPicks = [{ type: "feat", slug: SHAPE_SLUG, targetId: null, rationale: "r" }];
@@ -272,10 +273,15 @@ describe("setting the pending spellshape (#1120)", () => {
     combat.getFlag(MODULE_ID, "agentTurnState").pendingSpellshape = { slug: "other", modification: RIDER, setAtAction: 1 };
     expect((await getPendingAgentTurn(combat)).candidates.some((x) => x.kind === "spellshape")).toBe(false);
   });
-  it("a feat whose reviewed modification has no executor yet (extendRange) is never offered", async () => {
-    FEAT_STATE_META[SHAPE_SLUG] = { modification: { kind: "extendRange", feet: 30, touchFeet: 30, appliesTo: { hasRange: true } } };
+  it("a feat whose reviewed modification has no executor yet (extraTargets) is never offered", async () => {
+    FEAT_STATE_META[SHAPE_SLUG] = { modification: { kind: "extraTargets", count: 1 } };
     const { combat } = setup();
     expect((await getPendingAgentTurn(combat)).candidates.some((x) => x.kind === "spellshape")).toBe(false);
+  });
+  it("an extendRange feat (Reach Spell, #1856) IS offered", async () => {
+    FEAT_STATE_META[SHAPE_SLUG] = { modification: { kind: "extendRange", feet: 30, touchFeet: 30, appliesTo: { hasRange: true } } };
+    const { combat } = setup(REACH_TEXT);
+    expect((await getPendingAgentTurn(combat)).candidates.some((x) => x.kind === "spellshape")).toBe(true);
   });
   it("a spellshape that cannot start (stale re-check) spends nothing", async () => {
     const { combat, attacker } = setup();
