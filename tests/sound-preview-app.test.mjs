@@ -141,6 +141,17 @@ describe("candidates (#2120)", () => {
     expect(heal.candidates[0]).toEqual({ path: `${PACK}/f0.ogg`, name: "f0.ogg" });
     expect(heal.packMissing).toBe(false);
   });
+  it("browses a bundle folder whose name has a space and lists its files (#2326)", async () => {
+    setup();
+    const F = "modules/gAudioBundle-3/src/Monsters";
+    const browse = vi.fn(async (f) => (f === F ? { files: [`${F}/Troll_Monster_Death_01.ogg`, `${F}/notes.txt`], dirs: [] } : { files: [], dirs: [] }));
+    setBrowseForTests(browse);
+    const ctx = await new SoundPreviewApp()._prepareContext();
+    expect(browse).toHaveBeenCalledWith(F);
+    const death = ctx.sounds.find((r) => r.key === "creatureDeath");
+    expect(death.candidates).toEqual([{ path: `${F}/Troll_Monster_Death_01.ogg`, name: "Troll_Monster_Death_01.ogg" }]);
+    expect(death.packMissing).toBe(false);
+  });
   it("recurses into nested sub-folders (impacts/slashing -> v1/, doors/clean -> wooden/)", async () => {
     setup();
     const L = "modules/psfx/library";

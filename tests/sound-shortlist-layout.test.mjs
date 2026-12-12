@@ -18,9 +18,9 @@ async function hasAudioName(dir, depth = 6) {
 }
 
 describe.skipIf(!existsSync(`${ROOT}/modules/psfx`))("shortlist against the installed PSFX layout (#2200)", () => {
-  const folders = [...new Set(Object.values(SHORTLIST).flat())];
-  it("covers the 30 distinct folders", () => {
-    expect(folders.length).toBe(30);
+  const folders = [...new Set(Object.values(SHORTLIST).flat())].filter((f) => f.startsWith("modules/psfx/"));
+  it("covers the 29 distinct PSFX folders", () => {
+    expect(folders.length).toBe(29);
   });
   it.each(folders)("%s is a directory holding an audio file name", async (folder) => {
     const dir = `${ROOT}/${folder}`;
@@ -28,3 +28,18 @@ describe.skipIf(!existsSync(`${ROOT}/modules/psfx`))("shortlist against the inst
     expect(await hasAudioName(dir)).toBe(true);
   });
 });
+
+// #2326: the Game Audio Bundle folders (names with spaces); each bundle is skipped, not failed, when not installed.
+for (const n of [1, 2, 3, 4]) {
+  const prefix = `modules/gAudioBundle-${n}/`;
+  describe.skipIf(!existsSync(`${ROOT}/modules/gAudioBundle-${n}`))(`shortlist against the installed Game Audio Bundle ${n} (#2326)`, () => {
+    const folders = [...new Set(Object.values(SHORTLIST).flat())].filter((f) => f.startsWith(prefix));
+    it.skipIf(folders.length === 0)("is a directory holding an audio file name", async () => {
+      for (const folder of folders) {
+        const dir = `${ROOT}/${folder}`;
+        expect((await stat(dir)).isDirectory(), folder).toBe(true);
+        expect(await hasAudioName(dir), folder).toBe(true);
+      }
+    });
+  });
+}

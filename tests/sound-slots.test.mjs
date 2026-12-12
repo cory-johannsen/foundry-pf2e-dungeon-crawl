@@ -68,9 +68,9 @@ describe("slot table", () => {
 });
 
 describe("shortlist layout (#2200)", () => {
-  it("every PSFX shortlist folder sits under the pack's library/ folder", () => {
+  it("every shortlist folder sits under PSFX's library/ folder or a Game Audio Bundle's src/ folder", () => {
     for (const folders of Object.values(SHORTLIST)) {
-      for (const f of folders) expect(f.startsWith("modules/psfx/library/")).toBe(true);
+      for (const f of folders) expect(/^modules\/(psfx\/library|gAudioBundle-[1-4]\/src)\//.test(f)).toBe(true);
     }
   });
   it("bundle-style names with spaces or %20 are allowed; .. and // are still rejected", () => {
@@ -233,5 +233,34 @@ describe("spell slot keys", () => {
     expect(spellDamageType({ system: { damage: {} } })).toBeNull();
     expect(spellDamageType({ system: {} })).toBeNull();
     expect(spellDamageType(null)).toBeNull();
+  });
+});
+
+describe("creature death candidates (#2326)", () => {
+  const BUNDLE_FOLDERS = [
+    "modules/gAudioBundle-3/src/Monsters",
+    "modules/gAudioBundle-2/src/Creatures Zone",
+    "modules/gAudioBundle-1/src/6monsters",
+    "modules/gAudioBundle-1/src/Bodyfall",
+    "modules/gAudioBundle-4/src/Scream",
+  ];
+  it("creatureDeath's shortlist is the Game Audio Bundle folders", () => {
+    expect(SHORTLIST.creatureDeath).toEqual(BUNDLE_FOLDERS);
+  });
+  it("no shortlist folder anywhere is under PSFX's creature folder (dragon breath, burrowing, snoring)", () => {
+    for (const folders of Object.values(SHORTLIST)) {
+      for (const f of folders) expect(f.startsWith("modules/psfx/library/creature")).toBe(false);
+    }
+  });
+  it("the bundle folder paths, with spaces, pass isAllowedSoundFolder", () => {
+    for (const f of BUNDLE_FOLDERS) expect(isAllowedSoundFolder(f)).toBe(true);
+  });
+  it("strikeCriticalHit offers the Gore bundle folder, not creatureDeath (#2326)", () => {
+    expect(SHORTLIST.strikeCriticalHit).toEqual(["modules/gAudioBundle-2/src/Gore"]);
+    expect(SHORTLIST.creatureDeath).not.toContain("modules/gAudioBundle-2/src/Gore");
+  });
+  it("the bundled creature-death.ogg stays the default and the fallback", () => {
+    expect(SLOT_DEFAULTS.creatureDeath).toEqual(["modules/pf2e-dungeon-crawl/assets/sounds/creature-death.ogg"]);
+    expect(BUNDLED_FALLBACK.creatureDeath).toBe("modules/pf2e-dungeon-crawl/assets/sounds/creature-death.ogg");
   });
 });
