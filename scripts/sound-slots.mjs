@@ -109,7 +109,16 @@ export const SHORTLIST = (() => {
     doorOpen: psfx("doors/clean"),
     doorLock: psfx("doors/clean"),
     doorUnlock: psfx("doors/clean"),
-    creatureDeath: psfx("creature"),
+    // #2326: PSFX has no creature-death sounds (its creature/ folder is dragon breath, burrowing, snoring);
+    // these are Game Audio Bundle folders (names with spaces), for the owner to audition by ear.
+    creatureDeath: [
+      "modules/gAudioBundle-3/src/Monsters",
+      "modules/gAudioBundle-2/src/Creatures Zone",
+      "modules/gAudioBundle-1/src/6monsters",
+      "modules/gAudioBundle-1/src/Bodyfall",
+      "modules/gAudioBundle-4/src/Scream",
+    ],
+    strikeCriticalHit: ["modules/gAudioBundle-2/src/Gore"],
     heal: psfx("1st-level-spells/cure-wounds"),
   };
   for (const t of SPELL_DAMAGE_TYPES) {
