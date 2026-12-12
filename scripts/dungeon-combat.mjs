@@ -112,7 +112,7 @@ import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
 import { buildCellCost, forbiddenZoneCheck } from "./terrain-modes.mjs";
 import { sizeAtMost, trampleBudget, trampleSetAlong, rankTrampleRoutes, trampleMultiplier, describeTrampleResult, TRAMPLE_OUTCOME_TEXT } from "./npc-trample.mjs";
 import { parseStrikePlusAbility, describeStrikePlus, lastActionSatisfies } from "./npc-strike-shapes.mjs";
-import { hasOrgansAndMuscle, woundEffects, removeHealedWounds, parseDamageCard, woundFollowUp, precisionFormula, attackerAddsWoundDie, isRendCard, markRendDamage, REND_ROLL_OPTION } from "./surgical-wound.mjs";
+import { hasOrgansAndMuscle, woundEffects, removeHealedWounds, parseDamageCard, woundFollowUp, precisionFormula, cardHasWoundDie, isRendCard, markRendDamage, REND_ROLL_OPTION } from "./surgical-wound.mjs";
 import { findSpellRider, cachedSpellRiderTable, loadSpellRiderTable, spellRangeFeet, ambushToggleRule, planAmbushDestination } from "./npc-spell-riders.mjs";
 import { chooseDispelTarget, dispelEffect, effectCounteractDc } from "./npc-dispel.mjs";
 import { castInnateSpell, findInnateSpell } from "./npc-innate-cast.mjs";
@@ -20103,8 +20103,10 @@ export async function handleDamageRollForWound(message) {
     const actor = token?.actor ?? null;
     const follow = woundFollowUp(card, actor);
     if (!follow) return;
-    // #2049: an attacker whose own DamageDice rule already added the die gets no second one.
-    if (attackerAddsWoundDie(damageCardAttacker(message))) return;
+    // #2049: a card whose own roll already carries the die (the attacker's DamageDice rule fired, so the card has the
+    // rule's target option) gets no second one; a card whose rule did not fire (an AI Strike has no target context
+    // when pf2e builds its damage) still gets the follow-up.
+    if (cardHasWoundDie(message, damageCardAttacker(message))) return;
     // #2049: a Rend damage card is not a Strike: no wound die.
     if (isRendCard(message)) return;
     if (message.id) {

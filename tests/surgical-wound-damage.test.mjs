@@ -62,16 +62,34 @@ describe("handleDamageRollForWound (#1763)", () => {
   });
 
   describe("an attacker whose own rule adds the die (#2049)", () => {
-    const own = { items: [{ system: { rules: [{ key: "DamageDice", predicate: ["target:effect:surgical-rend"] }] } }] };
-    const fromAttacker = (id) => {
+    // The real Voricose rule: DamageDice 1d6 precision, selector strike-damage, predicate target:effect:surgical-rend.
+    const own = { items: [{ system: { rules: [{ key: "DamageDice", diceNumber: 1, dieSize: "d6", selector: "strike-damage", predicate: ["target:effect:surgical-rend"] }] } }] };
+    const WOUND_OPTION = "target:effect:surgical-rend";
+    const fromAttacker = (id, { ruleFired = false } = {}) => {
       const m = msg(fx.success, id);
       m.flags.pf2e.origin = { actor: "Actor.attacker" };
+      if (ruleFired) m.flags.pf2e.context.options.push(WOUND_OPTION);
       return m;
     };
-    it("gets no module follow-up", async () => {
+    it("whose rule fired (the card carries the target option) gets no module follow-up", async () => {
       attacker = own;
-      await handleDamageRollForWound(fromAttacker("a1"));
+      await handleDamageRollForWound(fromAttacker("a1", { ruleFired: true }));
       expect(target.applyDamage).not.toHaveBeenCalled();
+    });
+    it("whose rule did not fire (an AI Strike builds its damage with no target context) gets exactly one, a crit 2d6 (live failure)", async () => {
+      attacker = own;
+      await handleDamageRollForWound(fromAttacker("a1b"));
+      expect(target.applyDamage).toHaveBeenCalledTimes(1);
+      expect(target.applyDamage).toHaveBeenCalledWith(expect.objectContaining({ damage: expect.objectContaining({ formula: "(1d6[precision])[slashing]" }) }));
+      const crit = msg(fx.criticalSuccess, "a1c");
+      crit.flags.pf2e.origin = { actor: "Actor.attacker" };
+      await handleDamageRollForWound(crit);
+      expect(target.applyDamage).toHaveBeenLastCalledWith(expect.objectContaining({ damage: expect.objectContaining({ formula: "(2d6[precision])[piercing]" }) }));
+    });
+    it("an attacker without the rule still gets one even if the card carries the target option", async () => {
+      attacker = { items: [] };
+      await handleDamageRollForWound(fromAttacker("a1d", { ruleFired: true }));
+      expect(target.applyDamage).toHaveBeenCalledTimes(1);
     });
     it("an attacker without the rule gets exactly one", async () => {
       attacker = { items: [{ system: { rules: [{ key: "DamageDice", predicate: ["target:effect:other"] }] } }] };
@@ -87,6 +105,7 @@ describe("handleDamageRollForWound (#1763)", () => {
       globalThis.game.actors = { get: (id) => (id === "att1" ? own : null) };
       const m = msg(fx.success, "a4");
       m.flags.pf2e.context.actor = "att1";
+      m.flags.pf2e.context.options.push(WOUND_OPTION);
       await handleDamageRollForWound(m);
       expect(target.applyDamage).not.toHaveBeenCalled();
     });
