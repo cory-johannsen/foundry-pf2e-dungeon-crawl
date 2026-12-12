@@ -7,11 +7,20 @@
 # requires. A job whose tag already exists still succeeds (its steps skip), so
 # a code-only merge after the first art release passes. Never cancel a release
 # in flight.
+#
+# #2386: versions are assigned at merge. The first job, `assign-version`, bumps
+# each module's manifest on main (one `chore(release):` commit) and the release
+# jobs then run on the commit it produced. RELEASE_TOKEN (a repository secret)
+# is used only by that job, never on a pull request event. While the secret is
+# absent the job skips with a notice, so hand-bumped merges still release.
+# A `workflow_dispatch` run is the dry-run: it pushes a throwaway branch,
+# prints what the token may do, deletes the branch and releases nothing.
 name: Release
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -24,10 +33,61 @@ env:
   GH_TOKEN: ${{ github.token }}
 
 jobs:
-  art:
+  assign-version:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    outputs:
+      head: ${{ steps.head.outputs.head }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Is RELEASE_TOKEN configured?
+        id: token
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          if [ -z "$RELEASE_TOKEN" ]; then
+            echo "::notice::RELEASE_TOKEN is not set: skipping version assignment (hand-bumped merges still release)."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Assign versions and push the release commit
+        if: steps.token.outputs.present == 'true' && github.event_name == 'push'
+        run: node tools/assign-version.mjs
+      - name: Dry-run (throwaway branch, nothing released)
+        if: steps.token.outputs.present == 'true' && github.event_name == 'workflow_dispatch'
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          BRANCH="release-dry-run/${{ github.run_id }}"
+          node tools/assign-version.mjs --branch "$BRANCH"
+          echo "token permissions.admin: $(GH_TOKEN="$RELEASE_TOKEN" gh api "repos/$GITHUB_REPOSITORY" --jq .permissions.admin)"
+          echo "main enforce_admins: $(GH_TOKEN="$RELEASE_TOKEN" gh api "repos/$GITHUB_REPOSITORY/branches/main/protection" --jq .enforce_admins.enabled)"
+          git push origin --delete "$BRANCH" || true
+      - name: Output the commit the release jobs run on
+        id: head
+        run: echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  art:
+    needs: assign-version
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    env:
+      HEAD_SHA: ${{ needs.assign-version.outputs.head }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.assign-version.outputs.head }}
       - name: Read version and check for an existing release
         id: check
         run: |
@@ -47,14 +107,19 @@ jobs:
           ART_VERSION: ${{ steps.check.outputs.version }}
         run: |
           gh release create "art-v${ART_VERSION}" "$RUNNER_TEMP/module.zip#module.zip" \
-            --target "$GITHUB_SHA" --title "Creature art ${ART_VERSION}" \
+            --target "$HEAD_SHA" --title "Creature art ${ART_VERSION}" \
             --notes "Art module release. Install alongside the code module."
 
   code:
-    needs: art
+    needs: [assign-version, art]
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    env:
+      HEAD_SHA: ${{ needs.assign-version.outputs.head }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.assign-version.outputs.head }}
       - name: Verify the art release it requires exists, then check for an existing release
         id: check
         run: |
@@ -76,5 +141,5 @@ jobs:
           VERSION: ${{ steps.check.outputs.version }}
         run: |
           gh release create "v${VERSION}" "$RUNNER_TEMP/module.zip#module.zip" \
-            --target "$GITHUB_SHA" --title "v${VERSION}" \
+            --target "$HEAD_SHA" --title "v${VERSION}" \
             --notes "Code module release. Requires the pf2e-dungeon-crawl-art module."
