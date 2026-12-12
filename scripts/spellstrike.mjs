@@ -54,16 +54,25 @@ export function rechargesSpellstrike({ spell, cost }) {
   return isConfluxSpell(spell) && Number(cost) >= 1;
 }
 
+/** #1871: does this damage entry's `kinds` hold "damage"? On a live prepared spell `kinds` is a Set (its
+ * `_source` is the Array the compendium JSON and the unit fixtures use), so both are read. Closed world: any
+ * other shape is not counted. */
+function kindsHaveDamage(kinds) {
+  if (Array.isArray(kinds)) return kinds.includes("damage");
+  if (kinds instanceof Set) return kinds.has("damage");
+  return false;
+}
+
 /**
  * #1871: the damage entries of a spell that can deal damage, in the spell's own
- * order. pf2e 8.7.2 spell damage entries carry `kinds` (an array holding
- * "damage" and/or "healing"; Heal holds both), not a single `kind`. Closed
- * world: an entry without a `kinds` array is not counted.
+ * order. pf2e 8.7.2 spell damage entries carry `kinds` (an array in the data, a
+ * Set on a live item, holding "damage" and/or "healing"; Heal holds both), not a
+ * single `kind`. Closed world: an entry without readable `kinds` is not counted.
  */
 function spellDamageEntries(spell) {
   const damage = spell?.system?.damage;
   if (!damage || typeof damage !== "object") return [];
-  return Object.values(damage).filter((d) => Array.isArray(d?.kinds) && d.kinds.includes("damage"));
+  return Object.values(damage).filter((d) => kindsHaveDamage(d?.kinds));
 }
 
 /** #1871: "a spell that can deal damage" (Devastating Spellstrike): at least

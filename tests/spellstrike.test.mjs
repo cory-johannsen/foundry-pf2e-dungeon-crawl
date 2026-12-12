@@ -158,6 +158,22 @@ describe("#1871: spellCanDealDamage", () => {
   });
 });
 
+describe("#1871: damage kinds on a live spell are a Set, not an array", () => {
+  // A prepared spell on the live world holds `system.damage[*].kinds` as a Set (its `_source` is the Array
+  // the compendium JSON uses), so the helpers must read both.
+  const live = (damage) => ({ slug: "x", system: { damage } });
+  it("spellCanDealDamage accepts a Set of kinds", () => {
+    expect(spellCanDealDamage(live({ 0: { formula: "2d4", type: "cold", kinds: new Set(["damage"]) } }))).toBe(true);
+    expect(spellCanDealDamage(live({ 0: { formula: "1d8", type: "vitality", kinds: new Set(["damage", "healing"]) } }))).toBe(true);
+    expect(spellCanDealDamage(live({ 0: { formula: "1d8", type: "vitality", kinds: new Set(["healing"]) } }))).toBe(false);
+    expect(spellCanDealDamage(live({ 0: { formula: "1d8", type: "fire", kinds: new Set() } }))).toBe(false);
+  });
+  it("spellFirstDamageType reads a Set of kinds", () => {
+    expect(spellFirstDamageType(live({ 0: { type: "vitality", kinds: new Set(["healing"]) }, 1: { type: "void", kinds: new Set(["damage"]) } }))).toEqual({ type: "void", all: ["void"] });
+    expect(spellFirstDamageType(live({ 0: { type: "fire", kinds: new Set(["damage"]) }, 1: { type: "cold", kinds: ["damage"] } }))).toEqual({ type: "fire", all: ["fire", "cold"] });
+  });
+});
+
 describe("#1871: the magus-gunslinger audit fixture", () => {
   const rows = JSON.parse(readFileSync(new URL("./fixtures/magus-gunslinger-feat-audit.json", import.meta.url), "utf8")).entries;
   const row = (slug) => rows.find((r) => r.slug === slug);
