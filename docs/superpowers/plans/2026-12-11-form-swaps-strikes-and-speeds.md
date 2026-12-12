@@ -81,11 +81,11 @@
 **Files:**
 - Modify: `data/npc-prose-abilities.json` (two entries: `change-shape|quasit`, `change-shape|barrow-quasit`), `tests/npc-prose-change-shape-quasit.test.mjs` (new)
 
-- [ ] **Step 1: Write failing tests:** each entry validates and is hash-pinned to the real item's `descriptionHash` (computed from the real 8.7.2 item, never copied from this plan); four forms each; Bat/Centipede/Toad/Wolf rules produce the Speeds, senses, size and `Strike` rules from Global Constraints (assert the Strike attack modifier, dice, die, modifier, damage type and traits per form; Centipede's extra poison damage as a `DamageDice` rule on `mandibles-damage`; Wolf's Knockdown as a `Note` or the system glossary item as the Quasit's own rules do); every form has `replacesStrikes: "all"`; the two creatures' entries differ in numbers; the transformation audit group for each hash is table-clean (tolerant until #1909 regenerates, as #2082).
-- [ ] **Step 2: Run** `npx vitest run tests/npc-prose-change-shape-quasit.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Write both entries** (key, name, source, cost 1, requirements `[]`, one `assumeForm` step with the four `forms`, a Dismiss `dismissCost: 1` as the vampire entry, `limitations`, `summary`, `reviewer` quoting each form's numbers, `fixture`).
-- [ ] **Step 4: Run** the new test and `npx vitest run tests/npc-transformation-coverage.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1931: Quasit and Barrow Quasit Change Shape`.
+- [x] **Step 1: Write failing tests:** each entry validates and is hash-pinned to the real item's `descriptionHash` (computed from the real 8.7.2 item, never copied from this plan); four forms each; Bat/Centipede/Toad/Wolf rules produce the Speeds, senses, size and `Strike` rules from Global Constraints (assert the Strike attack modifier, dice, die, modifier, damage type and traits per form; Centipede's extra poison damage as a `DamageDice` rule on `mandibles-damage`; Wolf's Knockdown as a `Note` or the system glossary item as the Quasit's own rules do); every form has `replacesStrikes: "all"`; the two creatures' entries differ in numbers; the transformation audit group for each hash is table-clean (tolerant until #1909 regenerates, as #2082).
+- [x] **Step 2: Run** `npx vitest run tests/npc-prose-change-shape-quasit.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Write both entries** (key, name, source, cost 1, requirements `[]`, one `assumeForm` step with the four `forms`, a Dismiss `dismissCost: 1` as the vampire entry, `limitations`, `summary`, `reviewer` quoting each form's numbers, `fixture`).
+- [x] **Step 4: Run** the new test and `npx vitest run tests/npc-transformation-coverage.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1931: Quasit and Barrow Quasit Change Shape`.
 
 ### Task 4: Greater Barghest entry
 

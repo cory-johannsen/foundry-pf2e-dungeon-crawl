@@ -808,5 +808,376 @@
       "cost": 1,
       "descriptionHash": "0c3af245f352c8"
     }
+  },
+  {
+    "key": "change-shape|quasit",
+    "name": "Change Shape",
+    "source": "pathfinder-bestiary",
+    "cost": 1,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "assumeForm",
+        "dismissCost": 1,
+        "forms": [
+          {
+            "slug": "bat",
+            "name": "Bat Form",
+            "rules": [
+              {
+                "key": "Sense",
+                "selector": "echolocation",
+                "acuity": "precise",
+                "range": 40
+              },
+              {
+                "key": "Strike",
+                "slug": "fangs",
+                "label": "PF2E.BattleForm.Attack.Fangs",
+                "attackModifier": 7,
+                "damage": {
+                  "base": {
+                    "damageType": "piercing",
+                    "dice": 1,
+                    "die": "d4",
+                    "modifier": -1
+                  }
+                }
+              },
+              {
+                "key": "Strike",
+                "slug": "wing",
+                "label": "PF2E.BattleForm.Attack.Wing",
+                "attackModifier": 7,
+                "damage": {
+                  "base": {
+                    "damageType": "bludgeoning",
+                    "dice": 1,
+                    "die": "d4",
+                    "modifier": -1
+                  }
+                },
+                "traits": [
+                  "agile"
+                ]
+              }
+            ],
+            "speeds": {
+              "land": 15,
+              "fly": 30
+            },
+            "replacesStrikes": "all"
+          },
+          {
+            "slug": "centipede",
+            "name": "Centipede Form",
+            "rules": [
+              {
+                "key": "Strike",
+                "slug": "mandibles",
+                "label": "PF2E.BattleForm.Attack.Mandibles",
+                "attackModifier": 7,
+                "damage": {
+                  "base": {
+                    "damageType": "piercing",
+                    "dice": 0,
+                    "die": "d4",
+                    "modifier": 1
+                  }
+                },
+                "traits": [
+                  "poison"
+                ]
+              },
+              {
+                "key": "DamageDice",
+                "selector": "mandibles-damage",
+                "damageType": "poison",
+                "diceNumber": 1,
+                "dieSize": "d4"
+              }
+            ],
+            "speeds": {
+              "land": 10,
+              "climb": 10
+            },
+            "replacesStrikes": "all"
+          },
+          {
+            "slug": "toad",
+            "name": "Toad Form",
+            "rules": [
+              {
+                "key": "Sense",
+                "selector": "scent",
+                "acuity": "imprecise",
+                "range": 30
+              },
+              {
+                "key": "Strike",
+                "slug": "jaws",
+                "label": "PF2E.BattleForm.Attack.Jaws",
+                "attackModifier": 7,
+                "damage": {
+                  "base": {
+                    "damageType": "bludgeoning",
+                    "dice": 0,
+                    "die": "d4",
+                    "modifier": 1
+                  }
+                }
+              }
+            ],
+            "speeds": {
+              "land": 5
+            },
+            "replacesStrikes": "all"
+          },
+          {
+            "slug": "wolf",
+            "name": "Wolf Form",
+            "rules": [
+              {
+                "key": "CreatureSize",
+                "value": "med"
+              },
+              {
+                "key": "Sense",
+                "selector": "scent",
+                "acuity": "imprecise",
+                "range": 30
+              },
+              {
+                "key": "Strike",
+                "slug": "jaws",
+                "label": "PF2E.BattleForm.Attack.Jaws",
+                "attackModifier": 7,
+                "damage": {
+                  "base": {
+                    "damageType": "piercing",
+                    "dice": 1,
+                    "die": "d10",
+                    "modifier": -1
+                  }
+                }
+              },
+              {
+                "key": "Note",
+                "selector": "jaws-damage",
+                "title": "PF2E.AttackEffectKnockdown",
+                "text": "PF2E.NPC.Abilities.Glossary.Knockdown",
+                "visibility": "owner"
+              }
+            ],
+            "speeds": {
+              "land": 40,
+              "climb": 10
+            },
+            "replacesStrikes": "all"
+          }
+        ]
+      }
+    ],
+    "limitations": [
+      "Each form replaces all of the creature's own Strikes (its claw) with the form's; the creature's other abilities are unchanged",
+      "Knockdown on the Wolf form's jaws is a note on the damage roll (the Knockdown ability itself is the creature's own action or the system's glossary text); nothing knocks the target prone automatically",
+      "The form's Speeds are worked out once, when the form is taken, from the creature's Speeds at that moment; a later Speed change is not re-applied",
+      "Echolocation is set as a precise sense, as the pf2e system gives it to other bats (the text gives no acuity)",
+      "The form lasts until the creature takes another form, Dismisses it or combat ends"
+    ],
+    "summary": "Change Shape: take the Bat, Centipede, Toad or Wolf form (Quasit): the form's senses, Speeds and Strikes replace the creature's own; Dismiss to return",
+    "reviewer": "Read from pf2e 8.7.2 pathfinder-bestiary/quasit.json (Change Shape, 1 action, concentrate divine polymorph). Bat: echolocation 40 ft; Speed 15, fly 30; fangs +7 1d4-1 piercing; wing +7 agile 1d4-1 bludgeoning. Centipede: Speed 10, climb 10; mandibles +7 poison, 1 piercing + 1d4 poison. Toad: imprecise scent 30; Speed 5; jaws +7, 1 bludgeoning. Wolf: Medium; imprecise scent 30; Speed 40, climb 10; jaws +7 1d10-1 piercing plus Knockdown. Strike rules mirror the item's own (inactive, toggle-gated) Strike rules: same labels, slugs and numbers. Quasit's own Speeds: 15, fly 35.",
+    "fixture": {
+      "name": "Change Shape",
+      "cost": 1,
+      "descriptionHash": "1366542f9b68d8"
+    }
+  },
+  {
+    "key": "change-shape|barrow-quasit",
+    "name": "Change Shape",
+    "source": "pfs-season-2-bestiary",
+    "cost": 1,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "assumeForm",
+        "dismissCost": 1,
+        "forms": [
+          {
+            "slug": "bat",
+            "name": "Bat Form",
+            "rules": [
+              {
+                "key": "Sense",
+                "selector": "echolocation",
+                "acuity": "precise",
+                "range": 40
+              },
+              {
+                "key": "Strike",
+                "slug": "fangs",
+                "label": "PF2E.BattleForm.Attack.Fangs",
+                "attackModifier": 10,
+                "damage": {
+                  "base": {
+                    "damageType": "piercing",
+                    "dice": 1,
+                    "die": "d8",
+                    "modifier": 0
+                  }
+                },
+                "traits": [
+                  "agile"
+                ]
+              },
+              {
+                "key": "Strike",
+                "slug": "wing",
+                "label": "PF2E.BattleForm.Attack.Wing",
+                "attackModifier": 10,
+                "damage": {
+                  "base": {
+                    "damageType": "bludgeoning",
+                    "dice": 1,
+                    "die": "d6",
+                    "modifier": 0
+                  }
+                },
+                "traits": [
+                  "agile"
+                ]
+              }
+            ],
+            "speeds": {
+              "land": 15,
+              "fly": 30
+            },
+            "replacesStrikes": "all"
+          },
+          {
+            "slug": "centipede",
+            "name": "Centipede Form",
+            "rules": [
+              {
+                "key": "Strike",
+                "slug": "mandibles",
+                "label": "PF2E.BattleForm.Attack.Mandibles",
+                "attackModifier": 10,
+                "damage": {
+                  "base": {
+                    "damageType": "piercing",
+                    "dice": 0,
+                    "die": "d4",
+                    "modifier": 2
+                  }
+                },
+                "traits": [
+                  "poison"
+                ]
+              },
+              {
+                "key": "DamageDice",
+                "selector": "mandibles-damage",
+                "damageType": "poison",
+                "diceNumber": 1,
+                "dieSize": "d6"
+              }
+            ],
+            "speeds": {
+              "land": 10,
+              "climb": 10
+            },
+            "replacesStrikes": "all"
+          },
+          {
+            "slug": "toad",
+            "name": "Toad Form",
+            "rules": [
+              {
+                "key": "Sense",
+                "selector": "scent",
+                "acuity": "imprecise",
+                "range": 30
+              },
+              {
+                "key": "Strike",
+                "slug": "jaws",
+                "label": "PF2E.BattleForm.Attack.Jaws",
+                "attackModifier": 10,
+                "damage": {
+                  "base": {
+                    "damageType": "bludgeoning",
+                    "dice": 0,
+                    "die": "d4",
+                    "modifier": 2
+                  }
+                }
+              }
+            ],
+            "speeds": {
+              "land": 5
+            },
+            "replacesStrikes": "all"
+          },
+          {
+            "slug": "wolf",
+            "name": "Wolf Form",
+            "rules": [
+              {
+                "key": "CreatureSize",
+                "value": "med"
+              },
+              {
+                "key": "Sense",
+                "selector": "scent",
+                "acuity": "imprecise",
+                "range": 30
+              },
+              {
+                "key": "Strike",
+                "slug": "jaws",
+                "label": "PF2E.BattleForm.Attack.Jaws",
+                "attackModifier": 10,
+                "damage": {
+                  "base": {
+                    "damageType": "piercing",
+                    "dice": 2,
+                    "die": "d6",
+                    "modifier": 0
+                  }
+                }
+              },
+              {
+                "key": "Note",
+                "selector": "jaws-damage",
+                "title": "PF2E.AttackEffectKnockdown",
+                "text": "PF2E.NPC.Abilities.Glossary.Knockdown",
+                "visibility": "owner"
+              }
+            ],
+            "speeds": {
+              "land": 40,
+              "climb": 10
+            },
+            "replacesStrikes": "all"
+          }
+        ]
+      }
+    ],
+    "limitations": [
+      "Each form replaces all of the creature's own Strikes (its claw) with the form's; the creature's other abilities are unchanged",
+      "Knockdown on the Wolf form's jaws is a note on the damage roll (the Knockdown ability itself is the creature's own action or the system's glossary text); nothing knocks the target prone automatically",
+      "The form's Speeds are worked out once, when the form is taken, from the creature's Speeds at that moment; a later Speed change is not re-applied",
+      "Echolocation is set as a precise sense, as the pf2e system gives it to other bats (the text gives no acuity)",
+      "The form lasts until the creature takes another form, Dismisses it or combat ends"
+    ],
+    "summary": "Change Shape: take the Bat, Centipede, Toad or Wolf form (Barrow Quasit): the form's senses, Speeds and Strikes replace the creature's own; Dismiss to return",
+    "reviewer": "Read from pf2e 8.7.2 pfs-season-2-bestiary/2-15/barrow-quasit.json (Change Shape, 1 action; the item has no rules). Same forms and Speeds as the Quasit; attack +10 (MAP +10/+6/+2 with agile, +10/+5/+0 without); Bat: fangs (agile) 1d8 piercing, wing (agile) 1d6 bludgeoning. Centipede: mandibles (poison) 2 piercing + 1d6 poison. Toad: jaws 2 bludgeoning. Wolf: jaws 2d6 piercing plus Knockdown. Fangs agile and wing agile per the text's MAP; jaws and mandibles not agile.",
+    "fixture": {
+      "name": "Change Shape",
+      "cost": 1,
+      "descriptionHash": "00e86a6d263432"
+    }
   }
 ]
