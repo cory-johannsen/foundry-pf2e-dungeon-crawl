@@ -79,11 +79,37 @@ describe("sequenceRequirementsHold", () => {
     expect(sequenceRequirementsHold({ requires: undefined, lastAction: null, target })).toBe(true);
     expect(sequenceRequirementsHold({ requires: [], lastAction: null, target })).toBe(true);
   });
-  it("lastActionDealtDamage with target same compares to the chosen target", () => {
+  it("lastActionDealtDamage with target same reads the event log's last event (#1855)", () => {
     const requires = [{ type: "lastActionDealtDamage", target: "same" }];
-    expect(sequenceRequirementsHold({ requires, lastAction: last, target })).toBe(true);
-    expect(sequenceRequirementsHold({ requires, lastAction: last, target: { id: "goblin" } })).toBe(false);
-    expect(sequenceRequirementsHold({ requires, lastAction: null, target })).toBe(false);
+    const strikeEvent = { kind: "strike", name: "fist", targetIds: ["orc"], damagedIds: ["orc"] };
+    expect(sequenceRequirementsHold({ requires, lastEvent: strikeEvent, target })).toBe(true);
+    expect(sequenceRequirementsHold({ requires, lastEvent: strikeEvent, target: { id: "goblin" } })).toBe(false);
+    expect(sequenceRequirementsHold({ requires, lastEvent: null, target })).toBe(false);
+  });
+  it("any damaging action counts: a spell or ability that damaged the target holds (#1855)", () => {
+    const requires = [{ type: "lastActionDealtDamage", target: "same" }];
+    expect(sequenceRequirementsHold({ requires, lastEvent: { kind: "cast", targetIds: ["orc"], damagedIds: ["orc"] }, target })).toBe(true);
+    expect(sequenceRequirementsHold({ requires, lastEvent: { kind: "ability", targetIds: ["orc", "imp"], damagedIds: ["imp", "orc"] }, target })).toBe(true);
+  });
+  it("a miss, a heal, a non-damaging cast or damage to someone else does not (#1855)", () => {
+    const requires = [{ type: "lastActionDealtDamage", target: "same" }];
+    expect(sequenceRequirementsHold({ requires, lastEvent: { kind: "strike", targetIds: ["orc"], damagedIds: [] }, target })).toBe(false);
+    expect(sequenceRequirementsHold({ requires, lastEvent: { kind: "cast", targetIds: ["orc"], damagedIds: [] }, target })).toBe(false);
+    expect(sequenceRequirementsHold({ requires, lastEvent: { kind: "cast", targetIds: ["orc"], damagedIds: ["goblin"] }, target })).toBe(false);
+  });
+  it("fails closed on a missing or malformed event, and ignores the Strike-only lastAction record (#1855)", () => {
+    const requires = [{ type: "lastActionDealtDamage", target: "same" }];
+    expect(sequenceRequirementsHold({ requires, target })).toBe(false);
+    expect(sequenceRequirementsHold({ requires, lastEvent: undefined, target })).toBe(false);
+    expect(sequenceRequirementsHold({ requires, lastEvent: {}, target })).toBe(false);
+    expect(sequenceRequirementsHold({ requires, lastEvent: { damagedIds: "orc" }, target })).toBe(false);
+    expect(sequenceRequirementsHold({ requires, lastEvent: { damagedIds: [null] }, target })).toBe(false);
+    expect(sequenceRequirementsHold({ requires, lastEvent: "boom", target })).toBe(false);
+    expect(sequenceRequirementsHold({ requires, lastAction: last, target })).toBe(false);
+    expect(sequenceRequirementsHold({ requires, lastEvent: { damagedIds: ["orc"] }, target: null })).toBe(false);
+  });
+  it("lastActionWasStrike still reads the lastAction record", () => {
+    expect(sequenceRequirementsHold({ requires: [{ type: "lastActionWasStrike" }], lastAction: last, target })).toBe(true);
   });
   it("a weapon requirement is only as good as the caller's weapon check; unknown text is not offered", () => {
     const requires = [{ type: "weapon", melee: true }];

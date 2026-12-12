@@ -1,6 +1,6 @@
 # Imprison Foe Full Mechanics Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Imprison Foe follows its text: any damaging action counts as the last action, an imprisoned creature's turns are skipped with the end-of-turn Will save run for it, and it returns to its space (or the nearest free one).
 
@@ -48,11 +48,11 @@
 **Interfaces:**
 - Produces: `sequenceRequirementsHold({ requires, lastAction, lastEvent, target, weaponMatches })` where `lastActionDealtDamage` with `target: "same"` is true iff `lastEvent.damagedIds` includes `target.id`; the marker flag shape `{ restoreHidden, tokenUuid, dc, imprisonerId, space: { x, y } }`.
 
-- [ ] **Step 1: Write failing tests:** a cast event with `damagedIds [target]` holds; an event that damaged someone else, a non-damaging event (empty `damagedIds`), an undefined/empty log and a malformed event do not (fail closed); the existing Strike cases still hold through the same requirement; the marker created for a failed Imprison Foe save carries `dc`, `imprisonerId` and the token's `space`; the entry's `verifiedText` includes the new sentences and a changed text disables the entry.
-- [ ] **Step 2: Run** `npx vitest run tests/feat-action-sequence-approximate.test.mjs tests/feat-action-overrides.test.mjs tests/dungeon-combat-targeted-feat-sequence.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** as listed.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/archetype-mythic-audit.test.mjs`. Expected: PASS after the audit fixtures are regenerated (`UPDATE_*` env vars named in those tests).
-- [ ] **Step 5: Commit** `#1855: Imprison Foe reads the event log and stores its save`.
+- [x] **Step 1: Write failing tests:** a cast event with `damagedIds [target]` holds; an event that damaged someone else, a non-damaging event (empty `damagedIds`), an undefined/empty log and a malformed event do not (fail closed); the existing Strike cases still hold through the same requirement; the marker created for a failed Imprison Foe save carries `dc`, `imprisonerId` and the token's `space`; the entry's `verifiedText` includes the new sentences and a changed text disables the entry.
+- [x] **Step 2: Run** `npx vitest run tests/feat-action-sequence-approximate.test.mjs tests/feat-action-overrides.test.mjs tests/dungeon-combat-targeted-feat-sequence.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** as listed.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/archetype-mythic-audit.test.mjs`. Expected: PASS after the audit fixtures are regenerated (`UPDATE_*` env vars named in those tests).
+- [x] **Step 5: Commit** `#1855: Imprison Foe reads the event log and stores its save`.
 
 ### Task 2: The skipped turn and the end-of-turn save
 

@@ -81,7 +81,7 @@ function mythic(actor, value = 3) {
   });
 }
 
-function setup({ item, strikes = [strike()], foe = opponent("opp", 8), speed = 40, points = null, classDC = null, spellDCs = [], lastAction = null, actionsRemaining = 3, picks }) {
+function setup({ item, strikes = [strike()], foe = opponent("opp", 8), speed = 40, points = null, classDC = null, spellDCs = [], lastEvent = null, actionsRemaining = 3, picks }) {
   const attacker = makeCombatant({ id: "atk", gx: 0, gy: 1, disposition: -1, type: "character", feat: [item], actions: strikes, speed });
   attacker.actor.level = 14;
   attacker.actor.getActiveTokens = () => [{}];
@@ -91,11 +91,12 @@ function setup({ item, strikes = [strike()], foe = opponent("opp", 8), speed = 4
   const combat = makeCombat(attacker, [foe], { actionsRemaining, picks: picks ?? [{ type: "feat", slug: item.slug, targetId: foe.id, rationale: "r" }] });
   combat.turns = [attacker, foe];
   for (const c of [attacker, foe]) c.parent = combat;
-  if (lastAction) turnState(combat).lastAction = lastAction;
+  if (lastEvent) combat.setFlag(MODULE_ID, "creatureEvents", { atk: { current: [lastEvent], previous: [], heldHpAtTurnEnd: {} } });
   return { attacker, foe, combat, item };
 }
 
-const damaged = (targetId) => ({ type: "strike", index: 0, strike: { limb: "fist", targetId, hit: true, degree: "success", dealtDamage: true, damageTypes: ["slashing"] } });
+// #1855: the requirement reads the event log's last event (any damaging action), not the Strike-only record.
+const damaged = (targetId) => ({ round: 1, index: 0, worldTime: 0, kind: "cast", name: "Fireball", targetIds: [targetId], damagedIds: [targetId] });
 
 beforeEach(() => {
   installGlobals();
@@ -153,7 +154,7 @@ describe("sequence vocabulary (#1118)", () => {
 
   it("offers Imprison Foe only against the creature the last action damaged, with the resolved DC named", () => {
     const actor = vocabActor({ feats: [imprisonItem()], points: { value: 3, max: 3 }, classDC: 36, spellDCs: [41] });
-    const entries = computeTargetedActionVocabularyEntries(actor, [foeAt("hurt", 2), foeAt("other", 3)], state({ lastAction: damaged("hurt") }));
+    const entries = computeTargetedActionVocabularyEntries(actor, [foeAt("hurt", 2), foeAt("other", 3)], state(), 5, { lastEvent: damaged("hurt") });
     expect(entries.map((e) => e.targetId)).toEqual(["hurt"]);
     expect(entries[0].effectSummary).toContain("1 Mythic Point");
     expect(entries[0].effectSummary).toContain("Will DC 41 hurt");
@@ -164,11 +165,23 @@ describe("sequence vocabulary (#1118)", () => {
     const foes = [foeAt("hurt", 2)];
     const base = { feats: [imprisonItem()], points: { value: 3, max: 3 }, classDC: 36 };
     expect(computeTargetedActionVocabularyEntries(vocabActor(base), foes, state())).toEqual([]);
-    expect(computeTargetedActionVocabularyEntries(vocabActor(base), foes, state({ lastAction: damaged("someone-else") }))).toEqual([]);
-    expect(computeTargetedActionVocabularyEntries(vocabActor({ ...base, classDC: null }), foes, state({ lastAction: damaged("hurt") }))).toEqual([]);
-    expect(computeTargetedActionVocabularyEntries(vocabActor({ ...base, points: { value: 0, max: 3 } }), foes, state({ lastAction: damaged("hurt") }))).toEqual([]);
-    expect(computeTargetedActionVocabularyEntries(vocabActor({ ...base, points: null }), foes, state({ lastAction: damaged("hurt") }))).toEqual([]);
-    expect(computeTargetedActionVocabularyEntries(vocabActor(base), foes, state({ lastAction: damaged("hurt") })).length).toBe(1);
+    expect(computeTargetedActionVocabularyEntries(vocabActor(base), foes, state(), 5, { lastEvent: damaged("someone-else") })).toEqual([]);
+    expect(computeTargetedActionVocabularyEntries(vocabActor({ ...base, classDC: null }), foes, state(), 5, { lastEvent: damaged("hurt") })).toEqual([]);
+    expect(computeTargetedActionVocabularyEntries(vocabActor({ ...base, points: { value: 0, max: 3 } }), foes, state(), 5, { lastEvent: damaged("hurt") })).toEqual([]);
+    expect(computeTargetedActionVocabularyEntries(vocabActor({ ...base, points: null }), foes, state(), 5, { lastEvent: damaged("hurt") })).toEqual([]);
+    expect(computeTargetedActionVocabularyEntries(vocabActor(base), foes, state(), 5, { lastEvent: damaged("hurt") }).length).toBe(1);
+  });
+
+  it("offers Imprison Foe after a damaging spell and drops it after a Strike that missed or a non-damaging cast (#1855)", () => {
+    const actor = vocabActor({ feats: [imprisonItem()], points: { value: 3, max: 3 }, classDC: 36 });
+    const foes = [foeAt("hurt", 2)];
+    const ev = (over) => ({ ...damaged("hurt"), ...over });
+    expect(computeTargetedActionVocabularyEntries(actor, foes, state(), 5, { lastEvent: ev({ kind: "cast" }) }).length).toBe(1);
+    expect(computeTargetedActionVocabularyEntries(actor, foes, state(), 5, { lastEvent: ev({ kind: "strike", damagedIds: [] }) })).toEqual([]);
+    expect(computeTargetedActionVocabularyEntries(actor, foes, state(), 5, { lastEvent: ev({ kind: "cast", damagedIds: [] }) })).toEqual([]);
+    // the Strike-only record no longer satisfies the requirement
+    const strikeRecord = { type: "strike", index: 0, strike: { limb: "fist", targetId: "hurt", hit: true, degree: "success", dealtDamage: true, damageTypes: [] } };
+    expect(computeTargetedActionVocabularyEntries(actor, foes, state({ lastAction: strikeRecord }))).toEqual([]);
   });
 
   it("existing shapes are unaffected: no override means the plain parser still decides", () => {
@@ -235,7 +248,7 @@ describe("applyAgentDecision sequence: Scout's Charge (#1118)", () => {
 });
 
 describe("applyAgentDecision sequence: Imprison Foe (#1118)", () => {
-  const imprisonPick = (foe) => ({ item: imprisonItem(), foe, points: 3, classDC: 36, spellDCs: [41], lastAction: damaged(foe.id), actionsRemaining: 3 });
+  const imprisonPick = (foe) => ({ item: imprisonItem(), foe, points: 3, classDC: 36, spellDCs: [41], lastEvent: damaged(foe.id), actionsRemaining: 3 });
   const run = async (opts) => {
     const s = setup(imprisonPick(opts?.foe ?? opponent("opp", 1, opts)));
     await applyAgentDecision(s.combat, "atk", "feat:if1:opp", "r");
@@ -270,7 +283,7 @@ describe("applyAgentDecision sequence: Imprison Foe (#1118)", () => {
 
   it("a requirement that stopped holding (the record was cleared) aborts before spending", async () => {
     const foe = opponent("opp", 1);
-    const s = setup({ ...imprisonPick(foe), lastAction: null });
+    const s = setup({ ...imprisonPick(foe), lastEvent: null });
     await applyAgentDecision(s.combat, "atk", "feat:if1:opp", "r");
     expect(s.attacker.actor.system.resources.mythicPoints.value).toBe(3);
     expect(turnState(s.combat).actionsRemaining).toBe(3);

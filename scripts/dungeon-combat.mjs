@@ -11092,7 +11092,7 @@ function sequenceWeaponMatches(actor, predicate) {
  * with `rangeFeet`, within it), after the sequence's own gates: every strike
  * step needs an allowed ready Strike, the DC must resolve, a Mythic spend must
  * be affordable and the `requires` must hold for that target. */
-function sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState, gridDistanceFt) {
+function sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState, gridDistanceFt, lastEvent = null) {
   const { params } = descriptor;
   const dc = params.dc !== undefined ? resolveFeatDC(actor, params.dc) : null;
   if (params.dc !== undefined && dc === null) return [];
@@ -11111,7 +11111,7 @@ function sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState
     } else if (first.kind !== "stride" && first.rangeFeet !== undefined && !(o.distanceFeet <= first.rangeFeet)) {
       continue;
     }
-    if (!sequenceRequirementsHold({ requires: params.requires, lastAction: turnState?.lastAction ?? null, target: o, weaponMatches: (p) => sequenceWeaponMatches(actor, p) })) continue;
+    if (!sequenceRequirementsHold({ requires: params.requires, lastAction: turnState?.lastAction ?? null, lastEvent, target: o, weaponMatches: (p) => sequenceWeaponMatches(actor, p) })) continue;
     entries.push({
       itemId: item.id,
       slug: item.slug,
@@ -11139,7 +11139,7 @@ function sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState
  * distanceFeet, tokenUuid, actor}` (stealth matrix already applied).
  * Returns plain `{itemId, slug, name, cost, targetId, traits, attack,
  * effectSummary}` entries for buildFeatVocabulary. */
-export function computeTargetedActionVocabularyEntries(actor, opponents, turnState, gridDistanceFt = 5, { assumeAura = false } = {}) {
+export function computeTargetedActionVocabularyEntries(actor, opponents, turnState, gridDistanceFt = 5, { assumeAura = false, lastEvent = null } = {}) {
   if (actor?.type !== "character") return [];
   const entries = [];
   const items = [...(actor.itemTypes?.action ?? []), ...(actor.itemTypes?.feat ?? [])];
@@ -11155,7 +11155,7 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
       if (descriptor.requires && !kineticImpulseRequirementsHold(actor, descriptor, { assumeAura })) continue;
       if (descriptor.shape === "spellshape") continue; // #1120: offered by computeSpellshapeEntries
       if (descriptor.shape === "sequence") {
-        entries.push(...sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState, gridDistanceFt));
+        entries.push(...sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState, gridDistanceFt, lastEvent));
         continue;
       }
       const marked = descriptor.shape === "targetEffect" ? targetEffectMarkedTokens(actor, item) : [];
@@ -15013,6 +15013,7 @@ async function buildPendingAgentTurn(combat, timer) {
         featTargetOpponents,
         turnState,
         gridDistanceFt,
+        { lastEvent: getCreatureLog(combat, combatant.id).current.at(-1) ?? null },
       ),
     ),
     // #1120: allowlisted spellshape feats (set the pending record).
@@ -27565,7 +27566,7 @@ function sequenceApproximateDeps(combatant, item) {
   const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
   return {
     label: item.name,
-    createMarker: async ({ target, durationSeconds, restoreHidden }) => {
+    createMarker: async ({ target, durationSeconds, restoreHidden, extras = null }) => {
       const [created] =
         (await target.actor.createEmbeddedDocuments("Item", [
           {
@@ -27580,7 +27581,7 @@ function sequenceApproximateDeps(combatant, item) {
               rules: [],
               tokenIcon: { show: true },
             },
-            flags: { [MODULE_ID]: { agentSelfEffect: true, [REMOVED_FROM_PLAY_FLAG]: { restoreHidden, tokenUuid: target.token?.uuid ?? null } } },
+            flags: { [MODULE_ID]: { agentSelfEffect: true, [REMOVED_FROM_PLAY_FLAG]: { restoreHidden, tokenUuid: target.token?.uuid ?? null, ...(extras ?? {}) } } },
           },
         ])) ?? [];
       if (!created) throw new Error("the marker effect was not created");
@@ -27632,6 +27633,7 @@ async function executeSequenceFeat(combat, combatant, item, descriptor, target) 
       sequenceRequirementsHold({
         requires: params.requires,
         lastAction: getAgentTurnState(combat, combatant.id).lastAction,
+        lastEvent: getCreatureLog(combat, combatant.id).current.at(-1) ?? null,
         target,
         weaponMatches: (p) => sequenceWeaponMatches(actor, p),
       }),

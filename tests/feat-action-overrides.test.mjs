@@ -130,6 +130,36 @@ describe("the shipped entries run end to end (mocked deps)", () => {
     expect(save.degrees.criticalFailure.approximate.some((a) => a.kind === "gmNote" && /stunned for the first round/.test(a.text))).toBe(true);
   });
 
+  it("Imprison Foe: the shipped pin includes the end-of-turn save and the return sentences verbatim (#1855)", () => {
+    const pins = SHIPPED.get("imprison-foe").verifiedText;
+    expect(pins).toContain("At the end of each of its turns, it can attempt a new Will save to reduce the remaining duration it is imprisoned by 1 round or end it entirely on a critical success.");
+    expect(pins).toContain("When the duration ends, the target returns to the space it occupied when it was imprisoned, or to the nearest space if the original is now filled.");
+    // and they are really in the compendium text, so the entry stays enabled
+    FEAT_ACTION_OVERRIDES.clear();
+    for (const [slug, entry] of SHIPPED) FEAT_ACTION_OVERRIDES.set(slug, entry);
+    expect(findFeatActionOverride(itemOf("imprison-foe"))).toBe(SHIPPED.get("imprison-foe"));
+  });
+
+  it("Imprison Foe: a changed end-of-turn sentence disables the entry (#1855)", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const item = itemOf("imprison-foe");
+    item.system.description.value = item.system.description.value.replace("At the end of each of its turns", "At the start of each of its turns");
+    FEAT_ACTION_OVERRIDES.clear();
+    for (const [slug, entry] of SHIPPED) FEAT_ACTION_OVERRIDES.set(slug, entry);
+    expect(findFeatActionOverride(item)).toBeNull();
+    warn.mockRestore();
+  });
+
+  it("Imprison Foe: the failure and critical failure removeFromPlay carry the stored Will save (#1855)", () => {
+    const { degrees } = SHIPPED.get("imprison-foe").params.steps[0];
+    for (const d of ["failure", "criticalFailure"]) {
+      expect(degrees[d].approximate.find((a) => a.kind === "removeFromPlay").save).toEqual({ dc: "stored", turnSave: "will" });
+    }
+    const note = degrees.criticalFailure.approximate.find((a) => a.kind === "gmNote").text;
+    expect(note).toMatch(/stun/i);
+    expect(note).toMatch(/no effect|no-op|skipped/i);
+  });
+
   it("Imprison Foe: needs a Mythic Point and a damaging last action", async () => {
     const deps = mkDeps({ canSpendMythic: vi.fn(() => false) });
     expect((await go("imprison-foe", deps)).performed).toBe(false);
