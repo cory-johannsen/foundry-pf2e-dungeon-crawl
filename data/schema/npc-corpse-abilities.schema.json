@@ -39,7 +39,7 @@
           "properties": {
             "kind": { "const": "tempHp" },
             "amount": { "type": "integer", "minimum": 1 },
-            "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\." },
+            "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$" },
             "durationSeconds": { "type": "integer", "minimum": 1 }
           }
         },
@@ -47,7 +47,7 @@
           "type": "object", "required": ["kind", "effectUuid"], "additionalProperties": false,
           "properties": {
             "kind": { "const": "selfEffect" },
-            "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\." }
+            "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$" }
           }
         },
         {

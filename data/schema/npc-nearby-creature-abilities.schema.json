@@ -97,7 +97,7 @@
           "properties": { "amount": { "$ref": "#/definitions/posInt" }, "max": { "$ref": "#/definitions/posInt" } }
         },
         "rider": { "$ref": "#/definitions/rider" },
-        "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$" },
+        "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$" },
         "tempHp": { "$ref": "#/definitions/posInt" },
         "tempHpFromEffect": { "type": "boolean" },
         "gmNote": { "type": "string", "minLength": 1 },

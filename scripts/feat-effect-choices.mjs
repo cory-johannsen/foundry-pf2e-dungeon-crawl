@@ -15,8 +15,14 @@
  */
 
 /** The real uuid of Come and Get Me's GrantItem -- the only GrantItem this
- * module lets through (spec: "only Off-Guard is audited here"). */
+ * module lets through (spec: "only Off-Guard is audited here").  #2088: the
+ * raw pf2e 8.7.2 source writes it name-style (pinned by
+ * tests/compendium-uuid-resolve.test.mjs) but the compiled pack a live world
+ * serves can carry the document-id form, so both are accepted.  It is only
+ * compared with `rule.uuid`, never handed to fromUuid. */
 export const OFF_GUARD_UUID = "Compendium.pf2e.conditionitems.Item.Off-Guard";
+export const OFF_GUARD_UUID_BY_ID = "Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg";
+export const isOffGuardUuid = (uuid) => uuid === OFF_GUARD_UUID || uuid === OFF_GUARD_UUID_BY_ID;
 
 /**
  * The self-effect feats (by ACTION item slug) this module applies with a
@@ -179,7 +185,7 @@ export function isUnsafeChoiceEffect(rules, duration, { allowDays = false } = {}
   if (duration?.unit === "days" && !allowDays) return true;
   return rules.some((r) => {
     if (r?.key === "ChoiceSet") return !isInterpretableChoiceSet(r);
-    if (r?.key === "GrantItem") return r.uuid !== OFF_GUARD_UUID;
+    if (r?.key === "GrantItem") return !isOffGuardUuid(r.uuid);
     return false;
   });
 }

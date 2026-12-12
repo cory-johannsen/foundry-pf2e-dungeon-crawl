@@ -19,7 +19,7 @@ const rushed = {
 const revert = {
   key: "revert|ugothol", name: "Revert Form", source: "x", cost: 0, requirements: ["inForm"], limitations: [], reviewer: "r",
   summary: "Revert Form: resume true form, +2 status until next turn",
-  steps: [{ op: "leaveForm" }, { op: "grantLinkedEffect", uuid: "Compendium.pf2e.bestiary-effects.Item.Effect: Revert Form" }],
+  steps: [{ op: "leaveForm" }, { op: "grantLinkedEffect", uuid: "Compendium.pf2e.bestiary-effects.Item.SA5f54t1dVah5fJm" }],
   fixture: fixture("Revert Form", 0, REVERT_HTML),
 };
 const dust = {
@@ -188,7 +188,7 @@ describe("prose form execution (#1077)", () => {
     const done = await executeNpcProseCandidate(s.combat, s.combatant, { itemId: "r1", entryKey: revert.key, mode: "on" }, s.deps);
     expect(done.performed).toBe(true);
     expect(currentForm(s.actor)).toBeNull();
-    expect(s.deps.createLinkedEffect).toHaveBeenCalledWith(s.combatant, revertItem, "Compendium.pf2e.bestiary-effects.Item.Effect: Revert Form");
+    expect(s.deps.createLinkedEffect).toHaveBeenCalledWith(s.combatant, revertItem, "Compendium.pf2e.bestiary-effects.Item.SA5f54t1dVah5fJm");
   });
 
   it("assuming a second form removes the first effect and never stacks two", async () => {

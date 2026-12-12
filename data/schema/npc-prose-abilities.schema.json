@@ -292,7 +292,7 @@
               "properties": {
                 "uuid": {
                   "type": "string",
-                  "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$"
+                  "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$"
                 },
                 "who": {
                   "enum": [
@@ -339,7 +339,7 @@
             },
             "uuid": {
               "type": "string",
-              "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$"
+              "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$"
             },
             "replaceExisting": {
               "type": "boolean"
@@ -804,7 +804,7 @@
             },
             "uuid": {
               "type": "string",
-              "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$"
+              "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$"
             }
           }
         },
@@ -869,7 +869,7 @@
               "properties": {
                 "uuid": {
                   "type": "string",
-                  "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$"
+                  "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$"
                 },
                 "who": {
                   "enum": [

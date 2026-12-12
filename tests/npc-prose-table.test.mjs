@@ -147,7 +147,7 @@ describe("transform ops and form requirements (#1077)", () => {
   const dustForm = { op: "assumeForm", slug: "dust-form", name: "Dust Form", rules: [{ key: "BaseSpeed", selector: "fly", value: 40 }, { key: "CreatureSize", value: "tiny" }], dismissCost: 1, restricts: ["melee-attack", "ranged-attack"] };
 
   it("accepts assumeForm (base clone and inline rules), leaveForm and grantLinkedEffect under both validators", () => {
-    const entry = withSteps([baseForm, dustForm, { op: "leaveForm" }, { op: "grantLinkedEffect", uuid: "Compendium.pf2e.bestiary-effects.Item.Effect: Revert Form" }], ["inForm"]);
+    const entry = withSteps([baseForm, dustForm, { op: "leaveForm" }, { op: "grantLinkedEffect", uuid: "Compendium.pf2e.bestiary-effects.Item.SA5f54t1dVah5fJm" }], ["inForm"]);
     const r = both(entry);
     expect(r.hand).toEqual([]);
     expect(r.schema, JSON.stringify(ajvValidate.errors)).toBe(true);

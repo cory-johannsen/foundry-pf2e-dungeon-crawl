@@ -17,7 +17,7 @@ const ajvValidate = new Ajv({ allErrors: true, strict: false }).compile(schema);
 
 const real = slice.abilities["Grasping Tendrils"][0];
 const KEY = "grasping-tendrils|busoborn-akata";
-const EFFECT_UUID = "Compendium.pf2e.bestiary-effects.Item.Effect: Grasping Tendrils";
+const EFFECT_UUID = "Compendium.pf2e.bestiary-effects.Item.ddfrT7Q9Qe2IzKRB";
 const entry = table.find((e) => e.key === KEY);
 const plain = (html) => html.replace(/<[^>]+>/g, " ").replace(/@Template\[[^\]]*\]/g, "TEMPLATE").replace(/\s+/g, " ");
 
@@ -37,7 +37,8 @@ describe("the real item and its entry (8.7.2)", () => {
       { key: "RollOption", option: "grasping-tendrils", predicate: ["self:effect:grasping-tendrils"], toggleable: true },
       { key: "FlatModifier", predicate: ["grasping-tendrils"], selector: "strike-attack-roll", type: "circumstance", value: 2 },
     ]);
-    expect(real.item.system.selfEffect.uuid).toBe(EFFECT_UUID);
+    // #2088: the raw pf2e item names its effect; the shipped entry must use the effect's _id.
+    expect(real.item.system.selfEffect.uuid).toBe("Compendium.pf2e.bestiary-effects.Item.Effect: Grasping Tendrils");
     expect(Object.values(slice.effects)[0].rules).toEqual([]);
   });
   it("the entry matches the real item by name and hash; a one-word change or another name does not", () => {
@@ -178,7 +179,7 @@ describe("executing Grasping Tendrils", () => {
     expect(inCone(w.opponents[0])).toBe(true); // 2 squares east
     expect(inCone(w.opponents[1])).toBe(true);
     expect(inCone(w.opponents[2])).toBe(false); // behind
-    expect(w.effects.map((e) => e.name)).toEqual(["Effect: Grasping Tendrils"]);
+    expect(w.effects.map((e) => e.name)).toEqual(["ddfrT7Q9Qe2IzKRB"]);
   });
 
   it("a second use leaves one zone and one effect", async () => {

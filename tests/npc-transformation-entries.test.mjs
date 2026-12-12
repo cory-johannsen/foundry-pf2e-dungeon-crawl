@@ -51,7 +51,7 @@ describe("transformation entries (#1077)", () => {
     const e = byKey("revert-form|ugothol");
     expect(e.cost).toBe(0);
     expect(e.requirements).toEqual(["inForm"]);
-    expect(e.steps).toEqual([{ op: "leaveForm" }, { op: "grantLinkedEffect", uuid: "Compendium.pf2e.bestiary-effects.Item.Effect: Revert Form" }]);
+    expect(e.steps).toEqual([{ op: "leaveForm" }, { op: "grantLinkedEffect", uuid: "Compendium.pf2e.bestiary-effects.Item.SA5f54t1dVah5fJm" }]);
   });
 
   it("Crystalline Dust Form: fly 40, tiny, no Strikes, Dismiss for an action, no duration", () => {

@@ -17,7 +17,7 @@
       "required": ["uuid", "to"],
       "additionalProperties": false,
       "properties": {
-        "uuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$" },
+        "uuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$" },
         "to": { "enum": ["target", "alliesInEmanation", "enemiesInEmanation", "self"] },
         "on": { "$ref": "#/definitions/degrees" },
         "choose": { "type": "object", "minProperties": 1, "additionalProperties": { "type": ["number", "string"] } }

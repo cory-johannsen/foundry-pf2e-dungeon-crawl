@@ -10,7 +10,7 @@
     "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
   },
   "definitions": {
-    "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9][A-Za-z0-9 :._'-]*$" },
+    "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$" },
     "requirement": {
       "type": "object",
       "required": ["type"],
