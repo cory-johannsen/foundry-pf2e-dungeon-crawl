@@ -257,6 +257,26 @@ describe("usedAbilityRecently (#1688)", () => {
     const bare = { round: 1, index: 0, kind: "ability", name: "Rend", targetIds: [], damagedIds: [] };
     expect(usedAbilityRecently(logOf(bare), { name: "Rend", window: "minute" }, at(1))).toBe(false);
   });
+  // #1864: Punishing Momentum's requirement names Powerful Dive, which logs as a Strike or move, not an ability.
+  it("an optional kind names another event kind, or any (default stays ability)", () => {
+    const dive = (type) => buildEvent({ type, kind: type === "npcMove" ? "strike" : undefined, itemId: "x" }, { performed: true }, meta({ name: "Powerful Dive", strikeRecords: [strike("claw", "success")] }));
+    const struck = logOf(dive("npcMove"));
+    expect(struck.current[0].kind).toBe("strike");
+    const p = { name: "Powerful Dive", window: "turn" };
+    expect(usedAbilityRecently(struck, p, at(1))).toBe(false);
+    expect(usedAbilityRecently(struck, { ...p, kind: "strike" }, at(1))).toBe(true);
+    expect(usedAbilityRecently(struck, { ...p, kind: "move" }, at(1))).toBe(false);
+    expect(usedAbilityRecently(struck, { ...p, kind: "any" }, at(1))).toBe(true);
+    expect(usedAbilityRecently(rollTurn(struck), { ...p, kind: "any" }, at(1))).toBe(false);
+    expect(usedAbilityRecently(logOf(ability("Rend", 0)), { name: "Rend", window: "turn", kind: "any" }, at(1))).toBe(true);
+    expect(usedAbilityRecently(logOf(ability("Rend", 0)), { name: "Rend", window: "turn" }, at(1))).toBe(true);
+  });
+  it("predicateProblems accepts kind any or an event kind and rejects others", () => {
+    const base = { type: "usedAbilityRecently", name: "Powerful Dive", window: "turn" };
+    for (const kind of ["any", "strike", "move", "ability"]) expect(predicateProblems({ ...base, kind })).toEqual([]);
+    expect(predicateProblems({ ...base, kind: "bogus" })).not.toEqual([]);
+    expect(predicateProblems(base)).toEqual([]);
+  });
   it("only ability entries of that name count", () => {
     const log = logOf(strikeEvent([strike("rend", "success")]), ability("Other", 0));
     expect(usedAbilityRecently(log, { name: "Rend", window: "turn" }, at(1))).toBe(false);

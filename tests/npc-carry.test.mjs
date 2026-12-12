@@ -54,7 +54,7 @@ describe("data/npc-carry-abilities.json (#1385)", () => {
 
   it("excluded abilities (damage, impale, saves, armies) have no entry", () => {
     const names = new Set(TABLE.map((e) => e.name));
-    for (const n of ["Aquatic Feast", "Punishing Momentum", "Electrifying Pierce", "Lift and Drop", "Diabolic Impalement"]) expect(names.has(n), n).toBe(false);
+    for (const n of ["Aquatic Feast", "Electrifying Pierce", "Lift and Drop", "Diabolic Impalement"]) expect(names.has(n), n).toBe(false);
     expect(fixture.excluded.map((x) => x.name)).not.toContain("Rough Rampage");
   });
 
@@ -472,5 +472,101 @@ describe("the impale rows (#1863)", () => {
     tail2.impale.immuneAtSizeOrLarger = "large";
     tail2.kind = "action";
     expect(validateCarryTable({ version: 1, entries: [tail2] }).problems.join()).toContain("impale.trigger");
+  });
+});
+
+describe("requires, dropAtEnd, strikeOption and pathDamage rows (#1864)", () => {
+  const hashOf = (f) => descriptionHash(f.item.system.description.value);
+  const momentum = () => TABLE.filter((e) => e.name === "Punishing Momentum");
+  const wall = () => TABLE.find((e) => e.name === "Shoving Shield Wall");
+  const POWERFUL_DIVE = { type: "usedAbilityRecently", name: "Powerful Dive", window: "turn", kind: "any" };
+  const PATH = { formula: "5d6", type: "bludgeoning", save: "fortitude", dc: 25, carryOnFailure: true };
+  const withRow = (row) => ({ ...raw, entries: [...raw.entries, { ...structuredClone(row), name: "Test Row" }] });
+  const rejects = (row, field) => {
+    const { entries, problems: probs } = validateCarryTable(withRow(row));
+    expect(probs, JSON.stringify(row)).toHaveLength(1);
+    expect(probs[0]).toContain(field);
+    expect(entries).toHaveLength(TABLE.length);
+  };
+
+  it("moves Punishing Momentum from excluded to fixture entries; each real text has its own pinned row", () => {
+    expect(fixture.excluded.map((x) => x.name)).not.toContain("Punishing Momentum");
+    const fixtures = fixture.entries.filter((f) => f.name === "Punishing Momentum");
+    expect(fixtures.length).toBeGreaterThanOrEqual(3);
+    const heldBy = fixtures.flatMap((f) => f.actors);
+    for (const n of ["Bloom Wyvern", "Minognos-Ushad", "Bloodwing"]) expect(heldBy, n).toContain(n);
+    for (const f of fixtures) {
+      expect(momentum().filter((e) => e.descriptionHash === hashOf(f)), f.actors[0]).toHaveLength(1);
+    }
+    expect(momentum()).toHaveLength(fixtures.length);
+  });
+
+  it("every Punishing Momentum row is a half-Speed Fly carry that drops at the end, with the stinger option", () => {
+    for (const row of momentum()) {
+      expect(row).toMatchObject({
+        kind: "action", mode: "fly", speedFraction: 0.5, dropAtEnd: true,
+        requires: [POWERFUL_DIVE], strikeOption: { limb: "stinger", circumstanceBonus: 2 },
+      });
+      expect(row.heldBy.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("the Shoving Shield Wall row is a Stride with 5d6 basic Fortitude DC 25 path damage that carries on failure", () => {
+    const f = fixture.entries.find((x) => x.name === "Shoving Shield Wall");
+    expect(f.actors).toEqual(["Arboreal Copse"]);
+    expect(wall()).toMatchObject({ descriptionHash: hashOf(f), kind: "action", mode: "stride", speedFraction: 1, pathDamage: PATH, heldBy: ["Arboreal Copse"] });
+    expect(wall().conditions).toBeUndefined();
+    expect(validateSchema(raw), JSON.stringify(validateSchema.errors)).toBe(true);
+  });
+
+  it("only these rows use the new fields", () => {
+    expect(TABLE.filter((e) => e.requires || e.dropAtEnd || e.strikeOption).every((e) => e.name === "Punishing Momentum")).toBe(true);
+    expect(TABLE.filter((e) => e.pathDamage).map((e) => e.name)).toEqual(["Shoving Shield Wall"]);
+  });
+
+  it.each([
+    ["requires", (r) => ({ ...r, requires: [] })],
+    ["requires", (r) => ({ ...r, requires: "Powerful Dive" })],
+    ["requires", (r) => ({ ...r, requires: [{ type: "nonsense" }] })],
+    ["requires", (r) => ({ ...r, requires: [{ type: "usedAbilityRecently", name: "Powerful Dive" }] })],
+    ["requires", ({ strikeOption, ...r }) => ({ ...r, kind: "passive" })],
+    ["dropAtEnd", (r) => ({ ...r, dropAtEnd: "yes" })],
+    ["dropAtEnd", (r) => ({ ...r, mode: "stride" })],
+    ["strikeOption", (r) => ({ ...r, strikeOption: { limb: "stinger", circumstanceBonus: 0 } })],
+    ["strikeOption", (r) => ({ ...r, strikeOption: { limb: "", circumstanceBonus: 2 } })],
+    ["strikeOption", (r) => ({ ...r, strikeOption: { limb: "stinger", circumstanceBonus: 1.5 } })],
+    ["strikeOption", (r) => ({ ...r, strikeOption: "stinger" })],
+  ])("rejects a malformed Punishing Momentum field (%s) and keeps the rest of the table", (field, mutate) => {
+    rejects(mutate(momentum()[0]), field);
+  });
+
+  it.each([
+    ["pathDamage.formula", { ...PATH, formula: "lots" }],
+    ["pathDamage.type", { ...PATH, type: "" }],
+    ["pathDamage.save", { ...PATH, save: "luck" }],
+    ["pathDamage.dc", { ...PATH, dc: "x" }],
+    ["pathDamage.dc", { ...PATH, dc: 0 }],
+    ["pathDamage.carryOnFailure", { ...PATH, carryOnFailure: "yes" }],
+    ["pathDamage", "5d6"],
+  ])("rejects a malformed %s", (field, pathDamage) => {
+    rejects({ ...wall(), pathDamage }, field);
+  });
+
+  it("rejects pathDamage on a passive row", () => {
+    rejects({ ...wall(), kind: "passive" }, "pathDamage");
+  });
+
+  it("conditions stay required unless the row's pathDamage carries on failure", () => {
+    rejects({ ...wall(), pathDamage: { ...PATH, carryOnFailure: false } }, "conditions");
+    const { conditions, ...noConditions } = momentum()[0];
+    rejects(noConditions, "conditions");
+    expect(validateCarryTable(withRow({ ...wall(), conditions: ["grabbed"] })).problems).toEqual([]);
+  });
+
+  it("a pathDamage row is never a grab carry: carryAllowance ignores it", () => {
+    const f = fixture.entries.find((x) => x.name === "Shoving Shield Wall");
+    const out = carryAllowance({ actor: actorHolding(itemOf(f)), grabRecord: record, targetActor: targetOf("medium"), mode: "stride", table: TABLE });
+    expect(out.carry).toBe(false);
+    expect(out.reason).toBe("no matching carry ability");
   });
 });
