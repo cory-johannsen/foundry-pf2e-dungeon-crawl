@@ -1,6 +1,7 @@
 // #1932: Death Gasp suspends the creature's bleed, death, disease, Paralyzed, poison and sleep effects and gives
-// them back (durations paused) when the breath ends. This half is pure: classification, snapshot and the
-// paused-duration recreate source. No Foundry globals.
+// them back (durations paused) when the breath ends. The first half is pure (classification, snapshot, the
+// paused-duration recreate source); the second touches the actor: it snapshots into an actor flag keyed by the
+// Death Gasp effect's id, removes the items, and (see restoreSuspended) gives them back.
 
 export const SUSPEND_CATEGORIES = ["bleed", "death", "disease", "paralyzed", "poison", "sleep"];
 
@@ -89,4 +90,65 @@ export function pausedSource(snapshot, now) {
   const left = Math.min(total, Math.max(0, remaining));
   source.system.start = { ...(source.system.start ?? { initiative: null }), value: now - (total - left) };
   return source;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Foundry-touching half
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+const FLAG = "suspendedEffects";
+
+const worldNow = () => globalThis.game?.time?.worldTime;
+const recordsOf = (actor) => {
+  const all = actor?.getFlag?.(MODULE_ID, FLAG);
+  return all && typeof all === "object" ? all : {};
+};
+// The key is an item id (alphanumeric), never a dotted string: setFlag expands dotted keys (#1817).
+const dropRecord = (actor, effectId) => actor.setFlag(MODULE_ID, FLAG, { [`-=${effectId}`]: null });
+const holds = (actor, id) => Array.from(actor?.items ?? []).some((i) => i.id === id) || (actor?.itemTypes?.effect ?? []).some((i) => i.id === id);
+
+/**
+ * Entry time (#1932): after the Death Gasp `effect` exists, snapshot the creature's existing effects in the
+ * entry's `suspends` categories into the actor flag (written BEFORE anything is removed, so a crash leaves a
+ * restorable record), then remove them. A failed removal puts back what left (nothing is left half
+ * suspended). Returns `{ suspended: names, unclassified: names, failed }`; a creature with nothing to
+ * suspend writes no flag.
+ */
+export async function suspendMatchingEffects(actor, effect, entry) {
+  const none = { suspended: [], unclassified: [], failed: false };
+  const categories = entry?.suspends;
+  if (!Array.isArray(categories) || !categories.length || !effect?.id) return none;
+  const plan = planSuspension(Array.from(actor?.items ?? []).filter((i) => i.id !== effect.id), categories);
+  if (!plan.matched.length) return { ...none, unclassified: plan.unclassified };
+  const items = plan.matched.map(snapshotItem);
+  const ids = plan.matched.map((i) => i.id);
+  try {
+    await actor.setFlag(MODULE_ID, FLAG, { [effect.id]: { entryKey: entry.key, items, unclassified: plan.unclassified } });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1932: recording the suspended effects failed:`, err?.message ?? err);
+    return { ...none, unclassified: plan.unclassified, failed: true };
+  }
+  try {
+    await actor.deleteEmbeddedDocuments("Item", ids);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1932: suspending effects failed:`, err?.message ?? err);
+    // Put back whatever already left; keep the record only when that fails too (the sweep retries).
+    try {
+      const missing = items.filter((s) => !holds(actor, s.source._id));
+      if (missing.length) await actor.createEmbeddedDocuments("Item", missing.map((s) => pausedSource(s, worldNow())), { keepId: true });
+      await dropRecord(actor, effect.id);
+    } catch (err2) {
+      console.error(`${MODULE_ID} | #1932: putting the effects back failed; the record stays for the sweep:`, err2?.message ?? err2);
+    }
+    return { ...none, unclassified: plan.unclassified, failed: true };
+  }
+  return { suspended: plan.matched.map((i) => i.name), unclassified: plan.unclassified, failed: false };
+}
+
+/** GM-note lines for a suspension result: what could not be classified, and a removal that failed. */
+export function suspensionNotes(item, result) {
+  const notes = [];
+  if (result?.failed) notes.push(`${item.name}: could not suspend the creature's existing effects; they are unchanged.`);
+  if (result?.unclassified?.length) notes.push(`${item.name}: ${result.unclassified.join(", ")} could not be classified (no origin to read) and stays; suspend it by hand if it comes from a suspended effect.`);
+  return notes;
 }

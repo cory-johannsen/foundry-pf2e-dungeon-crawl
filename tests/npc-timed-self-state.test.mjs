@@ -29,6 +29,27 @@ describe('the shipped table', () => {
     const validate = new Ajv({ allErrors: true }).compile(load('data/schema/npc-timed-self-states.schema.json'));
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
   });
+  it('#1932: suspends is a non-empty list of the six categories, only on an effect entry', () => {
+    const gasp = byKey('death-gasp-gurgist-mauler');
+    const ok = (suspends) => validateTimedTable({ entries: [{ ...gasp, suspends }] });
+    expect(ok(['bleed', 'sleep']).problems).toEqual([]);
+    expect(ok([]).problems).toHaveLength(1);
+    expect(ok(['fire']).problems).toHaveLength(1);
+    expect(ok(['bleed', 'bleed']).problems).toHaveLength(1);
+    expect(ok('bleed').problems).toHaveLength(1);
+    const noEffect = { ...byKey('ectoplasmic-form-wyrmwraith'), suspends: ['bleed'] };
+    delete noEffect.effect;
+    expect(validateTimedTable({ entries: [noEffect] }).problems.some((m) => /suspends/.test(m))).toBe(true);
+  });
+  it('#1932: every Death Gasp entry lists the six categories, and only Iloise lacks sleep', () => {
+    const gasps = entries.filter((e) => e.name === 'Death Gasp');
+    expect(gasps).toHaveLength(9);
+    for (const g of gasps) {
+      const want = g.key === 'death-gasp-iloise' ? ['bleed', 'death', 'disease', 'paralyzed', 'poison'] : ['bleed', 'death', 'disease', 'paralyzed', 'poison', 'sleep'];
+      expect(g.suspends, g.key).toEqual(want);
+    }
+    expect(entries.filter((e) => e.name !== 'Death Gasp' && e.suspends)).toEqual([]);
+  });
   it('rejects a malformed or duplicate entry and keeps the rest', () => {
     const good = entries[0];
     const result = validateTimedTable({ entries: [good, { ...good }, { ...entries[1], descriptionHash: 'zz' }, { ...entries[2], duration: { kind: 'dice', value: 'banana' } }, { ...entries[3], teleport: { feet: 30, extras: {} } }] });
