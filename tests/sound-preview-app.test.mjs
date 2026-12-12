@@ -14,7 +14,7 @@ globalThis.foundry = {
 const { SoundPreviewApp, setBrowseForTests } = await import("../scripts/ui/sound-preview-app.mjs");
 const { playSound } = await import("../scripts/audio.mjs");
 const { soundPreviewEntries } = await import("../scripts/dungeon-sound.mjs");
-const { SHORTLIST } = await import("../scripts/sound-slots.mjs");
+const { SHORTLIST, SLOT_DEFAULTS } = await import("../scripts/sound-slots.mjs");
 
 const priorGame = globalThis.game;
 afterAll(() => {
@@ -43,12 +43,27 @@ describe("SoundPreviewApp", () => {
     const ctx = await new SoundPreviewApp()._prepareContext();
     const entries = soundPreviewEntries();
     expect(ctx.sounds.map((r) => r.key)).toEqual(entries.map((r) => r.key));
-    expect(ctx.sounds).toHaveLength(14 + 2 + 20 + 1);
+    expect(ctx.sounds).toHaveLength(Object.keys(SLOT_DEFAULTS).length); // computed: other tickets add slots
     const heal = ctx.sounds.find((r) => r.key === "heal");
     expect(heal.path).toBe(entries.find((r) => r.key === "heal").path);
     expect(heal.defaults).toEqual([heal.path]);
     expect(heal.pool).toEqual([heal.path]);
     expect(heal.overridden).toBe(false);
+  });
+});
+
+describe("reaction slots in the preview (#2236)", () => {
+  it("lists the three reaction slots and renders an empty-pool named slot without throwing", async () => {
+    setup();
+    setBrowseForTests(async () => ({ files: [], dirs: [] }));
+    const ctx = await new SoundPreviewApp()._prepareContext();
+    for (const k of ["reactionUsed", "reactionShieldBlock", "reactionReactiveStrike"]) expect(ctx.sounds.some((r) => r.key === k)).toBe(true);
+    const named = ctx.sounds.find((r) => r.key === "reactionShieldBlock");
+    expect(named.defaults).toEqual([]);
+    expect(named.pool).toEqual([]);
+    expect(named.poolRows).toEqual([]);
+    expect(named.overridden).toBe(false);
+    expect(ctx.sounds.find((r) => r.key === "reactionUsed").pool).toHaveLength(1);
   });
 });
 

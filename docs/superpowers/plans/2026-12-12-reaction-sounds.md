@@ -56,11 +56,11 @@ No actor, item or spell fields are read. The reaction registry entry `chosen.def
 **Interfaces:**
 - Produces: slot `reactionUsed` (default `[<bundled path>]`; bundled fallback: the existing `strike-miss.ogg`, a light whoosh; no new binary asset); slots `reactionShieldBlock` and `reactionReactiveStrike` in `SLOT_DEFAULTS` with `[]` and absent from `BUNDLED_FALLBACK`; `SLOT_FALLBACK` (frozen map as above); `fallbackSlotFor(slotKey) => string | null`; `SHORTLIST` entries as in Global Constraints; `validateOverrides` accepts overrides for the new slot keys (they are in `SLOT_DEFAULTS`).
 
-- [ ] **Step 1: Write the failing tests:** the three slots exist; `reactionUsed` has a bundled fallback and the two named ones have none and an empty default pool; `BUNDLED_FALLBACK` keys are `SLOT_DEFAULTS` keys minus exactly the two named slots; the count assertion matches the table size (computed, not a hard-coded number); `fallbackSlotFor` returns `reactionUsed` for both named slots and null for others; each shortlist is exactly the folders above, every folder passes `isAllowedSoundFolder`, none under PSFX `creature/`; `validateOverrides` accepts a path for `reactionShieldBlock`; `resolveSlot("reactionShieldBlock", { overrides: {}, exists })` returns undefined/null (no pool, no bundled), `resolveSlot("reactionUsed")` returns the bundled path; the preview lists the three slots and renders an empty pool without throwing.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/sound-slots.test.mjs tests/sound-shortlist-layout.test.mjs tests/sound-preview-app.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2236): reaction sound slots`.
+- [x] **Step 1: Write the failing tests:** the three slots exist; `reactionUsed` has a bundled fallback and the two named ones have none and an empty default pool; `BUNDLED_FALLBACK` keys are `SLOT_DEFAULTS` keys minus exactly the two named slots; the count assertion matches the table size (computed, not a hard-coded number); `fallbackSlotFor` returns `reactionUsed` for both named slots and null for others; each shortlist is exactly the folders above, every folder passes `isAllowedSoundFolder`, none under PSFX `creature/`; `validateOverrides` accepts a path for `reactionShieldBlock`; `resolveSlot("reactionShieldBlock", { overrides: {}, exists })` returns undefined/null (no pool, no bundled), `resolveSlot("reactionUsed")` returns the bundled path; the preview lists the three slots and renders an empty pool without throwing.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/sound-slots.test.mjs tests/sound-shortlist-layout.test.mjs tests/sound-preview-app.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2236): reaction sound slots`.
 
 ---
 
