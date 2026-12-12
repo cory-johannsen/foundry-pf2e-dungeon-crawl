@@ -887,6 +887,11 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   if (!plan) return "";
   if (plan.kind === "trample") return describeTrample(plan, { count, targetName });
   const who = targetName ?? "the target";
+  // #1864: a Strike at a held creature (Punishing Momentum's stinger option).
+  if (plan.kind === "heldStrike") {
+    const { limb, circumstanceBonus } = plan.heldStrike;
+    return `${limb} Strike at ${who}, whom it holds, with a +${circumstanceBonus} circumstance bonus to the attack roll; no movement`;
+  }
   if (plan.kind === "teleport") {
     const where = posture === "away-from" ? `away from ${who}` : `next to ${who}`;
     // #1743: the reviewed extras (preconditions, heal, granted Speed) in the description the model sees.
@@ -963,6 +968,7 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
     riders.push(rider);
   }
   if (plan.postMoveSave) riders.push(`${plan.postMoveSave.save} DC ${plan.postMoveSave.dc} save for adjacent creatures at the end`);
+  if (plan.carryVia?.dropAtEnd) riders.push("drops the creature at the end of the movement"); // #1864
   if (plan.thenUse) riders.push(`then uses ${String(plan.thenUse.itemSlug).replace(/-/g, " ")} for free`); // #1591
   if (carrying && !carryAction) riders.push(`carrying ${carrying}`);
   if (riders.length) text += `; ${riders.join("; ")}`;

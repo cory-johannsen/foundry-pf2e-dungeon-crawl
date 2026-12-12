@@ -228,12 +228,14 @@ function judge(entry, { targetActor, mode }) {
  * `{ carry: false, reason }`. Several matching entries: the most generous one
  * (highest `speedFraction`) wins. Never throws.
  */
-export function carryAllowance({ actor, grabRecord, targetActor, mode, table } = {}) {
+export function carryAllowance({ actor, grabRecord, targetActor, mode, table, via = null } = {}) {
   try {
     if (!grabRecord) return { carry: false, reason: "no grab record" };
     if (!targetActor) return { carry: false, reason: "the grabbed creature is unreadable" };
     // #1863: an impale row carries only a creature actually impaled by it, never a plain grab.
-    const entries = carryEntries(actor, table).filter((e) => !e.pathDamage && (!e.impale || grabRecord.impaled === true));
+    // #1864: a row gated by `requires` or ending the carry (`dropAtEnd`) belongs to its own action only: a plain move
+    // never carries through it, so it counts only when that action's entry is passed as `via`.
+    const entries = carryEntries(actor, table).filter((e) => !e.pathDamage && (!e.impale || grabRecord.impaled === true) && (!(e.requires || e.dropAtEnd) || e === via));
     if (!entries.length) return { carry: false, reason: "no matching carry ability" };
     const verdicts = entries.map((entry) => judge(entry, { targetActor, mode }));
     const yes = verdicts.filter((v) => v.carry).sort((a, b) => b.speedFraction - a.speedFraction);

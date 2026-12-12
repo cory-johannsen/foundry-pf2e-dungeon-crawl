@@ -569,4 +569,13 @@ describe("requires, dropAtEnd, strikeOption and pathDamage rows (#1864)", () => 
     expect(out.carry).toBe(false);
     expect(out.reason).toBe("no matching carry ability");
   });
+
+  it("a gated Punishing Momentum row carries only for its own action (`via`), never on a plain move", () => {
+    const row = momentum()[0];
+    const f = fixture.entries.find((x) => x.name === "Punishing Momentum" && descriptionHash(x.item.system.description.value) === row.descriptionHash);
+    const args = { actor: actorHolding(itemOf(f)), grabRecord: record, targetActor: targetOf("medium"), mode: "fly", table: TABLE };
+    expect(carryAllowance(args).carry).toBe(false);
+    expect(carryAllowance({ ...args, via: row })).toMatchObject({ carry: true, speedFraction: 0.5 });
+    expect(carryAllowance({ ...args, via: wall() }).carry).toBe(false);
+  });
 });
