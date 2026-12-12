@@ -313,7 +313,7 @@ import { PISTOL_TWIRL_STEP, SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides
 import { COVER_FIRE_ROUND_FLAG, coverFireDuckOption, coverFireSpent, duckAcBonus, duckAcEffectSource, gunslingerAttackBonus, rangedPenaltyEffectSource } from "./cover-fire.mjs"; // #1878
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
 import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
-import { ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
+import { ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, markFirearmBroken, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { itemBreak, snapshotItem } from "./equipment-damage.mjs"; // #1876
 import { conditionItemUuid } from "./condition-uuid.mjs"; // #1876
 import { buildFeatureContext, divineSlotCastRecorded, isDivineSlotCast, isSpellstrikeCharged, readFeatureState, recordOathInvoked, recordSpellstrikeCharge, recordStrikeHarm } from "./agent-feature-state.mjs";
@@ -10513,7 +10513,9 @@ export function strikeUsable(action) {
     // the next one unusable. Melee weapons and weapons with no ammo model are unaffected.
     !(isLoadable(action.item) && !ammoLoaded(action.item)) &&
     // #1876: a misfire jams the firearm until an Interact clears it.
-    !isJammed(action.item)
+    !isJammed(action.item) &&
+    // #2341: a firearm with no hit points broken by a Scatter Blast explosion.
+    !isFlaggedBroken(action.item)
   );
 }
 
@@ -29671,7 +29673,11 @@ export async function explodeFirearm(combat, combatant, weapon) {
   const snap = snapshotItem(weapon);
   const broke = snap ? itemBreak(snap) : null;
   if (broke?.nowBroken) await weapon.update({ "system.hp.value": broke.newHp });
-  else if (!broke?.wasBroken) lines.push(`The ${weapon.name} could not be broken automatically (no readable hit points): mark it broken by hand.`);
+  else if (!broke?.wasBroken) {
+    // #2341: no hit points to break (the compendium Blunderbuss is 0/0): the module's own broken marker.
+    await markFirearmBroken(weapon);
+    lines.push(`The ${weapon.name} has no hit points, so it is marked broken by the module (flag firearmBroken): it cannot be used until repaired; clear the flag once it is.`);
+  }
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const victims = combat.combatants.filter(

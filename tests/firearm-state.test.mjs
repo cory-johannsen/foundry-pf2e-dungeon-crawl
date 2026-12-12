@@ -216,7 +216,7 @@ describe("firearmFacts", () => {
 });
 
 // ---- #1876: the misfire rule gate, the jam flag and black powder ----
-import { MISFIRE_RULE, validateMisfireRule, misfireRulePinned, misfireOutcome, setMisfireRule, isJammed, firearmFunctional, blackPowderCount, scatterFeet } from "../scripts/firearm-state.mjs";
+import { MISFIRE_RULE, validateMisfireRule, misfireRulePinned, misfireOutcome, setMisfireRule, isJammed, isFlaggedBroken, markFirearmBroken, clearFirearmBroken, firearmFunctional, blackPowderCount, scatterFeet } from "../scripts/firearm-state.mjs";
 
 describe("the misfire rule (#1876)", () => {
   afterEach(() => setMisfireRule(null));
@@ -267,6 +267,12 @@ describe("jam, black powder and scatter helpers (#1876)", () => {
     expect(firearmFunctional({ isBroken: true })).toBe(false);
     expect(firearmFunctional({ isDestroyed: true })).toBe(false);
     expect(firearmFunctional(null)).toBe(false);
+    // #2341: a broken marker on a firearm with no hit points (flags shape, getFlag shape).
+    expect(isFlaggedBroken({ flags: { "pf2e-dungeon-crawl": { firearmBroken: true } } })).toBe(true);
+    expect(isFlaggedBroken({ getFlag: () => true })).toBe(true);
+    expect(isFlaggedBroken({ flags: {} })).toBe(false);
+    expect(isFlaggedBroken(null)).toBe(false);
+    expect(firearmFunctional({ flags: { "pf2e-dungeon-crawl": { firearmBroken: true } } })).toBe(false);
   });
   it("counts black powder doses across stacks, ignoring other items and empty stacks", () => {
     const dose = (quantity, slug = "black-powder-dose") => ({ slug, quantity });
@@ -277,5 +283,15 @@ describe("jam, black powder and scatter helpers (#1876)", () => {
   it("reads a scatter-N trait", () => {
     expect(scatterFeet({ system: { traits: { value: ["concussive", "scatter-10"] } } })).toBe(10);
     expect(scatterFeet({ system: { traits: { value: ["concussive"] } } })).toBeNull();
+  });
+});
+
+describe("firearm broken marker (#2341)", () => {
+  it("marks and clears the module flag", async () => {
+    const calls = [];
+    const item = { setFlag: async (...a) => calls.push(["set", ...a]), unsetFlag: async (...a) => calls.push(["unset", ...a]) };
+    await markFirearmBroken(item);
+    await clearFirearmBroken(item);
+    expect(calls).toEqual([["set", "pf2e-dungeon-crawl", "firearmBroken", true], ["unset", "pf2e-dungeon-crawl", "firearmBroken"]]);
   });
 });
