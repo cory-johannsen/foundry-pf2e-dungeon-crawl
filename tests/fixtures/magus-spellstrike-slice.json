@@ -68,6 +68,45 @@
     "area": null,
     "target": {
      "value": "1 creature"
+    },
+    "damage": {
+     "0": {
+      "applyMod": false,
+      "category": null,
+      "formula": "1d6",
+      "kinds": [
+       "damage"
+      ],
+      "materials": [],
+      "type": "mental"
+     }
+    }
+   }
+  },
+  {
+   "name": "Devastating Spellstrike",
+   "slug": "devastating-spellstrike",
+   "type": "feat",
+   "pack": "pf2e.feats-srd",
+   "system": {
+    "description": {
+     "value": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>Your Spellstrike sweeps are so wide and devastating, they smash into nearby foes. Make a Spellstrike with a spell that can deal damage. Enemies in a @Template[type:emanation|distance:5] around the target (not including the target) take 2 damage of the same damage type your spell could deal. This damage increases to 3 at 9th level, 4 at 14th level, and 5 at 19th level.</p>\n<p>If you're in the Arcane Cascade stance, the emanation's damage gains a status bonus to damage equal to the extra damage from your Arcane Cascade.</p>"
+    },
+    "traits": {
+     "rarity": "common",
+     "value": [
+      "magus"
+     ]
+    },
+    "level": {
+     "value": 4
+    },
+    "category": "class",
+    "actionType": {
+     "value": "action"
+    },
+    "actions": {
+     "value": 2
     }
    }
   },
@@ -369,6 +408,18 @@
     "area": null,
     "target": {
      "value": "1 creature"
+    },
+    "damage": {
+     "0": {
+      "applyMod": false,
+      "category": null,
+      "formula": "2d4",
+      "kinds": [
+       "damage"
+      ],
+      "materials": [],
+      "type": "cold"
+     }
     }
    }
   },

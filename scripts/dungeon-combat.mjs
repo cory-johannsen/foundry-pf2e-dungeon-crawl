@@ -307,7 +307,7 @@ import { parseFeatRequirements } from "./marked-target-requirements.mjs";
 import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
 import { SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides.mjs";
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
-import { findMagusFeat, rechargesSpellstrike, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
+import { arcaneCascadeBonus, devastatingDamage, findMagusFeat, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
 import { ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { itemBreak, snapshotItem } from "./equipment-damage.mjs"; // #1876
 import { conditionItemUuid } from "./condition-uuid.mjs"; // #1876
@@ -11060,6 +11060,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
       const out = [];
       const seen = new Set();
       for (const { spell, entry, rank } of spellstrikeSpellChoices(actor)) {
+        if (magusFeat?.kind === "devastating" && !spellCanDealDamage(spell)) continue; // #1871
         if (magusFeat?.kind === "lunging") {
           const traits = spell.system?.traits?.value ?? [];
           if (traits.includes("cantrip") || traits.includes("focus")) continue;
@@ -11104,7 +11105,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
             return partner ? [{ targetId: a.id, secondTargetId: partner.id, label: `${a.name ?? a.id} and ${partner.name ?? partner.id}` }] : [];
           }),
         ));
-      } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting") {
+      } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting" || magusFeat.kind === "devastating") {
         if (!charged) continue;
         entries.push(...strikeEntries(base, item, cost, magusFeat, singles));
       } else if (magusFeat.kind === "cascadingRay") {
@@ -28589,7 +28590,7 @@ export async function executeSpellstrike(combat, combatant, candidate) {
   const featNow = spellstrikeFeatNow(combat, combatant, candidate);
   if (!featNow) return noop;
   const kind = featNow.magusFeat?.kind ?? null;
-  if (kind !== null && !["spellSwipe", "lunging", "distracting"].includes(kind)) return noop;
+  if (kind !== null && !["spellSwipe", "lunging", "distracting", "devastating"].includes(kind)) return noop;
   const targetIds = kind === "spellSwipe" ? [candidate.targetId, candidate.secondTargetId] : [candidate.targetId];
   if (targetIds.some((id) => !id) || new Set(targetIds).size !== targetIds.length) return noop;
   const picked = resolveSpellstrikePick(combat, combatant, candidate, kind, targetIds);
@@ -28651,6 +28652,11 @@ export async function executeSpellstrike(combat, combatant, candidate) {
     } else {
       results.push({ targetId: chosen.target.id, text: `${spell.name}: miss`, tone: "failure" });
     }
+    // #1871: Devastating Spellstrike's emanation is part of the feat, not of the hit: it resolves once the Spellstrike was made.
+    if (kind === "devastating") {
+      const level = Number(combatant.actor?.system?.details?.level?.value ?? combatant.actor?.level);
+      gmLines.push(...(await applyDevastatingEmanation(combat, combatant, targets[0], { spell, level })).gmLines);
+    }
     return {
       performed: true,
       attacks: 2,
@@ -28671,6 +28677,56 @@ export async function executeSpellstrike(combat, combatant, candidate) {
   } finally {
     await game.user.update({ "flags.pf2e.settings.showCheckDialogs": prevShowCheck, "flags.pf2e.settings.showDamageDialogs": prevShowDamage });
   }
+}
+
+/**
+ * #1871: Devastating Spellstrike's emanation: every living enemy of `combatant`
+ * within 5 ft of `target` (its footprint, diagonals included; line of effect from
+ * the target, as the module's auras use it), the target excluded, takes
+ * `devastatingDamage(level)` of the spell's first damage type, plus the Arcane
+ * Cascade bonus when the Magus is in that stance. No attack roll and no save;
+ * resistance and the rest apply through the system's own `applyDamage`. Allies,
+ * the Magus and defeated combatants are never hit. Never throws: a victim whose
+ * damage fails is named in a GM line and the others still take theirs.
+ * Returns `{ hits: [{ targetId, damage }], gmLines }`.
+ */
+export async function applyDevastatingEmanation(combat, combatant, target, { spell, level } = {}) {
+  const hits = [];
+  const gmLines = [];
+  try {
+    const { type: damageType, all } = spellFirstDamageType(spell);
+    if (!damageType) {
+      gmLines.push(`Devastating Spellstrike: ${spell?.name ?? "the spell"} has no damage type to channel -- the emanation damage was not applied`);
+      return { hits, gmLines };
+    }
+    const base = devastatingDamage(level);
+    const cascade = arcaneCascadeBonus(combatant.actor);
+    const damage = base + cascade.bonus;
+    if (all.length > 1) gmLines.push(`Devastating Spellstrike: ${spell.name} deals several damage types (${all.join(", ")}); the emanation uses the first, ${damageType}`);
+    if (!cascade.readable) gmLines.push("Devastating Spellstrike: in Arcane Cascade stance but its extra damage could not be read -- add the status bonus to the emanation damage by hand");
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll") ?? CONFIG.Dice.rolls[0];
+    const victims = combatantOpponents(combat, combatant).filter(
+      (o) => o.id !== target.id && o.token && pf2eDistanceFeet(target.token, o.token, gridSize, gridDistanceFt) <= 5 && hasLineOfSight(combat, target.token, o.token),
+    );
+    for (const victim of victims) {
+      try {
+        const roll = new DamageRollClass(`${damage}[${damageType}]`);
+        await roll.evaluate();
+        await victim.actor.applyDamage({ damage: roll, token: victim.token });
+        await applyDefeatIfReducedToZero(victim);
+        hits.push({ targetId: victim.id, damage });
+      } catch (err) {
+        console.warn("#1871: Devastating Spellstrike emanation damage failed:", err?.message ?? err);
+        gmLines.push(`Devastating Spellstrike: the emanation damage to ${victim.name ?? victim.id} failed -- apply ${damage} ${damageType} by hand`);
+      }
+    }
+  } catch (err) {
+    console.warn("#1871: Devastating Spellstrike emanation failed:", err?.message ?? err);
+    gmLines.push("Devastating Spellstrike: the emanation damage failed -- apply it by hand");
+  }
+  return { hits, gmLines };
 }
 
 const CASCADING_RAY_ENERGY = new Set(["acid", "cold", "electricity", "fire", "force", "sonic", "vitality", "void"]);

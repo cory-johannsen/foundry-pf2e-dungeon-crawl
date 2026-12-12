@@ -201,6 +201,41 @@ describe("the Magus feats", () => {
     expect(bySlug(run(actor, foes, 1, after(null)), "spellstrike:cascading-ray")).toEqual([]);
   });
 
+  it("#1871 Devastating Spellstrike: 2 actions, charged, a damaging spell, a target in reach", () => {
+    const actor = magus({ feats: withFeats("devastating-spellstrike"), spells: [real("ray-of-frost")] });
+    const out = bySlug(run(actor), "spellstrike:devastating-spellstrike");
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ kind: "spellstrike", cost: 2, itemId: "id-devastating-spellstrike", targetId: "orc", weaponSlug: "longsword" });
+    // spent: not offered (only Recharge Spellstrike)
+    const spent = ctxOf({ featureCtx: { spellstrikeCharged: false } });
+    expect(bySlug(run(actor, [foe("orc")], 3, spent), "spellstrike:devastating-spellstrike")).toEqual([]);
+    // fewer than 2 actions
+    expect(bySlug(run(actor, [foe("orc")], 1), "spellstrike:devastating-spellstrike")).toEqual([]);
+    // out of reach / no line of sight
+    expect(bySlug(run(actor, [foe("far", { distanceSquares: 3 })]), "spellstrike:devastating-spellstrike")).toEqual([]);
+    expect(bySlug(run(actor, [foe("hidden", { hasLineOfSight: false })]), "spellstrike:devastating-spellstrike")).toEqual([]);
+  });
+
+  it("#1871 Devastating Spellstrike: not with a spell that cannot deal damage", () => {
+    const healOnly = real("ray-of-frost", { id: "id-heal-ray" });
+    healOnly.system.damage = { 0: { formula: "1d8", type: "vitality", kinds: ["healing"] } };
+    const noDamage = real("daze", { id: "id-nodamage" });
+    noDamage.system.damage = {};
+    const actor = magus({ feats: withFeats("devastating-spellstrike"), spells: [healOnly, noDamage] });
+    expect(bySlug(run(actor), "spellstrike:devastating-spellstrike")).toEqual([]);
+    // the plain Spellstrike is still offered with them
+    expect(bySlug(run(actor), "spellstrike").length).toBeGreaterThan(0);
+    const mixed = magus({ feats: withFeats("devastating-spellstrike"), spells: [healOnly, real("daze")] });
+    expect(bySlug(run(mixed), "spellstrike:devastating-spellstrike").map((e) => e.spellId)).toEqual(["id-daze"]);
+  });
+
+  it("#1871 Devastating Spellstrike: a drifted text is not offered", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const drifted = real("devastating-spellstrike");
+    drifted.system.description.value = drifted.system.description.value.replace("3 at 9th level", "9 at 9th level");
+    expect(bySlug(run(magus({ feats: [drifted], spells: [real("ray-of-frost")] })), "spellstrike:devastating-spellstrike")).toEqual([]);
+  });
+
   it("a feat whose pinned text drifted is not offered, and warns once", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const drifted = real("spell-swipe");
