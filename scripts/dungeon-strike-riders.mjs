@@ -46,6 +46,8 @@
  */
 import { forcesWriteValue } from "./force-hostility.mjs";
 import { conditionValueOf, clumsyToRemove } from "./npc-carry-rider.mjs";
+import { carryEntries } from "./npc-carry.mjs"; // #1863
+import { sizeRank, actorSizeOf } from "./area-move.mjs"; // #1863
 
 const CRIT_SPEC_NOTE_TITLE = "PF2E.Actor.Creature.CriticalSpecialization";
 
@@ -296,6 +298,52 @@ export async function resolveGrabRider(combatant, target, strike, outcome, comba
     },
     label: "Grapple",
   });
+}
+
+/**
+ * #1863: the Pagulin's Tail Impalement, a passive Strike rider ("A creature hit by a pagulin's tail
+ * becomes impaled ... The creature becomes Grabbed ... Large and larger creatures are immune").
+ * Hook point: both Strike resolvers in dungeon-combat.mjs (`rollAndApplyStrike`,
+ * `rollAndApplyStrikeAtVariant`) call `resolveTailImpalement` right after `resolveGrabRider`, with the
+ * attacker, target, Strike and the final outcome. Runs only for a hit by the Strike whose slug or
+ * label equals the reviewed row's `strikeLimb`, on a row the attacker holds with an unchanged text
+ * (`carryEntries`), while no creature is impaled, and on a target whose size is readable and below
+ * `immuneAtSizeOrLarger`. Never throws. Returns `{ impaled, note }`.
+ */
+export async function applyTailImpale({ combat, attacker, target, strike, outcome, table } = {}) {
+  const none = { impaled: false, note: null };
+  try {
+    if (outcome !== "success" && outcome !== "criticalSuccess") return none;
+    if (!combat || !attacker?.id || !target?.id || !target.actor || target.isDefeated) return none;
+    const limb = String(strike?.item?.slug ?? strike?.slug ?? strike?.label ?? "").toLowerCase();
+    const entry = carryEntries(attacker.actor, table).find((e) => e.impale?.trigger === "strikeHit" && e.impale.strikeLimb === limb);
+    if (!entry) return none;
+    if (carrierHasImpaled(combat, attacker.id)) return none;
+    const size = actorSizeOf(target.actor);
+    if (size === null) return none; // fail closed: an unreadable size cannot be shown to be below the immunity
+    const immuneAt = entry.impale.immuneAtSizeOrLarger;
+    if (immuneAt && sizeRank(size) >= sizeRank(immuneAt)) return none;
+    await target.actor.increaseCondition("grabbed");
+    if (!actorHasAnyCondition(target.actor, GRAB_CONDITION_SLUGS)) return none; // immune: no half record
+    await recordGrab(combat, attacker, target, { limb, escapeDc: entry.impale.escapeDC ?? null, impaled: true, single: false });
+    return { impaled: true, note: `${target.name ?? "target"} is impaled on ${attacker.name ?? "the attacker"}'s ${limb} and Grabbed` };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1863: tail impalement failed:`, err?.message ?? err);
+    return none;
+  }
+}
+
+/** #1863: the post-hit call (see applyTailImpale): impales, then whispers the GM the result. Never throws. */
+export async function resolveTailImpalement(combatant, target, strike, outcome, combat, table) {
+  const result = await applyTailImpale({ combat, attacker: combatant, target, strike, outcome, table });
+  if (result.note) {
+    try {
+      await whisperGm(`<p><strong>Tail Impalement (${escapeHtml(combatant?.name ?? "Attacker")}):</strong> ${escapeHtml(result.note)}; it is carried along when the attacker moves and escapes as normal.</p>`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1863: posting the impalement note failed:`, err?.message ?? err);
+    }
+  }
+  return result;
 }
 
 // --- #933: grab-state tracking ------------------------------------------

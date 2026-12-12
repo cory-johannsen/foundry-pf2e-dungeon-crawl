@@ -257,6 +257,7 @@ import {
   postStrikeRiderReminder,
   postCriticalSpecializationReminder,
   resolveGrabRider,
+  resolveTailImpalement,
   resolveKnockdownRider,
   resolveAthleticsRider,
   PUSH_RIDER_SLUGS,
@@ -14846,6 +14847,8 @@ export async function rollAndApplyStrike(combat, combatant, target) {
       playStrikeSound(outcome, soundContext);
       await postStrikeRiderReminder(combatant, strike, outcome);
       await resolveGrabRider(combatant, target, strike, outcome, combat);
+      await ensureImpaleTable(combatant); // #1863: Tail Impalement
+      await resolveTailImpalement(combatant, target, strike, outcome, combat, getCarryTable());
       await resolveKnockdownRider(combatant, target, strike, outcome);
       await resolveAthleticsRider(combatant, target, strike, outcome, {
         slugs: PUSH_RIDER_SLUGS,
@@ -21391,6 +21394,8 @@ async function rollAndApplyStrikeAtVariant(
       playStrikeSound(outcome, soundContext);
       await postStrikeRiderReminder(combatant, strike, outcome);
       await resolveGrabRider(combatant, target, strike, outcome, combat);
+      await ensureImpaleTable(combatant); // #1863: Tail Impalement
+      await resolveTailImpalement(combatant, target, strike, outcome, combat, getCarryTable());
       await resolveKnockdownRider(combatant, target, strike, outcome);
       await resolveAthleticsRider(combatant, target, strike, outcome, {
         slugs: PUSH_RIDER_SLUGS,

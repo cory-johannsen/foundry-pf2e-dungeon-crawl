@@ -17,6 +17,8 @@ import {
   carrierHasImpaled,
   clearGrabsInvolving,
   handleGrabConditionRemoved,
+  applyTailImpale,
+  resolveTailImpalement,
 } from "../scripts/dungeon-strike-riders.mjs";
 import { releaseExpiredGrab } from "../scripts/npc-move-trailing.mjs";
 import { setCarryTable, validateCarryTable, carryAllowance } from "../scripts/npc-carry.mjs";
@@ -300,5 +302,125 @@ describe("the impaled creature stays held and is carried", () => {
     await clearGrabsInvolving(combat, "npc");
     expect(grabRecordOf(combat, "npc")).toBeNull();
     void gob;
+  });
+});
+
+// --- Task 3: the Pagulin's Tail Impalement, a Strike-hit rider ---------------------------------
+
+describe("the Pagulin's Tail Impalement (#1863)", () => {
+  const tailItem = () => {
+    const f = fixture.entries.find((e) => e.name === "Tail Impalement");
+    return { id: "ti", name: "Tail Impalement", type: "action", system: { actionType: { value: "passive" }, description: { value: f.item.system.description.value } } };
+  };
+  const strikeOf = (slug) => ({ slug, label: slug[0].toUpperCase() + slug.slice(1), item: { slug } });
+
+  function pagulinBoard({ size = "med", item = tailItem(), withConditionLanding = true } = {}) {
+    const pag = live(makeCombatant({ id: "pag", gx: 1, gy: 1, disposition: -1 }), { size: "med" });
+    pag.actor.items = [item];
+    const pc = live(makeCombatant({ id: "pc", gx: 0, gy: 1, disposition: 1 }), { size });
+    if (!withConditionLanding) pc.actor.increaseCondition = vi.fn(async () => {});
+    const combat = makeCombat(pag, [pc], { picks: [], width: 24 });
+    combat.combatants = Object.assign([pag, pc], { get: (id) => [pag, pc].find((c) => c.id === id) });
+    return { combat, pag, pc };
+  }
+  const run = (b, slug, outcome) => applyTailImpale({ combat: b.combat, attacker: b.pag, target: b.pc, strike: strikeOf(slug), outcome, table: TABLE });
+
+  it.each(["tiny", "sm", "med", "small", "medium"])("a Tail hit on a %s creature impales it", async (size) => {
+    const b = pagulinBoard({ size });
+    const r = await run(b, "tail", "success");
+    expect(r.impaled).toBe(true);
+    expect(b.pc.actor.conditions.map((c) => c.slug)).toEqual(["grabbed"]);
+    expect(grabRecordOf(b.combat, "pag")).toMatchObject({ targetId: "pc", impaled: true, limb: "tail" });
+  });
+
+  it("a critical Tail hit impales too", async () => {
+    const b = pagulinBoard();
+    expect((await run(b, "tail", "criticalSuccess")).impaled).toBe(true);
+  });
+
+  it.each(["lg", "huge", "grg", "large", "gargantuan"])("Large and larger (%s) are immune: no Grabbed, no record", async (size) => {
+    const b = pagulinBoard({ size });
+    expect((await run(b, "tail", "success")).impaled).toBe(false);
+    expect(b.pc.actor.increaseCondition).not.toHaveBeenCalled();
+    expect(grabRecordOf(b.combat, "pag")).toBeNull();
+  });
+
+  it("only the Tail Strike: Jaws and Claw do nothing", async () => {
+    for (const slug of ["jaws", "claw"]) {
+      const b = pagulinBoard();
+      expect((await run(b, slug, "success")).impaled).toBe(false);
+      expect(grabRecordOf(b.combat, "pag")).toBeNull();
+    }
+  });
+
+  it("a miss does nothing", async () => {
+    for (const outcome of ["failure", "criticalFailure", null]) {
+      const b = pagulinBoard();
+      expect((await run(b, "tail", outcome)).impaled).toBe(false);
+      expect(grabRecordOf(b.combat, "pag")).toBeNull();
+    }
+  });
+
+  it("with a creature already impaled, a second hit does nothing", async () => {
+    const b = pagulinBoard();
+    await run(b, "tail", "success");
+    const other = live(makeCombatant({ id: "o", gx: 2, gy: 2, disposition: 1 }));
+    b.combat.combatants.push(other);
+    const r = await applyTailImpale({ combat: b.combat, attacker: b.pag, target: other, strike: strikeOf("tail"), outcome: "success", table: TABLE });
+    expect(r.impaled).toBe(false);
+    expect(other.actor.conditions).toEqual([]);
+  });
+
+  it("a Pagulin whose item text drifted (hash mismatch) does nothing", async () => {
+    const item = tailItem();
+    item.system.description.value = item.system.description.value.replace("Large and larger", "Huge and larger");
+    const b = pagulinBoard({ item });
+    expect((await run(b, "tail", "success")).impaled).toBe(false);
+  });
+
+  it("an unreadable target size fails closed and never throws", async () => {
+    const b = pagulinBoard();
+    b.pc.actor.system.traits.size.value = undefined;
+    await expect(run(b, "tail", "success")).resolves.toMatchObject({ impaled: false });
+    expect(grabRecordOf(b.combat, "pag")).toBeNull();
+    await expect(applyTailImpale({})).resolves.toMatchObject({ impaled: false });
+    await expect(applyTailImpale({ combat: b.combat, attacker: b.pag, target: null, strike: strikeOf("tail"), outcome: "success", table: TABLE })).resolves.toMatchObject({ impaled: false });
+  });
+
+  it("a target that does not take Grabbed (immune) leaves no record", async () => {
+    const b = pagulinBoard({ withConditionLanding: false });
+    expect((await run(b, "tail", "success")).impaled).toBe(false);
+    expect(grabRecordOf(b.combat, "pag")).toBeNull();
+  });
+
+  it("a defeated target is not impaled", async () => {
+    const b = pagulinBoard();
+    b.pc.isDefeated = true;
+    expect((await run(b, "tail", "success")).impaled).toBe(false);
+  });
+
+  it("the impaled target then moves with the Pagulin's Stride and clears on Escape", async () => {
+    const b = pagulinBoard();
+    await run(b, "tail", "success");
+    const far = live(makeCombatant({ id: "far", gx: 16, gy: 1, disposition: 1 }));
+    b.combat.combatants.push(far);
+    const before = cellOf(b.pag).gx;
+    expect(await strideByPosture(b.combat, b.pag, "approach", far)).toBe("moved");
+    expect(cellOf(b.pag).gx).toBeGreaterThan(before);
+    expect(grabRecordOf(b.combat, "pag")).toMatchObject({ targetId: "pc", impaled: true, carry: { mode: "stride" } });
+    expect(Math.max(Math.abs(cellOf(b.pc).gx - cellOf(b.pag).gx), Math.abs(cellOf(b.pc).gy - cellOf(b.pag).gy))).toBe(1);
+    b.pc.actor.conditions = [];
+    await handleGrabConditionRemoved({ type: "condition", slug: "grabbed", actor: b.pc.actor }, { combats: [b.combat], isGm: true });
+    expect(grabRecordOf(b.combat, "pag")).toBeNull();
+  });
+
+  it("resolveTailImpalement whispers the result and is a no-op for other Strikes", async () => {
+    globalThis.ChatMessage = { create: vi.fn(async () => {}), getWhisperRecipients: () => [] };
+    const b = pagulinBoard();
+    await resolveTailImpalement(b.pag, b.pc, strikeOf("jaws"), "success", b.combat, TABLE);
+    expect(globalThis.ChatMessage.create).not.toHaveBeenCalled();
+    await resolveTailImpalement(b.pag, b.pc, strikeOf("tail"), "success", b.combat, TABLE);
+    expect(globalThis.ChatMessage.create).toHaveBeenCalledTimes(1);
+    expect(grabRecordOf(b.combat, "pag")).toMatchObject({ impaled: true });
   });
 });
