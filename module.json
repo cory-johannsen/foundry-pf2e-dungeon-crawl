@@ -54,6 +54,28 @@
         }
       }
     ],
+    "recommends": [
+      {
+        "id": "psfx",
+        "type": "module"
+      },
+      {
+        "id": "gAudioBundle-1",
+        "type": "module"
+      },
+      {
+        "id": "gAudioBundle-2",
+        "type": "module"
+      },
+      {
+        "id": "gAudioBundle-3",
+        "type": "module"
+      },
+      {
+        "id": "gAudioBundle-4",
+        "type": "module"
+      }
+    ],
     "systems": [
       {
         "id": "pf2e",

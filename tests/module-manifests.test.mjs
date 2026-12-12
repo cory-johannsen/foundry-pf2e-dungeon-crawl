@@ -46,4 +46,21 @@ describe("module manifests (#1992)", () => {
     expect(String(art.compatibility.minimum)).toBe("14");
     expect(art.relationships.systems.map((s) => s.id)).toContain("pf2e");
   });
+
+  it("#2120: the sound packs are recommended, never required, and every pack path belongs to a recommended module", async () => {
+    const PACKS = ["psfx", "gAudioBundle-1", "gAudioBundle-2", "gAudioBundle-3", "gAudioBundle-4"];
+    const rec = code.relationships.recommends ?? [];
+    expect(rec.map((r) => r.id)).toEqual(PACKS);
+    for (const r of rec) expect(r.type).toBe("module");
+    const required = code.relationships.requires.map((r) => r.id);
+    for (const id of PACKS) expect(required).not.toContain(id);
+    const { SLOT_DEFAULTS, SHORTLIST } = await import("../scripts/sound-slots.mjs");
+    const allowed = new Set([...PACKS, code.id]);
+    const paths = [...Object.values(SLOT_DEFAULTS).flat(), ...Object.values(SHORTLIST).flat()];
+    for (const p of paths) {
+      const [dir, id] = p.split("/");
+      expect(dir).toBe("modules");
+      expect(allowed.has(id)).toBe(true);
+    }
+  });
 });
