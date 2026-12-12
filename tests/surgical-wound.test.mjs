@@ -1,5 +1,6 @@
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, it, expect, vi } from "vitest";
-import { REND_ROLL_OPTION, isRendCard, markRendDamage, attackerAddsWoundDie, hasOrgansAndMuscle, woundShouldRemain, woundEffects, removeHealedWounds, SURGICAL_WOUND_EXCLUDED_TRAITS } from "../scripts/surgical-wound.mjs";
+import { REND_ROLL_OPTION, isRendCard, markRendDamage, attackerAddsWoundDie, cardHasWoundDie, hasOrgansAndMuscle, woundShouldRemain, woundEffects, removeHealedWounds, SURGICAL_WOUND_EXCLUDED_TRAITS } from "../scripts/surgical-wound.mjs";
 
 const MID = "pf2e-dungeon-crawl";
 const actorWith = (traits, extra = {}) => ({ system: { traits: { value: traits } }, ...extra });
@@ -98,5 +99,26 @@ describe("isRendCard (#2049)", () => {
     expect(isRendCard(other)).toBe(false);
     release();
     expect(isRendCard(card(["item:type:melee"]))).toBe(false);
+  });
+});
+
+describe("cardHasWoundDie (#2049)", () => {
+  const rules = { items: [{ system: { rules: [{ key: "DamageDice", predicate: ["target:effect:surgical-rend"] }] } }] };
+  const card = (options) => ({ flags: { pf2e: { context: { options } } } });
+  it("is true only when the attacker owns the rule and the card carries the rule's target option", () => {
+    expect(cardHasWoundDie(card(["x", "target:effect:surgical-rend"]), rules)).toBe(true);
+    expect(cardHasWoundDie(card(["x"]), rules)).toBe(false);
+    expect(cardHasWoundDie(card(["target:effect:surgical-rend"]), { items: [] })).toBe(false);
+    expect(cardHasWoundDie(card(undefined), rules)).toBe(false);
+    expect(cardHasWoundDie(null, rules)).toBe(false);
+  });
+  const PACK = `${process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`}/stolen-fate-bestiary`;
+  it.skipIf(!existsSync(PACK))("the real Stolen Fate Voricose's Surgical Rend rule is the one this check reads (pf2e data)", () => {
+    const file = readdirSync(PACK, { recursive: true }).find((f) => /(^|\/)voricose\.json$/.test(f));
+    const actor = JSON.parse(readFileSync(`${PACK}/${file}`, "utf8"));
+    const item = actor.items.find((i) => i.name === "Surgical Rend");
+    expect(attackerAddsWoundDie({ items: [item] })).toBe(true);
+    const rule = item.system.rules.find((r) => r.key === "DamageDice");
+    expect(rule).toMatchObject({ selector: "strike-damage", diceNumber: 1, dieSize: "d6", predicate: ["target:effect:surgical-rend"] });
   });
 });

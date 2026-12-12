@@ -118,6 +118,17 @@ export function attackerAddsWoundDie(actor) {
   });
 }
 
+/**
+ * #2049: true when this damage card's own roll already carries the wound die: the attacker owns the rule AND the
+ * card's roll options include the rule's predicate (pf2e only sets `target:` options for a roll built with a target,
+ * and an AI-rolled Strike's damage has none, so the rule never fires there). The card is the single source of truth:
+ * the rule fired iff its option is on the card, so exactly one die lands whichever path rolled it.
+ */
+export function cardHasWoundDie(message, attackerActor) {
+  const options = message?.flags?.pf2e?.context?.options;
+  return Array.isArray(options) && options.includes(WOUND_PREDICATE) && attackerAddsWoundDie(attackerActor);
+}
+
 /** #2049: the roll option executeRend puts on its damage roll; a card carrying it is Rend's, not a Strike's. */
 export const REND_ROLL_OPTION = "pf2edc:rend";
 
