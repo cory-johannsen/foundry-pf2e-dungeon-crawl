@@ -2692,12 +2692,14 @@ export function isBurrowedCombatant(combatant) {
  * differs from `combatant`'s own) — "opposing side" here is just disposition,
  * the same two-bucket split combatSideStatus already uses. #1083: a combat
  * with a `forces` table instead uses force hostility (areHostile). */
-export function combatantOpponents(combat, combatant) {
+export function combatantOpponents(combat, combatant, { includeDyingDefeated = false } = {}) {
+  // #2033: `includeDyingDefeated` also keeps a player character that reads defeated but is still dying (not dead).
+  const alive = (c) => !c.isDefeated || (includeDyingDefeated && isDyingDefeatedCharacter(c));
   if (readForces(combat))
     return combat.combatants.filter(
       (c) =>
         c.id !== combatant.id &&
-        !c.isDefeated &&
+        alive(c) &&
         c.token &&
         areHostile(combat, combatant, c),
     );
@@ -2705,10 +2707,17 @@ export function combatantOpponents(combat, combatant) {
   return combat.combatants.filter(
     (c) =>
       c.id !== combatant.id &&
-      !c.isDefeated &&
+      alive(c) &&
       c.token &&
       c.token.disposition !== mySide,
   );
+}
+
+/** #2033: a player character flagged defeated that is still dying and not dead (a downed PC normally never reads defeated). */
+function isDyingDefeatedCharacter(combatant) {
+  if (!combatant?.isDefeated || combatant.actor?.type !== "character") return false;
+  const slugs = Array.from(combatant.actor?.conditions ?? []).map((c) => c.slug);
+  return slugs.includes("dying") && !slugs.includes("dead");
 }
 
 /** #410: true for a player character who is currently unconscious or dying.
@@ -16066,6 +16075,8 @@ async function applyNpcChooseOne(combat, combatant, item, entry, option, target)
  * (`isEnemy` from combatantOpponents, footprint-aware distance); the entry's frequency must not be spent, a
  * heal needs HP missing, its effect must not be active, and a `turnStartOnly` entry needs nothing done yet
  * this turn. Re-resolved live by the executor. A changed description is not an entry, so never offered.
+ * #2033: a `healPerMatch` entry also returns `count` (every qualifying creature once; a PC flagged defeated but
+ * still dying counts) and needs HP missing.
  */
 export async function nearbyCandidate(combat, combatant, item) {
   const entry = matchNearbyEntry(await loadNearbyTable(), item);
@@ -16075,7 +16086,7 @@ export async function nearbyCandidate(combat, combatant, item) {
   if (typeof uses === "number" && uses <= 0) return null;
   if (!isAbilityRecharged(combat, combatant.id, actionItemSlug(item))) return null;
   const hp = actor?.system?.attributes?.hp;
-  if (entry.healFormula && !(typeof hp?.value === "number" && hp.value < hp.max)) return null;
+  if ((entry.healFormula || entry.healPerMatch) && !(typeof hp?.value === "number" && hp.value < hp.max)) return null;
   if (entry.turnStartOnly) {
     const ts = getAgentTurnState(combat, combatant.id);
     if (ts.lastAction !== null || ts.actionsRemaining !== MAX_ACTIONS_PER_TURN) return null;
@@ -16086,9 +16097,10 @@ export async function nearbyCandidate(combat, combatant, item) {
   }
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const enemyIds = new Set(combatantOpponents(combat, combatant).map((c) => c.id));
+  const dying = entry.healPerMatch ? { includeDyingDefeated: true } : {}; // #2033: "Dying" must count a defeated-flagged PC
+  const enemyIds = new Set(combatantOpponents(combat, combatant, dying).map((c) => c.id));
   const creatures = Array.from(combat.combatants ?? [])
-    .filter((c) => c.id !== combatant.id && !c.isDefeated && c.token && c.actor)
+    .filter((c) => c.id !== combatant.id && (!c.isDefeated || (dying.includeDyingDefeated && isDyingDefeatedCharacter(c))) && c.token && c.actor)
     .map((c) => {
       const cur = c.actor.system?.attributes?.hp?.value;
       return {
@@ -16099,12 +16111,15 @@ export async function nearbyCandidate(combat, combatant, item) {
     });
   const self = { id: combatant.id, actor };
   let hit = null;
+  let count;
   for (const predicate of entry.requirements) {
-    const found = pickNearest(nearbyCreaturesFor(predicate, self, creatures, { underFearEffect }));
+    const hits = nearbyCreaturesFor(predicate, self, creatures, { underFearEffect });
+    const found = pickNearest(hits);
     if (!found) return null;
     hit ??= found;
+    if (entry.healPerMatch) count ??= hits.length; // #2033: each qualifying creature counts once
   }
-  return { entry, hit };
+  return count === undefined ? { entry, hit } : { entry, hit, count };
 }
 
 /**
@@ -16461,13 +16476,13 @@ function gatedSelfEntry(item, { entry }) {
 }
 
 /** #1687: the vocabulary entry for an offered nearby-creature ability (family `nearbyCreature`). */
-function nearbyCreatureEntry(item, { entry, hit }) {
+function nearbyCreatureEntry(item, { entry, hit, count }) {
   const targetId = entry.rider ? hit.id : null;
   return {
     itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "nearbyCreature", cost: entry.cost, traits: featGatingTraits(item),
     hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
     targetId, affectedIds: targetId ? [targetId] : [],
-    summary: describeNearbyEntry(entry, item.name, hit),
+    summary: describeNearbyEntry(entry, item.name, hit, count),
   };
 }
 
@@ -25838,7 +25853,7 @@ async function applyNpcWeaponRider(combat, combatant, item, entry) {
  * #1687: applies a reviewed nearby-creature entry (npc-nearby-creature-apply.mjs holds the logic; this builds its
  * Foundry-touching deps from the helpers the precedent families use). `live` is the `nearbyCandidate` result.
  */
-async function applyNpcNearbyCreature(combat, combatant, item, { entry, hit }) {
+async function applyNpcNearbyCreature(combat, combatant, item, { entry, hit, count }) {
   const target = entry.rider ? combatantById(combat, hit.id) : null;
   const deps = {
     heal: (formula) => applyNpcSelfHeal(combatant, item, { params: { formula } }),
@@ -25868,7 +25883,7 @@ async function applyNpcNearbyCreature(combat, combatant, item, { entry, hit }) {
     },
     grantTempHp: writeLargerTempHp,
   };
-  return applyNearbyCreature({ combatant, item, entry, hit, target }, deps);
+  return applyNearbyCreature({ combatant, item, entry, hit, target, count }, deps);
 }
 
 /**
