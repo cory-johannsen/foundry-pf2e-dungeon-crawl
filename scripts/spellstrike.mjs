@@ -89,6 +89,36 @@ export function devastatingDamage(level) {
   return n >= 19 ? 5 : n >= 14 ? 4 : n >= 9 ? 3 : 2;
 }
 
+const ARCANE_CASCADE_STANCE_SLUG = "stance-arcane-cascade";
+
+/**
+ * #1871: the extra damage Arcane Cascade gives, which Devastating Spellstrike's
+ * emanation gains as a status bonus. Read against pf2e 8.7.2: the stance is the
+ * effect "Stance: Arcane Cascade" (feat-effects/stance-arcane-cascade.json). It
+ * has no `system.slug`, so the item's slug is sluggify(name) =
+ * "stance-arcane-cascade". Its FlatModifier "arcane-cascade-extra-damage" is 1,
+ * upgraded to 2 under the roll option `feature:weapon-specialization` and to 3
+ * under `feature:greater-weapon-specialization` (the system builds `feature:<slug>`
+ * roll options for class-feature feats, pf2e.mjs ~46960). Returns
+ * `{ bonus, readable }`: no stance effect is `{ 0, true }`; the stance with
+ * unreadable roll options is `{ 0, false }` (the caller says so in a GM note).
+ * Never throws.
+ */
+export function arcaneCascadeBonus(actor) {
+  const effects = actor?.itemTypes?.effect ?? [];
+  const inStance = [...effects].some((i) => i?.slug === ARCANE_CASCADE_STANCE_SLUG || (!i?.slug && String(i?.name ?? "").trim().toLowerCase() === "stance: arcane cascade"));
+  if (!inStance) return { bonus: 0, readable: true };
+  try {
+    if (typeof actor.getRollOptions !== "function") return { bonus: 0, readable: false };
+    const options = new Set(actor.getRollOptions());
+    if (options.has("feature:greater-weapon-specialization")) return { bonus: 3, readable: true };
+    if (options.has("feature:weapon-specialization")) return { bonus: 2, readable: true };
+    return { bonus: 1, readable: true };
+  } catch {
+    return { bonus: 0, readable: false };
+  }
+}
+
 const isStaff = (weapon) => weapon?.baseItem === "staff" || weapon?.slug === "staff";
 
 /**

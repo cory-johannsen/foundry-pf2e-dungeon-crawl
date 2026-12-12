@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
-  MAGUS_FEATS, findMagusFeat, isConfluxSpell, magusAuditRows, rechargesSpellstrike, spellCanDealDamage, spellstrikeEligibleSpell, spellstrikeReach,
+  MAGUS_FEATS, arcaneCascadeBonus, devastatingDamage, findMagusFeat, isConfluxSpell, magusAuditRows, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach,
 } from "../scripts/spellstrike.mjs";
 
 // #1389: real item text from the pf2e 8.7.2 compendium packs (classfeatures, feats-srd, spells-srd).
@@ -171,5 +171,57 @@ describe("#1871: the magus-gunslinger audit fixture", () => {
     expect(row("dispelling-spellstrike").reason).toContain("#2226");
     expect(row("shattering-spellstrike")).toMatchObject({ outcome: "unsupported" });
     expect(row("shattering-spellstrike").reason).toContain("#2227");
+  });
+});
+
+describe("#1871: devastatingDamage", () => {
+  it("is 2, 3 at 9th, 4 at 14th and 5 at 19th level", () => {
+    const at = (l) => devastatingDamage(l);
+    expect([4, 8, 9, 13, 14, 18, 19, 20].map(at)).toEqual([2, 2, 3, 3, 4, 4, 5, 5]);
+    expect(devastatingDamage(undefined)).toBe(2);
+  });
+});
+
+describe("#1871: spellFirstDamageType", () => {
+  const spellOf = (damage) => ({ system: { damage } });
+  it("the first damaging entry's type, with every type listed", () => {
+    expect(spellFirstDamageType(spellOf({ 0: { type: "fire", kinds: ["damage"] }, 1: { type: "cold", kinds: ["damage"] } }))).toEqual({ type: "fire", all: ["fire", "cold"] });
+    expect(spellFirstDamageType(spellOf({ 0: { type: "vitality", kinds: ["healing"] }, 1: { type: "void", kinds: ["damage"] } }))).toEqual({ type: "void", all: ["void"] });
+    expect(spellFirstDamageType(spellOf({}))).toEqual({ type: null, all: [] });
+    expect(spellFirstDamageType(null)).toEqual({ type: null, all: [] });
+  });
+});
+
+describe("#1871: arcaneCascadeBonus", () => {
+  // Gate (Task 2 Step 1), read against pf2e 8.7.2: the stance is the effect "Stance: Arcane Cascade"
+  // (feat-effects/stance-arcane-cascade.json; no system.slug, so item.slug = sluggify(name) =
+  // "stance-arcane-cascade"). Its FlatModifier "arcane-cascade-extra-damage" is 1, AdjustModifier-upgraded
+  // to 2 under the roll option feature:weapon-specialization and 3 under feature:greater-weapon-specialization;
+  // the system builds `feature:<slug>` roll options for class features (pf2e.mjs ActorPF2e rule-element
+  // grant and ItemPF2e#getRollOptions use the `feature` prefix for feature feats).
+  const actor = ({ effects = [], options = [], throws = false } = {}) => ({
+    itemTypes: { effect: effects },
+    getRollOptions: throws ? () => { throw new Error("boom"); } : () => options,
+  });
+  const stance = { slug: "stance-arcane-cascade", name: "Stance: Arcane Cascade", type: "effect" };
+  it("no stance effect is no bonus, and readable", () => {
+    expect(arcaneCascadeBonus(actor())).toEqual({ bonus: 0, readable: true });
+    expect(arcaneCascadeBonus(actor({ effects: [{ slug: "stance-gorilla-pound" }], options: ["feature:weapon-specialization"] }))).toEqual({ bonus: 0, readable: true });
+  });
+  it("the stance gives 1, 2 with weapon specialization, 3 with greater weapon specialization", () => {
+    expect(arcaneCascadeBonus(actor({ effects: [stance], options: ["feature:spellstrike"] }))).toEqual({ bonus: 1, readable: true });
+    expect(arcaneCascadeBonus(actor({ effects: [stance], options: ["feature:weapon-specialization"] }))).toEqual({ bonus: 2, readable: true });
+    expect(arcaneCascadeBonus(actor({ effects: [stance], options: ["feature:weapon-specialization", "feature:greater-weapon-specialization"] }))).toEqual({ bonus: 3, readable: true });
+  });
+  it("the stance is found by its name when the slug is not on the item", () => {
+    expect(arcaneCascadeBonus(actor({ effects: [{ name: "Stance: Arcane Cascade" }] })).bonus).toBe(1);
+  });
+  it("the stance present but the roll options unreadable is 0, not readable", () => {
+    expect(arcaneCascadeBonus(actor({ effects: [stance], throws: true }))).toEqual({ bonus: 0, readable: false });
+    expect(arcaneCascadeBonus({ itemTypes: { effect: [stance] } })).toEqual({ bonus: 0, readable: false });
+  });
+  it("an actor with no items reads as no stance", () => {
+    expect(arcaneCascadeBonus({})).toEqual({ bonus: 0, readable: true });
+    expect(arcaneCascadeBonus(null)).toEqual({ bonus: 0, readable: true });
   });
 });

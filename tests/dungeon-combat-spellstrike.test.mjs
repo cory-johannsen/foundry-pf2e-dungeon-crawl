@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { applyAgentDecision, executeSpellstrike, computeSpellstrikeVocabularyEntries } from "../scripts/dungeon-combat.mjs";
 import { isSpellstrikeCharged } from "../scripts/agent-feature-state.mjs";
-import { installGlobals, turnState, scriptedStrike, spellDoc, magusSetup, targetFixture } from "./helpers/magus-fixture.mjs";
+import { installGlobals, turnState, scriptedStrike, spellDoc, magusSetup, targetFixture, real } from "./helpers/magus-fixture.mjs";
+import { makeCombatant } from "./helpers/feat-execution-fixture.mjs";
 
 // #1389: executing Spellstrike -- one cast, one Strike at the current MAP, then the
 // spell's own effect from the Strike's result (an attack spell) or the target's
@@ -154,5 +155,150 @@ describe("a stale Spellstrike pick (executor re-check)", () => {
   it("weapon no longer wielded: nothing spent", async () => {
     const { result } = await direct(({ strike }) => { strike.ready = false; });
     expect(result.performed).toBe(false);
+  });
+});
+
+// #1871: Devastating Spellstrike -- the emanation after the Spellstrike.
+describe("Devastating Spellstrike's emanation", () => {
+  class FakeDamageRoll {
+    constructor(formula) { this.formula = formula; this.total = Number.parseInt(String(formula).replace(/[()]/g, ""), 10); }
+    async evaluate() { return this; }
+  }
+  const effectItem = { slug: "stance-arcane-cascade", name: "Stance: Arcane Cascade", type: "effect" };
+
+  /** orc (target) at (1,0); enemies e-diag (2,1) and e-side (2,0) are adjacent to it, e-far (3,0) is 10 ft away,
+   * ally (1,1) and the defeated d-dead (0,1) are adjacent to it too. */
+  function dev({ level = 4, spell, strikeOutcomes = ["success"], stance = null, options = [], optionsThrow = false, extraFoes = [] } = {}) {
+    globalThis.CONFIG.Dice.rolls = [FakeDamageRoll];
+    const strike = scriptedStrike("longsword", strikeOutcomes);
+    const sp = spell ?? spellDoc("ray-of-frost", { rank: 0 });
+    const orc = targetFixture({ id: "orc", gx: 1, gy: 0 });
+    const diag = targetFixture({ id: "e-diag", gx: 2, gy: 1 });
+    const side = targetFixture({ id: "e-side", gx: 2, gy: 0 });
+    const far = targetFixture({ id: "e-far", gx: 3, gy: 0 });
+    const dead = targetFixture({ id: "d-dead", gx: 0, gy: 1 });
+    dead.isDefeated = true;
+    const ally = makeCombatant({ id: "ally", gx: 1, gy: 1, disposition: -1 });
+    const foes = [orc, diag, side, far, dead, ally, ...extraFoes];
+    const base = magusSetup({ strikes: [strike], spells: [sp], feats: [real("devastating-spellstrike")], foes, picks: [] });
+    const actor = base.magus.actor;
+    actor.system.details = { level: { value: level } };
+    actor.itemTypes.effect = stance ? [stance] : [];
+    actor.getRollOptions = optionsThrow ? () => { throw new Error("no options"); } : () => options;
+    const entries = computeSpellstrikeVocabularyEntries(actor, [{ id: "orc", name: "orc", hasLineOfSight: true, distanceSquares: 1, distanceFeet: 5, token: orc.token, actor: orc.actor }], 3, {
+      featureCtx: { spellstrikeCharged: true, lastAction: null, lastSpellstrike: null }, gridDistanceFt: 5, adjacent: () => true,
+    });
+    const entry = entries.find((e) => e.baseSlug === "spellstrike:devastating-spellstrike" && e.spellId === sp.id);
+    base.combat.getFlag("pf2e-dungeon-crawl", "agentTurnState").maneuverPicks = entry ? [{ type: "feat", slug: entry.slug, targetId: "orc", rationale: "r" }] : [];
+    return { ...base, strike, spell: sp, orc, diag, side, far, dead, ally, entry, id: entry ? `feat:${entry.itemId}:orc:${entry.slug}` : null };
+  }
+  const gmText = () => globalThis.ChatMessage.create.mock.calls.map(([m]) => String(m?.content ?? "")).join("\n");
+  const damaged = (c) => c.actor.applyDamage.mock.calls.map(([a]) => a);
+  const hitBy = (c) => damaged(c).filter((a) => a.damage instanceof FakeDamageRoll);
+
+  it("is offered and performs: the two adjacent living enemies take 2 cold damage at level 4; nobody else does", async () => {
+    const { combat, id, entry, orc, diag, side, far, dead, ally, magus } = dev({ level: 4 });
+    expect(entry).toBeTruthy();
+    await applyAgentDecision(combat, "mag", id, "r");
+    // the target took only the spell's own damage (the Spellstrike's), not an emanation roll
+    expect(orc.actor.applyDamage).toHaveBeenCalledTimes(1);
+    expect(orc.actor.applyDamage.mock.calls[0][0].damage.formula).not.toBe("2[cold]");
+    for (const c of [diag, side]) {
+      expect(c.actor.applyDamage).toHaveBeenCalledTimes(1);
+      expect(damaged(c)[0].damage.formula).toBe("2[cold]");
+      expect(damaged(c)[0].token).toBe(c.token);
+    }
+    for (const c of [far, dead, ally, magus]) expect(c.actor.applyDamage).not.toHaveBeenCalled();
+  });
+
+  it.each([[8, "2[cold]"], [9, "3[cold]"], [14, "4[cold]"], [19, "5[cold]"]])("level %i deals %s", async (level, formula) => {
+    const { combat, id, diag } = dev({ level });
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(damaged(diag)[0].damage.formula).toBe(formula);
+  });
+
+  it("a multi-type spell uses its first damage type and the GM note names it", async () => {
+    const fire = spellDoc("ray-of-frost", { rank: 0 });
+    fire.system.damage = { 0: { formula: "2d4", type: "fire", kinds: ["damage"] }, 1: { formula: "1d4", type: "cold", kinds: ["damage"] } };
+    const { combat, id, diag } = dev({ spell: fire });
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(damaged(diag)[0].damage.formula).toBe("2[fire]");
+    expect(gmText()).toMatch(/several damage types \(fire, cold\); the emanation uses the first, fire/);
+  });
+
+  it("in the Arcane Cascade stance the emanation damage gains the stance's status bonus (1, 2 or 3)", async () => {
+    const plain = dev({ stance: effectItem, options: ["feature:spellstrike"] });
+    await applyAgentDecision(plain.combat, "mag", plain.id, "r");
+    expect(damaged(plain.diag)[0].damage.formula).toBe("3[cold]"); // 2 + 1
+    const spec = dev({ stance: effectItem, options: ["feature:weapon-specialization"] });
+    await applyAgentDecision(spec.combat, "mag", spec.id, "r");
+    expect(damaged(spec.diag)[0].damage.formula).toBe("4[cold]"); // 2 + 2
+    const greater = dev({ level: 19, stance: effectItem, options: ["feature:weapon-specialization", "feature:greater-weapon-specialization"] });
+    await applyAgentDecision(greater.combat, "mag", greater.id, "r");
+    expect(damaged(greater.diag)[0].damage.formula).toBe("8[cold]"); // 5 + 3
+  });
+
+  it("an unreadable Arcane Cascade bonus is skipped with a GM note, never an error", async () => {
+    const { combat, id, diag } = dev({ stance: effectItem, optionsThrow: true });
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(damaged(diag)[0].damage.formula).toBe("2[cold]");
+    expect(gmText()).toMatch(/Arcane Cascade stance but its extra damage could not be read/);
+  });
+
+  it("a Strike that misses still resolves the emanation", async () => {
+    const { combat, id, diag, side, spell } = dev({ strikeOutcomes: ["failure"] });
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(spell.rollDamage).not.toHaveBeenCalled();
+    expect(hitBy(diag)).toHaveLength(1);
+    expect(hitBy(side)).toHaveLength(1);
+  });
+
+  it("a critical-failure Strike (the spell disrupted) still resolves the emanation", async () => {
+    const { combat, id, diag } = dev({ strikeOutcomes: ["criticalFailure"] });
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(hitBy(diag)).toHaveLength(1);
+  });
+
+  it("a cast that fails to start resolves nothing and restores the charge", async () => {
+    const { combat, id, diag, side, magus } = dev();
+    magus.actor.spellcasting.contents[0].cast.mockRejectedValueOnce(new Error("no slot"));
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(diag.actor.applyDamage).not.toHaveBeenCalled();
+    expect(side.actor.applyDamage).not.toHaveBeenCalled();
+    expect(isSpellstrikeCharged(combat, "mag")).toBe(true);
+  });
+
+  it("the Spellstrike's own damage and records are unchanged by the emanation", async () => {
+    const { combat, id, orc, spell } = dev();
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(spell.rollDamage).toHaveBeenCalledTimes(1);
+    expect(orc.actor.applyDamage).toHaveBeenCalledTimes(1);
+    const last = turnState(combat).lastAction;
+    expect(last.type).toBe("spellstrike");
+    expect(last.spellstrike).toMatchObject({ hit: true, targetIds: ["orc"], damageTypes: ["cold"] });
+    expect(turnState(combat).actionsRemaining).toBe(1);
+  });
+
+  it("resistance on a victim is left to the system's own damage application (the roll carries the type)", async () => {
+    const { combat, id, diag } = dev();
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(diag.actor.applyDamage.mock.calls[0][0]).toMatchObject({ token: diag.token });
+    expect(damaged(diag)[0].damage.formula).toContain("[cold]");
+  });
+
+  it("a failing damage application on one victim is reported and the others still take damage", async () => {
+    const { combat, id, diag, side } = dev();
+    diag.actor.applyDamage.mockRejectedValueOnce(new Error("boom"));
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(side.actor.applyDamage).toHaveBeenCalledTimes(1);
+    expect(gmText()).toMatch(/emanation damage to e-diag failed -- apply 2 cold by hand/);
+  });
+
+  it("a victim reduced to 0 hit points is handled through the defeat seam", async () => {
+    const { combat, id, diag } = dev();
+    diag.actor.applyDamage.mockImplementationOnce(async () => { diag.actor.system.attributes.hp.value = 0; });
+    diag.toggleDefeated = vi.fn(async () => { diag.isDefeated = true; });
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(diag.actor.applyDamage).toHaveBeenCalledTimes(1);
   });
 });
