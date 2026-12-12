@@ -2,8 +2,8 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "magus-gunslinger",
  "counts": {
-  "override": 13,
-  "partial": 35,
+  "override": 14,
+  "partial": 34,
   "unsupported": 38,
   "noMechanicalOutcome": 2
  },
@@ -44,6 +44,23 @@
    "description": "<p><strong>Requirements</strong> Your last action was a successful Spellstrike, and the spell you cast dealt energy damage (acid, cold, electricity, fire, force, sonic, vitality, or void).</p><hr /><p>Magical energy spills out to extend beyond the creature you struck. The flowing energy forms a ray with a range of 120 feet originating from the creature you damaged. You can't target any of the creatures you damaged with your Spellstrike with the ray. Make a spell attack against the new target's AC, at the same multiple attack penalty as the Strike. On a hit, the target of the ray takes 1d4 damage per spell rank of the spell you used for Spellstrike, or 1d8 damage per rank if you cast the spell from a spell slot. The ray uses the same damage type as the spell dealt (choose one if it dealt more than one type of damage). This ray has the attack trait, the tradition trait of the original spell, and the trait matching the damage type.</p>",
    "outcome": "override",
    "shape": "spellstrike:cascadingRay",
+   "reason": null
+  },
+  {
+   "name": "Pistol Twirl",
+   "slug": "pistol-twirl",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a loaded one-handed ranged weapon.</p>\n<hr />\n<p>Your quick gestures and flair for performance distract your opponent, leaving it vulnerable to your follow-up attacks. You @UUID[Compendium.pf2e.actionspf2e.Item.QNAVeNKtHA0EUw4X]{Feint} against an opponent within the required weapon's first range increment, rather than an opponent within melee reach. If you succeed, the foe is @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} against your melee and ranged attacks, rather than only your melee attacks. On a critical failure, you're off-guard against the target's melee and ranged attacks, rather than only its melee attacks.</p>",
+   "outcome": "override",
+   "shape": "gunslinger:pistolTwirl",
    "reason": null
   },
   {
@@ -365,22 +382,6 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> You're wielding two one-handed firearms.</p>\n<hr />\n<p>Every good Firebrand knows that style can be as important as substance—so long as you don't screw up the delivery. Make a @Check[performance|dc:@self.level|adjustment:-2] check against an easy DC for your level as you spin your guns around and juggle ammunition to reload them.</p>\n<hr />\n<p><strong>Critical Success</strong> You Interact to reload up to two firearms you are currently wielding.</p>\n<p><strong>Success</strong> You Interact to reload a single firearm you are currently wielding.</p>\n<p><strong>Failure</strong> You drop one of the required firearms and a round of ammunition on the ground in your space.</p>\n<p><strong>Critical Failure</strong> You drop both firearms and two rounds on the ground in your space.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
-   "name": "Pistol Twirl",
-   "slug": "pistol-twirl",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "gunslinger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding a loaded one-handed ranged weapon.</p>\n<hr />\n<p>Your quick gestures and flair for performance distract your opponent, leaving it vulnerable to your follow-up attacks. You @UUID[Compendium.pf2e.actionspf2e.Item.QNAVeNKtHA0EUw4X]{Feint} against an opponent within the required weapon's first range increment, rather than an opponent within melee reach. If you succeed, the foe is @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} against your melee and ranged attacks, rather than only your melee attacks. On a critical failure, you're off-guard against the target's melee and ranged attacks, rather than only its melee attacks.</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },
