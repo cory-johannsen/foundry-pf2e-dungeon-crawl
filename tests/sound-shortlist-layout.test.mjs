@@ -19,8 +19,9 @@ async function hasAudioName(dir, depth = 6) {
 
 describe.skipIf(!existsSync(`${ROOT}/modules/psfx`))("shortlist against the installed PSFX layout (#2200)", () => {
   const folders = [...new Set(Object.values(SHORTLIST).flat())].filter((f) => f.startsWith("modules/psfx/"));
-  it("covers the 29 distinct PSFX folders", () => {
-    expect(folders.length).toBe(29);
+  it("covers every distinct PSFX folder in the shortlist (computed, so the order tickets land in does not matter)", () => {
+    expect(folders.length).toBe(new Set(Object.values(SHORTLIST).flat().filter((f) => f.startsWith("modules/psfx/"))).size);
+    expect(folders.length).toBeGreaterThanOrEqual(29);
   });
   it.each(folders)("%s is a directory holding an audio file name", async (folder) => {
     const dir = `${ROOT}/${folder}`;

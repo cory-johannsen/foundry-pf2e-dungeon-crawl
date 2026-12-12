@@ -138,7 +138,7 @@ export const SHORTLIST_NAME_PATTERNS = {
   strikeHitBludgeoning: /\b(punch(?! blocked)|slap|slam|smack|headbutt|thud|bat)\b/i,
   strikeHitPiercing: /\bstabs?\b/i,
   strikeHitSlashing: /\b(chops?|slash\w*)\b/i,
-  strikeHitCrossbow: /\b(windup|lever)\b/i,
+  strikeHitCrossbow: /crossbow/i,
   strikeHitThrown: /\b(passby|by|doppler|rod|pole|torch|airy)\b/i,
   strikeMiss: /\b(swipes?|swings?|swoosh|whip|rope|cloth|fabric|knife|airy)\b/i,
   strikeBlocked: /\b(parry|blocked|plate|chainmail|metal impact|bang)\b/i,
@@ -181,7 +181,7 @@ const BUNDLE_FOLDERS = (() => {
     strikeHitBludgeoning: ["3/src/Punch Sound Pack", "2/src/Hand To Hand Combat Body Hits and Vocal Excursions", "3/src/Melee", "2/src/Impacts"],
     strikeHitPiercing: ["1/src/Bloodbath", "2/src/Dark Materials"],
     strikeHitSlashing: ["1/src/Bloodbath"],
-    strikeHitCrossbow: ["3/src/Mechanism"],
+    strikeHitCrossbow: ["3/src/Nocked"],
     strikeHitThrown: ["4/src/Whooshes", "1/src/Airy Whooshes", "3/src/Power Accents"],
     strikeMiss: ["4/src/Whooshes", "1/src/Airy Whooshes", "3/src/Melee"],
     strikeBlocked: ["3/src/Medieval Armor And Impacts", "3/src/Punch Sound Pack", "2/src/Heavy Metal Impact Sound Effects"],
@@ -204,6 +204,11 @@ const BUNDLE_FOLDERS = (() => {
 for (const [slot, folders] of Object.entries(BUNDLE_FOLDERS)) {
   SHORTLIST[slot] = [...(SHORTLIST[slot] ?? []), ...folders.map((f) => `modules/gAudioBundle-${f}`)];
 }
+
+// #2237: the crossbow slot also offers the PSFX longbow; the thrown slot offers PSFX light and heavy swooshes.
+// PSFX has no crossbow or thrown-weapon folder; a bundle car recording ("Amc Javelin") is never offered.
+SHORTLIST.strikeHitCrossbow = [...SHORTLIST.strikeHitCrossbow, `${PSFX}ranged-weapons/longbow`];
+SHORTLIST.strikeHitThrown = [`${PSFX}weapon-swooshes/light`, `${PSFX}weapon-swooshes/heavy`, ...SHORTLIST.strikeHitThrown];
 
 const BUNDLE_SEP = /[\s_.-]+/g;
 const BUNDLE_PREFIX = "modules/gAudioBundle-";

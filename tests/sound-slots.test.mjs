@@ -340,3 +340,28 @@ describe("name filter for bundle candidates (#2326, #2238)", () => {
     expect(shortlistFileMatches("strikeCriticalHit", "modules/gAudioBundle-2/src/Gore/Gore_Impact_Stab_Dagger_In_Bodyparts_Flesh.ogg")).toBe(true);
   });
 });
+
+describe("crossbow and thrown shortlists (#2237)", () => {
+  const NOCKED = "modules/gAudioBundle-3/src/Nocked";
+  it("strikeHitCrossbow offers the Nocked crossbow files and the PSFX longbow", () => {
+    expect(SHORTLIST.strikeHitCrossbow).toEqual([NOCKED, "modules/psfx/library/ranged-weapons/longbow"]);
+  });
+  it("strikeHitThrown offers the PSFX light and heavy swooshes and the bundle whoosh folders", () => {
+    for (const f of ["modules/psfx/library/weapon-swooshes/light", "modules/psfx/library/weapon-swooshes/heavy", "modules/gAudioBundle-4/src/Whooshes", "modules/gAudioBundle-1/src/Airy Whooshes"]) {
+      expect(SHORTLIST.strikeHitThrown, f).toContain(f);
+    }
+  });
+  it("the Nocked folder is filtered to crossbow names, not the mythic bows", () => {
+    expect(shortlistFileMatches("strikeHitCrossbow", `${NOCKED}/Nocked_Archery_Crossbow1_Composite_String_Functions_Bolt_Alt.ogg`)).toBe(true);
+    expect(shortlistFileMatches("strikeHitCrossbow", `${NOCKED}/Nocked_Archery_Firing_Loose_Pinakabow_Mythic_Alt8.ogg`)).toBe(false);
+    expect(shortlistFileMatches("strikeHitCrossbow", `${NOCKED}/Nocked_Archery_Firing_Loose_Crossbow1_Carbonbolt_Alt.ogg`)).toBe(true);
+  });
+  it("every entry is an allowed folder, and the car recording is in no slot", () => {
+    for (const folders of Object.values(SHORTLIST)) {
+      for (const f of folders) {
+        expect(isAllowedSoundFolder(f), f).toBe(true);
+        expect(f).not.toContain("Amc Javelin");
+      }
+    }
+  });
+});
