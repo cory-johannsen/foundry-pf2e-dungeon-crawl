@@ -123,6 +123,7 @@ import {
   sweepExpiredNpcAbilityConditions,
   sweepSustainedEffects,
   runSustainedTurnStart,
+  runImprisonedTurnStart,
   handleAttackEndsCompulsion,
   clearSustainingForCombat,
   settleNpcAbilityConditionsAtCombatEnd,
@@ -1337,6 +1338,12 @@ Hooks.on("updateCombat", async (combat, changes) => {
   await runProximityTurnReactions(combat, changes);
   // #1688: held-creature HP snapshot for the turn that ended, log rollover for the turn that starts.
   await runCreatureEventsTurnChange(combat, changes);
+  // #1855: an imprisoned creature's turn is skipped with its end-of-turn Will
+  // save run for it; advancing the turn fires the next updateCombat, which plays on.
+  if (await runImprisonedTurnStart(combat).catch((err) => {
+    console.error("pf2e-dungeon-crawl | #1855: imprisoned turn start failed:", err?.message);
+    return false;
+  })) return;
   autoPlayCombatantTurnIfDue(combat);
 });
 

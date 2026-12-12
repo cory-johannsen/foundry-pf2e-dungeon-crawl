@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { applyApproximate, restoreFromPlay, REMOVED_FROM_PLAY_FLAG, summarizeSequence } from "../scripts/feat-action-sequences.mjs";
+import { applyApproximate, restoreFromPlay, REMOVED_FROM_PLAY_FLAG, summarizeSequence, validateSequence } from "../scripts/feat-action-sequences.mjs";
 import {
   applyAgentDecision,
   cleanupAgentSelfEffects,
@@ -99,6 +99,31 @@ describe("applyApproximate", () => {
   });
 });
 
+describe("applyApproximate: the stored save (#1855)", () => {
+  const WITH_SAVE = [{ kind: "removeFromPlay", durationSeconds: 60, save: { dc: "stored", turnSave: "will" } }];
+
+  it("forwards the DC, the imprisoner and the token's space to createMarker when the entry asks for a stored save", async () => {
+    const deps = pureDeps();
+    Object.assign(deps.token, { x: 200, y: 300, width: 2, height: 2 });
+    await applyApproximate({ approximate: WITH_SAVE, target: { ...target, token: deps.token }, source, deps, dc: 41 });
+    expect(deps.createMarker.mock.calls[0][0].extras).toEqual({ dc: 41, imprisonerId: "atk", space: { x: 200, y: 300 } });
+  });
+
+  it("sends no extras for an entry without a save marker", async () => {
+    const deps = pureDeps();
+    await applyApproximate({ approximate: [{ kind: "removeFromPlay", durationSeconds: 60 }], target: { ...target, token: deps.token }, source, deps, dc: 41 });
+    expect(deps.createMarker.mock.calls[0][0].extras).toBeUndefined();
+  });
+
+  it("validates: a save marker needs dc stored and turnSave will", () => {
+    const base = { ...IMPRISON_FOE_PARAMS };
+    const withSave = (save) => ({ ...base, steps: [{ ...base.steps[0], degrees: { ...base.steps[0].degrees, failure: { conditions: [], approximate: [{ kind: "removeFromPlay", durationSeconds: 60, save }] } } }] });
+    expect(validateSequence(withSave({ dc: "stored", turnSave: "will" }), { slug: "x" }).ok).toBe(true);
+    expect(validateSequence(withSave({ dc: 5, turnSave: "will" }), { slug: "x" }).ok).toBe(false);
+    expect(validateSequence(withSave({ dc: "stored", turnSave: "fortitude" }), { slug: "x" }).ok).toBe(false);
+  });
+});
+
 describe("restoreFromPlay", () => {
   const flagFor = (restoreHidden) => ({ restoreHidden, tokenUuid: "Scene.s.Token.t1" });
 
@@ -111,6 +136,32 @@ describe("restoreFromPlay", () => {
     // second call: the token is visible already -- no write, reports false
     expect(await restoreFromPlay("subject", deps, { markers: [flagFor(false)] })).toBe(false);
     expect(token.update).not.toHaveBeenCalled();
+  });
+
+  it("with a recorded space it asks deps.placeFree to put the token there before showing it (#1855)", async () => {
+    const order = [];
+    const token = { hidden: true, update: vi.fn(async (p) => { order.push("show"); Object.assign(token, p); }) };
+    const deps = { tokenOf: async () => token, placeFree: vi.fn(async () => { order.push("place"); return { moved: true, note: "the original space was filled" }; }), whisper: vi.fn(async () => {}) };
+    const flag = { ...flagFor(false), space: { x: 200, y: 300 } };
+    expect(await restoreFromPlay("subject", deps, { markers: [flag] })).toBe(true);
+    expect(deps.placeFree).toHaveBeenCalledWith(token, { x: 200, y: 300 });
+    expect(order).toEqual(["place", "show"]);
+    expect(deps.whisper.mock.calls[0][0]).toMatch(/original space was filled/);
+  });
+
+  it("without a recorded space it returns in place and whispers a note (#1855)", async () => {
+    const token = { hidden: true, update: vi.fn(async (p) => Object.assign(token, p)) };
+    const deps = { tokenOf: async () => token, placeFree: vi.fn(), whisper: vi.fn(async () => {}) };
+    expect(await restoreFromPlay("subject", deps, { markers: [flagFor(false)] })).toBe(true);
+    expect(deps.placeFree).not.toHaveBeenCalled();
+    expect(deps.whisper.mock.calls[0][0]).toMatch(/not recorded/i);
+  });
+
+  it("a placement failure still shows the token (#1855)", async () => {
+    const token = { hidden: true, update: vi.fn(async (p) => Object.assign(token, p)) };
+    const deps = { tokenOf: async () => token, placeFree: vi.fn(async () => { throw new Error("no"); }), whisper: vi.fn(async () => {}) };
+    expect(await restoreFromPlay("subject", deps, { markers: [{ ...flagFor(false), space: { x: 1, y: 1 } }] })).toBe(true);
+    expect(token.hidden).toBe(false);
   });
 
   it("a token that was already hidden before stays hidden", async () => {
@@ -189,7 +240,7 @@ function setup({ saveOutcome = "failure", foeHidden = false } = {}) {
   const combat = makeCombat(attacker, [foe], { picks: [{ type: "feat", slug: IMPRISON, targetId: "opp", rationale: "r" }] });
   combat.turns = [attacker, foe];
   for (const c of [attacker, foe]) c.parent = combat;
-  turnState(combat).lastAction = { type: "strike", index: 0, strike: { limb: "fist", targetId: "opp", hit: true, dealtDamage: true, degree: "success", damageTypes: [] } };
+  combat.setFlag(MODULE_ID, "creatureEvents", { atk: { current: [{ round: 1, index: 0, worldTime: 0, kind: "cast", name: "Fireball", targetIds: ["opp"], damagedIds: ["opp"] }], previous: [], heldHpAtTurnEnd: {} } });
   return { attacker, foe, combat, created };
 }
 
@@ -215,6 +266,14 @@ describe("Imprison Foe failure: removed from play (#1118)", () => {
     expect(attacker.actor.system.resources.mythicPoints.value).toBe(2);
     const whispers = ChatMessage.create.mock.calls.map((c) => c[0].content).join("\n");
     expect(whispers).toContain("extradimensional dungeon");
+  });
+
+  it("the marker stores the Will DC (higher of class and spell DC), the imprisoner and the token's space (#1855)", async () => {
+    const { foe, combat, created } = setup();
+    foe.token.x = 280;
+    foe.token.y = 140;
+    await applyAgentDecision(combat, "atk", "feat:if1:opp", "r");
+    expect(created[0].flags[MODULE_ID][REMOVED_FROM_PLAY_FLAG]).toMatchObject({ dc: 41, imprisonerId: "atk", space: { x: 280, y: 140 } });
   });
 
   it("success applies only Stunned 2 and never hides the token", async () => {

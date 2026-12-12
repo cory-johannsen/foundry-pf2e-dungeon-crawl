@@ -45,11 +45,13 @@ export const SCOUTS_CHARGE_PARAMS = Object.freeze({
 /**
  * Imprison Foe (pf2e feats, archetype archfiend, 1 action, mythic): spend 1
  * Mythic Point after damaging a creature; Will save against the higher of the
- * actor's class DC and spell DC. APPROXIMATE (owner decision): no repeat Will
- * save at the end of each of the imprisoned creature's turns, its turns are
- * not skipped automatically (it is removed from play for 60 s and a GM note
- * says so), and only a damaging Strike counts as "last action dealt damage".
- * The 24 h immunity applies whatever the result.
+ * actor's class DC and spell DC. Any damaging action counts as the last action
+ * (the event log, #1855). The failure removes the target from play for 60 s;
+ * the marker stores the DC (`save`), so the imprisoned creature's turns are
+ * skipped with the end-of-turn Will save run for it, and it returns to its
+ * space (#1855). The critical-failure stun is a deliberate no-op: the
+ * creature's turns are skipped and it returns unstunned. The 24 h immunity
+ * applies whatever the result.
  */
 export const IMPRISON_FOE_PARAMS = Object.freeze({
   requires: [{ type: "lastActionDealtDamage", target: "same" }],
@@ -66,15 +68,15 @@ export const IMPRISON_FOE_PARAMS = Object.freeze({
         failure: {
           conditions: [],
           approximate: [
-            { kind: "removeFromPlay", durationSeconds: 60 },
+            { kind: "removeFromPlay", durationSeconds: 60, save: { dc: "stored", turnSave: "will" } },
             { kind: "gmNote", text: "Target transported to a cell in the actor's extradimensional dungeon for 1 minute." },
           ],
         },
         criticalFailure: {
           conditions: [],
           approximate: [
-            { kind: "removeFromPlay", durationSeconds: 60 },
-            { kind: "gmNote", text: "Target transported to a cell for 1 minute; stunned for the first round." },
+            { kind: "removeFromPlay", durationSeconds: 60, save: { dc: "stored", turnSave: "will" } },
+            { kind: "gmNote", text: "Target transported to a cell for 1 minute; stunned for the first round, which has no effect here: its turns are skipped and it returns unstunned." },
           ],
         },
       },
@@ -117,6 +119,8 @@ export const FEAT_ACTION_OVERRIDES = new Map([
         "Success The target is Stunned 2.",
         "is transported into a cell within your extradimensional dungeon for 1 minute.",
         "Critical Failure As failure, but the target is stunned for the first round it is imprisoned.",
+        "At the end of each of its turns, it can attempt a new Will save to reduce the remaining duration it is imprisoned by 1 round or end it entirely on a critical success.",
+        "When the duration ends, the target returns to the space it occupied when it was imprisoned, or to the nearest space if the original is now filled.",
       ],
       reviewer: "#1118 worker (owner-approved), read against pf2e 8.7.2 imprison-foe",
     },

@@ -76,6 +76,10 @@ function checkApproximate(approximate, where, { gmNoteOnly = false } = {}) {
     if (a.kind === "removeFromPlay") {
       if (gmNoteOnly) fail(`${where}: removeFromPlay is not allowed here`);
       if (!isPosNum(a.durationSeconds)) fail(`${where}: removeFromPlay needs a positive durationSeconds`);
+      // #1855: the marker also stores the use's DC so the creature's turns can roll the repeat save.
+      if (a.save !== undefined && !(isObj(a.save) && a.save.dc === "stored" && a.save.turnSave === "will")) {
+        fail(`${where}: removeFromPlay save must be { dc: "stored", turnSave: "will" }`);
+      }
     } else if (a.kind === "gmNote") {
       if (typeof a.text !== "string" || !a.text.trim()) fail(`${where}: gmNote needs text`);
     } else {
@@ -323,7 +327,16 @@ export function resolveFeatDC(actor, dcSpec) {
   }
 }
 
-const LAST_ACTION_TYPES = new Set(["lastActionDealtDamage", "lastActionWasStrike"]);
+const LAST_ACTION_TYPES = new Set(["lastActionWasStrike"]);
+
+/** Whether an event-log event dealt damage: to `targetId` when given (null
+ * means a required target is missing, so false), else to anyone. */
+function lastEventDamaged(event, targetId) {
+  const ids = event?.damagedIds;
+  if (!Array.isArray(ids) || !ids.length || !ids.every((id) => typeof id === "string" && id)) return false;
+  if (targetId === undefined) return true;
+  return typeof targetId === "string" && ids.includes(targetId);
+}
 
 /**
  * Whether a sequence's `requires` hold. Last-action predicates read #978's
@@ -333,10 +346,15 @@ const LAST_ACTION_TYPES = new Set(["lastActionDealtDamage", "lastActionWasStrike
  * predicate outside the closed set fails (unknown requirement text keeps the
  * feat not offered).
  */
-export function sequenceRequirementsHold({ requires, lastAction, target, weaponMatches = null } = {}) {
+export function sequenceRequirementsHold({ requires, lastAction, lastEvent, target, weaponMatches = null } = {}) {
   try {
     for (const predicate of requires ?? []) {
-      if (LAST_ACTION_TYPES.has(predicate?.type)) {
+      if (predicate?.type === "lastActionDealtDamage") {
+        // #1855: any action counts (Strike, spell, ability): the event log's last
+        // event must list the chosen target among the creatures it damaged. A
+        // missing or unreadable event fails closed.
+        if (!lastEventDamaged(lastEvent, predicate.target === "same" ? (target?.id ?? null) : undefined)) return false;
+      } else if (LAST_ACTION_TYPES.has(predicate?.type)) {
         if (!lastActionSatisfies(lastAction, [predicate], { targetId: target?.id ?? null })) return false;
       } else if (predicate?.type === "weapon") {
         if (typeof weaponMatches !== "function" || !weaponMatches(predicate)) return false;
@@ -441,7 +459,7 @@ export async function runSequence({ descriptor, combat, combatant, target, deps 
       const approximate = step.kind === "save" ? step.degrees?.[result.outcome]?.approximate : step.kind === "applyEffect" ? step.approximate : undefined;
       if (approximate !== undefined) {
         try {
-          const applied = await deps.applyApproximate({ approximate, target, source: combatant, step, combat });
+          const applied = await deps.applyApproximate({ approximate, target, source: combatant, step, combat, dc });
           if (applied?.note) gmLines.push(applied.note);
           if (applied?.text) texts.push(applied.text);
         } catch (err) {
@@ -496,7 +514,7 @@ export const REMOVED_FROM_PLAY_FLAG = "removedFromPlay";
  * Returns `{ applied, note, text }` (`applied`: every piece took effect; `note`:
  * GM-facing problems and fallbacks; `text`: the public one-liner). Never throws.
  */
-export async function applyApproximate({ approximate, target, source, deps }) {
+export async function applyApproximate({ approximate, target, source, deps, dc = null }) {
   const notes = [];
   const texts = [];
   let applied = true;
@@ -512,7 +530,15 @@ export async function applyApproximate({ approximate, target, source, deps }) {
         const restoreHidden = token.hidden === true;
         let marker;
         try {
-          marker = await deps.createMarker({ target, source, durationSeconds: a.durationSeconds, restoreHidden, label: deps.label ?? null });
+          // #1855: an entry that asks for a stored save also records the use's DC, the imprisoner and the token's space.
+          const extras = a.save
+            ? {
+                dc: Number.isFinite(dc) ? dc : null,
+                imprisonerId: source?.id ?? null,
+                space: Number.isFinite(token.x) && Number.isFinite(token.y) ? { x: token.x, y: token.y } : null,
+              }
+            : undefined;
+          marker = await deps.createMarker({ target, source, durationSeconds: a.durationSeconds, restoreHidden, label: deps.label ?? null, ...(extras ? { extras } : {}) });
         } catch (err) {
           applied = false;
           notes.push(`could not mark ${target.name} as removed from play (${errText(err)}): remove it from play by hand for ${secondsLabel(a.durationSeconds)}`);
@@ -546,6 +572,31 @@ export async function applyApproximate({ approximate, target, source, deps }) {
   return { applied, note: notes.join("\n"), text: texts.join(", ") };
 }
 
+/** #1855: before the token is shown, put it on the space it occupied when it
+ * was removed (`flag.space`), or the nearest free one (`deps.placeFree`, which
+ * reports `{ moved, note? }`). A marker without a recorded space returns the
+ * token in place and whispers a GM note. Never throws: the token is shown
+ * whatever happens here. */
+async function returnToSpace(token, flag, deps) {
+  let note = null;
+  try {
+    if (flag?.space && Number.isFinite(flag.space.x) && Number.isFinite(flag.space.y) && typeof deps.placeFree === "function") {
+      note = (await deps.placeFree(token, flag.space))?.note ?? null;
+    } else if (!flag?.space) {
+      note = `${token?.name ?? "A creature"} returns in place: the space it occupied was not recorded.`;
+    }
+  } catch (err) {
+    console.error(`#1855: placing a returning creature failed: ${errText(err)}`);
+  }
+  if (note && typeof deps.whisper === "function") {
+    try {
+      await deps.whisper(note);
+    } catch {
+      // a lost whisper never blocks the return
+    }
+  }
+}
+
 /**
  * Shows a removed creature's token again. `opts.markers` is the list of
  * marker flags (`{ restoreHidden, tokenUuid }`) to restore from -- the
@@ -553,7 +604,8 @@ export async function applyApproximate({ approximate, target, source, deps }) {
  * `deps.markers(subject)` lists `{ id, flag }` and `deps.deleteMarkers(subject,
  * ids)` removes them afterwards. A token that was already hidden before the
  * removal (`restoreHidden`) stays hidden. Idempotent (a visible token is not
- * written again) and never throws: a failure is logged and reported as
+ * written again; #1855: it is first put back on its recorded space, or the
+ * nearest free one) and never throws: a failure is logged and reported as
  * `false`. Resolves true when a token was shown.
  */
 export async function restoreFromPlay(subject, deps, { markers = null } = {}) {
@@ -563,6 +615,7 @@ export async function restoreFromPlay(subject, deps, { markers = null } = {}) {
     for (const { flag } of entries) {
       const token = await deps.tokenOf(subject, flag);
       if (token && flag?.restoreHidden !== true && token.hidden === true) {
+        await returnToSpace(token, flag, deps);
         await token.update({ hidden: false });
         restored = true;
       }

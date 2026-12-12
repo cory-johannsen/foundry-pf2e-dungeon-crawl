@@ -230,7 +230,7 @@ import {
   hasLineOfSight as sightLineClear,
   wallBlocksMovement,
 } from "./pathfinding.mjs";
-import { footprint, overlaps } from "./placement.mjs";
+import { footprint, overlaps, freeSpot } from "./placement.mjs";
 import { readPacingSetting, walkTokenThroughSteps } from "./token-walk.mjs";
 import { createZone, findZones, removeZone, withZoneTargetToggle } from "./prose-zones.mjs";
 import { executeEntanglingRune, onRuneEvent, removeRune, freeRuneHeld, interactRemoveRune, handleRuneRemoveRequest, runeCardHtml, runeCardFlags, bindRuneCard, RUNE_MARKER } from "./trigger-rune.mjs"; // #1611
@@ -324,6 +324,7 @@ import {
   runJunction,
 } from "./kinetic-state.mjs";
 import { canSpendMythic, gainMythic, mythicPoints, spendMythic } from "./mythic-points.mjs";
+import { ROUND_SECONDS, durationSecondsOf, imprisonTurnOutcome, shortenedDuration } from "./imprison-turn.mjs";
 import { REMOVED_FROM_PLAY_FLAG, applyApproximate, resolveFeatDC, restoreFromPlay, runSequence, sequenceRequirementsHold } from "./feat-action-sequences.mjs";
 import {
   ANTAGONIZE_FEAT_SLUG,
@@ -11092,7 +11093,7 @@ function sequenceWeaponMatches(actor, predicate) {
  * with `rangeFeet`, within it), after the sequence's own gates: every strike
  * step needs an allowed ready Strike, the DC must resolve, a Mythic spend must
  * be affordable and the `requires` must hold for that target. */
-function sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState, gridDistanceFt) {
+function sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState, gridDistanceFt, lastEvent = null) {
   const { params } = descriptor;
   const dc = params.dc !== undefined ? resolveFeatDC(actor, params.dc) : null;
   if (params.dc !== undefined && dc === null) return [];
@@ -11111,7 +11112,7 @@ function sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState
     } else if (first.kind !== "stride" && first.rangeFeet !== undefined && !(o.distanceFeet <= first.rangeFeet)) {
       continue;
     }
-    if (!sequenceRequirementsHold({ requires: params.requires, lastAction: turnState?.lastAction ?? null, target: o, weaponMatches: (p) => sequenceWeaponMatches(actor, p) })) continue;
+    if (!sequenceRequirementsHold({ requires: params.requires, lastAction: turnState?.lastAction ?? null, lastEvent, target: o, weaponMatches: (p) => sequenceWeaponMatches(actor, p) })) continue;
     entries.push({
       itemId: item.id,
       slug: item.slug,
@@ -11139,7 +11140,7 @@ function sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState
  * distanceFeet, tokenUuid, actor}` (stealth matrix already applied).
  * Returns plain `{itemId, slug, name, cost, targetId, traits, attack,
  * effectSummary}` entries for buildFeatVocabulary. */
-export function computeTargetedActionVocabularyEntries(actor, opponents, turnState, gridDistanceFt = 5, { assumeAura = false } = {}) {
+export function computeTargetedActionVocabularyEntries(actor, opponents, turnState, gridDistanceFt = 5, { assumeAura = false, lastEvent = null } = {}) {
   if (actor?.type !== "character") return [];
   const entries = [];
   const items = [...(actor.itemTypes?.action ?? []), ...(actor.itemTypes?.feat ?? [])];
@@ -11155,7 +11156,7 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
       if (descriptor.requires && !kineticImpulseRequirementsHold(actor, descriptor, { assumeAura })) continue;
       if (descriptor.shape === "spellshape") continue; // #1120: offered by computeSpellshapeEntries
       if (descriptor.shape === "sequence") {
-        entries.push(...sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState, gridDistanceFt));
+        entries.push(...sequenceVocabularyEntries(actor, item, descriptor, opponents, turnState, gridDistanceFt, lastEvent));
         continue;
       }
       const marked = descriptor.shape === "targetEffect" ? targetEffectMarkedTokens(actor, item) : [];
@@ -15013,6 +15014,7 @@ async function buildPendingAgentTurn(combat, timer) {
         featTargetOpponents,
         turnState,
         gridDistanceFt,
+        { lastEvent: getCreatureLog(combat, combatant.id).current.at(-1) ?? null },
       ),
     ),
     // #1120: allowlisted spellshape feats (set the pending record).
@@ -27565,7 +27567,7 @@ function sequenceApproximateDeps(combatant, item) {
   const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
   return {
     label: item.name,
-    createMarker: async ({ target, durationSeconds, restoreHidden }) => {
+    createMarker: async ({ target, durationSeconds, restoreHidden, extras = null }) => {
       const [created] =
         (await target.actor.createEmbeddedDocuments("Item", [
           {
@@ -27580,7 +27582,7 @@ function sequenceApproximateDeps(combatant, item) {
               rules: [],
               tokenIcon: { show: true },
             },
-            flags: { [MODULE_ID]: { agentSelfEffect: true, [REMOVED_FROM_PLAY_FLAG]: { restoreHidden, tokenUuid: target.token?.uuid ?? null } } },
+            flags: { [MODULE_ID]: { agentSelfEffect: true, [REMOVED_FROM_PLAY_FLAG]: { restoreHidden, tokenUuid: target.token?.uuid ?? null, ...(extras ?? {}) } } },
           },
         ])) ?? [];
       if (!created) throw new Error("the marker effect was not created");
@@ -27600,7 +27602,101 @@ const removedFromPlayDeps = {
       .filter((e) => e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG])
       .map((e) => ({ id: e.id, flag: e.flags[MODULE_ID][REMOVED_FROM_PLAY_FLAG] })),
   deleteMarkers: (actor, ids) => actor.deleteEmbeddedDocuments("Item", ids),
+  // #1855: a returning creature goes back to the space it occupied, or the nearest free one by footprint.
+  placeFree: (token, space) => placeReturningToken(token, space),
+  whisper: (text) => whisperGmContent(`<p>${foundry.utils?.escapeHTML?.(String(text)) ?? String(text)}</p>`),
 };
+
+/** #1855: the cells every OTHER visible token on `token`'s scene covers. */
+function otherVisibleTokenFootprints(token, gridSize) {
+  return Array.from(token.parent?.tokens ?? [])
+    .filter((t) => t && t.id !== token.id && t.hidden !== true)
+    .map((t) => footprint(t, gridSize));
+}
+
+/** #1855: puts `token` on `space` ({ x, y } pixels) when that footprint is
+ * free of other visible tokens, else on the nearest free footprint (rings,
+ * placement.mjs's freeSpot), inside the scene. Moves with `{ teleport: true }`
+ * (a scripted placement, #141). Returns `{ moved, note? }`; with no free
+ * footprint the token stays where it is. */
+export async function placeReturningToken(token, space) {
+  const gridSize = token.parent?.grid?.size ?? 100;
+  const mine = footprint(token, gridSize);
+  const wanted = { gx: Math.round(space.x / gridSize), gy: Math.round(space.y / gridSize), gw: mine.gw, gh: mine.gh };
+  const occupied = otherVisibleTokenFootprints(token, gridSize);
+  const rect = token.parent?.dimensions?.sceneRect;
+  const inScene = (spot) =>
+    !rect || (spot.gx * gridSize >= rect.x && spot.gy * gridSize >= rect.y && (spot.gx + spot.gw) * gridSize <= rect.x + rect.width && (spot.gy + spot.gh) * gridSize <= rect.y + rect.height);
+  const free = (spot) => inScene(spot) && !occupied.some((o) => overlaps(spot, o));
+  let destination = free(wanted) ? wanted : null;
+  const filled = !destination;
+  if (!destination) destination = freeSpot({ occupied, gx: wanted.gx, gy: wanted.gy, gw: wanted.gw, gh: wanted.gh, accept: inScene });
+  if (!destination) return { moved: false, note: `${token.name ?? "A creature"} returns in place: its original space is filled and there is no free space nearby. Move it by hand.` };
+  if (destination.gx === mine.gx && destination.gy === mine.gy) return { moved: false };
+  await token.update({ x: destination.gx * gridSize, y: destination.gy * gridSize }, { teleport: true });
+  return { moved: true, ...(filled ? { note: `${token.name ?? "A creature"} returns to the nearest free space: its original space is now filled.` } : {}) };
+}
+
+/** #1855: an imprisoned creature's turn (Imprison Foe). Its turn is skipped:
+ * the end-of-turn Will save runs for it at the DC stored on its removed-from-
+ * play marker, one chat card reports it, the outcome shortens or ends the
+ * marker (ending it returns the token through the deleteItem hook), and the
+ * turn advances. Active GM only; guarded so a repeated updateCombat for the
+ * same turn does nothing more. A marker without a stored DC (made before
+ * #1855) skips the turn without a save and says so. Resolves true when the
+ * turn was skipped (or already had been); never throws. */
+export async function runImprisonedTurnStart(combat) {
+  if (!isActiveGmClient()) return false;
+  const combatant = combat?.combatant;
+  if (!combatant?.actor || combatant.isDefeated) return false;
+  let skipped = false;
+  try {
+    const effect = Array.from(combatant.actor.itemTypes?.effect ?? []).find((e) => e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG]);
+    if (!effect) return false;
+    const key = { combatantId: combatant.id, round: combat.round, turn: combat.turn };
+    const handled = combat.getFlag?.(MODULE_ID, "imprisonTurnHandled");
+    if (handled && handled.combatantId === key.combatantId && handled.round === key.round && handled.turn === key.turn) return true;
+    await combat.setFlag?.(MODULE_ID, "imprisonTurnHandled", key);
+    skipped = true;
+    const flag = effect.flags[MODULE_ID][REMOVED_FROM_PLAY_FLAG];
+    const esc = (v) => foundry.utils?.escapeHTML?.(String(v)) ?? String(v);
+    const name = esc(combatant.name);
+    let line;
+    if (!Number.isFinite(flag.dc)) {
+      line = `${name} is imprisoned and its turn is skipped. The end-of-turn Will save is unavailable (this imprisonment predates the stored save DC): the GM can end the effect by hand.`;
+    } else {
+      const imprisoner = combatantById(combat, flag.imprisonerId) ?? combatant;
+      const outcome = await rollSaveWithReactions(combat, imprisoner, combatant, "will", flag.dc, {});
+      const total = durationSecondsOf(effect.system?.duration);
+      const remaining = Number.isFinite(effect.remainingDuration?.remaining) ? effect.remainingDuration.remaining : (total ?? NaN);
+      const result = imprisonTurnOutcome(outcome, remaining);
+      let effectText = "the imprisonment is unchanged";
+      if (!outcome) effectText = "the save gave no result, so the imprisonment is unchanged";
+      else if (result.action === "end") {
+        await combatant.actor.deleteEmbeddedDocuments("Item", [effect.id]);
+        effectText = "the imprisonment ends and it returns";
+      } else if (result.action === "shorten") {
+        const shorter = shortenedDuration(effect.system?.duration, ROUND_SECONDS);
+        if (shorter) {
+          await effect.update({ "system.duration": shorter });
+          effectText = `the imprisonment is shortened by 1 round (${result.remainingSeconds} seconds left)`;
+        }
+      }
+      line = `${name} is imprisoned and its turn is skipped. End-of-turn Will save vs DC ${flag.dc}: ${esc(outcome ?? "no result")}; ${effectText}.`;
+    }
+    await ChatMessage.create({ content: `<p>${line}</p>` });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1855: imprisoned turn failed:`, err?.message);
+  }
+  if (skipped) {
+    try {
+      await combat.nextTurn();
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1855: advancing past an imprisoned turn failed:`, err?.message);
+    }
+  }
+  return skipped;
+}
 
 /** #1118: hook target for `deleteItem`: a removeFromPlay marker effect that
  * expired, was removed by hand, or was cleaned up at combat end shows its
@@ -27632,6 +27728,7 @@ async function executeSequenceFeat(combat, combatant, item, descriptor, target) 
       sequenceRequirementsHold({
         requires: params.requires,
         lastAction: getAgentTurnState(combat, combatant.id).lastAction,
+        lastEvent: getCreatureLog(combat, combatant.id).current.at(-1) ?? null,
         target,
         weaponMatches: (p) => sequenceWeaponMatches(actor, p),
       }),

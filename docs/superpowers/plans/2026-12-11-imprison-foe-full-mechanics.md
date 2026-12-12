@@ -1,6 +1,6 @@
 # Imprison Foe Full Mechanics Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Imprison Foe follows its text: any damaging action counts as the last action, an imprisoned creature's turns are skipped with the end-of-turn Will save run for it, and it returns to its space (or the nearest free one).
 
@@ -48,11 +48,11 @@
 **Interfaces:**
 - Produces: `sequenceRequirementsHold({ requires, lastAction, lastEvent, target, weaponMatches })` where `lastActionDealtDamage` with `target: "same"` is true iff `lastEvent.damagedIds` includes `target.id`; the marker flag shape `{ restoreHidden, tokenUuid, dc, imprisonerId, space: { x, y } }`.
 
-- [ ] **Step 1: Write failing tests:** a cast event with `damagedIds [target]` holds; an event that damaged someone else, a non-damaging event (empty `damagedIds`), an undefined/empty log and a malformed event do not (fail closed); the existing Strike cases still hold through the same requirement; the marker created for a failed Imprison Foe save carries `dc`, `imprisonerId` and the token's `space`; the entry's `verifiedText` includes the new sentences and a changed text disables the entry.
-- [ ] **Step 2: Run** `npx vitest run tests/feat-action-sequence-approximate.test.mjs tests/feat-action-overrides.test.mjs tests/dungeon-combat-targeted-feat-sequence.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** as listed.
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/archetype-mythic-audit.test.mjs`. Expected: PASS after the audit fixtures are regenerated (`UPDATE_*` env vars named in those tests).
-- [ ] **Step 5: Commit** `#1855: Imprison Foe reads the event log and stores its save`.
+- [x] **Step 1: Write failing tests:** a cast event with `damagedIds [target]` holds; an event that damaged someone else, a non-damaging event (empty `damagedIds`), an undefined/empty log and a malformed event do not (fail closed); the existing Strike cases still hold through the same requirement; the marker created for a failed Imprison Foe save carries `dc`, `imprisonerId` and the token's `space`; the entry's `verifiedText` includes the new sentences and a changed text disables the entry.
+- [x] **Step 2: Run** `npx vitest run tests/feat-action-sequence-approximate.test.mjs tests/feat-action-overrides.test.mjs tests/dungeon-combat-targeted-feat-sequence.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** as listed.
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/archetype-mythic-audit.test.mjs`. Expected: PASS after the audit fixtures are regenerated (`UPDATE_*` env vars named in those tests).
+- [x] **Step 5: Commit** `#1855: Imprison Foe reads the event log and stores its save`.
 
 ### Task 2: The skipped turn and the end-of-turn save
 
@@ -64,11 +64,11 @@
 **Interfaces:**
 - Produces: `imprisonTurnOutcome(outcome: string, remainingSeconds: number): { action: "none" | "shorten" | "end", remainingSeconds: number }` (criticalSuccess: end; success: shorten by 6, end when <= 0; failure and criticalFailure: none); `runImprisonedTurnStart(combat): Promise<boolean>` true when it skipped a turn.
 
-- [ ] **Step 1: Write failing tests:** `imprisonTurnOutcome` for all four degrees and the 60/6/3 s boundaries; with fake combat: an imprisoned NPC and an imprisoned PC combatant both get one Will save at the marker's DC, one chat card, and the turn advances once; success lowers the marker duration by 6 s; critical success deletes the marker (token un-hidden by Task 3's path); failure leaves it; a second `updateCombat` for the same turn does nothing; a marker without `dc` skips the turn with a GM note and no save; a non-imprisoned combatant is untouched; a defeated imprisoned combatant is not rolled for.
-- [ ] **Step 2: Run** `npx vitest run tests/imprison-turn.test.mjs tests/dungeon-combat-imprison-turn.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** the pure outcome function and the hook step (find the marker by `REMOVED_FROM_PLAY_FLAG` with `dc`, roll through `rollSaveWithReactions`, update the effect's remaining duration or delete it, post the card, `combat.nextTurn()`).
-- [ ] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-auto-play*.test.mjs`. Expected: PASS.
-- [ ] **Step 5: Commit** `#1855: skip an imprisoned creature's turn and roll its save`.
+- [x] **Step 1: Write failing tests:** `imprisonTurnOutcome` for all four degrees and the 60/6/3 s boundaries; with fake combat: an imprisoned NPC and an imprisoned PC combatant both get one Will save at the marker's DC, one chat card, and the turn advances once; success lowers the marker duration by 6 s; critical success deletes the marker (token un-hidden by Task 3's path); failure leaves it; a second `updateCombat` for the same turn does nothing; a marker without `dc` skips the turn with a GM note and no save; a non-imprisoned combatant is untouched; a defeated imprisoned combatant is not rolled for.
+- [x] **Step 2: Run** `npx vitest run tests/imprison-turn.test.mjs tests/dungeon-combat-imprison-turn.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** the pure outcome function and the hook step (find the marker by `REMOVED_FROM_PLAY_FLAG` with `dc`, roll through `rollSaveWithReactions`, update the effect's remaining duration or delete it, post the card, `combat.nextTurn()`).
+- [x] **Step 4: Run** the same command plus `npx vitest run tests/dungeon-combat-auto-play*.test.mjs`. Expected: PASS.
+- [x] **Step 5: Commit** `#1855: skip an imprisoned creature's turn and roll its save`.
 
 ### Task 3: The return and release
 
@@ -79,11 +79,11 @@
 **Interfaces:**
 - Produces: `deps.placeFree(token, space): Promise<{ moved: boolean, note?: string }>`; with no recorded `space` the token returns in place and `restoreFromPlay` whispers a GM note.
 
-- [ ] **Step 1: Write failing tests:** a free original space: token un-hidden in place; occupied by another token: moved to the nearest free cell by footprint (a 2x2 target gets a 2x2 gap); no recorded space: returns in place with a note; a manual marker delete, duration expiry and combat end all restore once (idempotent); a token already hidden before imprisonment stays hidden (existing rule).
-- [ ] **Step 2: Run** `npx vitest run tests/dungeon-combat-imprison-return.test.mjs tests/feat-action-sequence-approximate.test.mjs`. Expected: FAIL.
-- [ ] **Step 3: Implement** `placeFree` and the `restoreFromPlay` hook-up.
-- [ ] **Step 4: Run** `npx vitest run`. Fix only failures this change causes. Expected: PASS.
-- [ ] **Step 5:** Fetch `origin/main`; bump `module.json` (patch, `download` URL); commit `#1855: Imprison Foe full mechanics (vX.Y.Z)`; merge with `Refs #1855`, no closing keyword.
+- [x] **Step 1: Write failing tests:** a free original space: token un-hidden in place; occupied by another token: moved to the nearest free cell by footprint (a 2x2 target gets a 2x2 gap); no recorded space: returns in place with a note; a manual marker delete, duration expiry and combat end all restore once (idempotent); a token already hidden before imprisonment stays hidden (existing rule).
+- [x] **Step 2: Run** `npx vitest run tests/dungeon-combat-imprison-return.test.mjs tests/feat-action-sequence-approximate.test.mjs`. Expected: FAIL.
+- [x] **Step 3: Implement** `placeFree` and the `restoreFromPlay` hook-up.
+- [x] **Step 4: Run** `npx vitest run`. Fix only failures this change causes. Expected: PASS.
+- [x] **Step 5:** Fetch `origin/main`; bump `module.json` (patch, `download` URL); commit `#1855: Imprison Foe full mechanics (vX.Y.Z)`; merge with `Refs #1855`, no closing keyword.
 
 ### Gate
 
