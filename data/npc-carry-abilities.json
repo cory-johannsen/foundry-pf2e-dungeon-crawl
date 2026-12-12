@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#1385: reviewed NPC abilities that carry a grabbed creature along with a move. An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item; changed text disables it. Authored from the real pf2e 8.7.2 text in tests/fixtures/npc-carry-ability-slice.json (heldBy lists the actors with that exact text). mode is a move kind or a list of them; speedFraction is the share of the Speed the move may use; fullSpeedMaxSize raises it to 1 for captives at or under that size; maxSize is the largest captive carried; encumberedAtSize applies Encumbered to the carrier for captives at or over that size. Abilities that impale, or need a save/check to carry, are excluded (see the fixture's excluded list). #1862: an action entry may carry a dragRider (damage dice and type, a basic save and DC, and the Clumsy a failure or critical failure applies until the creature Escapes) that resolves once for the carried creature after the move; #1865: a grabber may hold several creatures; a carry brings every held creature the entry permits, each set down in its own square, and the giant ant army's Haul Away (Restrained creatures only, Encumbered for a Gargantuan one) is modelled.",
+  "note": "#1385: reviewed NPC abilities that carry a grabbed creature along with a move. An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item; changed text disables it. Authored from the real pf2e 8.7.2 text in tests/fixtures/npc-carry-ability-slice.json (heldBy lists the actors with that exact text). mode is a move kind or a list of them; speedFraction is the share of the Speed the move may use; fullSpeedMaxSize raises it to 1 for captives at or under that size; maxSize is the largest captive carried; encumberedAtSize applies Encumbered to the carrier for captives at or over that size. #1863: an entry's impale block (trigger action or strikeHit, optional fixed escapeDC, criticalRestrainedRounds, strikeLimb, immuneAtSizeOrLarger) marks an Impaling Charge or Tail Impalement that grabs on a hit and carries the creature with the grab kept without the carrier's actions. Abilities that need a save/check to carry, or impale with damage (Diabolic Impalement, Electrifying Pierce), are excluded (see the fixture's excluded list). #1862: an action entry may carry a dragRider (damage dice and type, a basic save and DC, and the Clumsy a failure or critical failure applies until the creature Escapes) that resolves once for the carried creature after the move; #1865: a grabber may hold several creatures; a carry brings every held creature the entry permits, each set down in its own square, and the giant ant army's Haul Away (Restrained creatures only, Encumbered for a Gargantuan one) is modelled.",
   "entries": [
     {
       "name": "Snatch",
@@ -693,6 +693,90 @@
       },
       "heldBy": [
         "Sorvuth-ka"
+      ]
+    },
+    {
+      "name": "Impaling Charge",
+      "descriptionHash": "003e149730b5f8",
+      "mode": "stride",
+      "kind": "action",
+      "speedFraction": 1,
+      "conditions": [
+        "grabbed"
+      ],
+      "impale": {
+        "trigger": "action",
+        "escapeDC": 40,
+        "criticalRestrainedRounds": 1
+      },
+      "heldBy": [
+        "Cuetzmonquali"
+      ]
+    },
+    {
+      "name": "Impaling Charge",
+      "descriptionHash": "02202146622039",
+      "mode": "stride",
+      "kind": "action",
+      "speedFraction": 1,
+      "conditions": [
+        "grabbed"
+      ],
+      "impale": {
+        "trigger": "action",
+        "escapeDC": null,
+        "criticalRestrainedRounds": null
+      },
+      "heldBy": [
+        "Horned Archdragon",
+        "Horned Archdragon (Spellcaster)",
+        "Horned Dragon (Adult)",
+        "Horned Dragon (Adult, Spellcaster)",
+        "Horned Dragon (Ancient)",
+        "Horned Dragon (Ancient, Spellcaster)",
+        "Horned Dragon (Young)",
+        "Horned Dragon (Young, Spellcaster)",
+        "Ulugurnix",
+        "Weak Xurgimoth",
+        "Zauglagaul"
+      ]
+    },
+    {
+      "name": "Impaling Charge",
+      "descriptionHash": "162521ac01bb19",
+      "mode": "stride",
+      "kind": "action",
+      "speedFraction": 1,
+      "conditions": [
+        "grabbed"
+      ],
+      "impale": {
+        "trigger": "action",
+        "escapeDC": null,
+        "criticalRestrainedRounds": null
+      },
+      "heldBy": [
+        "Athervox"
+      ]
+    },
+    {
+      "name": "Tail Impalement",
+      "descriptionHash": "18f01213654f2d",
+      "mode": "stride",
+      "kind": "passive",
+      "speedFraction": 1,
+      "conditions": [
+        "grabbed"
+      ],
+      "impale": {
+        "trigger": "strikeHit",
+        "escapeDC": null,
+        "criticalRestrainedRounds": null,
+        "strikeLimb": "tail",
+        "immuneAtSizeOrLarger": "large"
+      },
+      "heldBy": [
+        "Pagulin"
       ]
     }
   ]

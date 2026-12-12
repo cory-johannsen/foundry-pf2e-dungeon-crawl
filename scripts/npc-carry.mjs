@@ -41,6 +41,31 @@ function entryProblems(e) {
     p.push(`conditions must be a non-empty list of ${CARRY_CONDITIONS.join("/")}`);
   }
   if (e.dragRider !== undefined) p.push(...dragRiderProblems(e.dragRider, e.kind));
+  if (e.impale !== undefined) p.push(...impaleProblems(e));
+  return p;
+}
+
+export const IMPALE_TRIGGERS = Object.freeze(["action", "strikeHit"]);
+
+/** #1863: validates an entry's `impale` block (Impaling Charge, Tail Impalement). */
+function impaleProblems(e) {
+  const r = e.impale;
+  if (!isObj(r)) return ["impale must be an object"];
+  const p = [];
+  const positive = (v) => v === null || (Number.isInteger(v) && v > 0);
+  if (!IMPALE_TRIGGERS.includes(r.trigger)) p.push(`impale.trigger must be ${IMPALE_TRIGGERS.join("/")}`);
+  if (!positive(r.escapeDC)) p.push("impale.escapeDC must be null or a positive integer");
+  if (!positive(r.criticalRestrainedRounds)) p.push("impale.criticalRestrainedRounds must be null or a positive integer");
+  if (r.trigger === "action" && e.kind !== "action") p.push("impale.trigger action needs kind action");
+  if (r.trigger === "strikeHit" && e.kind !== "passive") p.push("impale.trigger strikeHit needs kind passive");
+  if (r.trigger === "strikeHit") {
+    if (typeof r.strikeLimb !== "string" || !r.strikeLimb) p.push("impale.strikeLimb required for a strikeHit trigger");
+  } else if (r.strikeLimb !== undefined) p.push("impale.strikeLimb is only valid on a strikeHit trigger");
+  if (r.immuneAtSizeOrLarger !== undefined) {
+    if (r.trigger !== "strikeHit") p.push("impale.immuneAtSizeOrLarger is only valid on a strikeHit trigger");
+    else if (!SIZES.includes(r.immuneAtSizeOrLarger)) p.push(`impale.immuneAtSizeOrLarger must be one of ${SIZES.join("/")}`);
+  }
+  if (!Array.isArray(e.conditions) || !e.conditions.includes("grabbed")) p.push("impale needs conditions to include grabbed");
   return p;
 }
 

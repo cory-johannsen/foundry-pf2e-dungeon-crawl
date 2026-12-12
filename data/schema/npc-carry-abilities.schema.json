@@ -38,7 +38,20 @@
           "items": { "enum": ["grabbed", "restrained"] }
         },
         "dragRider": { "$ref": "#/definitions/dragRider" },
+        "impale": { "$ref": "#/definitions/impale" },
         "heldBy": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "impale": {
+      "type": "object",
+      "required": ["trigger", "escapeDC", "criticalRestrainedRounds"],
+      "additionalProperties": false,
+      "properties": {
+        "trigger": { "enum": ["action", "strikeHit"] },
+        "escapeDC": { "type": ["integer", "null"], "minimum": 1 },
+        "criticalRestrainedRounds": { "type": ["integer", "null"], "minimum": 1 },
+        "strikeLimb": { "type": "string", "minLength": 1 },
+        "immuneAtSizeOrLarger": { "$ref": "#/definitions/size" }
       }
     },
     "riderCondition": {
