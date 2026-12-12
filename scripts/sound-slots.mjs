@@ -83,7 +83,8 @@ export const BUNDLED_FALLBACK = (() => {
 /** Default pools. Until the owner chooses by ear these are today's bundled sounds. */
 export const SLOT_DEFAULTS = Object.fromEntries(Object.entries(BUNDLED_FALLBACK).map(([k, v]) => [k, [v]]));
 
-const PSFX = "modules/psfx/";
+// The pack keeps every sound under library/ (verified against the installed layout, #2200).
+const PSFX = "modules/psfx/library/";
 const spellFolders = {
   fire: ["cantrips/fire-bolt", "1st-level-spells/burning-hands", "3rd-level-spells/fireball", "casting/fire"],
   cold: ["cantrips/ray-of-frost", "cantrips/chill-touch", "5th-level-spells/cone-of-cold"],
@@ -97,7 +98,7 @@ const spellFolders = {
   vitality: ["cantrips/sacred-flame", "class-features/divine-smite"],
 };
 
-/** Candidate FOLDERS per slot, from the design spec's names (unverified against the installed packs). */
+/** Candidate FOLDERS per slot, from the design spec's names, checked against the installed PSFX layout (#2200). */
 export const SHORTLIST = (() => {
   const psfx = (...names) => names.map((n) => `${PSFX}${n}`);
   const out = {
@@ -199,7 +200,7 @@ export async function resolveSlot(slotKey, { overrides = {}, exists, rng = Math.
     // A pool of pack paths that all failed: say so once per slot, then try the next tier.
     if (hadPackPath && !loggedMissing.has(slotKey)) {
       loggedMissing.add(slotKey);
-      log(`#2120: no sound in the pool for slot "${slotKey}" exists; playing the bundled fallback (pack not installed?)`);
+      log(`#2120: no sound in the pool for slot "${slotKey}" exists; playing the bundled fallback (no sounds found at the shortlisted folders)`);
     }
   }
   return BUNDLED_FALLBACK[slotKey];

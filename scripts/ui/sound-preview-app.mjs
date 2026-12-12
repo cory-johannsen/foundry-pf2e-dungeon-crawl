@@ -20,6 +20,30 @@ export function setBrowseForTests(fn) {
   browseFn = fn ?? defaultBrowse;
 }
 
+/** Sub-folder levels below a shortlisted folder that are searched (the real PSFX nests audio up to 4 deep). */
+const MAX_BROWSE_DEPTH = 4;
+
+/**
+ * Allowed audio file paths in `folder` and, while it holds none directly,
+ * its sub-folders down to MAX_BROWSE_DEPTH (names only; no file is opened).
+ * The first listing failing throws; a failing sub-folder is skipped.
+ */
+async function collectFiles(folder, depth = 0) {
+  const { files, dirs } = await browseFn(folder);
+  const own = files.filter(isAllowedSoundPath);
+  if (own.length || depth >= MAX_BROWSE_DEPTH) return own.slice(0, MAX_CANDIDATES_PER_FOLDER);
+  const out = [];
+  for (const dir of dirs) {
+    if (out.length >= MAX_CANDIDATES_PER_FOLDER) break;
+    try {
+      out.push(...(await collectFiles(dir, depth + 1)));
+    } catch {
+      /* a sub-folder that cannot be listed is skipped */
+    }
+  }
+  return out.slice(0, MAX_CANDIDATES_PER_FOLDER);
+}
+
 const fileName = (p) => {
   const last = p.split("/").pop() ?? p;
   try {
@@ -65,19 +89,8 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this.#browsed.has(folder)) return this.#browsed.get(folder);
     let result;
     try {
-      let { files, dirs } = await browseFn(folder);
-      files = files.filter(isAllowedSoundPath);
-      if (!files.length) {
-        // One level down for a folder that only holds sub-folders (names only, still no file opened).
-        for (const dir of dirs.slice(0, 10)) {
-          try {
-            files.push(...(await browseFn(dir)).files.filter(isAllowedSoundPath));
-          } catch {
-            /* a sub-folder that cannot be listed is skipped */
-          }
-        }
-      }
-      result = { files: files.slice(0, MAX_CANDIDATES_PER_FOLDER), failed: false };
+      const files = await collectFiles(folder);
+      result = { files: files.slice(0, MAX_CANDIDATES_PER_FOLDER), failed: files.length === 0 };
     } catch {
       result = { files: [], failed: true };
     }

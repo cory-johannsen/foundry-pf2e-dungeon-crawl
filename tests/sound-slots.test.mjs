@@ -61,9 +61,37 @@ describe("slot table", () => {
         expect(isAllowedSoundFolder(f)).toBe(true);
       }
     }
-    expect(SHORTLIST.strikeHitSlashing).toEqual(["modules/psfx/impacts/slashing", "modules/psfx/weapon-attacks/sword"]);
-    expect(SHORTLIST.spellHitFire).toContain("modules/psfx/cantrips/fire-bolt");
-    expect(SHORTLIST.heal).toEqual(["modules/psfx/1st-level-spells/cure-wounds"]);
+    expect(SHORTLIST.strikeHitSlashing).toEqual(["modules/psfx/library/impacts/slashing", "modules/psfx/library/weapon-attacks/sword"]);
+    expect(SHORTLIST.spellHitFire).toContain("modules/psfx/library/cantrips/fire-bolt");
+    expect(SHORTLIST.heal).toEqual(["modules/psfx/library/1st-level-spells/cure-wounds"]);
+  });
+});
+
+describe("shortlist layout (#2200)", () => {
+  it("every PSFX shortlist folder sits under the pack's library/ folder", () => {
+    for (const folders of Object.values(SHORTLIST)) {
+      for (const f of folders) expect(f.startsWith("modules/psfx/library/")).toBe(true);
+    }
+  });
+  it("bundle-style names with spaces or %20 are allowed; .. and // are still rejected", () => {
+    expect(isAllowedSoundPath("modules/gAudioBundle-1/src/365 Sfx/Cable_Whoosh.ogg")).toBe(true);
+    expect(isAllowedSoundPath("modules/gAudioBundle-1/src/365%20Sfx/Cable_Whoosh.ogg")).toBe(true);
+    expect(isAllowedSoundFolder("modules/gAudioBundle-1/src/365 Sfx")).toBe(true);
+    expect(isAllowedSoundPath("modules/gAudioBundle-1/src/../x.ogg")).toBe(false);
+    expect(isAllowedSoundPath("modules/gAudioBundle-1/src//x.ogg")).toBe(false);
+  });
+  it("the no-sounds log does not claim the pack is missing", async () => {
+    const log = vi.fn();
+    const r = await resolveSlot("heal", {
+      overrides: { heal: ["modules/psfx/library/a.ogg"] },
+      exists: async () => false,
+      rng: () => 0,
+      log,
+    });
+    expect(r).toBe(BUNDLED_FALLBACK.heal);
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0][0]).toContain("no sounds found at the shortlisted folders");
+    expect(log.mock.calls[0][0]).not.toMatch(/not installed/i);
   });
 });
 

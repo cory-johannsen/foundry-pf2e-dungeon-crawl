@@ -62,12 +62,12 @@ describe("slot keys", () => {
 
 describe("play wrappers", () => {
   it("a hit plays the pack path from an override when it exists", async () => {
-    setOverrides({ strikeHitSlashing: ["modules/psfx/impacts/slashing/a.ogg"] });
+    setOverrides({ strikeHitSlashing: ["modules/psfx/library/impacts/slashing/a.ogg"] });
     await playStrikeSound("success", { damageType: "slashing" });
-    expect(playSound).toHaveBeenCalledWith("modules/psfx/impacts/slashing/a.ogg", undefined);
+    expect(playSound).toHaveBeenCalledWith("modules/psfx/library/impacts/slashing/a.ogg", undefined);
   });
   it("falls back to the bundled path when the pack path does not exist", async () => {
-    setOverrides({ strikeHitSlashing: ["modules/psfx/impacts/slashing/a.ogg"] });
+    setOverrides({ strikeHitSlashing: ["modules/psfx/library/impacts/slashing/a.ogg"] });
     setSoundTestHooks({ exists: async () => false, rng: () => 0, log: () => {} });
     await playStrikeSound("success", { damageType: "slashing" });
     expect(playSound).toHaveBeenCalledWith(soundPath("strikeHitSlashing"), undefined);
@@ -77,9 +77,9 @@ describe("play wrappers", () => {
     expect(playSound).toHaveBeenCalledWith(`${OWN}/strike-hit-slashing.ogg`, undefined);
   });
   it("a fire save spell failure plays spellHitFire's override; an unmapped type plays spellHit", async () => {
-    setOverrides({ spellHitFire: ["modules/psfx/cantrips/fire-bolt/x.ogg"] });
+    setOverrides({ spellHitFire: ["modules/psfx/library/cantrips/fire-bolt/x.ogg"] });
     await playSpellSaveSound("failure", { damageType: "fire" });
-    expect(playSound).toHaveBeenLastCalledWith("modules/psfx/cantrips/fire-bolt/x.ogg", undefined);
+    expect(playSound).toHaveBeenLastCalledWith("modules/psfx/library/cantrips/fire-bolt/x.ogg", undefined);
     await playSpellSaveSound("failure", { damageType: "bogus" });
     expect(playSound).toHaveBeenLastCalledWith(`${OWN}/card-arcane.ogg`, undefined);
   });
