@@ -137,3 +137,49 @@ describe("getSoundOverrides", () => {
     expect(getSoundOverrides()).toEqual({});
   });
 });
+
+// #2236: reaction sounds. playReactionSound plays the named slot, else its fallback slot (never silence).
+describe("playReactionSound and reactionSoundSlot (#2236)", () => {
+  const PACK_SHIELD = "modules/psfx/library/impacts/bludgeoning/v1/a.ogg";
+  it("the default plays the generic reactionUsed bundled file", async () => {
+    const { playReactionSound } = await import("../scripts/dungeon-sound.mjs");
+    await playReactionSound();
+    expect(playSound).toHaveBeenCalledTimes(1);
+    expect(playSound.mock.calls[0][0]).toBe(`${OWN}/strike-miss.ogg`);
+  });
+  it("a named slot with no pool plays the generic sound, once", async () => {
+    const { playReactionSound } = await import("../scripts/dungeon-sound.mjs");
+    await playReactionSound("reactionShieldBlock");
+    expect(playSound).toHaveBeenCalledTimes(1);
+    expect(playSound.mock.calls[0][0]).toBe(`${OWN}/strike-miss.ogg`);
+  });
+  it("a named slot whose pool files are all missing plays the generic sound", async () => {
+    const { playReactionSound } = await import("../scripts/dungeon-sound.mjs");
+    setSoundTestHooks({ exists: async () => false, rng: () => 0, log: () => {} });
+    setOverrides({ reactionReactiveStrike: [PACK_SHIELD] });
+    await playReactionSound("reactionReactiveStrike");
+    expect(playSound).toHaveBeenCalledTimes(1);
+    expect(playSound.mock.calls[0][0]).toBe(`${OWN}/strike-miss.ogg`);
+  });
+  it("a GM override for the named slot plays the override and not the generic sound", async () => {
+    const { playReactionSound } = await import("../scripts/dungeon-sound.mjs");
+    setOverrides({ reactionShieldBlock: [PACK_SHIELD] });
+    await playReactionSound("reactionShieldBlock");
+    expect(playSound).toHaveBeenCalledTimes(1);
+    expect(playSound.mock.calls[0][0]).toBe(PACK_SHIELD);
+  });
+  it("an unknown slot key plays nothing and never throws", async () => {
+    const { playReactionSound } = await import("../scripts/dungeon-sound.mjs");
+    await expect(playReactionSound("nope")).resolves.toBeUndefined();
+    expect(playSound).not.toHaveBeenCalled();
+  });
+  it("reactionSoundSlot maps by def id, with the LIVE registry rows (module constants, same live and in tests)", async () => {
+    const { reactionSoundSlot } = await import("../scripts/dungeon-sound.mjs");
+    const { reactionDefById } = await import("../scripts/npc-reactions.mjs");
+    expect(reactionSoundSlot(reactionDefById("reactive-strike"))).toBe("reactionReactiveStrike");
+    expect(reactionSoundSlot(reactionDefById("shield-block"))).toBe("reactionShieldBlock");
+    for (const id of ["twisting-tail", "wing-rebuff", "nimble-dodge"]) expect(reactionSoundSlot(reactionDefById(id))).toBeUndefined();
+    expect(reactionSoundSlot(undefined)).toBeUndefined();
+    expect(reactionSoundSlot({})).toBeUndefined();
+  });
+});

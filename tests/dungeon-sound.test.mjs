@@ -9,6 +9,7 @@ import {
   spellAttackSoundPath,
   soundPreviewEntries,
 } from "../scripts/dungeon-sound.mjs";
+import { SLOT_DEFAULTS } from "../scripts/sound-slots.mjs";
 
 const assetsDir = fileURLToPath(
   new URL("../assets/sounds/", import.meta.url),
@@ -167,13 +168,19 @@ describe("soundPreviewEntries", () => {
   const SOUND_DIR = "modules/pf2e-dungeon-crawl/assets/sounds";
 
   it("returns one row per DUNGEON_SOUND_FILES key plus the two spell-outcome sounds, 20 per-type spell slots and heal (#2120)", () => {
-    expect(soundPreviewEntries()).toHaveLength(
-      Object.keys(DUNGEON_SOUND_FILES).length + 2 + 20 + 1,
-    );
+    // #2236: three reaction slots joined; computed from the slot table (other tickets add slots).
+    expect(soundPreviewEntries()).toHaveLength(Object.keys(SLOT_DEFAULTS).length);
+    for (const k of [...Object.keys(DUNGEON_SOUND_FILES), "heal", "reactionUsed", "reactionShieldBlock", "reactionReactiveStrike"]) {
+      expect(soundPreviewEntries().some((r) => r.key === k)).toBe(true);
+    }
   });
 
   it("every row's path resolves to a file that actually exists on disk", () => {
-    for (const { path } of soundPreviewEntries()) {
+    for (const { key, path } of soundPreviewEntries()) {
+      if (SLOT_DEFAULTS[key].length === 0) {
+        expect(path).toBeUndefined(); // #2236: a named reaction slot has no default file
+        continue;
+      }
       expect(existsSync(path.replace(SOUND_DIR, assetsDir.replace(/\/$/, "")))).toBe(
         true,
       );
