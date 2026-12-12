@@ -107,3 +107,44 @@ describe("regenerated fixtures", () => {
     expect(rank.indexOf("parses-with-modification")).toBeLessThan(rank.indexOf("spellshape"));
   });
 });
+
+// #1857: each kineticist impulse-state row carries its own reason; Elemental Transformation is modelled.
+import { IMPULSE_STATE_REASONS } from "../scripts/kinetic-state.mjs";
+
+describe("kineticist impulse-state reasons (#1857)", () => {
+  const GENERIC = [
+    "effect text refers to the kinetic aura/gate/junction beyond the closed predicates (#1120)",
+    "requirement refers to the kinetic aura/gate/junction outside the closed phrases (#1120)",
+    "text does not parse through the shapes",
+  ];
+  const rows = KINETICIST.entries.filter((e) => e.outcome === "impulse-state");
+
+  it("the 14 audited slugs are exactly the reasons table's keys", () => {
+    const slugs = [...rows.map((r) => r.slug), "elemental-transformation"].sort();
+    expect(slugs).toEqual(Object.keys(IMPULSE_STATE_REASONS).sort());
+    expect(slugs).toHaveLength(14);
+  });
+  it("every remaining impulse-state row has a non-empty, row-specific reason that is not a generic string", () => {
+    expect(rows).toHaveLength(13);
+    for (const r of rows) {
+      expect(r.reason, r.slug).toBe(IMPULSE_STATE_REASONS[r.slug]);
+      expect(r.reason.length, r.slug).toBeGreaterThan(20);
+      expect(GENERIC, r.slug).not.toContain(r.reason);
+    }
+    expect(new Set(rows.map((r) => r.reason)).size).toBe(rows.length);
+  });
+  it("names the follow-up ticket where one exists (verified titles on GitHub)", () => {
+    const ticket = { "imperious-aura": "#2166", "effortless-impulse": "#2166", "clear-as-air": "#2167", "walk-through-the-conflagration": "#2168", "two-element-infusion": "#2169", "fresh-produce": "#2170" };
+    for (const [slug, n] of Object.entries(ticket)) expect(row(KINETICIST, slug).reason, slug).toContain(n);
+    for (const slug of ["crawling-fire", "igneogenesis", "rattle-the-earth", "drowning-mist", "eternal-torch", "omnikinesis", "extract-element"]) {
+      expect(row(KINETICIST, slug).reason, slug).not.toMatch(/#\d{4}/);
+    }
+  });
+  it("Elemental Transformation moved out: parses-with-state, spellEffectSelf, gateDeactivated", () => {
+    expect(row(KINETICIST, "elemental-transformation")).toMatchObject({ outcome: "parses-with-state", shape: "spellEffectSelf", requires: [{ type: "gateDeactivated" }] });
+  });
+  it("the fixture counts add up", () => {
+    expect(KINETICIST.counts).toEqual({ unsupported: 77, noMechanicalOutcome: 5, "impulse-state": 13, "parses-with-state": 1 });
+    expect(Object.values(KINETICIST.counts).reduce((a, b) => a + b, 0)).toBe(KINETICIST.entries.length);
+  });
+});
