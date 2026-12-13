@@ -28,6 +28,8 @@ export const DIABOLIC_IMPALEMENT_FAMILY = "diabolicImpalement";
 export const IMPALE_TURN_END_FLAG = "impaleTurnEnd";
 
 const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v);
+const ITEM_NAME = "Diabolic Impalement";
+const holdsItem = (c) => Array.from(c?.actor?.items ?? []).some((i) => i?.name === ITEM_NAME);
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id;
 
 /** The reviewed athleticsCheck row `item` matches on its holder (by name and the pinned text), or null. Needs the carry table loaded. */
@@ -47,6 +49,7 @@ function limbMatches(limb, pattern) {
  */
 export async function impalementCandidates(combat, combatant, item) {
   try {
+    if (item?.name !== ITEM_NAME) return []; // the table is loaded only for this item
     await loadCarryTable();
     const entry = rowFor(item);
     if (!entry || !combatant?.actor || combatant.isDefeated) return [];
@@ -157,6 +160,7 @@ export async function applyImpaleTurnEnd(combat, previous, core) {
   try {
     if (!(globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM)) return;
     if (!combat || !previous?.id || previous.isDefeated) return;
+    if (!Array.from(combat.combatants ?? []).some(holdsItem)) return; // nothing to load or read in an ordinary combat
     await loadCarryTable();
     const holders = [];
     for (const dragon of Array.from(combat.combatants ?? [])) {
