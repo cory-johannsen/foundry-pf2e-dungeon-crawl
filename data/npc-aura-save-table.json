@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "note": "#2145: reviewed auras whose own save runs when a creature ends its turn inside them. An entry matches an action item by name and the descriptionHash of its 8.7.2 text (npc-prose-table.mjs descriptionHash); a changed text disables it. Left out, same shape but other texts or DCs (add by a reviewed row, never by guessing): Solar Flare of Anguished Hellfire (01dc2588ce718d, 4d6, DC 38), Death-Stealing Gaze of Nabasu (1d4cf52725aeeb, DC 23), Paralyzing Gaze of Shemhazian (0f009a7fc82108, DC 35) and of The Inkmaster (096c5d01f1ca9c, non-evil filter).",
+  "entries": [
+    {
+      "key": "solar-flare|anguished-flame",
+      "name": "Solar Flare",
+      "descriptionHash": "01d3b9052e1f21",
+      "timing": "endTurn",
+      "radiusFeet": 30,
+      "save": { "stat": "fortitude", "dc": 33, "basic": true },
+      "toggle": { "domain": "all", "option": "solar-flare" },
+      "creatureFilter": null,
+      "damage": { "formula": "2d6", "type": "fire" },
+      "degrees": {
+        "failure": [{ "slug": "dazzled", "value": null, "until": "endOfNextTurn", "sourceFamily": "solarFlare" }],
+        "criticalFailure": [{ "slug": "dazzled", "value": null, "until": "endOfNextTurn", "sourceFamily": "solarFlare" }]
+      },
+      "reviewer": "Text read against the real Anguished Flame item (pf2e 8.7.2): an aura (visual, divine), 30 feet; a creature that ends its turn in it attempts a DC 33 basic Fortitude save, taking 2d6 fire damage, and on a failure or critical failure is Dazzled until the end of its next turn. The item's own toggleable RollOption solar-flare switches the aura on and off (rollOptions.all[\"solar-flare\"], read live).",
+      "fixture": { "name": "Solar Flare", "descriptionHash": "01d3b9052e1f21" }
+    },
+    {
+      "key": "death-stealing-gaze|vrolikai",
+      "name": "Death-Stealing Gaze",
+      "descriptionHash": "0480112c188577",
+      "timing": "endTurn",
+      "radiusFeet": 30,
+      "save": { "stat": "fortitude", "dc": 38, "basic": false },
+      "toggle": null,
+      "creatureFilter": { "excludeTrait": "demon" },
+      "damage": null,
+      "degrees": {
+        "failure": [{ "slug": "drained", "value": 1, "durationSeconds": null, "sourceFamily": "deathStealingGaze" }],
+        "criticalFailure": [{ "slug": "drained", "value": 1, "durationSeconds": null, "sourceFamily": "deathStealingGaze" }]
+      },
+      "reviewer": "Text read against the real Vrolikai and Ziberae items (same hash, pf2e 8.7.2): an aura (visual, divine), 30 feet; a non-demon creature that ends its turn in it attempts a DC 38 Fortitude save and is Drained 1 on a failure or critical failure. No damage, not a basic save.",
+      "fixture": { "name": "Death-Stealing Gaze", "descriptionHash": "0480112c188577" }
+    },
+    {
+      "key": "paralyzing-gaze|hatched-shemhazian",
+      "name": "Paralyzing Gaze",
+      "descriptionHash": "0776a3cc9f95ce",
+      "timing": "endTurn",
+      "radiusFeet": 30,
+      "save": { "stat": "fortitude", "dc": 31, "basic": false },
+      "toggle": null,
+      "creatureFilter": { "excludeTrait": "demon" },
+      "damage": null,
+      "degrees": {
+        "failure": [{ "slug": "slowed", "value": 1, "durationSeconds": 6, "sourceFamily": "paralyzingGaze" }],
+        "criticalFailure": [
+          { "slug": "slowed", "value": 1, "durationSeconds": 6, "sourceFamily": "paralyzingGaze" },
+          { "slug": "paralyzed", "value": null, "durationSeconds": 6, "sourceFamily": "paralyzingGaze" }
+        ]
+      },
+      "reviewer": "Text read against the real Hatched Shemhazian item (pf2e 8.7.2): an aura (visual, divine, unholy), 30 feet; a non-demon creature that ends its turn in it attempts a DC 31 Fortitude save; on a failure it is Slowed 1 for 1 round, and on a critical failure it is also Paralyzed for 1 round (the text says it fails and, if it critically fails, is also Paralyzed, so the critical failure keeps the Slowed).",
+      "fixture": { "name": "Paralyzing Gaze", "descriptionHash": "0776a3cc9f95ce" }
+    }
+  ]
+}
