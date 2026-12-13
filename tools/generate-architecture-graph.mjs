@@ -185,6 +185,7 @@ const GROUPS = [
         "scripts/npc-fungal-possession.mjs",
         "scripts/npc-ally-single-table.mjs",
         "scripts/bond.mjs",
+        "scripts/bond-lifecycle.mjs", // #2011
         "scripts/npc-gated-self.mjs",
         "scripts/npc-gated-self-apply.mjs",
         "scripts/npc-cast-with-ability.mjs",

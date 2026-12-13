@@ -184,6 +184,23 @@ Troop Defenses rule:
   centre, per-segment area saves, targeting whole segments, Troop Movement,
   and removing a segment when a non-damaging effect would take it out.
 
+### Guardians that bond with a host or ward (#2011)
+
+The Chakanaj (Bond with Host), the Tattoo Guardian and the Thorn Guardian (Bond with Ward) can bond with an adjacent
+willing creature: the guardian's token is hidden and moves with its host, and Peel Away or Fly Free (a free adjacent square
+needed) unhides it. The AI offers Bond for an adjacent ally. A player character is offered only when you mark it as that
+guardian's ward, by setting the actor flag to the guardian's token id (from the console, on the player character's actor):
+
+```js
+await pcActor.setFlag("pf2e-dungeon-crawl", "guardianWard", guardianToken.id);
+await pcActor.unsetFlag("pf2e-dungeon-crawl", "guardianWard");   // no longer a legal ward
+```
+
+A guardian that has any bond record (bonded, or free after Peel Away or Fly Free) is not offered Bond again; clear its
+`bond` flag (see the Interpose notes in `scripts/bond.mjs`) to bond it afresh. A host that is defeated or whose token is
+deleted frees its bonded guardian. Not modelled: the Share Life effect (#2359), the higher AC or saving throw of guardian
+and host and area effects on both (#2360), and the Chakanaj's Impersonating (the Retaliate card carries a note).
+
 ### Battle-map scenes for encounters
 
 Generate Encounter has a **Use custom scene for combat** option. The

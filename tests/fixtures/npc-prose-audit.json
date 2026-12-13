@@ -1046,19 +1046,6 @@
    "text": "The vescavor queen causes any number of vescavor swarms within 100 feet to immediately use their reaction to perform the Ravenous Bites action."
   },
   {
-   "ability": "Fly Free",
-   "creatureCount": 1,
-   "creatures": [
-    "Tattoo Guardian"
-   ],
-   "cost": 1,
-   "descriptionHash": "10db3d00aff41e",
-   "category": "other",
-   "expressible": "no",
-   "missingPrimitive": "unclassified prose",
-   "text": "Requirements The tattoo guardian is Bonded with its Ward Effect The tattoo guardian removes itself from the ward and enters an adjacent space."
-  },
-  {
    "ability": "Forge Weapon",
    "creatureCount": 1,
    "creatures": [

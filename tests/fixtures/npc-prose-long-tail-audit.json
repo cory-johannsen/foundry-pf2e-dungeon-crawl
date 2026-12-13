@@ -1,13 +1,13 @@
 {
  "source": "tests/fixtures/npc-prose-audit.json rows with expressible \"no\" (#984's inventory of the five source books), classified by the concept they need and ranked by creatures x encounter frequency.",
  "counts": {
-  "groups": 179,
+  "groups": 178,
   "served": 4,
   "byClass": {
    "aura-source": 1,
    "fire/light": 2,
    "item-handling": 9,
-   "unmodeled": 167
+   "unmodeled": 166
   }
  },
  "groups": [
@@ -59,15 +59,6 @@
   {
    "ability": "Devour Soul",
    "hash": "0ea5b643a7f467",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "no closed primitive fits",
-   "creatureCount": 1,
-   "score": 11
-  },
-  {
-   "ability": "Fly Free",
-   "hash": "10db3d00aff41e",
    "cls": "unmodeled",
    "served": false,
    "reason": "no closed primitive fits",

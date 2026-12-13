@@ -66,7 +66,34 @@ const fastSwallowEntry = (triggerText, limb) => ({
 });
 const CRIT_MELEE_HIT = { kind: "reactorHit", params: { crit: true, melee: true, seen: false } };
 
+// #2011: Retaliate (Chakanaj, Tattoo Guardian, Thorn Guardian): "A creature within the guardian's reach attacks its host or
+// ward ... The guardian makes a <limb> Strike against the triggering creature." The grammar misses it ("attacks its host");
+// the trigger is `allyAttacked` (the host or ward is the guardian's ally and shares its square while bonded, so the
+// collector measures reach from the host's square), gated by the bond record (`bondGate`, bond-lifecycle.mjs
+// retaliateGate): "bonded" for the Chakanaj (its text requires "Bonded with a Host"), "bond" (bonded or free, the
+// attacked creature being the record's ward) for the other two. Riders (read by executeCounterStrikeReaction):
+// `onHitDamage` the Thorn Guardian's "additional 2d6 bleed" on a hit (plain bleed damage, NOT persistent: its text is
+// @Damage[2d6[bleed]]); `cardNote` the Chakanaj's "the Impersonation ends", which the module has no model of. Pinned by
+// text and by descriptionHash; reviewed against pf2e 8.7.2 (tests/fixtures/bond-lifecycle-slice.json).
+function retaliateEntry(hash, substring, limb, bondGate, riders = null) {
+  return {
+    descriptionHash: hash,
+    verifiedAgainstSubstring: substring,
+    trigger: { kind: "allyAttacked", params: { limb, rangeFeet: null, bondGate } },
+    effect: { shape: "counterStrike", params: { limb, ...NO_RIDER, ...(riders ? { riders } : {}) } },
+  };
+}
+
 export const NPC_REACTION_OVERRIDES = new Map([
+  // #2011: Retaliate (see retaliateEntry above).
+  [
+    "retaliate",
+    [
+      retaliateEntry("1cc2f8205abf64", "makes a leg Strike against the triggering creature", "leg", "bonded", { cardNote: "Impersonating ends if the chakanaj was Impersonating clothing (not modelled: resolve it by hand)." }),
+      retaliateEntry("183b1f81b195c0", "makes an ink blade Strike against the triggering creature", "ink blade", "bond"),
+      retaliateEntry("1393f531e5c7a7", "makes a briar Strike against the triggering creature", "briar", "bond", { onHitDamage: { formula: "2d6", type: "bleed" } }),
+    ],
+  ],
   // Warg (Bestiary 1): the item is one prose sentence with no Trigger/Effect
   // blocks -- "When a creature within the reach of the warg's bite attacks one
   // of its allies, the warg can spend its reaction to make a jaws Strike

@@ -170,8 +170,8 @@ describe("wiring in the candidate pipeline (#2231)", () => {
     const start = src.lastIndexOf("async function buildPendingAgentTurn");
     expect(start).toBeGreaterThan(-1);
     expect(at).toBeGreaterThan(start);
-    const stmt = src.slice(src.lastIndexOf("const candidates = withLightFacts(", at), src.indexOf("lightFacts);", at));
-    expect(stmt).toMatch(/^const candidates = withLightFacts\(dropTroopImmune\(dropRageRestricted\(/);
+    const stmt = src.slice(src.lastIndexOf("withLightFacts(", at), src.indexOf("lightFacts)", at));
+    expect(stmt).toMatch(/^withLightFacts\(dropTroopImmune\(dropRageRestricted\(/); // a later wrapper (#2011 bondedCandidateFilter) may enclose the whole call
     expect(stmt.endsWith("), combat), ")).toBe(true); // dropTroopImmune(<the whole list>, combat)
   });
 });

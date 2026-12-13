@@ -1,0 +1,532 @@
+{
+ "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): the Bond with Host or Ward, Peel Away / Fly Free and Retaliate items of the Chakanaj, Tattoo Guardian and Thorn Guardian (#2011), plus each creature's melee Strike (leg, ink blade, briar) and Interpose (#1673), unmodified; descriptionHash is npc-prose-table descriptionHash of the item text",
+ "actors": [
+  {
+   "name": "Chakanaj",
+   "pack": "night-of-the-gray-death-bestiary",
+   "size": "tiny",
+   "items": [
+    {
+     "_id": "3iamp1tcd13edsf3",
+     "name": "Leg",
+     "type": "melee",
+     "system": {
+      "attack": {
+       "value": ""
+      },
+      "attackEffects": {
+       "custom": "",
+       "value": []
+      },
+      "bonus": {
+       "value": 29
+      },
+      "damageRolls": {
+       "nI7u4jJXhAHzRTLQ": {
+        "damage": "3d6+14",
+        "damageType": "slashing"
+       },
+       "nmza8vdv0h3y17jn1dtu": {
+        "damage": "2d6",
+        "damageType": "spirit"
+       }
+      },
+      "description": {
+       "value": ""
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "range": null,
+      "rules": [],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": [
+        "agile",
+        "finesse",
+        "magical",
+        "unholy"
+       ]
+      }
+     }
+    },
+    {
+     "_id": "8x5osr2xcjkaa7ff",
+     "name": "Retaliate",
+     "type": "action",
+     "system": {
+      "actionType": {
+       "value": "reaction"
+      },
+      "actions": {
+       "value": null
+      },
+      "category": "defensive",
+      "description": {
+       "value": "<p><strong>Trigger</strong> A creature within the chakanaj's reach attacks its host</p>\n<p><strong>Requirements</strong> The chakanaj is Bonded with a Host</p><hr /><p><strong>Effect</strong> The chakanaj makes a leg Strike against the triggering creature. If the chakanaj was Impersonating clothing when it makes this strike, the Impersonation ends.</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": []
+      }
+     },
+     "descriptionHash": "1cc2f8205abf64"
+    },
+    {
+     "_id": "v72jr2qs8g9jdxqd",
+     "name": "Bond with Host",
+     "type": "action",
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 1
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p><strong>Requirements</strong> The chakanaj is adjacent to a willing creature</p>\n<hr />\n<p><strong>Effect</strong> The chakanaj enters the space of the creature (thereafter called its host) and covers a suitable surface on the host, such as the face or back. The chakanaj occupies the same space as its host and moves with its host. It doesn't impair the host's senses or movement. While worn, the chakanaj establishes a constant @UUID[Compendium.pf2e.spells-srd.Item.Share Life] effect with its host. Attacks that target the chakanaj target the host instead, but use the higher AC or saving throw values between the chakanaj and the host. Area effects apply to both the chakanaj and the host, as normal for an area of effect.</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": [
+        "concentrate",
+        "move"
+       ]
+      }
+     },
+     "descriptionHash": "1db75478e12b90"
+    },
+    {
+     "_id": "q0q1v6frn5sd4009",
+     "name": "Interpose",
+     "type": "action",
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 1
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p><strong>Requirements</strong> The chakanaj is Bonded with a Host</p>\n<hr />\n<p><strong>Effect</strong> The chakanaj interposes itself between the host and its foes, granting its host a +2 circumstance bonus to AC until the start of the chakanaj's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Interpose]</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": []
+      }
+     },
+     "descriptionHash": "06d69489a32209"
+    },
+    {
+     "_id": "673lguaolbkl5kcs",
+     "name": "Peel Away",
+     "type": "action",
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 1
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p><strong>Requirements</strong> The chakanaj is Bonded with a Host</p>\n<hr />\n<p><strong>Effect</strong> the chakanaj removes itself from its host, peeling off the host's body and enters an adjacent space.</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": [
+        "concentrate",
+        "move"
+       ]
+      }
+     },
+     "descriptionHash": "03535c7eb99925"
+    }
+   ]
+  },
+  {
+   "name": "Tattoo Guardian",
+   "pack": "pathfinder-bestiary-3",
+   "size": "sm",
+   "items": [
+    {
+     "_id": "YZgastPDC3pUUwDr",
+     "name": "Ink Blade",
+     "type": "melee",
+     "system": {
+      "attack": {
+       "value": ""
+      },
+      "attackEffects": {
+       "custom": "",
+       "value": []
+      },
+      "bonus": {
+       "value": 10
+      },
+      "damageRolls": {
+       "0": {
+        "damage": "1d12+5",
+        "damageType": "slashing"
+       }
+      },
+      "description": {
+       "value": ""
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "range": null,
+      "rules": [],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": []
+      }
+     }
+    },
+    {
+     "_id": "8e4jbz96UsZDTcka",
+     "name": "Retaliate",
+     "type": "action",
+     "system": {
+      "actionType": {
+       "value": "reaction"
+      },
+      "actions": {
+       "value": null
+      },
+      "category": "defensive",
+      "description": {
+       "value": "<p><strong>Trigger</strong> A creature within the tattoo guardian's reach attacks the guardian's ward</p>\n<hr />\n<p><strong>Effect</strong> The tattoo guardian makes an ink blade Strike against the triggering creature.</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": []
+      }
+     },
+     "descriptionHash": "183b1f81b195c0"
+    },
+    {
+     "_id": "6FLKit13w08Xyhqy",
+     "name": "Bond with Ward",
+     "type": "action",
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 1
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p><strong>Requirements</strong> The tattoo guardian is adjacent to its ward</p>\n<hr />\n<p><strong>Effect</strong> The tattoo guardian enters its ward's space and applies itself to the creature's flesh or another suitable surface on the creature. The tattoo guardian occupies the same space as its ward and moves with its ward. While worn, the tattoo guardian establishes a constant @UUID[Compendium.pf2e.spells-srd.Item.Share Life] effect with its ward. Attacks that target the tattoo guardian target the ward instead, but use the higher AC or saving throw values between the tattoo guardian and the ward. Area effects apply to both the tattoo guardian and the ward, as normal for an area effect.</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": [
+        "concentrate",
+        "move"
+       ]
+      }
+     },
+     "descriptionHash": "10f39eb9bf3450"
+    },
+    {
+     "_id": "XbI8HI1jqqylY3ZB",
+     "name": "Fly Free",
+     "type": "action",
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 1
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p><strong>Requirements</strong> The tattoo guardian is Bonded with its Ward</p>\n<hr />\n<p><strong>Effect</strong> The tattoo guardian removes itself from the ward and enters an adjacent space.</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": [
+        "concentrate",
+        "move"
+       ]
+      }
+     },
+     "descriptionHash": "10db3d00aff41e"
+    },
+    {
+     "_id": "ncL6q9VyNef5Kfov",
+     "name": "Interpose",
+     "type": "action",
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 1
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p><strong>Requirements</strong> The tattoo guardian is Bonded with or adjacent to its ward</p>\n<hr />\n<p><strong>Effect</strong> The tattoo guardian interposes itself between the ward and its foes, granting its ward a +2 circumstance bonus to AC until the start of the guardian's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Interpose]</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": []
+      }
+     },
+     "descriptionHash": "00a8ef83345b41"
+    }
+   ]
+  },
+  {
+   "name": "Thorn Guardian",
+   "pack": "strength-of-thousands-bestiary",
+   "size": "sm",
+   "items": [
+    {
+     "_id": "9or31vjclhnk94lz",
+     "name": "Briar",
+     "type": "melee",
+     "system": {
+      "attack": {
+       "value": ""
+      },
+      "attackEffects": {
+       "custom": "",
+       "value": []
+      },
+      "bonus": {
+       "value": 30
+      },
+      "damageRolls": {
+       "tvroe1brdhsjhl8rhha6": {
+        "damage": "3d12+12",
+        "damageType": "slashing"
+       }
+      },
+      "description": {
+       "value": ""
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "range": null,
+      "rules": [],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": []
+      }
+     }
+    },
+    {
+     "_id": "sfko8ztlbbitvfik",
+     "name": "Retaliate",
+     "type": "action",
+     "system": {
+      "actionType": {
+       "value": "reaction"
+      },
+      "actions": {
+       "value": null
+      },
+      "category": "defensive",
+      "description": {
+       "value": "<p><strong>Trigger</strong> A creature within the thorn guardian's reach attacks the guardian's ward</p>\n<hr />\n<p><strong>Effect</strong> The thorn guardian makes a briar Strike against the triggering creature. If it hits, it deals an additional @Damage[2d6[bleed]].</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [
+       {
+        "domain": "damage",
+        "key": "RollOption",
+        "option": "retaliate",
+        "toggleable": true
+       },
+       {
+        "damageType": "bleed",
+        "diceNumber": 2,
+        "dieSize": "d6",
+        "key": "DamageDice",
+        "predicate": [
+         "retaliate"
+        ],
+        "selector": "briar-damage"
+       }
+      ],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": []
+      }
+     },
+     "descriptionHash": "1393f531e5c7a7"
+    },
+    {
+     "_id": "q5q18a8pjacvh8kh",
+     "name": "Bond with Ward",
+     "type": "action",
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 1
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p><strong>Requirements</strong> The thorn guardian is adjacent to its ward</p><hr />\n<p><strong>Effect</strong> The thorn guardian enters its ward's space and encases the creature. This doesn't interfere with its ward's senses or actions. The thorn guardian occupies the same space as its ward and moves with its ward.</p>\n<p>While worn, the thorn guardian establishes a constant @UUID[Compendium.pf2e.spells-srd.Item.Share Life] effect with its ward. Attacks that target the thorn guardian target the ward instead but use the higher AC or saving throw values between the thorn guardian and the ward. Area effects apply to both the thorn guardian and the ward, as normal for an area effect.</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": [
+        "concentrate",
+        "move"
+       ]
+      }
+     },
+     "descriptionHash": "0dffb219810004"
+    },
+    {
+     "_id": "y9n6o01btwmvgxlj",
+     "name": "Fly Free",
+     "type": "action",
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 1
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p><strong>Requirements</strong> The thorn guardian is Bonded with its Ward</p><hr /><p><strong>Effect</strong> The thorn guardian removes itself from the ward and enters an adjacent space.</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": [
+        "concentrate",
+        "move"
+       ]
+      }
+     },
+     "descriptionHash": "162cbcd9d3bf16"
+    },
+    {
+     "_id": "0jjczv5v33ef456x",
+     "name": "Interpose",
+     "type": "action",
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 1
+      },
+      "category": "offensive",
+      "description": {
+       "value": "<p><strong>Requirements</strong> The thorn guardian is Bonded with or adjacent to its ward</p>\n<hr />\n<p><strong>Effect</strong> The thorn guardian interposes itself between the ward and its foes, granting its ward a +2 circumstance bonus to AC until the start of the thorn guardian's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Interpose]</p>"
+      },
+      "publication": {
+       "license": "OGL",
+       "remaster": false,
+       "title": ""
+      },
+      "rules": [],
+      "slug": null,
+      "traits": {
+       "rarity": "common",
+       "value": []
+      }
+     },
+     "descriptionHash": "1da1688e693868"
+    }
+   ]
+  }
+ ]
+}

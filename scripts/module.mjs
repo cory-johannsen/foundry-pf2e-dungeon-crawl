@@ -285,6 +285,7 @@ import { TIME_OF_DAY_SETTING } from "./time-of-day.mjs";
 import { LIGHT_VISIBILITY_SETTING, injectLightFlagFields } from "./light-adapter.mjs"; // #1424
 import { registerPhaseChipHook } from "./time-of-day-chip.mjs";
 import { registerMountHooks } from "./mount.mjs"; // #1069
+import { registerBondHooks } from "./bond-lifecycle.mjs"; // #2011
 import { runArtMigration, ART_MIGRATED_SETTING } from "./art-module-migration.mjs"; // #1992
 import { handleWarshardHud } from "./warshard-weapon.mjs"; // #1858
 import { handleCastBoonDeleted } from "./npc-cast-with-ability-runtime.mjs"; // #1748
@@ -1503,6 +1504,8 @@ Hooks.on("updateToken", (tokenDoc, changes) => markSustainedSourceMoved(tokenDoc
 /** #1069: a mounted rider's steed token follows it (and, in later hooks,
  * dismounts it); registered in mount.mjs. */
 safeRegister("registerMountHooks", () => registerMountHooks(Hooks));
+/** #2011: a bonded guardian's hidden token follows its host and is freed when the host is deleted or defeated; registered in bond-lifecycle.mjs. */
+safeRegister("registerBondHooks", () => registerBondHooks(Hooks));
 safeRegister("registerJournalEncounterControl", () => registerJournalEncounterControl(Hooks)); // #1719
 
 /** #769: client-side, write-nothing "Flanked" badge on flanked tokens in combat. */

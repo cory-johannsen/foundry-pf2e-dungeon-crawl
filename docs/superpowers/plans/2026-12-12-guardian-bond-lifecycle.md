@@ -67,11 +67,11 @@ Type branches: a record bonded or free; a host that is an NPC ally, a player cha
 **Interfaces:**
 - Produces: `validateBondTable(raw) => { entries, problems }` (entry `{ ability: "bond" | "release", kind: "host" | "ward", name, descriptionHash, cost: 1, reviewer }`; duplicates and bad fields dropped with a problem); `loadBondTable()`, `getBondTable()`, `setBondTable(entries)`; `bondEntryFor(item, table)`; `bondCandidates({ combat, combatant, item, entry, deps }) => candidate[]`: for `bond`, one candidate per adjacent willing creature when `readBond` is null (`deps.adjacent`, `deps.isAlly`, `deps.pcMarked`); for `release`, one candidate while the record's state is `bonded`; the shipped table holds the six Bond/Peel Away/Fly Free entries (Retaliate lives in Task 4).
 
-- [ ] **Step 1: Write the failing tests.** Each of the six real texts (a fixture slice of the pack items) matches its entry; a changed text matches none; Bond is offered for an adjacent ally NPC and not for a non-adjacent one, a foe, an unmarked player character, or when a bond exists; a marked player character is offered; Peel Away/Fly Free are offered only while bonded and not when free or unbonded.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/bond-lifecycle-table.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2011): guardian bond table and candidates`.
+- [x] **Step 1: Write the failing tests.** Each of the six real texts (a fixture slice of the pack items) matches its entry; a changed text matches none; Bond is offered for an adjacent ally NPC and not for a non-adjacent one, a foe, an unmarked player character, or when a bond exists; a marked player character is offered; Peel Away/Fly Free are offered only while bonded and not when free or unbonded.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/bond-lifecycle-table.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2011): guardian bond table and candidates`.
 
 ---
 
@@ -86,11 +86,11 @@ Type branches: a record bonded or free; a host that is an NPC ally, a player cha
 - Produces: `performBond(combat, combatant, item, entry, hostTokenId, deps) => Promise<{ performed, text }>`: re-checks adjacency, willingness and no bond, writes the bond record `{ hostTokenId, state: "bonded" }`, then `token.update({ hidden: true })`, then moves the token onto the host's square (`{ teleport: true }`); a failure after the record is written rolls the record back and unhides, returning `{ performed: false }`; `performRelease(combat, combatant, item, entry, deps)`: requires `bonded`, finds a free adjacent square (`freeSpot` around the host's footprint, `accept` inside the scene), none free: `{ performed: false }`; else sets the record to `{ hostTokenId, state: "free" }`, moves the token there and unhides it; `bondedCandidateFilter(candidates, actor, scene)` keeps only the release candidate and `endTurn` while bonded.
 
 - [ ] **Step 1 (live check, worker):** read-only: on a live scene confirm a GM-hidden token (`token.hidden === true`) is skipped by the AI target lists (`detectableOpponents`, strike target resolution); record on the ticket. If a list does not skip it, add the filter in this task (tests below cover it).
-- [ ] **Step 2: Write the failing tests.** Bond: record written, token hidden and on the host's square (`x`, `y` equal), an existing bond or non-adjacent host returns `{ performed: false }` with nothing written; a move that throws rolls the record back and unhides. Release: record becomes `free` with the same host id, the token is unhidden on a free adjacent square (not the host's), a fully blocked ring refuses and leaves the guardian bonded; not offered or refused when not bonded. Filter: a bonded guardian is offered only release and end turn (no Stride, no Strike); a free guardian keeps its normal candidates. The hidden bonded guardian is not in `detectableOpponents` of its foes. Fixtures: live-shaped flags and token docs.
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement** and wire into the executor dispatch beside `applyNpcInhabit` (usage card posted on success as that function does).
-- [ ] **Step 5: Run to verify they pass,** plus `npx vitest run tests/bond.test.mjs` (`ls tests | grep bond`). PASS.
-- [ ] **Step 6: Commit** `feat(#2011): Bond with Host or Ward, Peel Away and Fly Free`.
+- [x] **Step 2: Write the failing tests.** Bond: record written, token hidden and on the host's square (`x`, `y` equal), an existing bond or non-adjacent host returns `{ performed: false }` with nothing written; a move that throws rolls the record back and unhides. Release: record becomes `free` with the same host id, the token is unhidden on a free adjacent square (not the host's), a fully blocked ring refuses and leaves the guardian bonded; not offered or refused when not bonded. Filter: a bonded guardian is offered only release and end turn (no Stride, no Strike); a free guardian keeps its normal candidates. The hidden bonded guardian is not in `detectableOpponents` of its foes. Fixtures: live-shaped flags and token docs.
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement** and wire into the executor dispatch beside `applyNpcInhabit` (usage card posted on success as that function does).
+- [x] **Step 5: Run to verify they pass,** plus `npx vitest run tests/bond.test.mjs` (`ls tests | grep bond`). PASS.
+- [x] **Step 6: Commit** `feat(#2011): Bond with Host or Ward, Peel Away and Fly Free`.
 
 ---
 
@@ -103,11 +103,11 @@ Type branches: a record bonded or free; a host that is an NPC ally, a player cha
 **Interfaces:**
 - Produces: `followHost(tokenDoc, changes, deps) => Promise<void>`: runs for an `updateToken` where `changes.x` or `changes.y` is set; finds the guardian tokens on the scene whose actor's bond is `bonded` with `hostTokenId === tokenDoc.id` and moves each to the host's new `x`/`y` with `{ teleport: true }`; active GM client only (`game.users.activeGM.isSelf`); never throws; `clearBondOfGoneHost(...)`: for a `deleteToken` of a host, or an `updateCombatant` `changes.defeated === true` on a host's combatant, every bonded guardian of that host has its record cleared (`unsetFlag`) and its token unhidden on the host's last square (the nearest free one if that square is occupied); registered as `Hooks.on("updateToken", ...)`, `Hooks.on("deleteToken", ...)`, `Hooks.on("updateCombatant", ...)` beside the #983/#1421 hooks; the guardian's own token moving (changes on the guardian token itself) is ignored, so there is no loop.
 
-- [ ] **Step 1: Write the failing tests.** A host Stride (x/y change) moves the hidden guardian to the same x/y; a push and a teleport (same hook, `options.teleport`) too; a change that is not a move (a name or elevation-only change) moves nothing; a free guardian does not follow; two guardians on one host both follow; the guardian's own update does not re-trigger; a deleted host clears the record and unhides the guardian on the host's last square; a defeated host does the same, once (a second call finds no record); a non-GM client does nothing; a throwing update on one guardian does not stop the other.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2011): the bonded guardian follows its host`.
+- [x] **Step 1: Write the failing tests.** A host Stride (x/y change) moves the hidden guardian to the same x/y; a push and a teleport (same hook, `options.teleport`) too; a change that is not a move (a name or elevation-only change) moves nothing; a free guardian does not follow; two guardians on one host both follow; the guardian's own update does not re-trigger; a deleted host clears the record and unhides the guardian on the host's last square; a defeated host does the same, once (a second call finds no record); a non-GM client does nothing; a throwing update on one guardian does not stop the other.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2011): the bonded guardian follows its host`.
 
 ---
 
@@ -121,11 +121,11 @@ Type branches: a record bonded or free; a host that is an NPC ally, a player cha
 - Consumes: Task 2 (a bonded guardian sits on the host's square).
 - Produces: override entries pinned by a substring of each text (`verifiedAgainstSubstring`: "makes a leg Strike against the triggering creature", "makes an ink blade Strike against the triggering creature", "makes a briar Strike against the triggering creature"); trigger `{ kind: "allyAttacked", params: { limb: "leg" | "ink blade" | "briar", rangeFeet: null } }`; effect `counterStrike` with `limb` the same and, for the briar, a rider of persistent bleed `2d6` applied on a hit; `retaliateGate(actor, scene, attackedTokenId, { chakanaj }) => boolean`: true when the attacked token is the bond's target (`bondTargetToken`) and, for the Chakanaj, the state is `bonded` (the others: either state); the collector skips a Retaliate option whose gate is false; the reaction card for the Chakanaj adds a GM note "Impersonating ends if it was in effect (not modelled)".
 
-- [ ] **Step 1: Write the failing tests.** A creature within reach attacks the host: the bonded guardian's reaction is offered with the Strike of its limb; an attack on someone else (not the host) is not; an attacker beyond the guardian's reach (measured from the host's square) is not; a free Tattoo or Thorn guardian bonded to a ward reacts for the ward and a free Chakanaj does not; the reaction is once per round; the Thorn Guardian's hit adds the 2d6 bleed and a miss does not; the Chakanaj's card carries the Impersonating note; the three texts match their entries and a changed text does not.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/bond-retaliate.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass,** plus the reaction override tests (`ls tests | grep npc-reaction-overrides`, name them). PASS.
-- [ ] **Step 5: Commit** `feat(#2011): Retaliate`.
+- [x] **Step 1: Write the failing tests.** A creature within reach attacks the host: the bonded guardian's reaction is offered with the Strike of its limb; an attack on someone else (not the host) is not; an attacker beyond the guardian's reach (measured from the host's square) is not; a free Tattoo or Thorn guardian bonded to a ward reacts for the ward and a free Chakanaj does not; the reaction is once per round; the Thorn Guardian's hit adds the 2d6 bleed and a miss does not; the Chakanaj's card carries the Impersonating note; the three texts match their entries and a changed text does not.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/bond-retaliate.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass,** plus the reaction override tests (`ls tests | grep npc-reaction-overrides`, name them). PASS.
+- [x] **Step 5: Commit** `feat(#2011): Retaliate`.
 
 ---
 
@@ -135,8 +135,8 @@ Type branches: a record bonded or free; a host that is an NPC ally, a player cha
 - Modify: the audit fixtures that list the guardian rows (`grep -ln "Bond with Ward" tests/fixtures/*.json`) and their count constants; `docs/architecture.md`; `module.json` (`version`, `download`)
 - Test: the audit tests those fixtures belong to, `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the nine rows (six Bond/Peel Away/Fly Free, three Retaliate) to offered and changes nothing else; update the count constants.
-- [ ] **Step 2: Run `update-architecture-docs`** (new file `scripts/bond-lifecycle.mjs`, new hooks in `module.mjs`) and commit the refreshed `docs/architecture.md`.
+- [x] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the nine rows (six Bond/Peel Away/Fly Free, three Retaliate) to offered and changes nothing else; update the count constants.
+- [x] **Step 2: Run `update-architecture-docs`** (new file `scripts/bond-lifecycle.mjs`, new hooks in `module.mjs`) and commit the refreshed `docs/architecture.md`.
 - [ ] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
 - [ ] **Step 4: Run the neighbours.** `npx vitest run tests/bond-lifecycle-table.test.mjs tests/bond-lifecycle.test.mjs tests/bond-lifecycle-follow.test.mjs tests/bond-retaliate.test.mjs tests/module-manifests.test.mjs` plus the audit tests and the #1673 bond tests; one full suite on the branch before the PR.
 - [ ] **Step 5: Commit** `feat(#2011): guardian bond audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2011, stays open"); the ticket moves to `verification`.
