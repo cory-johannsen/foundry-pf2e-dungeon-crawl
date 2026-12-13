@@ -203,3 +203,21 @@ describe("extinguish a detected Region fire (#1594)", () => {
     expect(doc).not.toMatch(/future spell executor/);
   });
 });
+
+describe("a Region source records its caster (#1978)", () => {
+  it("reads the caster from flags.pf2e.origin.actor (a uuid string), for a linked and an unlinked token's actor", () => {
+    for (const actor of ["Actor.caster1", "Scene.scene1.Token.tok9.Actor.tok9"]) {
+      const [source] = spellFireRegionSources(sceneWith([circleRegion({ actor })]));
+      expect(source.casterActorUuid).toBe(actor);
+    }
+  });
+  it("has no field when the origin names no actor", () => {
+    const region = circleRegion();
+    delete region.flags.pf2e.origin.actor;
+    const [source] = spellFireRegionSources(sceneWith([region]));
+    expect("casterActorUuid" in source).toBe(false);
+  });
+  it("fireSourcesOnScene keeps the field", () => {
+    expect(fireSourcesOnScene(sceneWith([circleRegion()]))[0].casterActorUuid).toBe("Actor.caster1");
+  });
+});

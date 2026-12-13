@@ -60,12 +60,12 @@ Type branches: a source with a recorded `casterActorUuid` (an enemy's, an ally's
 **Interfaces:**
 - Produces: sources carry optional `casterActorUuid: string` (Region: `region.flags.pf2e.origin.actor`; registered spell fire: the record's `casterActorUuid`; tagged token or tile: the tag's `casterActorUuid`); `registerSpellFire(scene, { ..., casterActorUuid? })` stores it; `fireControllerOf(scene, sourceId) => { controllerTokenId, controllerActorUuid, since } | null`; `setFireController(scene, sourceId, record) => Promise<void>` and `clearFireController(scene, sourceId)` over the scene flag `fireControllers`; `extinguish` calls `clearFireController` for the source it puts out (never throws on the clear).
 
-- [ ] **Step 1 (live check, worker):** read-only: on a live scene with a placed fire spell area print `region.flags.pf2e.origin` and confirm `origin.actor` is an actor uuid string; record on the ticket.
-- [ ] **Step 2: Write the failing tests.** A Region source carries `casterActorUuid` from `origin.actor`; a tagged token source carries the tag's value; a registered spell fire round-trips it; a source with none has no field; `setFireController` then `fireControllerOf` returns the record and a second source is unaffected; `clearFireController` removes it; `extinguish` of a controlled source clears its record; existing registry tests unchanged.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/fire-sources.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#1978): fire sources record their caster and controller`.
+- [x] **Step 1 (live check, worker; NOT run: no live Foundry reads this session, the shape is checked from repo fixtures and the pf2e source, see the report):** read-only: on a live scene with a placed fire spell area print `region.flags.pf2e.origin` and confirm `origin.actor` is an actor uuid string; record on the ticket.
+- [x] **Step 2: Write the failing tests.** A Region source carries `casterActorUuid` from `origin.actor`; a tagged token source carries the tag's value; a registered spell fire round-trips it; a source with none has no field; `setFireController` then `fireControllerOf` returns the record and a second source is unaffected; `clearFireController` removes it; `extinguish` of a controlled source clears its record; existing registry tests unchanged.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/fire-sources.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#1978): fire sources record their caster and controller`.
 
 ---
 

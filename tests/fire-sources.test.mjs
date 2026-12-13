@@ -9,6 +9,9 @@ import {
   isOversizedFire,
   fireSquaresNear,
   fireSourcesInSquare,
+  fireControllerOf,
+  setFireController,
+  clearFireController,
 } from "../scripts/fire-sources.mjs";
 
 // #1078: the scene fire-source registry.
@@ -235,5 +238,124 @@ describe("fire square helpers (#1592)", () => {
     const elsewhere = fire("e", 6, 5);
     expect(fireSourcesInSquare([small, big, off, elsewhere], { gx: 5, gy: 5 }, { gridSize: 100 }).map((s) => s.id)).toEqual(["s", "big"]);
     expect(fireSourcesInSquare([small], { gx: 9, gy: 9 }, { gridSize: 100 })).toEqual([]);
+  });
+});
+
+// #1978: a source records the caster who made it, and a scene flag records who controls it.
+/**
+ * A scene whose flag writes behave like Foundry's: `setFlag` merges an object value into the stored one (an array
+ * value replaces it) and `update` honours a `-=key` path that deletes one key. A fake that simply overwrote the
+ * flag would hide the fact that a merge cannot delete a controller record.
+ */
+function liveScene(opts = {}) {
+  const scene = sceneWith(opts);
+  const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
+  scene.setFlag = vi.fn(async (m, k, v) => {
+    const prev = scene.flags[m]?.[k];
+    scene.flags[m] = { ...(scene.flags[m] ?? {}), [k]: isObj(v) && isObj(prev) ? { ...prev, ...v } : v };
+  });
+  scene.update = vi.fn(async (changes) => {
+    for (const [path, value] of Object.entries(changes)) {
+      const m = path.match(/^flags\.([^.]+)\.([^.]+)\.-=(.+)$/);
+      if (m && value === null) {
+        const rest = { ...(scene.flags[m[1]]?.[m[2]] ?? {}) };
+        delete rest[m[3]];
+        scene.flags[m[1]] = { ...scene.flags[m[1]], [m[2]]: rest };
+      }
+    }
+  });
+  return scene;
+}
+
+describe("sources record their caster (#1978)", () => {
+  it("a tagged token or tile carries the tag's casterActorUuid, from the plain flags object", () => {
+    const scene = sceneWith({
+      tokens: [doc("t1", {}, { kind: "brazier", magical: true, spellRank: 3, casterDc: 25, casterActorUuid: "Actor.mage1" })],
+      tiles: [doc("l1", {}, { kind: "campfire" })],
+    });
+    const [token, tile] = fireSourcesOnScene(scene);
+    expect(token.casterActorUuid).toBe("Actor.mage1");
+    expect("casterActorUuid" in tile).toBe(false);
+  });
+  it("a live document carrying only getFlag (no plain flags) reads the same value", () => {
+    const d = doc("t2", {});
+    d.flags = {};
+    d.getFlag = (m, k) => (m === MODULE_ID && k === "fireSource" ? { kind: "torch", casterActorUuid: "Scene.s1.Token.k1.Actor.k1" } : undefined);
+    const [source] = fireSourcesOnScene(sceneWith({ tokens: [d] }));
+    expect(source.casterActorUuid).toBe("Scene.s1.Token.k1.Actor.k1");
+  });
+  it("ignores a casterActorUuid that is not a non-empty string", () => {
+    const scene = sceneWith({ tokens: [doc("t1", {}, { kind: "torch", casterActorUuid: 5 }), doc("t2", {}, { kind: "torch", casterActorUuid: "" })] });
+    for (const s of fireSourcesOnScene(scene)) expect("casterActorUuid" in s).toBe(false);
+  });
+  it("a registered spell fire round-trips the caster through the scene flag", async () => {
+    const scene = liveScene();
+    const source = await registerSpellFire(scene, { position: { x: 100, y: 100 }, magical: true, spellRank: 4, casterDc: 30, casterActorUuid: "Actor.mage1" });
+    expect(source.casterActorUuid).toBe("Actor.mage1");
+    expect(scene.getFlag(MODULE_ID, "spellFires")[0].casterActorUuid).toBe("Actor.mage1");
+    expect(fireSourcesOnScene(scene)[0].casterActorUuid).toBe("Actor.mage1");
+  });
+  it("a registered spell fire with no caster has no field, and a stored record of the older shape still reads", async () => {
+    const scene = liveScene({ flags: { spellFires: [{ id: "old", position: { x: 0, y: 0 }, magical: true, spellRank: 2, casterDc: 20 }] } });
+    expect("casterActorUuid" in fireSourcesOnScene(scene)[0]).toBe(false);
+    const source = await registerSpellFire(scene, { position: { x: 0, y: 0 } });
+    expect("casterActorUuid" in source).toBe(false);
+  });
+});
+
+describe("fire controllers (#1978)", () => {
+  const record = { controllerTokenId: "dragonTok", controllerActorUuid: "Actor.dragon1", since: 3 };
+  it("setFireController then fireControllerOf returns the record; another source is unaffected", async () => {
+    const scene = liveScene();
+    await setFireController(scene, "spell:a", record);
+    expect(fireControllerOf(scene, "spell:a")).toEqual(record);
+    expect(fireControllerOf(scene, "spell:b")).toBeNull();
+    await setFireController(scene, "token:t1", { ...record, since: 4 });
+    expect(fireControllerOf(scene, "spell:a")).toEqual(record);
+    expect(fireControllerOf(scene, "token:t1").since).toBe(4);
+  });
+  it("reads null with no flag, a null scene or a malformed flag", () => {
+    expect(fireControllerOf(liveScene(), "spell:a")).toBeNull();
+    expect(fireControllerOf(null, "spell:a")).toBeNull();
+    expect(fireControllerOf(liveScene({ flags: { fireControllers: "junk" } }), "spell:a")).toBeNull();
+  });
+  it("clearFireController removes only that source's record (a merging setFlag could not)", async () => {
+    const scene = liveScene();
+    await setFireController(scene, "spell:a", record);
+    await setFireController(scene, "spell:b", record);
+    await clearFireController(scene, "spell:a");
+    expect(fireControllerOf(scene, "spell:a")).toBeNull();
+    expect(fireControllerOf(scene, "spell:b")).toEqual(record);
+  });
+  it("clearFireController does nothing and does not throw when there is no record", async () => {
+    const scene = liveScene();
+    await expect(clearFireController(scene, "spell:zzz")).resolves.toBeUndefined();
+    expect(scene.update).not.toHaveBeenCalled();
+  });
+  it("extinguishing a controlled source clears its record", async () => {
+    const scene = liveScene({ flags: { spellFires: [{ id: "sf1", regionId: "r1", position: { x: 0, y: 0 }, magical: true }] } });
+    const [source] = fireSourcesOnScene(scene);
+    await setFireController(scene, source.id, record);
+    expect((await extinguish(scene, source)).extinguished).toBe(true);
+    expect(fireControllerOf(scene, source.id)).toBeNull();
+  });
+  it("extinguishing a tagged token clears its record; one that fails to extinguish keeps it", async () => {
+    const scene = liveScene({ tokens: [doc("t1", {}, { kind: "brazier", magical: true })] });
+    const [source] = fireSourcesOnScene(scene);
+    await setFireController(scene, source.id, record);
+    scene.tokens.get("t1").update.mockRejectedValueOnce(new Error("boom"));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect((await extinguish(scene, source)).extinguished).toBe(false);
+    expect(fireControllerOf(scene, source.id)).toEqual(record);
+    expect((await extinguish(scene, source)).extinguished).toBe(true);
+    expect(fireControllerOf(scene, source.id)).toBeNull();
+  });
+  it("a failing clear never makes extinguish throw or lose its success", async () => {
+    const scene = liveScene({ flags: { spellFires: [{ id: "sf1", position: { x: 0, y: 0 }, magical: true }] } });
+    const [source] = fireSourcesOnScene(scene);
+    await setFireController(scene, source.id, record);
+    scene.update.mockRejectedValueOnce(new Error("locked"));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect((await extinguish(scene, source)).extinguished).toBe(true);
   });
 });
