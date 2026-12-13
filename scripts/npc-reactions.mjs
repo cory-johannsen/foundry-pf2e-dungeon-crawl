@@ -640,6 +640,21 @@ export const REACTION_DEFS = Object.freeze([
     decision: true,
     featItem: true,
   }),
+  // #2166: Effortless Impulse (kineticist feat 12, a free `feat` item, Trigger "Your turn begins"): immediately Sustain one of
+  // the creature's active sustainable impulses. A free decision with one option per Sustain candidate (#1102's records), run
+  // through executeSustain; reviewed table entry data/npc-trigger-abilities.json.
+  Object.freeze({
+    id: "effortless-impulse",
+    label: "Effortless Impulse",
+    match: /^Effortless Impulse\b/i,
+    triggers: ["turnStart"],
+    kind: "turnStartSustain",
+    priority: 5,
+    policy: always,
+    free: true,
+    decision: true,
+    featItem: true,
+  }),
   // #1701: Debilitating Strike and Precise Debilitations (a Trigger text: the Strike hit an Off-Guard creature and
   // dealt damage), and Kharostan's Wicked Bite (a Trigger text: a damaging jaws Strike): a free decision with one
   // option per debilitation / drain, from the reviewed table (data/npc-choose-one-abilities.json). A requirement text

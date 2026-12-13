@@ -11,6 +11,7 @@
  */
 import { getTriggerTable, matchTriggerEntry } from "./npc-trigger-abilities.mjs";
 import { kineticState } from "./kinetic-state.mjs";
+import { buildSustainCandidates } from "./sustained-effects.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -115,6 +116,29 @@ export function imperiousAuraOptions({ reactor, def, item, trigger, ctx = {} }) 
   return options;
 }
 
+/** The Sustain candidates of `actor` for a free Sustain: a record's targets count while they are still creatures of the combat that stand. */
+function sustainCandidatesFor(combat, actor) {
+  const standing = (id) => {
+    const c = combat?.combatants?.get?.(id) ?? [...(combat?.combatants ?? [])].find((x) => x?.id === id);
+    return Boolean(c) && !c.isDefeated;
+  };
+  return buildSustainCandidates(actor, { actionsRemaining: FULL_TURN_ACTIONS, isAffectedEnemy: (t) => standing(t?.id) });
+}
+
+/**
+ * Effortless Impulse's options for `reactor`: one per Sustain candidate #1102's records give (a record under its round
+ * cap with a standing target), keyed by the ability slug. Nothing is offered when the item's text no longer matches the
+ * pinned entry.
+ */
+export function effortlessImpulseOptions({ combat, reactor, def, item, trigger, ctx = {} }) {
+  const entry = matchTriggerEntry(getTriggerTable(), item);
+  if (!entry || entry.trigger !== trigger) return [];
+  return sustainCandidatesFor(combat, reactor?.actor).map((candidate) => ({
+    reactor, def, optionKey: candidate.abilitySlug,
+    ctx: { ...ctx, trigger, item, entry, abilitySlug: candidate.abilitySlug, summary: `${candidate.name} (${item.name})` },
+  }));
+}
+
 /**
  * The event context `turnStart` carries: `{}` for a creature without Imperious Aura, else `runnableStanceIds`, the ids of
  * the stances normal play would allow it to enter now (`deps.selfEffectVocabulary`, computeSelfEffectVocabularyEntries,
@@ -163,7 +187,23 @@ export async function executeTurnStartStance({ combat, reactor, ctx = {} }, deps
   return { performed: true, tone: "success", text: `uses ${stance.name} (${ctx.item.name})` };
 }
 
-const EXECUTORS = { turnStartStance: executeTurnStartStance };
+/**
+ * Effortless Impulse: Sustains the chosen record now, through the existing Sustain (`deps.executeSustain(combat,
+ * combatant, candidate)`, executeSustain with the normal Sustain deps), spending no action. The pinned text and the
+ * candidate are re-checked first, so a record that capped, lapsed or lost its targets since the offer sustains nothing.
+ * args: { combat, reactor, ctx: { item, entry, abilitySlug } }.
+ */
+export async function executeTurnStartSustain({ combat, reactor, ctx = {} }, deps) {
+  if (!live(reactor)) return NOT_PERFORMED;
+  const entry = matchTriggerEntry(getTriggerTable(), ctx.item);
+  if (!entry || entry.key !== ctx.entry?.key || entry.trigger !== "turnStart") return NOT_PERFORMED;
+  const candidate = sustainCandidatesFor(combat, reactor.actor).find((c) => c.abilitySlug === ctx.abilitySlug);
+  if (!candidate) return NOT_PERFORMED;
+  const result = await deps.executeSustain(combat, reactor, candidate);
+  return result?.performed ? { ...result, tone: result.tone ?? "success" } : NOT_PERFORMED;
+}
+
+const EXECUTORS = { turnStartStance: executeTurnStartStance, turnStartSustain: executeTurnStartSustain };
 
 /**
  * `ownDeps` (the combat core's own-event deps) with `execute` taking the two turn-start kinds here and handing every other

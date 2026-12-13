@@ -5973,6 +5973,7 @@ const ownEventDeps = () => ({
 registerTurnStartFeatDeps(() => ({
   isActiveGm: isActiveGmClient, isModuleCombat, emitOwnEvent, ownEventDeps,
   selfEffectVocabulary: computeSelfEffectVocabularyEntries, runSelfEffectFeat: executeSelfEffectFeat,
+  executeSustain: (combat, combatant, candidate) => executeSustain(combatant, candidate, sustainDepsFor(combat, combatant)),
   markStanceUsed: async (combat, combatantId) => setAgentTurnState(combat, combatantId, { ...getAgentTurnState(combat, combatantId), stanceUsed: true }),
 }));
 

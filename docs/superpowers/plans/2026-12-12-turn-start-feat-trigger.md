@@ -96,11 +96,11 @@ Type branches: aura on and off; zero, one and several qualifying stances (one al
 - Produces: options one per `buildSustainCandidates` candidate (`optionKey` the ability slug, summary the candidate's); `executeTurnStartSustain(args, deps)` calls `deps.executeSustain(combatant, candidate)` and spends no action.
 
 - [ ] **Step 1 (live gate, worker, read-only):** on the live world print a kineticist's `actor.getFlag("pf2e-dungeon-crawl", "sustaining")` after it has used a sustained impulse (expected `{}`: impulses are not recorded) and one #1102 NPC's record shape; record on the ticket. If impulse uses are recorded by the time this task runs, nothing here changes.
-- [ ] **Step 2: Write the failing tests:** with one live record (live-shaped object map) there is one option and the executor refreshes it through `executeSustain`, with no action spent; two records give two options; no record, a record at its cap and an entry whose text changed give none; the executor does not run when the reactor is defeated.
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass,** plus `tests/sustained-effects*.test.mjs` (name the real files). PASS.
-- [ ] **Step 6: Commit** `feat(#2166): Effortless Impulse`.
+- [x] **Step 2: Write the failing tests:** with one live record (live-shaped object map) there is one option and the executor refreshes it through `executeSustain`, with no action spent; two records give two options; no record, a record at its cap and an entry whose text changed give none; the executor does not run when the reactor is defeated.
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass,** plus `tests/sustained-effects*.test.mjs` (name the real files). PASS.
+- [x] **Step 6: Commit** `feat(#2166): Effortless Impulse`.
 
 ---
 

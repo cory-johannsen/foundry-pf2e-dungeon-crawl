@@ -21,7 +21,7 @@ import { divineWeaponEntryFor, getRiderTable } from "./npc-spell-weapon-riders.m
 import { sustainingSteelPlan } from "./sustaining-steel.mjs"; // #1872
 import { getChooseOneTable, matchChooseOneEntry, expandOptions, describeChooseOne, debilitationUseful } from "./npc-choose-one.mjs"; // #1701
 import { normLimb } from "./creature-events.mjs"; // #1701
-import { imperiousAuraOptions } from "./turn-start-feat-trigger.mjs"; // #2166
+import { imperiousAuraOptions, effortlessImpulseOptions } from "./turn-start-feat-trigger.mjs"; // #2166
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -202,6 +202,10 @@ export function collectOwnEventOptions(combat, reactor, trigger, ctx = {}) {
     }
     if (def.kind === "turnStartStance") { // #2166: Imperious Aura, one option per qualifying stance
       options.push(...imperiousAuraOptions({ reactor, def, item, trigger, ctx }));
+      continue;
+    }
+    if (def.kind === "turnStartSustain") { // #2166: Effortless Impulse, one option per Sustain candidate
+      options.push(...effortlessImpulseOptions({ combat, reactor, def, item, trigger, ctx }));
       continue;
     }
     const entry = matchTriggerEntry(table, item);

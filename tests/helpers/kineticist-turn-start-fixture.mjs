@@ -74,7 +74,18 @@ export function makeKineticist({ id = "kin", feats = [], effects = [], aura = tr
     flags: {},
     getFlag: (scope, key) => actorStore[scope]?.[key],
     setFlag: vi.fn(async (scope, key, value) => { actorStore[scope] = { ...(actorStore[scope] ?? {}), [key]: value }; }),
-    update: vi.fn(async () => {}),
+    // recordSustaining writes `flags.pf2e-dungeon-crawl.sustaining.<slug>` (a record) or `...sustaining.-=<slug>` (a removal)
+    update: vi.fn(async (changes) => {
+      const prefix = `flags.${MODULE_ID}.sustaining.`;
+      for (const [key, value] of Object.entries(changes ?? {})) {
+        if (!key.startsWith(prefix)) continue;
+        const rest = key.slice(prefix.length);
+        const map = { ...(actorStore[MODULE_ID].sustaining ?? {}) };
+        if (rest.startsWith("-=")) delete map[rest.slice(2)];
+        else map[rest] = value;
+        actorStore[MODULE_ID].sustaining = map;
+      }
+    }),
     createEmbeddedDocuments: vi.fn(async (_type, sources) => sources.map((s, i) => ({ id: `new${i}`, ...s }))),
     deleteEmbeddedDocuments: vi.fn(async () => []),
   };
@@ -107,4 +118,21 @@ export function makeModuleCombat(combatant, others = [], { round = 1, turn = 0 }
   };
   for (const c of [combatant, ...others]) c.combat = combat;
   return combat;
+}
+
+/** A #1102 sustaining record, as stored in `flags.pf2e-dungeon-crawl.sustaining[<slug>]` (an Object map on the source actor). */
+export const sustainRecord = (over = {}) => ({
+  abilityName: "Soul Scream", actionName: "Sustain", itemId: "i1", abilitySlug: "soul-scream", combatId: "combat-1", sourceCombatantId: "cb-kin",
+  targets: [{ id: "cb-foe", outcome: "failure" }], roundsSustained: 0, maxRounds: 6, repeatsWithoutSave: true, until: { round: 1, turn: 1 }, shape: {},
+  ...over,
+});
+
+/** A hostile combatant (live-shaped enough for the Sustain deps: alive, a token, an actor with HP). */
+export function makeFoe(id = "cb-foe") {
+  return {
+    id, name: "Foe", isDefeated: false,
+    token: { id: `tok-${id}`, x: 300, y: 100, width: 1, height: 1, disposition: -1 },
+    actor: { id: `a-${id}`, type: "npc", system: { attributes: { hp: { value: 20, max: 20 } } }, getCondition: () => null, items: [], itemTypes: {} },
+    getFlag: () => undefined,
+  };
 }
