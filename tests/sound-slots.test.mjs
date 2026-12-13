@@ -362,6 +362,25 @@ describe("crossbow and thrown shortlists (#2237)", () => {
     expect(SHORTLIST.strikeHitThrown).toContain("modules/gAudioBundle-2/src/Impacts");
     for (const f of ["modules/gAudioBundle-4/src/Whooshes", "modules/gAudioBundle-1/src/Airy Whooshes"]) expect(SHORTLIST.strikeMiss, f).toContain(f);
   });
+  it("#2469: strikeHitThrown also offers the PSFX spear folder (thrown weapons are spears and javelins), unfiltered, before the bundle folders", () => {
+    const spear = "modules/psfx/library/weapon-attacks/spear";
+    expect(SHORTLIST.strikeHitThrown).toContain(spear);
+    expect(SHORTLIST.strikeHitThrown[0]).toBe(spear);
+    expect(SHORTLIST.strikeHitThrown).toContain("modules/gAudioBundle-3/src/Melee");
+    expect(shortlistFileMatches("strikeHitThrown", `${spear}/v1/anything.ogg`)).toBe(true);
+  });
+  it("#2469: the thrown slot adds no other PSFX folder (the swords are slashing, the swooshes are miss sounds)", () => {
+    const psfxFolders = SHORTLIST.strikeHitThrown.filter((f) => f.startsWith("modules/psfx/"));
+    expect(psfxFolders).toEqual(["modules/psfx/library/weapon-attacks/spear"]);
+  });
+  it("#2469: a javelin-named bundle recording is still not offered, and a whoosh-family spear-folder name never is", () => {
+    expect(SHORTLIST.strikeHitThrown.some((f) => /javelin/i.test(f))).toBe(false);
+    expect(shortlistFileMatches("strikeHitThrown", "modules/gAudioBundle-1/src/Amc Javelin 1968/example.ogg")).toBe(false);
+    expect(shortlistFileMatches("strikeHitThrown", "modules/psfx/library/weapon-attacks/spear/v1/Spear Whoosh 1.ogg")).toBe(false);
+  });
+  it("#2469: the spear folder is the same one the piercing slot already serves", () => {
+    for (const f of SHORTLIST.strikeHitPiercing.filter((x) => x.endsWith("weapon-attacks/spear"))) expect(SHORTLIST.strikeHitThrown).toContain(f);
+  });
   it("the Nocked folder is filtered to crossbow names, not the mythic bows", () => {
     expect(shortlistFileMatches("strikeHitCrossbow", `${NOCKED}/Nocked_Archery_Crossbow1_Composite_String_Functions_Bolt_Alt.ogg`)).toBe(true);
     expect(shortlistFileMatches("strikeHitCrossbow", `${NOCKED}/Nocked_Archery_Firing_Loose_Pinakabow_Mythic_Alt8.ogg`)).toBe(false);

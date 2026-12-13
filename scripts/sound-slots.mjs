@@ -143,6 +143,7 @@ export const SHORTLIST = (() => {
   const out = {
     strikeHitSlashing: psfx("impacts/slashing", "weapon-attacks/sword"),
     strikeHitPiercing: psfx("weapon-attacks/spear"),
+    strikeHitThrown: psfx("weapon-attacks/spear"), // #2469: thrown weapons are spears and javelins; the other PSFX weapon folders are swords (slashing) and swooshes (miss sounds)
     strikeHitBludgeoning: psfx("impacts/bludgeoning"),
     strikeHitBow: psfx("ranged-weapons/longbow"),
     doorOpen: psfx("doors/clean"),
@@ -262,8 +263,8 @@ for (const [slot, folders] of Object.entries(BUNDLE_FOLDERS)) {
   SHORTLIST[slot] = [...(SHORTLIST[slot] ?? []), ...folders.map((f) => `modules/gAudioBundle-${f}`)];
 }
 
-// #2237: the crossbow slot also offers the PSFX longbow. PSFX has no crossbow or thrown-weapon folder, and
-// #2456 removed the whoosh-family folders from the thrown slot (hit slots offer impact names only);
+// #2237: the crossbow slot also offers the PSFX longbow. PSFX has no crossbow folder and its only thrown-weapon one is the
+// spear folder (#2469), and #2456 removed the whoosh-family folders from the thrown slot (hit slots offer impact names only);
 // a bundle car recording ("Amc Javelin") is never offered.
 SHORTLIST.strikeHitCrossbow = [...SHORTLIST.strikeHitCrossbow, `${PSFX}ranged-weapons/longbow`];
 
