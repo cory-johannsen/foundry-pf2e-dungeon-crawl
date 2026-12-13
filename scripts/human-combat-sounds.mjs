@@ -11,10 +11,19 @@
 //  - a spell's save is context.type "saving-throw" with flags.pf2e.origin.type "spell" (the same origin shape a
 //    save against an action or feat has, with type "action" / "feat");
 //  - a heal is a "damage-roll" whose rolls[0].kinds is a Set holding "healing" (and also "damage" for a spell like
-//    Heal, whose effect depends on the target: left off here).
+//    Heal, whose effect depends on the target: decided by the target actors, see below).
+//
+// Heal-like spells (kinds hold "damage" AND "healing", system.damage[0].type "vitality") act by TARGET: pf2e's
+// vitality damage affects a creature whose DERIVED `system.attributes.hp.negativeHealing` is true (undead / void
+// healing) and heals the rest. The sheet roll carries no target (context.target is null), so the caller passes the
+// resolved `targetActors`. Any affected target -> the spell-hit slot of the damage type (spellSlotKey("hit", type));
+// every target readable and unaffected -> "heal"; no target, or an unreadable one (the compendium/source shape has
+// only hp.details "void healing", no negativeHealing) -> null. One sound per message, so a mixed emanation plays the
+// damage slot (owner-review point). The undead's own save against the spell is a separate message that also plays
+// the spell-save slot, so two sounds can follow one cast (owner-review point; neither is suppressed).
 // `message.item` can be null for a message from another actor, so the options are read first and the item second.
 import { strikeSlotKey, spellAttackSlotKey, spellSaveSlotKey } from "./dungeon-sound.mjs";
-import { spellDamageType } from "./sound-slots.mjs";
+import { spellDamageType, spellSlotKey } from "./sound-slots.mjs";
 import { attackIsSneakAttack } from "./npc-own-event.mjs";
 
 const OUTCOMES = new Set(["criticalSuccess", "success", "failure", "criticalFailure"]);
@@ -36,12 +45,26 @@ function weaponDamageType(options, item) {
   );
 }
 
+/** true = damaged by vitality (negativeHealing), false = healed, null = unknown (unreadable; fail closed). */
+function vitalityAffects(actor) {
+  const flag = actor?.system?.attributes?.hp?.negativeHealing;
+  return typeof flag === "boolean" ? flag : null;
+}
+
+/** Heal-like spell: the slot for the target outcome, or null when no target can be read. */
+function healLikeSlot(damageType, targetActors) {
+  const outcomes = asList(targetActors).map(vitalityAffects);
+  if (outcomes.includes(true)) return spellSlotKey("hit", damageType);
+  if (outcomes.length > 0 && outcomes.every((o) => o === false)) return "heal";
+  return null;
+}
+
 /**
  * The slot key to play for a player's chat message, or null (nothing to play).
  * `originSpellDamageType` (optional) is the damage type read from the origin spell by the caller, used for a spell
- * save whose options carry none.
+ * save whose options carry none. `targetActors` (optional) are the actors the spell targets, for a Heal-like roll.
  */
-export function soundSlotForMessage(message, { originSpellDamageType = null } = {}) {
+export function soundSlotForMessage(message, { originSpellDamageType = null, targetActors = null } = {}) {
   try {
     const context = message?.flags?.pf2e?.context;
     if (!context || typeof context.type !== "string") return null;
@@ -77,8 +100,15 @@ export function soundSlotForMessage(message, { originSpellDamageType = null } = 
       const total = message.rolls?.[0]?.total;
       if (!(total > 0)) return null;
       const kinds = message.rolls?.[0]?.kinds;
-      const heals = kinds instanceof Set ? kinds.has("healing") && !kinds.has("damage") : options.includes("healing") && !options.includes("damaging-effect");
-      return heals ? "heal" : null;
+      const kindList = kinds instanceof Set || Array.isArray(kinds) ? asList(kinds) : null;
+      const hasHealing = kindList ? kindList.includes("healing") : options.includes("healing");
+      const hasDamage = kindList ? kindList.includes("damage") : options.includes("damaging-effect");
+      if (hasHealing && !hasDamage) return "heal";
+      if (hasHealing && hasDamage) {
+        const damageType = lower(optionValue(options, "item:damage:type:")) ?? lower(originSpellDamageType) ?? spellDamageType(message.item);
+        return healLikeSlot(damageType, targetActors);
+      }
+      return null;
     }
     return null;
   } catch {

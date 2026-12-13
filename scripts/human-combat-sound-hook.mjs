@@ -24,11 +24,35 @@ function originSpellDamageTypeOf(message) {
   }
 }
 
+const isTokenLike = (t) => t && typeof t === "object";
+
+/**
+ * The actors a sheet-rolled spell targets, for a Heal-like damage roll (#2543). pf2e sets context.target ({actor,
+ * token} uuids) for attack spells; a Heal damage roll has it null, so the AUTHOR's current targets are read:
+ * game.users.get(id).targets is a UserTargets Set of Tokens on every client. Never throws; [] when none readable.
+ */
+export function targetActorsOf(message) {
+  try {
+    const target = message?.flags?.pf2e?.context?.target;
+    if (target && (target.token || target.actor)) {
+      const actor = (target.token ? fromUuidSync(target.token)?.actor : null) ?? (target.actor ? fromUuidSync(target.actor) : null);
+      return actor ? [actor] : [];
+    }
+    const author = message?.author ?? message?.user;
+    const id = typeof author === "string" ? author : author?.id;
+    if (!id) return [];
+    const targets = game.users?.get(id)?.targets;
+    return targets ? [...targets].filter(isTokenLike).map((t) => t.actor ?? null) : [];
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Builds the createChatMessage handler. `deps.isModuleCombat(combat)` is injected (module.mjs passes the real one);
- * `isActiveGm` and `play` are test seams. The handler never throws and plays at most one sound per message id.
+ * `isActiveGm`, `play` and `resolveTargetActors` are test seams. The handler never throws and plays at most one sound per message id.
  */
-export function createHumanCombatSoundHandler({ isModuleCombat, isActiveGm = defaultIsActiveGm, play = playSlotKey } = {}) {
+export function createHumanCombatSoundHandler({ isModuleCombat, isActiveGm = defaultIsActiveGm, play = playSlotKey, resolveTargetActors = targetActorsOf } = {}) {
   const handled = new Set();
   return async function handleHumanCombatSound(message) {
     try {
@@ -36,7 +60,8 @@ export function createHumanCombatSoundHandler({ isModuleCombat, isActiveGm = def
       if (message?.flags?.[MODULE_ID]?.[MODULE_ROLLED_FLAG]) return;
       const context = message?.flags?.pf2e?.context;
       const slot = soundSlotForMessage(message, {
-        originSpellDamageType: context?.type === "saving-throw" ? originSpellDamageTypeOf(message) : null,
+        originSpellDamageType: context?.type === "saving-throw" || context?.type === "damage-roll" ? originSpellDamageTypeOf(message) : null,
+        targetActors: context?.type === "damage-roll" ? resolveTargetActors(message) : null,
       });
       if (!slot) return;
       const sceneId = message.speaker?.scene;
