@@ -5772,6 +5772,80 @@ export async function executeSaveDamageReaction(combat, chosen, attacker, decisi
   }
 }
 
+/**
+ * #1888: executes a `saveEffectWithDamage` reaction (Trip Up, Gimmerling and Werendegar): the
+ * triggering creature attempts the item's own Reflex save (DC from its first inline `@Check`, dice
+ * and type from its first `@Damage`). By degree: critical success nothing; success Off-Guard until
+ * the start of its next turn; failure the damage and the same Off-Guard; critical failure the
+ * damage, the Off-Guard and Prone. The damage is rolled as a PF2e damage roll and applied through
+ * the module's damage funnel (ally protection, then `applyDamage`, so resistances apply), then
+ * defeat is checked. Off-Guard is timed with `scheduleConditionRemoval` (only when this call
+ * applied it, so an Off-Guard the target already had is never removed early); Prone has no timer.
+ * An unreadable DC or formula runs nothing and does not spend the reaction. Never throws.
+ * Returns `{ performed, outcome? }`. `deps.rollSave` / `deps.rollDamage` / `deps.applyCondition`
+ * are test seams.
+ */
+export async function executeSaveEffectWithDamageReaction(combat, chosen, target, decision, deps = {}) {
+  const rollSave = deps.rollSave ?? rollNpcAbilitySaveDetailed;
+  const applyCondition = deps.applyCondition ?? applyNpcAbilityCondition;
+  const { reactor, def, ctx } = chosen;
+  try {
+    const item = ctx.item;
+    const text = String(item?.system?.description?.value ?? "");
+    const dcMatch = /@Check\[[^\]]*?\bdc:(\d+)/.exec(text);
+    const dc = dcMatch ? Number(dcMatch[1]) : null;
+    const damageMatch = /@Damage\[(\d+d\d+)\[([a-z-]+)\]\]/i.exec(text);
+    if (!Number.isFinite(dc) || !damageMatch) return { performed: false };
+    const formula = `${damageMatch[1]}[${damageMatch[2].toLowerCase()}]`;
+    const spec = def.saveEffectWithDamage ?? {};
+    await markReactionUsed(combat, reactor.id, combat.round);
+    const descriptor = { save: spec.save ?? "reflex", dc, traits: [...(item.system?.traits?.value ?? [])], rollOptions: [], area: false };
+    const rolled = await rollSave(reactor, target, item, descriptor);
+    const outcome = rolled?.outcome ?? null;
+    const takesDamage = outcome === "failure" || outcome === "criticalFailure";
+    const offGuard = takesDamage || outcome === "success";
+    const prone = outcome === "criticalFailure";
+    let dealt = null;
+    if (takesDamage) {
+      const damage = deps.rollDamage
+        ? await deps.rollDamage(formula)
+        : await new (CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll"))(formula).evaluate();
+      dealt = damage?.total ?? null;
+      const protection = await resolveAllyProtection(combat, reactor, target, { incomingDamage: Number(damage?.total) || 0 });
+      await applyDamageWithProtection(target.actor, { damage, token: target.token, outcome }, protection);
+      await applyDefeatIfReducedToZero(target);
+    }
+    const applied = [];
+    if (offGuard && !target.isDefeated) {
+      if (await applyCondition(target.actor, { slug: "off-guard" })) {
+        applied.push("Off-Guard until the start of its next turn");
+        await scheduleConditionRemoval(
+          combat,
+          target,
+          "off-guard",
+          { until: "startOfNextTurn", source: def.label },
+          { record: recordNpcAbilityExpiry, endOfNextTurn: endOfTargetsNextTurn },
+        );
+      } else {
+        applied.push("already Off-Guard");
+      }
+    }
+    if (prone && !target.isDefeated) {
+      if (await applyCondition(target.actor, { slug: "prone" })) applied.push("knocked Prone");
+      else applied.push("already Prone");
+    }
+    const result = [
+      `${takesDamage ? `${formula}${dealt != null ? `, ${dealt} before resistances` : ""}` : "no damage"}`,
+      applied.join(", ") || "no condition",
+    ].join("; ");
+    await postReactionChat(reactor, target, def, reactionDecisionNote(decision, `${target.name}: ${outcome ?? "no result"} vs DC ${dc} (${result}).`));
+    return { performed: true, outcome };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1888: ${reactor?.name}'s ${def?.label} failed:`, err?.message ?? err);
+    return { performed: false };
+  }
+}
+
 /** The public announcement for a reaction whose effect is on the reactor
  * itself (no "against <target>" phrasing), plus the GM-only note. */
 async function postSelfReactionChat(reactor, def, text, note = "") {

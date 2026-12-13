@@ -110,10 +110,41 @@ describe("override table (#961)", () => {
     expect(findReactionOverride(reaction("Avenging Bite", AVENGING_BITE))).toBeNull();
     expect(findReactionOverride(reaction("Anything", "<p>x</p>"))).toBeNull();
   });
-  it("Trip Up is recognized as a damage+condition save, never executable, never truncated", () => {
-    const c = classifyReactionItem(reaction("Trip Up", TRIP_UP));
-    expect(c.effect.shape).toBe("saveEffectWithDamage");
-    expect(c.executable).toBe(false);
+  it("#1888 Trip Up: the real Gimmerling and Werendegar items are executable saveEffectWithDamage; a trimmed or reworded copy and the Ankle Trap hazards are not", () => {
+    const tripUps = JSON.parse(readFileSync(new URL("./fixtures/trip-up-items.json", import.meta.url), "utf8")).filter((r) => r.name === "Trip Up");
+    expect(tripUps.map((r) => r.creature)).toEqual(["Gimmerling", "Werendegar", "Ankle Trap (1-2)", "Ankle Trap (3-4)"]);
+    const asItem = (r, html) => ({ id: `t-${r.creature}`, name: r.name, type: r.type, system: { ...r.system, description: { value: html ?? r.system.description.value } } });
+    for (const r of tripUps.slice(0, 2)) {
+      const c = classifyReactionItem(asItem(r));
+      expect(c, r.creature).toMatchObject({
+        trigger: { kind: "attackedInReach", params: { limb: null, melee: true, targetsReactor: true, rangeFeet: null, critFail: true, aura: true } },
+        effect: { shape: "saveEffectWithDamage", params: { save: "reflex" } },
+        executable: true,
+        override: true,
+      });
+      // a one-word change turns the whole entry off
+      const edited = classifyReactionItem(asItem(r, r.system.description.value.replace("attempt a", "attempt the")));
+      expect(edited, `${r.creature} edited`).toMatchObject({ executable: false, override: false });
+    }
+    for (const r of tripUps.slice(2)) {
+      expect(findReactionOverride(asItem(r)), r.creature).toBeNull();
+      expect(classifyReactionItem(asItem(r)), r.creature).toMatchObject({ executable: false, override: false });
+    }
+    // the older trimmed excerpt does not match either pinned hash
+    expect(classifyReactionItem(reaction("Trip Up", TRIP_UP)).executable).toBe(false);
+  });
+  it("#1888 saveEffectWithDamage is executable and its derived def carries the params; every Trip Up element is hash-pinned", () => {
+    expect(EXECUTABLE_SHAPES).toContain("saveEffectWithDamage");
+    const rows = JSON.parse(readFileSync(new URL("./fixtures/trip-up-items.json", import.meta.url), "utf8")).filter((r) => r.name === "Trip Up").slice(0, 2);
+    const items = rows.map((r) => ({ id: `d-${r.creature}`, name: r.name, type: r.type, system: r.system }));
+    const defs = buildDerivedReactionDefs({ items });
+    expect(defs).toHaveLength(2);
+    for (const d of defs) {
+      expect(d).toMatchObject({ shape: "saveEffectWithDamage", triggers: ["attackedInReach"], limb: null, saveEffectWithDamage: { save: "reflex" } });
+      expect(d.triggerParams).toMatchObject({ critFail: true, aura: true, melee: true, targetsReactor: true });
+    }
+    for (const el of [].concat(NPC_REACTION_OVERRIDES.get("trip up"))) expect(el.descriptionHash).toMatch(/^[0-9a-f]{14}$/);
+    expect([].concat(NPC_REACTION_OVERRIDES.get("trip up")).map((e) => e.descriptionHash).sort()).toEqual(["000e5e64b53ea0", "19011c8e465edb"]);
   });
   it("every entry names the text it was reviewed against", () => {
     for (const e of NPC_REACTION_OVERRIDES.values()) {

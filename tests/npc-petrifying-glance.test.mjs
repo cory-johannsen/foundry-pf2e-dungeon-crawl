@@ -77,7 +77,8 @@ describe("#1646 Petrifying Glance override entries", () => {
       },
     };
     expect(classifyReactionItem(bite)).toMatchObject({ effect: { shape: "counterStrike" }, executable: true, override: true });
-    expect(findReactionOverride({ name: "Trip Up", system: { description: { value: "<p>must attempt a Reflex</p>" } } })).toMatchObject({ executable: false });
+    // #1888: Trip Up is hash-pinned now; the loose "must attempt a" text no longer matches it.
+    expect(findReactionOverride({ name: "Trip Up", system: { description: { value: "<p>must attempt a Reflex</p>" } } })).toBeNull();
     expect(EXECUTABLE_SHAPES).toContain("counterStrike");
     expect(EXECUTABLE_SHAPES).toContain("saveCondition");
   });
