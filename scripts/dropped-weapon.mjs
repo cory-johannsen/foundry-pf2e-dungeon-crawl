@@ -178,3 +178,145 @@ async function dropOne(combat, combatant, weapon, rounds, notes) {
     return null;
   }
 }
+
+// ---- picking it up (the AI's Interact) ----
+
+const listOf = (v) => (Array.isArray(v) ? v : Array.from(v?.contents ?? v ?? []));
+
+/** Hands held by `actor`'s held items, as the module's own `handFree` requirement predicate counts them (combat-leaves-3
+ * npcSelfRequirementHolds: `system.equipped.handsHeld` over `carryType: "held"` items; a hand is free below two). */
+export function handFree(actor) {
+  const hands = listOf(actor?.items)
+    .filter((i) => i?.system?.equipped?.carryType === "held")
+    .reduce((n, i) => n + (Number(i.system.equipped.handsHeld) || 0), 0);
+  return hands < 2;
+}
+
+/** The squares between two tokens' footprints (footprintGapSquares of combat-primitives: 0 in the same space, 1 adjacent), Chebyshev. */
+function squaresBetween(a, b, gridSize) {
+  const axis = (aPos, aSize, bPos, bSize) => {
+    const aMin = aPos / gridSize;
+    const bMin = bPos / gridSize;
+    return Math.max(aMin - (bMin + ((bSize ?? 1) - 1)), bMin - (aMin + ((aSize ?? 1) - 1)), 0);
+  };
+  return Math.max(axis(a.x, a.width, b.x, b.width), axis(a.y, a.height, b.y, b.height), 0);
+}
+
+/**
+ * The dropped-weapon tokens of `scene` in `token`'s space or next to it (within one square, diagonals included), nearest first.
+ * A token two squares away is out of reach. Empty with no scene or no token.
+ */
+export function nearbyDroppedTokens(scene, token, gridSize = 100) {
+  if (!scene || !token) return [];
+  return listOf(scene.tokens)
+    .filter((t) => isDroppedWeaponToken(t))
+    .map((t) => ({ t, d: squaresBetween(token, t, gridSize) }))
+    .filter(({ d }) => d <= 1)
+    .sort((a, b) => a.d - b.d)
+    .map(({ t }) => t);
+}
+
+/** What a dropped-weapon loot actor holds now: `{ weapon, rounds: [ammo items] }` (the weapon is null once a player has taken it). */
+export function pickUpPlan(lootActor) {
+  const items = listOf(lootActor?.items);
+  return { weapon: items.find((i) => i?.type === "weapon") ?? null, rounds: items.filter((i) => i?.type === "ammo") };
+}
+
+/** `combat`'s own token (`combatant.token`), the grid size of its scene, and the dropped tokens `combatant` can pick up now, each with its plan. */
+function pickUpOptions(combat, combatant) {
+  const actor = combatant?.actor;
+  if (actor?.type !== "character" || !combatant.token || !handFree(actor)) return [];
+  const gridSize = combat?.scene?.grid?.size ?? 100;
+  return nearbyDroppedTokens(combat?.scene, combatant.token, gridSize)
+    .map((token) => ({ token, plan: pickUpPlan(token.actor) }))
+    .filter(({ plan }) => !!plan.weapon);
+}
+
+/**
+ * The feat-vocabulary entries (`droppedWeaponEntries` of buildFeatVocabulary) for Pick up a dropped weapon: one per dropped weapon
+ * in reach, to a character with a hand free and an action to spend (an Interact, cost 1). Never throws.
+ */
+export function pickUpEntries(combat, combatant, actionsRemaining) {
+  try {
+    if (!(actionsRemaining >= 1)) return [];
+    return pickUpOptions(combat, combatant).map(({ token, plan }) => ({
+      itemId: `dropped-weapon:${token.id}`,
+      slug: `pick-up-dropped-weapon:${token.id}`,
+      name: `Pick up the ${plan.weapon.name}`,
+      cost: 1,
+      traits: [],
+      droppedTokenId: token.id,
+      summary: `Interact (1 action): pick up the dropped ${plan.weapon.name} lying next to you, with ${plan.rounds.length ? "its rounds" : "no rounds"}, and wield it again if a hand is free`,
+    }));
+  } catch (err) {
+    console.warn(`${TAG} offering the pick-up failed:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/**
+ * Executes a `pickUpDroppedWeapon` pick: `candidate` carries `droppedTokenId` and `cost`. Everything is re-read now (the token and
+ * its loot actor, the reach, the free hand); a pick that no longer holds is `{ performed: false }` and changes nothing. The weapon
+ * and the rounds go to the Gunslinger first (the weapon wielded again when its hands are free, carried otherwise), and only then
+ * are the token and its loot actor deleted; a failure undoes what was created. Never throws.
+ */
+export async function executePickUpDroppedWeapon(combat, combatant, candidate) {
+  const noop = { performed: false };
+  try {
+    if (candidate?.cost !== 1) return noop;
+    const option = pickUpOptions(combat, combatant).find(({ token }) => token.id === candidate.droppedTokenId);
+    if (!option) return noop;
+    const { token, plan } = option;
+    const actor = combatant.actor;
+    const lootActor = token.actor;
+    const weaponDoc = plan.weapon;
+    const needed = weaponDoc.system?.usage?.value === "held-in-two-hands" ? 2 : 1;
+    const hands = 2 - listOf(actor.items).filter((i) => i?.system?.equipped?.carryType === "held").reduce((n, i) => n + (Number(i.system.equipped.handsHeld) || 0), 0);
+    const wield = needed <= hands;
+    const weaponSrc = weaponDoc.toObject();
+    delete weaponSrc._id;
+    weaponSrc.system = { ...weaponSrc.system, containerId: null, equipped: { ...weaponSrc.system?.equipped, carryType: wield ? "held" : "worn", handsHeld: wield ? needed : 0 } };
+    const roundSrcs = plan.rounds.map((r) => {
+      const src = r.toObject();
+      delete src._id;
+      src.system = { ...src.system, containerId: null };
+      return src;
+    });
+    const created = await actor.createEmbeddedDocuments("Item", [weaponSrc, ...roundSrcs]);
+    const createdIds = listOf(created).map((d) => d.id);
+    try {
+      await token.delete();
+    } catch (err) {
+      console.error(`${TAG} deleting the dropped-weapon token failed, undoing the pick-up:`, err?.message ?? err);
+      try {
+        await actor.deleteEmbeddedDocuments("Item", createdIds);
+      } catch (undoErr) {
+        console.error(`${TAG} undoing the pick-up failed:`, undoErr?.message ?? undoErr);
+      }
+      return noop;
+    }
+    let gmNote = null;
+    try {
+      await globalThis.Actor.deleteDocuments([lootActor.id]);
+    } catch (err) {
+      console.error(`${TAG} deleting the dropped-weapon loot actor failed:`, err?.message ?? err);
+      try {
+        await lootActor.deleteEmbeddedDocuments("Item", listOf(lootActor.items).map((i) => i.id)); // nothing may be duplicated
+      } catch (clearErr) {
+        console.error(`${TAG} clearing the loot actor failed:`, clearErr?.message ?? clearErr);
+      }
+      gmNote = `${weaponDoc.name}: its loot actor "${lootActor.name}" could not be deleted; remove it by hand.`;
+    }
+    const took = [weaponDoc.name, ...(plan.rounds.length ? [plan.rounds.length === 1 && Number(plan.rounds[0].quantity) === 1 ? "a round" : "its rounds"] : [])];
+    return {
+      performed: true,
+      attacks: 0,
+      text: `${combatant.name ?? actor.name} picks up the ${took.join(" and ")}${wield ? ` and wields the ${weaponDoc.name} again` : `; no hand free to wield it`}`,
+      tone: "success",
+      ...(gmNote ? { gmNote } : {}),
+    };
+  } catch (err) {
+    console.warn(`${TAG} picking up the dropped weapon failed:`, err?.message ?? err);
+    return noop;
+  }
+}

@@ -8,6 +8,7 @@ import { readCorpseRecord, isConsumedBy } from "./corpses.mjs";
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
 import { parseSelfAbility } from "./npc-self-parse.mjs";
 import { readMerge as mergeOf } from "./corpselight.mjs"; // #2301
+import { isDroppedWeaponToken } from "./dropped-weapon.mjs"; // #2277
 
 /** Window for Necro Puppeteer, which records none: the corpse-targeting
  * abilities' 24 hours (spec). */
@@ -71,6 +72,8 @@ export function isCorpseUsable(token, livingTokens, now) {
 
 /** Empty, recorded, non-party, unusable: safe to delete. */
 export function isRemovableCorpse(token, livingTokens, now) {
+  // #2277: a dropped firearm's loot token has no corpse record and no corpse ability can use it: it goes once its loot is gone.
+  if (isDroppedWeaponToken(token)) return !!token.actor && isLootEmpty(token.actor);
   const record = readCorpseRecord(token);
   if (!record || record.pc) return false;
   // #2301: a corpse a corpselight is merged with is hidden, not spent; it returns when the merge collapses.

@@ -1,7 +1,8 @@
 // #2277 Task 2: the pure builders and choosers of the dropped-weapon loot token (dropPlan, the actor data, the token source) and
 // the Foundry-touching dropWeaponsAt over an in-memory world (a loot actor, a token and the item moves, with a rollback at each step).
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { buildDroppedWeaponActorData, dropPlan, dropWeaponsAt, droppedTokenSource, isDroppedWeaponToken } from "../scripts/dropped-weapon.mjs";
+import { buildDroppedWeaponActorData, dropPlan, dropWeaponsAt, droppedTokenSource, handFree, isDroppedWeaponToken, nearbyDroppedTokens, pickUpEntries, pickUpPlan } from "../scripts/dropped-weapon.mjs";
+import { npcSelfRequirementHolds } from "../scripts/combat-leaves-3.mjs";
 import { wieldedWeapons } from "../scripts/firearm-state.mjs";
 import { installGlobals } from "./helpers/feat-execution-fixture.mjs";
 import { MODULE_ID, REAL, docPistol, installWorld, liveWeapon, osSetup, stackOf } from "./helpers/ostentatious-fixture.mjs";
@@ -193,5 +194,81 @@ describe("dropWeaponsAt over an in-memory world", () => {
       expect(wieldedWeapons(s.actor)).toHaveLength(1);
       expect(s.stack[0].quantity).toBe(4);
     });
+  });
+});
+
+// #2277 Task 3: the pick-up readers (pure over plain tokens and loot actors).
+describe("nearbyDroppedTokens (pure)", () => {
+  const G = 100;
+  const at = (id, x, y, flagged = true) => ({ id, x, y, width: 1, height: 1, flags: flagged ? { [MODULE_ID]: { droppedWeapon: true } } : {} });
+  const me = { x: 300, y: 200, width: 1, height: 1 };
+  const scene = (...tokens) => ({ tokens });
+  it("lists flagged tokens in the same space or adjacent (diagonals included), nearest first", () => {
+    const same = at("same", 300, 200);
+    const side = at("side", 400, 200);
+    const diag = at("diag", 200, 100);
+    expect(nearbyDroppedTokens(scene(diag, side, same), me, G).map((t) => t.id)).toEqual(["same", "diag", "side"]); // same space first; side and diagonal are both one square, so the scene order stands
+  });
+  it("leaves out a token two squares away, an unflagged token and a missing scene", () => {
+    expect(nearbyDroppedTokens(scene(at("far", 500, 200), at("far2", 300, 400), at("plain", 300, 200, false)), me, G)).toEqual([]);
+    expect(nearbyDroppedTokens(null, me, G)).toEqual([]);
+    expect(nearbyDroppedTokens(scene(at("t", 300, 200)), null, G)).toEqual([]);
+  });
+  it("reads a Foundry collection (contents) as well as an array", () => {
+    expect(nearbyDroppedTokens({ tokens: { contents: [at("c", 300, 200)] } }, me, G).map((t) => t.id)).toEqual(["c"]);
+  });
+});
+
+describe("pickUpPlan and handFree (pure)", () => {
+  it("returns the loot actor's weapon and its rounds", () => {
+    const weapon = { type: "weapon", name: "Flintlock Pistol" };
+    const round = { type: "ammo" };
+    expect(pickUpPlan({ items: [round, weapon] })).toEqual({ weapon, rounds: [round] });
+    expect(pickUpPlan({ items: [round] })).toEqual({ weapon: null, rounds: [round] });
+    expect(pickUpPlan(null)).toEqual({ weapon: null, rounds: [] });
+  });
+  it("agrees with the module's own handFree requirement predicate on every hand count", () => {
+    const held = (n) => ({ system: { equipped: { carryType: "held", handsHeld: n } } });
+    for (const items of [[], [held(1)], [held(2)], [held(1), held(1)], [held(1), held(1), held(0)]]) {
+      expect(handFree({ items })).toBe(npcSelfRequirementHolds({ type: "handFree" }, { items }, []));
+    }
+  });
+  it("a hand is free below two held hands, by the module's own handFree rule (system.equipped.handsHeld)", () => {
+    const held = (n) => ({ system: { equipped: { carryType: "held", handsHeld: n } } });
+    expect(handFree({ items: [] })).toBe(true);
+    expect(handFree({ items: [held(1)] })).toBe(true);
+    expect(handFree({ items: [held(1), held(1)] })).toBe(false);
+    expect(handFree({ items: [held(2)] })).toBe(false);
+    expect(handFree({ items: [{ system: { equipped: { carryType: "worn", handsHeld: 0 } } }, held(1)] })).toBe(true);
+  });
+});
+
+describe("pickUpEntries over an in-memory world", () => {
+  const setup = (over = {}) => {
+    const s = osSetup({ weapons: [docPistol({ rounds: 1 })], stack: [stackOf(5)], ...over });
+    return { s, world: installWorld(s) };
+  };
+  it("one entry per dropped weapon in reach, naming the weapon and carrying the token id", async () => {
+    const { s, world } = setup();
+    const near = await world.spawnDropped({ x: 300, y: 200 });
+    await world.spawnDropped({ x: 500, y: 200 });
+    const entries = pickUpEntries(s.combat, s.gunslinger, 3);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ droppedTokenId: near.token.id, cost: 1, name: "Pick up the Flintlock Pistol", traits: [] });
+    expect(entries[0].slug).toContain(near.token.id);
+    expect(entries[0].summary).toMatch(/wield/);
+  });
+  it("none with no action, with both hands full, for a non-character or when the loot actor holds no weapon any more", async () => {
+    const { s, world } = setup({ weapons: [docPistol({ rounds: 1 }), docPistol({ rounds: 1 })] });
+    await world.spawnDropped();
+    expect(pickUpEntries(s.combat, s.gunslinger, 3)).toEqual([]);
+    const free = setup();
+    await free.world.spawnDropped();
+    expect(pickUpEntries(free.s.combat, free.s.gunslinger, 0)).toEqual([]);
+    free.s.actor.type = "npc";
+    expect(pickUpEntries(free.s.combat, free.s.gunslinger, 3)).toEqual([]);
+    const looted = setup();
+    await looted.world.spawnDropped({ keepWeapon: false });
+    expect(pickUpEntries(looted.s.combat, looted.s.gunslinger, 3)).toEqual([]);
   });
 });

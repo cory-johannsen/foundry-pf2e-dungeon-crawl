@@ -307,6 +307,8 @@ const GROUPS = [
         "scripts/penetrating-fire.mjs", // #2283
         "scripts/paired-shots.mjs", // #2276
         "scripts/called-shot.mjs", // #2281
+        "scripts/ostentatious-reload.mjs", // #2277
+        "scripts/dropped-weapon.mjs", // #2277
         "scripts/stunning-blows.mjs",
         "scripts/npc-reactions.mjs",
         "scripts/toss-move.mjs",

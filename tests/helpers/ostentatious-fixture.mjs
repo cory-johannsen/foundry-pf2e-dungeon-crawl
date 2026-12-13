@@ -110,7 +110,7 @@ function itemDoc(source) {
   }
   const equipped = source.system?.equipped ?? {};
   const subitems = (source.system?.subitems ?? []).map((sub) => itemDoc({ ...sub, type: "ammo" }));
-  const weapon = liveWeapon(source.system.slug, { carryType: equipped.carryType ?? "worn", handsHeld: equipped.handsHeld ?? 0, subitems });
+  const weapon = liveWeapon(source.system.slug, { carryType: equipped.carryType ?? "worn", handsHeld: equipped.handsHeld ?? 0, subitems, sys: source.system.usage ? { usage: structuredClone(source.system.usage) } : null });
   weapon.id = id;
   weapon.name = source.name;
   weapon.img = source.img;
@@ -200,7 +200,7 @@ export function installWorld(s, { fail = {} } = {}) {
   scene.tokens = Object.assign([], { get(id) { return this.find((t) => t.id === id); } });
   const tokenDoc = (src) => {
     const t = { ...structuredClone(src), id: nid("tok"), parent: scene };
-    Object.defineProperty(t, "actor", { get: () => world.actors.get(t.actorId) ?? null });
+    Object.defineProperty(t, "actor", { get: () => world.actors.get(t.actorId) ?? game.actors.get(t.actorId) ?? null });
     t.getFlag = (module, key) => t.flags?.[module]?.[key];
     t.delete = async () => scene.deleteEmbeddedDocuments("Token", [t.id]);
     return t;
@@ -220,5 +220,23 @@ export function installWorld(s, { fail = {} } = {}) {
     return ids;
   });
   world.addToken = (src) => scene.createEmbeddedDocuments("Token", [src]).then((d) => d[0]);
+  /** A dropped-weapon loot actor and token placed by hand (plain data, not through the module's own builders). */
+  world.spawnDropped = async ({ weapon = docPistol({ rounds: 1 }), x = 300, y = 200, rounds = 1, flagged = true, keepWeapon = true } = {}) => {
+    const [loot] = await globalThis.Actor.createDocuments([{
+      name: `${weapon.name} (dropped)`, type: "loot", img: weapon.img, ownership: { default: 3 },
+      prototypeToken: { name: weapon.name, texture: { src: weapon.img }, disposition: 0, width: 1, height: 1, actorLink: true },
+      flags: { [MODULE_ID]: { droppedWeapon: { ownerActorId: "gs", weaponId: weapon.id, weaponSlug: "flintlock-pistol" } } },
+    }]);
+    const source = weapon.toObject();
+    delete source._id;
+    source.system.equipped = { carryType: "worn", handsHeld: 0 };
+    const round = { name: "Flintlock Pistol Rounds", type: "ammo", img: REAL.rounds.img, system: { baseItem: "rounds-flintlock-pistol", quantity: rounds, uses: { value: 1, max: 1 } } };
+    await loot.createEmbeddedDocuments("Item", [...(keepWeapon ? [source] : []), ...(rounds ? [round] : [])]);
+    const token = await world.addToken({
+      name: loot.name, actorId: loot.id, actorLink: true, x, y, elevation: 0, width: 1, height: 1, disposition: 0, texture: { src: weapon.img },
+      flags: flagged ? { [MODULE_ID]: { droppedWeapon: true } } : {},
+    });
+    return { loot, token };
+  };
   return world;
 }
