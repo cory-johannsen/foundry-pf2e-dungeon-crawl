@@ -1,0 +1,663 @@
+{
+ "feat": {
+  "name": "Called Shot",
+  "type": "feat",
+  "system": {
+   "actionType": {
+    "value": "action"
+   },
+   "actions": {
+    "value": 2
+   },
+   "description": {
+    "value": "<p>You target a specific area of your foe's anatomy to debilitating effect. Declare a part of your foe's anatomy to target and make a ranged weapon Strike. If you hit and deal damage, the target takes one of the following effects, based on the body part you targeted. The GM should use the stated effects as a guideline when attacking creatures with stranger anatomy-for instance, applying the \"arms\" effect to a creature's tentacles if those are what the creature uses to attack.</p><ul><li><strong>Arms</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 2} until the end of your next turn. On a critical hit, it's also @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 1} for 1 minute.</li><li><strong>Head</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 2} until the end of your next turn. On a critical hit, it's also @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 1} for 1 minute.</li><li><strong>Legs</strong> The target takes a \u201310-foot status penalty to its Speeds until the end of your next turn. On a critical hit, it also takes a \u20135-foot penalty to its Speeds for 1 minute.</li><li><strong>Wings</strong> If the target is flying using its wings, it immediately falls 20 feet, or 40 feet on a critical hit. The fall is gradual enough that if the target hits the ground, it takes no damage from the fall.</li></ul><p>@UUID[Compendium.pf2e.feat-effects.Item.Effect: Called Shot]</p>"
+   },
+   "level": {
+    "value": 10
+   },
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "flourish",
+     "gunslinger"
+    ]
+   },
+   "rules": [],
+   "category": "class"
+  }
+ },
+ "effects": {
+  "called-shot": {
+   "_id": "9yDGgsjW3vTZt0ez",
+   "name": "Effect: Called Shot",
+   "duration": {
+    "expiry": "turn-end",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "adjustName": false,
+     "choices": [
+      {
+       "label": "PF2E.Check.Result.Degree.Check.success",
+       "value": "success"
+      },
+      {
+       "label": "PF2E.Check.Result.Degree.Check.criticalSuccess",
+       "value": "critical-success"
+      }
+     ],
+     "key": "ChoiceSet",
+     "prompt": "PF2E.SpecificRule.Prompt.DegreeOfSuccess",
+     "rollOption": "called-shot-result"
+    },
+    {
+     "adjustName": false,
+     "choices": [
+      {
+       "label": "PF2E.SpecificRule.BodyParts.Arms",
+       "value": "arms"
+      },
+      {
+       "label": "PF2E.SpecificRule.BodyParts.Head",
+       "value": "head"
+      },
+      {
+       "label": "PF2E.SpecificRule.BodyParts.Legs",
+       "value": "legs"
+      }
+     ],
+     "key": "ChoiceSet",
+     "rollOption": "called-shot"
+    },
+    {
+     "alterations": [
+      {
+       "mode": "upgrade",
+       "property": "badge-value",
+       "value": 2
+      }
+     ],
+     "inMemoryOnly": true,
+     "key": "GrantItem",
+     "predicate": [
+      "called-shot:arms"
+     ],
+     "uuid": "Compendium.pf2e.conditionitems.Item.Enfeebled"
+    },
+    {
+     "alterations": [
+      {
+       "mode": "upgrade",
+       "property": "badge-value",
+       "value": 2
+      }
+     ],
+     "inMemoryOnly": true,
+     "key": "GrantItem",
+     "predicate": [
+      "called-shot:head"
+     ],
+     "uuid": "Compendium.pf2e.conditionitems.Item.Stupefied"
+    },
+    {
+     "hideIfDisabled": true,
+     "key": "FlatModifier",
+     "predicate": [
+      "called-shot:legs"
+     ],
+     "selector": "all-speeds",
+     "type": "status",
+     "value": -10
+    },
+    {
+     "key": "GrantItem",
+     "onDeleteActions": {
+      "granter": "detach"
+     },
+     "predicate": [
+      "called-shot-result:critical-success"
+     ],
+     "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Called Shot (Critical)"
+    }
+   ]
+  },
+  "called-shot-critical": {
+   "_id": "kcxz1zHReNt8zm8Y",
+   "name": "Effect: Called Shot (Critical)",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "choices": [
+      {
+       "label": "PF2E.SpecificRule.BodyParts.Arms",
+       "predicate": [
+        {
+         "or": [
+          {
+           "not": "self:effect:called-shot"
+          },
+          "called-shot:arms"
+         ]
+        }
+       ],
+       "value": "arms"
+      },
+      {
+       "label": "PF2E.SpecificRule.BodyParts.Head",
+       "predicate": [
+        {
+         "or": [
+          {
+           "not": "self:effect:called-shot"
+          },
+          "called-shot:head"
+         ]
+        }
+       ],
+       "value": "head"
+      },
+      {
+       "label": "PF2E.SpecificRule.BodyParts.Legs",
+       "predicate": [
+        {
+         "or": [
+          {
+           "not": "self:effect:called-shot"
+          },
+          "called-shot:legs"
+         ]
+        }
+       ],
+       "value": "legs"
+      }
+     ],
+     "key": "ChoiceSet",
+     "rollOption": "called-shot-critical"
+    },
+    {
+     "inMemoryOnly": true,
+     "key": "GrantItem",
+     "predicate": [
+      "called-shot-critical:arms",
+      {
+       "not": "called-shot:arms"
+      }
+     ],
+     "uuid": "Compendium.pf2e.conditionitems.Item.Enfeebled"
+    },
+    {
+     "inMemoryOnly": true,
+     "key": "GrantItem",
+     "predicate": [
+      "called-shot-critical:head",
+      {
+       "not": "called-shot:head"
+      }
+     ],
+     "uuid": "Compendium.pf2e.conditionitems.Item.Stupefied"
+    },
+    {
+     "hideIfDisabled": true,
+     "key": "FlatModifier",
+     "predicate": [
+      "called-shot-critical:legs",
+      {
+       "not": "called-shot:legs"
+      }
+     ],
+     "selector": "all-speeds",
+     "type": "status",
+     "value": -5
+    }
+   ]
+  }
+ },
+ "creatures": {
+  "wyvern": {
+   "name": "Wyvern",
+   "traits": [
+    "dragon"
+   ],
+   "speed": {
+    "otherSpeeds": [
+     {
+      "type": "fly",
+      "value": 60
+     }
+    ],
+    "value": 20
+   },
+   "items": [
+    {
+     "type": "melee",
+     "name": "Fangs",
+     "bonus": 17,
+     "range": null,
+     "traits": []
+    },
+    {
+     "type": "melee",
+     "name": "Claw",
+     "bonus": 17,
+     "range": null,
+     "traits": [
+      "unarmed"
+     ]
+    },
+    {
+     "type": "melee",
+     "name": "Stinger",
+     "bonus": 15,
+     "range": null,
+     "traits": [
+      "agile",
+      "reach-10"
+     ]
+    },
+    {
+     "type": "action",
+     "name": "Reactive Strike",
+     "bonus": null,
+     "range": null,
+     "traits": []
+    },
+    {
+     "type": "action",
+     "name": "Savage",
+     "bonus": null,
+     "range": null,
+     "traits": []
+    },
+    {
+     "type": "action",
+     "name": "Powerful Dive",
+     "bonus": null,
+     "range": null,
+     "traits": [
+      "move"
+     ]
+    },
+    {
+     "type": "action",
+     "name": "Punishing Momentum",
+     "bonus": null,
+     "range": null,
+     "traits": []
+    },
+    {
+     "type": "action",
+     "name": "Wyvern Venom",
+     "bonus": null,
+     "range": null,
+     "traits": [
+      "poison"
+     ]
+    },
+    {
+     "type": "action",
+     "name": "Grab",
+     "bonus": null,
+     "range": null,
+     "traits": []
+    }
+   ]
+  },
+  "harpy": {
+   "name": "Harpy",
+   "traits": [
+    "air",
+    "beast",
+    "humanoid"
+   ],
+   "speed": {
+    "otherSpeeds": [
+     {
+      "type": "fly",
+      "value": 60
+     }
+    ],
+    "value": 20
+   },
+   "items": [
+    {
+     "type": "melee",
+     "name": "Talon",
+     "bonus": 15,
+     "range": null,
+     "traits": [
+      "agile",
+      "finesse",
+      "unarmed"
+     ]
+    },
+    {
+     "type": "melee",
+     "name": "Jaws",
+     "bonus": 15,
+     "range": null,
+     "traits": [
+      "finesse",
+      "unarmed"
+     ]
+    },
+    {
+     "type": "action",
+     "name": "Wind's Whispers",
+     "bonus": null,
+     "range": null,
+     "traits": [
+      "air",
+      "primal"
+     ]
+    },
+    {
+     "type": "action",
+     "name": "Stench",
+     "bonus": null,
+     "range": null,
+     "traits": [
+      "aura",
+      "olfactory"
+     ]
+    },
+    {
+     "type": "action",
+     "name": "Hungry Winds",
+     "bonus": null,
+     "range": null,
+     "traits": [
+      "air",
+      "concentrate",
+      "primal"
+     ]
+    },
+    {
+     "type": "action",
+     "name": "Putrid Plague",
+     "bonus": null,
+     "range": null,
+     "traits": [
+      "disease"
+     ]
+    }
+   ]
+  },
+  "ogre-warrior": {
+   "name": "Ogre Warrior",
+   "traits": [
+    "giant",
+    "humanoid"
+   ],
+   "speed": {
+    "otherSpeeds": [],
+    "value": 25
+   },
+   "items": [
+    {
+     "type": "melee",
+     "name": "Ogre Hook",
+     "bonus": 12,
+     "range": null,
+     "traits": [
+      "deadly-d10",
+      "reach-10",
+      "trip"
+     ]
+    },
+    {
+     "type": "melee",
+     "name": "Javelin",
+     "bonus": 6,
+     "range": null,
+     "traits": [
+      "thrown-30"
+     ]
+    }
+   ]
+  },
+  "kobold-cavern-mage": {
+   "name": "Kobold Cavern Mage",
+   "traits": [
+    "humanoid",
+    "kobold"
+   ],
+   "speed": {
+    "otherSpeeds": [],
+    "value": 25
+   },
+   "items": [
+    {
+     "type": "spellcastingEntry",
+     "name": "Primal Spontaneous Spells",
+     "bonus": null,
+     "range": null,
+     "traits": []
+    },
+    {
+     "type": "melee",
+     "name": "Claw",
+     "bonus": 6,
+     "range": null,
+     "traits": [
+      "agile",
+      "finesse",
+      "unarmed"
+     ]
+    },
+    {
+     "type": "melee",
+     "name": "Light Hammer",
+     "bonus": 6,
+     "range": null,
+     "traits": [
+      "agile"
+     ]
+    },
+    {
+     "type": "melee",
+     "name": "Light Hammer",
+     "bonus": 6,
+     "range": null,
+     "traits": [
+      "agile",
+      "thrown-20"
+     ]
+    },
+    {
+     "type": "action",
+     "name": "Inspiring Display",
+     "bonus": null,
+     "range": null,
+     "traits": [
+      "auditory",
+      "emotion",
+      "linguistic",
+      "mental"
+     ]
+    },
+    {
+     "type": "action",
+     "name": "Scamper",
+     "bonus": null,
+     "range": null,
+     "traits": []
+    }
+   ]
+  },
+  "dullahan": {
+   "name": "Dullahan",
+   "traits": [
+    "undead",
+    "unholy"
+   ],
+   "speed": {
+    "otherSpeeds": [],
+    "value": 20
+   },
+   "items": [
+    {
+     "type": "melee",
+     "name": "Keen Longsword",
+     "bonus": 18,
+     "range": null,
+     "traits": [
+      "magical",
+      "versatile-p"
+     ]
+    },
+    {
+     "type": "melee",
+     "name": "Keen Returning Hatchet",
+     "bonus": 17,
+     "range": null,
+     "traits": [
+      "agile",
+      "sweep"
+     ]
+    },
+    {
+     "type": "melee",
+     "name": "Fist",
+     "bonus": 18,
+     "range": null,
+     "traits": [
+      "agile",
+      "nonlethal",
+      "unarmed"
+     ]
+    },
+    {
+     "type": "melee",
+     "name": "Keen Returning Hatchet",
+     "bonus": 14,
+     "range": null,
+     "traits": [
+      "agile",
+      "thrown-10"
+     ]
+    },
+    {
+     "type": "action",
+     "name": "Lifesense 60 feet",
+     "bonus": null,
+     "range": null,
+     "traits": []
+    },
+    {
+     "type": "action",
+     "name": "Fast Healing 5",
+     "bonus": null,
+     "range": null,
+     "traits": []
+    },
+    {
+     "type": "action",
+     "name": "Frightful Presence",
+     "bonus": null,
+     "range": null,
+     "traits": [
+      "aura",
+      "emotion",
+      "fear",
+      "mental"
+     ]
+    },
+    {
+     "type": "action",
+     "name": "Reactive Strike",
+     "bonus": null,
+     "range": null,
+     "traits": []
+    },
+    {
+     "type": "action",
+     "name": "Head Hunter",
+     "bonus": null,
+     "range": null,
+     "traits": []
+    },
+    {
+     "type": "action",
+     "name": "Reap",
+     "bonus": null,
+     "range": null,
+     "traits": []
+    },
+    {
+     "type": "action",
+     "name": "Summon Steed",
+     "bonus": null,
+     "range": null,
+     "traits": [
+      "occult"
+     ]
+    }
+   ]
+  },
+  "gelatinous-cube": {
+   "name": "Gelatinous Cube",
+   "traits": [
+    "mindless",
+    "ooze"
+   ],
+   "speed": {
+    "otherSpeeds": [],
+    "value": 15
+   },
+   "items": [
+    {
+     "type": "melee",
+     "name": "Cube Face",
+     "bonus": 11,
+     "range": null,
+     "traits": []
+    },
+    {
+     "type": "action",
+     "name": "Motion Sense 60 feet",
+     "bonus": null,
+     "range": null,
+     "traits": []
+    },
+    {
+     "type": "action",
+     "name": "Transparent",
+     "bonus": null,
+     "range": null,
+     "traits": []
+    },
+    {
+     "type": "action",
+     "name": "Engulf",
+     "bonus": null,
+     "range": null,
+     "traits": []
+    },
+    {
+     "type": "action",
+     "name": "Paralysis",
+     "bonus": null,
+     "range": null,
+     "traits": [
+      "incapacitation"
+     ]
+    },
+    {
+     "type": "action",
+     "name": "Weak Acid",
+     "bonus": null,
+     "range": null,
+     "traits": []
+    }
+   ]
+  }
+ }
+}

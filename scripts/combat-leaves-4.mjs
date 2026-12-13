@@ -85,6 +85,7 @@ import { leapDistanceFeet, leapReachFeet, pickLeapCell } from "./leap-move.mjs";
 import { SHOT_FEAT_KINDS, shotFeatRequirements, shotFeatSummary, shotFeatWeapons } from "./gunslinger-shot-feats.mjs"; // #2285
 import { lesserCoverFromNear, penetratingFireSummary, penetratingFireWeapons } from "./penetrating-fire.mjs"; // #2283
 import { pairedShotsPair, pairedShotsSummary } from "./paired-shots.mjs"; // #2276
+import { calledShotPartFor, calledShotSummary, calledShotWeapons } from "./called-shot.mjs"; // #2281
 import { alchemicalBombOf, twinShotPair, HEADSHOT_MEMORY_FLAG, headshotMemoryFromFlag, ammoLoaded, blackPowderCount, findGunslingerFeat, firearmFunctional, handsOf, isLoadable, isRangedFirearm, loadedRounds, maxRangeFeet, misfireRulePinned, penetratingFirePairs, rangeIncrementFeet, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { isSpellstrikeCharged, recordOathInvoked, recordSpellstrikeCharge } from "./agent-feature-state.mjs";
 import { CHOICE_EFFECT_ALLOWLIST, legalChoices, applyChoice } from "./feat-effect-choices.mjs";
@@ -1483,6 +1484,19 @@ export function computeGunslingerVocabularyEntries(actor, opponents, actionsRema
         for (const o of foes.filter((x) => x.distanceFeet <= pair.reach + REACH_EPSILON)) {
           entries.push({ ...make("pairedShots", slug, pair.weapons[0], strikerSlug, o,
             pairedShotsSummary({ itemName: item.name, foeLabel: label(o), weaponNames: pair.weapons.map((w) => w.name) })), secondWeaponId: pair.weapons[1].id });
+        }
+      } else if (feat.kind === "calledShot") {
+        // #2281: a loaded firearm or crossbow and a foe within its range; one entry per foe at the part its scorer picks.
+        for (const weapon of calledShotWeapons(actor)) {
+          const strike = strikeFor(weapon);
+          const range = maxRangeFeet(weapon);
+          if (!strike || range === null) continue;
+          const strikerSlug = strike.item?.slug ?? strike.slug ?? strike.label;
+          for (const o of foes.filter((x) => x.distanceFeet <= range + REACH_EPSILON)) {
+            const part = calledShotPartFor(o);
+            const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}:${o.id}:${part}`, weapon);
+            entries.push({ ...make("calledShot", slug, weapon, strikerSlug, o, calledShotSummary({ itemName: item.name, foeLabel: label(o), weaponName: weapon.name, part })), calledShotPart: part });
+          }
         }
       } else if (feat.kind === "headshot") {
         // #1879: a firearm or crossbow Strike at a target this Gunslinger damaged with the same weapon in the last

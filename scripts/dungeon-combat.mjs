@@ -524,6 +524,7 @@ import { pistolMoveEntries, descriptorForCandidate, pistolStrafe } from "./rocke
 import { executeShotFeat } from "./gunslinger-shot-feats.mjs"; // #2285
 import { executePenetratingFire } from "./penetrating-fire.mjs"; // #2283
 import { executePairedShots } from "./paired-shots.mjs"; // #2276
+import { executeCalledShot } from "./called-shot.mjs"; // #2281
 import { installInstantBackup } from "./instant-backup.mjs"; // #2290
 import { loadGlideTable, glideEntryFor, getGlideTable } from "./npc-glide.mjs"; // #2316
 import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
@@ -13781,6 +13782,9 @@ const PENETRATING_FIRE_CORE = Object.freeze({ rollAndApplyStrikeAtVariant, getAg
 /** #2276: the core collaborators paired-shots.mjs gets (it never imports this file, #2388). */
 const PAIRED_SHOTS_CORE = Object.freeze({ rollAndApplyStrikeAtVariant, getAgentTurnState, strikeUsable, resolveShieldBlockForHit, resolveAllyProtection, applyDamageWithProtection, applyDefeatIfReducedToZero, HIT_TONES, REACH_EPSILON });
 
+/** #2281: the core collaborators called-shot.mjs gets (it never imports this file, #2388). */
+const CALLED_SHOT_CORE = Object.freeze({ rollAndApplyStrikeAtVariant, getAgentTurnState, strikeUsable, REACH_EPSILON });
+
 /** #2316: the core collaborators combat-glide.mjs gets (it never imports this file, #2388). */
 const GLIDE_CORE = Object.freeze({
   detectableOpponents, chebyshevSquares, pf2eDistanceFeet, planStrideToward, stepToward, postNpcSelfUsage,
@@ -14816,6 +14820,7 @@ export async function executeGunslingerFeat(combat, combatant, candidate) {
   if (kind === "smokeCurtain" || kind === "alchemicalShot") return executeShotFeat(combat, combatant, candidate, now, { target, feet, noop }, SHOT_FEAT_CORE); // #2285
   if (kind === "penetratingFire") return executePenetratingFire(combat, combatant, candidate, now, { target, feet, noop }, PENETRATING_FIRE_CORE); // #2283
   if (kind === "pairedShots") return executePairedShots(combat, combatant, candidate, now, { target, feet, noop }, PAIRED_SHOTS_CORE); // #2276
+  if (kind === "calledShot") return executeCalledShot(combat, combatant, candidate, now, { target, feet, noop }, CALLED_SHOT_CORE); // #2281
   return noop;
 }
 

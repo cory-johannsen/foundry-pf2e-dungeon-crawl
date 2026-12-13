@@ -54,7 +54,6 @@ export const MAGUS_LEFT_OUT = {
 // #1879: the Gunslinger feats cut from the shot-modifier ticket, each with the mechanism it needs and the ticket that
 // tracks it (the generic reason would only say "requirement outside the closed set").
 export const GUNSLINGER_LEFT_OUT = {
-  "called-shot": "needs declared body parts and their effects; filed as #2281",
   siegebreaker: "needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284",
   "blast-tackle": "needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284",
 };

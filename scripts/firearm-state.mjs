@@ -349,8 +349,8 @@ export const GUNSLINGER_FEATS = new Map([
   ],
   // #1879: the shot-modifier feats. Sniper's Aim and Vital Shot carry their own toggleable RollOption rule elements
   // (`snipers-aim`, `vital-shot`), so the module only switches the option on for the one Strike and pf2e applies the
-  // +2, the extra die and the bleed. Called Shot, Siegebreaker and Blast Tackle, cut from the same
-  // ticket, are not modelled (#2281 #2284; the audit lists them). Penetrating Fire (#2283) is modelled at the end of the table. Smoke Curtain and Alchemical Shot (#2285) are
+  // +2, the extra die and the bleed. Siegebreaker and Blast Tackle, cut from the same
+  // ticket, are not modelled (#2284; the audit lists them). Called Shot (#2281) is modelled at the end of the table. Penetrating Fire (#2283) is modelled at the end of the table. Smoke Curtain and Alchemical Shot (#2285) are
   // modelled below the misfire feats.
   [
     "snipers-aim",
@@ -516,6 +516,29 @@ export const GUNSLINGER_FEATS = new Map([
       reviewer: "#2276 planner, read against pf2e 8.7.2 paired-shots",
     },
   ],
+  // #2281: Called Shot. A ranged Strike at a declared body part; a hit that deals damage applies that part's effect (called-shot.mjs).
+  // The text has no Requirements sentence, so there is none to pin or to bypass; the pins cover the declaration, the
+  // damage gate, every part's effect and its critical-hit addition. The pack effect is not used (two interactive ChoiceSets, no wings).
+  [
+    "called-shot",
+    {
+      kind: "calledShot",
+      verifiedText: [
+        "Declare a part of your foe's anatomy to target and make a ranged weapon Strike.",
+        "If you hit and deal damage, the target takes one of the following effects, based on the body part you targeted.",
+        "Enfeebled 2 until the end of your next turn",
+        "On a critical hit, it's also",
+        "Enfeebled 1 for 1 minute",
+        "Stupefied 2 until the end of your next turn",
+        "Stupefied 1 for 1 minute",
+        "status penalty to its Speeds until the end of your next turn",
+        "penalty to its Speeds for 1 minute",
+        "it immediately falls 20 feet, or 40 feet on a critical hit",
+        "it takes no damage from the fall",
+      ],
+      reviewer: "#2281 planner, read against pf2e 8.7.2 called-shot",
+    },
+  ],
 ]);
 
 /** Entries already warned about, so a rejected or drifted entry logs once. */
@@ -561,6 +584,27 @@ export function gunslingerAuditRows(table = GUNSLINGER_FEATS) {
       reviewer: entry.reviewer ?? null,
       verifiedTextCount: (entry.verifiedText ?? []).length,
     }));
+}
+
+// ---- #2281: Called Shot ----
+
+/**
+ * The part Called Shot declares against a target, by what it does: wings only against a creature that is flying; head against a
+ * caster that has a head (not on the headless list, isHeadless); arms against a creature whose best Strike is melee; legs
+ * otherwise. The order is the plan's chain (wings, head, arms, legs): a caster whose best Strike is melee still gets head.
+ * Pure over plain facts `{ flying, caster, headless, meleeBest }`.
+ */
+export function scoreCalledShotPart({ flying = false, caster = false, headless = false, meleeBest = false } = {}) {
+  if (flying) return "wings";
+  if (caster && !headless) return "head";
+  if (meleeBest) return "arms";
+  return "legs";
+}
+
+/** The parts Called Shot may declare against a target with these facts: arms and legs always, head unless it is headless,
+ * wings only when it is flying. (Where a creature plainly lacks a part it is not offered; stranger anatomy is the GM's call.) */
+export function calledShotParts({ flying = false, headless = false } = {}) {
+  return ["arms", ...(headless ? [] : ["head"]), "legs", ...(flying ? ["wings"] : [])];
 }
 
 // ---- #1879: Twin Shot Knockdown ----

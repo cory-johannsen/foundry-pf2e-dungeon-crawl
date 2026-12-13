@@ -65,12 +65,12 @@ Type branches: caster vs melee vs ranged vs flying targets; headless; speeds wit
 **Interfaces:**
 - Produces: `scoreCalledShotPart({ flying, caster, headless, meleeBest }) => "wings" | "head" | "arms" | "legs"` (pure); `calledShotParts(target) => ["arms", "head"?, "legs", "wings"?]` (the parts legal for the target); vocabulary entries `gunslinger:called-shot:<weapon>:<targetId>:<part>`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print a flying creature's `system.attributes.speed.otherSpeeds` and token `elevation`, a caster's `actor.spellcasting` size, and a Gunslinger's loaded pistol facts; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** the table has the entry with the eight pins and a drifted text disables it; `scoreCalledShotPart` returns wings for a flier, head for a caster (not headless), arms for a melee-best creature, legs otherwise, and the tie order; `calledShotParts` drops head for a headless target and wings for a non-flier; the entry is offered at cost 2 (from the item) with a loaded ranged weapon and a foe in range, one per foe with its scored part, not without a loaded weapon, not out of range, not with an unpinned misfire rule; two flourishes in one turn are refused; other kinds unchanged. Fixtures carry live-shaped actors (`otherSpeeds` Array, token elevation) beside plain values.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/firearm-state.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2281): Called Shot entry, part scoring and offering`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** on the live world print a flying creature's `system.attributes.speed.otherSpeeds` and token `elevation`, a caster's `actor.spellcasting` size, and a Gunslinger's loaded pistol facts; record on the ticket.
+- [x] **Step 2: Write the failing tests:** the table has the entry with the eight pins and a drifted text disables it; `scoreCalledShotPart` returns wings for a flier, head for a caster (not headless), arms for a melee-best creature, legs otherwise, and the tie order; `calledShotParts` drops head for a headless target and wings for a non-flier; the entry is offered at cost 2 (from the item) with a loaded ranged weapon and a foe in range, one per foe with its scored part, not without a loaded weapon, not out of range, not with an unpinned misfire rule; two flourishes in one turn are refused; other kinds unchanged. Fixtures carry live-shaped actors (`otherSpeeds` Array, token elevation) beside plain values.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/firearm-state.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2281): Called Shot entry, part scoring and offering`.
 
 ---
 
@@ -83,12 +83,12 @@ Type branches: caster vs melee vs ranged vs flying targets; headless; speeds wit
 **Interfaces:**
 - Produces: `calledShotEffectSources({ part, critical, initiative, worldTime }) => [effectSource]` (pure: one source, two on a critical hit; none for wings); `lowerFlyingTarget(target, feet) => Promise<number>` (feet actually fallen, never below elevation 0, never throws).
 
-- [ ] **Step 1 (live gate, worker, read-only):** with the owner's agreement, on a scratch creature create one hand-built effect from `calledShotEffectSources("arms", false)` and confirm it grants Enfeebled 2 and expires at the Gunslinger's turn end; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** a hit that deals damage applies Enfeebled 2 / Stupefied 2 / -10 ft by part with the start initiative set; a critical hit adds the minute-long Enfeebled 1 / Stupefied 1 / -5 ft effect; a miss, and a hit that deals no damage (a resistance absorbs it), apply nothing; wings lowers a flier's elevation by 20 ft (40 on a critical hit), never below 0, with no damage and no Prone, and applies no effect item; the usage card names the part and result; MAP, ammunition and misfire follow the normal Strike (assert the Strike call arguments); a pick that no longer holds returns `performed: false` and spends nothing; a failed effect creation reports a GM note. Fixtures use live shapes.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/dungeon-combat-called-shot.test.mjs` FAIL.
-- [ ] **Step 4: Implement.** Run `update-architecture-docs` (expected no change: no new file or import; confirm with `git diff --stat`).
-- [ ] **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/firearm-state.test.mjs tests/dungeon-combat-called-shot.test.mjs` plus the Twin Shot, Final Shot and Scatter Blast tests (name the real files); PASS; one full suite on the branch before the PR.
-- [ ] **Step 6: Commit** `feat(#2281): Called Shot (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2281, stays open"); the ticket moves to `verification`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** with the owner's agreement, on a scratch creature create one hand-built effect from `calledShotEffectSources("arms", false)` and confirm it grants Enfeebled 2 and expires at the Gunslinger's turn end; record on the ticket.
+- [x] **Step 2: Write the failing tests:** a hit that deals damage applies Enfeebled 2 / Stupefied 2 / -10 ft by part with the start initiative set; a critical hit adds the minute-long Enfeebled 1 / Stupefied 1 / -5 ft effect; a miss, and a hit that deals no damage (a resistance absorbs it), apply nothing; wings lowers a flier's elevation by 20 ft (40 on a critical hit), never below 0, with no damage and no Prone, and applies no effect item; the usage card names the part and result; MAP, ammunition and misfire follow the normal Strike (assert the Strike call arguments); a pick that no longer holds returns `performed: false` and spends nothing; a failed effect creation reports a GM note. Fixtures use live shapes.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/dungeon-combat-called-shot.test.mjs` FAIL.
+- [x] **Step 4: Implement.** Run `update-architecture-docs` (expected no change: no new file or import; confirm with `git diff --stat`).
+- [x] (skipped: versions are assigned at merge) **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/firearm-state.test.mjs tests/dungeon-combat-called-shot.test.mjs` plus the Twin Shot, Final Shot and Scatter Blast tests (name the real files); PASS; one full suite on the branch before the PR.
+- [x] **Step 6: Commit** `feat(#2281): Called Shot (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2281, stays open"); the ticket moves to `verification`.
 
 ---
 
