@@ -1136,6 +1136,47 @@
         "requiresRollOption": "consume-poison"
       },
       "reviewer": "Text read against the real pf2e item (Poison Eater). Free action on any damage dealt while Consume Poison is on; +1 status to attack and +4 status to damage with melee Strikes, 20 temporary HP, -2 status to AC, can't voluntarily end, Fatigued after. The item has no rules of its own; the linked compendium Effect: Poison Frenzy carries the same numbers (cross-checked by a test)."
+    },
+    {
+      "key": "scent-of-blood|beast-eidolon",
+      "name": "Scent of Blood",
+      "descriptionHash": "15841c69d9f118",
+      "cost": 1,
+      "startsRage": true,
+      "requirements": [
+        {
+          "type": "creatureBleedingNearby",
+          "sense": "scent"
+        }
+      ],
+      "tempHp": 10,
+      "ac": null,
+      "modifiers": [
+        {
+          "selector": "horn-damage",
+          "type": "status",
+          "value": 4
+        },
+        {
+          "selector": "hoof-damage",
+          "type": "status",
+          "value": 4
+        }
+      ],
+      "grantsConditions": [
+        "off-guard"
+      ],
+      "concentrateBan": "none",
+      "noVoluntaryStop": true,
+      "endsWhen": [
+        "duration",
+        "unconscious",
+        "combatEnd"
+      ],
+      "durationSeconds": 60,
+      "fatiguedAfter": true,
+      "cooldown": null,
+      "reviewer": "Text read against the real pf2e item (Beast Eidolon). Requires a creature taking bleed damage within the eidolon's own scent range; 10 temporary HP, +4 status damage to its unarmed attacks (Horn and Hoof), Off-Guard, can't end it or start another, 1 minute (no end for lacking an enemy), then Fatigued. The text has no Fatigued restriction on starting it; the linked compendium Effect applies the +4 to all damage, this entry follows the text (unarmed only)."
     }
   ]
 }

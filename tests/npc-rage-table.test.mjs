@@ -12,10 +12,10 @@ const allSelf = read('./fixtures/npc-self-ability-slice.json').entries;
 const hashOf = (item) => descriptionHash(item.system.description.value);
 
 describe('the shipped table', () => {
-  it('validates with no problems and one entry per distinct accepted text (24 rage family + 5 triggered frenzies, #1669)', () => {
+  it('validates with no problems and one entry per distinct accepted text (25 rage family incl. Scent of Blood #2260 + 5 triggered frenzies, #1669)', () => {
     expect(problems).toEqual([]);
-    expect(entries).toHaveLength(29);
-    expect(new Set(entries.map((e) => e.key)).size).toBe(29);
+    expect(entries).toHaveLength(30);
+    expect(new Set(entries.map((e) => e.key)).size).toBe(30);
   });
   it('every entry states who reviewed it against the real item', () => {
     for (const e of entries) expect(e.reviewer, e.key).toMatch(/real pf2e item/);
@@ -36,9 +36,45 @@ describe('the shipped table', () => {
   });
 });
 
+// #2260: Scent of Blood, read against the real item text (pack item hash 15841c69d9f118).
+describe('Scent of Blood (#2260)', () => {
+  const scent = () => entries.find((e) => e.key === 'scent-of-blood|beast-eidolon');
+  it('is a reviewed entry pinned to the real Beast Eidolon text and is no longer left out', () => {
+    const row = slice.find((r) => r.actor === 'Beast Eidolon' && r.name === 'Scent of Blood');
+    expect(scent()).toMatchObject({ name: 'Scent of Blood', descriptionHash: '15841c69d9f118', cost: 1, startsRage: true });
+    expect(hashOf(row.item)).toBe('15841c69d9f118');
+    expect(rageEntryFor(row.item, entries)).toBe(scent());
+    expect(LEFT_OUT_RAGE.some((x) => x.name === 'Scent of Blood')).toBe(false);
+    expect(RAGE_ABILITY_NAMES).toContain('Scent of Blood');
+  });
+  it('carries the text numbers: 10 temp HP, no AC change, status +4 damage on Horn and Hoof only, Off-Guard, 60 s, Fatigued after, no cooldown', () => {
+    const e = scent();
+    expect(e).toMatchObject({ tempHp: 10, ac: null, concentrateBan: 'none', noVoluntaryStop: true, durationSeconds: 60, fatiguedAfter: true, cooldown: null, grantsConditions: ['off-guard'] });
+    expect(e.modifiers).toEqual([{ selector: 'horn-damage', type: 'status', value: 4 }, { selector: 'hoof-damage', type: 'status', value: 4 }]);
+    const row = slice.find((r) => r.actor === 'Beast Eidolon');
+    expect(row.melee.map((m) => m.name.toLowerCase()).sort()).toEqual(['hoof', 'horn']);
+    expect(e.damage).toBeUndefined();
+  });
+  it('requires only a bleeding creature in scent range: NO Fatigued requirement (the real text has none), no noPerceivedEnemies end', () => {
+    const e = scent();
+    expect(e.requirements).toEqual([{ type: 'creatureBleedingNearby', sense: 'scent' }]);
+    expect(e.endsWhen).toEqual(['duration', 'unconscious', 'combatEnd']);
+  });
+  it('every other non-triggered rage that starts one still lists the Fatigued requirement (the shared gate moved into the table)', () => {
+    for (const e of entries.filter((x) => x.startsRage && !x.triggered && x.key !== 'scent-of-blood|beast-eidolon')) {
+      expect(e.requirements, e.key).toContainEqual({ type: 'notHasCondition', slug: 'fatigued' });
+    }
+  });
+  it('the schema lists the new requirement, sense and grantsConditions', () => {
+    const schema = read('../data/schema/npc-rage-abilities.schema.json');
+    expect(JSON.stringify(schema.definitions.requirement)).toMatch(/creatureBleedingNearby/);
+    expect(schema.definitions.entry.properties).toHaveProperty('grantsConditions');
+  });
+});
+
 describe('hash pins', () => {
   it('every slice item matches exactly one entry', () => {
-    expect(slice).toHaveLength(29);
+    expect(slice).toHaveLength(30);
     for (const row of slice) {
       const hits = entries.filter((e) => e.name === row.name && e.descriptionHash === hashOf(row.item));
       expect(hits, `${row.actor}: ${row.name}`).toHaveLength(1);
@@ -68,14 +104,13 @@ describe('completeness', () => {
     expect(unaccounted).toEqual([]);
   });
   it('the left-out abilities have no entry and each names its missing mechanic and owner', () => {
-    expect(LEFT_OUT_RAGE.map((x) => x.name).sort()).toEqual(['Drunken Rage', 'Fanatical Frenzy', 'Fanatical Frenzy', 'Fanatical Frenzy', 'Fanatical Frenzy', 'Scent of Blood']);
+    expect(LEFT_OUT_RAGE.map((x) => x.name).sort()).toEqual(['Drunken Rage', 'Fanatical Frenzy', 'Fanatical Frenzy', 'Fanatical Frenzy', 'Fanatical Frenzy']);
     for (const x of LEFT_OUT_RAGE) {
       expect(x.owner, x.name).toBe(1586);
       expect(x.reason.length, x.name).toBeGreaterThan(15);
       expect(entries.some((e) => e.name === x.name && e.descriptionHash === x.descriptionHash), `${x.actor}: ${x.name}`).toBe(false);
     }
     expect(entries.map((e) => e.name)).not.toContain('Fanatical Frenzy');
-    expect(entries.map((e) => e.name)).not.toContain('Scent of Blood');
     // the Drunkard's Drunken Rage ("is drunk") is left out; the Drunken Brawler's is an entry
     expect(entries.filter((e) => e.name === 'Drunken Rage').map((e) => e.key)).toEqual(['drunken-rage|drunken-brawler']);
   });

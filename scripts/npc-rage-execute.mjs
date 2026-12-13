@@ -26,25 +26,27 @@ const markerOn = (actor, id) => (actor?.itemTypes?.effect ?? []).find((e) => e.i
 const entryByKey = (key) => getRageTable().find((e) => e.key === key) ?? null;
 
 /**
- * Whether `item` is a reviewed rage-family ability the creature can start right now: `{ descriptor, entry }` or
- * null. Needs a table entry matching the item's hash, a recharged ability, each of the entry's requirements, and
- * (for a rage) no live rage, no Fatigued, and an enemy to perceive when the rage would end without one. A
- * temp-HP-only entry (Renewed Vigor) needs only to raise the temp HP.
+ * Whether `item` is a reviewed rage-family ability the creature can start right now: `{ descriptor, entry, bleeding }`
+ * or null. Needs a table entry matching the item's hash, a recharged ability, each of the entry's requirements (the
+ * Fatigued bar is one of them, listed on every entry whose text has it; Scent of Blood's has none), and (for a
+ * rage) no live rage and an enemy to perceive when the rage would end without one. `bleeding` is the creature a
+ * `creatureBleedingNearby` requirement matched (#2260), else null. A temp-HP-only entry (Renewed Vigor) needs only to
+ * raise the temp HP.
  */
 export function rageCandidate(combat, combatant, item, deps) {
   const entry = rageEntryFor(item);
   if (!entry || entry.triggered) return null; // #1669: a triggered frenzy is offered only by its reaction
   const actor = combatant?.actor;
   if (!deps.isAbilityRecharged(combat, combatant.id, deps.actionItemSlug(item))) return null;
-  if (!entry.requirements.every((p) => deps.requirementHolds(p, actor, [], { combat, combatantId: combatant.id }))) return null;
+  const ctx = { combat, combatantId: combatant.id };
+  if (!entry.requirements.every((p) => deps.requirementHolds(p, actor, [], ctx))) return null;
   if (entry.startsRage) {
     if (rageRecordOf(actor) || (actor?.itemTypes?.effect ?? []).some((e) => e.flags?.[MODULE_ID]?.[RAGE_FLAG])) return null;
-    if (deps.hasCondition(actor, "fatigued")) return null;
     if (entry.endsWhen.includes("noPerceivedEnemies") && !deps.enemiesPerceived(combat, combatant)) return null;
   } else if (applyTempHp(tempOf(actor), grantedTempHp(entry, actor)).grantedTo === 0) {
     return null;
   }
-  return { descriptor: descriptorFromRageEntry(entry), entry };
+  return { descriptor: descriptorFromRageEntry(entry), entry, bleeding: ctx.bleeding ?? null };
 }
 
 const hasCondition = (actor, slug) => Array.from(actor?.conditions ?? []).some((c) => c?.slug === slug);
@@ -96,15 +98,15 @@ export function rageEntries(combat, combatant, item, descriptor, base, actionsRe
 export async function applyRage(combat, combatant, item, descriptor, deps) {
   const live = rageCandidate(combat, combatant, item, deps);
   if (!live || live.entry.key !== descriptor.params.entryKey) return { performed: false };
-  return startRage(combat, combatant, item, live.entry, deps);
+  return startRage(combat, combatant, item, live.entry, deps, { bleeding: live.bleeding });
 }
 
 /**
  * The start itself, with the entry already resolved (applyRage re-resolves it live; #1669's frenzy reaction
  * resolves it from its own trigger): temp HP by the max rule, the marker, the record, the usage card. A failure
- * leaves everything unchanged.
+ * leaves everything unchanged. `bleeding` (#2260) is the creature a Scent of Blood requirement matched: the line names it.
  */
-export async function startRage(combat, combatant, item, entry, deps) {
+export async function startRage(combat, combatant, item, entry, deps, { bleeding = null } = {}) {
   const actor = combatant.actor;
   const current = tempOf(actor);
   const { next, grantedTo } = applyTempHp(current, grantedTempHp(entry, actor));
@@ -134,7 +136,7 @@ export async function startRage(combat, combatant, item, entry, deps) {
     return { performed: false };
   }
   await deps.postUsage(item);
-  return { performed: true, attacks: 0, text: `uses ${item.name}${next > current ? ` (${next} temporary HP)` : ""}`, tone: "success" };
+  return { performed: true, attacks: 0, text: `uses ${item.name}${next > current ? ` (${next} temporary HP)` : ""}${bleeding ? ` (${bleeding.name} is bleeding)` : ""}`, tone: "success" };
 }
 
 const warn = (what, err) => console.error(`${MODULE_ID} | #1668: ${what} failed:`, err?.message ?? err);

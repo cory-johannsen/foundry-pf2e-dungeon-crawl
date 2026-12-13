@@ -47,7 +47,7 @@ import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, S
 // grammar raises the golden file's own offeredCount and MIN_OFFERED_COUNT is
 // raised with it in the same change. (The plan's 93 predates #1176's four
 // checkHeal rows; the live count when this was written was 97.)
-const MIN_OFFERED_COUNT = 205; // #2028: +6 (the Consume Flesh rows whose rider names He, She or a name, and the Ghoul Crocodile's HP wording); #1967: +1 (Chaotic Spawning, the Vescavor Queen row); // #2088: +2 (Blood Soak on the Redcap and Carl the Cobbler rows); #1759: +16 (the reviewed single-ally buffs, temp HP and heals); #1747: +12 (Harden Chitin, Crimson Shroud x2, Beseech the Spirits, Pray to the Rotting God, Recalibrate, Defensive Slam, Hunter's Precision, Imbue Righteousness, Monologue x2, Hobgoblin Phalanx); #1758: +9 (the reviewed ally-area effects, Healing Pulse's heal); #1668: +24 (the rage and frenzy family: 24 reviewed texts); #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows); #1671: +4 (Forced Regeneration); #1935: +3 (Dunk in Wax, Absorb the Bloom, Consume Berries); #1965: +0 (Sanguine Rain moves from unmodeledTarget to handledElsewhere, which the offered count does not include); #2033: +0 (Feed on Sorrow moves two rows from multiStep to handledElsewhere, which the offered count does not include)
+const MIN_OFFERED_COUNT = 206; // #2260: +1 (Scent of Blood, the Beast Eidolon row); #2028: +6 (the Consume Flesh rows whose rider names He, She or a name, and the Ghoul Crocodile's HP wording); #1967: +1 (Chaotic Spawning, the Vescavor Queen row); // #2088: +2 (Blood Soak on the Redcap and Carl the Cobbler rows); #1759: +16 (the reviewed single-ally buffs, temp HP and heals); #1747: +12 (Harden Chitin, Crimson Shroud x2, Beseech the Spirits, Pray to the Rotting God, Recalibrate, Defensive Slam, Hunter's Precision, Imbue Righteousness, Monologue x2, Hobgoblin Phalanx); #1758: +9 (the reviewed ally-area effects, Healing Pulse's heal); #1668: +24 (the rage and frenzy family: 24 reviewed texts); #1685: +7 (the corpse-family exceptions); #1674: +3 (the Abandon Body rows); #1743: +11 (Ectoplasmic Form x2, Death Gasp x8 more, Shed Armor); #1686: +8 (the own-state rows); #1671: +4 (Forced Regeneration); #1935: +3 (Dunk in Wax, Absorb the Bloom, Consume Berries); #1965: +0 (Sanguine Rain moves from unmodeledTarget to handledElsewhere, which the offered count does not include); #2033: +0 (Feed on Sorrow moves two rows from multiStep to handledElsewhere, which the offered count does not include)
 
 const SLICE_URL = new URL('./fixtures/npc-self-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-self-ability-audit.json', import.meta.url);
@@ -120,10 +120,10 @@ describe('npc self-buff/heal parser coverage (#934)', () => {
     expect(entries).toHaveLength(711);
   });
 
-  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 63 selfHeal / 18 allyEffectArea / 19 allyEffectSingle / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 2 corpseSelfEffect / 1 corpseClaim / 1 dyingFeed / 24 timedSelfState / 11 ownState / 24 rage / 501 not offered', () => {
+  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 63 selfHeal / 18 allyEffectArea / 19 allyEffectSingle / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 2 corpseSelfEffect / 1 corpseClaim / 1 dyingFeed / 24 timedSelfState / 11 ownState / 25 rage / 500 not offered', () => {
     const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, corpseTempHp: 0, corpseExtractBones: 0, corpseSelfEffect: 0, corpseClaim: 0, dyingFeed: 0, timedSelfState: 0, ownState: 0, rage: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 63, allyEffectArea: 18, allyEffectSingle: 19, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, corpseSelfEffect: 2, corpseClaim: 1, dyingFeed: 1, timedSelfState: 24, ownState: 11, rage: 24, none: 501 });
+    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 63, allyEffectArea: 18, allyEffectSingle: 19, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, corpseSelfEffect: 2, corpseClaim: 1, dyingFeed: 1, timedSelfState: 24, ownState: 11, rage: 25, none: 500 });
   });
 
   it("matches every entry's snapshot classification", () => {
@@ -294,13 +294,13 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(owners[1668]).toBeUndefined();
     expect(owners[1669]).toBeUndefined(); // #1669: Blood Frenzy and Poison Frenzy are handledElsewhere now
     expect(owners[1758]).toEqual(['Stoke the Fervent']);
-    expect(owners[1586].sort()).toEqual(["Bully's Rage", 'Drunken Rage', 'Fanatical Frenzy', 'Scent of Blood']);
+    expect(owners[1586].sort()).toEqual(["Bully's Rage", 'Drunken Rage', 'Fanatical Frenzy']); // #2260: Scent of Blood is modeled
     expect(golden.shapeTickets.characterLinkedEffect).toBe(1584);
   });
 
-  it('the rage and frenzy family: 24 rows are offered as the rage family and exactly the left-out rows stay unmodeled under #1586 (#1668)', () => {
+  it('the rage and frenzy family: 25 rows are offered as the rage family and exactly the left-out rows stay unmodeled under #1586 (#1668)', () => {
     const rage = liveRows.filter((r) => r.family === 'rage');
-    expect(rage).toHaveLength(24);
+    expect(rage).toHaveLength(25);
     for (const r of rage) expect(r.summary, `${r.creature}: ${r.ability}`).toMatch(/^(starts a rage|gains)/);
     const unmodeled = golden.rows.filter((r) => !r.family && ['Rage', 'Tainted Rage', 'Celestial Rage', "Armag's Rage", 'Badger Rage', 'Ruinous Rage', 'Tempest Rage', 'Divine Frenzy', 'Renewed Vigor', 'Drunken Rage', 'Fanatical Frenzy', 'Scent of Blood'].includes(r.ability));
     expect(unmodeled.map((r) => `${r.creature}: ${r.ability}`).sort()).toEqual(LEFT_OUT_RAGE.map((x) => `${x.actor}: ${x.name}`).sort());

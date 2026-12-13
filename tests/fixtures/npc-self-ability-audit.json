@@ -1,6 +1,6 @@
 {
-  "offeredCount": 210,
-  "notOfferedCount": 501,
+  "offeredCount": 211,
+  "notOfferedCount": 500,
   "familyCounts": {
     "allyEffectArea": 18,
     "allyEffectSingle": 19,
@@ -15,13 +15,13 @@
     "dyingFeed": 1,
     "linkedEffectSelf": 5,
     "ownState": 11,
-    "rage": 24,
+    "rage": 25,
     "selfEffectAction": 26,
     "selfHeal": 63,
     "timedSelfState": 24
   },
   "shapeCounts": {
-    "characterLinkedEffect": 8,
+    "characterLinkedEffect": 7,
     "conditionalRider": 22,
     "handledElsewhere": 193,
     "multiStep": 6,
@@ -1833,13 +1833,6 @@
         "ticket": 1762
       },
       {
-        "ability": "Scent of Blood",
-        "creatureCount": 1,
-        "shape": "characterLinkedEffect",
-        "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)",
-        "ticket": 1586
-      },
-      {
         "ability": "Scream of Despair",
         "creatureCount": 1,
         "shape": "notSelfBuff",
@@ -2466,7 +2459,6 @@
     "Ride the Moonbeams": 1743,
     "Sage's Analysis": 1760,
     "Sanguine Rain": 1762,
-    "Scent of Blood": 1586,
     "Self-Repair": {
       "neverOffered": "a hazard routine, not an NPC action: Aethusa's Prison heals, then the hazard deactivates and resets"
     },
@@ -6073,10 +6065,8 @@
     {
       "creature": "Beast Eidolon",
       "ability": "Scent of Blood",
-      "family": null,
-      "summary": null,
-      "shape": "characterLinkedEffect",
-      "blockedBy": "a rage/frenzy state with its own temporary HP, damage and AC rider, ended by fatigue (#1105-style linked effect)"
+      "family": "rage",
+      "summary": "starts a rage: 10 temporary HP, +4 horn-damage, +4 hoof-damage, becomes Off-Guard; can't stop raging by choice; ends after 1 minute, when it falls unconscious; then it is Fatigued"
     },
     {
       "creature": "Big Boss Goblin",

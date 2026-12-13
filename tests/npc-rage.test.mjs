@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
-  validateRageTable, rageEntryFor, rageMarkerRules, grantedTempHp, applyTempHp, tempHpAfterRage, rageEnds,
-  concentrateBanDrops, rageDismissible, setRageTable, getRageTable,
+  bleedingNearbyInCombat, validateRageTable, rageEntryFor, rageMarkerRules, grantedTempHp, applyTempHp, tempHpAfterRage, rageEnds,
+  concentrateBanDrops, rageDismissible, setRageTable, getRageTable, bleedingCreatureWithinSense, describeRage,
 } from '../scripts/npc-rage.mjs';
 import { descriptionHash } from '../scripts/npc-prose-table.mjs';
+import { readFileSync } from 'node:fs';
 
 // #1668: the pure half of the NPC rage and frenzy family (the table, the marker's rules, the temp HP and end rules).
 const base = () => ({
@@ -212,5 +213,125 @@ describe('rageMarkerRules', () => {
     const bare = { ...base(), ac: null, speedBonusFeet: undefined, damage: [] };
     expect(rageMarkerRules(bare)).toEqual([]);
     expect(rageMarkerRules(base())).not.toBe(rageMarkerRules(base()));
+  });
+});
+
+// #2260: Scent of Blood. Fixtures start from the real pf2e shapes: the Beast Eidolon's senses (the rage slice row) and the
+// real persistent-damage condition item (tests/fixtures), with the live shapes beside them (a Collection-like senses
+// object keyed by type, `slug` instead of `type`, `actor.conditions` as a Collection-like).
+const readJson = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
+const eidolonRow = readJson('./fixtures/npc-rage-slice.json').entries.find((r) => r.actor === 'Beast Eidolon');
+const realCondition = readJson('./fixtures/persistent-damage-condition.json').condition;
+const persistent = (damageType) => ({ ...JSON.parse(JSON.stringify(realCondition)), slug: 'persistent-damage', system: { ...realCondition.system, persistent: { formula: '1d6', damageType, dc: 15 } } });
+const collection = (list) => ({ values: () => list[Symbol.iterator](), [Symbol.iterator]: () => list[Symbol.iterator](), get size() { return list.length; } });
+const actorWith = (o = {}) => ({ system: { perception: { senses: 'senses' in o ? o.senses : eidolonRow.senses } }, conditions: o.conditions ?? [] });
+const creature = (id, conditions, distanceFeet, extra = {}) => ({ id, name: `Creature ${id}`, actor: { conditions }, isDefeated: false, distanceFeet, ...extra });
+const scentOf = (range) => [{ type: 'scent', acuity: 'imprecise', range }];
+
+describe('bleedingCreatureWithinSense (#2260)', () => {
+  const me = actorWith();
+  it('the real Beast Eidolon carries an imprecise scent sense of 30 feet', () => {
+    expect(eidolonRow.senses).toContainEqual({ type: 'scent', acuity: 'imprecise', range: 30 });
+  });
+  it('a bleeding creature inside the range matches; just outside does not (30 is inside, 35 is outside)', () => {
+    expect(bleedingCreatureWithinSense(me, [creature('a', [persistent('bleed')], 25)], { sense: 'scent' })?.id).toBe('a');
+    expect(bleedingCreatureWithinSense(me, [creature('a', [persistent('bleed')], 30)], { sense: 'scent' })?.id).toBe('a');
+    expect(bleedingCreatureWithinSense(me, [creature('a', [persistent('bleed')], 35)], { sense: 'scent' })).toBeNull();
+  });
+  it('an enemy, an ally and the eidolon itself all count (the text says "a creature")', () => {
+    for (const who of ['enemy', 'ally', 'self']) expect(bleedingCreatureWithinSense(me, [creature(who, [persistent('bleed')], who === 'self' ? 0 : 10)], { sense: 'scent' })?.id, who).toBe(who);
+  });
+  it('a defeated creature, fire persistent damage and a bleed-named effect do not count', () => {
+    expect(bleedingCreatureWithinSense(me, [creature('d', [persistent('bleed')], 5, { isDefeated: true })], { sense: 'scent' })).toBeNull();
+    expect(bleedingCreatureWithinSense(me, [creature('f', [persistent('fire')], 5)], { sense: 'scent' })).toBeNull();
+    const effect = { slug: 'bleed', name: 'Bleed', type: 'effect', system: { rules: [{ key: 'DamageDice', category: 'persistent', damageType: 'bleed' }] } };
+    expect(bleedingCreatureWithinSense(me, [creature('e', [effect], 5)], { sense: 'scent' })).toBeNull();
+    expect(bleedingCreatureWithinSense(me, [creature('c', [{ slug: 'persistent-damage', system: {} }], 5)], { sense: 'scent' })).toBeNull();
+    // a different condition that merely carries bleed persistent data is not the persistent-damage condition
+    expect(bleedingCreatureWithinSense(me, [creature('o', [{ slug: 'frightened', system: { persistent: { damageType: 'bleed' } } }], 5)], { sense: 'scent' })).toBeNull();
+  });
+  it('no scent sense, range 0, a missing or non-numeric range and a different sense return null', () => {
+    const bleeder = [creature('a', [persistent('bleed')], 0)];
+    expect(bleedingCreatureWithinSense(actorWith({ senses: [{ type: 'darkvision' }] }), bleeder, { sense: 'scent' })).toBeNull();
+    expect(bleedingCreatureWithinSense(actorWith({ senses: scentOf(0) }), bleeder, { sense: 'scent' })).toBeNull();
+    expect(bleedingCreatureWithinSense(actorWith({ senses: [{ type: 'scent', acuity: 'imprecise' }] }), bleeder, { sense: 'scent' })).toBeNull();
+    expect(bleedingCreatureWithinSense(actorWith({ senses: scentOf('far') }), bleeder, { sense: 'scent' })).toBeNull();
+    expect(bleedingCreatureWithinSense(actorWith({ senses: scentOf(-5) }), bleeder, { sense: 'scent' })).toBeNull();
+    expect(bleedingCreatureWithinSense(actorWith({ senses: undefined }), bleeder, { sense: 'scent' })).toBeNull();
+    expect(bleedingCreatureWithinSense(actorWith({ senses: scentOf(30) }), bleeder, { sense: 'lifesense' })).toBeNull();
+  });
+  it('a Collection-like senses object works as an Array does, by type or by slug', () => {
+    const near = [creature('a', [persistent('bleed')], 25)];
+    expect(bleedingCreatureWithinSense(actorWith({ senses: collection(eidolonRow.senses) }), near, { sense: 'scent' })?.id).toBe('a');
+    expect(bleedingCreatureWithinSense(actorWith({ senses: collection([{ slug: 'scent', range: 30 }]) }), near, { sense: 'scent' })?.id).toBe('a');
+    expect(bleedingCreatureWithinSense(actorWith({ senses: collection([{ slug: 'scent', range: 20 }]) }), near, { sense: 'scent' })).toBeNull();
+  });
+  it('actor.conditions as a Collection-like works as an Array does', () => {
+    expect(bleedingCreatureWithinSense(me, [creature('a', collection([persistent('bleed')]), 25)], { sense: 'scent' })?.id).toBe('a');
+    expect(bleedingCreatureWithinSense(me, [creature('a', collection([persistent('fire')]), 25)], { sense: 'scent' })).toBeNull();
+  });
+  it('returns the nearest bleeding creature, ties by id, and skips creatures with an unknown distance or no actor', () => {
+    const list = [creature('z', [persistent('bleed')], 10), creature('b', [persistent('bleed')], 10), creature('far', [persistent('bleed')], 20), creature('x', [persistent('bleed')], undefined), { id: 'n', name: 'n', actor: null, distanceFeet: 5, isDefeated: false }];
+    expect(bleedingCreatureWithinSense(me, list, { sense: 'scent' })?.id).toBe('b');
+    expect(bleedingCreatureWithinSense(me, [], { sense: 'scent' })).toBeNull();
+    expect(bleedingCreatureWithinSense(me, undefined, { sense: 'scent' })).toBeNull();
+  });
+});
+
+describe('Scent of Blood table vocabulary (#2260)', () => {
+  const scent = () => ({
+    ...base(), key: 'scent-of-blood|beast-eidolon', name: 'Scent of Blood', tempHp: 10, ac: null, speedBonusFeet: undefined, damage: undefined, cooldown: null, fatiguedAfter: true,
+    requirements: [{ type: 'creatureBleedingNearby', sense: 'scent' }], concentrateBan: 'none', noVoluntaryStop: true, endsWhen: ['duration', 'unconscious', 'combatEnd'],
+    modifiers: [{ selector: 'horn-damage', type: 'status', value: 4 }, { selector: 'hoof-damage', type: 'status', value: 4 }], grantsConditions: ['off-guard'],
+  });
+  it('accepts creatureBleedingNearby with a sense and grantsConditions off-guard', () => {
+    expect(valid(scent()).problems).toEqual([]);
+    expect(valid({ ...scent(), requirements: [{ type: 'notHasCondition', slug: 'fatigued' }, { type: 'creatureBleedingNearby', sense: 'scent' }] }).problems).toEqual([]);
+  });
+  it('rejects an unknown requirement type, a missing or unknown sense and a stray slug', () => {
+    expect(valid({ ...scent(), requirements: [{ type: 'creatureNearby', sense: 'scent' }] }).problems.join()).toMatch(/requirements/);
+    expect(valid({ ...scent(), requirements: [{ type: 'creatureBleedingNearby' }] }).problems.join()).toMatch(/requirements/);
+    expect(valid({ ...scent(), requirements: [{ type: 'creatureBleedingNearby', sense: 'smell' }] }).problems.join()).toMatch(/requirements/);
+    expect(valid({ ...scent(), requirements: [{ type: 'creatureBleedingNearby', sense: 'scent', slug: 'x' }] }).problems.join()).toMatch(/requirements/);
+    expect(valid({ ...base(), requirements: [{ type: 'notHasCondition', sense: 'scent' }] }).problems.join()).toMatch(/requirements/);
+    expect(valid({ ...base(), requirements: [{ type: 'notHasCondition', slug: 'fatigued', sense: 'scent' }] }).problems.join()).toMatch(/requirements/);
+  });
+  it('rejects a grantsConditions that is not a list of off-guard', () => {
+    expect(valid({ ...scent(), grantsConditions: ['blinded'] }).problems.join()).toMatch(/grantsConditions/);
+    expect(valid({ ...scent(), grantsConditions: 'off-guard' }).problems.join()).toMatch(/grantsConditions/);
+    expect(valid({ ...scent(), grantsConditions: [] }).problems.join()).toMatch(/grantsConditions/);
+  });
+  it('rageMarkerRules: a status +4 on the unarmed Strikes only and an in-memory Off-Guard grant, no weapon or untyped damage', () => {
+    const rules = rageMarkerRules(scent());
+    expect(rules).toContainEqual({ key: 'FlatModifier', selector: 'horn-damage', type: 'status', value: 4, slug: 'module-rage' });
+    expect(rules).toContainEqual({ key: 'FlatModifier', selector: 'hoof-damage', type: 'status', value: 4, slug: 'module-rage' });
+    expect(rules).toContainEqual({ key: 'GrantItem', uuid: 'Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg', inMemoryOnly: true, slug: 'module-rage' });
+    expect(rules).toHaveLength(3);
+    expect(rules.some((r) => /^(strike|melee-strike)-damage$/.test(r.selector) || r.type === 'untyped')).toBe(false);
+  });
+  it('describeRage says Off-Guard and the Fatigued that follows', () => {
+    const text = describeRage(scent());
+    expect(text).toMatch(/off-guard/i);
+    expect(text).toMatch(/10 temporary HP/);
+    expect(text).toMatch(/then it is Fatigued/);
+  });
+});
+
+describe('bleedingNearbyInCombat (#2260)', () => {
+  const tok = (x) => ({ x, y: 0, width: 1, height: 1 });
+  const dist = (a, b, grid, ft) => Math.round((Math.abs(a.x - b.x) / grid) * ft);
+  const combatant = (id, x, conditions = []) => ({ id, name: id, token: tok(x), actor: { conditions }, isDefeated: false });
+  it('an unknown combatant id finds nothing (and does not throw)', () => {
+    const me = combatant('me', 0);
+    expect(bleedingNearbyInCombat({ combatants: [me], scene: { grid: { size: 100, distance: 5 } } }, 'nobody', actorWith(), 'scent', dist)).toBeNull();
+    expect(bleedingNearbyInCombat(undefined, 'me', actorWith(), 'scent', dist)).toBeNull();
+  });
+  it('measures from the actor\'s own token with the scene grid, defaulting to 100 px and 5 ft', () => {
+    const me = combatant('me', 0);
+    const near = combatant('near', 500, [persistent('bleed')]);
+    const far = combatant('far', 700, [persistent('bleed')]);
+    expect(bleedingNearbyInCombat({ combatants: [me, far], scene: { grid: { size: 100, distance: 5 } } }, 'me', actorWith(), 'scent', dist)).toBeNull();
+    expect(bleedingNearbyInCombat({ combatants: [me, near, far] }, 'me', actorWith(), 'scent', dist)?.id).toBe('near');
+    expect(bleedingNearbyInCombat({ combatants: collection([me, near]), scene: {} }, 'me', actorWith(), 'scent', dist)?.id).toBe('near');
   });
 });

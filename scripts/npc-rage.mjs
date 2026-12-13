@@ -9,6 +9,7 @@
  * executor lives in dungeon-combat.mjs.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { conditionItemUuid } from "./condition-uuid.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const RAGE_MARKER_SLUG = "module-rage";
@@ -29,6 +30,12 @@ const BAN_ALLOWS = Object.freeze({
 export const CONCENTRATE_BANS = Object.freeze(Object.keys(BAN_ALLOWS));
 const APPLIES = Object.freeze(["melee", "strike", "weapon"]);
 const REQUIREMENT_TYPES = Object.freeze(["notHasCondition", "hasCondition"]);
+/** #2260: a requirement that reads the scene, not a condition: a creature taking bleed damage within the actor's own
+ * range of the named sense (Scent of Blood). The only sense a reviewed entry may name is scent. */
+export const BLEEDING_NEARBY = "creatureBleedingNearby";
+const BLEEDING_SENSES = Object.freeze(["scent"]);
+/** #2260: conditions an entry's marker grants the creature while it lasts (Scent of Blood: Off-Guard). */
+const GRANTED_CONDITIONS = Object.freeze(["off-guard"]);
 const DICE_RE = /^[1-9]\d?d[1-9]\d?([+-]\d+)?$/;
 const COOLDOWN_RE = /^([1-9]\d*|[1-9]\d?d[1-9]\d?\*[1-9]\d*)$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
@@ -69,6 +76,12 @@ function triggerProblems(t) {
   return p;
 }
 
+function requirementValid(r) {
+  if (!isObj(r)) return false;
+  if (r.type === BLEEDING_NEARBY) return BLEEDING_SENSES.includes(r.sense) && Object.keys(r).length === 2;
+  return REQUIREMENT_TYPES.includes(r.type) && typeof r.slug === "string" && r.slug !== "" && r.sense === undefined;
+}
+
 function entryProblems(e) {
   if (!isObj(e)) return ["entry must be an object"];
   const p = [];
@@ -77,7 +90,7 @@ function entryProblems(e) {
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
   if (!(Number.isInteger(e.cost) && e.cost >= 0 && e.cost <= 3)) p.push("cost must be 0-3");
   if (typeof e.startsRage !== "boolean") p.push("startsRage must be a boolean");
-  if (!Array.isArray(e.requirements) || !e.requirements.every((r) => isObj(r) && REQUIREMENT_TYPES.includes(r.type) && typeof r.slug === "string" && r.slug)) p.push(`requirements must list ${REQUIREMENT_TYPES.join("/")} predicates with a condition slug`);
+  if (!Array.isArray(e.requirements) || !e.requirements.every(requirementValid)) p.push(`requirements must list ${REQUIREMENT_TYPES.join("/")} predicates with a condition slug or ${BLEEDING_NEARBY} with a sense (${BLEEDING_SENSES.join("/")})`);
   const t = e.tempHp;
   if (!(t === null || nonNegInt(t) || (isObj(t) && t.formula === "level+con"))) p.push("tempHp must be a non-negative integer, { formula: \"level+con\" } or null");
   const ac = e.ac;
@@ -90,6 +103,7 @@ function entryProblems(e) {
   if (e.absoluteStrikes !== undefined && !(Array.isArray(e.absoluteStrikes) && e.absoluteStrikes.every((s) => isObj(s) && SLUG_RE.test(String(s.weaponMatch)) && DICE_RE.test(String(s.formula))))) p.push("absoluteStrikes must list { weaponMatch, formula }");
   if (e.weakness !== undefined && !(Array.isArray(e.weakness) && e.weakness.every((w) => isObj(w) && typeof w.type === "string" && w.type && posInt(w.value)))) p.push("weakness must list { type, value }");
   if (e.modifiers !== undefined && !(Array.isArray(e.modifiers) && e.modifiers.every((m) => isObj(m) && typeof m.selector === "string" && m.selector && MODIFIER_TYPES.includes(m.type) && isNum(m.value) && m.value !== 0))) p.push("modifiers must list { selector, type, value }");
+  if (e.grantsConditions !== undefined && !(Array.isArray(e.grantsConditions) && e.grantsConditions.length > 0 && e.grantsConditions.every((c) => GRANTED_CONDITIONS.includes(c)))) p.push(`grantsConditions must list ${GRANTED_CONDITIONS.join("/")}`);
   if (!CONCENTRATE_BANS.includes(e.concentrateBan)) p.push(`concentrateBan must be one of ${CONCENTRATE_BANS.join("/")}`);
   if (typeof e.noVoluntaryStop !== "boolean") p.push("noVoluntaryStop must be a boolean");
   if (!Array.isArray(e.endsWhen) || !e.endsWhen.every((c) => END_CONDITIONS.includes(c))) p.push(`endsWhen must list only ${END_CONDITIONS.join("/")}`);
@@ -254,6 +268,8 @@ export function rageMarkerRules(entry) {
   for (const d of entry?.damage ?? []) rules.push(...damageRules(d));
   for (const w of entry?.weakness ?? []) rules.push(tag({ key: "Weakness", type: w.type, value: w.value }));
   for (const m of entry?.modifiers ?? []) rules.push(tag({ key: "FlatModifier", selector: m.selector, type: m.type, value: m.value }));
+  // #2260: a condition the rage puts on the creature (Scent of Blood: Off-Guard), in memory so it leaves with the marker.
+  for (const slug of entry?.grantsConditions ?? []) rules.push(tag({ key: "GrantItem", uuid: conditionItemUuid(slug), inMemoryOnly: true }));
   return rules;
 }
 
@@ -272,7 +288,6 @@ export const LEFT_OUT_RAGE = Object.freeze([
   { name: "Fanatical Frenzy", actor: "Vaggas the Fanatic", descriptionHash: "0a61c0a830ff7b", owner: 1586, reason: "requires that the creature has taken damage (no predicate reads it) and has no rules of its own" },
   { name: "Fanatical Frenzy", actor: "Weak Div Worshipper", descriptionHash: "1e296f6319823b", owner: 1586, reason: "requires that the creature has taken damage (no predicate reads it) and has no rules of its own" },
   { name: "Drunken Rage", actor: "Drunkard", descriptionHash: "0d98c7b5323cc0", owner: 1586, reason: "requires that the creature is drunk and ends when it sobers up (the module tracks neither)" },
-  { name: "Scent of Blood", actor: "Beast Eidolon", descriptionHash: "15841c69d9f118", owner: 1586, reason: "requires a creature within scent range taking bleed damage (no predicate reads it)" },
 ]);
 
 /** The `parseSelfAbility` descriptor for an entry: family `rage`; the executor (npc-rage-execute.mjs) reads
@@ -326,6 +341,7 @@ export function describeRage(entry, actor = null) {
   }
   for (const w of entry.weakness ?? []) gains.push(`weakness ${w.type} ${w.value}`);
   for (const m of entry.modifiers ?? []) gains.push(`${signed(m.value)} ${m.selector}`);
+  for (const slug of entry.grantsConditions ?? []) gains.push(`becomes ${slug.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("-")}`);
   const ends = ["after 1 minute", ...entry.endsWhen.filter((c) => ENDS_WORDS[c]).map((c) => `when ${ENDS_WORDS[c]}`)];
   const after = [entry.fatiguedAfter ? "then it is Fatigued" : null, entry.cooldown ? "can't rage again for a while" : null].filter(Boolean);
   const bits = [
@@ -373,4 +389,49 @@ export function describeFrenzy(entry) {
   ].filter(Boolean);
   const costText = costs.length > 1 ? `${costs.slice(0, -1).join(", ")}, and ${costs.at(-1)}` : costs[0];
   return `${entry.name}: ${gain}${costText ? `; costs ${costText}` : ""}`;
+}
+
+/** #2260: the range in feet of the actor's own `sense` (an Array of `{ type | slug, range }` or a Collection-like with
+ * values(), as lifesenseRangeFeet reads it), or null when it has none or no usable range (missing, non-numeric, 0 or less). */
+export function senseRangeFeet(actor, sense) {
+  const senses = actor?.system?.perception?.senses;
+  const list = Array.isArray(senses) ? senses : Array.from(senses?.values?.() ?? []);
+  const found = list.find((s) => (s?.type ?? s?.slug) === sense);
+  if (!found) return null;
+  const range = Number(found.range);
+  return Number.isFinite(range) && range > 0 ? range : null;
+}
+
+/** Whether `actor` is taking bleed damage: a persistent-damage condition whose `system.persistent.damageType` is bleed
+ * (the read the drain table's `bleeding` rule uses; `actor.conditions` is an Array or a Collection-like). A rule-element
+ * effect named Bleed is not a PF2e bleed condition and does not count. */
+export function takingBleedDamage(actor) {
+  return Array.from(actor?.conditions ?? []).some((k) => k?.slug === "persistent-damage" && k.system?.persistent?.damageType === "bleed");
+}
+
+/** #2260: the nearest creature taking bleed damage within `actor`'s own range of `sense`, or null (pure). `creatures` are
+ * `{ id, name, actor, isDefeated, distanceFeet }`: any creature on the scene counts, the actor itself and its allies
+ * included; a defeated one and one with an unknown distance do not. No line of effect is read (scent needs none). A
+ * missing, non-numeric or non-positive range finds nothing. Ties on distance go to the lower id. */
+export function bleedingCreatureWithinSense(actor, creatures, { sense } = {}) {
+  const range = senseRangeFeet(actor, sense);
+  if (range === null) return null;
+  const hits = Array.from(creatures ?? []).filter((c) => c?.actor && c.isDefeated !== true && Number.isFinite(c.distanceFeet) && c.distanceFeet <= range && takingBleedDamage(c.actor));
+  hits.sort((a, b) => a.distanceFeet - b.distanceFeet || String(a.id).localeCompare(String(b.id)));
+  return hits[0] ?? null;
+}
+
+/** #2260: `bleedingCreatureWithinSense` over a combat's combatants (token footprints measured edge to edge by the
+ * injected `distanceFeet(tokenA, tokenB, gridSize, gridDistanceFt)`; the actor's own combatant is at distance 0). */
+export function bleedingNearbyInCombat(combat, combatantId, actor, sense, distanceFeet) {
+  const all = Array.from(combat?.combatants ?? []);
+  const self = all.find((c) => c.id === combatantId);
+  if (!self) return null;
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const creatures = all.map((c) => ({
+    id: c.id, name: c.name ?? c.actor?.name, actor: c.actor, isDefeated: c.isDefeated === true,
+    distanceFeet: c === self ? 0 : c.token && self.token ? distanceFeet(self.token, c.token, gridSize, gridDistanceFt) : undefined,
+  }));
+  return bleedingCreatureWithinSense(actor, creatures, { sense });
 }

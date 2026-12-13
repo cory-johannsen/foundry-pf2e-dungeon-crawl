@@ -21,13 +21,26 @@
     },
     "modifierType": { "enum": ["untyped", "status", "circumstance", "item"] },
     "requirement": {
-      "type": "object",
-      "required": ["type", "slug"],
-      "additionalProperties": false,
-      "properties": {
-        "type": { "enum": ["notHasCondition", "hasCondition"] },
-        "slug": { "type": "string", "minLength": 1 }
-      }
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["type", "slug"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "enum": ["notHasCondition", "hasCondition"] },
+            "slug": { "type": "string", "minLength": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type", "sense"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "enum": ["creatureBleedingNearby"] },
+            "sense": { "enum": ["scent"] }
+          }
+        }
+      ]
     },
     "damage": {
       "type": "object",
@@ -90,6 +103,7 @@
           "type": "array",
           "items": { "type": "object", "required": ["selector", "type", "value"], "additionalProperties": false, "properties": { "selector": { "type": "string", "minLength": 1 }, "type": { "$ref": "#/definitions/modifierType" }, "value": { "type": "number" } } }
         },
+        "grantsConditions": { "type": "array", "minItems": 1, "items": { "enum": ["off-guard"] } },
         "concentrateBan": { "enum": ["none", "all", "exceptSeek", "exceptRage", "exceptSeekAndRage", "exceptSeekAndCast", "exceptSeekRageAndCast"] },
         "noVoluntaryStop": { "type": "boolean" },
         "endsWhen": { "type": "array", "minItems": 1, "items": { "enum": ["duration", "noPerceivedEnemies", "unconscious", "combatEnd"] }, "contains": { "enum": ["duration"] } },

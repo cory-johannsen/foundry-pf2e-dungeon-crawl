@@ -54,3 +54,38 @@ export function rageScene(items, { temp = 0, level = 5, con = 2, ...rest } = {})
   combat.scene.tokens.push(foeToken);
   return { ...s, foe };
 }
+
+// #2260: Scent of Blood. The Beast Eidolon's real senses (the rage slice row) and the real persistent-damage condition item.
+const eidolonRow = rageSlice.entries.find((x) => x.actor === 'Beast Eidolon');
+export const eidolonSenses = () => clone(eidolonRow.senses);
+const realCondition = JSON.parse(readFileSync(new URL('../fixtures/persistent-damage-condition.json', import.meta.url), 'utf8')).condition;
+/** A persistent-damage condition item as the system creates it: the pack source plus `system.persistent { formula, damageType, dc }`. */
+export const persistentCondition = (damageType = 'bleed') => ({ ...clone(realCondition), slug: 'persistent-damage', system: { ...clone(realCondition.system), persistent: { formula: '1d6', damageType, dc: 15 } } });
+/** A Foundry Collection-like (`values()`, iterable, `size`): the live shape of `actor.conditions` and a Collection of senses. */
+export const collectionOf = (list) => ({ values: () => list[Symbol.iterator](), [Symbol.iterator]: () => list[Symbol.iterator](), get size() { return list.length; } });
+
+/**
+ * The Beast Eidolon with its real Scent of Blood item and real senses. The hostile foe sits `foeFeet` away, edge to edge
+ * (PF2e: adjacent tokens are 5 ft apart, so x = feet / 5 * 100 leaves feet / 5 - 1 empty squares between them).
+ */
+export function eidolonScene({ foeFeet = 25, foeConditions = [], ...rest } = {}) {
+  const item = realRage('Beast Eidolon', 'Scent of Blood');
+  const s = rageScene([item], rest);
+  s.actor.name = 'Beast Eidolon';
+  s.combatant.name = 'Beast Eidolon';
+  s.actor.system.perception = { senses: eidolonSenses() };
+  s.item = item;
+  s.foe.token.x = (foeFeet / 5) * 100;
+  s.foe.actor.conditions = foeConditions;
+  return s;
+}
+/** Another creature on the scene (an ally, say), `feet` from the eidolon, edge to edge. */
+export function addCreature(s, id, feet, conditions = [], extra = {}) {
+  const actor = { id: `${id}Actor`, type: 'npc', name: id, conditions, system: { attributes: { hp: { value: 30, max: 30 } } } };
+  const token = { id: `tk-${id}`, uuid: `Scene.s.Token.tk-${id}`, x: (feet / 5) * 100, y: 0, width: 1, height: 1, disposition: -1, elevation: 0 };
+  const combatant = { id, name: id, actor, token, isDefeated: false, actorId: actor.id, ...extra };
+  s.combat.combatants.push(combatant);
+  s.combat.turns.push(combatant);
+  s.combat.scene.tokens.push(token);
+  return combatant;
+}
