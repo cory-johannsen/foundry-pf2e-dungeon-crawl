@@ -92,6 +92,26 @@ export const SLOT_DEFAULTS = Object.fromEntries(Object.entries(BUNDLED_FALLBACK)
 export const SLOT_FALLBACK = Object.freeze({ reactionShieldBlock: "reactionUsed", reactionReactiveStrike: "reactionUsed" });
 for (const k of Object.keys(SLOT_FALLBACK)) SLOT_DEFAULTS[k] = [];
 
+/**
+ * #2235: every pf2e 8.7.2 `conditions` pack condition (slug = sluggify(name), the pack file name; the pack's
+ * own `system.slug` is null). tests/condition-slot-audit.test.mjs compares this list with the pack.
+ */
+export const CONDITION_SLUGS = Object.freeze(
+  [
+    "blinded", "broken", "clumsy", "concealed", "confused", "controlled", "cursebound", "dazzled", "deafened", "doomed",
+    "drained", "dying", "encumbered", "enfeebled", "fascinated", "fatigued", "fleeing", "friendly", "frightened", "grabbed",
+    "helpful", "hidden", "hostile", "immobilized", "indifferent", "invisible", "observed", "off-guard", "paralyzed",
+    "persistent-damage", "petrified", "prone", "quickened", "restrained", "sickened", "slowed", "stunned", "stupefied",
+    "unconscious", "undetected", "unfriendly", "unnoticed", "wounded",
+  ].sort(),
+);
+/** The slot key for a condition slug. */
+export const conditionSlotKey = (slug) => `condition.${slug}`;
+for (const slug of CONDITION_SLUGS) SLOT_DEFAULTS[conditionSlotKey(slug)] = []; // unassigned = silent
+
+/** #2236/#2235: slots with an empty default pool and no bundled file: the named reaction slots and every condition slot. */
+export const SLOTS_WITHOUT_BUNDLED = new Set([...Object.keys(SLOT_FALLBACK), ...CONDITION_SLUGS.map(conditionSlotKey)]);
+
 /** The slot to play when `slotKey` resolves to nothing, or null. */
 export function fallbackSlotFor(slotKey) {
   return SLOT_FALLBACK[slotKey] ?? null;
@@ -140,6 +160,11 @@ export const SHORTLIST = (() => {
   for (const t of SPELL_DAMAGE_TYPES) {
     out[`spellHit${cap(t)}`] = psfx(...spellFolders[t]);
     out[`spellMiss${cap(t)}`] = psfx(...spellFolders[t]);
+  }
+  // #2235: PSFX conditions/ holds only boon and generic-layers; offered where they plausibly fit (folder names only).
+  for (const slug of ["quickened", "invisible", "helpful", "friendly", "concealed"]) out[conditionSlotKey(slug)] = psfx("conditions/boon");
+  for (const slug of ["blinded", "deafened", "dazzled", "confused", "slowed", "stunned", "stupefied", "sickened", "fatigued", "enfeebled", "clumsy", "drained", "frightened"]) {
+    out[conditionSlotKey(slug)] = psfx("conditions/generic-layers");
   }
   return out;
 })();
@@ -327,7 +352,11 @@ export async function resolveSlot(slotKey, { overrides = {}, exists, rng = Math.
     // A pool of pack paths that all failed: say so once per slot, then try the next tier.
     if (hadPackPath && !loggedMissing.has(slotKey)) {
       loggedMissing.add(slotKey);
-      log(`#2120: no sound in the pool for slot "${slotKey}" exists; playing the bundled fallback (no sounds found at the shortlisted folders)`);
+      log(
+        SLOTS_WITHOUT_BUNDLED.has(slotKey)
+          ? `#2120: no sound in the pool for slot "${slotKey}" exists; nothing plays (no sounds found at the shortlisted folders)`
+          : `#2120: no sound in the pool for slot "${slotKey}" exists; playing the bundled fallback (no sounds found at the shortlisted folders)`,
+      );
     }
   }
   return BUNDLED_FALLBACK[slotKey];
