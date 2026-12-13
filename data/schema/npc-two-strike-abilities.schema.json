@@ -62,7 +62,7 @@
           "const": "unarmed-melee"
         },
         "combineDamage": {
-          "const": true
+          "type": "boolean"
         },
         "stanceRider": {
           "type": "object",
@@ -120,6 +120,158 @@
             "descriptionHash": {
               "type": "string"
             }
+          }
+        },
+        "save": {
+          "type": "object",
+          "required": [
+            "type",
+            "dc",
+            "traits"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "fortitude",
+                "reflex",
+                "will"
+              ]
+            },
+            "dc": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "traits": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "when": {
+          "enum": [
+            "bothHit",
+            "eitherHitDamaged"
+          ]
+        },
+        "degrees": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "criticalSuccess",
+            "success",
+            "failure",
+            "criticalFailure"
+          ],
+          "properties": {
+            "criticalSuccess": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "conditions"
+              ],
+              "properties": {
+                "none": {
+                  "const": true
+                },
+                "conditions": {
+                  "type": "array"
+                },
+                "immuneSeconds": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "success": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "conditions"
+              ],
+              "properties": {
+                "none": {
+                  "const": true
+                },
+                "conditions": {
+                  "type": "array"
+                },
+                "immuneSeconds": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "failure": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "conditions"
+              ],
+              "properties": {
+                "none": {
+                  "const": true
+                },
+                "conditions": {
+                  "type": "array"
+                },
+                "immuneSeconds": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "criticalFailure": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "conditions"
+              ],
+              "properties": {
+                "none": {
+                  "const": true
+                },
+                "conditions": {
+                  "type": "array"
+                },
+                "immuneSeconds": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        "agingStacks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "failure",
+            "criticalFailure",
+            "max"
+          ],
+          "properties": {
+            "failure": {
+              "const": 1
+            },
+            "criticalFailure": {
+              "const": 2
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
           }
         }
       }

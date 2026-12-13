@@ -1751,6 +1751,7 @@ graph LR
     scripts_npc_opportune_dodge_mjs["npc-opportune-dodge.mjs"]
     scripts_npc_strike_save_execute_mjs["npc-strike-save-execute.mjs"]
     scripts_npc_strike_save_mjs["npc-strike-save.mjs"]
+    scripts_npc_two_strike_save_mjs["npc-two-strike-save.mjs"]
     scripts_pathfinding_mjs["pathfinding.mjs"]
   end
   scripts_action_restriction_install_mjs --> scripts_action_restriction_mjs
@@ -3148,6 +3149,7 @@ graph LR
   scripts_npc_trigger_abilities_mjs --> scripts_feat_effect_choices_mjs
   scripts_npc_two_strike_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_two_strike_mjs --> scripts_linked_effect_mjs
+  scripts_npc_two_strike_mjs --> scripts_npc_two_strike_save_mjs
   scripts_obscuring_zones_mjs --> scripts_terrain_mjs
   scripts_ostentatious_reload_mjs --> scripts_firearm_state_mjs
   scripts_ostentatious_reload_mjs --> scripts_combat_primitives_mjs

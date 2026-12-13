@@ -13894,7 +13894,9 @@ async function executeTwoUnarmedStrikes(combat, combatant, item, descriptor, tar
   const actionSlug = action.item?.slug ?? action.slug ?? action.label;
   const mapIncrement = getAgentTurnState(combat, combatant.id).mapIncrement;
   const held = [];
-  const extras = { onDamage: async (roll, outcome) => { held.push({ roll, outcome }); return true; } };
+  // #2379: Aging Strikes does not combine the damage (`combine: false`): each Strike applies its own.
+  const extras = descriptor.params.combine === false ? null : { onDamage: async (roll, outcome) => { held.push({ roll, outcome }); return true; } };
+  const hpStart = totalHitPoints(target.actor);
   const outcomes = [];
   for (let i = 0; i < descriptor.params.count; i++) {
     if (target.isDefeated || combatant.isDefeated) break;
@@ -13941,6 +13943,7 @@ async function executeTwoUnarmedStrikes(combat, combatant, item, descriptor, tar
     performed: true,
     attacks: outcomes.length,
     strikeOutcomes: outcomes,
+    damageDealt: Math.max(0, hpStart - totalHitPoints(target.actor)), // #2379
     text: stun.fired ? `${strikeResultText(outcomes)}; ${stun.text}` : strikeResultText(outcomes),
     tone: strikeTone(outcomes),
     ...(gmLines.length ? { gmNote: gmLines.join("\n") } : {}),
@@ -13982,7 +13985,7 @@ const HOARD_DIVE_CORE = Object.freeze({ rollSaveWithReactions, pushTokenStraight
 const OSTENTATIOUS_RELOAD_CORE = Object.freeze({ reloadOneInteract });
 
 /** #2272: the core collaborators npc-two-strike.mjs gets (it never imports this file, #2388). */
-const TWO_STRIKE_CORE = Object.freeze({ detectableOpponents, hasLineOfSight, chebyshevSquares, unarmedStrikeActionFor, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, executeTwoUnarmedStrikes, applyConditionWithReactions });
+const TWO_STRIKE_CORE = Object.freeze({ detectableOpponents, hasLineOfSight, chebyshevSquares, unarmedStrikeActionFor, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, executeTwoUnarmedStrikes, applyConditionWithReactions, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, applyCondition: applyConditionWithReactions, conditionValue: (actor, slug) => actor?.getCondition?.(slug)?.value ?? 0, kill: killCombatant });
 
 /** #2130: the core collaborators change-characters.mjs gets (it never imports this file, #2388). */
 const CHANGE_CHARACTERS_CORE = Object.freeze({ isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, getAgentTurnState, maxActions: MAX_ACTIONS_PER_TURN, postPublicChat, whisperGmContent });
