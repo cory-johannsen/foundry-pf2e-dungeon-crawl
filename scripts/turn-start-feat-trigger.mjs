@@ -40,7 +40,8 @@ export function currentTurnStartDeps() {
  * agent-controlled current combatant (a player character never fires) and a stamp different from the one in the
  * combat flag. The flag is written BEFORE the emit, so a failing emit is not retried by a later `updateCombat` for
  * the same turn; a failing flag write skips the emit. Never throws.
- * deps: { isActiveGm(), isModuleCombat(combat), emitOwnEvent, ownEventDeps() }.
+ * deps: { isActiveGm(), isModuleCombat(combat), emitOwnEvent, ownEventDeps(), secondAct?(combat, combatant) }. After the emit, `secondAct`
+ * (#2130: Taljjae's Second Act, free, "Taljjae's turn begins") runs under the same once-per-turn stamp.
  */
 export async function emitTurnStart(combat, deps = currentTurnStartDeps()) {
   try {
@@ -59,6 +60,11 @@ export async function emitTurnStart(combat, deps = currentTurnStartDeps()) {
     await deps.emitOwnEvent(combat, combatant, "turnStart", await turnStartContext(combatant, deps), withTurnStartExecutors(deps.ownEventDeps(), deps));
   } catch (err) {
     console.error(`${MODULE_ID} | #2166: turnStart for ${combat?.combatant?.name ?? "a combatant"} failed:`, err?.message ?? err);
+  }
+  try {
+    await deps?.secondAct?.(combat, combat?.combatant); // #2130: Taljjae's Second Act (its own gates; returns whether it ran)
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2130: Second Act failed:`, err?.message ?? err);
   }
 }
 

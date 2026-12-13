@@ -183,6 +183,8 @@ const GROUPS = [
         "scripts/drain-blood-rider.mjs", // #2369
         "scripts/npc-glide.mjs", // #2316
         "scripts/npc-two-strike.mjs", // #2272
+        "scripts/change-characters-logic.mjs", // #2130
+        "scripts/change-characters.mjs", // #2130
         "scripts/blindheim-light.mjs", // #2271
         "scripts/spotlight-designation.mjs", // #2271
         "scripts/npc-cost-scaled-area-save.mjs",

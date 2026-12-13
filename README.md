@@ -356,6 +356,38 @@ usual means). The reviewed table is `data/npc-two-strike-abilities.json`; the Mo
 not matched. If a Strike's damage does not read piercing in chat while she is in the stance, tell the module's maintainer:
 the stance's damage change relies on the system applying the effect's `fist-damage` alteration to her Fist.
 
+### Taljjae: Change Characters and Second Act (#2130)
+
+An AI Taljjae (the seven personas and the plain Taljjae, Monsters of Myth, level 18) can use **Change Characters** (1 action, stance,
+frequency once per round): it removes its current mask and dons a new one, restoring 25 Hit Points (never above its maximum). It cannot
+return to a mask it has removed until it has worn every unbroken mask once, after which the cycle starts again, and it never dons a broken
+mask. The module keeps one record per actor (flag `changeCharacters`: the mask worn, the masks removed this cycle, the broken masks, the spent
+limited-use counts); a token starts in the persona in its name (else the persona whose own items it holds; the plain Taljjae wears none, so
+its first change removes nothing). The new mask's items come from the pf2e stat block `Taljjae (The X)` in the Lost Omens bestiary
+compendium (its own items are the ones the plain `Taljjae` block lacks, so nothing is hand-written), carry the item flag `personaMask`, and
+replace the old mask's flagged items; the shared abilities (Exit Stage, Jelly Sense, Jelly Gluttony, Change Characters, Prop Master, Second
+Act, the Whirling Sash and Goblinfire), the mask items and every active effect stay. A limited-use count (such as Masterful Engagement) and a
+spellcasting entry's spent slots are saved by name and come back unrestored ("removing a mask and later reapplying it doesn't restore any
+limited-use abilities"). Both abilities are pinned to the pf2e 8.7.2 text by `descriptionHash`; changed text is not offered. The change is
+all or nothing: a failure (an unreadable pack, a failed write) undoes what was done and whispers the GM.
+
+**Second Act** (free, at the start of the turn, 200 or fewer Hit Points) makes it Change Characters, for no action. Because an ability's
+frequency limits every use of it, Second Act spends Change Characters' once-per-round recharge: the one-action Change Characters is not
+offered again that round, and Second Act does not fire while that recharge is still running. It fires through the same turn-start hook as
+other "your turn begins" abilities (one try per turn, an agent-controlled combatant only).
+
+Owner-review readings (the text is terse): (1) the text only forbids a worn mask until every unbroken mask was worn and a broken mask, so
+choosing among the remaining masks is the AI's discretion; the module picks the candidate whose persona gives the most Strikes, spells and
+non-passive actions, the first in the creature's mask order on a tie (not derived from the text). (2) "Taljjae Changes Characters" is read as
+using Change Characters, hence the shared frequency above. (3) Spent limited-use counts persist across swaps by item name.
+
+Limitations: **Exit Stage** (keep 1 HP, teleport, leave a mask broken) is not modelled (#2458); `markMaskBroken` and `markActorMaskBroken`
+in `scripts/change-characters*.mjs` are its hook for the record's broken list, so nothing breaks a mask yet. The mask items' equipped and
+invested state, a PC understudy's mask effects and daily mask repair are not modelled. The new items are created before the old ones are
+deleted, so for a moment both exist. Unverified live: the spells re-attached to their re-created spellcasting entry (`system.location.value`)
+and a prepared entry's slot ids remapped to the new spells are tested against the real Grandmother and Hermit pack data with a fake actor
+only; check them on a throwaway Taljjae after an update.
+
 ### Warden of Oceans and Rivers: All Are One (#2266)
 
 An AI Warden of Oceans and Rivers (Howl of the Wild, level 22) can use All Are One (1 action, once per turn): each use adds the
