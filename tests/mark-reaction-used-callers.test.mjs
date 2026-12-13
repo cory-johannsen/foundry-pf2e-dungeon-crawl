@@ -13,7 +13,6 @@ const CALLERS = [];
 CALLERS.push(
   ...[
     ["executeStrikeReaction", "reactionSoundSlot(def)"],
-    ["executeAcBonusReaction"],
     ["executeCounterStrikeReaction"],
     ["executeSaveConditionReaction"],
     ["executeSaveDamageReaction"],
@@ -29,10 +28,12 @@ CALLERS.push(
     ["executeElectricReflexesReaction"],
     ["executeDeathReaction"],
     ["executeOtherDeathReaction"],
-    ["commitSaveRerollReaction"],
     ["executeCoordinatedChargeReaction"],
     ["spellInterceptDeps"], // passes the function itself through `deps`
   ].map(([fn, sound = "none"]) => ({ file: "dungeon-combat.mjs", fn, sound })),
+  // #2388: moved to combat-leaves-4.mjs
+  { file: "combat-leaves-4.mjs", fn: "executeAcBonusReaction", sound: "none" },
+  { file: "combat-leaves-4.mjs", fn: "commitSaveRerollReaction", sound: "none" },
   // #2388: moved to combat-leaves-3.mjs
   { file: "combat-leaves-3.mjs", fn: "executeCrumble", sound: "none" },
   { file: "combat-leaves-3.mjs", fn: "executeSaveReaction", sound: "none" },

@@ -433,6 +433,7 @@ describe("answering, relay and cleanup (#1386)", () => {
 // keyed by its enclosing function. A new one fails this test on purpose.
 const SCANNED = [
   "scripts/dungeon-combat.mjs",
+  "scripts/combat-leaves-4.mjs", // #2388: collectCoordinatedChargeOptions moved here
   "scripts/check-roll-install.mjs",
   "scripts/spell-intercept.mjs",
   ...readdirSync("scripts").filter((f) => /^reaction-intercept.*\.mjs$/.test(f)).map((f) => `scripts/${f}`),
@@ -447,7 +448,7 @@ const EXPECTED_SITES = [
   "scripts/dungeon-combat.mjs :: <ally-protection>",
   "scripts/dungeon-combat.mjs :: <ally-protection>",
   "scripts/dungeon-combat.mjs :: <ally-protection>", // #1718: executeTwoUnarmedStrikes' combined damage (AI-origin, awaited)
-  "scripts/dungeon-combat.mjs :: collectCoordinatedChargeOptions", // #1859: raised after an AI user's own sequence resolves (AI-origin, awaited)
+  "scripts/combat-leaves-4.mjs :: collectCoordinatedChargeOptions", // #1859: raised after an AI user's own sequence resolves (AI-origin, awaited); #2388 moved it
 ].sort();
 
 function siteList() {
@@ -479,7 +480,7 @@ describe("allowPlayers ratchet (#1386)", () => {
     expect(siteList()).toEqual(EXPECTED_SITES);
   });
   it("no synchronous hook module mentions allowPlayers at all", () => {
-    for (const f of SCANNED.filter((f) => f !== "scripts/dungeon-combat.mjs")) {
+    for (const f of SCANNED.filter((f) => f !== "scripts/dungeon-combat.mjs" && f !== "scripts/combat-leaves-4.mjs")) {
       expect(readFileSync(f, "utf8")).not.toMatch(/allowPlayers/);
     }
   });

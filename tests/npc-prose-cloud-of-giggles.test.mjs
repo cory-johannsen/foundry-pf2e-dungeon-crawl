@@ -249,7 +249,7 @@ describe("originalFootprintFree (#1972)", () => {
 
 describe("the prose deps carry the room check (#1972)", () => {
   it("proseDeps() hands originalFootprintFree to the vocabulary and the executor", () => {
-    const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+    const src = readFileSync(new URL("../scripts/combat-leaves-4.mjs", import.meta.url), "utf8"); // #2388: proseDeps moved to combat-leaves-4.mjs
     const body = src.slice(src.indexOf("async function proseDeps() {"), src.indexOf("async function proseDeps() {") + 4000);
     expect(body).toMatch(/\n\s+originalFootprintFree,\n/);
   });
