@@ -1,0 +1,411 @@
+{
+  "version": 1,
+  "note": "#2379: reviewed NPC abilities whose Strike is followed by a save on a hit (single-Strike actives and the two own-Strike-hit triggers), pinned to each item's text by descriptionHash (a changed text, DC or name drops its entry). Stunning Flurry and Aging Strikes are in npc-two-strike-abilities.json; the charges are text-parsed (#1345). Edit by hand only through a reviewed PR.",
+  "entries": [
+    {
+      "key": "strike-save|calculated-blow-1b77a1",
+      "name": "Calculated Blow",
+      "descriptionHash": "1b77a1eba70b48",
+      "family": "strike",
+      "bonusDamage": {
+        "formula": "1d8",
+        "type": "precision"
+      },
+      "save": {
+        "type": "fortitude",
+        "dc": 23,
+        "traits": []
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": []
+        },
+        "success": {
+          "none": true,
+          "conditions": []
+        },
+        "failure": {
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 2,
+              "durationSeconds": 60
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "clumsy",
+              "value": 2,
+              "durationSeconds": 60
+            }
+          ]
+        }
+      },
+      "reviewer": "#2379 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-strike-save-slice.json): a melee Strike; on a hit +1d8 precision damage (doubled on a critical hit) and a Fortitude save or Clumsy 2 for 1 minute. Carried by: Gurgist Mauler.",
+      "fixture": {
+        "name": "Calculated Blow",
+        "cost": 2,
+        "descriptionHash": "1b77a1eba70b48"
+      }
+    },
+    {
+      "key": "strike-save|concussive-blow-1e6114",
+      "name": "Concussive Blow",
+      "descriptionHash": "1e61147a6dbddd",
+      "family": "strike",
+      "limb": "beak",
+      "trailingFly": {
+        "fraction": 0.5
+      },
+      "save": {
+        "type": "fortitude",
+        "dc": 30,
+        "traits": []
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": []
+        },
+        "success": {
+          "none": true,
+          "conditions": []
+        },
+        "failure": {
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 1
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 2
+            }
+          ]
+        }
+      },
+      "reviewer": "#2379 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-strike-save-slice.json): a beak Strike; on a hit a Fortitude save or Stunned 1 (Stunned 2 on a critical failure); afterwards it may Fly up to half its Fly Speed. Carried by: Harmona.",
+      "fixture": {
+        "name": "Concussive Blow",
+        "cost": 2,
+        "descriptionHash": "1e61147a6dbddd"
+      }
+    },
+    {
+      "key": "strike-save|create-boulder-0009b6",
+      "name": "Create Boulder",
+      "descriptionHash": "0009b6516362b5",
+      "family": "strike",
+      "limb": "rock",
+      "save": {
+        "type": "reflex",
+        "dc": 26,
+        "traits": []
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": []
+        },
+        "success": {
+          "none": true,
+          "conditions": []
+        },
+        "failure": {
+          "conditions": [
+            {
+              "slug": "prone"
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "prone"
+            }
+          ]
+        }
+      },
+      "reviewer": "#2379 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-strike-save-slice.json): a rock Strike (ranged); a creature hit must succeed at a Reflex save or be knocked Prone. Carried by: Fetch Behemoth.",
+      "fixture": {
+        "name": "Create Boulder",
+        "cost": 1,
+        "descriptionHash": "0009b6516362b5"
+      }
+    },
+    {
+      "key": "strike-save|create-boulder-045125",
+      "name": "Create Boulder",
+      "descriptionHash": "045125379d61d1",
+      "family": "strike",
+      "limb": "rock",
+      "save": {
+        "type": "reflex",
+        "dc": 26,
+        "traits": []
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": []
+        },
+        "success": {
+          "none": true,
+          "conditions": []
+        },
+        "failure": {
+          "conditions": [
+            {
+              "slug": "prone"
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "prone"
+            }
+          ]
+        }
+      },
+      "reviewer": "#2379 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-strike-save-slice.json): a rock Strike (ranged); a creature hit must succeed at a Reflex save or be knocked Prone (its own text). Carried by: Stone Giant.",
+      "fixture": {
+        "name": "Create Boulder",
+        "cost": 1,
+        "descriptionHash": "045125379d61d1"
+      }
+    },
+    {
+      "key": "strike-save|shadowed-blade-0a2420",
+      "name": "Shadowed Blade",
+      "descriptionHash": "0a2420eaf39194",
+      "family": "strike",
+      "save": {
+        "type": "fortitude",
+        "dc": 19,
+        "traits": []
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": []
+        },
+        "success": {
+          "none": true,
+          "conditions": []
+        },
+        "failure": {
+          "conditions": [
+            {
+              "slug": "blinded",
+              "durationSeconds": "untilNextTurn"
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "blinded",
+              "durationSeconds": "untilNextTurn"
+            }
+          ]
+        }
+      },
+      "reviewer": "#2379 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-strike-save-slice.json): a melee Strike; if it hits, a Fortitude save or Blinded until the end of the target's next turn. Carried by: Caligni Vanguard.",
+      "fixture": {
+        "name": "Shadowed Blade",
+        "cost": 2,
+        "descriptionHash": "0a2420eaf39194"
+      }
+    },
+    {
+      "key": "strike-save|stunning-strike-1f3bc2",
+      "name": "Stunning Strike",
+      "descriptionHash": "1f3bc2144b09dd",
+      "family": "strike",
+      "requiresEarlierHit": true,
+      "save": {
+        "type": "fortitude",
+        "dc": 34,
+        "traits": []
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": []
+        },
+        "success": {
+          "none": true,
+          "conditions": []
+        },
+        "failure": {
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 1
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 2
+            }
+          ]
+        }
+      },
+      "reviewer": "#2379 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-strike-save-slice.json): needs a hit on the foe earlier this turn; a weapon Strike at it, on a hit a Fortitude save or Stunned 1 (Stunned 2 on a critical failure). Carried by: Operatic Emissary.",
+      "fixture": {
+        "name": "Stunning Strike",
+        "cost": 1,
+        "descriptionHash": "1f3bc2144b09dd"
+      }
+    },
+    {
+      "key": "strike-save|stunning-strike-1f897e",
+      "name": "Stunning Strike",
+      "descriptionHash": "1f897e71e0ec6c",
+      "family": "strike",
+      "requiresEarlierHit": true,
+      "save": {
+        "type": "fortitude",
+        "dc": 41,
+        "traits": []
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": []
+        },
+        "success": {
+          "none": true,
+          "conditions": []
+        },
+        "failure": {
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 1
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 2
+            }
+          ]
+        }
+      },
+      "reviewer": "#2379 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-strike-save-slice.json): as the tabellia's, Fortitude DC 41 (its own text). Carried by: Ulressia The Blessed.",
+      "fixture": {
+        "name": "Stunning Strike",
+        "cost": 1,
+        "descriptionHash": "1f897e71e0ec6c"
+      }
+    },
+    {
+      "key": "strike-save|frightful-strike-1beb07",
+      "name": "Frightful Strike",
+      "descriptionHash": "1beb07f569a2f1",
+      "family": "trigger",
+      "limb": "barb",
+      "trigger": "ownStrikeHit",
+      "save": {
+        "type": "will",
+        "dc": 27,
+        "traits": []
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "immuneSeconds": 86400
+        },
+        "success": {
+          "none": true,
+          "conditions": [],
+          "immuneSeconds": 86400
+        },
+        "failure": {
+          "conditions": [
+            {
+              "slug": "frightened",
+              "value": 2
+            }
+          ],
+          "immuneSeconds": 86400
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "frightened",
+              "value": 3
+            }
+          ],
+          "immuneSeconds": 86400
+        }
+      },
+      "reviewer": "#2379 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-strike-save-slice.json): free action on a barb Strike hit; a Will save or Frightened 2 (Frightened 3 on a critical failure); the creature is temporarily immune for 24 hours whatever the result. Carried by: Hamatula.",
+      "fixture": {
+        "name": "Frightful Strike",
+        "cost": 0,
+        "descriptionHash": "1beb07f569a2f1"
+      }
+    },
+    {
+      "key": "strike-save|exquisite-pain-0d64d0",
+      "name": "Exquisite Pain",
+      "descriptionHash": "0d64d0aa03b62d",
+      "family": "trigger",
+      "trigger": "ownStrikeHit",
+      "save": {
+        "type": "fortitude",
+        "dc": 40,
+        "traits": []
+      },
+      "degrees": {
+        "criticalSuccess": {
+          "none": true,
+          "conditions": [],
+          "immuneSeconds": 86400
+        },
+        "success": {
+          "none": true,
+          "conditions": []
+        },
+        "failure": {
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 2
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 4
+            }
+          ]
+        }
+      },
+      "reviewer": "#2379 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-strike-save-slice.json): each melee Strike hit; a Fortitude save or Stunned 2 (Stunned 4 on a critical failure); a creature that critically succeeds is immune for 24 hours. Carried by: Eremite.",
+      "fixture": {
+        "name": "Exquisite Pain",
+        "cost": 1,
+        "descriptionHash": "0d64d0aa03b62d"
+      }
+    }
+  ]
+}
