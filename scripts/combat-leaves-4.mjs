@@ -55,6 +55,7 @@ import { applyHazardBuff, buffableHazardsInEmanation, opposingCanReach } from ".
 import { claimItems, collectFlaggedItems, readReachFeet } from "./stolen-items.mjs";
 import { endProseToggles, endForms, onFormEffectDeleted, onFormConditionCreated } from "./npc-prose-execute.mjs";
 import { startRage, frenzyEntryFor, endRage, checkRageEnds as checkRageEndsWith, onRageEffectDeleted, endRages } from "./npc-rage-execute.mjs";
+import { applyFatiguedAfter } from "./timed-fatigued.mjs"; // #2703
 import { candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
 import { extinguish as extinguishFireSource, fireControllerOf, fireSourcesInEmanation, fireSourcesInSquare, fireSquaresNear, fireSourcesOnScene, setFireController } from "./fire-sources.mjs";
 import { liveMinionsOf, summonRecordOf, resolveSummonChoice, summonSpellCreatures } from "./npc-summon.mjs";
@@ -4265,7 +4266,7 @@ export function rageDeps(combat = null) {
     setTempHp: (actor, value) => actor.update({ "system.attributes.hp.temp": value }),
     now: () => globalThis.game?.time?.worldTime,
     announce: (content) => ChatMessage.create({ content: foundry.utils.escapeHTML?.(content) ?? content }),
-    applyFatigued: (actor) => actor.increaseCondition("fatigued"),
+    applyFatigued: applyFatiguedAfter, // #2703: the entry's own Fatigued duration (null = none stated: indefinite)
     // The cooldown runs on the combat flag the other recharges use, keyed by the rage item's slug.
     startCooldown: async (actor, record, entry) => {
       const fight = combat ?? timedCombatOf(actor);

@@ -139,6 +139,7 @@
       ],
       "durationSeconds": 60,
       "fatiguedAfter": true,
+      "fatiguedSeconds": null,
       "cooldown": "10",
       "reviewer": "Text read against the real pf2e item (Drunken Brawler). temp HP 4 is from the text (the item's rules carry none); ends fatigued, loses the rage's temp HP, 1 minute before raging again."
     },
@@ -371,6 +372,7 @@
       ],
       "durationSeconds": 60,
       "fatiguedAfter": true,
+      "fatiguedSeconds": null,
       "cooldown": null,
       "reviewer": "Text read against the real pf2e item (Armag Twice-Born). a free action; the extra Attack of Opportunity reaction is not modeled (an owner flag); fatigued afterwards."
     },
@@ -929,6 +931,7 @@
       ],
       "noVoluntaryStop": true,
       "fatiguedAfter": true,
+      "fatiguedSeconds": null,
       "trigger": {
         "kind": "ownDamageDealt",
         "damageType": "bleed",
@@ -986,6 +989,7 @@
       ],
       "noVoluntaryStop": true,
       "fatiguedAfter": true,
+      "fatiguedSeconds": null,
       "trigger": {
         "kind": "ownDamageDealt",
         "damageType": "bleed",
@@ -1043,6 +1047,7 @@
       ],
       "noVoluntaryStop": true,
       "fatiguedAfter": true,
+      "fatiguedSeconds": null,
       "trigger": {
         "kind": "ownDamageDealt",
         "damageType": "bleed",
@@ -1131,6 +1136,7 @@
       ],
       "noVoluntaryStop": true,
       "fatiguedAfter": true,
+      "fatiguedSeconds": null,
       "trigger": {
         "kind": "ownDamageDealt",
         "requiresRollOption": "consume-poison"
@@ -1175,6 +1181,7 @@
       ],
       "durationSeconds": 60,
       "fatiguedAfter": true,
+      "fatiguedSeconds": 60,
       "cooldown": null,
       "reviewer": "Text read against the real pf2e item (Beast Eidolon). Requires a creature taking bleed damage within the eidolon's own scent range; 10 temporary HP, +4 status damage to its unarmed attacks (Horn and Hoof), Off-Guard, can't end it or start another, 1 minute (no end for lacking an enemy), then Fatigued. The text has no Fatigued restriction on starting it; the linked compendium Effect applies the +4 to all damage, this entry follows the text (unarmed only)."
     }

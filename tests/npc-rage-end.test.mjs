@@ -89,6 +89,7 @@ describe('what an exit does', () => {
     await checkRageEnds(combat, combatant);
     expect(actor.increaseCondition).toHaveBeenCalledWith('fatigued');
     expect(actor.conditions.map((c) => c.slug)).toContain('fatigued');
+    expect(actor.effects).toHaveLength(0); // #2703: the text states no duration, so no timed effect (the Fatigued stays until removed)
     expect(rechargeAt(combat, combatant, 'drunken-rage')).toBe(combat.round + 10);
   });
   it("Tempest Rage's cooldown is its rolled 1d10 minutes", async () => {
@@ -188,10 +189,12 @@ describe('Scent of Blood: how the frenzy ends (#2260)', () => {
     expect(actor.increaseCondition).not.toHaveBeenCalled();
     state.worldTime += 1;
     expect(await checkRageEnds(combat, combatant)).toMatchObject({ entryKey: 'scent-of-blood|beast-eidolon' });
-    expect(actor.effects).toHaveLength(0);
+    expect(actor.effects).toHaveLength(1); // #2703: the rage marker is gone; what remains is the timed Fatigued
+    expect(actor.effects[0].system.duration).toMatchObject({ value: 1, unit: 'minutes' });
+    expect(actor.effects[0].system.rules).toMatchObject([{ key: 'GrantItem', inMemoryOnly: true }]);
     expect(actor.system.attributes.hp.temp).toBe(0);
     expect(flags[MODULE].rage).toBeUndefined();
-    expect(actor.increaseCondition).toHaveBeenCalledWith('fatigued');
+    expect(actor.increaseCondition).not.toHaveBeenCalled();
     expect(rechargeAt(combat, combatant, 'scent-of-blood')).toBeNull();
     expect(lines()).toEqual([expect.stringMatching(/stops raging/)]);
   });
@@ -199,12 +202,12 @@ describe('Scent of Blood: how the frenzy ends (#2260)', () => {
     const a = await begin();
     a.actor.conditions.push({ slug: 'unconscious' });
     await checkRageEnds(a.combat, a.combatant);
-    expect(a.actor.effects).toHaveLength(0);
+    expect(a.actor.effects).toHaveLength(1); // #2703: only the timed Fatigued is left
     expect(a.actor.system.attributes.hp.temp).toBe(0);
-    expect(a.actor.increaseCondition).toHaveBeenCalledWith('fatigued');
+    expect(a.actor.increaseCondition).not.toHaveBeenCalled();
     const b = await begin();
     await endRageOnDefeat(b.actor);
-    expect(b.actor.effects).toHaveLength(0);
+    expect(b.actor.effects).toHaveLength(1);
     const c = await begin();
     await endRagesAtCombatEnd(c.combat);
     expect(c.actor.effects).toHaveLength(0);

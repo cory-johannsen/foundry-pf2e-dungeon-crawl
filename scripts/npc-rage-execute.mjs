@@ -175,7 +175,7 @@ export async function endRage(actor, deps, { reason = "duration" } = {}) {
   if (reason !== "combatEnd") {
     if (entry?.fatiguedAfter) {
       try {
-        await deps.applyFatigued(actor);
+        await deps.applyFatigued(actor, { durationSeconds: entry.fatiguedSeconds ?? null }); // #2703: the text's own duration, null = none stated
       } catch (err) {
         warn("applying Fatigued", err);
       }

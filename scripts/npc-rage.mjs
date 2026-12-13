@@ -110,6 +110,9 @@ function entryProblems(e) {
   else if (!e.endsWhen.includes("duration")) p.push("endsWhen must include duration");
   if (!posInt(e.durationSeconds)) p.push("durationSeconds must be a positive integer");
   if (typeof e.fatiguedAfter !== "boolean") p.push("fatiguedAfter must be a boolean");
+  // #2703: how long the Fatigued lasts, from the text; null = the text states no duration (it stays until removed).
+  if (e.fatiguedAfter === true && !(e.fatiguedSeconds === null || posInt(e.fatiguedSeconds))) p.push("fatiguedSeconds must be null (no stated duration) or a positive integer when fatiguedAfter is true");
+  else if (e.fatiguedAfter !== true && e.fatiguedSeconds !== undefined) p.push("fatiguedSeconds needs fatiguedAfter: true");
   if (!(e.cooldown === null || COOLDOWN_RE.test(String(e.cooldown)))) p.push("cooldown must be null, a round count or <dice>*<n>");
   if (typeof e.reviewer !== "string" || e.reviewer.length < 10) p.push("reviewer note required");
   // #1669: a triggered frenzy is offered only through the reaction framework (never as a self action), on `trigger`.

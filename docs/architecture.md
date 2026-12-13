@@ -171,6 +171,7 @@ Away cell scoring, plus the idempotent transition and the `preUpdateActor`/
 `updateActor` damage detector that `dungeon-combat.mjs` wires (via `module.mjs`'s
 hooks, ahead of the defeat work) and that emits the `chariotDestroyed` trigger
 for the self-subject Scuttle Away row.
+#2703 adds `timed-fatigued.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; it imports `condition-uuid.mjs` and `save-outcome-effects.mjs`'s `timedEffectDuration`, and only `combat-leaves-4.mjs` imports it): `applyFatiguedAfter` is the Fatigued a rage leaves behind. A rage entry's `fatiguedSeconds` (null when the feat text states no duration, the case for every rage but Scent of Blood) keeps the old indefinite `increaseCondition`; a stated one creates a pf2e effect whose duration is that long and whose single rule is an in-memory `GrantItem` of Fatigued, so the condition ends with the effect on world time. `rageDeps`'s `applyFatigued` is that function (one line in `combat-leaves-4.mjs`) and `endRage` in `npc-rage-execute.mjs` passes the entry's duration.
 #2288 adds `gunslinger-ally-reactions.mjs` (never imports `dungeon-combat.mjs`, #2388; the core hands it `rollAndApplyStrikeAtVariant` once through `installAllyReactions`; it imports `npc-reactions.mjs`, `firearm-state.mjs`, `cover-calc.mjs`, `stealth-detection.mjs` and the leaves `combat-primitives.mjs`, `combat-leaves.mjs`, `combat-leaves-2.mjs` and `combat-leaves-3.mjs`, none of which import it), the Gunslinger's Instant Return, Fake Out and Redirecting Shot. The module's Strike functions call two seams in it, one line each in `rollAndApplyStrike` and `rollAndApplyStrikeAtVariant`: `preAttackAssist` before the attack roll (Fake Out rolls to Aid and returns a circumstance modifier for `variant.roll`) and `applyAllyAssistReactions` after `applyOtherTriggeredReactions` (Instant Return loads the foe's round and Strikes back; Redirecting Shot discharges the weapon and re-resolves the ally's miss with the Gunslinger's d20). `recordFakeOutDamage` runs from `finishDamageBy` for Fake Out's damage memory. `npc-reactions.mjs` gains three pinned rows (`instant-return`, `fake-out`, `redirecting-shot`) and the triggers `targetedByAttackMiss`, `allyAttackIncoming` and `allyMissedRanged`.
 
 #2277 adds `ostentatious-reload.mjs` and `dropped-weapon.mjs` (neither imports `dungeon-combat.mjs` or the combat leaves, #2388; the core hands `ostentatious-reload.mjs` its collaborator in the frozen `OSTENTATIOUS_RELOAD_CORE`), the Gunslinger's Ostentatious Reload and the loot token a dropped firearm becomes. `ostentatious-reload.mjs` imports `firearm-state.mjs` (`ostentatiousPair`, the weapon readers), `combat-primitives.mjs` (`rollSkillAgainstDc`, `reloadsWithOneInteract`), `skill-challenge-mechanics.mjs` (`easyDcForLevel`) and `dropped-weapon.mjs`; `ostentatiousOffer` and `ostentatiousSummary` serve the offer (called from `combat-leaves-4.mjs`'s Gunslinger vocabulary, one target-less entry carrying both weapons) and `executeOstentatiousReload` rolls Performance against the easy DC, reloads through the core's `reloadOneInteract` and drops through `dropWeaponsAt` (dispatched from `executeGunslingerFeat` before the target is read, since the feat has none). `dropped-weapon.mjs` imports `firearm-state.mjs`, `module-actor-folder.mjs` and `scene-level.mjs`: `dropPlan` picks the reloads and drops per degree, `buildDroppedWeaponActorData` and `droppedTokenSource` build the loot actor and token (the weapon's own image; the pattern of `room-feature-tokens.mjs`), `dropWeaponsAt` creates the actor and token, moves the weapon and round onto it and rolls back on a failure, and the pick-up half (`pickUpEntries`, `executePickUpDroppedWeapon`) is `agent-candidates.mjs`'s `droppedWeaponEntries` / `pickUpDroppedWeapon` feat kind, wired from `dungeon-combat.mjs`. `corpse-cleanup.mjs` imports `isDroppedWeaponToken` so an emptied dropped-weapon token is removed like an emptied corpse; the run-end `sweepLooseNpcActors` removes a never-recovered one.
@@ -1533,6 +1534,7 @@ graph LR
     scripts_terrain_region_behavior_mjs["terrain-region-behavior.mjs"]
     scripts_terrain_mjs["terrain.mjs"]
     scripts_text_hash_mjs["text-hash.mjs"]
+    scripts_timed_fatigued_mjs["timed-fatigued.mjs"]
     scripts_toss_move_mjs["toss-move.mjs"]
     scripts_triangle_shot_logic_mjs["triangle-shot-logic.mjs"]
     scripts_triangle_shot_mjs["triangle-shot.mjs"]
@@ -1938,6 +1940,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_stolen_items_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_prose_execute_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_rage_execute_mjs
+  scripts_combat_leaves_4_mjs --> scripts_timed_fatigued_mjs
   scripts_combat_leaves_4_mjs --> scripts_aura_source_mjs
   scripts_combat_leaves_4_mjs --> scripts_fire_sources_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_summon_mjs
@@ -3077,6 +3080,8 @@ graph LR
   scripts_targeted_feat_actions_mjs --> scripts_marked_toggle_effects_mjs
   scripts_terrain_region_behavior_mjs --> scripts_terrain_mjs
   scripts_time_of_day_chip_mjs --> scripts_time_of_day_mjs
+  scripts_timed_fatigued_mjs --> scripts_condition_uuid_mjs
+  scripts_timed_fatigued_mjs --> scripts_save_outcome_effects_mjs
   scripts_trait_picker_mjs --> scripts_agent_seat_mjs
   scripts_trap_combat_mjs --> scripts_trap_mechanics_mjs
   scripts_trap_combat_mjs --> scripts_stealth_detection_mjs
