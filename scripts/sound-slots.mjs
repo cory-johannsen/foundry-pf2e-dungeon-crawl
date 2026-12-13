@@ -23,7 +23,7 @@ const ALLOWED_PREFIXES = [
   "modules/gAudioBundle-4/",
   `${SOUND_DIR}/`,
 ];
-const AUDIO_EXT = /\.(ogg|mp3|wav|flac|webm|m4a)$/i;
+export const AUDIO_EXT = /\.(ogg|mp3|wav|flac|webm|m4a)$/i;
 
 function hasSafeShape(p) {
   return (

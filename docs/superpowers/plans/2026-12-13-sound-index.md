@@ -62,11 +62,11 @@ Type branches: encoded vs decoded paths; setting `{}` vs populated vs malformed;
 **Interfaces:**
 - Produces: `normalizeTags(list) => string[]`; `tagWarnings(tags, slotKeys) => string[]`; `renderIndex({ packs: { id: { folder: [file names] } }, tags, overrides, missing }) => string`; `parseIndex(markdown) => { tags: packs-shape, problems: [{ line, text }] }`; `mergeTags(jsonTags, markdownTags) => tags` (markdown wins per file it lists); `splitMissing(tags, onDiskPaths) => { present, missing }`; `scanPack(listing) ` is left to the CLI.
 
-- [ ] **Step 1: Write the failing tests** with made-up names under `modules/fake-pack`: render groups by module then folder and lists tags; `parseIndex(renderIndex(x))` round-trips tags; an edited bullet's tags replace the JSON's; an unparsable bullet gives `problems` with its 1-based line and appears under "Unparsed lines" on the next render; a tagged file absent from disk is under "## Missing" with tags and returns to its folder when present; `tagWarnings(["doorOpne"], keys)` warns with "did you mean doorOpen" and `hit` does not warn; duplicates and padding are normalized; override marks render as `override: <slot>`; every fixture path starts with `modules/fake-pack/` or `fake-pack`.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/sound-index-lib.test.mjs` FAIL.
-- [ ] **Step 3: Implement.** Pure functions, no fs; Levenshtein distance helper local to the file.
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2474): sound index library`.
+- [x] **Step 1: Write the failing tests** with made-up names under `modules/fake-pack`: render groups by module then folder and lists tags; `parseIndex(renderIndex(x))` round-trips tags; an edited bullet's tags replace the JSON's; an unparsable bullet gives `problems` with its 1-based line and appears under "Unparsed lines" on the next render; a tagged file absent from disk is under "## Missing" with tags and returns to its folder when present; `tagWarnings(["doorOpne"], keys)` warns with "did you mean doorOpen" and `hit` does not warn; duplicates and padding are normalized; override marks render as `override: <slot>`; every fixture path starts with `modules/fake-pack/` or `fake-pack`.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/sound-index-lib.test.mjs` FAIL.
+- [x] **Step 3: Implement.** Pure functions, no fs; Levenshtein distance helper local to the file.
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2474): sound index library`.
 
 ---
 
