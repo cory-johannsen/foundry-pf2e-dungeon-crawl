@@ -6,7 +6,7 @@
  * globals; the Foundry I/O lives in flurry-of-blows.mjs.
  */
 import {
-  resolveTargetToken, mapVariantIndex, logHasMessage,
+  mapVariantIndex, logHasMessage,
 } from "./defensive-advance-logic.mjs";
 
 export const FLURRY_SLUG = "flurry-of-blows";
@@ -24,20 +24,49 @@ export function isFlurryMessage(message) {
 }
 
 /**
- * Exactly one targeted token that is hostile, in the combat, not defeated and
- * not the acting token; otherwise the reason it isn't.
+ * #1720: the targeted tokens a Flurry Strike may aim at: hostile to the Monk
+ * (`isHostile(combatant)`), in the combat, not defeated, not the Monk's own
+ * token. Other targeted tokens are ignored. `targets` is the user's
+ * UserTargets (a Set of Token objects) or an Array; set order is kept.
+ * Returns `[{ token, combatant }]`.
  */
-export function validateFlurryTarget({ targets, actorTokenId, combat, hostile }) {
-  const resolved = resolveTargetToken(targets);
-  if (!resolved.ok) return { ok: false, reason: resolved.reason === "many" ? "multiple" : "none" };
-  const token = resolved.token;
-  const tokenId = token.document?.id ?? token.id;
-  if (tokenId === actorTokenId) return { ok: false, reason: "self" };
-  const target = combat?.combatants?.find?.((c) => c.tokenId === tokenId);
-  if (!target) return { ok: false, reason: "notInCombat" };
-  if (target.isDefeated) return { ok: false, reason: "defeated" };
-  if (!hostile) return { ok: false, reason: "notHostile" };
-  return { ok: true, token, combatant: target };
+export function eligibleFlurryTargets({ targets, actorTokenId, combat, isHostile }) {
+  const out = [];
+  for (const token of [...(targets ?? [])]) {
+    const tokenId = token?.document?.id ?? token?.id;
+    if (!tokenId || tokenId === actorTokenId) continue;
+    const combatant = combat?.combatants?.find?.((c) => c.tokenId === tokenId);
+    if (!combatant || combatant.isDefeated || !isHostile?.(combatant)) continue;
+    out.push({ token, combatant });
+  }
+  return out;
+}
+
+/**
+ * #1720: the two nearest eligible targets, nearest first (ties keep set
+ * order); with one entry both Strikes default to it.
+ */
+export function defaultFlurryPicks(eligible, distanceOf) {
+  const sorted = (eligible ?? [])
+    .map((entry, i) => ({ entry, i, d: Number(distanceOf(entry)) }))
+    .sort((a, b) => a.d - b.d || a.i - b.i)
+    .map((x) => x.entry);
+  return { first: sorted[0] ?? null, second: sorted[1] ?? sorted[0] ?? null };
+}
+
+/**
+ * #1720: groups the Strikes' hits by creature, in Strike order (the first
+ * Strike's creature first). `strikes` is `[{ combatantId, hit | null }]`;
+ * a miss (null hit) contributes nothing.
+ */
+export function groupHitsByTarget(strikes) {
+  const groups = new Map();
+  for (const { combatantId, hit } of strikes ?? []) {
+    if (!hit) continue;
+    if (!groups.has(combatantId)) groups.set(combatantId, { combatantId, hits: [] });
+    groups.get(combatantId).hits.push(hit);
+  }
+  return [...groups.values()];
 }
 
 /** An unarmed (category "unarmed") melee weapon Strike. */

@@ -34,7 +34,7 @@ import { degreeToOutcome, TRACKER_NAMESPACE } from "./defensive-advance-logic.mj
 import { defaultDeps as defensiveAdvanceDeps, waitForTrackerLog } from "./defensive-advance.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 import {
-  isFlurryMessage, validateFlurryTarget, pickUnarmedStrike, flurryVariants, flourishAlreadyUsed,
+  isFlurryMessage, eligibleFlurryTargets, defaultFlurryPicks, groupHitsByTarget, pickUnarmedStrike, flurryVariants, flourishAlreadyUsed,
   logHasMessage, isUnarmedMeleeStrike, buildCombinedDamageRoll, wouldDefeatTarget,
 } from "./flurry-of-blows-logic.mjs";
 
@@ -44,10 +44,7 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 const LANG = "PF2EDC.Dungeon.Combat.Flurry";
 const TAG = `${MODULE_ID} | #1718:`;
 
-const REASON_KEY = {
-  none: "NoTarget", multiple: "MultipleTargets", self: "NotHostile",
-  notHostile: "NotHostile", notInCombat: "NotHostile", defeated: "NotHostile",
-};
+const escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 function isFlourishMessage(id) {
   const m = globalThis.game?.messages?.get?.(id);
@@ -74,9 +71,10 @@ export async function postFlurryDamage({ strike, mover, target, hits }) {
   const tokenDoc = mover.token;
   const targetRef = target.actor && target.token ? { actor: target.actor.uuid, token: target.token.uuid } : null;
   const title = g.game.i18n.localize(`${LANG}.DamageTitle`);
+  const targetName = escapeHtml(target.name ?? target.token?.name ?? "");
   await roll.toMessage({
     speaker: g.ChatMessage.getSpeaker({ actor: mover.actor, token: tokenDoc }),
-    flavor: `<h4 class="action"><strong>${title}</strong></h4>`,
+    flavor: `<h4 class="action"><strong>${title}</strong>${targetName ? `: ${targetName}` : ""}</h4>`,
     flags: {
       pf2e: {
         context: {
@@ -97,6 +95,55 @@ export async function postFlurryDamage({ strike, mover, target, hits }) {
   }, { create: true });
 }
 
+
+/**
+ * #1720: asks the player which creature gets the first and which the second
+ * Strike. `eligible` is `[{ token, combatant }]`, `defaults` `{ first, second }`.
+ * Resolves `{ first, second }` (entries of `eligible`), or null when the
+ * dialog is cancelled or closed. Never rejects.
+ */
+export async function pickFlurryTargets(eligible, defaults) {
+  const g = globalThis;
+  try {
+    const loc = (k) => g.game.i18n.localize(`${LANG}.${k}`);
+    const select = (name, picked) =>
+      `<div class="form-group"><label>${escapeHtml(loc(name === "first" ? "PickFirst" : "PickSecond"))}</label><select name="${name}">` +
+      eligible.map((e) => `<option value="${escapeHtml(e.combatant.id)}"${e.combatant.id === picked?.combatant?.id ? " selected" : ""}>${escapeHtml(e.combatant.name ?? e.token?.name)}</option>`).join("") +
+      "</select></div>";
+    const result = await g.foundry.applications.api.DialogV2.prompt({
+      window: { title: loc("PickerTitle") },
+      content: select("first", defaults.first) + select("second", defaults.second),
+      ok: {
+        label: loc("PickerOk"),
+        callback: (_event, button) => {
+          const byId = (id) => eligible.find((e) => e.combatant.id === id) ?? null;
+          const first = byId(button.form.elements.first.value);
+          const second = byId(button.form.elements.second.value);
+          return first && second ? { first, second } : null;
+        },
+      },
+      rejectClose: false,
+    });
+    return result?.first && result?.second ? result : null;
+  } catch {
+    return null;
+  }
+}
+
+/** #1720: one chat line naming both creatures when the Strikes go to different ones. */
+async function announceFlurryTargets({ mover, first, second }) {
+  const g = globalThis;
+  try {
+    const text = g.game.i18n.format(`${LANG}.Targets`, { first: escapeHtml(first.name), second: escapeHtml(second.name) });
+    await g.ChatMessage.create({
+      speaker: g.ChatMessage.getSpeaker({ actor: mover.actor, token: mover.token }),
+      content: `<p>${text}</p>`,
+    });
+  } catch (err) {
+    g.console?.warn?.(`${TAG} could not post the Flurry targets line:`, err?.message ?? err);
+  }
+}
+
 export function defaultDeps() {
   return {
     ...defensiveAdvanceDeps(),
@@ -105,6 +152,8 @@ export function defaultDeps() {
     postDamage: postFlurryDamage,
     wouldDefeat: wouldDefeatTarget,
     isFlourish: isFlourishMessage,
+    pickTargets: pickFlurryTargets,
+    announceTargets: announceFlurryTargets,
   };
 }
 
@@ -139,39 +188,46 @@ export async function onFlurryCard(message, deps = {}) {
       return debug("a flourish was already used this turn");
     }
 
-    const checked = validateFlurryTarget({
-      targets: d.game.user?.targets, actorTokenId: mover.tokenId, combat, hostile: true,
-    });
-    if (!checked.ok) {
-      d.notify(`${LANG}.${REASON_KEY[checked.reason] ?? "NotHostile"}`);
-      return debug(`target rejected (${checked.reason})`);
-    }
-    const target = checked.combatant;
-    if (!d.areHostile(combat, mover, target)) {
-      d.notify(`${LANG}.NotHostile`);
-      return debug("target is not hostile");
-    }
-
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-    const distance = d.chebyshevSquares(mover.token, target.token, gridSize);
-    const strike = pickUnarmedStrike(mover.actor?.system?.actions, distance, {
+    const distanceOf = (entry) => d.chebyshevSquares(mover.token, entry.combatant.token, gridSize);
+    const eligible = eligibleFlurryTargets({
+      targets: d.game.user?.targets, actorTokenId: mover.tokenId, combat,
+      isHostile: (c) => d.areHostile(combat, mover, c),
+    });
+    if (!eligible.length) {
+      d.notify(`${LANG}.NoTarget`);
+      return debug("no eligible target");
+    }
+    let picks = defaultFlurryPicks(eligible, distanceOf);
+    if (eligible.length > 1) {
+      picks = await d.pickTargets(eligible, picks);
+      if (!picks) {
+        d.notify(`${LANG}.Cancelled`);
+        return debug("target picker cancelled");
+      }
+    }
+    // #1720: each Strike is the best unarmed melee Strike in reach of its own target.
+    const strikeFor = (entry) => pickUnarmedStrike(mover.actor?.system?.actions, distanceOf(entry), {
       reachOf: (a) => d.actionReachSquares(a, gridDistanceFt),
       isUnarmedMelee: isUnarmedMeleeStrike,
     });
-    if (!strike) {
+    const firstStrike = strikeFor(picks.first);
+    const secondStrike = strikeFor(picks.second);
+    if (!firstStrike || !secondStrike) {
       d.notify(`${LANG}.NoStrike`);
       return debug("no ready unarmed melee Strike in reach");
     }
+    const sameCreature = picks.first.combatant.id === picks.second.combatant.id;
+    if (!sameCreature) await d.announceTargets({ mover, first: picks.first.combatant, second: picks.second.combatant });
 
     const log = trackerLogOf(mover);
     const [first, second] = Array.isArray(log) ? flurryVariants(log) : [0, 1];
-    const pickVariant = (i) => strike.variants[Math.min(i, strike.variants.length - 1)];
-    const targetRef = { document: target.token };
 
     await d.withDialogsSuppressed(d.game, async () => {
-      const hits = [];
-      const strikeOnce = async (variantIndex) => {
+      const strikeOnce = async (variantIndex, strike, entry) => {
+        const targetRef = { document: entry.combatant.token };
+        const pickVariant = (i) => strike.variants[Math.min(i, strike.variants.length - 1)];
         const roll = await pickVariant(variantIndex).roll({ target: targetRef, createMessage: true, skipDialog: true });
         const outcome = degreeToOutcome(roll?.degreeOfSuccess ?? roll?.options?.degreeOfSuccess);
         if (!outcome) return null;
@@ -179,19 +235,26 @@ export async function onFlurryCard(message, deps = {}) {
         return damage ? { roll: damage, outcome } : null;
       };
 
-      const one = await strikeOnce(first);
-      if (one) hits.push(one);
-      if (one && d.wouldDefeat(target.actor, one.roll)) {
+      const results = [];
+      const one = await strikeOnce(first, firstStrike, picks.first);
+      results.push({ combatantId: picks.first.combatant.id, hit: one });
+      // The second Strike is skipped only when it would go to the same creature the first alone defeats.
+      if (sameCreature && one && d.wouldDefeat(picks.first.combatant.actor, one.roll)) {
         d.log?.debug?.(`${TAG} first Strike alone defeats the target; skipping the second`);
       } else {
-        const two = await strikeOnce(second);
-        if (two) hits.push(two);
+        const two = await strikeOnce(second, secondStrike, picks.second);
+        results.push({ combatantId: picks.second.combatant.id, hit: two });
       }
-      if (hits.length) {
+      const groups = groupHitsByTarget(results);
+      for (const group of groups) {
+        const entry = group.combatantId === picks.first.combatant.id ? picks.first : picks.second;
+        const strike = entry === picks.first ? firstStrike : secondStrike;
+        const target = entry.combatant;
         const hpBefore = totalHitPoints(target.actor);
-        await d.postDamage({ strike, mover, target, hits });
-        // #1751: Stunning Blows. Its own failures never reach the Flurry.
-        await runStunningBlows({ combat, mover, target, outcomes: hits.map((h) => h.outcome), hpBefore, cardId: message.id }, d);
+        await d.postDamage({ strike, mover, target, hits: group.hits });
+        // #1751: Stunning Blows. Once per creature hit, with its own outcomes
+        // and applied damage; its own failures never reach the Flurry or the other creature.
+        await runStunningBlows({ combat, mover, target, outcomes: group.hits.map((h) => h.outcome), hpBefore, cardId: message.id }, d);
       }
     });
   } catch (err) {
@@ -268,8 +331,9 @@ export async function handleStunningBlowsRelay(msg, senderId, deps = {}) {
     if (!(combat.started ?? combat.round > 0) || combat.combatant?.id !== monk.id) return false;
     if (!monk.actor?.testUserPermission?.(user, "OWNER") || monk.getFlag?.(MODULE_ID, "agentControlled")) return false;
     if (target.isDefeated || !d.areHostile(combat, monk, target)) return false;
-    if (handledCards.has(msg.cardId)) return false;
-    handledCards.add(msg.cardId);
+    const handledKey = `${msg.cardId}:${msg.targetId}`; // #1720: one relay per creature of a card
+    if (handledCards.has(handledKey)) return false;
+    handledCards.add(handledKey);
     const r = await (d.resolveStunning ?? resolveStunningBlows)({
       combat, monk, target, outcomes, appliedDamage: Number(msg.appliedDamage) || 0,
     });
