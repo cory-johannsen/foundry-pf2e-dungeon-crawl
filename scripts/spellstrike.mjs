@@ -86,6 +86,23 @@ export function spellMaxTargets(spell, rank) {
 }
 
 /**
+ * #2241: Whirlwind Spell's choice of which foes the spell affects when the Strikes hit more than it can target: the
+ * highest creature level first, then the lowest current HP fraction, then id (deterministic, no model call: executeSpellstrike
+ * runs for agent-driven turns only). `hitFoes` are combatants; no more than `max` returns them all, in the order given.
+ */
+export function chooseWhirlwindTargets(hitFoes, max) {
+  if (hitFoes.length <= max) return [...hitFoes];
+  const level = (c) => Number(c.actor?.system?.details?.level?.value ?? c.actor?.level ?? 0);
+  const fraction = (c) => {
+    const hp = c.actor?.system?.attributes?.hp;
+    return hp?.max > 0 ? hp.value / hp.max : 1;
+  };
+  return [...hitFoes]
+    .sort((x, y) => level(y) - level(x) || fraction(x) - fraction(y) || String(x.id).localeCompare(String(y.id)))
+    .slice(0, max);
+}
+
+/**
  * A conflux spell: a magus's own focus spell (the compendium marks them with
  * the `focus` and `magus` traits; there is no `conflux` trait). Another class's
  * focus spell, or a cantrip, is not.
