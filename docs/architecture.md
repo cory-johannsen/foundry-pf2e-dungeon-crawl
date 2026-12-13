@@ -935,6 +935,8 @@ current user's role and the last-used format is a hidden client setting.
 
 #2120 adds `sound-slots.mjs` (pure, zero imports; imported by `dungeon-sound.mjs`, `ui/sound-preview-app.mjs` and `dungeon-combat.mjs`): the slot table (the 14 strike, door and death slots, `spellHit`/`spellMiss`, per-damage-type spell slots and `heal`), the default pools (today's bundled sounds), the candidate folder shortlist (names only; no pack audio is in the repo), override validation (allowed module-path prefixes and audio extensions only, no `..`) and the async slot resolver with its definite-answers-only existence cache. `dungeon-sound.mjs` routes every `play*Sound` through it, reading the GM-only `soundOverrides` world setting; the preview window audits shortlisted folders (browsed by name) and builds override pools. The installed PSFX and Game Audio Bundle packs are only recommended in `module.json`, never required.
 
+#2234 adds the `trapTrigger` slot (bundled `door-lock.ogg` fallback, five Game Audio Bundle folders) and `playTrapTriggerSound` in `dungeon-sound.mjs`, and one new import edge: `trap-combat.mjs` imports `dungeon-sound.mjs`. `handleTrapTokenMove` and the critical-failure branch of `attemptTrapDisableForScene` request the sound through the injectable dep `playTrapSound`, right after the `trapTriggered` flag is set and before the announcement and the damage (a disabled or already-triggered trap is silent).
+
 #1932 adds `npc-suspended-effects.mjs`: the first half is pure (which of a creature's items fall in Death
 Gasp's bleed, death, disease, Paralyzed, poison and sleep categories, the snapshot, and the paused-duration
 recreate source); the second half touches the actor (the `suspendedEffects` flag keyed by the Death Gasp effect's
@@ -2108,6 +2110,7 @@ graph LR
   scripts_trap_combat_mjs --> scripts_dungeon_runner_mjs
   scripts_trap_combat_mjs --> scripts_dungeon_permissions_mjs
   scripts_trap_combat_mjs --> scripts_placement_mjs
+  scripts_trap_combat_mjs --> scripts_dungeon_sound_mjs
   scripts_trap_combat_mjs --> scripts_strike_damage_mjs
   scripts_trap_combat_mjs --> scripts_pathfinding_mjs
   scripts_trap_mechanics_mjs --> scripts_prng_mjs

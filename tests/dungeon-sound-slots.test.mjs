@@ -209,3 +209,19 @@ describe("playReactionSound and reactionSoundSlot (#2236)", () => {
     expect(reactionSoundSlot({})).toBeUndefined();
   });
 });
+
+// #2234: the trap trigger sound.
+describe("playTrapTriggerSound (#2234)", () => {
+  it("plays the trapTrigger slot once, the bundled fallback by default", async () => {
+    const { playTrapTriggerSound } = await import("../scripts/dungeon-sound.mjs");
+    await playTrapTriggerSound();
+    expect(playSound).toHaveBeenCalledTimes(1);
+    expect(playSound.mock.calls[0][0]).toBe(`${OWN}/door-lock.ogg`);
+  });
+  it("a GM override plays the override", async () => {
+    const { playTrapTriggerSound } = await import("../scripts/dungeon-sound.mjs");
+    setOverrides({ trapTrigger: ["modules/gAudioBundle-3/src/Mechanism/a.ogg"] });
+    await playTrapTriggerSound();
+    expect(playSound.mock.calls[0][0]).toBe("modules/gAudioBundle-3/src/Mechanism/a.ogg");
+  });
+});

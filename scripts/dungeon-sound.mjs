@@ -20,10 +20,10 @@
  *     is the only automated spellcasting path that exists today, and it's
  *     offensive/save-based only -- there's no automated healing-cast code
  *     path yet for a sound to hook into.
- *   - Trap triggers have no sound. Traps resolve through a GM-narrated
- *     trap setpiece dialog (dungeon-deck.mjs), not a deterministic
- *     "triggered" event with a clean hook -- same reasoning as the two
- *     items above.
+ *   - Trap triggers (#2234) have their own slot, trapTrigger. Traps have been
+ *     automatic since #755/#839; the sound is requested from trap-combat.mjs at
+ *     both places a live trap fires (a party member stepping on it, a critically
+ *     failed disable attempt), right after the trapTriggered flag is set.
  */
 import { playSound } from "./audio.mjs";
 import {
@@ -345,6 +345,11 @@ export function playCreatureDeathSound() {
 /** #2235: the sound for a condition slot (`condition.<slug>`); an unassigned slot plays nothing. */
 export function playConditionSound(slotKey) {
   return playSlot(slotKey);
+}
+
+/** #2234: one sound per live trap firing (trap-combat.mjs calls it before the announcement and the damage). */
+export function playTrapTriggerSound() {
+  return playSlot("trapTrigger");
 }
 
 /** #2120: one healing sound per heal event, called only when healing landed. */

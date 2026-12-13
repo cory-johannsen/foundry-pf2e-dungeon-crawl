@@ -24,6 +24,7 @@ import { actorIdsWithExplorationActivity } from "./stealth-detection.mjs";
 import { applyTrapRoomState, getRunState } from "./dungeon-runner.mjs";
 import { userMayAttemptTrapDisable } from "./dungeon-permissions.mjs";
 import { footprint, isPositionChange } from "./placement.mjs";
+import { playTrapTriggerSound } from "./dungeon-sound.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 import { blockedEdgesFromWalls, hasLineOfSight, wallBlocksMovement } from "./pathfinding.mjs";
 
@@ -519,6 +520,16 @@ export async function markTrapSpent(hazardToken) {
   await hazardToken?.setFlag?.(MODULE_ID, "trapSpent", true);
 }
 
+/** #2234: request the trap trigger sound; a failing or throwing sound never stops the trap. */
+function soundTrapTrigger(play) {
+  try {
+    const r = play();
+    if (r && typeof r.catch === "function") r.catch((e) => console.warn(`${MODULE_ID} | #2234: trap sound failed`, e));
+  } catch (e) {
+    console.warn(`${MODULE_ID} | #2234: trap sound failed`, e);
+  }
+}
+
 /** Hazard actor ids with a trap check in flight (#753). Taken synchronously
  * before any await so two quick `updateToken` events can't both fire. */
 const trapChecksInFlight = new Set();
@@ -557,6 +568,7 @@ export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
   const trigger = deps.triggerTrap ?? triggerTrap;
   const detect = deps.rollTrapDetection ?? rollTrapDetection;
   const announce = deps.announce ?? announceTrap;
+  const playTrapSound = deps.playTrapSound ?? playTrapTriggerSound;
   const whisperGM = deps.whisperGM ?? whisperGMChat;
   const combatActive = deps.isCombatActive ?? moduleCombatActive;
 
@@ -610,6 +622,7 @@ export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
         const disabled = hazardActor.getFlag(MODULE_ID, "trapDisabled");
         await hazardActor.setFlag(MODULE_ID, "trapTriggered", true);
         if (!disabled) {
+          soundTrapTrigger(playTrapSound); // #2234: before the announcement and the damage
           await announce("PF2EDC.Dungeon.Trap.TriggeredChat", {
             name: tokenDoc.name ?? tokenDoc.actor.name,
             trap: hazardActor.name,
@@ -698,6 +711,7 @@ export async function attemptTrapDisableForScene(
   const roll = deps.rollTrapDisableAttempt ?? rollTrapDisableAttempt;
   const announce = deps.announce ?? announceTrap;
   const trigger = deps.triggerTrap ?? triggerTrap;
+  const playTrapSound = deps.playTrapSound ?? playTrapTriggerSound;
   const result = await roll(hazardActor, actor, skill);
   if (!result) return result;
 
@@ -708,6 +722,7 @@ export async function attemptTrapDisableForScene(
     trapChecksInFlight.add(hazardActor.id);
     try {
       await hazardActor.setFlag(MODULE_ID, "trapTriggered", true);
+      soundTrapTrigger(playTrapSound); // #2234: a critically failed disable fires the trap too
       await markTrapSpent(hazardToken);
       await announce("PF2EDC.Dungeon.Trap.TriggeredChat", {
         name: actor.name,
