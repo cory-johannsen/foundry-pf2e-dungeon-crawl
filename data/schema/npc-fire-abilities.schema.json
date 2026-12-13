@@ -7,7 +7,7 @@
   "properties": {
     "version": { "type": "integer", "minimum": 1 },
     "note": { "type": "string" },
-    "entries": { "type": "array", "items": { "oneOf": [{ "$ref": "#/definitions/foeAreaDamage" }, { "$ref": "#/definitions/moveThenUse" }, { "$ref": "#/definitions/reactionGate" }, { "$ref": "#/definitions/moveThenStrike" }] } }
+    "entries": { "type": "array", "items": { "oneOf": [{ "$ref": "#/definitions/foeAreaDamage" }, { "$ref": "#/definitions/moveThenUse" }, { "$ref": "#/definitions/reactionGate" }, { "$ref": "#/definitions/moveThenStrike" }, { "$ref": "#/definitions/multiStrike" }] } }
   },
   "definitions": {
     "hash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
@@ -35,6 +35,21 @@
         "persistentType": { "type": "string", "minLength": 1 },
         "damage": { "type": "string", "minLength": 1 },
         "damageType": { "type": "string", "minLength": 1 }
+      }
+    },
+    "multiStrike": {
+      "type": "object",
+      "required": ["family", "name", "descriptionHash", "requiresRollOption", "strikes", "limb", "distinctTargets", "rollOption"],
+      "additionalProperties": false,
+      "properties": {
+        "family": { "const": "multiStrike" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "$ref": "#/definitions/hash" },
+        "requiresRollOption": { "oneOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/definitions/rollOptionList" }] },
+        "strikes": { "type": "integer", "minimum": 2 },
+        "limb": { "type": "string", "minLength": 1 },
+        "distinctTargets": { "const": true },
+        "rollOption": { "type": "string", "minLength": 1 }
       }
     },
     "moveThenStrike": {

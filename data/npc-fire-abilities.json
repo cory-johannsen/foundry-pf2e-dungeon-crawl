@@ -28,6 +28,16 @@
       "strike": { "limb": "tendril", "notAttackedThisTurn": true }
     },
     {
+      "family": "multiStrike",
+      "name": "Serrated Flurry",
+      "descriptionHash": "0b7ecb8f7096ab",
+      "requiresRollOption": "elemental-attunement:metal",
+      "strikes": 2,
+      "limb": "tendril",
+      "distinctTargets": true,
+      "rollOption": "serrated-flurry"
+    },
+    {
       "family": "reactionGate",
       "name": "Reactive Strike",
       "descriptionHash": "1f0dd3e0002df4",

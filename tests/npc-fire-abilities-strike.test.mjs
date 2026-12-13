@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { applyAgentDecision, computeNpcMoveEntries } from "../scripts/dungeon-combat.mjs";
-import { validateFireTable, setFireTable, fireEntryFor } from "../scripts/npc-fire-abilities.mjs";
+import { vi } from "vitest";
+import { applyAgentDecision, computeNpcMoveEntries, computeNpcStrikeEntries, getPendingAgentTurn } from "../scripts/dungeon-combat.mjs";
+import { validateFireTable, setFireTable, fireEntryFor, damageTypeOverride } from "../scripts/npc-fire-abilities.mjs";
+import { strike, opponent, setup, installStrikeGlobals } from "./helpers/npc-strike-fixture.mjs";
 import { G, installGlobals, turnState } from "./helpers/feat-execution-fixture.mjs";
 import { TABLE, SLICE, dataOf, fontItem, tendril, setupFont, foeOf, setStrikeLog } from "./helpers/totum-font-fixture.mjs";
 
@@ -126,6 +128,143 @@ describe("the moveThenStrike table entry (#1980)", () => {
     mutate(r.entries.find((e) => e.name === "Tempest Charge"));
     const out = validateFireTable(r);
     expect(out.entries.some((e) => e.name === "Tempest Charge")).toBe(false);
+    expect(out.problems.join("\n")).toMatch(message);
+  });
+});
+
+// --- Serrated Flurry -------------------------------------------------------------------------------------------
+// "The font lashes out with two tendril Strikes, each targeting a different creature within their reach. These
+// Strikes deal slashing damage." Frequency once per round; requires the font attuned to metal.
+describe("Serrated Flurry (#1980)", () => {
+  const METAL = ["elemental-attunement:metal"];
+  beforeEach(() => {
+    installStrikeGlobals();
+    globalThis.Roll = class { constructor(f) { this.formula = f; } async evaluate() { this.total = Number(this.formula); return this; } };
+  });
+
+  /** The font with a tendril Strike whose roll records the toggle state at roll time. */
+  function flurry({ foes, options = METAL, frequency, picks, strikes, toggle } = {}) {
+    const item = fontItem("Serrated Flurry", "ab1");
+    if (frequency !== undefined) item.system.frequency = frequency;
+    const tendrilStrike = strikes?.[0] ?? strike("tendril", { reach: 10, damageTypes: ["bludgeoning"] });
+    const state = { on: false, atRoll: [], calls: [] };
+    const w = setup({ item, strikes: [tendrilStrike], opponents: foes, picks });
+    if (options !== null) w.npc.actor.getRollOptions = () => options;
+    w.npc.actor.toggleRollOption = toggle ?? vi.fn(async (domain, option, itemId, on) => {
+      state.calls.push([domain, option, itemId, on]);
+      state.on = on;
+      return true;
+    });
+    for (const variant of tendrilStrike.variants) {
+      const real = variant.roll;
+      variant.roll = vi.fn(async (...args) => {
+        state.atRoll.push(state.on);
+        return real(...args);
+      });
+    }
+    return { ...w, item, state, tendrilStrike };
+  }
+  const entries = (w) => computeNpcStrikeEntries(w.combat, w.npc, w.combat.combatants.filter((c) => c.id !== "npc"), 3).filter((e) => e.name === "Serrated Flurry");
+  const pair = () => [opponent("a", 2, 1), opponent("b", 2, 2)];
+
+  it("is offered with two creatures in tendril reach: a 1-action multiStrikeVariant, one Strike at each", () => {
+    const out = entries(flurry({ foes: pair() }));
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ cost: 1, shape: "multiStrikeVariant" });
+    expect(out[0].descriptor.params).toMatchObject({ limb: "tendril", count: 2, targetMode: "different", mapRule: "normal" });
+    expect(out[0].options.map((o) => [...o.targetIds].sort())).toEqual([["a", "b"], ["a", "b"]]);
+  });
+  it("is not offered with only one creature in reach (a far creature does not count)", () => {
+    expect(entries(flurry({ foes: [opponent("a", 2, 1)] }))).toEqual([]);
+    expect(entries(flurry({ foes: [opponent("a", 2, 1), opponent("far", 10, 1)] }))).toEqual([]);
+  });
+  it("is offered only under the metal attunement", () => {
+    expect(entries(flurry({ foes: pair(), options: ["elemental-attunement:air"] }))).toEqual([]);
+    expect(entries(flurry({ foes: pair(), options: [] }))).toEqual([]);
+    expect(entries(flurry({ foes: pair(), options: null }))).toEqual([]);
+    expect(entries(flurry({ foes: pair(), options: ["elemental-attunement:metal", "elemental-attunement:air"] }))).toHaveLength(1);
+  });
+  it("is not offered for a changed description, without a tendril Strike, or without its toggleable roll option", () => {
+    const changed = flurry({ foes: pair() });
+    changed.item.system.description.value = changed.item.system.description.value.replace("two tendril", "three tendril");
+    expect(entries(changed)).toEqual([]);
+    expect(entries(flurry({ foes: pair(), strikes: [strike("claw", { reach: 10 })] }))).toEqual([]);
+    const noToggle = flurry({ foes: pair() });
+    noToggle.item.system.rules = noToggle.item.system.rules.filter((r) => r.key !== "RollOption");
+    expect(entries(noToggle)).toEqual([]);
+  });
+  it("is offered with the compendium frequency shape (no value) and the live one (value 1); once per round is a one-round recharge", () => {
+    expect(entries(flurry({ foes: pair(), frequency: { max: 1, per: "round" } }))).toHaveLength(1);
+    expect(entries(flurry({ foes: pair(), frequency: { value: 1, max: 1, per: "round" } }))).toHaveLength(1);
+  });
+
+  it("uses both Strikes on different creatures at rising MAP, with the toggle on for both and cleared after", async () => {
+    const w = flurry({ foes: pair(), picks: [{ type: "npcStrike", slug: "serrated-flurry", targetId: "a" }] });
+    const pending = await getPendingAgentTurn(w.combat);
+    expect(pending.npcStrikeVocabulary[0]).toMatchObject({ shape: "multiStrikeVariant", targetIds: ["a", "b"] });
+    await applyAgentDecision(w.combat, "npc", "npcStrike:ab1:a,b", "r");
+    const targets = [...w.tendrilStrike.variants[0].roll.mock.calls, ...w.tendrilStrike.variants[1].roll.mock.calls].map((c) => c[0].target.document);
+    expect(targets).toHaveLength(2);
+    expect(new Set(targets).size).toBe(2);
+    expect(w.tendrilStrike.variants[0].roll).toHaveBeenCalledTimes(1);
+    expect(w.tendrilStrike.variants[1].roll).toHaveBeenCalledTimes(1);
+    expect(w.state.atRoll).toEqual([true, true]);
+    expect(w.state.calls).toEqual([["all", "serrated-flurry", "ab1", true], ["all", "serrated-flurry", "ab1", false]]);
+    expect(turnState(w.combat)).toMatchObject({ actionsRemaining: 2, mapIncrement: 2 });
+    expect(w.combat.getFlag(MODULE, "agentStrikeLog").records.map((r) => r.targetId).sort()).toEqual(["a", "b"]);
+  });
+  it("clears the toggle even when a Strike throws", async () => {
+    const w = flurry({ foes: pair(), picks: [{ type: "npcStrike", slug: "serrated-flurry", targetId: "a" }] });
+    await getPendingAgentTurn(w.combat);
+    w.tendrilStrike.variants[1].roll = vi.fn(async () => { throw new Error("boom"); });
+    await applyAgentDecision(w.combat, "npc", "npcStrike:ab1:a,b", "r");
+    expect(w.state.on).toBe(false);
+    expect(w.state.calls.at(-1)).toEqual(["all", "serrated-flurry", "ab1", false]);
+  });
+  it("when the toggle cannot be set nothing is rolled or spent", async () => {
+    const w = flurry({ foes: pair(), picks: [{ type: "npcStrike", slug: "serrated-flurry", targetId: "a" }], toggle: vi.fn(async () => { throw new Error("no toggle"); }) });
+    await getPendingAgentTurn(w.combat);
+    await applyAgentDecision(w.combat, "npc", "npcStrike:ab1:a,b", "r");
+    expect(w.tendrilStrike.variants[0].roll).not.toHaveBeenCalled();
+    expect(w.item.toMessage).not.toHaveBeenCalled();
+    expect(turnState(w.combat)).toMatchObject({ actionsRemaining: 3 });
+  });
+  it("once per round: used once it is gone for the round and back the next", async () => {
+    const w = flurry({ foes: pair(), frequency: { max: 1, per: "round" }, picks: [{ type: "npcStrike", slug: "serrated-flurry", targetId: "a" }] });
+    await getPendingAgentTurn(w.combat);
+    await applyAgentDecision(w.combat, "npc", "npcStrike:ab1:a,b", "r");
+    expect(entries(w)).toEqual([]);
+    w.combat.round = 2;
+    expect(entries(w)).toHaveLength(1);
+  });
+  it("the Strikes deal slashing: the item's own DamageAlteration applies under its toggle and not without it", () => {
+    const item = fontItem("Serrated Flurry", "ab1");
+    expect(damageTypeOverride(item, ["serrated-flurry"])).toBe("slashing");
+    expect(damageTypeOverride(item, [])).toBeNull();
+    expect(item.system.rules.find((r) => r.key === "DamageAlteration").selectors).toEqual(["strike-damage"]);
+  });
+});
+
+describe("the multiStrike table entry (#1980)", () => {
+  const raw = () => JSON.parse(readFileSync(new URL("../data/npc-fire-abilities.json", import.meta.url), "utf8"));
+  it("is the reviewed entry for the real item", () => {
+    expect(TABLE.find((e) => e.name === "Serrated Flurry")).toEqual({
+      family: "multiStrike", name: "Serrated Flurry", descriptionHash: "0b7ecb8f7096ab", requiresRollOption: "elemental-attunement:metal",
+      strikes: 2, limb: "tendril", distinctTargets: true, rollOption: "serrated-flurry",
+    });
+    expect(fireEntryFor(dataOf("Serrated Flurry"), TABLE)).toBe(TABLE.find((e) => e.name === "Serrated Flurry"));
+  });
+  it.each([
+    ["one strike", (e) => { e.strikes = 1; }, /strikes/],
+    ["no limb", (e) => { delete e.limb; }, /limb/],
+    ["no distinct-target rule", (e) => { e.distinctTargets = false; }, /distinctTargets/],
+    ["no roll option", (e) => { delete e.rollOption; }, /rollOption/],
+    ["no attunement gate", (e) => { delete e.requiresRollOption; }, /requiresRollOption/],
+  ])("rejects %s", (_n, mutate, message) => {
+    const r = raw();
+    mutate(r.entries.find((e) => e.name === "Serrated Flurry"));
+    const out = validateFireTable(r);
+    expect(out.entries.some((e) => e.name === "Serrated Flurry")).toBe(false);
     expect(out.problems.join("\n")).toMatch(message);
   });
 });

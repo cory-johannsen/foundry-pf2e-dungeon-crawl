@@ -100,11 +100,11 @@ Type branches: gates as a string or as a list (any-of); a roll option list prese
 **Interfaces:**
 - Produces: entry `{ family: "multiStrike", name: "Serrated Flurry", descriptionHash: "0b7ecb8f7096ab", requiresRollOption: "elemental-attunement:metal", strikes: 2, limb: "tendril", distinctTargets: true, rollOption: "serrated-flurry" }`; the executor sets the item's toggleable `serrated-flurry` roll option for the duration of the Strikes (so the item's own `DamageAlteration` applies slashing) and clears it afterwards, in a `finally`; targets are distinct creatures in reach; frequency (once per round) is the item's own `system.frequency`.
 
-- [ ] **Step 1: Write the failing tests.** Two creatures in reach: two Strikes, one each; one creature in reach: not offered; the toggle is set during the Strikes and cleared after (also when a Strike throws); once per round honoured; the damage type of the Strikes is slashing (assert through the item's rule, `damageTypeOverride(item, [..., "serrated-flurry"])` is `slashing`); only under the metal option.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement,** reusing #1408's strike-while-moving executor with zero movement and the distinct-target filter.
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1980): Serrated Flurry`.
+- [x] **Step 1: Write the failing tests.** Two creatures in reach: two Strikes, one each; one creature in reach: not offered; the toggle is set during the Strikes and cleared after (also when a Strike throws); once per round honoured; the damage type of the Strikes is slashing (assert through the item's rule, `damageTypeOverride(item, [..., "serrated-flurry"])` is `slashing`); only under the metal option.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement,** reusing #1408's strike-while-moving executor with zero movement and the distinct-target filter.
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1980): Serrated Flurry`.
 
 ---
 

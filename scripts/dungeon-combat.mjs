@@ -20487,6 +20487,47 @@ function npcStrikeOptions(combat, combatant, item, descriptor, targets) {
 }
 
 /**
+ * #1980: the Strike-plus descriptor of a reviewed `multiStrike` fire-table ability (the Totum Font's Serrated Flurry:
+ * two tendril Strikes, each at a different creature in reach), in the shape of the #978 multiStrikeVariant: normal
+ * MAP, one Strike per distinct target. Null for a drifted text, an unmet attunement (an unreadable roll-option list
+ * never meets it), a non-1..3-action item, a missing toggleable roll option of the item's own (the one that makes
+ * its DamageAlteration apply) or the Strike's limb. Once per round is a one-round recharge (the same convention as
+ * the other once-per-round abilities), so the item's own frequency is not consulted. Sync: the table must be loaded.
+ */
+function fireStrikeDescriptor(combatant, item) {
+  if (!item || item.system?.actionType?.value !== "action") return null;
+  const entry = fireEntryFor(item, getFireTable());
+  if (entry?.family !== "multiStrike") return null;
+  let options = null;
+  try {
+    options = combatant?.actor?.getRollOptions?.() ?? null;
+  } catch {
+    options = null;
+  }
+  if (!attunementMet(options, entry.requiresRollOption)) return null;
+  const cost = Number(item.system?.actions?.value);
+  if (!(cost >= 1 && cost <= 3)) return null;
+  const toggle = ambushToggleRule(item);
+  if (!toggle || toggle.option !== entry.rollOption) return null;
+  const frequency = item.system?.frequency ?? null;
+  const perRound = frequency?.per === "round" && frequency?.max === 1;
+  return {
+    shape: "multiStrikeVariant",
+    cost,
+    frequency: perRound ? null : frequency,
+    rechargeFormula: perRound ? "1" : null,
+    requirement: { grabbed: false, grabLimb: null, item: null },
+    toggle,
+    params: { limb: entry.limb, count: entry.strikes, limbMode: "same", penalty: 0, targetMode: "different", mapRule: "normal", allHitRider: null },
+  };
+}
+
+/** #1980: the reviewed fire-table Strike descriptor of `item`, else the parsed Strike-plus one. */
+function strikeDescriptorFor(combatant, item) {
+  return fireStrikeDescriptor(combatant, item) ?? parseStrikePlusAbility(item);
+}
+
+/**
  * #933: the Strike-plus abilities `combatant` (an NPC) can use right now, as
  * buildNpcStrikeVocabulary's entries: parsed (npc-strike-shapes.mjs),
  * affordable this turn, with frequency uses left and off recharge, and with
@@ -20497,7 +20538,7 @@ export function computeNpcStrikeEntries(combat, combatant, targets, actionsRemai
   if (actor?.type !== "npc") return [];
   const entries = [];
   for (const item of actorActionItems(actor)) {
-    const descriptor = parseStrikePlusAbility(item);
+    const descriptor = strikeDescriptorFor(combatant, item);
     if (!descriptor) continue;
     if (descriptor.cost > actionsRemaining) continue;
     const uses = descriptor.frequency?.value;
@@ -21551,7 +21592,8 @@ const NPC_STRIKE_MULTI_TARGET = new Set(["twoTargetStrikes", "singleRollMultiAC"
  */
 async function executeNpcStrikeCandidate(combat, combatant, candidate) {
   const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
-  const descriptor = item ? parseStrikePlusAbility(item) : null;
+  await loadFireTable(); // #1980
+  const descriptor = item ? strikeDescriptorFor(combatant, item) : null;
   if (!descriptor || descriptor.shape !== candidate.shape) return { performed: false };
   const targets = (candidate.targetIds ?? []).map((id) => resolveOpponentForTurn(combat, combatant, id));
   if (!targets.length || targets.some((t) => !t)) return { performed: false };
@@ -21560,42 +21602,63 @@ async function executeNpcStrikeCandidate(combat, combatant, candidate) {
   const options = npcStrikeOptions(combat, combatant, item, descriptor, combatantTargets(combat, combatant));
   if (!options.some((o) => o.targetIds.join(",") === key)) return { performed: false, reason: "not legal now" };
 
-  const uses = item.system?.frequency?.value;
-  if (typeof uses === "number") {
-    await item.update({ "system.frequency.value": Math.max(0, uses - 1) });
-  }
+  // #1980: a reviewed toggle (Serrated Flurry's) is on while the Strikes roll; one that cannot be set spends nothing.
+  const toggled = descriptor.toggle ? await setStrikeToggle(combatant.actor, descriptor.toggle, item, true) : false;
+  if (descriptor.toggle && !toggled) return { performed: false, reason: "its roll option could not be set" };
   try {
-    await item.toMessage?.();
-  } catch (err) {
-    console.error(`${MODULE_ID} | #933: posting ${item.name} failed:`, err?.message);
-  }
-  const execute = NPC_STRIKE_EXECUTORS[descriptor.shape];
-  const run = NPC_STRIKE_MULTI_TARGET.has(descriptor.shape)
-    ? () => execute(combat, combatant, item, descriptor, targets)
-    : () => execute(combat, combatant, item, descriptor, targets[0]);
-  let outcome;
-  try {
-    // #1421: a swallowed creature's attacks leave its swallower Off-Guard (its only legal target).
-    outcome = await withSwallowOffGuard(combat, combatant, targets[0], run);
-  } catch (err) {
-    console.error(`${MODULE_ID} | #933: ${item.name} failed:`, err?.message);
-    outcome = {
-      attacks: 0,
-      strikeRecords: [],
-      results: targets.map((t) => ({ targetId: t.id, text: "not resolved", tone: "neutral" })),
-      gmLines: [`${item.name} failed (${err?.message}) -- resolve by hand`],
+    const uses = item.system?.frequency?.value;
+    if (typeof uses === "number" && descriptor.frequency) {
+      await item.update({ "system.frequency.value": Math.max(0, uses - 1) });
+    }
+    await setAbilityRecharge(combat, combatant.id, actionItemSlug(item), descriptor.rechargeFormula ?? null); // #1980
+    try {
+      await item.toMessage?.();
+    } catch (err) {
+      console.error(`${MODULE_ID} | #933: posting ${item.name} failed:`, err?.message);
+    }
+    const execute = NPC_STRIKE_EXECUTORS[descriptor.shape];
+    const run = NPC_STRIKE_MULTI_TARGET.has(descriptor.shape)
+      ? () => execute(combat, combatant, item, descriptor, targets)
+      : () => execute(combat, combatant, item, descriptor, targets[0]);
+    let outcome;
+    try {
+      // #1421: a swallowed creature's attacks leave its swallower Off-Guard (its only legal target).
+      outcome = await withSwallowOffGuard(combat, combatant, targets[0], run);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #933: ${item.name} failed:`, err?.message);
+      outcome = {
+        attacks: 0,
+        strikeRecords: [],
+        results: targets.map((t) => ({ targetId: t.id, text: "not resolved", tone: "neutral" })),
+        gmLines: [`${item.name} failed (${err?.message}) -- resolve by hand`],
+      };
+    }
+    // #1047: an executor that aborted before any Strike (no destination, a
+    // failed cast, a blocked move) spends nothing.
+    if (outcome.aborted) return { performed: false, reason: outcome.reason };
+    return {
+      performed: true,
+      attacks: outcome.attacks ?? 0,
+      results: outcome.results ?? [],
+      strikeRecords: outcome.strikeRecords ?? [],
+      gmNote: outcome.gmLines?.length ? outcome.gmLines.join("\n") : null,
     };
+  } finally {
+    if (toggled) await setStrikeToggle(combatant.actor, descriptor.toggle, item, false);
   }
-  // #1047: an executor that aborted before any Strike (no destination, a
-  // failed cast, a blocked move) spends nothing.
-  if (outcome.aborted) return { performed: false, reason: outcome.reason };
-  return {
-    performed: true,
-    attacks: outcome.attacks ?? 0,
-    results: outcome.results ?? [],
-    strikeRecords: outcome.strikeRecords ?? [],
-    gmNote: outcome.gmLines?.length ? outcome.gmLines.join("\n") : null,
-  };
+}
+
+/** #1980: sets (or clears) the item's own toggleable roll option (`{ domain, option }`) through the system's
+ * `actor.toggleRollOption`; true when the call succeeded, false (logged) when it is missing or throws. Never throws. */
+async function setStrikeToggle(actor, toggle, item, on) {
+  try {
+    if (typeof actor?.toggleRollOption !== "function") throw new Error("actor.toggleRollOption is unavailable");
+    await actor.toggleRollOption(toggle.domain, toggle.option, item.id, on);
+    return true;
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1980: could not ${on ? "set" : "clear"} the ${toggle.option} toggle:`, err?.message ?? err);
+    return false;
+  }
 }
 
 /** #979: the optional `extras.onDamage(roll, outcome) -> boolean` hook of

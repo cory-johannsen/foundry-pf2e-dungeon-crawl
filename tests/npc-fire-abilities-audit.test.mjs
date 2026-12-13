@@ -67,5 +67,16 @@ describe("fire abilities audit", () => {
       expect(v(withEntry((es) => { tc(es).move.mode = "swim"; }))).toBe(false);
       expect(v(withEntry((es) => { tc(es).extra = 1; }))).toBe(false);
     });
+    it("a multiStrike entry needs two or more distinct-target strikes and its roll option, with no extra field", () => {
+      const v = validator();
+      const sf = (es) => es.find((e) => e.family === "multiStrike");
+      expect(v(shipped), JSON.stringify(v.errors)).toBe(true);
+      expect(v(withEntry((es) => { sf(es).strikes = 1; }))).toBe(false);
+      expect(v(withEntry((es) => { sf(es).distinctTargets = false; }))).toBe(false);
+      expect(v(withEntry((es) => { delete sf(es).rollOption; }))).toBe(false);
+      expect(v(withEntry((es) => { delete sf(es).limb; }))).toBe(false);
+      expect(v(withEntry((es) => { delete sf(es).requiresRollOption; }))).toBe(false);
+      expect(v(withEntry((es) => { sf(es).extra = 1; }))).toBe(false);
+    });
   });
 });
