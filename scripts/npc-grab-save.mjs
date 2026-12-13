@@ -1,5 +1,6 @@
 /**
- * #2023: the NPC grabbed-creature save abilities (Take Root, Crush Chitin, Suck Innards). The pure part: the
+ * #2023: the NPC grabbed-creature save abilities (Take Root, Crush Chitin, Suck Innards); #2367 adds the Blood Drain family
+ * (`bloodDrain`: an optional save, a temp-HP rider and Drained until healed, run by npc-blood-drain-apply.mjs). The pure part: the
  * reviewed table (data/npc-grab-save-abilities.json) pinned per item by `descriptionHash`, its validator, loader
  * and matcher, and the offer rule. No Foundry imports; the executor is npc-grab-save-apply.mjs and the wiring is
  * in dungeon-combat.mjs. Shaped like npc-drain.mjs (#1684), whose `drainStep` the executor reuses.
@@ -8,9 +9,13 @@ import { descriptionHash } from "./npc-prose-table.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const ABILITIES = Object.freeze(["takeRoot", "crushChitin", "suckInnards"]);
-export const REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling"]);
+export const ABILITIES = Object.freeze(["takeRoot", "crushChitin", "suckInnards", "bloodDrain"]);
+export const REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling", "heldGrabbed"]);
 export const FAIL_CONDITIONS = Object.freeze(["drained", "enfeebled"]);
+/** #2367: how a Blood Drain entry gives the user temporary Hit Points. */
+export const TEMP_HP_WHEN = Object.freeze(["always", "targetTraits", "healExcess"]);
+/** #2367: the requirements a bloodDrain entry may carry (the held-target ones; never the wider Suck Innards list). */
+export const BLOOD_DRAIN_REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "heldGrabbed"]);
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v.length > 0;
@@ -24,14 +29,19 @@ const noExtra = (o, allowed, where, p) => {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "ability", "name", "descriptionHash", "requires", "save", "dc", "damage", "onFail", "healOnFail", "healAtDamage", "bypass", "acPenaltyOnFail", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "ability", "name", "descriptionHash", "requires", "save", "dc", "damage", "onFail", "healOnFail", "healAtDamage", "bypass", "acPenaltyOnFail", "tempHp", "untilHealed", "livingTarget", "limitations", "reviewer", "fixture"], "entry", p);
   if (!/^grab-save\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be grab-save|<slug>");
   if (!ABILITIES.includes(e.ability)) p.push(`ability must be one of ${ABILITIES.join("/")}`);
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
   if (!REQUIRES.includes(e.requires)) p.push(`requires must be one of ${REQUIRES.join("/")}`);
-  if (e.save !== "fortitude") p.push("save must be fortitude");
-  if (!posInt(e.dc)) p.push("dc must be a positive integer");
+  // #2367: a Blood Drain text may have no save; then save and dc are both absent. Every other ability has both.
+  const optionalSave = e.ability === "bloodDrain";
+  if (optionalSave && (e.save === undefined) !== (e.dc === undefined)) p.push("save and dc must both be present or both absent");
+  else if (!optionalSave || e.save !== undefined) {
+    if (e.save !== "fortitude") p.push("save must be fortitude");
+    if (!posInt(e.dc)) p.push("dc must be a positive integer");
+  }
   const d = e.damage;
   if (!isObj(d) || !DAMAGE_RE.test(String(d.formula)) || !isStr(d.type)) p.push("damage must be { formula, type }");
   else noExtra(d, ["formula", "type"], "damage", p);
@@ -68,7 +78,39 @@ function entryProblems(e) {
       if (!/^Compendium\.[\w.-]+\.Item\.[A-Za-z0-9]+$/.test(String(a.effectUuid))) p.push("acPenaltyOnFail.effectUuid must be a compendium Item uuid");
     }
   }
+  if (e.tempHp !== undefined) {
+    const t = e.tempHp;
+    if (!isObj(t)) p.push("tempHp must be an object");
+    else if (!TEMP_HP_WHEN.includes(t.when)) p.push(`tempHp.when must be one of ${TEMP_HP_WHEN.join("/")}`);
+    else if (t.when === "always") noExtra(t, ["when"], "tempHp", p);
+    else if (t.when === "targetTraits") {
+      noExtra(t, ["when", "traits"], "tempHp", p);
+      if (!Array.isArray(t.traits) || !t.traits.length || !t.traits.every((x) => /^[a-z-]+$/.test(String(x)))) p.push("tempHp.traits must be a non-empty array of trait slugs");
+    } else {
+      noExtra(t, ["when", "heal"], "tempHp", p);
+      if (!posInt(t.heal)) p.push("tempHp.heal must be a positive integer");
+    }
+  }
+  if (e.untilHealed !== undefined) {
+    const u = e.untilHealed;
+    if (!isObj(u)) p.push("untilHealed must be an object");
+    else {
+      noExtra(u, ["conditionSlug", "value"], "untilHealed", p);
+      if (u.conditionSlug !== "drained") p.push("untilHealed.conditionSlug must be drained");
+      if (u.value !== 1 && u.value !== 2) p.push("untilHealed.value must be 1 or 2");
+    }
+  }
+  if (e.livingTarget !== undefined && e.livingTarget !== true) p.push("livingTarget must be true when present");
+  if (e.limitations !== undefined && !(Array.isArray(e.limitations) && e.limitations.every(isStr))) p.push("limitations must be an array of non-empty strings");
   // Each ability has the riders its text gives, no more and no fewer.
+  if (e.ability === "bloodDrain") {
+    if (e.untilHealed === undefined) p.push("bloodDrain needs untilHealed");
+    if (!BLOOD_DRAIN_REQUIRES.includes(e.requires)) p.push(`bloodDrain requires one of ${BLOOD_DRAIN_REQUIRES.join("/")}`);
+    for (const k of ["onFail", "healOnFail", "healAtDamage", "bypass", "acPenaltyOnFail"]) if (e[k] !== undefined) p.push(`bloodDrain has no ${k}`);
+  } else {
+    for (const k of ["tempHp", "untilHealed", "livingTarget"]) if (e[k] !== undefined) p.push(`${k} is only for bloodDrain`);
+    if (e.requires === "heldGrabbed") p.push("heldGrabbed is only for bloodDrain");
+  }
   if (e.ability === "takeRoot") {
     if (e.onFail === undefined || e.healOnFail === undefined) p.push("takeRoot needs onFail and healOnFail");
     if (e.requires !== "heldGrabbedOrRestrained") p.push("takeRoot requires heldGrabbedOrRestrained");
@@ -151,7 +193,8 @@ export function grabSaveEntryFor(item, table = getGrabSaveTable()) {
   if (!entry) return null;
   const dc = html.match(CHECK_RE);
   const dmg = html.match(DAMAGE_ENRICHER_RE);
-  if (!dc || Number(dc[1]) !== entry.dc) return null;
+  // #2367: an entry with no save must carry no basic Fortitude check in its text either.
+  if (entry.dc === undefined ? dc : !dc || Number(dc[1]) !== entry.dc) return null;
   if (!dmg || dmg[1] !== entry.damage.formula || dmg[2] !== entry.damage.type) return null;
   return entry;
 }
@@ -172,21 +215,35 @@ const WIDE_CONDITIONS = Object.freeze(["grabbed", "paralyzed", "restrained", "un
  */
 export function grabSaveTargets({ combatant, entry, pool, deps }) {
   if (!entry || !combatant || !Array.isArray(pool)) return [];
-  const held = new Set(entry.requires === "heldGrabbedOrRestrained" ? deps.heldIds(combatant) ?? [] : []);
+  const heldRule = entry.requires === "heldGrabbedOrRestrained" || entry.requires === "heldGrabbed";
+  // Per target, never "the" captive: a grabber may hold several creatures (#1865), so the set is every id this user holds.
+  const held = new Set(heldRule ? (typeof deps.heldIds === "function" ? deps.heldIds(combatant) : null) ?? [] : []);
   return pool.filter((target) => {
     if (!target?.actor || target.isDefeated || target.id === combatant.id) return false;
-    if (entry.requires === "heldGrabbedOrRestrained") {
+    if (heldRule) {
       if (!held.has(target.id)) return false;
-      if (!HELD_CONDITIONS.some((slug) => deps.hasCondition(target.actor, slug))) return false;
+      const slugs = entry.requires === "heldGrabbed" ? ["grabbed"] : HELD_CONDITIONS; // #2367: some texts say Grabbed only
+      if (!slugs.some((slug) => deps.hasCondition(target.actor, slug))) return false;
     } else if (!WIDE_CONDITIONS.some((slug) => deps.hasCondition(target.actor, slug))) return false;
+    // #2367: "a living creature" (the Monster Core 2 Giant Leech); a missing or throwing reader fails closed.
+    if (entry.livingTarget && !(typeof deps.isLiving === "function" && deps.isLiving(target.actor) === true)) return false;
+    // #2367: "sets a value and does not raise it": a target already drained by this very source is not offered again.
+    if (entry.untilHealed && typeof deps.alreadyDrained === "function" && deps.alreadyDrained(combatant, target, entry) === true) return false;
     return deps.inReach(combatant, target);
   });
 }
 
 /** The one-line summary the reasoning model sees for an offered grab-save ability. */
 export function describeGrabSaveOffer(entry, targetName) {
-  const dmg = `${entry.damage.formula} ${entry.damage.type} damage (basic Fortitude DC ${entry.dc})`;
+  const dmg = `${entry.damage.formula} ${entry.damage.type} damage${entry.dc !== undefined ? ` (basic Fortitude DC ${entry.dc})` : ""}`;
   switch (entry.ability) {
+    case "bloodDrain": {
+      const t = entry.tempHp;
+      const temp = !t ? "" : t.when === "always" ? "; the user gains temporary Hit Points equal to the damage"
+        : t.when === "targetTraits" ? `; if the target is one of (${t.traits.join(", ")}) the user gains temporary Hit Points equal to the damage`
+          : `; the user regains ${t.heal} HP, the excess as temporary Hit Points`;
+      return `${targetName} takes ${dmg}; if damaged it is Drained ${entry.untilHealed.value} until it is healed${temp}`;
+    }
     case "takeRoot": {
       const cond = entry.onFail.conditionSlug.charAt(0).toUpperCase() + entry.onFail.conditionSlug.slice(1);
       return `${targetName} takes ${dmg}; on a failure it becomes ${cond} ${entry.onFail.start} (or the value rises by 1; at ${entry.onFail.killAt} it dies) and the user regains ${entry.healOnFail} HP`;
@@ -197,3 +254,32 @@ export function describeGrabSaveOffer(entry, targetName) {
       return `${targetName} takes ${dmg}; if it takes at least ${entry.healAtDamage.threshold} damage the user regains ${entry.healAtDamage.amount} HP`;
   }
 }
+
+/**
+ * #2367: the Blood Drain family texts the module deliberately does NOT run, each with its reason (pinned by hash against the
+ * real pf2e 8.7.2 items by tests/npc-blood-drain-table.test.mjs, which trips if any of them ever matches an entry, and which
+ * requires every Blood Drain / Vitality Drain / Blood Draining Bites in the packs to be an entry or listed here).
+ */
+const ATTACHED = "an attached creature: the module has no attach model (the Attach action is text-only; the Strike's attack effect is `attach`), so the requirement cannot be read";
+const LAST_ACTION = "requires that the user's previous action was a successful Strike against the target: the last-action predicate is #2368";
+export const BLOOD_DRAIN_LEFT_OUT = Object.freeze([
+  { hash: "0d578a2937b1f2", name: "Blood Drain", carriers: ["Bloodseeker"], reason: `Requires ${ATTACHED}.` },
+  { hash: "1f1f468603ed4a", name: "Blood Drain", carriers: ["Barbed Bloodseeker"], reason: `Requires ${ATTACHED}.` },
+  { hash: "08eaf390997c12", name: "Blood Drain", carriers: ["Enraged Shrouded Bloodseeker", "Shrouded Bloodseeker"], reason: `Requires ${ATTACHED}.` },
+  { hash: "178e46afc24d21", name: "Blood Drain", carriers: ["Giant Tick"], reason: `Requires ${ATTACHED}.` },
+  { hash: "0c677fc206e35b", name: "Blood Drain", carriers: ["Glass River Midge"], reason: `Requires ${ATTACHED}.` },
+  { hash: "1a12f945ddfa27", name: "Blood Drain", carriers: ["Elite Glass River Midge"], reason: `Requires ${ATTACHED}.` },
+  { hash: "1b9df8b0401331", name: "Drain Water", carriers: ["Hyacinth Lamprey"], reason: `Requires ${ATTACHED}.` },
+  { hash: "1b9aa846b16296", name: "Drain Fat", carriers: ["Bee Borer"], reason: `Requires ${ATTACHED}.` },
+  { hash: "0a5b5654c12098", name: "Blood Drain", carriers: ["Busoborn Void Zombie"], reason: `The last-action text: ${LAST_ACTION}.` },
+  { hash: "1ed493e2c1ce14", name: "Blood Drain", carriers: ["Void Zombie Adventurer", "Void Zombie Explorer"], reason: `The last-action text: ${LAST_ACTION}.` },
+  { hash: "0a2e57272b2f16", name: "Feed on Blood", carriers: ["Void Zombie"], reason: `The last-action text: ${LAST_ACTION}.` },
+  { hash: "083bce9dc1bce0", name: "Blood Drain", carriers: ["Giant Bloodseeker"], reason: "Requires that the bloodseeker's last action was a successful Strike with its proboscis against a target with blood (the last-action predicate); and its text says only that the target becomes Drained 1, with no until-healed clause, so it is not this rule." },
+  { hash: "1dee101cbaa912", name: "Vitality Drain", carriers: ["Skulltaker"], reason: "A Fortitude save (not a basic one) on a melee Strike hit that gives Drained 2 and a Doomed 1 rider, with no until-healed clause and no held target: a different ability." },
+  { hash: "15ff33790249f8", name: "Blood Draining Bites", carriers: ["Brood Leech Swarm"], reason: "An area ability (every enemy in the swarm's space, a Reflex save) with venom, not a held-target drain." },
+  { hash: "18c0590255cac0", name: "Blood Draining Bites", carriers: ["Bloodseeker Swarm"], reason: "An area ability (every creature in the swarm's space, a Reflex save) that gives Drained 1 with no until-healed clause." },
+  { hash: "19783141553804", name: "Blood Drain", carriers: ["Middenworm"], reason: "A Fortitude save for Drained that grows by 1, a Quickened rider, and the wide target list, with no until-healed clause: ticket #2370." },
+  { hash: "0bdff90c779d95", name: "Blood Drain", carriers: ["Mandragora Swarm"], reason: "A trigger on the swarm's own Swarming Bites action, Drained 2 until healed: ticket #2370." },
+  { hash: "1213d56b4d56cd", name: "Suck Blood", carriers: ["Amphibious Chupacabra", "Chupacabra", "Winged Chupacabra"], reason: "Gives the user Quickened for 1 minute whose extra action only Strike and Stride may use, and bars a second use while it lasts: a restricted Quickened the module does not model." },
+  { hash: "068bdbfa36fbbb", name: "Chupar", carriers: ["False Devil"], reason: "Gives the user Quickened for 1 minute whose extra action only Strike and Stride may use, and bars a second use while it lasts: a restricted Quickened the module does not model." },
+]);

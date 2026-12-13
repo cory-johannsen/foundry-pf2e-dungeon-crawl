@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#2023: reviewed grabbed-creature save-and-damage abilities, pinned to each item's text by descriptionHash (a changed text drops its entry). Edit by hand only through a reviewed PR.",
+  "note": "#2023: reviewed grabbed-creature save-and-damage abilities (#2367 adds the Blood Drain family), pinned to each item's text by descriptionHash (a changed text drops its entry). Edit by hand only through a reviewed PR.",
   "entries": [
     {
       "key": "grab-save|take-root-1d11a3",
@@ -120,6 +120,342 @@
       "fixture": {
         "name": "Suck Innards",
         "descriptionHash": "1d49f92ecc0f86"
+      }
+    },
+    {
+      "key": "grab-save|blood-drain-1dd623",
+      "ability": "bloodDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "1dd623ddc2fec2",
+      "requires": "heldGrabbedOrRestrained",
+      "save": "fortitude",
+      "dc": 18,
+      "damage": {
+        "formula": "2d4",
+        "type": "piercing"
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1
+      },
+      "livingTarget": true,
+      "limitations": [
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect."
+      ],
+      "reviewer": "#2367 worker, read against the real pf2e 8.7.2 item text (tests/helpers/blood-drain-pack.mjs reads it from the pinned data checkout): a living creature Grabbed or Restrained; basic Fortitude DC 18 for 2d4 piercing; a creature that takes any damage is Drained 1 until it receives any kind or amount of healing; no temporary Hit Points. Carried by: Giant Leech (Monster Core 2).",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "1dd623ddc2fec2"
+      }
+    },
+    {
+      "key": "grab-save|blood-drain-0c7412",
+      "ability": "bloodDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "0c7412e02151e8",
+      "requires": "heldGrabbedOrRestrained",
+      "damage": {
+        "formula": "2d4",
+        "type": "untyped"
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1
+      },
+      "limitations": [
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect."
+      ],
+      "reviewer": "#2367 worker, read against the real pf2e 8.7.2 item text (tests/helpers/blood-drain-pack.mjs reads it from the pinned data checkout): a creature Grabbed or Restrained; 2d4 untyped, no save; Drained 1 until it receives any kind or amount of healing; no temporary Hit Points. Carried by: Giant Leech (older text), Alchemy-Gorged Giant Leech.",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "0c7412e02151e8"
+      }
+    },
+    {
+      "key": "grab-save|blood-drain-1877bc",
+      "ability": "bloodDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "1877bc6ece5cc3",
+      "requires": "heldGrabbedOrRestrained",
+      "save": "fortitude",
+      "dc": 21,
+      "damage": {
+        "formula": "2d6",
+        "type": "piercing"
+      },
+      "tempHp": {
+        "when": "targetTraits",
+        "traits": [
+          "demon",
+          "fey",
+          "sorcerer"
+        ]
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1
+      },
+      "limitations": [
+        "The temporary Hit Points are not timed: the 1-minute duration is not tracked, and they follow the larger-of rule (a larger existing amount stays).",
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect."
+      ],
+      "reviewer": "#2367 worker, read against the real pf2e 8.7.2 item text (tests/helpers/blood-drain-pack.mjs reads it from the pinned data checkout): Grabbed or Restrained; basic Fortitude DC 21 for 2d6 piercing; temporary Hit Points equal to the damage for 1 minute if the creature is a demon, fey, or sorcerer; Drained 1 if damaged, until it receives any kind or amount of healing. Carried by: Mandragora.",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "1877bc6ece5cc3"
+      }
+    },
+    {
+      "key": "grab-save|blood-drain-0bc685",
+      "ability": "bloodDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "0bc685dbba5c54",
+      "requires": "heldGrabbedOrRestrained",
+      "save": "fortitude",
+      "dc": 24,
+      "damage": {
+        "formula": "3d6",
+        "type": "piercing"
+      },
+      "tempHp": {
+        "when": "always"
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1
+      },
+      "limitations": [
+        "The temporary Hit Points are not timed: the 1-minute duration is not tracked, and they follow the larger-of rule (a larger existing amount stays).",
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect."
+      ],
+      "reviewer": "#2367 worker, read against the real pf2e 8.7.2 item text (tests/helpers/blood-drain-pack.mjs reads it from the pinned data checkout): Grabbed or Restrained; basic Fortitude DC 24 for 3d6 piercing; temporary Hit Points equal to the damage dealt for 1 minute, always; Drained 1 if damaged, until it receives any kind or amount of healing. Carried by: Giant Mosquito.",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "0bc685dbba5c54"
+      }
+    },
+    {
+      "key": "grab-save|blood-drain-05e2c3",
+      "ability": "bloodDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "05e2c30562b895",
+      "requires": "heldGrabbed",
+      "damage": {
+        "formula": "2d6",
+        "type": "untyped"
+      },
+      "tempHp": {
+        "when": "targetTraits",
+        "traits": [
+          "demon",
+          "fey",
+          "sorcerer"
+        ]
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1
+      },
+      "limitations": [
+        "The temporary Hit Points follow the larger-of rule (a larger existing amount stays).",
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect."
+      ],
+      "reviewer": "#2367 worker, read against the real pf2e 8.7.2 item text (tests/helpers/blood-drain-pack.mjs reads it from the pinned data checkout): Grabbed; 2d6 untyped, no save; temporary Hit Points equal to the damage if the creature is a demon, fey, or sorcerer; Drained 1 until it receives healing of any kind or amount. Carried by: Bruorsivi Mandragora.",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "05e2c30562b895"
+      }
+    },
+    {
+      "key": "grab-save|blood-drain-1b5f71",
+      "ability": "bloodDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "1b5f717ba5ee71",
+      "requires": "heldGrabbed",
+      "damage": {
+        "formula": "1d6",
+        "type": "untyped"
+      },
+      "tempHp": {
+        "when": "targetTraits",
+        "traits": [
+          "demon",
+          "fey",
+          "sorcerer"
+        ]
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1
+      },
+      "limitations": [
+        "The temporary Hit Points follow the larger-of rule (a larger existing amount stays).",
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect."
+      ],
+      "reviewer": "#2367 worker, read against the real pf2e 8.7.2 item text (tests/helpers/blood-drain-pack.mjs reads it from the pinned data checkout): Grabbed; 1d6 untyped, no save; temporary Hit Points equal to the damage if the creature is a demon, fey, or sorcerer; Drained 1 until it receives healing of any kind or amount. Carried by: Lesser Bruorsivi Mandragora.",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "1b5f717ba5ee71"
+      }
+    },
+    {
+      "key": "grab-save|blood-drain-14fe03",
+      "ability": "bloodDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "14fe03a5c84e45",
+      "requires": "heldGrabbed",
+      "damage": {
+        "formula": "1d6",
+        "type": "untyped"
+      },
+      "tempHp": {
+        "when": "targetTraits",
+        "traits": [
+          "demon",
+          "fey",
+          "sorcerer"
+        ]
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1
+      },
+      "limitations": [
+        "The temporary Hit Points follow the larger-of rule (a larger existing amount stays).",
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect."
+      ],
+      "reviewer": "#2367 worker, read against the real pf2e 8.7.2 item text (tests/helpers/blood-drain-pack.mjs reads it from the pinned data checkout): Grabbed; 1d6 untyped, no save; temporary Hit Points equal to the damage if the creature is a demon, fey, or sorcerer; Drained 1 until it receives healing of any kind or amount. Carried by: Germinated Mandragora.",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "14fe03a5c84e45"
+      }
+    },
+    {
+      "key": "grab-save|blood-drain-0299c6",
+      "ability": "bloodDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "0299c683e19fa6",
+      "requires": "heldGrabbed",
+      "damage": {
+        "formula": "12d6",
+        "type": "untyped"
+      },
+      "tempHp": {
+        "when": "targetTraits",
+        "traits": [
+          "demon",
+          "fey",
+          "sorcerer"
+        ]
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 2
+      },
+      "limitations": [
+        "The temporary Hit Points follow the larger-of rule (a larger existing amount stays).",
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect."
+      ],
+      "reviewer": "#2367 worker, read against the real pf2e 8.7.2 item text (tests/helpers/blood-drain-pack.mjs reads it from the pinned data checkout): Grabbed; 12d6 untyped, no save; temporary Hit Points equal to the damage if the creature is a demon, fey, or sorcerer; Drained 2 until it receives healing of any kind or amount. Carried by: Immense Mandragora.",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "0299c683e19fa6"
+      }
+    },
+    {
+      "key": "grab-save|blood-drain-091fb3",
+      "ability": "bloodDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "091fb38bad88fd",
+      "requires": "heldGrabbed",
+      "damage": {
+        "formula": "4d6",
+        "type": "untyped"
+      },
+      "tempHp": {
+        "when": "always"
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1
+      },
+      "limitations": [
+        "The temporary Hit Points follow the larger-of rule (a larger existing amount stays).",
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect."
+      ],
+      "reviewer": "#2367 worker, read against the real pf2e 8.7.2 item text (tests/helpers/blood-drain-pack.mjs reads it from the pinned data checkout): Grabbed; 4d6 untyped, no save; temporary Hit Points equal to the damage, always; Drained 1 until it receives healing (of any kind or amount). Carried by: Manananggal.",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "091fb38bad88fd"
+      }
+    },
+    {
+      "key": "grab-save|blood-drain-120886",
+      "ability": "bloodDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "120886e229f00b",
+      "requires": "heldGrabbedOrRestrained",
+      "damage": {
+        "formula": "4d4",
+        "type": "untyped"
+      },
+      "tempHp": {
+        "when": "healExcess",
+        "heal": 8
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1
+      },
+      "limitations": [
+        "The temporary Hit Points are not timed: the 1-minute duration is not tracked, and they follow the larger-of rule (a larger existing amount stays).",
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect."
+      ],
+      "reviewer": "#2367 worker, read against the real pf2e 8.7.2 item text (tests/helpers/blood-drain-pack.mjs reads it from the pinned data checkout): Grabbed or Restrained; 4d4 untyped, no save; the bloodsiphon regains 8 Hit Points, any excess as temporary Hit Points for 1 minute; Drained 1 until it receives any type of healing. Carried by: Bloodsiphon.",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "120886e229f00b"
+      }
+    },
+    {
+      "key": "grab-save|blood-drain-0568a3",
+      "ability": "bloodDrain",
+      "name": "Vitality Drain",
+      "descriptionHash": "0568a3885374a9",
+      "requires": "heldGrabbed",
+      "damage": {
+        "formula": "2d6",
+        "type": "untyped"
+      },
+      "tempHp": {
+        "when": "targetTraits",
+        "traits": [
+          "plant"
+        ]
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1
+      },
+      "limitations": [
+        "The temporary Hit Points follow the larger-of rule (a larger existing amount stays).",
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect."
+      ],
+      "reviewer": "#2367 worker, read against the real pf2e 8.7.2 item text (tests/helpers/blood-drain-pack.mjs reads it from the pinned data checkout): Grabbed; 2d6 untyped, no save; temporary Hit Points equal to the damage if the creature has the plant trait; Drained 1 until it receives healing of any kind or amount. Carried by: Wraithvine Offshoot.",
+      "fixture": {
+        "name": "Vitality Drain",
+        "descriptionHash": "0568a3885374a9"
       }
     }
   ]

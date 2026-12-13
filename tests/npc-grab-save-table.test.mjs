@@ -30,9 +30,11 @@ describe("the shipped table", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
     expect(problems).toEqual([]);
-    expect(entries).toHaveLength(5);
-    expect(entries.map((e) => e.descriptionHash).sort()).toEqual(Object.values(SHIPPED).sort());
-    expect(new Set(entries.map((e) => e.key)).size).toBe(5);
+    const older = entries.filter((e) => e.ability !== "bloodDrain"); // #2367: the eleven Blood Drain entries are pinned in npc-blood-drain-table.test.mjs
+    expect(older).toHaveLength(5);
+    expect(entries).toHaveLength(16);
+    expect(older.map((e) => e.descriptionHash).sort()).toEqual(Object.values(SHIPPED).sort());
+    expect(new Set(entries.map((e) => e.key)).size).toBe(16);
     for (const e of entries) expect(e.fixture).toEqual({ name: e.name, descriptionHash: e.descriptionHash });
   });
   it("Take Root: Drained for the sugi and the corpseroot, Enfeebled for the Blood-Pear Tree, kill at 5, heal on every failure", () => {

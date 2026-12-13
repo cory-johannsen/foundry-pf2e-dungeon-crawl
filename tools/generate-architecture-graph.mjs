@@ -175,6 +175,8 @@ const GROUPS = [
         "scripts/npc-drain-apply.mjs",
         "scripts/npc-grab-save.mjs",
         "scripts/npc-grab-save-apply.mjs",
+        "scripts/npc-blood-drain-apply.mjs", // #2367
+        "scripts/until-healed.mjs", // #2367
         "scripts/npc-glide.mjs", // #2316
         "scripts/npc-two-strike.mjs", // #2272
         "scripts/blindheim-light.mjs", // #2271

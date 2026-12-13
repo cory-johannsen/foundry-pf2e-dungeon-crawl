@@ -111,6 +111,8 @@ import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs
 import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
 import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
+import { applyBloodDrain, targetHasTrait } from "./npc-blood-drain-apply.mjs"; // #2367
+import { applyUntilHealed, untilHealedSource } from "./until-healed.mjs"; // #2367
 import { costScaledAreaSaveEntries, executeCostScaledAreaSave } from "./mandible-frenzy.mjs"; // #2230
 import { armyGrabEntries, executeArmyGrab, runOverwhelmTurnStart, ARMY_GRAB_FAMILY } from "./giant-ant-army.mjs"; // #2229
 import { bondEntries, executeBondAbility, bondedCandidateFilter, isHiddenBondedGuardian, retaliateGate, applyRetaliateRiders, BOND_FAMILY, RELEASE_FAMILY } from "./bond-lifecycle.mjs"; // #2011
@@ -13235,8 +13237,11 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
         return false;
       }
     },
+    applyUntilHealed: (victim, value) => applyUntilHealed(victim, { source: untilHealedSource(combatant), value }), // #2367
+    grantTempHp: (amount) => writeLargerTempHp(combatant.actor, amount), // #2367: the temp HP go to the user
+    targetHasTrait, // #2367
   };
-  return applyGrabSave({ combatant, item, entry, target }, deps);
+  return (entry.ability === "bloodDrain" ? applyBloodDrain : applyGrabSave)({ combatant, item, entry, target }, deps); // #2367
 }
 
 // --- #984: prose-table NPC abilities ----------------------------------------

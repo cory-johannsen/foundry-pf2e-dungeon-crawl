@@ -23,10 +23,10 @@
   "shapeCounts": {
     "characterLinkedEffect": 7,
     "conditionalRider": 22,
-    "handledElsewhere": 194,
+    "handledElsewhere": 195,
     "multiStep": 6,
     "notSelfBuff": 97,
-    "requirementPredicate": 47,
+    "requirementPredicate": 46,
     "selfEffectOutsideGrammar": 6,
     "statefulResource": 1,
     "strikeRider": 45,
@@ -613,8 +613,8 @@
       {
         "ability": "Blood Drain",
         "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1684
       },
       {
@@ -2523,8 +2523,11 @@
       "ability": "Blood Drain",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "grabSave"
+      ]
     },
     {
       "creature": "Canker Cultist",

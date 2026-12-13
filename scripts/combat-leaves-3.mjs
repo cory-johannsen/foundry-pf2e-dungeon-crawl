@@ -18,6 +18,8 @@ import { loadNearbyTable, matchNearbyEntry, nearbyCreaturesFor, pickNearest } fr
 import { getRiderTable, divineWeaponEntryFor } from "./npc-spell-weapon-riders.mjs";
 import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs";
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets } from "./npc-grab-save.mjs";
+import { isLivingActor } from "./npc-blood-drain-apply.mjs"; // #2367
+import { alreadyDrainedBy } from "./until-healed.mjs"; // #2367
 import { isHiddenBondedGuardian, retaliateGate } from "./bond-lifecycle.mjs";
 import { loadGatedTable, gatedEntryFor, entryWired, evaluateGate, consumptionPlan, liveStacks, usesFlagRecharge, GATED_SELF_FLAG } from "./npc-gated-self.mjs";
 import { applyGatedSelf } from "./npc-gated-self-apply.mjs";
@@ -2106,8 +2108,10 @@ export async function grabSaveCandidates(combat, combatant, item) {
       heldIds: (user) => currentGrabTargets(combat, user).map((g) => g.target.id),
       hasCondition: actorHasCondition,
       inReach: (user, target) => pf2eDistanceFeet(user.token, target.token, gridSize, gridDistanceFt) <= reachFeet,
+      isLiving: isLivingActor, // #2367
+      alreadyDrained: alreadyDrainedBy, // #2367
     },
-  }).map((target) => ({ entry, target, dc: entry.dc }));
+  }).map((target) => ({ entry, target, dc: entry.dc ?? null }));
 }
 
 /**
