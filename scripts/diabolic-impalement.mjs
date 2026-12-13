@@ -141,3 +141,48 @@ export async function executeDiabolicImpalement(combat, combatant, item, candida
     return { performed: false };
   }
 }
+
+/** Whether the damage killed `target` for good: an NPC defeated, or a character whose actor reads dead (not merely dying). */
+const died = (target) => target.isDefeated === true || target.actor?.isDead === true;
+
+/**
+ * The end-of-turn spirit damage of every Diabolic Impalement holding `previous` (the combatant whose turn just ended) impaled: the
+ * row's `endOfTurn` dice, no save, once per turn end however often this runs (the combat flag `impaleTurnEnd` stamp
+ * `round:turn:combatantId`, written before the damage like the Erosion Aura's). It reads the live impaled records, so it stops by
+ * itself when Escape, release, defeat or a lost Grabbed/Restrained clears the record. A death by this damage whispers the GM the
+ * condemned-to-Hell consequence. Active GM only; never throws (a failure is logged, the turn's other end-of-turn work goes on).
+ * `core` supplies `applyBasicSaveDamage` and `whisperGmContent`.
+ */
+export async function applyImpaleTurnEnd(combat, previous, core) {
+  try {
+    if (!(globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM)) return;
+    if (!combat || !previous?.id || previous.isDefeated) return;
+    await loadCarryTable();
+    const holders = [];
+    for (const dragon of Array.from(combat.combatants ?? [])) {
+      if (dragon.id === previous.id || !dragon.actor) continue;
+      const entry = carryEntries(dragon.actor, getCarryTable()).find((e) => e.kind === "action" && e.impale?.trigger === "athleticsCheck");
+      if (!entry) continue;
+      if (currentGrabTargets(combat, dragon).some((g) => g.record.impaled === true && g.target.id === previous.id)) holders.push({ dragon, entry });
+    }
+    if (!holders.length) return;
+    const stamp = `${combat.round ?? 0}:${combat.turn ?? 0}:${previous.id}`;
+    if (combat.getFlag?.(MODULE_ID, IMPALE_TURN_END_FLAG) === stamp) return;
+    await combat.setFlag?.(MODULE_ID, IMPALE_TURN_END_FLAG, stamp);
+    for (const { dragon, entry } of holders) {
+      if (previous.isDefeated) break;
+      try {
+        await core.applyBasicSaveDamage(await damageRoll(entry.impale.endOfTurn), "failure", previous, dragon);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2213: ${nameOf(dragon)}'s impaling damage to ${nameOf(previous)} failed:`, err?.message ?? err);
+        continue;
+      }
+      if (died(previous)) {
+        await core.whisperGmContent(`<p><strong>${esc(nameOf(previous))}</strong> died of ${esc(nameOf(dragon))}'s Diabolic Impalement: its soul is condemned to Hell and can't be resurrected except by a Wish ritual, divine intervention, or reclaiming the soul from Hell.</p>`);
+        break;
+      }
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2213: the impaling turn-end damage failed:`, err?.message ?? err);
+  }
+}

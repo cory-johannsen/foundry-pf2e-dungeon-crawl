@@ -535,7 +535,7 @@ import { executePairedShots } from "./paired-shots.mjs"; // #2276
 import { executeCalledShot } from "./called-shot.mjs"; // #2281
 import { executeTrickShot, trickShotObjectsOf } from "./trick-shot.mjs"; // #2251
 import { executeOstentatiousReload } from "./ostentatious-reload.mjs"; // #2277
-import { diabolicImpalementEntries, executeDiabolicImpalement, DIABOLIC_IMPALEMENT_FAMILY } from "./diabolic-impalement.mjs"; // #2213
+import { diabolicImpalementEntries, executeDiabolicImpalement, applyImpaleTurnEnd, DIABOLIC_IMPALEMENT_FAMILY } from "./diabolic-impalement.mjs"; // #2213
 import { executePickUpDroppedWeapon, pickUpEntries } from "./dropped-weapon.mjs"; // #2277
 import { installInstantBackup } from "./instant-backup.mjs"; // #2290
 import { applyAllyAssistReactions, installAllyReactions, preAttackAssist, recordFakeOutDamage } from "./gunslinger-ally-reactions.mjs"; // #2288
@@ -3021,6 +3021,7 @@ export async function runProximityTurnReactions(combat, changes) {
     if (!isModuleCombat(combat)) return;
     const previousId = combat.previous?.combatantId ?? lastTurnCombatantId.get(combat.id) ?? null;
     const previous = previousId ? combat.combatants?.get?.(previousId) ?? null : null;
+    if (previous) await applyImpaleTurnEnd(combat, previous, DIABOLIC_IMPALEMENT_CORE); // #2213: never throws
     if (previous) await resolveProximityTurnReactions(combat, previous, { trigger: "proximityEndTurn" });
     clearProximityEndTurnOffered(combat);
     // #1422: a Crumble-burrowed creature surfaces BEFORE its own start-of-turn reactions.
@@ -13888,7 +13889,7 @@ const CALLED_SHOT_CORE = Object.freeze({ rollAndApplyStrikeAtVariant, getAgentTu
 const TRICK_SHOT_CORE = Object.freeze({ getAgentTurnState, strikeUsable, withDialogsSuppressed, rollSharedDamageAndSaves, classDcOf, coverItemTokensForCombat, hasLineOfSight, pf2eDistanceFeet, REACH_EPSILON });
 
 /** #2213: the core collaborators diabolic-impalement.mjs gets (it never imports this file, #2388). */
-const DIABOLIC_IMPALEMENT_CORE = Object.freeze({ actionItemSlug, featGatingTraits, rollSkillAgainstDc, applyBasicSaveDamage });
+const DIABOLIC_IMPALEMENT_CORE = Object.freeze({ actionItemSlug, featGatingTraits, rollSkillAgainstDc, applyBasicSaveDamage, whisperGmContent });
 
 /** #2277: the core collaborators ostentatious-reload.mjs gets (it never imports this file, #2388). */
 const OSTENTATIOUS_RELOAD_CORE = Object.freeze({ reloadOneInteract });

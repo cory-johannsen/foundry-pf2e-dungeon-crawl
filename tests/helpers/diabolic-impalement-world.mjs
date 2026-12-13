@@ -129,3 +129,47 @@ export async function world({ live = false, victims = [{ id: "pc", limb: "claws"
 }
 
 export const pick = (targetId = "pc", itemId = "di1") => ({ type: "npcSelf", family: "diabolicImpalement", itemId, targetId });
+
+/** A second Diabolic Archdragon on the board (same real item), for the two-dragons case. */
+export function addDragon(board, id = "dragon2") {
+  const item = dragonItem({ id: `di-${id}` });
+  const c = makeCombatant({ id, gx: 4, gy: 2, disposition: -1 });
+  c.name = id;
+  c.actor.items = [item];
+  c.actor.itemTypes.action = [item];
+  c.actor.skills.athletics = { dc: { value: 40 }, roll: vi.fn(async () => ({ degreeOfSuccess: 2, total: 40 })) };
+  c.parent = board.combat;
+  board.combat.combatants.push(c);
+  return c;
+}
+
+const BITING_SNAKES =
+  "<p><strong>Trigger</strong> A creature ends its turn adjacent to the medusa.</p>\n<hr />\n<p><strong>Effect</strong> The medusa makes a snake fangs Strike against the creature.</p>";
+
+/** A medusa beside the victim whose end-of-turn reaction (the real proximityEndTurn pipeline) makes one counted Strike: proves the end-of-turn reactions still run. */
+export function addMedusa(board, { gx = 3, gy = 1 } = {}) {
+  const rollCalls = [];
+  const strike = {
+    type: "strike", ready: true, slug: "snake-fangs", label: "snake fangs", traits: [],
+    item: { slug: "snake-fangs", isRanged: false, system: { attackEffects: { value: [] } } },
+    rollCalls,
+    variants: [{ roll: async (args) => {
+      rollCalls.push(args);
+      globalThis.game.messages.contents.push({
+        id: `atk${globalThis.game.messages.contents.length}`,
+        flags: { pf2e: { context: { type: "attack-roll", action: "strike", outcome: "success", dc: { value: 20 }, options: ["melee"] } } },
+        rolls: [{ total: 25, dice: [{ faces: 20, results: [{ result: 10, active: true }] }] }],
+      });
+    } }],
+    damage: async () => ({ total: 6 }),
+  };
+  const m = makeCombatant({ id: "medusa", gx, gy, disposition: -1 });
+  m.actor.items = [{ id: "bs1", type: "action", name: "Biting Snakes", system: { actionType: { value: "reaction" }, rules: [], description: { value: BITING_SNAKES } } }];
+  m.actor.system.actions = [strike];
+  m.actor.attributes = { shield: null };
+  m.tokenId = "medusa-t";
+  m.token.id = "medusa-t";
+  m.parent = board.combat;
+  board.combat.combatants.push(m);
+  return { medusa: m, rollCalls };
+}

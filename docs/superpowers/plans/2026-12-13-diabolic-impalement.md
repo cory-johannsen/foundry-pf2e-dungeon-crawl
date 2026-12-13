@@ -100,11 +100,11 @@ Type branches: a record with a claw limb vs a non-claw limb vs null limb; Grabbe
 **Interfaces:**
 - Produces: `applyImpaleTurnEnd(combat, previous) => Promise<void>` (active GM only; never throws): for each dragon whose impaled record targets `previous` (and a row with `endOfTurn`), rolls `endOfTurn.dice` of `endOfTurn.type` once (stamp), applies it with no save, runs `applyDefeatIfReducedToZero`, and adds the condemned-to-Hell GM note when it defeats the creature.
 
-- [ ] **Step 1: Write the failing tests:** at the end of the impaled creature's turn it takes the 2d10 spirit damage once, a second call with the same round, turn and combatant does nothing, a different creature's turn end does nothing, a cleared record (Escape, defeat of the dragon, release) stops it, a non-impaled grab never triggers it, a defeat by the spirit damage posts the GM note and ends the record, a non-GM client does nothing, an error is logged and the end-of-turn reactions still run.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.** Then run `update-architecture-docs` (expected no change: no new file or import; confirm with `git diff --stat`).
-- [ ] **Step 4: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/npc-carry.test.mjs tests/dungeon-combat-diabolic-impalement.test.mjs tests/dungeon-strike-riders.test.mjs`; PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#2213): Diabolic Impalement turn-end damage (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2213, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Write the failing tests:** at the end of the impaled creature's turn it takes the 2d10 spirit damage once, a second call with the same round, turn and combatant does nothing, a different creature's turn end does nothing, a cleared record (Escape, defeat of the dragon, release) stops it, a non-impaled grab never triggers it, a defeat by the spirit damage posts the GM note and ends the record, a non-GM client does nothing, an error is logged and the end-of-turn reactions still run.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.** Then run `update-architecture-docs` (expected no change: no new file or import; confirm with `git diff --stat`).
+- [x] (skipped: versions are assigned at merge) **Step 4: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/npc-carry.test.mjs tests/dungeon-combat-diabolic-impalement.test.mjs tests/dungeon-strike-riders.test.mjs`; PASS; one full suite on the branch before the PR.
+- [x] **Step 5: Commit** `feat(#2213): Diabolic Impalement turn-end damage (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2213, stays open"); the ticket moves to `verification`.
 
 ---
 

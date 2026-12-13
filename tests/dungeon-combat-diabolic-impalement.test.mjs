@@ -333,3 +333,159 @@ describe("the agent funnel (applyAgentDecision)", () => {
     expect(pending.candidates.map((c) => c.id)).not.toContain("npcSelf:di1:b");
   });
 });
+
+// ---- the turn-end spirit damage (Task 3) ----
+
+import { convertToImpaled } from "../scripts/dungeon-strike-riders.mjs";
+import { applyImpaleTurnEnd } from "../scripts/diabolic-impalement.mjs";
+import { addDragon, addMedusa } from "./helpers/diabolic-impalement-world.mjs";
+
+describe.each(SHAPES)("the turn-end spirit damage through the real runProximityTurnReactions: $name", ({ live, recordForm }) => {
+  /** An impaled board whose pc's turn just ended (the dragon is the current combatant). */
+  async function impaled(extra = {}) {
+    const board = await world({ live, recordForm, ...extra });
+    await convertToImpaled(board.combat, "dragon", extra.victimId ?? "pc", { escapeDc: 44 });
+    board.combat.previous = { combatantId: "pc" };
+    return board;
+  }
+  const endTurn = (board, changes = { turn: 1 }) => runProximityTurnReactions(board.combat, changes);
+  // Only the spirit rider's own damage (a reaction's Strike may also hurt the creature).
+  const spirit = (board, id = "pc") => board.who(id).actor.applyDamage.mock.calls.map((c) => c[0]).filter((d) => d.damage?.formula === "(2d10)[spirit]");
+
+  it("deals 2d10 spirit damage once at the end of the impaled creature's turn, stamped on the combat flag", async () => {
+    const board = await impaled();
+    await endTurn(board);
+    const hits = spirit(board);
+    expect(hits).toHaveLength(1);
+    expect(hits[0].damage.formula).toBe("(2d10)[spirit]");
+    expect(hits[0].damage.multiplier).toBe(1);
+    expect(hits[0].outcome).toBe("failure");
+    expect(board.who("pc").actor.system.attributes.hp.value).toBe(65);
+    expect(board.flags.impaleTurnEnd).toBe("2:0:pc");
+  });
+
+  it("does not double on a second call for the same round, turn and creature", async () => {
+    const board = await impaled();
+    await endTurn(board);
+    await endTurn(board);
+    await endTurn(board, { round: 2 });
+    expect(spirit(board)).toHaveLength(1);
+  });
+
+  it("applies again at the creature's next turn end (a new round)", async () => {
+    const board = await impaled();
+    await endTurn(board);
+    board.combat.round = 3;
+    await endTurn(board);
+    expect(spirit(board)).toHaveLength(2);
+    expect(board.flags.impaleTurnEnd).toBe("3:0:pc");
+  });
+
+  it("does nothing at another creature's turn end, and writes no stamp", async () => {
+    const board = await impaled({ victims: [{ id: "pc", limb: "claws" }, { id: "other", limb: undefined, gy: 2 }] });
+    board.combat.previous = { combatantId: "other" };
+    await endTurn(board);
+    board.combat.previous = { combatantId: "dragon" };
+    await endTurn(board, { turn: 2 });
+    expect(spirit(board)).toHaveLength(0);
+    expect(spirit(board, "other")).toHaveLength(0);
+    expect(board.flags.impaleTurnEnd).toBeUndefined();
+  });
+
+  it("a plain (not impaled) grab never triggers it", async () => {
+    const board = await world({ live, recordForm });
+    board.combat.previous = { combatantId: "pc" };
+    await endTurn(board);
+    expect(spirit(board)).toHaveLength(0);
+    expect(board.flags.impaleTurnEnd).toBeUndefined();
+  });
+
+  it("stops once the record clears: Escape or release, the dragon's defeat, or the creature losing its grab condition", async () => {
+    const released = await impaled();
+    await releaseGrab(released.combat, released.dragon);
+    await endTurn(released);
+    expect(spirit(released)).toHaveLength(0);
+
+    const dragonDown = await impaled();
+    dragonDown.dragon.isDefeated = true;
+    await endTurn(dragonDown);
+    expect(spirit(dragonDown)).toHaveLength(0);
+
+    const freed = await impaled();
+    await freed.who("pc").actor.decreaseCondition("grabbed");
+    await endTurn(freed);
+    expect(spirit(freed)).toHaveLength(0);
+  });
+
+  it("a defeated creature takes nothing", async () => {
+    const board = await impaled();
+    board.who("pc").isDefeated = true;
+    await endTurn(board);
+    expect(spirit(board)).toHaveLength(0);
+  });
+
+  it("a creature the spirit damage defeats posts the condemned-to-Hell GM note and its record ends", async () => {
+    const board = await impaled({ victims: [{ id: "pc", limb: "claws", type: "npc", hp: 20 }] });
+    await endTurn(board);
+    expect(board.who("pc").isDefeated).toBe(true);
+    expect(grabEntriesOf(board.combat, "dragon")).toEqual([]);
+    const notes = ChatMessage.create.mock.calls.map((c) => c[0]).filter((m) => /condemned to Hell/.test(m.content ?? ""));
+    expect(notes).toHaveLength(1);
+    expect(notes[0].whisper).toEqual(["gm1"]);
+    expect(notes[0].content).toMatch(/pc/);
+    expect(notes[0].content).toMatch(/Wish/);
+  });
+
+  it("a character dropped to 0 Hit Points (dying, not dead) gets no condemnation note", async () => {
+    const board = await impaled({ victims: [{ id: "pc", limb: "claws", hp: 20 }] });
+    await endTurn(board);
+    expect(board.who("pc").actor.system.attributes.hp.value).toBe(0);
+    expect(ChatMessage.create.mock.calls.map((c) => c[0]).filter((m) => /condemned/.test(m.content ?? ""))).toHaveLength(0);
+  });
+
+  it("two dragons impaling the same creature each deal their damage, under one stamp", async () => {
+    const board = await impaled();
+    const d2 = addDragon(board);
+    await recordGrab(board.combat, d2, board.who("pc"), { limb: "claws", single: false });
+    await convertToImpaled(board.combat, "dragon2", "pc", { escapeDc: 40 });
+    await endTurn(board);
+    expect(spirit(board)).toHaveLength(2);
+  });
+
+  it("a holder of an impale row without an end-of-turn damage (or a drifted Diabolic Impalement) deals nothing", async () => {
+    const board = await impaled({ itemOverrides: { text: REAL_TEXT.replace("2d10", "3d10") } });
+    await endTurn(board);
+    expect(spirit(board)).toHaveLength(0);
+    const horned = await impaled({ withItem: false });
+    await endTurn(horned);
+    expect(spirit(horned)).toHaveLength(0);
+  });
+
+  it("an error is logged, the stamp still guards a retry, and the end-of-turn reactions still run", async () => {
+    const board = await impaled();
+    const { rollCalls } = addMedusa(board);
+    board.who("pc").actor.applyDamage = vi.fn(async () => { throw new Error("boom"); });
+    await expect(endTurn(board)).resolves.toBeUndefined();
+    expect(console.error.mock.calls.some((c) => String(c[0]).includes("#2213"))).toBe(true);
+    expect(rollCalls).toHaveLength(1); // the medusa's Biting Snakes still fired at the end of the pc's turn
+    await endTurn(board);
+    expect(spirit(board)).toHaveLength(1);
+  });
+
+  it("the end-of-turn reactions of others are unaffected when the spirit damage succeeds", async () => {
+    const board = await impaled();
+    const { rollCalls } = addMedusa(board);
+    await endTurn(board);
+    expect(spirit(board)).toHaveLength(1);
+    expect(rollCalls).toHaveLength(1);
+  });
+
+  it("only the active GM deals it (through the handler and through the function itself)", async () => {
+    const board = await impaled();
+    globalThis.game.users.activeGM = { isSelf: false };
+    await endTurn(board);
+    await applyImpaleTurnEnd(board.combat, board.who("pc"), { applyBasicSaveDamage: vi.fn(), whisperGmContent: vi.fn() });
+    expect(spirit(board)).toHaveLength(0);
+    expect(board.flags.impaleTurnEnd).toBeUndefined();
+  });
+});
