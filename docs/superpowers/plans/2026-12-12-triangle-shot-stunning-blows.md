@@ -115,9 +115,9 @@ Type branches: stance present or absent; bow present, absent, not ready; options
 - Modify: `docs/architecture.md`, `module.json` (`version`, `download`)
 - Test: `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Run `update-architecture-docs`** (new files `triangle-shot-logic.mjs` and `triangle-shot.mjs` with their imports) and commit the refreshed `docs/architecture.md`.
-- [ ] **Step 2: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; `npx vitest run tests/module-manifests.test.mjs tests/triangle-shot-logic.test.mjs tests/triangle-shot.test.mjs tests/dungeon-combat-three-ranged-strikes.test.mjs tests/flurry-of-blows.test.mjs tests/flurry-of-blows-logic.test.mjs tests/stunning-blows-flurry.test.mjs` PASS; one full suite on the branch before the PR.
-- [ ] **Step 3: Commit** `feat(#1754): Triangle Shot (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1754, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Run `update-architecture-docs`** (new files `triangle-shot-logic.mjs` and `triangle-shot.mjs` with their imports) and commit the refreshed `docs/architecture.md`.
+- [x] (skipped: no version bump, the assign-version job numbers the merge; no full suite, CI runs it; the named tests were run, see the final report) **Step 2: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; `npx vitest run tests/module-manifests.test.mjs tests/triangle-shot-logic.test.mjs tests/triangle-shot.test.mjs tests/dungeon-combat-three-ranged-strikes.test.mjs tests/flurry-of-blows.test.mjs tests/flurry-of-blows-logic.test.mjs tests/stunning-blows-flurry.test.mjs` PASS; one full suite on the branch before the PR.
+- [x] **Step 3: Commit** `feat(#1754): Triangle Shot (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1754, stays open"); the ticket moves to `verification`.
 
 ---
 
