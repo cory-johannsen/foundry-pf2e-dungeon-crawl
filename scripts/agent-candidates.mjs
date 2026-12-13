@@ -1955,7 +1955,7 @@ export function buildNpcSelfCandidates({ npcSelfVocabulary = [], picks = null })
     // single-ally buff only the pick naming that ally.
     for (const match of npcSelfVocabulary.filter((v) => v.slug === pick.slug && (v.targetId == null || v.targetId === pick.targetId))) {
       if (pick.itemId !== undefined && pick.itemId !== match.itemId) continue;
-      const id = `npcSelf:${match.itemId}${match.effect ? `:${match.effect}` : ''}${match.targetId ? `:${match.targetId}` : ''}${match.point ? `:${match.point.x},${match.point.y}` : ''}${match.formSlug ? `:form:${match.formSlug}` : ''}`;
+      const id = `npcSelf:${match.itemId}${match.effect ? `:${match.effect}` : ''}${match.targetId ? `:${match.targetId}` : ''}${match.point ? `:${match.point.x},${match.point.y}` : ''}${match.formSlug ? `:form:${match.formSlug}` : ''}${match.holderId ? `:holder:${match.holderId}` : ''}${match.effectId ? `:effectId:${match.effectId}` : ''}${match.fireId ? `:fire:${match.fireId}` : ''}`;
       if (seen.has(id)) continue;
       seen.add(id);
       const label = `${match.name}: ${match.summary}`;
@@ -1968,6 +1968,10 @@ export function buildNpcSelfCandidates({ npcSelfVocabulary = [], picks = null })
         ...(match.entryKey ? { entryKey: match.entryKey, mode: match.mode } : {}),
         ...(match.point ? { point: match.point } : {}),
         ...(match.formSlug ? { formSlug: match.formSlug } : {}),
+        // #1956: the per-target fields the prose executors match on (Arcane Consumption's effect and holder, the light abilities' fire)
+        ...(match.effectId ? { effectId: match.effectId } : {}),
+        ...(match.holderId ? { holderId: match.holderId } : {}),
+        ...(match.fireId ? { fireId: match.fireId } : {}),
         ...(match.needsConfirm ? { needsConfirm: true } : {}),
         summary: pick.rationale ? `${label} — ${pick.rationale}` : label,
       });
