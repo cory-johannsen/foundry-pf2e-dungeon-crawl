@@ -572,6 +572,7 @@ skill, and writes `applied.json` for `--revert`. Old files are never deleted.
 
 - Tags live in `local/sound-index/sound-tags.json` (the source of truth) and in the markdown bullets (`- <file> — tags: a, b`); either may be edited, and the next run reads both back, so a regenerate never loses a tag. A bullet that does not parse is reported with its line number and kept under "Unparsed lines"; a tagged file no longer on disk is kept under "Missing".
 - Tag a file with a sound slot key (for example one from the sound preview window) to make it a candidate for that slot. Free tags (`hit`, `miss`, `impact`, `ambient`) only group files. A tag close to a slot key warns "did you mean ...".
+- Each file also shows what is already configured, as marks after its tags: `· override:` (your saved pool), `· default:`, `· shortlist:` (a folder the module offers for the slot) and `· pattern:` (a bundle file whose name fits the slot's pattern), with `(replaced)` when your override replaces that slot's pool. The marks come from the module's own tables on every run, are never read back and never written to `sound-tags.json`; the header of the index explains them (#2774).
 - In the sound preview window, "Import tags" loads `sound-tags.json` into the world setting `soundTags` (GM only); "Export overrides" downloads `sound-overrides.json`, which, placed in `local/sound-index/`, makes the next run mark each file a saved override uses.
 - Licence: `local/` is gitignored. The index and tags name files from packs that may not be redistributed; never commit them.
 
