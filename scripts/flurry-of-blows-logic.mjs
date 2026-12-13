@@ -170,6 +170,21 @@ export function wouldDefeatTarget(targetActor, roll) {
 }
 
 /**
+ * #1754: whether the damage already held (all `rolls` so far) is certain to
+ * defeat the target; like wouldDefeatTarget it is false with resistances or
+ * immunities.
+ */
+export function wouldDefeatHeld(targetActor, rolls) {
+  const attrs = targetActor?.attributes;
+  const hp = attrs?.hp;
+  if (!hp || (attrs.resistances?.length ?? 0) > 0 || (attrs.immunities?.length ?? 0) > 0) return false;
+  const list = rolls ?? [];
+  if (!list.length) return false;
+  const total = list.reduce((sum, r) => sum + (Number(r?.total) || 0), 0);
+  return total >= (Number(hp.value) || 0) + (Number(hp.temp) || 0);
+}
+
+/**
  * The single DamageRoll that stands for both hits: one instance per damage
  * type (see the mechanism note in flurry-of-blows.mjs). `DamageRoll` is the
  * system's class (CONFIG.Dice.rolls). One hit is returned as it is.

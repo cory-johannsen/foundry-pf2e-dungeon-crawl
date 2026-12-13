@@ -65,11 +65,11 @@ Type branches: stance present or absent; bow present, absent, not ready; options
 **Interfaces:**
 - Produces: `TRIANGLE_SHOT_SLUG = "triangle-shot"`, `TRIANGLE_SHOT_OPTION = "triangle-shot"`, `STANCE_SLUG = "stance-monastic-archer-stance"`; `isTriangleShotMessage(message)` (feat card with `origin:item:slug:triangle-shot`, as `isFlurryMessage`); `inMonasticArcherStance(actor)`; `pickBowStrike(actions, distanceSquares, { reachOf }) => action | null` (ready ranged Strikes whose item group is `bow`, best `totalModifier`, within range per `reachOf`); `triangleShotVariant(log)` (the current `mapVariantIndex`, the same for all three); `allThreeHit(outcomes)` (three outcomes, each `success` or `criticalSuccess`); `bleedCondition()` (`{ slug: "persistent-damage", ... }` bleed 3d6, never doubled); `stunTriggers(outcomes, appliedDamage)` (any hit and damage above 0); `wouldDefeatHeld(targetActor, rolls)` (the sum of the held rolls' totals against hit points plus temporary hit points, false with resistances or immunities).
 
-- [ ] **Step 1: Write the failing tests:** the card message predicate (Array rollOptions; a non-feat origin; Flurry's card); stance read from an effects list whose `slug` is null (name `Stance: Monastic Archer Stance`) and set; no stance; `pickBowStrike` picks the best ready bow, ignores melee, a crossbow, a not-ready Strike and an out-of-range one; `allThreeHit` for hit-hit-hit, crit mixes, two hits and a miss, fewer than three outcomes; the bleed condition is 3d6 bleed whatever the outcomes (a critical gives the same); `stunTriggers`; `wouldDefeatHeld` with one, two and three rolls and with a resistance present.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/triangle-shot-logic.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass,** plus `tests/flurry-of-blows-logic.test.mjs`. PASS.
-- [ ] **Step 5: Commit** `feat(#1754): Triangle Shot logic`.
+- [x] **Step 1: Write the failing tests:** the card message predicate (Array rollOptions; a non-feat origin; Flurry's card); stance read from an effects list whose `slug` is null (name `Stance: Monastic Archer Stance`) and set; no stance; `pickBowStrike` picks the best ready bow, ignores melee, a crossbow, a not-ready Strike and an out-of-range one; `allThreeHit` for hit-hit-hit, crit mixes, two hits and a miss, fewer than three outcomes; the bleed condition is 3d6 bleed whatever the outcomes (a critical gives the same); `stunTriggers`; `wouldDefeatHeld` with one, two and three rolls and with a resistance present.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/triangle-shot-logic.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass,** plus `tests/flurry-of-blows-logic.test.mjs`. PASS.
+- [x] **Step 5: Commit** `feat(#1754): Triangle Shot logic`.
 
 ---
 
