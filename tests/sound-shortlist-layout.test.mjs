@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { existsSync } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
-import { SHORTLIST, shortlistFileMatches } from "../scripts/sound-slots.mjs";
+import { SHORTLIST, SLOT_DEFAULTS, shortlistFileMatches } from "../scripts/sound-slots.mjs";
 
 const ROOT = "/srv/foundry/data/Data";
 const AUDIO = /\.(ogg|mp3|wav|flac|webm|m4a)$/i;
@@ -81,5 +81,39 @@ describe("shortlist name filter against the installed bundle file names (#2326, 
         expect(/dea|die|dyi|kill|slain/i.test(decodeURIComponent(p.split("/").pop())), p).toBe(true);
       }
     }
+  });
+});
+
+// #2456: whoosh, swoosh and swipe names are MISS sounds. Against the REAL install (readdir/stat only): no hit slot's candidate list holds one.
+const MISS_FAMILY_NAME = /\b(whooshe?s?|swooshe?s?|swipes?)\b/i;
+const foldName = (p) => decodeURIComponent(p.split("/").pop()).replace(AUDIO, "").replace(/[\s_.-]+/g, " ").trim();
+const HIT_SLOTS = [
+  ...Object.keys(SLOT_DEFAULTS).filter((k) => /^(strikeHit|spellHit)/.test(k)),
+  "strikeCriticalHit",
+  "strikeSneakAttack",
+  "strikeBlocked",
+  "reactionShieldBlock",
+  "reactionReactiveStrike",
+];
+describe("hit slots against the installed packs (#2456)", () => {
+  async function candidates(slot) {
+    const out = [];
+    for (const folder of SHORTLIST[slot] ?? []) {
+      if (!existsSync(`${ROOT}/${folder}`)) continue;
+      out.push(...(await listAudioPaths(folder)).filter((p) => shortlistFileMatches(slot, p)));
+    }
+    return out;
+  }
+  it.each(HIT_SLOTS)("%s: no candidate name contains whoosh, swoosh or swipe", async (slot) => {
+    const found = (await candidates(slot)).filter((p) => MISS_FAMILY_NAME.test(foldName(p)));
+    expect(found.length, slot).toBe(0);
+  });
+  it("sanity: the miss slots still see miss-family names in the install (when the packs are installed)", async () => {
+    if (!existsSync(`${ROOT}/modules/gAudioBundle-4`)) return;
+    expect((await candidates("strikeMiss")).filter((p) => MISS_FAMILY_NAME.test(foldName(p))).length).toBeGreaterThan(0);
+  });
+  it("strikeHitThrown has real candidates or none (never miss-family)", async () => {
+    const c = await candidates("strikeHitThrown");
+    for (const p of c) expect(MISS_FAMILY_NAME.test(foldName(p))).toBe(false);
   });
 });

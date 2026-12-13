@@ -19,6 +19,7 @@ import {
   makeExistsCache,
   spellDamageType,
   spellSlotKey,
+  SPELL_DAMAGE_TYPES,
 } from "../scripts/sound-slots.mjs";
 import { soundPath, DUNGEON_SOUND_FILES } from "../scripts/dungeon-sound.mjs";
 
@@ -355,10 +356,11 @@ describe("crossbow and thrown shortlists (#2237)", () => {
   it("strikeHitCrossbow offers the Nocked crossbow files and the PSFX longbow", () => {
     expect(SHORTLIST.strikeHitCrossbow).toEqual([NOCKED, "modules/psfx/library/ranged-weapons/longbow"]);
   });
-  it("strikeHitThrown offers the PSFX light and heavy swooshes and the bundle whoosh folders", () => {
-    for (const f of ["modules/psfx/library/weapon-swooshes/light", "modules/psfx/library/weapon-swooshes/heavy", "modules/gAudioBundle-4/src/Whooshes", "modules/gAudioBundle-1/src/Airy Whooshes"]) {
-      expect(SHORTLIST.strikeHitThrown, f).toContain(f);
-    }
+  it("#2456: strikeHitThrown offers hit/impact folders, no whoosh-family folder (those are miss sounds)", () => {
+    expect(SHORTLIST.strikeHitThrown.length).toBeGreaterThan(0);
+    for (const f of SHORTLIST.strikeHitThrown) expect(f, f).not.toMatch(MISS_FAMILY_FOLDER);
+    expect(SHORTLIST.strikeHitThrown).toContain("modules/gAudioBundle-2/src/Impacts");
+    for (const f of ["modules/gAudioBundle-4/src/Whooshes", "modules/gAudioBundle-1/src/Airy Whooshes"]) expect(SHORTLIST.strikeMiss, f).toContain(f);
   });
   it("the Nocked folder is filtered to crossbow names, not the mythic bows", () => {
     expect(shortlistFileMatches("strikeHitCrossbow", `${NOCKED}/Nocked_Archery_Crossbow1_Composite_String_Functions_Bolt_Alt.ogg`)).toBe(true);
@@ -395,25 +397,19 @@ describe("sneak attack slot (#2233)", () => {
     expect(BUNDLED_FALLBACK.strikeSneakAttack).toBe(`${OWN}/strike-hit-piercing.ogg`);
     expect(SLOTS_WITHOUT_BUNDLED.has("strikeSneakAttack")).toBe(false);
   });
-  it("the shortlist is the five folder names, none under PSFX creature/", () => {
-    expect(SHORTLIST.strikeSneakAttack).toEqual([
-      "modules/psfx/library/weapon-attacks/sword",
-      "modules/psfx/library/weapon-swooshes/light",
-      "modules/psfx/library/impacts/slashing",
-      "modules/gAudioBundle-1/src/Airy Whooshes",
-      "modules/gAudioBundle-4/src/Whooshes",
-    ]);
+  it("the shortlist is the two hit folders (#2456: no whoosh-family folder), none under PSFX creature/", () => {
+    expect(SHORTLIST.strikeSneakAttack).toEqual(["modules/psfx/library/weapon-attacks/sword", "modules/psfx/library/impacts/slashing"]);
     for (const f of SHORTLIST.strikeSneakAttack) {
       expect(isAllowedSoundFolder(f)).toBe(true);
       expect(f.startsWith("modules/psfx/library/creature/")).toBe(false);
     }
   });
-  it("bundle candidates pass only through the slot's name pattern; PSFX always passes", () => {
-    expect(shortlistFileMatches("strikeSneakAttack", "modules/psfx/library/weapon-swooshes/light/x.ogg")).toBe(true);
-    expect(shortlistFileMatches("strikeSneakAttack", "modules/gAudioBundle-1/src/Airy Whooshes/Whoosh_Sound_Design_Airy_Soft.ogg")).toBe(true);
-    expect(shortlistFileMatches("strikeSneakAttack", "modules/gAudioBundle-4/src/Whooshes/Swipes_And_Whooshes_Thing.ogg")).toBe(true);
+  it("#2456: PSFX hit names pass, miss-family names do not, and a bundle file never passes (no bundle folder, no pattern)", () => {
+    expect(shortlistFileMatches("strikeSneakAttack", "modules/psfx/library/weapon-attacks/sword/x.ogg")).toBe(true);
+    expect(shortlistFileMatches("strikeSneakAttack", "modules/psfx/library/weapon-swooshes/light/Foo_Swoosh.ogg")).toBe(false);
+    expect(shortlistFileMatches("strikeSneakAttack", "modules/gAudioBundle-4/src/Whooshes/Swipes_And_Whooshes_Thing.ogg")).toBe(false);
     expect(shortlistFileMatches("strikeSneakAttack", "modules/gAudioBundle-4/src/Whooshes/Impact_Boom.ogg")).toBe(false);
-    expect(SHORTLIST_NAME_PATTERNS.strikeSneakAttack).toBeInstanceOf(RegExp);
+    expect(SHORTLIST_NAME_PATTERNS.strikeSneakAttack).toBeUndefined();
   });
   it("an override validates; an absent pack falls back to the bundled path", async () => {
     const ov = { strikeSneakAttack: ["modules/psfx/library/weapon-swooshes/light/a.ogg"] };
@@ -505,5 +501,79 @@ describe("trap trigger slot (#2234)", () => {
     expect(validateOverrides(ov).overrides).toEqual(ov);
     expect(await resolveSlot("trapTrigger", { overrides: ov, exists: async () => true, rng: () => 0 })).toBe(ov.trapTrigger[0]);
     expect(await resolveSlot("trapTrigger", { overrides: ov, exists: async () => false, log: () => {} })).toBe(`${OWN}/door-lock.ogg`);
+  });
+});
+
+// #2456: whoosh, swoosh and swipe names are MISS sounds; hit slots never offer them.
+const MISS_FAMILY_FOLDER = /whoosh|swoosh|swipe/i;
+const HIT_SLOTS = [
+  ...Object.keys(SLOT_DEFAULTS).filter((k) => /^(strikeHit|spellHit)/.test(k)),
+  "strikeCriticalHit",
+  "strikeSneakAttack",
+  "strikeBlocked",
+  "reactionShieldBlock",
+  "reactionReactiveStrike",
+];
+const MISS_SLOTS = ["strikeMiss", "spellMiss", ...SPELL_DAMAGE_TYPES.map((t) => `spellMiss${t[0].toUpperCase()}${t.slice(1)}`)];
+const MISS_NAMES = ["Foo_Whoosh_01", "Big-Swoosh.2", "Quick Swipe 3", "Many_Whooshes_04", "A_Swooshes_B", "Blade_Swipes_09", "WHOOSH_LOUD"];
+
+describe("hit slots never offer miss-family names (#2456)", () => {
+  it("the hit-slot list covers every strike hit, critical, sneak, blocked, reaction and spell hit slot", () => {
+    expect(HIT_SLOTS).toContain("strikeHitThrown");
+    expect(HIT_SLOTS).toContain("spellHitVoid");
+    expect(HIT_SLOTS).toContain("spellHitPoison");
+    expect(HIT_SLOTS.length).toBeGreaterThanOrEqual(22);
+  });
+  it.each(HIT_SLOTS)("%s lists no whoosh/swoosh/swipe folder", (slot) => {
+    for (const f of SHORTLIST[slot] ?? []) expect(f, f).not.toMatch(MISS_FAMILY_FOLDER);
+  });
+  it.each(HIT_SLOTS)("%s rejects miss-family file names, bundle and PSFX alike", (slot) => {
+    for (const n of MISS_NAMES) {
+      expect(shortlistFileMatches(slot, `modules/gAudioBundle-3/src/Any/${n}.ogg`), n).toBe(false);
+      expect(shortlistFileMatches(slot, `modules/psfx/library/any/${n}.ogg`), n).toBe(false);
+      expect(shortlistFileMatches(slot, `modules/psfx/library/any/${encodeURIComponent(n)}.ogg`), n).toBe(false);
+    }
+  });
+  it("a PSFX file with no miss-family word still passes a hit slot", () => {
+    expect(shortlistFileMatches("strikeHitSlashing", "modules/psfx/library/impacts/slashing/any-slash-01.ogg")).toBe(true);
+    expect(shortlistFileMatches("strikeHitSlashing", "modules/psfx/library/impacts/slashing/whooshing-not-a-word.ogg")).toBe(true);
+  });
+  it.each(MISS_SLOTS)("%s still accepts miss-family PSFX names", (slot) => {
+    for (const n of MISS_NAMES) expect(shortlistFileMatches(slot, `modules/psfx/library/any/${n}.ogg`), n).toBe(true);
+  });
+  it("strikeMiss and spellMiss keep their whoosh folders and bundle names", () => {
+    expect(SHORTLIST.strikeMiss).toEqual(expect.arrayContaining(["modules/gAudioBundle-4/src/Whooshes", "modules/gAudioBundle-1/src/Airy Whooshes"]));
+    expect(SHORTLIST.spellMiss).toContain("modules/gAudioBundle-1/src/Airy Whooshes");
+    expect(SHORTLIST.spellMissVoid).toContain("modules/psfx/library/weapon-swooshes/necrotic");
+    expect(SHORTLIST.spellMissElectricity).toContain("modules/psfx/library/weapon-swooshes/lightning");
+    expect(shortlistFileMatches("strikeMiss", "modules/gAudioBundle-4/src/Whooshes/Foo_Swipe_01.ogg")).toBe(true);
+    expect(shortlistFileMatches("spellMiss", "modules/gAudioBundle-1/src/Airy Whooshes/Whoosh_Airy_01.ogg")).toBe(true);
+  });
+  it("Power Accents (whoosh-only names) stays on the spell miss slots and leaves the force and sonic hit slots", () => {
+    const PA = "modules/gAudioBundle-3/src/Power Accents";
+    for (const t of ["spellMiss", "spellMissForce", "spellMissSonic"]) expect(SHORTLIST[t], t).toContain(PA);
+    for (const t of ["spellHit", "spellHitForce", "spellHitSonic"]) expect(SHORTLIST[t], t).not.toContain(PA);
+  });
+  it("strikeSneakAttack offers no whoosh-family folder and has no whoosh name pattern", () => {
+    expect(SHORTLIST.strikeSneakAttack.length).toBeGreaterThan(0);
+    expect(SHORTLIST_NAME_PATTERNS.strikeSneakAttack?.test("Whoosh 01") ?? false).toBe(false);
+  });
+  it("reactionUsed is pinned unchanged (owner-approved: neither hit nor miss)", () => {
+    expect(SHORTLIST.reactionUsed).toEqual(["modules/psfx/library/weapon-swooshes/light", "modules/gAudioBundle-1/src/Airy Whooshes"]);
+    expect(SHORTLIST_NAME_PATTERNS.reactionUsed.source).toBe("\\bwhoosh\\b");
+    expect(SHORTLIST_NAME_PATTERNS.reactionUsed.flags).toBe("i");
+    expect(shortlistFileMatches("reactionUsed", "modules/gAudioBundle-1/src/Airy Whooshes/Whoosh_Airy_01.ogg")).toBe(true);
+    expect(shortlistFileMatches("reactionUsed", "modules/psfx/library/weapon-swooshes/light/Foo_Swoosh_01.ogg")).toBe(true);
+  });
+  it("saved overrides never depend on the shortlist: a selection no longer offered still validates and resolves", async () => {
+    const gone = "modules/gAudioBundle-4/src/Whooshes/Synthetic_Whoosh_01.ogg";
+    const psfxGone = "modules/psfx/library/weapon-swooshes/light/synthetic-swoosh-01.ogg";
+    for (const slot of ["strikeHitThrown", "strikeSneakAttack", "spellHitFire"]) {
+      expect(Object.values(SHORTLIST[slot]).some((f) => gone.startsWith(`${f}/`) || psfxGone.startsWith(`${f}/`))).toBe(false);
+      const { overrides, problems } = validateOverrides({ [slot]: [gone, psfxGone] });
+      expect(problems).toEqual([]);
+      expect(overrides[slot]).toEqual([gone, psfxGone]);
+      expect(await resolveSlot(slot, { overrides, exists: async () => true, rng: () => 0 })).toBe(gone);
+    }
   });
 });
