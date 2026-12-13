@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
-  DOUBLE_SPELLSTRIKE_MAX_RANK, MAGUS_FEATS, arcaneCascadeBonus, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, resistancesWithinLevel, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, isConfluxSpell, magusAuditRows, rechargesSpellstrike, spellMaxTargets, spellCanDealDamage, knowledgeSkillFor, RECALL_KNOWLEDGE_SKILLS, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach,
+  DOUBLE_SPELLSTRIKE_MAX_RANK, MAGUS_FEATS, arcaneCascadeBonus, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, resistancesWithinLevel, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, isConfluxSpell, magusAuditRows, rechargesSpellstrike, spellMaxTargets, splitAssignments, spellCanDealDamage, knowledgeSkillFor, RECALL_KNOWLEDGE_SKILLS, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach,
 } from "../scripts/spellstrike.mjs";
 
 // #1389: real item text from the pf2e 8.7.2 compendium packs (classfeatures, feats-srd, spells-srd).
@@ -70,7 +70,7 @@ describe("conflux spells and the recharge rule", () => {
 });
 
 describe("the reviewed Magus feat table", () => {
-  const SLICE_SLUGS = ["cascading-ray", "devastating-spellstrike", "distracting-spellstrike", "lunging-spellstrike", "maguss-analysis", "overwhelming-spellstrike", "rapid-recharge", "spell-swipe", "whirlwind-spell"];
+  const SLICE_SLUGS = ["cascading-ray", "devastating-spellstrike", "distracting-spellstrike", "lunging-spellstrike", "maguss-analysis", "overwhelming-spellstrike", "rapid-recharge", "spell-swipe", "split-spellstrike", "whirlwind-spell"];
   const SLUGS = [...SLICE_SLUGS, "double-spellstrike"].sort();
   it("holds exactly the first-slice feats, each pinned", () => {
     expect([...MAGUS_FEATS.keys()].sort()).toEqual(SLUGS);
@@ -90,7 +90,7 @@ describe("the reviewed Magus feat table", () => {
     expect(Object.fromEntries([...MAGUS_FEATS].map(([k, v]) => [k, v.kind]))).toEqual({
       "double-spellstrike": "doubleSpellstrike", "spell-swipe": "spellSwipe", "cascading-ray": "cascadingRay", "lunging-spellstrike": "lunging",
       "distracting-spellstrike": "distracting", "rapid-recharge": "rapidRecharge", "devastating-spellstrike": "devastating",
-      "overwhelming-spellstrike": "overwhelming", "maguss-analysis": "magusAnalysis", "whirlwind-spell": "whirlwind",
+      "overwhelming-spellstrike": "overwhelming", "maguss-analysis": "magusAnalysis", "whirlwind-spell": "whirlwind", "split-spellstrike": "split",
     });
   });
   it("a one-word change in the item's text disables the entry and warns once", () => {
@@ -162,6 +162,37 @@ describe("#2241 Whirlwind Spell", () => {
     item.system.description.value = item.system.description.value.replace("up to the spell's normal maximum targets", "up to two targets");
     expect(findMagusFeat(item)).toBeNull();
     expect(warn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("#2246 Split Spellstrike", () => {
+  it("is pinned to the real 2-action level 10 feat and a drifted text disables it", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const item = real("split-spellstrike");
+    expect(item.system.actions.value).toBe(2);
+    expect(findMagusFeat(item)).toBe(MAGUS_FEATS.get("split-spellstrike"));
+    item.system.description.value = item.system.description.value.replace("a different creature", "the same creature");
+    expect(findMagusFeat(item)).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+  const rapier = { slug: "rapier", reachSquares: 1 };
+  const glaive = { slug: "glaive", reachSquares: 2 };
+  const at = (id, distanceSquares) => ({ id, distanceSquares });
+  it("splitAssignments: each weapon to a different enemy that it reaches, ordered by distance then id", () => {
+    const out = splitAssignments([rapier, glaive], [at("b", 1), at("a", 1)]);
+    expect(out).toEqual([
+      { weaponA: "rapier", targetA: "a", weaponB: "glaive", targetB: "b" },
+      { weaponA: "rapier", targetA: "b", weaponB: "glaive", targetB: "a" },
+    ]);
+  });
+  it("splitAssignments: the shorter weapon cannot take the far enemy; one enemy or none in reach gives nothing", () => {
+    expect(splitAssignments([rapier, glaive], [at("near", 1), at("far", 2)])).toEqual([
+      { weaponA: "rapier", targetA: "near", weaponB: "glaive", targetB: "far" },
+    ]);
+    expect(splitAssignments([rapier, glaive], [at("only", 1)])).toEqual([]);
+    expect(splitAssignments([rapier, glaive], [at("x", 2), at("y", 3)])).toEqual([]);
+    expect(splitAssignments([rapier, rapier], [])).toEqual([]);
+    expect(splitAssignments([rapier], [at("a", 1), at("b", 1)])).toEqual([]);
   });
 });
 

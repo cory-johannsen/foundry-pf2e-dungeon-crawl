@@ -600,3 +600,71 @@ describe("#2241 Whirlwind Spell", () => {
     expect(run(actor([fear(3)])).filter((e) => e.baseSlug === "spellstrike").every((e) => e.targetIds === undefined)).toBe(true);
   });
 });
+
+describe("#2246 Split Spellstrike", () => {
+  const BASE = "spellstrike:split-spellstrike";
+  const bySlug = (entries, base) => entries.filter((e) => e.baseSlug === base);
+  // Live shape: a held weapon is identified by item.system.equipped { carryType, handsHeld } (a Number), there is no per-hand name.
+  const held = (slug, { handsHeld = 1, reach = false } = {}) => {
+    const s = strike(slug, { traits: reach ? ["reach"] : [] });
+    s.item.system.equipped = { carryType: "held", handsHeld, inSlot: false };
+    if (reach) s.traits = [{ name: "reach-10" }];
+    return s;
+  };
+  const fear = (rank = 3) => {
+    const s = leveled("daze", rank, { id: "id-fear", slug: "fear" });
+    s.system.target = { value: "1 creature" };
+    s.system.heightening = { type: "fixed", levels: { 3: { target: { value: "5 creatures" } } } };
+    s.loadVariant = ({ castRank }) => (castRank >= 3 ? { system: { target: { value: "5 creatures" } } } : null);
+    return s;
+  };
+  const actor = (over = {}) => magus({ feats: [real("split-spellstrike")], spells: [fear(3)], strikes: [held("rapier"), held("dagger")], ...over });
+  const two = () => [foe("a"), foe("b")];
+  const split = (a, foes = two(), actions = 2, ctx = ctxOf()) => bySlug(run(a, foes, actions, ctx), BASE);
+
+  it("offers one entry per weapon-to-foe assignment at cost 2, with both weapons and both foes", () => {
+    const out = split(actor());
+    expect(out.map((e) => [e.targetId, e.secondTargetId])).toEqual([["a", "b"], ["b", "a"]]);
+    expect(out[0]).toMatchObject({ kind: "spellstrike", cost: 2, itemId: "id-split-spellstrike", weaponSlug: "rapier", secondWeaponSlug: "dagger", spellId: "id-fear", spellRank: 3 });
+    expect(new Set(out.map((e) => `${e.slug}|${e.targetId}`)).size).toBe(out.length); // the model picks by (slug, targetId)
+  });
+
+  it("caps the assignments at 4", () => {
+    expect(split(actor(), [foe("a"), foe("b"), foe("c"), foe("d")])).toHaveLength(4);
+  });
+
+  it("a weapon with the shorter reach cannot take the far foe", () => {
+    const a = actor({ strikes: [held("rapier"), held("glaive", { reach: true })] });
+    const out = split(a, [foe("near", { distanceSquares: 1 }), foe("far", { distanceSquares: 2 })]);
+    expect(out.map((e) => [e.targetId, e.secondTargetId])).toEqual([["near", "far"]]);
+  });
+
+  it("not offered with one weapon, a two-handed weapon, a ranged weapon, or one foe in reach", () => {
+    expect(split(actor({ strikes: [held("rapier")] }))).toEqual([]);
+    expect(split(actor({ strikes: [held("rapier"), held("greatsword", { handsHeld: 2 })] }))).toEqual([]);
+    expect(split(actor({ strikes: [held("rapier"), { ...held("shortbow"), item: { ...held("shortbow").item, system: { range: 60, traits: { value: [] }, baseItem: "shortbow", equipped: { carryType: "held", handsHeld: 1 } } } }] }))).toEqual([]);
+    expect(split(actor(), [foe("a")])).toEqual([]);
+    expect(split(actor(), [foe("a"), foe("far", { distanceSquares: 3 })])).toEqual([]);
+  });
+
+  it("not offered for a single-target or unreadable spell, uncharged, with 1 action, or a drifted text", () => {
+    expect(split(actor({ spells: [real("ray-of-frost")] }))).toEqual([]);
+    const odd = real("daze", { id: "id-odd" });
+    odd.system.target = { value: "" };
+    expect(split(actor({ spells: [odd] }))).toEqual([]);
+    expect(split(actor({ spells: [fear(1)] }))).toEqual([]);
+    expect(split(actor(), two(), 2, ctxOf({ featureCtx: { spellstrikeCharged: false } }))).toEqual([]);
+    expect(split(actor(), two(), 1)).toEqual([]);
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const drifted = real("split-spellstrike");
+    drifted.system.description.value = drifted.system.description.value.replace("a different creature", "any creature");
+    expect(split(actor({ feats: [drifted] }))).toEqual([]);
+  });
+
+  it("the pick keeps both weapons and both foes through the vocabulary", () => {
+    const out = split(actor());
+    const vocab = buildFeatVocabulary({ spellstrikeEntries: out });
+    const [cand] = buildFeatCandidates({ featVocabulary: vocab, picks: [{ type: "feat", slug: out[0].slug, targetId: out[0].targetId }] });
+    expect(cand).toMatchObject({ kind: "spellstrike", slug: BASE, targetId: "a", secondTargetId: "b", weaponSlug: "rapier", secondWeaponSlug: "dagger" });
+  });
+});

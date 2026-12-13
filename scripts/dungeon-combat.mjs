@@ -324,8 +324,8 @@ import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
 import { PISTOL_TWIRL_STEP, SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides.mjs";
 import { COVER_FIRE_ROUND_FLAG, coverFireDuckOption, coverFireSpent, duckAcBonus, duckAcEffectSource, gunslingerAttackBonus, rangedPenaltyEffectSource } from "./cover-fire.mjs"; // #1878
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
-import { persistentConditions, sustainingSteelPlan, isSlotCast } from "./sustaining-steel.mjs"; // #1872
-import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, knowledgeSkillFor, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, chooseWhirlwindTargets, rechargesSpellstrike, spellCanDealDamage, spellMaxTargets, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
+import { inArcaneCascade, persistentConditions, sustainingSteelPlan, isSlotCast } from "./sustaining-steel.mjs"; // #1872
+import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, knowledgeSkillFor, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, chooseWhirlwindTargets, rechargesSpellstrike, spellCanDealDamage, spellMaxTargets, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank, splitAssignments } from "./spellstrike.mjs";
 import { leapDistanceFeet, leapReachFeet, pickLeapCell } from "./leap-move.mjs"; // #1880
 import { deflectingShotWeapon, twinShotPair, HEADSHOT_IMMUNITY_SECONDS, HEADSHOT_MEMORY_FLAG, damagedWithinMinute, headshotMemoryFromFlag, headshotMemoryToFlag, isHeadless, rememberDamage, ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, markFirearmBroken, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { itemBreak, snapshotItem } from "./equipment-damage.mjs"; // #1876
@@ -11314,6 +11314,8 @@ const SPELLSTRIKE_ACTIONS = 2;
 const SPELLSTRIKE_VOCABULARY_CAP = 8;
 /** #2241: the most foes one Whirlwind Spell entry carries. */
 const WHIRLWIND_TARGET_CAP = 8;
+/** #2246: the most weapon-to-foe assignments offered per spell for Split Spellstrike. */
+const SPLIT_ASSIGNMENT_CAP = 4;
 const CASCADING_RAY_RANGE_FEET = 120;
 
 /** #1389: the spells `actor` may channel into a Spellstrike now, highest rank
@@ -11838,7 +11840,9 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
       if (!magusFeat) continue;
       const cost = featActionCost(item);
       if (cost === null || cost > actionsRemaining) continue;
-      const requirements = parseFeatRequirements(item.system?.description?.value);
+      // #2246: Split Spellstrike's "two melee weapons, each in a different hand" is outside the closed requirement set; its branch
+      // checks the pair itself (twinFeintStrikePair) and the charge, and the pinned text guarantees the clause.
+      const requirements = magusFeat.kind === "split" ? [] : parseFeatRequirements(item.system?.description?.value);
       if (requirements === null || !featRequirementsHold(requirements, featureCtx, baseHolds)) continue;
       const base = `spellstrike:${item.slug}`;
       if (magusFeat.kind === "spellSwipe") {
@@ -11857,6 +11861,30 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
           const ids = ordered.slice(0, WHIRLWIND_TARGET_CAP).map((o) => o.id);
           return [{ targetId: ids[0], targetIds: ids, label: ordered.length > 1 ? `${ordered.length} foes in reach` : (ordered[0].name ?? ordered[0].id) }];
         }));
+      } else if (magusFeat.kind === "split") {
+        // #2246: two held melee weapons (one per hand), each Strike at a different foe in that weapon's own reach.
+        if (!charged) continue;
+        const pair = twinFeintStrikePair(actor);
+        if (!pair) continue;
+        const slugOf = (a) => a.item?.slug ?? a.slug ?? a.label;
+        const [wa, wb] = pair;
+        if (!slugOf(wa) || !slugOf(wb) || slugOf(wa) === slugOf(wb)) continue;
+        const weapons = [wa, wb].map((w) => ({ slug: slugOf(w), reachSquares: actionReachSquares(w, gridDistanceFt) + REACH_EPSILON }));
+        const sighted = foes.filter((o) => o.hasLineOfSight !== false);
+        const out = [];
+        for (const { spell, entry, rank } of spellstrikeSpellChoices(actor)) {
+          if (!(spellMaxTargets(spell, rank) >= 2)) continue;
+          for (const x of splitAssignments(weapons, sighted).slice(0, SPLIT_ASSIGNMENT_CAP)) {
+            const nameOf = (id) => foes.find((o) => o.id === id)?.name ?? id;
+            out.push({
+              kind: "spellstrike", itemId: item.id, slug: `${base}:${x.weaponA}+${x.weaponB}:${spell.slug}-r${rank}:${x.targetA}>${x.targetB}`, baseSlug: base,
+              name: item.name, cost, targetId: x.targetA, secondTargetId: x.targetB, weaponSlug: x.weaponA, secondWeaponSlug: x.weaponB,
+              spellId: spell.id, entryId: entry.id, spellRank: rank,
+              summary: `${item.name}: Strike ${nameOf(x.targetA)} with your ${x.weaponA} and ${nameOf(x.targetB)} with your ${x.weaponB}, channelling ${spell.name} (rank ${rank}) through both (${cost} actions)`,
+            });
+          }
+        }
+        entries.push(...out.slice(0, SPELLSTRIKE_VOCABULARY_CAP));
       } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting" || magusFeat.kind === "devastating" || magusFeat.kind === "overwhelming") {
         if (!charged) continue;
         entries.push(...strikeEntries(base, item, cost, magusFeat, singles));
@@ -30425,7 +30453,7 @@ function spellstrikeFeatNow(combat, combatant, candidate) {
   const item = [...(actor.itemTypes?.feat ?? []), ...(actor.itemTypes?.action ?? [])].find((i) => i?.id === candidate.itemId);
   const magusFeat = item ? findMagusFeat(item) : null;
   if (!magusFeat || `spellstrike:${item.slug}` !== candidate.slug) return false;
-  const requirements = parseFeatRequirements(item.system?.description?.value);
+  const requirements = magusFeat.kind === "split" ? [] : parseFeatRequirements(item.system?.description?.value); // #2246: checked by the executor
   if (requirements === null) return false;
   const foes = spellstrikeFoes(combat, combatant);
   if (!featRequirementsHold(requirements, featureContextFor(combat, combatant), (p) => npcSelfRequirementHolds(p, actor, foes))) return false;
@@ -30448,6 +30476,16 @@ function resolveSpellstrikePick(combat, combatant, candidate, kind, targetIds) {
   const weapon = readyMeleeStrikeActions(actor).find((a) => (a.item?.slug ?? a.slug ?? a.label) === candidate.weaponSlug);
   if (!weapon) return null;
   if (kind === "lunging" && !(weapon.item?.system?.baseItem === "staff" || weapon.item?.slug === "staff")) return null;
+  // #2246: Split Spellstrike strikes with the two weapons held one per hand (the same reader as Twin Feint), each at its own foe.
+  let secondWeapon = null;
+  if (kind === "split") {
+    const pair = twinFeintStrikePair(actor);
+    const slugOf = (a) => a?.item?.slug ?? a?.slug ?? a?.label;
+    if (!pair || candidate.weaponSlug === candidate.secondWeaponSlug) return null;
+    const held = new Set(pair.map(slugOf));
+    if (!held.has(candidate.weaponSlug) || !held.has(candidate.secondWeaponSlug)) return null;
+    secondWeapon = pair.find((a) => slugOf(a) === candidate.secondWeaponSlug);
+  }
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const reachFeet = spellstrikeReach(
@@ -30456,10 +30494,11 @@ function resolveSpellstrikePick(combat, combatant, candidate, kind, targetIds) {
     kind,
   );
   const targets = [];
-  for (const id of targetIds) {
+  for (const [index, id] of targetIds.entries()) {
     const target = resolveOpponentForTurn(combat, combatant, id);
+    const ownReachFeet = kind === "split" && index === 1 ? actionReachSquares(secondWeapon, gridDistanceFt) * gridDistanceFt : reachFeet;
     const out = !target || target.isDefeated || !hasLineOfSight(combat, combatant.token, target.token)
-      || chebyshevSquares(combatant.token, target.token, gridSize) > reachFeet / gridDistanceFt + REACH_EPSILON;
+      || chebyshevSquares(combatant.token, target.token, gridSize) > ownReachFeet / gridDistanceFt + REACH_EPSILON;
     if (out) {
       if (kind === "whirlwind") continue; // #2241: a foe gone or out of reach is skipped; the rest are still struck
       return null;
@@ -30467,7 +30506,7 @@ function resolveSpellstrikePick(combat, combatant, candidate, kind, targetIds) {
     targets.push(target);
   }
   if (kind === "whirlwind" && targets.length === 0) return null;
-  if (kind !== "whirlwind" && targets.length === 2 && !tokensAdjacent(targets[0], targets[1], gridSize)) return null;
+  if (kind !== "whirlwind" && kind !== "split" && targets.length === 2 && !tokensAdjacent(targets[0], targets[1], gridSize)) return null;
   // #1871: Overwhelming Spellstrike is re-judged against the target's resistances now (a reaction may have changed them).
   if (kind === "overwhelming" && !targets.every((t) => overwhelmingAvailable(spell, t.actor, Number(actor.system?.details?.level?.value ?? actor.level)))) return null;
   return { entry, spell, weapon, targets, weaponSlug: candidate.weaponSlug };
@@ -30507,8 +30546,9 @@ export async function executeSpellstrike(combat, combatant, candidate) {
   const featNow = spellstrikeFeatNow(combat, combatant, candidate);
   if (!featNow) return noop;
   const kind = featNow.magusFeat?.kind ?? null;
-  if (kind !== null && !["spellSwipe", "lunging", "distracting", "devastating", "overwhelming", "doubleSpellstrike", "whirlwind"].includes(kind)) return noop;
+  if (kind !== null && !["spellSwipe", "lunging", "distracting", "devastating", "overwhelming", "doubleSpellstrike", "whirlwind", "split"].includes(kind)) return noop;
   const targetIds = kind === "spellSwipe" ? [candidate.targetId, candidate.secondTargetId]
+    : kind === "split" ? [candidate.targetId, candidate.secondTargetId]
     : kind === "whirlwind" ? (Array.isArray(candidate.targetIds) ? candidate.targetIds.slice(0, WHIRLWIND_TARGET_CAP) : [])
     : [candidate.targetId];
   if (targetIds.some((id) => !id) || new Set(targetIds).size !== targetIds.length) return noop;
@@ -30516,8 +30556,9 @@ export async function executeSpellstrike(combat, combatant, candidate) {
   if (!picked) return noop;
   const { entry, spell, targets, weaponSlug } = picked;
   // #2241: Whirlwind Spell needs a spell that can target 2 or more at the cast rank (re-read now; heightening may differ).
-  const maxTargets = kind === "whirlwind" ? spellMaxTargets(spell, candidate.spellRank) : null;
-  if (kind === "whirlwind" && !(maxTargets >= 2)) return noop;
+  const maxTargets = kind === "whirlwind" || kind === "split" ? spellMaxTargets(spell, candidate.spellRank) : null;
+  if ((kind === "whirlwind" || kind === "split") && !(maxTargets >= 2)) return noop;
+  const weaponSlugs = kind === "split" ? [candidate.weaponSlug, candidate.secondWeaponSlug] : null; // #2246: one weapon per Strike
   // #1873: Double Spellstrike's second pick, re-judged with the same rules, then the pair as a whole.
   let second = null;
   if (kind === "doubleSpellstrike") {
@@ -30556,16 +30597,19 @@ export async function executeSpellstrike(combat, combatant, candidate) {
       }
     }
     const outcomes = [];
-    for (const target of targets) {
+    for (const [strikeIndex, target] of targets.entries()) {
       if (kind === "distracting" && featNow.item) {
         const feint = await spellstrikeFeint(combat, combatant, featNow.item, target);
         results.push({ targetId: target.id, text: feint.text ?? "Feint", tone: "neutral" });
         if (feint.gmNote) gmLines.push(feint.gmNote);
       }
-      const outcome = (await rollAndApplyStrikeAtVariant(combat, combatant, target, weaponSlug, mapIncrement)) ?? null;
+      // #2246: Split Spellstrike raises the penalty after each Strike: the second one takes the next step.
+      const strikeSlug = weaponSlugs ? weaponSlugs[strikeIndex] : weaponSlug;
+      const strikeVariant = kind === "split" ? mapIncrement + strikeIndex : mapIncrement;
+      const outcome = (await rollAndApplyStrikeAtVariant(combat, combatant, target, strikeSlug, strikeVariant)) ?? null;
       await endFeintOffGuard(target.actor, combatant.actor); // #1860
       outcomes.push(outcome);
-      strikeRecords.push({ slug: weaponSlug, targetId: target.id, outcome });
+      strikeRecords.push({ slug: strikeSlug, targetId: target.id, outcome });
     }
     // The foe the spell affects: a single-target spell takes the first foe the Strike hit.
     const index = outcomes.findIndex((o) => SPELLSTRIKE_HIT.has(o));
@@ -30574,7 +30618,7 @@ export async function executeSpellstrike(combat, combatant, candidate) {
     chosen = { target: targets[at], outcome: outcomes[at] };
     // #2241: Whirlwind Spell: the spell affects the foes the Strikes hit (not a defeated one), up to its maximum targets.
     let affected = [chosen];
-    if (kind === "whirlwind") {
+    if (kind === "whirlwind" || kind === "split") {
       const hitFoes = targets.map((t, i) => ({ target: t, outcome: outcomes[i] })).filter((x) => SPELLSTRIKE_HIT.has(x.outcome) && !x.target.isDefeated);
       const keep = new Set(chooseWhirlwindTargets(hitFoes.map((x) => x.target), maxTargets).map((t) => t.id));
       affected = hitFoes.filter((x) => keep.has(x.target.id));
@@ -30617,6 +30661,8 @@ export async function executeSpellstrike(combat, combatant, candidate) {
         }
       }
     }
+    // #2246: twofold tine's extra benefit between the two Strikes is the GM's to apply.
+    if (kind === "split" && inArcaneCascade(combatant.actor) === true) gmLines.push("Split Spellstrike: in Arcane Cascade, twofold tine's extra benefit may apply between the two Strikes (GM)");
     // #1871: Devastating Spellstrike's emanation is part of the feat, not of the hit: it resolves once the Spellstrike was made.
     if (kind === "devastating") {
       const level = Number(combatant.actor?.system?.details?.level?.value ?? combatant.actor?.level);

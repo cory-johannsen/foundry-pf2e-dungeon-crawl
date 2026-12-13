@@ -2,8 +2,8 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "magus-gunslinger",
  "counts": {
-  "override": 24,
-  "partial": 25,
+  "override": 25,
+  "partial": 24,
   "unsupported": 38,
   "noMechanicalOutcome": 1
  },
@@ -346,6 +346,23 @@
    "outcome": "override",
    "shape": "gunslinger:snipersAim",
    "reason": null
+  },
+  {
+   "name": "Split Spellstrike",
+   "slug": "split-spellstrike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding two melee weapons, each in a different hand, and your Spellstrike is charged.</p><hr /><p>Like knives slicing through magic itself, both your weapons carry your spell, delivering it to separate foes. Make a Spellstrike with a spell that can target at least 2 creatures or that has an area. You can make two melee Strikes instead of one, but each must be made with a different weapon and target a different creature. Increase your multiple attack penalty normally after each Strike rather than increasing it for Spellstrike as a whole. If you're in Arcane Cascade, you can apply twofold tine's extra benefit between the two Strikes.</p>",
+   "outcome": "override",
+   "reason": null,
+   "shape": "spellstrike:split"
   },
   {
    "name": "Twin Shot Knockdown",
@@ -782,22 +799,6 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> Your Spellstrike is charged, and you have at least one spell prepared in a spell slot.</p><hr /><p>Instead of blending a spell into an attack, you can funnel the spell's magic into a pure blast that expands out from you. You smash your weapon or fist into the ground and expend a spell prepared in one of your spell slots. The magic of the spell explodes out in your choice of a @Template[type:emanation|distance:20], @Template[type:cone|distance:30], or @Template[type:line|distance:60]. Each creature in the area takes @Damage[1d10[force]|options:area-damage] damage per spell rank of the expended spell, with a basic @Check[reflex|basic|against:spell|options:area-damage] save against your spell DC. If your weapon has the shove trait, you push any creature that fails its save 10 feet; if your weapon has the trip trait, any creature that fails its save falls @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone}. Your Spellstrike is no longer charged.</p>\n<p>If the spell you expended could deal a type of damage other than force, you can change the explosion's damage to that type and replace Spell Crash's force trait with the corresponding trait.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
-   "name": "Split Spellstrike",
-   "slug": "split-spellstrike",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "magus"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding two melee weapons, each in a different hand, and your Spellstrike is charged.</p><hr /><p>Like knives slicing through magic itself, both your weapons carry your spell, delivering it to separate foes. Make a Spellstrike with a spell that can target at least 2 creatures or that has an area. You can make two melee Strikes instead of one, but each must be made with a different weapon and target a different creature. Increase your multiple attack penalty normally after each Strike rather than increasing it for Spellstrike as a whole. If you're in Arcane Cascade, you can apply twofold tine's extra benefit between the two Strikes.</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },
