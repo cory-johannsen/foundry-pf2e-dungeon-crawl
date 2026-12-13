@@ -14,6 +14,7 @@
  * module.mjs — the composition root that already imports from every one of
  * these files — is what stitches "combat resolved" to "advance the room."
  */
+import { panicAfterAiSave } from "./panic-the-dead-hooks.mjs"; // #2590
 import { isWarshardWeapon } from "./warshard-weapon.mjs"; // #1858
 import { makeFoundryApi, SIZE_ORDER } from "./foundry-api.mjs";
 import { areHostile, forceIdOf, forcesWriteValue, isAlliedForceCombatant, readForces, recordAttack } from "./force-hostility.mjs";
@@ -11102,7 +11103,7 @@ export async function rollSaveWithReactions(combat, caster, target, saveSlug, dc
   if (!outcome) return outcome;
   const summary = summarizeSaveRoll(roll);
   const traits = options.traits ?? options.spell?.system?.traits?.value ?? [];
-  return applySaveReactions(combat ?? caster?.combat ?? globalThis.game?.combat ?? null, target, {
+  const finalOutcome = await applySaveReactions(combat ?? caster?.combat ?? globalThis.game?.combat ?? null, target, {
     outcome,
     total: summary.total,
     natural: summary.natural,
@@ -11112,6 +11113,9 @@ export async function rollSaveWithReactions(combat, caster, target, saveSlug, dc
     owned: true,
     spell: options.spell ? { name: options.spell.name, rank: castRank(options.spell), casterName: caster?.name } : null,
   });
+  // #2590: Panic the Dead rides the final outcome of a Heal save (panic-the-dead-hooks.mjs; never throws).
+  if (options.spell) await panicAfterAiSave(combat ?? caster?.combat ?? null, caster, target, options.spell, finalOutcome);
+  return finalOutcome;
 }
 
 /** #1021: the injected machinery spell-intercept.mjs needs (it cannot import

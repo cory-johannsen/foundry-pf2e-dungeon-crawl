@@ -1346,6 +1346,8 @@ graph LR
     scripts_npc_trigger_abilities_mjs["npc-trigger-abilities.mjs"]
     scripts_obscuring_zones_mjs["obscuring-zones.mjs"]
     scripts_ostovite_chariot_mjs["ostovite-chariot.mjs"]
+    scripts_panic_the_dead_hooks_mjs["panic-the-dead-hooks.mjs"]
+    scripts_panic_the_dead_mjs["panic-the-dead.mjs"]
     scripts_pc_corpses_mjs["pc-corpses.mjs"]
     scripts_player_initiative_hooks_mjs["player-initiative-hooks.mjs"]
     scripts_player_initiative_mjs["player-initiative.mjs"]
@@ -1737,6 +1739,7 @@ graph LR
   scripts_devoted_guardian_mjs --> scripts_combat_primitives_mjs
   scripts_devoted_guardian_mjs --> scripts_force_hostility_mjs
   scripts_devoted_guardian_mjs --> scripts_creature_events_mjs
+  scripts_dungeon_combat_mjs --> scripts_panic_the_dead_hooks_mjs
   scripts_dungeon_combat_mjs --> scripts_warshard_weapon_mjs
   scripts_dungeon_combat_mjs --> scripts_foundry_api_mjs
   scripts_dungeon_combat_mjs --> scripts_force_hostility_mjs
@@ -2152,6 +2155,7 @@ graph LR
   scripts_mandible_frenzy_mjs --> scripts_npc_trample_mjs
   scripts_marked_target_requirements_mjs --> scripts_npc_self_parse_mjs
   scripts_module_mjs --> scripts_remorseless_lash_hooks_mjs
+  scripts_module_mjs --> scripts_panic_the_dead_hooks_mjs
   scripts_module_mjs --> scripts_mountain_stance_mjs
   scripts_module_mjs --> scripts_maelstrom_flow_mjs
   scripts_module_mjs --> scripts_troop_segments_mjs
@@ -2418,6 +2422,10 @@ graph LR
   scripts_ostovite_chariot_mjs --> scripts_npc_prose_table_mjs
   scripts_ostovite_chariot_mjs --> scripts_art_module_mjs
   scripts_ostovite_chariot_mjs --> scripts_art_module_migration_mjs
+  scripts_panic_the_dead_hooks_mjs --> scripts_panic_the_dead_mjs
+  scripts_panic_the_dead_hooks_mjs --> scripts_combat_primitives_mjs
+  scripts_panic_the_dead_hooks_mjs --> scripts_combat_leaves_mjs
+  scripts_panic_the_dead_mjs --> scripts_npc_prose_table_mjs
   scripts_pc_corpses_mjs --> scripts_corpses_mjs
   scripts_player_choice_mjs --> scripts_choice_prompts_mjs
   scripts_player_initiative_hooks_mjs --> scripts_player_initiative_mjs
