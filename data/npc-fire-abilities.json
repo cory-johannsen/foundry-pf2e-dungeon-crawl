@@ -20,6 +20,14 @@
       "then": { "itemSlug": "elemental-eruption", "cost": 0 }
     },
     {
+      "family": "moveThenStrike",
+      "name": "Tempest Charge",
+      "descriptionHash": "16fdaf3a315a8c",
+      "requiresRollOption": "elemental-attunement:air",
+      "move": { "mode": "fly", "feet": 60 },
+      "strike": { "limb": "tendril", "notAttackedThisTurn": true }
+    },
+    {
       "family": "reactionGate",
       "name": "Reactive Strike",
       "descriptionHash": "1f0dd3e0002df4",

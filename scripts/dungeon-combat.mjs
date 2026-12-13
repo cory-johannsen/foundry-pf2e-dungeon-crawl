@@ -17869,7 +17869,7 @@ function fireMoveDescriptor(combat, combatant, item) {
   if (!item) return null;
   if (item.system?.actionType?.value !== "action") return null;
   const entry = fireEntryFor(item, getFireTable());
-  if (entry?.family !== "moveThenUse") return null;
+  if (entry?.family !== "moveThenUse" && entry?.family !== "moveThenStrike") return null;
   let options = null;
   try {
     options = combatant.actor?.getRollOptions?.() ?? null;
@@ -17887,9 +17887,11 @@ function fireMoveDescriptor(combat, combatant, item) {
     mode: "auto",
     plan: {
       kind: "move", modes: [entry.move.mode], speedFactor: 1, repeat: 1, fixedFeet: entry.move.feet, bonusFeet: 0, bonusType: null, straightLine: false,
-      elevationNote: null, strike: null, jump: false, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false,
+      elevationNote: null, strike: entry.family === "moveThenStrike" ? { limbs: [entry.strike.limb], timing: "end" } : null, jump: false,
+      // #1980: Tempest Charge's Strike is at "a creature it hasn't attacked this turn".
+      ...(entry.family === "moveThenStrike" && entry.strike.notAttackedThisTurn ? { notAttackedThisTurn: true } : {}), suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false,
       postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, strikeDamageBonus: null,
-      thenUse: { itemSlug: entry.then.itemSlug, cost: entry.then.cost },
+      ...(entry.family === "moveThenUse" ? { thenUse: { itemSlug: entry.then.itemSlug, cost: entry.then.cost } } : {}),
     },
   };
 }
@@ -19051,7 +19053,9 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
     }
     const postures = plan.strike.timing === "any" ? ["approach", "hitAndRun"] : ["approach"];
     const strikeOptions = [];
+    const attacked = plan.notAttackedThisTurn ? attackedThisTurnIds(combat, combatant.id) : null; // #1980
     for (const target of targets) {
+      if (attacked?.has(target.id)) continue;
       for (const posture of postures) {
         if (planNpcMove(combat, combatant, descriptor, posture, target).ok) {
           strikeOptions.push({ posture, targetId: target.id });
@@ -19494,6 +19498,8 @@ export async function executeNpcMoveCandidate(combat, combatant, candidate) {
   if (candidate.variant === "heal" && !(descriptor.plan.extras?.heal && descriptor.plan.extras.healAtCost === candidate.cost)) return { performed: false };
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
   if (!target) return { performed: false };
+  // #1980: Tempest Charge never Strikes a creature the font already attacked this turn (a stale pick spends nothing).
+  if (descriptor.plan.notAttackedThisTurn && attackedThisTurnIds(combat, combatant.id).has(target.id)) return { performed: false };
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   await snapTokenToGrid(combatant.token, gridSize);
@@ -19943,6 +19949,13 @@ function getTurnStrikeLog(combat, combatantId) {
   const stored = combat.getFlag?.(MODULE_ID, "agentStrikeLog");
   if (!stored || stored.combatantId !== combatantId || stored.round !== combat.round) return [];
   return Array.isArray(stored.records) ? stored.records : [];
+}
+
+/** #1980: the ids of the creatures `combatantId` has made a Strike against this turn (the #933 Strike log: every
+ * executed Strike action's records, the Strike-plus and move-Strike abilities included), for "a creature it hasn't
+ * attacked this turn". The log keeps its last 8 Strikes, and a spell attack or a non-Strike attack is not in it. */
+function attackedThisTurnIds(combat, combatantId) {
+  return new Set(getTurnStrikeLog(combat, combatantId).map((r) => r?.targetId).filter((id) => id != null));
 }
 
 async function appendTurnStrikeLog(combat, combatantId, records) {

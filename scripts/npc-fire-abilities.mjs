@@ -12,7 +12,7 @@ import { actorHasPersistentDamage } from "./npc-ability-parse.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-const FAMILIES = Object.freeze(["foeAreaDamage", "moveThenUse", "reactionGate"]);
+const FAMILIES = Object.freeze(["foeAreaDamage", "moveThenUse", "reactionGate", "moveThenStrike"]);
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const nonEmpty = (v) => typeof v === "string" && v.length > 0;
 const nonEmptyList = (v) => Array.isArray(v) && v.length > 0 && v.every(nonEmpty);
@@ -34,6 +34,10 @@ function entryProblems(e) {
     if (!validGate(e.requiresRollOption)) p.push("requiresRollOption must be a non-empty string or a non-empty list of non-empty strings");
     if (!(isObj(e.move) && e.move.mode === "fly" && Number.isInteger(e.move.feet) && e.move.feet > 0)) p.push("move must be { mode: \"fly\", feet: a positive integer }");
     if (!(isObj(e.then) && nonEmpty(e.then.itemSlug) && Number.isInteger(e.then.cost) && e.then.cost >= 0)) p.push("then must be { itemSlug, cost: an integer of at least 0 }");
+  } else if (e.family === "moveThenStrike") {
+    if (!validGate(e.requiresRollOption)) p.push("requiresRollOption must be a non-empty string or a non-empty list of non-empty strings");
+    if (!(isObj(e.move) && e.move.mode === "fly" && Number.isInteger(e.move.feet) && e.move.feet > 0)) p.push("move must be { mode: \"fly\", feet: a positive integer }");
+    if (!(isObj(e.strike) && nonEmpty(e.strike.limb) && e.strike.notAttackedThisTurn === true)) p.push("strike must be { limb, notAttackedThisTurn: true }");
   } else if (e.family === "reactionGate") {
     if (!nonEmptyList(e.requiresAnyRollOption)) p.push("requiresAnyRollOption must be a non-empty list of non-empty strings");
   }

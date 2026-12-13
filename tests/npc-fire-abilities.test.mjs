@@ -16,7 +16,7 @@ const { entries: table, problems } = validateFireTable(shipped);
 describe("validateFireTable", () => {
   it("accepts the shipped table without problems", () => {
     expect(problems).toEqual([]);
-    expect(table.map((e) => e.name).sort()).toEqual(["Brilliance of Flame", "Manipulate Flames", "Reactive Strike", "Shield Block"]);
+    expect(table.map((e) => e.name).sort()).toEqual(["Brilliance of Flame", "Manipulate Flames", "Reactive Strike", "Shield Block", "Tempest Charge"]);
   });
   const base = () => structuredClone(shipped);
   it("rejects an unknown family, a missing hash and a non-positive range, keeping the rest", () => {
@@ -25,7 +25,7 @@ describe("validateFireTable", () => {
     raw.entries.push({ ...raw.entries[0], name: "Y", descriptionHash: "nope" });
     raw.entries.push({ ...raw.entries.find((e) => e.family === "foeAreaDamage"), name: "Z", descriptionHash: "0123456789abcd", rangeFeet: 0 });
     const out = validateFireTable(raw);
-    expect(out.entries).toHaveLength(4);
+    expect(out.entries).toHaveLength(5);
     expect(out.problems.join("\n")).toMatch(/family/);
     expect(out.problems.join("\n")).toMatch(/descriptionHash/);
     expect(out.problems.join("\n")).toMatch(/rangeFeet/);

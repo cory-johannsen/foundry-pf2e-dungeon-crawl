@@ -83,11 +83,11 @@ Type branches: gates as a string or as a list (any-of); a roll option list prese
 **Interfaces:**
 - Produces: entry `{ family: "moveThenStrike", name: "Tempest Charge", descriptionHash: "16fdaf3a315a8c", requiresRollOption: "elemental-attunement:air", move: { mode: "fly", feet: 60 }, strike: { limb: "tendril", notAttackedThisTurn: true } }`; `turnState.attackedIds` (an Array of target ids, appended when a Strike is made); the executor picks, after the move, the tendril Strike's target among creatures in reach that are not in `attackedIds`; none in reach: the move stands and the card says no Strike was made.
 
-- [ ] **Step 1: Write the failing tests.** Offered only with the air roll option and a fly Speed; flies 60 ft then Strikes an unattacked creature in reach; a creature already in `attackedIds` is never the target (with only that creature in reach: move only); `attackedIds` grows after any Strike (candidate or the ability); the entry validates and a drifted text drops it.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-fire-abilities-strike.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass,** plus `tests/npc-fire-abilities-move.test.mjs`. PASS.
-- [ ] **Step 5: Commit** `feat(#1980): Tempest Charge`.
+- [x] **Step 1: Write the failing tests.** Offered only with the air roll option and a fly Speed; flies 60 ft then Strikes an unattacked creature in reach; a creature already in `attackedIds` is never the target (with only that creature in reach: move only); `attackedIds` grows after any Strike (candidate or the ability); the entry validates and a drifted text drops it.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-fire-abilities-strike.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass,** plus `tests/npc-fire-abilities-move.test.mjs`. PASS.
+- [x] **Step 5: Commit** `feat(#1980): Tempest Charge`.
 
 ---
 

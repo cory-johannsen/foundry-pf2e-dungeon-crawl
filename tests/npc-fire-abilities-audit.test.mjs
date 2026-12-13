@@ -57,5 +57,15 @@ describe("fire abilities audit", () => {
       expect(v(withEntry((es) => { move(es).requiresRollOption = ["elemental-attunement:fire", "elemental-attunement:air"]; })), JSON.stringify(v.errors)).toBe(true);
       expect(v(withEntry((es) => { move(es).requiresRollOption = []; }))).toBe(false);
     });
+    it("a moveThenStrike entry needs its fly move and strike rule and takes no extra field", () => {
+      const v = validator();
+      const tc = (es) => es.find((e) => e.family === "moveThenStrike");
+      expect(v(shipped), JSON.stringify(v.errors)).toBe(true);
+      expect(v(withEntry((es) => { delete tc(es).strike; }))).toBe(false);
+      expect(v(withEntry((es) => { tc(es).strike = { limb: "tendril" }; }))).toBe(false);
+      expect(v(withEntry((es) => { tc(es).strike.notAttackedThisTurn = false; }))).toBe(false);
+      expect(v(withEntry((es) => { tc(es).move.mode = "swim"; }))).toBe(false);
+      expect(v(withEntry((es) => { tc(es).extra = 1; }))).toBe(false);
+    });
   });
 });
