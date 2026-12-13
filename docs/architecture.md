@@ -173,6 +173,8 @@ hooks, ahead of the defeat work) and that emits the `chariotDestroyed` trigger
 for the self-subject Scuttle Away row.
 #1965 adds Sanguine Rain: `blood-drinkers.mjs` (pure, no imports; imported by `prose-zones.mjs`) holds `benefitsFromBlood`, the audience of the zone effect's new `who` value (the vampire trait, or a Drink Blood, Blood Drain or Suck Blood action). `prose-zones.mjs` gains the zone flags `concealsWithin` and `bleedLock` (a flag-only zone has no terrain behavior; `npc-prose-table.mjs`, `npc-prose-execute.mjs` and the table schema carry them). `obscuring-zones.mjs` gains `concealingZonesAt`, `light-model.mjs` gains `mutualConcealment`, and `light-adapter.mjs`'s `visibilityBetween` folds it in through `worseVisibility` beside the #1774 clouds. `bleed-lock.mjs` (read-only; imports `light-adapter.mjs`'s `tokenPoint` and `check-roll-intercept.mjs`'s cancel marker) cancels the system's persistent-bleed recovery flat check: `check-roll-install.mjs` installs `bleedLockIntercept` on every client (previously the non-GM intercept was empty) and runs it first on a GM client, and `dungeon-combat.mjs`'s `recoverFromPersistent` (Wallow) asks `bleedLockedRecovery` before rolling.
 #1754 adds Triangle Shot (Monk 18) for players and AI Monks. `triangle-shot-logic.mjs` (pure; imports `defensive-advance-logic.mjs`'s `mapVariantIndex` and `flurry-of-blows-logic.mjs`'s `wouldDefeatHeld`, the held-damage version of `wouldDefeatTarget`) holds the card predicate, the Monastic Archer Stance and bow-Strike reads, the all-three-hit test, the bleed formula and `applyBleedWith`. `triangle-shot.mjs` (Foundry glue, imported by `module.mjs`, which calls `registerTriangleShotHooks()`; imports `flurry-of-blows.mjs`, whose Stunning Blows runner it reuses, and `flurry-of-blows-logic.mjs`) is the player's card driver: three bow Strikes at one MAP step, each with the feat's own `triangle-shot` roll option (its -2), one combined damage message, a persistent-bleed `DamageRoll` applied through `actor.applyDamage` when all three hit (a player client relays it to the GM over the module socket, `triangleShotBleedRelay`), and Stunning Blows once with the three outcomes. The AI path is the `threeRangedStrikes` shape in `feat-action-shapes.mjs` and `executeThreeRangedStrikes` in `combat-three-ranged-strikes.mjs` (#2388: a combat module that never imports `dungeon-combat.mjs`; the core hands it its collaborators in one frozen object, and the module imports `triangle-shot-logic.mjs`, `flurry-of-blows-logic.mjs` and `stunning-blows.mjs`). `defensive-advance-logic.mjs`'s `countMapAttacks` now also counts the Strikes of a completed tracker activity (Flurry, Triangle Shot), as the tracker itself does.
+
+#2388 (decomposing `dungeon-combat.mjs`): `combat-primitives.mjs` is the leaf layer of the core: 354 constants and functions with no dependency on anything left in `dungeon-combat.mjs` (layer 0 of `docs/dungeon-combat-clusters.md`), moved verbatim. It imports the same non-combat modules the core did and never `dungeon-combat.mjs`; the core imports its names and re-exports the 45 that were exported, so every `import ... from "./dungeon-combat.mjs"` resolves as before. The module-level `let` bindings (their writers are higher layers) and every other symbol stay in the core until their own cluster PR; `tools/check-combat-modules.mjs` and `tests/dungeon-combat-reexports.test.mjs` guard the move.
 #1872 adds `sustaining-steel.mjs` (pure; imports `npc-prose-table.mjs`'s `descriptionHash` and `spellstrike.mjs`'s
 Arcane Cascade slug constant; imported by `npc-own-event.mjs` and `dungeon-combat.mjs`): `isSlotCast` (a prepared or
 spontaneous entry, never a cantrip, focus spell, staff, innate cast or ritual), `inArcaneCascade`, and
@@ -1159,6 +1161,7 @@ graph LR
     scripts_character_reaction_overrides_mjs["character-reaction-overrides.mjs"]
     scripts_check_roll_install_mjs["check-roll-install.mjs"]
     scripts_check_roll_intercept_mjs["check-roll-intercept.mjs"]
+    scripts_combat_primitives_mjs["combat-primitives.mjs"]
     scripts_combat_rewards_mjs["combat-rewards.mjs"]
     scripts_combat_three_ranged_strikes_mjs["combat-three-ranged-strikes.mjs"]
     scripts_combatant_flag_guard_mjs["combatant-flag-guard.mjs"]
@@ -1518,6 +1521,56 @@ graph LR
   scripts_check_roll_intercept_mjs --> scripts_unveil_secret_mjs
   scripts_check_roll_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_choice_prompts_mjs --> scripts_agent_seat_mjs
+  scripts_combat_primitives_mjs --> scripts_foundry_api_mjs
+  scripts_combat_primitives_mjs --> scripts_force_hostility_mjs
+  scripts_combat_primitives_mjs --> scripts_dungeon_runner_mjs
+  scripts_combat_primitives_mjs --> scripts_agent_candidates_mjs
+  scripts_combat_primitives_mjs --> scripts_aura_linked_save_mjs
+  scripts_combat_primitives_mjs --> scripts_npc_own_event_mjs
+  scripts_combat_primitives_mjs --> scripts_npc_heal_records_mjs
+  scripts_combat_primitives_mjs --> scripts_npc_own_state_apply_mjs
+  scripts_combat_primitives_mjs --> scripts_npc_marked_target_mjs
+  scripts_combat_primitives_mjs --> scripts_npc_fire_abilities_mjs
+  scripts_combat_primitives_mjs --> scripts_npc_carry_mjs
+  scripts_combat_primitives_mjs --> scripts_terrain_mjs
+  scripts_combat_primitives_mjs --> scripts_light_adapter_mjs
+  scripts_combat_primitives_mjs --> scripts_light_model_mjs
+  scripts_combat_primitives_mjs --> scripts_npc_spell_riders_mjs
+  scripts_combat_primitives_mjs --> scripts_npc_corpse_targeting_parse_mjs
+  scripts_combat_primitives_mjs --> scripts_npc_brain_collect_mjs
+  scripts_combat_primitives_mjs --> scripts_npc_timed_self_state_mjs
+  scripts_combat_primitives_mjs --> scripts_curse_mjs
+  scripts_combat_primitives_mjs --> scripts_npc_ability_immunity_record_mjs
+  scripts_combat_primitives_mjs --> scripts_save_outcome_effects_mjs
+  scripts_combat_primitives_mjs --> scripts_sustained_effects_mjs
+  scripts_combat_primitives_mjs --> scripts_npc_prose_table_mjs
+  scripts_combat_primitives_mjs --> scripts_form_state_mjs
+  scripts_combat_primitives_mjs --> scripts_npc_prose_toggle_mjs
+  scripts_combat_primitives_mjs --> scripts_creature_events_mjs
+  scripts_combat_primitives_mjs --> scripts_aura_source_mjs
+  scripts_combat_primitives_mjs --> scripts_npc_summon_mjs
+  scripts_combat_primitives_mjs --> scripts_pathfinding_mjs
+  scripts_combat_primitives_mjs --> scripts_placement_mjs
+  scripts_combat_primitives_mjs --> scripts_treasure_mjs
+  scripts_combat_primitives_mjs --> scripts_encounter_loot_mjs
+  scripts_combat_primitives_mjs --> scripts_dungeon_sound_mjs
+  scripts_combat_primitives_mjs --> scripts_dungeon_strike_riders_mjs
+  scripts_combat_primitives_mjs --> scripts_dungeon_critical_deck_mjs
+  scripts_combat_primitives_mjs --> scripts_trap_combat_mjs
+  scripts_combat_primitives_mjs --> scripts_targeted_feat_actions_mjs
+  scripts_combat_primitives_mjs --> scripts_spellstrike_mjs
+  scripts_combat_primitives_mjs --> scripts_firearm_state_mjs
+  scripts_combat_primitives_mjs --> scripts_agent_feature_state_mjs
+  scripts_combat_primitives_mjs --> scripts_feat_action_shapes_mjs
+  scripts_combat_primitives_mjs --> scripts_spellshape_state_mjs
+  scripts_combat_primitives_mjs --> scripts_kinetic_state_mjs
+  scripts_combat_primitives_mjs --> scripts_npc_reactions_mjs
+  scripts_combat_primitives_mjs --> scripts_player_reactions_mjs
+  scripts_combat_primitives_mjs --> scripts_ostovite_chariot_mjs
+  scripts_combat_primitives_mjs --> scripts_vool_stake_pick_mjs
+  scripts_combat_primitives_mjs --> scripts_go_dark_reveal_mjs
+  scripts_combat_primitives_mjs --> scripts_npc_check_heal_mjs
+  scripts_combat_primitives_mjs --> scripts_stealth_detection_mjs
   scripts_combat_rewards_mjs --> scripts_encounter_roster_mjs
   scripts_combat_three_ranged_strikes_mjs --> scripts_flurry_of_blows_logic_mjs
   scripts_combat_three_ranged_strikes_mjs --> scripts_stunning_blows_mjs
@@ -1740,6 +1793,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_aura_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_check_heal_mjs
   scripts_dungeon_combat_mjs --> scripts_stealth_detection_mjs
+  scripts_dungeon_combat_mjs --> scripts_combat_primitives_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_agent_service_client_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_time_of_day_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_trap_combat_mjs

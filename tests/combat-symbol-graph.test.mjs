@@ -110,6 +110,12 @@ describe("symbolDeps, components, layers", () => {
     expect(d.get("c").has("a")).toBe(false);
     expect(d.get("a").has("a")).toBe(false);
   });
+  it("a spread of a top-level symbol is a reference, in a call and an object spread alike (the first extraction PR lost one this way)", () => {
+    const src = "const base = () => ({});\nconst more = { y: 1 };\nfunction f() { return { ...base(), ...more, o: o.base }; }\nfunction g() { return o.base; }\n";
+    const d = symbolDeps(parseSymbols(src), src);
+    expect([...d.get("f")].sort()).toEqual(["base", "more"]);
+    expect(d.get("g").size).toBe(0);
+  });
   it("layer 0 for no in-file deps; one more than the highest dependency; a cycle shares a layer", () => {
     const l = layers(deps);
     expect(l.get("leaf")).toBe(0);
@@ -173,7 +179,7 @@ describe("the real dungeon-combat.mjs", () => {
   it("parses into symbols with a plausible shape (a guard on the tokenizer, not on the numbers)", () => {
     const src = readFileSync(join(ROOT, "scripts/dungeon-combat.mjs"), "utf8");
     const symbols = parseSymbols(src);
-    expect(symbols.length).toBeGreaterThan(1000);
+    expect(symbols.length).toBeGreaterThan(300); // the core shrinks as clusters leave it (#2388); a floor that proves the tokenizer found declarations
     const names = new Set(symbols.map((s) => s.name));
     expect(names.has("executeNpcSelfCandidate")).toBe(true);
     const deps = symbolDeps(symbols, src);
