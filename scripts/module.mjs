@@ -216,7 +216,9 @@ import {
   rememberTokenPosition, // #1626
   markSustainedSourceMoved, // #1626
   recheckOwnStateParry, // #1686
+  isModuleCombat, // #2586
 } from "./dungeon-combat.mjs";
+import { registerDevotedGuardianHooks } from "./devoted-guardian.mjs"; // #2586
 import { sustainedEffectsMenuItem } from "./sustained-effects-dialog.mjs"; // #1624 #1625 #1628
 import { bindDismissCard } from "./aura-linked-save.mjs"; // #1097
 import { handleRepairForTinker, clearTinkerLimit } from "./npc-check-heal.mjs"; // #1176
@@ -1606,6 +1608,7 @@ Hooks.on("deleteItem", handlePersistentFireEnded);
 /** #1278: a player's Defensive Advance raises their shield and auto-Strikes
  * the targeted enemy when the first movement ends in melee reach. */
 safeRegister("registerDefensiveAdvanceHooks", () => registerDefensiveAdvanceHooks());
+safeRegister("registerDevotedGuardianHooks", () => registerDevotedGuardianHooks(Hooks, { isModuleCombat })); // #2586
 safeRegister("registerFlurryOfBlowsHooks", () => registerFlurryOfBlowsHooks()); // #1718
 safeRegister("registerTriangleShotHooks", () => registerTriangleShotHooks()); // #1754
 safeRegister("registerViciousSwingHooks", () => registerViciousSwingHooks());

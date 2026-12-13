@@ -92,12 +92,12 @@
 **Interfaces:**
 - Produces: `recheckWards(scene, deps?)`: for every ward effect on the scene's actors, `removeWard(guardianActorId, reason)` when the guardian's shield is not raised, broken or unequipped (`updateItem` on the shield or its Raise a Shield effect, `deleteItem`), the two tokens are no longer adjacent (`moveToken` or `updateToken` on either), either token left the scene (`deleteToken`) or the combat (`deleteCombatant`, `deleteCombat`); a short card names the reason.
 
-- [ ] **Step 1: Write the failing tests:** lowering the shield, breaking it, unequipping it, the ward stepping away, the guardian stepping away, either token deleted and the combat ending each remove the effect and post one card with the reason; the ward still adjacent with the shield raised keeps it; a second use moves the effect; a ward effect whose guardian actor no longer exists is cleaned up. Fixtures use live shapes.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/devoted-guardian-recheck.test.mjs` FAIL.
-- [ ] **Step 3: Implement** and register the hooks (`updateItem`, `deleteItem`, `moveToken`, `deleteToken`, `deleteCombatant`, `deleteCombat`); `recheckWards` is idempotent and never throws into a hook.
-- [ ] **Step 4: Run to verify they pass.** Run `npx vitest run tests/devoted-guardian.test.mjs tests/devoted-guardian-offer.test.mjs tests/devoted-guardian-recheck.test.mjs tests/defensive-advance.test.mjs tests/module-manifests.test.mjs` (plus any `tests/defensive-advance*` neighbours). PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; refresh `docs/architecture.md` if the import graph changed.
-- [ ] **Step 6: Commit** `feat(#2586): keep Devoted Guardian wards in step (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2586, stays open").
+- [x] **Step 1: Write the failing tests:** lowering the shield, breaking it, unequipping it, the ward stepping away, the guardian stepping away, either token deleted and the combat ending each remove the effect and post one card with the reason; the ward still adjacent with the shield raised keeps it; a second use moves the effect; a ward effect whose guardian actor no longer exists is cleaned up. Fixtures use live shapes.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/devoted-guardian-recheck.test.mjs` FAIL.
+- [x] **Step 3: Implement** and register the hooks (`updateItem`, `deleteItem`, `moveToken`, `deleteToken`, `deleteCombatant`, `deleteCombat`); `recheckWards` is idempotent and never throws into a hook.
+- [x] **Step 4: Run to verify they pass.** Run `npx vitest run tests/devoted-guardian.test.mjs tests/devoted-guardian-offer.test.mjs tests/devoted-guardian-recheck.test.mjs tests/defensive-advance.test.mjs tests/module-manifests.test.mjs` (plus any `tests/defensive-advance*` neighbours). PASS; one full suite on the branch before the PR.
+- [x] (skipped: versions are assigned at merge time, #2386; architecture docs refreshed) **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; refresh `docs/architecture.md` if the import graph changed.
+- [x] **Step 6: Commit** `feat(#2586): keep Devoted Guardian wards in step (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2586, stays open").
 
 ---
 

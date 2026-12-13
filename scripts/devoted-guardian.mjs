@@ -72,12 +72,15 @@ const wardFlagOf = (item) => item?.flags?.[MODULE_ID]?.[WARD_FLAG] ?? null;
 const isWardEffect = (item) => item?.type === "effect" && !!wardFlagOf(item);
 const itemsOf = (actor) => Array.from(actor?.items ?? []);
 
-/** The ward effects on the actors of `scene`'s tokens (one pass per actor), for one guardian actor id or, with none given, all. */
-export function wardEffectsOf(scene, guardianActorId = null) {
+/**
+ * The ward effects on the actors of `scene`'s tokens (one pass per actor), for one guardian actor id or, with none given, all. `worldActors` (the
+ * world's actor collection, when given) is scanned too, so the effect of a linked ward whose token was deleted is still found.
+ */
+export function wardEffectsOf(scene, guardianActorId = null, worldActors = null) {
   const seen = new Set();
   const out = [];
-  for (const token of Array.from(scene?.tokens ?? [])) {
-    const actor = token?.actor;
+  const actors = [...Array.from(scene?.tokens ?? []).map((t) => t?.actor), ...Array.from(worldActors ?? [])];
+  for (const actor of actors) {
     if (!actor || seen.has(actor)) continue;
     seen.add(actor);
     for (const item of itemsOf(actor)) {
@@ -137,7 +140,7 @@ export async function removeWard(guardianActorId, reason, deps = {}) {
   const post = deps.post ?? defaultPost;
   try {
     const scene = deps.scene ?? globalThis.canvas?.scene ?? globalThis.game?.scenes?.current;
-    const effects = wardEffectsOf(scene, guardianActorId);
+    const effects = wardEffectsOf(scene, guardianActorId, deps.worldActors ?? globalThis.game?.actors);
     if (!effects.length) return 0;
     const names = effects.map((e) => e.parent?.name).filter(Boolean);
     await deleteEffects(effects);
@@ -344,4 +347,153 @@ export async function executeDevotedGuardian(combat, combatant, candidate, deps 
     console.warn(`${TAG} Devoted Guardian failed:`, err?.message ?? err);
     return noop;
   }
+}
+
+// --- keeping it in step (#2586 Task 3) -------------------------------------------------------------------------------------------------
+
+const tokensOf = (scene) => Array.from(scene?.tokens ?? []);
+const sameActor = (a, b) => !!a && !!b && (a === b || (a.id != null && a.id === b.id));
+
+/**
+ * Why a ward effect has to go, or null when it holds. `ctx`: scene, tokens, combats (active combats on the scene), goneCombatantIds, getActor.
+ * Checked in order: the guardian is gone, a token left the scene, a combatant left the combat, the shield (not held, broken, lowered), adjacency.
+ */
+function endReason(effect, ctx) {
+  const flag = wardFlagOf(effect);
+  const wardActor = effect.parent;
+  const guardianToken = ctx.tokens.find((t) => t.id === flag.guardianTokenId);
+  const guardianActor = guardianToken?.actor ?? ctx.getActor(flag.guardianActorId);
+  if (!guardianActor) return "the guardian is gone";
+  const wardTokens = ctx.tokens.filter((t) => sameActor(t.actor, wardActor));
+  if (!guardianToken || !wardTokens.length) return "a token left the scene";
+  const gone = new Set(ctx.goneCombatantIds);
+  const inCombat = ctx.combats.some((c) => {
+    const members = Array.from(c?.combatants ?? []).filter((m) => !gone.has(m.id));
+    return members.some((m) => m.tokenId === guardianToken.id) && wardTokens.some((t) => members.some((m) => m.tokenId === t.id));
+  });
+  if (!inCombat) return "the combat ended or they left it";
+  const shield = guardianActor.heldShield;
+  if (!shield || shield.id !== flag.shieldId) return "the shield is no longer held";
+  if (shield.isBroken || shield.isDestroyed) return "the shield is broken";
+  if (!shield.isRaised) return "the shield is lowered";
+  const gridSize = ctx.scene?.grid?.size ?? 100;
+  if (!wardTokens.some((t) => tokensAdjacentDocs(guardianToken, t, gridSize))) return "they are no longer adjacent";
+  return null;
+}
+
+const defaultCombatsOn = (scene) => Array.from(globalThis.game?.combats ?? []).filter((c) => c?.scene?.id === scene?.id);
+
+/**
+ * Removes every ward effect on `scene` whose conditions no longer hold, posting one card per guardian naming the reason. Idempotent (a held
+ * effect, or none, changes nothing) and never throws, so a hook can call it freely. `deps`: post, combats(scene), getActor(id), excludeCombatId
+ * (a combat being deleted), goneCombatantIds (combatants being deleted: the hook may fire before the collection drops them).
+ */
+export async function recheckWards(scene, deps = {}) {
+  try {
+    const worldActors = deps.worldActors ?? globalThis.game?.actors;
+    const effects = wardEffectsOf(scene, null, worldActors);
+    if (!effects.length) return;
+    const ctx = {
+      scene, tokens: tokensOf(scene),
+      combats: (deps.combats ?? defaultCombatsOn)(scene).filter((c) => c?.id !== deps.excludeCombatId),
+      goneCombatantIds: deps.goneCombatantIds ?? [],
+      getActor: deps.getActor ?? ((id) => globalThis.game?.actors?.get?.(id) ?? null),
+    };
+    const reasons = new Map();
+    for (const effect of effects) {
+      const guardianId = wardFlagOf(effect).guardianActorId;
+      if (reasons.has(guardianId)) continue;
+      const reason = endReason(effect, ctx);
+      if (reason) reasons.set(guardianId, reason);
+    }
+    for (const [guardianId, reason] of reasons) await removeWard(guardianId, reason, { scene, post: deps.post, worldActors });
+  } catch (err) {
+    console.error(`${TAG} re-checking the Devoted Guardian wards failed:`, err?.message ?? err);
+  }
+}
+
+// Hook bodies. They run on the active GM client only (the one that may delete another actor's effect), and defer the re-check one tick so
+// pf2e has prepared the actor (heldShield / isRaised derive from prepared data) before it is read. Each never throws.
+const defaultHookDeps = () => ({
+  isGm: () => !!globalThis.game?.users?.activeGM?.isSelf,
+  defer: (fn) => setTimeout(fn, 0),
+  recheck: (scene, opts) => recheckWards(scene, opts),
+  scenesWithWards: () => Array.from(globalThis.game?.scenes ?? []).filter((s) => wardEffectsOf(s).length),
+});
+const hookDeps = (deps) => ({ ...defaultHookDeps(), ...deps });
+const slugOfItem = (item) => item?.slug ?? item?.system?.slug ?? null;
+
+/** True for what can change a ward's standing: a shield, PF2e's Raise a Shield effect, or a ward effect itself. */
+const relevantItem = (item) => item?.type === "shield" || (item?.type === "effect" && (slugOfItem(item) === "raise-a-shield" || isWardEffect(item)));
+
+export async function onWardItemChange(item, _info = {}, deps = {}) {
+  const d = hookDeps(deps);
+  try {
+    if (!d.isGm() || !relevantItem(item)) return;
+    for (const scene of d.scenesWithWards()) d.defer(() => d.recheck(scene, {}));
+  } catch (err) {
+    console.error(`${TAG} the Devoted Guardian item hook failed:`, err?.message ?? err);
+  }
+}
+
+/** updateToken (after the update, unlike moveToken, which fires before the document holds the new position). */
+export async function onWardTokenUpdated(tokenDoc, changes, deps = {}) {
+  const d = hookDeps(deps);
+  try {
+    if (!d.isGm() || !changes || !["x", "y", "width", "height"].some((k) => k in changes)) return;
+    if (tokenDoc?.parent) d.defer(() => d.recheck(tokenDoc.parent, {}));
+  } catch (err) {
+    console.error(`${TAG} the Devoted Guardian token hook failed:`, err?.message ?? err);
+  }
+}
+
+export async function onWardTokenDeleted(tokenDoc, deps = {}) {
+  const d = hookDeps(deps);
+  try {
+    if (!d.isGm()) return;
+    if (tokenDoc?.parent) d.defer(() => d.recheck(tokenDoc.parent, {}));
+  } catch (err) {
+    console.error(`${TAG} the Devoted Guardian token-deleted hook failed:`, err?.message ?? err);
+  }
+}
+
+export async function onWardCombatantDeleted(combatant, deps = {}) {
+  const d = hookDeps(deps);
+  try {
+    const scene = combatant?.combat?.scene ?? combatant?.parent?.scene;
+    if (!d.isGm() || !scene) return;
+    d.defer(() => d.recheck(scene, { goneCombatantIds: [combatant.id] }));
+  } catch (err) {
+    console.error(`${TAG} the Devoted Guardian combatant hook failed:`, err?.message ?? err);
+  }
+}
+
+export async function onWardCombatDeleted(combat, deps = {}) {
+  const d = hookDeps(deps);
+  try {
+    if (!d.isGm() || !combat?.scene) return;
+    d.defer(() => d.recheck(combat.scene, { excludeCombatId: combat.id }));
+  } catch (err) {
+    console.error(`${TAG} the Devoted Guardian combat hook failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * Registers the card hook, the re-check hooks and the socket receiver. Handlers are wrapped so Foundry's extra hook arguments never become
+ * `deps`. The socket receiver registers once the world is ready (`game.socket` does not exist at module load, #1568). `core.isModuleCombat`
+ * comes from the caller because this module never imports dungeon-combat.mjs (#2388).
+ */
+export function registerDevotedGuardianHooks(hooks = globalThis.Hooks, { isModuleCombat } = {}) {
+  hooks.on("createChatMessage", (message) => onDevotedGuardianCard(message, { isModuleCombat }));
+  hooks.on("updateItem", (item, changes) => onWardItemChange(item, { changes }));
+  hooks.on("deleteItem", (item) => onWardItemChange(item, { deleted: true }));
+  hooks.on("updateToken", (tokenDoc, changes) => onWardTokenUpdated(tokenDoc, changes));
+  hooks.on("deleteToken", (tokenDoc) => onWardTokenDeleted(tokenDoc));
+  hooks.on("deleteCombatant", (combatant) => onWardCombatantDeleted(combatant));
+  hooks.on("deleteCombat", (combat) => onWardCombatDeleted(combat));
+  hooks.once("ready", () => {
+    globalThis.game.socket.on(SOCKET, (msg, senderId) => {
+      if (msg?.type === RELAY_TYPE) handleDevotedGuardianRelay(msg, senderId);
+    });
+  });
 }
