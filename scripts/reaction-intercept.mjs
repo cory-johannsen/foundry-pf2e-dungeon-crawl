@@ -43,6 +43,27 @@
  * the label change. A flag edit is therefore sufficient for module-side consumers and
  * for the table; nothing else in pf2e reads it. The commit flag is `saveReactionIntercept`
  * (NOT `reactionIntercept`: the attack commit handler consumes that key).
+ *
+ * #1392 relay verdict (no `commitReaction` action is built; pinned in
+ * tests/reaction-intercept-relay.test.mjs). pf2e's system socket routes only
+ * `itemTransfer`, `refreshSceneControls` and `showSheet` (pf2e.mjs :123780-123805), so
+ * no write is moved to a GM client before its hook: a document write and its `preCreate`
+ * hook run on the client that performs it.
+ *  - Condition negation (`preCreateItem`, Slough Skin): the pf2e effect button applies a
+ *    self-effect to the speaker's own actor (:57690-57725) and condition links apply to
+ *    the clicking user's selected tokens, so a player client can only create a condition
+ *    on a creature it owns, never on an agent-controlled NPC; the module's own and relayed
+ *    applications run on the GM client. If a player client ever does create one (an NPC the
+ *    GM granted it), this hook does nothing there and #960's `createItem` handler on the
+ *    active GM deletes the condition retroactively.
+ *  - Damage (`applyDamage` wrapper): the Apply button applies to the card's own token (an
+ *    `actor-is-target` card) or to `game.user.getActiveTokens()` (:55641-55690), the
+ *    clicking user's selected tokens, so a player client reaches `applyDamage` only for a
+ *    creature it owns; the wrapper is installed on GM clients only (`onReady`).
+ * Foundry core's embedded-document permission check is not readable on this host (core
+ * source is absent) and is left to the live verifier. Every other commit (attack, spell,
+ * save reroll, Unveil Secret, corrected save card) already rides a flag on a message the
+ * player's own client creates.
  */
 import { decideAcBonus, decideConditionNegation, decideSaveAdjustment, decideShieldBlock } from "./reaction-intercept-core.mjs";
 import { CHECK_DEGREE_LABELS, patchDegreeInFlavor } from "./reaction-intercept-html.mjs";
