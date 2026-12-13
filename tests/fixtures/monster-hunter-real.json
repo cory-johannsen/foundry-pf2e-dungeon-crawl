@@ -1,0 +1,255 @@
+{
+ "_source": "pf2e 8.7.2 packs: feats/class/ranger/level-1/monster-hunter.json, level-10/master-monster-hunter.json, level-16/legendary-monster-hunter.json, feat-effects/effect-monster-hunter.json, feat-effects/effect-hunt-prey.json. Live shape notes (pf2e.mjs 8.7.2): item.system.traits.otherTags is an Array (ItemAlteration pushes 'legendary-monster-hunter' onto the prepared Monster Hunter feat, 42781); item.getOriginData().rollOptions carries `item:tag:<tag>` (46953) which the effect's `parent:origin:item:tag:legendary-monster-hunter` predicate reads; the pack feats carry no system.slug (the live item derives it from the name); a TokenMark rule's `uuid` is written back onto the rule source at creation (46771); the Recall Knowledge card context options include `action:recall-knowledge` (SingleCheckAction rollOptions, 114412) and `action:recall-knowledge:<skill>` (116783).",
+ "feat": {
+  "_id": "YTTJqRKH8QZl6al2",
+  "name": "Monster Hunter",
+  "type": "feat",
+  "img": "icons/sundries/books/book-red-exclamation.webp",
+  "system": {
+   "actionType": {
+    "value": "passive"
+   },
+   "actions": {
+    "value": null
+   },
+   "category": "class",
+   "description": {
+    "value": "<p>You quickly assess your prey and apply what you know. As part of the action used to Hunt your Prey, you can attempt a check to Recall Knowledge about your prey. When you critically succeed at identifying your hunted prey with @UUID[Compendium.pf2e.actionspf2e.Item.Recall Knowledge], you note a weakness in the creature's defenses in addition to any other benefits. You gain a +1 circumstance bonus to your next attack roll against that prey, and any ally you tell gains the same benefit. You can give bonuses from Monster Hunter only once per day against a particular creature.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.Effect: Monster Hunter]</p>"
+   },
+   "level": {
+    "value": 1
+   },
+   "prerequisites": {
+    "value": []
+   },
+   "publication": {
+    "license": "ORC",
+    "remaster": true,
+    "title": "Pathfinder Player Core"
+   },
+   "rules": [],
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "ranger"
+    ]
+   }
+  }
+ },
+ "master": {
+  "_id": "5csEOLLbYUWJDJoS",
+  "name": "Master Monster Hunter",
+  "type": "feat",
+  "img": "icons/sundries/books/book-red-exclamation.webp",
+  "system": {
+   "actionType": {
+    "value": "passive"
+   },
+   "actions": {
+    "value": null
+   },
+   "category": "class",
+   "description": {
+    "value": "<p>You have a nearly encyclopedic knowledge of all creatures of the world. You can use [[/act recall-knowledge skill=nature]]{Nature} to @UUID[Compendium.pf2e.actionspf2e.Item.Recall Knowledge] to identify any creature. In addition, you gain the benefits of @UUID[Compendium.pf2e.feats-srd.Item.Monster Hunter] (and @UUID[Compendium.pf2e.feats-srd.Item.Monster Warden], if you have it) on a success as well as a critical success.</p>"
+   },
+   "level": {
+    "value": 10
+   },
+   "prerequisites": {
+    "value": [
+     {
+      "value": "master in Nature"
+     },
+     {
+      "value": "Monster Hunter"
+     }
+    ]
+   },
+   "publication": {
+    "license": "ORC",
+    "remaster": true,
+    "title": "Pathfinder Player Core"
+   },
+   "rules": [
+    {
+     "itemType": "feat",
+     "key": "ItemAlteration",
+     "mode": "add",
+     "predicate": [
+      "item:slug:monster-hunter"
+     ],
+     "property": "description",
+     "value": [
+      {
+       "text": "{item|description}"
+      }
+     ]
+    }
+   ],
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "ranger"
+    ]
+   }
+  }
+ },
+ "legendary": {
+  "_id": "Veyt4x2Kb5YcPGTv",
+  "name": "Legendary Monster Hunter",
+  "type": "feat",
+  "img": "icons/sundries/books/book-red-exclamation.webp",
+  "system": {
+   "actionType": {
+    "value": "passive"
+   },
+   "actions": {
+    "value": null
+   },
+   "category": "class",
+   "description": {
+    "value": "<p>Your knowledge of monsters is so incredible that it reveals glaring flaws in your prey. Your bonus from @UUID[Compendium.pf2e.feats-srd.Item.Monster Hunter] (and the bonus from @UUID[Compendium.pf2e.feats-srd.Item.Monster Warden] if you have it) increases from +1 to +2 for you and any allies who benefit.</p>"
+   },
+   "level": {
+    "value": 16
+   },
+   "prerequisites": {
+    "value": [
+     {
+      "value": "legendary in Nature"
+     },
+     {
+      "value": "Master Monster Hunter"
+     }
+    ]
+   },
+   "publication": {
+    "license": "ORC",
+    "remaster": true,
+    "title": "Pathfinder Player Core"
+   },
+   "rules": [
+    {
+     "itemType": "feat",
+     "key": "ItemAlteration",
+     "mode": "add",
+     "predicate": [
+      "item:slug:monster-hunter"
+     ],
+     "property": "other-tags",
+     "value": "legendary-monster-hunter"
+    }
+   ],
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "ranger"
+    ]
+   }
+  }
+ },
+ "effect": {
+  "_id": "W2tWq0gdAcnoz2MO",
+  "name": "Effect: Monster Hunter",
+  "type": "effect",
+  "img": "icons/skills/targeting/crosshair-triple-strike-orange.webp",
+  "system": {
+   "description": {
+    "value": "<p>Granted by @UUID[Compendium.pf2e.feats-srd.Item.Monster Hunter]</p>\n<p>You gain a +1 circumstance bonus to your next attack roll against the assessed creature. This bonus increases to +2 if the origin has Legendary Monster Hunter.</p>"
+   },
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "level": {
+    "value": 1
+   },
+   "publication": {
+    "license": "ORC",
+    "remaster": true,
+    "title": "Pathfinder Player Core"
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "slug": "monster-hunter"
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "target:mark:monster-hunter"
+     ],
+     "removeAfterRoll": "if-enabled",
+     "selector": "attack-roll",
+     "slug": "monster-hunter",
+     "type": "circumstance",
+     "value": 1
+    },
+    {
+     "key": "AdjustModifier",
+     "mode": "upgrade",
+     "predicate": [
+      "parent:origin:item:tag:legendary-monster-hunter"
+     ],
+     "selector": "attack-roll",
+     "slug": "monster-hunter",
+     "value": 2
+    }
+   ],
+   "start": {
+    "initiative": null,
+    "value": 0
+   },
+   "tokenIcon": {
+    "show": true
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   }
+  }
+ },
+ "huntPreyEffect": {
+  "_id": "MeXyXqWY9qN42bSQ",
+  "name": "Effect: Hunt Prey",
+  "type": "effect",
+  "img": "icons/creatures/eyes/humanoid-single-red-brown.webp",
+  "system": {
+   "description": {
+    "value": "<p>Granted by @UUID[Compendium.pf2e.actionspf2e.Item.Hunt Prey]</p>\n<p>You mark a creature as your prey.</p>"
+   },
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "unlimited",
+    "value": -1
+   },
+   "level": {
+    "value": 1
+   },
+   "publication": {
+    "license": "ORC",
+    "remaster": true,
+    "title": "Pathfinder Player Core"
+   },
+   "rules": [
+    {
+     "key": "TokenMark",
+     "slug": "hunted-prey"
+    }
+   ],
+   "start": {
+    "initiative": null,
+    "value": 0
+   },
+   "tokenIcon": {
+    "show": true
+   },
+   "traits": {
+    "value": []
+   }
+  }
+ }
+}

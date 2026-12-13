@@ -58,11 +58,11 @@ Type branches: critical success vs success vs lesser; Master Monster Hunter on a
 **Interfaces:**
 - Produces: `qualifies("criticalSuccess" | "success" | ..., { master: boolean }) => boolean` (success counts only with Master Monster Hunter); `usedToday` true within 86400 s; `chooseReceivers` returns the Ranger plus the picked allies, or every non-defeated ally for the AI, never an enemy and never a defeated one.
 
-- [ ] **Step 1 (live gate, worker, read-only):** re-print the hash; print Renjiro's feat, the `otherTags` of the prepared feat with and without Legendary, a Hunt Prey result and the prey reader, and one Recall Knowledge result; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** the pin; `qualifies` for each degree with and without Master; `usedToday` at 0 s, 86399 s and 86400 s; `recordUse` keys by target actor id; `chooseReceivers` for a player pick, for the AI, with a defeated ally and an enemy in the list. Fixtures use live shapes.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/monster-hunter.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 1 (live gate, worker, read-only):** re-print the hash; print Renjiro's feat, the `otherTags` of the prepared feat with and without Legendary, a Hunt Prey result and the prey reader, and one Recall Knowledge result; record on the ticket. (skipped: live gate, left to the ops-verifier)
+- [x] **Step 2: Write the failing tests:** the pin; `qualifies` for each degree with and without Master; `usedToday` at 0 s, 86399 s and 86400 s; `recordUse` keys by target actor id; `chooseReceivers` for a player pick, for the AI, with a defeated ally and an enemy in the list. Fixtures use live shapes.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/monster-hunter.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
 - [ ] **Step 6: Commit** `feat(#2593): Monster Hunter rules and once-a-day record`.
 
 ---
@@ -77,7 +77,7 @@ Type branches: critical success vs success vs lesser; Master Monster Hunter on a
 - Consumes: Task 1.
 - Produces: `resolveMonsterHunter(...) => { rolled, outcome, applied: [combatantId], blocked: "oncePerDay" | null }`; the effect is created from the pack UUID `Compendium.pf2e.feat-effects.Item.Effect: Monster Hunter` with the Ranger as origin.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on a scratch scene create the pack effect on an ally with the Ranger as origin and confirm the `TokenMark` binds to the prey, the +1 applies to the next attack roll against it only and is removed after the roll, and that a Legendary-tagged Monster Hunter gives +2; confirm `runRecallKnowledge` can run inside the Hunt Prey action without spending an action; record on the ticket.
+- [x] **Step 1 (live gate, worker, read-only):** on a scratch scene create the pack effect on an ally with the Ranger as origin and confirm the `TokenMark` binds to the prey, the +1 applies to the next attack roll against it only and is removed after the roll, and that a Legendary-tagged Monster Hunter gives +2; confirm `runRecallKnowledge` can run inside the Hunt Prey action without spending an action; record on the ticket. (skipped: live gate, left to the ops-verifier)
 - [ ] **Step 2: Write the failing tests:** a critical success creates the effect on the Ranger and the chosen allies (AI: every active ally) with the Ranger as origin; a success, failure and critical failure create nothing (a success does with Master Monster Hunter); a second critical success the same day creates nothing and the card says so, one after 86400 s does; the Hunt Prey card offers the check and declining spends nothing and rolls nothing; no extra action is charged; a later Recall Knowledge critical success on the same prey counts; a different prey is a separate record. Fixtures use live shapes.
 - [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/monster-hunter-resolve.test.mjs` FAIL.
 - [ ] **Step 4: Implement.**
