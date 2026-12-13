@@ -42,6 +42,7 @@ import { drawAndApplyCriticalCard } from "./dungeon-critical-deck.mjs";
 import { withDialogsSuppressed } from "./trap-combat.mjs";
 import { classifyTargetEffect } from "./targeted-feat-actions.mjs";
 import { effectiveSpellRank, rechargesSpellstrike, spellstrikeEligibleSpell, spellstrikeSpellRank } from "./spellstrike.mjs";
+import { npcReloadEntries } from "./stat-block-firearm.mjs"; // #2744
 import { damagedWithinMinute, isHeadless, ammoLoaded, blackPowderItems, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, hasEmptyChamber, isJammed, isLoadable, rangeIncrementFeet, reloadCost, wieldedWeapons } from "./firearm-state.mjs";
 import { isSpellstrikeCharged, recordSpellstrikeCharge } from "./agent-feature-state.mjs";
 import { summarizeTargetedFeat } from "./feat-action-shapes.mjs";
@@ -1830,6 +1831,7 @@ export function spontaneousSlotPool(entry, rank) {
  */
 export function computeReloadVocabularyEntries(actor, actionsRemaining) {
   try {
+    if (actor?.type === "npc") return npcReloadEntries(actor, actionsRemaining); // #2744: a pack NPC's pistol, reloaded from its ammo stack
     if (actor?.type !== "character") return [];
     const used = new Set();
     const entries = [];

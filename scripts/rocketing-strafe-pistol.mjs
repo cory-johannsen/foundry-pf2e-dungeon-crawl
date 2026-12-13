@@ -15,8 +15,11 @@
  * chamber Interact changes no count and is a card note. One round is spent per shot: pf2e's Strike roll spends it when
  * the Strike is the weapon's own (`consumeAmmo` in its check path); an NPC's Strike is the `melee` item "Slide Pistol",
  * whose roll spends nothing (no `ammo`, no `expend`), so then the module spends it once (`spendFirearmRound`) after the roll.
+ * #2744: a pack NPC's pistol has no loaded `subitems` at all; stat-block-firearm.mjs keeps its rounds (full at the start, one per shot,
+ * Reload from the ammo stack) and this file reads and spends those.
  */
 import { isJammed, isLoadable, loadedRounds, firearmFunctional } from "./firearm-state.mjs";
+import { isStatBlockFirearm, roundsLoaded, spendStatBlockRound } from "./stat-block-firearm.mjs"; // #2744
 
 const slugOf = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 const itemSlug = (item) => item?.slug ?? item?.system?.slug ?? slugOf(item?.name);
@@ -34,7 +37,7 @@ export function pistolWeaponOf(actor, limb = "slide pistol") {
 /** A loaded (at least one round), working slide pistol: the option's offer gate. Unknown state is false. */
 export function pistolReady(actor, limb = "slide pistol") {
   const weapon = pistolWeaponOf(actor, limb);
-  return !!weapon && isLoadable(weapon) && firearmFunctional(weapon) && !isJammed(weapon) && loadedRounds(weapon) >= 1;
+  return !!weapon && isLoadable(weapon) && firearmFunctional(weapon) && !isJammed(weapon) && roundsLoaded(actor, weapon) >= 1; // #2744: a stat-block pistol's rounds are the module's count
 }
 
 /** `descriptor` with its plan's `strideStrikes` replaced by the pistol Strike, or null (no pistol option on the plan). */
@@ -118,6 +121,7 @@ export function pistolStrafe(actor, spec, { spendFirearmRound }) {
       const before = weapon ? loadedRounds(weapon) : 0;
       const outcome = await roll(opponent, action, variant);
       if (outcome == null || !weapon) return outcome;
+      if (isStatBlockFirearm(actor, weapon)) { if (await spendStatBlockRound(actor, weapon)) spent += 1; return outcome; } // #2744: the stat block's own count
       if (action?.item === weapon || loadedRounds(weapon) < before) spent += before - loadedRounds(weapon); // the roll spent it
       else if (await spendFirearmRound(weapon)) spent += 1;
       return outcome;

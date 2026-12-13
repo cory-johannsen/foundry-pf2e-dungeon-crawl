@@ -682,6 +682,8 @@ real item text with `descriptionHashes` (Retract Body, Shell Block, the archons)
 `arcane-shroud.mjs` (#2240) is the Magus feat Arcane Shroud: the pinned feat, the spells flagged on it (`arcaneShroudChoices`), the one-round effect builders (Invisibility is hand-built; Resist Energy has its choice answered), the aftereffect `executeSelfEffectFeat` applies on entering Arcane Cascade, and the hooks that end it with the stance or, for Invisibility, on a hostile action (`clearAntagonizeOnHostileAction`). It imports only `npc-prose-table.mjs`, `condition-uuid.mjs` and `sustaining-steel.mjs`; the effect-source builder and chat post are injected.
 
 `dispelling-spellstrike.mjs` (#2226) is the Magus feat Dispelling Spellstrike: the Magus's side (`sideActorUuids`, shared with `planDispelCast`), the dispellable-effect plan on a target (`npc-dispel.mjs`'s `chooseDispelTarget`/`effectCounteractDc`), the counteract modifier (the system's own `counteraction` statistic, falling back to the entry's check modifier) and the post-hit counteract through `dispelEffect` at rank half the level rounded up. `combat-leaves-4.mjs` filters the vocabulary with it and `executeSpellstrike` calls it after a hit.
+#2744 adds `stat-block-firearm.mjs` (a leaf; it imports `firearm-state.mjs` only): a pack NPC's firearm (the Rocketeer's Slide Pistol) carries no loaded `subitems`, so the module read it as never loaded and never offered Rocketing Strafe's pistol option. The stat-block model keeps the weapon's rounds in the actor flag `statBlockRounds` (full at the start, one per shot) and Reload draws from the matching ammo item; `rocketing-strafe-pistol.mjs`, `computeReloadVocabularyEntries` (combat-primitives.mjs) and `executeReload` (combat-leaves.mjs) read it, and a weapon with real subitems stays in the system's own model.
+#2744 adds `stat-block-firearm.mjs` (a leaf; it imports `firearm-state.mjs` only): a pack NPC's firearm (the Rocketeer's Slide Pistol) carries no loaded `subitems`, so the module read it as never loaded and never offered Rocketing Strafe's pistol option. The first time the module sees an NPC's firearm (`initNpcFirearms`, top of its agent turn) it records the model from live data: real `subitems` -> `"real"` (the system's own count, Reload through `attach`, never refilled), none plus a fitting ammo item -> a stat-block pistol. The stat-block model keeps the weapon's rounds in the actor flag `statBlockRounds` (full at the start, one per shot) and Reload draws from the matching ammo item; `rocketing-strafe-pistol.mjs`, `computeReloadVocabularyEntries` (combat-primitives.mjs) and `executeReload` (combat-leaves.mjs) read it, and a weapon with real subitems stays in the system's own model.
 
 `meteoric-spellstrike.mjs` (#2225) is the Magus feat Meteoric Spellstrike: the ranged Strikes and their first range increment (`meteoricStrikes`, `meteoricReachFeet`), who stands on the line between Magus and target (`creaturesOnLine`, over `lineCells`), the flat double-rank trail damage (`applyMeteoricTrail`) and the damage type it reads (`readMeteoricType`). It imports `combat-primitives.mjs`, `cover-items.mjs` and `spellstrike.mjs`; line of effect and defeat handling are injected. `arcane-cascade-type.mjs` (#2225) keeps the record it reads: createChatMessage / createItem / deleteItem hooks (registered in `module.mjs`) note the damage type of a spell cast this turn and copy it to the Arcane Cascade record when the stance is entered the same turn.
 
@@ -1555,6 +1557,7 @@ graph LR
     scripts_spellshape_state_mjs["spellshape-state.mjs"]
     scripts_spellstrike_mjs["spellstrike.mjs"]
     scripts_spotlight_designation_mjs["spotlight-designation.mjs"]
+    scripts_stat_block_firearm_mjs["stat-block-firearm.mjs"]
     scripts_steal_breath_mjs["steal-breath.mjs"]
     scripts_stealth_detection_mjs["stealth-detection.mjs"]
     scripts_stolen_items_mjs["stolen-items.mjs"]
@@ -2117,6 +2120,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_targeted_feat_actions_mjs
   scripts_combat_leaves_mjs --> scripts_sustaining_steel_mjs
   scripts_combat_leaves_mjs --> scripts_spellstrike_mjs
+  scripts_combat_leaves_mjs --> scripts_stat_block_firearm_mjs
   scripts_combat_leaves_mjs --> scripts_firearm_state_mjs
   scripts_combat_leaves_mjs --> scripts_condition_uuid_mjs
   scripts_combat_leaves_mjs --> scripts_feat_action_shapes_mjs
@@ -2177,6 +2181,7 @@ graph LR
   scripts_combat_primitives_mjs --> scripts_trap_combat_mjs
   scripts_combat_primitives_mjs --> scripts_targeted_feat_actions_mjs
   scripts_combat_primitives_mjs --> scripts_spellstrike_mjs
+  scripts_combat_primitives_mjs --> scripts_stat_block_firearm_mjs
   scripts_combat_primitives_mjs --> scripts_firearm_state_mjs
   scripts_combat_primitives_mjs --> scripts_agent_feature_state_mjs
   scripts_combat_primitives_mjs --> scripts_feat_action_shapes_mjs
@@ -2460,6 +2465,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_combat_three_ranged_strikes_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_glide_mjs
   scripts_dungeon_combat_mjs --> scripts_rocketing_strafe_pistol_mjs
+  scripts_dungeon_combat_mjs --> scripts_stat_block_firearm_mjs
   scripts_dungeon_combat_mjs --> scripts_gunslinger_shot_feats_mjs
   scripts_dungeon_combat_mjs --> scripts_penetrating_fire_mjs
   scripts_dungeon_combat_mjs --> scripts_paired_shots_mjs
@@ -3111,6 +3117,7 @@ graph LR
   scripts_remorseless_lash_mjs --> scripts_npc_prose_table_mjs
   scripts_rock_earth_terrain_mjs --> scripts_terrain_mjs
   scripts_rocketing_strafe_pistol_mjs --> scripts_firearm_state_mjs
+  scripts_rocketing_strafe_pistol_mjs --> scripts_stat_block_firearm_mjs
   scripts_room_description_mjs --> scripts_agent_seat_mjs
   scripts_room_description_mjs --> scripts_player_choice_mjs
   scripts_room_description_mjs --> scripts_dungeon_runner_mjs
@@ -3142,6 +3149,7 @@ graph LR
   scripts_spellshape_state_mjs --> scripts_spellshape_pending_mjs
   scripts_spellstrike_mjs --> scripts_npc_self_parse_mjs
   scripts_spotlight_designation_mjs --> scripts_linked_effect_mjs
+  scripts_stat_block_firearm_mjs --> scripts_firearm_state_mjs
   scripts_stolen_items_mjs --> scripts_iwr_adjustments_mjs
   scripts_stolen_items_mjs --> scripts_treasure_mjs
   scripts_stolen_items_mjs --> scripts_module_actor_folder_mjs
