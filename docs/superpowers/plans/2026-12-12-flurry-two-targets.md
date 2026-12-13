@@ -115,12 +115,12 @@ Type branches: eligible 0, 1, 2 and 3 targets; same target picked twice versus t
 **Interfaces:**
 - Consumes: Task 3's groups. `runStunningBlows` is called once per group, each with `hpBefore` measured just before that creature's damage post, that group's `outcomes` and target; the player-client socket emit carries `targetId` per creature; `handledCards` keys on `${cardId}:${targetId}`.
 
-- [ ] **Step 1: Write the failing tests:** two creatures, both hit: `resolveStunning` called twice, each with its own target, outcomes and applied damage; only B hit: once for B; A's Stunning failure (a throwing `resolveStunning`) does not stop B; the player-client path emits two relays, one per creature; the GM relay handler resolves both creatures of one card and still refuses a repeat of the same card and creature; same creature twice: once, as today (existing tests unchanged).
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass:** `npx vitest run tests/stunning-blows-flurry.test.mjs tests/stunning-blows.test.mjs tests/flurry-of-blows.test.mjs tests/flurry-of-blows-logic.test.mjs`. PASS.
-- [ ] **Step 5: Bump the version** (fetch first; the next patch above `origin/main` and any released tag, never reused; edit the `download` URL); `npx vitest run tests/module-manifests.test.mjs` PASS. If the merge-time assign-version job (#2386) is live, do not bump (its rules win).
-- [ ] **Step 6: Commit** `feat(#1720): Flurry Stunning Blows per creature (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1720, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Write the failing tests:** two creatures, both hit: `resolveStunning` called twice, each with its own target, outcomes and applied damage; only B hit: once for B; A's Stunning failure (a throwing `resolveStunning`) does not stop B; the player-client path emits two relays, one per creature; the GM relay handler resolves both creatures of one card and still refuses a repeat of the same card and creature; same creature twice: once, as today (existing tests unchanged).
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass:** `npx vitest run tests/stunning-blows-flurry.test.mjs tests/stunning-blows.test.mjs tests/flurry-of-blows.test.mjs tests/flurry-of-blows-logic.test.mjs`. PASS.
+- [x] (skipped: the merge-time assign-version job numbers merges, #2386; version/download untouched) **Step 5: Bump the version** (fetch first; the next patch above `origin/main` and any released tag, never reused; edit the `download` URL); `npx vitest run tests/module-manifests.test.mjs` PASS. If the merge-time assign-version job (#2386) is live, do not bump (its rules win).
+- [x] **Step 6: Commit** `feat(#1720): Flurry Stunning Blows per creature (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1720, stays open"); the ticket moves to `verification`.
 
 ---
 

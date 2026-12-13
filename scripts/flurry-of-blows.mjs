@@ -246,14 +246,15 @@ export async function onFlurryCard(message, deps = {}) {
         results.push({ combatantId: picks.second.combatant.id, hit: two });
       }
       const groups = groupHitsByTarget(results);
-      for (const [i, group] of groups.entries()) {
+      for (const group of groups) {
         const entry = group.combatantId === picks.first.combatant.id ? picks.first : picks.second;
         const strike = entry === picks.first ? firstStrike : secondStrike;
         const target = entry.combatant;
         const hpBefore = totalHitPoints(target.actor);
         await d.postDamage({ strike, mover, target, hits: group.hits });
-        // #1751: Stunning Blows. Its own failures never reach the Flurry. (Task 4: per creature.)
-        if (i === 0) await runStunningBlows({ combat, mover, target, outcomes: group.hits.map((h) => h.outcome), hpBefore, cardId: message.id }, d);
+        // #1751: Stunning Blows. Once per creature hit, with its own outcomes
+        // and applied damage; its own failures never reach the Flurry or the other creature.
+        await runStunningBlows({ combat, mover, target, outcomes: group.hits.map((h) => h.outcome), hpBefore, cardId: message.id }, d);
       }
     });
   } catch (err) {
@@ -330,8 +331,9 @@ export async function handleStunningBlowsRelay(msg, senderId, deps = {}) {
     if (!(combat.started ?? combat.round > 0) || combat.combatant?.id !== monk.id) return false;
     if (!monk.actor?.testUserPermission?.(user, "OWNER") || monk.getFlag?.(MODULE_ID, "agentControlled")) return false;
     if (target.isDefeated || !d.areHostile(combat, monk, target)) return false;
-    if (handledCards.has(msg.cardId)) return false;
-    handledCards.add(msg.cardId);
+    const handledKey = `${msg.cardId}:${msg.targetId}`; // #1720: one relay per creature of a card
+    if (handledCards.has(handledKey)) return false;
+    handledCards.add(handledKey);
     const r = await (d.resolveStunning ?? resolveStunningBlows)({
       combat, monk, target, outcomes, appliedDamage: Number(msg.appliedDamage) || 0,
     });

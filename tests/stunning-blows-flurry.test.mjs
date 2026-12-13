@@ -11,9 +11,21 @@ function strikeOf(outcomes) {
   return { type: "strike", ready: true, totalModifier: 7, variants, item: { system: { category: "unarmed" }, isMelee: true } };
 }
 
-function world({ outcomes = [2, 2], toggle = true, hasFeat = true, isGM = false, damageDealt = 6, owner = true } = {}) {
-  const hp = { value: 30, temp: 0 };
-  const targetCombatant = { id: "c2", tokenId: "t2", name: "Ogre", isDefeated: false, token: { id: "t2" }, actor: { system: { attributes: { hp } } } };
+// #1720 live shapes: UserTargets (Set subclass) of Token objects, EmbeddedCollection (Map subclass).
+class LiveToken { constructor(id) { this.document = { id }; } get id() { return this.document.id; } }
+class LiveUserTargets extends Set {}
+class LiveCollection extends Map {
+  find(fn) { for (const v of this.values()) if (fn(v)) return v; return undefined; }
+  get contents() { return [...this.values()]; }
+}
+
+function world({ outcomes = [2, 2], toggle = true, hasFeat = true, isGM = false, damageDealt = 6, owner = true, enemies = ["t2"], live = false } = {}) {
+  const enemyCombatants = enemies.map((tid) => ({
+    id: `c${tid.slice(1)}`, tokenId: tid, name: `Enemy ${tid}`, isDefeated: false, token: { id: tid },
+    actor: { system: { attributes: { hp: { value: 30, temp: 0 } } } },
+  }));
+  const targetCombatant = enemyCombatants[0];
+  const hp = targetCombatant.actor.system.attributes.hp;
   const mover = {
     id: "c1", tokenId: "t1", isDefeated: false, token: { id: "t1" },
     getFlag: () => false,
@@ -25,21 +37,23 @@ function world({ outcomes = [2, 2], toggle = true, hasFeat = true, isGM = false,
       testUserPermission: () => owner,
     },
   };
-  const all = [mover, targetCombatant];
+  const all = [mover, ...enemyCombatants];
   const combat = {
     id: "k1", round: 2, started: true, scene: { id: "s1", grid: { size: 100, distance: 5 } },
     combatant: mover,
-    combatants: { find: (fn) => all.find(fn), get: (id) => all.find((c) => c.id === id) },
+    combatants: live
+      ? new LiveCollection(all.map((c) => [c.id, c]))
+      : { find: (fn) => all.find(fn), get: (id) => all.find((c) => c.id === id) },
   };
   const emit = vi.fn();
   const game = {
-    user: { id: "u1", isGM, targets: new Set([{ id: "t2", document: { id: "t2" } }]) },
+    user: { id: "u1", isGM, targets: live ? new LiveUserTargets(enemies.map((i) => new LiveToken(i))) : new Set(enemies.map((i) => ({ id: i, document: { id: i } }))) },
     users: { get: (id) => ({ id }) },
     combats: { contents: [combat], get: () => combat },
     socket: { emit },
   };
-  const postDamage = vi.fn(async () => { hp.value -= damageDealt; });
-  return { mover, combat, game, targetCombatant, emit, postDamage };
+  const postDamage = vi.fn(async ({ target }) => { target.actor.system.attributes.hp.value -= damageDealt; });
+  return { mover, combat, game, targetCombatant, enemyCombatants, emit, postDamage };
 }
 const card = () => ({
   id: "m1", author: { id: "u1" }, speaker: { scene: "s1", token: "t1" },
@@ -53,6 +67,8 @@ const mkDeps = (w, over = {}) => ({
   rollStrikeDamage: vi.fn(async (_s, { outcome }) => ({ total: 6, outcome })),
   postDamage: w.postDamage, wouldDefeat: () => false, isFlourish: () => false,
   resolveStunning: vi.fn(async () => ({ fired: true, text: "stunned!" })),
+  pickTargets: vi.fn(async (_e, defaults) => defaults),
+  announceTargets: vi.fn(async () => {}),
   ...over,
 });
 
@@ -99,6 +115,68 @@ describe("player Flurry + Stunning Blows (#1751)", () => {
     expect(w.postDamage).toHaveBeenCalledTimes(1);
     expect(d.log.error).toHaveBeenCalledTimes(1);
     expect(d.log.error.mock.calls[0][0]).toContain("#1751:");
+  });
+});
+
+describe.each([["plain Set", false], ["live UserTargets of Tokens", true]])("Stunning Blows per creature (%s)", (_n, live) => {
+  it("GM client: two creatures both hit resolve twice, each with its own target, outcomes and damage", async () => {
+    const w = world({ isGM: true, live, enemies: ["t2", "t3"], outcomes: [3, 2] }); const d = mkDeps(w);
+    await onFlurryCard(card(), d);
+    expect(d.resolveStunning).toHaveBeenCalledTimes(2);
+    const [a, b] = d.resolveStunning.mock.calls.map((c) => c[0]);
+    expect(a.target.id).toBe("c2"); expect(a.outcomes).toEqual(["criticalSuccess"]); expect(a.appliedDamage).toBe(6);
+    expect(b.target.id).toBe("c3"); expect(b.outcomes).toEqual(["success"]); expect(b.appliedDamage).toBe(6);
+    expect(globalThis.ChatMessage.create).toHaveBeenCalledTimes(2);
+  });
+
+  it("only creature B hit: Stunning Blows once, for B", async () => {
+    const w = world({ isGM: true, live, enemies: ["t2", "t3"], outcomes: [0, 2] }); const d = mkDeps(w);
+    await onFlurryCard(card(), d);
+    expect(d.resolveStunning).toHaveBeenCalledTimes(1);
+    expect(d.resolveStunning.mock.calls[0][0].target.id).toBe("c3");
+  });
+
+  it("a failure on creature A's save does not stop creature B's", async () => {
+    const w = world({ isGM: true, live, enemies: ["t2", "t3"] });
+    const resolveStunning = vi.fn()
+      .mockRejectedValueOnce(new Error("boom"))
+      .mockResolvedValueOnce({ fired: true, text: "B stunned" });
+    const d = mkDeps(w, { resolveStunning });
+    await onFlurryCard(card(), d);
+    expect(resolveStunning).toHaveBeenCalledTimes(2);
+    expect(d.log.error).toHaveBeenCalledTimes(1);
+    expect(resolveStunning.mock.calls[1][0].target.id).toBe("c3");
+  });
+
+  it("player client: two relays, one per creature, on the same card", async () => {
+    const w = world({ isGM: false, live, enemies: ["t2", "t3"] }); const d = mkDeps(w);
+    await onFlurryCard(card(), d);
+    expect(w.emit).toHaveBeenCalledTimes(2);
+    const payloads = w.emit.mock.calls.map((c) => c[1]);
+    expect(payloads.map((p) => p.targetId)).toEqual(["c2", "c3"]);
+    for (const p of payloads) expect(p).toMatchObject({ type: "stunningBlowsRelay", combatId: "k1", monkId: "c1", cardId: "m1", appliedDamage: 6, outcomes: ["success"] });
+  });
+
+  it("the same creature picked twice runs Stunning Blows once, as today", async () => {
+    const w = world({ isGM: true, live, enemies: ["t2", "t3"] });
+    const d = mkDeps(w, { pickTargets: vi.fn(async (eligible) => ({ first: eligible[0], second: eligible[0] })) });
+    await onFlurryCard(card(), d);
+    expect(d.resolveStunning).toHaveBeenCalledTimes(1);
+    expect(d.resolveStunning.mock.calls[0][0].outcomes).toEqual(["success", "success"]);
+  });
+});
+
+describe("handleStunningBlowsRelay: two creatures on one card", () => {
+  const msg = (over = {}) => ({
+    type: "stunningBlowsRelay", combatId: "k1", monkId: "c1", targetId: "c2", outcomes: ["success"], appliedDamage: 5, cardId: "card-x", ...over,
+  });
+  it("resolves both creatures of one card but refuses a repeat of the same card and creature", async () => {
+    const w = world({ isGM: true, enemies: ["t2", "t3"] }); const d = mkDeps(w);
+    expect(await handleStunningBlowsRelay(msg({ cardId: "card-two" }), "u2", d)).toBe(true);
+    expect(await handleStunningBlowsRelay(msg({ cardId: "card-two", targetId: "c3" }), "u2", d)).toBe(true);
+    expect(await handleStunningBlowsRelay(msg({ cardId: "card-two" }), "u2", d)).toBe(false);
+    expect(await handleStunningBlowsRelay(msg({ cardId: "card-two", targetId: "c3" }), "u2", d)).toBe(false);
+    expect(d.resolveStunning).toHaveBeenCalledTimes(2);
   });
 });
 
