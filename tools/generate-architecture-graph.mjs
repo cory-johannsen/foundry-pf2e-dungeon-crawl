@@ -302,6 +302,7 @@ const GROUPS = [
         "scripts/npc-reactions.mjs",
         "scripts/toss-move.mjs",
         "scripts/player-reactions.mjs",
+        "scripts/offered-options-log.mjs",
         "scripts/gm-ai-control.mjs",
         "scripts/enemy-choice.mjs",
         "scripts/npc-reactions-death.mjs",

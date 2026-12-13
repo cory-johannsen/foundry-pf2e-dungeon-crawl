@@ -19,6 +19,7 @@ import { withUnsettlingMovement } from "./unsettling-movement.mjs"; // #2016
 import { makeUnsettlingDeps } from "./unsettling-movement-hooks.mjs"; // #2016
 import { panicAfterAiSave } from "./panic-the-dead-hooks.mjs"; // #2590
 import { gritRerollArgs } from "./grit-and-tenacity.mjs"; // #2289
+import { logNotOffered } from "./offered-options-log.mjs"; // #2143
 import { applyNpcClaimCorpse, claimOffered, collapseMergedCorpselight } from "./corpselight-hooks.mjs"; // #2301
 import { dropWispRestricted } from "./corpselight.mjs"; // #2301
 import { isWarshardWeapon } from "./warshard-weapon.mjs"; // #1858
@@ -5950,6 +5951,7 @@ const ownEventDeps = () => ({
   execute: executeOwnEventReaction,
   loadTriggerTable: async () => { await loadTriggerTable(); await loadRageTable(); await loadRiderTable(); await loadChooseOneTable(); }, // #1669: the frenzy rows read the rage table; #1700: Divine Weapon the rider table; #1701: the choose-one table
   distanceFeet: (combat, a, b) => pf2eDistanceFeet(a.token, b.token, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5),
+  logNotOffered: (combat, reactor, trigger, labels) => logNotOffered({ combat, reactor, trigger, labels }, { append: appendAgentActionRecord, render: renderAgentTurnCard }), // #2143
   ...(ownEventDepsOverride ?? {}),
 });
 
