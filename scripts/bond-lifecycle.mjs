@@ -21,8 +21,8 @@
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { readBond } from "./bond.mjs";
 import { chebyshevSquares } from "./combat-leaves.mjs";
-import { combatantAllies, actionItemSlug, FEAT_TURN_GATING_TRAITS, otherVisibleTokenFootprints, sceneWallBlockedEdges, sceneBounds } from "./combat-primitives.mjs";
-import { footprint, freeSpot, overlaps } from "./placement.mjs";
+import { combatantAllies, actionItemSlug, whisperGmContent, FEAT_TURN_GATING_TRAITS, otherVisibleTokenFootprints, sceneWallBlockedEdges, sceneBounds } from "./combat-primitives.mjs";
+import { footprint, freeSpot, overlaps, isPositionChange } from "./placement.mjs";
 import { findPath } from "./pathfinding.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -320,4 +320,114 @@ export async function executeBondAbility(combat, combatant, candidate, item, dep
     warn(`posting ${item.name}'s usage card failed`, err);
   }
   return { ...result, attacks: 0 };
+}
+
+// ---- following the host, and a gone host ---------------------------------------------------------------------------
+
+const isActiveGm = () => !!(globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+/** The scene's tokens whose actor is bonded (state `bonded`) to the host token `hostTokenId`. The raw flag is read: a
+ * record whose host has just gone must still be found (readBond would clean it). */
+function guardiansBondedTo(scene, hostTokenId) {
+  const tokens = Array.from(scene?.tokens?.contents ?? scene?.tokens ?? []);
+  return tokens.filter((t) => {
+    if (!t || t.id === hostTokenId) return false;
+    try {
+      const raw = t.actor?.getFlag?.(MODULE_ID, "bond");
+      return raw?.state === "bonded" && raw.hostTokenId === hostTokenId;
+    } catch {
+      return false;
+    }
+  });
+}
+
+/**
+ * The `updateToken` hook body: when a host's token moved (a Stride, a push, a teleport: any change that carries x or y or
+ * a `_movement` payload), every guardian bonded to it is placed on the host's new square. The active GM's client only. The
+ * guardian's own move fires the hook again, but nobody is bonded to the guardian, so nothing loops. Never throws; one
+ * guardian failing does not stop the next.
+ */
+export async function followHost(tokenDoc, changes, _options, _userId) {
+  try {
+    if (!tokenDoc || !changes || !isPositionChange(changes)) return;
+    if (!isActiveGm()) return;
+    const x = changes.x ?? tokenDoc.x;
+    const y = changes.y ?? tokenDoc.y;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    for (const guardian of guardiansBondedTo(tokenDoc.parent, tokenDoc.id)) {
+      if (guardian.x === x && guardian.y === y) continue;
+      try {
+        await moveToken(guardian, x, y);
+      } catch (err) {
+        warn(`moving ${guardian.name ?? "a bonded guardian"} with its host failed`, err);
+      }
+    }
+  } catch (err) {
+    warn("following the host failed", err);
+  }
+}
+
+/** Guardian token ids being freed right now (a defeat and a delete can arrive together). */
+const clearing = new Set();
+
+/**
+ * Frees every guardian bonded to the host token `hostTokenId` on `scene`: unhides it on the host's last square (its own
+ * square, where it already is), or the nearest free one when a visible token holds that, then clears its bond record. A
+ * guardian that cannot be unhidden keeps its record and the GM is told. Idempotent: a second call finds no record.
+ */
+export async function clearBondOfGoneHost(scene, hostTokenId) {
+  const grid = scene?.grid?.size ?? 100;
+  const rect = scene?.dimensions?.sceneRect;
+  for (const guardian of guardiansBondedTo(scene, hostTokenId)) {
+    const key = `${scene.id}:${guardian.id}`;
+    if (clearing.has(key)) continue;
+    clearing.add(key);
+    try {
+      const mine = footprint(guardian, grid);
+      const occupied = otherVisibleTokenFootprints(guardian, grid);
+      const inScene = (spot) => !rect || (spot.gx * grid >= rect.x && spot.gy * grid >= rect.y && (spot.gx + spot.gw) * grid <= rect.x + rect.width && (spot.gy + spot.gh) * grid <= rect.y + rect.height);
+      if (occupied.some((o) => overlaps(mine, o))) {
+        const spot = freeSpot({ occupied, gx: mine.gx, gy: mine.gy, gw: mine.gw, gh: mine.gh, accept: inScene });
+        if (spot) await moveToken(guardian, spot.gx * grid, spot.gy * grid);
+      }
+      await guardian.update({ hidden: false });
+      await guardian.actor.unsetFlag(MODULE_ID, "bond");
+    } catch (err) {
+      warn(`freeing ${guardian.name ?? "a bonded guardian"} from its gone host failed`, err);
+      await whisperGmContent(`<p>${esc(guardian.name ?? "A bonded guardian")} could not be freed from its host: unhide it by hand.</p>`).catch(() => {});
+    } finally {
+      clearing.delete(key);
+    }
+  }
+}
+
+/** `deleteToken`: a host's token is gone; its guardians are freed. The active GM's client only. Never throws. */
+export async function handleHostTokenDeleted(tokenDoc) {
+  try {
+    if (!tokenDoc?.parent || !isActiveGm()) return;
+    await clearBondOfGoneHost(tokenDoc.parent, tokenDoc.id);
+  } catch (err) {
+    warn("freeing guardians of a deleted host failed", err);
+  }
+}
+
+/** `updateCombatant` with `changes.defeated === true` (the #983 hook shape): a host is defeated; its guardians are freed. */
+export async function handleHostDefeated(combatant, changes) {
+  try {
+    if (changes?.defeated !== true || !isActiveGm()) return;
+    const token = combatant?.token;
+    if (!token?.parent) return;
+    await clearBondOfGoneHost(token.parent, token.id);
+  } catch (err) {
+    warn("freeing guardians of a defeated host failed", err);
+  }
+}
+
+/** Registers the three hooks (one call from module.mjs, as registerMountHooks): the guardian follows its host's token and
+ * is freed when its host is deleted or defeated. */
+export function registerBondHooks(hooks) {
+  hooks.on("updateToken", (tokenDoc, changes, options, userId) => followHost(tokenDoc, changes ?? {}, options, userId));
+  hooks.on("deleteToken", (tokenDoc) => handleHostTokenDeleted(tokenDoc));
+  hooks.on("updateCombatant", (combatant, changes) => handleHostDefeated(combatant, changes ?? {}));
 }

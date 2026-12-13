@@ -103,11 +103,11 @@ Type branches: a record bonded or free; a host that is an NPC ally, a player cha
 **Interfaces:**
 - Produces: `followHost(tokenDoc, changes, deps) => Promise<void>`: runs for an `updateToken` where `changes.x` or `changes.y` is set; finds the guardian tokens on the scene whose actor's bond is `bonded` with `hostTokenId === tokenDoc.id` and moves each to the host's new `x`/`y` with `{ teleport: true }`; active GM client only (`game.users.activeGM.isSelf`); never throws; `clearBondOfGoneHost(...)`: for a `deleteToken` of a host, or an `updateCombatant` `changes.defeated === true` on a host's combatant, every bonded guardian of that host has its record cleared (`unsetFlag`) and its token unhidden on the host's last square (the nearest free one if that square is occupied); registered as `Hooks.on("updateToken", ...)`, `Hooks.on("deleteToken", ...)`, `Hooks.on("updateCombatant", ...)` beside the #983/#1421 hooks; the guardian's own token moving (changes on the guardian token itself) is ignored, so there is no loop.
 
-- [ ] **Step 1: Write the failing tests.** A host Stride (x/y change) moves the hidden guardian to the same x/y; a push and a teleport (same hook, `options.teleport`) too; a change that is not a move (a name or elevation-only change) moves nothing; a free guardian does not follow; two guardians on one host both follow; the guardian's own update does not re-trigger; a deleted host clears the record and unhides the guardian on the host's last square; a defeated host does the same, once (a second call finds no record); a non-GM client does nothing; a throwing update on one guardian does not stop the other.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2011): the bonded guardian follows its host`.
+- [x] **Step 1: Write the failing tests.** A host Stride (x/y change) moves the hidden guardian to the same x/y; a push and a teleport (same hook, `options.teleport`) too; a change that is not a move (a name or elevation-only change) moves nothing; a free guardian does not follow; two guardians on one host both follow; the guardian's own update does not re-trigger; a deleted host clears the record and unhides the guardian on the host's last square; a defeated host does the same, once (a second call finds no record); a non-GM client does nothing; a throwing update on one guardian does not stop the other.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2011): the bonded guardian follows its host`.
 
 ---
 
