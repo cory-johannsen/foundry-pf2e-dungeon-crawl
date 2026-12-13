@@ -73,3 +73,139 @@ describe("planForceEnvironments", () => {
     expect(planForceEnvironments({ tickedEnvironments: [], sceneEnvironment: null, forceOverrides: [null, null] })).toEqual([null, null]);
   });
 });
+
+// #1928: forbidden zones on an encounter map (grid cells from the map's top-left; the scene is a fixed 30 by 16 cells).
+import { parseCatalogueWithProblems, ENCOUNTER_GRID_CELLS } from "../scripts/encounter-maps.mjs";
+
+describe("forbidden zones (#1928)", () => {
+  const map = (zones, extra = {}) => ({ id: "m", label: "Map M", file: "maps/m.webp", environments: ["forest"], ...(zones === undefined ? {} : { forbiddenZones: zones }), ...extra });
+  const parse = (zones) => parseCatalogueWithProblems([map(zones)]);
+
+  it("ENCOUNTER_GRID_CELLS is derived from the scene constants", () => {
+    expect(ENCOUNTER_GRID_CELLS).toEqual({ cols: 1920 / 64, rows: Math.floor(((1536 * 1920) / 2752) / 64) });
+    expect(ENCOUNTER_GRID_CELLS).toEqual({ cols: 30, rows: 16 });
+  });
+  it("a map without zones gets [] and no problems; parseCatalogue is the same maps", () => {
+    const r = parse(undefined);
+    expect(r.maps[0].forbiddenZones).toEqual([]);
+    expect(r.problems).toEqual([]);
+    expect(parseCatalogue([map(undefined)])).toEqual(r.maps);
+  });
+  it("a good rectangle and a good polygon come back normalized, with their notes", () => {
+    const r = parse([{ x: 2, y: 3, w: 4, h: 2, note: "the pillar" }, { points: [[1, 1], [5, 1], [3, 4]] }]);
+    expect(r.problems).toEqual([]);
+    expect(r.maps[0].forbiddenZones).toEqual([
+      { kind: "rect", x: 2, y: 3, w: 4, h: 2, note: "the pillar" },
+      { kind: "polygon", points: [[1, 1], [5, 1], [3, 4]] },
+    ]);
+  });
+  it("a zone touching the far edge exactly is inside the grid", () => {
+    expect(parse([{ x: 26, y: 12, w: 4, h: 4 }, { points: [[0, 0], [30, 0], [30, 16]] }]).problems).toEqual([]);
+  });
+  it.each([
+    ["runs past the right edge by one cell", { x: 27, y: 0, w: 4, h: 2 }],
+    ["runs past the bottom edge by one cell", { x: 0, y: 15, w: 2, h: 2 }],
+    ["has a negative x", { x: -1, y: 0, w: 2, h: 2 }],
+    ["has a negative y", { x: 0, y: -1, w: 2, h: 2 }],
+    ["has zero width", { x: 1, y: 1, w: 0, h: 2 }],
+    ["has negative height", { x: 1, y: 1, w: 2, h: -1 }],
+    ["has a non-numeric width", { x: 1, y: 1, w: "2", h: 2 }],
+    ["has a non-finite coordinate", { x: Infinity, y: 1, w: 2, h: 2 }],
+    ["has two polygon points", { points: [[1, 1], [2, 2]] }],
+    ["has a polygon point off the grid", { points: [[1, 1], [31, 1], [3, 4]] }],
+    ["has a non-numeric polygon coordinate", { points: [[1, 1], ["a", 1], [3, 4]] }],
+    ["has a malformed polygon point", { points: [[1, 1], [5], [3, 4]] }],
+    ["has both points and a rectangle", { points: [[1, 1], [5, 1], [3, 4]], x: 1, y: 1, w: 2, h: 2 }],
+    ["has neither shape", { note: "empty" }],
+    ["is not an object", 7],
+    ["is null", null],
+  ])("drops only a zone that %s, and names the map and the zone", (_why, bad) => {
+    const good = { x: 2, y: 2, w: 2, h: 2 };
+    const r = parse([good, bad, { x: 5, y: 5, w: 1, h: 1 }]);
+    expect(r.maps).toHaveLength(1);
+    expect(r.maps[0].forbiddenZones.map((z) => z.x)).toEqual([2, 5]);
+    expect(r.problems).toHaveLength(1);
+    expect(r.problems[0]).toMatch(/^map m: forbidden zone 1/);
+  });
+  it("the problem line names the note too", () => {
+    expect(parse([{ x: 40, y: 0, w: 1, h: 1, note: "the lake" }]).problems[0]).toMatch(/^map m: forbidden zone 0 \(the lake\): /);
+  });
+  it("a forbiddenZones value that is not an array is one problem, and the map survives with none", () => {
+    const r = parse({ x: 1 });
+    expect(r.maps[0].forbiddenZones).toEqual([]);
+    expect(r.problems).toEqual([expect.stringMatching(/^map m: forbiddenZones is not an array/)]);
+  });
+  it("a bad zone never drops the map or its other fields", () => {
+    const r = parseCatalogueWithProblems([map([{ x: -4, y: 0, w: 1, h: 1 }], { axis: "vertical" })]);
+    expect(r.maps[0]).toMatchObject({ id: "m", file: "maps/m.webp", axis: "vertical", forbiddenZones: [] });
+  });
+  it("never throws on junk input", () => {
+    for (const bad of [null, undefined, 3, "x", [null, 1, {}]]) expect(parseCatalogueWithProblems(bad)).toEqual({ maps: [], problems: [] });
+  });
+});
+
+// #1928 Task 2: forbidden zones -> Region creation data (pixels), read back through the real terrainAt.
+import { buildForbiddenRegionData } from "../scripts/encounter-maps.mjs";
+import { terrainAt } from "../scripts/terrain.mjs";
+
+describe("buildForbiddenRegionData (#1928)", () => {
+  const entry = (zones, label = "Map M") => parseCatalogue([{ id: "m", label, file: "maps/m.webp", environments: ["forest"], forbiddenZones: zones }])[0];
+
+  it("a rectangle becomes a pixel rectangle Region with the Terrain behavior at kind forbidden", () => {
+    const [r] = buildForbiddenRegionData(entry([{ x: 2, y: 3, w: 4, h: 2 }]));
+    expect(r.shapes).toEqual([{ type: "rectangle", x: 128, y: 192, width: 256, height: 128, rotation: 0, hole: false }]);
+    expect(r.behaviors).toEqual([{ type: "pf2e-dungeon-crawl.terrain", name: r.name, system: { kind: "forbidden" } }]);
+    expect(r.flags["pf2e-dungeon-crawl"].encounterForbiddenZone).toEqual({ mapId: "m", index: 0 });
+    expect(r).toMatchObject({ color: "#8f3a3a", visibility: 2 });
+  });
+  it("a polygon becomes flat pixel points", () => {
+    const [r] = buildForbiddenRegionData(entry([{ points: [[1, 1], [5, 1], [3, 4]] }]));
+    expect(r.shapes).toEqual([{ type: "polygon", points: [64, 64, 320, 64, 192, 256], hole: false }]);
+  });
+  it("is named for the note, else the map label, and carries each zone's own index", () => {
+    const rs = buildForbiddenRegionData(entry([{ x: 0, y: 0, w: 1, h: 1, note: "the lake" }, { x: 2, y: 2, w: 1, h: 1 }]));
+    expect(rs.map((r) => r.name)).toEqual(["Forbidden: the lake", "Forbidden: Map M"]);
+    expect(rs.map((r) => r.flags["pf2e-dungeon-crawl"].encounterForbiddenZone.index)).toEqual([0, 1]);
+  });
+  it("a map without zones, or no map, gives []", () => {
+    expect(buildForbiddenRegionData(entry(undefined))).toEqual([]);
+    expect(buildForbiddenRegionData({ id: "old", label: "Old" })).toEqual([]);
+    expect(buildForbiddenRegionData(null)).toEqual([]);
+  });
+  it("scales with gridSize and honors a different behavior type and module id", () => {
+    const [r] = buildForbiddenRegionData(entry([{ x: 2, y: 3, w: 4, h: 2 }]), { gridSize: 100, behaviorType: "x.terrain", moduleId: "x" });
+    expect(r.shapes[0]).toMatchObject({ x: 200, y: 300, width: 400, height: 200 });
+    expect(r.behaviors[0].type).toBe("x.terrain");
+    expect(r.flags.x.encounterForbiddenZone).toBeTruthy();
+  });
+
+  // A fake Region with the live shape: testPoint takes the object form {x, y, elevation} and tests the pixel shape; behaviors is a collection-like.
+  const fakeRegion = (data) => {
+    const shape = data.shapes[0];
+    const inside = ({ x, y }) => shape.type === "rectangle"
+      ? x >= shape.x && x < shape.x + shape.width && y >= shape.y && y < shape.y + shape.height
+      : (() => {
+          const pts = []; for (let i = 0; i < shape.points.length; i += 2) pts.push([shape.points[i], shape.points[i + 1]]);
+          let c = false;
+          for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+            const [xi, yi] = pts[i], [xj, yj] = pts[j];
+            if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+          }
+          return c;
+        })();
+    return { id: "r1", behaviors: { contents: data.behaviors.map((b) => ({ ...b, disabled: false })) }, testPoint: (p) => inside(p) };
+  };
+  it("reads as forbidden through the real terrainAt inside a rectangle zone, and not outside it", () => {
+    const [data] = buildForbiddenRegionData(entry([{ x: 2, y: 3, w: 4, h: 2 }]));
+    const scene = { regions: { contents: [fakeRegion(data)] } };
+    expect(terrainAt(scene, { x: 200, y: 250, elevation: 0 }).kinds.has("forbidden")).toBe(true);
+    expect(terrainAt(scene, { x: 100, y: 250, elevation: 0 }).kinds.has("forbidden")).toBe(false);
+    expect(terrainAt(scene, { x: 200, y: 400, elevation: 0 }).kinds.has("forbidden")).toBe(false);
+  });
+  it("reads as forbidden inside a polygon zone, and not outside it", () => {
+    const [data] = buildForbiddenRegionData(entry([{ points: [[1, 1], [5, 1], [3, 4]] }]));
+    const scene = { regions: { contents: [fakeRegion(data)] } };
+    expect(terrainAt(scene, { x: 192, y: 130, elevation: 0 }).kinds.has("forbidden")).toBe(true);
+    expect(terrainAt(scene, { x: 90, y: 230, elevation: 0 }).kinds.has("forbidden")).toBe(false);
+  });
+});

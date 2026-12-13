@@ -1,4 +1,4 @@
-import { parseCatalogue } from './encounter-maps.mjs';
+import { parseCatalogueWithProblems } from './encounter-maps.mjs';
 import { normalizeActivity } from './time-of-day.mjs';
 
 const MODULE_ID = 'pf2e-dungeon-crawl';
@@ -84,7 +84,9 @@ export async function loadEncounterMaps() {
     const res = await fetch(`modules/${MODULE_ID}/data/encounter-maps.json`);
     if (!res.ok) return [];
     const data = await res.json();
-    return parseCatalogue(data?.maps);
+    const { maps, problems } = parseCatalogueWithProblems(data?.maps);
+    for (const problem of problems) console.warn(`${MODULE_ID} | #1928: ${problem}`);
+    return maps;
   } catch {
     return [];
   }
