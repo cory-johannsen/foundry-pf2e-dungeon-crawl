@@ -56,3 +56,40 @@ export const foeOf = (id, gx, gy = 1) => makeCombatant({ id, gx, gy, disposition
 
 /** The turn's Strike log as #933 stores it on the combat (a plain flag object; `records` an Array). */
 export const setStrikeLog = (combat, records, combatantId = "npc") => combat.setFlag("pf2e-dungeon-crawl", "agentStrikeLog", { combatantId, round: combat.round, records });
+
+/** A creature that rolls `outcome` ("criticalFailure".."criticalSuccess") on every save and records the damage
+ * `applyDamage` receives (formula, outcome) into `applied`. */
+const DEGREES = ["criticalFailure", "failure", "success", "criticalSuccess"];
+export function saveFoe(id, gx, gy, { outcome = "failure", disposition = 1, applied = [], condition = [] } = {}) {
+  const f = makeCombatant({ id, gx, gy, disposition });
+  // The module reads a save's degree from the chat message the roll posts (rollSaveWithReactions).
+  const roll = vi.fn(async () => {
+    globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome } } }, rolls: [{ total: 20, dice: [{ faces: 20, results: [{ result: 10, active: true }] }] }] });
+    return { degreeOfSuccess: DEGREES.indexOf(outcome) };
+  });
+  f.actor.saves = { fortitude: { roll }, reflex: { roll }, will: { roll } };
+  f.actor.applyDamage = vi.fn(async ({ damage, outcome: o }) => { applied.push({ id, formula: damage.formula, outcome: o }); });
+  f.actor.conditions = condition;
+  f.actor.getCondition = (slug) => f.actor.conditions.find((c) => c.slug === slug) ?? null;
+  return f;
+}
+
+/** A DamageRoll class that evaluates to 30 and supports alter(), as the breath-weapon path needs. */
+export function installDamageRoll() {
+  globalThis.CONFIG.Dice.rolls = [class DamageRoll {
+    constructor(formula) { this.formula = formula; }
+    async evaluate() { this.total = 30; return this; }
+    async alter(mult) { const r = new this.constructor(this.formula); r.total = Math.floor(30 * mult); r.mult = mult; return r; }
+  }];
+}
+
+/** The font's self-ability world: the font combatant and foes in the standard combat fixture, `game.scenes.viewed`
+ * set, the self entry computed through computeNpcSelfEntries. */
+export function selfWorld({ items, foes, options, gx = 0, flySpeed = 60, remaining = 3 }) {
+  const w = setupFont({ items, foes, options, gx, flySpeed, picks: [], actionsRemaining: remaining });
+  w.combat.scene.height = 12 * 100;
+  globalThis.game.scenes = { viewed: { id: "s" } };
+  globalThis.game.users = { activeGM: { isSelf: true } };
+  w.mover.actor.createEmbeddedDocuments = vi.fn(async () => []);
+  return w;
+}

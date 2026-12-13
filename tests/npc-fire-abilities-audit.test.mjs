@@ -78,5 +78,16 @@ describe("fire abilities audit", () => {
       expect(v(withEntry((es) => { delete sf(es).requiresRollOption; }))).toBe(false);
       expect(v(withEntry((es) => { sf(es).extra = 1; }))).toBe(false);
     });
+    it("an eruptionPush entry needs its gate, follow-up item and a push no shorter on a failure than on a success", () => {
+      const v = validator();
+      const tide = (es) => es.find((e) => e.family === "eruptionPush");
+      expect(v(shipped), JSON.stringify(v.errors)).toBe(true);
+      expect(v(withEntry((es) => { delete tide(es).then; }))).toBe(false);
+      expect(v(withEntry((es) => { delete tide(es).push; }))).toBe(false);
+      expect(v(withEntry((es) => { tide(es).push = { feet: 20 }; }))).toBe(false);
+      expect(v(withEntry((es) => { tide(es).push.successFeet = 0; }))).toBe(false);
+      expect(v(withEntry((es) => { delete tide(es).requiresRollOption; }))).toBe(false);
+      expect(v(withEntry((es) => { tide(es).extra = 1; }))).toBe(false);
+    });
   });
 });

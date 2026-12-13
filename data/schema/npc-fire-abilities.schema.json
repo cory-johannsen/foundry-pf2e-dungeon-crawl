@@ -7,7 +7,7 @@
   "properties": {
     "version": { "type": "integer", "minimum": 1 },
     "note": { "type": "string" },
-    "entries": { "type": "array", "items": { "oneOf": [{ "$ref": "#/definitions/foeAreaDamage" }, { "$ref": "#/definitions/moveThenUse" }, { "$ref": "#/definitions/reactionGate" }, { "$ref": "#/definitions/moveThenStrike" }, { "$ref": "#/definitions/multiStrike" }] } }
+    "entries": { "type": "array", "items": { "oneOf": [{ "$ref": "#/definitions/foeAreaDamage" }, { "$ref": "#/definitions/moveThenUse" }, { "$ref": "#/definitions/reactionGate" }, { "$ref": "#/definitions/moveThenStrike" }, { "$ref": "#/definitions/multiStrike" }, { "$ref": "#/definitions/eruptionPush" }] } }
   },
   "definitions": {
     "hash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
@@ -35,6 +35,29 @@
         "persistentType": { "type": "string", "minLength": 1 },
         "damage": { "type": "string", "minLength": 1 },
         "damageType": { "type": "string", "minLength": 1 }
+      }
+    },
+    "eruptionPush": {
+      "type": "object",
+      "required": ["family", "name", "descriptionHash", "requiresRollOption", "then", "push"],
+      "additionalProperties": false,
+      "properties": {
+        "family": { "const": "eruptionPush" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "$ref": "#/definitions/hash" },
+        "requiresRollOption": { "oneOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/definitions/rollOptionList" }] },
+        "then": {
+          "type": "object",
+          "required": ["itemSlug"],
+          "additionalProperties": false,
+          "properties": { "itemSlug": { "type": "string", "minLength": 1 } }
+        },
+        "push": {
+          "type": "object",
+          "required": ["feet", "successFeet"],
+          "additionalProperties": false,
+          "properties": { "feet": { "type": "integer", "minimum": 1 }, "successFeet": { "type": "integer", "minimum": 1 } }
+        }
       }
     },
     "multiStrike": {

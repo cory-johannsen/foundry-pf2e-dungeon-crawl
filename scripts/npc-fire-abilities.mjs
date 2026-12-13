@@ -12,7 +12,7 @@ import { actorHasPersistentDamage } from "./npc-ability-parse.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-const FAMILIES = Object.freeze(["foeAreaDamage", "moveThenUse", "reactionGate", "moveThenStrike", "multiStrike"]);
+const FAMILIES = Object.freeze(["foeAreaDamage", "moveThenUse", "reactionGate", "moveThenStrike", "multiStrike", "eruptionPush"]);
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const nonEmpty = (v) => typeof v === "string" && v.length > 0;
 const nonEmptyList = (v) => Array.isArray(v) && v.length > 0 && v.every(nonEmpty);
@@ -44,6 +44,10 @@ function entryProblems(e) {
     if (!nonEmpty(e.limb)) p.push("limb required");
     if (e.distinctTargets !== true) p.push("distinctTargets must be true");
     if (!nonEmpty(e.rollOption)) p.push("rollOption required");
+  } else if (e.family === "eruptionPush") {
+    if (!validGate(e.requiresRollOption)) p.push("requiresRollOption must be a non-empty string or a non-empty list of non-empty strings");
+    if (!(isObj(e.then) && nonEmpty(e.then.itemSlug))) p.push("then must be { itemSlug }");
+    if (!(isObj(e.push) && Number.isInteger(e.push.feet) && e.push.feet > 0 && Number.isInteger(e.push.successFeet) && e.push.successFeet > 0 && e.push.successFeet <= e.push.feet)) p.push("push must be { feet, successFeet }: positive integers, successFeet at most feet");
   } else if (e.family === "reactionGate") {
     if (!nonEmptyList(e.requiresAnyRollOption)) p.push("requiresAnyRollOption must be a non-empty list of non-empty strings");
   }

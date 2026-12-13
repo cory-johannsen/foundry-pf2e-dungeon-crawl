@@ -9515,6 +9515,19 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         }
         continue;
       }
+      // #1980: a reviewed Totum Font self ability (Overflowing Tide, ...) is offered only by its own gate and never
+      // falls through to the parser.
+      if (FIRE_SELF_FAMILIES.has(fireEntryFor(item, getFireTable())?.family)) {
+        const live = await fireSelfCandidate(combat, combatant, item);
+        if (live && live.cost <= actionsRemaining) {
+          entries.push({
+            itemId: item.id, slug: actionItemSlug(item), name: item.name, family: live.entry.family, cost: live.cost, traits: featGatingTraits(item),
+            hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+            targetId: live.targetId ?? null, affectedIds: live.targets.map((c) => c.id), summary: live.summary,
+          });
+        }
+        continue;
+      }
       // #1688: a reviewed history ability (its text is in the table) is offered only by its own gate.
       const history = await eventHistoryCandidate(combat, combatant, item);
       if (history || matchEventEntry(getEventTable(), item)) {
@@ -17043,6 +17056,76 @@ async function fireAreaCandidate(combat, combatant, item) {
     params: { damage: entry.damage, damageType: entry.damageType, rangeFeet: entry.rangeFeet, persistentType: entry.persistentType },
   };
   return { descriptor, foes };
+}
+
+/** #1980: the fire-table families that are Totum Font self abilities (offered through computeNpcSelfEntries). */
+const FIRE_SELF_FAMILIES = new Set(["eruptionPush"]);
+
+/** The names of `combatants` for a summary line. */
+const namesOf = (combatants) => combatants.map((c) => c.name ?? c.actor?.name ?? c.id);
+
+/**
+ * #1980: whether `item` is a reviewed Totum Font self ability that can be used right now: `{ entry, cost, targets,
+ * targetId, summary }` or null. Every gate is checked live: the table entry (name and text hash), the font's own
+ * attunement roll option (an unreadable list never meets it), a 1..3-action item, and the family's own target gate.
+ * `eruptionPush` (Overflowing Tide): the font's Elemental Eruption must be present and readable (readEruption),
+ * and a detectable opponent must stand in its emanation.
+ */
+async function fireSelfCandidate(combat, combatant, item) {
+  const entry = fireEntryFor(item, await loadFireTable());
+  if (!entry || !FIRE_SELF_FAMILIES.has(entry.family)) return null;
+  if (item.system?.actionType?.value !== "action") return null;
+  const cost = Number(item.system?.actions?.value);
+  if (!(cost >= 1 && cost <= 3)) return null;
+  let options = null;
+  try {
+    options = combatant.actor?.getRollOptions?.() ?? null;
+  } catch {
+    options = null;
+  }
+  if (!attunementMet(options, entry.requiresRollOption)) return null;
+  if (entry.family === "eruptionPush") {
+    const eruption = actorActionItems(combatant.actor).find((i) => actionItemSlug(i) === entry.then.itemSlug);
+    const read = eruption ? readEruption(eruption) : null;
+    if (!read) return null;
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    const targets = detectableOpponents(combat, combatant).filter((c) => pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) <= read.distanceFeet);
+    if (!targets.length) return null;
+    return {
+      entry, cost, targets, targetId: null,
+      summary: `${item.name}: ${eruption.name} (${read.formula} ${breathDamageType(eruption, combatant.actor, read.damageType)}, basic ${read.save} DC ${read.dc}) on ${namesOf(targets).join(", ")}, then each is pushed ${entry.push.feet} feet (${entry.push.successFeet} on a successful save)`,
+    };
+  }
+  return null;
+}
+
+/**
+ * #1980: Overflowing Tide: the font's own Elemental Eruption (executeFireThenUse: opponents in the emanation, the
+ * save DC and damage read from the Eruption's text, its damage type from the attunement), then each creature that
+ * rolled a save is pushed straight away from the font: `push.feet` on a failure or critical failure,
+ * `push.successFeet` on a success or critical success, through the forced-move path (a wall or forbidden zone stops
+ * it, falls and hazards are reported). Opponents only (allies are left to the GM, as the Eruption's note says).
+ */
+async function applyNpcEruptionPush(combat, combatant, item, live) {
+  await postNpcSelfUsage(item);
+  const eruption = await executeFireThenUse(combat, combatant, item, live.entry.then);
+  const lines = [];
+  for (const r of eruption.results ?? []) {
+    const target = combatantById(combat, r.targetId);
+    if (!target) continue;
+    const success = r.outcome === "success" || r.outcome === "criticalSuccess";
+    const feet = success ? live.entry.push.successFeet : live.entry.push.feet;
+    try {
+      const text = await executeForcedMoveOutcome(combat, combatant, target, { kind: "forcedMove", op: "push", feet, directionFrom: "source", straight: true });
+      lines.push(`${target.name ?? target.id}: ${r.outcome}, ${text}`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1980: pushing ${target.name ?? target.id} failed:`, err?.message ?? err);
+      lines.push(`${target.name ?? target.id}: ${r.outcome}, could not be pushed ${feet} ft -- move them by hand`);
+    }
+  }
+  const text = [eruption.rider, ...lines].filter(Boolean).join("; ");
+  return { performed: true, text, gmNote: eruption.gmNote ?? null };
 }
 
 /** #1591: the damage of a `foeAreaDamage` ability to each live foe: one roll per foe through the damage seam, no
@@ -26268,6 +26351,14 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     const live = await fireAreaCandidate(combat, combatant, item);
     if (!live) return { performed: false };
     const result = await applyNpcFoeAreaDamage(combat, combatant, item, live);
+    if (!result.performed) return result;
+    return { ...result, attacks: 0 };
+  }
+  // #1980: the Totum Font's reviewed self abilities (re-resolved live: the gate, the Eruption and the creatures).
+  if (FIRE_SELF_FAMILIES.has(candidate.family)) {
+    const live = await fireSelfCandidate(combat, combatant, item);
+    if (!live || live.entry.family !== candidate.family) return { performed: false };
+    const result = live.entry.family === "eruptionPush" ? await applyNpcEruptionPush(combat, combatant, item, live) : { performed: false };
     if (!result.performed) return result;
     return { ...result, attacks: 0 };
   }

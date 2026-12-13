@@ -118,11 +118,11 @@ Type branches: gates as a string or as a list (any-of); a roll option list prese
 - Consumes: `executeFireThenUse` (Elemental Eruption), `planPush`/`executeAreaMove` from `area-move.mjs`.
 - Produces: entry `{ family: "eruptionPush", name: "Overflowing Tide", descriptionHash: "1d599948ce9e5b", requiresRollOption: "elemental-attunement:water", then: { itemSlug: "elemental-eruption" }, push: { feet: 20, successFeet: 10 } }`; the executor runs the Eruption on the opponents in the emanation (the existing path returns each target's `outcome`), then pushes each target away from the font: 20 ft on a failure or critical failure, 10 ft on a success or critical success (the save outcomes `executeFireThenUse` returns); a push stops at a wall or forbidden zone (the area-move planner); allies are left to a GM note as in #1591.
 
-- [ ] **Step 1: Write the failing tests.** Failure: pushed 20 ft away; success: 10 ft; a wall at 5 ft stops the push there; a creature outside the 20 ft emanation is untouched; only under the water option; a missing Eruption item: no push and a GM note; the damage type is bludgeoning (water has no override).
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass,** plus `npx vitest run tests/area-move.test.mjs` (`ls tests | grep area-move`). PASS.
-- [ ] **Step 5: Commit** `feat(#1980): Overflowing Tide`.
+- [x] **Step 1: Write the failing tests.** Failure: pushed 20 ft away; success: 10 ft; a wall at 5 ft stops the push there; a creature outside the 20 ft emanation is untouched; only under the water option; a missing Eruption item: no push and a GM note; the damage type is bludgeoning (water has no override).
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass,** plus `npx vitest run tests/area-move.test.mjs` (`ls tests | grep area-move`). PASS.
+- [x] **Step 5: Commit** `feat(#1980): Overflowing Tide`.
 
 ---
 

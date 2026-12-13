@@ -38,6 +38,14 @@
       "rollOption": "serrated-flurry"
     },
     {
+      "family": "eruptionPush",
+      "name": "Overflowing Tide",
+      "descriptionHash": "1d599948ce9e5b",
+      "requiresRollOption": "elemental-attunement:water",
+      "then": { "itemSlug": "elemental-eruption" },
+      "push": { "feet": 20, "successFeet": 10 }
+    },
+    {
       "family": "reactionGate",
       "name": "Reactive Strike",
       "descriptionHash": "1f0dd3e0002df4",
