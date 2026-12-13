@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "note": "#1893: the luck, reroll and boost reactions that fire on a skill check, saving throw or attack roll. One row per distinct real pf2e 8.7.2 text, pinned by descriptionHash. status 'off' rows are never offered and say why.",
+  "entries": [
+    {
+      "key": "skill-reaction|halfling-luck-thiarvo",
+      "name": "Halfling Luck",
+      "descriptionHash": "1bb5fb130c8e20",
+      "kind": "ownReroll",
+      "rollTypes": [
+        "saving-throw",
+        "skill-check"
+      ],
+      "range": null,
+      "perDay": 1,
+      "bonus": null,
+      "linkedEffect": null,
+      "status": "on",
+      "reason": null,
+      "reviewer": "worker-3 #1893, 2026-12-12: read against the real pf2e 8.7.2 item text",
+      "fixture": {
+        "name": "Halfling Luck",
+        "descriptionHash": "1bb5fb130c8e20"
+      }
+    },
+    {
+      "key": "skill-reaction|halfling-luck-paga",
+      "name": "Halfling Luck",
+      "descriptionHash": "05fa03a20c3850",
+      "kind": "ownReroll",
+      "rollTypes": [
+        "saving-throw",
+        "skill-check"
+      ],
+      "range": null,
+      "perDay": 1,
+      "bonus": null,
+      "linkedEffect": null,
+      "status": "on",
+      "reason": null,
+      "note": "The trigger names a skill check or a saving throw, but the effect sentence says 'rerolls the saving throw'. Read as the triggering check (the same ability as Thiarvo's text); owner review point.",
+      "reviewer": "worker-3 #1893, 2026-12-12: read against the real pf2e 8.7.2 item text",
+      "fixture": {
+        "name": "Halfling Luck",
+        "descriptionHash": "05fa03a20c3850"
+      }
+    },
+    {
+      "key": "skill-reaction|fates-threads",
+      "name": "Fate's Threads",
+      "descriptionHash": "0b659166a16ea6",
+      "kind": "allyReroll",
+      "rollTypes": [
+        "saving-throw",
+        "skill-check"
+      ],
+      "range": {
+        "feet": 30,
+        "requires": [
+          "sees"
+        ]
+      },
+      "perDay": 3,
+      "bonus": null,
+      "linkedEffect": null,
+      "status": "on",
+      "reason": null,
+      "reviewer": "worker-3 #1893, 2026-12-12: read against the real pf2e 8.7.2 item text",
+      "fixture": {
+        "name": "Fate's Threads",
+        "descriptionHash": "0b659166a16ea6"
+      }
+    },
+    {
+      "key": "skill-reaction|rewind-fate",
+      "name": "Rewind Fate",
+      "descriptionHash": "0b259ebc20f4d2",
+      "kind": "worseReroll",
+      "rollTypes": [
+        "attack-roll",
+        "skill-check"
+      ],
+      "range": {
+        "feet": 120,
+        "requires": []
+      },
+      "perDay": null,
+      "bonus": null,
+      "linkedEffect": null,
+      "status": "off",
+      "reason": "Names attack rolls as well as skill checks. A held attack roll is two Check.roll calls, and the pf2e system spends a thrown consumable weapon on every call, so a held attack would consume two; no attack roll has been held live, and offering it for skill checks alone would be a partial offer.",
+      "reviewer": "worker-3 #1893, 2026-12-12: read against the real pf2e 8.7.2 item text",
+      "fixture": {
+        "name": "Rewind Fate",
+        "descriptionHash": "0b259ebc20f4d2"
+      }
+    },
+    {
+      "key": "skill-reaction|indispensable-savvy",
+      "name": "Indispensable Savvy",
+      "descriptionHash": "13a60f3572150a",
+      "kind": "skillSwap",
+      "rollTypes": [
+        "skill-check"
+      ],
+      "range": null,
+      "perDay": 1,
+      "bonus": null,
+      "linkedEffect": null,
+      "status": "off",
+      "reason": "Swaps the check's whole modifier for the Deception modifier, for this and every later check of that skill for 24 hours or until used again. A check's modifier stack holds more than the skill's own modifier, so the swap cannot be computed exactly at roll time, and the per-skill carry across rolls is not modeled.",
+      "reviewer": "worker-3 #1893, 2026-12-12: read against the real pf2e 8.7.2 item text",
+      "fixture": {
+        "name": "Indispensable Savvy",
+        "descriptionHash": "13a60f3572150a"
+      }
+    },
+    {
+      "key": "skill-reaction|nanite-surge",
+      "name": "Nanite Surge",
+      "descriptionHash": "03c5c97d523e06",
+      "kind": "ownBoost",
+      "rollTypes": [
+        "skill-check"
+      ],
+      "range": null,
+      "perDay": null,
+      "bonus": {
+        "value": 2,
+        "type": "status"
+      },
+      "linkedEffect": "Compendium.pf2e.bestiary-effects.Item.rRgVlTHiNEJ86T7N",
+      "status": "on",
+      "reason": null,
+      "reviewer": "worker-3 #1893, 2026-12-12: read against the real pf2e 8.7.2 item text",
+      "fixture": {
+        "name": "Nanite Surge",
+        "descriptionHash": "03c5c97d523e06"
+      }
+    },
+    {
+      "key": "skill-reaction|guidance-through-tales",
+      "name": "Guidance Through Tales",
+      "descriptionHash": "1fd850772059d1",
+      "kind": "allyBoost",
+      "rollTypes": [
+        "skill-check"
+      ],
+      "range": {
+        "requires": [
+          "sees"
+        ],
+        "feet": null
+      },
+      "perDay": null,
+      "bonus": {
+        "value": 2,
+        "type": "circumstance"
+      },
+      "linkedEffect": null,
+      "status": "off",
+      "reason": "Acts after an ally's skill check has FAILED, to turn the failure into a success. The card-edit path #1392 shipped changes saving-throw cards only, so a failed skill check's result cannot be changed before the table sees it.",
+      "reviewer": "worker-3 #1893, 2026-12-12: read against the real pf2e 8.7.2 item text",
+      "fixture": {
+        "name": "Guidance Through Tales",
+        "descriptionHash": "1fd850772059d1"
+      }
+    },
+    {
+      "key": "skill-reaction|quick-lesson",
+      "name": "Quick Lesson",
+      "descriptionHash": "1615d24ada464d",
+      "kind": "allyBoost",
+      "rollTypes": [
+        "attack-roll",
+        "skill-check"
+      ],
+      "range": {
+        "requires": [
+          "sees",
+          "hears"
+        ],
+        "feet": null
+      },
+      "perDay": null,
+      "bonus": {
+        "value": 2,
+        "type": "circumstance"
+      },
+      "linkedEffect": null,
+      "status": "on",
+      "reason": null,
+      "reviewer": "worker-3 #1893, 2026-12-12: read against the real pf2e 8.7.2 item text",
+      "fixture": {
+        "name": "Quick Lesson",
+        "descriptionHash": "1615d24ada464d"
+      }
+    }
+  ]
+}
