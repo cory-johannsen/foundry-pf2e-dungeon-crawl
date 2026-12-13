@@ -258,6 +258,24 @@ usual means). The reviewed table is `data/npc-two-strike-abilities.json`; the Mo
 not matched. If a Strike's damage does not read piercing in chat while she is in the stance, tell the module's maintainer:
 the stance's damage change relies on the system applying the effect's `fist-damage` alteration to her Fist.
 
+### Warden of Oceans and Rivers: All Are One (#2266)
+
+An AI Warden of Oceans and Rivers (Howl of the Wild, level 22) can use All Are One (1 action, once per turn): each use adds the
+compendium's own `Effect: All Are One` (1 minute) to her, up to 3 at once ("a maximum of an additional 30 feet" at 10 feet per
+use). The system does the widening: with 1, 2 or 3 of the effect on her, her Tentacle Strike's reach reads 40, 50 or 60 feet
+(30 with none), and the AI's range check uses that reach. At 3 live effects the ability is not offered, and a second use in the
+same turn is not either (the module's one-round recharge, since the use counter is never restored). The usage card names the
+stack reached and the feet added.
+
+For the owner to review: every use is its own effect with its own minute (the system's own model for this effect), so a stack
+drops off when its own minute ends; the design spec described one effect that refreshes to a full minute on each use. The
+Bioluminescent Maelstrom aura itself is **not modelled** (#2545): the system adds 10 feet per effect to the aura's radius
+value (`flags.system.bioluminescentMaelstrom.radius`), but nothing in the module reads it, so the area half has no effect in
+play until that ticket lands, and the card says so. The effects are counted by the module's own `gatedSelfEffect` marker or by
+the compendium source (a same-named effect from somewhere else is not counted). This shares the "once per round" rule with
+Wallow: the once-per-turn and once-per-round abilities of the gated self table are limited by the module's recharge, never by
+the item's use counter.
+
 ### Commanding Shout and Raise Defenses (#2270)
 
 An AI **Vofnir** (Prey for Death, level 12) can use **Commanding Shout** (1 action, auditory): every Gorumite infantry on the scene

@@ -2754,6 +2754,7 @@ export async function applyNpcGatedSelf(combat, combatant, item, { entry }) {
       }
     },
     heal: (formula) => applyNpcSelfHeal(combatant, item, { params: { formula } }),
+    countStacks: () => liveStacks(actor.itemTypes?.effect, entry), // #2266: the card names the stack reached
     endOtherStance: async () => { // #2272: "entering a stance ends any stance you're already in" (the module's own stance rule)
       const other = await findActiveStanceEffectId(actor);
       if (other) await actor.deleteEmbeddedDocuments("Item", [other]);
