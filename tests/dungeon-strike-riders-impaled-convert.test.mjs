@@ -90,3 +90,22 @@ describe("a single-creature Grab keeps an impaled record (#2213)", () => {
     expect(entryOf(board, "pc")).toMatchObject({ impaled: true, escapeDc: 44 });
   });
 });
+
+describe("Impaling Charge and Tail Impalement record with single:false, which the #2213 storeGrab change does not touch", () => {
+  it("an impaled record written with single:false appends beside a plain grab and refreshes in place (as before the change)", async () => {
+    const board = await world({ victims: [{ id: "a", limb: "claws" }, { id: "b" }] });
+    await board.who("b").actor.increaseCondition("grabbed");
+    await recordGrab(board.combat, board.dragon, board.who("b"), { limb: "tail", escapeDc: 40, impaled: true, single: false });
+    expect(grabEntriesOf(board.combat, "dragon").map((e) => e.targetId).sort()).toEqual(["a", "b"]);
+    expect(entryOf(board, "b")).toMatchObject({ impaled: true, escapeDc: 40, limb: "tail" });
+    await recordGrab(board.combat, board.dragon, board.who("b"), { limb: "tail", escapeDc: 40, impaled: true, single: false });
+    expect(grabEntriesOf(board.combat, "dragon").filter((e) => e.targetId === "b")).toHaveLength(1);
+    expect(entryOf(board, "a").impaled).toBeUndefined();
+  });
+  it("the carrier that already holds an impaled creature is blocked from a second impale by carrierHasImpaled, so single:true never has to choose between two", async () => {
+    const board = await world();
+    await convertToImpaled(board.combat, "dragon", "pc", { escapeDc: 44 });
+    expect(carrierHasImpaled(board.combat, "dragon")).toBe(true);
+  });
+});
+
