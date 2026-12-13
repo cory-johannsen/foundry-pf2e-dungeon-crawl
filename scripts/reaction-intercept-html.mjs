@@ -19,6 +19,14 @@ const DEFAULT_LABELS = Object.freeze({
   criticalSuccess: "Critical Hit",
 });
 
+/** #1392: English check/save labels (`PF2E.Check.Result.Degree.Check.*`), used for a save card. */
+export const CHECK_DEGREE_LABELS = Object.freeze({
+  criticalFailure: "Critical Failure",
+  failure: "Failure",
+  success: "Success",
+  criticalSuccess: "Critical Success",
+});
+
 export function patchDegreeInFlavor(flavorHtml, newDegree, labels = DEFAULT_LABELS) {
   try {
     if (typeof flavorHtml !== "string" || !DEGREE_CLASSES.includes(newDegree)) return flavorHtml;

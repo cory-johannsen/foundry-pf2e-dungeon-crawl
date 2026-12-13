@@ -14065,6 +14065,28 @@ export async function commitSaveRerollReaction(combat, c) {
 }
 
 /**
+ * #1392: commits a deterministic save reaction (Golden Luck, Reality Twist, Abrogation of
+ * Consequences, Free Mind, a character's save-bonus feat) that already corrected a
+ * system-rolled save's one chat card before it existed. `c` is the card's
+ * `saveReactionIntercept` record. Active GM only (the caller checks): re-validates against
+ * authoritative state (round, reaction unused, the reaction still applies to the recorded
+ * save), then runs the reaction's own effects once (reaction used, frequency / recharge,
+ * the public line). The card is already corrected, so no "apply by hand" note. Returns
+ * true when committed, false when no longer valid (the card stands, nothing is applied twice).
+ */
+export async function commitSaveAdjustmentReaction(combat, c) {
+  const members = Array.from(combat?.combatants ?? []);
+  const reactor = members.find((m) => m.id === c?.reactorId);
+  const saver = members.find((m) => m.id === c?.saverId);
+  if (!reactor || !saver || combat.round !== c.round || getReactionUsed(combat, reactor.id, combat.round)) return false;
+  const event = { outcome: c.original, total: c.total ?? null, natural: c.natural ?? null, dc: c.dc, saveSlug: c.saveSlug, traits: c.traits ?? [], owned: true };
+  const chosen = collectSaveReactionOptions(combat, saver, event).find((o) => o.reactor.id === reactor.id && o.def.id === c.defId);
+  if (!chosen) return false;
+  const result = await executeSaveReaction(combat, chosen, { source: "policy", rationale: null }, { event }, null);
+  return !!result?.adjustedOutcome;
+}
+
+/**
  * #1612: commits an Unveil Secret reveal that already shaped a check's one chat
  * card. `c` is the card's `unveilSecretReveal` flag. Active GM only (the caller
  * checks). The marker is ended whenever the commit arrives (the lower roll
@@ -14400,6 +14422,8 @@ export async function handleSaveRollForReactions(message) {
     if (message.id && handledSaveMessages.has(message.id)) return;
     // #1035: a reroll reaction already shaped this card before it existed.
     if (message.flags?.[MODULE_ID]?.saveRerollReaction || message.flags?.[MODULE_ID]?.unveilSecretReveal) return;
+    // #1392: the interception layer already corrected this card before it existed.
+    if (message.flags?.[MODULE_ID]?.saveReactionIntercept) return;
     const found = findCombatantByTokenId(message.speaker?.token);
     if (!found || !isModuleCombat(found.combat)) return;
     const { combat, combatant: saver } = found;

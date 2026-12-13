@@ -22,10 +22,52 @@
  * fail-open: an error leaves the roll/condition/damage untouched, a GM kill
  * switch (`reactionInterception` setting) is read on every call, and when the
  * layer is off or the system version is unverified the #931/#960 retroactive
- * paths remain. Save-outcome interception is NOT included (see the PR notes).
+ * paths remain.
+ *
+ * #1392 save cards: a `saving-throw` card the system rolled for an AI-controlled
+ * saver is corrected by `interceptSaveMessage` (same `preCreateChatMessage` seam)
+ * when a DETERMINISTIC reaction (Golden Luck, Reality Twist, Abrogation of
+ * Consequences, Free Mind, a character's save-bonus feat) improves its degree. The
+ * reroll reactions stay on #1035's `Check.roll` path.
+ * Gate verdict (pf2e 8.7.2, /srv/foundry/data/Data/systems/pf2e/pf2e.mjs): nothing in
+ * the system reads a saving-throw message's `flags.pf2e.context.outcome` after the
+ * card exists except (a) the damage card's own Apply button, which reads the DAMAGE
+ * card's outcome (:55688, never the save's), and (b) the card's rendered flavor; the
+ * system's reroll rebuilds from a fresh roll (:19565-19625) and `degreeOfSuccess` on
+ * the roll (`roll.options.degreeOfSuccess`, :19368) is NOT edited, exactly as for the
+ * attack card (#963). The consumers of the flag are the module's own
+ * `createChatMessage` handlers (breath-hooks.mjs `classifyBreathMessage`, the #1094
+ * escape-save handler, mythic points, flash-web), which run AFTER `preCreateChatMessage`
+ * and so see the corrected outcome. The documented limit: the roll total and the
+ * "by N" offset on the card are the system's original; only the degree, the flag and
+ * the label change. A flag edit is therefore sufficient for module-side consumers and
+ * for the table; nothing else in pf2e reads it. The commit flag is `saveReactionIntercept`
+ * (NOT `reactionIntercept`: the attack commit handler consumes that key).
+ *
+ * #1392 relay verdict (no `commitReaction` action is built; pinned in
+ * tests/reaction-intercept-relay.test.mjs). pf2e's system socket routes only
+ * `itemTransfer`, `refreshSceneControls` and `showSheet` (pf2e.mjs :123780-123805), so
+ * no write is moved to a GM client before its hook: a document write and its `preCreate`
+ * hook run on the client that performs it.
+ *  - Condition negation (`preCreateItem`, Slough Skin): the pf2e effect button applies a
+ *    self-effect to the speaker's own actor (:57690-57725) and condition links apply to
+ *    the clicking user's selected tokens, so a player client can only create a condition
+ *    on a creature it owns, never on an agent-controlled NPC; the module's own and relayed
+ *    applications run on the GM client. If a player client ever does create one (an NPC the
+ *    GM granted it), this hook does nothing there and #960's `createItem` handler on the
+ *    active GM deletes the condition retroactively.
+ *  - Damage (`applyDamage` wrapper): the Apply button applies to the card's own token (an
+ *    `actor-is-target` card) or to `game.user.getActiveTokens()` (:55641-55690), the
+ *    clicking user's selected tokens, so a player client reaches `applyDamage` only for a
+ *    creature it owns; the wrapper is installed on GM clients only (`onReady`).
+ * Foundry core's embedded-document permission check is not readable on this host (core
+ * source is absent) and is left to the live verifier. Every other commit (attack, spell,
+ * save reroll, Unveil Secret, corrected save card) already rides a flag on a message the
+ * player's own client creates.
  */
-import { decideAcBonus, decideConditionNegation, decideShieldBlock } from "./reaction-intercept-core.mjs";
-import { patchDegreeInFlavor } from "./reaction-intercept-html.mjs";
+import { decideAcBonus, decideConditionNegation, decideSaveAdjustment, decideShieldBlock } from "./reaction-intercept-core.mjs";
+import { CHECK_DEGREE_LABELS, patchDegreeInFlavor } from "./reaction-intercept-html.mjs";
+import { saveTraits } from "./npc-reactions-saves.mjs";
 import { isHitOutcome } from "./npc-reactions.mjs";
 import { markSpellReactionForPlayerCast } from "./spell-intercept.mjs";
 import {
@@ -36,6 +78,7 @@ import {
   collectPlayerSpellReactionOptions,
   collectSaveReactionOptions,
   commitPlayerSpellReaction,
+  commitSaveAdjustmentReaction,
   commitSaveRerollReaction,
   commitUnveilSecretReveal,
   executeAcBonusReaction,
@@ -46,6 +89,7 @@ import {
   isExcludedFromAutoPlay,
   isModuleApplyingCondition,
   isModuleCombat,
+  isModuleRollingSave,
   partyActorIds,
   applyDamageWithProtection,
   resolveAllyProtection,
@@ -63,11 +107,12 @@ const SETTING = "reactionInterception";
 export const VERIFIED_INTERCEPT_PF2E_VERSIONS = Object.freeze(["8.5.0", "8.7.2"]);
 
 const HOLD_SETTING = "reactionHoldTimeoutMs";
-const PHASES = ["attackCard", "createCondition", "applyDamage", "saveReroll", "spellCast"];
+const PHASES = ["attackCard", "createCondition", "applyDamage", "saveReroll", "spellCast", "saveCard"];
+const SAVE_SLUGS = ["fortitude", "reflex", "will"];
 const MAX_PHASE_ERRORS = 3;
 
 let versionVerified = false;
-const phaseErrors = { attackCard: 0, createCondition: 0, applyDamage: 0, saveReroll: 0, spellCast: 0 };
+const phaseErrors = { attackCard: 0, createCondition: 0, applyDamage: 0, saveReroll: 0, spellCast: 0, saveCard: 0 };
 /** `reactorId:round` pairs this client already committed, covering the gap
  * before the (async) authoritative flag write lands. */
 const spentLocally = new Set();
@@ -218,12 +263,13 @@ export function interceptChatMessage(message, data) {
   }
 }
 
-/** Localized attack-roll degree labels, falling back to the helper's English. */
-function degreeLabels() {
+/** Localized degree labels (`scope` "Attack" or "Check", the system's own
+ * `PF2E.Check.Result.Degree.<scope>.*`), falling back to the helper's English. */
+function degreeLabels(scope = "Attack") {
   const out = {};
   try {
     for (const d of ["criticalFailure", "failure", "success", "criticalSuccess"]) {
-      const key = `PF2E.Check.Result.Degree.Attack.${d}`;
+      const key = `PF2E.Check.Result.Degree.${scope}.${d}`;
       const text = game.i18n?.localize?.(key);
       if (text && text !== key) out[d] = text;
     }
@@ -371,6 +417,109 @@ export async function commitInterceptedSpell(message) {
     await commitPlayerSpellReaction(combat, c, message.item);
   } catch (err) {
     console.error(`${MODULE_ID} | #1391: spell-reaction commit failed:`, err?.message ?? err);
+  }
+}
+
+// --- preCreateChatMessage / createChatMessage: a deterministic save reaction (#1392) ---
+
+/**
+ * Synchronous; never throws or cancels. A `saving-throw` card the system rolled
+ * for an agent-controlled saver in a module combat: when a deterministic reaction
+ * (see decideSaveAdjustment) improves its degree, the card is created already
+ * corrected -- `context.outcome`, the degree label in the flavor, the original and
+ * adjusted outcome flags and a `saveReactionIntercept` commit record -- and the
+ * ACTIVE GM commits it on `createChatMessage` (one public note, one commit, never a
+ * second card). Left alone: a card the module rolled itself (`isModuleRollingSave`),
+ * one a reroll already shaped (`saveRerollReaction`, `unveilSecretReveal`,
+ * `rewriteFate`), one already intercepted, a player-controlled saver (those stay on
+ * #960's retroactive path), and anything unreadable.
+ */
+export function interceptSaveMessage(message, data) {
+  try {
+    if (!interceptionEnabled("saveCard")) return;
+    if (isModuleRollingSave()) return;
+    const context = message?.flags?.pf2e?.context;
+    if (context?.type !== "saving-throw" || !context.outcome) return;
+    const own = message.flags?.[MODULE_ID];
+    if (own?.saveReactionIntercept || own?.saveRerollReaction || own?.unveilSecretReveal || own?.rewriteFate) return;
+    const sceneId = message.speaker?.scene;
+    const saverTokenId = message.speaker?.token;
+    if (!sceneId || !saverTokenId) return;
+    const combat = game.combats?.contents?.find((c) => c.scene?.id === sceneId && isModuleCombat(c));
+    if (!combat) return;
+    const saver = Array.from(combat.combatants ?? []).find((c) => c.tokenId === saverTokenId);
+    if (!saver || saver.isDefeated || !saver.getFlag?.(MODULE_ID, "agentControlled")) return;
+    const dc = Number(context.dc?.value);
+    const saveSlug = SAVE_SLUGS.find((s) => Array.from(context.domains ?? []).includes(s)) ?? null;
+    if (!Number.isFinite(dc) || !saveSlug) return;
+    const roll = message.rolls?.[0];
+    const event = {
+      outcome: context.outcome,
+      total: roll?.total ?? null,
+      natural: naturalD20(roll),
+      dc,
+      saveSlug,
+      traits: saveTraits(Array.from(context.options ?? [])),
+      owned: true,
+    };
+    const options = collectSaveReactionOptions(combat, saver, event).filter((o) => !spentLocally.has(spentKey(o.reactor, combat)));
+    const decision = decideSaveAdjustment(options, event);
+    if (!decision) return;
+
+    const { reactor, def } = decision.option;
+    spentLocally.add(spentKey(reactor, combat));
+    const commit = {
+      kind: "save",
+      commitId: foundry.utils.randomID(),
+      combatId: combat.id,
+      reactorId: reactor.id,
+      defId: def.id,
+      saverId: saver.id,
+      round: combat.round,
+      original: event.outcome,
+      adjusted: decision.newDegree,
+      total: event.total,
+      natural: event.natural,
+      dc,
+      saveSlug,
+      traits: event.traits,
+    };
+    const flavor = message.flavor ?? data?.flavor ?? "";
+    const scope = context.dc?.scope === "attack" ? "Attack" : "Check";
+    message.updateSource({
+      "flags.pf2e.context.outcome": decision.newDegree,
+      [`flags.${MODULE_ID}.saveReactionIntercept`]: commit,
+      [`flags.${MODULE_ID}.reactionOriginalOutcome`]: event.outcome,
+      [`flags.${MODULE_ID}.reactionAdjustedOutcome`]: decision.newDegree,
+      flavor: patchDegreeInFlavor(flavor, decision.newDegree, degreeLabels(scope) ?? (scope === "Check" ? CHECK_DEGREE_LABELS : undefined)),
+    });
+  } catch (err) {
+    recordError("saveCard", err);
+  }
+}
+
+/**
+ * createChatMessage, ACTIVE GM only: commits a corrected save card's reaction (the
+ * reaction is spent, its frequency and recharge, one public line). Idempotent per
+ * `commitId`; if the authoritative state no longer allows it the card stands and the
+ * GM is told. Never throws.
+ */
+export async function commitInterceptedSave(message) {
+  try {
+    if (!isActiveGmClient()) return;
+    const c = message?.flags?.[MODULE_ID]?.saveReactionIntercept;
+    if (!c?.commitId || committedIds.has(c.commitId)) return;
+    committedIds.add(c.commitId);
+    const combat = game.combats?.get?.(c.combatId);
+    if (!combat) return;
+    const committed = await commitSaveAdjustmentReaction(combat, c);
+    if (!committed) {
+      await whisperGm(
+        `<p>${escapeHtml(c.defId)} was already spent (or no longer valid) when its commit arrived. The save card already shows the adjusted result and stands; the reaction's own effects were not applied a second time.</p>`,
+      );
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1392: save-card commit failed:`, err?.message ?? err);
   }
 }
 
@@ -522,6 +671,13 @@ const escapeHtml = (v) => foundry.utils.escapeHTML?.(String(v ?? "")) ?? String(
  * source is an identified, human-driven attacker's weapon/melee item (the
  * system's own Apply button passes `item`; the module's own damage calls pass
  * none, so they are never touched). Never throws.
+ *
+ * #1392: `args.item?.actor` is the only attacker identity PF2e 8.7.2 hands to
+ * `applyDamage` (the card's origin item; the DamageRoll's options hold a user id
+ * and `rollOptions` no actor), so damage with no item -- HP-bar edits, hand-made
+ * rolls, a persistent-damage tick (its item is the target's own condition), a
+ * trap/hazard (never human-driven) -- is unprotected by design. The contract is
+ * pinned in tests/reaction-intercept-damage.test.mjs.
  */
 export async function interceptDamage(actor, args) {
   try {
@@ -714,9 +870,11 @@ export function registerReactionInterception() {
   Hooks.on("preCreateChatMessage", (message, data) => {
     interceptChatMessage(message, data);
     interceptSpellMessage(message);
+    interceptSaveMessage(message, data);
   });
   Hooks.on("createChatMessage", commitInterceptedAttack);
   Hooks.on("createChatMessage", commitInterceptedSpell);
+  Hooks.on("createChatMessage", commitInterceptedSave);
   Hooks.on("createChatMessage", commitSaveReroll);
   Hooks.on("createChatMessage", commitUnveilSecret);
   Hooks.on("preCreateItem", (item, data) => interceptCreateItem(item, data));
