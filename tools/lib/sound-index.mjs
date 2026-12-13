@@ -67,28 +67,49 @@ function overrideMarks(overrides) {
   return marks;
 }
 
-function bullet(name, fileTags, slots) {
+/** The derived-mark sources, in the order they are written after the owner's tags (#2774). */
+const SOURCES = ["default", "shortlist", "pattern"];
+
+function bullet(name, fileTags, slots, derived) {
   let line = `- ${name}`;
   if (fileTags?.length) line += `${SEP}tags: ${fileTags.join(", ")}`;
   if (slots?.length) line += ` · override: ${slots.join(", ")}`;
+  for (const source of SOURCES) {
+    const list = derived?.[source] ?? [];
+    if (list.length) line += ` · ${source}: ${list.map((slot) => (derived.replaced?.includes(slot) ? `${slot} (replaced)` : slot)).join(", ")}`;
+  }
   return line;
 }
+
+const HEADER = [
+  "# Sound index",
+  "",
+  "Edit the tags after `— tags:` (comma separated); the tool reads them back on the next run.",
+  "",
+  "The marks after a file (`· override:`, `· default:`, `· shortlist:`, `· pattern:`) show what is already configured. They are derived on every run and never read back, so edit only the tags:",
+  "`override`: the file is in your saved sound pool for that slot. To include your saved overrides, use the preview window's \"Export overrides\" and save the file as `local/sound-index/sound-overrides.json`, then run the tool again.",
+  "`default`: the file is in the slot's default pool.",
+  "`shortlist`: the sound preview window offers the file for that slot (it is in one of the slot's shortlisted folders: files directly in the folder, or, while it holds none, in its sub-folders). In game only a slot's saved override pool, then its default pool, is played; the shortlist is only what you can audition.",
+  "`pattern`: as `shortlist`, for a bundle folder whose file name fits the slot's name pattern.",
+  "`(replaced)`: you saved an override for that slot, so its pool is yours; the mark shows what the module would otherwise offer.",
+  "",
+];
 
 /**
  * Markdown view. `packs` { id: { folder: [file names] } }; `tags`, `missing`
  * { id: { "<relative path>": [tags] } }; `overrides` { slot: [game paths] };
  * `unparsed` raw lines kept from a previous parse.
  */
-export function renderIndex({ packs = {}, tags = {}, overrides = {}, missing = {}, unparsed = [] }) {
+export function renderIndex({ packs = {}, tags = {}, overrides = {}, missing = {}, unparsed = [], derive = null }) {
   const marks = overrideMarks(overrides);
-  const out = ["# Sound index", "", "Edit the tags after `— tags:` (comma separated); the tool reads them back on the next run.", ""];
+  const out = [...HEADER];
   for (const [id, folders] of Object.entries(packs)) {
     out.push(`## ${id}`, "");
     for (const folder of Object.keys(folders).sort(cmp)) {
       out.push(`### ${folder}`, "");
       for (const file of [...folders[folder]].sort(cmp)) {
         const rel = folder === "." ? file : `${folder}/${file}`;
-        out.push(bullet(file, tags[id]?.[rel], marks.get(`modules/${id}/${rel}`)));
+        out.push(bullet(file, tags[id]?.[rel], marks.get(`modules/${id}/${rel}`), derive?.(`modules/${id}/${rel}`)));
       }
       out.push("");
     }
@@ -110,10 +131,10 @@ export function renderIndex({ packs = {}, tags = {}, overrides = {}, missing = {
 
 /** One bullet line -> { name, tags } or null when it does not parse. */
 function parseBullet(line) {
-  const m = /^- (.+?)(?: — tags: ?(.*?))?(?: · override: .*)?$/.exec(line);
+  const m = /^- (.+?)(?: — tags: ?(.*?))?(?: · (?:override|default|shortlist|pattern): .*)?$/.exec(line);
   if (!m) return null;
   const name = m[1];
-  if (name.includes(SEP) || name.includes(" · override:")) return null;
+  if (name.includes(SEP) || SOURCES.some((source) => name.includes(` · ${source}:`)) || name.includes(" · override:")) return null;
   return { name, tags: normalizeTags((m[2] ?? "").split(",")) };
 }
 
