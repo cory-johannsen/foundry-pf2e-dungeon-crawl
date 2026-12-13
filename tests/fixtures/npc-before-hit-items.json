@@ -1,0 +1,2861 @@
+[
+ {
+  "creature": "Archon Bastion",
+  "pack": "battlecry-bestiary",
+  "name": "Archon's Aegis",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> An enemy damages an ally of the archon bastion and both are within 15 feet of the archon bastion</p><hr /><p><strong>Effect</strong> The ally gains resistance 20 to all damage against the triggering damage and the enemy takes @Damage[(1d8+4)[piercing]] damage (@Check[reflex|dc:34|basic] save).</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Archon's Aegis]</p>"
+   },
+   "rules": []
+  }
+ },
+ {
+  "creature": "Aesra",
+  "pack": "pathfinder-monster-core",
+  "name": "Archon's Protection",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p>\n<hr />\n<p><strong>Effect</strong> The ally gains resistance 10 to all damage against the triggering damage and the archon can make a Strike against the enemy.</p>"
+   },
+   "rules": []
+  }
+ },
+ {
+  "creature": "Exscinder",
+  "pack": "pathfinder-monster-core-2",
+  "name": "Archon's Protection",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p><hr /><p><strong>Effect</strong> The ally gains resistance 15 to all damage against the triggering damage, and the archon can make a Strike against the enemy.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Archon's Protection]</p>"
+   },
+   "rules": [
+    {
+     "key": "ActiveEffectLike",
+     "mode": "override",
+     "path": "flags.system.archonsProtection",
+     "value": 15
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Giylea",
+  "pack": "pathfinder-monster-core",
+  "name": "Archon's Protection",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p>\n<hr />\n<p><strong>Effect</strong> The ally gains resistance 20 to all damage against the triggering damage and the archon can make a Strike against the enemy.</p>"
+   },
+   "rules": []
+  }
+ },
+ {
+  "creature": "Gnokesh",
+  "pack": "pathfinder-monster-core-2",
+  "name": "Archon's Protection",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p><hr /><p><strong>Effect</strong> The ally gains resistance 5 to all damage against the triggering damage, and the archon can make a Strike against the enemy.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Archon's Protection]</p>"
+   },
+   "rules": [
+    {
+     "key": "ActiveEffectLike",
+     "mode": "override",
+     "path": "flags.system.archonsProtection",
+     "value": 5
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Kadamel",
+  "pack": "pathfinder-monster-core-2",
+  "name": "Archon's Protection",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p><hr /><p><strong>Effect</strong> The ally gains resistance 20 to all damage against the triggering damage, and the archon can make a Strike against the enemy.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Archon's Protection]</p>"
+   },
+   "rules": [
+    {
+     "key": "ActiveEffectLike",
+     "mode": "override",
+     "path": "flags.system.archonsProtection",
+     "value": 20
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Okenevem",
+  "pack": "pathfinder-monster-core-2",
+  "name": "Archon's Protection",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p><hr /><p><strong>Effect</strong> The ally gains resistance 15 to all damage against the triggering damage, and the archon can make a Strike against the enemy.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Archon's Protection]</p>"
+   },
+   "rules": [
+    {
+     "key": "ActiveEffectLike",
+     "mode": "override",
+     "path": "flags.system.archonsProtection",
+     "value": 15
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Qarna",
+  "pack": "pathfinder-monster-core",
+  "name": "Archon's Protection",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p>\n<hr />\n<p><strong>Effect</strong> The ally gains resistance 5 to all damage against the triggering damage and the archon can make a Strike against the enemy.</p>"
+   },
+   "rules": []
+  }
+ },
+ {
+  "creature": "Rekhep",
+  "pack": "pathfinder-monster-core",
+  "name": "Archon's Protection",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p>\n<hr />\n<p><strong>Effect</strong> The ally gains resistance 15 to all damage against the triggering damage and the archon can make a Strike against the enemy.</p>"
+   },
+   "rules": []
+  }
+ },
+ {
+  "creature": "Zoaem",
+  "pack": "pathfinder-monster-core",
+  "name": "Archon's Protection",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p>\n<hr />\n<p><strong>Effect</strong> The ally gains resistance 3 to all damage against the triggering damage and the archon can make a Strike against the enemy.</p>"
+   },
+   "rules": []
+  }
+ },
+ {
+  "creature": "Aasimar Redeemer",
+  "pack": "pathfinder-bestiary",
+  "name": "Glimpse of Redemption",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> An enemy damages one of the angelkin's allies. Both the enemy and ally must be within 15 feet of the angelkin.</p>\n<hr />\n<p><strong>Effect</strong> The angelkin causes its foe to hesitate under the weight of its sins as visions of possible redemption play out in its mind's eye. The foe chooses one of two options:</p>\n<ul>\n<li>The ally is completely unharmed by the triggering damage.</li>\n<li>The ally gains resistance 7 to all damage against the triggering damage. After the damaging effect resolves, the enemy becomes @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 2} until the end of its next turn.</li>\n</ul>"
+   },
+   "rules": []
+  }
+ },
+ {
+  "creature": "Jahsi",
+  "pack": "age-of-ashes-bestiary",
+  "name": "Glimpse of Redemption",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> An enemy damages one of Jahsi's allies within 15 feet of him.</p>\n<hr />\n<p><strong>Effect</strong> The foe must choose one: The ally is unharmed by the triggering damage, or the ally gains resistance 10 against the triggering damage, and the enemy is @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 2} until the end of its next turn.</p>"
+   },
+   "rules": []
+  }
+ },
+ {
+  "creature": "Shabti Redeemer",
+  "pack": "pathfinder-bestiary-3",
+  "name": "Glimpse of Redemption",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> An enemy damages the shabti's ally, and both the enemy and ally are within 15 feet of the shabti</p>\n<hr />\n<p><strong>Effect</strong> The shabti's foe hesitates under the weight of sin as visions of redemption play in their mind's eye. The foe must choose one of the following options:</p>\n<ul>\n<li>The ally is unharmed by the triggering damage.</li>\n<li>The ally gains resistance 6 to the triggering damage. After the damaging effect is applied, the enemy becomes @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 2} until the end of its next turn.</li>\n</ul>"
+   },
+   "rules": []
+  }
+ },
+ {
+  "creature": "Acrobat",
+  "pack": "pathfinder-npc-core",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The acrobat is targeted with a melee or ranged attack by an attacker they can see</p><hr /><p><strong>Effect</strong> The acrobat gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Adrivallo",
+  "pack": "extinction-curse-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Adrivallo is targeted with a melee or ranged attack by an attacker he can see</p>\n<hr />\n<p><strong>Effect</strong> Adrivallo gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Agile Warrior",
+  "pack": "fists-of-the-ruby-phoenix-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The agile warrior is targeted with a melee or ranged attack by an attacker they can see.</p>\n<hr />\n<p><strong>Effect</strong> The agile warrior gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Agile Warrior (Nightmares)",
+  "pack": "fists-of-the-ruby-phoenix-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The agile warrior is targeted with a melee or ranged attack by an attacker they can see.</p>\n<hr />\n<p><strong>Effect</strong> The agile warrior gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Ajbal Kimon",
+  "pack": "strength-of-thousands-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Ajbal is targeted with a melee or ranged attack by an attacker he can see</p>\n<hr />\n<p><strong>Effect</strong> Ajbal gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Ambush Assassin",
+  "pack": "pfs-season-4-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature targets you with an attack and you can see the attacker.</p>\n<p><strong>Requirements</strong> You are not encumbered</p>\n<hr />\n<p>You deftly dodge out of the way, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Ambush Observer",
+  "pack": "pfs-season-4-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The ambush observer is targeted with a melee or ranged attack by an attacker it can see</p>\n<hr />\n<p><strong>Effect</strong> The ambush observer gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Assassin",
+  "pack": "pathfinder-npc-core",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The assassin is targeted with a melee or ranged attack by an attacker they can see.</p>\n<hr />\n<p><strong>Effect</strong> The assassin gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Bloody Barber Gang Leader",
+  "pack": "pfs-season-4-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The gang leader is targeted with an attack by an attacker they can see</p>\n<hr />\n<p><strong>Effect</strong> The gang leader gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Bloody Barber Thief",
+  "pack": "pfs-season-4-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The thief is targeted with a melee or ranged attack by an attacker it can see.</p>\n<hr />\n<p><strong>Effect</strong> The thief gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Blue Streak Burglar",
+  "pack": "pfs-season-1-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The burglar is targeted with a melee or ranged attack by an attacker they can see</p><hr /><p><strong>Effect</strong> The burglar gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Burglar",
+  "pack": "pathfinder-npc-core",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The burglar is targeted with a melee or ranged attack by an attacker it can see.</p>\n<hr />\n<p><strong>Effect</strong> The burglar gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Calmont",
+  "pack": "age-of-ashes-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature targets Calmont with an attack and he can see the attacker.</p>\n<p><strong>Requirements</strong> Calmont is not @UUID[Compendium.pf2e.conditionitems.Item.Encumbered]</p>\n<p>Calmont deftly dodges out of the way, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Cole Farsen, Gang Leader",
+  "pack": "pfs-season-3-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Cole is targeted with an attack by an attacker he can see</p>\n<hr />\n<p><strong>Effect</strong> Cole gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Copper Hand Rogue",
+  "pack": "agents-of-edgewatch-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature targets the Copper Hand rogue with an attack, and the rogue can see the attacker</p>\n<hr />\n<p><strong>Effect</strong> The rogue dodges out of the way, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Daughter Of Cocytus Enforcer",
+  "pack": "pfs-season-2-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The Daughter Of Cocytus Enforcer is targeted with a melee or ranged attack by an attacker it can see.</p>\n<hr />\n<p><strong>Effect</strong> The Daughter Of Cocytus Enforcer gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Dero Stalker (PFS 4-05)",
+  "pack": "pfs-season-4-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Requirements</strong> The dero stalker is not @UUID[Compendium.pf2e.conditionitems.Item.Encumbered].</p>\n<p><strong>Trigger</strong> A creature targets the dero with an attack and the dero can see the attacker.</p>\n<hr />\n<p><strong>Effect</strong> The dero dodges out of the way, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Dovan from Nisroch",
+  "pack": "kingmaker-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature targets Dovan with an attack, and he can see the attacker.</p>\n<hr />\n<p><strong>Effect</strong> Dovan gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Drela",
+  "pack": "outlaws-of-alkenstar-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p data-visibility=\"gm\"><strong>Trigger</strong> The gang leader is targeted with an attack by an attacker they can see</p>\n<hr />\n<p><strong>Effect</strong> The gang leader gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Drow Rogue",
+  "pack": "pathfinder-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Requirements</strong> A drow rogue can't use this reaction while @UUID[Compendium.pf2e.conditionitems.Item.Encumbered].</p>\n<p><strong>Trigger</strong> The drow rogue is hit or critically hit by an attack made by a creature the drow rogue can see.</p>\n<hr />\n<p><strong>Effect</strong> The drow rogue gains a +2 circumstance bonus to their Armor Class against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Elite Rebel",
+  "pack": "pfs-season-1-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Requirements</strong> The rebel can't use this reaction while @UUID[Compendium.pf2e.conditionitems.Item.Encumbered]</p>\n<p><strong>Trigger</strong> The rebel is hit or critically hit by an attack made by a creature the rogue can see</p>\n<hr />\n<p><strong>Effect</strong> The rebel gains a +2 circumstance bonus to their Armor Class against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Elite Waterworks Rebel",
+  "pack": "pfs-season-1-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Requirements</strong> The rebel can't use this reaction while @UUID[Compendium.pf2e.conditionitems.Item.Encumbered]</p>\n<p><strong>Trigger</strong> The rebel is hit or critically hit by an attack made by a creature the rogue can see</p>\n<hr />\n<p><strong>Effect</strong> The rebel gains a +2 circumstance bonus to their Armor Class against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Fayati Alummur",
+  "pack": "agents-of-edgewatch-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature targets Fayati with an attack and she can see the attacker</p>\n<hr />\n<p><strong>Effect</strong> Fayati dodges out of the way, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Flamboyant Thief",
+  "pack": "pathfinder-npc-core",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The flamboyant thief is targeted with a melee or ranged attack by an attacker it can see.</p><hr /><p><strong>Effect</strong> The flamboyant thief gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Gang Leader",
+  "pack": "pathfinder-npc-core",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The gang leader is targeted with an attack by an attacker they can see</p>\n<hr />\n<p><strong>Effect</strong> The gang leader gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Green Monkey",
+  "pack": "gatewalkers-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The green monkey is targeted with a melee or ranged attack by an attacker it can see</p>\n<hr />\n<p><strong>Effect</strong> The green monkey gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Hansin",
+  "pack": "outlaws-of-alkenstar-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p data-visibility=\"gm\"><strong>Trigger</strong> The gang leader is targeted with an attack by an attacker they can see</p>\n<hr />\n<p><strong>Effect</strong> The gang leader gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Hero Hunter",
+  "pack": "pathfinder-npc-core",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The hero hunter is targeted with a melee or ranged attack by an attacker they can see</p><hr /><p><strong>Effect</strong> The hero hunter gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Hired Hand",
+  "pack": "pfs-season-6-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature targets the hired hand with an attack, and he can see the attacker</p><hr /><p><strong>Effect</strong> The hired hand deftly dodges out of the way and gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Hryngar Veteran",
+  "pack": "sky-kings-tomb-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The gang leader is targeted with an attack by an attacker they can see</p>\n<hr />\n<p><strong>Effect</strong> The gang leader gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Lelzeshin (Tier 3-4)",
+  "pack": "pfs-season-1-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Lelzeshin is targeted by a melee or ranged attack by an attacker he can see.</p>\n<hr />\n<p><strong>Effect</strong> Lelzeshin gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Lelzeshin (Tier 5-6)",
+  "pack": "pfs-season-1-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Lelzeshin is targeted by a melee or ranged attack by an attacker he can see.</p>\n<hr />\n<p><strong>Effect</strong> Lelzeshin gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Mialari Docur",
+  "pack": "age-of-ashes-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Mialari is targeted with a melee or ranged attack by an attacker she can see.</p>\n<hr />\n<p><strong>Effect</strong> Mialari gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Mirrored Lelzeshin (Tier 3-4)",
+  "pack": "pfs-season-1-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Mirror Lelzeshin is targeted by a melee or ranged attack by an attacker he can see.</p>\n<hr />\n<p><strong>Effect</strong> Mirror Lelzeshin gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Mirrored Lelzeshin (Tier 5-6)",
+  "pack": "pfs-season-1-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Mirror Lelzeshin is targeted by a melee or ranged attack by an attacker he can see.</p>\n<hr />\n<p><strong>Effect</strong> Mirror Lelzeshin gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Mobana",
+  "pack": "agents-of-edgewatch-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Mobana is targeted with a melee or ranged attack by an attacker they can see.</p>\n<hr />\n<p><strong>Effect</strong> Mobana gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Naiad Water Defender",
+  "pack": "pfs-season-7-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The naiad water defender is targeted with an attack by an attacker they can see</p><hr /><p><strong>Effect</strong> The naiad water defender gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Nairu",
+  "pack": "strength-of-thousands-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "selected": {},
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Nairu is targeted with a melee or ranged attack by an attacker they can see.</p>\n<hr />\n<p><strong>Effect</strong> Nairu gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Ninth Army Burglar",
+  "pack": "pfs-season-3-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The burglar is targeted with a melee or ranged attack by an attacker it can see.</p>\n<hr />\n<p><strong>Effect</strong> The burglar gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Norgorberite Poisoner",
+  "pack": "agents-of-edgewatch-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The poisoner is targeted with a melee or ranged attack by an attacker it can see</p>\n<hr />\n<p><strong>Effect</strong> The poisoner gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Omblin Leadbuster",
+  "pack": "troubles-in-otari-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature targets you with an attack and you can see the attacker.</p>\n<p><strong>Requirements</strong> You are not encumbered</p>\n<hr />\n<p>You deftly dodge out of the way, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Pin Tingwheely",
+  "pack": "extinction-curse-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Pin is targeted with a melee or ranged attack by an attacker he can see.</p>\n<hr />\n<p>Pin gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Razmiri Blade Assassin",
+  "pack": "spore-war-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The blade assassin is targeted with a melee or ranged attack by an attacker they can see</p><hr /><p><strong>Effect</strong> The blade assassin gains a +2 circumstance bonus to AC against the triggering attack</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Reborn Sun Hunter",
+  "pack": "strength-of-thousands-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The sun hunter is targeted with a melee or ranged attack by an attacker they can see</p><hr /><p><strong>Effect</strong> The sun hunter gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Reynard Hawk",
+  "pack": "hells-destiny-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The hero hunter is targeted with a melee or ranged attack by an attacker they can see</p><hr /><p><strong>Effect</strong> The hero hunter gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Ruthless Fetchling Sneak",
+  "pack": "pfs-season-3-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature targets the ruthless fetchling sneak with an attack and they can see the attacker.</p>\n<p><strong>Requirements</strong> The sneak is not encumbered</p>\n<hr />\n<p>The ruthless fetchling sneak deftly dodges out of the way, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Scarlet Triad Sneak",
+  "pack": "age-of-ashes-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Requirement</strong> A sneak can't use this reaction while encumbered.</p>\n<p><strong>Trigger</strong> The sneak is hit by an attack made by a creature the sneak can see.</p>\n<hr />\n<p><strong>Effect</strong> The sneak gains a +2 circumstance bonus to their Armor Class against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Shino Hakusa (Level 14)",
+  "pack": "fists-of-the-ruby-phoenix-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Hakusa is targeted with a melee or ranged attack by an attacker she can see.</p>\n<hr />\n<p><strong>Effect</strong> Hakusa gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Shino Hakusa (Level 16)",
+  "pack": "fists-of-the-ruby-phoenix-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Hakusa is targeted with a melee or ranged attack by an attacker she can see.</p>\n<hr />\n<p><strong>Effect</strong> Hakusa gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Shino Hakusa (Level 20)",
+  "pack": "fists-of-the-ruby-phoenix-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Hakusa is targeted with a melee or ranged attack by an attacker she can see.</p>\n<hr />\n<p><strong>Effect</strong> Hakusa gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Skartitch Chip-Tooth",
+  "pack": "strength-of-thousands-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Requirements</strong> Skartitch can't use this reaction while encumbered</p>\n<p><strong>Trigger</strong> Skartitch is hit or critically hit by an attack made by a creature she can see</p>\n<hr />\n<p><strong>Effect</strong> Skartitch gains a +2 circumstance bonus to her Armor Class against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Sronwa",
+  "pack": "pfs-season-5-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Sronwa is targeted with a melee or ranged attack by an attacker she can see</p>\n<hr />\n<p><strong>Effect</strong> Sronwa gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Sronwa (5-6)",
+  "pack": "pfs-season-5-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Sronwa is targeted with a melee or ranged attack by an attacker she can see</p>\n<hr />\n<p><strong>Effect</strong> Sronwa gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Swardlands Delinquent",
+  "pack": "extinction-curse-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The delinquent is targeted with a melee or ranged attack by an attacker she can see.</p>\n<hr />\n<p><strong>Effect</strong> The delinquent gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Tashlock Banyan",
+  "pack": "extinction-curse-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Tashlock is targeted with a melee or ranged attack by an attacker he can see</p>\n<hr />\n<p><strong>Effect</strong> Tashlock gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Thrune Assassin",
+  "pack": "hells-destiny-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The assassin is targeted with a melee or ranged attack by an attacker they can see.</p>\n<hr />\n<p><strong>Effect</strong> The assassin gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Tumbleweed Leshy Courier",
+  "pack": "pathfinder-npc-core",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The tumbleweed leshy courier is targeted with an attack by an attacker they can see</p><hr /><p><strong>Effect</strong> The leshy gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Wendlyn",
+  "pack": "blog-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Wendlyn is targeted with an attack by an attacker she can see</p>\n<hr />\n<p><strong>Effect</strong> Wendlyn gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Wererat",
+  "pack": "pathfinder-monster-core",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature targets the wererat with an attack and the wererat can see the attacker;</p>\n<hr />\n<p><strong>Effect</strong> The wererat gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Yana No-trail",
+  "pack": "quest-for-the-frozen-flame-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Yana is targeted by a melee or ranged attack from an attacker he can see</p><hr /><p><strong>Effect</strong> Yana gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Yorulu",
+  "pack": "strength-of-thousands-bestiary",
+  "name": "Nimble Dodge",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Yorulu is targeted with a melee or ranged attack by an attacker it can see.</p>\n<hr />\n<p><strong>Effect</strong> The burglar gains a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "nimble-dodge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nimble-dodge"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Conspirator Archdragon",
+  "pack": "lost-omens-bestiary",
+  "name": "Retract Body",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The dragon is hit or critically hit by an attack made by a creature the dragon can see</p>\n<hr />\n<p><strong>Effect</strong> The dragon retracts the targeted body part or twists away to avoid the attack, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "retract-body",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "retract-body"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Conspirator Archdragon (Spellcaster)",
+  "pack": "lost-omens-bestiary",
+  "name": "Retract Body",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The dragon is hit or critically hit by an attack made by a creature the dragon can see</p>\n<hr />\n<p><strong>Effect</strong> The dragon retracts the targeted body part or twists away to avoid the attack, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "retract-body",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "retract-body"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Conspirator Dragon (Adult, Spellcaster)",
+  "pack": "pathfinder-monster-core",
+  "name": "Retract Body",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The dragon is hit or critically hit by an attack made by a creature the dragon can see</p>\n<hr />\n<p><strong>Effect</strong> The dragon retracts the targeted body part or twists away to avoid the attack, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "retract-body",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "retract-body"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Conspirator Dragon (Adult)",
+  "pack": "pathfinder-monster-core",
+  "name": "Retract Body",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The dragon is hit or critically hit by an attack made by a creature the dragon can see</p>\n<hr />\n<p><strong>Effect</strong> The dragon retracts the targeted body part or twists away to avoid the attack, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "retract-body",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "retract-body"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Conspirator Dragon (Ancient, Spellcaster)",
+  "pack": "pathfinder-monster-core",
+  "name": "Retract Body",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The dragon is hit or critically hit by an attack made by a creature the dragon can see</p>\n<hr />\n<p><strong>Effect</strong> The dragon retracts the targeted body part or twists away to avoid the attack, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "retract-body",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "retract-body"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Conspirator Dragon (Ancient)",
+  "pack": "pathfinder-monster-core",
+  "name": "Retract Body",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The dragon is hit or critically hit by an attack made by a creature the dragon can see</p>\n<hr />\n<p><strong>Effect</strong> The dragon retracts the targeted body part or twists away to avoid the attack, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "retract-body",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "retract-body"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Conspirator Dragon (Young, Spellcaster)",
+  "pack": "pathfinder-monster-core",
+  "name": "Retract Body",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The dragon is hit or critically hit by an attack made by a creature the dragon can see</p>\n<hr />\n<p><strong>Effect</strong> The dragon retracts the targeted body part or twists away to avoid the attack, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "retract-body",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "retract-body"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Conspirator Dragon (Young)",
+  "pack": "pathfinder-monster-core",
+  "name": "Retract Body",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The dragon is hit or critically hit by an attack made by a creature the dragon can see</p>\n<hr />\n<p><strong>Effect</strong> The dragon retracts the targeted body part or twists away to avoid the attack, gaining a +2 circumstance bonus to AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "retract-body",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "retract-body"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Vatumledor",
+  "pack": "prey-for-death-bestiary",
+  "name": "Retract Body",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Vatumledor is hit or critically hit by an attack made by a creature the dragon can see</p><hr /><p><strong>Effect</strong> Vatumledor retracts the targeted body part or twists away to avoid the attack, gaining a +2 circumstance bonus to his Armor Class against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "retract-body",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "retract-body"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Dragon Turtle",
+  "pack": "pathfinder-monster-core",
+  "name": "Shell Block",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature adjacent to the dragon turtle targets it with a melee attack.</p>\n<hr />\n<p><strong>Effect</strong> The dragon turtle rolls its shell toward the triggering creature, gaining a +2 circumstance bonus to its AC against the triggering attack.</p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "shell-block",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "shell-block"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Graveshell",
+  "pack": "age-of-ashes-bestiary",
+  "name": "Shell Block",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The graveshell takes damage from a physical attack while withdrawn into its shell</p>\n<hr />\n<p><strong>Effect</strong> The graveshell reduces the damage from the attack by an amount equal to its shell's Hardness. A graveshell's shell has a Hardness of 6, 10 Hit Points, and a Broken Threshold of 5. If its shell is broken, the graveshell can't attack with shell spikes, nor can it use Shell Game. If the shell is destroyed, the graveshell's AC is reduced to 16. As long as a graveshell is alive, its shell naturally repairs itself after a week.</p>"
+   },
+   "rules": []
+  }
+ },
+ {
+  "creature": "Ledalusca",
+  "pack": "pathfinder-bestiary-3",
+  "name": "Shell Block",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> The ledalusca takes physical damage from an attack</p>\n<p><strong>Requirements</strong> The ledalusca's shell is frozen (see Freeze Shell)</p>\n<hr />\n<p><strong>Effect</strong> The ledalusca angles their shell to absorb the blow, gaining resistance 5 to the triggering damage. If they take bludgeoning or fire damage after applying this resistance, their frozen shell shatters until they freeze a new one.</p>"
+   },
+   "rules": [
+    {
+     "disabledIf": [
+      {
+       "not": "freeze-shell"
+      }
+     ],
+     "disabledValue": false,
+     "key": "RollOption",
+     "option": "shell-block",
+     "priority": 51,
+     "toggleable": true
+    },
+    {
+     "key": "Resistance",
+     "predicate": [
+      "shell-block"
+     ],
+     "type": "all-damage",
+     "value": 5
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Wounded Dragon Turtle (3-4)",
+  "pack": "pfs-season-2-bestiary",
+  "name": "Shell Block",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> <span class=\"fontstyle2\">A creature adjacent to the dragon turtle targets it with a melee attack. </span></p>\n<hr />\n<p><strong>Effect</strong> <span class=\"fontstyle2\">The dragon turtle rolls its shell toward the triggering creature, gaining a +2 circumstance bonus to its AC against the triggering attack.</span></p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "shell-block",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "shell-block"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Wounded Dragon Turtle (5-6)",
+  "pack": "pfs-season-2-bestiary",
+  "name": "Shell Block",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> <span class=\"fontstyle2\">A creature adjacent to the dragon turtle targets it with a melee attack. </span></p>\n<hr />\n<p><strong>Effect</strong> <span class=\"fontstyle2\">The dragon turtle rolls its shell toward the triggering creature, gaining a +2 circumstance bonus to its AC against the triggering attack.</span></p>"
+   },
+   "rules": [
+    {
+     "domain": "ac",
+     "key": "RollOption",
+     "option": "shell-block",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "shell-block"
+     ],
+     "selector": "ac",
+     "type": "circumstance",
+     "value": 2
+    }
+   ]
+  }
+ }
+]

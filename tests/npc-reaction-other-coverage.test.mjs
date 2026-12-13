@@ -217,3 +217,32 @@ describe("#1893 skill-check reactions in the audit", () => {
     expect(rows.filter((r) => r.status === "on")).toHaveLength(5);
   });
 });
+
+// #1887: the reactions that act before the hit or damage lands. The derived rows above never claimed them (the parser has
+// no pre-resolution point); this section records, per real pf2e 8.7.2 item, which registry row handles it by description
+// hash, and why every other same-named item stays off. tools/audit-before-hit-reactions.mjs regenerates it from the packs.
+describe("#1887 before-the-hit reactions over real 8.7.2 text", () => {
+  const section = audit.beforeHitReactions;
+  const items = JSON.parse(readFileSync(new URL("./fixtures/npc-before-hit-items.json", import.meta.url), "utf8"));
+  const verdicts = (name) => Object.fromEntries(Object.entries(section.rows.filter((r) => r.reaction === name).reduce((acc, r) => ({ ...acc, [r.defId ?? "off"]: (acc[r.defId ?? "off"] ?? 0) + 1 }), {})));
+
+  it("one row per real item, each row's verdict is what the real registry answers for that item", () => {
+    expect(section.rows).toHaveLength(items.length);
+    expect(section.offered).toBe(section.rows.filter((r) => r.offered).length);
+    items.forEach((item, i) => {
+      const row = section.rows[i];
+      expect([row.creature, row.reaction, row.pack]).toEqual([item.creature, item.name, item.pack]);
+      const actor = { type: "npc", items: [{ id: "x", name: item.name, type: "action", system: item.system }] };
+      const ids = reactionItemsFor(actor).map((f) => f.def.id);
+      if (row.defId) expect(ids, `${row.creature}: ${row.reaction}`).toContain(row.defId);
+      else expect(typeof row.reason === "string" && row.reason.length > 20, `${row.creature}: ${row.reaction} reason`).toBe(true);
+    });
+  });
+
+  it("Retract Body (all 9 creatures), the Dragon Turtle's Shell Block (3) and every Nimble Dodge are handled; the other Shell Blocks are off with a reason", () => {
+    expect(verdicts("Retract Body")).toEqual({ "retract-body": 9 });
+    expect(verdicts("Shell Block")).toEqual({ "shell-block": 3, off: 2 });
+    expect(verdicts("Nimble Dodge")).toEqual({ "nimble-dodge": 61 });
+    expect(section.rows.filter((r) => r.reaction === "Shell Block" && !r.defId).map((r) => r.creature).sort()).toEqual(["Graveshell", "Ledalusca"]);
+  });
+});

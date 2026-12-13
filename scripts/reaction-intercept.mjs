@@ -304,6 +304,7 @@ export async function commitInterceptedAttack(message) {
           natural: c.natural,
           outcome: c.original,
           isPhysicalRanged: (message.flags?.pf2e?.context?.options ?? []).includes("ranged"),
+          isMelee: attackReactionContext(message, c.original).isMelee, // #1887
           isStrike: attackReactionContext(message, c.original).isStrike, // #1880
         };
         const chosen = collectDefensiveReactionOptions(combat, reactor, attacker, "targetedByAttack", ctx).find(

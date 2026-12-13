@@ -386,6 +386,7 @@ import {
   parseCrumbleDepthFeet,
   isActionSkillCheck,
   hasAttackTraitOption,
+  isMeleeAttackOptions, // #1887
   SKILL_REACTION_HANDLED_OPTION,
   COORDINATED_CHARGE_REACTION_DEF,
 } from "./npc-reactions.mjs";
@@ -5375,6 +5376,8 @@ export function collectDefensiveReactionOptions(combat, reactor, attacker, trigg
     if (!def.triggers.includes(trigger)) continue;
     if (def.requiresPhysicalRanged && !ctxBase.isPhysicalRanged) continue;
     if (def.requiresStrike && !ctxBase.isStrike) continue; // #1880: Hit the Dirt! answers a Strike, not a spell attack
+    // #1887: Shell Block -- "a creature adjacent to [it] targets it with a melee attack".
+    if (def.requiresAdjacentMelee && !(ctxBase.isMelee === true && attacker?.token && reactor.token && tokensAdjacent(reactor, attacker, combat.scene?.grid?.size ?? 100))) continue;
     // #962: Nimble Dodge's requirement -- "you are not encumbered".
     if (def.requiresNotEncumbered && isEncumbered(reactor.actor)) continue;
     const ctx = { ...ctxBase, item };
@@ -5447,6 +5450,7 @@ export function attackReactionContext(attackMessage, outcome) {
     natural: naturalD20(roll),
     outcome,
     isPhysicalRanged: (context.options ?? []).includes("ranged"),
+    isMelee: isMeleeAttackOptions(context.options), // #1887: Shell Block answers a melee attack
     isStrike: isStrikeAttackContext(context),
   };
 }
