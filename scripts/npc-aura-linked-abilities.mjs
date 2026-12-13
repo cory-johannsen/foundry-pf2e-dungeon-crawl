@@ -656,8 +656,8 @@ export const AURA_LINKED_ABILITIES = Object.freeze([
   // double); a failure or critical failure is also Dazzled until the end of the target's next turn (flagged
   // `sourceFamily: solarFlare` and `sourceActorId`). A target already Dazzled by THIS creature's Solar
   // Flare (`priorState` with `sameSource`) that fails is also Blinded until the end of its next turn.
-  // REVIEW (owner): the gaze text names no damage; "the save is against solar flare" is read as the aura's
-  // whole outcome (damage and Dazzled), with Blinded added on top.
+  // Owner-confirmed reading (2026-12-13): the gaze text names no damage; "the save is against solar flare" is
+  // the aura's whole outcome (basic Fortitude save, fire damage, Dazzled on a failure), with Blinded added on top.
   // The Solar Flare AURA's own save is automated (#2145: data/npc-aura-save-table.json, npc-aura-save.mjs), and the
   // Dazzled it applies is flagged `sourceFamily: solarFlare` and `sourceActorId` (the bearer's actor id) by the same
   // applyConditionWithReactions path this entry uses, so a Dazzled from the aura counts as "already Dazzled by solar
