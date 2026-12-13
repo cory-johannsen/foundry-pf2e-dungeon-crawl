@@ -1,0 +1,324 @@
+{
+ "source": "pf2e 8.7.2 system data: real Consume Flesh items, one or two per once-per-corpse wording (plus the items with no once clause).",
+ "items": [
+  {
+   "wording": "He",
+   "actor": "Augrael",
+   "item": {
+    "name": "Consume Flesh",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Requirements</strong> Augrael is adjacent to the corpse of an undead creature that was destroyed within the last hour.</p>\n<hr />\n<p><strong>Effect</strong> Augrael devours a chunk of the destroyed undead creature and regains @Damage[2d6[healing]] Hit Points.</p>\n<p>He can regain Hit Points from any given corpse only once.</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "manipulate"
+      ]
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     }
+    }
+   }
+  },
+  {
+   "wording": "He",
+   "actor": "Falrok",
+   "item": {
+    "name": "Consume Flesh",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Requirements</strong> Falrok is adjacent to the corpse of a creature that died within the last hour.</p><hr /><p><strong>Effect</strong> Falrok devours a chunk of the corpse and regains @Damage[8d6[healing]] Hit Points.</p>\n<p>He can regain Hit Points from any given corpse only once.</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "manipulate"
+      ]
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     }
+    }
+   }
+  },
+  {
+   "wording": "The cultist",
+   "actor": "Canker Cultist",
+   "item": {
+    "name": "Consume Flesh",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Requirements</strong> The Canker cultist is adjacent to the corpse of a creature that died within the last hour, or is carrying a specially prepared lump of decaying flesh.</p>\n<hr />\n<p><strong>Effect</strong> The Canker cultist devours a chunk of the corpse or the lump of decaying flesh and regains Hit Points. They regain @Damage[1d6[healing]] Hit Points from consuming the flesh of a creature that died within the last hour, and @Damage[2d6[healing]] Hit Points from the lump.</p>\n<p>The cultist can regain Hit Points from any given corpse only once.</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "manipulate"
+      ]
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     }
+    }
+   }
+  },
+  {
+   "wording": "Nhakazarin",
+   "actor": "Nhakazarin",
+   "item": {
+    "name": "Consume Flesh",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Requirements</strong> Nhakazarin is adjacent to the corpse of a creature that died within the last hour.</p>\n<hr />\n<p><strong>Effect</strong> Nhakazarin devours a chunk of the corpse and regains @Damage[3d6[healing]] Hit Points.</p>\n<p>Nhakazarin can regain Hit Points from any given corpse only once.</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "manipulate"
+      ]
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     }
+    }
+   }
+  },
+  {
+   "wording": "It",
+   "actor": "Ghastly Bear",
+   "item": {
+    "name": "Consume Flesh",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Requirements</strong> The ghastly bear is adjacent to the corpse of a creature that died within the last hour.</p>\n<hr />\n<p><strong>Effect</strong> The ghastly bear devours a chunk of the corpse and regains @Damage[6d6[healing]] Hit Points.</p>\n<p>It can regain Hit Points from any given corpse only once.</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "manipulate"
+      ]
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     }
+    }
+   }
+  },
+  {
+   "wording": "It HP",
+   "actor": "Ghoul Crocodile",
+   "item": {
+    "name": "Consume Flesh",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Requirements</strong> The ghoul crocodile is adjacent to the corpse of a creature that died within the last hour</p><hr /><p><strong>Effect</strong> The ghoul crocodile devours a chunk of the corpse and regains @Damage[2d6[healing]] Hit Points. It can regain HP from any given corpse only once.</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "manipulate"
+      ]
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     }
+    }
+   }
+  },
+  {
+   "wording": "stray",
+   "actor": "Ghast Outlaw",
+   "item": {
+    "name": "Consume Flesh",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Requirements</strong> The ghast is adjacent to the corpse of a creature that died within the last hour.</p>\n<hr />\n<p><strong>Effect</strong> The ghast devours a chunk of the corpse and regains @Damage[6d6[healing]] Hit Points</p>\n<p>It can regain Hit Points from any given corpse only once.</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "manipulate"
+      ]
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     }
+    }
+   }
+  },
+  {
+   "wording": "The ghoul body",
+   "actor": "Ghoul Stalker (BB)",
+   "item": {
+    "name": "Consume Flesh",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The ghoul devours a chunk of a creature that died within the last hour and regains @Damage[1d6[healing]] Hit Points.</p>\n<p>The ghoul can regain Hit Points from a given body only once.</p>"
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     }
+    }
+   }
+  },
+  {
+   "wording": "They",
+   "actor": "Skaveling",
+   "item": {
+    "name": "Consume Flesh",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Requirements</strong> The skaveling is adjacent to the corpse of a creature that died within the last hour</p><hr /><p><strong>Effect</strong> The skaveling devours a chunk of the corpse and regains 1d6 Hit Points plus 1d6 for every 2 levels the skaveling has (@Damage[(1+(max(0,floor(@actor.level/2))))d6[healing]]). They can regain Hit Points from any given corpse only once.</p>"
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     }
+    }
+   }
+  },
+  {
+   "wording": "none",
+   "actor": "Averill Quint (1-2)",
+   "item": {
+    "name": "Consume Flesh",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>Averill devours his raw fish and regains @Damage[2d6[healing]] Hit Points.</p>"
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     }
+    }
+   }
+  },
+  {
+   "wording": "none",
+   "actor": "Averill Quint (3-4)",
+   "item": {
+    "name": "Consume Flesh",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>Averill devours his raw fish and regains @Damage[3d6[healing]] Hit Points.</p>"
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     }
+    }
+   }
+  },
+  {
+   "wording": "She",
+   "actor": "Lyari Zinfeld (3-4)",
+   "item": {
+    "name": "Consume Flesh",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Requirements</strong> Lyari is adjacent to the corpse of a creature that died within the last hour</p><hr /><p><strong>Effect</strong> Lyari devours a chunk of the corpse and regains @Damage[1d6[healing]] Hit Points. She can regain Hit Points from any given corpse only once.</p>"
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     }
+    }
+   }
+  },
+  {
+   "wording": "She",
+   "actor": "Lyari Zinfeld",
+   "item": {
+    "name": "Consume Flesh",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Requirements</strong> Lyari is adjacent to the corpse of a creature that died within the last hour</p><hr /><p><strong>Effect</strong> Lyari devours a chunk of the corpse and regains @Damage[1d6[healing]] Hit Points. She can regain Hit Points from any given corpse only once.</p>"
+     },
+     "traits": {
+      "value": [
+       "manipulate"
+      ]
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     }
+    }
+   }
+  }
+ ]
+}

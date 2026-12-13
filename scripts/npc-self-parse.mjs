@@ -497,13 +497,18 @@ function replaceHealingEnrichers(html, found, token) {
  * self-benefiting corpse ability (Consume Flesh, Feed): the WHOLE Requirements
  * block is "<subject> is adjacent to the corpse of a creature that died within
  * the last <unit>". Any variant ("a Small or larger creature", "evil or
- * chaotic", "or is carrying ...") stays unrecognized (`null`). */
+ * chaotic", "or is carrying ...") stays unrecognized (`null`). #2028: the subject may also be a single name word ("Lyari is adjacent ..."),
+ * the same condition. */
 const CORPSE_REQUIREMENT_RE =
-  /^(?:the [a-z'’ -]+?|it)\s+is adjacent to the corpse of a creature that died within the last (?:(\d+)\s+)?(round|minute|hour|day)s?$/i;
+  /^(?:the [a-z'’ -]+?|it|[a-z][\w'’-]*)\s+is adjacent to the corpse of a creature that died within the last (?:(\d+)\s+)?(round|minute|hour|day)s?$/i;
 const CORPSE_UNIT_SECONDS = { round: 6, minute: 60, hour: 3600, day: 86400 };
-/** "It can regain Hit Points from any given corpse only once." / "It can
- * gain these benefits from any given corpse only once." */
-const ONCE_PER_CORPSE_RE = /\bIt can (?:gain these benefits|regain Hit Points) from any given corpse only once\./;
+/** #2028: "<subject> can regain Hit Points / regain HP / gain these benefits from any given corpse / a given body only once." The subject is a
+ * capitalised word then at most three lowercase words ("It", "He", "She", "They", "The cultist", a name): the real pf2e 8.7.2 wordings. One source
+ * string builds the test and both strip patterns so they cannot drift. */
+const ONCE_SENTENCE_SRC = "[A-Z][\\w'’-]*(?: [a-z][\\w'’-]*){0,3} can (?:regain Hit Points|regain HP|gain these benefits) from (?:any given corpse|a given body) only once\\.";
+const ONCE_PER_CORPSE_RE = new RegExp(`\\b${ONCE_SENTENCE_SRC}`);
+const ONCE_PARAGRAPH_RE = new RegExp(`<p>\\s*${ONCE_SENTENCE_SRC}\\s*</p>`, "i");
+const ONCE_INLINE_RE = new RegExp(`\\s*${ONCE_SENTENCE_SRC}`, "i");
 /** The flavor that names the corpse, once the requirement carries it. */
 const DEVOURS_RE = /\bdevours a chunk of the corpse(?: and (?=regains))?/i;
 /** Restates the level-scaled heal formula in prose. */
@@ -518,8 +523,8 @@ function recognizeCorpseClauses(blocks) {
   let effect = blocks.effect;
   const oncePerCorpse = ONCE_PER_CORPSE_RE.test(renderPlain(effect));
   if (oncePerCorpse) {
-    effect = effect.replace(/<p>\s*It can (?:gain these benefits|regain Hit Points) from any given corpse only once\.\s*<\/p>/i, " ");
-    effect = effect.replace(/\s*It can (?:gain these benefits|regain Hit Points) from any given corpse only once\./i, " ");
+    effect = effect.replace(ONCE_PARAGRAPH_RE, " ");
+    effect = effect.replace(ONCE_INLINE_RE, " ");
   }
   effect = effect.replace(DEVOURS_RE, " ").replace(LEVEL_SCALING_PROSE_RE, "");
   return { maxAgeSeconds: (match[1] ? Number(match[1]) : 1) * CORPSE_UNIT_SECONDS[match[2].toLowerCase()], oncePerCorpse, effect };
