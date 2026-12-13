@@ -327,6 +327,7 @@ import { PISTOL_TWIRL_STEP, SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides
 import { COVER_FIRE_ROUND_FLAG, coverFireDuckOption, coverFireSpent, duckAcBonus, duckAcEffectSource, gunslingerAttackBonus, rangedPenaltyEffectSource } from "./cover-fire.mjs"; // #1878
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
 import { inArcaneCascade, persistentConditions, sustainingSteelPlan, isSlotCast } from "./sustaining-steel.mjs"; // #1872
+import { devotedGuardianEntries, executeDevotedGuardian } from "./devoted-guardian.mjs"; // #2586
 import { isMountainStance, mountainStanceNote, mountainStanceRequirement, tokenDocOf } from "./mountain-stance.mjs"; // #2587
 import { MAELSTROM_RUNES, executeMaelstromFlow, maelstromWeapons } from "./maelstrom-flow.mjs"; // #2242
 import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, knowledgeSkillFor, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, chooseWhirlwindTargets, applyShatteringSpellstrike, isImprovisedWeapon, isUnbreakableWeapon, rechargesSpellstrike, spellCanDealDamage, spellMaxTargets, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank, splitAssignments } from "./spellstrike.mjs";
@@ -12307,6 +12308,7 @@ async function buildPendingAgentTurn(combat, timer) {
         { lastEvent: getCreatureLog(combat, combatant.id).current.at(-1) ?? null },
       ),
     ),
+    devotedGuardianEntries: devotedGuardianEntries(combat, combatant, turnState.actionsRemaining), // #2586
     // #1120: allowlisted spellshape feats (set the pending record).
     spellshapeEntries: computeSpellshapeEntries(combatant.actor, turnState),
     // #1857: Elemental Transformation (the gate is deactivated: become an Elemental Form).
@@ -25105,6 +25107,7 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "elementalTransformation") return executeElementalTransformationFeat(combat, combatant, candidate); // #1857
   if (candidate.kind === "reload") return executeReload(combat, combatant, candidate); // #1390
   if (candidate.kind === "gunslinger") return executeGunslingerFeat(combat, combatant, candidate); // #1390
+  if (candidate.kind === "devotedGuardian") return executeDevotedGuardian(combat, combatant, candidate); // #2586
   if (candidate.kind === "spellstrike") return executeSpellstrike(combat, combatant, candidate); // #1389
   if (candidate.kind === "spellstrikeRecharge" || candidate.kind === "cascadingRay" || candidate.kind === "magusAnalysis" || candidate.kind === "maelstromFlow") return executeSpellstrikeSupport(combat, combatant, candidate);
   if (candidate.kind !== "composite") return { performed: false };

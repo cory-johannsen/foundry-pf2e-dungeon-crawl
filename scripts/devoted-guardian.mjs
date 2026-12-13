@@ -10,9 +10,16 @@
  * Never imports dungeon-combat.mjs (#2388): the AI wiring in the core is a thin call into this module.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { featActionCost, footprintGapSquares, MELEE_REACH_SQUARES } from "./combat-primitives.mjs";
+import { areHostile } from "./force-hostility.mjs";
+import { getCreatureLog, lastActionWas } from "./creature-events.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TAG = `${MODULE_ID} | #2586:`;
+const LANG = "PF2EDC.Dungeon.Combat.DevotedGuardian";
+/** The module socket channel (module.<id>) and the message type a player's client sends the active GM client. */
+export const SOCKET = `module.${MODULE_ID}`;
+export const RELAY_TYPE = "devotedGuardianRelay";
 
 export const DEVOTED_GUARDIAN = Object.freeze({ name: "Devoted Guardian", slug: "devoted-guardian", descriptionHash: "0c1119de050f2d" });
 export const WARD_EFFECT_SLUG = "devoted-guardian";
@@ -139,5 +146,202 @@ export async function removeWard(guardianActorId, reason, deps = {}) {
   } catch (err) {
     console.error(`${TAG} removing Devoted Guardian failed:`, err?.message ?? err);
     return 0;
+  }
+}
+
+// --- offering the feat (#2586 Task 2) --------------------------------------------------------------------------------------------------
+
+const warnedDrift = new Set();
+/** Whispers the GM once per world session that the pinned text no longer matches (the feat stays disabled). */
+function defaultWarnDrift(item) {
+  const key = `${item?.id}:${descriptionHash(item?.system?.description?.value)}`;
+  if (warnedDrift.has(key)) return;
+  warnedDrift.add(key);
+  const text = globalThis.game?.i18n?.localize?.(`${LANG}.Drift`) ?? "Devoted Guardian: the text changed.";
+  globalThis.ChatMessage?.create?.({ content: `<p>${esc(text)}</p>`, whisper: globalThis.ChatMessage.getWhisperRecipients?.("GM")?.map((u) => u.id) });
+}
+
+/** A combatant by id: a Foundry Collection has get(), the plain fixtures are arrays. */
+const combatantById = (combat, id) => combat?.combatants?.get?.(id) ?? Array.from(combat?.combatants ?? []).find((c) => c?.id === id) ?? null;
+const featOf = (actor) => itemsOf(actor).find((i) => (i?.type === "feat" || i?.type === "action") && i.name === DEVOTED_GUARDIAN.name) ?? null;
+const raisedShield = (actor) => {
+  const shield = actor?.heldShield;
+  return shield && shield.isRaised && !shield.isBroken && !shield.isDestroyed ? shield : null;
+};
+const tokenGap = (a, b, gridSize) => {
+  const { dx, dy } = footprintGapSquares(a, b, gridSize);
+  return Math.max(dx, dy, 0);
+};
+/** True when the two tokens are within melee reach of each other (the same rule as the core's tokensAdjacent). */
+export function tokensAdjacentDocs(a, b, gridSize) {
+  return !!a && !!b && tokenGap(a, b, gridSize) <= MELEE_REACH_SQUARES;
+}
+
+/** "raise" (the log's last event is Raise a Shield), "other", or "unreadable" (no event logged this turn). */
+export function lastActionRead(combat, combatant) {
+  const log = getCreatureLog(combat, combatant.id);
+  if (lastActionWas(log, { name: "raise-a-shield" })) return "raise";
+  return log.current.length ? "other" : "unreadable";
+}
+
+/**
+ * Whether `combatant` can use Devoted Guardian now: `{ ok, reason?, wards: [combatantId], note?, item? }`. `reason` is one of no-feat, drifted,
+ * shield, actions, last-action, no-adjacent. `deps`: actionsRemaining (omit for a player, whose card already cost the action), warnDrift(item).
+ * Wards are the adjacent standing creatures other than the guardian (any creature, as the feat says; the AI narrows to allies).
+ */
+export function devotedGuardianOffer(combat, combatant, deps = {}) {
+  const none = (reason, extra = {}) => ({ ok: false, reason, wards: [], ...extra });
+  const actor = combatant?.actor;
+  const item = featOf(actor);
+  if (!item) return none("no-feat");
+  if (!isDevotedGuardian(item)) {
+    (deps.warnDrift ?? defaultWarnDrift)(item);
+    return none("drifted");
+  }
+  if (!raisedShield(actor)) return none("shield");
+  const cost = featActionCost(item);
+  if (cost === null || (deps.actionsRemaining !== undefined && cost > deps.actionsRemaining)) return none("actions");
+  const read = lastActionRead(combat, combatant);
+  if (read === "other") return none("last-action");
+  const gridSize = combat?.scene?.grid?.size ?? 100;
+  const wards = Array.from(combat?.combatants ?? [])
+    .filter((c) => c && c.id !== combatant.id && !c.isDefeated && c.actor && c.token && tokensAdjacentDocs(combatant.token, c.token, gridSize))
+    .map((c) => c.id);
+  if (!wards.length) return none("no-adjacent");
+  return { ok: true, wards, item, cost, ...(read === "unreadable" ? { note: `${LANG}.LastActionNote` } : {}) };
+}
+
+const REASON_KEY = { shield: "NoShield", actions: "NoActions", "last-action": "LastAction", "no-adjacent": "NoAdjacent" };
+
+/** True for the Devoted Guardian feat's own chat card (not a roll it made). */
+export function isDevotedGuardianCard(message) {
+  const pf2e = message?.flags?.pf2e;
+  if (!pf2e || pf2e.context) return false;
+  if (pf2e.origin?.type !== "feat" && pf2e.origin?.type !== "action") return false;
+  return Array.isArray(pf2e.origin.rollOptions) && pf2e.origin.rollOptions.includes(`origin:item:slug:${DEVOTED_GUARDIAN.slug}`);
+}
+
+async function defaultChoose(options) {
+  const { promptChooseOption } = await import("./choice-prompts.mjs");
+  const prompt = globalThis.game.i18n.localize(`${LANG}.Prompt`);
+  const picked = await promptChooseOption({ name: DEVOTED_GUARDIAN.name }, prompt, options);
+  return !picked || picked === "cancel" ? null : picked;
+}
+
+function defaultDeps() {
+  const game = globalThis.game;
+  return {
+    game, log: console, applyWard,
+    localize: (key) => game?.i18n?.localize?.(key) ?? key,
+    notify: (text) => globalThis.ui?.notifications?.warn(text),
+    choose: defaultChoose,
+    emit: (msg) => game.socket.emit(SOCKET, msg),
+    ownsActor: (actor, user) => !!actor?.testUserPermission?.(user, "OWNER"),
+  };
+}
+
+/**
+ * createChatMessage: the author's own client reacts to their Devoted Guardian card: checks the offer, asks which adjacent creature to guard, then
+ * applies the ward (a GM client) or asks the active GM client to (a player client cannot write to another actor). Never throws.
+ */
+export async function onDevotedGuardianCard(message, deps = {}) {
+  const d = { ...defaultDeps(), ...deps };
+  try {
+    if (!isDevotedGuardianCard(message)) return;
+    if (message.author?.id !== d.game.user?.id) return;
+    const combat = d.game.combats?.contents?.find(
+      (c) => c.scene?.id === message.speaker?.scene && d.isModuleCombat(c) && (c.started ?? c.round > 0),
+    );
+    if (!combat) return;
+    const mover = combat.combatants.find((c) => c.tokenId === message.speaker?.token);
+    if (!mover || mover.isDefeated || mover.getFlag(MODULE_ID, "agentControlled") || combat.combatant?.id !== mover.id) return;
+    const offer = devotedGuardianOffer(combat, mover);
+    if (!offer.ok) {
+      if (REASON_KEY[offer.reason]) d.notify(d.localize(`${LANG}.${REASON_KEY[offer.reason]}`));
+      return;
+    }
+    if (offer.note) d.notify(d.localize(offer.note));
+    const options = offer.wards.map((id) => ({ value: id, label: combatantById(combat, id)?.name ?? id }));
+    const wardId = await d.choose(options);
+    if (!wardId || !offer.wards.includes(wardId)) return;
+    if (d.game.user.isGM) return void (await d.applyWard(combat, mover, combatantById(combat, wardId), d));
+    d.emit({ type: RELAY_TYPE, combatId: combat.id, guardianId: mover.id, wardId });
+  } catch (err) {
+    d.log.error?.(`${TAG} the Devoted Guardian card handler failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * Active GM client: a player's Devoted Guardian asked for its ward. The sender (the socket-authenticated id) must own the guardian, which must
+ * be on turn, player-controlled, with the offer still holding and the ward adjacent now. Never throws; resolves whether it applied.
+ */
+export async function handleDevotedGuardianRelay(msg, senderId, deps = {}) {
+  const d = { ...defaultDeps(), ...deps };
+  try {
+    if (msg?.type !== RELAY_TYPE || !senderId || !d.game?.users?.activeGM?.isSelf) return false;
+    const user = d.game.users.get?.(senderId);
+    const combat = d.game.combats?.get?.(msg.combatId);
+    const guardian = combatantById(combat, msg.guardianId);
+    const ward = combatantById(combat, msg.wardId);
+    if (!user || !combat || !guardian || !ward) return false;
+    if (!(combat.started ?? combat.round > 0) || combat.combatant?.id !== guardian.id) return false;
+    if (guardian.getFlag?.(MODULE_ID, "agentControlled") || !d.ownsActor(guardian.actor, user)) return false;
+    const offer = devotedGuardianOffer(combat, guardian);
+    if (!offer.ok || !offer.wards.includes(ward.id)) return false;
+    return (await d.applyWard(combat, guardian, ward, d))?.applied === true;
+  } catch (err) {
+    d.log.error?.(`${TAG} the Devoted Guardian relay failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+// --- the AI Champion (#2586 Task 2) ---------------------------------------------------------------------------------------------------
+
+/** The adjacent allies of `combatant` as pickAiWard candidates, from an offer's ward ids. */
+function aiWardCandidates(combat, combatant, wardIds) {
+  return wardIds
+    .map((id) => combatantById(combat, id))
+    .filter((c) => c && !areHostile(combat, combatant, c))
+    .map((c) => ({
+      id: c.id, name: c.name ?? c.actor?.name ?? c.id, ally: true,
+      ac: Number(c.actor?.system?.attributes?.ac?.value), hp: Number(c.actor?.system?.attributes?.hp?.value),
+    }));
+}
+
+/** The AI feat vocabulary entries (none, or one) for `combatant`: the feat guarding the adjacent ally with the lowest AC. Never throws. */
+export function devotedGuardianEntries(combat, combatant, actionsRemaining, deps = {}) {
+  try {
+    const offer = devotedGuardianOffer(combat, combatant, { actionsRemaining, ...deps });
+    if (!offer.ok) return [];
+    const ward = pickAiWard(aiWardCandidates(combat, combatant, offer.wards));
+    if (!ward) return [];
+    const bonus = wardBonus(raisedShield(combatant.actor));
+    const item = offer.item;
+    return [{
+      itemId: item.id, slug: DEVOTED_GUARDIAN.slug, name: item.name, cost: offer.cost, traits: item.system?.traits?.value ?? [],
+      wardId: ward.id, bonus,
+      summary: `guard ${ward.name}: +${bonus} circumstance bonus to AC while the shield stays raised and they stay adjacent`,
+    }];
+  } catch (err) {
+    console.warn(`${TAG} offering Devoted Guardian failed:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/** Runs the AI's Devoted Guardian: everything is re-read now; a use that no longer holds is `{ performed: false }` and changes nothing. */
+export async function executeDevotedGuardian(combat, combatant, candidate, deps = {}) {
+  const noop = { performed: false };
+  try {
+    const offer = devotedGuardianOffer(combat, combatant);
+    if (!offer.ok || offer.item.id !== candidate?.itemId || offer.cost !== candidate.cost) return noop;
+    const ward = aiWardCandidates(combat, combatant, offer.wards).find((w) => w.id === candidate.wardId);
+    if (!ward) return noop;
+    const wardCombatant = combatantById(combat, ward.id);
+    const res = await applyWard(combat, combatant, wardCombatant, deps);
+    if (!res.applied) return noop;
+    return { performed: true, attacks: 0, tone: "success", text: `${offer.item.name}: ${combatant.name} guards ${ward.name}, +${res.bonus} circumstance bonus to AC while the shield stays raised and they stay adjacent` };
+  } catch (err) {
+    console.warn(`${TAG} Devoted Guardian failed:`, err?.message ?? err);
+    return noop;
   }
 }

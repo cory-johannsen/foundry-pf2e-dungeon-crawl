@@ -75,11 +75,11 @@
 - Consumes: Task 1.
 - Produces: `devotedGuardianOffer(...) => { ok, reason?, wards: [combatantId], note? }` (needs a raised, unbroken shield, a feat action cost within the actions remaining, at least one adjacent creature); the player path prompts a choice among adjacent creatures and the AI path uses `pickAiWard`, with a candidate cost from `featActionCost`.
 
-- [ ] **Step 1: Write the failing tests:** not offered with a lowered, broken or absent shield or no adjacent creature; offered with a raised shield and one adjacent ally; the "last action" read: last event `raise-a-shield` offers, an unreadable log offers with the note, a log whose last event is something else does not; the player card on the acting client (as `onDefensiveAdviceCard`: author is the user, active turn, not agent-controlled) applies the ward chosen; the AI candidate picks the lowest-AC ally and never an enemy; a ward not adjacent at use is refused.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/devoted-guardian-offer.test.mjs` FAIL.
-- [ ] **Step 3: Implement** (the card matcher mirrors `isDefensiveAdvanceMessage`: `flags.pf2e.origin.rollOptions` contains `origin:item:slug:devoted-guardian`, then the hash check on the item).
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2586): offer Devoted Guardian to players and the AI`.
+- [x] **Step 1: Write the failing tests:** not offered with a lowered, broken or absent shield or no adjacent creature; offered with a raised shield and one adjacent ally; the "last action" read: last event `raise-a-shield` offers, an unreadable log offers with the note, a log whose last event is something else does not; the player card on the acting client (as `onDefensiveAdviceCard`: author is the user, active turn, not agent-controlled) applies the ward chosen; the AI candidate picks the lowest-AC ally and never an enemy; a ward not adjacent at use is refused.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/devoted-guardian-offer.test.mjs` FAIL.
+- [x] **Step 3: Implement** (the card matcher mirrors `isDefensiveAdvanceMessage`: `flags.pf2e.origin.rollOptions` contains `origin:item:slug:devoted-guardian`, then the hash check on the item).
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2586): offer Devoted Guardian to players and the AI`.
 
 ---
 
