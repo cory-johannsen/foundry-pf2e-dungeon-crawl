@@ -1,12 +1,14 @@
 /**
  * #1893: the live half of the luck reactions (data/npc-skill-reactions.json, npc-skill-reactions.mjs): who may
  * reroll a skill check or saving throw (Halfling Luck, Fate's Threads) and the active GM's commit of that reroll.
- * The decision itself is `skillRerollDecision` in check-roll-intercept.mjs; this file is the Foundry-bound collector
- * and commit it is wired to (check-roll-install.mjs, module.mjs). Only `on` table rows are ever offered.
+ * The decisions are `skillRerollDecision` and `skillBoostIntercept` in check-roll-intercept.mjs; this file is the
+ * Foundry-bound collectors and commits they are wired to (check-roll-install.mjs, module.mjs). Only `on` table rows
+ * are ever offered.
  */
 import {
   chebyshevSquares,
   combatantAllies,
+  createLinkedEffectOnSelf,
   getReactionUsed,
   hasLineOfSight,
   isActiveGmClient,
@@ -18,6 +20,7 @@ import { unveilReactionAvailable } from "./reaction-intercept.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const REROLL_KINDS = new Set(["ownReroll", "allyReroll"]);
+const BOOST_KINDS = new Set(["ownBoost", "allyBoost"]);
 
 const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
 
@@ -44,29 +47,95 @@ function inRange(combat, row, reactor, target) {
 }
 
 /**
- * The reroll reactions `roller`'s skill check or saving throw can take: `[{ reactor, row, item }]` for each
- * agent-controlled, not-defeated reactor with an unused (and not locally reserved) reaction and an `on`
- * Halfling Luck (its own roll) or Fate's Threads (an ally it can see within 30 feet; combatantAllies never includes the reactor itself) row whose
- * roll kind matches and whose item still has a use left. `rollContext` is `{ type, slug, dc, options }`.
+ * Every `on` row of the given kinds that an agent-controlled, not-defeated reactor (unused, not locally reserved
+ * reaction) carries for this roll kind with a use left: `[{ reactor, row, item }]`, before any relation test.
  */
-export function collectSkillRerollOptions(combat, roller, rollContext) {
-  const type = rollContext?.type;
-  const options = [];
+function eligibleRows(combat, kinds, type) {
+  const found = [];
   for (const reactor of Array.from(combat?.combatants ?? [])) {
     if (reactor.isDefeated || !reactor.actor || !reactor.token || !isReactionActor(reactor)) continue;
     if (!unveilReactionAvailable(combat, reactor)) continue;
     for (const { row, item } of skillRowsOf(reactor.actor)) {
-      if (!REROLL_KINDS.has(row.kind) || !row.rollTypes.includes(type) || !(usesLeft(item) > 0)) continue;
-      if (row.kind === "ownReroll") {
-        if (reactor.id !== roller.id) continue;
-      } else {
-        if (!combatantAllies(combat, reactor).some((a) => a.id === roller.id)) continue;
-        if (!roller.token || !inRange(combat, row, reactor, roller)) continue;
-      }
-      options.push({ reactor, row, item });
+      if (kinds.has(row.kind) && row.rollTypes.includes(type) && usesLeft(item) > 0) found.push({ reactor, row, item });
     }
   }
-  return options;
+  return found;
+}
+
+/** Whether `reactor` is a combatant ally of `roller` (never itself) within the row's range and sight. */
+function isAllyInReach(combat, row, reactor, roller) {
+  return roller.token && combatantAllies(combat, reactor).some((a) => a.id === roller.id) && inRange(combat, row, reactor, roller);
+}
+
+/**
+ * The reroll reactions `roller`'s skill check or saving throw can take: `[{ reactor, row, item }]` for each
+ * agent-controlled, not-defeated reactor with an unused (and not locally reserved) reaction and an `on`
+ * Halfling Luck (its own roll) or Fate's Threads (an ally it can see within 30 feet; combatantAllies never
+ * includes the reactor itself) row whose roll kind matches and whose item still has a use left.
+ * `rollContext` is `{ type, slug, dc, options }`.
+ */
+export function collectSkillRerollOptions(combat, roller, rollContext) {
+  return eligibleRows(combat, REROLL_KINDS, rollContext?.type).filter(({ reactor, row }) =>
+    row.kind === "ownReroll" ? reactor.id === roller.id : isAllyInReach(combat, row, reactor, roller),
+  );
+}
+
+/** Whether `actor` carries the condition `slug` (the live `actor.conditions` collection iterates the condition items). */
+function hasCondition(actor, slug) {
+  try {
+    if (typeof actor?.hasCondition === "function" && actor.hasCondition(slug)) return true;
+    return Array.from(actor?.conditions ?? []).some((c) => c?.slug === slug);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The pre-roll boosts `roller`'s skill check or attack roll can take (Nanite Surge on its own skill check, Quick Lesson
+ * on an ally's skill check or attack roll): `[{ reactor, row, item }]`, with the reroll collector's reactor gates. A roll
+ * with no DC is never boosted (a bonus to an unjudged roll is a wasted reaction). Quick Lesson also needs the ally to
+ * be able to hear (not Deafened) and to be seen (line of sight); the text names no range, so none is invented.
+ * `rollContext` is `{ type, slug, dc, options }`.
+ */
+export function collectSkillBoostOptions(combat, roller, rollContext) {
+  if (!Number.isFinite(Number(rollContext?.dc))) return [];
+  return eligibleRows(combat, BOOST_KINDS, rollContext.type).filter(({ reactor, row }) => {
+    if (row.kind === "ownBoost") return reactor.id === roller.id;
+    if (!isAllyInReach(combat, row, reactor, roller)) return false;
+    return !(row.range?.requires?.includes("hears") && hasCondition(roller.actor, "deafened"));
+  });
+}
+
+/**
+ * Commits one chosen boost BEFORE the roll (the wrapper awaits it): spends the reaction (and a use, for a row with a
+ * per-day limit), creates the row's linked effect on the reactor (Nanite Surge's glow, the pack's own effect), and
+ * returns `{ penalty }`, the modifier descriptor `{ slug, label, modifier, type }` the wrapper pushes onto the check
+ * (`penalty` is null when the reaction was spent in the meantime). A failing linked effect never costs the bonus.
+ */
+export async function commitSkillBoost(combat, chosen, roller, _check, _context) {
+  const { reactor, row, item } = chosen;
+  if (getReactionUsed(combat, reactor.id, combat.round)) return { penalty: null };
+  await markReactionUsed(combat, reactor.id, combat.round);
+  if (row.perDay != null) {
+    try {
+      await spendUse(item);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1893: could not spend ${row.name}'s use:`, err?.message ?? err);
+    }
+  }
+  let glow = false;
+  if (row.linkedEffect) {
+    try {
+      glow = (await createLinkedEffectOnSelf(reactor, item, row.linkedEffect)) === true;
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1893: could not create ${row.name}'s linked effect:`, err?.message ?? err);
+    }
+  }
+  const who = reactor.id === roller.id ? "its own" : `${esc(roller.name)}'s`;
+  await ChatMessage.create({
+    content: `<p><strong>${esc(reactor.name)}</strong> uses <em>${esc(row.name)}</em>: +${row.bonus.value} ${esc(row.bonus.type)} bonus to ${who} check${glow ? " and sheds dim light for 1 round" : ""}.</p>`,
+  });
+  return { penalty: { slug: row.key.split("|")[1], label: row.name, modifier: row.bonus.value, type: row.bonus.type } };
 }
 
 /**

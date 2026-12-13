@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("../scripts/npc-skill-reaction-rolls.mjs", () => ({
   collectSkillRerollOptions: mocks.luckCollect,
+  collectSkillBoostOptions: vi.fn(() => []),
+  commitSkillBoost: vi.fn(async () => ({ penalty: null })),
 }));
 vi.mock("../scripts/dungeon-combat.mjs", () => ({
   collectDefensiveReactionOptions: vi.fn(() => []),

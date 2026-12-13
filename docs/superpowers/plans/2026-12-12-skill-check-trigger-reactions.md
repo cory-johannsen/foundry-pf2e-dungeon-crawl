@@ -103,11 +103,11 @@
 - Consumes: Task 2.
 - Produces: `collectSkillBoostOptions(combat, roller, rollContext)` returning `[{ reactor, row, item }]`; `commitSkillBoost(combat, chosen, roller, check, context)` returning `{ penalty }` where `penalty` is the modifier descriptor `{ slug, label, modifier: 2, type: "status" | "circumstance" }` (the existing shape `commitSkillCheckReaction` returns, applied by `pushPreRollModifiers`), after spending the reaction and, for a row with a frequency, one use; Nanite Surge's linked glow effect (`Effect: Nanite Surge (Glow)`) is applied to the reactor through the self-effect path when the row's gate verdict says it can be applied exactly, otherwise the row is `off`; `gmIntercept` runs the boost collector after the AC-bonus and action-skill collectors for a roll those do not handle.
 
-- [ ] **Step 1: Write the failing tests.** Nanite Surge: the reactor's own skill check gets +2 status, once, only when its own check is about to be rolled; an ally's check does not. Quick Lesson: an ally the reactor can see and who can hear it gets +2 circumstance on a skill check or attack roll; an enemy, a deaf ally and an ally out of sight do not; one reaction per roll; a spent reaction offers nothing. `off` rows offer nothing.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/dungeon-combat-skill-boost.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the collector, the commit and the intercept wiring.
-- [ ] **Step 4: Run to verify they pass,** then the neighbours (`tests/check-roll-intercept.test.mjs`, `tests/dungeon-combat-action-in-reach*.test.mjs`). PASS.
-- [ ] **Step 5: Commit** `feat(#1893): luck boosts before a skill check or attack roll`.
+- [x] **Step 1: Write the failing tests.** Nanite Surge: the reactor's own skill check gets +2 status, once, only when its own check is about to be rolled; an ally's check does not. Quick Lesson: an ally the reactor can see and who can hear it gets +2 circumstance on a skill check or attack roll; an enemy, a deaf ally and an ally out of sight do not; one reaction per roll; a spent reaction offers nothing. `off` rows offer nothing.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/dungeon-combat-skill-boost.test.mjs` FAIL.
+- [x] **Step 3: Implement** the collector, the commit and the intercept wiring.
+- [x] **Step 4: Run to verify they pass,** then the neighbours (`tests/check-roll-intercept.test.mjs`, `tests/dungeon-combat-action-in-reach*.test.mjs`). PASS.
+- [x] **Step 5: Commit** `feat(#1893): luck boosts before a skill check or attack roll`.
 
 ---
 

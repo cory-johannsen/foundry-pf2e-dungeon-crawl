@@ -312,6 +312,45 @@ export function skillCheckReactionIntercept({ getCombat, collectOptions, commit 
   };
 }
 
+/**
+ * #1893: an `intercept` for the pre-roll boosts (Nanite Surge, Quick Lesson): a reactor adds a fixed bonus to a skill check
+ * or an attack roll BEFORE it is rolled. Dependencies are injected:
+ *  - `getCombat()` -> the active module combat or null
+ *  - `collectOptions(combat, roller, { type, slug, dc, options })` -> `[{ reactor, row, item }]`; owns every reaction gate
+ *  - `commit(combat, chosen, roller, check, context)` -> `{ penalty }`: spends the reaction and returns the
+ *    `{ slug, label, modifier, type }` descriptor to push (null when nothing applies)
+ * Only a roll with a DC is boosted; a secret check is left alone. One boost per reactor, in the collector's order;
+ * a commit that throws is skipped. Returns the modifiers for the wrapper to push, or null.
+ */
+export function skillBoostIntercept({ getCombat, collectOptions, commit }) {
+  return async (check, context) => {
+    if (context?.type !== "skill-check" && context?.type !== "attack-roll") return null;
+    const dc = Number(context.dc?.value);
+    const options = context.options ? Array.from(context.options) : [];
+    if (!Number.isFinite(dc) || context.secret || options.includes("secret")) return null;
+    const combat = getCombat();
+    if (!combat) return null;
+    const tokenId = idOf(context.token);
+    const actorId = context.actor?.id ?? null;
+    const roller = Array.from(combat.combatants ?? []).find((c) => (tokenId && c.tokenId === tokenId) || (!tokenId && actorId && c.actor?.id === actorId));
+    if (!roller || roller.isDefeated) return null;
+    const perReactor = new Map();
+    for (const o of collectOptions(combat, roller, { type: context.type, slug: check?.slug ?? null, dc, options }) ?? []) {
+      if (!perReactor.has(o.reactor.id)) perReactor.set(o.reactor.id, o);
+    }
+    const modifiers = new Map();
+    for (const chosen of perReactor.values()) {
+      try {
+        const result = await commit(combat, chosen, roller, check, context);
+        if (result?.penalty) modifiers.set(`${result.penalty.type}:${result.penalty.slug}`, result.penalty);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1893: ${chosen?.reactor?.id}'s skill boost failed:`, err?.message ?? err);
+      }
+    }
+    return modifiers.size ? { [CHECK_ROLL_MODIFIERS]: [...modifiers.values()] } : null;
+  };
+}
+
 // --- #1035: reroll / roll-twice reactions on a SYSTEM-OWNED save ------------
 
 const SAVE_SLUGS = ["fortitude", "reflex", "will"];
