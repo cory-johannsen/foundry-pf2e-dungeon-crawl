@@ -204,15 +204,14 @@ describe("executing Conductive Downpour", () => {
   });
 });
 
-describe("the three abilities that stay out (#1762; Catchy Slogan left this list in #1966)", () => {
+describe("the two abilities that stay out (#1762; Catchy Slogan left this list in #1966, Chaotic Spawning in #1967)", () => {
   // The prose table has no LEFT_OUT list of its own; this constant is the reviewed record (what each text
   // asks for that no entry field or linked effect expresses). The self-ability audit (tools/npc-self-audit.mjs
-  // group F, tickets #1965 #1966 #1967) keeps them as unmodeled. #1966 modeled Catchy Slogan (the buffHazards op,
+  // group F, tickets #1965 #1966; #1967 modeled Chaotic Spawning in the ally-area table) keeps them as unmodeled. #1966 modeled Catchy Slogan (the buffHazards op,
   // tests/npc-prose-catchy-slogan.test.mjs): its four rows now match a table entry.
   const LEFT_OUT_1762 = Object.freeze({
     "Sanguine Rain": { rows: 1, distinct: 1, missing: ["concealed from one another", "cannot end persistent bleed"], textMatch: [/Concealed\]? from one another/, /cannot end that condition/] },
     "Technology Control": { rows: 2, distinct: 2, missing: ["redirecting a construct or hazard's target"], textMatch: [/chooses the target of one technological construct or hazard/] },
-    "Chaotic Spawning": { rows: 1, distinct: 1, missing: ["swarm size change", "restricted extra action"], textMatch: [/become Huge and/, /only use the extra action each round for the Ravenous Bites action/] },
   });
   it("each real text exists in 8.7.2 with the stated row and distinct-text counts, and none has a table entry", () => {
     for (const [name, spec] of Object.entries(LEFT_OUT_1762)) {
@@ -231,8 +230,7 @@ describe("the three abilities that stay out (#1762; Catchy Slogan left this list
     expect(sanguine).toMatch(/fast healing 10/);
     expect(sanguine).toMatch(/cannot end that condition/);
     expect(plain(sanguine)).toMatch(/Concealed from one another/);
-    // Chaotic Spawning / Technology Control name recipients no zone effect can reach.
-    expect(plain(slice.abilities["Chaotic Spawning"][0].item.system.description.value)).toMatch(/vescavor swarms/);
+    // Technology Control names a recipient no zone effect can reach (Chaotic Spawning, #1967, is the ally-area table's).
     expect(plain(slice.abilities["Technology Control"][1].item.system.description.value)).toMatch(/technological construct or hazard/);
   });
 });

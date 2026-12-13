@@ -1,8 +1,8 @@
 {
-  "offeredCount": 202,
-  "notOfferedCount": 509,
+  "offeredCount": 203,
+  "notOfferedCount": 508,
   "familyCounts": {
-    "allyEffectArea": 17,
+    "allyEffectArea": 18,
     "allyEffectSingle": 19,
     "allyHeal": 5,
     "areaHeal": 4,
@@ -29,7 +29,7 @@
     "selfEffectOutsideGrammar": 8,
     "statefulResource": 1,
     "strikeRider": 45,
-    "unmodeledTarget": 80
+    "unmodeledTarget": 79
   },
   "remainder": {
     "ranked": [
@@ -777,13 +777,6 @@
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
         "ticket": 1747
-      },
-      {
-        "ability": "Chaotic Spawning",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1762
       },
       {
         "ability": "Chemical Fertilizer",
@@ -2341,7 +2334,6 @@
     "Change Characters": 1743,
     "Change Shape": 1743,
     "Chant of Dominance": 1747,
-    "Chaotic Spawning": 1762,
     "Chemical Fertilizer": {
       "neverOffered": "its trigger is a creature Activating or being hit by an item with the alchemical trait, and the module holds no alchemical-item activation or alchemical trait on an item hit"
     },
@@ -6057,10 +6049,8 @@
     {
       "creature": "Vescavor Queen",
       "ability": "Chaotic Spawning",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 allies within 100 ft (): effect"
     },
     {
       "creature": "Will-o'-Wisp",
