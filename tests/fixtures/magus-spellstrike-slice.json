@@ -80,6 +80,10 @@
       "materials": [],
       "type": "mental"
      }
+    },
+    "duration": {
+     "sustained": false,
+     "value": ""
     }
    }
   },
@@ -345,6 +349,33 @@
    }
   },
   {
+   "name": "Overwhelming Spellstrike",
+   "slug": "overwhelming-spellstrike",
+   "type": "feat",
+   "pack": "pf2e.feats-srd",
+   "system": {
+    "description": {
+     "value": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>You pierce through your foe's resistance. Make a Spellstrike. The spell you cast as part of the Spellstrike ignores an amount of the target's resistance to acid, cold, electricity, fire, or sonic damage equal to your level. This applies to all damage the spell deals, including @UUID[Compendium.pf2e.conditionitems.Item.Persistent Damage] and damage caused by an ongoing effect of the spell. A creature's immunities are unaffected.</p>"
+    },
+    "traits": {
+     "rarity": "common",
+     "value": [
+      "magus"
+     ]
+    },
+    "level": {
+     "value": 12
+    },
+    "category": "class",
+    "actionType": {
+     "value": "action"
+    },
+    "actions": {
+     "value": 2
+    }
+   }
+  },
+  {
    "name": "Rapid Recharge",
    "slug": "rapid-recharge",
    "type": "feat",
@@ -420,6 +451,10 @@
       "materials": [],
       "type": "cold"
      }
+    },
+    "duration": {
+     "sustained": false,
+     "value": ""
     }
    }
   },

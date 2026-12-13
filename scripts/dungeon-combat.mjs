@@ -315,7 +315,7 @@ import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
 import { PISTOL_TWIRL_STEP, SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides.mjs";
 import { COVER_FIRE_ROUND_FLAG, coverFireDuckOption, coverFireSpent, duckAcBonus, duckAcEffectSource, gunslingerAttackBonus, rangedPenaltyEffectSource } from "./cover-fire.mjs"; // #1878
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
-import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
+import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
 import { twinShotPair, HEADSHOT_IMMUNITY_SECONDS, HEADSHOT_MEMORY_FLAG, damagedWithinMinute, headshotMemoryFromFlag, headshotMemoryToFlag, isHeadless, rememberDamage, ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, markFirearmBroken, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { itemBreak, snapshotItem } from "./equipment-damage.mjs"; // #1876
 import { conditionItemUuid } from "./condition-uuid.mjs"; // #1876
@@ -11292,6 +11292,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
       }
     }
 
+    const magusLevel = Number(actor.system?.details?.level?.value ?? actor.level);
     const reachable = (action, spell, magusFeat) => {
       const weapon = { reachFeet: actionReachSquares(action, gridDistanceFt) * gridDistanceFt, baseItem: action.item?.system?.baseItem, slug: action.item?.slug };
       return spellstrikeReach(weapon, spell, magusFeat?.kind) / gridDistanceFt;
@@ -11304,6 +11305,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
       const seen = new Set();
       for (const { spell, entry, rank } of spellstrikeSpellChoices(actor)) {
         if (magusFeat?.kind === "devastating" && !spellCanDealDamage(spell)) continue; // #1871
+        if (magusFeat?.kind === "overwhelming" && !overwhelmingSafe(spell)) continue; // #1871: no persistent, sustained or ongoing damage
         if (magusFeat?.kind === "lunging") {
           const traits = spell.system?.traits?.value ?? [];
           if (traits.includes("cantrip") || traits.includes("focus")) continue;
@@ -11315,7 +11317,10 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
           const key = `${weaponSlug}:${spell.slug}-r${rank}`;
           if (seen.has(key)) continue;
           seen.add(key);
-          for (const target of extra(inReachOf(reachable(weapon, spell, magusFeat)))) {
+          // #1871: Overwhelming Spellstrike only against a target whose every energy resistance is at or below the Magus's level.
+          const inReach = inReachOf(reachable(weapon, spell, magusFeat));
+          const candidates = magusFeat?.kind === "overwhelming" ? inReach.filter((o) => overwhelmingAvailable(spell, o.actor, magusLevel)) : inReach;
+          for (const target of extra(candidates)) {
             out.push({
               kind: "spellstrike", itemId: item.id, slug: `${base}:${key}`, baseSlug: base, name: item.name, cost,
               targetId: target.targetId, ...(target.secondTargetId ? { secondTargetId: target.secondTargetId } : {}),
@@ -11348,7 +11353,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
             return partner ? [{ targetId: a.id, secondTargetId: partner.id, label: `${a.name ?? a.id} and ${partner.name ?? partner.id}` }] : [];
           }),
         ));
-      } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting" || magusFeat.kind === "devastating") {
+      } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting" || magusFeat.kind === "devastating" || magusFeat.kind === "overwhelming") {
         if (!charged) continue;
         entries.push(...strikeEntries(base, item, cost, magusFeat, singles));
       } else if (magusFeat.kind === "doubleSpellstrike") {
@@ -22330,7 +22335,7 @@ async function castMultiStrikeBundleAndApply(
  * (`.alter(0.5, 0)`) on success; unscaled on failure; double
  * (`.alter(2, 0)`) on criticalFailure.
  */
-export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker = null) {
+export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker = null, { bypass = null } = {}) {
   if (!damageRoll || outcome === "criticalSuccess") return;
   const scaled =
     outcome === "success"
@@ -22338,6 +22343,7 @@ export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker
       : outcome === "criticalFailure"
         ? await damageRoll.alter(2, 0)
         : damageRoll; // failure: full damage, unscaled
+  carryBypass(scaled, bypass); // #1871: alter() returns a new roll with fresh options
   // #1699: with an attacker in scope the source is noted before the damage and its own-event triggers follow.
   const tracked = beginDamageBy(attacker, target, scaled, "save");
   await withOwnDamage(tracked, async () => { // a throw drops the damage-source note
@@ -22349,6 +22355,31 @@ export async function applyBasicSaveDamage(damageRoll, outcome, target, attacker
     await applyDefeatIfReducedToZero(target);
     if (attacker) await finishDamageBy(null, tracked, outcome);
   });
+}
+
+/**
+ * #1871: sets `bypass` (Overwhelming Spellstrike's `overwhelmingBypass`) on the DamageRoll about to be applied,
+ * keeping any bypass the roll already carries (the lists are extended, not replaced). pf2e's applyIWR reads
+ * `roll.options.bypass` of the roll it is handed, and `DamageRoll.alter()` (Roll.fromTerms) returns a roll
+ * without the original's options, so this runs on the FINAL roll. No `bypass`: the roll is untouched.
+ */
+function carryBypass(roll, bypass) {
+  if (!roll || !bypass) return;
+  const have = roll.options?.bypass;
+  const merged = {
+    immunity: {
+      ...(have?.immunity ?? {}),
+      ignore: [...(have?.immunity?.ignore ?? []), ...bypass.immunity.ignore],
+      downgrade: [...(have?.immunity?.downgrade ?? []), ...bypass.immunity.downgrade],
+      redirect: [...(have?.immunity?.redirect ?? []), ...bypass.immunity.redirect],
+    },
+    resistance: {
+      ...(have?.resistance ?? {}),
+      ignore: [...(have?.resistance?.ignore ?? []), ...bypass.resistance.ignore],
+      redirect: [...(have?.resistance?.redirect ?? []), ...bypass.resistance.redirect],
+    },
+  };
+  roll.options = { ...(roll.options ?? {}), bypass: merged };
 }
 
 /** #1120: injectable deps for the spellshape rider (tests). */
@@ -22419,7 +22450,7 @@ export async function applySaveSpellOutcome(combatant, target, spell, entry, sav
     outcome,
     createMessage: true,
   });
-  await applyBasicSaveDamage(damageRoll, outcome, target, combatant);
+  await applyBasicSaveDamage(damageRoll, outcome, target, combatant, { bypass: castOptions?.bypass ?? null }); // #1871
   await applySpellshapeEffects({ cast: castOptions, combatant, target, spell, outcome, kind: "save" }); // #1120
   await applyRedirectedSpell(combatant, intercepted, spell, save, dc); // #1021
   return outcome;
@@ -22698,6 +22729,7 @@ export async function applyAttackSpellOutcome(combatant, target, spell, outcome,
       // -- this floor is the #79 fix.
       // #1289: alter() returns a NEW roll; apply that one.
       const finalRoll = damageMultiplier != null ? await damageRoll.alter(Math.max(damageMultiplier, 2), 0) : damageRoll;
+      carryBypass(finalRoll, castOptions?.bypass); // #1871: alter() returns a new roll with fresh options
       await target.actor.applyDamage({
         damage: finalRoll,
         token: target.token,
@@ -29498,6 +29530,8 @@ function resolveSpellstrikePick(combat, combatant, candidate, kind, targetIds) {
     targets.push(target);
   }
   if (targets.length === 2 && !tokensAdjacent(targets[0], targets[1], gridSize)) return null;
+  // #1871: Overwhelming Spellstrike is re-judged against the target's resistances now (a reaction may have changed them).
+  if (kind === "overwhelming" && !targets.every((t) => overwhelmingAvailable(spell, t.actor, Number(actor.system?.details?.level?.value ?? actor.level)))) return null;
   return { entry, spell, weapon, targets, weaponSlug: candidate.weaponSlug };
 }
 
@@ -29535,7 +29569,7 @@ export async function executeSpellstrike(combat, combatant, candidate) {
   const featNow = spellstrikeFeatNow(combat, combatant, candidate);
   if (!featNow) return noop;
   const kind = featNow.magusFeat?.kind ?? null;
-  if (kind !== null && !["spellSwipe", "lunging", "distracting", "devastating", "doubleSpellstrike"].includes(kind)) return noop;
+  if (kind !== null && !["spellSwipe", "lunging", "distracting", "devastating", "overwhelming", "doubleSpellstrike"].includes(kind)) return noop;
   const targetIds = kind === "spellSwipe" ? [candidate.targetId, candidate.secondTargetId] : [candidate.targetId];
   if (targetIds.some((id) => !id) || new Set(targetIds).size !== targetIds.length) return noop;
   const picked = resolveSpellstrikePick(combat, combatant, candidate, kind, targetIds);
@@ -29596,6 +29630,8 @@ export async function executeSpellstrike(combat, combatant, candidate) {
     const at = index >= 0 ? index : fallback >= 0 ? fallback : 0;
     chosen = { target: targets[at], outcome: outcomes[at] };
     const damagedIds = new Set(targets.filter((_t, i) => SPELLSTRIKE_HIT.has(outcomes[i])).map((t) => t.id));
+    // #1871: Overwhelming Spellstrike's ignore rides on the spell's own damage roll (castOptions.bypass).
+    const castOptions = kind === "overwhelming" ? { bypass: overwhelmingBypass(Number(combatant.actor?.system?.details?.level?.value ?? combatant.actor?.level)) } : null;
     // Each cast spell takes the one Strike result (an attack spell) or the target's own save (a save spell).
     for (const [n, { entry: castEntry, spell: castSpell }] of castSpells.entries()) {
       if (n > 0 && chosen.target.isDefeated) {
@@ -29607,7 +29643,7 @@ export async function executeSpellstrike(combat, combatant, candidate) {
         if (chosen.outcome === "criticalFailure") {
           results.push({ targetId: chosen.target.id, text: `${castSpell.name} disrupted by the critical failure`, tone: "failure" });
         } else if (chosen.target.actor?.saves?.[saveStat]) {
-          const saved = await applySaveSpellOutcome(combatant, chosen.target, castSpell, castEntry, saveStat);
+          const saved = await applySaveSpellOutcome(combatant, chosen.target, castSpell, castEntry, saveStat, castOptions);
           results.push({ targetId: chosen.target.id, text: `${castSpell.name}: ${saved ?? "no save result"}`, tone: "neutral" });
           if (saved && saved !== "criticalSuccess") damagedIds.add(chosen.target.id);
           if (!saved) gmLines.push(`${castSpell.name}: no ${saveStat} save result for ${chosen.target.name} -- resolve it by hand`);
@@ -29615,7 +29651,7 @@ export async function executeSpellstrike(combat, combatant, candidate) {
           gmLines.push(`${castSpell.name}: ${chosen.target.name} has no ${saveStat} save -- resolve it by hand`);
         }
       } else if (SPELLSTRIKE_HIT.has(chosen.outcome)) {
-        await applyAttackSpellOutcome(combatant, chosen.target, castSpell, chosen.outcome);
+        await applyAttackSpellOutcome(combatant, chosen.target, castSpell, chosen.outcome, castOptions);
         results.push({ targetId: chosen.target.id, text: `${castSpell.name}: ${chosen.outcome === "criticalSuccess" ? "critical hit" : "hit"}`, tone: "success" });
       } else {
         results.push({ targetId: chosen.target.id, text: `${castSpell.name}: miss`, tone: "failure" });

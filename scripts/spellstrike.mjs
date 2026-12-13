@@ -113,6 +113,84 @@ export function devastatingDamage(level) {
   return n >= 19 ? 5 : n >= 14 ? 4 : n >= 9 ? 3 : 2;
 }
 
+/** #1871: the energy types Overwhelming Spellstrike ignores resistance to (the item text). */
+const OVERWHELMING_TYPES = ["acid", "cold", "electricity", "fire", "sonic"];
+
+/**
+ * #1871: Overwhelming Spellstrike's `bypass` for the spell's DamageRoll, in the exact shape pf2e 8.7.2 reads
+ * (applyIWR, pf2e.mjs ~32807: `roll.options.bypass?.resistance.ignore.map((e) => new Resistance({ type: e.type,
+ * value: e.max }))`, `roll.options.bypass?.immunity.redirect`): five `{ type, max }` entries and empty immunity
+ * lists, so a creature's immunities are unaffected. The system tests an ignore entry against the DAMAGE only and
+ * never compares `max` with a resistance's value, so every resistance that applies to the five types is ignored
+ * whole; the module therefore offers the feat only where that equals "ignore an amount equal to your level"
+ * (`resistancesWithinLevel`). A fresh object per call: the roll is mutated.
+ */
+export function overwhelmingBypass(level) {
+  return {
+    resistance: { ignore: OVERWHELMING_TYPES.map((type) => ({ type, max: level })), redirect: [] },
+    immunity: { ignore: [], downgrade: [], redirect: [] },
+  };
+}
+
+/**
+ * #1871: may the bypass ride on this spell's damage? Not for a spell with persistent damage (a persistent condition
+ * rolls later and carries no bypass), a sustained spell or one with an ongoing-effect duration (a spell with a
+ * non-empty duration), and only for a spell that can deal damage. Live shape (pf2e.mjs 54765, 122458): a damage
+ * entry is `{ formula, type, category: "persistent" | "splash" | null, kinds: Set }`; `system.duration` is
+ * `{ value: string, sustained: boolean }`. A missing duration is unreadable and fails closed.
+ */
+export function overwhelmingSafe(spell) {
+  if (!spellCanDealDamage(spell)) return false;
+  const duration = spell?.system?.duration;
+  if (!duration || typeof duration !== "object") return false;
+  if (duration.sustained !== false && duration.sustained !== undefined) return false;
+  if (String(duration.value ?? "").trim() !== "") return false;
+  const damage = spell.system.damage;
+  return !Object.values(damage).some((d) => d?.category === "persistent" || d?.kind === "persistent");
+}
+
+// Resistance types that cannot apply to acid/cold/electricity/fire/sonic damage from a spell: physical damage types,
+// the other non-energy types, the damage components and the materials. Any type NOT listed here (all-damage, energy,
+// the five types, magical, spells, area-damage, custom, critical-hits, unknown ones) is judged, so it fails closed.
+const NON_ENERGY_RESISTANCE_TYPES = new Set([
+  "bludgeoning", "piercing", "slashing", "physical", "bleed", "poison", "mental", "spirit", "vitality", "void", "force",
+  "precision", "splash-damage", "persistent-damage",
+  "adamantine", "cold-iron", "silver", "duskwood", "noqual", "orichalcum", "siccatite", "inubrix", "abysium", "djezet", "sisterstone", "keep-stone", "dawnsilver", "sovereign-steel", "peachwood",
+]);
+
+/**
+ * #1871 (owner decision, option 1): is every resistance the target has that could apply to acid, cold, electricity,
+ * fire or sonic damage at or below `level`? Then the system's whole-resistance ignore (see `overwhelmingBypass`)
+ * removes exactly "an amount equal to your level" and the module deviates from no rule. Read against pf2e 8.7.2:
+ * a live actor's `system.attributes.resistances` is an Array of `Resistance` instances (pf2e.mjs 33726) with
+ * `type`, `value` (number), `exceptions` (Array), `doubleVs` (Array); the source NPC JSON holds plain objects with
+ * the same fields. Judged conservatively (fail closed): a resistance's FULL value counts whatever its
+ * `exceptions` (an exception only narrows when it applies), a non-empty `doubleVs` doubles it, and every type
+ * not known to be irrelevant counts. Immunities are not resistances and are not read (they stay in force).
+ * Anything unreadable (no actor, no array, a non-numeric value, a non-finite level) returns false.
+ */
+export function resistancesWithinLevel(actor, level) {
+  const cap = Number(level);
+  if (!Number.isFinite(cap)) return false;
+  const list = actor?.system?.attributes?.resistances;
+  if (list === null || typeof list !== "object" || typeof list[Symbol.iterator] !== "function") return false;
+  for (const r of list) {
+    if (!r || typeof r !== "object" || typeof r.type !== "string" || !r.type) return false;
+    if (NON_ENERGY_RESISTANCE_TYPES.has(r.type)) continue;
+    const value = typeof r.value === "number" ? r.value : typeof r.value === "string" && r.value.trim() !== "" ? Number(r.value) : Number.NaN;
+    if (!Number.isFinite(value)) return false;
+    const effective = Array.isArray(r.doubleVs) && r.doubleVs.length > 0 ? value * 2 : value;
+    if (effective > cap) return false;
+  }
+  return true;
+}
+
+/** #1871: is Overwhelming Spellstrike offered for this spell against this target now (the vocabulary and the
+ * executor's re-check both ask this)? */
+export function overwhelmingAvailable(spell, targetActor, level) {
+  return overwhelmingSafe(spell) && resistancesWithinLevel(targetActor, level);
+}
+
 const ARCANE_CASCADE_STANCE_SLUG = "stance-arcane-cascade";
 
 /**
@@ -233,6 +311,24 @@ export const MAGUS_FEATS = new Map([
         "If you're in the Arcane Cascade stance, the emanation's damage gains a status bonus to damage equal to the extra damage from your Arcane Cascade.",
       ],
       reviewer: "#1871 worker, read against pf2e 8.7.2 devastating-spellstrike",
+    },
+  ],
+  [
+    // #1871: owner decision (option 1): the system's `bypass.resistance.ignore` ignores a matching resistance whole
+    // (it tests the damage type only, never `max`), so the feat is offered only against a target whose resistances
+    // are all at or below the Magus's level (resistancesWithinLevel) and never for persistent/ongoing spells
+    // (overwhelmingSafe). The bypass is `overwhelmingBypass(level)`, set on the spell's DamageRoll.
+    "overwhelming-spellstrike",
+    {
+      kind: "overwhelming",
+      verifiedText: [
+        "Your Spellstrike is charged.",
+        "Make a Spellstrike. The spell you cast as part of the Spellstrike ignores an amount of the target's resistance to acid, cold, electricity, fire, or sonic damage equal to your level.",
+        "This applies to all damage the spell deals, including",
+        "and damage caused by an ongoing effect of the spell.",
+        "A creature's immunities are unaffected.",
+      ],
+      reviewer: "#1871 worker, read against pf2e 8.7.2 overwhelming-spellstrike",
     },
   ],
   [

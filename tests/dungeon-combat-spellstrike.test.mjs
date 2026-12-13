@@ -492,3 +492,176 @@ describe("executing Double Spellstrike", () => {
     });
   });
 });
+
+// #1871: Overwhelming Spellstrike -- the spell's damage roll carries `options.bypass.resistance.ignore` for the five
+// energy types (pf2e.mjs applyIWR reads `roll.options.bypass`), offered only against a target whose every resistance
+// that could apply is at or below the Magus's level (owner's option 1), so the system's whole-resistance ignore is exact.
+describe("Overwhelming Spellstrike's resistance bypass", () => {
+  const FIVE = ["acid", "cold", "electricity", "fire", "sonic"];
+  /** A live-shaped Resistance (class instance: type, value, exceptions, doubleVs, label getter). */
+  class LiveResistance {
+    constructor(r) { Object.assign(this, { exceptions: [], doubleVs: [], definition: null, source: null }, r); }
+    get label() { return `${this.type} ${this.value}`; }
+  }
+  /** The live DamageRoll.alter() returns a NEW roll whose options do not carry the original's bypass (Roll.fromTerms). */
+  function liveAlterRoll(sp) {
+    sp.roll.options = {};
+    sp.roll.alter = vi.fn(async (m) => ({ total: 10 * m, mult: m, options: {}, alter: sp.roll.alter }));
+  }
+
+  function over({ spell, level = 12, resistances = [], strikeOutcomes = ["success"], saveOutcome = "failure", feat = "overwhelming-spellstrike", mutateSpell } = {}) {
+    const strike = scriptedStrike("longsword", strikeOutcomes);
+    const sp = spell ?? spellDoc("ray-of-frost", { rank: 0 });
+    liveAlterRoll(sp);
+    mutateSpell?.(sp);
+    const orc = targetFixture({ id: "orc", gx: 1, gy: 0, saveOutcome });
+    orc.actor.system.attributes.resistances = resistances.map((r) => new LiveResistance(r));
+    const base = magusSetup({ strikes: [strike], spells: [sp], feats: [real(feat)], foes: [orc], picks: [] });
+    const actor = base.magus.actor;
+    actor.system.details = { level: { value: level } };
+    const entries = computeSpellstrikeVocabularyEntries(actor, [{ id: "orc", name: "orc", hasLineOfSight: true, distanceSquares: 1, distanceFeet: 5, token: orc.token, actor: orc.actor }], 3, {
+      featureCtx: { spellstrikeCharged: true, lastAction: null, lastSpellstrike: null }, gridDistanceFt: 5, adjacent: () => true,
+    });
+    const entry = entries.find((e) => e.baseSlug === `spellstrike:${feat}` && e.spellId === sp.id);
+    base.combat.getFlag("pf2e-dungeon-crawl", "agentTurnState").maneuverPicks = entry ? [{ type: "feat", slug: entry.slug, targetId: "orc", rationale: "r" }] : [];
+    return { ...base, strike, spell: sp, orc, entry, id: entry ? `feat:${entry.itemId}:orc:${entry.slug}` : null };
+  }
+  const applied = (orc) => orc.actor.applyDamage.mock.calls.map(([a]) => a.damage);
+  const ignoreOf = (roll) => roll?.options?.bypass?.resistance?.ignore;
+
+  it("an attack spell's damage roll carries the five-type bypass at the Magus's level, immunities untouched", async () => {
+    const { combat, id, orc, entry } = over({ resistances: [{ type: "fire", value: 10 }] });
+    expect(entry).toBeTruthy();
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(orc.actor.applyDamage).toHaveBeenCalledTimes(1);
+    const roll = applied(orc)[0];
+    expect(ignoreOf(roll).map((e) => e.type).sort()).toEqual(FIVE);
+    for (const e of ignoreOf(roll)) expect(e.max).toBe(12);
+    expect(roll.options.bypass.resistance.redirect).toEqual([]);
+    expect(roll.options.bypass.immunity).toEqual({ ignore: [], downgrade: [], redirect: [] });
+  });
+
+  it("a critical hit's doubled roll (a new roll from alter) still carries the bypass", async () => {
+    const { combat, id, orc, spell } = over({ strikeOutcomes: ["criticalSuccess"] });
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(spell.roll.alter).toHaveBeenCalledWith(2, 0);
+    expect(ignoreOf(applied(orc)[0]).map((e) => e.type).sort()).toEqual(FIVE);
+  });
+
+  it.each(["success", "failure", "criticalFailure"])("a save spell (%s on the save) carries the bypass on the scaled roll", async (saveOutcome) => {
+    const { combat, id, orc, entry } = over({ spell: spellDoc("daze", { rank: 0 }), saveOutcome });
+    expect(entry).toBeTruthy();
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(orc.actor.applyDamage).toHaveBeenCalledTimes(1);
+    expect(ignoreOf(applied(orc)[0]).map((e) => e.type).sort()).toEqual(FIVE);
+  });
+
+  it("a critically successful save deals nothing and so applies no roll", async () => {
+    const { combat, id, orc } = over({ spell: spellDoc("daze", { rank: 0 }), saveOutcome: "criticalSuccess" });
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(orc.actor.applyDamage).not.toHaveBeenCalled();
+  });
+
+  it("the ignore list never names a physical type or poison (no effect on bludgeoning resistance)", async () => {
+    const { combat, id, orc } = over({ resistances: [{ type: "physical", value: 30 }, { type: "bludgeoning", value: 30 }], mutateSpell: (sp) => { sp.system.damage = { 0: { formula: "2d6", type: "bludgeoning", kinds: ["damage"], category: null } }; } });
+    await applyAgentDecision(combat, "mag", id, "r");
+    const types = ignoreOf(applied(orc)[0]).map((e) => e.type);
+    for (const t of ["bludgeoning", "piercing", "slashing", "physical", "poison", "force", "mental"]) expect(types).not.toContain(t);
+  });
+
+  it("an existing bypass on the spell's roll is kept and extended, not replaced", async () => {
+    const { combat, id, orc, spell } = over();
+    spell.roll.options = { bypass: { immunity: { ignore: [{ type: "poison" }], downgrade: [], redirect: [] }, resistance: { ignore: [{ type: "spirit", max: 3 }], redirect: [] } } };
+    await applyAgentDecision(combat, "mag", id, "r");
+    const roll = applied(orc)[0];
+    expect(ignoreOf(roll).map((e) => e.type).sort()).toEqual([...FIVE, "spirit"].sort());
+    expect(roll.options.bypass.immunity.ignore).toEqual([{ type: "poison" }]);
+  });
+
+  it("the Strike, charge and action accounting are the plain Spellstrike's", async () => {
+    const { combat, magus, id, strike } = over();
+    await applyAgentDecision(combat, "mag", id, "r");
+    expect(strike.variants[0].roll).toHaveBeenCalledTimes(1);
+    expect(magus.actor.spellcasting.contents[0].cast).toHaveBeenCalledTimes(1);
+    expect(isSpellstrikeCharged(combat, "mag")).toBe(false);
+    expect(turnState(combat).actionsRemaining).toBe(1);
+    expect(turnState(combat).mapIncrement).toBe(2);
+    expect(turnState(combat).lastAction.spellstrike).toMatchObject({ hit: true, targetIds: ["orc"] });
+  });
+
+  it("a plain Spellstrike and a Devastating one leave the roll untouched (no bypass)", async () => {
+    const plain = setup();
+    await applyAgentDecision(plain.combat, "mag", plain.id, "r");
+    expect(plain.orc.actor.applyDamage.mock.calls[0][0].damage.options?.bypass).toBeUndefined();
+    const save = setup({ spell: spellDoc("daze", { rank: 0 }) });
+    await applyAgentDecision(save.combat, "mag", save.id, "r");
+    expect(save.orc.actor.applyDamage.mock.calls[0][0].damage.options?.bypass).toBeUndefined();
+  });
+
+  describe("the target's resistances gate the offer", () => {
+    it.each([
+      ["none", [], true],
+      ["fire equal to the level", [{ type: "fire", value: 12 }], true],
+      ["fire above the level", [{ type: "fire", value: 15 }], false],
+      ["a different type only", [{ type: "physical", value: 30 }], true],
+      ["all-damage above the level", [{ type: "all-damage", value: 13 }], false],
+      ["energy above the level", [{ type: "energy", value: 20 }], false],
+      ["an exception-bearing resistance above the level", [{ type: "fire", value: 20, exceptions: ["magical"] }], false],
+    ])("%s", (_name, resistances, isOffered) => {
+      const { entry } = over({ resistances });
+      expect(Boolean(entry)).toBe(isOffered);
+    });
+
+    it("an immunity does not stop the offer, and the roll's immunity ignore list stays empty", async () => {
+      const { combat, id, orc, entry } = over({});
+      orc.actor.system.attributes.immunities = [{ type: "fire" }];
+      expect(entry).toBeTruthy();
+      await applyAgentDecision(combat, "mag", id, "r");
+      expect(applied(orc)[0].options.bypass.immunity.ignore).toEqual([]);
+    });
+
+    it("unreadable resistances: not offered", () => {
+      const { entry } = over({ mutateSpell: () => {} , resistances: [{ type: "fire", value: "lots" }] });
+      expect(entry).toBeUndefined();
+    });
+
+    it("a persistent-damage, sustained or ongoing spell is not offered", () => {
+      const persistent = over({ mutateSpell: (sp) => { sp.system.damage[1] = { formula: "1d4", type: "cold", category: "persistent", kinds: ["damage"] }; } });
+      expect(persistent.entry).toBeUndefined();
+      const sustained = over({ mutateSpell: (sp) => { sp.system.duration = { value: "", sustained: true }; } });
+      expect(sustained.entry).toBeUndefined();
+      const ongoing = over({ mutateSpell: (sp) => { sp.system.duration = { value: "1 minute", sustained: false }; } });
+      expect(ongoing.entry).toBeUndefined();
+      expect(over({}).entry).toBeTruthy();
+    });
+  });
+
+  describe("the executor re-checks the target (a stale pick)", () => {
+    const direct = async (mut) => {
+      const s = over({ resistances: [{ type: "fire", value: 10 }] });
+      const candidate = { id: s.id, type: "feat", kind: "spellstrike", itemId: s.entry.itemId, slug: s.entry.baseSlug, name: "Overwhelming Spellstrike", cost: 2, targetId: "orc", weaponSlug: "longsword", spellId: s.spell.id, entryId: "e1", spellRank: 0, traits: [] };
+      mut?.(s);
+      return { ...s, result: await executeSpellstrike(s.combat, s.magus, candidate) };
+    };
+    it("performs on the happy path", async () => {
+      const { result } = await direct();
+      expect(result).toMatchObject({ performed: true, attacks: 2 });
+    });
+    it("a resistance that grew above the level since the offer: nothing spent", async () => {
+      const { result, magus, strike, combat } = await direct(({ orc }) => { orc.actor.system.attributes.resistances = [new LiveResistance({ type: "fire", value: 13 })]; });
+      expect(result.performed).toBe(false);
+      expect(magus.actor.spellcasting.contents[0].cast).not.toHaveBeenCalled();
+      expect(strike.variants[0].roll).not.toHaveBeenCalled();
+      expect(isSpellstrikeCharged(combat, "mag")).toBe(true);
+    });
+    it("resistances that became unreadable: nothing spent", async () => {
+      const { result, magus } = await direct(({ orc }) => { orc.actor.system.attributes.resistances = undefined; });
+      expect(result.performed).toBe(false);
+      expect(magus.actor.spellcasting.contents[0].cast).not.toHaveBeenCalled();
+    });
+    it("the spell turned persistent since the offer: nothing spent", async () => {
+      const { result } = await direct(({ spell }) => { spell.system.damage[1] = { formula: "1d4", type: "cold", category: "persistent", kinds: ["damage"] }; });
+      expect(result.performed).toBe(false);
+    });
+  });
+});
