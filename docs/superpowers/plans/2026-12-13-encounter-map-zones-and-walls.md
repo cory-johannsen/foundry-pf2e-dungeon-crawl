@@ -80,12 +80,12 @@ Batches (catalogue order): 1 alpine-meadow-tarn, summit-plateau, desert-basin, c
 **Interfaces:**
 - Produces: `zoneOverlaySvg(map, { width, height, gridSize }) => string` (pure: translucent red polygons and rectangles, dashed outline where `walls` is true, the note as a label, a faint grid); CLI `node tools/zone-overlay.mjs <mapId>... [--out docs/encounter-map-zones]` composes the SVG over `assets/encounter-maps/<id>.webp` with `sharp` and writes `<id>.jpg` (quality 80, 1000 px wide).
 
-- [ ] **Step 1: Read `encounter-scene.mjs` for how the 2752 by 1536 art maps to the 1920 by 1024 scene (scale and crop) and encode the same in the tool;** record the numbers in the tool's header comment.
-- [ ] **Step 2: Write the failing tests:** `zoneOverlaySvg` for a rectangle and a triangle contains the expected shapes at scaled coordinates, the note text (escaped), a dashed outline only when walls are on, and a grid line count of 29 vertical and 15 horizontal; an unknown map id exits non-zero; with a tiny generated test image (made by `sharp` in the test) the CLI writes a JPEG of the expected width.
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2414): zone overlay tool`.
+- [x] **Step 1: Read `encounter-scene.mjs` for how the 2752 by 1536 art maps to the 1920 by 1024 scene (scale and crop) and encode the same in the tool;** record the numbers in the tool's header comment.
+- [x] **Step 2: Write the failing tests:** `zoneOverlaySvg` for a rectangle and a triangle contains the expected shapes at scaled coordinates, the note text (escaped), a dashed outline only when walls are on, and a grid line count of 29 vertical and 15 horizontal; an unknown map id exits non-zero; with a tiny generated test image (made by `sharp` in the test) the CLI writes a JPEG of the expected width.
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2414): zone overlay tool`.
 
 ---
 
