@@ -155,3 +155,45 @@ export function grabSaveEntryFor(item, table = getGrabSaveTable()) {
   if (!dmg || dmg[1] !== entry.damage.formula || dmg[2] !== entry.damage.type) return null;
   return entry;
 }
+
+const HELD_CONDITIONS = Object.freeze(["grabbed", "restrained"]);
+const WIDE_CONDITIONS = Object.freeze(["grabbed", "paralyzed", "restrained", "unconscious"]);
+
+/**
+ * The creatures `combatant` can use the reviewed ability `entry` on right now (#2023). `pool` is the candidate
+ * combatants (the caller passes the user's opponents: a willing or allied creature is never drained, as in
+ * #1684). `deps`: `heldIds(combatant) -> id[]` (the creatures the user really holds, from the live grab
+ * record), `hasCondition(actor, slug) -> boolean`, `inReach(combatant, target) -> boolean`.
+ *
+ * `heldGrabbedOrRestrained` (Take Root, Crush Chitin): the target must be held by THIS user and still carry
+ * Grabbed or Restrained; a creature Grabbed by someone else, or whose holder is unreadable, is excluded.
+ * `grabbedParalyzedRestrainedUnconsciousOrWilling` (Suck Innards): any creature that is Grabbed, Paralyzed,
+ * Restrained or Unconscious, held by anyone.
+ */
+export function grabSaveTargets({ combatant, entry, pool, deps }) {
+  if (!entry || !combatant || !Array.isArray(pool)) return [];
+  const held = new Set(entry.requires === "heldGrabbedOrRestrained" ? deps.heldIds(combatant) ?? [] : []);
+  return pool.filter((target) => {
+    if (!target?.actor || target.isDefeated || target.id === combatant.id) return false;
+    if (entry.requires === "heldGrabbedOrRestrained") {
+      if (!held.has(target.id)) return false;
+      if (!HELD_CONDITIONS.some((slug) => deps.hasCondition(target.actor, slug))) return false;
+    } else if (!WIDE_CONDITIONS.some((slug) => deps.hasCondition(target.actor, slug))) return false;
+    return deps.inReach(combatant, target);
+  });
+}
+
+/** The one-line summary the reasoning model sees for an offered grab-save ability. */
+export function describeGrabSaveOffer(entry, targetName) {
+  const dmg = `${entry.damage.formula} ${entry.damage.type} damage (basic Fortitude DC ${entry.dc})`;
+  switch (entry.ability) {
+    case "takeRoot": {
+      const cond = entry.onFail.conditionSlug.charAt(0).toUpperCase() + entry.onFail.conditionSlug.slice(1);
+      return `${targetName} takes ${dmg}; on a failure it becomes ${cond} ${entry.onFail.start} (or the value rises by 1; at ${entry.onFail.killAt} it dies) and the user regains ${entry.healOnFail} HP`;
+    }
+    case "crushChitin":
+      return `${targetName} takes ${dmg} that ignores the first ${entry.bypass.amount} of Hardness or physical resistance; on a failure it takes ${entry.acPenaltyOnFail.value} circumstance to AC for ${entry.acPenaltyOnFail.rounds} round`;
+    default:
+      return `${targetName} takes ${dmg}; if it takes at least ${entry.healAtDamage.threshold} damage the user regains ${entry.healAtDamage.amount} HP`;
+  }
+}

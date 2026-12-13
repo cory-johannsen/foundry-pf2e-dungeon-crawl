@@ -93,6 +93,7 @@ import {
 } from "./npc-spell-weapon-riders.mjs"; // #1700
 import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs"; // #1684
 import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
+import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
 import { applyAllyArea } from "./npc-ally-area-apply.mjs"; // #1758
 import { loadMarkedTable, getMarkedTable, markedEntryFor, legalFoes, allyAudience, markEffectsToRemove, MARKED_BY_FLAG, MARK_CASTER_FLAG } from "./npc-marked-target.mjs"; // #1760
 import { applyMarkedTarget } from "./npc-marked-target-apply.mjs"; // #1760
@@ -9544,6 +9545,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadAllySingleTable(); // #1759: ... and the single-ally table
   await loadRiderTable(); // #1700: ... and the spell weapon rider table
   await loadDrainTable(); // #1684: drainCandidates matches items against the reviewed table
+  await loadGrabSaveTable(); // #2023: grabSaveCandidates matches items against the reviewed table
   await loadMarkedTable(); // #1760: markedTargetCandidates matches items against the reviewed table
   await loadCheckTable(); // #1761: checkAbilityCandidates matches items against the reviewed table
   await loadPossessionTable(); // #1702: possessionCandidate matches items against the reviewed table
@@ -9670,6 +9672,11 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       // #1684: a reviewed drain ability is offered per legal victim and never falls through to the parser.
       if (drainEntryFor(item)) {
         if (actionsRemaining >= 1) for (const found of await drainCandidates(combat, combatant, item)) entries.push(drainVocabularyEntry(item, found));
+        continue;
+      }
+      // #2023: a reviewed grabbed-creature save ability is offered per legal target and never falls through to the parser.
+      if (grabSaveEntryFor(item)) {
+        if (actionsRemaining >= 1) for (const found of await grabSaveCandidates(combat, combatant, item)) entries.push(grabSaveVocabularyEntry(item, found));
         continue;
       }
       // #1760: a reviewed marked-target ability is offered per legal foe and never falls through to the parser.
@@ -16960,6 +16967,44 @@ export async function drainCandidates(combat, combatant, item) {
   return found
     .sort((a, b) => a.fraction - b.fraction || String(a.target.id).localeCompare(String(b.target.id)))
     .map(({ fraction, ...rest }) => rest);
+}
+
+/**
+ * #2023: the creatures `combatant` can use the reviewed grabbed-creature save ability `item` (Take Root, Crush Chitin,
+ * Suck Innards) on right now: `[{ entry, target, dc }]` (empty when the item has no table entry, its frequency is spent
+ * or nothing qualifies). Opponents within the user's footprint-aware melee reach; "held by this user" reads the live
+ * grab record through `currentGrabTargets` (record plus a still-present Grabbed or Restrained condition), so an
+ * unreadable holder is never offered. A willing or allied creature is never an opponent, so never targeted (as in
+ * #1684). Re-resolved live by the executor.
+ */
+export async function grabSaveCandidates(combat, combatant, item) {
+  const entry = grabSaveEntryFor(item, await loadGrabSaveTable());
+  if (!entry) return [];
+  const uses = item.system?.frequency?.value;
+  if (typeof uses === "number" && uses <= 0) return [];
+  if (!isAbilityRecharged(combat, combatant.id, actionItemSlug(item))) return [];
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const reachFeet = npcMeleeReachFeet(combatant.actor);
+  const pool = combatantOpponents(combat, combatant).filter((c) => c.actor && !c.isDefeated);
+  return grabSaveTargets({
+    combatant, entry, pool,
+    deps: {
+      heldIds: (user) => currentGrabTargets(combat, user).map((g) => g.target.id),
+      hasCondition: actorHasCondition,
+      inReach: (user, target) => pf2eDistanceFeet(user.token, target.token, gridSize, gridDistanceFt) <= reachFeet,
+    },
+  }).map((target) => ({ entry, target, dc: entry.dc }));
+}
+
+/** #2023: the vocabulary entry for one offered grabbed-creature save target (family `grabSave`). */
+function grabSaveVocabularyEntry(item, { entry, target }) {
+  return {
+    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "grabSave", cost: 1, traits: featGatingTraits(item),
+    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
+    targetId: target.id, affectedIds: [target.id],
+    summary: describeGrabSaveOffer(entry, target.name ?? target.actor?.name ?? target.id),
+  };
 }
 
 /** #1684: the vocabulary entry for one offered drain victim (family `drain`). */
