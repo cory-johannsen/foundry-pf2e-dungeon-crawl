@@ -61,11 +61,11 @@ Type branches: aura on and off; zero, one and several qualifying stances (one al
 - Produces: `emitTurnStart(combat) => Promise<void>` (never throws): returns unless GM, module combat, a current agent-controlled combatant, stamp not equal to the flag; sets the flag, then `emitOwnEvent(combat, combat.combatant, "turnStart", {}, ownEventDeps())`.
 
 - [ ] **Step 1 (live gate, worker, read-only):** on the live world print `combat.round`, `combat.turn`, `combat.combatant.id` at two consecutive `updateCombat` hooks for one turn change (a console hook) to confirm one handler call per turn start; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** `turnStart` is a valid trigger in the table validator; `emitTurnStart` calls `emitOwnEvent` once for an agent NPC and not a second time for the same stamp, and again for the next turn; a player character, a non-module combat and a non-GM client do not emit; a throwing `emitOwnEvent` is caught and the flag is still set; the call in `module.mjs` precedes `autoPlayCombatantTurnIfDue` (source-order test, as other handler-order tests in the suite do).
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass,** plus `tests/npc-own-event.test.mjs`. PASS.
-- [ ] **Step 6: Commit** `feat(#2166): turnStart trigger`.
+- [x] **Step 2: Write the failing tests:** `turnStart` is a valid trigger in the table validator; `emitTurnStart` calls `emitOwnEvent` once for an agent NPC and not a second time for the same stamp, and again for the next turn; a player character, a non-module combat and a non-GM client do not emit; a throwing `emitOwnEvent` is caught and the flag is still set; the call in `module.mjs` precedes `autoPlayCombatantTurnIfDue` (source-order test, as other handler-order tests in the suite do).
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass,** plus `tests/npc-own-event.test.mjs`. PASS.
+- [x] **Step 6: Commit** `feat(#2166): turnStart trigger`.
 
 ---
 
@@ -78,11 +78,11 @@ Type branches: aura on and off; zero, one and several qualifying stances (one al
 **Interfaces:**
 - Produces: the entry fields `trigger: "turnStart"`, `stances: [feat slugs]`; options one per qualifying stance (`optionKey` the stance slug, summary "Use <stance> (Imperious Aura)"); `executeTurnStartStance(args, deps)` runs `executeSelfEffectFeat` for the stance feat through `deps.runSelfEffectFeat(combatant, { itemId, replacesStance })`.
 
-- [ ] **Step 1: Write the failing tests:** with the aura up and two qualifying stances there are two options; aura down, no stance feat, an unlisted stance, and the already-active stance each give none; a changed text gives none; the executor creates the stance effect and removes the previous stance effect; a missing `selfEffect` is not performed; the pack test: every slug in `stances` resolves to a pack feat with both `stance` and `impulse` traits whose text names the kinetic aura, and no other such feat is missing from the list.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2166): Imperious Aura`.
+- [x] **Step 1: Write the failing tests:** with the aura up and two qualifying stances there are two options; aura down, no stance feat, an unlisted stance, and the already-active stance each give none; a changed text gives none; the executor creates the stance effect and removes the previous stance effect; a missing `selfEffect` is not performed; the pack test: every slug in `stances` resolves to a pack feat with both `stance` and `impulse` traits whose text names the kinetic aura, and no other such feat is missing from the list.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2166): Imperious Aura`.
 
 ---
 
@@ -96,11 +96,11 @@ Type branches: aura on and off; zero, one and several qualifying stances (one al
 - Produces: options one per `buildSustainCandidates` candidate (`optionKey` the ability slug, summary the candidate's); `executeTurnStartSustain(args, deps)` calls `deps.executeSustain(combatant, candidate)` and spends no action.
 
 - [ ] **Step 1 (live gate, worker, read-only):** on the live world print a kineticist's `actor.getFlag("pf2e-dungeon-crawl", "sustaining")` after it has used a sustained impulse (expected `{}`: impulses are not recorded) and one #1102 NPC's record shape; record on the ticket. If impulse uses are recorded by the time this task runs, nothing here changes.
-- [ ] **Step 2: Write the failing tests:** with one live record (live-shaped object map) there is one option and the executor refreshes it through `executeSustain`, with no action spent; two records give two options; no record, a record at its cap and an entry whose text changed give none; the executor does not run when the reactor is defeated.
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass,** plus `tests/sustained-effects*.test.mjs` (name the real files). PASS.
-- [ ] **Step 6: Commit** `feat(#2166): Effortless Impulse`.
+- [x] **Step 2: Write the failing tests:** with one live record (live-shaped object map) there is one option and the executor refreshes it through `executeSustain`, with no action spent; two records give two options; no record, a record at its cap and an entry whose text changed give none; the executor does not run when the reactor is defeated.
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass,** plus `tests/sustained-effects*.test.mjs` (name the real files). PASS.
+- [x] **Step 6: Commit** `feat(#2166): Effortless Impulse`.
 
 ---
 
@@ -110,10 +110,10 @@ Type branches: aura on and off; zero, one and several qualifying stances (one al
 - Modify: `scripts/kinetic-state.mjs` (`IMPULSE_STATE_REASONS`: remove `imperious-aura` and `effortless-impulse`), `tests/fixtures/kineticist-feat-audit.json` (regenerated), `docs/architecture.md`, `module.json` (`version`, `download`)
 - Test: `tests/audit-kinetic-spellshape.test.mjs` and the test that reads the fixture (`grep -ln kineticist-feat-audit tests`, name it), `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1:** remove the two reasons; regenerate the fixture with `PF2E_SYSTEM_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-archetype-feats.mjs kineticist` (the tool's own header gives the exact form); diff must touch only the two rows, the counts and the date lines; update the tests that pinned the counts or the reasons (the `impulse-state` count 13 becomes 11).
-- [ ] **Step 2: Run `update-architecture-docs`** (the new trigger and the `module.mjs` call) and commit the refreshed `docs/architecture.md`.
+- [x] **Step 1:** remove the two reasons; regenerate the fixture with `PF2E_SYSTEM_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-archetype-feats.mjs kineticist` (the tool's own header gives the exact form); diff must touch only the two rows, the counts and the date lines; update the tests that pinned the counts or the reasons (the `impulse-state` count 13 becomes 11).
+- [x] **Step 2: Run `update-architecture-docs`** (the new trigger and the `module.mjs` call) and commit the refreshed `docs/architecture.md`.
 - [ ] **Step 3: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/dungeon-combat-turn-start-trigger.test.mjs tests/imperious-aura-stances.test.mjs tests/npc-trigger-abilities.test.mjs tests/npc-own-event.test.mjs` and the audit tests; PASS; one full suite on the branch before the PR.
-- [ ] **Step 4: Commit** `feat(#2166): turn-start feat trigger (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2166, stays open"); the ticket moves to `verification`.
+- [x] **Step 4: Commit** `feat(#2166): turn-start feat trigger (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2166, stays open"); the ticket moves to `verification`.
 
 ---
 

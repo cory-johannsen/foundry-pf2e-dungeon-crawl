@@ -141,6 +141,9 @@ export const REACTION_TRIGGERS = Object.freeze([
   "allyTargetedByAttack",
   // #2290: the reactor's own firearm attack misfired (Instant Backup); fired from applyMisfire once the jam is set.
   "misfired",
+  // #2166: the reactor's own turn begins (Imperious Aura, Effortless Impulse); fired once per turn start by
+  // emitTurnStart in turn-start-feat-trigger.mjs, before the AI plans the turn.
+  "turnStart",
 ]);
 
 const always = () => true;
@@ -620,6 +623,36 @@ export const REACTION_DEFS = Object.freeze([
     priority: 10,
     policy: always,
     free: true,
+    featItem: true,
+  }),
+  // #2166: Imperious Aura (kineticist feat 16, a free `feat` item, Trigger "Your turn begins"): use a stance impulse that
+  // affects the kinetic aura. A free decision with one option per qualifying stance, from the reviewed table entry
+  // (data/npc-trigger-abilities.json `stances`); `featItem` because it is a free feat, not an action item.
+  Object.freeze({
+    id: "imperious-aura",
+    label: "Imperious Aura",
+    match: /^Imperious Aura\b/i,
+    triggers: ["turnStart"],
+    kind: "turnStartStance",
+    priority: 5,
+    policy: always,
+    free: true,
+    decision: true,
+    featItem: true,
+  }),
+  // #2166: Effortless Impulse (kineticist feat 12, a free `feat` item, Trigger "Your turn begins"): immediately Sustain one of
+  // the creature's active sustainable impulses. A free decision with one option per Sustain candidate (#1102's records), run
+  // through executeSustain; reviewed table entry data/npc-trigger-abilities.json.
+  Object.freeze({
+    id: "effortless-impulse",
+    label: "Effortless Impulse",
+    match: /^Effortless Impulse\b/i,
+    triggers: ["turnStart"],
+    kind: "turnStartSustain",
+    priority: 5,
+    policy: always,
+    free: true,
+    decision: true,
     featItem: true,
   }),
   // #1701: Debilitating Strike and Precise Debilitations (a Trigger text: the Strike hit an Off-Guard creature and

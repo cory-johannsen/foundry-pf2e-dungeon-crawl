@@ -31,7 +31,7 @@
         "key": { "type": "string", "pattern": "^[a-z0-9-]+\\|[a-z0-9-]+$" },
         "name": { "type": "string", "minLength": 1 },
         "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
-        "trigger": { "enum": ["reducedToZero", "died", "ownStrikeHit", "ownSpellCast", "ownDamageDealt", "nearbyPersistentBleed"] },
+        "trigger": { "enum": ["reducedToZero", "died", "ownStrikeHit", "ownSpellCast", "ownDamageDealt", "nearbyPersistentBleed", "turnStart"] },
         "when": {
           "type": "object",
           "minProperties": 1,
@@ -81,6 +81,7 @@
         "frequencyKind": { "enum": ["flag-day", "item"] },
         "notes": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
         "notesOn": { "$ref": "#/definitions/degrees" },
+        "stances": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
         "reviewer": { "type": "string", "minLength": 1 },
         "fixture": {
           "type": "object",

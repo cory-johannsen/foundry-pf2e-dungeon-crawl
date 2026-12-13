@@ -210,6 +210,47 @@
         "cost": 0,
         "descriptionHash": "1bebdfad1f61f2"
       }
+    },
+    {
+      "key": "imperious-aura|kineticist",
+      "name": "Imperious Aura",
+      "descriptionHash": "1010913269a558",
+      "trigger": "turnStart",
+      "stances": [
+        "air-shroud",
+        "crowned-in-tempests-fury",
+        "desert-wind",
+        "drifting-pollen",
+        "geologic-attunement",
+        "ghosts-in-the-storm",
+        "kindle-inner-flames",
+        "magnetic-field",
+        "orchards-endurance",
+        "ravel-of-thorns",
+        "sea-glass-guardians",
+        "shattershields",
+        "steam-knight",
+        "thermal-nimbus",
+        "winter-sleet"
+      ],
+      "reviewer": "Checked against the pf2e 8.7.2 text (kineticist feat 16, feats/class/kineticist/level-16/imperious-aura.json; free action, traits impulse/kineticist/primal): trigger 'Your turn begins', effect 'Use a stance impulse that affects your kinetic aura'. The `stances` list is the kineticist stance-and-impulse feats whose own text names the kinetic aura and that carry a selfEffect (15 feats, pinned against the pack by tests/imperious-aura-stances.test.mjs); Drowning Mist (its text says 'your aura' and it has no selfEffect) and Assume Earth's Mantle (does not name the aura) are not listed. Offered only while the kinetic aura is up and the stance is not already the active one; the stance runs as a free action through the normal stance self-effect path and replaces the stance the creature was in. No frequency of its own.",
+      "fixture": {
+        "name": "Imperious Aura",
+        "cost": 0,
+        "descriptionHash": "1010913269a558"
+      }
+    },
+    {
+      "key": "effortless-impulse|kineticist",
+      "name": "Effortless Impulse",
+      "descriptionHash": "1ac4d41058d7cc",
+      "trigger": "turnStart",
+      "reviewer": "Checked against the pf2e 8.7.2 text (kineticist feat 12, feats/class/kineticist/level-12/effortless-impulse.json; free action, trait kineticist): trigger 'Your turn begins', effect 'You immediately Sustain one of your active impulses that can be sustained'. Offered once per Sustain candidate the module's own sustaining records give (#1102: buildSustainCandidates over the actor's `sustaining` flag, a record under its round cap with a living affected target) and run through the existing executeSustain, spending no action. Known gap: the module records no kineticist impulse use (sustained effects are excluded from module-run self effects), so a kineticist has no record and nothing is offered until impulse uses are recorded; no impulse-sustain model is invented here. No frequency of its own.",
+      "fixture": {
+        "name": "Effortless Impulse",
+        "cost": 0,
+        "descriptionHash": "1ac4d41058d7cc"
+      }
     }
   ]
 }

@@ -61,7 +61,7 @@ describe("generalized feat-population audit (#999)", () => {
     }
     expect(classifyEntry({ ...base, traits: ["kineticist"], description: STRIKE }, "kineticist").outcome).toBe("parses");
     // #1120: ... unless every bit of that state is one of the closed predicates (then parses-with-state).
-    expect(FIXTURES.kineticist.entries.filter((r) => hasImpulseState(r.description)).every((r) => ["impulse-state", "parses-with-state"].includes(r.outcome))).toBe(true);
+    expect(FIXTURES.kineticist.entries.filter((r) => hasImpulseState(r.description)).every((r) => ["impulse-state", "parses-with-state", "override"].includes(r.outcome))).toBe(true);
   });
 
   it("is real, honest data: no group has a row that parses today", () => {

@@ -23,7 +23,7 @@
 // docs/audits/<group>-feat-audit.md (#1229). Only `parses`
 // rows may go in scripts/feat-action-allowlist.mjs.
 //   PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-archetype-feats.mjs
-import { writeFileSync, mkdirSync, rmSync, mkdtempSync } from "node:fs";
+import { writeFileSync, mkdirSync, rmSync, mkdtempSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -32,11 +32,15 @@ import { readPackDocs } from "./lib/pf2e-pack-docs.mjs";
 import { explainTargetedFeat } from "../scripts/feat-action-shapes.mjs";
 import { parseMythicSpend, spendsMythicPoints } from "../scripts/feat-action-allowlist.mjs";
 import { classifyImpulseState } from "../scripts/kinetic-state.mjs";
+import { validateTriggerTable, matchTriggerEntry } from "../scripts/npc-trigger-abilities.mjs"; // #2166
 import { classifySpellshape } from "../scripts/spellshape-state.mjs";
 import { findMagusFeat } from "../scripts/spellstrike.mjs";
 import { findGunslingerFeat } from "../scripts/firearm-state.mjs";
 
 export { spendsMythicPoints };
+
+// #2166: the reviewed turn-start feats (data/npc-trigger-abilities.json, trigger `turnStart`: Imperious Aura, Effortless Impulse).
+const TURN_START_TABLE = validateTriggerTable(JSON.parse(readFileSync(new URL("../data/npc-trigger-abilities.json", import.meta.url), "utf8"))).entries.filter((e) => e.trigger === "turnStart");
 
 // #999: audit groups. Each is a population of action/free-action feats with no
 // selfEffect, partitioned by trait. "archetype-mythic" is #998's own group.
@@ -119,6 +123,11 @@ export function classifyEntry(entry, group = "archetype-mythic") {
   if (!legacy && (entry.traits ?? []).includes("spellshape")) {
     const r = classifySpellshape(entry);
     return r.outcome === "spellshape" ? { outcome: "spellshape", reason: "modifies a following spell; needs pending-spellshape state (#1120)" } : { outcome: r.outcome, reason: null, modification: r.modification };
+  }
+  // #2166: a kineticist feat pinned by a reviewed turn-start table entry (name + description hash) is answered by it, not by the impulse-state reasons.
+  if (group === "kineticist") {
+    const turnStart = matchTriggerEntry(TURN_START_TABLE, { name: entry.name, system: { description: { value: entry.description } } });
+    if (turnStart) return { outcome: "override", shape: `turnStart:${turnStart.key.split("|")[0]}`, reason: null };
   }
   if (group === "kineticist" && hasImpulseState(entry.description)) {
     const r = classifyImpulseState(entry);

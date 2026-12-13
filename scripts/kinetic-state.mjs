@@ -147,8 +147,6 @@ export async function markJunctionUsed(actor, round) {
  * its reason applies only if its text drifts from the reviewed wording.
  */
 export const IMPULSE_STATE_REASONS = Object.freeze({
-  "imperious-aura": "trigger is the start of your turn (use a stance impulse that affects your kinetic aura); scripts/ has no turn-start trigger shape for feats (#2166)",
-  "effortless-impulse": "trigger is the start of your turn (Sustain an active impulse); needs a turn-start trigger shape for feats (#2166) and sustained-impulse tracking, which does not exist",
   "clear-as-air": "an invisibility effect you Sustain, with a reuse penalty after it ends and a kinetic-aura condition; none of it modelled (#2167)",
   "walk-through-the-conflagration": "teleports between open flames in the aura; needs open-flame detection on the scene (#2168)",
   "two-element-infusion": "an infusion that splits the damage into two element types, with an odd-total choice; needs split damage types (#2169)",

@@ -162,6 +162,7 @@ const GROUPS = [
         "scripts/npc-event-history-apply.mjs",
         "scripts/npc-trigger-abilities.mjs",
         "scripts/npc-own-event.mjs",
+        "scripts/turn-start-feat-trigger.mjs",
         "scripts/npc-own-state.mjs",
         "scripts/npc-own-state-apply.mjs",
         "scripts/npc-heal-records.mjs",
