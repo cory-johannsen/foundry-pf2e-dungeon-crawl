@@ -8,7 +8,9 @@
 import { describe, it, expect } from "vitest";
 import { soundSlotForMessage } from "../scripts/human-combat-sounds.mjs";
 import { strikeSlotKey, spellAttackSlotKey, spellSaveSlotKey } from "../scripts/dungeon-sound.mjs";
-import { SLOT_DEFAULTS, BUNDLED_FALLBACK } from "../scripts/sound-slots.mjs";
+import { SLOT_DEFAULTS, BUNDLED_FALLBACK, spellDamageType, spellSlotKey } from "../scripts/sound-slots.mjs";
+import { readFileSync } from "node:fs";
+import { requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 
 const msg = ({ type, options = [], outcome, originType, kinds, total, actorType = "character", item = null, domains = [] }) => ({
   flags: { pf2e: { context: { type, options, outcome, domains }, ...(originType ? { origin: { type: originType, uuid: "Actor.x.Item.y", rollOptions: [] } } : {}) } },
@@ -174,5 +176,89 @@ describe("slot vocabulary (real tables)", () => {
     slots.delete(null);
     expect(slots.size).toBeGreaterThan(10);
     for (const s of slots) expect(s in SLOT_DEFAULTS || s in BUNDLED_FALLBACK, s).toBe(true);
+  });
+});
+
+// #2543 follow-up: a Heal-like spell (damage kinds hold "damage" AND "healing") picks its sound by the TARGET outcome:
+// vitality damages a creature whose derived hp.negativeHealing is true (undead / void healing) and heals the rest
+// (pf2e isAffectedBy: case vitality -> !!hp.negativeHealing). The sheet roll carries no target, so the hook passes
+// `targetActors`. Fixtures: the REAL Heal spell from the pf2e pack; target actors in the LIVE derived shape
+// (system.attributes.hp.negativeHealing a Boolean) and the compendium/source shape (hp.details "void healing", no
+// negativeHealing: unknown, so the sound stays off).
+describe("Heal-like spells by target outcome (#2543)", () => {
+  const { packsDir } = requirePf2eDataDir();
+  const heal = JSON.parse(readFileSync(`${packsDir}/spells/spells/rank-1/heal.json`, "utf8"));
+  const first = Object.values(heal.system.damage)[0];
+  const realKinds = first.kinds;
+  const realType = first.type;
+  const healMsg = (extra = {}) =>
+    msg({ type: "damage-roll", options: ["item:type:spell", "item:trait:healing", `item:damage:type:${realType}`, "self:mode:living"], originType: "spell", kinds: realKinds, total: 6, item: null, ...extra });
+  const living = { system: { attributes: { hp: { value: 10, negativeHealing: false } } } };
+  const undead = { system: { attributes: { hp: { value: 10, negativeHealing: true } } } };
+  const sourceUndead = { system: { attributes: { hp: { value: 10, details: "void healing" } } } };
+  const damageSlot = spellSlotKey("hit", "vitality");
+
+  it("the real Heal spell is a basic-save vitality spell with both kinds (the premise)", () => {
+    expect(realKinds).toEqual(["damage", "healing"]);
+    expect(realType).toBe("vitality");
+    expect(spellDamageType({ system: { damage: { 0: { damageType: realType } } } })).toBe("vitality");
+    expect(damageSlot).toBe("spellHitVitality");
+  });
+  it("a damaged undead plays the vitality spell-hit slot (not heal)", () => {
+    expect(soundSlotForMessage(healMsg(), { targetActors: [undead] })).toBe("spellHitVitality");
+  });
+  it("a healed living creature plays heal", () => {
+    expect(soundSlotForMessage(healMsg(), { targetActors: [living] })).toBe("heal");
+  });
+  it("mixed targets: damage wins when any target is damaged (one sound per message)", () => {
+    expect(soundSlotForMessage(healMsg(), { targetActors: [living, undead] })).toBe("spellHitVitality");
+    expect(soundSlotForMessage(healMsg(), { targetActors: [undead, living] })).toBe("spellHitVitality");
+  });
+  it("no targets, an empty list, or no targetActors option plays nothing (fail closed)", () => {
+    expect(soundSlotForMessage(healMsg(), { targetActors: [] })).toBeNull();
+    expect(soundSlotForMessage(healMsg(), { targetActors: null })).toBeNull();
+    expect(soundSlotForMessage(healMsg())).toBeNull();
+  });
+  it("an unreadable target actor (null, no hp, source shape without negativeHealing) is unknown and plays nothing", () => {
+    expect(soundSlotForMessage(healMsg(), { targetActors: [null] })).toBeNull();
+    expect(soundSlotForMessage(healMsg(), { targetActors: [{}] })).toBeNull();
+    expect(soundSlotForMessage(healMsg(), { targetActors: [sourceUndead] })).toBeNull();
+    expect(soundSlotForMessage(healMsg(), { targetActors: [living, sourceUndead] })).toBeNull();
+    expect(soundSlotForMessage(healMsg(), { targetActors: [{ system: { attributes: { hp: { negativeHealing: "true" } } } }] })).toBeNull();
+  });
+  it("one readable damaged target still damages when another target is unreadable", () => {
+    expect(soundSlotForMessage(healMsg(), { targetActors: [sourceUndead, undead] })).toBe("spellHitVitality");
+  });
+  it("plain shape: options only (no kinds Set, healing + damaging-effect) follows the same rule; a Set of options reads the same", () => {
+    const plain = (opts) => msg({ type: "damage-roll", options: opts, originType: "spell", total: 6 });
+    const opts = ["healing", "damaging-effect", "item:type:spell", "item:damage:type:vitality"];
+    expect(soundSlotForMessage(plain(opts), { targetActors: [undead] })).toBe("spellHitVitality");
+    expect(soundSlotForMessage(plain(new Set(opts)), { targetActors: [living] })).toBe("heal");
+    expect(soundSlotForMessage(plain(opts), { targetActors: [sourceUndead] })).toBeNull();
+    expect(soundSlotForMessage(plain(opts))).toBeNull();
+  });
+  it("kinds may be an Array of strings too", () => {
+    const m = healMsg();
+    m.rolls[0].kinds = ["damage", "healing"];
+    expect(soundSlotForMessage(m, { targetActors: [undead] })).toBe("spellHitVitality");
+  });
+  it("the damage type falls back to originSpellDamageType, then the item, then the generic spell-hit slot", () => {
+    const noOpt = healMsg({ options: ["item:type:spell"] });
+    expect(soundSlotForMessage(noOpt, { targetActors: [undead], originSpellDamageType: "vitality" })).toBe("spellHitVitality");
+    expect(soundSlotForMessage(healMsg({ options: ["item:type:spell"], item: { system: { damage: { 0: { type: "vitality" } } } } }), { targetActors: [undead] })).toBe("spellHitVitality");
+    expect(soundSlotForMessage(noOpt, { targetActors: [undead] })).toBe("spellHit");
+  });
+  it("the total > 0 guard still applies", () => {
+    expect(soundSlotForMessage(healMsg({ total: 0 }), { targetActors: [undead] })).toBeNull();
+    expect(soundSlotForMessage(healMsg({ total: 0 }), { targetActors: [living] })).toBeNull();
+  });
+  it("pins: heal-only ignores targets (heal even for an undead target); damage-only and non-spell stay off", () => {
+    const healOnly = msg({ type: "damage-roll", options: ["healing", "item:type:spell"], originType: "spell", kinds: ["healing"], total: 9 });
+    expect(soundSlotForMessage(healOnly)).toBe("heal");
+    expect(soundSlotForMessage(healOnly, { targetActors: [undead] })).toBe("heal");
+    const dmgOnly = msg({ type: "damage-roll", options: ["item:type:spell"], originType: "spell", kinds: ["damage"], total: 9 });
+    expect(soundSlotForMessage(dmgOnly, { targetActors: [undead] })).toBeNull();
+    const nonSpell = healMsg({ originType: undefined, options: ["healing", "damaging-effect"] });
+    expect(soundSlotForMessage(nonSpell, { targetActors: [undead] })).toBeNull();
   });
 });

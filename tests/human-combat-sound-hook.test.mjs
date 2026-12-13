@@ -10,6 +10,8 @@ const { createHumanCombatSoundHandler, registerHumanCombatSounds } = await impor
 const { markModuleRolledMessage, withModuleRoll } = await import("../scripts/module-roll-marker.mjs");
 const { setSoundTestHooks, strikeSlotKey, spellAttackSlotKey, spellSaveSlotKey } = await import("../scripts/dungeon-sound.mjs");
 const { SLOT_DEFAULTS } = await import("../scripts/sound-slots.mjs");
+const { readFileSync: readFile } = await import("node:fs");
+const { requirePf2eDataDir } = await import("../tools/lib/pf2e-data-dir.mjs");
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const OWN_DIR = `modules/${MODULE_ID}/assets/sounds`;
@@ -229,5 +231,122 @@ describe("module.mjs wiring (#2543)", () => {
     const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
     expect(src).toMatch(/safeRegister\("registerHumanCombatSounds", \(\) => registerHumanCombatSounds\(Hooks, \{ isModuleCombat \}\)\)/);
     expect(src).toMatch(/import \{ registerHumanCombatSounds \} from "\.\/human-combat-sound-hook\.mjs"/);
+  });
+});
+
+// #2543 follow-up: Heal-like spells by target outcome, through the real hook. The sheet-roll damage message has no
+// target (flags.pf2e.context.target null), so the hook reads the AUTHOR's user targets: game.users.get(id).targets is a
+// UserTargets Set of Token objects on every client (live-verified); each token has .actor. context.target ({actor,
+// token} uuids, set by pf2e for attack spells) is read first when present.
+describe("Heal-like spell sound by target outcome (#2543)", () => {
+  const { packsDir } = requirePf2eDataDir();
+  const heal = JSON.parse(readFile(`${packsDir}/spells/spells/rank-1/heal.json`, "utf8"));
+  const first = Object.values(heal.system.damage)[0];
+  const living = { system: { attributes: { hp: { negativeHealing: false } } } };
+  const undead = { system: { attributes: { hp: { negativeHealing: true } } } };
+  const sourceUndead = { system: { attributes: { hp: { details: "void healing" } } } };
+  const token = (actor) => ({ actor });
+  const healCast = (extra = {}) => ({
+    id: `h${++n}`,
+    author: { id: "player1" },
+    flags: { pf2e: { context: { type: "damage-roll", target: null, options: ["item:type:spell", `item:damage:type:${first.type}`, "self:mode:living"] }, target: null, origin: { type: "spell", uuid: "Actor.x.Item.heal" } } },
+    speaker: { scene: "scene1", token: "tok1" },
+    actor: { type: "character" },
+    rolls: [{ total: 7, kinds: new Set(first.kinds) }],
+    ...extra,
+  });
+  let userTargets;
+  beforeEach(() => {
+    userTargets = { player1: new Set() };
+    globalThis.game.users = {
+      get activeGM() { return { isSelf: activeGm }; },
+      get: (id) => (id in userTargets ? { id, targets: userTargets[id] } : undefined),
+    };
+  });
+
+  it("an undead in the author's targets plays the vitality spell-hit slot; the play seam gets the slot key", async () => {
+    userTargets.player1 = new Set([token(undead)]);
+    const play = vi.fn();
+    const h = createHumanCombatSoundHandler({ isModuleCombat: (c) => c.module === true, play });
+    await h(healCast());
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(play).toHaveBeenCalledWith("spellHitVitality");
+  });
+  it("a living ally in the author's targets plays heal", async () => {
+    userTargets.player1 = new Set([token(living)]);
+    const play = vi.fn();
+    await createHumanCombatSoundHandler({ isModuleCombat: (c) => c.module === true, play })(healCast());
+    expect(play).toHaveBeenCalledWith("heal");
+  });
+  it("mixed targets play the damage slot once", async () => {
+    userTargets.player1 = new Set([token(living), token(undead)]);
+    const play = vi.fn();
+    await createHumanCombatSoundHandler({ isModuleCombat: (c) => c.module === true, play })(healCast());
+    expect(play.mock.calls).toEqual([["spellHitVitality"]]);
+  });
+  it("no author targets, an unknown author, or a source-shaped actor plays nothing", async () => {
+    const play = vi.fn();
+    const h = createHumanCombatSoundHandler({ isModuleCombat: (c) => c.module === true, play });
+    await h(healCast());
+    await h(healCast({ author: { id: "ghost" } }));
+    await h(healCast({ author: undefined }));
+    userTargets.player1 = new Set([token(sourceUndead)]);
+    await h(healCast());
+    userTargets.player1 = new Set([{ actor: null }]);
+    await h(healCast());
+    expect(play).not.toHaveBeenCalled();
+  });
+  it("the author is read from message.author.id, message.user.id or a message.user id string; targets are the AUTHOR's, not the GM's", async () => {
+    userTargets.player1 = new Set([token(undead)]);
+    userTargets.gm = new Set([token(living)]);
+    const play = vi.fn();
+    const h = createHumanCombatSoundHandler({ isModuleCombat: (c) => c.module === true, play });
+    await h(healCast({ author: undefined, user: { id: "player1" } }));
+    await h(healCast({ author: undefined, user: "player1" }));
+    await h(healCast());
+    expect(play.mock.calls).toEqual([["spellHitVitality"], ["spellHitVitality"], ["spellHitVitality"]]);
+  });
+  it("context.target (token uuid, then actor uuid) wins over the author's targets when present", async () => {
+    userTargets.player1 = new Set([token(living)]);
+    globalThis.fromUuidSync = vi.fn((u) => (u === "Scene.s.Token.t" ? { actor: undead } : u === "Actor.u" ? undead : null));
+    const play = vi.fn();
+    const h = createHumanCombatSoundHandler({ isModuleCombat: (c) => c.module === true, play });
+    const viaToken = healCast();
+    viaToken.flags.pf2e.context.target = { actor: "Actor.u", token: "Scene.s.Token.t" };
+    await h(viaToken);
+    const viaActor = healCast();
+    viaActor.flags.pf2e.context.target = { actor: "Actor.u", token: "Scene.s.Token.gone" };
+    await h(viaActor);
+    expect(play.mock.calls).toEqual([["spellHitVitality"], ["spellHitVitality"]]);
+  });
+  it("a throwing targets read fails closed", async () => {
+    globalThis.game.users = { get activeGM() { return { isSelf: true }; }, get: () => { throw new Error("boom"); } };
+    const play = vi.fn();
+    await createHumanCombatSoundHandler({ isModuleCombat: (c) => c.module === true, play })(healCast());
+    expect(play).not.toHaveBeenCalled();
+  });
+  it("a heal-only roll plays heal with no targets read, and a damage-only roll stays silent (unchanged)", async () => {
+    const play = vi.fn();
+    const h = createHumanCombatSoundHandler({ isModuleCombat: (c) => c.module === true, play });
+    await h(healCast({ rolls: [{ total: 7, kinds: new Set(["healing"]) }] }));
+    await h(healCast({ rolls: [{ total: 7, kinds: new Set(["damage"]) }] }));
+    expect(play.mock.calls).toEqual([["heal"]]);
+  });
+  it("the real playSlotKey resolves a FAKE soundOverrides entry for both slots (override path unchanged)", async () => {
+    const A = `${OWN_DIR}/fake-heal-override.ogg`;
+    const B = `${OWN_DIR}/fake-vitality-override.ogg`;
+    overrides = { heal: [A], spellHitVitality: [B] };
+    const h = createHumanCombatSoundHandler({ isModuleCombat: (c) => c.module === true });
+    userTargets.player1 = new Set([token(living)]);
+    await h(healCast());
+    userTargets.player1 = new Set([token(undead)]);
+    await h(healCast());
+    expect(playSound.mock.calls.map((c) => c[0])).toEqual([A, B]);
+  });
+  it("without overrides the real default files of the two slots play", async () => {
+    const h = createHumanCombatSoundHandler({ isModuleCombat: (c) => c.module === true });
+    userTargets.player1 = new Set([token(undead)]);
+    await h(healCast());
+    expect(playSound.mock.calls[0][0]).toBe(defaultFile("spellHitVitality"));
   });
 });
