@@ -288,7 +288,7 @@ export const CANDIDATE_TYPE_CLASS = Object.freeze({
 
 /** #1554: a `feat` candidate's `kind`, classified the same way. */
 export const FEAT_KIND_CLASS = Object.freeze({
-  spellshape: "spell", spellstrike: "spell", spellstrikeRecharge: "spell", cascadingRay: "spell", magusAnalysis: "other",
+  spellshape: "spell", spellstrike: "spell", spellstrikeRecharge: "spell", cascadingRay: "spell", magusAnalysis: "other", maelstromFlow: "other",
   composite: "other", elementalTransformation: "other", gunslinger: "other", kineticAura: "other", move: "other", reload: "other",
   selfEffect: "other", targetedAction: "other", targetedSelfEffect: "other",
 });

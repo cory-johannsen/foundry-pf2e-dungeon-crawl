@@ -1215,6 +1215,7 @@ graph LR
     scripts_light_model_mjs["light-model.mjs"]
     scripts_liquid_items_mjs["liquid-items.mjs"]
     scripts_loot_to_stash_mjs["loot-to-stash.mjs"]
+    scripts_maelstrom_flow_mjs["maelstrom-flow.mjs"]
     scripts_magical_darkness_mjs["magical-darkness.mjs"]
     scripts_maneuver_feat_modifiers_mjs["maneuver-feat-modifiers.mjs"]
     scripts_marked_target_requirements_mjs["marked-target-requirements.mjs"]
@@ -1752,6 +1753,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_cover_fire_mjs
   scripts_dungeon_combat_mjs --> scripts_feint_off_guard_effect_mjs
   scripts_dungeon_combat_mjs --> scripts_sustaining_steel_mjs
+  scripts_dungeon_combat_mjs --> scripts_maelstrom_flow_mjs
   scripts_dungeon_combat_mjs --> scripts_spellstrike_mjs
   scripts_dungeon_combat_mjs --> scripts_leap_move_mjs
   scripts_dungeon_combat_mjs --> scripts_firearm_state_mjs
@@ -1996,8 +1998,10 @@ graph LR
   scripts_loot_to_stash_mjs --> scripts_corpses_mjs
   scripts_loot_to_stash_mjs --> scripts_corpse_cleanup_mjs
   scripts_loot_to_stash_mjs --> scripts_treasure_mjs
+  scripts_maelstrom_flow_mjs --> scripts_spellstrike_mjs
   scripts_magical_darkness_mjs --> scripts_light_adapter_mjs
   scripts_marked_target_requirements_mjs --> scripts_npc_self_parse_mjs
+  scripts_module_mjs --> scripts_maelstrom_flow_mjs
   scripts_module_mjs --> scripts_pc_corpses_mjs
   scripts_module_mjs --> scripts_unveil_secret_mjs
   scripts_module_mjs --> scripts_corpse_cleanup_mjs

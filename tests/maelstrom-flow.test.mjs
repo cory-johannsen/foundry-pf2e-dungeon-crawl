@@ -190,3 +190,11 @@ describe("handleMaelstromFlowEffectDeleted", () => {
     expect(maelstromStateOf({ flags: {} })).toBeNull();
   });
 });
+
+describe("module wiring", () => {
+  it("module.mjs registers the deleteItem handler", () => {
+    const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
+    expect(src).toContain('from "./maelstrom-flow.mjs"');
+    expect(src).toMatch(/Hooks\.on\("deleteItem",\s*\(item\)\s*=>\s*handleMaelstromFlowEffectDeleted\(item\)\)/);
+  });
+});
