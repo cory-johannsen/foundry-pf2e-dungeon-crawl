@@ -174,7 +174,8 @@ describe("bleedLockedRecovery (the module's own flat check, Wallow)", () => {
 // one-call wiring is pinned by source (a pin, not a behavior test: the behavior is bleedLockedRecovery above).
 import { readFileSync } from "node:fs";
 describe("recoverFromPersistent wiring (source pin)", () => {
-  const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+  // #2388: recoverFromPersistent moved to combat-leaves.mjs with the leaf layer.
+  const src = readFileSync(new URL("../scripts/combat-leaves.mjs", import.meta.url), "utf8");
   const body = src.slice(src.indexOf("async function recoverFromPersistent("), src.indexOf("async function rollPersistentRecovery("));
   it("asks bleedLockedRecovery after finding the condition and before rolling", () => {
     expect(src).toMatch(/import \{ bleedLockedRecovery \} from "\.\/bleed-lock\.mjs"/);
