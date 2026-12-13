@@ -36,6 +36,7 @@ const OFFERED = {
   "unbalancing-finisher": "strikePlus",
   "instant-opening": "targetEffect",
   "flurry-of-blows": "twoUnarmedStrikes", // #1718 (the action and the class feature)
+  "triangle-shot": "threeRangedStrikes", // #1754
 };
 const MIN_OFFERED = Object.keys(OFFERED).length;
 

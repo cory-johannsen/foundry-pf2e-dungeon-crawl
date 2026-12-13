@@ -4,6 +4,7 @@
 // rebuild with persisted picks (feat-execution fixture). Feat text and rule
 // elements are the real pf2e 8.5.0 compendium data.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import {
   applyAgentDecision,
   computeTargetedActionVocabularyEntries,
@@ -598,5 +599,129 @@ describe("Flurry of Blows + Stunning Blows (#1751)", () => {
     await applyAgentDecision(combat, "atk", "feat:fb1:opp", "r");
     expect(d.log.error).toHaveBeenCalledTimes(1);
     expect(turnState(combat)).toMatchObject({ actionsRemaining: 2, flourishUsed: true });
+  });
+});
+
+// #1754: Triangle Shot (threeRangedStrikes) -- AI offer and execution, the real pf2e 8.7.2 text.
+const TRIANGLE_SHOT_TEXT = JSON.parse(readFileSync(`${process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`}/feats/class/monk/level-18/triangle-shot.json`, "utf8")).system.description.value;
+const triangleShot = () =>
+  featItem({ id: "ts1", slug: "triangle-shot", name: "Triangle Shot", traits: ["concentrate", "fortune", "monk"], actions: 2, description: TRIANGLE_SHOT_TEXT });
+const STANCE = { id: "st1", slug: null, name: "Stance: Monastic Archer Stance", type: "effect", system: { rules: [] } };
+
+/** A ready bow Strike (live shape: item.isRanged a getter, system.group, range a number in feet). */
+function bow(outcomes = ["success", "success", "success"], { total = 6, group = "bow" } = {}) {
+  const s = strike("shortbow", { damageType: "piercing" });
+  s.item.system.group = group;
+  s.item.system.range = 60;
+  Object.defineProperty(s.item, "isRanged", { get: () => true });
+  let n = 0;
+  for (const variant of s.variants) {
+    variant.roll = vi.fn(async () => {
+      game.messages.contents.push({
+        flags: { pf2e: { context: { outcome: outcomes[Math.min(n++, outcomes.length - 1)] } } },
+        rolls: [{ total: 20, dice: [{ faces: 20, results: [{ result: 12, active: true }] }] }],
+      });
+    });
+  }
+  const roll = (t) => ({ total: t, instances: [{ type: "piercing", total: t, componentTotal: () => 0 }], options: {}, alter: async () => ({ total: t }) });
+  s.damage = vi.fn(async () => roll(total));
+  s.critical = vi.fn(async () => roll(total * 2));
+  return s;
+}
+
+describe("Triangle Shot (#1754)", () => {
+  const foeAt = (id, distanceSquares, extra = {}) => ({ id, name: id, hasLineOfSight: true, distanceSquares, distanceFeet: distanceSquares * 5, tokenUuid: `Scene.s.Token.${id}`, actor: { conditions: [] }, ...extra });
+  const mkActor = (strikes, effects = [STANCE]) => ({ type: "character", itemTypes: { feat: [triangleShot()], action: [], effect: effects }, system: { actions: strikes }, getActiveTokens: () => [{}] });
+  const state = (extra = {}) => ({ actionsRemaining: 3, mapIncrement: 0, flourishUsed: false, stanceUsed: false, finisherUsed: false, ...extra });
+  const withFeat = (attacker) => { attacker.actor.items = [{ slug: "stunning-blows", type: "feat" }]; };
+  const mkDeps = (outcome = "failure") => ({ rollSave: vi.fn(async () => outcome), applyCondition: vi.fn(async () => true), classDc: () => 22, localize: (k) => k, log: { error: vi.fn() } });
+
+  beforeEach(() => {
+    globalThis.CONFIG.Dice.rolls = [
+      class DamageRoll {
+        constructor(formula, data, options) { this.formula = formula; this.options = options; this.total = 0; }
+        async evaluate() { return this; }
+      },
+    ];
+    globalThis.game.userId = "u1";
+  });
+  afterEach(() => { stunDeps.current = undefined; });
+
+  it("is offered to a Monk in the stance with a bow in range, with a summary and as an attack", () => {
+    const entries = computeTargetedActionVocabularyEntries(mkActor([bow()]), [foeAt("near", 4), foeAt("far", 20)], state());
+    expect(entries).toEqual([
+      {
+        itemId: "ts1", slug: "triangle-shot", name: "Triangle Shot", cost: 2, targetId: "near", traits: [], attack: true, // featGatingTraits: only the traits that gate a turn (flourish, stance, ...)
+        effectSummary: "three ranged Strikes at near; damage combined; bleed if all hit",
+      },
+    ]);
+  });
+
+  it.each([
+    ["no stance", () => mkActor([bow()], [])],
+    ["another stance's effect only", () => mkActor([bow()], [{ id: "x", slug: "stance-arcane-cascade", name: "Stance: Arcane Cascade", type: "effect" }])],
+    ["no Strikes", () => mkActor([])],
+    ["a crossbow instead of a bow", () => mkActor([bow(undefined, { group: "crossbow" })])],
+    ["a melee Strike only", () => mkActor([strike("longsword")])],
+  ])("is not offered with %s", (_n, mk) => {
+    expect(computeTargetedActionVocabularyEntries(mk(), [foeAt("a", 2)], state())).toEqual([]);
+  });
+
+  it("is not offered without line of sight", () => {
+    expect(computeTargetedActionVocabularyEntries(mkActor([bow()]), [foeAt("a", 2, { hasLineOfSight: false })], state())).toEqual([]);
+  });
+
+  it("rolls three Strikes at one MAP step, applies ONE combined damage, then the bleed, and counts two attacks", async () => {
+    const b = bow(["success", "success", "success"]);
+    const { foe, combat, attacker } = setup({ item: triangleShot(), strikes: [b], effects: [STANCE], mapIncrement: 1 });
+    await applyAgentDecision(combat, "atk", "feat:ts1:opp", "r");
+    expect(b.variants[1].roll).toHaveBeenCalledTimes(3);
+    expect(b.variants[0].roll).not.toHaveBeenCalled();
+    for (const call of b.variants[1].roll.mock.calls) expect(call[0].options).toEqual(["triangle-shot"]);
+    expect(foe.actor.applyDamage).toHaveBeenCalledTimes(2);
+    const [damageCall, bleedCall] = foe.actor.applyDamage.mock.calls.map((c) => c[0]);
+    expect(damageCall.damage.formula).toBe("{18[piercing]}");
+    expect(bleedCall.damage.formula).toBe("(3d6)[persistent,bleed]");
+    expect(bleedCall.outcome).toBe("success");
+    expect(attacker.actor.itemTypes.feat[0].toMessage).toHaveBeenCalled();
+    expect(turnState(combat)).toMatchObject({ actionsRemaining: 1, mapIncrement: 3 });
+  });
+
+  it("two hits and a miss: no bleed", async () => {
+    const { foe, combat } = setup({ item: triangleShot(), strikes: [bow(["success", "failure", "success"])], effects: [STANCE] });
+    await applyAgentDecision(combat, "atk", "feat:ts1:opp", "r");
+    expect(foe.actor.applyDamage).toHaveBeenCalledTimes(1);
+    expect(foe.actor.applyDamage.mock.calls[0][0].damage.formula).toBe("{12[piercing]}");
+  });
+
+  it("stops after the Strike whose held damage would defeat the target", async () => {
+    const b = bow(["success", "success", "success"], { total: 9 });
+    const foe = opponent("opp", 1);
+    foe.actor.attributes = { immunities: [], resistances: [], hp: { value: 12, temp: 0 } };
+    const { combat } = setup({ item: triangleShot(), strikes: [b], effects: [STANCE], foe });
+    await applyAgentDecision(combat, "atk", "feat:ts1:opp", "r");
+    expect(b.variants[0].roll).toHaveBeenCalledTimes(2);
+    expect(foe.actor.applyDamage).toHaveBeenCalledTimes(1);
+  });
+
+  it("rolls the Stunning Blows save once and applies Stunned after a damaging Triangle Shot", async () => {
+    const d = mkDeps("criticalFailure");
+    stunDeps.current = d;
+    const { attacker, combat } = setup({ item: triangleShot(), strikes: [bow()], effects: [STANCE] });
+    withFeat(attacker);
+    await applyAgentDecision(combat, "atk", "feat:ts1:opp", "r");
+    expect(d.rollSave).toHaveBeenCalledTimes(1);
+    expect(d.applyCondition.mock.calls[0][2]).toEqual({ slug: "stunned", value: 3 });
+  });
+
+  it("spends nothing when the stance is gone at execution", async () => {
+    const item = triangleShot();
+    const b = bow();
+    const { attacker, combat } = setup({ item, strikes: [b], effects: [STANCE] });
+    afterCandidateRebuild(combat, () => { attacker.actor.itemTypes.effect = []; });
+    await applyAgentDecision(combat, "atk", "feat:ts1:opp", "r");
+    expect(b.variants[0].roll).not.toHaveBeenCalled();
+    expect(item.toMessage).not.toHaveBeenCalled();
+    expect(turnState(combat).actionsRemaining).toBe(3);
   });
 });

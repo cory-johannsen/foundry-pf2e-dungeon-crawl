@@ -92,3 +92,24 @@ export const BLEED_DAMAGE_FORMULA = "(3d6)[persistent,bleed]";
 export function stunTriggers(outcomes, appliedDamage) {
   return (outcomes ?? []).some((o) => HIT.has(o)) && Number(appliedDamage) > 0;
 }
+
+/** Whether the target can still take the bleed: not defeated and above 0 hit points (unreadable hit points do not block). */
+export function isStanding(target) {
+  if (!target || target.isDefeated) return false;
+  const hp = target.actor?.system?.attributes?.hp?.value;
+  return !(typeof hp === "number" && hp <= 0);
+}
+
+/**
+ * Rolls 3d6 persistent bleed (`DamageRoll` is the system's class, CONFIG.Dice.rolls)
+ * and applies it as a plain success: pf2e builds the persistent-damage condition from
+ * the roll's persistent instance, and `criticalHit` only for degree 3, so a critical
+ * never doubles it. Must run where the target can be updated (GM client). Resolves
+ * whether it was applied.
+ */
+export async function applyBleedWith(target, DamageRoll) {
+  if (!isStanding(target)) return false;
+  const roll = await new DamageRoll(BLEED_DAMAGE_FORMULA).evaluate();
+  await target.actor.applyDamage({ damage: roll, token: target.token, outcome: "success" });
+  return true;
+}

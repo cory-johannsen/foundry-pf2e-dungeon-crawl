@@ -30,7 +30,7 @@ import {
 import { totalHitPoints } from "./stunning-blows.mjs";
 import {
   isTriangleShotMessage, inMonasticArcherStance, pickBowStrike, triangleShotVariant, allThreeHit, hasTriangleShot,
-  wouldDefeatHeld, TRIANGLE_SHOT_OPTION, BLEED_DAMAGE_FORMULA,
+  wouldDefeatHeld, TRIANGLE_SHOT_OPTION, isStanding, applyBleedWith,
 } from "./triangle-shot-logic.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -41,25 +41,10 @@ const handledBleeds = new Set();
 
 const trackerLogOf = (combatant) => combatant?.flags?.[TRACKER_NAMESPACE]?.log;
 
-/** Whether the target can still take the bleed: not defeated and above 0 hit points. */
-function isStanding(target) {
-  if (!target || target.isDefeated) return false;
-  const hp = target.actor?.system?.attributes?.hp?.value;
-  return !(typeof hp === "number" && hp <= 0);
-}
-
-/**
- * Rolls 3d6 persistent bleed and applies it as a plain success (pf2e then
- * creates the persistent-damage condition; a critical never doubles it).
- * GM client only. Resolves whether it was applied.
- */
+/** Rolls and applies the bleed (GM client only); resolves whether it was applied. */
 export async function applyBleedNow(target) {
-  if (!isStanding(target)) return false;
-  const g = globalThis;
-  const DamageRoll = g.CONFIG.Dice.rolls.find((r) => r.name === "DamageRoll");
-  const roll = await new DamageRoll(BLEED_DAMAGE_FORMULA).evaluate();
-  await target.actor.applyDamage({ damage: roll, token: target.token, outcome: "success" });
-  return true;
+  const DamageRoll = globalThis.CONFIG.Dice.rolls.find((r) => r.name === "DamageRoll");
+  return applyBleedWith(target, DamageRoll);
 }
 
 /** After the combined damage landed: apply the bleed (GM client) or ask the GM client to (player client). Never throws. */

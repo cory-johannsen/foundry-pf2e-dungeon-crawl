@@ -19,6 +19,8 @@
  *   Evisceration, Resounding Blow, Unbalancing Finisher).
  * - `twoUnarmedStrikes` (#1718): "Make two unarmed Strikes." plus its three
  *   known companion sentences (Flurry of Blows).
+ * - `threeRangedStrikes` (#1754): Triangle Shot's "Make three ranged Strikes against a single
+ *   target ..." with its stance-and-bow Requirements and four exact companion sentences.
  * - `targetEffect`: "Choose a target within N feet. It's Off-Guard against
  *   your attacks <duration>." (Instant Opening), with its "auditory or
  *   visual trait" sentence.
@@ -214,6 +216,28 @@ function recognizeTwoUnarmedStrikes(lines) {
   return { descriptor: { shape: "twoUnarmedStrikes", params: { count: 2 } } };
 }
 
+/** #1754: Triangle Shot's closed grammar. The Requirements sentence and every effect sentence are matched
+ * exactly (the en dash of "-2" included), so a reworded or extended feat still rejects. */
+const STANCE_BOW_REQUIREMENT_RE = /^you are in monastic archer stance and wielding a bow usable with that stance\.?$/i;
+export const MONASTIC_ARCHER_STANCE = "monastic-archer-stance";
+const THREE_RANGED_START_RE = /^make \w+ ranged strikes\b/i;
+const THREE_RANGED_RE = /^make three ranged strikes against a single target with the required weapon, each using your current multiple attack penalty, and you take an additional [\u2013\u2212-]2 penalty\.$/i;
+const THREE_RANGED_KNOWN_RES = [
+  /^this counts as two attacks when calculating your multiple attack penalty, and you combine the attacks['\u2019] damage for the purpose of resistances and weaknesses\.$/i,
+  /^your stunning blows benefit applies to triangle shot, even though it isn['\u2019]t a flurry of blows\.$/i,
+  /^if all three strikes hit, the target takes @damage\[3d6\[persistent,bleed\]\] damage\.$/i,
+];
+
+function recognizeThreeRangedStrikes(lines) {
+  const index = lines.findIndex((s) => THREE_RANGED_RE.test(s));
+  if (index < 0) return { reason: "no 'Make three ranged Strikes' sentence" };
+  if (!lines.slice(0, index).every(isFlavorSentence)) return { reason: "mechanics before the Strikes" };
+  const rest = lines.slice(index + 1);
+  const closed = rest.every((s) => THREE_RANGED_KNOWN_RES.some((re) => re.test(s))) && THREE_RANGED_KNOWN_RES.every((re) => rest.some((s) => re.test(s)));
+  if (!closed) return { reason: "unmodeled rider text" };
+  return { descriptor: { shape: "threeRangedStrikes", params: { count: 3, penalty: -2, bleed: "3d6" } } };
+}
+
 const CHOOSE_TARGET_RE =/^choose a target within (\d+) feet\.$/i;
 const TARGET_EFFECT_RE = new RegExp(`^(?:it's|it is) (${COND_SRC}) against your attacks (${DURATION_SRC})\\.$`, "i");
 /** Instant Opening's own trait choice; the actor picks whichever sense the
@@ -348,6 +372,10 @@ export function explainTargetedFeat(item, opts = {}) {
       if (fromText) requirements = { weapon: null };
       stateRequires = stateMeta.requires;
     }
+    // #1754: Triangle Shot's closed stance-and-bow Requirements sentence (only the threeRangedStrikes shape may carry it).
+    if (!requirements && blocks.requirements != null && STANCE_BOW_REQUIREMENT_RE.test(renderPlain(blocks.requirements).trim())) {
+      requirements = { weapon: null, stance: MONASTIC_ARCHER_STANCE };
+    }
     if (!requirements) {
       const sheet = parseFeatRequirements(html);
       if (sheet?.length && sheet.every((p) => SHEET_REQUIREMENT_TYPES.has(p.type))) requirements = { weapon: null };
@@ -363,13 +391,18 @@ export function explainTargetedFeat(item, opts = {}) {
     const strike = recognizeStrikePlus(lines);
     // #1718: "Make two unarmed Strikes." (Flurry of Blows) is its own shape.
     const two = strike.descriptor || !lines.some((s) => TWO_UNARMED_RE.test(s)) ? null : recognizeTwoUnarmedStrikes(lines);
-    const target = strike.descriptor || two ? null : recognizeTargetEffect(lines);
-    const found = strike.descriptor ?? two?.descriptor ?? target?.descriptor ?? null;
+    // #1754: "Make three ranged Strikes ..." (Triangle Shot) is its own shape.
+    const three = strike.descriptor || two || !lines.some((s) => THREE_RANGED_START_RE.test(s)) ? null : recognizeThreeRangedStrikes(lines);
+    const target = strike.descriptor || two || three ? null : recognizeTargetEffect(lines);
+    const found = strike.descriptor ?? two?.descriptor ?? three?.descriptor ?? target?.descriptor ?? null;
     if (!found) {
       if (two) return { descriptor: null, reason: two.reason };
+      if (three) return { descriptor: null, reason: three.reason };
       const reason = lines.some((s) => STRIKE_SENTENCE_RE.test(s) || /\bstrike\b/i.test(s)) ? strike.reason : target.reason;
       return { descriptor: null, reason };
     }
+    // #1754: the stance requirement belongs to Triangle Shot's shape alone, and that shape needs it.
+    if ((found.shape === "threeRangedStrikes") !== !!requirements.stance) return { descriptor: null, reason: "requirement outside the closed set" };
     if (found.shape === "twoUnarmedStrikes" && requirements.weapon) return { descriptor: null, reason: "requirement outside the closed set" };
     if (found.shape === "targetEffect" && requirements.weapon) return { descriptor: null, reason: "requirement outside the closed set" };
     if (found.shape === "strikePlus" && requirements.weapon && !found.params.melee) {
@@ -438,6 +471,9 @@ export function summarizeTargetedFeat(descriptor, targetName) {
   }
   if (descriptor?.shape === "twoUnarmedStrikes") {
     return `two unarmed Strikes at ${targetName}; damage combined for resistances and weaknesses`;
+  }
+  if (descriptor?.shape === "threeRangedStrikes") {
+    return `three ranged Strikes at ${targetName}; damage combined; bleed if all hit`;
   }
   if (descriptor?.shape === "targetEffect") {
     const d = durationLabel(descriptor.params.durationSeconds);

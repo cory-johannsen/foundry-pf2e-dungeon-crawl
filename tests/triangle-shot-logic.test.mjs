@@ -1,7 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   TRIANGLE_SHOT_SLUG, TRIANGLE_SHOT_OPTION, STANCE_SLUG, isTriangleShotMessage, inMonasticArcherStance, pickBowStrike,
-  triangleShotVariant, allThreeHit, hasTriangleShot, bleedCondition, stunTriggers, wouldDefeatHeld,
+  triangleShotVariant, allThreeHit, hasTriangleShot, isStanding, applyBleedWith, BLEED_DAMAGE_FORMULA, bleedCondition, stunTriggers, wouldDefeatHeld,
 } from "../scripts/triangle-shot-logic.mjs";
 import { wouldDefeatHeld as wouldDefeatHeldFlurry, wouldDefeatTarget } from "../scripts/flurry-of-blows-logic.mjs";
 
@@ -156,5 +156,30 @@ describe("hasTriangleShot (#1754)", () => {
     expect(hasTriangleShot({ items: [{ slug: "triangle-shot", type: "effect" }] })).toBe(false);
     expect(hasTriangleShot({})).toBe(false);
     expect(hasTriangleShot(null)).toBe(false);
+  });
+});
+
+describe("isStanding / applyBleedWith (#1754)", () => {
+  const t = (over = {}, hp = 10) => ({ isDefeated: false, token: { id: "t" }, actor: { system: { attributes: { hp: { value: hp } } }, applyDamage: vi.fn(async () => {}) }, ...over });
+  class DamageRoll { constructor(f) { this.formula = f; } async evaluate() { return this; } }
+  it("isStanding: alive with hit points, false defeated / at 0 / missing", () => {
+    expect(isStanding(t())).toBe(true);
+    expect(isStanding(t({ isDefeated: true }))).toBe(false);
+    expect(isStanding(t({}, 0))).toBe(false);
+    expect(isStanding(null)).toBe(false);
+    expect(isStanding({ actor: {} })).toBe(true); // unreadable hit points do not block (the system decides)
+  });
+  it("applyBleedWith rolls the persistent bleed and applies it as a plain success", async () => {
+    const target = t();
+    expect(await applyBleedWith(target, DamageRoll)).toBe(true);
+    const arg = target.actor.applyDamage.mock.calls[0][0];
+    expect(arg.damage.formula).toBe(BLEED_DAMAGE_FORMULA);
+    expect(arg.outcome).toBe("success");
+    expect(arg.token).toBe(target.token);
+  });
+  it("applyBleedWith does nothing for a defeated target", async () => {
+    const target = t({ isDefeated: true });
+    expect(await applyBleedWith(target, DamageRoll)).toBe(false);
+    expect(target.actor.applyDamage).not.toHaveBeenCalled();
   });
 });
