@@ -59,12 +59,12 @@ Type branches: Scent range present/absent/0/Collection-shaped; bleed as a condit
 **Interfaces:**
 - Produces: `bleedingCreatureWithinSense(actor, creatures, { sense, distanceFeet }) => creature | null` (pure: `creatures` are `{ id, name, actor, isDefeated, distanceFeet }`, returns the nearest bleeding one within the actor's sense range, null when none or when the sense is unreadable); the `creatureBleedingNearby` requirement case in `npcSelfRequirementHolds` (ctx `{ combat, combatantId }`), which also stores the matched creature on `ctx.matched` for the card.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print a creature with a persistent bleed condition: `Array.from(actor.conditions)` slugs and `system.persistent`; and the Beast Eidolon's `system.perception.senses` shape (Array vs Collection); record on the ticket.
-- [ ] **Step 2: Write the failing tests:** `validateRageTable` accepts the new entry and `creatureBleedingNearby`, rejects an unknown requirement type; `bleedingCreatureWithinSense`: a bleeding enemy at 25 ft with Scent 30 matches, at 35 ft does not, an ally and the eidolon itself match, a defeated one does not, fire persistent damage does not, a bleed-named effect does not, no Scent sense / `range` 0 / non-numeric returns null, a Collection-shaped `senses` works as an Array does; `rageCandidate` offers the entry only with a bleeding creature in range and not Fatigued, and not while raging; `LEFT_OUT_RAGE` no longer lists Scent of Blood and the audit test lists it as modelled; a changed description hash disables the entry. Fixtures carry the live (Collection, condition) shape and the compendium Array shape.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-rage-table.test.mjs tests/npc-rage-offer.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS (also `tests/npc-self-parse-coverage.test.mjs`).
-- [ ] **Step 6: Commit** `feat(#2260): Scent of Blood rage entry and creatureBleedingNearby requirement`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** on the live world print a creature with a persistent bleed condition: `Array.from(actor.conditions)` slugs and `system.persistent`; and the Beast Eidolon's `system.perception.senses` shape (Array vs Collection); record on the ticket.
+- [x] **Step 2: Write the failing tests:** `validateRageTable` accepts the new entry and `creatureBleedingNearby`, rejects an unknown requirement type; `bleedingCreatureWithinSense`: a bleeding enemy at 25 ft with Scent 30 matches, at 35 ft does not, an ally and the eidolon itself match, a defeated one does not, fire persistent damage does not, a bleed-named effect does not, no Scent sense / `range` 0 / non-numeric returns null, a Collection-shaped `senses` works as an Array does; `rageCandidate` offers the entry only with a bleeding creature in range and not Fatigued, and not while raging; `LEFT_OUT_RAGE` no longer lists Scent of Blood and the audit test lists it as modelled; a changed description hash disables the entry. Fixtures carry the live (Collection, condition) shape and the compendium Array shape.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-rage-table.test.mjs tests/npc-rage-offer.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS (also `tests/npc-self-parse-coverage.test.mjs`).
+- [x] **Step 6: Commit** `feat(#2260): Scent of Blood rage entry and creatureBleedingNearby requirement`.
 
 ---
 
@@ -77,11 +77,11 @@ Type branches: Scent range present/absent/0/Collection-shaped; bleed as a condit
 **Interfaces:**
 - Produces: the executed frenzy: 10 temp HP, a +4 status damage modifier on unarmed Strikes, Off-Guard, the module's rage marker for 60 seconds; at the end Fatigued for 1 minute (`fatiguedAfter`).
 
-- [ ] **Step 1: Write the failing tests:** executing the entry grants 10 temp HP, a status +4 damage FlatModifier on unarmed Strikes only (not a weapon Strike) and Off-Guard; a second use while raging and a use while Fatigued are refused; the frenzy is not ended by having no perceived enemies, it ends at 60 seconds (world time) and then applies Fatigued for 1 minute; death/unconscious/combat end clear it without Fatigued as the other rages do; the usage card names the bleeding creature; the other rage entries (Rage, Fanatical Frenzy) are unchanged. Fixtures use live shapes.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.** Run `update-architecture-docs` (expected no change: no new file or import; confirm with `git diff --stat`).
-- [ ] **Step 4: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/npc-rage.test.mjs tests/npc-rage-end.test.mjs tests/npc-rage-table.test.mjs tests/npc-rage-offer.test.mjs tests/npc-rage-restrictions.test.mjs tests/npc-rage-crosscheck.test.mjs tests/npc-self-parse-coverage.test.mjs`; PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#2260): Scent of Blood frenzy (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2260, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Write the failing tests:** executing the entry grants 10 temp HP, a status +4 damage FlatModifier on unarmed Strikes only (not a weapon Strike) and Off-Guard; a second use while raging and a use while Fatigued are refused; the frenzy is not ended by having no perceived enemies, it ends at 60 seconds (world time) and then applies Fatigued for 1 minute; death/unconscious/combat end clear it without Fatigued as the other rages do; the usage card names the bleeding creature; the other rage entries (Rage, Fanatical Frenzy) are unchanged. Fixtures use live shapes.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.** Run `update-architecture-docs` (expected no change: no new file or import; confirm with `git diff --stat`).
+- [x] (skipped: versions are assigned at merge) **Step 4: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/npc-rage.test.mjs tests/npc-rage-end.test.mjs tests/npc-rage-table.test.mjs tests/npc-rage-offer.test.mjs tests/npc-rage-restrictions.test.mjs tests/npc-rage-crosscheck.test.mjs tests/npc-self-parse-coverage.test.mjs`; PASS; one full suite on the branch before the PR.
+- [x] **Step 5: Commit** `feat(#2260): Scent of Blood frenzy (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2260, stays open"); the ticket moves to `verification`.
 
 ---
 

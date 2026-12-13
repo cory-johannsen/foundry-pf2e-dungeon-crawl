@@ -12,6 +12,7 @@ import { oncePerTurnGuard, roundGuard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
 import { inMarkerHolds } from "./scene-marker.mjs";
 import { wieldingTwoMelee, oneHandedWeaponHandFree, onlyWielding, hpBelow } from "./npc-own-state.mjs";
+import { bleedingNearbyInCombat } from "./npc-rage.mjs"; // #2260
 import { loadNearbyTable, matchNearbyEntry, nearbyCreaturesFor, pickNearest } from "./npc-nearby-creature.mjs";
 import { getRiderTable, divineWeaponEntryFor } from "./npc-spell-weapon-riders.mjs";
 import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs";
@@ -1068,6 +1069,12 @@ export function npcSelfRequirementHolds(predicate, actor, opponents, ctx = {}) {
       return actorHasCondition(actor, predicate.slug);
     case "notHasCondition":
       return !actorHasCondition(actor, predicate.slug);
+    case "creatureBleedingNearby": {
+      // #2260: Scent of Blood: a creature taking bleed damage within the actor's own scent range (npc-rage.mjs); the match goes on ctx for the card.
+      const found = bleedingNearbyInCombat(ctx.combat, ctx.combatantId, actor, predicate.sense, pf2eDistanceFeet);
+      ctx.bleeding = found;
+      return found !== null;
+    }
     case "enemyWithin":
       return opponents.some(
         (o) =>

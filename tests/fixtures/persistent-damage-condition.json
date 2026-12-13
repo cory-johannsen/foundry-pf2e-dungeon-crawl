@@ -1,0 +1,40 @@
+{
+ "source": "pf2e 8.7.2 conditions pack (persistent-damage), description dropped; the system adds system.persistent {formula, damageType, dc} when a persistent-damage editor creates it",
+ "condition": {
+  "_id": "lDVqvLKA6eF3Df60",
+  "name": "Persistent Damage",
+  "system": {
+   "active": false,
+   "duration": {
+    "expiry": null,
+    "perpetual": false,
+    "text": "",
+    "unit": "unlimited",
+    "value": -1
+   },
+   "group": null,
+   "overrides": [],
+   "publication": {
+    "license": "ORC",
+    "remaster": true,
+    "title": "Pathfinder Player Core"
+   },
+   "references": {
+    "children": [],
+    "immunityFrom": [],
+    "overriddenBy": [],
+    "overrides": []
+   },
+   "removable": false,
+   "rules": [],
+   "traits": {
+    "value": []
+   },
+   "value": {
+    "isValued": false,
+    "value": null
+   }
+  },
+  "type": "condition"
+ }
+}

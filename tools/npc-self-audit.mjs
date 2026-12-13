@@ -149,11 +149,10 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
 export const SCREEN_ABILITY_TICKETS = Object.freeze({
   // #1668 modeled the rage and frenzy family (Rage, Tainted/Celestial/Armag's/Badger/Ruinous/Tempest Rage, Divine
   // Frenzy, Renewed Vigor, the Drunken Brawler's Drunken Rage). What is left needs a requirement no predicate
-  // reads: Fanatical Frenzy ("has taken damage"), the Drunkard's Drunken Rage ("is drunk") and Scent of Blood (a
-  // bleeding creature in scent range); see LEFT_OUT_RAGE in scripts/npc-rage.mjs for each reason.
+  // reads: Fanatical Frenzy ("has taken damage") and the Drunkard's Drunken Rage ("is drunk"); see LEFT_OUT_RAGE in
+  // scripts/npc-rage.mjs for each reason. #2260 modeled Scent of Blood (a bleeding creature in scent range).
   "Drunken Rage": 1586,
   "Fanatical Frenzy": 1586,
-  "Scent of Blood": 1586,
   "Stoke the Fervent": 1758,
   "Bully's Rage": 1586,
   // #1585: the statefulResource screen (spec

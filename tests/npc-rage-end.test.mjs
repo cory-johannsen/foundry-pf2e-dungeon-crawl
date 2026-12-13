@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   executeNpcSelfCandidate, checkRageEnds, handleRageEffectDeleted, endRagesAtCombatEnd, endRageOnDefeat, runSaveOutcomeTurnStart,
 } from '../scripts/dungeon-combat.mjs';
-import { realRage, rageScene, installRage, cleanupRage, rechargeAt, MODULE } from './helpers/rage-harness.mjs';
+import { realRage, rageScene, installRage, cleanupRage, rechargeAt, MODULE, eidolonScene, persistentCondition } from './helpers/rage-harness.mjs';
 
 // #1668: every way a rage ends goes through one funnel: marker, the rage's own temp HP, Fatigued, cooldown, one line.
 let state;
@@ -162,5 +162,53 @@ describe('the deleteItem hook', () => {
     actor._deleting = true;
     await handleRageEffectDeleted(marker);
     expect(flags[MODULE].rage).toBeDefined();
+  });
+});
+
+// #2260: Scent of Blood ends only by its minute (not by having no enemy to perceive), then Fatigued; the other exits as every rage.
+describe('Scent of Blood: how the frenzy ends (#2260)', () => {
+  const begin = async () => {
+    const item = realRage('Beast Eidolon', 'Scent of Blood');
+    const s = eidolonScene({ foeFeet: 25, foeConditions: [persistentCondition('bleed')] });
+    expect(await executeNpcSelfCandidate(s.combat, s.combatant, cand(s.item))).toMatchObject({ performed: true });
+    state.chat.length = 0;
+    return { ...s, item };
+  };
+  it('is not ended by having no perceived enemies', async () => {
+    const s = await begin();
+    s.foe.isDefeated = true;
+    expect(await checkRageEnds(s.combat, s.combatant)).toBeNull();
+    expect(s.actor.effects).toHaveLength(1);
+    expect(s.actor.system.attributes.hp.temp).toBe(10);
+  });
+  it('ends at 60 seconds of world time (not at 59): marker and temp HP gone, then Fatigued, no cooldown', async () => {
+    const { combat, combatant, actor, flags } = await begin();
+    state.worldTime += 59;
+    expect(await checkRageEnds(combat, combatant)).toBeNull();
+    expect(actor.increaseCondition).not.toHaveBeenCalled();
+    state.worldTime += 1;
+    expect(await checkRageEnds(combat, combatant)).toMatchObject({ entryKey: 'scent-of-blood|beast-eidolon' });
+    expect(actor.effects).toHaveLength(0);
+    expect(actor.system.attributes.hp.temp).toBe(0);
+    expect(flags[MODULE].rage).toBeUndefined();
+    expect(actor.increaseCondition).toHaveBeenCalledWith('fatigued');
+    expect(rechargeAt(combat, combatant, 'scent-of-blood')).toBeNull();
+    expect(lines()).toEqual([expect.stringMatching(/stops raging/)]);
+  });
+  it('unconscious and death clear it as the shared exit does (Fatigued, as every fatiguedAfter rage); the end of combat clears it with no Fatigued', async () => {
+    const a = await begin();
+    a.actor.conditions.push({ slug: 'unconscious' });
+    await checkRageEnds(a.combat, a.combatant);
+    expect(a.actor.effects).toHaveLength(0);
+    expect(a.actor.system.attributes.hp.temp).toBe(0);
+    expect(a.actor.increaseCondition).toHaveBeenCalledWith('fatigued');
+    const b = await begin();
+    await endRageOnDefeat(b.actor);
+    expect(b.actor.effects).toHaveLength(0);
+    const c = await begin();
+    await endRagesAtCombatEnd(c.combat);
+    expect(c.actor.effects).toHaveLength(0);
+    expect(c.actor.system.attributes.hp.temp).toBe(0);
+    expect(c.actor.increaseCondition).not.toHaveBeenCalled();
   });
 });
