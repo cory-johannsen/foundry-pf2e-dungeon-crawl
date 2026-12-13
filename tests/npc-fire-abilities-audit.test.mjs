@@ -89,5 +89,16 @@ describe("fire abilities audit", () => {
       expect(v(withEntry((es) => { delete tide(es).requiresRollOption; }))).toBe(false);
       expect(v(withEntry((es) => { tide(es).extra = 1; }))).toBe(false);
     });
+    it("an afterStrikeUse entry needs its gate, a hit by a named limb and the grapple use, with no extra field", () => {
+      const v = validator();
+      const entomb = (es) => es.find((e) => e.family === "afterStrikeUse");
+      expect(v(shipped), JSON.stringify(v.errors)).toBe(true);
+      expect(v(withEntry((es) => { delete entomb(es).afterStrike; }))).toBe(false);
+      expect(v(withEntry((es) => { entomb(es).afterStrike.outcome = "miss"; }))).toBe(false);
+      expect(v(withEntry((es) => { delete entomb(es).afterStrike.limb; }))).toBe(false);
+      expect(v(withEntry((es) => { entomb(es).use = "trip"; }))).toBe(false);
+      expect(v(withEntry((es) => { delete entomb(es).requiresRollOption; }))).toBe(false);
+      expect(v(withEntry((es) => { entomb(es).extra = 1; }))).toBe(false);
+    });
   });
 });

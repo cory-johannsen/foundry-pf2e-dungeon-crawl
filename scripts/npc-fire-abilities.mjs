@@ -12,7 +12,7 @@ import { actorHasPersistentDamage } from "./npc-ability-parse.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-const FAMILIES = Object.freeze(["foeAreaDamage", "moveThenUse", "reactionGate", "moveThenStrike", "multiStrike", "eruptionPush"]);
+const FAMILIES = Object.freeze(["foeAreaDamage", "moveThenUse", "reactionGate", "moveThenStrike", "multiStrike", "eruptionPush", "afterStrikeUse"]);
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const nonEmpty = (v) => typeof v === "string" && v.length > 0;
 const nonEmptyList = (v) => Array.isArray(v) && v.length > 0 && v.every(nonEmpty);
@@ -48,6 +48,10 @@ function entryProblems(e) {
     if (!validGate(e.requiresRollOption)) p.push("requiresRollOption must be a non-empty string or a non-empty list of non-empty strings");
     if (!(isObj(e.then) && nonEmpty(e.then.itemSlug))) p.push("then must be { itemSlug }");
     if (!(isObj(e.push) && Number.isInteger(e.push.feet) && e.push.feet > 0 && Number.isInteger(e.push.successFeet) && e.push.successFeet > 0 && e.push.successFeet <= e.push.feet)) p.push("push must be { feet, successFeet }: positive integers, successFeet at most feet");
+  } else if (e.family === "afterStrikeUse") {
+    if (!validGate(e.requiresRollOption)) p.push("requiresRollOption must be a non-empty string or a non-empty list of non-empty strings");
+    if (!(isObj(e.afterStrike) && nonEmpty(e.afterStrike.limb) && e.afterStrike.outcome === "hit")) p.push("afterStrike must be { limb, outcome: \"hit\" }");
+    if (e.use !== "grapple") p.push("use must be \"grapple\"");
   } else if (e.family === "reactionGate") {
     if (!nonEmptyList(e.requiresAnyRollOption)) p.push("requiresAnyRollOption must be a non-empty list of non-empty strings");
   }

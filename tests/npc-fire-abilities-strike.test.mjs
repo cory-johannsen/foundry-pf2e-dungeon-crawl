@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { vi } from "vitest";
-import { applyAgentDecision, computeNpcMoveEntries, computeNpcStrikeEntries, getPendingAgentTurn } from "../scripts/dungeon-combat.mjs";
+import { applyAgentDecision, computeNpcMoveEntries, computeNpcStrikeEntries, computeNpcSelfEntries, executeNpcSelfCandidate, getPendingAgentTurn } from "../scripts/dungeon-combat.mjs";
+import { grabEntriesOf } from "../scripts/dungeon-strike-riders.mjs";
 import { validateFireTable, setFireTable, fireEntryFor, damageTypeOverride } from "../scripts/npc-fire-abilities.mjs";
 import { strike, opponent, setup, installStrikeGlobals } from "./helpers/npc-strike-fixture.mjs";
 import { G, installGlobals, turnState } from "./helpers/feat-execution-fixture.mjs";
-import { TABLE, SLICE, dataOf, fontItem, tendril, setupFont, foeOf, setStrikeLog } from "./helpers/totum-font-fixture.mjs";
+import { TABLE, SLICE, dataOf, fontItem, tendril, setupFont, foeOf, setStrikeLog, selfWorld, saveFoe, setLastAction, tendrilHit } from "./helpers/totum-font-fixture.mjs";
 
 // #1980: Tempest Charge (the real item): "The font Flies 60 feet and makes a tendril Strike against a creature it
 // hasn't attacked this turn", gated by the font's own air attunement.
@@ -265,6 +266,109 @@ describe("the multiStrike table entry (#1980)", () => {
     mutate(r.entries.find((e) => e.name === "Serrated Flurry"));
     const out = validateFireTable(r);
     expect(out.entries.some((e) => e.name === "Serrated Flurry")).toBe(false);
+    expect(out.problems.join("\n")).toMatch(message);
+  });
+});
+
+// --- Entomb ----------------------------------------------------------------------------------------------------
+// "Requirements: The font is attuned to earth, and its last action was a successful tendril Strike. Effect: The
+// font attempts an Athletics check to Grapple the target of the Strike." A free action.
+describe("Entomb (#1980)", () => {
+  const EARTH = ["elemental-attunement:earth"];
+  const world = ({ foes = [saveFoe("f1", 1, 1)], options = EARTH, last = tendrilHit("f1"), items = [fontItem("Entomb", "en1")] } = {}) => {
+    const w = selfWorld({ items, foes, options });
+    if (last !== undefined) setLastAction(w.combat, last);
+    return w;
+  };
+  const offered = async (w) => (await computeNpcSelfEntries(w.combat, w.mover, 3)).filter((e) => e.family === "afterStrikeUse");
+  const candidateOf = (entry) => ({ type: "npcSelf", family: "afterStrikeUse", itemId: "en1", targetId: entry.targetId, affectedIds: entry.affectedIds });
+
+  it("is a free action offered straight after a successful tendril Strike, for that Strike's target only", async () => {
+    const w = world({ foes: [saveFoe("f1", 1, 1), saveFoe("f2", 1, 2)] });
+    expect(await offered(w)).toEqual([expect.objectContaining({ family: "afterStrikeUse", name: "Entomb", cost: 0, targetId: "f1", affectedIds: ["f1"] })]);
+  });
+  it("is offered after a critical hit too, and with the live lastAction a combat flag stores (plain object, Array of damage types)", async () => {
+    const w = world({ last: { type: "npcStrike", index: 1, strike: { limb: "tendril", targetId: "f1", hit: true, degree: "criticalSuccess", dealtDamage: true, damageTypes: ["bludgeoning"], anyHit: true, allHit: true } } });
+    expect(await offered(w)).toHaveLength(1);
+  });
+  it("is not offered after a miss, a Strike with another limb, another kind of action, or no last action", async () => {
+    expect(await offered(world({ last: tendrilHit("f1", { hit: false, degree: "failure" }) }))).toEqual([]);
+    expect(await offered(world({ last: tendrilHit("f1", { limb: "claw" }) }))).toEqual([]);
+    expect(await offered(world({ last: { type: "stride", index: 1, strike: null } }))).toEqual([]);
+    expect(await offered(world({ last: { type: "other", index: 1, strike: null } }))).toEqual([]);
+    expect(await offered(world({ last: null }))).toEqual([]);
+  });
+  it("is not offered under another element, with unreadable options, for a changed text, or when the target is gone or already grabbed", async () => {
+    expect(await offered(world({ options: ["elemental-attunement:metal"] }))).toEqual([]);
+    expect(await offered(world({ options: [] }))).toEqual([]);
+    expect(await offered(world({ options: null }))).toEqual([]);
+    const changed = [fontItem("Entomb", "en1")];
+    changed[0].system.description = { value: changed[0].system.description.value.replace("successful", "any") };
+    expect(await offered(world({ items: changed }))).toEqual([]);
+    const gone = world({ foes: [saveFoe("f2", 1, 2)] });
+    expect(await offered(gone)).toEqual([]);
+    const defeated = saveFoe("f1", 1, 1);
+    defeated.isDefeated = true;
+    expect(await offered(world({ foes: [defeated] }))).toEqual([]);
+    const held = world();
+    await held.combat.setFlag(MODULE, "grabs", { npc: { targets: [{ targetId: "f1", limb: "tendril" }] } });
+    expect(grabEntriesOf(held.combat, "npc").map((e) => e.targetId)).toEqual(["f1"]);
+    expect(await offered(held)).toEqual([]);
+  });
+
+  it("executing attempts an Athletics Grapple on the Strike's target at the turn's MAP and counts as an attack", async () => {
+    installStrikeGlobals();
+    const grapple = vi.fn(({ callback }) => callback({ outcome: "success" }));
+    globalThis.game.pf2e = { actions: { grapple }, Modifier: class { constructor(d) { Object.assign(this, d); } } };
+    const w = world();
+    w.mover.actor.skills = { athletics: {} };
+    w.mover.actor.items = Object.assign([fontItem("Entomb", "en1")], { get: () => null });
+    w.mover.actor.itemTypes.action = w.mover.actor.items;
+    w.mover.actor.items[0].id = "en1";
+    await w.combat.getFlag(MODULE, "agentTurnState");
+    w.combat.getFlag(MODULE, "agentTurnState").mapIncrement = 1;
+    const [entry] = await offered(w);
+    const result = await executeNpcSelfCandidate(w.combat, w.mover, candidateOf(entry));
+    expect(result).toMatchObject({ performed: true, attacks: 1 });
+    expect(grapple).toHaveBeenCalledTimes(1);
+    expect(grapple.mock.calls[0][0].target().actor).toBe(w.combat.combatants[1].actor);
+    expect(grapple.mock.calls[0][0].modifiers?.[0]).toMatchObject({ modifier: -5 });
+    expect(grapple.mock.calls[0][0].skill ?? "athletics").toBe("athletics");
+    expect(grabEntriesOf(w.combat, "npc").map((e) => e.targetId)).toEqual(["f1"]);
+  });
+  it("a stale offer (the last action changed) spends nothing and rolls no check", async () => {
+    installStrikeGlobals();
+    const grapple = vi.fn(({ callback }) => callback({ outcome: "success" }));
+    globalThis.game.pf2e = { actions: { grapple } };
+    const w = world();
+    w.mover.actor.items = Object.assign([fontItem("Entomb", "en1")], { get: () => null });
+    w.mover.actor.itemTypes.action = w.mover.actor.items;
+    const [entry] = await offered(w);
+    setLastAction(w.combat, { type: "stride", index: 2, strike: null });
+    expect(await executeNpcSelfCandidate(w.combat, w.mover, candidateOf(entry))).toMatchObject({ performed: false });
+    expect(grapple).not.toHaveBeenCalled();
+  });
+});
+
+describe("the afterStrikeUse table entry (#1980)", () => {
+  const raw = () => JSON.parse(readFileSync(new URL("../data/npc-fire-abilities.json", import.meta.url), "utf8"));
+  it("is the reviewed entry for the real item", () => {
+    expect(TABLE.find((e) => e.name === "Entomb")).toEqual({
+      family: "afterStrikeUse", name: "Entomb", descriptionHash: "14c93b0d179551", requiresRollOption: "elemental-attunement:earth",
+      afterStrike: { limb: "tendril", outcome: "hit" }, use: "grapple",
+    });
+    expect(fireEntryFor(dataOf("Entomb"), TABLE)).toBe(TABLE.find((e) => e.name === "Entomb"));
+  });
+  it.each([
+    ["no gate", (e) => { delete e.requiresRollOption; }, /requiresRollOption/],
+    ["no strike limb", (e) => { e.afterStrike = { outcome: "hit" }; }, /afterStrike/],
+    ["another outcome", (e) => { e.afterStrike.outcome = "miss"; }, /afterStrike/],
+    ["an unknown use", (e) => { e.use = "trip"; }, /use/],
+  ])("rejects %s", (_n, mutate, message) => {
+    const r = raw();
+    mutate(r.entries.find((e) => e.name === "Entomb"));
+    const out = validateFireTable(r);
+    expect(out.entries.some((e) => e.name === "Entomb")).toBe(false);
     expect(out.problems.join("\n")).toMatch(message);
   });
 });

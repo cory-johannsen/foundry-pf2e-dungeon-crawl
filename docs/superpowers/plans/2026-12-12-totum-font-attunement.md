@@ -135,11 +135,11 @@ Type branches: gates as a string or as a list (any-of); a roll option list prese
 **Interfaces:**
 - Produces: entry `{ family: "afterStrikeUse", name: "Entomb", descriptionHash: "14c93b0d179551", requiresRollOption: "elemental-attunement:earth", afterStrike: { limb: "tendril", outcome: "hit" }, use: "grapple" }`; the candidate (cost 0, free action) is offered only when `turnState.lastAction.strike` is a tendril Strike that hit, for that Strike's target, and executes through the existing Grapple executor (Athletics); a creature already grabbed by the font is not offered it again.
 
-- [ ] **Step 1: Write the failing tests.** Offered right after a tendril hit (target = the struck creature); not offered after a miss, after another action, or when a different action was taken since; not offered under another element; executing calls the Grapple executor with that target; a missed Strike then Entomb is refused.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1980): Entomb`.
+- [x] **Step 1: Write the failing tests.** Offered right after a tendril hit (target = the struck creature); not offered after a miss, after another action, or when a different action was taken since; not offered under another element; executing calls the Grapple executor with that target; a missed Strike then Entomb is refused.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1980): Entomb`.
 
 ---
 

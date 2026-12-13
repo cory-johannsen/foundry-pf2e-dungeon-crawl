@@ -93,3 +93,15 @@ export function selfWorld({ items, foes, options, gx = 0, flySpeed = 60, remaini
   w.mover.actor.createEmbeddedDocuments = vi.fn(async () => []);
   return w;
 }
+
+/** Writes the turn state's `lastAction` (the plain object the combat flag stores). */
+export function setLastAction(combat, lastAction) {
+  combat.getFlag("pf2e-dungeon-crawl", "agentTurnState").lastAction = lastAction;
+}
+
+/** A `lastAction` for a tendril Strike at `targetId`, as recordLastAction builds it. */
+export const tendrilHit = (targetId, { hit = true, degree = "success", limb = "tendril" } = {}) => ({
+  type: "npcStrike",
+  index: 0,
+  strike: { limb, targetId, hit, degree, dealtDamage: hit, damageTypes: ["bludgeoning"], anyHit: hit, allHit: hit },
+});

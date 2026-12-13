@@ -46,6 +46,14 @@
       "push": { "feet": 20, "successFeet": 10 }
     },
     {
+      "family": "afterStrikeUse",
+      "name": "Entomb",
+      "descriptionHash": "14c93b0d179551",
+      "requiresRollOption": "elemental-attunement:earth",
+      "afterStrike": { "limb": "tendril", "outcome": "hit" },
+      "use": "grapple"
+    },
+    {
       "family": "reactionGate",
       "name": "Reactive Strike",
       "descriptionHash": "1f0dd3e0002df4",

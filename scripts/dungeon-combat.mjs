@@ -17059,7 +17059,7 @@ async function fireAreaCandidate(combat, combatant, item) {
 }
 
 /** #1980: the fire-table families that are Totum Font self abilities (offered through computeNpcSelfEntries). */
-const FIRE_SELF_FAMILIES = new Set(["eruptionPush"]);
+const FIRE_SELF_FAMILIES = new Set(["eruptionPush", "afterStrikeUse"]);
 
 /** The names of `combatants` for a summary line. */
 const namesOf = (combatants) => combatants.map((c) => c.name ?? c.actor?.name ?? c.id);
@@ -17074,9 +17074,12 @@ const namesOf = (combatants) => combatants.map((c) => c.name ?? c.actor?.name ??
 async function fireSelfCandidate(combat, combatant, item) {
   const entry = fireEntryFor(item, await loadFireTable());
   if (!entry || !FIRE_SELF_FAMILIES.has(entry.family)) return null;
-  if (item.system?.actionType?.value !== "action") return null;
-  const cost = Number(item.system?.actions?.value);
-  if (!(cost >= 1 && cost <= 3)) return null;
+  // Entomb is a free action (cost 0); every other family is a 1..3-action item.
+  const free = entry.family === "afterStrikeUse";
+  const type = item.system?.actionType?.value;
+  if (type !== (free ? "free" : "action")) return null;
+  const cost = free ? 0 : Number(item.system?.actions?.value);
+  if (!free && !(cost >= 1 && cost <= 3)) return null;
   let options = null;
   try {
     options = combatant.actor?.getRollOptions?.() ?? null;
@@ -17084,6 +17087,16 @@ async function fireSelfCandidate(combat, combatant, item) {
     options = null;
   }
   if (!attunementMet(options, entry.requiresRollOption)) return null;
+  if (entry.family === "afterStrikeUse") {
+    // "its last action was a successful tendril Strike": the turn's lastAction record (a Strike that hit, by that
+    // limb); the Grapple is on that Strike's target, who must still be a detectable opponent and not already held.
+    const last = getAgentTurnState(combat, combatant.id).lastAction;
+    if (!lastActionSatisfies(last, [{ type: "lastStrikeHit" }, { type: "lastStrikeLimb", value: entry.afterStrike.limb }])) return null;
+    const target = detectableOpponents(combat, combatant).find((c) => c.id === last.strike.targetId && !c.isDefeated);
+    if (!target) return null;
+    if (grabEntriesOf(combat, combatant.id).some((g) => g.targetId === target.id)) return null;
+    return { entry, cost, targets: [target], targetId: target.id, summary: `${item.name}: attempt an Athletics check to Grapple ${namesOf([target])[0]}, the target of the last Strike (free action)` };
+  }
   if (entry.family === "eruptionPush") {
     const eruption = actorActionItems(combatant.actor).find((i) => actionItemSlug(i) === entry.then.itemSlug);
     const read = eruption ? readEruption(eruption) : null;
@@ -17098,6 +17111,18 @@ async function fireSelfCandidate(combat, combatant, item) {
     };
   }
   return null;
+}
+
+/**
+ * #1980: Entomb: the Athletics Grapple (the module's own maneuver check at the turn's multiple attack penalty, and the
+ * RAW Grapple outcome) on the target of the last Strike. The free action makes an attack-trait check, so it counts
+ * toward the turn's MAP (`attacks: 1`). A target that is gone refuses before any check.
+ */
+async function applyNpcAfterStrikeUse(combat, combatant, item, live) {
+  const result = await executeManeuverCandidate(combat, combatant, { slug: "grapple", targetId: live.targetId, skill: "athletics" });
+  if (!result) return { performed: false };
+  await postNpcSelfUsage(item);
+  return { performed: true, attacks: 1, text: `Grapple: ${result.outcome ?? "no check result"}${result.text ? ` (${result.text})` : ""}`, gmNote: result.gmNote ?? null };
 }
 
 /**
@@ -26358,9 +26383,10 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   if (FIRE_SELF_FAMILIES.has(candidate.family)) {
     const live = await fireSelfCandidate(combat, combatant, item);
     if (!live || live.entry.family !== candidate.family) return { performed: false };
-    const result = live.entry.family === "eruptionPush" ? await applyNpcEruptionPush(combat, combatant, item, live) : { performed: false };
+    if (live.entry.family === "afterStrikeUse" && live.targetId !== candidate.targetId) return { performed: false };
+    const result = live.entry.family === "eruptionPush" ? await applyNpcEruptionPush(combat, combatant, item, live) : await applyNpcAfterStrikeUse(combat, combatant, item, live);
     if (!result.performed) return result;
-    return { ...result, attacks: 0 };
+    return { attacks: 0, ...result };
   }
   // #1688: a reviewed event-history ability (the history and its target are re-resolved live).
   if (candidate.family === "eventHistory") {
