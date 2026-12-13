@@ -21,16 +21,22 @@
  * player's sheet roll has no hook. Instant Return answers an enemy's module-rolled ranged Strike. The enemy ammunition's special
  * effects cannot be read from its attack, so the Instant Return card says to apply them by hand.
  */
-import { reactionGmNoteHtml, reactionItemsFor } from "./npc-reactions.mjs";
-import { ammoLoaded, findReloadAmmo, maxRangeFeet, wieldedWeapons, isRangedFirearm, firearmFunctional } from "./firearm-state.mjs";
+import { degreeOfSuccess, reactionGmNoteHtml, reactionItemsFor } from "./npc-reactions.mjs";
+import { ammoLoaded, deflectingShotWeapon, findReloadAmmo, maxRangeFeet, wieldedWeapons, isRangedFirearm, firearmFunctional } from "./firearm-state.mjs";
+import { naturalD20 } from "./dungeon-critical-deck.mjs";
 import { canTargetState, stateFor } from "./stealth-detection.mjs";
-import { isDownedCharacter, reactionDecisionNote, reloadsWithOneInteract, strikeUsable } from "./combat-primitives.mjs";
+import { combatantAllies, isDownedCharacter, reactionDecisionNote, reloadsWithOneInteract, strikeUsable } from "./combat-primitives.mjs";
 import { getReactionUsed, markReactionUsed, isAiSource, pf2eDistanceFeet, hasLineOfSight, combatantOpponents, reloadOneInteract, attackReactionContext } from "./combat-leaves.mjs";
 import { isReactionActor } from "./combat-leaves-2.mjs";
 import { resolveReactions } from "./combat-leaves-3.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const INSTANT_RETURN_ID = "instant-return";
+export const FAKE_OUT_ID = "fake-out";
+/** Aid's typical DC (pack actions/basic/aid.json: "The typical DC is 15"); the spec fixes Fake Out's attack roll against it. */
+export const FAKE_OUT_DC = 15;
+/** The actor flag holding the damage memory (an array, which setFlag replaces whole). */
+export const FAKE_OUT_MEMORY_FLAG = "fakeOutDamage";
 
 let core = null;
 
@@ -163,8 +169,175 @@ export async function executeInstantReturn(combat, option, attacker, decision = 
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Fake Out
+// ---------------------------------------------------------------------------------------------------------------------
+
+/**
+ * Aid's result table as the circumstance modifier on the ally's roll (pack actions/basic/aid.json): critical success +2 (+3 if the
+ * Gunslinger is a master with the check, +4 if legendary: `rank` is the Strike's proficiency rank, 3 and 4), success +1, failure
+ * nothing, critical failure -1.
+ */
+export function fakeOutBonusFor(degree, rank = 1) {
+  if (degree === "criticalSuccess") return Number(rank) >= 4 ? 4 : Number(rank) === 3 ? 3 : 2;
+  if (degree === "success") return 1;
+  if (degree === "criticalFailure") return -1;
+  return 0;
+}
+
+/** `{ round, turn }`: the start of `combatantId`'s most recent turn (the one under way counts); null before its first turn. */
+export function lastOwnTurnStart(combat, combatantId) {
+  const turns = Array.from(combat?.turns ?? combat?.combatants ?? []);
+  const index = turns.findIndex((c) => c?.id === combatantId);
+  if (index < 0) return null;
+  const round = Number(combat.round) || 0;
+  const turn = Number(combat.turn) || 0;
+  const start = turn >= index ? { round, turn: index } : { round: round - 1, turn: index };
+  return start.round >= 1 ? start : null;
+}
+
+/** Whether the memory (`[{ targetId, weaponKey, round, turn }]`) holds damage to `targetId` with `weaponKey` at or after `lastTurnStart`. Pure. */
+export function fakeOutDamageSince(memory, { targetId, weaponKey, lastTurnStart } = {}) {
+  if (!Array.isArray(memory) || !lastTurnStart || !targetId || !weaponKey) return false;
+  return memory.some((e) => e?.targetId === targetId && e?.weaponKey === weaponKey && (e.round > lastTurnStart.round || (e.round === lastTurnStart.round && e.turn >= lastTurnStart.turn)));
+}
+
+const hasFakeOutFeat = (actor) => Array.from(actor?.items ?? []).some((i) => i?.type === "feat" && /^Fake Out\b/i.test(i.name ?? ""));
+
+/**
+ * Records a damaging Strike for Fake Out's "+1 if you dealt damage to that enemy with the same weapon since the start of your last
+ * turn": called from finishDamageBy with the tracked damage (every module Strike's damage passes there). Stamps the combat's
+ * `(round, turn)` on the attacker's actor for that target and weapon (the Strike's slug), dropping entries more than two rounds old.
+ * Only a Gunslinger with Fake Out records anything. Never throws.
+ */
+export async function recordFakeOutDamage(combat, tracked) {
+  try {
+    const attacker = tracked?.attacker;
+    const actor = attacker?.actor;
+    if (!combat || tracked?.kind !== "strike" || !(tracked.damaged > 0) || !tracked.limb || !tracked.target?.id) return;
+    if (!hasFakeOutFeat(actor) || typeof actor.setFlag !== "function") return;
+    const round = Number(combat.round) || 0;
+    const stored = actor.getFlag?.(MODULE_ID, FAKE_OUT_MEMORY_FLAG);
+    const kept = (Array.isArray(stored) ? stored : []).filter((e) => e && typeof e.round === "number" && e.round >= round - 2 && !(e.targetId === tracked.target.id && e.weaponKey === tracked.limb));
+    kept.push({ targetId: tracked.target.id, weaponKey: tracked.limb, round, turn: Number(combat.turn) || 0 });
+    await actor.setFlag(MODULE_ID, FAKE_OUT_MEMORY_FLAG, kept.slice(-30));
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #2288: recording the Fake Out damage memory failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * Fake Out options before `attacker`'s attack roll on `target`: each ally of the attacker (a character with the feat and the
+ * reaction free, on an AI-origin trigger) that sees the target and wields a loaded, working firearm or crossbow whose first range
+ * increment reaches it. `[{ reactor, def, ctx }]`.
+ */
+export function collectFakeOutOptions(combat, attacker, target) {
+  const options = [];
+  try {
+    if (!combat || !attacker?.token || !target?.token) return options;
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    for (const reactor of combatantAllies(combat, attacker)) {
+      if (reactor.id === attacker.id || reactor.id === target.id || !reactorReady(combat, reactor, attacker)) continue;
+      const rows = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes("allyAttackIncoming"));
+      if (!rows.length || !seesCombatant(combat, reactor, target)) continue;
+      const weapon = deflectingShotWeapon(reactor.actor, pf2eDistanceFeet(reactor.token, target.token, gridSize, gridDistanceFt));
+      const strike = weapon ? strikeForWeapon(reactor.actor, weapon) : null;
+      if (!strike) continue;
+      for (const { def, item } of rows) {
+        options.push({
+          reactor,
+          def,
+          ctx: { item, weaponId: weapon.id, weaponName: weapon.name, weaponKey: strike.slug ?? weapon.slug, allyId: attacker.id, allyName: attacker.name, summary: `${reactor.name}: Fake Out, Aid ${attacker.name}'s attack on ${target.name} with a roll of the ${weapon.name}` },
+        });
+      }
+    }
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #2288: collecting Fake Out failed:`, err?.message ?? err);
+  }
+  return options;
+}
+
+/** The roll options of the newest chat message: the Aid roll's own `item:proficiency:rank:N`. */
+function proficiencyRankOf(message) {
+  for (const option of message?.flags?.pf2e?.context?.options ?? []) {
+    const m = /^item:proficiency:rank:(\d)$/.exec(String(option));
+    if (m) return Number(m[1]);
+  }
+  return 1;
+}
+
+/**
+ * Executes a chosen Fake Out: the Gunslinger's Strike (first variant, untargeted, no round spent) is rolled against DC 15 with
+ * +1 circumstance when it dealt damage to that enemy with the same weapon since its last turn start. Returns
+ * `{ performed, modifier }` where `modifier` is the circumstance Modifier for the ally's roll (null on a failure). The reaction is
+ * spent once the roll was made. Never throws.
+ */
+export async function executeFakeOut(combat, option, attacker, target, decision = null) {
+  const noop = { performed: false, modifier: null };
+  try {
+    const { reactor, ctx } = option;
+    const actor = reactor.actor;
+    if (getReactionUsed(combat, reactor.id, combat.round) || reactor.isDefeated) return noop;
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    const weapon = deflectingShotWeapon(actor, pf2eDistanceFeet(reactor.token, target.token, gridSize, gridDistanceFt));
+    const strike = weapon?.id === ctx.weaponId ? strikeForWeapon(actor, weapon) : null;
+    if (!strike) return noop;
+    const Modifier = globalThis.game?.pf2e?.Modifier;
+    const damaged = fakeOutDamageSince(actor.getFlag?.(MODULE_ID, FAKE_OUT_MEMORY_FLAG), { targetId: target.id, weaponKey: strike.slug ?? weapon.slug, lastTurnStart: lastOwnTurnStart(combat, reactor.id) });
+    const plusModifier = damaged && typeof Modifier === "function" ? [new Modifier({ slug: "fake-out-damaged", label: "Fake Out: damaged the enemy since your last turn", modifier: 1, type: "circumstance" })] : [];
+    const rolled = await strike.variants[0].roll({ createMessage: true, consumeAmmo: false, ...(plusModifier.length ? { modifiers: plusModifier } : {}) });
+    const total = Number(rolled?.total);
+    if (!Number.isFinite(total)) return noop;
+    const message = globalThis.game?.messages?.contents?.at(-1);
+    const natural = naturalD20(rolled);
+    const checkTotal = total + (damaged && !plusModifier.length ? 1 : 0);
+    const degree = degreeOfSuccess(checkTotal, FAKE_OUT_DC, natural);
+    const bonus = fakeOutBonusFor(degree, proficiencyRankOf(message));
+    await markReactionUsed(combat, reactor.id, combat.round);
+    let modifier = null;
+    if (bonus !== 0) {
+      if (typeof Modifier === "function") modifier = new Modifier({ slug: "fake-out", label: "Fake Out", modifier: bonus, type: "circumstance" });
+      else console.warn(`${MODULE_ID} | #2288: game.pf2e.Modifier is unavailable: Fake Out's modifier could not be applied`);
+    }
+    const change = bonus > 0 ? `+${bonus} circumstance bonus` : bonus < 0 ? `${bonus} circumstance penalty` : "no modifier";
+    const numbers = `Roll ${checkTotal} vs DC ${FAKE_OUT_DC} (${degree})${damaged ? ", including +1 circumstance for damaging that enemy since the last turn" : ""}.`;
+    await ChatMessage.create({
+      content: `<p><strong>Fake Out:</strong> ${esc(reactor.name)} rolls to Aid ${esc(attacker.name)}'s attack on ${esc(target.name)}: ${checkTotal} against DC ${FAKE_OUT_DC} (${esc(degree)}). ${esc(attacker.name)} gets ${change} on the attack roll.</p>${reactionGmNoteHtml(reactionDecisionNote(decision, numbers))}`,
+    });
+    return { performed: true, modifier, degree, bonus };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2288: Fake Out failed:`, err?.message ?? err);
+    return noop;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // The two seams the module's Strike functions call
 // ---------------------------------------------------------------------------------------------------------------------
+
+/**
+ * Called just before the attack roll of a Strike the module rolls: offers Fake Out and returns the roll arguments to spread into
+ * `variant.roll(...)`, `{ modifiers: [...] }` (the caller's own `extras.modifiers` first, then each Fake Out modifier) or `{}`.
+ * Never throws.
+ */
+export async function preAttackAssist(combat, attacker, target, extras = null) {
+  const modifiers = extras?.modifiers?.length ? [...extras.modifiers] : [];
+  try {
+    const options = collectFakeOutOptions(combat, attacker, target);
+    if (options.length) {
+      const ran = await resolveReactions(
+        combat,
+        { trigger: "allyAttackIncoming", mover: attacker, options },
+        (chosen, decision) => executeFakeOut(combat, chosen, attacker, target, decision),
+      );
+      for (const r of ran) if (r.result?.modifier) modifiers.push(r.result.modifier);
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2288: the pre-attack assist check failed:`, err?.message ?? err);
+  }
+  return modifiers.length ? { modifiers } : {};
+}
 
 /**
  * Called right after the attack roll and the other triggered reactions, with the outcome they left. Offers the after-the-roll

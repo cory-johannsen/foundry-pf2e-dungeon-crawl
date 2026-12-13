@@ -88,12 +88,12 @@ Type branches: a Strike vs a spell attack; an AI vs player reactor; each degree 
 - Consumes: Task 1's row and the Aid table.
 - Produces: `fakeOutBonusFor(degree, rank?) => number` (pure: 2 critical success (3 master, 4 legendary), 1 success, 0 failure, -1 critical failure); `preAttackAssist(...) => Promise<Modifier[]>` (empty on no reaction; never throws); `fakeOutDamageSince(memory, target, weapon, lastTurnStart) => boolean` (pure).
 
-- [ ] **Step 1 (live gate, worker, read-only):** read `actions/aid.json`'s degrees in the system and the Strike's `modifiers` for proficiency rank on a live Gunslinger; find the turn-start hook that clears the per-turn state (name it on the ticket); record.
-- [ ] **Step 2: Write the failing tests:** `fakeOutBonusFor` for every degree and rank; the collector offers Fake Out before an AI ally's Strike against a target within the first range increment with a loaded weapon and none for a target beyond it, an unloaded weapon, a player-rolled ally attack (no hook), a spell attack on a non-attack-roll action, a used reaction, the reactor being the attacker; the roll is the Gunslinger's Strike versus DC 15 with +1 when `fakeOutDamageSince` holds; the resulting modifier lands in the ally's `variant.roll({ modifiers })` as a circumstance modifier (assert the call arguments); a critical failure gives -1; the reaction is spent once; `recordFakeOutDamage` stamps `(round, turn)` on a damaging hit. Fixtures use live shapes.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/dungeon-combat-fake-out.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass, then the neighbours** (the Strike and Headshot tests). PASS.
-- [ ] **Step 6: Commit** `feat(#2288): Fake Out`.
+- [x] (skipped: live gate, left to the ops-verifier; Aid read offline from the pack, the rank option and the damage memory designed from pf2e 8.7.2 source) **Step 1 (live gate, worker, read-only):** read `actions/aid.json`'s degrees in the system and the Strike's `modifiers` for proficiency rank on a live Gunslinger; find the turn-start hook that clears the per-turn state (name it on the ticket); record.
+- [x] **Step 2: Write the failing tests:** `fakeOutBonusFor` for every degree and rank; the collector offers Fake Out before an AI ally's Strike against a target within the first range increment with a loaded weapon and none for a target beyond it, an unloaded weapon, a player-rolled ally attack (no hook), a spell attack on a non-attack-roll action, a used reaction, the reactor being the attacker; the roll is the Gunslinger's Strike versus DC 15 with +1 when `fakeOutDamageSince` holds; the resulting modifier lands in the ally's `variant.roll({ modifiers })` as a circumstance modifier (assert the call arguments); a critical failure gives -1; the reaction is spent once; `recordFakeOutDamage` stamps `(round, turn)` on a damaging hit. Fixtures use live shapes.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/dungeon-combat-fake-out.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass, then the neighbours** (the Strike and Headshot tests). PASS.
+- [x] **Step 6: Commit** `feat(#2288): Fake Out`.
 
 ---
 

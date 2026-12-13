@@ -531,7 +531,7 @@ import { executeCalledShot } from "./called-shot.mjs"; // #2281
 import { executeOstentatiousReload } from "./ostentatious-reload.mjs"; // #2277
 import { executePickUpDroppedWeapon, pickUpEntries } from "./dropped-weapon.mjs"; // #2277
 import { installInstantBackup } from "./instant-backup.mjs"; // #2290
-import { applyAllyAssistReactions, installAllyReactions } from "./gunslinger-ally-reactions.mjs"; // #2288
+import { applyAllyAssistReactions, installAllyReactions, preAttackAssist, recordFakeOutDamage } from "./gunslinger-ally-reactions.mjs"; // #2288
 import { loadGlideTable, glideEntryFor, getGlideTable } from "./npc-glide.mjs"; // #2316
 import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
@@ -6025,7 +6025,7 @@ async function castSpellEntry(combatant, entry, spell, opts) {
   return cast;
 }
 
-const finishDamageBy = (combat, tracked, outcome) => finishOwnDamage(combat ?? tracked?.attacker?.combat, tracked, outcome, ownEventDeps());
+const finishDamageBy = async (combat, tracked, outcome) => { await recordFakeOutDamage(combat ?? tracked?.attacker?.combat, tracked); return finishOwnDamage(combat ?? tracked?.attacker?.combat, tracked, outcome, ownEventDeps()); }; // #2288: Fake Out's damage memory
 
 // --- #960: save- and condition-triggered reactions -------------------------
 
@@ -6750,7 +6750,7 @@ async function rollAndApplyStrikeMarked(combat, combatant, target) {
     return await withZoneTargetToggle(combat, combatant, target, () => withCoverBonus(combat, combatant, target, async () => {
       const targetRef = { document: target.token };
       const offGuardBefore = hasOffGuard(target.actor); // #1699: read before the roll and its riders
-      await strike.variants[0].roll({ target: targetRef, createMessage: true });
+      await strike.variants[0].roll({ target: targetRef, createMessage: true, ...(await preAttackAssist(combat, combatant, target)) }); // #2288
       // #976: capture the attack message itself right here -- the rider
       // resolution below can post further chat messages before the card
       // draw, so a later `.at(-1)` would no longer be the attack roll.
@@ -10246,7 +10246,7 @@ async function rollAndApplyStrikeAtVariantMarked(
         target: targetRef,
         createMessage: true,
         ...(extras?.rollOptions?.length ? { options: [...extras.rollOptions] } : {}),
-        ...(extras?.modifiers?.length ? { modifiers: [...extras.modifiers] } : {}),
+        ...(await preAttackAssist(combat, combatant, target, extras)), // #2288: extras.modifiers plus Fake Out's
       });
       // #976: see rollAndApplyStrike -- capture the attack message before
       // any rider can post a newer one.
