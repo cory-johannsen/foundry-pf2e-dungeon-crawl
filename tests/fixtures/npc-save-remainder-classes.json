@@ -318,5 +318,15 @@
   "Diplomatic Solution": "#1903",
   "Drain Blood": "#2369",
   "Light of Avarice": "#2353"
+ },
+ "shipped": {
+  "batch 1 (#1613)": [
+   "Menacing Growl",
+   "Spray Blinding Musk",
+   "Spray Musk"
+  ]
+ },
+ "partlyShipped": {
+  "Stunning Screech": "batch 1 ships the terror shrike's text; the vrock's (a burst with no stated range) is deferred, so the name stays in the audit's remainder"
  }
 }

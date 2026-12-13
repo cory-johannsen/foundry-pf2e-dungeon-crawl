@@ -5,6 +5,7 @@ import { parseSaveAbility, describeNpcAbility } from '../scripts/npc-ability-par
 import { findRandomRoll } from '../scripts/npc-random-table.mjs';
 import { auraLinkedAuditRows } from '../scripts/npc-aura-linked-abilities.mjs';
 import { areaMoveAuditRows } from '../scripts/npc-area-move-abilities.mjs';
+import { setSaveOverridesTable, validateSaveOverridesTable } from '../scripts/npc-save-overrides-table.mjs';
 
 // #915: the spec's data-driven coverage audit. The fixture is the full
 // 369-ability slice (active 1-3 action / free NPC actions with a
@@ -27,11 +28,14 @@ import { areaMoveAuditRows } from '../scripts/npc-area-move-abilities.mjs';
 // The automatic count may never drop below MIN_AUTO_COUNT; raising coverage
 // raises the golden file's own autoCount, and MIN_AUTO_COUNT is raised with
 // it in the same change.
-const MIN_AUTO_COUNT = 106;
+const MIN_AUTO_COUNT = 110;
 
 const SLICE_URL = new URL('./fixtures/npc-save-ability-slice.json', import.meta.url);
 const AUDIT_URL = new URL('./fixtures/npc-save-ability-audit.json', import.meta.url);
 const { entries } = JSON.parse(readFileSync(SLICE_URL, 'utf8'));
+
+// #1613: the audit runs with the shipped reviewed table loaded, as the module does at ready.
+setSaveOverridesTable(validateSaveOverridesTable(JSON.parse(readFileSync(new URL('../data/npc-save-overrides.json', import.meta.url), 'utf8'))).entries);
 
 const parse = (entry) => parseSaveAbility({ ...entry.item, name: entry.name });
 const classify = (entry) => parse(entry)?.mode ?? null;
@@ -157,10 +161,10 @@ describe('npc save-ability parser coverage (#915)', () => {
     expect(entries).toHaveLength(369);
   });
 
-  it('classifies the slice as 106 auto / 94 reportOnly / 169 not offered (#1612: the four Whisper Dragon Unveil Secret rows are auto via a reviewed override with the unveilSecret outcome (Frightened lock plus a reveal reaction); 94 / 106 / 169; #1611: the four Rune Dragon Entangling Rune rows are auto via the reviewed area-move table with a trigger-Region rune; 98 / 102 / 169; #1610: the four Black Dragon Corrupt Water rows are auto via a reviewed override with a destroyLiquids outcome the GM confirms; 94 / 106 / 169; #1609: the six Whisper Dragon Steal Knowledge rows are auto via a reviewed override with the chosenSkillPair outcome; 88 / 112 / 169; #1608: the six White Dragon Shape Ice rows are auto via a reviewed override with an alternative Reflex-or-Acrobatics check; 82 / 118 / 169; #1607: Petrifying Gaze on the Basilisk and the five Dracolisks is auto via the aura-linked table with a tagged Slowed; 76 / 124 / 169; #1103: Flash Web and Steal Breath are auto via reviewed overrides that GM-note their unmodeled riders; 74 / 125 / 170; Spit Venom is auto via the expose kind and the "to a range of N feet" shape; 73 / 125 / 171; #1102: Haunting Melody, Soul Scream, Hypnosis and Mark Target are auto via the sustained table; 69 / 129 / 171; #1104: Hurricane Blast x2 and Solidify Mist are auto via the reviewed area-move table; 66 / 129 / 174; #1097: the eight aura-linked Focus Gaze / Focus Beauty rows are auto via the reviewed aura-linked table; 58 / 133 / 178; #1096: both Curse of Darkness rows are auto via the override; #988: Draxie Dust leaves reportOnly -- unresolvable spell outcomes mean not offered; #935: 51 / 139 / 179; #915 baseline: 16 / 174 / 179)', () => {
+  it('classifies the slice as 110 auto / 90 reportOnly / 169 not offered (#1613 batch 1: Hellcat Menacing Growl, Skunk and Giant Skunk musk sprays and the terror shrike Stunning Screech are auto via the hash-pinned save override table; 106 / 94 / 169; #1612: the four Whisper Dragon Unveil Secret rows are auto via a reviewed override with the unveilSecret outcome (Frightened lock plus a reveal reaction); 94 / 106 / 169; #1611: the four Rune Dragon Entangling Rune rows are auto via the reviewed area-move table with a trigger-Region rune; 98 / 102 / 169; #1610: the four Black Dragon Corrupt Water rows are auto via a reviewed override with a destroyLiquids outcome the GM confirms; 94 / 106 / 169; #1609: the six Whisper Dragon Steal Knowledge rows are auto via a reviewed override with the chosenSkillPair outcome; 88 / 112 / 169; #1608: the six White Dragon Shape Ice rows are auto via a reviewed override with an alternative Reflex-or-Acrobatics check; 82 / 118 / 169; #1607: Petrifying Gaze on the Basilisk and the five Dracolisks is auto via the aura-linked table with a tagged Slowed; 76 / 124 / 169; #1103: Flash Web and Steal Breath are auto via reviewed overrides that GM-note their unmodeled riders; 74 / 125 / 170; Spit Venom is auto via the expose kind and the "to a range of N feet" shape; 73 / 125 / 171; #1102: Haunting Melody, Soul Scream, Hypnosis and Mark Target are auto via the sustained table; 69 / 129 / 171; #1104: Hurricane Blast x2 and Solidify Mist are auto via the reviewed area-move table; 66 / 129 / 174; #1097: the eight aura-linked Focus Gaze / Focus Beauty rows are auto via the reviewed aura-linked table; 58 / 133 / 178; #1096: both Curse of Darkness rows are auto via the override; #988: Draxie Dust leaves reportOnly -- unresolvable spell outcomes mean not offered; #935: 51 / 139 / 179; #915 baseline: 16 / 174 / 179)', () => {
     const counts = { auto: 0, reportOnly: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ auto: 106, reportOnly: 94, none: 169 });
+    expect(counts).toEqual({ auto: 110, reportOnly: 90, none: 169 });
   });
 
   it('matches every entry\'s snapshot classification', () => {
@@ -246,9 +250,10 @@ describe('override gmNoted pieces (#1103)', () => {
     const noted = Object.fromEntries(golden.overrideGmNoted.map((g) => [g.creature, g.notes.join(' ')]));
     // #1608: plus the six White Dragons' Shape Ice (critical failure move-off note).
     // #1610: and the four Black Dragons' Corrupt Water (the befouled liquid is environmental).
+    // #1613: and the Skunk and Giant Skunk (the musk lasts until it is scrubbed off, ended by hand).
     expect(Object.keys(noted).sort()).toEqual([
       'Black Dragon (Adult)', 'Black Dragon (Adult, Spellcaster)', 'Black Dragon (Ancient)', 'Black Dragon (Ancient, Spellcaster)',
-      'White Dragon (Adult)', 'White Dragon (Adult, Spellcaster)', 'White Dragon (Ancient)',
+      'Giant Skunk', 'Skunk', 'White Dragon (Adult)', 'White Dragon (Adult, Spellcaster)', 'White Dragon (Ancient)',
       'White Dragon (Ancient, Spellcaster)', 'White Dragon (Young)', 'White Dragon (Young, Spellcaster)',
     ]);
     expect(noted['White Dragon (Young)']).toMatch(/move the creature off the ice by hand/);

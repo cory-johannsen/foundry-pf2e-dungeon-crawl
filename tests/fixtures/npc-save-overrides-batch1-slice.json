@@ -1,0 +1,519 @@
+{
+ "source": "pf2e 8.7.2 packs/pf2e NPC items (all creatures carrying each text), the 16 hashes proposed in docs/superpowers/plans/2026-12-12-save-remainder-batch-1.md",
+ "entries": [
+  {
+   "name": "Blinding Mane",
+   "descriptionHash": "1f242daad880bb",
+   "creatures": [
+    "Grisantian Lion"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Blinding Mane",
+    "system": {
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per day</p><hr /><p><strong>Effect</strong> Drawing upon the power of their grogrisant ancestor, the grisantian lion focuses and causes their mane to glow with bright light. All creatures within 20 feet must attempt a @Check[fortitude|dc:29] save.</p><hr /><p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Blinded] until its next turn begins.</p>\n<p><strong>Failure</strong> The target is blinded for 1 minute.</p>\n<p><strong>Critical Failure</strong> The target is blinded permanently.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "frequency": {
+      "max": 1,
+      "per": "day"
+     },
+     "traits": {
+      "value": [
+       "incapacitation",
+       "light",
+       "primal",
+       "visual"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "Derghodaemon's Stare",
+   "descriptionHash": "0c65360b1386db",
+   "creatures": [
+    "Derghodaemon"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Derghodaemon's Stare",
+    "system": {
+     "description": {
+      "value": "<p>A non-evil target must succeed at a @Check[will|dc:32] save or become @UUID[Compendium.pf2e.conditionitems.Item.Confused] for 1 round, or 1 minute on a critical failure. It is temporarily immune for 10 minutes.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "frequency": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "divine",
+       "emotion",
+       "incapacitation",
+       "mental",
+       "visual"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "Funereal Dirge",
+   "descriptionHash": "0e271b346bdfe1",
+   "creatures": [
+    "Cairn Wight",
+    "Cairn Wight (PFS 3-09)",
+    "Cairn Wight (G4)"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Funereal Dirge",
+    "system": {
+     "description": {
+      "value": "<p>The cairn wight chants a low, haunting melody. Living creatures within @Template[emanation|distance:50]{50 feet} must attempt a @Check[will|dc:21|options:area-effect,inflicts:frightened] save.</p>\n<p>The cairn wight can't chant a new Funereal Dirge for [[/gmr 1d4 #Recharge Funereal Dirge]]{1d4 rounds}.</p><hr /><p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 1}.</p>\n<p><strong>Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 2}.</p>\n<p><strong>Critical Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 2} and takes a –2 status penalty to saving throws against drain life.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Funereal Dirge]</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "frequency": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory",
+       "divine",
+       "emotion",
+       "fear",
+       "mental"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "Menacing Growl",
+   "descriptionHash": "077757aab3db45",
+   "creatures": [
+    "Hellcat"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Menacing Growl",
+    "system": {
+     "description": {
+      "value": "<p>The hellcat produces a low growl to disorient and frighten foes. The hellcat can cause this vocalization to originate from somewhere else within 30 feet. Non-fiends in a @Template[type:burst|distance:15] must attempt a @Check[will|dc:25] save. The hellcat can't issue another Menacing Growl for [[/gmr 1d4 #rounds]]{1d4 rounds}.</p><hr /><p><strong>Critical Success</strong> The creature is unaffected and is temporarily immune for 24 hours.</p>\n<p><strong>Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 1}.</p>\n<p><strong>Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 2}.</p>\n<p><strong>Critical Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 4}.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "frequency": null,
+     "traits": {
+      "value": [
+       "auditory",
+       "emotion",
+       "fear",
+       "mental"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "Menacing Growl",
+   "descriptionHash": "1b74e4972369cd",
+   "creatures": [
+    "Greater Hellcat"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Menacing Growl",
+    "system": {
+     "description": {
+      "value": "<p>The greater hellcat produces a low growl to disorient and frighten foes. The hellcat can cause this vocalization to originate from somewhere else within 30 feet. Non-fiends in a @Template[type:burst|distance:15] must attempt a @Check[will|dc:37] save. The hellcat can't issue another Menacing Growl for [[/gmr 1d4 #rounds]]{1d4 rounds}.</p><hr /><p><strong>Critical Success</strong> The creature is unaffected and is temporarily immune for 24 hours.</p>\n<p><strong>Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 1}.</p>\n<p><strong>Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 2}.</p>\n<p><strong>Critical Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 4}.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "frequency": null,
+     "traits": {
+      "value": [
+       "auditory",
+       "emotion",
+       "fear",
+       "mental"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "Mesmerizing Melody",
+   "descriptionHash": "016918cb30401c",
+   "creatures": [
+    "Melody On The Wind"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Mesmerizing Melody",
+    "system": {
+     "description": {
+      "value": "<p>The melody on the wind sings in a sonorous chorus. Any creature in a @Template[emanation|distance:30] must attempt a @Check[will|dc:30] save to resist becoming fascinated by the melody on the wind. A creature that succeeds at its save is temporarily immune for 24 hours.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Fascinated] for 1 round.</p>\n<p><strong>Failure</strong> The creature is fascinated for [[/gmr 1d4 #rounds]]{1d4 rounds}.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "frequency": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory",
+       "concentrate",
+       "mental",
+       "primal"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "Mesmerizing Melody",
+   "descriptionHash": "05b0850188fe25",
+   "creatures": [
+    "Melody on the Wind"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Mesmerizing Melody",
+    "system": {
+     "description": {
+      "value": "<p>The melody on the wind sings in a sonorous chorus. Any creature in a @Template[type:emanation|distance:30] must attempt a @Check[will|dc:29] save to resist becoming @UUID[Compendium.pf2e.conditionitems.Item.Fascinated] by the melody on the wind. A creature that succeeds at its save is temporarily immune for 24 hours.</p><hr /><p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature is fascinated by the melody on the wind for 1 round.</p>\n<p><strong>Failure</strong> The creature is fascinated by the melody on the wind for 4 rounds.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "frequency": null,
+     "traits": {
+      "value": [
+       "auditory",
+       "concentrate",
+       "mental",
+       "primal"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "Mesmerizing Melody",
+   "descriptionHash": "1a7e6566b7e94c",
+   "creatures": [
+    "Melodic Squall"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Mesmerizing Melody",
+    "system": {
+     "description": {
+      "value": "<p>The melodic squall sings in a sonorous chorus. Any creature in a @Template[emanation|distance:30] must attempt a @Check[will|dc:36] save to resist becoming fascinated by the melody on the wind. A creature that succeeds at its save is temporarily immune for 24 hours.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Fascinated] for 1 round.</p>\n<p><strong>Failure</strong> The creature is fascinated for [[/gmr 1d4 #rounds]]{1d4 rounds}.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "frequency": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory",
+       "concentrate",
+       "mental",
+       "primal"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "Otherworldly Laugh",
+   "descriptionHash": "0eb60f756183f9",
+   "creatures": [
+    "Korred"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Otherworldly Laugh",
+    "system": {
+     "description": {
+      "value": "<p><strong>Frequency</strong> three times per day</p>\n<hr />\n<p><strong>Effect</strong> The korred unleashes an otherworldly laugh. Each non-fey creature within a @Template[burst|distance:30] must attempt a @Check[fortitude|dc:21] save. On a failure, the creature is @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 round (or @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1} on a critical failure).</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "frequency": {
+      "max": 3,
+      "per": "day",
+      "value": 3
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory",
+       "fey",
+       "incapacitation",
+       "primal",
+       "sonic"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "Sleep Gas",
+   "descriptionHash": "175bec3d0b2d1a",
+   "creatures": [
+    "Verdurous Ooze"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Sleep Gas",
+    "system": {
+     "description": {
+      "value": "<p>The verdurous ooze adjusts its aura of supernatural vapors to affect living creatures within a @Template[emanation|distance:20], forcing them to attempt a @Check[will|dc:24|options:area-effect,inflicts:stupefied,inflicts:unconscious] save.</p><hr /><p><strong>Critical Success</strong> The creature is unaffected and becomes temporarily immune to Sleep Gas for 24 hours.</p>\n<p><strong>Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 1} for 1 round.</p>\n<p><strong>Failure</strong> The creature falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious]. If it's still unconscious after 1 minute, it wakes up automatically.</p>\n<p><strong>Critical Failure</strong> The creature falls unconscious. If it's still unconscious after 1 hour, it wakes up automatically.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "frequency": null,
+     "traits": {
+      "value": [
+       "incapacitation",
+       "mental",
+       "poison",
+       "sleep"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "Spray Blinding Musk",
+   "descriptionHash": "09e8526b6c0f92",
+   "creatures": [
+    "Giant Skunk"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Spray Blinding Musk",
+    "system": {
+     "description": {
+      "value": "<p>The giant skunk propels potent, acrid musk in a @Template[cone|distance:15]. Each creature in the line must attempt a @Check[fortitude|dc:17] save.</p>\n<hr />\n<p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1}.</p>\n<p><strong>Failure</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 3}.</p>\n<p><strong>Critical Failure</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Blinded] for 1 round, becomes @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 3}, and takes a -2 penalty to Stealth checks from the horrific odor for 24 hours or until the musk is removed or neutralized, requiring 10 minutes of thorough scrubbing with soap.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Musk]</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "frequency": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "poison"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "Spray Musk",
+   "descriptionHash": "1edf67a94e331d",
+   "creatures": [
+    "Skunk"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Spray Musk",
+    "system": {
+     "description": {
+      "value": "<p>The skunk propels a stream of acrid musk in a @Template[line|distance:10]. Each creature in the line must attempt a @Check[fortitude|dc:16] save.</p>\n<hr />\n<p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1}.</p>\n<p><strong>Failure</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 2}.</p>\n<p><strong>Critical Failure</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 2} and takes a -2 penalty to Stealth checks from the horrific odor for 24 hours or until the musk is removed or neutralized, requiring 10 minutes of thorough scrubbing with soap.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Musk]</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "frequency": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "poison"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "Stunning Screech",
+   "descriptionHash": "08d3867ada3ba1",
+   "creatures": [
+    "Terror Shrike"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Stunning Screech",
+    "system": {
+     "description": {
+      "value": "<p>The terror shrike unleashes a haunting screech that causes prey to freeze in fear. Each non–terror bird creature in a @Template[type:emanation|distance:30] must attempt a @Check[will|dc:19|options:inflicts:stunned] save. Regardless of the result, creatures are then temporarily immune for 1 minute.</p><hr /><p><strong>Success</strong> The creature is unaffected.</p>\n<p><strong>Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1}.</p>\n<p><strong>Critical Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 2}.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "frequency": null,
+     "traits": {
+      "value": [
+       "auditory",
+       "emotion",
+       "fear",
+       "mental"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "Stunning Screech",
+   "descriptionHash": "14c00c9731c628",
+   "creatures": [
+    "Vrock"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Stunning Screech",
+    "system": {
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per minute.</p>\n<hr />\n<p><strong>Effect</strong> The vrock emits a shrill screech. Each non-demon creature within a @Template[burst|distance:30] must attempt a @Check[fortitude|dc:28] save. On a failure, the creature is @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 2}, and on a critical failure, it's @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 3}.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "frequency": {
+      "max": 1,
+      "per": "PT1M"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory",
+       "divine",
+       "incapacitation",
+       "sonic"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "Torturous Buzz",
+   "descriptionHash": "01963a4ce20344",
+   "creatures": [
+    "Hellwasp Swarm"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Torturous Buzz",
+    "system": {
+     "description": {
+      "value": "<p>The swarm emits a distracting, cacophonous buzzing. Each creature within @Template[emanation|distance:20]{20 feet} must attempt a @Check[will|dc:26] save.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected and temporarily immune for 1 minute.</p>\n<p><strong>Success</strong> The creature is unaffected.</p>\n<p><strong>Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Confused] for 1 round.</p>\n<p><strong>Critical Failure</strong> The creature is confused for [[/gmr 1d4 #Duration Confused]]{1d4 rounds}.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "frequency": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory",
+       "emotion",
+       "incapacitation",
+       "occult"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "Light Pulse",
+   "descriptionHash": "14105d754eefee",
+   "creatures": [
+    "Moonflower"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Light Pulse",
+    "system": {
+     "description": {
+      "value": "<p>@Template[emanation|distance:50]{50 feet}</p>\n<p>The moonflower releases a pulse of bright light. Each non-moonflower creature in the emanation must attempt a @Check[fortitude|dc:23] save.</p>\n<p>The moonflower can't use Light Pulse again for [[/gmr 1d4 #Recharge Light Pulse]]{1d4 rounds}.</p>\n<hr />\n<p><strong>Success</strong> The creature is unaffected.</p>\n<p><strong>Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Dazzled] for [[/gmr 1d4 #Duration Dazzled]]{1d4 rounds}.</p>\n<p><strong>Critical Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Blinded] for [[/gmr 1d4 #Duration Blinded]]{1d4 rounds}.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "frequency": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "light",
+       "primal",
+       "visual"
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

@@ -9,7 +9,10 @@ const FIXTURE = read("npc-save-remainder-classes.json");
 const AUDIT = read("npc-save-ability-audit.json");
 const CLASSES = FIXTURE.classes;
 const ALL = Object.values(CLASSES).flat();
-const AUDIT_NAMES = AUDIT.remainder.ranked.map((r) => r.ability);
+// An ability a batch has shipped (an override moved it to offered) leaves the audit's remainder, but stays in its class
+// here, so the classification keeps covering all 194 whichever batches have landed.
+const SHIPPED = Object.values(FIXTURE.shipped ?? {}).flat();
+const AUDIT_NAMES = [...AUDIT.remainder.ranked.map((r) => r.ability), ...SHIPPED];
 // Trample is the audit's own known-different ability; Thrash and Project Terror are named by the spec but the audit
 // carries them under other shapes (Project Terror) or not at all (Thrash).
 const EXCLUDED = new Set(["Trample"]);
@@ -37,6 +40,13 @@ describe("npc save remainder classification (#1613)", () => {
       "Blinding Mane", "Derghodaemon's Stare", "Funereal Dirge", "Light Pulse", "Menacing Growl", "Mesmerizing Melody",
       "Otherworldly Laugh", "Sleep Gas", "Spray Blinding Musk", "Spray Musk", "Stunning Screech", "Torturous Buzz",
     ]);
+  });
+  it("a shipped ability is no longer in the audit's remainder, and is in a class", () => {
+    const remainder = AUDIT.remainder.ranked.map((r) => r.ability);
+    for (const name of SHIPPED) {
+      expect(remainder, name).not.toContain(name);
+      expect(ALL, name).toContain(name);
+    }
   });
   it("every reclassification names a real class, moved the ability there and gives a reason", () => {
     for (const [name, r] of Object.entries(FIXTURE.reclassified)) {

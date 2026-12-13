@@ -9,7 +9,7 @@
  * file imports only the leaf `text-hash.mjs` and the condition list (read lazily: npc-ability-parse imports the
  * override matcher, which imports this file).
  */
-import { hashText } from "./text-hash.mjs";
+import { descriptionHash } from "./npc-prose-table.mjs";
 import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -150,7 +150,7 @@ export function saveOverrideFor(item, plainText, saveType, table = TABLE_CACHE) 
   if (!name || !Array.isArray(table) || !table.length) return null;
   const candidates = table.filter((e) => e.name === name && e.save === saveType);
   if (!candidates.length) return null;
-  const hash = hashText(String(plainText ?? "").toLowerCase());
+  const hash = descriptionHash(item?.system?.description?.value);
   const entry = candidates.find((e) => e.descriptionHash === hash);
   return entry ? structuredClone(entry.descriptor) : null;
 }
