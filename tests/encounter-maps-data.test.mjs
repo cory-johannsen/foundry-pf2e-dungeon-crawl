@@ -156,3 +156,84 @@ describe("#2414 batch 1b: crystal-cavern-stream zones", () => {
     for (const z of map.forbiddenZones) expect(typeof z.note === "string" && z.note.length > 0, JSON.stringify(z).slice(0, 40)).toBe(true);
   });
 });
+
+// #2414 batch 2: druid-stone-clearing, wine-cellar, reef-shipwreck, autumn-ruined-cabin.
+import { buildZoneWallData as buildB2Walls } from "../scripts/encounter-maps.mjs";
+
+describe("#2414 batch 2: the four maps ship at least one forbidden zone", () => {
+  const json = load("data/encounter-maps.json");
+  const { maps, problems } = parseCatalogueWithProblems(json.maps);
+  it("every batch-2 map has zones that load with no problems and a note each", () => {
+    expect(problems).toEqual([]);
+    for (const id of ["druid-stone-clearing", "wine-cellar", "reef-shipwreck", "autumn-ruined-cabin"]) {
+      const raw = json.maps.find((m) => m.id === id);
+      const map = maps.find((m) => m.id === id);
+      expect(raw.forbiddenZones?.length ?? 0, id).toBeGreaterThan(0);
+      expect(map.forbiddenZones, id).toHaveLength(raw.forbiddenZones.length);
+      for (const z of map.forbiddenZones) expect(typeof z.note === "string" && z.note.length > 0, `${id} zone note`).toBe(true);
+    }
+  });
+});
+
+describe("#2414 batch 2: wine-cellar outline and stair exit", () => {
+  const json = load("data/encounter-maps.json");
+  const { maps } = parseCatalogueWithProblems(json.maps);
+  const map = maps.find((m) => m.id === "wine-cellar");
+  const zonePoly = (z) => (z.kind === "polygon" ? z.points : [[z.x, z.y], [z.x + z.w, z.y], [z.x + z.w, z.y + z.h], [z.x, z.y + z.h]]);
+  const inside = (pt, poly) => {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if (yi > pt[1] !== yj > pt[1] && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+  const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const segsCross = (p1, p2, p3, p4) => {
+    const d1 = cross(p3, p4, p1), d2 = cross(p3, p4, p2), d3 = cross(p1, p2, p3), d4 = cross(p1, p2, p4);
+    return d1 * d2 < 0 && d3 * d4 < 0;
+  };
+  const wallZones = () => map.forbiddenZones.filter((z) => z.walls !== false);
+  // The stair up (x 10.1 to 17.3 along the north wall) is the cellar's one exit: [name, room-side point, scene-edge point].
+  const EXITS = [
+    ["stair, west landing", [11.0, 1.4], [11.0, 0.1]],
+    ["stair, middle", [13.5, 1.4], [13.5, 0.1]],
+    ["stair, east end", [16.2, 1.4], [16.2, 0.1]],
+  ];
+  it("walls the cellar's stone outline on all four sides", () => {
+    for (const pt of [[0.4, 8], [29.6, 8], [15, 15.6], [5, 0.4], [24, 0.4], [0.4, 0.4], [29.6, 15.6]]) {
+      expect(wallZones().some((z) => inside(pt, zonePoly(z))), JSON.stringify(pt)).toBe(true);
+    }
+  });
+  it("keeps every exit open: no wall zone holds an exit probe point and no wall segment from buildZoneWallData crosses it", () => {
+    const walls = buildB2Walls(map).map((w) => [[w.c[0] / 64, w.c[1] / 64], [w.c[2] / 64, w.c[3] / 64]]);
+    for (const [name, a, b] of EXITS) {
+      for (const pt of [a, b]) expect(wallZones().some((z) => inside(pt, zonePoly(z))), `${name} ${pt}`).toBe(false);
+      expect(walls.filter(([p, q]) => segsCross(a, b, p, q)), name).toEqual([]);
+    }
+  });
+  it("leaves the floor grate open (a floor drain, not a wall opening) and zones no wall across it", () => {
+    for (const pt of [[26.6, 8.0], [26.9, 8.6]]) expect(wallZones().some((z) => inside(pt, zonePoly(z))), JSON.stringify(pt)).toBe(false);
+  });
+});
+
+describe("#2414 batch 2: autumn-ruined-cabin ring and open edge path", () => {
+  const json = load("data/encounter-maps.json");
+  const { maps } = parseCatalogueWithProblems(json.maps);
+  const map = maps.find((m) => m.id === "autumn-ruined-cabin");
+  const zonePoly = (z) => (z.kind === "polygon" ? z.points : [[z.x, z.y], [z.x + z.w, z.y], [z.x + z.w, z.y + z.h], [z.x, z.y + z.h]]);
+  const inside = (pt, poly) => {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if (yi > pt[1] !== yj > pt[1] && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+  const hits = (pt) => map.forbiddenZones.some((z) => inside(pt, zonePoly(z)));
+  it("walls the cabin's four walls and leaves its floor and the south-west path open", () => {
+    for (const pt of [[19.2, 2.0], [23.4, 1.6], [24.6, 4.1], [20.6, 5.1]]) expect(hits(pt), `wall ${pt}`).toBe(true);
+    for (const pt of [[21.6, 3.4], [22.4, 4.0]]) expect(hits(pt), `cabin floor ${pt}`).toBe(false);
+    for (const pt of [[0.5, 14.5], [3.0, 13.2], [6.0, 11.6]]) expect(hits(pt), `path ${pt}`).toBe(false);
+  });
+});
