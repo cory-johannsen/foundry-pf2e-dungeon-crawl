@@ -100,6 +100,15 @@ describe("the real decision path executes Change Characters", () => {
     }
     expect(new Set([MASKS[4], ...worn]).size).toBe(7);
   });
+  it("a stale offer is re-checked at execution: a recharge that started after the offer stops the change", async () => {
+    const s = taljjaeSetup({ hp: 100, picks: [pickChange()] });
+    await pending(api, s);
+    await s.combat.setFlag(MODULE_ID, "abilityRecharge", { taljjae: { "change-characters": { availableAtRound: 2 } } });
+    await decide(s);
+    expect(namesOf(s)).toContain("Longbow");
+    expect(s.actor.system.attributes.hp.value).toBe(100);
+    expect(changeFlag(s)).toBeUndefined();
+  });
   it("a failed swap changes nothing: no items, no HP, no record, no recharge, no action; the GM is told", async () => {
     const s = taljjaeSetup({ hp: 100, picks: [pickChange()], failCreateAt: 0 });
     const before = namesOf(s);
@@ -168,6 +177,7 @@ describe("Second Act at the start of the turn (emitTurnStart, the real hook)", (
     const noChange = taljjaeSetup({ hp: 100, itemMutate: (docs) => { docs.splice(docs.findIndex((d) => d.name === "Change Characters"), 1); } });
     await fire(noChange);
     expect(namesOf(noChange)).toContain("Longbow");
+    expect(console.error).not.toHaveBeenCalled(); // declined cleanly by the guard, not by a caught exception
   });
   it("a failed swap changes nothing and tells the GM", async () => {
     const s = taljjaeSetup({ hp: 100, failCreateAt: 0 });

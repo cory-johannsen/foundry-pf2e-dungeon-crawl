@@ -5,7 +5,7 @@
 // prepared-slot id remap (the spell fixtures are the real Grandmother and Hermit spells; the live-write gate was skipped).
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
-  changeCharacters, readRecord, markActorMaskBroken, loadStatBlockFromPack, PERSONA_FLAG, CHANGE_CHARACTERS_FLAG,
+  changeCharacters, readRecord, markActorMaskBroken, loadStatBlockFromPack, PERSONA_FLAG, CHANGE_CHARACTERS_FLAG, executeChangeCharacters,
 } from "../scripts/change-characters.mjs";
 import { MODULE_ID, MASKS, PACK_ACTORS, block, taljjaeSetup, namesOf, changeFlag, itemNamed } from "./helpers/taljjae-fixture.mjs";
 
@@ -208,6 +208,7 @@ describe("the record and the pack read", () => {
     await markActorMaskBroken(s.actor, NOBLEMAN);
     expect(changeFlag(s).broken).toEqual([NOBLEMAN]);
     expect(changeFlag(s).worn).toBe(HERO);
+    expect(s.calls.setFlag).toHaveLength(1); // the second call found it already recorded and wrote nothing
   });
   it("loadStatBlockFromPack finds the stat block by name and returns plain item sources; an unknown name throws", async () => {
     taljjaeSetup();
@@ -215,5 +216,41 @@ describe("the record and the pack read", () => {
     expect(items.map((i) => i.name)).toEqual(block("Hero").items.map((i) => i.name));
     expect(items[0]._id).toBeTruthy();
     await expect(loadStatBlockFromPack("Nobody")).rejects.toThrow();
+  });
+});
+
+describe("executeChangeCharacters re-checks everything at execution (defense in depth behind the offer)", () => {
+  const core = (recharged) => ({
+    isAbilityRecharged: vi.fn(() => recharged), setAbilityRecharge: vi.fn(async () => {}), actionItemSlug: (i) => i.slug ?? "change-characters",
+    featGatingTraits: () => ["stance"], postPublicChat: vi.fn(async () => {}), whisperGmContent: vi.fn(async () => {}),
+  });
+  const run = (s, c) => executeChangeCharacters(s.combat, s.taljjae, itemNamed(s, "Change Characters"), {}, c);
+  it("a recharging ability changes nothing and records nothing", async () => {
+    const s = taljjaeSetup({ hp: 100 });
+    const c = core(false);
+    expect(await run(s, c)).toEqual({ performed: false });
+    expect(namesOf(s)).toContain("Longbow");
+    expect(c.setAbilityRecharge).not.toHaveBeenCalled();
+  });
+  it("a ready ability changes characters and records the one-round recharge once", async () => {
+    const s = taljjaeSetup({ hp: 100 });
+    const c = core(true);
+    const r = await run(s, c);
+    expect(r).toMatchObject({ performed: true, healed: 25, tone: "success" });
+    expect(c.setAbilityRecharge).toHaveBeenCalledTimes(1);
+    expect(c.setAbilityRecharge.mock.calls[0].slice(2)).toEqual(["change-characters", "1"]);
+  });
+  it("no mask available, or a changed text, changes nothing", async () => {
+    const none = taljjaeSetup({ flags: { [MODULE_ID]: { [CHANGE_CHARACTERS_FLAG]: { worn: HERO, wornThisCycle: [], broken: MASKS.filter((m) => m !== HERO), uses: {} } } } });
+    expect(await run(none, core(true))).toEqual({ performed: false });
+    const changed = taljjaeSetup({ hp: 100, itemMutate: (docs) => { docs.find((d) => d.name === "Change Characters").system.description.value += "<p>x</p>"; } });
+    expect(await run(changed, core(true))).toEqual({ performed: false });
+    expect(namesOf(changed)).toContain("Longbow");
+  });
+  it("a swap that fails reports nothing performed and records no recharge", async () => {
+    const s = taljjaeSetup({ hp: 100, failCreateAt: 0 });
+    const c = core(true);
+    expect(await run(s, c)).toEqual({ performed: false });
+    expect(c.setAbilityRecharge).not.toHaveBeenCalled();
   });
 });
