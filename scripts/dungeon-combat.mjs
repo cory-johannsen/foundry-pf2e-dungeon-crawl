@@ -532,6 +532,7 @@ import { executeShotFeat } from "./gunslinger-shot-feats.mjs"; // #2285
 import { executePenetratingFire } from "./penetrating-fire.mjs"; // #2283
 import { executePairedShots } from "./paired-shots.mjs"; // #2276
 import { executeCalledShot } from "./called-shot.mjs"; // #2281
+import { executeTrickShot, trickShotObjectsOf } from "./trick-shot.mjs"; // #2251
 import { executeOstentatiousReload } from "./ostentatious-reload.mjs"; // #2277
 import { executePickUpDroppedWeapon, pickUpEntries } from "./dropped-weapon.mjs"; // #2277
 import { installInstantBackup } from "./instant-backup.mjs"; // #2290
@@ -7252,6 +7253,7 @@ async function buildPendingAgentTurn(combat, timer) {
       demoralizeImmune: (o) => immuneToDemoralize(o.actor) || (globalThis.game?.time?.worldTime ?? 0) < getDemoralizeImmunityUntil(combat, combatant.id, o.id),
       coverFireSpent: coverFireSpent(combatant.actor, combat.round), // #1878: once per round
       coverInputFor: (o) => coverInputFor(combat, combatant, o), // #2283: Penetrating Fire reads the cover between the shooter and a foe
+      trickShotObjects: (rangeFeet) => trickShotObjectsOf(combat, combatant, rangeFeet, TRICK_SHOT_CORE), // #2251: barrels and `explosive` Regions in sight and range
     }),
     // #1389: a magus's Spellstrike, Recharge Spellstrike and the reviewed Magus feats.
     spellstrikeEntries: timer.time("spellstrike", () =>
@@ -13847,6 +13849,9 @@ const PAIRED_SHOTS_CORE = Object.freeze({ rollAndApplyStrikeAtVariant, getAgentT
 /** #2281: the core collaborators called-shot.mjs gets (it never imports this file, #2388). */
 const CALLED_SHOT_CORE = Object.freeze({ rollAndApplyStrikeAtVariant, getAgentTurnState, strikeUsable, REACH_EPSILON });
 
+/** #2251: the core collaborators trick-shot.mjs gets (it never imports this file, #2388). */
+const TRICK_SHOT_CORE = Object.freeze({ getAgentTurnState, strikeUsable, withDialogsSuppressed, rollSharedDamageAndSaves, classDcOf, coverItemTokensForCombat, hasLineOfSight, pf2eDistanceFeet, REACH_EPSILON });
+
 /** #2277: the core collaborators ostentatious-reload.mjs gets (it never imports this file, #2388). */
 const OSTENTATIOUS_RELOAD_CORE = Object.freeze({ reloadOneInteract });
 
@@ -14563,6 +14568,7 @@ export async function executeGunslingerFeat(combat, combatant, candidate) {
   if (!now) return noop;
   const kind = now.feat.kind;
   if (kind === "ostentatiousReload") return executeOstentatiousReload(combat, combatant, candidate, now, OSTENTATIOUS_RELOAD_CORE); // #2277: no target
+  if (kind === "trickShot") return executeTrickShot(combat, combatant, candidate, now, TRICK_SHOT_CORE); // #2251: the Strike is at an object, no target
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);

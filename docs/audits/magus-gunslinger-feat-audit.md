@@ -2,11 +2,11 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 33, partial: 22, unsupported: 33
+Counts: override: 34, partial: 21, unsupported: 33
 
 Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## override (33)
+## override (34)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -38,13 +38,14 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Smoke Curtain | smoke-curtain | 2 |  | shape: gunslinger:smokeCurtain |
 | Sniper's Aim | snipers-aim | 2 |  | shape: gunslinger:snipersAim |
 | Split Spellstrike | split-spellstrike | 2 |  | shape: spellstrike:split |
+| Trick Shot | trick-shot | 2 |  | shape: gunslinger:trickShot |
 | Twin Shot Knockdown | twin-shot-knockdown | 2 |  | shape: gunslinger:twinShotKnockdown |
 | Vital Shot | vital-shot | 2 |  | shape: gunslinger:vitalShot |
 | Final Shot | final-shot | 3 |  | shape: gunslinger:finalShot |
 | Spell Swipe | spell-swipe | 3 |  | shape: spellstrike:spellSwipe |
 | Whirlwind Spell | whirlwind-spell | 3 |  | shape: spellstrike:whirlwind |
 
-## partial (22)
+## partial (21)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -67,7 +68,6 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Rebounding Assault | rebounding-assault | 2 |  | requirement outside the closed set |
 | Recharging Flurry | recharging-flurry | 2 |  | requirement outside the closed set |
 | Spell Crash | spell-crash | 2 |  | requirement outside the closed set |
-| Trick Shot | trick-shot | 2 |  | requirement outside the closed set |
 | Unsheathing the Sword-Light | unsheathing-the-sword-light | 2 |  | requirement outside the closed set |
 | Spinning Crush | spinning-crush | 3 |  | requirement outside the closed set |
 

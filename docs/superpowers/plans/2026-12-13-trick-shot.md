@@ -65,11 +65,11 @@ Type branches: cover barrel vs crate/rubble vs Region vs none; in vs out of sigh
 - Produces: `easyDcForLevel(level) => number` (`simpleDcForLevel(level) - 2`); `explosiveObjectsFor(combat, combatant, weapon) => [{ kind: "cover" | "region", id, x, y, name, damageType }]` (in sight and in range, barrels and `explosive` Regions only); vocabulary entries `gunslinger:trick-shot:<weapon>:<objectId>`.
 
 - [ ] **Step 1 (live gate, worker, read-only):** on the live world print a placed barrel token's `getFlag("pf2e-dungeon-crawl", "coverItem")`, an `explosive`-labelled Region's `markerSlugsOf`, and a Gunslinger's firearm `isRangedFirearm`/`ammoLoaded`/`maxRangeFeet`; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** the table has the entry with the pins and a drifted text disables it; `easyDcForLevel(10)` is 25 and `(12)` is 28, clamped like `simpleDcForLevel`; a Gunslinger with a loaded firearm and a barrel token in sight and range is offered the feat at cost 2 (from the item); a crate, a rubble pile, an out-of-range barrel, a barrel behind a wall, an unloaded firearm, a non-firearm weapon, an unpinned misfire rule and too few actions each offer nothing; an `explosive` Region in range is offered; with both a barrel and a Region both are offered; the damage type is the object's flag or `fire`; other Gunslinger kinds unchanged. Fixtures carry the live token flag shape and the compendium actor data.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/firearm-state.test.mjs tests/skill-challenge-mechanics.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2251): Trick Shot entry, easy DC and explosive objects`.
+- [x] **Step 2: Write the failing tests:** the table has the entry with the pins and a drifted text disables it; `easyDcForLevel(10)` is 25 and `(12)` is 28, clamped like `simpleDcForLevel`; a Gunslinger with a loaded firearm and a barrel token in sight and range is offered the feat at cost 2 (from the item); a crate, a rubble pile, an out-of-range barrel, a barrel behind a wall, an unloaded firearm, a non-firearm weapon, an unpinned misfire rule and too few actions each offer nothing; an `explosive` Region in range is offered; with both a barrel and a Region both are offered; the damage type is the object's flag or `fire`; other Gunslinger kinds unchanged. Fixtures carry the live token flag shape and the compendium actor data.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/firearm-state.test.mjs tests/skill-challenge-mechanics.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2251): Trick Shot entry, easy DC and explosive objects`.
 
 ---
 
@@ -83,10 +83,11 @@ Type branches: cover barrel vs crate/rubble vs Region vs none; in vs out of sigh
 - Produces: `executeTrickShot(combat, combatant, candidate, now, deps) => Promise<{ performed, attacks: 1, outcome, results, gmNote }>`; `trickShotDice(level) => number` (`6 + floor((level - 10) / 2)`).
 
 - [ ] **Step 1 (live gate, worker, read-only):** with a loaded firearm, confirm what `strike.variants[0].roll({ dc: { value: 25 }, ... })` posts and returns (and that the ammunition is spent), or fall back to rolling against the cover item actor; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** a success at level 10 destroys the barrel, bursts at 20 ft and rolls 6d6 in the object's damage type with a basic Reflex save against the class DC for every creature within 20 ft (allies and the shooter included), each by degree; level 12 rolls 7d6; a critical success behaves as a success; a failure destroys nothing and spends the ammunition; a critical failure follows the misfire rule; the Region case disables the marker and bursts at the Region centre; a creature behind a wall from the object is spared; the usage card posts first; a pick that no longer holds (the object gone, the weapon unloaded) returns `performed: false` and spends nothing; a failing save for one victim does not stop the others; `trickShotDice` is 6 at 10 and 11, 7 at 12 and 13, 11 at 20. Fixtures use live shapes.
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement.** Run `update-architecture-docs` (expected no change: no new file or import; confirm with `git diff --stat`).
+- [x] **Step 2: Write the failing tests:** a success at level 10 destroys the barrel, bursts at 20 ft and rolls 6d6 in the object's damage type with a basic Reflex save against the class DC for every creature within 20 ft (allies and the shooter included), each by degree; level 12 rolls 7d6; a critical success behaves as a success; a failure destroys nothing and spends the ammunition; a critical failure follows the misfire rule; the Region case disables the marker and bursts at the Region centre; a creature behind a wall from the object is spared; the usage card posts first; a pick that no longer holds (the object gone, the weapon unloaded) returns `performed: false` and spends nothing; a failing save for one victim does not stop the others; `trickShotDice` is 6 at 10 and 11, 7 at 12 and 13, 11 at 20. Fixtures use live shapes.
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement.** Run `update-architecture-docs` (expected no change: no new file or import; confirm with `git diff --stat`).
 - [ ] **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/firearm-state.test.mjs tests/dungeon-combat-trick-shot.test.mjs` plus the Scatter Blast and misfire-feat tests (name the real files); PASS; one full suite on the branch before the PR.
+  - Skipped on purpose: no version bump (#2386: the merge-time `assign-version` job assigns it; a PR does not touch `version` or `download`). Verification ran as targeted test files, not the full suite.
 - [ ] **Step 6: Commit** `feat(#2251): Trick Shot (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2251, stays open"); the ticket moves to `verification`.
 
 ---

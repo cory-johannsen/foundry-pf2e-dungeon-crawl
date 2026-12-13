@@ -152,6 +152,25 @@ once the firearm is repaired, the GM clears it by hand, from the console:
 await item.unsetFlag("pf2e-dungeon-crawl", "firearmBroken");
 ```
 
+### Trick Shot: explosive objects (#2251)
+
+An AI Gunslinger with the Trick Shot feat and a loaded firearm or crossbow can shoot an explosive object instead of a foe.
+Two things count as explosive: a **barrel** cover item (crates and rubble piles are not), and a scene Region carrying a
+Scene marker behavior labelled `explosive`. With neither in line of sight and within the weapon's range, the feat is not
+offered. The Strike is made against a fixed AC equal to an easy DC for the Gunslinger's level (the level DC minus 2); on a
+success the barrel token is deleted (a Region's `explosive` marker is disabled, and you remove the Region by hand) and a
+20-foot burst deals 6d6 damage (+1d6 for every 2 levels above 10th) to every creature in it, allies and the Gunslinger
+included, each with a basic Reflex save against the Gunslinger's class DC. On a failure nothing is destroyed; the round is
+still spent. The rules text leaves the damage type to the GM: the module uses **fire** unless the object carries a damage
+type in the flag `flags.pf2e-dungeon-crawl.explosiveType` (on the cover token or its actor, or on the Region), for example:
+
+```js
+await token.setFlag("pf2e-dungeon-crawl", "explosiveType", "acid");
+```
+
+The text gives no distance from the foe, so the weapon's maximum range is used. The module does not offer Trick Shot's other
+option, Dislodge Object: the GM rules it by hand.
+
 ### Troops: segments, lowered maximum HP and immunity (#2231)
 
 An NPC with the `troop` trait uses the pf2e system's own HP thresholds

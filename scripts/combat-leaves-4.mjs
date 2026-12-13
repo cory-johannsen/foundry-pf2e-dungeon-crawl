@@ -87,6 +87,8 @@ import { SHOT_FEAT_KINDS, shotFeatRequirements, shotFeatSummary, shotFeatWeapons
 import { lesserCoverFromNear, penetratingFireSummary, penetratingFireWeapons } from "./penetrating-fire.mjs"; // #2283
 import { pairedShotsPair, pairedShotsSummary } from "./paired-shots.mjs"; // #2276
 import { calledShotPartFor, calledShotSummary, calledShotWeapons } from "./called-shot.mjs"; // #2281
+import { trickShotDice, trickShotLevelOf, trickShotSummary, trickShotWeapons } from "./trick-shot.mjs"; // #2251
+import { easyDcForLevel } from "./skill-challenge-mechanics.mjs"; // #2251
 import { bothLoaded, ostentatiousOffer, ostentatiousSummary } from "./ostentatious-reload.mjs"; // #2277
 import { alchemicalBombOf, twinShotPair, HEADSHOT_MEMORY_FLAG, headshotMemoryFromFlag, ammoLoaded, blackPowderCount, findGunslingerFeat, firearmFunctional, handsOf, isLoadable, isRangedFirearm, loadedRounds, maxRangeFeet, misfireRulePinned, penetratingFirePairs, rangeIncrementFeet, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { isSpellstrikeCharged, recordOathInvoked, recordSpellstrikeCharge } from "./agent-feature-state.mjs";
@@ -1498,6 +1500,24 @@ export function computeGunslingerVocabularyEntries(actor, opponents, actionsRema
             const part = calledShotPartFor(o);
             const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}:${o.id}:${part}`, weapon);
             entries.push({ ...make("calledShot", slug, weapon, strikerSlug, o, calledShotSummary({ itemName: item.name, foeLabel: label(o), weaponName: weapon.name, part })), calledShotPart: part });
+          }
+        }
+      } else if (feat.kind === "trickShot") {
+        // #2251: a loaded firearm or crossbow and an explosive object (a barrel cover item or an `explosive` Region) in sight and range;
+        // one entry per (weapon, object). No foe is named: the Strike is at the object. The class DC must be readable (the burst's save).
+        if (resolveFeatDC(actor, "class") === null) continue;
+        const level = trickShotLevelOf(actor);
+        for (const weapon of trickShotWeapons(actor)) {
+          const strike = strikeFor(weapon);
+          const range = maxRangeFeet(weapon);
+          if (!strike || range === null) continue;
+          const strikerSlug = strike.item?.slug ?? strike.slug ?? strike.label;
+          for (const object of ctx?.trickShotObjects?.(range) ?? []) {
+            const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}:${object.id}`, weapon);
+            entries.push({
+              ...make("trickShot", slug, weapon, strikerSlug, { id: null }, trickShotSummary({ itemName: item.name, weaponName: weapon.name, object, dc: easyDcForLevel(level), dice: trickShotDice(level), caught: (object.victims ?? []).map((c) => c.name ?? c.id) })),
+              targetId: null, trickShotObject: object.id,
+            });
           }
         }
       } else if (feat.kind === "ostentatiousReload") {

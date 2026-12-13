@@ -177,6 +177,8 @@ for the self-subject Scuttle Away row.
 
 #2281 adds `called-shot.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; the core hands it its collaborators in the frozen `CALLED_SHOT_CORE`; it imports `firearm-state.mjs` (the pure `scoreCalledShotPart`/`calledShotParts`, `isHeadless`, the weapon readers), `form-strikes.mjs` (`actorSpeedsOf`, the fly Speed), `condition-uuid.mjs` and `stunning-blows.mjs` (`totalHitPoints`)), the Gunslinger's Called Shot. `calledShotWeapons`, `calledShotPartFor` and `calledShotSummary` serve the offer (called from `combat-leaves-4.mjs`'s Gunslinger vocabulary, one entry per foe at its scored part); `executeCalledShot` makes one Strike through `rollAndApplyStrikeAtVariant` and, when the hit took hit points off the target, creates the hand-built effect items from `calledShotEffectSources` on the target (arms Enfeebled, head Stupefied, legs a Speed penalty, plus the minute-long second effect on a critical hit; mirroring the pack's `Effect: Called Shot` values, which carry interactive choices and no wings) or, for wings, lowers a flying target's token elevation through `lowerFlyingTarget` (dispatched from `executeGunslingerFeat`).
 
+#2251 adds `trick-shot.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; the core hands it its collaborators in the frozen `TRICK_SHOT_CORE`; it imports `firearm-state.mjs` (the weapon readers), `scene-marker.mjs` (`markerRegionsOf`, `markerSlugsOf`) and `skill-challenge-mechanics.mjs` (`easyDcForLevel`)), the Gunslinger's Trick Shot (Explosive Barrel). `trickShotWeapons`, `trickShotObjectsOf` and `trickShotSummary` serve the offer (called from `combat-leaves-4.mjs`'s Gunslinger vocabulary, one target-less entry per weapon and per barrel cover token or `explosive` Scene Marker Region in sight and range; the core's turn builder passes `trickShotObjects` in the vocabulary context); `executeTrickShot` rolls the system's own Strike variant against a fixed easy DC (dispatched from `executeGunslingerFeat` before the target is read, since the Strike is at an object), then on a success destroys the object and bursts 20 feet through the core's `rollSharedDamageAndSaves` with the class DC.
+
 #2276 adds `paired-shots.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; the core hands it its collaborators in the frozen `PAIRED_SHOTS_CORE`; it imports `firearm-state.mjs` (`twinShotPair`, `maxRangeFeet`, `misfireRulePinned`) and `flurry-of-blows-logic.mjs`), the Gunslinger's Paired Shots. `pairedShotsPair` names the two held weapons, each one's own Strike and the shorter range (read by the vocabulary branch in `combat-leaves-4.mjs`, which imports it); `executePairedShots` makes two Strikes through `rollAndApplyStrikeAtVariant`, each by its own action at the turn's current penalty, holds each hit's damage (`onDamage`), applies one combined roll through `buildCombinedDamageRoll` (resistances and weaknesses once, precision once via `keepPrecisionOnce`/`choosePrecisionHit` in `flurry-of-blows-logic.mjs`) and counts as two attacks (dispatched from `executeGunslingerFeat`). `gunslinger-shot-feats.mjs`'s `shotFeatRequirements` also bypasses the closed-set Requirements parse for it.
 
 #2283 adds `penetrating-fire.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; the core hands it its collaborators in the frozen `PENETRATING_FIRE_CORE`; it imports `firearm-state.mjs`, `cover-calc.mjs`, `npc-reactions.mjs` (`degreeOfSuccess`), `dungeon-critical-deck.mjs` (`naturalD20`), `npc-move-trailing.mjs` (`doubleOnCrit`) and `strike-damage.mjs`), the Gunslinger's Penetrating Fire. `firearm-state.mjs`'s `penetratingFirePairs` finds the (nearer, farther) foe pairs, with `lesserCoverFromNear` reading the cover input `coverInputFor` builds (the core hands the vocabulary a `coverInputFor` closure in the Gunslinger context); `executePenetratingFire` makes one Strike through `rollAndApplyStrikeAtVariant` at the nearer foe, compares that one attack roll with the farther foe's AC (plus the cover it keeps once the nearer foe's is ignored, `farCoverIgnoringNear`), applies the one damage roll the Strike made to each foe hit, and counts as two attacks (dispatched from `executeGunslingerFeat`).
@@ -1522,6 +1524,7 @@ graph LR
     scripts_toss_move_mjs["toss-move.mjs"]
     scripts_triangle_shot_logic_mjs["triangle-shot-logic.mjs"]
     scripts_triangle_shot_mjs["triangle-shot.mjs"]
+    scripts_trick_shot_mjs["trick-shot.mjs"]
     scripts_trigger_region_behavior_mjs["trigger-region-behavior.mjs"]
     scripts_trigger_rune_mjs["trigger-rune.mjs"]
     scripts_troop_segments_mjs["troop-segments.mjs"]
@@ -1954,6 +1957,8 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_penetrating_fire_mjs
   scripts_combat_leaves_4_mjs --> scripts_paired_shots_mjs
   scripts_combat_leaves_4_mjs --> scripts_called_shot_mjs
+  scripts_combat_leaves_4_mjs --> scripts_trick_shot_mjs
+  scripts_combat_leaves_4_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_combat_leaves_4_mjs --> scripts_ostentatious_reload_mjs
   scripts_combat_leaves_4_mjs --> scripts_firearm_state_mjs
   scripts_combat_leaves_4_mjs --> scripts_agent_feature_state_mjs
@@ -2374,6 +2379,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_penetrating_fire_mjs
   scripts_dungeon_combat_mjs --> scripts_paired_shots_mjs
   scripts_dungeon_combat_mjs --> scripts_called_shot_mjs
+  scripts_dungeon_combat_mjs --> scripts_trick_shot_mjs
   scripts_dungeon_combat_mjs --> scripts_ostentatious_reload_mjs
   scripts_dungeon_combat_mjs --> scripts_dropped_weapon_mjs
   scripts_dungeon_combat_mjs --> scripts_instant_backup_mjs
@@ -3072,6 +3078,9 @@ graph LR
   scripts_triangle_shot_mjs --> scripts_flurry_of_blows_mjs
   scripts_triangle_shot_mjs --> scripts_stunning_blows_mjs
   scripts_triangle_shot_mjs --> scripts_triangle_shot_logic_mjs
+  scripts_trick_shot_mjs --> scripts_firearm_state_mjs
+  scripts_trick_shot_mjs --> scripts_scene_marker_mjs
+  scripts_trick_shot_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_trigger_region_behavior_mjs --> scripts_trigger_rune_mjs
   scripts_troop_segments_mjs --> scripts_npc_prose_table_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_npc_trigger_abilities_mjs
