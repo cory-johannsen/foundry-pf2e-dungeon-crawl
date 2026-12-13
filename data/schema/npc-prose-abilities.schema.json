@@ -1039,6 +1039,33 @@
               "exclusiveMinimum": 0
             }
           }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "radiusFeet",
+            "effect",
+            "seconds"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "buffHazards"
+            },
+            "radiusFeet": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "effect": {
+              "type": "string",
+              "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$"
+            },
+            "seconds": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
         }
       ]
     },

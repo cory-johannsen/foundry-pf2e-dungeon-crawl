@@ -694,6 +694,8 @@ Surgical Rend's wound (#1763) is the pure `surgical-wound.mjs` (`parseDamageCard
 (`pf2e.hazards`, `pf2e.rollable-tables`) rather than inventing new game
 data.
 
+`hazard-buffs.mjs` (#1966; imports `trap-combat.mjs`'s `classifyTrap`, `trap-mechanics.mjs`'s `footprintDistanceFeet` and `placement.mjs`; imported by `npc-prose-execute.mjs`, `dungeon-combat.mjs` and `module.mjs`) is the hazard side of Catchy Slogan: it finds the unfired Strike traps in an emanation, builds the pack's Effect: Catchy Slogan on a 6-second world-time clock, and sweeps expired ones on `updateWorldTime`, `updateCombat` and `deleteCombat` (hazards take no turns). Basic-save traps are skipped: their damage roll ignores actor modifiers.
+
 `trap-combat.mjs` also resolves a no-strike hazard whose action is a basic
 save plus structured damage (#839): `trap-mechanics.mjs` parses it, and
 `trap-combat.mjs` finds every creature in the hazard's area using
@@ -1266,6 +1268,7 @@ graph LR
   end
   subgraph "Puzzle / trap / skill-challenge / treasure mechanics"
     scripts_choice_set_mjs["choice-set.mjs"]
+    scripts_hazard_buffs_mjs["hazard-buffs.mjs"]
     scripts_narrative_mechanics_mjs["narrative-mechanics.mjs"]
     scripts_puzzle_mechanics_mjs["puzzle-mechanics.mjs"]
     scripts_puzzle_mjs["puzzle.mjs"]
@@ -1545,6 +1548,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_ability_memory_mjs
   scripts_dungeon_combat_mjs --> scripts_creature_events_mjs
   scripts_dungeon_combat_mjs --> scripts_linked_effect_mjs
+  scripts_dungeon_combat_mjs --> scripts_hazard_buffs_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_prose_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_rage_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ally_area_table_mjs
@@ -1791,6 +1795,9 @@ graph LR
   scripts_foundry_api_mjs --> scripts_choice_set_mjs
   scripts_go_dark_reveal_mjs --> scripts_npc_prose_table_mjs
   scripts_go_dark_reveal_mjs --> scripts_npc_prose_toggle_mjs
+  scripts_hazard_buffs_mjs --> scripts_trap_combat_mjs
+  scripts_hazard_buffs_mjs --> scripts_trap_mechanics_mjs
+  scripts_hazard_buffs_mjs --> scripts_placement_mjs
   scripts_hear_and_understand_mjs --> scripts_condition_uuid_mjs
   scripts_immunity_effect_mjs --> scripts_save_outcome_effects_mjs
   scripts_immunity_effect_mjs --> scripts_npc_ability_immunity_record_mjs
@@ -1861,6 +1868,7 @@ graph LR
   scripts_module_mjs --> scripts_aura_linked_save_mjs
   scripts_module_mjs --> scripts_npc_check_heal_mjs
   scripts_module_mjs --> scripts_prose_zones_mjs
+  scripts_module_mjs --> scripts_hazard_buffs_mjs
   scripts_module_mjs --> scripts_area_move_mjs
   scripts_module_mjs --> scripts_flash_web_mjs
   scripts_module_mjs --> scripts_npc_regeneration_mjs
@@ -1981,6 +1989,7 @@ graph LR
   scripts_npc_prose_execute_mjs --> scripts_form_state_mjs
   scripts_npc_prose_execute_mjs --> scripts_form_strikes_mjs
   scripts_npc_prose_execute_mjs --> scripts_aura_source_mjs
+  scripts_npc_prose_execute_mjs --> scripts_hazard_buffs_mjs
   scripts_npc_prose_execute_mjs --> scripts_fire_sources_mjs
   scripts_npc_prose_execute_mjs --> scripts_npc_area_heal_mjs
   scripts_npc_prose_execute_mjs --> scripts_counteract_mjs

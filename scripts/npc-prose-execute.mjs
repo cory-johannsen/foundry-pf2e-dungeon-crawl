@@ -20,6 +20,7 @@ import { activeToggleList, getActiveToggle, hasEffectSlug, isProseToggleOn, pros
 import { currentForm, enterForm, formEffectId, leaveForm, suspendRules } from "./form-state.mjs";
 import { actorSpeedsOf, expandForms, formSpeedRules } from "./form-strikes.mjs";
 import { deployAura, recallAura } from "./aura-source.mjs";
+import { applyHazardBuff, hazardBuffSource } from "./hazard-buffs.mjs";
 import { isOversizedFire } from "./fire-sources.mjs";
 import { auraRadiusFeet } from "./npc-area-heal.mjs";
 import { parseCounteractStats } from "./counteract.mjs";
@@ -532,13 +533,39 @@ async function runStep(step, ctx) {
       return await runConsumeMagic(step, ctx);
     case "counteractFire":
       return await runCounteractFire(step, ctx);
+    case "buffHazards":
+      return await runBuffHazards(step, ctx);
     default:
       throw new Error(`unknown op ${step.op}`);
   }
 }
 
+/**
+ * #1966: Catchy Slogan -- the pack's effect on every buffable hazard in the emanation, re-read live. Each
+ * hazard gets one effect on a world-time clock (a second use refreshes it); one failing never stops the rest.
+ * Nothing buffed throws, so the action stays unspent.
+ */
+async function runBuffHazards(step, ctx) {
+  const { combatant, item, deps, report } = ctx;
+  const hazards = deps.buffableHazardsNear?.(combatant, step.radiusFeet) ?? [];
+  if (!hazards.length) throw new Error("no buffable hazard in range");
+  const effect = await deps.loadEffectSource?.(step.effect);
+  if (!effect) throw new Error(`effect ${step.effect} unavailable`);
+  const worldTime = Number(deps.worldTime?.());
+  if (!Number.isFinite(worldTime)) throw new Error("world time unavailable");
+  const source = hazardBuffSource(effect, { worldTime, seconds: step.seconds, sourceActorUuid: combatant?.actor?.uuid ?? null });
+  let buffed = 0;
+  for (const { token, actor } of hazards) {
+    if (await (deps.applyHazardBuff ?? applyHazardBuff)(actor, source)) buffed += 1;
+    else report.notes.push(`could not buff ${token?.name ?? actor?.name ?? "a hazard"}`);
+  }
+  if (!buffed) throw new Error("no hazard could be buffed");
+  report.applied.push(`buffed ${buffed} ${buffed === 1 ? "hazard" : "hazards"}`);
+  report.text = `${item.name}: buffed ${buffed} ${buffed === 1 ? "hazard" : "hazards"}`;
+}
+
 /** Zones and forms are the steps whose failure leaves the action unspent. */
-const ABORTS_ACTION = new Set(["createZone", "assumeForm", "extinguishFires", "counteractLight", "drainLight", "consumeMagic", "counteractFire"]);
+const ABORTS_ACTION = new Set(["createZone", "assumeForm", "extinguishFires", "counteractLight", "drainLight", "consumeMagic", "counteractFire", "buffHazards"]);
 
 export async function executeNpcProseCandidate(combat, combatant, candidate, deps) {
   const actor = combatant?.actor;

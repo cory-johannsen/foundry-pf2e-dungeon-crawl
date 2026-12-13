@@ -160,6 +160,13 @@ export function buildNpcProseVocabulary(combat, combatant, actionsRemaining, dep
         if (!fires.length) continue;
         summary = `${item.name}: extinguish ${fires.length} ${fires.length === 1 ? "fire" : "fires"} within ${fireStep.radiusFeet} ft`;
       }
+      // #1966: Catchy Slogan is offered only while an unfired Strike trap is in its emanation and an opposing creature can reach one.
+      const buffStep = on ? null : entry.steps.find((s) => s.op === "buffHazards");
+      if (buffStep) {
+        const hazards = deps.buffableHazardsNear?.(combatant, buffStep.radiusFeet) ?? [];
+        if (!hazards.length || !deps.opposingCanReach?.(combat, combatant, hazards)) continue;
+        summary = `${item.name}: ${hazards.length} ${hazards.length === 1 ? "hazard" : "hazards"} within ${buffStep.radiusFeet} ft gain a +1 status bonus to attack and damage rolls for 1 round`;
+      }
       // #1956: Inhale Light is offered once per light source it can reach (1 action) or perceive within the far distance (farCost actions).
       const lightStep = on ? null : entry.steps.find((s) => s.op === "counteractLight");
       if (lightStep) {

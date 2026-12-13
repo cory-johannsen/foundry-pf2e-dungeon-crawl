@@ -123,9 +123,9 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
   E2: Object.freeze({ owner: 1684, abilities: Object.freeze([
     "Drain Blood",
   ]) }),
+  // #1966: Catchy Slogan is modeled (the prose table's buffHazards op); its abilityTickets echo stays in the golden.
   F: Object.freeze({ owner: 1762, abilities: Object.freeze([
     "Sanguine Rain",
-    "Catchy Slogan",
     "Technology Control",
     "Chaotic Spawning",
   ]) }),

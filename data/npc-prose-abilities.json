@@ -1645,5 +1645,32 @@
       "cost": 1,
       "descriptionHash": "1ab8752a6e971f"
     }
+  },
+  {
+    "key": "catchy-slogan|crowd",
+    "name": "Catchy Slogan",
+    "source": "pfs-season-7-bestiary",
+    "cost": 1,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "buffHazards",
+        "radiusFeet": 30,
+        "effect": "Compendium.pf2e.bestiary-effects.Item.wFpKEx9KSjoVg9xq",
+        "seconds": 6
+      }
+    ],
+    "limitations": [
+      "Only hazards with exactly one ready Strike (strike traps) are buffed: a basic-save trap rolls no attack and its damage roll is a bare DamageRoll that ignores actor modifiers, so the +1 would never apply; those traps are skipped, not buffed",
+      "Hazards that have already fired, been disabled or been spent are skipped",
+      "Hazards take no turns, so the effect's 1 round is kept as 6 seconds of world time (the module's own sweep removes it); an effect on a hazard the crowd cannot see is not modeled"
+    ],
+    "summary": "Catchy Slogan: every unfired strike trap within 30 feet gains a +1 status bonus to attack and damage rolls for 1 round",
+    "reviewer": "Text read against the real Violent Crowd item (pfs-season-7-bestiary/7-04/violent-crowd.json; the Unruly, Rowdy and Murderous Crowd items carry the same text, hash 17a47eefa66506): 1 action (auditory, emotion, linguistic), \"All the hazards in a 30-foot emanation gain a +1 status bonus to attack rolls and damage rolls for 1 round.\" The effect is the pack's own Effect: Catchy Slogan (bestiary-effects wFpKEx9KSjoVg9xq: FlatModifier on attack and damage, status, +1; duration 1 round), created on each hazard unchanged except that its 1 round is kept on a world-time clock of 6 seconds, since hazards have no turns. pf2e 8.7.2 builds a hazard's Strike statistic from the actor's own modifiers, so the bonus reaches the attack and damage rolls a strike trap makes (trap-combat.mjs triggerTrap). Offered only while a buffable trap is in the emanation and an opposing creature's land Speed reaches it.",
+    "fixture": {
+      "name": "Catchy Slogan",
+      "cost": 1,
+      "descriptionHash": "17a47eefa66506"
+    }
   }
 ]
