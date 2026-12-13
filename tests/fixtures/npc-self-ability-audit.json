@@ -2,7 +2,7 @@
   "offeredCount": 211,
   "notOfferedCount": 500,
   "familyCounts": {
-    "allyEffectArea": 18,
+    "allyEffectArea": 19,
     "allyEffectSingle": 19,
     "allyHeal": 5,
     "areaHeal": 4,
@@ -30,7 +30,7 @@
     "selfEffectOutsideGrammar": 7,
     "statefulResource": 1,
     "strikeRider": 45,
-    "unmodeledTarget": 75
+    "unmodeledTarget": 74
   },
   "remainder": {
     "ranked": [
@@ -826,13 +826,6 @@
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
         "neverOffered": "draws a weapon from the Commandant's Scabbard and Strikes with fortune, once per hour; the scabbard and the draw-and-Strike are not modeled"
-      },
-      {
-        "ability": "Commanding Shout",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1747
       },
       {
         "ability": "Compelled Performance",
@@ -2325,7 +2318,6 @@
     "Commanding Draw": {
       "neverOffered": "draws a weapon from the Commandant's Scabbard and Strikes with fortune, once per hour; the scabbard and the draw-and-Strike are not modeled"
     },
-    "Commanding Shout": 1747,
     "Conduct the Experiment": 1760,
     "Conductive Downpour": 1762,
     "Consume Confusion": {
@@ -7307,10 +7299,8 @@
     {
       "creature": "Vofnir",
       "ability": "Commanding Shout",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectArea",
+      "summary": "buffs 0 allies on the scene (earshot not measured) (): effect"
     },
     {
       "creature": "Everburning Mammoth",

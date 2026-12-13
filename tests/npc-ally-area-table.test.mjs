@@ -27,11 +27,11 @@ const plain = (f) => textOf(f).replace(/<[^>]+>/g, " ").replace(/@Template\[[^\]
 afterEach(() => setAllyAreaTable(null));
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 13 built texts, the 3 same-name items that are other abilities and the 6 left-out texts", () => {
-    expect(slice.entries).toHaveLength(13);
+  it("holds the 14 built texts, the 3 same-name items that are other abilities and the 6 left-out texts", () => {
+    expect(slice.entries).toHaveLength(14);
     const counts = {};
     for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + f.actors.length;
-    expect(counts).toEqual({ "Battle Cry": 4, "Call to Blood": 1, "Chaotic Spawning": 1, "Dire Warning": 1, "Enraging Whistle": 2, "Healing Pulse": 1, "Inspired Recitation": 1, "Lantern of Hope": 2, "Scraping Clamor": 1 });
+    expect(counts).toEqual({ "Battle Cry": 4, "Call to Blood": 1, "Chaotic Spawning": 1, "Commanding Shout": 1, "Dire Warning": 1, "Enraging Whistle": 2, "Healing Pulse": 1, "Inspired Recitation": 1, "Lantern of Hope": 2, "Scraping Clamor": 1 });
     expect(slice.unaffected.map((f) => f.name)).toEqual(["Battle Cry", "Battle Cry", "Battle Cry"]);
     expect(slice.unaffected.flatMap((f) => f.actors)).toHaveLength(4);
     const left = {};
@@ -95,6 +95,7 @@ describe("radius, subject and filters equal the item's own text", () => {
     "185fcfd754447a": { name: "Inspired Recitation", feet: 60, self: false, filters: [], effect: "MT5gxuuxBaN2RdYf", cost: 1 },
     "0a702217ccf699": { name: "Healing Pulse", feet: 10, self: true, filters: [{ type: "living" }], effect: undefined, cost: 3 },
     "05fe6386aebdc8": { name: "Scraping Clamor", feet: 30, self: true, filters: [{ type: "hears", understand: false }], effect: "wcNGbhwn3AuamtsX", cost: 1 },
+    "15b259508f67fa": { name: "Commanding Shout", feet: "scene", self: false, filters: [{ type: "nameMatches", value: ["Gorumite Infantry", "VUnzeDyz7gkJbS15"] }, { type: "notDeafened" }], effect: "F1JHRa75KBAjHOs1", cost: 1 },
     "01a6e914d654d8": { name: "Chaotic Spawning", feet: 100, self: false, filters: [{ type: "nameMatches", value: ["Vescavor Swarm", "Damned Vescavor Swarm"] }], effect: "jhPkOUdLPSQ46vkU", cost: 3 },
   };
   it("each entry states the radius, subject, filters, effect and cost its own text names", () => {
@@ -111,15 +112,23 @@ describe("radius, subject and filters equal the item's own text", () => {
     }
   });
   it("the radius is the number in the text, and an emanation or 'within N feet' phrase", () => {
-    for (const e of entries) {
+    // #2270: Commanding Shout's "within earshot" gives no number: its scene range is the owner-review deviation, checked in commanding-shout-table.test.mjs
+    for (const e of entries.filter((x) => x.distanceFeet !== "scene")) {
       const f = byHash(e.descriptionHash);
       expect(plain(f), e.key).toMatch(new RegExp(`within ${e.distanceFeet} feet`));
     }
+    expect(plain(byHash(entryOfHash("15b259508f67fa").descriptionHash))).toMatch(/as long as the troop is within earshot/);
   });
   it("includeSelf follows the text: 'themself and', 'Qormintur and', 'Each caligni' and 'the turtle and' name the creature; 'all allies' and 'Good allies' do not", () => {
     const named = { "0a76193ab204bf": /Qormintur and all allies/, "1d740d7a39c45a": /gives themself and all orc allies/, "0da4462a93a0c2": /gives themself and all orc allies/, "1be85831f86e43": /gives themself and all orc allies/, "0862b697ce1737": /granting herself and all allies/, "0ca988c15d37f9": /Each caligni within/, "0a702217ccf699": /to the turtle and each living ally/, "05fe6386aebdc8": /all creatures within 30 feet/ };
+    named["15b259508f67fa"] = /commands the Gorumite infantry/; // #2270: Vofnir is not among them
     for (const e of entries) {
       const t = plain(byHash(e.descriptionHash));
+      if (e.descriptionHash === "15b259508f67fa") {
+        expect(t).toMatch(named[e.descriptionHash]);
+        expect(e.includeSelf).toBe(false);
+        continue;
+      }
       if (named[e.descriptionHash]) expect(t, e.key).toMatch(named[e.descriptionHash]);
       else expect(t, e.key).toMatch(/\b(?:All allies|Good allies|all allied animals|All vescavor swarms)\b/);
       expect(e.includeSelf, e.key).toBe(Boolean(named[e.descriptionHash]));
@@ -130,7 +139,11 @@ describe("radius, subject and filters equal the item's own text", () => {
       const f = byHash(e.descriptionHash);
       const traits = f.item.system.traits.value;
       const hears = e.filters.find((x) => x.type === "hears");
-      if (traits.includes("auditory") || /who can hear/.test(plain(f))) {
+      if (e.descriptionHash === "15b259508f67fa") {
+        // #2270: auditory, but the audience is the Gorumite infantry that are not Deafened (the auditory trait rule), not a hearing-range check
+        expect(hears, e.key).toBeUndefined();
+        expect(e.filters, e.key).toContainEqual({ type: "notDeafened" });
+      } else if (traits.includes("auditory") || /who can hear/.test(plain(f))) {
         expect(hears, e.key).toBeTruthy();
         expect(hears.understand, e.key).toBe(traits.includes("linguistic"));
       } else expect(hears, e.key).toBeUndefined();

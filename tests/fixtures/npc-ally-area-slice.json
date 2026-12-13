@@ -417,6 +417,37 @@
      }
     }
    }
+  },
+  {
+   "pack": "prey-for-death-bestiary",
+   "name": "Commanding Shout",
+   "descriptionHash": "15b259508f67fa",
+   "actors": [
+    "Vofnir"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Commanding Shout",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "auditory"
+      ]
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>Vofnir commands the Gorumite infantry to fight for the glory of Gorum as long as the troop is within earshot. Until the start of Vofnir's next turn, the Gorumite infantry's save DCs for their Fire Crossbows! and Raise Swords! actions increase to DC 33 and they gain a +2 status bonus to their saving throws.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Commanding Shout]</p>"
+     }
+    }
+   }
   }
  ],
  "unaffected": [
@@ -992,6 +1023,33 @@
      "uuid": "Compendium.pf2e.conditionitems.Item.Quickened"
     }
    ]
+  },
+  "F1JHRa75KBAjHOs1": {
+   "name": "Effect: Commanding Shout",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "rounds",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "saving-throw"
+     ],
+     "type": "status",
+     "value": 2
+    },
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "raise-swords-inline-dc",
+      "fire-crossbows-inline-dc"
+     ],
+     "value": 2
+    }
+   ]
   }
  },
  "actors": {
@@ -1251,6 +1309,17 @@
     "chthonian"
    ],
    "level": 6
+  },
+  "Vofnir (prey-for-death-bestiary)": {
+   "traits": [
+    "human",
+    "humanoid"
+   ],
+   "languages": [
+    "common",
+    "skald"
+   ],
+   "level": 12
   }
  },
  "ravenousBites": [
