@@ -121,11 +121,11 @@ Type branches: a recorded effect has `counteractRank` (a marker) or only `counte
 - Consumes: Task 1 (`recordedEffectsOn`, `rollRecorded`).
 - Produces: step `{ op: "consumeMagic", modifier: 16 | 11, heal: "2d8" }`; entries `arcane-consumption|hexmoth` (hash `0b960b3276c0e1`, +16) and `arcane-consumption|hexworm` (hash `1d8aaefa754361`, +11), cost 1, `limitations` naming the unattended magic item clause; `deps.adjacentRecordedEffects(combat, combatant)` returns `{ effect, holderCombatantId, dc, rank }` for each creature within 5 ft (any side) via `recordedEffectsOn(actor, { sideIds })` with `sideIds` the actor uuids of the consumer's own side (the helper at dungeon-combat.mjs ~21179); candidates one per resolvable effect (the highest rank first, at most three); execution rolls at the entry's modifier with `npcCounteractRank(actor)`, on success deletes the effect (the dep reports a failed delete as a note, never throws) and heals through the `heal` dep path.
 
-- [ ] **Step 1: Write the failing tests.** Offered for a Charm marker an opposing-side source applied to an adjacent creature; not offered for an effect with no record, one its own side applied (#1047's rule), a non-adjacent holder, or an effect already gone; a success deletes the effect and heals (stubbed `rollTotal`); a failure keeps it and heals nothing; hexmoth uses +16 and hexworm +11; a curse (level only) resolves to the right rank; a text change drops either entry.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-prose-arcane-consumption.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1956): Arcane Consumption`.
+- [x] **Step 1: Write the failing tests.** Offered for a Charm marker an opposing-side source applied to an adjacent creature; not offered for an effect with no record, one its own side applied (#1047's rule), a non-adjacent holder, or an effect already gone; a success deletes the effect and heals (stubbed `rollTotal`); a failure keeps it and heals nothing; hexmoth uses +16 and hexworm +11; a curse (level only) resolves to the right rank; a text change drops either entry.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-prose-arcane-consumption.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1956): Arcane Consumption`.
 
 ---
 

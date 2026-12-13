@@ -14,7 +14,7 @@ export { hashText };
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource", "selfEffect", "heal", "endEffect", "counteractLight", "drainLight"]);
+export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource", "selfEffect", "heal", "endEffect", "counteractLight", "drainLight", "consumeMagic"]);
 /** #1077: BaseSpeed/CreatureSize/ActorTraits/Weakness let a form effect change
  * speed, size, traits and weaknesses; the set stays closed (BattleForm, which
  * replaces the whole stat block, is never allowed). */
@@ -285,6 +285,10 @@ function validateStep(step, where, problems) {
       if (!(isNum(step.rangeFeet) && step.rangeFeet > 0)) problems.push(`${where}: rangeFeet must be a positive number`);
       if (!HEAL_FORMULA_RE.test(String(step.heal ?? ""))) problems.push(`${where}: heal must be a dice formula like 2d8+10`);
       if (!HEAL_FORMULA_RE.test(String(step.critHeal ?? ""))) problems.push(`${where}: critHeal must be a dice formula like 4d8+20`);
+      break;
+    case "consumeMagic": // #1956: Arcane Consumption -- counteract an adjacent recorded magical effect, heal on a success
+      if (!Number.isInteger(step.modifier)) problems.push(`${where}: modifier must be an integer`);
+      if (!HEAL_FORMULA_RE.test(String(step.heal ?? ""))) problems.push(`${where}: heal must be a dice formula like 2d8`);
       break;
     default:
   }

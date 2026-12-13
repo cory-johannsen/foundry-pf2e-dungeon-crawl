@@ -1500,5 +1500,59 @@
       "cost": 2,
       "descriptionHash": "08bd99c393692e"
     }
+  },
+  {
+    "key": "arcane-consumption|hexmoth",
+    "name": "Arcane Consumption",
+    "source": "howl-of-the-wild-bestiary",
+    "cost": 1,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "consumeMagic",
+        "modifier": 16,
+        "heal": "2d8"
+      }
+    ],
+    "limitations": [
+      "The unattended magic item clause (a magic item becomes mundane for 1 round) is not modeled (#2334); only an adjacent creature's magical effect is consumed",
+      "Only an effect whose counteract DC and rank the module recorded (a spell marker such as Charm or Sleep, or a curse) is offered, and never one applied by the creature's own side (the Dispel Magic rule, #1047); any other magical effect stays counteract-by-hand",
+      "The counteract rank is half the hexmoth's level rounded up (Player Core, Counteracting; the text states none)",
+      "The healing is applied only when the counteract succeeds"
+    ],
+    "summary": "Arcane Consumption: counteract an adjacent magical effect at +16; on a success it ends and the hexmoth regains 2d8 Hit Points",
+    "reviewer": "Text read against the real Hexmoth item (pf2e 8.7.2 howl-of-the-wild-bestiary/hexmoth.json, level 8): 1 action; an adjacent magical effect or unattended magic item; a counteract check with a +16 modifier; on a success the magical effect ends (a magic item becomes mundane for 1 round: not modeled) and the creature gains 2d8 healing Hit Points. The effect's DC and rank come from the module's own recorded marker or curse record.",
+    "fixture": {
+      "name": "Arcane Consumption",
+      "cost": 1,
+      "descriptionHash": "0b960b3276c0e1"
+    }
+  },
+  {
+    "key": "arcane-consumption|hexworm",
+    "name": "Arcane Consumption",
+    "source": "howl-of-the-wild-bestiary",
+    "cost": 1,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "consumeMagic",
+        "modifier": 11,
+        "heal": "2d8"
+      }
+    ],
+    "limitations": [
+      "The unattended magic item clause (a magic item becomes mundane for 1 round) is not modeled (#2334); only an adjacent creature's magical effect is consumed",
+      "Only an effect whose counteract DC and rank the module recorded (a spell marker such as Charm or Sleep, or a curse) is offered, and never one applied by the creature's own side (the Dispel Magic rule, #1047); any other magical effect stays counteract-by-hand",
+      "The counteract rank is half the hexworm's level rounded up (Player Core, Counteracting; the text states none)",
+      "The healing is applied only when the counteract succeeds"
+    ],
+    "summary": "Arcane Consumption: counteract an adjacent magical effect at +11; on a success it ends and the hexworm regains 2d8 Hit Points",
+    "reviewer": "Text read against the real Hexworm item (pf2e 8.7.2 howl-of-the-wild-bestiary/hexworm.json, level 4): 1 action; an adjacent magical effect or unattended magic item; a counteract check with a +11 modifier; on a success the magical effect ends (a magic item becomes mundane for 1 round: not modeled) and the creature gains 2d8 healing Hit Points. The effect's DC and rank come from the module's own recorded marker or curse record.",
+    "fixture": {
+      "name": "Arcane Consumption",
+      "cost": 1,
+      "descriptionHash": "1d8aaefa754361"
+    }
   }
 ]

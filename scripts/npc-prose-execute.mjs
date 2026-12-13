@@ -235,6 +235,30 @@ async function runDrainLight(step, ctx) {
   await healSelf(roll.degree === "criticalSuccess" ? step.critHeal : step.heal, ctx);
 }
 
+/**
+ * #1956: Arcane Consumption. The chosen effect is re-read live (still on the same adjacent creature, still recorded);
+ * the counteract check rolls at the step's modifier against the recorded DC and rank. A success ends the effect and
+ * heals `step.heal`; a failure only reports the roll (the action is spent).
+ */
+async function runConsumeMagic(step, ctx) {
+  const { combat, combatant, item, deps, report, candidate } = ctx;
+  const row = (deps.adjacentRecordedEffects?.(combat, combatant) ?? []).find((r) => r.effect?.id === candidate?.effectId && r.holderCombatantId === candidate?.holderId);
+  if (!row) throw new Error("that effect is gone, no longer adjacent or has no recorded DC and rank");
+  const name = row.effect.name ?? "the effect";
+  const roll = rollRecorded({ modifier: step.modifier, dc: row.dc, counteractorRank: npcCounteractRank(combatant.actor), targetRank: row.rank, rng: deps.rng });
+  report.notes.push(`${name}: counteract ${roll.total} vs DC ${row.dc} (${roll.degree})`);
+  if (!roll.counteracted) {
+    report.applied.push(`${name} holds`);
+    report.text = `${item.name}: ${name} holds`;
+    return;
+  }
+  const result = await deps.endRecordedEffect(row.effect);
+  if (result?.removed) report.applied.push(`consumed ${name}`);
+  else report.notes.push(result?.note ?? `counteracted ${name} but could not remove it; remove it by hand`);
+  report.text = `${item.name}: consumes ${name}`;
+  await healSelf(step.heal, ctx);
+}
+
 export { runStep as runProseStep };
 async function runStep(step, ctx) {
   const { combat, combatant, item, entry, deps, report } = ctx;
@@ -457,13 +481,15 @@ async function runStep(step, ctx) {
       return await runCounteractLight(step, ctx);
     case "drainLight":
       return await runDrainLight(step, ctx);
+    case "consumeMagic":
+      return await runConsumeMagic(step, ctx);
     default:
       throw new Error(`unknown op ${step.op}`);
   }
 }
 
 /** Zones and forms are the steps whose failure leaves the action unspent. */
-const ABORTS_ACTION = new Set(["createZone", "assumeForm", "extinguishFires", "counteractLight", "drainLight"]);
+const ABORTS_ACTION = new Set(["createZone", "assumeForm", "extinguishFires", "counteractLight", "drainLight", "consumeMagic"]);
 
 export async function executeNpcProseCandidate(combat, combatant, candidate, deps) {
   const actor = combatant?.actor;

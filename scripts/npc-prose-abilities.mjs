@@ -209,6 +209,29 @@ export function buildNpcProseVocabulary(combat, combatant, actionsRemaining, dep
         }
         continue;
       }
+      // #1956: Arcane Consumption is offered once per adjacent effect with a recorded DC and rank (highest rank first, at most three).
+      const consumeStep = on ? null : entry.steps.find((s) => s.op === "consumeMagic");
+      if (consumeStep) {
+        const rows = [...(deps.adjacentRecordedEffects?.(combat, combatant) ?? [])].sort((a, b) => b.rank - a.rank).slice(0, 3);
+        for (const r of rows) {
+          entries.push({
+            type: "npcSelf",
+            family: "prose",
+            itemId: item.id,
+            slug: `${slug}:on:${r.holderCombatantId}:${r.effect.id}`,
+            name: item.name,
+            cost,
+            traits: [],
+            tier: 2,
+            entryKey: entry.key,
+            mode: "on",
+            effectId: r.effect.id,
+            holderId: r.holderCombatantId,
+            summary: `${item.name}: consume ${r.effect.name ?? "an effect"} on ${r.holderName ?? "an adjacent creature"} (rank ${r.rank})`,
+          });
+        }
+        continue;
+      }
       // #1931: a Change Shape style ability is offered once per form the creature can take
       // (a form already worn is not offered again; a form whose `when` flag is unset is not offered).
       const formsStep = on ? null : entry.steps.find((s) => s.op === "assumeForm" && Array.isArray(s.forms));

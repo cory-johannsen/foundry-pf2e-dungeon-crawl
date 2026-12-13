@@ -457,3 +457,37 @@ describe("drainLight op (#1956)", () => {
     expect(both(withStep(step({ extra: 1 }))).schema).toBe(false);
   });
 });
+
+// #1956: the consumeMagic step (Arcane Consumption), under both validators.
+describe("consumeMagic op (#1956)", () => {
+  const both = (entry) => ({ hand: validateProseEntry(entry), schema: ajvValidate([entry]) });
+  const plain = () => {
+    const e = base();
+    delete e.toggleVia;
+    delete e.offSummary;
+    return e;
+  };
+  const step = (over = {}) => ({ op: "consumeMagic", modifier: 16, heal: "2d8", ...over });
+  const withStep = (s) => ({ ...plain(), steps: [s] });
+  it("accepts the shipped shapes", () => {
+    for (const s of [step(), step({ modifier: 11 })]) {
+      const r = both(withStep(s));
+      expect(r.hand).toEqual([]);
+      expect(r.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
+    }
+  });
+  for (const [label, over, re] of [
+    ["a non-integer modifier", { modifier: 1.5 }, /modifier/],
+    ["a bad heal formula", { heal: "2d8 + 1" }, /heal must be/],
+    ["a missing heal", { heal: undefined }, /heal must be/],
+  ]) {
+    it(`rejects ${label}`, () => {
+      const r = both(withStep(step(over)));
+      expect(r.hand.join()).toMatch(re);
+      expect(r.schema).toBe(false);
+    });
+  }
+  it("rejects an extra field under the schema", () => {
+    expect(both(withStep(step({ extra: 1 }))).schema).toBe(false);
+  });
+});

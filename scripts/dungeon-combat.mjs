@@ -118,6 +118,7 @@ import { parseStrikePlusAbility, describeStrikePlus, lastActionSatisfies } from 
 import { hasOrgansAndMuscle, woundEffects, removeHealedWounds, parseDamageCard, woundFollowUp, precisionFormula, cardHasWoundDie, isRendCard, markRendDamage, REND_ROLL_OPTION } from "./surgical-wound.mjs";
 import { findSpellRider, cachedSpellRiderTable, loadSpellRiderTable, spellRangeFeet, ambushToggleRule, planAmbushDestination } from "./npc-spell-riders.mjs";
 import { chooseDispelTarget, dispelEffect, effectCounteractDc } from "./npc-dispel.mjs";
+import { recordedEffectsOn } from "./npc-counteract-targets.mjs";
 import { castInnateSpell, findInnateSpell } from "./npc-innate-cast.mjs";
 import {
   applyEquipmentDamage,
@@ -27031,6 +27032,23 @@ export function haloBoard(combat, combatant) {
   };
 }
 
+/**
+ * #1956: Arcane Consumption's targets -- the recorded magical effects (a spell marker or a curse with a counteract DC
+ * and rank) on every living creature within 5 ft of `combatant`, skipping any effect its own side applied (the Dispel
+ * Magic rule, #1047) or whose applier is unknown. `[{ effect, dc, rank, sourceActorUuid, holderCombatantId, holderName }]`.
+ */
+export function adjacentRecordedEffects(combat, combatant) {
+  const gridSize = combat?.scene?.grid?.size ?? 100;
+  const sideIds = [combatant, ...combatantAllies(combat, combatant)].map((c) => c.actor?.uuid).filter(Boolean);
+  const rows = [];
+  for (const other of Array.from(combat?.combatants ?? [])) {
+    if (other.id === combatant.id || other.isDefeated || !other.token || !other.actor) continue;
+    if (chebyshevSquares(combatant.token, other.token, gridSize) > 1 + REACH_EPSILON) continue;
+    for (const r of recordedEffectsOn(other.actor, { sideIds, requireSource: true })) rows.push({ ...r, holderCombatantId: other.id, holderName: other.name ?? other.actor?.name ?? null });
+  }
+  return rows;
+}
+
 /** The Foundry-owned helpers the prose-ability files take by injection. */
 async function proseDeps() {
   return {
@@ -27113,6 +27131,16 @@ async function proseDeps() {
     extinguishFire: (source) => {
       const scene = game.scenes?.get?.(source.sceneId) ?? canvas?.scene;
       return extinguishFireSource(scene, source);
+    },
+    // #1956: Arcane Consumption -- the recorded effects next to the creature, and ending one (a failed delete is a note).
+    adjacentRecordedEffects,
+    endRecordedEffect: async (effect) => {
+      try {
+        await effect.delete();
+        return { removed: true };
+      } catch (err) {
+        return { removed: false, note: `could not remove ${effect?.name ?? "the effect"} (${err?.message ?? err}); remove it by hand` };
+      }
     },
   };
 }
