@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { endArcaneShroudEffects } from "./arcane-shroud.mjs"; // #2240
 import { isWarshardWeapon } from "./warshard-weapon.mjs";
 import { parseReactiveStrikeWeaponRestriction, MAX_ACTIONS_PER_TURN } from "./agent-candidates.mjs";
 import { isRegenerationActive } from "./npc-regeneration.mjs";
@@ -2328,6 +2329,8 @@ export async function clearAntagonizeOnHostileAction(combat, frightened, targetI
   } catch (err) {
     console.error(`${MODULE_ID} | #920: Antagonize hostile-action clear failed:`, err?.message);
   }
+  // #2240: the shared hostile-action point (the AI decision path and a rolled attack): Arcane Shroud's Invisibility ends.
+  await endArcaneShroudEffects(frightened?.actor, { hostile: true });
 }
 
 /** #920: creates an Antagonize floor from a Demoralize check rolled through

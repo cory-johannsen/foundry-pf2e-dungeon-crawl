@@ -1,6 +1,7 @@
 import { onLashStrikeMessage, sweepLashFloors } from "./remorseless-lash-hooks.mjs"; // #2591
 import { aiControlMenuItems, handleAiControlHud, onAiControlTurnEnd } from "./gm-ai-control.mjs"; // #2321
 import { registerMistEscapeHooks } from "./mist-escape-runtime.mjs"; // #2127
+import { registerArcaneShroudHooks } from "./arcane-shroud.mjs"; // #2240
 import { onPanicSaveMessage } from "./panic-the-dead-hooks.mjs"; // #2590
 import { markWispTurnStart, wispEndOfTurn } from "./corpselight-hooks.mjs"; // #2301
 import { handleMountainStanceEffectChange, handleMountainStanceCard } from "./mountain-stance.mjs"; // #2587
@@ -1533,6 +1534,8 @@ Hooks.on("updateToken", (tokenDoc, changes) => markSustainedSourceMoved(tokenDoc
 safeRegister("registerMountHooks", () => registerMountHooks(Hooks));
 // #2127: Mist Escape ends at the world-clock limit or when the combat is deleted.
 safeRegister("registerMistEscapeHooks", () => registerMistEscapeHooks(Hooks, { isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM, combatsOf: () => Array.from(game.combats ?? []), deps: mistEscapeDeps }));
+// #2240: Arcane Shroud ends with the stance (its effect deleted, a turn boundary).
+safeRegister("registerArcaneShroudHooks", () => registerArcaneShroudHooks(Hooks, { isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM }));
 /** #2011: a bonded guardian's hidden token follows its host and is freed when the host is deleted or defeated; registered in bond-lifecycle.mjs. */
 safeRegister("registerBondHooks", () => registerBondHooks(Hooks));
 safeRegister("registerSpellRegionHooks", () => registerSpellRegionHooks(Hooks)); // #2115: an AI cast's fire or darkness Region ends with its duration or the combat
