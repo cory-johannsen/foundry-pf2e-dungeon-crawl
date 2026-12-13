@@ -304,6 +304,7 @@ const GROUPS = [
         "scripts/combat-glide.mjs", // #2316
         "scripts/rocketing-strafe-pistol.mjs", // #2317
         "scripts/instant-backup.mjs", // #2290
+        "scripts/gunslinger-ally-reactions.mjs", // #2288
         "scripts/gunslinger-shot-feats.mjs", // #2285
         "scripts/penetrating-fire.mjs", // #2283
         "scripts/paired-shots.mjs", // #2276

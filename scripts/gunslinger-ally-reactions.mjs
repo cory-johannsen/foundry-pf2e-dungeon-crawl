@@ -25,14 +25,16 @@ import { degreeOfSuccess, reactionGmNoteHtml, reactionItemsFor } from "./npc-rea
 import { ammoLoaded, deflectingShotWeapon, findReloadAmmo, maxRangeFeet, wieldedWeapons, isRangedFirearm, firearmFunctional } from "./firearm-state.mjs";
 import { naturalD20 } from "./dungeon-critical-deck.mjs";
 import { canTargetState, stateFor } from "./stealth-detection.mjs";
-import { combatantAllies, isDownedCharacter, reactionDecisionNote, reloadsWithOneInteract, strikeUsable } from "./combat-primitives.mjs";
+import { combatantAllies, isDownedCharacter, reactionDecisionNote, reloadsWithOneInteract, spendFirearmRound, strikeUsable } from "./combat-primitives.mjs";
 import { getReactionUsed, markReactionUsed, isAiSource, pf2eDistanceFeet, hasLineOfSight, combatantOpponents, reloadOneInteract, attackReactionContext } from "./combat-leaves.mjs";
 import { isReactionActor } from "./combat-leaves-2.mjs";
-import { resolveReactions } from "./combat-leaves-3.mjs";
+import { coverInputFor, resolveReactions } from "./combat-leaves-3.mjs";
+import { COVER_BONUS, coverBetween } from "./cover-calc.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const INSTANT_RETURN_ID = "instant-return";
 export const FAKE_OUT_ID = "fake-out";
+export const REDIRECTING_SHOT_ID = "redirecting-shot";
 /** Aid's typical DC (pack actions/basic/aid.json: "The typical DC is 15"); the spec fixes Fake Out's attack roll against it. */
 export const FAKE_OUT_DC = 15;
 /** The actor flag holding the damage memory (an array, which setFlag replaces whole). */
@@ -313,6 +315,92 @@ export async function executeFakeOut(combat, option, attacker, target, decision 
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Redirecting Shot
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** The cover bonus Redirecting Shot's attack ignores: lesser (+1) and standard (+2) cover only; greater cover still applies. */
+export function ignoredCoverBonus(level) {
+  return level === "lesser" || level === "standard" ? COVER_BONUS[level] : 0;
+}
+
+/**
+ * The degree of the ally's attack re-resolved with the Gunslinger's d20: the d20 replaces the ally's roll but the ally's own
+ * modifier is kept ("uses this roll instead of their own"), against the DC without the target's lesser and standard cover.
+ * `attackTotal` and `natural` are the ally's original roll; a natural 20 or 1 steps the degree as usual. Pure.
+ */
+export function redirectedDegree({ attackTotal, natural, d20, dc, coverBonus = 0 }) {
+  return degreeOfSuccess(d20 + (attackTotal - natural), dc - coverBonus, d20);
+}
+
+/**
+ * Redirecting Shot options after `attacker`'s ranged Strike on `target` missed: each ally of the attacker (a character with the
+ * feat and the reaction free) that sees the target and wields a loaded, working firearm or crossbow whose first range increment
+ * reaches it. The ally must be willing: the module assumes every AI-controlled ally is (a player's own roll is never reached
+ * here). `ctxBase` is `attackReactionContext`'s numbers; the options add `coverBonus`, the cover the re-resolved attack ignores.
+ */
+export function collectRedirectingShotOptions(combat, attacker, target, ctxBase) {
+  const options = [];
+  try {
+    if (!combat || !ctxBase?.isStrike || !ctxBase.isPhysicalRanged || !isMiss(ctxBase.outcome) || !isAiSource(attacker)) return options;
+    if (!attacker?.token || !target?.token) return options;
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    let coverBonus = null;
+    for (const reactor of combatantAllies(combat, attacker)) {
+      if (reactor.id === attacker.id || reactor.id === target.id || !reactorReady(combat, reactor, attacker)) continue;
+      const rows = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes("allyMissedRanged"));
+      if (!rows.length || !seesCombatant(combat, reactor, target)) continue;
+      const weapon = deflectingShotWeapon(reactor.actor, pf2eDistanceFeet(reactor.token, target.token, gridSize, gridDistanceFt));
+      if (!weapon) continue;
+      coverBonus ??= ignoredCoverBonus(coverBetween(coverInputFor(combat, attacker, target))?.level);
+      for (const { def, item } of rows) {
+        options.push({
+          reactor,
+          def,
+          ctx: { ...ctxBase, item, weaponId: weapon.id, weaponName: weapon.name, coverBonus, allyId: attacker.id, allyName: attacker.name, summary: `${reactor.name}: Redirecting Shot, discharge the ${weapon.name} and roll a d20 for ${attacker.name}'s missed attack on ${target.name}` },
+        });
+      }
+    }
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #2288: collecting Redirecting Shot failed:`, err?.message ?? err);
+  }
+  return options;
+}
+
+/**
+ * Executes a chosen Redirecting Shot: everything is re-read now; the weapon is discharged (one round spent through the system's
+ * own consumeAmmo), a d20 is rolled and posted, and the ally's attack is re-resolved with it. Returns `{ performed, outcome }`
+ * where `outcome` is the new degree the Strike resolves with. The reaction is spent once the weapon was discharged. Never throws.
+ */
+export async function executeRedirectingShot(combat, option, attacker, target, decision = null) {
+  const noop = { performed: false, outcome: null };
+  try {
+    const { reactor, ctx } = option;
+    if (getReactionUsed(combat, reactor.id, combat.round) || reactor.isDefeated) return noop;
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    const weapon = deflectingShotWeapon(reactor.actor, pf2eDistanceFeet(reactor.token, target.token, gridSize, gridDistanceFt));
+    if (!weapon || weapon.id !== ctx.weaponId || !(await spendFirearmRound(weapon))) return noop;
+    await markReactionUsed(combat, reactor.id, combat.round);
+    const roll = new Roll("1d20");
+    await roll.evaluate();
+    const d20 = naturalD20(roll) ?? Number(roll.total);
+    await roll.toMessage?.({ flavor: `${reactor.name}: Redirecting Shot (fortune), a d20 for ${attacker.name}'s attack on ${target.name}` });
+    const outcome = redirectedDegree({ attackTotal: Number(ctx.rollTotal), natural: Number(ctx.natural), d20, dc: Number(ctx.dcValue), coverBonus: ctx.coverBonus ?? 0 });
+    const modifier = Number(ctx.rollTotal) - Number(ctx.natural);
+    const dc = Number(ctx.dcValue) - (ctx.coverBonus ?? 0);
+    const numbers = `d20 ${d20} ${modifier >= 0 ? "+" : "-"} ${Math.abs(modifier)} (the ally's own modifier) = ${d20 + modifier} vs DC ${dc}${ctx.coverBonus ? ` (lesser/standard cover ignored: ${ctx.dcValue} - ${ctx.coverBonus})` : ""}: ${outcome}.`;
+    await ChatMessage.create({
+      content: `<p><strong>Redirecting Shot:</strong> ${esc(reactor.name)} discharges the ${esc(weapon.name)} and rolls a ${d20}, which ${esc(attacker.name)} uses instead of the original roll against ${esc(target.name)}: ${esc(outcome)}.</p>${reactionGmNoteHtml(reactionDecisionNote(decision, numbers))}`,
+    });
+    return { performed: true, outcome };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2288: Redirecting Shot failed:`, err?.message ?? err);
+    return noop;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // The two seams the module's Strike functions call
 // ---------------------------------------------------------------------------------------------------------------------
 
@@ -355,6 +443,16 @@ export async function applyAllyAssistReactions(combat, attacker, target, attackM
         { trigger: "targetedByAttackMiss", mover: attacker, options },
         (chosen, decision) => executeInstantReturn(combat, chosen, attacker, decision),
       );
+    }
+    const redirects = collectRedirectingShotOptions(combat, attacker, target, ctxBase);
+    if (redirects.length) {
+      const ran = await resolveReactions(
+        combat,
+        { trigger: "allyMissedRanged", mover: attacker, options: redirects },
+        (chosen, decision) => executeRedirectingShot(combat, chosen, attacker, target, decision),
+      );
+      const redirected = ran.find((r) => r.result?.performed);
+      if (redirected) return redirected.result.outcome;
     }
     return outcome;
   } catch (err) {
