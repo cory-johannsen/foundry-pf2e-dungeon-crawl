@@ -3,6 +3,8 @@
 // Licence: nothing here names a pack file; the index it renders lives only in
 // the gitignored local/sound-index/.
 
+import { SLOT_DEFAULTS } from "../../scripts/sound-slots.mjs";
+
 /** Free tags: group files, match nothing in game. */
 export const FREE_TAGS = ["hit", "miss", "impact", "ambient"];
 
@@ -81,15 +83,20 @@ function bullet(name, fileTags, slots, derived) {
   return line;
 }
 
-const HEADER = [
+const EXAMPLE = "- example-file-01.ogg — tags: strikeMissSlashing";
+
+const HEAD_TOP = [
   "# Sound index",
   "",
   "Type your tags after `— tags:` on each file's line (comma separated); the empty `— tags: ` after every file is where to type. The tool reads them back on the next run. For example:",
   "",
-  "- example-file-01.ogg — tags: strikeMissSlashing",
+  EXAMPLE,
   "",
   "The dash before `tags:` must be the long dash `—` (not a hyphen `-` or `–`): copy it from an entry. A tag never contains a colon. A line the tool cannot read is kept under `## Unparsed lines` with a hint; fix it and move it back.",
   "",
+];
+
+const HEAD_MARKS = [
   "The marks after a file (`· override:`, `· default:`, `· shortlist:`, `· pattern:`) show what is already configured. They are derived on every run and never read back, so edit only the tags:",
   "`override`: the file is in your saved sound pool for that slot. To include your saved overrides, use the preview window's \"Export overrides\" and save the file as `local/sound-index/sound-overrides.json`, then run the tool again.",
   "`default`: the file is in the slot's default pool.",
@@ -100,13 +107,70 @@ const HEADER = [
 ];
 
 /**
+ * #2788: one short meaning per key-prefix group (the module has no per-slot descriptions). The keys themselves are
+ * never listed here: they come from the slot table at generation time. A prefix missing from this table still
+ * appears, under OTHER_GROUP.
+ */
+const GROUP_MEANINGS = {
+  strike: "Weapon strikes (hit by weapon kind, miss, critical, blocked, sneak attack)",
+  spell: "Spells (hit and miss, by damage type)",
+  heal: "Healing",
+  creature: "Creature events",
+  door: "Doors",
+  trap: "Traps",
+  reaction: "Reactions",
+  "condition.": "Conditions gained (one per condition)",
+};
+const OTHER_GROUP = "Other slots";
+
+/**
+ * Group prefix of a slot key: `condition.` for a dotted key (the part up to and including the first '.'), else the
+ * leading lower-case word up to the first camelCase boundary (strikeHitSlashing -> strike, doorOpen -> door, heal -> heal).
+ */
+export function slotPrefix(key) {
+  const dot = key.indexOf(".");
+  if (dot > 0) return key.slice(0, dot + 1);
+  return /^[^A-Z]*/.exec(key)[0] || key;
+}
+
+/** Slot keys -> [{ meaning, keys }] in first-seen order; unknown prefixes are merged into OTHER_GROUP, never dropped. */
+export function groupSlotKeys(slotKeys) {
+  const groups = new Map();
+  const other = [];
+  for (const key of slotKeys) {
+    const prefix = slotPrefix(key);
+    if (!(prefix in GROUP_MEANINGS)) {
+      other.push(key);
+      continue;
+    }
+    if (!groups.has(prefix)) groups.set(prefix, []);
+    groups.get(prefix).push(key);
+  }
+  const out = [...groups].map(([prefix, keys]) => ({ meaning: GROUP_MEANINGS[prefix], keys }));
+  if (other.length) out.push({ meaning: OTHER_GROUP, keys: other });
+  return out;
+}
+
+/** Header lines. None starts with `- ` except the worked example, so the parser reads the rest as prose. */
+export function renderHeader(slotKeys = Object.keys(SLOT_DEFAULTS)) {
+  return [
+    ...HEAD_TOP,
+    "The slot tags, by group (every valid slot key):",
+    ...groupSlotKeys(slotKeys).map((g) => `**${g.meaning}**: ${g.keys.join(", ")}`),
+    "Any other word is a free tag: it is allowed and matches no slot.",
+    "",
+    ...HEAD_MARKS,
+  ];
+}
+
+/**
  * Markdown view. `packs` { id: { folder: [file names] } }; `tags`, `missing`
  * { id: { "<relative path>": [tags] } }; `overrides` { slot: [game paths] };
  * `unparsed` raw lines kept from a previous parse.
  */
-export function renderIndex({ packs = {}, tags = {}, overrides = {}, missing = {}, unparsed = [], derive = null }) {
+export function renderIndex({ packs = {}, tags = {}, overrides = {}, missing = {}, unparsed = [], derive = null, slotKeys = Object.keys(SLOT_DEFAULTS) }) {
   const marks = overrideMarks(overrides);
-  const out = [...HEADER];
+  const out = [...renderHeader(slotKeys)];
   for (const [id, folders] of Object.entries(packs)) {
     out.push(`## ${id}`, "");
     for (const folder of Object.keys(folders).sort(cmp)) {
@@ -202,7 +266,7 @@ export function parseIndex(markdown) {
     }
     if (line.startsWith("# ")) return;
     if (!line.startsWith("- ")) return; // prose / blank decoration
-    if (HEADER.includes(line)) return; // the header's worked example, not an entry
+    if (line === EXAMPLE) return; // the header's worked example, not an entry
     if (mode === "unparsed") return void problems.push({ line: i + 1, text: line, hint: parseBullet(line).hint ?? "fix the line, then move it back under its file's folder" });
     const b = parseBullet(line);
     const placed = mode === "missing" ? id : mode === "module" && folder !== null ? id : null;

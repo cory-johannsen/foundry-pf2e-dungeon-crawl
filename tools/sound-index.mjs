@@ -106,7 +106,7 @@ export async function runSoundIndex({ dataDir, outDir, modules, slotKeys = Objec
   await write(tagsPath, `${JSON.stringify({ version: 1, packs: merged }, null, 2)}\n`);
   await write(basePath, `${JSON.stringify({ version: 1, packs: merged })}\n`);
   const offered = makeOffered(packs);
-  await write(mdPath, renderIndex({ packs, tags: present, overrides, missing, unparsed: parsed.problems, derive: (gamePath) => derivedMarks(gamePath, { overrides, tables: { ...REAL_TABLES, offered } }) }));
+  await write(mdPath, renderIndex({ slotKeys, packs, tags: present, overrides, missing, unparsed: parsed.problems, derive: (gamePath) => derivedMarks(gamePath, { overrides, tables: { ...REAL_TABLES, offered } }) }));
   const count = (t) => Object.values(t).reduce((n, m) => n + Object.keys(m).length, 0);
   // What the CLI prints: warnings, then each unreadable line with its line number (in the file as you edited it) and hint.
   const output = [...warnings.map((w) => `warning: ${w}`), ...parsed.problems.map((p) => `sound-index.md line ${p.line}: ${p.hint ?? "could not parse"}; kept under "Unparsed lines": ${p.text}`)];
