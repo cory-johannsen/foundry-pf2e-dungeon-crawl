@@ -62,9 +62,9 @@ Type branches: segments 4/3/2 at the three HP bands and unreadable text; grapple
 ### Task 1: Segments and the failures record
 
 **Files:**
-- Create: `scripts/mandible-frenzy-record.mjs`
-- Modify: `scripts/npc-troop.mjs` (new, small) or `scripts/dungeon-combat.mjs` (`troopSegments`), `data/npc-carry-abilities.json` (rows)
-- Test: `tests/npc-troop.test.mjs` (new), `tests/mandible-frenzy-record.test.mjs` (new), `tests/npc-carry.test.mjs`
+- Create: `scripts/mandible-frenzy-record.mjs` (unless #2230 created it), `scripts/troop-segments.mjs` (only if #2231 has not landed)
+- Modify: `data/npc-carry-abilities.json` (rows)
+- Test: `tests/troop-segments.test.mjs` (only with that module), `tests/mandible-frenzy-record.test.mjs` (new), `tests/npc-carry.test.mjs`
 
 **Interfaces:**
 - Produces: `troopSegments` is consumed from #2231's module (created here only if it has not landed); `recordMandibleFrenzyFailures`/`mandibleFrenzyFailures` as above; rows for Grasping Mandibles and Overwhelm (shape per Task 2/3) that validate in `validateCarryTable`.
@@ -106,7 +106,7 @@ Type branches: segments 4/3/2 at the three HP bands and unreadable text; grapple
 - [ ] **Step 1 (live gate, worker, read-only):** on the live world print the Giant Ant Army's `system.attributes.hp.details`, one army's `getAgentTurnState(...).lastAction` after a Mandible Frenzy (when #2230 is live), the existing Jungle Drake Venom row's duration units, and a Large creature's `actorSizeOf`. Record on the ticket.
 - [ ] **Step 2: Write the failing tests:** Overwhelm is offered only for a Grabbed Large-or-larger held creature (Medium excluded, an already Restrained one excluded), costs 2, and Restrains it with the record marked `overwhelmed`; at the army's next turn start the Restrained condition the module applied is removed and Grabbed stays; at the start of the held creature's turn it takes 2d6 piercing once (a second call with the same stamp does nothing) and is exposed to Giant Ant Venom (the marker exists with the table row's save DC 24); Escape, release and defeat of either side end the sting; a non-GM client does nothing; one failing victim does not stop others; the affliction row validates against `tests/afflictions.test.mjs`'s schema checks and the hash pin disables it on drift. Fixtures carry the live shapes above.
 - [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement,** then run `update-architecture-docs` (a new file `mandible-frenzy-record.mjs` and possibly `npc-troop.mjs` are new import edges; record them in `docs/architecture.md` in the same PR).
+- [ ] **Step 4: Implement,** then run `update-architecture-docs` (a new file `mandible-frenzy-record.mjs` (and `troop-segments.mjs` if created here) are new import edges; record them in `docs/architecture.md` in the same PR).
 - [ ] **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/npc-carry.test.mjs tests/troop-segments.test.mjs tests/mandible-frenzy-record.test.mjs tests/dungeon-combat-giant-ant-army.test.mjs tests/afflictions.test.mjs` plus the #1865 grab-store tests (name the real files); PASS; one full suite on the branch before the PR.
 - [ ] **Step 6: Commit** `feat(#2229): Overwhelm and Giant Ant Venom (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2229, stays open"); the ticket moves to `verification`.
 
@@ -114,7 +114,7 @@ Type branches: segments 4/3/2 at the three HP bands and unreadable text; grapple
 
 ## Gate
 
-- **Architecture impact:** one or two new modules (`mandible-frenzy-record.mjs`, possibly `npc-troop.mjs`) and their import edges; Task 3 updates `docs/architecture.md` through `update-architecture-docs` in the same PR.
+- **Architecture impact:** one or two new modules (`mandible-frenzy-record.mjs`, possibly `troop-segments.mjs`) and their import edges; Task 3 updates `docs/architecture.md` through `update-architecture-docs` in the same PR.
 - **Deployment impact:** `scripts/` and `data/`: world reload after the update, no restart, no `ops` ticket.
 - **Verification (live, ticket to `verification`):** after a Mandible Frenzy that a creature failed, the army uses Grasping Mandibles and grapples up to its remaining segments; the cap follows HP (3 segments at or below 80 HP, 2 at or below 40); Extend keeps a grab through the army's next turn; Overwhelm Restrains a Large creature and it takes 2d6 and the venom at the start of its turn until it Escapes.
 - **Owner-review points:** (1) thresholds come from stat-block text, so another troop needs its own row; (2) the Mandible Frenzy failures record is new turn state and is written by #2230, so Grasping Mandibles' grapple mode waits for it; (3) the 8.7.2 Grasping Mandibles text says "after Grasping Mandibles" (a typo), and the gate follows its Requirements sentence.
