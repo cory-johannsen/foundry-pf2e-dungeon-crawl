@@ -2,7 +2,7 @@
  "source": "tests/fixtures/npc-prose-audit.json rows with expressible \"no\" (#984's inventory of the five source books), classified by the concept they need and ranked by creatures x encounter frequency.",
  "counts": {
   "groups": 180,
-  "served": 2,
+  "served": 3,
   "byClass": {
    "aura-source": 1,
    "fire/light": 2,
@@ -160,8 +160,8 @@
    "ability": "Manipulate Flames",
    "hash": "1ab8752a6e971f",
    "cls": "fire/light",
-   "served": false,
-   "reason": "names fire, but the effect is not putting a fire source out (control transfer, damage or a spell effect)",
+   "served": true,
+   "reason": "fire-source registry: counteract a magical fire, then end it or take control (#1978); a controlled fire has no per-turn behaviour (#2346)",
    "creatureCount": 2,
    "score": 4
   },

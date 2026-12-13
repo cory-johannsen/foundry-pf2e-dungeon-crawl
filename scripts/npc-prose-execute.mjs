@@ -23,7 +23,7 @@ import { deployAura, recallAura } from "./aura-source.mjs";
 import { isOversizedFire } from "./fire-sources.mjs";
 import { auraRadiusFeet } from "./npc-area-heal.mjs";
 import { parseCounteractStats } from "./counteract.mjs";
-import { creatureReachFeet, creatureSpellAttack, npcCounteractRank, resolvableFire, rollRecorded } from "./npc-counteract-targets.mjs";
+import { creatureReachFeet, creatureSpellAttack, fireOutcomeFor, fireSideOf, npcCounteractRank, resolvableFire, rollRecorded } from "./npc-counteract-targets.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -195,6 +195,53 @@ async function runCounteractLight(step, ctx) {
   for (const effect of Array.from(actor?.itemTypes?.effect ?? []).filter((e) => effectIsLinked(e, step.riderEffect, name))) await effect.delete?.();
   if (!(await deps.createLinkedEffect(combatant, item, step.riderEffect, { durationRounds: 1 + source.spellRank }))) throw new Error(`effect ${step.riderEffect} not created`);
   report.applied.push("inhaled its light");
+}
+
+/**
+ * #1978: Manipulate Flames. The fire is re-read live (within the step's radius, lit, resolvable, not its own side's and
+ * not already under this creature's control) and the outcome follows the live record: a fire an enemy owns is ended,
+ * an unowned one is taken under control (a scene-flag record plus a GM note; nothing models what a controlled fire
+ * does each turn, #2346). The counteract rank and modifier are read from the item's own text, never defaulted: a
+ * text without them aborts the action unspent. A failed counteract changes nothing and spends the action.
+ */
+async function runCounteractFire(step, ctx) {
+  const { combat, combatant, item, deps, report, candidate } = ctx;
+  const actor = combatant.actor;
+  const source = (deps.fireSourcesNear?.(combatant, step.radiusFeet) ?? []).find((s) => s.id === candidate?.fireId);
+  if (!source) throw new Error("that fire is gone or out of range");
+  const outcome = fireOutcomeFor(source, deps.fireControllerOf?.(combat, source) ?? null, fireSideOf(combatant, deps.alliesOf?.(combat, combatant)));
+  if (!outcome) throw new Error("that fire cannot be counteracted");
+  const stats = parseCounteractStats(item?.system?.description?.value);
+  if (!Number.isFinite(stats.rank) || !Number.isFinite(stats.modifier)) throw new Error("the ability's text states no counteract rank and modifier");
+  const kind = source.kind ?? "fire";
+  const roll = rollRecorded({ modifier: stats.modifier, dc: source.casterDc, counteractorRank: stats.rank, targetRank: source.spellRank, rng: deps.rng });
+  report.notes.push(`${kind}: counteract ${roll.total} vs DC ${source.casterDc} (${roll.degree})`);
+  if (!roll.counteracted) {
+    report.applied.push(`the ${kind} holds`);
+    report.text = `${item.name}: the ${kind} holds`;
+    return;
+  }
+  if (outcome === "end") {
+    const result = await deps.extinguishFire(source);
+    if (result?.extinguished) report.applied.push(`ended the ${kind}`);
+    else report.notes.push(result?.note ?? `counteracted the ${kind} but could not remove it; remove it by hand`);
+    report.text = `${item.name}: ends the ${kind}`;
+    return;
+  }
+  report.text = `${item.name}: takes control of the ${kind}`;
+  try {
+    await deps.setFireController(combat.scene, source.id, { controllerTokenId: combatant.token?.id ?? null, controllerActorUuid: actor?.uuid ?? null, since: combat.round ?? null });
+  } catch (err) {
+    report.applied.push(`counteracted the ${kind}`);
+    report.notes.push(`counteracted the ${kind} but could not record the control (${err?.message ?? err}); note it by hand`);
+    return;
+  }
+  report.applied.push(`took control of the ${kind}`);
+  try {
+    await deps.whisperGm?.(`${combatant.name ?? actor?.name ?? "The creature"} now controls ${kind} (it counts as Sustaining the spell; nothing models what that does each turn)`);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1978: whispering the GM about the controlled ${kind} failed:`, err?.message);
+  }
 }
 
 /** The creature's own healing roll, capped at its maximum Hit Points (the `heal` op, Drain Light, Arcane Consumption). */
@@ -483,13 +530,15 @@ async function runStep(step, ctx) {
       return await runDrainLight(step, ctx);
     case "consumeMagic":
       return await runConsumeMagic(step, ctx);
+    case "counteractFire":
+      return await runCounteractFire(step, ctx);
     default:
       throw new Error(`unknown op ${step.op}`);
   }
 }
 
 /** Zones and forms are the steps whose failure leaves the action unspent. */
-const ABORTS_ACTION = new Set(["createZone", "assumeForm", "extinguishFires", "counteractLight", "drainLight", "consumeMagic"]);
+const ABORTS_ACTION = new Set(["createZone", "assumeForm", "extinguishFires", "counteractLight", "drainLight", "consumeMagic", "counteractFire"]);
 
 export async function executeNpcProseCandidate(combat, combatant, candidate, deps) {
   const actor = combatant?.actor;

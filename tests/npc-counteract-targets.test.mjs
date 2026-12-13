@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { resolvableFire, recordedEffectsOn, rollRecorded, npcCounteractRank, creatureReachFeet, creatureSpellAttack } from "../scripts/npc-counteract-targets.mjs";
+import { resolvableFire, recordedEffectsOn, rollRecorded, npcCounteractRank, creatureReachFeet, creatureSpellAttack, fireOutcomeFor } from "../scripts/npc-counteract-targets.mjs";
 
 const MID = "pf2e-dungeon-crawl";
 
@@ -125,5 +125,38 @@ describe("creatureSpellAttack", () => {
   });
   it("is null when nothing is known", () => {
     expect(creatureSpellAttack({})).toBeNull();
+  });
+});
+
+// #1978: what Manipulate Flames may do with a fire, from who made it and who controls it.
+describe("fireOutcomeFor", () => {
+  const fire = { id: "spell:s1", kind: "spellFire", magical: true, spellRank: 3, casterDc: 25, lit: true, position: { x: 0, y: 0 } };
+  const side = { sideActorUuids: ["Actor.dragon1", "Actor.ally1"], tokenId: "dragonTok" };
+  it("ends a fire whose recorded caster is not on the dragon's side", () => {
+    expect(fireOutcomeFor({ ...fire, casterActorUuid: "Actor.mage1" }, null, side)).toBe("end");
+  });
+  it("takes control of a fire with no recorded caster and no controller", () => {
+    expect(fireOutcomeFor(fire, null, side)).toBe("control");
+  });
+  it("offers nothing for an ally's fire, nor for the dragon's own", () => {
+    expect(fireOutcomeFor({ ...fire, casterActorUuid: "Actor.ally1" }, null, side)).toBeNull();
+    expect(fireOutcomeFor({ ...fire, casterActorUuid: "Actor.dragon1" }, null, side)).toBeNull();
+  });
+  it("offers nothing for a fire this dragon already controls, whoever cast it", () => {
+    const mine = { controllerTokenId: "dragonTok", controllerActorUuid: "Actor.dragon1", since: 2 };
+    expect(fireOutcomeFor({ ...fire, casterActorUuid: "Actor.mage1" }, mine, side)).toBeNull();
+    expect(fireOutcomeFor(fire, mine, side)).toBeNull();
+  });
+  it("the controller, not the original caster, decides: an enemy controller's fire is ended; an ally controller's is left alone", () => {
+    expect(fireOutcomeFor({ ...fire, casterActorUuid: "Actor.ally1" }, { controllerTokenId: "x", controllerActorUuid: "Actor.mage1", since: 1 }, side)).toBe("end");
+    expect(fireOutcomeFor({ ...fire, casterActorUuid: "Actor.mage1" }, { controllerTokenId: "y", controllerActorUuid: "Actor.ally1", since: 1 }, side)).toBeNull();
+  });
+  it("offers nothing for an unresolvable fire (no DC, no rank, unlit, non-magical) or no source", () => {
+    for (const bad of [{ ...fire, casterDc: undefined }, { ...fire, spellRank: undefined }, { ...fire, lit: false }, { ...fire, magical: false }, null]) {
+      expect(fireOutcomeFor(bad, null, side)).toBeNull();
+    }
+  });
+  it("works with no side given (everything recorded is an enemy's)", () => {
+    expect(fireOutcomeFor({ ...fire, casterActorUuid: "Actor.mage1" }, null)).toBe("end");
   });
 });

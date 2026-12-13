@@ -11,7 +11,7 @@ import { rollOptionIsOn } from "./npc-prose-toggle.mjs";
 import { currentForm, formRequirementHolds } from "./form-state.mjs";
 import { expandForms } from "./form-strikes.mjs";
 import { isOversizedFire } from "./fire-sources.mjs";
-import { creatureReachFeet, resolvableFire } from "./npc-counteract-targets.mjs";
+import { creatureReachFeet, fireOutcomeFor, fireSideOf, resolvableFire } from "./npc-counteract-targets.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TOGGLES_FLAG = "activeToggles";
@@ -205,6 +205,34 @@ export function buildNpcProseVocabulary(combat, combatant, actionsRemaining, dep
             fireId: source.id,
             point: { x: source.position?.x ?? 0, y: source.position?.y ?? 0 },
             summary: `${item.name}: counteract the ${source.kind ?? "light"} at ${source.position?.x ?? 0},${source.position?.y ?? 0} and heal`,
+          });
+        }
+        continue;
+      }
+      // #1978: Manipulate Flames is offered once per resolvable magical fire within its radius that this side does not own
+      // and this creature does not already control: "end" for an enemy's, "control" for one with no recorded caster.
+      const flamesStep = on ? null : entry.steps.find((s) => s.op === "counteractFire");
+      if (flamesStep) {
+        if (!deps.fireSourcesNear || !deps.alliesOf) continue;
+        const side = fireSideOf(combatant, deps.alliesOf(combat, combatant));
+        for (const source of deps.fireSourcesNear(combatant, flamesStep.radiusFeet) ?? []) {
+          const outcome = fireOutcomeFor(source, deps.fireControllerOf?.(combat, source) ?? null, side);
+          if (!outcome) continue;
+          entries.push({
+            type: "npcSelf",
+            family: "prose",
+            itemId: item.id,
+            slug: `${slug}:on:${source.id}`,
+            name: item.name,
+            cost,
+            traits: [],
+            tier: 2,
+            entryKey: entry.key,
+            mode: "on",
+            fireId: source.id,
+            outcome,
+            point: { x: source.position?.x ?? 0, y: source.position?.y ?? 0 },
+            summary: `${item.name}: counteract the ${source.kind ?? "fire"} at ${source.position?.x ?? 0},${source.position?.y ?? 0} and ${outcome === "end" ? "end it" : "take control of it"}`,
           });
         }
         continue;

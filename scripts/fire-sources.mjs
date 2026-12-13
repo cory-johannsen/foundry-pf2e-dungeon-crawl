@@ -26,6 +26,7 @@ import { resolveSpellOrigin } from "./magical-darkness.mjs";
 const MODULE_ID = "pf2e-dungeon-crawl";
 const FLAG = "fireSource";
 const SPELL_FIRES_FLAG = "spellFires";
+const CONTROLLERS_FLAG = "fireControllers";
 const REACH_EPSILON = 1e-6;
 
 /** The reviewed definition of "this light is a fire": hue on the 0-1 scale
@@ -33,6 +34,9 @@ const REACH_EPSILON = 1e-6;
 export const FIRE_LIGHT_CONFIG = Object.freeze({ hueMin: 0.0, hueMax: 0.12, animations: Object.freeze(["torch", "flame"]) });
 
 export const FIRE_KINDS = Object.freeze(["torch", "brazier", "campfire", "burningTerrain", "spellFire", "hazard"]);
+
+/** #1978: `{ casterActorUuid }` when `value` is a non-empty string, else nothing (an unrecorded caster has no field). */
+const casterField = (value) => (typeof value === "string" && value ? { casterActorUuid: value } : {});
 
 const listOf = (collection) => Array.from(collection?.contents ?? collection ?? []);
 
@@ -80,6 +84,7 @@ function taggedSource(scene, doc, type) {
     magical: tag.magical === true,
     ...(Number.isFinite(tag.spellRank) ? { spellRank: tag.spellRank } : {}),
     ...(Number.isFinite(tag.casterDc) ? { casterDc: tag.casterDc } : {}),
+    ...casterField(tag.casterActorUuid),
     lit: tag.lit !== false,
   };
 }
@@ -112,6 +117,7 @@ export function fireSourcesOnScene(scene) {
       width: 1, height: 1, ...(spell.regionId ? { regionId: spell.regionId } : {}), magical: spell.magical !== false,
       ...(Number.isFinite(spell.spellRank) ? { spellRank: spell.spellRank } : {}),
       ...(Number.isFinite(spell.casterDc) ? { casterDc: spell.casterDc } : {}),
+      ...casterField(spell.casterActorUuid),
       lit: true,
     });
   }
@@ -190,6 +196,7 @@ export function spellFireRegionSources(scene, { gridSize = scene?.grid?.size ?? 
         magical: true,
         ...(Number.isFinite(resolved?.rank) ? { spellRank: resolved.rank } : {}),
         ...(Number.isFinite(resolved?.dc) ? { casterDc: resolved.dc } : {}),
+        ...casterField(origin.actor),
         lit: true,
       };
       if (cells?.length) {
@@ -210,13 +217,13 @@ export function spellFireRegionSources(scene, { gridSize = scene?.grid?.size ?? 
 /**
  * Registers a lasting spell fire on the scene, for fires a GM tags by hand
  * (a placed fire spell area is detected without it, #1594): `{ regionId?,
- * position, magical?, spellRank?, casterDc? }`. Returns the resulting source.
+ * position, magical?, spellRank?, casterDc?, casterActorUuid? }`. Returns the resulting source.
  */
 export async function registerSpellFire(scene, source) {
   const existing = scene.getFlag?.(MODULE_ID, SPELL_FIRES_FLAG);
   const list = Array.isArray(existing) ? existing : [];
   const id = source.id ?? `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
-  const record = { id, regionId: source.regionId ?? null, position: { x: source.position?.x ?? 0, y: source.position?.y ?? 0 }, magical: source.magical !== false, spellRank: source.spellRank ?? null, casterDc: source.casterDc ?? null };
+  const record = { id, regionId: source.regionId ?? null, position: { x: source.position?.x ?? 0, y: source.position?.y ?? 0 }, magical: source.magical !== false, spellRank: source.spellRank ?? null, casterDc: source.casterDc ?? null, ...casterField(source.casterActorUuid) };
   await scene.setFlag(MODULE_ID, SPELL_FIRES_FLAG, [...list.filter((s) => s.id !== id), record]);
   return fireSourcesOnScene(scene).find((s) => s.id === `spell:${id}`);
 }
@@ -316,6 +323,34 @@ export function fireSourcesInSquare(sources, { gx, gy }, { gridSize = 100 } = {}
  * hazard (or an unlit source) is never modified. Never throws.
  */
 export async function extinguish(scene, source) {
+  const result = await extinguishSource(scene, source);
+  // #1978: a fire that is out has no controller; a failed clear is a warning, never a lost extinguish.
+  if (result.extinguished) await clearFireController(scene, source.id).catch((err) => console.warn(`${MODULE_ID} | #1978: clearing the fire controller of ${source.id} failed:`, err?.message ?? err));
+  return result;
+}
+
+/**
+ * #1978: who controls a source -- `{ controllerTokenId, controllerActorUuid, since }` from the scene flag
+ * `fireControllers` (a plain object keyed by source id), or null.
+ */
+export function fireControllerOf(scene, sourceId) {
+  const all = scene?.getFlag?.(MODULE_ID, CONTROLLERS_FLAG);
+  const record = all && typeof all === "object" && !Array.isArray(all) ? all[sourceId] : null;
+  return record && typeof record === "object" ? record : null;
+}
+
+/** #1978: records `record` as the controller of `sourceId` (Foundry merges the object into the flag, so other sources keep theirs). */
+export async function setFireController(scene, sourceId, record) {
+  await scene.setFlag(MODULE_ID, CONTROLLERS_FLAG, { [sourceId]: record });
+}
+
+/** #1978: drops the controller record of `sourceId`. A merge cannot delete a key, so this uses Foundry's `-=` path; nothing is written when there is no record. */
+export async function clearFireController(scene, sourceId) {
+  if (!fireControllerOf(scene, sourceId)) return;
+  await scene.update({ [`flags.${MODULE_ID}.${CONTROLLERS_FLAG}.-=${sourceId}`]: null });
+}
+
+async function extinguishSource(scene, source) {
   try {
     if (!source?.lit) return { extinguished: false, note: `${source?.kind ?? "fire"} is not lit` };
     if (source.kind === "hazard") return { extinguished: false, note: "a hazard with the fire trait is not put out automatically; adjudicate it by hand" };

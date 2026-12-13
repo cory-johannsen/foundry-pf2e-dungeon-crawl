@@ -60,12 +60,12 @@ Type branches: a source with a recorded `casterActorUuid` (an enemy's, an ally's
 **Interfaces:**
 - Produces: sources carry optional `casterActorUuid: string` (Region: `region.flags.pf2e.origin.actor`; registered spell fire: the record's `casterActorUuid`; tagged token or tile: the tag's `casterActorUuid`); `registerSpellFire(scene, { ..., casterActorUuid? })` stores it; `fireControllerOf(scene, sourceId) => { controllerTokenId, controllerActorUuid, since } | null`; `setFireController(scene, sourceId, record) => Promise<void>` and `clearFireController(scene, sourceId)` over the scene flag `fireControllers`; `extinguish` calls `clearFireController` for the source it puts out (never throws on the clear).
 
-- [ ] **Step 1 (live check, worker):** read-only: on a live scene with a placed fire spell area print `region.flags.pf2e.origin` and confirm `origin.actor` is an actor uuid string; record on the ticket.
-- [ ] **Step 2: Write the failing tests.** A Region source carries `casterActorUuid` from `origin.actor`; a tagged token source carries the tag's value; a registered spell fire round-trips it; a source with none has no field; `setFireController` then `fireControllerOf` returns the record and a second source is unaffected; `clearFireController` removes it; `extinguish` of a controlled source clears its record; existing registry tests unchanged.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/fire-sources.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#1978): fire sources record their caster and controller`.
+- [x] **Step 1 (live check, worker; NOT run: no live Foundry reads this session, the shape is checked from repo fixtures and the pf2e source, see the report):** read-only: on a live scene with a placed fire spell area print `region.flags.pf2e.origin` and confirm `origin.actor` is an actor uuid string; record on the ticket.
+- [x] **Step 2: Write the failing tests.** A Region source carries `casterActorUuid` from `origin.actor`; a tagged token source carries the tag's value; a registered spell fire round-trips it; a source with none has no field; `setFireController` then `fireControllerOf` returns the record and a second source is unaffected; `clearFireController` removes it; `extinguish` of a controlled source clears its record; existing registry tests unchanged.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/fire-sources.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#1978): fire sources record their caster and controller`.
 
 ---
 
@@ -79,11 +79,11 @@ Type branches: a source with a recorded `casterActorUuid` (an enemy's, an ally's
 - Consumes: Task 1; #1956 Task 1's `resolvableFire(source)`.
 - Produces: step `{ op: "counteractFire", radiusFeet: 100 }` (rank and modifier are read from the item's text at execution); entry `{ key: "manipulate-flames|red-dragon-ancient", name: "Manipulate Flames", source: "pathfinder-monster-core", cost: 1, requirements: [], steps: [that step], limitations: ["a controlled fire has no per-turn behaviour: nothing models what the dragon does with it (#2346)", "an enemy's fire is ended; a fire with no recorded caster is taken under control"], summary, reviewer, fixture: { name: "Manipulate Flames", cost: 1, descriptionHash: "1ab8752a6e971f" } }` (the worker reads the real source slug from the item); candidates one per source within 100 ft that is `resolvableFire`, has no controller record for this dragon, and is not an ally's (`casterActorUuid` among `deps.alliesOf(...)` actor uuids), with `outcome: "end"` when the caster is a known enemy and `"control"` when none is recorded; execution: roll `counteractFireSource(combatant, item, source, deps.rng)`; a source that has become unresolvable, unlit or controlled aborts the action unspent; `counteracted` false leaves everything unchanged (the card reports the roll); on success `end` calls `deps.extinguishFire(source)`, `control` calls `deps.setFireController(scene, source.id, { controllerTokenId, controllerActorUuid, since })` and whispers `"<dragon> now controls <source kind> (it counts as Sustaining the spell; nothing models what that does each turn)"` to the GM.
 
-- [ ] **Step 1: Write the failing tests.** Offered: a magical fire 80 ft away with both numbers and an enemy caster (`end`); the same with no caster (`control`); not offered: no `casterDc`, no `spellRank`, 110 ft, unlit, non-magical, an ally's fire, a fire already controlled by this dragon. Rolling: with a stubbed `rng` forcing a success the entry extinguishes (enemy) or records the controller and whispers once (unowned); a stubbed failure changes nothing, extinguishes nothing, records nothing; the roll's modifier is 32 and rank 10 from a fixture of the real item text, and a fixture with different numbers changes them (proves it is parsed); the Ravener's item (hash `10f62a0360895e`) is not matched by this entry and still classifies as `foeAreaDamage`; a drifted text drops the entry. Live-shape cases: a Region source whose caster is read from `flags.pf2e.origin.actor`.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-prose-manipulate-flames.test.mjs tests/npc-prose-table.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass,** plus `npx vitest run tests/npc-fire-abilities.test.mjs tests/npc-prose-abilities.test.mjs` (the real names via `ls tests | grep -i "npc-fire\|npc-prose-abilities"`). PASS.
-- [ ] **Step 5: Commit** `feat(#1978): Manipulate Flames`.
+- [x] **Step 1: Write the failing tests.** Offered: a magical fire 80 ft away with both numbers and an enemy caster (`end`); the same with no caster (`control`); not offered: no `casterDc`, no `spellRank`, 110 ft, unlit, non-magical, an ally's fire, a fire already controlled by this dragon. Rolling: with a stubbed `rng` forcing a success the entry extinguishes (enemy) or records the controller and whispers once (unowned); a stubbed failure changes nothing, extinguishes nothing, records nothing; the roll's modifier is 32 and rank 10 from a fixture of the real item text, and a fixture with different numbers changes them (proves it is parsed); the Ravener's item (hash `10f62a0360895e`) is not matched by this entry and still classifies as `foeAreaDamage`; a drifted text drops the entry. Live-shape cases: a Region source whose caster is read from `flags.pf2e.origin.actor`.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-prose-manipulate-flames.test.mjs tests/npc-prose-table.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass,** plus `npx vitest run tests/npc-fire-abilities.test.mjs tests/npc-prose-abilities.test.mjs` (the real names via `ls tests | grep -i "npc-fire\|npc-prose-abilities"`). PASS.
+- [x] **Step 5: Commit** `feat(#1978): Manipulate Flames`.
 
 ---
 
@@ -93,11 +93,11 @@ Type branches: a source with a recorded `casterActorUuid` (an enemy's, an ally's
 - Modify: the audit fixtures that list the Red Dragon rows (`grep -ln "Manipulate Flames" tests/fixtures/*.json`: `npc-prose-audit.json`, `npc-prose-long-tail-audit.json`) and their count constants (`tests/audit-prose-long-tail.test.mjs`); `module.json` (`version`, `download`)
 - Test: the audit tests those fixtures belong to, `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the two Red Dragon rows to offered (the Ravener's row unchanged), with the no-per-turn-control limit in the note, and changes nothing else.
-- [ ] **Step 2: Update the count constants.**
-- [ ] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
-- [ ] **Step 4: Run the neighbours.** `npx vitest run tests/fire-sources.test.mjs tests/npc-prose-manipulate-flames.test.mjs tests/npc-prose-table.test.mjs tests/npc-fire-abilities.test.mjs tests/audit-prose-long-tail.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#1978): Manipulate Flames audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1978, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the two Red Dragon rows to offered (the Ravener's row unchanged), with the no-per-turn-control limit in the note, and changes nothing else.
+- [x] **Step 2: Update the count constants.**
+- [x] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
+- [x] **Step 4: Run the neighbours.** `npx vitest run tests/fire-sources.test.mjs tests/npc-prose-manipulate-flames.test.mjs tests/npc-prose-table.test.mjs tests/npc-fire-abilities.test.mjs tests/audit-prose-long-tail.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
+- [x] **Step 5: Commit** `feat(#1978): Manipulate Flames audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1978, stays open"); the ticket moves to `verification`.
 
 ---
 

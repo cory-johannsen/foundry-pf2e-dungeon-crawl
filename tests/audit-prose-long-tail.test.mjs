@@ -17,7 +17,10 @@ describe("classifyLongTail", () => {
   });
   it("a fire-table group is fire/light and served by hash (#1591): Brilliance of Flame, not the dragon's Manipulate Flames", () => {
     expect(classifyLongTail(row("Brilliance of Flame", "The font flies 30 feet.", { descriptionHash: "1bcd4d84edc4ac" }))).toMatchObject({ cls: "fire/light", served: true });
-    expect(classifyLongTail(row("Manipulate Flames", "The dragon takes control of a magical fire or a fire spell within 100 feet.", { descriptionHash: "1ab8752a6e971f" }))).toMatchObject({ cls: "fire/light", served: false });
+    // #1978: the red dragon's Manipulate Flames is served by the prose table's counteractFire entry, matched by name and hash.
+    expect(classifyLongTail(row("Manipulate Flames", "The dragon takes control of a magical fire or a fire spell within 100 feet.", { descriptionHash: "1ab8752a6e971f" }))).toMatchObject({ cls: "fire/light", served: true, reason: expect.stringContaining("counteract") });
+    // the Ravener's Manipulate Flames (a different hash) is served by the fire-ability table, never by the dragon's entry.
+    expect(classifyLongTail(row("Manipulate Flames", "The dragon takes control of a magical fire or a fire spell within 100 feet.", { descriptionHash: "10f62a0360895e" }))).toMatchObject({ cls: "fire/light", served: true, reason: expect.stringContaining("fire-ability table") });
   });
   it("a halo/aura text is aura-source and served", () => {
     const r = classifyLongTail(row("Direct Halo", "The dragon tosses their halo to a square within 90 feet. While the halo is deployed in this way, the dragon loses their inspiring presence aura, and the aura instead emanates from the halo with the same emanation radius."));
