@@ -7,11 +7,12 @@ import { readFileSync } from "node:fs";
 import { applyAgentDecision, executeReload, getPendingAgentTurn } from "../scripts/dungeon-combat.mjs";
 import { loadedRounds } from "../scripts/firearm-state.mjs";
 import { statBlockRounds, roundsLoaded, STAT_BLOCK_ROUNDS_FLAG } from "../scripts/stat-block-firearm.mjs";
+import { requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { foundrySetFlag } from "./helpers/foundry-flag-store.mjs";
 import { G, installGlobals, makeCombatant, makeCombat, makeStrike, turnState } from "./helpers/feat-execution-fixture.mjs";
 
 const FIXTURE = JSON.parse(readFileSync(new URL("./fixtures/npc-move-multi-strike-8.7.2.json", import.meta.url), "utf8"));
-const PACKS = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
+const PACKS = requirePf2eDataDir().packsDir; // version-checked (#1922)
 const ROCKETEER = JSON.parse(readFileSync(`${PACKS}/pathfinder-npc-core/engineer/rocketeer.json`, "utf8"));
 const packItem = (type, name) => JSON.parse(JSON.stringify(ROCKETEER.items.find((i) => i.type === type && i.name === name)));
 const MODULE = "pf2e-dungeon-crawl";
