@@ -134,8 +134,6 @@ async function createSceneDocument({ map, originSceneId, encounterId, environmen
   return scene;
 }
 
-const FORBIDDEN_BEHAVIOR_TYPE = `${MODULE_ID}.terrain`;
-
 /**
  * #1928: one Region per forbidden zone the map lists, each carrying this module's Terrain behavior at kind "forbidden"
  * (#1843), created in one call after the scene exists. Returns how many were created; never throws: a failure or an
@@ -143,6 +141,7 @@ const FORBIDDEN_BEHAVIOR_TYPE = `${MODULE_ID}.terrain`;
  */
 export async function createForbiddenRegions(scene, map, { behaviorRegistered } = {}) {
   try {
+    const FORBIDDEN_BEHAVIOR_TYPE = `${MODULE_ID}.terrain`; // read here, not at load: some suites mock cover-items without MODULE_ID
     const data = buildForbiddenRegionData(map, { gridSize: GRID, behaviorType: FORBIDDEN_BEHAVIOR_TYPE, moduleId: MODULE_ID });
     if (!data.length) return 0;
     const registered = behaviorRegistered ?? !!globalThis.CONFIG?.RegionBehavior?.dataModels?.[FORBIDDEN_BEHAVIOR_TYPE];
