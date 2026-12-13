@@ -6025,7 +6025,7 @@ async function castSpellEntry(combatant, entry, spell, opts) {
   return cast;
 }
 
-const finishDamageBy = async (combat, tracked, outcome) => { await recordFakeOutDamage(combat ?? tracked?.attacker?.combat, tracked); return finishOwnDamage(combat ?? tracked?.attacker?.combat, tracked, outcome, ownEventDeps()); }; // #2288: Fake Out's damage memory
+const finishDamageBy = (combat, tracked, outcome) => { const c = combat ?? tracked?.attacker?.combat; const memo = recordFakeOutDamage(c, tracked); return finishOwnDamage(c, tracked, outcome, ownEventDeps()).then((r) => memo.then(() => r)); }; // #2288: Fake Out's damage memory, started beside (never before) the own-event emission, which keeps its synchronous start
 
 // --- #960: save- and condition-triggered reactions -------------------------
 
