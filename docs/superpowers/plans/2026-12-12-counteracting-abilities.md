@@ -135,11 +135,11 @@ Type branches: a recorded effect has `counteractRank` (a marker) or only `counte
 - Modify: `tests/fixtures/npc-prose-audit.json` and any other audit listing these abilities (`grep -ln "Arcane Consumption\|Inhale Light\|Drain Light" tests/fixtures/*.json`), with their count constants; `module.json` (`version`, `download`)
 - Test: the audit tests those fixtures belong to, `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the Hexmoth, Hexworm, Torcheater and Shimmerthief rows (four entries) to offered, with the unattended magic item clause and the own-side rule in their notes, and changes nothing else.
-- [ ] **Step 2: Update the count constants.**
-- [ ] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
-- [ ] **Step 4: Run the neighbours.** `npx vitest run tests/npc-counteract-targets.test.mjs tests/npc-prose-inhale-light.test.mjs tests/npc-prose-drain-light.test.mjs tests/npc-prose-arcane-consumption.test.mjs tests/npc-prose-table.test.mjs tests/module-manifests.test.mjs` plus the Drench and prose-abilities tests PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#1956): counteracting abilities audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1956, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the Hexmoth, Hexworm, Torcheater and Shimmerthief rows (four entries) to offered, with the unattended magic item clause and the own-side rule in their notes, and changes nothing else.
+- [x] **Step 2: Update the count constants.**
+- [x] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
+- [x] **Step 4: Run the neighbours.** `npx vitest run tests/npc-counteract-targets.test.mjs tests/npc-prose-inhale-light.test.mjs tests/npc-prose-drain-light.test.mjs tests/npc-prose-arcane-consumption.test.mjs tests/npc-prose-table.test.mjs tests/module-manifests.test.mjs` plus the Drench and prose-abilities tests PASS; one full suite on the branch before the PR.
+- [x] **Step 5: Commit** `feat(#1956): counteracting abilities audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1956, stays open"); the ticket moves to `verification`.
 
 ---
 
