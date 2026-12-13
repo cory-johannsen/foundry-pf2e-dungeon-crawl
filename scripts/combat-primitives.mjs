@@ -2739,12 +2739,12 @@ export function actorHpPool(actor) {
 
 export const NPC_STRIKE_MULTI_TARGET = new Set(["twoTargetStrikes", "singleRollMultiAC", "multiStrikeVariant", "eachInReach"]);
 
-/** #1047: the one-line report of a Dispel Magic counteract. */
-export function dispelLine(prefix, label, dc, result) {
+/** #1047: the one-line report of a counteract (default: a Dispel Magic cast; #2226: Dispelling Spellstrike passes "counteract"). */
+export function dispelLine(prefix, label, dc, result, what = "Dispel Magic") {
   const rolled = `${result.roll.total} vs DC ${dc}, ${result.roll.degree}`;
-  if (!result.counteracted) return `${prefix}: Dispel Magic on ${label} (${rolled}) -- ${label} holds`;
-  if (result.removed) return `${prefix}: Dispel Magic on ${label} (${rolled}) -- ${label} is dispelled`;
-  return `${prefix}: Dispel Magic on ${label} (${rolled}) -- counteracted, but removing it failed (${result.error}); remove it by hand`;
+  if (!result.counteracted) return `${prefix}: ${what} on ${label} (${rolled}) -- ${label} holds`;
+  if (result.removed) return `${prefix}: ${what} on ${label} (${rolled}) -- ${label} is dispelled`;
+  return `${prefix}: ${what} on ${label} (${rolled}) -- counteracted, but removing it failed (${result.error}); remove it by hand`;
 }
 
 /** #1046: strips the compendium's "Effect: " prefix for rider text. */

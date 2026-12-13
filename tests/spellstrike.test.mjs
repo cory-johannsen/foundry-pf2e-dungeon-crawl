@@ -70,7 +70,7 @@ describe("conflux spells and the recharge rule", () => {
 });
 
 describe("the reviewed Magus feat table", () => {
-  const SLICE_SLUGS = ["cascading-ray", "devastating-spellstrike", "distracting-spellstrike", "lunging-spellstrike", "maelstrom-flow", "maguss-analysis", "overwhelming-spellstrike", "rapid-recharge", "spell-swipe", "shattering-spellstrike", "split-spellstrike", "whirlwind-spell"];
+  const SLICE_SLUGS = ["cascading-ray", "devastating-spellstrike", "dispelling-spellstrike", "distracting-spellstrike", "lunging-spellstrike", "maelstrom-flow", "maguss-analysis", "overwhelming-spellstrike", "rapid-recharge", "spell-swipe", "shattering-spellstrike", "split-spellstrike", "whirlwind-spell"];
   const SLUGS = [...SLICE_SLUGS, "double-spellstrike"].sort();
   it("holds exactly the first-slice feats, each pinned", () => {
     expect([...MAGUS_FEATS.keys()].sort()).toEqual(SLUGS);
@@ -90,7 +90,7 @@ describe("the reviewed Magus feat table", () => {
     expect(Object.fromEntries([...MAGUS_FEATS].map(([k, v]) => [k, v.kind]))).toEqual({
       "double-spellstrike": "doubleSpellstrike", "spell-swipe": "spellSwipe", "cascading-ray": "cascadingRay", "lunging-spellstrike": "lunging",
       "distracting-spellstrike": "distracting", "rapid-recharge": "rapidRecharge", "devastating-spellstrike": "devastating",
-      "overwhelming-spellstrike": "overwhelming", "maguss-analysis": "magusAnalysis", "whirlwind-spell": "whirlwind", "split-spellstrike": "split", "shattering-spellstrike": "shattering", "maelstrom-flow": "maelstromFlow",
+      "overwhelming-spellstrike": "overwhelming", "maguss-analysis": "magusAnalysis", "whirlwind-spell": "whirlwind", "split-spellstrike": "split", "shattering-spellstrike": "shattering", "dispelling-spellstrike": "dispelling", "maelstrom-flow": "maelstromFlow",
     });
   });
   it("a one-word change in the item's text disables the entry and warns once", () => {
@@ -372,11 +372,10 @@ describe("#1871: the magus-gunslinger audit fixture", () => {
   it("Overwhelming Spellstrike is an override of kind overwhelming", () => {
     expect(row("overwhelming-spellstrike")).toMatchObject({ outcome: "override", shape: "spellstrike:overwhelming", reason: null });
   });
-  it("Meteoric and Dispelling Spellstrike are unsupported, with the filed ticket in the reason", () => {
+  it("Meteoric Spellstrike is unsupported, with the filed ticket in the reason; #2226: Dispelling Spellstrike is modeled", () => {
     expect(row("meteoric-spellstrike")).toMatchObject({ outcome: "unsupported" });
     expect(row("meteoric-spellstrike").reason).toContain("#2225");
-    expect(row("dispelling-spellstrike")).toMatchObject({ outcome: "unsupported" });
-    expect(row("dispelling-spellstrike").reason).toContain("#2226");
+    expect(row("dispelling-spellstrike")).toMatchObject({ outcome: "override", shape: "spellstrike:dispelling", reason: null });
   });
   it("#2227: Shattering Spellstrike is modeled", () => {
     expect(row("shattering-spellstrike")).toMatchObject({ outcome: "override", shape: "spellstrike:shattering", reason: null });

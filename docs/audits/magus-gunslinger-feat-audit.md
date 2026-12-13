@@ -2,7 +2,7 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 34, partial: 21, unsupported: 33
+Counts: override: 35, partial: 21, unsupported: 32
 
 Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
@@ -41,6 +41,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Trick Shot | trick-shot | 2 |  | shape: gunslinger:trickShot |
 | Twin Shot Knockdown | twin-shot-knockdown | 2 |  | shape: gunslinger:twinShotKnockdown |
 | Vital Shot | vital-shot | 2 |  | shape: gunslinger:vitalShot |
+| Dispelling Spellstrike | dispelling-spellstrike | 3 |  | shape: spellstrike:dispelling |
 | Final Shot | final-shot | 3 |  | shape: gunslinger:finalShot |
 | Spell Swipe | spell-swipe | 3 |  | shape: spellstrike:spellSwipe |
 | Whirlwind Spell | whirlwind-spell | 3 |  | shape: spellstrike:whirlwind |
@@ -71,7 +72,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Unsheathing the Sword-Light | unsheathing-the-sword-light | 2 |  | requirement outside the closed set |
 | Spinning Crush | spinning-crush | 3 |  | requirement outside the closed set |
 
-## unsupported (33)
+## unsupported (32)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -105,6 +106,5 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Spellstrike | spellstrike | 2 |  | has a frequency |
 | Wind Them Up | wind-them-up | 2 |  | no plain 'Make a Strike.' sentence |
 | Dance of Thunder | dance-of-thunder | 3 |  | has a frequency |
-| Dispelling Spellstrike | dispelling-spellstrike | 3 |  | needs a counteract check against a spell of the target's choice; filed as #2226 |
 | Drifter's Wake | drifters-wake | 3 |  | no plain 'Make a Strike.' sentence |
 | Triggerbrand Blitz | triggerbrand-blitz | 3 |  | has a frequency |

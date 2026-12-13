@@ -466,6 +466,21 @@ export const MAGUS_FEATS = new Map([
     },
   ],
   [
+    // #2226: the counteract is dispelling-spellstrike.mjs (the system's own `counteraction` statistic, #1047's dispelEffect); the
+    // Spellstrike itself is the plain executor. Pins are the real 8.7.2 sentences.
+    "dispelling-spellstrike",
+    {
+      kind: "dispelling",
+      verifiedText: [
+        "Your Spellstrike is charged.",
+        "Make a Spellstrike. If it hits, you also attempt to counteract a single spell of your choice that is active on the target.",
+        "The counteract rank is half your level rounded up",
+        "the counteract check modifier is the standard modifier for counteracting with a spell",
+      ],
+      reviewer: "#2226 worker, read against pf2e 8.7.2 dispelling-spellstrike",
+    },
+  ],
+  [
     // #1873: the 2-action level-19 activity (an `action` item). The class-feature
     // `feat` of the same slug is passive text and is not this entry (itemType).
     "double-spellstrike",

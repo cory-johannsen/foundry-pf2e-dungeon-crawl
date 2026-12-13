@@ -780,3 +780,47 @@ describe("#2242 Maelstrom Flow", () => {
     expect(flowEntries(actor({ feats: [drifted] }))).toEqual([]);
   });
 });
+
+// #2226: Dispelling Spellstrike is offered only against a target carrying a spell effect the Magus's side did not apply and whose DC is known.
+describe("#2226 Dispelling Spellstrike entries", () => {
+  const withFeats = (...slugs) => slugs.map((s) => real(s));
+  const live = (over = {}) => ({
+    name: "Mage Armor", system: { rank: { value: 1 }, context: { origin: { actor: "Actor.caster", spellcasting: { id: "sc1" }, rollOptions: ["item:type:spell"] } } },
+    remainingDuration: { remaining: 600 },
+    get origin() { return { spellcasting: { contents: [{ id: "sc1", statistic: { dc: { value: 18 } } }], get: () => ({ statistic: { dc: { value: 18 } } }) } }; },
+    ...over,
+  });
+  const foeWith = (id, ...effects) => foe(id, { actor: { uuid: `Actor.${id}`, system: { attributes: { hp: { value: 10 } } }, itemTypes: { effect: effects, condition: [] } } });
+  const dispel = (actor, foes, actions = 3, ctx = ctxOf()) => run(actor, foes, actions, ctx).filter((e) => e.baseSlug === "spellstrike:dispelling-spellstrike");
+
+  it("one entry per (weapon, spell, dispellable target) at the item's cost 3", () => {
+    const actor = magus({ feats: withFeats("dispelling-spellstrike"), spells: [real("ray-of-frost")] });
+    const out = dispel(actor, [foeWith("orc", live()), foeWith("goblin")]);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ kind: "spellstrike", cost: 3, itemId: "id-dispelling-spellstrike", targetId: "orc", weaponSlug: "longsword" });
+  });
+  it("not offered uncharged, with fewer than 3 actions, out of reach, or with nothing to counteract", () => {
+    const actor = magus({ feats: withFeats("dispelling-spellstrike"), spells: [real("ray-of-frost")] });
+    const orc = foeWith("orc", live());
+    expect(dispel(actor, [orc], 3, ctxOf({ featureCtx: { spellstrikeCharged: false } }))).toEqual([]);
+    expect(dispel(actor, [orc], 2)).toEqual([]);
+    expect(dispel(actor, [foeWith("far", live()), ], 3).length).toBe(1);
+    expect(dispel(actor, [{ ...foeWith("far", live()), distanceSquares: 3 }])).toEqual([]);
+    expect(dispel(actor, [foeWith("bare")])).toEqual([]);
+  });
+  it("an effect the Magus's side applied, or one with an unknown DC, does not count", () => {
+    const actor = magus({ feats: withFeats("dispelling-spellstrike"), spells: [real("ray-of-frost")] });
+    actor.uuid = "Actor.magus";
+    const own = live({ system: { rank: { value: 1 }, context: { origin: { actor: "Actor.magus", spellcasting: { id: "sc1" }, rollOptions: ["item:type:spell"] } } } });
+    expect(dispel(actor, [foeWith("orc", own)])).toEqual([]);
+    const ally = live({ system: { rank: { value: 1 }, context: { origin: { actor: "Actor.ally", spellcasting: { id: "sc1" }, rollOptions: [] } } } });
+    expect(dispel(actor, [foeWith("orc", ally)], 3, ctxOf({ sideIds: ["Actor.ally"] }))).toEqual([]);
+    const noDc = live(); Object.defineProperty(noDc, "origin", { get: () => ({ spellcasting: null, system: {} }) });
+    vi.spyOn(console, "debug").mockImplementation(() => {});
+    expect(dispel(actor, [foeWith("orc", noDc)])).toEqual([]);
+  });
+  it("the other kinds' entries are unchanged (a plain Spellstrike is still offered against a bare target)", () => {
+    const actor = magus({ feats: withFeats("dispelling-spellstrike"), spells: [real("ray-of-frost")] });
+    expect(run(actor, [foeWith("bare")]).filter((e) => e.baseSlug === "spellstrike")).toHaveLength(1);
+  });
+});
