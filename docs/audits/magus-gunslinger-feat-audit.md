@@ -4,7 +4,7 @@ Source: pf2e system compendia (feats, actions): action/free-action feats in the 
 
 Counts: override: 27, partial: 24, unsupported: 37
 
-Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
+Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
 ## override (27)
 

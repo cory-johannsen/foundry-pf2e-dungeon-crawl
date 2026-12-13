@@ -4,7 +4,7 @@ Source: pf2e system compendia (feats, actions): action/free-action feats in the 
 
 Counts: parses-with-state: 1, unsupported: 77, noMechanicalOutcome: 5, impulse-state: 13
 
-Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineticist`
+Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineticist`
 
 ## parses-with-state (1)
 

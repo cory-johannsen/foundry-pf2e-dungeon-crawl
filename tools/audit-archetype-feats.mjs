@@ -197,7 +197,7 @@ export function renderAuditReport(fixture, group) {
   const sections = [...known, ...order.filter((o) => !(o in OUTCOME_RANK))];
   const lines = [`# Feat audit: ${group}`, "", `Source: ${fixture.source ?? ""}`, ""];
   lines.push(`Counts: ${sections.map((o) => `${o}: ${byOutcome.get(o).length}`).join(", ") || "none"}`, "");
-  lines.push(`Regenerate: \`PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs ${group}\``, "");
+  lines.push(`Regenerate: \`PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs ${group}\``, "");
   if (!rows.length) lines.push("_No rows._", "");
   for (const o of sections) {
     const rs = byOutcome.get(o);

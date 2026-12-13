@@ -1,6 +1,7 @@
 // #1229: the published Markdown feat audit report.
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { renderAuditReport, reportFileFor, GROUPS, OUTCOME_RANK } from "../tools/audit-archetype-feats.mjs";
 
 const row = (o) => ({ name: "N", slug: "n", actionType: "action", actions: 1, ...o });
@@ -16,6 +17,12 @@ const synthetic = fixture([
   row({ name: "Myth2", slug: "myth2", outcome: "mythicPointExcluded", actions: 2, mythicCost: 2, extraSpend: true, reason: "r" }),
 ]);
 
+// #1922: the fixtures these reports render were generated from the pinned pf2e data.
+const data = checkPf2eDataDir();
+it.skipIf(data.missing)("the pf2e data directory is the expected version", () => {
+  requirePf2eDataDir();
+});
+
 describe("renderAuditReport", () => {
   const out = renderAuditReport(synthetic, "kineticist");
 
@@ -23,7 +30,7 @@ describe("renderAuditReport", () => {
     expect(out).toContain("# Feat audit: kineticist");
     expect(out).toContain("src line");
     expect(out).toContain("parses: 1, parses-with-state: 1, parses-with-modification: 1, partial: 1, unsupported: 1, mythicPointExcluded: 2");
-    expect(out).toContain("PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineticist");
+    expect(out).toContain("PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineticist");
   });
   it("orders sections by OUTCOME_RANK", () => {
     const heads = [...out.matchAll(/^## (\S+) \((\d+)\)$/gm)].map((m) => m[1]);
@@ -82,7 +89,7 @@ describe("committed reports are current", () => {
       const committed = readFileSync(new URL(`../docs/audits/${reportFileFor(group)}`, import.meta.url), "utf8");
       const rendered = renderAuditReport(fx, group);
       if (rendered !== committed) {
-        throw new Error(`docs/audits/${reportFileFor(group)} is stale. Regenerate: PF2E_SYSTEM_PACKS_DIR=<path> node tools/audit-archetype-feats.mjs ${group}`);
+        throw new Error(`docs/audits/${reportFileFor(group)} is stale. Regenerate: PF2E_DATA_PACKS_DIR=<path> node tools/audit-archetype-feats.mjs ${group}`);
       }
     });
   }

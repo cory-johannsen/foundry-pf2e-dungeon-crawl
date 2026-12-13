@@ -4,7 +4,7 @@ Source: pf2e system compendia (feats, actions): action/free-action feats in the 
 
 Counts: parses-with-modification: 2, partial: 14, unsupported: 61, noMechanicalOutcome: 16, spellshape: 55
 
-Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs caster`
+Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs caster`
 
 ## parses-with-modification (2)
 

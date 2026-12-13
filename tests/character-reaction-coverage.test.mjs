@@ -1,13 +1,19 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { classifyCharacterReaction, CHARACTER_REACTION_GROUPS } from "../scripts/character-reaction-feats.mjs";
 
 // #1031 coverage audit (#935/#961's ratchet pattern). The fixture holds the
 // REAL description text of every pf2e character reaction feat (pf2e 8.5.0
 // `feats` pack) with the classification recorded when it was generated.
 // Regenerate with `npm run audit:character-reactions` (needs
-// PF2E_SYSTEM_PACKS_DIR) after confirming a change is an improvement. The
+// PF2E_DATA_PACKS_DIR, pf2e 8.7.2) after confirming a change is an improvement. The
 // fixture, not the live packs, is the source of truth.
+const data = checkPf2eDataDir();
+it.skipIf(data.missing)("the pf2e data directory is the expected version (#1922)", () => {
+  requirePf2eDataDir();
+});
+
 const audit = JSON.parse(readFileSync(new URL("./fixtures/character-reaction-audit.json", import.meta.url), "utf8"));
 
 /** Floor for the number of offered reaction feats; may only go up. */
