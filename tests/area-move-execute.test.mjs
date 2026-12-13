@@ -244,3 +244,17 @@ describe("resolveForcedMoveHazards (#1104)", () => {
     expect(await resolveForcedMoveHazards({}, target, steps, deps)).toEqual([]);
   });
 });
+
+describe("#2587: the push/pull save carries the forced-movement roll option", () => {
+  it("rollSave receives the descriptor with `forced-movement` added to its rollOptions, the original untouched", async () => {
+    const descriptor = { family: "areaMove", areaMove: { kind: "hurricaneBlast", choice: ["push", "pull"], feet: 10 }, save: "Fortitude", dc: 20, degrees: {}, rollOptions: ["area-effect"], frequency: null };
+    const rollSave = vi.fn(async () => null);
+    const deps = {
+      findItem: () => ({ id: "i", name: "Hurricane Blast" }), parse: () => descriptor, affectedSet: () => ({ members: [{ id: "t1" }], notes: [] }),
+      rollSave, applyDegree: vi.fn(), spendUse: vi.fn(async () => {}), postCard: vi.fn(async () => {}), whisper: vi.fn(async () => {}),
+    };
+    await executeAreaMove({}, { id: "c", name: "Djinni" }, { itemId: "i", option: "push" }, deps);
+    expect(rollSave.mock.calls[0][3].rollOptions).toEqual(["area-effect", "forced-movement"]);
+    expect(descriptor.rollOptions).toEqual(["area-effect"]);
+  });
+});

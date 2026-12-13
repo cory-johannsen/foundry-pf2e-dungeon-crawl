@@ -327,6 +327,7 @@ import { PISTOL_TWIRL_STEP, SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides
 import { COVER_FIRE_ROUND_FLAG, coverFireDuckOption, coverFireSpent, duckAcBonus, duckAcEffectSource, gunslingerAttackBonus, rangedPenaltyEffectSource } from "./cover-fire.mjs"; // #1878
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
 import { inArcaneCascade, persistentConditions, sustainingSteelPlan, isSlotCast } from "./sustaining-steel.mjs"; // #1872
+import { isMountainStance, mountainStanceNote, mountainStanceRequirement, tokenDocOf } from "./mountain-stance.mjs"; // #2587
 import { MAELSTROM_RUNES, executeMaelstromFlow, maelstromWeapons } from "./maelstrom-flow.mjs"; // #2242
 import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, knowledgeSkillFor, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, chooseWhirlwindTargets, applyShatteringSpellstrike, isImprovisedWeapon, isUnbreakableWeapon, rechargesSpellstrike, spellCanDealDamage, spellMaxTargets, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank, splitAssignments } from "./spellstrike.mjs";
 import { leapDistanceFeet, leapReachFeet, pickLeapCell } from "./leap-move.mjs"; // #1880
@@ -7836,6 +7837,10 @@ export async function computeSelfEffectVocabularyEntries(actor, actionsRemaining
         if (!requirements || !requirements.every((p) => npcSelfRequirementHolds(p, actor, []))) continue;
       }
       if (actorAlreadyHasEffectFrom(actor, item, effect.slug)) continue;
+      // #2587: Mountain Stance's "unarmored and touching the ground" (the feat text must still match the pinned hash).
+      const mountain = isMountainStance(item) ? mountainStanceRequirement(actor, tokenDocOf(actor)) : null;
+      if (mountain?.ok === false) continue;
+      const mountainNote = mountain?.ok === null ? mountainStanceNote(mountain) : "";
       const replacesStance = isStance ? await findActiveStanceEffectId(actor) : null;
       scored.push({
         tier: effectRelevanceTier(rules),
@@ -7847,9 +7852,9 @@ export async function computeSelfEffectVocabularyEntries(actor, actionsRemaining
           replacesStance,
           traits: featGatingTraits(item),
           effectSummary:
-            targetDependence === "targetConditional"
+            (targetDependence === "targetConditional"
               ? `${summarizeEffect(rules)} (conditional on the roll's target)`
-              : summarizeEffect(rules),
+              : summarizeEffect(rules)) + (mountainNote ? ` (${mountainNote})` : ""),
           durationLabel: effectDurationLabel(duration),
           frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
         },
