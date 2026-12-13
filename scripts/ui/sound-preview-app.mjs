@@ -1,5 +1,6 @@
 import { soundPreviewEntries, getSoundOverrides } from "../dungeon-sound.mjs";
 import { playSound } from "../audio.mjs";
+import { getSoundTags, validateTags, tagsOfPath, taggedFilesForSlot, SOUND_TAGS_SETTING } from "../sound-tags.mjs";
 import { SLOT_DEFAULTS, SHORTLIST, MAX_POOL_SIZE, isAllowedSoundPath, shortlistFileMatches, validateOverrides } from "../sound-slots.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -44,6 +45,36 @@ async function collectFiles(folder, depth = 0) {
   return out.slice(0, MAX_CANDIDATES_PER_FOLDER);
 }
 
+/** Default file picker: a hidden <input type="file"> (the module never reads a local path); resolves the File or null. */
+function defaultPickFile() {
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json,application/json";
+    input.style.display = "none";
+    input.addEventListener("change", () => resolve(input.files?.[0] ?? null), { once: true });
+    input.addEventListener("cancel", () => resolve(null), { once: true });
+    document.body.append(input);
+    input.addEventListener("change", () => input.remove(), { once: true });
+    input.addEventListener("cancel", () => input.remove(), { once: true });
+    input.click();
+  });
+}
+let pickFileFn = defaultPickFile;
+/** Test seam: inject `pick() -> { text() } | null`; `null` restores the real one. */
+export function setPickFileForTests(fn) {
+  pickFileFn = fn ?? defaultPickFile;
+}
+
+const decoded = (p) => {
+  try {
+    return decodeURIComponent(p);
+  } catch {
+    return p;
+  }
+};
+const i18n = (key, data) => (data ? globalThis.game?.i18n?.format?.(key, data) : globalThis.game?.i18n?.localize?.(key)) ?? key;
+
 const fileName = (p) => {
   const last = p.split("/").pop() ?? p;
   try {
@@ -75,12 +106,18 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
       removeFromPool: SoundPreviewApp.#onRemoveFromPool,
       resetSlot: SoundPreviewApp.#onResetSlot,
       clearAll: SoundPreviewApp.#onClearAll,
+      importTags: SoundPreviewApp.#onImportTags,
+      exportOverrides: SoundPreviewApp.#onExportOverrides,
+      toggleTaggedOnly: SoundPreviewApp.#onToggleTaggedOnly,
     },
   };
 
   static PARTS = {
     main: { template: `modules/${MODULE_ID}/templates/sound-preview.hbs` },
   };
+
+  /** Slots whose candidate list is filtered to files tagged for them (#2474; window state only). */
+  #taggedOnly = new Set();
 
   /** folder -> { files: [path], failed } for this window's lifetime (browsing ~60 folders on every render is slow). */
   #browsed = new Map();
@@ -100,12 +137,22 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _prepareContext() {
     const overrides = getSoundOverrides();
+    const soundTags = getSoundTags();
     const sounds = await Promise.all(
       soundPreviewEntries().map(async (entry) => {
         const folders = SHORTLIST[entry.key] ?? [];
         const browsed = await Promise.all(folders.map((f) => this.#browseFolder(f)));
         // #2326/#2238: bundle files are listed only when their name fits the slot (PSFX candidates pass unfiltered).
-        const candidates = browsed.flatMap((b) => b.files).filter((p) => shortlistFileMatches(entry.key, p)).map((path) => ({ path, name: fileName(path) }));
+        const listed = browsed.flatMap((b) => b.files).filter((p) => shortlistFileMatches(entry.key, p));
+        // #2474: files tagged with this slot's key join the list after that filter (it must not drop them), once each (decoded compare).
+        const seen = new Set(listed.map(decoded));
+        const extra = taggedFilesForSlot(soundTags, entry.key).filter((p) => !seen.has(p));
+        const all = [...listed, ...extra].map((path) => {
+          const tags = tagsOfPath(soundTags, path);
+          return { path, name: fileName(path), tags, tagged: tags.includes(entry.key) };
+        });
+        const taggedOnly = this.#taggedOnly.has(entry.key);
+        const candidates = taggedOnly ? all.filter((c) => c.tagged) : all;
         const defaults = SLOT_DEFAULTS[entry.key] ?? [entry.path];
         const pool = overrides[entry.key] ?? defaults;
         return {
@@ -115,6 +162,8 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
           poolRows: pool.map((path) => ({ path, name: fileName(path) })),
           overridden: !!overrides[entry.key],
           candidates,
+          totalCandidates: all.length,
+          taggedOnly,
           packMissing: folders.length > 0 && browsed.every((b) => b.failed),
         };
       }),
@@ -175,6 +224,42 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
       delete o[slot];
       return o;
     });
+  }
+
+  /** #2474: GM-only. Reads a picked sound-tags.json (File.text()) and replaces the world setting `soundTags`; anything invalid changes nothing. */
+  static async #onImportTags() {
+    if (!isGM()) return;
+    const file = await pickFileFn();
+    if (!file) return;
+    let raw;
+    try {
+      raw = JSON.parse(await file.text());
+    } catch {
+      globalThis.ui?.notifications?.warn?.(i18n("PF2EDC.SoundPreview.TagsInvalid"));
+      return;
+    }
+    const { tags, problems, fatal } = validateTags(raw);
+    if (fatal) {
+      globalThis.ui?.notifications?.warn?.(i18n("PF2EDC.SoundPreview.TagsInvalid"));
+      return;
+    }
+    for (const p of problems) console.warn(`pf2e-dungeon-crawl | #2474: ${p}`);
+    await game.settings.set(MODULE_ID, SOUND_TAGS_SETTING, { version: 1, packs: tags });
+    globalThis.ui?.notifications?.info?.(i18n("PF2EDC.SoundPreview.TagsImported", { count: Object.values(tags).reduce((n, m) => n + Object.keys(m).length, 0) }));
+    this.render?.();
+  }
+
+  /** #2474: GM-only download of { slot: [paths] } (the saved overrides) for the sound index tool. */
+  static async #onExportOverrides() {
+    if (!isGM()) return;
+    foundry.utils.saveDataToFile(JSON.stringify(getSoundOverrides(), null, 2), "application/json", "sound-overrides.json");
+  }
+
+  static async #onToggleTaggedOnly(event, target) {
+    const slot = target?.dataset?.slot;
+    if (!(slot in SLOT_DEFAULTS)) return;
+    if (!this.#taggedOnly.delete(slot)) this.#taggedOnly.add(slot);
+    this.render?.();
   }
 
   static async #onClearAll(event, target) {

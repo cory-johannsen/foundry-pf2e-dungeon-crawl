@@ -1,20 +1,25 @@
 // #600: SoundPreviewApp -- GM-only preview menu. Guards that a preview click
 // never broadcasts to players, and that the menu is registered GM-restricted.
-import { describe, it, expect, vi, afterAll } from "vitest";
+import { describe, it, expect, vi, afterAll, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 vi.mock("../scripts/audio.mjs", () => ({ playSound: vi.fn() }));
+// #2474: pass-through spies so a test can swap the allow-list / name filter (the tag fixtures live under modules/fake-pack/).
+vi.mock("../scripts/sound-slots.mjs", async (importOriginal) => {
+  const orig = await importOriginal();
+  return { ...orig, isAllowedSoundPath: vi.fn(orig.isAllowedSoundPath), shortlistFileMatches: vi.fn(orig.shortlistFileMatches) };
+});
 
 const priorFoundry = globalThis.foundry;
 globalThis.foundry = {
   applications: { api: { ApplicationV2: class {}, HandlebarsApplicationMixin: (Base) => Base } },
 };
 
-const { SoundPreviewApp, setBrowseForTests } = await import("../scripts/ui/sound-preview-app.mjs");
+const { SoundPreviewApp, setBrowseForTests, setPickFileForTests } = await import("../scripts/ui/sound-preview-app.mjs");
 const { playSound } = await import("../scripts/audio.mjs");
-const { soundPreviewEntries } = await import("../scripts/dungeon-sound.mjs");
-const { SHORTLIST, SLOT_DEFAULTS, CONDITION_SLUGS, conditionSlotKey, validateOverrides } = await import("../scripts/sound-slots.mjs");
+const { soundPreviewEntries, getSoundOverrides } = await import("../scripts/dungeon-sound.mjs");
+const { SHORTLIST, SHORTLIST_NAME_PATTERNS, isAllowedSoundPath, shortlistFileMatches, SLOT_DEFAULTS, CONDITION_SLUGS, conditionSlotKey, validateOverrides } = await import("../scripts/sound-slots.mjs");
 
 const priorGame = globalThis.game;
 afterAll(() => {
@@ -119,18 +124,23 @@ const PACK = "modules/psfx/library/1st-level-spells/cure-wounds";
 const A = `${PACK}/a.ogg`;
 const B = `${PACK}/b.ogg`;
 let stored;
+let storedTags;
 let isGM;
 let set;
 function setup() {
   stored = {};
+  storedTags = {};
   isGM = true;
-  set = vi.fn(async (_m, _k, v) => {
-    stored = v;
+  set = vi.fn(async (_m, k, v) => {
+    if (k === "soundTags") storedTags = v;
+    else stored = v;
   });
   globalThis.game = {
     user: { get isGM() { return isGM; } },
-    settings: { get: vi.fn(() => stored), set },
+    settings: { get: vi.fn((_m, k) => (k === "soundTags" ? storedTags : stored)), set },
+    i18n: { localize: (k) => k, format: (k, d) => `${k} ${JSON.stringify(d ?? {})}` },
   };
+  globalThis.ui = { notifications: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
   setBrowseForTests(null);
 }
 const act = (name, app, dataset) => SoundPreviewApp.DEFAULT_OPTIONS.actions[name].call(app, {}, { dataset });
@@ -201,7 +211,7 @@ describe("candidates (#2120)", () => {
     const heal = ctx.sounds.find((r) => r.key === "heal");
     expect(browse).toHaveBeenCalledWith(PACK);
     expect(heal.candidates).toHaveLength(60);
-    expect(heal.candidates[0]).toEqual({ path: `${PACK}/f0.ogg`, name: "f0.ogg" });
+    expect(heal.candidates[0]).toEqual({ path: `${PACK}/f0.ogg`, name: "f0.ogg", tags: [], tagged: false });
     expect(heal.packMissing).toBe(false);
   });
   it("browses a bundle folder whose name has a space and lists its files (#2326)", async () => {
@@ -212,7 +222,7 @@ describe("candidates (#2120)", () => {
     const ctx = await new SoundPreviewApp()._prepareContext();
     expect(browse).toHaveBeenCalledWith(F);
     const death = ctx.sounds.find((r) => r.key === "creatureDeath");
-    expect(death.candidates).toEqual([{ path: `${F}/Troll_Monster_Death_01.ogg`, name: "Troll_Monster_Death_01.ogg" }]);
+    expect(death.candidates).toEqual([{ path: `${F}/Troll_Monster_Death_01.ogg`, name: "Troll_Monster_Death_01.ogg", tags: [], tagged: false }]);
     expect(death.packMissing).toBe(false);
   });
   it("filters bundle candidates by the slot's name pattern, with the live URL-encoded browse shape (#2326)", async () => {
@@ -223,7 +233,7 @@ describe("candidates (#2120)", () => {
     setBrowseForTests(async (f) => (f === F ? { files: names.map(enc), dirs: [] } : { files: [], dirs: [] }));
     const ctx = await new SoundPreviewApp()._prepareContext();
     const death = ctx.sounds.find((r) => r.key === "creatureDeath");
-    expect(death.candidates).toEqual([{ path: enc("Troll_Monster_Death_01"), name: "Troll_Monster_Death_01.ogg" }]);
+    expect(death.candidates).toEqual([{ path: enc("Troll_Monster_Death_01"), name: "Troll_Monster_Death_01.ogg", tags: [], tagged: false }]);
     expect(death.packMissing).toBe(false);
   });
   it("a bundle folder whose files all fail the pattern lists nothing but is not 'missing'", async () => {
@@ -344,5 +354,194 @@ describe("settings-menu registration", () => {
     const block = src.slice(start, src.indexOf("});", start));
     expect(block).toContain("restricted: true");
     expect(block).toContain("type: SoundPreviewApp");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// #2474: tags join slot candidates; Import tags / Export overrides.
+// Fixtures are made up and live under modules/fake-pack/ (licence); the mocked
+// allow-list admits only that prefix inside these tests.
+// ---------------------------------------------------------------------------
+describe("tags in the preview (#2474)", () => {
+  const FP = "modules/fake-pack";
+  const ALPHA = `${FP}/Folder A/alpha one.ogg`;
+  const ALPHA_ENC = `${FP}/Folder%20A/alpha%20one.ogg`; // live FilePicker.browse shape
+  const DELTA = `${FP}/Folder B/delta four.ogg`;
+  const EPS = `${FP}/Folder B/eps five.ogg`;
+  // live shape: the world setting is a plain Object (JSON round-tripped), as is the file shape
+  const TAGS = JSON.parse(JSON.stringify({ version: 1, packs: { "fake-pack": { "Folder A/alpha one.ogg": ["doorOpen", "hit"], "Folder B/delta four.ogg": ["doorOpen"], "Folder B/eps five.ogg": ["heal"] } } }));
+  const doorFolder = SHORTLIST.doorOpen[0];
+  const origAllowed = isAllowedSoundPath.getMockImplementation();
+  const origMatch = shortlistFileMatches.getMockImplementation();
+  const allowFake = () => isAllowedSoundPath.mockImplementation((p) => typeof p === "string" && p.startsWith(`${FP}/`));
+  const door = async () => (await new SoundPreviewApp()._prepareContext()).sounds.find((r) => r.key === "doorOpen");
+  const prep = () => {
+    setup();
+    storedTags = TAGS;
+    allowFake();
+    shortlistFileMatches.mockImplementation(() => true);
+  };
+  afterEach(() => {
+    isAllowedSoundPath.mockImplementation(origAllowed);
+    shortlistFileMatches.mockImplementation(origMatch);
+    setPickFileForTests(null);
+    setBrowseForTests(null);
+  });
+
+  it("licence guard: every fixture path is under modules/fake-pack/", () => {
+    for (const p of [ALPHA, ALPHA_ENC, DELTA, EPS]) expect(p.startsWith("modules/fake-pack/")).toBe(true);
+  });
+
+  it("a tagged file joins the slot's candidates once even when the folder also returns it (encoded browse path), with its tags", async () => {
+    prep();
+    setBrowseForTests(async (f) => (f === doorFolder ? { files: [ALPHA_ENC, `${FP}/Folder%20B/eps%20five.ogg`], dirs: [] } : { files: [], dirs: [] }));
+    const row = await door();
+    // alpha once (folder's encoded path wins); eps is folder-listed (tagged heal, not this slot); delta only via its tag
+    expect(row.candidates.map((c) => c.path)).toEqual([ALPHA_ENC, `${FP}/Folder%20B/eps%20five.ogg`, DELTA]);
+    expect(row.candidates[0]).toMatchObject({ name: "alpha one.ogg", tags: ["doorOpen", "hit"], tagged: true });
+    expect(row.candidates[2]).toMatchObject({ name: "delta four.ogg", tags: ["doorOpen"], tagged: true });
+  });
+
+  it("an untagged folder file shows empty tags; a file tagged only for another slot is not added here", async () => {
+    prep();
+    setBrowseForTests(async (f) => (f === doorFolder ? { files: [`${FP}/Folder%20B/eps%20five.ogg`], dirs: [] } : { files: [], dirs: [] }));
+    const row = await door();
+    expect(row.candidates.find((c) => c.name === "eps five.ogg")).toMatchObject({ tags: ["heal"], tagged: false });
+    expect(row.candidates.map((c) => c.path)).not.toContain(ALPHA_ENC);
+  });
+
+  it("a tagged file is kept although the name filter would drop it", async () => {
+    prep();
+    shortlistFileMatches.mockImplementation(() => false);
+    setBrowseForTests(async (f) => (f === doorFolder ? { files: [`${FP}/Folder%20C/zeta%20six.ogg`], dirs: [] } : { files: [], dirs: [] }));
+    const row = await door();
+    expect(row.candidates.map((c) => c.path)).toEqual([ALPHA, DELTA]); // folder file filtered out, tagged kept
+  });
+
+  it("a slot with no folders still lists its tagged files; a tag no slot uses lists nowhere", async () => {
+    prep();
+    storedTags = { version: 1, packs: { "fake-pack": { "Folder A/alpha one.ogg": ["reactionShieldBlock", "ambient"] } } };
+    setBrowseForTests(async () => ({ files: [], dirs: [] }));
+    const ctx = await new SoundPreviewApp()._prepareContext();
+    expect(ctx.sounds.find((r) => r.key === "reactionShieldBlock").candidates.map((c) => c.path)).toEqual([ALPHA]);
+    expect(ctx.sounds.filter((r) => r.candidates.some((c) => c.path === ALPHA)).map((r) => r.key)).toEqual(["reactionShieldBlock"]);
+  });
+
+  it("an empty or malformed soundTags setting changes nothing", async () => {
+    for (const v of [{}, "junk", null]) {
+      prep();
+      storedTags = v;
+      setBrowseForTests(async () => ({ files: [], dirs: [] }));
+      expect((await door()).candidates).toEqual([]);
+    }
+  });
+
+  it("the taggedOnly toggle hides untagged candidates and flips back; the row keeps its total", async () => {
+    prep();
+    setBrowseForTests(async (f) => (f === doorFolder ? { files: [`${FP}/Folder%20B/eps%20five.ogg`], dirs: [] } : { files: [], dirs: [] }));
+    const app = new SoundPreviewApp();
+    const rowOf = async () => (await app._prepareContext()).sounds.find((r) => r.key === "doorOpen");
+    expect((await rowOf()).candidates).toHaveLength(3);
+    await act("toggleTaggedOnly", app, { slot: "doorOpen" });
+    const filtered = await rowOf();
+    expect(filtered.taggedOnly).toBe(true);
+    expect(filtered.candidates.map((c) => c.name)).toEqual(["alpha one.ogg", "delta four.ogg"]);
+    expect(filtered.totalCandidates).toBe(3);
+    await act("toggleTaggedOnly", app, { slot: "doorOpen" });
+    expect((await rowOf()).candidates).toHaveLength(3);
+  });
+
+  describe("Import tags", () => {
+    const file = (text) => ({ text: async () => text });
+    const asFile = (obj) => file(JSON.stringify(obj));
+    it("a GM import stores the validated object; a second import replaces it", async () => {
+      prep();
+      storedTags = {};
+      setPickFileForTests(async () => asFile(TAGS));
+      await act("importTags", new SoundPreviewApp(), {});
+      expect(storedTags).toEqual(TAGS);
+      const smaller = { version: 1, packs: { "fake-pack": { "Folder B/eps five.ogg": ["heal"] } } };
+      setPickFileForTests(async () => asFile(smaller));
+      await act("importTags", new SoundPreviewApp(), {});
+      expect(storedTags).toEqual(smaller);
+      expect(ui.notifications.info).toHaveBeenCalled();
+    });
+    it("a non-GM changes nothing", async () => {
+      prep();
+      storedTags = {};
+      isGM = false;
+      setPickFileForTests(async () => asFile(TAGS));
+      await act("importTags", new SoundPreviewApp(), {});
+      expect(set).not.toHaveBeenCalled();
+    });
+    it("malformed JSON, a non-object, a wrong version and a cancelled pick change nothing; each notifies", async () => {
+      prep();
+      storedTags = TAGS;
+      for (const f of [file("{ not json"), file("[1,2]"), file('"x"'), asFile({ version: 9, packs: {} })]) {
+        setPickFileForTests(async () => f);
+        await act("importTags", new SoundPreviewApp(), {});
+      }
+      setPickFileForTests(async () => null);
+      await act("importTags", new SoundPreviewApp(), {});
+      expect(set).not.toHaveBeenCalled();
+      expect(storedTags).toEqual(TAGS);
+      expect(ui.notifications.warn).toHaveBeenCalledTimes(4);
+    });
+    it("never touches soundOverrides, SLOT_DEFAULTS or the name patterns, whatever the tags say", async () => {
+      prep();
+      const saved = JSON.parse(JSON.stringify({ doorOpen: [ALPHA.replace(FP, "modules/psfx")], heal: [A, B] })); // the owner's live Object
+      stored = saved;
+      const before = JSON.stringify(stored);
+      const overridesBefore = JSON.parse(JSON.stringify(getSoundOverrides()));
+      const defaultsBefore = JSON.stringify(SLOT_DEFAULTS);
+      const patternsBefore = JSON.stringify(Object.entries(SHORTLIST_NAME_PATTERNS).map(([k, re]) => [k, re.source, re.flags]));
+      setBrowseForTests(async () => ({ files: [], dirs: [] }));
+      setPickFileForTests(async () => asFile({ version: 1, packs: { "fake-pack": { "Folder A/alpha one.ogg": ["doorOpen", "heal", "doorLock"] } } }));
+      await act("importTags", new SoundPreviewApp(), {});
+      await new SoundPreviewApp()._prepareContext();
+      await act("toggleTaggedOnly", new SoundPreviewApp(), { slot: "doorOpen" });
+      expect(JSON.stringify(stored)).toBe(before);
+      expect(stored).toEqual(saved);
+      expect(getSoundOverrides()).toEqual(overridesBefore);
+      expect(set.mock.calls.every(([, k]) => k === "soundTags")).toBe(true);
+      expect(JSON.stringify(SLOT_DEFAULTS)).toBe(defaultsBefore);
+      expect(JSON.stringify(Object.entries(SHORTLIST_NAME_PATTERNS).map(([k, re]) => [k, re.source, re.flags]))).toBe(patternsBefore);
+    });
+  });
+
+  describe("Export overrides", () => {
+    it("a GM downloads { slot: [paths] } from the saved overrides", async () => {
+      prep();
+      stored = { heal: [A, B] };
+      const save = vi.fn();
+      globalThis.foundry.utils = { saveDataToFile: save };
+      await act("exportOverrides", new SoundPreviewApp(), {});
+      expect(save).toHaveBeenCalledTimes(1);
+      const [data, type, name] = save.mock.calls[0];
+      expect(JSON.parse(data)).toEqual({ heal: [A, B] });
+      expect(type).toBe("application/json");
+      expect(name).toBe("sound-overrides.json");
+      expect(stored).toEqual({ heal: [A, B] });
+      delete globalThis.foundry.utils;
+    });
+    it("a non-GM downloads nothing; no overrides exports {}", async () => {
+      prep();
+      const save = vi.fn();
+      globalThis.foundry.utils = { saveDataToFile: save };
+      isGM = false;
+      await act("exportOverrides", new SoundPreviewApp(), {});
+      expect(save).not.toHaveBeenCalled();
+      isGM = true;
+      await act("exportOverrides", new SoundPreviewApp(), {});
+      expect(JSON.parse(save.mock.calls[0][0])).toEqual({});
+      delete globalThis.foundry.utils;
+    });
+  });
+
+  it("the template and lang carry the new controls", () => {
+    const hbs = readFileSync(fileURLToPath(new URL("../templates/sound-preview.hbs", import.meta.url)), "utf8");
+    for (const a of ["importTags", "exportOverrides", "toggleTaggedOnly"]) expect(hbs).toContain(`data-action="${a}"`);
+    const lang = JSON.parse(readFileSync(fileURLToPath(new URL("../lang/en.json", import.meta.url)), "utf8"));
+    for (const k of ["ImportTags", "ExportOverrides", "TaggedOnly", "TagsImported", "TagsInvalid"]) expect(lang[`PF2EDC.SoundPreview.${k}`]).toBeTruthy();
   });
 });

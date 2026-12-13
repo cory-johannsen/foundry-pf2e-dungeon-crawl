@@ -14,3 +14,6 @@ coverage/
 .preview-*.png
 tools/.pack-build-scratch/
 /out/
+
+# Owner-local sound index and tags (#2474); names licensed pack files, never commit
+/local/

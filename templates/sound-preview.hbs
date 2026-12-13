@@ -2,6 +2,8 @@
   {{#if isGM}}
     <p class="pf2edc-sound-preview__toolbar">
       <button type="button" data-action="clearAll">{{localize "PF2EDC.SoundPreview.ClearAll"}}</button>
+      <button type="button" data-action="importTags">{{localize "PF2EDC.SoundPreview.ImportTags"}}</button>
+      <button type="button" data-action="exportOverrides">{{localize "PF2EDC.SoundPreview.ExportOverrides"}}</button>
     </p>
   {{/if}}
   {{#each groups}}
@@ -43,13 +45,17 @@
         {{#if this.packMissing}}
           <p class="pf2edc-sound-preview__missing">{{localize "PF2EDC.SoundPreview.PackNotInstalled"}}</p>
         {{/if}}
-        {{#if this.candidates.length}}
+        {{#if this.totalCandidates}}
           <details class="pf2edc-sound-preview__candidates">
             <summary>{{localize "PF2EDC.SoundPreview.Candidates"}} ({{this.candidates.length}})</summary>
+            <button type="button" data-action="toggleTaggedOnly" data-slot="{{this.key}}" aria-pressed="{{this.taggedOnly}}">{{localize
+                "PF2EDC.SoundPreview.TaggedOnly"
+              }}</button>
             <ul>
               {{#each this.candidates}}
                 <li>
                   <span>{{this.name}}</span>
+                  {{#if this.tags.length}}<small class="pf2edc-sound-preview__tags">{{#each this.tags}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</small>{{/if}}
                   <button type="button" data-action="play" data-sound-path="{{this.path}}">{{localize
                       "PF2EDC.SoundPreview.PlayButtonLabel"
                     }}</button>

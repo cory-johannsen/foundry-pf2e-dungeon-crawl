@@ -62,11 +62,11 @@ Type branches: encoded vs decoded paths; setting `{}` vs populated vs malformed;
 **Interfaces:**
 - Produces: `normalizeTags(list) => string[]`; `tagWarnings(tags, slotKeys) => string[]`; `renderIndex({ packs: { id: { folder: [file names] } }, tags, overrides, missing }) => string`; `parseIndex(markdown) => { tags: packs-shape, problems: [{ line, text }] }`; `mergeTags(jsonTags, markdownTags) => tags` (markdown wins per file it lists); `splitMissing(tags, onDiskPaths) => { present, missing }`; `scanPack(listing) ` is left to the CLI.
 
-- [ ] **Step 1: Write the failing tests** with made-up names under `modules/fake-pack`: render groups by module then folder and lists tags; `parseIndex(renderIndex(x))` round-trips tags; an edited bullet's tags replace the JSON's; an unparsable bullet gives `problems` with its 1-based line and appears under "Unparsed lines" on the next render; a tagged file absent from disk is under "## Missing" with tags and returns to its folder when present; `tagWarnings(["doorOpne"], keys)` warns with "did you mean doorOpen" and `hit` does not warn; duplicates and padding are normalized; override marks render as `override: <slot>`; every fixture path starts with `modules/fake-pack/` or `fake-pack`.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/sound-index-lib.test.mjs` FAIL.
-- [ ] **Step 3: Implement.** Pure functions, no fs; Levenshtein distance helper local to the file.
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2474): sound index library`.
+- [x] **Step 1: Write the failing tests** with made-up names under `modules/fake-pack`: render groups by module then folder and lists tags; `parseIndex(renderIndex(x))` round-trips tags; an edited bullet's tags replace the JSON's; an unparsable bullet gives `problems` with its 1-based line and appears under "Unparsed lines" on the next render; a tagged file absent from disk is under "## Missing" with tags and returns to its folder when present; `tagWarnings(["doorOpne"], keys)` warns with "did you mean doorOpen" and `hit` does not warn; duplicates and padding are normalized; override marks render as `override: <slot>`; every fixture path starts with `modules/fake-pack/` or `fake-pack`.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/sound-index-lib.test.mjs` FAIL.
+- [x] **Step 3: Implement.** Pure functions, no fs; Levenshtein distance helper local to the file.
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2474): sound index library`.
 
 ---
 
@@ -80,11 +80,11 @@ Type branches: encoded vs decoded paths; setting `{}` vs populated vs malformed;
 **Interfaces:**
 - Produces: `runSoundIndex({ dataDir, outDir, modules, slotKeys, readFile, writeFile, listAudio }) => { warnings, problems, counts }` (fs injected); the CLI wires real fs and prints warnings and problems with line numbers, exit code 0 (problems are reported, not fatal), non-zero only when the data folder is missing; `npm run sound-index` script entry.
 
-- [ ] **Step 1: Write the failing tests** with a temp directory of made-up modules (`fake-pack` with two folders and files): first run writes `sound-index.md` and an empty-tag `sound-tags.json`; a tag added in the markdown lands in the JSON next run and survives a further run; a tag added in the JSON appears in the markdown; a removed file moves to Missing with its tags; a missing module folder is skipped with a note; a missing data dir fails; `sound-overrides.json` marks the used file; output files are written only under `outDir`.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.** Walk each module folder recursively collecting `AUDIO_EXT` files (relative paths, forward slashes).
-- [ ] **Step 4: Run to verify they pass,** plus `tests/sound-index-lib.test.mjs`. PASS.
-- [ ] **Step 5: Commit** `feat(#2474): sound index tool`.
+- [x] **Step 1: Write the failing tests** with a temp directory of made-up modules (`fake-pack` with two folders and files): first run writes `sound-index.md` and an empty-tag `sound-tags.json`; a tag added in the markdown lands in the JSON next run and survives a further run; a tag added in the JSON appears in the markdown; a removed file moves to Missing with its tags; a missing module folder is skipped with a note; a missing data dir fails; `sound-overrides.json` marks the used file; output files are written only under `outDir`.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.** Walk each module folder recursively collecting `AUDIO_EXT` files (relative paths, forward slashes).
+- [x] **Step 4: Run to verify they pass,** plus `tests/sound-index-lib.test.mjs`. PASS.
+- [x] **Step 5: Commit** `feat(#2474): sound index tool`.
 
 ---
 
@@ -99,12 +99,12 @@ Type branches: encoded vs decoded paths; setting `{}` vs populated vs malformed;
 - Produces: `validateTags(raw) => { tags, problems }` (drops malformed entries with a problem line, keeps the rest); `tagsOfPath(tags, gamePath) => string[]` (decoded compare); `taggedFilesForSlot(tags, slotKey) => string[]` (game paths, allowed only); the preview rows' `candidates` entries gain `tags: string[]` and `tagged: boolean`, each slot a `taggedOnly` toggle in window state; actions `importTags` and `exportOverrides`.
 - Consumes: `isAllowedSoundPath`, `SLOT_DEFAULTS`, `getSoundOverrides()`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print `game.settings.get("pf2e-dungeon-crawl","soundOverrides")` and one `FilePicker.browse("data", "modules/<an installed sound module>")` result to confirm the plain-Object and percent-encoded shapes; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** `validateTags` accepts the file shape and `{}`, drops a non-array tag list with a problem; `tagsOfPath` matches a percent-encoded browse path against a decoded key; a file tagged `doorOpen` appears in the `doorOpen` row's candidates once even when the folder also returns it, an untagged file from another folder does not; a tagged file is kept although `shortlistFileMatches` would drop it; `SLOT_DEFAULTS` and `getSoundOverrides()` are identical before and after importing tags; `importTags` by a GM replaces the setting (a second import with fewer tags leaves only those), a non-GM changes nothing, malformed JSON changes nothing and notifies; `exportOverrides` saves `{ slot: [paths] }`; the row shows each candidate's tags and the `taggedOnly` toggle hides untagged candidates. Fixtures carry the live plain-Object setting shape as well as the file shape; every path starts `modules/fake-pack/`.
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement.** The setting is registered beside `soundOverrides`; `_prepareContext` appends tagged files after the existing filter; download via `foundry.utils.saveDataToFile`; labels in `lang/en.json` (`PF2EDC.SoundPreview.ImportTags`, `ExportOverrides`, `TaggedOnly`, `TagsImported`, `TagsInvalid`).
-- [ ] **Step 5: Run to verify they pass,** plus the existing sound tests (`tests/dungeon-sound.test.mjs`, `tests/sound-preview-app.test.mjs`, the sound-slots tests; name them). PASS.
-- [ ] **Step 6: Commit** `feat(#2474): tags join slot candidates`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** on the live world print `game.settings.get("pf2e-dungeon-crawl","soundOverrides")` and one `FilePicker.browse("data", "modules/<an installed sound module>")` result to confirm the plain-Object and percent-encoded shapes; record on the ticket.
+- [x] **Step 2: Write the failing tests:** `validateTags` accepts the file shape and `{}`, drops a non-array tag list with a problem; `tagsOfPath` matches a percent-encoded browse path against a decoded key; a file tagged `doorOpen` appears in the `doorOpen` row's candidates once even when the folder also returns it, an untagged file from another folder does not; a tagged file is kept although `shortlistFileMatches` would drop it; `SLOT_DEFAULTS` and `getSoundOverrides()` are identical before and after importing tags; `importTags` by a GM replaces the setting (a second import with fewer tags leaves only those), a non-GM changes nothing, malformed JSON changes nothing and notifies; `exportOverrides` saves `{ slot: [paths] }`; the row shows each candidate's tags and the `taggedOnly` toggle hides untagged candidates. Fixtures carry the live plain-Object setting shape as well as the file shape; every path starts `modules/fake-pack/`.
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement.** The setting is registered beside `soundOverrides`; `_prepareContext` appends tagged files after the existing filter; download via `foundry.utils.saveDataToFile`; labels in `lang/en.json` (`PF2EDC.SoundPreview.ImportTags`, `ExportOverrides`, `TaggedOnly`, `TagsImported`, `TagsInvalid`).
+- [x] **Step 5: Run to verify they pass,** plus the existing sound tests (`tests/dungeon-sound.test.mjs`, `tests/sound-preview-app.test.mjs`, the sound-slots tests; name them). PASS.
+- [x] **Step 6: Commit** `feat(#2474): tags join slot candidates`.
 
 ---
 
@@ -114,9 +114,9 @@ Type branches: encoded vs decoded paths; setting `{}` vs populated vs malformed;
 - Modify: `docs/architecture.md`, `module.json` (`version`, `download`)
 - Test: `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Run `update-architecture-docs`** (a new tool and `scripts/sound-tags.mjs` imported by the preview app) and commit the refreshed `docs/architecture.md`.
-- [ ] **Step 2: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/sound-index-lib.test.mjs tests/sound-index-cli.test.mjs tests/sound-tags.test.mjs tests/sound-preview-app.test.mjs tests/dungeon-sound.test.mjs`; PASS; one full suite on the branch before the PR.
-- [ ] **Step 3: Commit** `feat(#2474): sound index with tags (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2474, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Run `update-architecture-docs`** (a new tool and `scripts/sound-tags.mjs` imported by the preview app) and commit the refreshed `docs/architecture.md`.
+- [x] (skipped: version bump, owner instruction to the worker; tests run, no full suite) **Step 2: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/sound-index-lib.test.mjs tests/sound-index-cli.test.mjs tests/sound-tags.test.mjs tests/sound-preview-app.test.mjs tests/dungeon-sound.test.mjs`; PASS; one full suite on the branch before the PR.
+- [x] (commit only; no push or PR, per instruction) **Step 3: Commit** `feat(#2474): sound index with tags (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2474, stays open"); the ticket moves to `verification`.
 
 ---
 

@@ -181,6 +181,15 @@ that only `reactionItemsFor` reads. `dungeon-combat.mjs`'s `castSpellEntry` now 
 `executeSustainingSteel` heals and ends or rolls the persistent damage through `rollPersistentRecovery` (extracted from
 #1744's `recoverFromPersistent`).
 
+#2474 adds `sound-tags.mjs` (pure; imports only `sound-slots.mjs`'s `isAllowedSoundPath`): `validateTags`, `getSoundTags`
+(reads the world setting `soundTags`, registered by `module.mjs`), `tagsOfPath` and `taggedFilesForSlot`. `ui/sound-preview-app.mjs`
+imports it so a file tagged with a slot key joins that slot's candidate list (added after the name filter, once each, compared on
+decoded paths) and gains the GM-only "Import tags" (a picked `sound-tags.json`, read with `File.text()`, replacing `soundTags`) and
+"Export overrides" (`saveDataToFile`) actions plus a per-slot tagged-only filter. Tags only add candidates; nothing writes
+`soundOverrides` or changes `SLOT_DEFAULTS` or the name patterns. The owner's index generator is `tools/sound-index.mjs` with
+`tools/lib/sound-index.mjs` (Node only, no module import edge beyond reading `sound-slots.mjs`'s constants); it writes only to the
+gitignored `local/sound-index/`.
+
 #2235 adds `condition-sounds.mjs` (imported by `module.mjs`; imports `sound-slots.mjs` and `dungeon-sound.mjs`): the
 `createItem` handler that plays a condition's sound slot. `sound-slots.mjs` gains `CONDITION_SLUGS` (one slot,
 `condition.<slug>`, per pf2e conditions-pack condition, audited against the pack), an empty default pool for each and the
@@ -1391,6 +1400,7 @@ graph LR
     scripts_foundry_api_mjs["foundry-api.mjs"]
     scripts_placement_mjs["placement.mjs"]
     scripts_sound_slots_mjs["sound-slots.mjs"]
+    scripts_sound_tags_mjs["sound-tags.mjs"]
   end
   subgraph "Run state & UI"
     scripts_ai_action_digest_mjs["ai-action-digest.mjs"]
@@ -2184,6 +2194,7 @@ graph LR
   scripts_skill_challenge_mechanics_mjs --> scripts_prng_mjs
   scripts_skill_challenge_mechanics_mjs --> scripts_dungeon_deck_mjs
   scripts_skill_challenge_mjs --> scripts_skill_critical_failure_flavor_mjs
+  scripts_sound_tags_mjs --> scripts_sound_slots_mjs
   scripts_spell_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_spell_intercept_mjs --> scripts_counteract_mjs
   scripts_spell_intercept_mjs --> scripts_npc_reactions_spells_mjs
@@ -2270,6 +2281,7 @@ graph LR
   scripts_ui_skill_challenge_dialog_mjs --> scripts_room_description_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_dungeon_sound_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_audio_mjs
+  scripts_ui_sound_preview_app_mjs --> scripts_sound_tags_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_sound_slots_mjs
   scripts_undying_myth_mjs --> scripts_npc_prose_table_mjs
   scripts_vicious_swing_mjs --> scripts_dungeon_combat_mjs

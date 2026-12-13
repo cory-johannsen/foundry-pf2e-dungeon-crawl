@@ -362,6 +362,15 @@ Apply copies the pick to a new versioned file (`party-portraits/<id>-vN.webp`),
 updates the Actor, prototype token and placed tokens through the `foundry-rest`
 skill, and writes `applied.json` for `--revert`. Old files are never deleted.
 
+### Sound index (#2474)
+
+`npm run sound-index` writes a markdown index of every audio file in the installed sound modules (the Game Audio Bundles, PSFX, and any module added with `-- --module <id>`) to `local/sound-index/sound-index.md`, with owner-editable tags. Set `FOUNDRY_DATA_DIR` to the Foundry data folder (default `/srv/foundry/data/Data`).
+
+- Tags live in `local/sound-index/sound-tags.json` (the source of truth) and in the markdown bullets (`- <file> — tags: a, b`); either may be edited, and the next run reads both back, so a regenerate never loses a tag. A bullet that does not parse is reported with its line number and kept under "Unparsed lines"; a tagged file no longer on disk is kept under "Missing".
+- Tag a file with a sound slot key (for example one from the sound preview window) to make it a candidate for that slot. Free tags (`hit`, `miss`, `impact`, `ambient`) only group files. A tag close to a slot key warns "did you mean ...".
+- In the sound preview window, "Import tags" loads `sound-tags.json` into the world setting `soundTags` (GM only); "Export overrides" downloads `sound-overrides.json`, which, placed in `local/sound-index/`, makes the next run mark each file a saved override uses.
+- Licence: `local/` is gitignored. The index and tags name files from packs that may not be redistributed; never commit them.
+
 ### Compendium pack
 
 `modules/art/packs/generated-creature-art/` holds one shipped Actor compendium per source
