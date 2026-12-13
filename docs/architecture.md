@@ -172,6 +172,8 @@ Away cell scoring, plus the idempotent transition and the `preUpdateActor`/
 hooks, ahead of the defeat work) and that emits the `chariotDestroyed` trigger
 for the self-subject Scuttle Away row.
 #2703 adds `timed-fatigued.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; it imports `condition-uuid.mjs` and `save-outcome-effects.mjs`'s `timedEffectDuration`, and only `combat-leaves-4.mjs` imports it): `applyFatiguedAfter` is the Fatigued a rage leaves behind. A rage entry's `fatiguedSeconds` (null when the feat text states no duration, the case for every rage but Scent of Blood) keeps the old indefinite `increaseCondition`; a stated one creates a pf2e effect whose duration is that long and whose single rule is an in-memory `GrantItem` of Fatigued, so the condition ends with the effect on world time. `rageDeps`'s `applyFatigued` is that function (one line in `combat-leaves-4.mjs`) and `endRage` in `npc-rage-execute.mjs` passes the entry's duration.
+#2217 adds `treasure-dive.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; `combat-leaves-4.mjs` imports it, so it imports only `npc-prose-table.mjs`, `npc-carry.mjs`, `npc-move-parse.mjs` (`affectedCreaturesAlongPath`), `npc-reactions-spells.mjs` (`regainSpontaneousSlot`), `scene-marker.mjs` and `combat-primitives.mjs`), Treasure Dive for Distracted Zaluraak and the Fortune Dragons. Its five rows are `hoardDive` entries of `data/npc-carry-abilities.json` (validated by `npc-carry.mjs`, which also accepts the `inMarker` clause in `requires`). `hoardDiveDescriptor` is one link in `npcMoveDescriptorFor`'s chain in `combat-leaves-4.mjs` (the row gate `carryRowGates` is handed in, so the `hoard` Scene marker Region test is the existing `inMarker` predicate); `carryActionDescriptor` skips `hoardDive` rows. `finishHoardDive` runs from one line in `executeNpcMoveCandidate`, after the walk, with its collaborators `rollSaveWithReactions` and `pushTokenStraight` in the frozen `HOARD_DIVE_CORE`: it makes every creature the walked path crosses roll the row's Reflex save, pushes a failure 10 ft and a critical failure 20 ft and Prone, regains one spontaneous slot and sets the `coveredInRiches` combatant flag.
+
 #2288 adds `gunslinger-ally-reactions.mjs` (never imports `dungeon-combat.mjs`, #2388; the core hands it `rollAndApplyStrikeAtVariant` once through `installAllyReactions`; it imports `npc-reactions.mjs`, `firearm-state.mjs`, `cover-calc.mjs`, `stealth-detection.mjs` and the leaves `combat-primitives.mjs`, `combat-leaves.mjs`, `combat-leaves-2.mjs` and `combat-leaves-3.mjs`, none of which import it), the Gunslinger's Instant Return, Fake Out and Redirecting Shot. The module's Strike functions call two seams in it, one line each in `rollAndApplyStrike` and `rollAndApplyStrikeAtVariant`: `preAttackAssist` before the attack roll (Fake Out rolls to Aid and returns a circumstance modifier for `variant.roll`) and `applyAllyAssistReactions` after `applyOtherTriggeredReactions` (Instant Return loads the foe's round and Strikes back; Redirecting Shot discharges the weapon and re-resolves the ally's miss with the Gunslinger's d20). `recordFakeOutDamage` runs from `finishDamageBy` for Fake Out's damage memory. `npc-reactions.mjs` gains three pinned rows (`instant-return`, `fake-out`, `redirecting-shot`) and the triggers `targetedByAttackMiss`, `allyAttackIncoming` and `allyMissedRanged`.
 
 #2213 adds `diabolic-impalement.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; the core hands it `actionItemSlug`, `featGatingTraits`, `rollSkillAgainstDc`, `getAgentTurnState`, `applyBasicSaveDamage` and `whisperGmContent` in the frozen `DIABOLIC_IMPALEMENT_CORE`; it imports `maneuver-feat-modifiers.mjs` (`maneuverMapPenalty`, the multiple attack penalty the Athletics check and the later MAP count take, since the action has the attack trait), `npc-carry.mjs` (the `athleticsCheck` row, `carryEntries`, `loadCarryTable`) and `dungeon-strike-riders.mjs` (`currentGrabTargets`, `carrierHasImpaled`, `convertToImpaled`)), the Diabolic Archdragon's Diabolic Impalement. `diabolicImpalementEntries` serves the offer (one npcSelf entry per creature Grabbed or Restrained in a claw, called from `computeNpcSelfEntries` beside Swallow Whole), `executeDiabolicImpalement` rolls Athletics against the Fortitude DC, deals the row's damage through `applyBasicSaveDamage` and converts the grab in place with `convertToImpaled` (dispatched from `executeNpcSelfCandidate`), and `applyImpaleTurnEnd` deals the end-of-turn spirit damage once per turn end (the `impaleTurnEnd` stamp), called from `runProximityTurnReactions`. `recordGrab`'s single-creature rule now keeps an impaled record.
@@ -1553,6 +1555,7 @@ graph LR
     scripts_text_hash_mjs["text-hash.mjs"]
     scripts_timed_fatigued_mjs["timed-fatigued.mjs"]
     scripts_toss_move_mjs["toss-move.mjs"]
+    scripts_treasure_dive_mjs["treasure-dive.mjs"]
     scripts_triangle_shot_logic_mjs["triangle-shot-logic.mjs"]
     scripts_triangle_shot_mjs["triangle-shot.mjs"]
     scripts_trick_shot_mjs["trick-shot.mjs"]
@@ -1918,6 +1921,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_aura_linked_save_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_ability_parse_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_move_parse_mjs
+  scripts_combat_leaves_4_mjs --> scripts_treasure_dive_mjs
   scripts_combat_leaves_4_mjs --> scripts_reposition_bonus_strides_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_event_history_mjs
@@ -2425,6 +2429,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_trick_shot_mjs
   scripts_dungeon_combat_mjs --> scripts_ostentatious_reload_mjs
   scripts_dungeon_combat_mjs --> scripts_diabolic_impalement_mjs
+  scripts_dungeon_combat_mjs --> scripts_treasure_dive_mjs
   scripts_dungeon_combat_mjs --> scripts_dropped_weapon_mjs
   scripts_dungeon_combat_mjs --> scripts_instant_backup_mjs
   scripts_dungeon_combat_mjs --> scripts_gunslinger_ally_reactions_mjs
@@ -3124,6 +3129,12 @@ graph LR
   scripts_trap_combat_mjs --> scripts_strike_damage_mjs
   scripts_trap_combat_mjs --> scripts_pathfinding_mjs
   scripts_trap_mechanics_mjs --> scripts_prng_mjs
+  scripts_treasure_dive_mjs --> scripts_npc_prose_table_mjs
+  scripts_treasure_dive_mjs --> scripts_npc_carry_mjs
+  scripts_treasure_dive_mjs --> scripts_npc_move_parse_mjs
+  scripts_treasure_dive_mjs --> scripts_npc_reactions_spells_mjs
+  scripts_treasure_dive_mjs --> scripts_scene_marker_mjs
+  scripts_treasure_dive_mjs --> scripts_combat_primitives_mjs
   scripts_triangle_shot_logic_mjs --> scripts_defensive_advance_logic_mjs
   scripts_triangle_shot_logic_mjs --> scripts_flurry_of_blows_logic_mjs
   scripts_triangle_shot_mjs --> scripts_force_hostility_mjs
