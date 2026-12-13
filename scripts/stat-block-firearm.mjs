@@ -8,12 +8,17 @@
  * The model, as a stat block is written: the pistol starts the encounter loaded to its capacity (the prepared `system.ammo.capacity`:
  * pf2e reads the `capacity-5` trait, ~53295, though the pack source says 1). Each shot spends one loaded round, kept as a count in the
  * actor flag `statBlockRounds` (`{ [weaponId]: n }`, unset = full). Reload (an Interact, the weapon's own `reload` cost) loads one
- * round and takes it off the matching ammo item's stack, so the stack is spent only on a reload. A weapon that carries real
- * `subitems` is in the system's own model and is untouched here (firearm-state.mjs).
+ * round and takes it off the matching ammo item's stack, so the stack is spent only on a reload.
+ *
+ * Two models, told apart ONCE and recorded: the first time the module sees an NPC's loadable firearm (`initNpcFirearms`, at the top of
+ * its agent turn) the flag entry is set from live data: a weapon that already carries `subitems` is in the system's own model and is
+ * recorded `"real"` (its rounds are its subitems from then on, however many are spent, so it can never read as a fresh full pistol);
+ * a weapon with no subitems and a fitting ammo item is a genuine stat-block pistol and is recorded as a count (its capacity).
+ * The entry is authoritative afterwards. Reload on a `"real"` weapon loads a real round (`attach`), never the stat-block capacity.
  *
  * Leaf layer: imports firearm-state.mjs only.
  */
-import { ammoCapacity, findReloadAmmo, firearmFunctional, isLoadable, loadedRounds, reloadCost } from "./firearm-state.mjs";
+import { ammoCapacity, findReloadAmmo, firearmFunctional, hasEmptyChamber, isLoadable, loadedRounds, reloadCost } from "./firearm-state.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const STAT_BLOCK_ROUNDS_FLAG = "statBlockRounds";
@@ -26,17 +31,41 @@ const weaponsOf = (actor) => (Array.isArray(actor?.itemTypes?.weapon) ? actor.it
  */
 export function isStatBlockFirearm(actor, weapon) {
   if (actor?.type !== "npc" || !isLoadable(weapon)) return false;
+  if (recordOf(actor, weapon) === REAL) return false; // recorded: the system's own model, whatever its subitems are now
   if (Array.from(weapon.subitems ?? []).length > 0) return false;
   const pool = [...Array.from(actor.itemTypes?.ammo ?? []), ...Array.from(actor.items ?? []).filter((i) => i?.type === "ammo")];
   return pool.some((a) => a?.isAmmoFor?.(weapon) === true);
 }
 
+/** The recorded model of `weapon`: `"real"`, a number of stat-block rounds, or undefined (not yet seen). */
+const REAL = "real";
+const recordOf = (actor, weapon) => actor?.getFlag?.(MODULE_ID, STAT_BLOCK_ROUNDS_FLAG)?.[weapon?.id];
+
 /** The rounds a stat-block firearm holds now (flag, else its capacity, clamped to 0..capacity); null when it is not one. */
 export function statBlockRounds(actor, weapon) {
   if (!isStatBlockFirearm(actor, weapon)) return null;
   const capacity = ammoCapacity(weapon);
-  const stored = Number(actor.getFlag?.(MODULE_ID, STAT_BLOCK_ROUNDS_FLAG)?.[weapon.id]);
+  const stored = Number(recordOf(actor, weapon));
   return Number.isFinite(stored) ? Math.max(0, Math.min(capacity, Math.floor(stored))) : capacity;
+}
+
+/**
+ * Records which model each of an NPC's loadable firearms is in, the first time it is seen (see the header). Idempotent: an entry
+ * that exists is never rewritten. Never throws.
+ */
+export async function initNpcFirearms(actor) {
+  try {
+    if (actor?.type !== "npc" || typeof actor.setFlag !== "function") return;
+    const record = {};
+    for (const weapon of weaponsOf(actor)) {
+      if (!isLoadable(weapon) || recordOf(actor, weapon) !== undefined) continue;
+      if (Array.from(weapon.subitems ?? []).length > 0) record[weapon.id] = REAL;
+      else if (isStatBlockFirearm(actor, weapon)) record[weapon.id] = ammoCapacity(weapon);
+    }
+    if (Object.keys(record).length) await actor.setFlag(MODULE_ID, STAT_BLOCK_ROUNDS_FLAG, record);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #2744: could not record the NPC firearm model:`, err?.message ?? err);
+  }
 }
 
 /** The loaded rounds of `weapon` in whichever model it is in. */
@@ -61,19 +90,31 @@ export async function spendStatBlockRound(actor, weapon) {
   }
 }
 
-/** Whether `weapon` can take one more round now: a working stat-block firearm below capacity with ammo in the inventory and a reload of 1+ actions. */
-export function canReloadStatBlock(actor, weapon) {
+/**
+ * Whether an NPC's `weapon` can take one more round now: a working loadable firearm below capacity (the module's count for a stat-block
+ * pistol, the system's own subitems for a recorded-real one) with ammo in the inventory and a reload of 1+ actions.
+ */
+export function canReloadNpcFirearm(actor, weapon) {
+  if (actor?.type !== "npc" || !isLoadable(weapon)) return false;
   const rounds = statBlockRounds(actor, weapon);
   const cost = reloadCost(weapon);
-  return rounds !== null && rounds < ammoCapacity(weapon) && firearmFunctional(weapon) && weapon.isBroken !== true && cost !== null && cost >= 1 && !!findReloadAmmo(actor, weapon);
+  const room = rounds !== null ? rounds < ammoCapacity(weapon) : recordOf(actor, weapon) === REAL && hasEmptyChamber(weapon);
+  return room && firearmFunctional(weapon) && weapon.isBroken !== true && cost !== null && cost >= 1 && !!findReloadAmmo(actor, weapon);
 }
 
-/** Reloads one round: the ammo item loses one from its stack and the weapon gains one loaded round. True when it happened. Never throws. */
-export async function reloadStatBlock(actor, weapon) {
+/**
+ * Reloads one round. A stat-block pistol: the ammo item loses one from its stack and the module's count rises. A recorded-real
+ * weapon: the round goes in through the weapon's own `attach` (as a character's Reload does). True when it happened. Never throws.
+ */
+export async function reloadNpcFirearm(actor, weapon) {
   try {
-    if (!canReloadStatBlock(actor, weapon)) return false;
+    if (!canReloadNpcFirearm(actor, weapon)) return false;
     const ammo = findReloadAmmo(actor, weapon);
     const rounds = statBlockRounds(actor, weapon);
+    if (rounds === null) {
+      await weapon.attach(ammo, { quantity: 1, stack: true });
+      return true;
+    }
     await ammo.update({ "system.quantity": Number(ammo.quantity) - 1 });
     await writeRounds(actor, weapon, rounds + 1);
     return true;
@@ -83,12 +124,12 @@ export async function reloadStatBlock(actor, weapon) {
   }
 }
 
-/** The Reload vocabulary entries (computeReloadVocabularyEntries' shape) for an NPC's stat-block firearms that have room and ammunition. */
-export function statBlockReloadEntries(actor, actionsRemaining) {
+/** The Reload vocabulary entries (computeReloadVocabularyEntries' shape) for an NPC's firearms that have room and ammunition. */
+export function npcReloadEntries(actor, actionsRemaining) {
   const used = new Set();
   const entries = [];
   for (const weapon of weaponsOf(actor)) {
-    if (!canReloadStatBlock(actor, weapon)) continue;
+    if (!canReloadNpcFirearm(actor, weapon)) continue;
     const cost = reloadCost(weapon);
     if (cost > actionsRemaining) continue;
     const base = `reload:${weapon.slug ?? weapon.system?.slug ?? weapon.id}`;
@@ -103,7 +144,7 @@ export function statBlockReloadEntries(actor, actionsRemaining) {
   return entries;
 }
 
-/** The actor's stat-block firearm with `weaponId`, or null. */
-export function statBlockWeaponById(actor, weaponId) {
-  return weaponsOf(actor).find((w) => w.id === weaponId && isStatBlockFirearm(actor, w)) ?? null;
+/** The NPC's reloadable firearm with `weaponId` (either model), or null. */
+export function npcFirearmById(actor, weaponId) {
+  return weaponsOf(actor).find((w) => w.id === weaponId && isLoadable(w) && (isStatBlockFirearm(actor, w) || recordOf(actor, w) === REAL)) ?? null;
 }

@@ -70,7 +70,7 @@ import { renderAgentTurnCardHtml } from "./agent-action-display.mjs";
 import { bindTokenMarkEffect } from "./targeted-feat-actions.mjs";
 import { persistentConditions, sustainingSteelPlan } from "./sustaining-steel.mjs";
 import { doubleSpellstrikePairs, spellstrikeSpellRank } from "./spellstrike.mjs";
-import { reloadStatBlock, statBlockWeaponById } from "./stat-block-firearm.mjs"; // #2744
+import { reloadNpcFirearm, npcFirearmById } from "./stat-block-firearm.mjs"; // #2744
 import { HEADSHOT_MEMORY_FLAG, headshotMemoryFromFlag, headshotMemoryToFlag, rememberDamage, findReloadAmmo, firearmFunctional, hasEmptyChamber, isJammed, JAMMED_FLAG, maxRangeFeet, misfireOutcome, reloadCost, wieldedWeapons } from "./firearm-state.mjs";
 import { conditionItemUuid } from "./condition-uuid.mjs";
 import { parseTargetedFeat } from "./feat-action-shapes.mjs";
@@ -1931,9 +1931,9 @@ export async function executeReload(combat, combatant, candidate) {
   try {
     const actor = combatant?.actor;
     // #2744: an NPC's stat-block pistol is reloaded from its ammo stack and counted by the module.
-    const statBlock = actor?.type === "npc" ? statBlockWeaponById(actor, candidate?.weaponId) : null;
+    const statBlock = actor?.type === "npc" ? npcFirearmById(actor, candidate?.weaponId) : null;
     if (statBlock) {
-      if (reloadCost(statBlock) !== candidate.cost || !(await reloadStatBlock(actor, statBlock))) return noop;
+      if (reloadCost(statBlock) !== candidate.cost || !(await reloadNpcFirearm(actor, statBlock))) return noop;
       return { performed: true, attacks: 0, results: [], gmNote: null, text: `Reloaded the ${statBlock.name}`, tone: "success" };
     }
     const weapon = wieldedWeapons(actor).find((w) => w.id === candidate?.weaponId);

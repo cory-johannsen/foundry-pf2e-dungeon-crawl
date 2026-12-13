@@ -533,6 +533,7 @@ import { resolveStunningBlows, totalHitPoints } from "./stunning-blows.mjs"; // 
 import { executeThreeRangedStrikes, threeRangedStrikesOffered } from "./combat-three-ranged-strikes.mjs"; // #1754
 import { glideEntries, executeGlide, glideFallAtEndOfTurn } from "./combat-glide.mjs"; // #2316
 import { pistolMoveEntries, descriptorForCandidate, pistolStrafe } from "./rocketing-strafe-pistol.mjs"; // #2317
+import { initNpcFirearms } from "./stat-block-firearm.mjs"; // #2744
 import { executeShotFeat } from "./gunslinger-shot-feats.mjs"; // #2285
 import { executePenetratingFire } from "./penetrating-fire.mjs"; // #2283
 import { executePairedShots } from "./paired-shots.mjs"; // #2276
@@ -7114,6 +7115,7 @@ async function buildPendingAgentTurn(combat, timer) {
   )
     return null;
 
+  await initNpcFirearms(combatant.actor); // #2744: record each NPC firearm's model once, before its rounds are read
   const turnState = getAgentTurnState(combat, combatant.id);
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;

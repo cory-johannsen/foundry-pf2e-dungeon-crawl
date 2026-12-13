@@ -24,7 +24,10 @@ const strafe = () => {
 /** The pack's Slide Pistol weapon as the prepared actor holds it: capacity 5 (the `capacity-5` trait), no subitems. */
 function preparedPistol({ capacity = 5, subitems = [] } = {}) {
   const source = packItem("weapon", "Slide Pistol");
-  return { ...source, id: "w1", slug: "slide-pistol", subitems, system: { ...source.system, ammo: { ...source.system.ammo, capacity } }, flags: {}, isBroken: false };
+  const weapon = { ...source, id: "w1", slug: "slide-pistol", subitems, system: { ...source.system, ammo: { ...source.system.ammo, capacity } }, flags: {}, isBroken: false };
+  // the system's own attach: one round moves from the ammo stack into the weapon's subitems
+  weapon.attach = vi.fn(async (ammo) => { weapon.subitems = [...weapon.subitems, { type: "ammo", quantity: 1, system: {} }]; ammo.quantity -= 1; });
+  return weapon;
 }
 /** The pack's Rounds (Slide Pistol) x20 as the prepared actor holds it. */
 function roundsStack(pistol, quantity = 20) {
@@ -207,10 +210,75 @@ describe("the stock Rocketeer through the real decision path (#2744)", () => {
     expect(flags[STAT_BLOCK_ROUNDS_FLAG]).toEqual({ w1: 3 });
   });
 
-  it("a Rocketeer with real subitems behaves as before: offered with rounds, not offered when emptied by the system's own count, and no module count is written", async () => {
-    const { combat, flags } = setup({ weapon: preparedPistol({ subitems: [{ type: "ammo", quantity: 2, system: {} }] }) });
-    expect(await offersPistol(combat)).toBe(true);
-    expect(await offersReload(combat)).toBe(false); // an NPC's real-subitem pistol keeps today's behaviour: no Reload entry
-    expect(flags[STAT_BLOCK_ROUNDS_FLAG]).toBeUndefined();
+  it("(1) a stat-block pistol walks full -> five shots -> empty: not offered until Reload", async () => {
+    const { combat, weapon, mover } = setup();
+    for (let i = 0; i < 5; i++) {
+      mover.token.x = 0; // it flew toward the foe last time; each turn starts at the same spot
+      mover.token.y = G;
+      turnState(combat).actionsRemaining = 3;
+      turnState(combat).mapIncrement = 0;
+      expect(await offersPistol(combat)).toBe(true);
+      turnState(combat).actionsRemaining = 3;
+      pick(combat, PICK);
+      await applyAgentDecision(combat, "npc", SHOT, "r");
+    }
+    expect(statBlockRounds(mover.actor, weapon)).toBe(0);
+    turnState(combat).actionsRemaining = 3;
+    expect(await offersPistol(combat)).toBe(false);
+    expect(await offersReload(combat)).toBe(true);
+  });
+
+  describe("a world Rocketeer whose pistol carries real subitems (the system's own model)", () => {
+    const seen = async (weapon) => { const s = setup({ weapon }); expect(await offersPistol(s.combat)).toBe(true); return s; }; // first sight: the model is recorded
+
+    it("is recorded as real the first time it is seen, and no module count is kept for it", async () => {
+      const { flags, mover, weapon } = await seen(preparedPistol({ subitems: [{ type: "ammo", quantity: 2, system: {} }] }));
+      expect(flags[STAT_BLOCK_ROUNDS_FLAG]).toEqual({ w1: "real" });
+      expect(statBlockRounds(mover.actor, weapon)).toBeNull();
+    });
+    it("(2) emptied to 0 subitems it stays empty: not offered and not refilled to the stat-block capacity", async () => {
+      const weapon = preparedPistol({ subitems: [{ type: "ammo", quantity: 1, system: {} }] });
+      const { combat, mover, ammo } = await seen(weapon);
+      weapon.subitems = []; // every round spent through the system
+      turnState(combat).actionsRemaining = 3;
+      expect(await offersPistol(combat)).toBe(false);
+      expect(statBlockRounds(mover.actor, weapon)).toBeNull();
+      expect(roundsLoaded(mover.actor, weapon)).toBe(0);
+      expect(ammo.update).not.toHaveBeenCalled();
+    });
+    it("(3) a Reload on it loads a real round through the weapon's own attach, never the stat-block capacity", async () => {
+      const weapon = preparedPistol({ subitems: [{ type: "ammo", quantity: 1, system: {} }] });
+      const { combat, mover, ammo, flags } = await seen(weapon);
+      weapon.subitems = [];
+      turnState(combat).actionsRemaining = 3;
+      expect(await offersReload(combat)).toBe(true);
+      pick(combat, RELOAD_PICK);
+      await getPendingAgentTurn(combat);
+      await applyAgentDecision(combat, "npc", `feat:${weapon.id}`, "r");
+      expect(weapon.attach).toHaveBeenCalledTimes(1);
+      expect(loadedRounds(weapon)).toBe(1);
+      expect(roundsLoaded(mover.actor, weapon)).toBe(1); // one real round, not 5
+      expect(ammo.update).not.toHaveBeenCalled(); // the stack is moved by attach, not by the module's count
+      expect(flags[STAT_BLOCK_ROUNDS_FLAG]).toEqual({ w1: "real" });
+      turnState(combat).actionsRemaining = 3;
+      expect(await offersPistol(combat)).toBe(true);
+    });
+    it("a full real pistol is offered no Reload", async () => {
+      const { combat } = await seen(preparedPistol({ capacity: 1, subitems: [{ type: "ammo", quantity: 1, system: {} }] }));
+      expect(await offersReload(combat)).toBe(false);
+    });
+  });
+
+  it("a stat-block pistol is recorded as its capacity the first time it is seen", async () => {
+    const { combat, flags } = setup();
+    await getPendingAgentTurn(combat);
+    expect(flags[STAT_BLOCK_ROUNDS_FLAG]).toEqual({ w1: 5 });
+  });
+  it("an existing record is never rewritten by a later sighting", async () => {
+    const { combat, flags, mover } = setup();
+    flags[STAT_BLOCK_ROUNDS_FLAG] = { w1: 2 };
+    await getPendingAgentTurn(combat);
+    expect(flags[STAT_BLOCK_ROUNDS_FLAG]).toEqual({ w1: 2 });
+    expect(mover.actor.setFlag).not.toHaveBeenCalled();
   });
 });
