@@ -14,8 +14,12 @@
  * read-only: it reads replicated combat data and the commit is relayed to the
  * active GM by a flag on the one final chat message); the AC-bonus intercept
  * stays GM-only since it commits inline.
+ *
+ * #1965: the one exception is the read-only bleed lock (bleed-lock.mjs), which cancels a persistent-bleed recovery
+ * flat check inside Sanguine Rain on every client: the victim rolls it on their own client.
  */
 import { acBonusIntercept, installCheckRollWrapperIfVerified, rerollDeciderFor, skillBoostIntercept, skillCheckReactionIntercept } from "./check-roll-intercept.mjs";
+import { bleedLockIntercept } from "./bleed-lock.mjs"; // #1965
 import { aiRevealPolicy, askUnveilReveal } from "./unveil-secret.mjs";
 import { applyMythicProficiency, commitRewriteFate, decideRewriteFate, refundRewriteFate } from "./mythic-points.mjs";
 import { collectActionInReachSkillOptions, collectDefensiveReactionOptions, commitSkillCheckReaction, isModuleCombat, isModuleRollingSave, markReactionUsed, recordMythicEvent } from "./dungeon-combat.mjs";
@@ -135,7 +139,9 @@ function gmIntercept() {
   });
   // #1893: Nanite Surge / Quick Lesson (a +2 before the roll); only when no earlier intercept took the roll.
   const skillBoost = skillBoostIntercept({ getCombat, collectOptions: collectSkillBoostOptions, commit: commitSkillBoost });
-  return async (check, context) => (await acBonus(check, context)) ?? (await skillReaction(check, context)) ?? skillBoost(check, context);
+  // #1965: the bleed lock goes first; it is read-only and cancels a roll nobody else should adjust.
+  const bleedLock = bleedLockIntercept();
+  return async (check, context) => bleedLock(check, context) ?? (await acBonus(check, context)) ?? (await skillReaction(check, context)) ?? skillBoost(check, context);
 }
 
 export function installCheckRollInterception() {
@@ -143,7 +149,7 @@ export function installCheckRollInterception() {
   try {
     return installCheckRollWrapperIfVerified({
       checkClass: game.pf2e?.Check,
-      intercept: isGM ? gmIntercept() : () => null,
+      intercept: isGM ? gmIntercept() : bleedLockIntercept(), // #1965: a player's own recovery roll runs on their client
       rerollDecider: liveRerollDecider,
       holdTimeoutMs: saveRerollHoldMs,
       enabled: reactionInterceptionSettingOn,

@@ -116,6 +116,7 @@ import { makeTerrainContext, terrainAt } from "./terrain.mjs";
 import { isAtopRockOrEarth } from "./rock-earth-terrain.mjs";
 import { findMagicalDarknessAreasAt } from "./magical-darkness.mjs";
 import { visibilityBetween, movementLightFacts, readLightSources } from "./light-adapter.mjs"; // #1424
+import { bleedLockedRecovery } from "./bleed-lock.mjs"; // #1965
 import { flatCheckDcFor, lightAt } from "./light-model.mjs"; // #1424
 import { unevenZoneFor, walkStepsBalanced } from "./terrain-balance.mjs";
 import { buildCellCost, forbiddenZoneCheck } from "./terrain-modes.mjs";
@@ -28374,6 +28375,8 @@ async function recoverFromPersistent(combatant, item, { types, dcReduction = 0 }
   const conditions = Array.from(actor.itemTypes?.condition ?? actor.conditions ?? []).filter((c) => (c?.slug ?? c?.system?.slug) === "persistent-damage");
   const found = types.map((type) => conditions.find((c) => c.system?.persistent?.damageType === type)).find(Boolean);
   if (!found) return null;
+  const locked = bleedLockedRecovery(combatant, found); // #1965: Sanguine Rain's bleed lock
+  if (locked) return locked;
   const r = await rollPersistentRecovery(actor, found, item.name, dcReduction);
   if (!r.removed) return { text: `flat check ${r.total} vs DC ${r.dc}: still suffering persistent ${r.type} damage` };
   return { text: `flat check ${r.total} vs DC ${r.dc}: recovers from persistent ${r.type} damage` };

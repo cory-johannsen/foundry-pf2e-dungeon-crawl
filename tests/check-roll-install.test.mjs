@@ -338,3 +338,54 @@ describe("installCheckRollInterception: actionInReach skill-check reactions (#14
     expect(mocks.skillCollect).not.toHaveBeenCalled();
   });
 });
+
+// #1965: the player-side intercept is the bleed lock alone; the GM chain runs it first.
+describe("installCheckRollInterception: the bleed lock (#1965)", () => {
+  const MODULE_ID = "pf2e-dungeon-crawl";
+  const lockedScene = () => ({
+    grid: { size: 100, distance: 5 },
+    regions: { contents: [{ id: "r", testPoint: () => true, getFlag: (ns, k) => (ns === MODULE_ID && k === "zone" ? { bleedLock: true } : undefined) }] },
+  });
+  const flat = (token, option = "item:damage:type:bleed") => ({ type: "flat-check", token, actor: { id: "a" }, options: new Set([option]), createMessage: true, dc: { value: 15 } });
+  beforeEach(() => {
+    globalThis.ui = { notifications: { warn: vi.fn() } };
+    globalThis.game.i18n = { localize: (k) => k };
+    globalThis.game.scenes = { active: null };
+  });
+
+  it("a PLAYER's own bleed recovery inside a locked zone is cancelled: no roll, no card, one warning", async () => {
+    game.user.isGM = false;
+    const sc = lockedScene();
+    installCheckRollInterception();
+    const out = await game.pf2e.Check.roll({ slug: "pd-recovery" }, flat({ id: "t1", x: 0, y: 0, width: 1, height: 1, parent: sc }));
+    expect(out).toBeNull();
+    expect(original).not.toHaveBeenCalled();
+    expect(ui.notifications.warn).toHaveBeenCalledTimes(1);
+  });
+  it("on the player's client every other check is untouched, as are fire recoveries and bleed recoveries outside the zone", async () => {
+    game.user.isGM = false;
+    const sc = lockedScene();
+    sc.regions.contents[0].testPoint = () => false;
+    installCheckRollInterception();
+    await game.pf2e.Check.roll({ slug: "pd-recovery" }, flat({ id: "t1", x: 0, y: 0, width: 1, height: 1, parent: sc }));
+    const inScene = lockedScene();
+    await game.pf2e.Check.roll({ slug: "pd-recovery" }, flat({ id: "t1", x: 0, y: 0, width: 1, height: 1, parent: inScene }, "item:damage:type:fire"));
+    await game.pf2e.Check.roll({ slug: "reflex" }, { type: "saving-throw", token: { id: "t-cat", parent: inScene }, domains: ["reflex"], createMessage: true });
+    expect(original).toHaveBeenCalledTimes(3);
+    expect(ui.notifications.warn).not.toHaveBeenCalled();
+  });
+  it("on the GM client the lock runs before the other interceptors and still cancels", async () => {
+    game.user.isGM = true;
+    const sc = lockedScene();
+    installCheckRollInterception();
+    const out = await game.pf2e.Check.roll({ slug: "pd-recovery" }, flat({ id: "t1", x: 0, y: 0, width: 1, height: 1, parent: sc }));
+    expect(out).toBeNull();
+    expect(original).not.toHaveBeenCalled();
+  });
+  it("on the GM client a non-bleed flat check still reaches the original roll", async () => {
+    game.user.isGM = true;
+    installCheckRollInterception();
+    await game.pf2e.Check.roll({ slug: "flat" }, flat({ id: "t1", x: 0, y: 0, width: 1, height: 1, parent: lockedScene() }, "target:hidden"));
+    expect(original).toHaveBeenCalledTimes(1);
+  });
+});
