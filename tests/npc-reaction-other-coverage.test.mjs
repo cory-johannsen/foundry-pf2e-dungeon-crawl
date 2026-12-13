@@ -245,4 +245,8 @@ describe("#1887 before-the-hit reactions over real 8.7.2 text", () => {
     expect(verdicts("Nimble Dodge")).toEqual({ "nimble-dodge": 61 });
     expect(section.rows.filter((r) => r.reaction === "Shell Block" && !r.defId).map((r) => r.creature).sort()).toEqual(["Graveshell", "Ledalusca"]);
   });
+
+  it("Archon's Protection: all nine creatures are handled by archons-protection", () => {
+    expect(verdicts("Archon's Protection")).toEqual({ "archons-protection": 9 });
+  });
 });

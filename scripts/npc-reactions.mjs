@@ -277,6 +277,25 @@ export const REACTION_DEFS = Object.freeze([
     priority: 5,
     policy: always,
   }),
+  // #1887: Archon's Protection (nine archons, resistance 3 to 20 -- each item's own number, read from its text by
+  // `readTextResistance`). "An enemy damages the archon's ally and both are within 15 feet of the archon": the champion
+  // path widened to an NPC reactor for the rows that opt in (`npcReactor`), with the ally AND the enemy within
+  // `bothWithinFeet` of the reactor. The Strike on the enemy is the ready melee Strike in reach (`counterStrike`).
+  Object.freeze({
+    id: "archons-protection",
+    label: "Archon's Protection",
+    match: /^Archon's Protection\b/i,
+    // Aesra, Giylea, Qarna, Rekhep, Zoaem, Exscinder and Okenevem, Gnokesh, Kadamel
+    descriptionHashes: ["0a7f2159f116a8", "0c7503b507ecef", "13efdb97b9594c", "197da51f94f0c0", "1470cdd47022bd", "14a6b204264120", "00cc8751c98354", "006806b0c418ca"],
+    triggers: ["enemyDamagesAlly"],
+    kind: "allyProtect",
+    npcReactor: true,
+    bothWithinFeet: 15,
+    resistanceFromText: true,
+    counterStrike: true,
+    priority: 6,
+    policy: always,
+  }),
   // #1030: champion reactions that hand the damaging enemy a choice, or free
   // a held ally. Glimpse of Redemption (Repent: the ally is unharmed; Refuse:
   // resistance 2 + level and the enemy is Enfeebled 2) and Liberating Step

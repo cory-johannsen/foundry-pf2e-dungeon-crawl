@@ -1347,7 +1347,7 @@
  },
  "beforeHitReactions": {
   "note": "#1887: every real pf2e 8.7.2 action item named Retract Body, Shell Block, Nimble Dodge, Archon's Protection, Archon's Aegis or Glimpse of Redemption, run through the real reactionItemsFor on its own. The derived rows above are unchanged (the parser never claimed these); offered here means the registry row that handles it, by description hash. tools/audit-before-hit-reactions.mjs regenerates this section and tests/fixtures/npc-before-hit-items.json.",
-  "offered": 73,
+  "offered": 82,
   "rows": [
    {
     "creature": "Archon Bastion",
@@ -1363,81 +1363,81 @@
     "reaction": "Archon's Protection",
     "pack": "pathfinder-monster-core",
     "descriptionHash": "0a7f2159f116a8",
-    "defId": null,
-    "offered": false,
-    "reason": "no registry row matches this text"
+    "defId": "archons-protection",
+    "offered": true,
+    "reason": null
    },
    {
     "creature": "Exscinder",
     "reaction": "Archon's Protection",
     "pack": "pathfinder-monster-core-2",
     "descriptionHash": "14a6b204264120",
-    "defId": null,
-    "offered": false,
-    "reason": "no registry row matches this text"
+    "defId": "archons-protection",
+    "offered": true,
+    "reason": null
    },
    {
     "creature": "Giylea",
     "reaction": "Archon's Protection",
     "pack": "pathfinder-monster-core",
     "descriptionHash": "0c7503b507ecef",
-    "defId": null,
-    "offered": false,
-    "reason": "no registry row matches this text"
+    "defId": "archons-protection",
+    "offered": true,
+    "reason": null
    },
    {
     "creature": "Gnokesh",
     "reaction": "Archon's Protection",
     "pack": "pathfinder-monster-core-2",
     "descriptionHash": "00cc8751c98354",
-    "defId": null,
-    "offered": false,
-    "reason": "no registry row matches this text"
+    "defId": "archons-protection",
+    "offered": true,
+    "reason": null
    },
    {
     "creature": "Kadamel",
     "reaction": "Archon's Protection",
     "pack": "pathfinder-monster-core-2",
     "descriptionHash": "006806b0c418ca",
-    "defId": null,
-    "offered": false,
-    "reason": "no registry row matches this text"
+    "defId": "archons-protection",
+    "offered": true,
+    "reason": null
    },
    {
     "creature": "Okenevem",
     "reaction": "Archon's Protection",
     "pack": "pathfinder-monster-core-2",
     "descriptionHash": "14a6b204264120",
-    "defId": null,
-    "offered": false,
-    "reason": "no registry row matches this text"
+    "defId": "archons-protection",
+    "offered": true,
+    "reason": null
    },
    {
     "creature": "Qarna",
     "reaction": "Archon's Protection",
     "pack": "pathfinder-monster-core",
     "descriptionHash": "13efdb97b9594c",
-    "defId": null,
-    "offered": false,
-    "reason": "no registry row matches this text"
+    "defId": "archons-protection",
+    "offered": true,
+    "reason": null
    },
    {
     "creature": "Rekhep",
     "reaction": "Archon's Protection",
     "pack": "pathfinder-monster-core",
     "descriptionHash": "197da51f94f0c0",
-    "defId": null,
-    "offered": false,
-    "reason": "no registry row matches this text"
+    "defId": "archons-protection",
+    "offered": true,
+    "reason": null
    },
    {
     "creature": "Zoaem",
     "reaction": "Archon's Protection",
     "pack": "pathfinder-monster-core",
     "descriptionHash": "1470cdd47022bd",
-    "defId": null,
-    "offered": false,
-    "reason": "no registry row matches this text"
+    "defId": "archons-protection",
+    "offered": true,
+    "reason": null
    },
    {
     "creature": "Aasimar Redeemer",

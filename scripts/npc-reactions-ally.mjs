@@ -10,6 +10,7 @@
  * level." The resistance covers the TRIGGERING damage only -- it never
  * persists as a standing resistance.
  */
+import { stripHtml } from "./npc-reaction-text.mjs";
 
 /** The champion's aura radius when the actor data does not say otherwise
  * (the Champion's Aura class feature is a 15-foot emanation). */
@@ -20,6 +21,20 @@ export const DEFAULT_CHAMPION_AURA_FEET = 15;
 export function championAllyResistance(level) {
   const n = Number(level);
   return 2 + (Number.isFinite(n) ? n : 0);
+}
+
+/**
+ * #1887: the resistance an NPC protector's own item states ("The ally gains resistance 10 to all damage against the
+ * triggering damage ..."): the integer after "resistance " in the item's plain description, or null when the text has
+ * none or more than one (an unreadable or ambiguous item is never offered). Archon's Protection, Archon's Aegis and the
+ * Shabti's Glimpse of Redemption each carry their own number (3, 5, 6, 10, 15 or 20 in pf2e 8.7.2).
+ */
+export function readTextResistance(item) {
+  const text = stripHtml(item?.system?.description?.value);
+  const found = [...text.matchAll(/\bresistance (\d+)\b/gi)];
+  if (found.length !== 1) return null;
+  const n = Number(found[0][1]);
+  return Number.isInteger(n) && n > 0 ? n : null;
 }
 
 /** A throwaway PF2e effect granting resistance to all damage, created on the

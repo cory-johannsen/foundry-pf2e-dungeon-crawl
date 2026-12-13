@@ -39,7 +39,7 @@ describe("REACTION_DEFS", () => {
         "scuttle-away", // #1156
         "never-fall", "lifedrinker", "thus-always-to-tyrants", "numbing-strike", "warded-casting", "pallid-curse", // #1699
         "diplomatic-solution", // #1903
-        "retract-body", "shell-block", // #1887
+        "retract-body", "shell-block", "archons-protection", // #1887
       ].sort(),
     );
     for (const def of REACTION_DEFS) {

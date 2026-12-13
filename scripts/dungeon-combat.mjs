@@ -414,7 +414,8 @@ import {
   championAuraFeet,
   isEncumbered,
   allyResistanceEffectSource,
-} from "./npc-reactions-ally.mjs"; // #962
+  readTextResistance,
+} from "./npc-reactions-ally.mjs"; // #962, #1887
 import { isMagicalSave, saveBonusOutcome } from "./character-reaction-feats.mjs";
 import { saveReactionApplies, runSaveReaction, saveTraits, isHarmfulCondition } from "./npc-reactions-saves.mjs";
 import { interceptAiCastSpell, collectSpellCastReactionOptions, NO_INTERCEPTION } from "./spell-intercept.mjs"; // #1021
@@ -6365,10 +6366,11 @@ export async function executeShieldBlock(combat, chosen, attacker, decision) {
  * `ctx.actionSlug` (absent when the enemy is out of reach -- the resistance
  * still applies).
  */
-export function collectAllyProtectionOptions(combat, attacker, target, { allowPlayers = false } = {}) {
+export function collectAllyProtectionOptions(combat, attacker, target, { allowPlayers = false, allowNpc = false } = {}) {
   // #1030: the damaged target itself is a candidate for the self-trigger rows
   // (Iron Command) only; every other reactor for the ally rows.
-  return collectChampionOptions(combat, attacker, target, { allowPlayers, trigger: "enemyDamagesAlly", includeSelf: true });
+  // #1887: `allowNpc` admits an NPC reactor for the rows that opt in (`npcReactor`); each damage seam sets it.
+  return collectChampionOptions(combat, attacker, target, { allowPlayers, allowNpc, trigger: "enemyDamagesAlly", includeSelf: true });
 }
 
 /** #1030: the conditions that leave an ally something for Liberating Step to
@@ -6404,7 +6406,7 @@ export function collectAllyGrabOptions(combat, grabber, target, { allowPlayers =
  * (Iron Command), where the *enemy* -- not an ally -- must be in the
  * champion's aura. Rows are filtered per case.
  */
-function collectChampionOptions(combat, attacker, target, { allowPlayers = false, trigger = "enemyDamagesAlly", includeSelf = false } = {}) {
+function collectChampionOptions(combat, attacker, target, { allowPlayers = false, allowNpc = false, trigger = "enemyDamagesAlly", includeSelf = false } = {}) {
   if (!attacker?.token || !target?.token || attacker.id === target.id) return [];
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
@@ -6415,22 +6417,33 @@ function collectChampionOptions(combat, attacker, target, { allowPlayers = false
   if (includeSelf) candidates.push({ reactor: target, self: true });
   for (const { reactor, self } of candidates) {
     if (reactor.id === attacker.id || reactor.isDefeated || !reactor.actor || !reactor.token) continue;
-    // #962 scope: AI-controlled party CHARACTERS only (an NPC champion's own
-    // ally protection is not wired).
-    if (reactor.actor.type !== "character") continue;
-    if (isDownedCharacter(reactor)) continue;
+    // #962 scope: AI-controlled party CHARACTERS only. #1887: an NPC reactor only where the seam allows it
+    // (`allowNpc`) and only for the rows that opt in (`npcReactor`: Archon's Protection and its kin).
+    const npcReactor = reactor.actor.type === "npc";
+    if (reactor.actor.type !== "character" && !(npcReactor && allowNpc)) continue;
+    if (!npcReactor && isDownedCharacter(reactor)) continue;
     if (!isReactionActor(reactor, { allowPlayers, sourceIsAi: isAiSource(attacker) })) continue;
     if (getReactionUsed(combat, reactor.id, combat.round)) continue;
     if (!canTargetState(stateFor(matrix, attacker.id, reactor.id))) continue;
     const wanted = self ? "enemyDamagesSelf" : trigger;
-    const rows = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes(wanted));
+    const rows = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes(wanted) && (!npcReactor || def.npcReactor));
     if (!rows.length) continue;
     // Ally cases: the damaged/grabbed ally must be in the champion's aura.
     // Self case (Iron Command): the damaging ENEMY must be.
     const feet = pf2eDistanceFeet(reactor.token, (self ? attacker : target).token, gridSize, gridDistanceFt);
-    if (!allyInChampionAura(feet, championAuraFeet(reactor.actor))) continue;
+    const enemyFeet = pf2eDistanceFeet(reactor.token, attacker.token, gridSize, gridDistanceFt);
+    const hostile = npcReactor ? combatantOpponents(combat, reactor).some((c) => c.id === attacker.id) : true;
     for (const { def, item } of rows) {
+      if (def.bothWithinFeet) {
+        // #1887: "both are within N feet of the reactor" (not the champion's aura); never the reactor itself as the ally.
+        if (self || !hostile || !allyInChampionAura(feet, def.bothWithinFeet) || !allyInChampionAura(enemyFeet, def.bothWithinFeet)) continue;
+      } else if (!allyInChampionAura(feet, championAuraFeet(reactor.actor))) continue;
       const ctx = { item, actionSlug: null, allyFreeable: self ? false : allyFreeable, trigger: trigger === "enemyGrabsAlly" ? "grab" : "damage" };
+      if (def.resistanceFromText) {
+        // #1887: the item's own resistance; an unreadable or ambiguous text is never offered.
+        ctx.resistance = readTextResistance(item);
+        if (ctx.resistance == null) continue;
+      }
       if (def.counterStrike && hasLineOfSight(combat, reactor.token, attacker.token)) {
         const matched = strikeReactionAt(reactor, null, attacker.token, gridSize, gridDistanceFt);
         if (matched) ctx.actionSlug = matched.slug;
@@ -6958,7 +6971,7 @@ async function executeAllyProtectionBody(combat, chosen, attacker, target, decis
   await markReactionUsed(combat, reactor.id, combat.round);
   const level = reactor.actor?.system?.details?.level?.value ?? reactor.actor?.level;
   if (def.kind === "selfChoice") return executeIronCommand(combat, chosen, attacker, decision, level);
-  let resistance = championAllyResistance(level);
+  let resistance = ctx.resistance ?? championAllyResistance(level); // #1887: an NPC protector's own number
   let negate = false;
   let after = null;
   const notes = [`${target.name} resists ${resistance} against the triggering damage.`];
@@ -7047,11 +7060,12 @@ async function executeAllyProtectionBody(combat, chosen, attacker, target, decis
  * `incomingDamage` is the damage total, for the enemy-choice policy (0 when a
  * seam cannot supply it). Never throws.
  */
-export async function resolveAllyProtection(combat, attacker, target, { allowPlayers = false, incomingDamage = 0 } = {}) {
+export async function resolveAllyProtection(combat, attacker, target, { allowPlayers = false, incomingDamage = 0, allowNpc = false } = {}) {
   const none = () => ({ resistance: 0, negate: false, after: null });
   try {
     if (!isModuleCombat(combat)) return none();
-    const all = collectAllyProtectionOptions(combat, attacker, target, { allowPlayers }).map((o) => ({
+    // #1887: `allowNpc` is passed only by the damage seams whose resistance lands before the damage (tests/npc-ally-protection.test.mjs).
+    const all = collectAllyProtectionOptions(combat, attacker, target, { allowPlayers, allowNpc }).map((o) => ({
       ...o,
       ctx: { ...o.ctx, incomingDamage },
     }));
@@ -7454,7 +7468,7 @@ async function applyManualStrikeDamage(combat, message, attacker, target, { shie
   const context = message.flags?.pf2e?.context ?? {};
   const damageRoll = message.rolls?.[0];
   if (!damageRoll || !target?.actor) return;
-  const protection = await resolveAllyProtection(combat, attacker, target, { incomingDamage: Number(damageRoll.total) || 0 }); // #962/#1030
+  const protection = await resolveAllyProtection(combat, attacker, target, { incomingDamage: Number(damageRoll.total) || 0, allowNpc: true }); // #962/#1030, #1887
   await applyDamageWithProtection(target.actor, {
     damage: damageRoll,
     token: target.token,
@@ -15831,7 +15845,7 @@ export async function rollAndApplyStrike(combat, combatant, target) {
           // #931: Shield Block -- the system applies Hardness itself.
           const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
           shieldBlocked = !!shieldBlock;
-          const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0 }); // #962/#1386/#1030 (AI attacker, awaitable)
+          const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0, allowNpc: true }); // #962/#1386/#1030, #1887 (AI attacker, awaitable)
           const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage, limb: strike.slug }); // #1699, #1701
           await withOwnDamage(tracked, async () => { // #1699: a throw drops the damage-source note
             await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, {
@@ -22993,7 +23007,7 @@ async function rollAndApplyStrikeAtVariant(
             // #931: Shield Block -- the system applies Hardness itself.
             const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
             shieldBlocked = !!shieldBlock;
-            const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0 }); // #962/#1386/#1030 (AI attacker, awaitable)
+            const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0, allowNpc: true }); // #962/#1386/#1030, #1887 (AI attacker, awaitable)
             const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage, limb: strike.slug }); // #1699, #1701
             await withOwnDamage(tracked, async () => { // #1699: a throw drops the damage-source note
               await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, {
@@ -29666,7 +29680,7 @@ async function executeTwoUnarmedStrikes(combat, combatant, item, descriptor, tar
       });
       const outcome = held.some((h) => h.outcome === "criticalSuccess") ? "criticalSuccess" : "success";
       const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, combined);
-      const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(combined.total) || 0 });
+      const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(combined.total) || 0, allowNpc: true }); // #1887
       await applyDamageWithProtection(target.actor, {
         damage: combined,
         token: target.token,
