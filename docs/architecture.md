@@ -169,6 +169,16 @@ Away cell scoring, plus the idempotent transition and the `preUpdateActor`/
 `updateActor` damage detector that `dungeon-combat.mjs` wires (via `module.mjs`'s
 hooks, ahead of the defeat work) and that emits the `chariotDestroyed` trigger
 for the self-subject Scuttle Away row.
+#1872 adds `sustaining-steel.mjs` (pure; imports `npc-prose-table.mjs`'s `descriptionHash` and `spellstrike.mjs`'s
+Arcane Cascade slug constant; imported by `npc-own-event.mjs` and `dungeon-combat.mjs`): `isSlotCast` (a prepared or
+spontaneous entry, never a cantrip, focus spell, staff, innate cast or ritual), `inArcaneCascade`, and
+`sustainingSteelPlan`, the text-pinned plan (heal the cast rank, doubled in the stance; which persistent damage ends)
+behind the free `sustaining-steel` registry row. The row is a `feat`-type free action, so it carries a `featItem` flag
+that only `reactionItemsFor` reads. `dungeon-combat.mjs`'s `castSpellEntry` now passes the spell and entry to
+`emitOwnSpellCast`, which adds the spell, its cast rank and `slotCast` to the `ownSpellCast` context, and
+`executeSustainingSteel` heals and ends or rolls the persistent damage through `rollPersistentRecovery` (extracted from
+#1744's `recoverFromPersistent`).
+
 #2235 adds `condition-sounds.mjs` (imported by `module.mjs`; imports `sound-slots.mjs` and `dungeon-sound.mjs`): the
 `createItem` handler that plays a condition's sound slot. `sound-slots.mjs` gains `CONDITION_SLUGS` (one slot,
 `condition.<slug>`, per pf2e conditions-pack condition, audited against the pack), an empty default pool for each and the
@@ -1256,6 +1266,7 @@ graph LR
     scripts_surgical_wound_mjs["surgical-wound.mjs"]
     scripts_sustained_effects_dialog_mjs["sustained-effects-dialog.mjs"]
     scripts_sustained_effects_mjs["sustained-effects.mjs"]
+    scripts_sustaining_steel_mjs["sustaining-steel.mjs"]
     scripts_targeted_feat_actions_mjs["targeted-feat-actions.mjs"]
     scripts_terrain_balance_mjs["terrain-balance.mjs"]
     scripts_terrain_modes_mjs["terrain-modes.mjs"]
@@ -1595,6 +1606,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_feat_action_overrides_mjs
   scripts_dungeon_combat_mjs --> scripts_cover_fire_mjs
   scripts_dungeon_combat_mjs --> scripts_feint_off_guard_effect_mjs
+  scripts_dungeon_combat_mjs --> scripts_sustaining_steel_mjs
   scripts_dungeon_combat_mjs --> scripts_spellstrike_mjs
   scripts_dungeon_combat_mjs --> scripts_leap_move_mjs
   scripts_dungeon_combat_mjs --> scripts_firearm_state_mjs
@@ -1981,6 +1993,7 @@ graph LR
   scripts_npc_own_event_mjs --> scripts_npc_rage_execute_mjs
   scripts_npc_own_event_mjs --> scripts_npc_rage_mjs
   scripts_npc_own_event_mjs --> scripts_npc_spell_weapon_riders_mjs
+  scripts_npc_own_event_mjs --> scripts_sustaining_steel_mjs
   scripts_npc_own_event_mjs --> scripts_npc_choose_one_mjs
   scripts_npc_own_event_mjs --> scripts_creature_events_mjs
   scripts_npc_own_state_apply_mjs --> scripts_npc_own_state_mjs
@@ -2126,6 +2139,8 @@ graph LR
   scripts_submerged_regions_mjs --> scripts_npc_ability_parse_mjs
   scripts_sustained_effects_dialog_mjs --> scripts_sustained_effects_mjs
   scripts_sustained_effects_dialog_mjs --> scripts_agent_seat_mjs
+  scripts_sustaining_steel_mjs --> scripts_npc_prose_table_mjs
+  scripts_sustaining_steel_mjs --> scripts_spellstrike_mjs
   scripts_targeted_feat_actions_mjs --> scripts_marked_target_requirements_mjs
   scripts_targeted_feat_actions_mjs --> scripts_marked_toggle_effects_mjs
   scripts_terrain_region_behavior_mjs --> scripts_terrain_mjs

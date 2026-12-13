@@ -317,6 +317,7 @@ import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
 import { PISTOL_TWIRL_STEP, SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides.mjs";
 import { COVER_FIRE_ROUND_FLAG, coverFireDuckOption, coverFireSpent, duckAcBonus, duckAcEffectSource, gunslingerAttackBonus, rangedPenaltyEffectSource } from "./cover-fire.mjs"; // #1878
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
+import { persistentConditions, sustainingSteelPlan, isSlotCast } from "./sustaining-steel.mjs"; // #1872
 import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, knowledgeSkillFor, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
 import { leapDistanceFeet, leapReachFeet, pickLeapCell } from "./leap-move.mjs"; // #1880
 import { deflectingShotWeapon, twinShotPair, HEADSHOT_IMMUNITY_SECONDS, HEADSHOT_MEMORY_FLAG, damagedWithinMinute, headshotMemoryFromFlag, headshotMemoryToFlag, isHeadless, rememberDamage, ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, markFirearmBroken, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
@@ -13732,6 +13733,7 @@ async function executeFreeTriggerAbility(combat, chosen) {
 export const executeOwnEventReaction = (combat, chosen) =>
   chosen.def.kind === "frenzy" ? executeFrenzy(combat, chosen)
     : chosen.def.kind === "divineWeapon" ? executeDivineWeapon(combat, chosen)
+      : chosen.def.kind === "sustainingSteel" ? executeSustainingSteel(combat, chosen)
       : chosen.def.kind === "debilitate" || chosen.def.kind === "chooseOneStrike" ? executeChooseOneStrike(combat, chosen)
         : executeFreeTriggerAbility(combat, chosen);
 
@@ -13764,6 +13766,58 @@ async function executeDivineWeapon(combat, { reactor, ctx }) {
   if (!result.performed) return result;
   await postNpcSelfUsage(ctx.item);
   return result;
+}
+
+/**
+ * #1872: Sustaining Steel, a free action after a spell-slot cast (no reaction spent). Re-plans against the live actor, heals
+ * the rank (double in Arcane Cascade; the system clamps at maximum HP) through `applyDamage` with a negative amount, ends
+ * persistent vitality and void damage with no check after a vitality or void spell, and otherwise rolls one flat check per
+ * persistent void condition at that condition's own DC. The heal and the persistent step are independent.
+ */
+async function executeSustainingSteel(combat, { reactor, ctx }) {
+  const actor = reactor.actor;
+  const plan = sustainingSteelPlan({ actor, item: ctx.item, spell: ctx.spell, rank: ctx.spellRank, slotCast: ctx.slotCast === true });
+  if (!plan) return { performed: false };
+  const notes = [];
+  let acted = false;
+  const hp = actor.system?.attributes?.hp;
+  const room = typeof hp?.value === "number" && typeof hp?.max === "number" ? hp.max - hp.value : 0;
+  const heal = Math.min(plan.heal, room);
+  if (heal > 0) {
+    try {
+      await actor.applyDamage({ damage: -heal, token: reactor.token });
+      const after = actor.system?.attributes?.hp?.value;
+      const healed = typeof after === "number" && after !== hp.value ? Math.max(0, after - hp.value) : heal;
+      if (healed > 0) {
+        acted = true;
+        notes.push(`regains ${healed} HP${plan.doubled ? " (Arcane Cascade)" : ""}`);
+        playHealSound();
+      }
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1872: Sustaining Steel healing failed:`, err?.message ?? err);
+    }
+  }
+  try {
+    if (plan.persistent.autoTypes.length) {
+      const ending = persistentConditions(actor, plan.persistent.autoTypes);
+      if (ending.length) {
+        await actor.deleteEmbeddedDocuments("Item", ending.map((c) => c.id));
+        acted = true;
+        notes.push(`persistent ${[...new Set(ending.map((c) => c.system.persistent.damageType))].join(" and ")} damage ends`);
+      }
+    } else {
+      for (const condition of persistentConditions(actor, plan.persistent.rollTypes)) {
+        const r = await rollPersistentRecovery(actor, condition, ctx.item.name);
+        acted = true;
+        notes.push(`flat check ${r.total} vs DC ${r.dc}: ${r.removed ? "persistent void damage ends" : "persistent void damage continues"}`);
+      }
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1872: Sustaining Steel persistent step failed:`, err?.message ?? err);
+  }
+  if (!acted) return { performed: false };
+  await postNpcSelfUsage(ctx.item);
+  return { performed: true, text: notes.join("; ") };
 }
 
 /** #1669: starts the chosen triggered frenzy (a free action: no reaction spent) after re-checking it still applies. */
@@ -13810,8 +13864,15 @@ export async function handlePersistentBleedForBloodletting(message) {
 }
 
 /** #1699: `ownSpellCast`, once per cast, right after the spell is cast. */
-async function emitOwnSpellCast(combatant, { divineSlot = false } = {}) {
-  await emitOwnEvent(combatant?.combat, combatant, "ownSpellCast", { divineSlot }, ownEventDeps()); // #1700: Divine Weapon reads divineSlot
+async function emitOwnSpellCast(combatant, { divineSlot = false, spell = null, entry = null } = {}) {
+  // #1700: Divine Weapon reads divineSlot. #1872: Sustaining Steel reads the spell, the rank it was cast at and whether a
+  // spell slot paid for it; a cast with no spell (the innate-cast sites) carries neither and never offers it.
+  const ctx = { divineSlot };
+  if (spell) {
+    const rank = spell.rank ?? spellstrikeSpellRank(spell); // SpellPF2e#rank is the cast rank (pf2e.mjs 54452)
+    Object.assign(ctx, { spell, spellRank: Number.isFinite(rank) ? rank : null, slotCast: isSlotCast(entry, spell) });
+  }
+  await emitOwnEvent(combatant?.combat, combatant, "ownSpellCast", ctx, ownEventDeps());
 }
 
 /**
@@ -13822,7 +13883,7 @@ async function emitOwnSpellCast(combatant, { divineSlot = false } = {}) {
  */
 async function castSpellEntry(combatant, entry, spell, opts) {
   const cast = await entry.cast(spell, opts);
-  await emitOwnSpellCast(combatant, { divineSlot: isDivineSlotCast(entry, spell) });
+  await emitOwnSpellCast(combatant, { divineSlot: isDivineSlotCast(entry, spell), spell, entry });
   return cast;
 }
 
@@ -27726,16 +27787,27 @@ async function recoverFromPersistent(combatant, item, { types, dcReduction = 0 }
   const conditions = Array.from(actor.itemTypes?.condition ?? actor.conditions ?? []).filter((c) => (c?.slug ?? c?.system?.slug) === "persistent-damage");
   const found = types.map((type) => conditions.find((c) => c.system?.persistent?.damageType === type)).find(Boolean);
   if (!found) return null;
-  const type = found.system.persistent.damageType;
-  const dc = (Number(found.system.persistent.dc) || 15) - dcReduction;
+  const r = await rollPersistentRecovery(actor, found, item.name, dcReduction);
+  if (!r.removed) return { text: `flat check ${r.total} vs DC ${r.dc}: still suffering persistent ${r.type} damage` };
+  return { text: `flat check ${r.total} vs DC ${r.dc}: recovers from persistent ${r.type} damage` };
+}
+
+/**
+ * #1872 (extracted from #1744's recoverFromPersistent): one flat check for one persistent-damage `condition`: its own DC
+ * (`system.persistent.dc`, 15, or 10 once assisted) less `dcReduction`, posted to chat under `label`; a success deletes the
+ * condition. Returns `{ removed, total, dc, type }`; throws when the roll has no total.
+ */
+async function rollPersistentRecovery(actor, condition, label, dcReduction = 0) {
+  const type = condition.system.persistent.damageType;
+  const dc = (Number(condition.system.persistent.dc) || 15) - dcReduction;
   const flat = new Roll("1d20");
   await flat.evaluate();
-  await flat.toMessage?.({ flavor: `${item.name}: flat check DC ${dc} to recover from persistent ${type} damage` });
+  await flat.toMessage?.({ flavor: `${label}: flat check DC ${dc} to recover from persistent ${type} damage` });
   const total = Number(flat.total);
   if (!Number.isFinite(total)) throw new Error("no flat check total");
-  if (total < dc) return { text: `flat check ${total} vs DC ${dc}: still suffering persistent ${type} damage` };
-  await actor.deleteEmbeddedDocuments("Item", [found.id]);
-  return { text: `flat check ${total} vs DC ${dc}: recovers from persistent ${type} damage` };
+  if (total < dc) return { removed: false, total, dc, type };
+  await actor.deleteEmbeddedDocuments("Item", [condition.id]);
+  return { removed: true, total, dc, type };
 }
 
 /** #1684: applies a reviewed drain (npc-drain-apply.mjs holds the logic; this builds its deps from the module's helpers). */
