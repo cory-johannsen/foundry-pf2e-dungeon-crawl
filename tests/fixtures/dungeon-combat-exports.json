@@ -36,6 +36,7 @@
     "applyMisfire": "combat-leaves.mjs",
     "applyNpcSwallowWhole": null,
     "applyNpcTimedSelfState": null,
+    "applyOverwhelmTurnStart": null,
     "applyPathDamage": null,
     "applyPounceHidden": "combat-leaves.mjs",
     "applyPushOnHit": null,

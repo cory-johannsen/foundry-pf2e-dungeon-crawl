@@ -174,6 +174,8 @@ const GROUPS = [
         "scripts/npc-cost-scaled-area-save.mjs",
         "scripts/mandible-frenzy.mjs",
         "scripts/mandible-frenzy-record.mjs",
+        "scripts/npc-army-grab-table.mjs", // #2229
+        "scripts/giant-ant-army.mjs",
         "scripts/npc-ally-area-table.mjs",
         "scripts/npc-ally-area-apply.mjs",
         "scripts/npc-marked-target.mjs",
