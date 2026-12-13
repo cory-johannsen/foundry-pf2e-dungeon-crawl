@@ -21,8 +21,8 @@
   },
   "shapeCounts": {
     "characterLinkedEffect": 8,
-    "conditionalRider": 24,
-    "handledElsewhere": 187,
+    "conditionalRider": 22,
+    "handledElsewhere": 189,
     "multiStep": 6,
     "notSelfBuff": 97,
     "requirementPredicate": 53,
@@ -1718,9 +1718,8 @@
       {
         "ability": "Read the Cards",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "ticket": 2051
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Rebuild",
@@ -2215,12 +2214,8 @@
       {
         "ability": "Warning Hoot",
         "creatureCount": 1,
-        "shape": "conditionalRider",
-        "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it",
-        "tickets": [
-          1758,
-          2051
-        ]
+        "shape": "handledElsewhere",
+        "blockedBy": null
       },
       {
         "ability": "Water Healing",
@@ -2461,7 +2456,6 @@
       "neverOffered": "only in the Lower Vault of Droskar's Crucible (a named location)"
     },
     "Raise Defenses": 1759,
-    "Read the Cards": 2051,
     "Rebuild": 1744,
     "Recount Epic": 1758,
     "Recovery": {
@@ -2542,10 +2536,6 @@
     },
     "Vitality of Hell": 1759,
     "Wallow": 1744,
-    "Warning Hoot": [
-      1758,
-      2051
-    ],
     "Water Healing": 1744,
     "Word of Advice": 1759,
     "Word of Vigor": 1759
@@ -3958,8 +3948,11 @@
       "ability": "Warning Hoot",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "initiativeAction"
+      ]
     },
     {
       "creature": "Valmar",
@@ -8112,8 +8105,11 @@
       "ability": "Read the Cards",
       "family": null,
       "summary": null,
-      "shape": "conditionalRider",
-      "blockedBy": "a Trigger or a requirement on the previous action/damage dealt, then an effect keyed to it"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "initiativeAction"
+      ]
     },
     {
       "creature": "The Prince of Wolves",

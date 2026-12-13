@@ -455,7 +455,13 @@ holds Diplomatic Solution's rows, `initiativeSpellFor`/`initiativeSpellItemFor` 
 executor that casts Calm on each enemy in sight within 60 feet; `applyInitiativeReactions`
 calls it through one injected `initiativeSpell` dep that `dungeon-combat.mjs`'s
 `castInitiativeSpell` supplies (opposition, wall line of sight, the Will save and Calm's
-three degrees from `npc-spell-outcome.mjs`). Generation supplies its inputs (#1393): `encounter-generator.mjs` merges `withRoomTerrain` (mud for swamp rooms) into the encounter flags, and `spawnCreatures` creates the room's one `webFeature` token for a Spring upon Prey creature.
+three degrees from `npc-spell-outcome.mjs`). #2051 adds the two initiative-timing free actions
+beside it: `npc-initiative-actions.mjs` (reviewed table `data/npc-initiative-actions.json`, schema
+`data/schema/npc-initiative-actions.schema.json`) holds Read the Cards' six-suit table and rolled-suit
+effect rules and Warning Hoot's plan. `applyPreInitiativeActions` (`npc-ambush.mjs`) runs
+Read the Cards before the first initiative roll in `rollStealthInitiativeAndDetect`, and
+`applyInitiativeReactions` runs Warning Hoot after the anchorite's +4, each through an injected dep
+that `dungeon-combat.mjs` supplies (`useReadTheCardsAtInitiative`, `warningHootAtInitiative`). Generation supplies its inputs (#1393): `encounter-generator.mjs` merges `withRoomTerrain` (mud for swamp rooms) into the encounter flags, and `spawnCreatures` creates the room's one `webFeature` token for a Spring upon Prey creature.
 `npc-reactions-bespoke.mjs` (#1022) holds executors for reactions with their own
 mechanic (Electric Reflexes: Grapple plus 3d6/6d6 electricity), with the
 Grapple check and damage injected from `dungeon-combat.mjs`'s `damageIncoming`
@@ -1417,6 +1423,7 @@ graph LR
     scripts_form_giggles_mjs["form-giggles.mjs"]
     scripts_linked_effect_mjs["linked-effect.mjs"]
     scripts_npc_counteract_targets_mjs["npc-counteract-targets.mjs"]
+    scripts_npc_initiative_actions_mjs["npc-initiative-actions.mjs"]
     scripts_npc_initiative_spells_mjs["npc-initiative-spells.mjs"]
     scripts_pathfinding_mjs["pathfinding.mjs"]
   end
@@ -1519,6 +1526,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_ability_parse_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_move_parse_mjs
   scripts_dungeon_combat_mjs --> scripts_undying_myth_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_initiative_actions_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_initiative_spells_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_own_event_mjs
@@ -2025,6 +2033,7 @@ graph LR
   scripts_npc_grab_save_apply_mjs --> scripts_npc_drain_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_heal_records_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_initiative_actions_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_initiative_spells_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_marked_target_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_ability_parse_mjs

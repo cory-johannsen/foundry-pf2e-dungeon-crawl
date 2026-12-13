@@ -22,6 +22,7 @@ import { validateEventTable, LEFT_OUT as EVENT_LEFT_OUT } from '../scripts/npc-e
 import { validateTriggerTable, LEFT_OUT as TRIGGER_LEFT_OUT } from '../scripts/npc-trigger-abilities.mjs';
 import { validateRiderTable, LEFT_OUT as RIDER_LEFT_OUT } from '../scripts/npc-spell-weapon-riders.mjs';
 import { validateChooseOneTable, LEFT_OUT as CHOOSE_ONE_LEFT_OUT } from '../scripts/npc-choose-one.mjs'; // #1701
+import { validateInitiativeActionsTable } from '../scripts/npc-initiative-actions.mjs'; // #2051
 import { auditRow, buildAudit, ratchetViolations, GAP_SHAPES, SCREENED_SHAPES, SCREEN_ABILITY_TICKETS, UNMODELED_TARGET_GROUPS, isOwned } from '../tools/npc-self-audit.mjs';
 
 // #934: the spec's data-driven coverage audit. The fixture is every active
@@ -95,7 +96,9 @@ const possessionTable = validatePossessionTable(JSON.parse(readFileSync(new URL(
 const gatedTable = validateGatedTable(JSON.parse(readFileSync(new URL('../data/npc-gated-self-abilities.json', import.meta.url), 'utf8'))).entries;
 // #1748: the reviewed cast-with-ability table.
 const castTable = validateCastTable(JSON.parse(readFileSync(new URL('../data/npc-cast-with-ability.json', import.meta.url), 'utf8'))).entries;
-const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable));
+// #2051: the reviewed initiative-timing free actions (Read the Cards, Warning Hoot).
+const initiativeActionTable = validateInitiativeActionsTable(JSON.parse(readFileSync(new URL('../data/npc-initiative-actions.json', import.meta.url), 'utf8'))).entries;
+const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable));
 if (process.env.UPDATE_NPC_SELF_AUDIT) {
   let existingTickets = {};
   let existingAbilityTickets = SCREEN_ABILITY_TICKETS;
@@ -175,11 +178,11 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
 
   it('the conditionalRider abilities each name their owners (#1587)', () => {
     const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'conditionalRider').map((r) => r.ability))];
-    expect(abilities).toHaveLength(20); // #2088: Bloodletting moved to handledElsewhere (trigger table); #1702: Fungal Possession is modeled (its own table); #1759: Inspiring Display is modeled; #1688: seven, #1699: six, #1700: seven and #1701: three moved to handledElsewhere
+    expect(abilities).toHaveLength(18); // #2051: Read the Cards and Warning Hoot moved to handledElsewhere (initiative-actions table); #2088: Bloodletting moved to handledElsewhere (trigger table); #1702: Fungal Possession is modeled (its own table); #1759: Inspiring Display is modeled; #1688: seven, #1699: six, #1700: seven and #1701: three moved to handledElsewhere
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
     expect(t['Wicked Bite']).toBeUndefined(); // #1701: handled by the choose-one table
-    expect(t['Warning Hoot']).toEqual([1758, 2051]); // #1699: the ally buff is #1758; #1701: the initiative-timing follow-up is #2051
+    expect(t['Warning Hoot']).toBeUndefined(); // #2051: handled by the initiative-actions table
     expect(t['Precise Debilitations']).toBeUndefined(); // #1701
     expect(t.Thrash).toBe(1613);
     expect(t['Inspiring Display']).toBeUndefined(); // #1759: modeled (single-ally table)
@@ -384,8 +387,8 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(TRIGGER_LEFT_OUT.map((x) => x.name).sort()).toEqual(['Absorb Sin', 'Ancestral Response', 'Chemical Fertilizer', 'Primal Sink', 'Recovery', "Shelyn's Thanks"]);
     for (const { name, reason } of TRIGGER_LEFT_OUT) expect(golden.abilityTickets[name], name).toEqual({ neverOffered: reason });
     const t = golden.abilityTickets;
-    expect(t['Warning Hoot']).toEqual([1758, 2051]);
-    expect(t['Read the Cards']).toBe(2051); // #1701: the initiative-timing follow-up
+    expect(t['Warning Hoot']).toBeUndefined(); // #2051
+    expect(t['Read the Cards']).toBeUndefined(); // #2051: handled by the initiative-actions table
     expect(t['Blood Soak']).toBe(2088); // #2088: modeled; the Redcap Brigade's text stays with the tracker
     expect(t.Bloodletting).toBe(2088); // #2088
     expect(t['Unleash Psyche']).toBe(1701);
@@ -397,10 +400,19 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     const built = liveRows.filter((r) => ['Wicked Bite', 'Debilitating Strike', 'Precise Debilitations'].includes(r.ability));
     expect(built).toHaveLength(13);
     for (const r of built) expect(r, `${r.creature}: ${r.ability}`).toMatchObject({ family: null, shape: 'handledElsewhere', handlers: ['chooseOne'] });
-    expect(CHOOSE_ONE_LEFT_OUT.map((x) => [x.name, x.ticket])).toEqual([['Read the Cards', 2051], ['Warning Hoot', 2051], ['Unleash Psyche', undefined]]);
-    for (const name of ['Read the Cards', 'Warning Hoot', 'Unleash Psyche']) {
-      expect(liveRows.filter((r) => r.ability === name).every((r) => r.family === null && r.shape !== 'handledElsewhere'), name).toBe(true);
-    }
+    expect(CHOOSE_ONE_LEFT_OUT.map((x) => [x.name, x.ticket])).toEqual([['Unleash Psyche', undefined]]); // #2051: Read the Cards and Warning Hoot are built
+    expect(liveRows.filter((r) => r.ability === 'Unleash Psyche').every((r) => r.family === null && r.shape !== 'handledElsewhere')).toBe(true);
+  });
+
+  it('Read the Cards and Warning Hoot (one slice row each: the slice dedupes identical texts, 17 and 2 creatures) are handledElsewhere through the initiative-actions table and nothing else moved (#2051)', () => {
+    const rtc = liveRows.filter((r) => r.ability === 'Read the Cards');
+    const hoot = liveRows.filter((r) => r.ability === 'Warning Hoot');
+    expect(rtc).toHaveLength(1);
+    expect(hoot).toHaveLength(1);
+    for (const r of [...rtc, ...hoot]) expect(r, `${r.creature}: ${r.ability}`).toMatchObject({ family: null, shape: 'handledElsewhere', handlers: ['initiativeAction'], blockedBy: null });
+    expect(liveRows.filter((r) => r.handlers?.includes('initiativeAction'))).toHaveLength(2);
+    expect(golden.abilityTickets['Read the Cards']).toBeUndefined();
+    expect(golden.abilityTickets['Warning Hoot']).toBeUndefined();
   });
 
   it('the seven left-out event-history abilities stay never-offered with the table reasons (#1688)', () => {

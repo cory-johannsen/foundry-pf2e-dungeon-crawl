@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "note": "#2051: reviewed initiative-timing free actions (Read the Cards, Warning Hoot), pinned to the pf2e 8.7.2 item text by descriptionHash. Read the Cards runs before the initiative roll (applyPreInitiativeActions, npc-ambush.mjs), Warning Hoot after the totals are set (applyInitiativeReactions). Neither goes through resolveReactions.",
+  "entries": [
+    {
+      "key": "initiative-action|read-the-cards",
+      "ability": "readTheCards",
+      "name": "Read the Cards",
+      "descriptionHash": "1ccdfad53fece3",
+      "reviewer": "Checked against the pf2e 8.7.2 text (the 17 harrowkin stat blocks of stolen-fate-bestiary, one identical text): free action, trigger 'The harrowkin is about to roll initiative', effect: roll 1d6 to determine a suit, the harrowkin gains the effects of the suit for 1 minute, doubled when the suit matches the harrowkin's suit (1 Hammers +2 status bonus to damage rolls, 2 Keys +1 status bonus to AC, 3 Shields fast healing 5, 4 Books +1 status bonus to skill checks, 5 Stars +1 status bonus to saving throws, 6 Crown reroll 1 check within the next minute and take the higher result, a fortune effect). The module rolls the d6 publicly and builds its own effect, because the pack effect's rules key off the harrowkin's own suit (harrow-suit:<suit>) and not the rolled one. The own suit is the harrow-suit roll option of the creature's Harrowkin Suit selection; a creature whose suit cannot be read (the Fabled Harrowkin has no selection) is not offered. Not modelled: Crown has no number to double, so it stays at one reroll when it is the harrowkin's own suit; the reroll is any check (RollTwice on every check, once).",
+      "fixture": {
+        "name": "Read the Cards",
+        "descriptionHash": "1ccdfad53fece3"
+      }
+    },
+    {
+      "key": "initiative-action|warning-hoot",
+      "ability": "warningHoot",
+      "name": "Warning Hoot",
+      "descriptionHash": "1a0d7e44aaea45",
+      "reviewer": "Checked against the pf2e 8.7.2 text (Stone-Breasted Owl and Aspect of Ruun, gatewalkers-bestiary, one identical text): free action, trigger 'The stone-breasted owl is about to roll a Perception or Survival check to determine initiative', effect: it lets out a hoot to warn allies, granting each ally a +1 circumstance bonus to their initiative roll. The module rolls Perception for NPC initiative, so the hoot triggers when the owl's initiative statistic is Perception (an owl rolling Stealth for Warning Howl never triggers it; Survival is never rolled). The +1 is added to each ally's already-rolled initiative total, as All This Has Happened Before's +4 is; circumstance bonuses do not stack, so an ally that already received the anchorite's +4 keeps the larger and gets nothing. Not modelled: a circumstance bonus to initiative from any other source (the anchorite's is the only one the module records); the owl's allies are the combatants of its own side other than itself.",
+      "fixture": {
+        "name": "Warning Hoot",
+        "descriptionHash": "1a0d7e44aaea45"
+      }
+    }
+  ]
+}

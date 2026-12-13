@@ -16,7 +16,7 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 /** The triggers a table entry may name (the first two exist in npc-reactions.mjs, the rest are #1699's emitters; `nearbyPersistentBleed` is #2088's: another creature within reach took persistent bleed damage). */
 export const TRIGGERS = Object.freeze(["reducedToZero", "died", "ownStrikeHit", "ownSpellCast", "ownDamageDealt", "nearbyPersistentBleed"]);
 
-/** Items deliberately never offered, with why. Warning Hoot, Read the Cards, Unleash Psyche, Debilitating Strike and Precise Debilitations belong to other tickets. */
+/** Items deliberately never offered, with why. Unleash Psyche, Debilitating Strike and Precise Debilitations belong to other tickets (Warning Hoot and Read the Cards are #2051's initiative-actions table). */
 export const LEFT_OUT = Object.freeze([
   { name: "Recovery", reason: "the Spiral Seal is a hazard, not a creature combatant, so the reaction framework never reacts for it, and its data has no broken threshold field to test 'above its Broken Threshold' against" },
   { name: "Absorb Sin", reason: "it needs a creature the atrixyl can smell with its true sin scent, and the item leaves which creatures are sinful to the GM; evaluating it would mean inventing a sin test" },

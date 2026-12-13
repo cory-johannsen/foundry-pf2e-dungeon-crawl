@@ -183,8 +183,8 @@ describe("Debilitating Strike family: options are exactly what each item lists a
 });
 
 describe("what is left out", () => {
-  it("Read the Cards, Warning Hoot, Unleash Psyche and the Sizkmi passive rows have no entry and are listed with reasons", () => {
-    expect(LEFT_OUT.map((x) => x.name)).toEqual(["Read the Cards", "Warning Hoot", "Unleash Psyche"]);
+  it("Unleash Psyche and the Sizkmi passive rows have no entry and are listed with reasons (#2051: Read the Cards and Warning Hoot are built in their own table)", () => {
+    expect(LEFT_OUT.map((x) => x.name)).toEqual(["Unleash Psyche"]);
     expect(PASSIVE_ROWS_LEFT_OUT.map((x) => `${x.creature}: ${x.name}`)).toEqual(["Sizkmi: Debilitating Strike", "Sizkmi: Precise Debilitations"]);
     for (const x of [...LEFT_OUT, ...PASSIVE_ROWS_LEFT_OUT]) expect(x.reason.length).toBeGreaterThan(20);
     expect(slice.leftOut).toHaveLength(5);

@@ -22,8 +22,6 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 
 /** Abilities reviewed and deliberately never offered, with why. `ticket` names the follow-up that owns it. */
 export const LEFT_OUT = Object.freeze([
-  { name: "Read the Cards", ticket: 2051, reason: "a random suit effect at initiative (17 texts), not a choice; the initiative-timing free actions are the follow-up #2051" },
-  { name: "Warning Hoot", ticket: 2051, reason: "an initiative-timing free action (allies +1 to initiative) that never reaches resolveReactions; the follow-up #2051" },
   { name: "Unleash Psyche", reason: "a passive that only grants an action or a list of choices; the granted action is not an item of its own on the creature" },
 ]);
 

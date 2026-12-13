@@ -1,0 +1,1432 @@
+{
+ "packEffect": {
+  "_id": "8tCNgEE9OsQE9Xnh",
+  "name": "Effect: Read the Cards",
+  "system": {
+   "badge": {
+    "evaluate": true,
+    "type": "formula",
+    "value": "1d6"
+   },
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "harrow-suit:hammers"
+     ],
+     "selector": "damage",
+     "type": "status",
+     "value": 2
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "harrow-suit:keys"
+     ],
+     "selector": "ac",
+     "type": "status",
+     "value": 1
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "harrow-suit:books"
+     ],
+     "selector": "skill-check",
+     "type": "status",
+     "value": 1
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "harrow-suit:stars"
+     ],
+     "selector": "saving-throw",
+     "type": "status",
+     "value": 1
+    },
+    {
+     "details": "",
+     "key": "FastHealing",
+     "predicate": [
+      "harrow-suit:shields",
+      {
+       "not": "self:effect:read-the-cards:3"
+      }
+     ],
+     "type": "fast-healing",
+     "value": 5
+    },
+    {
+     "details": "",
+     "key": "FastHealing",
+     "predicate": [
+      "harrow-suit:shields",
+      "self:effect:read-the-cards:3"
+     ],
+     "type": "fast-healing",
+     "value": 10
+    },
+    {
+     "key": "AdjustModifier",
+     "mode": "multiply",
+     "predicate": [
+      {
+       "or": [
+        {
+         "and": [
+          "harrow-suit:hammers",
+          "self:effect:read-the-cards:1"
+         ]
+        },
+        {
+         "and": [
+          "harrow-suit:keys",
+          "self:effect:read-the-cards:2"
+         ]
+        },
+        {
+         "and": [
+          "harrow-suit:books",
+          "self:effect:read-the-cards:4"
+         ]
+        },
+        {
+         "and": [
+          "harrow-suit:stars",
+          "self:effect:read-the-cards:5"
+         ]
+        }
+       ]
+      }
+     ],
+     "selectors": [
+      "strike-damage",
+      "ac",
+      "skill-check",
+      "saving-throw"
+     ],
+     "slug": "read-the-cards",
+     "value": 2
+    }
+   ]
+  }
+ },
+ "source": "pf2e 8.7.2 packs (pf2e-data tag pf2e-8.7.2): the Read the Cards item of the 17 harrowkin stat blocks (stolen-fate-bestiary) with the actor's Harrowkin Suit item (null where the stat block has no suit selection), and the pack Effect: Read the Cards (bestiary-effects, `packEffect`), and the Warning Hoot item of the two owl stat blocks (gatewalkers-bestiary), verbatim, with each actor's level.",
+ "entries": [
+  {
+   "actor": "Aspect of Ruun",
+   "level": 5,
+   "hash": "1a0d7e44aaea45",
+   "item": {
+    "_id": "exrVOhECA3LInYzF",
+    "name": "Warning Hoot",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The stone-breasted owl is about to roll a Perception or Survival check to determine initiative</p>\n<hr />\n<p><strong>Effect</strong> The stone-breasted owl lets out a hoot to warn allies, granting each ally a +1 circumstance bonus to their initiative roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Warning Hoot]</p>"
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "value": [
+       "auditory"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "actor": "Fabled Harrowkin",
+   "level": 17,
+   "hash": "1ccdfad53fece3",
+   "item": {
+    "_id": "cdpLGzDfds4rBbyb",
+    "name": "Read the Cards",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The harrowkin is about to roll initiative</p>\n<hr />\n<p><strong>Effect</strong> The harrowkin attempts to rewrite destiny. Roll 1d6 to determine a suit. The harrowkin gains the effects of the suit for 1 minute. If the suit matches the harrowkin's suit, the value is doubled.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Read the Cards]</p>\n<p><strong>Hammers</strong> The harrowkin gains a +2 status bonus to damage rolls.</p>\n<p><strong>Keys</strong> The harrowkin gains a +1 status bonus to AC.</p>\n<p><strong>Shields</strong> The harrowkin gains fast healing 5.</p>\n<p><strong>Books</strong> The harrowkin gains a +1 status bonus to skill checks.</p>\n<p><strong>Stars</strong> The harrowkin gains a +1 status bonus to saving throws.</p>\n<p><strong>Crown</strong> The harrowkin can reroll 1 check within the next minute and take the higher result. This is a fortune effect.</p>\n<hr />\n<p><em>Note: The effect will roll the d6 automatically on placement.</em></p>"
+     },
+     "rules": [],
+     "slug": "harrowkin-read-the-cards",
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     }
+    }
+   },
+   "suitItem": null
+  },
+  {
+   "actor": "Stone-Breasted Owl",
+   "level": 5,
+   "hash": "1a0d7e44aaea45",
+   "item": {
+    "_id": "exrVOhECA3LInYzF",
+    "name": "Warning Hoot",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The stone-breasted owl is about to roll a Perception or Survival check to determine initiative</p>\n<hr />\n<p><strong>Effect</strong> The stone-breasted owl lets out a hoot to warn allies, granting each ally a +1 circumstance bonus to their initiative roll.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Warning Hoot]</p>"
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "value": [
+       "auditory"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "actor": "The Betrayal",
+   "level": 20,
+   "hash": "1ccdfad53fece3",
+   "item": {
+    "_id": "cdpLGzDfds4rBbyb",
+    "name": "Read the Cards",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The harrowkin is about to roll initiative</p>\n<hr />\n<p><strong>Effect</strong> The harrowkin attempts to rewrite destiny. Roll 1d6 to determine a suit. The harrowkin gains the effects of the suit for 1 minute. If the suit matches the harrowkin's suit, the value is doubled.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Read the Cards]</p>\n<p><strong>Hammers</strong> The harrowkin gains a +2 status bonus to damage rolls.</p>\n<p><strong>Keys</strong> The harrowkin gains a +1 status bonus to AC.</p>\n<p><strong>Shields</strong> The harrowkin gains fast healing 5.</p>\n<p><strong>Books</strong> The harrowkin gains a +1 status bonus to skill checks.</p>\n<p><strong>Stars</strong> The harrowkin gains a +1 status bonus to saving throws.</p>\n<p><strong>Crown</strong> The harrowkin can reroll 1 check within the next minute and take the higher result. This is a fortune effect.</p>\n<hr />\n<p><em>Note: The effect will roll the d6 automatically on placement.</em></p>"
+     },
+     "rules": [],
+     "slug": "harrowkin-read-the-cards",
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     }
+    }
+   },
+   "suitItem": {
+    "_id": "hXhR6v6GVUf3AFw4",
+    "name": "Harrowkin Suit (Crowns)",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>Each harrowkin is connected one specific harrow suit and has the following shared abilities.</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Defensive Suit]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Shuffle the Deck]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Read the Cards]</p>\n<hr />\n<p><em>Note: This ability enables additional automation for the listed abilities.</em></p>"
+     },
+     "rules": [
+      {
+       "choices": [
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Books",
+         "value": "books"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Crowns",
+         "value": "crowns"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Hammers",
+         "value": "hammers"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Keys",
+         "value": "keys"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Shields",
+         "value": "shields"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Stars",
+         "value": "stars"
+        }
+       ],
+       "flag": "harrowkinHarrowkinSuit",
+       "key": "ChoiceSet",
+       "prompt": "PF2E.SpecificRule.HarrowCourt.BooksSuitPrompt",
+       "rollOption": "harrow-suit",
+       "selection": "crowns"
+      }
+     ],
+     "slug": "harrowkin-harrowkin-suit",
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "The Courtesan",
+   "level": 17,
+   "hash": "1ccdfad53fece3",
+   "item": {
+    "_id": "cdpLGzDfds4rBbyb",
+    "name": "Read the Cards",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The harrowkin is about to roll initiative</p>\n<hr />\n<p><strong>Effect</strong> The harrowkin attempts to rewrite destiny. Roll 1d6 to determine a suit. The harrowkin gains the effects of the suit for 1 minute. If the suit matches the harrowkin's suit, the value is doubled.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Read the Cards]</p>\n<p><strong>Hammers</strong> The harrowkin gains a +2 status bonus to damage rolls.</p>\n<p><strong>Keys</strong> The harrowkin gains a +1 status bonus to AC.</p>\n<p><strong>Shields</strong> The harrowkin gains fast healing 5.</p>\n<p><strong>Books</strong> The harrowkin gains a +1 status bonus to skill checks.</p>\n<p><strong>Stars</strong> The harrowkin gains a +1 status bonus to saving throws.</p>\n<p><strong>Crown</strong> The harrowkin can reroll 1 check within the next minute and take the higher result. This is a fortune effect.</p>\n<hr />\n<p><em>Note: The effect will roll the d6 automatically on placement.</em></p>"
+     },
+     "rules": [],
+     "slug": "harrowkin-read-the-cards",
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     }
+    }
+   },
+   "suitItem": {
+    "_id": "JYwVH0pZMJ4EiG8Z",
+    "name": "Harrowkin Suit (Crowns)",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>Each harrowkin is connected one specific harrow suit and has the following shared abilities.</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Defensive Suit]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Shuffle the Deck]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Read the Cards]</p>\n<hr />\n<p><em>Note: This ability enables additional automation for the listed abilities.</em></p>"
+     },
+     "rules": [
+      {
+       "choices": [
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Books",
+         "value": "books"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Crowns",
+         "value": "crowns"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Hammers",
+         "value": "hammers"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Keys",
+         "value": "keys"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Shields",
+         "value": "shields"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Stars",
+         "value": "stars"
+        }
+       ],
+       "flag": "harrowkinHarrowkinSuit",
+       "key": "ChoiceSet",
+       "prompt": "PF2E.SpecificRule.HarrowCourt.BooksSuitPrompt",
+       "rollOption": "harrow-suit",
+       "selection": "crowns"
+      }
+     ],
+     "slug": "harrowkin-harrowkin-suit",
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "The Cricket",
+   "level": 17,
+   "hash": "1ccdfad53fece3",
+   "item": {
+    "_id": "cdpLGzDfds4rBbyb",
+    "name": "Read the Cards",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The harrowkin is about to roll initiative</p>\n<hr />\n<p><strong>Effect</strong> The harrowkin attempts to rewrite destiny. Roll 1d6 to determine a suit. The harrowkin gains the effects of the suit for 1 minute. If the suit matches the harrowkin's suit, the value is doubled.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Read the Cards]</p>\n<p><strong>Hammers</strong> The harrowkin gains a +2 status bonus to damage rolls.</p>\n<p><strong>Keys</strong> The harrowkin gains a +1 status bonus to AC.</p>\n<p><strong>Shields</strong> The harrowkin gains fast healing 5.</p>\n<p><strong>Books</strong> The harrowkin gains a +1 status bonus to skill checks.</p>\n<p><strong>Stars</strong> The harrowkin gains a +1 status bonus to saving throws.</p>\n<p><strong>Crown</strong> The harrowkin can reroll 1 check within the next minute and take the higher result. This is a fortune effect.</p>\n<hr />\n<p><em>Note: The effect will roll the d6 automatically on placement.</em></p>"
+     },
+     "rules": [],
+     "slug": "harrowkin-read-the-cards",
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     }
+    }
+   },
+   "suitItem": {
+    "_id": "7TcAjr0OqctGC3W0",
+    "name": "Harrowkin Suit (Keys)",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>Each harrowkin is connected one specific harrow suit and has the following shared abilities.</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Defensive Suit]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Shuffle the Deck]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Read the Cards]</p>\n<hr />\n<p><em>Note: This ability enables additional automation for the listed abilities.</em></p>"
+     },
+     "rules": [
+      {
+       "choices": [
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Books",
+         "value": "books"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Crowns",
+         "value": "crowns"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Hammers",
+         "value": "hammers"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Keys",
+         "value": "keys"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Shields",
+         "value": "shields"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Stars",
+         "value": "stars"
+        }
+       ],
+       "flag": "harrowkinHarrowkinSuit",
+       "key": "ChoiceSet",
+       "prompt": "PF2E.SpecificRule.HarrowCourt.BooksSuitPrompt",
+       "rollOption": "harrow-suit",
+       "selection": "keys"
+      }
+     ],
+     "slug": "harrowkin-harrowkin-suit",
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "The Crows",
+   "level": 17,
+   "hash": "1ccdfad53fece3",
+   "item": {
+    "_id": "cdpLGzDfds4rBbyb",
+    "name": "Read the Cards",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The harrowkin is about to roll initiative</p>\n<hr />\n<p><strong>Effect</strong> The harrowkin attempts to rewrite destiny. Roll 1d6 to determine a suit. The harrowkin gains the effects of the suit for 1 minute. If the suit matches the harrowkin's suit, the value is doubled.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Read the Cards]</p>\n<p><strong>Hammers</strong> The harrowkin gains a +2 status bonus to damage rolls.</p>\n<p><strong>Keys</strong> The harrowkin gains a +1 status bonus to AC.</p>\n<p><strong>Shields</strong> The harrowkin gains fast healing 5.</p>\n<p><strong>Books</strong> The harrowkin gains a +1 status bonus to skill checks.</p>\n<p><strong>Stars</strong> The harrowkin gains a +1 status bonus to saving throws.</p>\n<p><strong>Crown</strong> The harrowkin can reroll 1 check within the next minute and take the higher result. This is a fortune effect.</p>\n<hr />\n<p><em>Note: The effect will roll the d6 automatically on placement.</em></p>"
+     },
+     "rules": [],
+     "slug": "harrowkin-read-the-cards",
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     }
+    }
+   },
+   "suitItem": {
+    "_id": "BXtRatYonmId8cqR",
+    "name": "Harrowkin Suit (Keys)",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>Each harrowkin is connected one specific harrow suit and has the following shared abilities.</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Defensive Suit]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Shuffle the Deck]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Read the Cards]</p>\n<hr />\n<p><em>Note: This ability enables additional automation for the listed abilities.</em></p>"
+     },
+     "rules": [
+      {
+       "choices": [
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Books",
+         "value": "books"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Crowns",
+         "value": "crowns"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Hammers",
+         "value": "hammers"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Keys",
+         "value": "keys"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Shields",
+         "value": "shields"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Stars",
+         "value": "stars"
+        }
+       ],
+       "flag": "harrowkinHarrowkinSuit",
+       "key": "ChoiceSet",
+       "prompt": "PF2E.SpecificRule.HarrowCourt.BooksSuitPrompt",
+       "rollOption": "harrow-suit",
+       "selection": "keys"
+      }
+     ],
+     "slug": "harrowkin-harrowkin-suit",
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "The Dance",
+   "level": 17,
+   "hash": "1ccdfad53fece3",
+   "item": {
+    "_id": "cdpLGzDfds4rBbyb",
+    "name": "Read the Cards",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The harrowkin is about to roll initiative</p>\n<hr />\n<p><strong>Effect</strong> The harrowkin attempts to rewrite destiny. Roll 1d6 to determine a suit. The harrowkin gains the effects of the suit for 1 minute. If the suit matches the harrowkin's suit, the value is doubled.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Read the Cards]</p>\n<p><strong>Hammers</strong> The harrowkin gains a +2 status bonus to damage rolls.</p>\n<p><strong>Keys</strong> The harrowkin gains a +1 status bonus to AC.</p>\n<p><strong>Shields</strong> The harrowkin gains fast healing 5.</p>\n<p><strong>Books</strong> The harrowkin gains a +1 status bonus to skill checks.</p>\n<p><strong>Stars</strong> The harrowkin gains a +1 status bonus to saving throws.</p>\n<p><strong>Crown</strong> The harrowkin can reroll 1 check within the next minute and take the higher result. This is a fortune effect.</p>\n<hr />\n<p><em>Note: The effect will roll the d6 automatically on placement.</em></p>"
+     },
+     "rules": [],
+     "slug": "harrowkin-read-the-cards",
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     }
+    }
+   },
+   "suitItem": {
+    "_id": "edVfrc9bUutFJMpB",
+    "name": "Harrowkin Suit (Keys)",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>Each harrowkin is connected one specific harrow suit and has the following shared abilities.</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Defensive Suit]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Shuffle the Deck]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Read the Cards]</p>\n<hr />\n<p><em>Note: This ability enables additional automation for the listed abilities.</em></p>"
+     },
+     "rules": [
+      {
+       "choices": [
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Books",
+         "value": "books"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Crowns",
+         "value": "crowns"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Hammers",
+         "value": "hammers"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Keys",
+         "value": "keys"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Shields",
+         "value": "shields"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Stars",
+         "value": "stars"
+        }
+       ],
+       "flag": "harrowkinHarrowkinSuit",
+       "key": "ChoiceSet",
+       "prompt": "PF2E.SpecificRule.HarrowCourt.BooksSuitPrompt",
+       "rollOption": "harrow-suit",
+       "selection": "keys"
+      }
+     ],
+     "slug": "harrowkin-harrowkin-suit",
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "The Fool",
+   "level": 17,
+   "hash": "1ccdfad53fece3",
+   "item": {
+    "_id": "cdpLGzDfds4rBbyb",
+    "name": "Read the Cards",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The harrowkin is about to roll initiative</p>\n<hr />\n<p><strong>Effect</strong> The harrowkin attempts to rewrite destiny. Roll 1d6 to determine a suit. The harrowkin gains the effects of the suit for 1 minute. If the suit matches the harrowkin's suit, the value is doubled.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Read the Cards]</p>\n<p><strong>Hammers</strong> The harrowkin gains a +2 status bonus to damage rolls.</p>\n<p><strong>Keys</strong> The harrowkin gains a +1 status bonus to AC.</p>\n<p><strong>Shields</strong> The harrowkin gains fast healing 5.</p>\n<p><strong>Books</strong> The harrowkin gains a +1 status bonus to skill checks.</p>\n<p><strong>Stars</strong> The harrowkin gains a +1 status bonus to saving throws.</p>\n<p><strong>Crown</strong> The harrowkin can reroll 1 check within the next minute and take the higher result. This is a fortune effect.</p>\n<hr />\n<p><em>Note: The effect will roll the d6 automatically on placement.</em></p>"
+     },
+     "rules": [],
+     "slug": "harrowkin-read-the-cards",
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     }
+    }
+   },
+   "suitItem": {
+    "_id": "1HmIvcJsOtuf9VVt",
+    "name": "Harrowkin Suit (Books)",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>Each harrowkin is connected one specific harrow suit and has the following shared abilities.</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Defensive Suit]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Shuffle the Deck]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Read the Cards]</p>\n<hr />\n<p><em>Note: This ability enables additional automation for the listed abilities.</em></p>"
+     },
+     "rules": [
+      {
+       "choices": [
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Books",
+         "value": "books"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Crowns",
+         "value": "crowns"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Hammers",
+         "value": "hammers"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Keys",
+         "value": "keys"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Shields",
+         "value": "shields"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Stars",
+         "value": "stars"
+        }
+       ],
+       "flag": "harrowkinHarrowkinSuit",
+       "key": "ChoiceSet",
+       "prompt": "PF2E.SpecificRule.HarrowCourt.BooksSuitPrompt",
+       "rollOption": "harrow-suit",
+       "selection": "books"
+      }
+     ],
+     "slug": "harrowkin-harrowkin-suit",
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "The Inquisitor",
+   "level": 17,
+   "hash": "1ccdfad53fece3",
+   "item": {
+    "_id": "cdpLGzDfds4rBbyb",
+    "name": "Read the Cards",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The harrowkin is about to roll initiative</p>\n<hr />\n<p><strong>Effect</strong> The harrowkin attempts to rewrite destiny. Roll 1d6 to determine a suit. The harrowkin gains the effects of the suit for 1 minute. If the suit matches the harrowkin's suit, the value is doubled.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Read the Cards]</p>\n<p><strong>Hammers</strong> The harrowkin gains a +2 status bonus to damage rolls.</p>\n<p><strong>Keys</strong> The harrowkin gains a +1 status bonus to AC.</p>\n<p><strong>Shields</strong> The harrowkin gains fast healing 5.</p>\n<p><strong>Books</strong> The harrowkin gains a +1 status bonus to skill checks.</p>\n<p><strong>Stars</strong> The harrowkin gains a +1 status bonus to saving throws.</p>\n<p><strong>Crown</strong> The harrowkin can reroll 1 check within the next minute and take the higher result. This is a fortune effect.</p>\n<hr />\n<p><em>Note: The effect will roll the d6 automatically on placement.</em></p>"
+     },
+     "rules": [],
+     "slug": "harrowkin-read-the-cards",
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     }
+    }
+   },
+   "suitItem": {
+    "_id": "KmrHk7ooxjf1YcD0",
+    "name": "Harrowkin Suit (Books)",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>Each harrowkin is connected one specific harrow suit and has the following shared abilities.</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Defensive Suit]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Shuffle the Deck]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Read the Cards]</p>\n<hr />\n<p><em>Note: This ability enables additional automation for the listed abilities.</em></p>"
+     },
+     "rules": [
+      {
+       "choices": [
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Books",
+         "value": "books"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Crowns",
+         "value": "crowns"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Hammers",
+         "value": "hammers"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Keys",
+         "value": "keys"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Shields",
+         "value": "shields"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Stars",
+         "value": "stars"
+        }
+       ],
+       "flag": "harrowkinHarrowkinSuit",
+       "key": "ChoiceSet",
+       "prompt": "PF2E.SpecificRule.HarrowCourt.BooksSuitPrompt",
+       "rollOption": "harrow-suit",
+       "selection": "books"
+      }
+     ],
+     "slug": "harrowkin-harrowkin-suit",
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "The Joke",
+   "level": 17,
+   "hash": "1ccdfad53fece3",
+   "item": {
+    "_id": "cdpLGzDfds4rBbyb",
+    "name": "Read the Cards",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The harrowkin is about to roll initiative</p>\n<hr />\n<p><strong>Effect</strong> The harrowkin attempts to rewrite destiny. Roll 1d6 to determine a suit. The harrowkin gains the effects of the suit for 1 minute. If the suit matches the harrowkin's suit, the value is doubled.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Read the Cards]</p>\n<p><strong>Hammers</strong> The harrowkin gains a +2 status bonus to damage rolls.</p>\n<p><strong>Keys</strong> The harrowkin gains a +1 status bonus to AC.</p>\n<p><strong>Shields</strong> The harrowkin gains fast healing 5.</p>\n<p><strong>Books</strong> The harrowkin gains a +1 status bonus to skill checks.</p>\n<p><strong>Stars</strong> The harrowkin gains a +1 status bonus to saving throws.</p>\n<p><strong>Crown</strong> The harrowkin can reroll 1 check within the next minute and take the higher result. This is a fortune effect.</p>\n<hr />\n<p><em>Note: The effect will roll the d6 automatically on placement.</em></p>"
+     },
+     "rules": [],
+     "slug": "harrowkin-read-the-cards",
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     }
+    }
+   },
+   "suitItem": {
+    "_id": "8pfIWirFCsshi7fW",
+    "name": "Harrowkin Suit (Books)",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>Each harrowkin is connected one specific harrow suit and has the following shared abilities.</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Defensive Suit]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Shuffle the Deck]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Read the Cards]</p>\n<hr />\n<p><em>Note: This ability enables additional automation for the listed abilities.</em></p>"
+     },
+     "rules": [
+      {
+       "choices": [
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Books",
+         "value": "books"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Crowns",
+         "value": "crowns"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Hammers",
+         "value": "hammers"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Keys",
+         "value": "keys"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Shields",
+         "value": "shields"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Stars",
+         "value": "stars"
+        }
+       ],
+       "flag": "harrowkinHarrowkinSuit",
+       "key": "ChoiceSet",
+       "prompt": "PF2E.SpecificRule.HarrowCourt.BooksSuitPrompt",
+       "rollOption": "harrow-suit",
+       "selection": "books"
+      }
+     ],
+     "slug": "harrowkin-harrowkin-suit",
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "The Peacock",
+   "level": 17,
+   "hash": "1ccdfad53fece3",
+   "item": {
+    "_id": "cdpLGzDfds4rBbyb",
+    "name": "Read the Cards",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The harrowkin is about to roll initiative</p>\n<hr />\n<p><strong>Effect</strong> The harrowkin attempts to rewrite destiny. Roll 1d6 to determine a suit. The harrowkin gains the effects of the suit for 1 minute. If the suit matches the harrowkin's suit, the value is doubled.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Read the Cards]</p>\n<p><strong>Hammers</strong> The harrowkin gains a +2 status bonus to damage rolls.</p>\n<p><strong>Keys</strong> The harrowkin gains a +1 status bonus to AC.</p>\n<p><strong>Shields</strong> The harrowkin gains fast healing 5.</p>\n<p><strong>Books</strong> The harrowkin gains a +1 status bonus to skill checks.</p>\n<p><strong>Stars</strong> The harrowkin gains a +1 status bonus to saving throws.</p>\n<p><strong>Crown</strong> The harrowkin can reroll 1 check within the next minute and take the higher result. This is a fortune effect.</p>\n<hr />\n<p><em>Note: The effect will roll the d6 automatically on placement.</em></p>"
+     },
+     "rules": [],
+     "slug": "harrowkin-read-the-cards",
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     }
+    }
+   },
+   "suitItem": {
+    "_id": "itZuO6TwDSVWOcA3",
+    "name": "Harrowkin Suit (Keys)",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>Each harrowkin is connected one specific harrow suit and has the following shared abilities.</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Defensive Suit]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Shuffle the Deck]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Read the Cards]</p>\n<hr />\n<p><em>Note: This ability enables additional automation for the listed abilities.</em></p>"
+     },
+     "rules": [
+      {
+       "choices": [
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Books",
+         "value": "books"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Crowns",
+         "value": "crowns"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Hammers",
+         "value": "hammers"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Keys",
+         "value": "keys"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Shields",
+         "value": "shields"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Stars",
+         "value": "stars"
+        }
+       ],
+       "flag": "harrowkinHarrowkinSuit",
+       "key": "ChoiceSet",
+       "prompt": "PF2E.SpecificRule.HarrowCourt.BooksSuitPrompt",
+       "rollOption": "harrow-suit",
+       "selection": "keys"
+      }
+     ],
+     "slug": "harrowkin-harrowkin-suit",
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "The Queen Mother",
+   "level": 17,
+   "hash": "1ccdfad53fece3",
+   "item": {
+    "_id": "cdpLGzDfds4rBbyb",
+    "name": "Read the Cards",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The harrowkin is about to roll initiative</p>\n<hr />\n<p><strong>Effect</strong> The harrowkin attempts to rewrite destiny. Roll 1d6 to determine a suit. The harrowkin gains the effects of the suit for 1 minute. If the suit matches the harrowkin's suit, the value is doubled.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Read the Cards]</p>\n<p><strong>Hammers</strong> The harrowkin gains a +2 status bonus to damage rolls.</p>\n<p><strong>Keys</strong> The harrowkin gains a +1 status bonus to AC.</p>\n<p><strong>Shields</strong> The harrowkin gains fast healing 5.</p>\n<p><strong>Books</strong> The harrowkin gains a +1 status bonus to skill checks.</p>\n<p><strong>Stars</strong> The harrowkin gains a +1 status bonus to saving throws.</p>\n<p><strong>Crown</strong> The harrowkin can reroll 1 check within the next minute and take the higher result. This is a fortune effect.</p>\n<hr />\n<p><em>Note: The effect will roll the d6 automatically on placement.</em></p>"
+     },
+     "rules": [],
+     "slug": "harrowkin-read-the-cards",
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     }
+    }
+   },
+   "suitItem": {
+    "_id": "z3CU21UGJUgNE5K1",
+    "name": "Harrowkin Suit (Stars)",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>Each harrowkin is connected one specific harrow suit and has the following shared abilities.</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Defensive Suit]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Shuffle the Deck]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Read the Cards]</p>\n<hr />\n<p><em>Note: This ability enables additional automation for the listed abilities.</em></p>"
+     },
+     "rules": [
+      {
+       "choices": [
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Books",
+         "value": "books"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Crowns",
+         "value": "crowns"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Hammers",
+         "value": "hammers"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Keys",
+         "value": "keys"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Shields",
+         "value": "shields"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Stars",
+         "value": "stars"
+        }
+       ],
+       "flag": "harrowkinHarrowkinSuit",
+       "key": "ChoiceSet",
+       "prompt": "PF2E.SpecificRule.HarrowCourt.BooksSuitPrompt",
+       "rollOption": "harrow-suit",
+       "selection": "stars"
+      }
+     ],
+     "slug": "harrowkin-harrowkin-suit",
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "The Teamster",
+   "level": 17,
+   "hash": "1ccdfad53fece3",
+   "item": {
+    "_id": "cdpLGzDfds4rBbyb",
+    "name": "Read the Cards",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The harrowkin is about to roll initiative</p>\n<hr />\n<p><strong>Effect</strong> The harrowkin attempts to rewrite destiny. Roll 1d6 to determine a suit. The harrowkin gains the effects of the suit for 1 minute. If the suit matches the harrowkin's suit, the value is doubled.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Read the Cards]</p>\n<p><strong>Hammers</strong> The harrowkin gains a +2 status bonus to damage rolls.</p>\n<p><strong>Keys</strong> The harrowkin gains a +1 status bonus to AC.</p>\n<p><strong>Shields</strong> The harrowkin gains fast healing 5.</p>\n<p><strong>Books</strong> The harrowkin gains a +1 status bonus to skill checks.</p>\n<p><strong>Stars</strong> The harrowkin gains a +1 status bonus to saving throws.</p>\n<p><strong>Crown</strong> The harrowkin can reroll 1 check within the next minute and take the higher result. This is a fortune effect.</p>\n<hr />\n<p><em>Note: The effect will roll the d6 automatically on placement.</em></p>"
+     },
+     "rules": [],
+     "slug": "harrowkin-read-the-cards",
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     }
+    }
+   },
+   "suitItem": {
+    "_id": "7dqE0IADfWQHs0Dw",
+    "name": "Harrowkin Suit (Shields)",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>Each harrowkin is connected one specific harrow suit and has the following shared abilities.</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Defensive Suit]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Shuffle the Deck]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Read the Cards]</p>\n<hr />\n<p><em>Note: This ability enables additional automation for the listed abilities.</em></p>"
+     },
+     "rules": [
+      {
+       "choices": [
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Books",
+         "value": "books"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Crowns",
+         "value": "crowns"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Hammers",
+         "value": "hammers"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Keys",
+         "value": "keys"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Shields",
+         "value": "shields"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Stars",
+         "value": "stars"
+        }
+       ],
+       "flag": "harrowkinHarrowkinSuit",
+       "key": "ChoiceSet",
+       "prompt": "PF2E.SpecificRule.HarrowCourt.BooksSuitPrompt",
+       "rollOption": "harrow-suit",
+       "selection": "shields"
+      }
+     ],
+     "slug": "harrowkin-harrowkin-suit",
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "The Trader",
+   "level": 17,
+   "hash": "1ccdfad53fece3",
+   "item": {
+    "_id": "cdpLGzDfds4rBbyb",
+    "name": "Read the Cards",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The harrowkin is about to roll initiative</p>\n<hr />\n<p><strong>Effect</strong> The harrowkin attempts to rewrite destiny. Roll 1d6 to determine a suit. The harrowkin gains the effects of the suit for 1 minute. If the suit matches the harrowkin's suit, the value is doubled.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Read the Cards]</p>\n<p><strong>Hammers</strong> The harrowkin gains a +2 status bonus to damage rolls.</p>\n<p><strong>Keys</strong> The harrowkin gains a +1 status bonus to AC.</p>\n<p><strong>Shields</strong> The harrowkin gains fast healing 5.</p>\n<p><strong>Books</strong> The harrowkin gains a +1 status bonus to skill checks.</p>\n<p><strong>Stars</strong> The harrowkin gains a +1 status bonus to saving throws.</p>\n<p><strong>Crown</strong> The harrowkin can reroll 1 check within the next minute and take the higher result. This is a fortune effect.</p>\n<hr />\n<p><em>Note: The effect will roll the d6 automatically on placement.</em></p>"
+     },
+     "rules": [],
+     "slug": "harrowkin-read-the-cards",
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     }
+    }
+   },
+   "suitItem": {
+    "_id": "iQLlpHNj5ZjzjnJh",
+    "name": "Harrowkin Suit (Books)",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>Each harrowkin is connected one specific harrow suit and has the following shared abilities.</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Defensive Suit]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Shuffle the Deck]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Read the Cards]</p>\n<hr />\n<p><em>Note: This ability enables additional automation for the listed abilities.</em></p>"
+     },
+     "rules": [
+      {
+       "choices": [
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Books",
+         "value": "books"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Crowns",
+         "value": "crowns"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Hammers",
+         "value": "hammers"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Keys",
+         "value": "keys"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Shields",
+         "value": "shields"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Stars",
+         "value": "stars"
+        }
+       ],
+       "flag": "harrowkinHarrowkinSuit",
+       "key": "ChoiceSet",
+       "prompt": "PF2E.SpecificRule.HarrowCourt.BooksSuitPrompt",
+       "rollOption": "harrow-suit",
+       "selection": "books"
+      }
+     ],
+     "slug": "harrowkin-harrowkin-suit",
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "The Twin",
+   "level": 17,
+   "hash": "1ccdfad53fece3",
+   "item": {
+    "_id": "cdpLGzDfds4rBbyb",
+    "name": "Read the Cards",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The harrowkin is about to roll initiative</p>\n<hr />\n<p><strong>Effect</strong> The harrowkin attempts to rewrite destiny. Roll 1d6 to determine a suit. The harrowkin gains the effects of the suit for 1 minute. If the suit matches the harrowkin's suit, the value is doubled.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Read the Cards]</p>\n<p><strong>Hammers</strong> The harrowkin gains a +2 status bonus to damage rolls.</p>\n<p><strong>Keys</strong> The harrowkin gains a +1 status bonus to AC.</p>\n<p><strong>Shields</strong> The harrowkin gains fast healing 5.</p>\n<p><strong>Books</strong> The harrowkin gains a +1 status bonus to skill checks.</p>\n<p><strong>Stars</strong> The harrowkin gains a +1 status bonus to saving throws.</p>\n<p><strong>Crown</strong> The harrowkin can reroll 1 check within the next minute and take the higher result. This is a fortune effect.</p>\n<hr />\n<p><em>Note: The effect will roll the d6 automatically on placement.</em></p>"
+     },
+     "rules": [],
+     "slug": "harrowkin-read-the-cards",
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     }
+    }
+   },
+   "suitItem": {
+    "_id": "q08Cfnnibmi3kffB",
+    "name": "Harrowkin Suit (Crowns)",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>Each harrowkin is connected one specific harrow suit and has the following shared abilities.</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Defensive Suit]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Shuffle the Deck]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Read the Cards]</p>\n<hr />\n<p><em>Note: This ability enables additional automation for the listed abilities.</em></p>"
+     },
+     "rules": [
+      {
+       "choices": [
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Books",
+         "value": "books"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Crowns",
+         "value": "crowns"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Hammers",
+         "value": "hammers"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Keys",
+         "value": "keys"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Shields",
+         "value": "shields"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Stars",
+         "value": "stars"
+        }
+       ],
+       "flag": "harrowkinHarrowkinSuit",
+       "key": "ChoiceSet",
+       "prompt": "PF2E.SpecificRule.HarrowCourt.BooksSuitPrompt",
+       "rollOption": "harrow-suit",
+       "selection": "crowns"
+      }
+     ],
+     "slug": "harrowkin-harrowkin-suit",
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "The Unicorn",
+   "level": 17,
+   "hash": "1ccdfad53fece3",
+   "item": {
+    "_id": "cdpLGzDfds4rBbyb",
+    "name": "Read the Cards",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The harrowkin is about to roll initiative</p>\n<hr />\n<p><strong>Effect</strong> The harrowkin attempts to rewrite destiny. Roll 1d6 to determine a suit. The harrowkin gains the effects of the suit for 1 minute. If the suit matches the harrowkin's suit, the value is doubled.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Read the Cards]</p>\n<p><strong>Hammers</strong> The harrowkin gains a +2 status bonus to damage rolls.</p>\n<p><strong>Keys</strong> The harrowkin gains a +1 status bonus to AC.</p>\n<p><strong>Shields</strong> The harrowkin gains fast healing 5.</p>\n<p><strong>Books</strong> The harrowkin gains a +1 status bonus to skill checks.</p>\n<p><strong>Stars</strong> The harrowkin gains a +1 status bonus to saving throws.</p>\n<p><strong>Crown</strong> The harrowkin can reroll 1 check within the next minute and take the higher result. This is a fortune effect.</p>\n<hr />\n<p><em>Note: The effect will roll the d6 automatically on placement.</em></p>"
+     },
+     "rules": [],
+     "slug": "harrowkin-read-the-cards",
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     }
+    }
+   },
+   "suitItem": {
+    "_id": "fwqMUstuCG7SgNN3",
+    "name": "Harrowkin Suit (Stars)",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>Each harrowkin is connected one specific harrow suit and has the following shared abilities.</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Defensive Suit]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Shuffle the Deck]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Read the Cards]</p>\n<hr />\n<p><em>Note: This ability enables additional automation for the listed abilities.</em></p>"
+     },
+     "rules": [
+      {
+       "choices": [
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Books",
+         "value": "books"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Crowns",
+         "value": "crowns"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Hammers",
+         "value": "hammers"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Keys",
+         "value": "keys"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Shields",
+         "value": "shields"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Stars",
+         "value": "stars"
+        }
+       ],
+       "flag": "harrowkinHarrowkinSuit",
+       "key": "ChoiceSet",
+       "prompt": "PF2E.SpecificRule.HarrowCourt.BooksSuitPrompt",
+       "rollOption": "harrow-suit",
+       "selection": "stars"
+      }
+     ],
+     "slug": "harrowkin-harrowkin-suit",
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "The Wanderer",
+   "level": 17,
+   "hash": "1ccdfad53fece3",
+   "item": {
+    "_id": "cdpLGzDfds4rBbyb",
+    "name": "Read the Cards",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The harrowkin is about to roll initiative</p>\n<hr />\n<p><strong>Effect</strong> The harrowkin attempts to rewrite destiny. Roll 1d6 to determine a suit. The harrowkin gains the effects of the suit for 1 minute. If the suit matches the harrowkin's suit, the value is doubled.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Read the Cards]</p>\n<p><strong>Hammers</strong> The harrowkin gains a +2 status bonus to damage rolls.</p>\n<p><strong>Keys</strong> The harrowkin gains a +1 status bonus to AC.</p>\n<p><strong>Shields</strong> The harrowkin gains fast healing 5.</p>\n<p><strong>Books</strong> The harrowkin gains a +1 status bonus to skill checks.</p>\n<p><strong>Stars</strong> The harrowkin gains a +1 status bonus to saving throws.</p>\n<p><strong>Crown</strong> The harrowkin can reroll 1 check within the next minute and take the higher result. This is a fortune effect.</p>\n<hr />\n<p><em>Note: The effect will roll the d6 automatically on placement.</em></p>"
+     },
+     "rules": [],
+     "slug": "harrowkin-read-the-cards",
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     }
+    }
+   },
+   "suitItem": {
+    "_id": "wRqaSEOqfutCrcId",
+    "name": "Harrowkin Suit (Books)",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>Each harrowkin is connected one specific harrow suit and has the following shared abilities.</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Defensive Suit]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Shuffle the Deck]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Read the Cards]</p>\n<hr />\n<p><em>Note: This ability enables additional automation for the listed abilities.</em></p>"
+     },
+     "rules": [
+      {
+       "choices": [
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Books",
+         "value": "books"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Crowns",
+         "value": "crowns"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Hammers",
+         "value": "hammers"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Keys",
+         "value": "keys"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Shields",
+         "value": "shields"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Stars",
+         "value": "stars"
+        }
+       ],
+       "flag": "harrowkinHarrowkinSuit",
+       "key": "ChoiceSet",
+       "prompt": "PF2E.SpecificRule.HarrowCourt.BooksSuitPrompt",
+       "rollOption": "harrow-suit",
+       "selection": "books"
+      }
+     ],
+     "slug": "harrowkin-harrowkin-suit",
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  },
+  {
+   "actor": "The Winged Serpent",
+   "level": 17,
+   "hash": "1ccdfad53fece3",
+   "item": {
+    "_id": "cdpLGzDfds4rBbyb",
+    "name": "Read the Cards",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "description": {
+      "value": "<p><strong>Trigger</strong> The harrowkin is about to roll initiative</p>\n<hr />\n<p><strong>Effect</strong> The harrowkin attempts to rewrite destiny. Roll 1d6 to determine a suit. The harrowkin gains the effects of the suit for 1 minute. If the suit matches the harrowkin's suit, the value is doubled.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Read the Cards]</p>\n<p><strong>Hammers</strong> The harrowkin gains a +2 status bonus to damage rolls.</p>\n<p><strong>Keys</strong> The harrowkin gains a +1 status bonus to AC.</p>\n<p><strong>Shields</strong> The harrowkin gains fast healing 5.</p>\n<p><strong>Books</strong> The harrowkin gains a +1 status bonus to skill checks.</p>\n<p><strong>Stars</strong> The harrowkin gains a +1 status bonus to saving throws.</p>\n<p><strong>Crown</strong> The harrowkin can reroll 1 check within the next minute and take the higher result. This is a fortune effect.</p>\n<hr />\n<p><em>Note: The effect will roll the d6 automatically on placement.</em></p>"
+     },
+     "rules": [],
+     "slug": "harrowkin-read-the-cards",
+     "traits": {
+      "value": [
+       "occult"
+      ]
+     }
+    }
+   },
+   "suitItem": {
+    "_id": "weebf3tYiMe07oxG",
+    "name": "Harrowkin Suit (Stars)",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "description": {
+      "value": "<p>Each harrowkin is connected one specific harrow suit and has the following shared abilities.</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Defensive Suit]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Shuffle the Deck]</p>\n<p>@UUID[Compendium.pf2e.bestiary-family-ability-glossary.Item.(Harrowkin) Read the Cards]</p>\n<hr />\n<p><em>Note: This ability enables additional automation for the listed abilities.</em></p>"
+     },
+     "rules": [
+      {
+       "choices": [
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Books",
+         "value": "books"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Crowns",
+         "value": "crowns"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Hammers",
+         "value": "hammers"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Keys",
+         "value": "keys"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Shields",
+         "value": "shields"
+        },
+        {
+         "label": "PF2E.SpecificRule.HarrowDeck.HarrowSuits.Stars",
+         "value": "stars"
+        }
+       ],
+       "flag": "harrowkinHarrowkinSuit",
+       "key": "ChoiceSet",
+       "prompt": "PF2E.SpecificRule.HarrowCourt.BooksSuitPrompt",
+       "rollOption": "harrow-suit",
+       "selection": "stars"
+      }
+     ],
+     "slug": "harrowkin-harrowkin-suit",
+     "traits": {
+      "value": []
+     }
+    }
+   }
+  }
+ ]
+}
