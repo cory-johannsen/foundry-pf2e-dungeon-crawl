@@ -415,11 +415,14 @@ const STEP_DEP = { stride: "stride", skillCheck: "skillCheck", strike: "strike",
  *  - a save/applyEffect degree's `approximate` goes to `deps.applyApproximate`
  *    (failures only add a GM note);
  *  - never throws: every failure is reported in the result.
- * Returns `{ performed, attacks, strikeOutcomes, steps, refunded, text, tone,
- * gmNote?, mythic? }`.
+ * Returns `{ performed, attacks, strikeOutcomes, strikeDamaged, steps, refunded,
+ * text, tone, gmNote?, mythic? }`. `strikeDamaged` runs parallel to
+ * `strikeOutcomes` (#1859): whether each Strike took hit points off its target,
+ * as the strike step reported it; `null` where a step reported an outcome
+ * without saying (never read as damage).
  */
 export async function runSequence({ descriptor, combat, combatant, target, deps = {} } = {}) {
-  const none = (text) => ({ performed: false, attacks: 0, strikeOutcomes: [], steps: [], refunded: false, text, tone: "neutral" });
+  const none = (text) => ({ performed: false, attacks: 0, strikeOutcomes: [], strikeDamaged: [], steps: [], refunded: false, text, tone: "neutral" });
   try {
     const params = descriptor?.params;
     const valid = validateSequence(params, { slug: descriptor?.slug ?? "sequence" });
@@ -445,6 +448,7 @@ export async function runSequence({ descriptor, combat, combatant, target, deps 
     const steps = [];
     const texts = [];
     const strikeOutcomes = [];
+    const strikeDamaged = [];
     let attacks = 0;
     let resolved = 0;
     let tone = "neutral";
@@ -478,6 +482,10 @@ export async function runSequence({ descriptor, combat, combatant, target, deps 
       }
       attacks += result.attacks ?? 0;
       strikeOutcomes.push(...(result.strikeOutcomes ?? []));
+      // #1859: carry each Strike's "took HP" flag next to its outcome, so the two arrays stay parallel.
+      for (let i = 0; i < (result.strikeOutcomes ?? []).length; i += 1) {
+        strikeDamaged.push(Array.isArray(result.strikeDamaged) && typeof result.strikeDamaged[i] === "boolean" ? result.strikeDamaged[i] : null);
+      }
       if (result.tone) tone = result.tone;
       // The degree's approximate result (save / applyEffect), reviewed per entry.
       const approximate = step.kind === "save" ? step.degrees?.[result.outcome]?.approximate : step.kind === "applyEffect" ? step.approximate : undefined;
@@ -507,6 +515,7 @@ export async function runSequence({ descriptor, combat, combatant, target, deps 
       performed: resolved > 0,
       attacks,
       strikeOutcomes,
+      strikeDamaged,
       steps,
       refunded,
       text: texts.join("; ") || "nothing happened",

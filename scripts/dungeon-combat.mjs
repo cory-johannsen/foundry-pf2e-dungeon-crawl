@@ -28769,8 +28769,13 @@ export async function executeCoordinatedChargeReaction(combat, chosen, struck = 
  * test seams. Returns what ran.
  */
 export async function raiseCoordinatedCharge(combat, user, struck, result, hooks = {}) {
-  if (!coordinatedChargeTriggered(user, struck, result, combat)) return [];
+  if (!coordinatedChargeTriggered(user, struck, result, combat)) {
+    // #1859: a silent skip made the 0.134.79 live failure unreadable; say why nothing was raised.
+    console.debug(`${MODULE_ID} | #1859: Coordinated Charge not raised (outcome ${result?.strikeOutcomes?.at?.(-1) ?? "none"}, damaged ${result?.strikeDamaged?.at?.(-1) ?? "unknown"})`);
+    return [];
+  }
   const options = collectCoordinatedChargeOptions(combat, user, struck, { ownersFor: hooks.ownersFor ?? null });
+  console.debug(`${MODULE_ID} | #1859: Coordinated Charge raised: ${options.length} ally option(s) for ${struck.name}`);
   if (!options.length) return [];
   return resolveReactions(
     combat,
