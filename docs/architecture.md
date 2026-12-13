@@ -171,6 +171,7 @@ Away cell scoring, plus the idempotent transition and the `preUpdateActor`/
 `updateActor` damage detector that `dungeon-combat.mjs` wires (via `module.mjs`'s
 hooks, ahead of the defeat work) and that emits the `chariotDestroyed` trigger
 for the self-subject Scuttle Away row.
+#1965 adds Sanguine Rain: `blood-drinkers.mjs` (pure, no imports; imported by `prose-zones.mjs`) holds `benefitsFromBlood`, the audience of the zone effect's new `who` value (the vampire trait, or a Drink Blood, Blood Drain or Suck Blood action). `prose-zones.mjs` gains the zone flags `concealsWithin` and `bleedLock` (a flag-only zone has no terrain behavior; `npc-prose-table.mjs`, `npc-prose-execute.mjs` and the table schema carry them). `obscuring-zones.mjs` gains `concealingZonesAt`, `light-model.mjs` gains `mutualConcealment`, and `light-adapter.mjs`'s `visibilityBetween` folds it in through `worseVisibility` beside the #1774 clouds. `bleed-lock.mjs` (read-only; imports `light-adapter.mjs`'s `tokenPoint` and `check-roll-intercept.mjs`'s cancel marker) cancels the system's persistent-bleed recovery flat check: `check-roll-install.mjs` installs `bleedLockIntercept` on every client (previously the non-GM intercept was empty) and runs it first on a GM client, and `dungeon-combat.mjs`'s `recoverFromPersistent` (Wallow) asks `bleedLockedRecovery` before rolling.
 #1754 adds Triangle Shot (Monk 18) for players and AI Monks. `triangle-shot-logic.mjs` (pure; imports `defensive-advance-logic.mjs`'s `mapVariantIndex` and `flurry-of-blows-logic.mjs`'s `wouldDefeatHeld`, the held-damage version of `wouldDefeatTarget`) holds the card predicate, the Monastic Archer Stance and bow-Strike reads, the all-three-hit test, the bleed formula and `applyBleedWith`. `triangle-shot.mjs` (Foundry glue, imported by `module.mjs`, which calls `registerTriangleShotHooks()`; imports `flurry-of-blows.mjs`, whose Stunning Blows runner it reuses, and `flurry-of-blows-logic.mjs`) is the player's card driver: three bow Strikes at one MAP step, each with the feat's own `triangle-shot` roll option (its -2), one combined damage message, a persistent-bleed `DamageRoll` applied through `actor.applyDamage` when all three hit (a player client relays it to the GM over the module socket, `triangleShotBleedRelay`), and Stunning Blows once with the three outcomes. The AI path is the `threeRangedStrikes` shape in `feat-action-shapes.mjs` and `executeThreeRangedStrikes` in `combat-three-ranged-strikes.mjs` (#2388: a combat module that never imports `dungeon-combat.mjs`; the core hands it its collaborators in one frozen object, and the module imports `triangle-shot-logic.mjs`, `flurry-of-blows-logic.mjs` and `stunning-blows.mjs`). `defensive-advance-logic.mjs`'s `countMapAttacks` now also counts the Strikes of a completed tracker activity (Flurry, Triangle Shot), as the tracker itself does.
 #1872 adds `sustaining-steel.mjs` (pure; imports `npc-prose-table.mjs`'s `descriptionHash` and `spellstrike.mjs`'s
 Arcane Cascade slug constant; imported by `npc-own-event.mjs` and `dungeon-combat.mjs`): `isSlotCast` (a prepared or
@@ -1149,6 +1150,8 @@ graph LR
     scripts_aura_linked_save_mjs["aura-linked-save.mjs"]
     scripts_aura_overlay_mjs["aura-overlay.mjs"]
     scripts_aura_source_mjs["aura-source.mjs"]
+    scripts_bleed_lock_mjs["bleed-lock.mjs"]
+    scripts_blood_drinkers_mjs["blood-drinkers.mjs"]
     scripts_bond_mjs["bond.mjs"]
     scripts_breath_hooks_mjs["breath-hooks.mjs"]
     scripts_breath_math_mjs["breath-math.mjs"]
@@ -1491,6 +1494,8 @@ graph LR
   scripts_aura_linked_save_mjs --> scripts_counteract_mjs
   scripts_aura_overlay_mjs --> scripts_placement_mjs
   scripts_aura_source_mjs --> scripts_prose_zones_mjs
+  scripts_bleed_lock_mjs --> scripts_light_adapter_mjs
+  scripts_bleed_lock_mjs --> scripts_check_roll_intercept_mjs
   scripts_breath_hooks_mjs --> scripts_save_outcome_effects_mjs
   scripts_breath_hooks_mjs --> scripts_breath_math_mjs
   scripts_character_reaction_feats_mjs --> scripts_npc_reaction_triggers_mjs
@@ -1501,6 +1506,7 @@ graph LR
   scripts_character_reaction_feats_mjs --> scripts_character_reaction_overrides_mjs
   scripts_character_reaction_overrides_mjs --> scripts_npc_reaction_text_mjs
   scripts_check_roll_install_mjs --> scripts_check_roll_intercept_mjs
+  scripts_check_roll_install_mjs --> scripts_bleed_lock_mjs
   scripts_check_roll_install_mjs --> scripts_unveil_secret_mjs
   scripts_check_roll_install_mjs --> scripts_mythic_points_mjs
   scripts_check_roll_install_mjs --> scripts_dungeon_combat_mjs
@@ -1598,6 +1604,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_rock_earth_terrain_mjs
   scripts_dungeon_combat_mjs --> scripts_magical_darkness_mjs
   scripts_dungeon_combat_mjs --> scripts_light_adapter_mjs
+  scripts_dungeon_combat_mjs --> scripts_bleed_lock_mjs
   scripts_dungeon_combat_mjs --> scripts_light_model_mjs
   scripts_dungeon_combat_mjs --> scripts_terrain_balance_mjs
   scripts_dungeon_combat_mjs --> scripts_terrain_modes_mjs
@@ -2198,6 +2205,7 @@ graph LR
   scripts_prose_zones_mjs --> scripts_aura_linked_save_mjs
   scripts_prose_zones_mjs --> scripts_trigger_rune_mjs
   scripts_prose_zones_mjs --> scripts_zone_effect_region_behavior_mjs
+  scripts_prose_zones_mjs --> scripts_blood_drinkers_mjs
   scripts_puzzle_mechanics_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_puzzle_mjs --> scripts_skill_critical_failure_flavor_mjs
   scripts_reaction_intercept_core_mjs --> scripts_npc_reactions_mjs

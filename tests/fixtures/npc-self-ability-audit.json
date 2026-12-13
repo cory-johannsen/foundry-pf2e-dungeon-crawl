@@ -22,14 +22,14 @@
   "shapeCounts": {
     "characterLinkedEffect": 8,
     "conditionalRider": 22,
-    "handledElsewhere": 189,
+    "handledElsewhere": 190,
     "multiStep": 6,
     "notSelfBuff": 97,
     "requirementPredicate": 53,
     "selfEffectOutsideGrammar": 8,
     "statefulResource": 1,
     "strikeRider": 45,
-    "unmodeledTarget": 79
+    "unmodeledTarget": 78
   },
   "remainder": {
     "ranked": [
@@ -1837,8 +1837,8 @@
       {
         "ability": "Sanguine Rain",
         "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1762
       },
       {
@@ -3797,8 +3797,11 @@
       "ability": "Sanguine Rain",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "prose"
+      ]
     },
     {
       "creature": "Xulgath Bilebearer",

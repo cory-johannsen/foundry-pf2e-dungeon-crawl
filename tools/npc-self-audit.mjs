@@ -127,8 +127,8 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
   ]) }),
   // #1966: Catchy Slogan is modeled (the prose table's buffHazards op); its abilityTickets echo stays in the golden.
   // #1967: Chaotic Spawning is modeled (the ally-area table: nameMatches filter, restrictedExtra).
+  // #1965: Sanguine Rain is modeled (the prose table: concealsWithin and bleedLock zone flags, the blood-drinker effect).
   F: Object.freeze({ owner: 1762, abilities: Object.freeze([
-    "Sanguine Rain",
     "Technology Control",
   ]) }),
   // #1747: Hunter's Precision, Imbue Righteousness, Monologue and Hobgoblin Phalanx are modeled (timedSelfState).

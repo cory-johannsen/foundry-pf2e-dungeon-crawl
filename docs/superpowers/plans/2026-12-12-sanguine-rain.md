@@ -113,11 +113,11 @@ Type branches: a zone flag may carry `concealsWithin` or not; an actor's `traits
 - Modify: the audit fixture that lists the Vitalia's Sanguine Rain (`grep -ln "Sanguine Rain" tests/fixtures/*.json`) and its count constants; `module.json` (`version`, `download`)
 - Test: the audit tests those fixtures belong to, `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the Sanguine Rain row to offered, noting that the list of blood drinkers is not exhaustive (the GM adds the effect by hand) and changes nothing else.
-- [ ] **Step 2: Update the count constants.**
-- [ ] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
-- [ ] **Step 4: Run the neighbours.** `npx vitest run tests/light-model.test.mjs tests/obscuring-zones.test.mjs tests/prose-zones.test.mjs tests/npc-prose-table.test.mjs tests/blood-drinkers.test.mjs tests/npc-prose-sanguine-rain.test.mjs tests/bleed-lock.test.mjs tests/check-roll-install.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#1965): Sanguine Rain audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1965, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the Sanguine Rain row to offered, noting that the list of blood drinkers is not exhaustive (the GM adds the effect by hand) and changes nothing else.
+- [x] **Step 2: Update the count constants.**
+- [x] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS. (skipped: the merge-time assign-version job numbers merges; no hand bump)
+- [x] **Step 4: Run the neighbours.** `npx vitest run tests/light-model.test.mjs tests/obscuring-zones.test.mjs tests/prose-zones.test.mjs tests/npc-prose-table.test.mjs tests/blood-drinkers.test.mjs tests/npc-prose-sanguine-rain.test.mjs tests/bleed-lock.test.mjs tests/check-roll-install.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
+- [x] **Step 5: Commit** `feat(#1965): Sanguine Rain audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1965, stays open"); the ticket moves to `verification`.
 
 ---
 
