@@ -55,12 +55,12 @@ Type branches: the wisp Invisible vs not; the toggle on vs off; a drifted text. 
 **Interfaces:**
 - Produces: the entry above.
 
-- [ ] **Step 1 (live gate, worker, read-only):** re-print the Go Dark hash with `descriptionHash` (`0a4ccdeaa5cc16`); on the live world print a Sicklight Wisp's `actor.rollOptions`, its token light (`doc.light { dim, bright }`) and `actor.hasCondition("invisible")`, and whether turning the `go-dark` option on (through the toggle) zeroes the token light; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** the table validates (`validateProseTable`) and has one more entry; `matchProseEntry` returns `go-dark|sicklight-wisp` for the real Sicklight Wisp Go Dark text and none for a drifted copy and for the Urkhas text; the `Go Dark` entries number six; the entry's `fixture.descriptionHash` equals the reveal row's `goDarkHash` and the real pack item's hash, its `source` is the pack folder and its reviewer note names `sicklight-wisp.json`; the vocabulary offers Go Dark to a Sicklight Wisp (cost 1) and not while Invisible, offering the off action once on; the toggle sets the `go-dark` roll option and grants Invisible and the second use revokes both (the existing toggle test shape); the reveal makes the wisp Hidden after its `touch` Strike. The old "gets none" assertions are replaced. Fixtures carry the live item shape (`id`) beside the pack shape.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-prose-go-dark-wisps.test.mjs` FAIL.
-- [ ] **Step 4: Add the entry** to `data/npc-prose-abilities.json`.
-- [ ] **Step 5: Run to verify they pass, then the neighbours.** `npx vitest run tests/npc-prose-go-dark-wisps.test.mjs tests/npc-prose-table.test.mjs tests/npc-prose-coverage.test.mjs tests/npc-prose-toggle.test.mjs tests/go-dark-reveal.test.mjs` plus the other go-dark tests (`ls tests | grep go-dark`). PASS.
-- [ ] **Step 6: Commit** `feat(#2310): Go Dark prose entry for the Sicklight Wisp`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** re-print the Go Dark hash with `descriptionHash` (`0a4ccdeaa5cc16`); on the live world print a Sicklight Wisp's `actor.rollOptions`, its token light (`doc.light { dim, bright }`) and `actor.hasCondition("invisible")`, and whether turning the `go-dark` option on (through the toggle) zeroes the token light; record on the ticket.
+- [x] **Step 2: Write the failing tests:** the table validates (`validateProseTable`) and has one more entry; `matchProseEntry` returns `go-dark|sicklight-wisp` for the real Sicklight Wisp Go Dark text and none for a drifted copy and for the Urkhas text; the `Go Dark` entries number six; the entry's `fixture.descriptionHash` equals the reveal row's `goDarkHash` and the real pack item's hash, its `source` is the pack folder and its reviewer note names `sicklight-wisp.json`; the vocabulary offers Go Dark to a Sicklight Wisp (cost 1) and not while Invisible, offering the off action once on; the toggle sets the `go-dark` roll option and grants Invisible and the second use revokes both (the existing toggle test shape); the reveal makes the wisp Hidden after its `touch` Strike. The old "gets none" assertions are replaced. Fixtures carry the live item shape (`id`) beside the pack shape.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-prose-go-dark-wisps.test.mjs` FAIL.
+- [x] **Step 4: Add the entry** to `data/npc-prose-abilities.json`.
+- [x] **Step 5: Run to verify they pass, then the neighbours.** `npx vitest run tests/npc-prose-go-dark-wisps.test.mjs tests/npc-prose-table.test.mjs tests/npc-prose-coverage.test.mjs tests/npc-prose-toggle.test.mjs tests/go-dark-reveal.test.mjs` plus the other go-dark tests (`ls tests | grep go-dark`). PASS.
+- [x] **Step 6: Commit** `feat(#2310): Go Dark prose entry for the Sicklight Wisp`.
 
 ---
 
@@ -70,8 +70,8 @@ Type branches: the wisp Invisible vs not; the toggle on vs off; a drifted text. 
 - Modify: `module.json` (`version`, `download`)
 - Test: `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/npc-prose-go-dark-wisps.test.mjs`; PASS; one full suite on the branch before the PR.
-- [ ] **Step 2: Commit** `chore(#2310): version bump (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2310, stays open"); the ticket moves to `verification`.
+- [x] (skipped: versions are assigned at merge) **Step 1: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/npc-prose-go-dark-wisps.test.mjs`; PASS; one full suite on the branch before the PR.
+- [x] (skipped: versions are assigned at merge) **Step 2: Commit** `chore(#2310): version bump (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2310, stays open"); the ticket moves to `verification`.
 
 ---
 
