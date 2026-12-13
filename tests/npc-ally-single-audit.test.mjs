@@ -25,8 +25,8 @@ describe("the single-ally audit", () => {
   it("covers every real text with no unreviewed variant", () => {
     const rows = auditRows();
     expect(rows.filter((r) => r.status === "unreviewed")).toEqual([]);
-    expect(rows.filter((r) => r.status === "accepted")).toHaveLength(16);
-    expect(rows.filter((r) => r.status === "left out")).toHaveLength(12);
+    expect(rows.filter((r) => r.status === "accepted")).toHaveLength(17);
+    expect(rows.filter((r) => r.status === "left out")).toHaveLength(13);
   });
   it("lists Serve Tea and Profane Gift with the part the table cannot express", () => {
     const rows = auditRows();

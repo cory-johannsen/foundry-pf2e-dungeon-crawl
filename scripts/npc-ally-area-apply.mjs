@@ -90,5 +90,6 @@ export async function applyAllyArea(ctx, deps) {
       }
     }
   }
-  return { performed: true, text: parts.join("; "), tone: "success", ...(notes.length ? { gmNote: notes.join("\n") } : {}) };
+  // #2270: a reviewed entry's own card note (what the text did not let it measure) follows the result.
+  return { performed: true, text: params.note ? `${parts.join("; ")} (${params.note})` : parts.join("; "), tone: "success", ...(notes.length ? { gmNote: notes.join("\n") } : {}) };
 }

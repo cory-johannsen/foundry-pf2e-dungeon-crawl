@@ -22,6 +22,7 @@ export const LEFT_OUT = Object.freeze([
   { name: "Mend Soul", reason: "heals 'itself or an incorporeal creature it has Grabbed': the target is a creature the eseneth holds, which the single-ally model (an ally within range) does not express" },
   { name: "Bound in Death", reason: "the strike rider is the tomb or shadow curse, whose second clause (the dead creature's corpse is affected by Peaceful Rest) the linked effect does not carry; the Tomb Jelly's text has no linked effect at all; 3 texts" },
   { name: "Serve Tea", reason: "a drinking action: a living creature heals only when it drinks the tea with an Interact action, and the tea vanishes at the spellskein's next turn; no item or interact model" },
+  { name: "Raise Defenses", reason: "the Splinter Officer's text (2 actions, concentrate, divine) gives +1 circumstance AC for 1 round to 'each undead that shares the officer's splintered soul'; no record says which undead share it and modelling it would mean inventing the set (the Clockwork Infantry's Raise Defenses is a reviewed entry)" },
   { name: "Restore My Masterpiece", reason: "the target is an 'adjacent, willing aberration or creature they modified using fleshwarping' (no actor trait names the modified creatures) and a healer's toolkit must be held; an aberration-only filter would be incomplete" },
 ]);
 
@@ -42,7 +43,12 @@ const noExtra = (o, allowed, where, p) => {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "rangeFeet", "targetFilter", "filters", "effectUuid", "choices", "tempHp", "heal", "immunityWindow", "requirements", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "rangeFeet", "targetFilter", "filters", "effectUuid", "choices", "tempHp", "heal", "immunityWindow", "requirements", "includeSelf", "endsWhenNotAdjacent", "onceEachRound", "note", "reviewer", "fixture"], "entry", p);
+  // #2270: the infantry itself is a legal target (Raise Defenses: "the troop or an adjacent creature"); the effect ends when the pair is no longer adjacent.
+  if (e.includeSelf !== undefined && e.includeSelf !== true) p.push("includeSelf must be true when present (omit it otherwise)");
+  if (e.endsWhenNotAdjacent !== undefined && e.endsWhenNotAdjacent !== true) p.push("endsWhenNotAdjacent must be true when present (omit it otherwise)");
+  if (e.onceEachRound !== undefined && e.onceEachRound !== true) p.push("onceEachRound must be true when present (omit it otherwise)");
+  if (e.note !== undefined && !isStr(e.note)) p.push("note must be a non-empty string when present (appended to the usage card text)");
   if (!/^ally-single\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be ally-single|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -197,12 +203,18 @@ export function descriptorFromSingleEntry(entry, item = null) {
   if (entry.tempHp) params.tempHp = { ...entry.tempHp };
   if (entry.heal) params.heal = { ...entry.heal };
   if (entry.immunityWindow) params.immunityWindow = { ...entry.immunityWindow };
+  if (entry.includeSelf) params.includeSelf = true; // #2270
+  if (entry.endsWhenNotAdjacent) params.endsWhenNotAdjacent = true; // #2270
+  if (entry.note) params.note = entry.note; // #2270
+  // #2270: a once-each-round entry (Raise Defenses) is also gated by the recharge flag ("once per round": back next round), as Wallow and Raise
+  // Swords! are, on top of the item's own frequency counter.
+  const perRound = entry.onceEachRound === true && item?.system?.frequency?.per === "round" && item.system.frequency.max === 1;
   return {
     family: "allyEffectSingle",
     cost: entry.cost,
     frequency: normalFrequency(item?.system?.frequency),
     requirements: (entry.requirements ?? []).map((r) => ({ ...r })),
-    rechargeFormula: null,
+    rechargeFormula: perRound ? "1" : null,
     crossRecharge: null,
     glowRider: false,
     corpse: null,

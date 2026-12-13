@@ -154,6 +154,15 @@
   "key": "ally-single|words-of-encouragement"
  },
  {
+  "name": "Raise Defenses",
+  "descriptionHash": "116bb38af6be10",
+  "actors": [
+   "Clockwork Infantry"
+  ],
+  "status": "accepted",
+  "key": "ally-single|raise-defenses-clockwork-infantry"
+ },
+ {
   "name": "Bound in Death",
   "descriptionHash": "03c20869fde253",
   "actors": [
@@ -264,5 +273,14 @@
   ],
   "status": "left out",
   "missing": "the dragon can Sustain the regeneration once per round as a free action, which extends it past the 1-round Effect: Word of Vigor; no sustain model exists"
+ },
+ {
+  "name": "Raise Defenses",
+  "descriptionHash": "1af2d8fe0b9eff",
+  "actors": [
+   "Splinter Officer"
+  ],
+  "status": "left out",
+  "missing": "the Splinter Officer's text (2 actions, concentrate, divine) gives +1 circumstance AC for 1 round to 'each undead that shares the officer's splintered soul'; no record says which undead share it and modelling it would mean inventing the set (the Clockwork Infantry's Raise Defenses is a reviewed entry)"
  }
 ]

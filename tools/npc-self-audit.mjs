@@ -135,7 +135,7 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
   // #2272: Asp Stance (Irabel) is modeled (the gated self table: stance true); its abilityTickets echo stays in the golden.
   G: Object.freeze({ owner: 1747, abilities: Object.freeze([
     "Close Ranks",
-    "Commanding Shout",
+    // #2270: Commanding Shout is modeled (the ally-area table: scene range, notDeafened filter); its abilityTickets echo goes with the golden.
     "Chant of Dominance",
   ]) }),
   // #2149: group H (Icy Protection) is gone: it is a reviewed bodyguard effect now (the trigger table's `bodyguard` entries).

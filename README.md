@@ -258,6 +258,30 @@ usual means). The reviewed table is `data/npc-two-strike-abilities.json`; the Mo
 not matched. If a Strike's damage does not read piercing in chat while she is in the stance, tell the module's maintainer:
 the stance's damage change relies on the system applying the effect's `fist-damage` alteration to her Fist.
 
+### Commanding Shout and Raise Defenses (#2270)
+
+An AI **Vofnir** (Prey for Death, level 12) can use **Commanding Shout** (1 action, auditory): every Gorumite infantry on the scene
+that is not Deafened gains the compendium's own `Effect: Commanding Shout` until the start of Vofnir's next turn (+2 status bonus
+to saving throws). The infantry are matched by name or by their compendium actor id, so a renamed infantry is still affected and
+a similarly named creature of another source is not. The effect's +2 to the save DC of **Fire Crossbows!** (31 -> 33) is applied when
+the infantry's AI uses that volley. **Raise Swords!** is not changed: no part of the module reads its DC, so it stays at DC 31
+(listed in `INLINE_DC_UNROUTED`, `scripts/inline-dc-bonus.mjs`).
+
+- **Deviation from the text, for the owner:** the text says the troop must be "within earshot" and gives no distance. The module does
+  **not** measure earshot: every hearing Gorumite infantry on the scene is affected, with no distance or line-of-sight check, and
+  the usage card says "earshot was not measured".
+- **Grounded in the PF2e auditory trait:** "A spell or effect with the auditory trait has its effect only if the target can hear
+  it" and Deafened's "You are immune to auditory effects while deafened" (pf2e 8.7.2). A Deafened infantry is skipped, and one that
+  becomes Deafened while the effect runs loses it (the module removes the effect on the `createItem` hook of the Deafened condition).
+
+An AI **Clockwork Infantry** (Battlecry, level 11) can use **Raise Defenses** (1 action, once per round) on itself or on an adjacent
+ally: the creature gains the compendium's own `Effect: Raise Defenses` (+2 circumstance bonus to AC) until the start of the
+infantry's next turn, or until it is no longer adjacent, whichever comes first. The module removes the effect when either token
+moves (position or elevation) so the two are no longer adjacent, and at every turn or round change. Adjacency is footprint-based:
+the pack's Clockwork Infantry is a Gargantuan (4 x 4) troop, so any creature touching its footprint counts, diagonally too. Only
+allies are offered. The Splinter Officer's different **Raise Defenses** (+1, "each undead that shares the officer's splintered soul")
+is not modelled. The reviewed rows are in `data/npc-ally-area-effects.json` and `data/npc-ally-single-effects.json`.
+
 ### Regions for AI spell casts (#2115)
 
 A player's placed area spell leaves a Region the module reads (a fire spell is a magical fire source Drench can counteract,

@@ -23,7 +23,7 @@ describe("ally-area vocabulary text (#1758)", () => {
       const d = parseSelfAbility(itemFor(e));
       expect(d?.family, e.key).toBe("allyEffectArea");
       const text = describeNpcSelfAbility(d, { allyNames: ["Ally A", "Ally B"], effectSummary: "a bonus", durationLabel: "1 round" });
-      expect(text, e.key).toContain(`within ${e.distanceFeet} ft`);
+      expect(text, e.key).toContain(e.distanceFeet === "scene" ? "on the scene (earshot not measured)" : `within ${e.distanceFeet} ft`); // #2270
       expect(text, e.key).toContain("Ally A, Ally B");
     }
   });
