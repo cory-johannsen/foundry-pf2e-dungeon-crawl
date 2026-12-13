@@ -504,6 +504,21 @@ export const REACTION_DEFS = Object.freeze([
     policy: always,
     free: true,
   }),
+  // #1872: Sustaining Steel (Magus feat 10). In 8.7.2 it is a `feat` item with actionType `free` (not a reaction), so the
+  // row carries `featItem` (the lookup looks at free feat items for this row only). Offered on a spell-slot cast when the
+  // creature has HP to regain or persistent damage to end (scripts/sustaining-steel.mjs); pinned to the 8.7.2 text by
+  // descriptionHash. Not modelled: changing Arcane Cascade's damage type to vitality or void (that type is not modelled).
+  Object.freeze({
+    id: "sustaining-steel",
+    label: "Sustaining Steel",
+    match: /^Sustaining Steel\b/i,
+    triggers: ["ownSpellCast"],
+    kind: "sustainingSteel",
+    priority: 10,
+    policy: always,
+    free: true,
+    featItem: true,
+  }),
   // #1701: Debilitating Strike and Precise Debilitations (a Trigger text: the Strike hit an Off-Guard creature and
   // dealt damage), and Kharostan's Wicked Bite (a Trigger text: a damaging jaws Strike): a free decision with one
   // option per debilitation / drain, from the reviewed table (data/npc-choose-one-abilities.json). A requirement text
@@ -876,10 +891,12 @@ export function reactionItemsFor(actor) {
   // #1699: a `free` row's item is a free action (Never Fall, Lifedrinker, ...);
   // only such rows look past `reaction` items, so no other row changes.
   const freeItems = Array.from(actor?.items ?? []).filter(isFreeActionItem);
+  // #1872: Sustaining Steel is a free `feat`; only a `featItem` row looks at those.
+  const freeFeatItems = Array.from(actor?.items ?? []).filter((i) => i?.type === "feat" && i?.system?.actionType?.value === "free");
   const found = [];
   const gated = reactionGateMet(actor);
   for (const def of REACTION_DEFS) {
-    const item = (def.free ? freeItems : items).find((i) => def.match.test(i.name ?? "") && gated(i));
+    const item = (def.featItem ? freeFeatItems : def.free ? freeItems : items).find((i) => def.match.test(i.name ?? "") && gated(i));
     if (item) found.push({ def, item });
   }
   // #961: per-actor derived defs (attack-triggered counter-Strikes parsed from

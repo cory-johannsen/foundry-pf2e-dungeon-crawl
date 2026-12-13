@@ -1,0 +1,31 @@
+{
+ "source": "pf2e 8.7.2 feats/class/magus/level-10/sustaining-steel.json (compendium shape), trimmed to the fields the module reads",
+ "item": {
+  "_id": "lTwi4lyVk1UXomhK",
+  "name": "Sustaining Steel",
+  "type": "feat",
+  "system": {
+   "description": {
+    "value": "<p><strong>Trigger</strong> You Cast a Spell using a spell slot.</p><hr /><p>You pull magic from the surrounding area into your weapon, using its substance to transform the magic into restorative energy. You regain Hit Points equal to the triggering spell's rank and roll to end any persistent void damage you have. If you're in the Arcane Cascade stance, the healing is equal to double the spell's rank.</p>\n<p>If the spell had the vitality or void trait, any persistent vitality or void damage you have ends automatically, and you can change the damage type from Arcane Cascade to vitality or void if you wish. (Vitality damage typically damages only undead or other creatures with void healing.)</p>"
+   },
+   "actionType": {
+    "value": "free"
+   },
+   "actions": {
+    "value": null
+   },
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "arcane",
+     "healing",
+     "magus",
+     "vitality"
+    ]
+   },
+   "level": {
+    "value": 10
+   }
+  }
+ }
+}

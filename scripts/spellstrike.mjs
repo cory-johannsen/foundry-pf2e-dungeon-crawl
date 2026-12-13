@@ -191,7 +191,7 @@ export function overwhelmingAvailable(spell, targetActor, level) {
   return overwhelmingSafe(spell) && resistancesWithinLevel(targetActor, level);
 }
 
-const ARCANE_CASCADE_STANCE_SLUG = "stance-arcane-cascade";
+export const ARCANE_CASCADE_STANCE_SLUG = "stance-arcane-cascade";
 
 /**
  * #1871: the extra damage Arcane Cascade gives, which Devastating Spellstrike's
