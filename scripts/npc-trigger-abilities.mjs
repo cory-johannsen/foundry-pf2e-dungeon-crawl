@@ -85,7 +85,7 @@ const posInt = (v) => Number.isInteger(v) && v > 0;
 const HEAL_RE = /^(?:\d+|\d+d\d+(?:\+\d+)?)$/;
 const SAVES = ["fortitude", "reflex", "will"];
 const DEGREES = ["criticalSuccess", "success", "failure", "criticalFailure"];
-const TARGETS = ["target", "alliesInEmanation", "enemiesInEmanation", "self"];
+const TARGETS = ["target", "alliesInEmanation", "enemiesInEmanation", "self", "ally"];
 const RELATIONS = ["any", "ally", "enemy"];
 
 const noExtra = (o, allowed, where, p) => {
@@ -117,7 +117,7 @@ function effectProblems(e, i) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "trigger", "when", "subject", "healFormula", "standHp", "mistEscape", "tempHp", "effects", "save", "resistance", "frequencyKind", "notes", "notesOn", "stances", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "trigger", "when", "subject", "healFormula", "standHp", "mistEscape", "bodyguard", "tempHp", "effects", "save", "resistance", "frequencyKind", "notes", "notesOn", "stances", "reviewer", "fixture"], "entry", p);
   if (!/^[a-z0-9-]+\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be <ability-slug>|<creature-slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -134,6 +134,17 @@ function entryProblems(e) {
   if (e.subject !== undefined) p.push(...subjectProblems(e.subject));
   if (e.healFormula !== undefined && !HEAL_RE.test(String(e.healFormula))) p.push("healFormula must be a number or dice formula");
   if (e.standHp !== undefined && !posInt(e.standHp)) p.push("standHp must be a positive integer");
+  if (e.bodyguard !== undefined) {
+    const b = e.bodyguard;
+    if (!isObj(b)) p.push("bodyguard must be an object");
+    else {
+      noExtra(b, ["withinFeet", "flag", "trait", "resistance"], "bodyguard", p);
+      if (!posInt(b.withinFeet)) p.push("bodyguard.withinFeet must be a positive integer");
+      if (!isStr(b.flag)) p.push("bodyguard.flag must be a string");
+      if (!isStr(b.trait)) p.push("bodyguard.trait must be a string");
+      if (!isObj(b.resistance) || !isStr(b.resistance.type) || !posInt(b.resistance.value)) p.push("bodyguard.resistance must be { type, value } with a positive integer value");
+    }
+  }
   if (e.mistEscape !== undefined && e.mistEscape !== true) p.push("mistEscape must be true");
   if (e.tempHp !== undefined && !posInt(e.tempHp)) p.push("tempHp must be a positive integer");
   if (e.effects !== undefined) {

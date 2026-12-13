@@ -138,10 +138,7 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
     "Commanding Shout",
     "Chant of Dominance",
   ]) }),
-  // #2088: Blood Soak is modeled (the corpse table; the Redcap Brigade's different text stays with the #2088 tracker); Icy Protection is split to #2149.
-  H: Object.freeze({ owner: 2149, abilities: Object.freeze([
-    "Icy Protection",
-  ]) }),
+  // #2149: group H (Icy Protection) is gone: it is a reviewed bodyguard effect now (the trigger table's `bodyguard` entries).
   // #1743: group I (Forest Step) is gone: it is a reviewed teleport with extras now (the movement parser's).
   // #2049: group J (Surgical Rend) is gone: both the Interlocutor's and the Voricose's are modeled strike overrides now.
 });

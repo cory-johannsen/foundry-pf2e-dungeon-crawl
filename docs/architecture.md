@@ -630,6 +630,8 @@ real item text with `descriptionHashes` (Retract Body, Shell Block, the archons)
 
 `mist-escape.mjs` (#2127, pure) holds the Count of Petals' Mist Escape rules: the coffin (the nearest scene token flagged `coffin`, else the nearest named like a coffin), arrival (footprints on or beside it), the 2-hour limit, the offer (the pinned item in the trigger table, one use per creature) and the restricted turn (a Stride toward the coffin and End Turn). `mist-escape-runtime.mjs` is its Foundry half and imports only `mist-escape.mjs`, everything else injected through `mistEscapeDeps()` in `dungeon-combat.mjs`: `useMistEscape` runs Turn to Mist at the free death step (`freeDeathCancelOffer` offers it after Undying Myth and Never Fall), `endMistEscape` ends it (arrival, expiry, combat deletion) and `registerMistEscapeHooks` (`updateWorldTime`, `deleteCombat`, active GM only) is registered in `module.mjs`. The defeat seam and the system-defeat fallback leave a creature in mist form undefeated.
 
+`icy-protection.mjs` (#2149) holds Icy Protection (High Matriarch and Matriarch Szvetneera): `icyProtectionOptions` (called from `collectOwnEventOptions` in `npc-own-event.mjs`, one option per eligible bodyguard when the cast spell has the cold trait) and `executeBodyguardEffect` (dispatched from `executeOwnEventReaction` in `dungeon-combat.mjs` with the trigger-ability deps: the system's Effect: Icy Protection with the entry's resistance number, replacing an earlier copy). It imports only `npc-trigger-abilities.mjs` and `force-hostility.mjs`; the distance is the core's, passed in as `ctx.measureFeet`.
+
 `player-reactions.mjs` (#1386, pure) is the player side of the same dispatcher: who may be
 prompted for a reaction an AI action triggered (`playerReactionOwners`: a connected non-GM owner
 of a non-AI party actor), the pending-prompt registry (open / answer / timeout / cancel, injected
@@ -1339,6 +1341,7 @@ graph LR
     scripts_gunslinger_ally_reactions_mjs["gunslinger-ally-reactions.mjs"]
     scripts_gunslinger_shot_feats_mjs["gunslinger-shot-feats.mjs"]
     scripts_hear_and_understand_mjs["hear-and-understand.mjs"]
+    scripts_icy_protection_mjs["icy-protection.mjs"]
     scripts_immunity_effect_mjs["immunity-effect.mjs"]
     scripts_imprison_turn_mjs["imprison-turn.mjs"]
     scripts_inhabit_body_mjs["inhabit-body.mjs"]
@@ -2145,6 +2148,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_corpselight_hooks_mjs
   scripts_dungeon_combat_mjs --> scripts_mist_escape_mjs
   scripts_dungeon_combat_mjs --> scripts_mist_escape_runtime_mjs
+  scripts_dungeon_combat_mjs --> scripts_icy_protection_mjs
   scripts_dungeon_combat_mjs --> scripts_corpselight_mjs
   scripts_dungeon_combat_mjs --> scripts_warshard_weapon_mjs
   scripts_dungeon_combat_mjs --> scripts_foundry_api_mjs
@@ -2604,6 +2608,8 @@ graph LR
   scripts_human_combat_sounds_mjs --> scripts_dungeon_sound_mjs
   scripts_human_combat_sounds_mjs --> scripts_sound_slots_mjs
   scripts_human_combat_sounds_mjs --> scripts_npc_own_event_mjs
+  scripts_icy_protection_mjs --> scripts_npc_trigger_abilities_mjs
+  scripts_icy_protection_mjs --> scripts_force_hostility_mjs
   scripts_immunity_effect_mjs --> scripts_save_outcome_effects_mjs
   scripts_immunity_effect_mjs --> scripts_npc_ability_immunity_record_mjs
   scripts_inhabit_body_mjs --> scripts_npc_prose_table_mjs
@@ -2841,6 +2847,7 @@ graph LR
   scripts_npc_own_event_mjs --> scripts_npc_choose_one_mjs
   scripts_npc_own_event_mjs --> scripts_creature_events_mjs
   scripts_npc_own_event_mjs --> scripts_turn_start_feat_trigger_mjs
+  scripts_npc_own_event_mjs --> scripts_icy_protection_mjs
   scripts_npc_own_state_apply_mjs --> scripts_npc_own_state_mjs
   scripts_npc_own_state_apply_mjs --> scripts_corpses_mjs
   scripts_npc_own_state_mjs --> scripts_firearm_state_mjs

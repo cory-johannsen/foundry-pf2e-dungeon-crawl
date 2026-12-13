@@ -24,6 +24,7 @@ import { logNotOffered } from "./offered-options-log.mjs"; // #2143
 import { applyNpcClaimCorpse, claimOffered, collapseMergedCorpselight } from "./corpselight-hooks.mjs"; // #2301
 import { isMistEscapeActive, mistEscapeCandidates, hasArrived, mistEscapeExpired, mistEscapeRecord } from "./mist-escape.mjs"; // #2127
 import { useMistEscape, endMistEscape } from "./mist-escape-runtime.mjs"; // #2127
+import { executeBodyguardEffect } from "./icy-protection.mjs"; // #2149
 import { dropWispRestricted } from "./corpselight.mjs"; // #2301
 import { isWarshardWeapon } from "./warshard-weapon.mjs"; // #1858
 import { makeFoundryApi, SIZE_ORDER } from "./foundry-api.mjs";
@@ -5936,6 +5937,7 @@ export const executeOwnEventReaction = (combat, chosen, decision) =>
   : chosen.def.kind === "frenzy" ? executeFrenzy(combat, chosen)
     : chosen.def.kind === "divineWeapon" ? executeDivineWeapon(combat, chosen)
       : chosen.def.kind === "sustainingSteel" ? executeSustainingSteel(combat, chosen)
+      : chosen.def.kind === "bodyguardEffect" ? executeBodyguardEffect({ combat, reactor: chosen.reactor, ...chosen.ctx }, triggerAbilityDeps()) // #2149
       : chosen.def.kind === "debilitate" || chosen.def.kind === "chooseOneStrike" ? executeChooseOneStrike(combat, chosen)
         : executeFreeTriggerAbility(combat, chosen);
 

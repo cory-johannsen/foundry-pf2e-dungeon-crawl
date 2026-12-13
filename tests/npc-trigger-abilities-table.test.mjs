@@ -13,8 +13,8 @@ const schema = load("data/schema/npc-trigger-abilities.schema.json");
 const { entries: allEntries, problems } = validateTriggerTable(raw);
 // #2088: Bloodletting (nearbyPersistentBleed) is pinned in tests/npc-trigger-abilities-bloodletting.test.mjs, not by this slice.
 // #2166: the turnStart feats (Imperious Aura, Effortless Impulse) are pinned in tests/turn-start-*.test.mjs and tests/imperious-aura-stances.test.mjs.
-// #2127: Mist Escape is pinned in tests/mist-escape.test.mjs.
-const entries = allEntries.filter((e) => e.trigger !== "nearbyPersistentBleed" && e.trigger !== "turnStart" && !e.mistEscape);
+// #2127: Mist Escape is pinned in tests/mist-escape.test.mjs; #2149: Icy Protection in tests/icy-protection.test.mjs.
+const entries = allEntries.filter((e) => e.trigger !== "nearbyPersistentBleed" && e.trigger !== "turnStart" && !e.mistEscape && !e.bodyguard);
 
 const textOf = (f) => f.item.system.description.value;
 const itemOf = (f, desc = textOf(f)) => ({ name: f.name, system: { description: { value: desc } } });

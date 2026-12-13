@@ -219,6 +219,7 @@ const GROUPS = [
         "scripts/corpselight-hooks.mjs",
         "scripts/mist-escape.mjs",
         "scripts/mist-escape-runtime.mjs",
+        "scripts/icy-protection.mjs",
         "scripts/loot-to-stash.mjs",
         "scripts/npc-summon-parse.mjs",
         "scripts/npc-summon.mjs",
