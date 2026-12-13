@@ -64,12 +64,12 @@
 **Interfaces:**
 - Produces: `plan.strideStrikes.bonusDamage?: { dice: "2d6", precision: boolean, whenAbove: boolean }`; Flying Leap `{ dice: "2d6", precision: true, whenAbove: true }` (plan: fly, `maxStrikes: 2`, deferred MAP, `distinct`, `pounceHidden: true`); Rocketing Strafe's melee option `{ dice: "2d6", precision: false, whenAbove: false }` (plan: fly, `maxStrikes: 2`, `mapRule: "normal"` because the text says the Strikes take the normal penalty, `distinct`, melee limbs); `bonusDamageApplies(bonus, { moverElevation, targetElevation }): { apply: boolean, note: string | null }` (pure: `whenAbove` needs both elevations finite and mover > target, else `{ apply: false, note: "elevation is not tracked; add <dice> precision damage by hand if <mover> is above <target>" }`); the executor rolls `bonusDamage` after each hitting Strike through `applyChargeExtraDamage` with type `precision` when `precision` (the Strike's own damage type otherwise) and adds the note to `result.gmNote`.
 
-- [ ] **Step 1 (gate): precision type.** Read `applyChargeExtraDamage` (`npc-move-trailing.mjs`) and confirm it can roll a `2d6[precision]` damage and double it on a critical hit; if it cannot take a `precision` type, extend it with the smallest change and record that in the test header.
-- [ ] **Step 2: Write the failing tests.** Parse: the Wereant Disciple's item gives `bonusDamage` precision/`whenAbove`, `pounceHidden`, two distinct Strikes and deferred MAP; the Rocketeer's item gives the melee option with `bonusDamage` (no `whenAbove`) and normal MAP; the Desmohund item parses to nothing; a changed text does not parse. `bonusDamageApplies`: above (3 vs 0) applies, equal and unknown do not and give the note. Executor: Flying Leap hits add 2d6 precision only when above; Rocketing Strafe adds 2d6 to each hit and not to a miss; a creature that began Hidden stays Hidden until after both Strikes.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-move-parse.test.mjs tests/dungeon-combat-move-multi-strike.test.mjs tests/npc-move-trailing.test.mjs` FAIL.
-- [ ] **Step 4: Implement** the grammar, the pure function, the executor use and the `pounceHidden` plural.
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#1898): bonus damage riders for Flying Leap and Rocketing Strafe`.
+- [x] **Step 1 (gate): precision type.** Read `applyChargeExtraDamage` (`npc-move-trailing.mjs`) and confirm it can roll a `2d6[precision]` damage and double it on a critical hit; if it cannot take a `precision` type, extend it with the smallest change and record that in the test header.
+- [x] **Step 2: Write the failing tests.** Parse: the Wereant Disciple's item gives `bonusDamage` precision/`whenAbove`, `pounceHidden`, two distinct Strikes and deferred MAP; the Rocketeer's item gives the melee option with `bonusDamage` (no `whenAbove`) and normal MAP; the Desmohund item parses to nothing; a changed text does not parse. `bonusDamageApplies`: above (3 vs 0) applies, equal and unknown do not and give the note. Executor: Flying Leap hits add 2d6 precision only when above; Rocketing Strafe adds 2d6 to each hit and not to a miss; a creature that began Hidden stays Hidden until after both Strikes.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-move-parse.test.mjs tests/dungeon-combat-move-multi-strike.test.mjs tests/npc-move-trailing.test.mjs` FAIL.
+- [x] **Step 4: Implement** the grammar, the pure function, the executor use and the `pounceHidden` plural.
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#1898): bonus damage riders for Flying Leap and Rocketing Strafe`.
 
 ---
 

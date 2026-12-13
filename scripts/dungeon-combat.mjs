@@ -111,7 +111,7 @@ import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDama
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { riderDegreeBlock, riderDamageFormula, conditionValueOf as riderConditionValueOf } from "./npc-carry-rider.mjs";
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
-import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
+import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain, withMoveBonusDamage } from "./npc-move-trailing.mjs";
 import { makeTerrainContext, terrainAt } from "./terrain.mjs";
 import { isAtopRockOrEarth } from "./rock-earth-terrain.mjs";
 import { findMagicalDarknessAreasAt } from "./magical-darkness.mjs";
@@ -20658,7 +20658,13 @@ export async function executeNpcMoveCandidate(combat, combatant, candidate) {
     return executeStrideStrikeChain(combat, combatant, planned, plan, result, target, { gridSize, gridDistanceFt, suppressReactions });
   }
   if (planned.kind === "move" && plan.strideStrikes) {
-    return executeStrideStrikes(combat, combatant, planned, plan, result, target, { gridSize, gridDistanceFt, suppressReactions });
+    // #1898: Flying Leap's "remains hidden until after this ability's Strikes" (the Pounce deferral, cleared after the loop).
+    const pounce = plan.pounceHidden ? await applyPounceHidden(combat, combatant) : null;
+    try {
+      return await executeStrideStrikes(combat, combatant, planned, plan, result, target, { gridSize, gridDistanceFt, suppressReactions });
+    } finally {
+      if (pounce?.wasHidden) await clearPounceDeferral(combat, combatant);
+    }
   }
   if (planned.kind === "move") {
     const walk = await walkNpcMoveSteps(combat, combatant, planned.walk.start, planned.walk.waypoint.steps, gridSize, { suppressReactions });
@@ -20817,6 +20823,14 @@ async function executeStrideStrikes(combat, combatant, planned, plan, result, ta
   const spec = plan.strideStrikes;
   const actions = npcMoveStrikeActions(combatant.actor, strideStrikeLimbs(spec), gridDistanceFt);
   const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+  // #1898: a plan's `bonusDamage` follows each Strike (npc-move-trailing.mjs's withMoveBonusDamage).
+  const bonusSink = { notes: [], gm: [] };
+  const strikeAt = withMoveBonusDamage((opponent, action, variant) => rollAndApplyStrikeAtVariant(combat, combatant, opponent, action.slug, variant), spec.bonusDamage ?? null, {
+    mover: combatant,
+    strikeFor: (action) => (combatant.actor?.system?.actions ?? []).find((a) => a.type === "strike" && (a.item?.slug ?? a.slug ?? a.label) === action.slug),
+    damageTypeOf: strikeDamageType,
+    afterDamage: applyDefeatIfReducedToZero,
+  }, bonusSink);
   const opponents = [target, ...detectableOpponents(combat, combatant).filter((c) => c.id !== target.id)];
   const deps = {
     canStrikeFrom: (cell, opponent) => npcMoveStrikeFrom(combat, combatant, opponent, cell, actions, gridSize),
@@ -20833,14 +20847,14 @@ async function executeStrideStrikes(combat, combatant, planned, plan, result, ta
     const segments = splitStrides(planned.walk.waypoint.steps, planned.budget.squares / (plan.repeat ?? 1), (cell) => (cellCost ? stepCostOf(cellCost, cell) : 1));
     run = await runStrideStrikes(
       { segments, start: planned.walk.start, opponents, endsOnCritFailure: spec.endsOnCritFailure },
-      { ...deps, strike: (opponent, action) => rollAndApplyStrikeAtVariant(combat, combatant, opponent, action.slug, mapIncrement) },
+      { ...deps, strike: (opponent, action) => strikeAt(opponent, action, mapIncrement) },
     );
   } else {
     // #1408: up to maxStrikes over the whole movement. deferredIncrease rolls
     // every Strike at the turn's MAP; normal climbs by the Strikes already made.
     run = await runMoveStrikes(
       { steps: planned.walk.waypoint.steps, start: planned.walk.start, opponents, maxStrikes: spec.maxStrikes, endsOnCritFailure: spec.endsOnCritFailure, allowRepeat: spec.allowRepeatTarget === true },
-      { ...deps, strike: (opponent, action, made) => rollAndApplyStrikeAtVariant(combat, combatant, opponent, action.slug, spec.mapRule === "normal" ? mapIncrement + made : mapIncrement) },
+      { ...deps, strike: (opponent, action, made) => strikeAt(opponent, action, spec.mapRule === "normal" ? mapIncrement + made : mapIncrement) },
     );
   }
   result.moveStatus = run.moveStatus;
@@ -20851,7 +20865,9 @@ async function executeStrideStrikes(combat, combatant, planned, plan, result, ta
     run.attacks
       ? `${run.attacks} Strike${run.attacks === 1 ? "" : "s"} at ${run.strikeRecords.map((r) => resolveCombatantName(combat, r.targetId)).join(", ")}${run.ended === "critical failure" ? "; a critical failure ended it" : ""}`
       : "no creature in reach during any Stride",
+    ...bonusSink.notes,
   ];
+  if (bonusSink.gm.length) result.gmNote = [result.gmNote, ...bonusSink.gm].filter(Boolean).join("\n");
   return result;
 }
 

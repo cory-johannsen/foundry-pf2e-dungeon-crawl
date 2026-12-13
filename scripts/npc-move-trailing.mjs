@@ -149,6 +149,63 @@ export async function applyStrikeDamageBonus(target, bonus, outcome, fallbackTyp
 }
 
 /**
+ * #1898: whether a movement Strike's `bonusDamage` ({ dice, precision, whenAbove }) applies. An unconditional
+ * bonus always does. `whenAbove` (Flying Leap: "if the disciple is above the target") needs both token
+ * elevations to be numbers with the mover's strictly greater; otherwise it does not apply and `note` says what
+ * to add by hand. Pure.
+ */
+export function bonusDamageApplies(bonus, { moverElevation, targetElevation, moverName = "The attacker", targetName = "the target" } = {}) {
+  if (!bonus?.whenAbove) return { apply: true, note: null };
+  const known = Number.isFinite(moverElevation) && Number.isFinite(targetElevation);
+  if (known && moverElevation > targetElevation) return { apply: true, note: null };
+  return { apply: false, note: `${moverName} is not above ${targetName} by token elevation; add ${bonus.dice}${bonus.precision ? " precision" : ""} damage by hand if it is` };
+}
+
+/**
+ * #1898: a movement Strike's `bonusDamage`, rolled as one more damage roll after the Strike (hits only, doubled
+ * on a critical hit) through applyChargeExtraDamage. A precision term is `2d6[precision]` inside the group, the
+ * way the system writes it (`(2d6[precision])[slashing]`); the damage type is the Strike's own (`fallbackType`).
+ * `deps` as applyChargeExtraDamage. Returns `{ note, gmNote }`: `note` the report line when damage was applied,
+ * `gmNote` the by-hand reminder when a hit could not be checked against `whenAbove`.
+ */
+export async function applyMoveBonusDamage(bonus, { target, mover, outcome, fallbackType = null }, deps = {}) {
+  const none = { note: null, gmNote: null };
+  if (!bonus || !HIT.has(outcome) || !target?.actor || target.isDefeated) return none;
+  const gate = bonusDamageApplies(bonus, {
+    moverElevation: mover?.token?.elevation,
+    targetElevation: target.token?.elevation,
+    moverName: mover?.name,
+    targetName: target.name,
+  });
+  if (!gate.apply) return { note: null, gmNote: gate.note };
+  const formula = bonus.precision ? `${bonus.dice}[precision]` : bonus.dice;
+  const note = await applyChargeExtraDamage(target, { formula, type: null }, outcome, fallbackType, deps);
+  return { note: note ? note.replace("extra damage", "bonus damage") : null, gmNote: null };
+}
+
+/**
+ * #1898: wraps a movement Strike roller `roll(opponent, action, variant) -> outcome` so each Strike is followed by
+ * the plan's `bonusDamage` (applyMoveBonusDamage). Without a bonus it returns `roll` unchanged. What the executor
+ * reports is collected in `sink`: `notes` (one line per bonus applied) and `gm` (a by-hand reminder, once each).
+ * `strikeFor(action)` finds the actor's Strike action, `damageTypeOf(strike)` its damage type; `afterDamage` and
+ * `DamageRoll` are applyChargeExtraDamage's deps.
+ */
+export function withMoveBonusDamage(roll, bonus, { mover, strikeFor, damageTypeOf, afterDamage, DamageRoll }, sink) {
+  if (!bonus) return roll;
+  return async (opponent, action, variant) => {
+    const outcome = await roll(opponent, action, variant);
+    const applied = await applyMoveBonusDamage(
+      bonus,
+      { target: opponent, mover, outcome, fallbackType: damageTypeOf(strikeFor(action)) },
+      { afterDamage, ...(DamageRoll ? { DamageRoll } : {}) },
+    );
+    if (applied.note) sink.notes.push(`${opponent.name ?? "target"}: ${applied.note}`);
+    if (applied.gmNote && !sink.gm.includes(applied.gmNote)) sink.gm.push(applied.gmNote);
+    return outcome;
+  };
+}
+
+/**
  * #1345: the save after a hit (Daeodon / Rhinoceros Charge): "A Medium or
  * smaller creature struck by this attack must succeed at a Reflex save or be
  * [automatically Shoved back 5 feet and] knocked Prone". Only on a hit

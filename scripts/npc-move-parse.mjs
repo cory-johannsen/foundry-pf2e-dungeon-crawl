@@ -54,6 +54,10 @@ import { descriptionHash } from "./npc-prose-table.mjs";
 export const REVIEWED_RIDER_HASHES = Object.freeze({
   // Vorpal Dragon / Archdragon, every stat block.
   "10e79d57d978f8": Object.freeze({ id: "heads-will-roll", cost: 2 }),
+  // Wereant Disciple's Flying Leap (not the Desmohund's, "Leaps 10 feet into the air and then Glides").
+  "1af2132d3efdf2": Object.freeze({ id: "flying-leap", cost: 1, perRound: true }),
+  // Rocketeer's Rocketing Strafe (the melee option only; the slide-pistol option is #2317).
+  "0087e3f9ef1c19": Object.freeze({ id: "rocketing-strafe", cost: 2 }),
 });
 
 const PRON = "(?:its|their|his|her)";
@@ -156,6 +160,12 @@ const MOVE_STRIKES_SEMI_OPENING = new RegExp(
   `^(?<head>[^;]+?);\\s+at any point during (?:this|that) movement,\\s+${INNER_SUBJECT}\\s+makes?\\s+up\\s+to\\s+(?<count>${STRIKE_COUNT_RE})\\s+(?<limb>${STRIKE_LIMB})\\s+Strikes,\\s+${MOVE_STRIKES_DIFFERENT}\\.?$`,
 );
 
+/** #1898 (reviewed text only): "The wereant disciple Flies and makes two Strikes against different targets at
+ * any point during that movement." No limb is named: any ready melee Strike (`limb: null`). */
+const MOVE_STRIKES_UNNAMED_OPENING = new RegExp(
+  `^(?<head>.+?)\\s+and\\s+makes\\s+(?<count>two)\\s+Strikes\\s+against\\s+different\\s+targets\\s+at any point during (?:this|that) movement\\.?$`,
+);
+
 /** The Strikes sentence after a plain movement sentence ("It can make up to
  * four claw Strikes at any point during this movement, each against a
  * different target."). */
@@ -177,7 +187,8 @@ function strikeLimbOf(text) {
  */
 function parseMoveStrikesOpening(sentence, reviewed = null) {
   const semi = reviewed?.id === "heads-will-roll" ? MOVE_STRIKES_SEMI_OPENING.exec(sentence) : null;
-  const m = semi ?? MOVE_STRIKES_OPENING.exec(sentence);
+  const unnamed = reviewed?.id === "flying-leap" ? MOVE_STRIKES_UNNAMED_OPENING.exec(sentence) : null;
+  const m = semi ?? unnamed ?? MOVE_STRIKES_OPENING.exec(sentence);
   if (!m) return null;
   const g = m.groups;
   const move = parseMoveSentence(g.head);
@@ -185,13 +196,13 @@ function parseMoveStrikesOpening(sentence, reviewed = null) {
   return {
     move,
     strideStrikes: {
-      limb: strikeLimbOf(g.limb ?? g.limb2),
+      limb: unnamed ? null : strikeLimbOf(g.limb ?? g.limb2),
       maxStrikes: g.twice ? 2 : STRIKE_COUNTS[g.count],
       mapRule: null,
       perStride: false,
       endsOnCritFailure: false,
     },
-    distinct: !!semi || !!(g.diffA || g.diffB),
+    distinct: !!semi || !!unnamed || !!(g.diffA || g.diffB),
   };
 }
 
@@ -255,7 +266,7 @@ const RIDER_TABLE = Object.freeze([
   {
     // #972: Pounce (griffon, lion, sphinx, ...).
     id: "pounce-hidden",
-    re: /^If (?:it|they|he|she|the [\w'’ -]+?) (?:began|begins) this action Hidden(?: or Undetected)?, (?:it|they|he|she) remains? hidden until after (?:the attack|the Strike|(?:this|the) ability(?:'s|’s) Strike)\.?$/i,
+    re: /^If (?:it|they|he|she|the [\w'’ -]+?) (?:began|begins) this action Hidden(?: or Undetected)?, (?:it|they|he|she) remains? hidden until after (?:the attack|the Strike|(?:this|the) ability(?:'s|’s) Strikes?)\.?$/i,
     apply: (plan) => {
       plan.pounceHidden = true;
     },
@@ -355,6 +366,49 @@ const RIDER_TABLE = Object.freeze([
     },
   },
   {
+    // #1898 (Flying Leap): "Both attacks count toward the disciple's multiple attack penalty, but the penalty
+    // doesn't increase until after both Strikes."
+    id: "move-map-deferred-both-strikes",
+    reviewedIds: ["flying-leap"],
+    re: /^Both attacks count toward the [\w'’ -]+?['’]s multiple attack penalty, but the penalty (?:doesn['’]t|does not) increase until after both Strikes\.?$/,
+    apply: (plan, match, ctx) => {
+      plan.strideStrikes.mapRule = "deferredIncrease";
+      ctx.mapBoth = true;
+    },
+  },
+  {
+    // #1898 (Flying Leap): the precision rider, only with the mover above the target (token elevation).
+    id: "move-bonus-damage-above",
+    reviewedIds: ["flying-leap"],
+    needsStrikes: true,
+    re: /^These Strikes deal an additional (\d+d\d+) precision damage if the [\w'’ -]+? is above the target\.?$/,
+    apply: (plan, match) => {
+      plan.strideStrikes.bonusDamage = { dice: match[1], precision: true, whenAbove: true };
+    },
+  },
+  {
+    // #1898 (Rocketing Strafe): the slide-pistol alternative is not modeled (#2317); the melee option is always chosen.
+    id: "move-forgo-pistol-option",
+    reviewedIds: ["rocketing-strafe"],
+    needsStrikes: true,
+    re: /^The [\w'’ -]+? can forgo the melee Strikes to instead make one slide pistol Strike at any point during that movement and Interact to select the next loaded chamber of their slide pistol; they can do these in either order\.?$/,
+    apply: (plan) => {
+      plan.strideStrikes.skippedOption = "slide pistol Strike with Interact";
+    },
+  },
+  {
+    // #1898 (Rocketing Strafe): "Any Strike made as part of a Rocketing Strafe deals an additional 2d6 damage and
+    // takes the normal multiple attack penalty."
+    id: "move-bonus-damage-normal-map",
+    reviewedIds: ["rocketing-strafe"],
+    needsStrikes: true,
+    re: /^Any Strike made as part of [\w'’! -]+? deals an additional (\d+d\d+) damage and takes the normal multiple attack penalty\.?$/,
+    apply: (plan, match) => {
+      plan.strideStrikes.bonusDamage = { dice: match[1], precision: false, whenAbove: false };
+      plan.strideStrikes.mapRule = "normal";
+    },
+  },
+  {
     // #1408: Slashing Surge's "The multiple attack penalty doesn't increase
     // until after both attacks." (only meaningful for exactly two Strikes).
     id: "move-map-deferred-both",
@@ -394,7 +448,7 @@ const RIDER_TABLE = Object.freeze([
 
 const STRIDE_RIDERS = new Set(["stride-strike-crit-fail-ends", "move-strikes-different-target"]);
 // #1408: the multiple-attack-penalty sentences fold into an existing Strikes plan, once.
-const MAP_RIDERS = new Set(["move-map-deferred", "move-map-deferred-all-strikes", "move-map-deferred-both", "move-map-normal", "move-map-applies-as-usual"]);
+const MAP_RIDERS = new Set(["move-map-deferred", "move-map-deferred-all-strikes", "move-map-deferred-both-strikes", "move-bonus-damage-normal-map", "move-map-deferred-both", "move-map-normal", "move-map-applies-as-usual"]);
 const STRIKE_RIDERS = new Set(["charge", "charge-extra-damage", "push-on-hit", "pounce-hidden", "grab-on-hit", "post-hit-save"]);
 
 // #1037: path-damage movement. Grounded against the compendium text:
@@ -834,8 +888,9 @@ function parseMovementAbilityUnsafe(item) {
     if (rider.id === "recharge" && !rechargeFormula) return null;
     // #1898: a reviewed-text-only step.
     if (rider.reviewedIds && !rider.reviewedIds.includes(ctx.reviewed?.id)) return null;
-    // Strike riders need a Strike to ride on.
-    if (STRIKE_RIDERS.has(rider.id) && !(plan.kind === "move" && plan.strike)) return null;
+    // Strike riders need a Strike to ride on. #1898: Flying Leap's Hidden clause rides on the multi-Strike plan (reviewed text only).
+    if (STRIKE_RIDERS.has(rider.id) && !(plan.kind === "move" && (plan.strike || (rider.id === "pounce-hidden" && plan.strideStrikes && ctx.reviewed)))) return null;
+    if (rider.needsStrikes && !plan.strideStrikes) return null;
     // #1038: the Stride-Strike follow-ups need the Stride-Strike sentence first.
     if (STRIDE_RIDERS.has(rider.id) && !plan.strideStrikes) return null;
     // #1408: the multiple-attack-penalty sentence is stated once; the Strikes sentence only after a plain movement.
@@ -881,7 +936,14 @@ function parseMovementAbilityUnsafe(item) {
   if (plan.pathDamage && plan.strike) return null;
   // Teleportation never triggers movement reactions (Player Core,
   // teleportation trait) -- the flag is about the move kind only.
-  return baseDescriptor(item, plan, rechargeFormula);
+  const descriptor = baseDescriptor(item, plan, rechargeFormula);
+  // #1898: a reviewed once-per-round ability is a one-round recharge (a spent use count would never be restored).
+  const perRound = item.system?.frequency;
+  if (reviewed?.perRound && perRound?.per === "round" && perRound.max === 1) {
+    descriptor.frequency = null;
+    descriptor.rechargeFormula = "1";
+  }
+  return descriptor;
 }
 
 const MODE_LABEL = Object.freeze({ land: "Stride", fly: "Fly", swim: "Swim", burrow: "Burrow", climb: "Climb" });
@@ -987,6 +1049,11 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   else if (plan.grabOnHit) riders.push(`grabs the target on a hit until its next turn (Escape DC ${plan.grabOnHit.escapeDc})`);
   if (plan.pushOnHit) riders.push(`pushes the target ${plan.pushOnHit.feet} ft on a hit`);
   if (plan.strikeDamageBonus) riders.push(`+${plan.strikeDamageBonus.amount} damage on the Strike`);
+  // #1898: the multi-Strike bonus damage.
+  if (multiStrikes?.bonusDamage) {
+    const b = multiStrikes.bonusDamage;
+    riders.push(b.whenAbove ? `+${b.dice}${b.precision ? " precision" : ""} damage when above the target` : `+${b.dice}${b.precision ? " precision" : ""} damage on each Strike`);
+  }
   if (plan.postHitSave) {
     const { save, dc, shoveFeet } = plan.postHitSave;
     riders.push(`${save[0].toUpperCase()}${save.slice(1)} DC ${dc} save on a hit or ${shoveFeet ? `shoved ${shoveFeet} ft and ` : ""}Prone`);
