@@ -22,7 +22,6 @@ CALLERS.push(
     ["executeShoveReaction"], // #2312 Long-horned Bison Toss
     ["executeTossMove"], // #2312 Beheaded Bison Toss
     ["executeEscapeMove"],
-    ["executeCrumble"],
     ["executeIronCommand"],
     ["executeLiberatingStep"],
     ["executeFastSwallowReaction"],
@@ -31,11 +30,13 @@ CALLERS.push(
     ["executeDeathReaction"],
     ["executeOtherDeathReaction"],
     ["commitSaveRerollReaction"],
-    ["executeSaveReaction"],
-    ["executeConditionReaction"],
     ["executeCoordinatedChargeReaction"],
     ["spellInterceptDeps"], // passes the function itself through `deps`
   ].map(([fn, sound = "none"]) => ({ file: "dungeon-combat.mjs", fn, sound })),
+  // #2388: moved to combat-leaves-3.mjs
+  { file: "combat-leaves-3.mjs", fn: "executeCrumble", sound: "none" },
+  { file: "combat-leaves-3.mjs", fn: "executeSaveReaction", sound: "none" },
+  { file: "combat-leaves-3.mjs", fn: "executeConditionReaction", sound: "none" },
   // #2388: moved to combat-leaves-2.mjs
   { file: "combat-leaves-2.mjs", fn: "executeOverwhelmingLight", sound: "none" },
   { file: "combat-leaves-2.mjs", fn: "executeShieldBlock", sound: '"reactionShieldBlock"' },

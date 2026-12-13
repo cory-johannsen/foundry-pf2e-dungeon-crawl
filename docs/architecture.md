@@ -180,6 +180,8 @@ for the self-subject Scuttle Away row.
 #2388, second cluster: `combat-leaves.mjs` holds 235 constants and functions that depended on nothing in the core except `combat-primitives.mjs` (the new layer 0 of `docs/dungeon-combat-clusters.md`), moved verbatim. It imports `combat-primitives.mjs` and the same non-combat modules, never `dungeon-combat.mjs`; the core imports its names and re-exports the 84 that were exported, so every `import ... from "./dungeon-combat.mjs"` resolves as before. The same guards cover it.
 
 #2388, third cluster: `combat-leaves-2.mjs` holds 158 constants and functions that depended on nothing in the core except `combat-primitives.mjs` and `combat-leaves.mjs` (the new layer 0 of `docs/dungeon-combat-clusters.md`), moved verbatim. It imports those two and the same non-combat modules, never `dungeon-combat.mjs`; the core imports its names and re-exports the 59 that were exported. The same guards cover it.
+
+#2388, fourth cluster: `combat-leaves-3.mjs` holds 90 constants and functions that depended on nothing in the core except `combat-primitives.mjs`, `combat-leaves.mjs` and `combat-leaves-2.mjs` (the new layer 0 of `docs/dungeon-combat-clusters.md`), moved verbatim. It imports those and the same non-combat modules, never `dungeon-combat.mjs`; the core imports its names and re-exports the 52 that were exported. The same guards cover it.
 #1872 adds `sustaining-steel.mjs` (pure; imports `npc-prose-table.mjs`'s `descriptionHash` and `spellstrike.mjs`'s
 Arcane Cascade slug constant; imported by `npc-own-event.mjs` and `dungeon-combat.mjs`): `isSlotCast` (a prepared or
 spontaneous entry, never a cantrip, focus spell, staff, innate cast or ritual), `inArcaneCascade`, and
@@ -1216,6 +1218,7 @@ graph LR
     scripts_check_roll_intercept_mjs["check-roll-intercept.mjs"]
     scripts_combat_glide_mjs["combat-glide.mjs"]
     scripts_combat_leaves_2_mjs["combat-leaves-2.mjs"]
+    scripts_combat_leaves_3_mjs["combat-leaves-3.mjs"]
     scripts_combat_leaves_mjs["combat-leaves.mjs"]
     scripts_combat_primitives_mjs["combat-primitives.mjs"]
     scripts_combat_rewards_mjs["combat-rewards.mjs"]
@@ -1685,6 +1688,69 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_stealth_detection_mjs
   scripts_combat_leaves_2_mjs --> scripts_combat_primitives_mjs
   scripts_combat_leaves_2_mjs --> scripts_combat_leaves_mjs
+  scripts_combat_leaves_3_mjs --> scripts_warshard_weapon_mjs
+  scripts_combat_leaves_3_mjs --> scripts_agent_candidates_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_regeneration_mjs
+  scripts_combat_leaves_3_mjs --> scripts_bond_mjs
+  scripts_combat_leaves_3_mjs --> scripts_aura_linked_save_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_ability_parse_mjs
+  scripts_combat_leaves_3_mjs --> scripts_scene_marker_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_own_state_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_nearby_creature_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_spell_weapon_riders_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_drain_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_grab_save_mjs
+  scripts_combat_leaves_3_mjs --> scripts_bond_lifecycle_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_gated_self_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_gated_self_apply_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_swallow_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_move_trailing_mjs
+  scripts_combat_leaves_3_mjs --> scripts_terrain_mjs
+  scripts_combat_leaves_3_mjs --> scripts_rock_earth_terrain_mjs
+  scripts_combat_leaves_3_mjs --> scripts_light_adapter_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_strike_shapes_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_self_parse_mjs
+  scripts_combat_leaves_3_mjs --> scripts_hear_and_understand_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_brain_collect_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_area_heal_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_dying_abilities_mjs
+  scripts_combat_leaves_3_mjs --> scripts_pc_corpses_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_timed_self_state_mjs
+  scripts_combat_leaves_3_mjs --> scripts_inhabit_body_mjs
+  scripts_combat_leaves_3_mjs --> scripts_corpses_mjs
+  scripts_combat_leaves_3_mjs --> scripts_breath_hooks_mjs
+  scripts_combat_leaves_3_mjs --> scripts_curse_mjs
+  scripts_combat_leaves_3_mjs --> scripts_flash_web_mjs
+  scripts_combat_leaves_3_mjs --> scripts_immunity_effect_mjs
+  scripts_combat_leaves_3_mjs --> scripts_sustained_effects_mjs
+  scripts_combat_leaves_3_mjs --> scripts_summon_derive_mjs
+  scripts_combat_leaves_3_mjs --> scripts_mount_mjs
+  scripts_combat_leaves_3_mjs --> scripts_form_state_mjs
+  scripts_combat_leaves_3_mjs --> scripts_ability_memory_mjs
+  scripts_combat_leaves_3_mjs --> scripts_creature_events_mjs
+  scripts_combat_leaves_3_mjs --> scripts_placement_mjs
+  scripts_combat_leaves_3_mjs --> scripts_trigger_rune_mjs
+  scripts_combat_leaves_3_mjs --> scripts_area_move_mjs
+  scripts_combat_leaves_3_mjs --> scripts_dungeon_strike_riders_mjs
+  scripts_combat_leaves_3_mjs --> scripts_dungeon_critical_deck_mjs
+  scripts_combat_leaves_3_mjs --> scripts_firearm_state_mjs
+  scripts_combat_leaves_3_mjs --> scripts_agent_feature_state_mjs
+  scripts_combat_leaves_3_mjs --> scripts_feat_action_shapes_mjs
+  scripts_combat_leaves_3_mjs --> scripts_spellshape_state_mjs
+  scripts_combat_leaves_3_mjs --> scripts_mythic_points_mjs
+  scripts_combat_leaves_3_mjs --> scripts_feat_action_sequences_mjs
+  scripts_combat_leaves_3_mjs --> scripts_antagonize_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_reactions_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_reactions_death_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_reactions_ally_mjs
+  scripts_combat_leaves_3_mjs --> scripts_character_reaction_feats_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_reactions_saves_mjs
+  scripts_combat_leaves_3_mjs --> scripts_prng_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_check_heal_mjs
+  scripts_combat_leaves_3_mjs --> scripts_stealth_detection_mjs
+  scripts_combat_leaves_3_mjs --> scripts_combat_primitives_mjs
+  scripts_combat_leaves_3_mjs --> scripts_combat_leaves_mjs
+  scripts_combat_leaves_3_mjs --> scripts_combat_leaves_2_mjs
   scripts_combat_leaves_mjs --> scripts_force_hostility_mjs
   scripts_combat_leaves_mjs --> scripts_dungeon_runner_mjs
   scripts_combat_leaves_mjs --> scripts_ai_history_journals_mjs
@@ -2064,6 +2130,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_combat_primitives_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_leaves_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_leaves_2_mjs
+  scripts_dungeon_combat_mjs --> scripts_combat_leaves_3_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_agent_service_client_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_time_of_day_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_trap_combat_mjs
