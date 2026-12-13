@@ -92,3 +92,56 @@ describe("the real turn builder offers Called Shot with a loaded ranged weapon a
     expect(pending.candidates.find((c) => c.gunslingerKind === "calledShot")).toBeUndefined();
   });
 });
+
+describe("the real decision path executes the pick", () => {
+  /** Picks the offered entry the way the model does and applies it through applyAgentDecision. */
+  async function decide(s, targetId) {
+    const entry = (await offered(s)).find((e) => !targetId || e.targetId === targetId);
+    if (!entry) throw new Error("Called Shot was not offered");
+    turnState(s.combat).maneuverPicks = [{ type: "feat", slug: entry.slug, targetId: entry.targetId, rationale: "r" }];
+    await getPendingAgentTurn(s.combat);
+    return applyAgentDecision(s.combat, "gs", `feat:${entry.itemId}:${entry.targetId}:${entry.slug}`, "r");
+  }
+  const created = (s, i = 0) => s.foes[i].actor.createEmbeddedDocuments.mock.calls.flatMap(([, sources]) => sources);
+
+  it("a hit with damage on a caster applies Stupefied 2 to the target, spends 2 actions, raises the penalty one step and uses up the flourish", async () => {
+    const s = csSetup({ foes: [{ id: "mage", gx: 2, creature: "kobold-cavern-mage" }] });
+    await decide(s);
+    expect(s.rolled.map((r) => r.variant)).toEqual([0]);
+    expect(created(s).map((x) => x.name)).toEqual(["Effect: Called Shot (Head)"]);
+    expect(turnState(s.combat).actionsRemaining).toBe(1);
+    expect(turnState(s.combat).mapIncrement).toBe(1);
+    expect(turnState(s.combat).flourishUsed).toBe(true);
+    expect(s.weapons[0].subitems[0].quantity).toBe(0);
+  });
+  it("a critical hit adds the second, minute-long effect", async () => {
+    const s = csSetup({ outcomes: ["criticalSuccess"], foes: [{ id: "brute", gx: 2, creature: "ogre-warrior" }] });
+    await decide(s);
+    expect(created(s).map((x) => x.name)).toEqual(["Effect: Called Shot (Arms)", "Effect: Called Shot (Arms, Critical)"]);
+  });
+  it("a miss, and a hit that deals no damage, apply nothing", async () => {
+    const miss = csSetup({ outcomes: ["failure"], foes: [{ id: "brute", gx: 2, creature: "ogre-warrior" }] });
+    await decide(miss);
+    expect(created(miss)).toEqual([]);
+    const absorbed = csSetup({ absorb: true, foes: [{ id: "brute", gx: 2, creature: "ogre-warrior" }] });
+    await decide(absorbed);
+    expect(created(absorbed)).toEqual([]);
+  });
+  it("wings lowers a flier's token 20 feet (40 on a critical hit), never below 0, with no Prone and no effect", async () => {
+    const hit = csSetup({ foes: [{ id: "flier", gx: 2, creature: "wyvern", elevation: 30 }] });
+    await decide(hit);
+    expect(hit.foes[0].token.elevation).toBe(10);
+    expect(created(hit)).toEqual([]);
+    expect(hit.foes[0].actor.increaseCondition).not.toHaveBeenCalled();
+    const crit = csSetup({ outcomes: ["criticalSuccess"], foes: [{ id: "flier", gx: 2, creature: "harpy", elevation: 25 }] });
+    await decide(crit);
+    expect(crit.foes[0].token.elevation).toBe(0);
+  });
+  it("after the flourish is spent the entry is no longer offered (two flourishes in one turn are refused)", async () => {
+    const s = csSetup({ actions: 3 });
+    await decide(s);
+    s.weapons[0].subitems[0].quantity = 1; // reloaded for the sake of the check
+    turnState(s.combat).actionsRemaining = 2;
+    expect(await offered(s)).toEqual([]);
+  });
+});

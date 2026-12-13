@@ -5,6 +5,7 @@ import { calledShotFactsOf, calledShotPartFor, calledShotSummary } from "../scri
 import { installGlobals } from "./helpers/feat-execution-fixture.mjs";
 import { REAL, dressFoe, featItem } from "./helpers/called-shot-fixture.mjs";
 import { makeCombatant } from "./helpers/feat-execution-fixture.mjs";
+import { parseFeatRequirements } from "../scripts/marked-target-requirements.mjs";
 
 beforeEach(() => installGlobals());
 afterEach(() => vi.restoreAllMocks());
@@ -51,6 +52,9 @@ describe("the table entry (the pin is verifiedText; the plan's eight pins plus t
     expect(item.system.description.value).toContain(from);
     item.system.description.value = item.system.description.value.replaceAll(from, to);
     expect(findGunslingerFeat(item)).toBeNull();
+  });
+  it("has no Requirements sentence, so the closed-set parse reads it as no requirement and no bypass is needed", () => {
+    expect(parseFeatRequirements(featItem().system.description.value)).toEqual([]);
   });
   it("shows in the audit rows with its pin count", () => {
     const row = gunslingerAuditRows().find((r) => r.slug === "called-shot");

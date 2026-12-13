@@ -302,6 +302,7 @@ const GROUPS = [
         "scripts/gunslinger-shot-feats.mjs", // #2285
         "scripts/penetrating-fire.mjs", // #2283
         "scripts/paired-shots.mjs", // #2276
+        "scripts/called-shot.mjs", // #2281
         "scripts/stunning-blows.mjs",
         "scripts/npc-reactions.mjs",
         "scripts/toss-move.mjs",

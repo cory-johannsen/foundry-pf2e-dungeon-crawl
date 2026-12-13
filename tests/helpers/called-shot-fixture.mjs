@@ -92,6 +92,7 @@ export function csSetup({
     c.initiative = 5;
     dressFoe(c, f.creature ?? "ogre-warrior", { live: f.live ?? false, elevation: f.elevation ?? 0, hp: f.hp ?? 100, traits: f.traits ?? null });
     c.actor.applied = [];
+    c.toggleDefeated = vi.fn(async function () { this.isDefeated = true; });
     c.actor.applyDamage = vi.fn(async (args) => {
       const total = (args.damage.instances ?? []).reduce((s, i) => s + i.total, 0);
       c.actor.applied.push(total);
