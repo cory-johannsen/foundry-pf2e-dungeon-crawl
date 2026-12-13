@@ -147,3 +147,101 @@ export function recordStamp(stamps, key) {
   const stamp = stampOf(key);
   return kept.includes(stamp) ? kept : [...kept, stamp];
 }
+
+// ---- the executor ----------------------------------------------------------------------------------------------------
+
+const STAMP_FLAG = "auraOwnSaveLast";
+const actionItemsOf = (actor) => Array.from(actor?.itemTypes?.action ?? Array.from(actor?.items ?? []).filter((i) => i?.type === "action"));
+
+/**
+ * The aura's conditions for `degree` (failure or critical failure; a success applies none), each applied through
+ * `deps.applyCondition` (which flags `sourceFamily` and `sourceActorId`, #1784) and then timed: `until: endOfNextTurn`
+ * through `deps.scheduleRemoval`, a `durationSeconds` of one round as an `npcAbilityExpiry` entry. A condition a reaction
+ * negated, or that the creature already had at least as high, is neither reported as applied nor timed.
+ */
+async function applyDegreeConditions(combat, bearer, creature, item, entry, degree, deps) {
+  const applied = [];
+  for (const cond of entry.degrees[degree] ?? []) {
+    const result = await deps.applyCondition(combat, creature, { slug: cond.slug, value: cond.value, sourceFamily: cond.sourceFamily }, { source: bearer });
+    if (result === "negated") {
+      applied.push(`${cond.slug} (negated)`);
+      continue;
+    }
+    if (!result) continue;
+    applied.push(cond.value ? `${cond.slug} ${cond.value}` : cond.slug);
+    if (cond.until) await deps.scheduleRemoval(combat, creature, cond.slug, { until: cond.until, source: item.name });
+    else if (Number.isFinite(cond.durationSeconds)) {
+      await deps.recordExpiry(combat, {
+        targetId: creature.id,
+        conditionSlug: cond.slug,
+        expiry: { untilRoundTurn: { round: (combat.round ?? 0) + Math.ceil(cond.durationSeconds / 6), turn: combat.turn ?? 0 } },
+        expiresAtWorldTime: null,
+        source: item.name,
+      });
+    }
+  }
+  return applied;
+}
+
+/**
+ * #2145: `creature` just ended its turn. For every living, tokened bearer other than the creature that carries a reviewed
+ * aura (matched by name and text hash) which is on, whose creature filter allows the creature and whose radius (measured from
+ * the aura's center: the bearer's token, or its #1078 displaced halo point) contains the creature's token, the aura's save
+ * is rolled once per bearer, creature and turn end, the damage of a basic save applied, and the degree's conditions applied
+ * and timed. GM client and module combats only. Never throws: one bearer's failure is logged and the rest still run.
+ *
+ * `deps`: { table?, isActiveGm(), isModuleCombat(combat), auraCenterOf(combatant), distanceFeet(center, token),
+ * rollNpcAbilitySave(bearer, creature, item, descriptor), rollDamage(formula), applyBasicSaveDamage(roll, outcome, creature, bearer),
+ * applyCondition(combat, creature, condition, { source }), scheduleRemoval(combat, creature, slug, { until, source }),
+ * recordExpiry(combat, entry), chatLine(data), whisperGm(html) }.
+ */
+export async function runAuraEndTurnSaves(combat, creature, deps) {
+  try {
+    if (!combat || !creature?.token || creature.isDefeated) return;
+    if (!deps.isActiveGm() || !deps.isModuleCombat(combat)) return;
+    const table = deps.table ?? getAuraSaveTable();
+    if (!table.length) return;
+    let stamps = combat.getFlag?.(MODULE_ID, STAMP_FLAG) ?? [];
+    for (const bearer of Array.from(combat.combatants ?? [])) {
+      if (bearer.id === creature.id || bearer.isDefeated || !bearer.token) continue;
+      for (const item of actionItemsOf(bearer.actor)) {
+        const entry = matchAuraSaveEntry(table, item);
+        if (!entry) continue;
+        try {
+          if (!auraOn(entry, bearer.actor) || !creatureAllowed(entry, creature.actor)) continue;
+          const distance = deps.distanceFeet(deps.auraCenterOf(bearer), creature.token);
+          if (!inAura(distance, entry)) continue;
+          const key = { round: combat.round ?? 0, turn: combat.turn ?? 0, creatureId: creature.id, bearerId: bearer.id };
+          if (!shouldRun({ stamps, ...key })) continue;
+          // Recorded before the roll, so a failure part-way never rolls the same turn end twice.
+          stamps = recordStamp(stamps, key);
+          await combat.setFlag?.(MODULE_ID, STAMP_FLAG, stamps);
+          await runOne(combat, bearer, creature, item, entry, deps);
+        } catch (err) {
+          console.error(`${MODULE_ID} | #2145: ${item.name} of ${bearer.name} against ${creature.name} failed:`, err?.message ?? err);
+        }
+      }
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2145: aura end-of-turn saves failed:`, err?.message ?? err);
+  }
+}
+
+async function runOne(combat, bearer, creature, item, entry, deps) {
+  const outcome = await deps.rollNpcAbilitySave(bearer, creature, item, {
+    save: entry.save.stat,
+    dc: entry.save.dc,
+    traits: [...(item.system?.traits?.value ?? [])],
+    rollOptions: [],
+  });
+  if (!outcome) {
+    await deps.whisperGm(`<p>${creature.name}: ${item.name} ${entry.save.stat} DC ${entry.save.dc}: no save result -- apply the aura's effect by hand.</p>`);
+    return;
+  }
+  if (entry.save.basic && entry.damage) {
+    const roll = await deps.rollDamage(`${entry.damage.formula}[${entry.damage.type}]`);
+    await deps.applyBasicSaveDamage(roll, outcome, creature, bearer);
+  }
+  const applied = outcome === "failure" || outcome === "criticalFailure" ? await applyDegreeConditions(combat, bearer, creature, item, entry, outcome, deps) : [];
+  await deps.chatLine({ bearer: bearer.name, aura: item.name, creature: creature.name, outcome, save: entry.save.stat, dc: entry.save.dc, applied: applied.join(", ") });
+}

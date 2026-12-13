@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import {
@@ -179,5 +179,216 @@ describe("loadAuraSaveTable", () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
     expect(await loadAuraSaveTable()).toEqual([]);
     expect(console.error).toHaveBeenCalled();
+  });
+});
+
+// ---- Task 2: the executor ------------------------------------------------------------------------------------------
+import { runAuraEndTurnSaves } from "../scripts/npc-aura-save.mjs";
+
+describe("runAuraEndTurnSaves (#2145)", () => {
+  const HTML = { "Solar Flare": "<p>flare</p>", "Death-Stealing Gaze": "<p>death</p>", "Paralyzing Gaze": "<p>para</p>" };
+  const KEYS = { "Solar Flare": "solar-flare|anguished-flame", "Death-Stealing Gaze": "death-stealing-gaze|vrolikai", "Paralyzing Gaze": "paralyzing-gaze|hatched-shemhazian" };
+  // The table rows re-pinned to the fixture texts (the matcher is the real one).
+  const table = Object.entries(KEYS).map(([name, key]) => ({ ...structuredClone(byKey(key)), descriptionHash: descriptionHash(HTML[name]), fixture: { name, descriptionHash: descriptionHash(HTML[name]) } }));
+  const actionItem = (name) => ({ id: `i-${name}`, name, type: "action", system: { description: { value: HTML[name] }, traits: { value: ["aura", "divine", "visual"] } } });
+  // Live shapes: itemTypes.action an Array, traits a Set plus system.traits.value an Array, rollOptions.all.
+  const actorOf = ({ name, items = [], traits = [], solar = true }) => ({
+    id: `a-${name}`, name, itemTypes: { action: items }, traits: new Set(traits), system: { traits: { value: traits } }, rollOptions: { all: { "solar-flare": solar } },
+  });
+  const combatantOf = (id, actor, { gx = 0, defeated = false, token = true } = {}) => ({ id, name: actor.name, actor, isDefeated: defeated, token: token ? { id: `t-${id}`, x: gx, y: 0, width: 1, height: 1 } : null });
+
+  function setup({ aura = "Solar Flare", creatureTraits = ["humanoid"], gx = 6, outcome = "failure", bearerOpts = {}, creatureOpts = {}, solar = true, extraCombatants = [], round = 2, turn = 3 } = {}) {
+    const bearer = combatantOf("b1", actorOf({ name: "Bearer", items: [actionItem(aura)], traits: ["demon"], solar }), bearerOpts);
+    const creature = combatantOf("c1", actorOf({ name: "Hero", traits: creatureTraits }), { gx, ...creatureOpts });
+    const flags = {};
+    const combat = {
+      id: "cmb", round, turn, combatants: [bearer, creature, ...extraCombatants],
+      getFlag: vi.fn((_m, k) => flags[k]), setFlag: vi.fn(async (_m, k, v) => { flags[k] = v; }),
+    };
+    const calls = { saves: [], damage: [], conditions: [], expiry: [], removals: [], chat: [], whispers: [] };
+    const deps = {
+      table, isActiveGm: () => true, isModuleCombat: () => true,
+      auraCenterOf: (c) => c.token,
+      distanceFeet: (center, token) => Math.abs(center.x - token.x) * 5,
+      rollNpcAbilitySave: vi.fn(async (b, c, item, d) => { calls.saves.push(d); return typeof outcome === "function" ? outcome() : outcome; }),
+      rollDamage: vi.fn(async (formula) => ({ formula, total: 7 })),
+      applyBasicSaveDamage: vi.fn(async (roll, out, target, source) => { calls.damage.push({ roll, out, target, source }); }),
+      applyCondition: vi.fn(async (_combat, target, cond, { source }) => { calls.conditions.push({ target, cond, source }); return true; }),
+      recordExpiry: vi.fn(async (_combat, entry) => { calls.expiry.push(entry); }),
+      scheduleRemoval: vi.fn(async (_combat, target, slug, opts) => { calls.removals.push({ target, slug, ...opts }); }),
+      chatLine: vi.fn(async (data) => { calls.chat.push(data); }),
+      whisperGm: vi.fn(async (html) => { calls.whispers.push(html); }),
+    };
+    return { bearer, creature, combat, deps, calls, flags };
+  }
+  const run = (s) => runAuraEndTurnSaves(s.combat, s.creature, s.deps);
+  beforeEach(() => vi.spyOn(console, "error").mockImplementation(() => {}));
+
+  describe("Solar Flare", () => {
+    it("a creature 30 ft away that fails: 2d6 fire applied as a basic save, Dazzled flagged and timed to the end of its next turn", async () => {
+      const s = setup();
+      await run(s);
+      expect(s.calls.saves).toEqual([{ save: "fortitude", dc: 33, traits: ["aura", "divine", "visual"], rollOptions: [] }]);
+      expect(s.deps.rollDamage).toHaveBeenCalledWith("2d6[fire]");
+      expect(s.calls.damage).toHaveLength(1);
+      expect(s.calls.damage[0]).toMatchObject({ out: "failure", target: s.creature, source: s.bearer });
+      expect(s.calls.conditions).toEqual([{ target: s.creature, cond: { slug: "dazzled", value: null, sourceFamily: "solarFlare" }, source: s.bearer }]);
+      expect(s.calls.removals).toEqual([expect.objectContaining({ target: s.creature, slug: "dazzled", until: "endOfNextTurn" })]);
+    });
+    it("a success applies the damage as a basic save and no condition", async () => {
+      const s = setup({ outcome: "success" });
+      await run(s);
+      expect(s.calls.damage).toHaveLength(1);
+      expect(s.calls.damage[0].out).toBe("success");
+      expect(s.calls.conditions).toEqual([]);
+    });
+    it("a critical failure also applies Dazzled", async () => {
+      const s = setup({ outcome: "criticalFailure" });
+      await run(s);
+      expect(s.calls.conditions.map((c) => c.cond.slug)).toEqual(["dazzled"]);
+    });
+    it("a creature 35 ft away, the toggled-off aura, and a demon-free filter-less row: only the first two roll nothing; a demon is still affected", async () => {
+      const far = setup({ gx: 7 });
+      await run(far);
+      expect(far.deps.rollNpcAbilitySave).not.toHaveBeenCalled();
+      const off = setup({ solar: false });
+      await run(off);
+      expect(off.deps.rollNpcAbilitySave).not.toHaveBeenCalled();
+      const demon = setup({ creatureTraits: ["demon"] });
+      await run(demon);
+      expect(demon.deps.rollNpcAbilitySave).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("Death-Stealing Gaze", () => {
+    it.each(["failure", "criticalFailure"])("a %s applies Drained 1 flagged deathStealingGaze, with no damage", async (outcome) => {
+      const s = setup({ aura: "Death-Stealing Gaze", outcome });
+      await run(s);
+      expect(s.calls.conditions).toEqual([{ target: s.creature, cond: { slug: "drained", value: 1, sourceFamily: "deathStealingGaze" }, source: s.bearer }]);
+      expect(s.deps.rollDamage).not.toHaveBeenCalled();
+      expect(s.calls.damage).toEqual([]);
+      expect(s.calls.removals).toEqual([]);
+      expect(s.calls.expiry).toEqual([]);
+    });
+    it("a success applies nothing, and a demon is skipped without a roll", async () => {
+      const ok = setup({ aura: "Death-Stealing Gaze", outcome: "success" });
+      await run(ok);
+      expect(ok.calls.conditions).toEqual([]);
+      const demon = setup({ aura: "Death-Stealing Gaze", creatureTraits: ["demon"] });
+      await run(demon);
+      expect(demon.deps.rollNpcAbilitySave).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Paralyzing Gaze", () => {
+    it("a failure applies Slowed 1 for one round, flagged paralyzingGaze", async () => {
+      const s = setup({ aura: "Paralyzing Gaze", outcome: "failure" });
+      await run(s);
+      expect(s.calls.conditions.map((c) => c.cond)).toEqual([{ slug: "slowed", value: 1, sourceFamily: "paralyzingGaze" }]);
+      expect(s.calls.expiry).toEqual([{ targetId: "c1", conditionSlug: "slowed", expiry: { untilRoundTurn: { round: 3, turn: 3 } }, expiresAtWorldTime: null, source: "Paralyzing Gaze" }]);
+    });
+    it("a critical failure applies Slowed 1 and Paralyzed, each flagged and each timed one round", async () => {
+      const s = setup({ aura: "Paralyzing Gaze", outcome: "criticalFailure" });
+      await run(s);
+      expect(s.calls.conditions.map((c) => [c.cond.slug, c.cond.value, c.cond.sourceFamily])).toEqual([["slowed", 1, "paralyzingGaze"], ["paralyzed", null, "paralyzingGaze"]]);
+      expect(s.calls.expiry.map((e) => e.conditionSlug)).toEqual(["slowed", "paralyzed"]);
+    });
+    it("a condition a reaction negated, or that the creature already had, is not timed", async () => {
+      const s = setup({ aura: "Paralyzing Gaze", outcome: "failure" });
+      s.deps.applyCondition = vi.fn(async () => "negated");
+      await run(s);
+      expect(s.calls.expiry).toEqual([]);
+      const had = setup({ aura: "Paralyzing Gaze", outcome: "failure" });
+      had.deps.applyCondition = vi.fn(async () => false);
+      await run(had);
+      expect(had.calls.expiry).toEqual([]);
+    });
+  });
+
+  describe("who rolls", () => {
+    it("the bearer never rolls against itself, and a defeated or tokenless bearer or creature rolls nothing", async () => {
+      const self = setup();
+      await runAuraEndTurnSaves(self.combat, self.bearer, self.deps);
+      expect(self.deps.rollNpcAbilitySave).not.toHaveBeenCalled();
+      for (const opts of [{ bearerOpts: { defeated: true } }, { bearerOpts: { token: false } }, { creatureOpts: { defeated: true } }, { creatureOpts: { token: false } }]) {
+        const s = setup(opts);
+        await run(s);
+        expect(s.deps.rollNpcAbilitySave, JSON.stringify(opts)).not.toHaveBeenCalled();
+      }
+    });
+    it("a displaced halo bearer measures from the halo point, not its token", async () => {
+      const near = setup({ gx: 20 });
+      near.deps.auraCenterOf = () => ({ x: 20, y: 0, width: 1, height: 1 });
+      await run(near);
+      expect(near.deps.rollNpcAbilitySave).toHaveBeenCalledTimes(1);
+      const far = setup({ gx: 6 });
+      far.deps.auraCenterOf = () => ({ x: 40, y: 0, width: 1, height: 1 });
+      await run(far);
+      expect(far.deps.rollNpcAbilitySave).not.toHaveBeenCalled();
+    });
+    it("two bearers each roll once for the same creature", async () => {
+      const b2 = combatantOf("b2", actorOf({ name: "Second", items: [actionItem("Death-Stealing Gaze")], traits: ["demon"] }), { gx: 1 });
+      const s = setup({ aura: "Death-Stealing Gaze", extraCombatants: [b2] });
+      await run(s);
+      expect(s.deps.rollNpcAbilitySave).toHaveBeenCalledTimes(2);
+    });
+    it("an action whose text does not match the table, and a bearer with no aura item, roll nothing", async () => {
+      const s = setup();
+      s.bearer.actor.itemTypes.action[0].system.description.value = "<p>edited</p>";
+      await run(s);
+      expect(s.deps.rollNpcAbilitySave).not.toHaveBeenCalled();
+    });
+    it("a non-GM client, a non-module combat and no combat do nothing", async () => {
+      const a = setup(); a.deps.isActiveGm = () => false; await run(a);
+      const b = setup(); b.deps.isModuleCombat = () => false; await run(b);
+      expect(a.deps.rollNpcAbilitySave).not.toHaveBeenCalled();
+      expect(b.deps.rollNpcAbilitySave).not.toHaveBeenCalled();
+      await expect(runAuraEndTurnSaves(null, null, a.deps)).resolves.toBeUndefined();
+    });
+  });
+
+  describe("once per turn end", () => {
+    it("a second pass over the same turn end rolls nothing; the stamp is recorded before the roll", async () => {
+      const s = setup();
+      let stampAtRoll;
+      s.deps.rollNpcAbilitySave = vi.fn(async () => { stampAtRoll = s.flags.auraOwnSaveLast; return "failure"; });
+      await run(s);
+      expect(stampAtRoll).toEqual(["2:3:c1:b1"]);
+      await run(s);
+      expect(s.deps.rollNpcAbilitySave).toHaveBeenCalledTimes(1);
+    });
+    it("the next turn's end rolls again", async () => {
+      const s = setup();
+      await run(s);
+      s.combat.turn = 4;
+      await run(s);
+      expect(s.deps.rollNpcAbilitySave).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe("the report", () => {
+    it("posts one chat line naming the bearer, the aura, the creature and the degree", async () => {
+      const s = setup();
+      await run(s);
+      expect(s.calls.chat).toEqual([expect.objectContaining({ bearer: "Bearer", aura: "Solar Flare", creature: "Hero", outcome: "failure", save: "fortitude", dc: 33 })]);
+    });
+    it("a missing save result whispers the GM and applies nothing", async () => {
+      const s = setup({ outcome: () => null });
+      await run(s);
+      expect(s.calls.whispers).toHaveLength(1);
+      expect(s.calls.whispers[0]).toMatch(/no save result/);
+      expect(s.calls.damage).toEqual([]);
+      expect(s.calls.conditions).toEqual([]);
+    });
+    it("a throw in one bearer is logged and does not stop the next, nor reject", async () => {
+      const b2 = combatantOf("b2", actorOf({ name: "Second", items: [actionItem("Death-Stealing Gaze")], traits: ["demon"] }), { gx: 1 });
+      const s = setup({ aura: "Death-Stealing Gaze", extraCombatants: [b2] });
+      s.deps.rollNpcAbilitySave = vi.fn()
+        .mockRejectedValueOnce(new Error("boom"))
+        .mockResolvedValueOnce("failure");
+      await expect(run(s)).resolves.toBeUndefined();
+      expect(s.deps.applyCondition).toHaveBeenCalledTimes(1);
+      expect(console.error).toHaveBeenCalled();
+    });
   });
 });
