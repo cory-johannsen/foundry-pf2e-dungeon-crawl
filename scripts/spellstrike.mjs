@@ -481,6 +481,22 @@ export const MAGUS_FEATS = new Map([
     },
   ],
   [
+    // #2225: a ranged Spellstrike (meteoric-spellstrike.mjs); the Strike is the plain executor, the line damage is the trail.
+    // Pins are the real 8.7.2 sentences. The Requirements line is pinned too, but the entry is built from the ranged Strike read
+    // off the actor, not from `parseFeatRequirements` (see the vocabulary).
+    "meteoric-spellstrike",
+    {
+      kind: "meteoric",
+      verifiedText: [
+        "You're wielding a ranged or thrown weapon, or have a ranged unarmed attack.",
+        "against a target within the ranged weapon or unarmed attack's first range increment.",
+        "The spell you cast for the Spellstrike can't be a cantrip or focus spell.",
+        "Each creature in a line between you and the target, excluding you and the target, takes damage equal to double the spell's rank.",
+      ],
+      reviewer: "#2225 worker, read against pf2e 8.7.2 meteoric-spellstrike",
+    },
+  ],
+  [
     // #1873: the 2-action level-19 activity (an `action` item). The class-feature
     // `feat` of the same slug is passive text and is not this entry (itemType).
     "double-spellstrike",
