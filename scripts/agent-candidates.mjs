@@ -1533,7 +1533,7 @@ const GUNSLINGER_FIELDS = ['gunslingerKind', 'weaponId', 'weaponSlug'];
 const GUNSLINGER_STRIKE_KINDS = new Set(['reloadingStrike', 'phalanxBreaker', 'riskyReload', 'finalShot', 'scatterBlast', 'coverFire', 'snipersAim', 'vitalShot', 'headshot', 'twinShotKnockdown']); // #1876, #1878, #1879
 
 /** #1389: what a Spellstrike entry carries to its candidate. */
-const SPELLSTRIKE_FIELDS = ['weaponSlug', 'spellId', 'entryId', 'spellRank', 'secondTargetId', 'secondSpellId', 'secondEntryId', 'secondSpellRank'];
+const SPELLSTRIKE_FIELDS = ['weaponSlug', 'spellId', 'entryId', 'spellRank', 'secondTargetId', 'targetIds', 'secondSpellId', 'secondEntryId', 'secondSpellRank'];
 const SPELLSTRIKE_KINDS = new Set(['spellstrike', 'spellstrikeRecharge', 'cascadingRay', 'magusAnalysis']);
 
 /**

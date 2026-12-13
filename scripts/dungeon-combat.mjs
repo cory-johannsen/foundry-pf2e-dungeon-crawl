@@ -325,7 +325,7 @@ import { PISTOL_TWIRL_STEP, SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides
 import { COVER_FIRE_ROUND_FLAG, coverFireDuckOption, coverFireSpent, duckAcBonus, duckAcEffectSource, gunslingerAttackBonus, rangedPenaltyEffectSource } from "./cover-fire.mjs"; // #1878
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
 import { persistentConditions, sustainingSteelPlan, isSlotCast } from "./sustaining-steel.mjs"; // #1872
-import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, knowledgeSkillFor, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
+import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, knowledgeSkillFor, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, rechargesSpellstrike, spellCanDealDamage, spellMaxTargets, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
 import { leapDistanceFeet, leapReachFeet, pickLeapCell } from "./leap-move.mjs"; // #1880
 import { deflectingShotWeapon, twinShotPair, HEADSHOT_IMMUNITY_SECONDS, HEADSHOT_MEMORY_FLAG, damagedWithinMinute, headshotMemoryFromFlag, headshotMemoryToFlag, isHeadless, rememberDamage, ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, markFirearmBroken, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { itemBreak, snapshotItem } from "./equipment-damage.mjs"; // #1876
@@ -11235,6 +11235,8 @@ export function computeKineticAuraEntries(actor, opponents, turnState, gridDista
  * (1 or 2 actions); this many entries per base action are offered at most. */
 const SPELLSTRIKE_ACTIONS = 2;
 const SPELLSTRIKE_VOCABULARY_CAP = 8;
+/** #2241: the most foes one Whirlwind Spell entry carries. */
+const WHIRLWIND_TARGET_CAP = 8;
 const CASCADING_RAY_RANGE_FEET = 120;
 
 /** #1389: the spells `actor` may channel into a Spellstrike now, highest rank
@@ -11735,10 +11737,11 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
           // #1871: Overwhelming Spellstrike only against a target whose every energy resistance is at or below the Magus's level.
           const inReach = inReachOf(reachable(weapon, spell, magusFeat));
           const candidates = magusFeat?.kind === "overwhelming" ? inReach.filter((o) => overwhelmingAvailable(spell, o.actor, magusLevel)) : inReach;
-          for (const target of extra(candidates)) {
+          for (const target of extra(candidates, spell, rank)) {
             out.push({
               kind: "spellstrike", itemId: item.id, slug: `${base}:${key}`, baseSlug: base, name: item.name, cost,
               targetId: target.targetId, ...(target.secondTargetId ? { secondTargetId: target.secondTargetId } : {}),
+              ...(target.targetIds ? { targetIds: target.targetIds } : {}),
               weaponSlug, spellId: spell.id, entryId: entry.id, spellRank: rank,
               summary: `${item.name}: Strike ${target.label} with your ${weapon.label ?? weaponSlug}, channelling ${spell.name} (rank ${rank}) through it (${cost} actions)`,
             });
@@ -11768,6 +11771,15 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
             return partner ? [{ targetId: a.id, secondTargetId: partner.id, label: `${a.name ?? a.id} and ${partner.name ?? partner.id}` }] : [];
           }),
         ));
+      } else if (magusFeat.kind === "whirlwind") {
+        // #2241: one entry per (weapon, spell) carrying every foe in reach (distance, then id), for a spell that can target 2 or more.
+        if (!charged) continue;
+        entries.push(...strikeEntries(base, item, cost, magusFeat, (inReach, spell, rank) => {
+          if (!(spellMaxTargets(spell, rank) >= 2) || inReach.length === 0) return [];
+          const ordered = [...inReach].sort((a, b) => (a.distanceSquares ?? 0) - (b.distanceSquares ?? 0) || String(a.id).localeCompare(String(b.id)));
+          const ids = ordered.slice(0, WHIRLWIND_TARGET_CAP).map((o) => o.id);
+          return [{ targetId: ids[0], targetIds: ids, label: ordered.length > 1 ? `${ordered.length} foes in reach` : (ordered[0].name ?? ordered[0].id) }];
+        }));
       } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting" || magusFeat.kind === "devastating" || magusFeat.kind === "overwhelming") {
         if (!charged) continue;
         entries.push(...strikeEntries(base, item, cost, magusFeat, singles));
