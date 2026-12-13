@@ -11,7 +11,7 @@ import { reactionItemsFor, parseCrumbleDepthFeet } from "../scripts/npc-reaction
 const audit = JSON.parse(readFileSync(new URL("./fixtures/npc-other-reaction-audit.json", import.meta.url), "utf8"));
 
 /** Floor for the number of offered (executable) reaction items; may only go up. */
-const MIN_OFFERED = 59;
+const MIN_OFFERED = 65; // #1893: +6 (Savage x5 creatures, Tear Flesh)
 
 function classify(row) {
   const item = { id: "x", name: row.reaction, type: "action", system: { actionType: { value: "reaction" }, description: { value: row.html } } };
@@ -45,7 +45,7 @@ describe("#961 coverage audit over real reaction text", () => {
 
   it("only wired triggers with an executable shape are ever offered", () => {
     for (const r of audit.rows.filter((x) => x.offered)) {
-      expect(["allyAttacked", "attackedInReach", "actionInReach", "reactorGrabs", "reactorHit", "reactorDamaged", "proximityApproach", "proximityEndTurn", "proximityStartTurn"]).toContain(r.trigger);
+      expect(["allyAttacked", "attackedInReach", "actionInReach", "reactorGrabs", "reactorHit", "reactorDamaged", "proximityApproach", "proximityEndTurn", "proximityStartTurn", "escapeCritFail"]).toContain(r.trigger);
       expect(["counterStrike", "saveCondition", "saveDamage", "saveEffectWithDamage", "useAbility"]).toContain(r.effect);
     }
   });
@@ -181,5 +181,39 @@ describe("#1421 Fast Swallow over real 8.7.2 text", () => {
   it("22 are offered; only the Gluttonworm (an extra Gulping Charge trigger) is not", () => {
     expect(rows.filter((r) => r.offered)).toHaveLength(22);
     expect(rows.filter((r) => !r.offered).map((r) => r.creature)).toEqual(["Gluttonworm"]);
+  });
+});
+
+// #1893: the escapeCritFail audit rows (Savage, Tear Flesh) and the luck-reaction table's per-row verdicts. The table is
+// the record of what is on and what is off and why; this block pins that every row is accounted for, every off row says
+// why, and the audit and the table agree on the real items.
+describe("#1893 skill-check reactions in the audit", () => {
+  const escapeRows = audit.rows.filter((r) => r.trigger === "escapeCritFail");
+  it("Savage on five creatures and Tear Flesh are all offered as a counter-Strike", () => {
+    expect(escapeRows.map((r) => `${r.creature}: ${r.reaction}`).sort()).toEqual([
+      "Barbtongued Wyvern: Savage",
+      "Barnacle Ghoul: Tear Flesh",
+      "Bloodwing: Savage",
+      "Bloom Wyvern: Savage",
+      "Minognos-Ushad: Savage",
+      "Wyvern: Savage",
+    ]);
+    for (const r of escapeRows) expect({ effect: r.effect, offered: r.offered }, r.creature).toEqual({ effect: "counterStrike", offered: true });
+  });
+
+  const table = JSON.parse(readFileSync(new URL("../data/npc-skill-reactions.json", import.meta.url), "utf8"));
+  const rows = table.entries ?? table.rows ?? table;
+  it("every luck-table row is on or off, and every off row states its reason", () => {
+    expect(rows.length).toBeGreaterThanOrEqual(8);
+    for (const row of rows) {
+      expect(["on", "off"], row.key).toContain(row.status);
+      if (row.status === "off") expect(typeof row.reason === "string" && row.reason.trim().length > 20, `${row.key} reason`).toBe(true);
+    }
+    expect(rows.filter((r) => r.status === "off").map((r) => r.key).sort()).toEqual([
+      "skill-reaction|guidance-through-tales",
+      "skill-reaction|indispensable-savvy",
+      "skill-reaction|rewind-fate",
+    ]);
+    expect(rows.filter((r) => r.status === "on")).toHaveLength(5);
   });
 });

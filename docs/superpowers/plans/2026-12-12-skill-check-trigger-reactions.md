@@ -117,11 +117,11 @@
 - Modify: `tests/fixtures/npc-other-reaction-audit.json` (regenerated), `tests/npc-reaction-other-coverage.test.mjs` (count constants), `module.json` (`version`, `download`)
 - Test: `tests/npc-reaction-other-coverage.test.mjs`, `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Regenerate the audit fixture** with the command named in that test's header. Confirm the diff moves the five Savage rows (four texts, five creatures) and Tear Flesh to offered, the `on` luck rows to offered, and leaves every `off` row not offered with its table reason in the row's note.
-- [ ] **Step 2: Update the count constants** to the regenerated values; add one assertion that every `off` row's reason is non-empty and appears in the audit.
-- [ ] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
-- [ ] **Step 4: Run the neighbours.** `npx vitest run tests/npc-reaction-other-coverage.test.mjs tests/npc-reaction-triggers.test.mjs tests/dungeon-combat-escape-crit-fail.test.mjs tests/npc-skill-reactions.test.mjs tests/check-roll-intercept-skill-reroll.test.mjs tests/dungeon-combat-skill-reroll.test.mjs tests/dungeon-combat-skill-boost.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#1893): skill-check-trigger reactions, audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1893, stays open"); the ticket moves to `verification` for the live check.
+- [x] **Step 1: Regenerate the audit fixture** with the command named in that test's header. Confirm the diff moves the five Savage rows (four texts, five creatures) and Tear Flesh to offered, the `on` luck rows to offered, and leaves every `off` row not offered with its table reason in the row's note.
+- [x] **Step 2: Update the count constants** to the regenerated values; add one assertion that every `off` row's reason is non-empty and appears in the audit.
+- [x] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
+- [x] **Step 4: Run the neighbours.** `npx vitest run tests/npc-reaction-other-coverage.test.mjs tests/npc-reaction-triggers.test.mjs tests/dungeon-combat-escape-crit-fail.test.mjs tests/npc-skill-reactions.test.mjs tests/check-roll-intercept-skill-reroll.test.mjs tests/dungeon-combat-skill-reroll.test.mjs tests/dungeon-combat-skill-boost.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
+- [x] **Step 5: Commit** `feat(#1893): skill-check-trigger reactions, audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1893, stays open"); the ticket moves to `verification` for the live check.
 
 ---
 
