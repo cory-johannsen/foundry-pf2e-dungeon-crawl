@@ -86,6 +86,7 @@ import { SHOT_FEAT_KINDS, shotFeatRequirements, shotFeatSummary, shotFeatWeapons
 import { lesserCoverFromNear, penetratingFireSummary, penetratingFireWeapons } from "./penetrating-fire.mjs"; // #2283
 import { pairedShotsPair, pairedShotsSummary } from "./paired-shots.mjs"; // #2276
 import { calledShotPartFor, calledShotSummary, calledShotWeapons } from "./called-shot.mjs"; // #2281
+import { bothLoaded, ostentatiousOffer, ostentatiousSummary } from "./ostentatious-reload.mjs"; // #2277
 import { alchemicalBombOf, twinShotPair, HEADSHOT_MEMORY_FLAG, headshotMemoryFromFlag, ammoLoaded, blackPowderCount, findGunslingerFeat, firearmFunctional, handsOf, isLoadable, isRangedFirearm, loadedRounds, maxRangeFeet, misfireRulePinned, penetratingFirePairs, rangeIncrementFeet, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { isSpellstrikeCharged, recordOathInvoked, recordSpellstrikeCharge } from "./agent-feature-state.mjs";
 import { CHOICE_EFFECT_ALLOWLIST, legalChoices, applyChoice } from "./feat-effect-choices.mjs";
@@ -1498,6 +1499,16 @@ export function computeGunslingerVocabularyEntries(actor, opponents, actionsRema
             entries.push({ ...make("calledShot", slug, weapon, strikerSlug, o, calledShotSummary({ itemName: item.name, foeLabel: label(o), weaponName: weapon.name, part })), calledShotPart: part });
           }
         }
+      } else if (feat.kind === "ostentatiousReload") {
+        // #2277: no target: two held one-handed firearms (loaded or not) and a Performance skill; one entry, carrying both weapons.
+        const offer = ostentatiousOffer(actor, actionsRemaining);
+        if (!offer) continue;
+        const [first, second] = offer.weapons;
+        const slug = slugFor(baseSlug, first);
+        entries.push({
+          ...make("ostentatiousReload", slug, first, null, { id: null }, ostentatiousSummary({ itemName: item.name, weaponNames: offer.weapons.map((w) => w.name), bothLoaded: bothLoaded(offer.weapons) })),
+          targetId: null, secondWeaponId: second.id,
+        });
       } else if (feat.kind === "headshot") {
         // #1879: a firearm or crossbow Strike at a target this Gunslinger damaged with the same weapon in the last
         // minute, that is not headless and is not in its 1-day immunity; the save needs a class DC to roll against.

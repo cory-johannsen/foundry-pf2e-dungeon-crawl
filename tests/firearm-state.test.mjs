@@ -11,6 +11,7 @@ import {
   reloadCost,
   wieldedWeapons,
   chooseBackupWeapon,
+  ostentatiousPair,
 } from "../scripts/firearm-state.mjs";
 import { liveWeapon } from "./helpers/firearm-fixture.mjs";
 
@@ -378,5 +379,51 @@ describe("chooseBackupWeapon (#2290)", () => {
     const jam = plain("j", { flags: { "pf2e-dungeon-crawl": { jammed: true } } });
     const ok = plain("ok");
     expect(chooseBackupWeapon({ items: [r, jam, ok] }, r)).toBe(ok);
+  });
+});
+
+// #2277: Ostentatious Reload's pair: "You're wielding two one-handed firearms" (loaded or not, unlike twinShotPair).
+describe("ostentatiousPair (#2277)", () => {
+  const actorWith = (...weapons) => ({ itemTypes: { weapon: weapons }, items: weapons });
+  const pistolWith = (rounds, over = {}) => liveWeapon("flintlock-pistol", { handsHeld: 1, rounds, ...over });
+  it("accepts two held one-handed firearms, loaded or not, in item order", () => {
+    const a = pistolWith(1);
+    const b = pistolWith(1);
+    expect(ostentatiousPair(actorWith(a, b))).toEqual([a, b]);
+    const c = pistolWith(0);
+    expect(ostentatiousPair(actorWith(a, c))).toEqual([a, c]);
+    const d = pistolWith(0);
+    expect(ostentatiousPair(actorWith(c, d))).toEqual([c, d]);
+  });
+  it("rejects one weapon, three held, none, and a pistol held in both hands", () => {
+    expect(ostentatiousPair(actorWith(pistolWith(1)))).toBeNull();
+    expect(ostentatiousPair(actorWith(pistolWith(1), pistolWith(1), pistolWith(1)))).toBeNull();
+    expect(ostentatiousPair(actorWith())).toBeNull();
+    expect(ostentatiousPair(actorWith(pistolWith(1, { handsHeld: 2 })))).toBeNull();
+    expect(ostentatiousPair(null)).toBeNull();
+  });
+  it("rejects a two-handed firearm, a non-firearm and a crossbow (a crossbow is not a firearm)", () => {
+    const twoHanded = liveWeapon("arquebus", { handsHeld: 2, rounds: 1 });
+    expect(ostentatiousPair(actorWith(pistolWith(1), twoHanded))).toBeNull();
+    expect(ostentatiousPair(actorWith(pistolWith(1), liveWeapon("longsword", { handsHeld: 1 })))).toBeNull();
+    expect(ostentatiousPair(actorWith(pistolWith(1), liveWeapon("hand-crossbow", { handsHeld: 1, rounds: 1 })))).toBeNull();
+    const heldTwo = pistolWith(1, { sys: { usage: { value: "held-in-two-hands" } } });
+    expect(ostentatiousPair(actorWith(pistolWith(1), heldTwo))).toBeNull();
+  });
+  it("rejects a broken, destroyed or jammed firearm", () => {
+    expect(ostentatiousPair(actorWith(pistolWith(1), pistolWith(1, { broken: true })))).toBeNull();
+    const jammed = pistolWith(1);
+    jammed.flags = { "pf2e-dungeon-crawl": { jammed: true } };
+    expect(ostentatiousPair(actorWith(pistolWith(1), jammed))).toBeNull();
+  });
+  it("ignores weapons that are carried, not held", () => {
+    const worn = pistolWith(1, { carryType: "worn", handsHeld: 0 });
+    expect(ostentatiousPair(actorWith(pistolWith(1), pistolWith(0), worn))).toHaveLength(2);
+  });
+  it("reads a plain compendium-shaped actor (items only, nested system.equipped, no itemTypes)", () => {
+    const plain = (id, held = true) => ({ id, type: "weapon", system: { group: "firearm", usage: { value: "held-in-one-hand" }, ammo: { baseType: "rounds-flintlock-pistol", builtIn: false, capacity: 1 }, equipped: held ? { carryType: "held", handsHeld: 1 } : { carryType: "worn" }, traits: { value: [] } } });
+    const a = plain("a");
+    const b = plain("b");
+    expect(ostentatiousPair({ items: [a, b, plain("c", false)] })).toEqual([a, b]);
   });
 });

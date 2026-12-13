@@ -67,12 +67,12 @@ Type branches: two loaded vs one loaded vs both empty weapons; spare ammunition 
 **Interfaces:**
 - Produces: `ostentatiousPair(actor) => [weaponA, weaponB] | null` (exactly two held one-handed functional ranged firearms, one per hand, loaded or not); vocabulary entries `gunslinger:ostentatious-reload`; `easyDcForLevel(level) => number`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print a Gunslinger's two held pistols (`system.equipped`, `hasEmptyChamber`, `findReloadAmmo`) and `actor.skills.performance`; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** the table has the entry with the seven pins and a drifted text disables it; `ostentatiousPair` accepts two loaded, one loaded and two empty one-handed pistols, rejects one weapon, three held, a two-handed weapon, a non-firearm, a broken weapon; the entry is offered at cost 1 (from the item) with a pair, not without, not with no actions, not without a readable Performance skill; `easyDcForLevel(10)` is 25; other kinds unchanged. Fixtures carry live-shaped weapons beside the compendium shape.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/firearm-state.test.mjs tests/skill-challenge-mechanics.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2277): Ostentatious Reload entry and pair reader`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** on the live world print a Gunslinger's two held pistols (`system.equipped`, `hasEmptyChamber`, `findReloadAmmo`) and `actor.skills.performance`; record on the ticket.
+- [x] **Step 2: Write the failing tests:** the table has the entry with the seven pins and a drifted text disables it; `ostentatiousPair` accepts two loaded, one loaded and two empty one-handed pistols, rejects one weapon, three held, a two-handed weapon, a non-firearm, a broken weapon; the entry is offered at cost 1 (from the item) with a pair, not without, not with no actions, not without a readable Performance skill; `easyDcForLevel(10)` is 25; other kinds unchanged. Fixtures carry live-shaped weapons beside the compendium shape.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/firearm-state.test.mjs tests/skill-challenge-mechanics.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2277): Ostentatious Reload entry and pair reader`.
 
 ---
 

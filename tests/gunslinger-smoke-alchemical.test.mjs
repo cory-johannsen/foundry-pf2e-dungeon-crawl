@@ -68,11 +68,11 @@ describe("the table entries are pinned to the real text", () => {
       expect(findGunslingerFeat(item)).toBeNull();
     }
   });
-  it("the audit rows list both, with their pin counts, and the table has nineteen rows", () => {
+  it("the audit rows list both, with their pin counts, and the table has twenty rows", () => {
     const rows = gunslingerAuditRows();
     expect(rows.find((r) => r.slug === "smoke-curtain")).toMatchObject({ kind: "smokeCurtain", verifiedTextCount: GUNSLINGER_FEATS.get("smoke-curtain").verifiedText.length });
     expect(rows.find((r) => r.slug === "alchemical-shot")).toMatchObject({ kind: "alchemicalShot" });
-    expect(rows).toHaveLength(19); // #2283 adds Penetrating Fire, #2276 Paired Shots, #2281 Called Shot
+    expect(rows).toHaveLength(20); // #2283 adds Penetrating Fire, #2276 Paired Shots, #2281 Called Shot, #2277 Ostentatious Reload
   });
 });
 
