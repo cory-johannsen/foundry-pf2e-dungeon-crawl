@@ -61,11 +61,11 @@ Type branches: aura on and off; zero, one and several qualifying stances (one al
 - Produces: `emitTurnStart(combat) => Promise<void>` (never throws): returns unless GM, module combat, a current agent-controlled combatant, stamp not equal to the flag; sets the flag, then `emitOwnEvent(combat, combat.combatant, "turnStart", {}, ownEventDeps())`.
 
 - [ ] **Step 1 (live gate, worker, read-only):** on the live world print `combat.round`, `combat.turn`, `combat.combatant.id` at two consecutive `updateCombat` hooks for one turn change (a console hook) to confirm one handler call per turn start; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** `turnStart` is a valid trigger in the table validator; `emitTurnStart` calls `emitOwnEvent` once for an agent NPC and not a second time for the same stamp, and again for the next turn; a player character, a non-module combat and a non-GM client do not emit; a throwing `emitOwnEvent` is caught and the flag is still set; the call in `module.mjs` precedes `autoPlayCombatantTurnIfDue` (source-order test, as other handler-order tests in the suite do).
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass,** plus `tests/npc-own-event.test.mjs`. PASS.
-- [ ] **Step 6: Commit** `feat(#2166): turnStart trigger`.
+- [x] **Step 2: Write the failing tests:** `turnStart` is a valid trigger in the table validator; `emitTurnStart` calls `emitOwnEvent` once for an agent NPC and not a second time for the same stamp, and again for the next turn; a player character, a non-module combat and a non-GM client do not emit; a throwing `emitOwnEvent` is caught and the flag is still set; the call in `module.mjs` precedes `autoPlayCombatantTurnIfDue` (source-order test, as other handler-order tests in the suite do).
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass,** plus `tests/npc-own-event.test.mjs`. PASS.
+- [x] **Step 6: Commit** `feat(#2166): turnStart trigger`.
 
 ---
 

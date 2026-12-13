@@ -14,7 +14,7 @@ import { selectChoice } from "./feat-effect-choices.mjs";
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 /** The triggers a table entry may name (the first two exist in npc-reactions.mjs, the rest are #1699's emitters; `nearbyPersistentBleed` is #2088's: another creature within reach took persistent bleed damage). */
-export const TRIGGERS = Object.freeze(["reducedToZero", "died", "ownStrikeHit", "ownSpellCast", "ownDamageDealt", "nearbyPersistentBleed"]);
+export const TRIGGERS = Object.freeze(["reducedToZero", "died", "ownStrikeHit", "ownSpellCast", "ownDamageDealt", "nearbyPersistentBleed", "turnStart"]);
 
 /** Items deliberately never offered, with why. Unleash Psyche, Debilitating Strike and Precise Debilitations belong to other tickets (Warning Hoot and Read the Cards are #2051's initiative-actions table). */
 export const LEFT_OUT = Object.freeze([

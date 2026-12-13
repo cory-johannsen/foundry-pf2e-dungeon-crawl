@@ -141,6 +141,9 @@ export const REACTION_TRIGGERS = Object.freeze([
   "allyTargetedByAttack",
   // #2290: the reactor's own firearm attack misfired (Instant Backup); fired from applyMisfire once the jam is set.
   "misfired",
+  // #2166: the reactor's own turn begins (Imperious Aura, Effortless Impulse); fired once per turn start by
+  // emitTurnStart in turn-start-feat-trigger.mjs, before the AI plans the turn.
+  "turnStart",
 ]);
 
 const always = () => true;

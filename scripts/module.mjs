@@ -3,6 +3,7 @@ import { aiControlMenuItems, handleAiControlHud, onAiControlTurnEnd } from "./gm
 import { onPanicSaveMessage } from "./panic-the-dead-hooks.mjs"; // #2590
 import { markWispTurnStart, wispEndOfTurn } from "./corpselight-hooks.mjs"; // #2301
 import { handleMountainStanceEffectChange, handleMountainStanceCard } from "./mountain-stance.mjs"; // #2587
+import { emitTurnStart } from "./turn-start-feat-trigger.mjs"; // #2166
 import { handleMaelstromFlowEffectDeleted } from "./maelstrom-flow.mjs"; // #2242
 import { handleTroopPreUpdate, handleTroopUpdate, handleTroopDemoralizeMessage } from "./troop-segments.mjs";
 import { clearMandibleFrenzyOnTurnEnd } from "./mandible-frenzy.mjs"; // #2230
@@ -1445,6 +1446,8 @@ Hooks.on("updateCombat", async (combat, changes) => {
     console.error("pf2e-dungeon-crawl | #1855: imprisoned turn start failed:", err?.message);
     return false;
   })) return;
+  // #2166: a free feat whose Trigger is "Your turn begins" (Imperious Aura, Effortless Impulse) is spent before the plan is built.
+  await emitTurnStart(combat);
   autoPlayCombatantTurnIfDue(combat);
 });
 
