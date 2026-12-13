@@ -541,6 +541,12 @@ imported by `dungeon-combat.mjs`, which never is imported back, #2388) holds the
 the Strikes, MAP and combined damage the player-side Flurry shares), after which the executor records the one-round recharge and applies
 the Sickened 1 rider through `applyConditionWithReactions` while the stance effect is live. `flurry-of-blows-logic.mjs`'s
 `isUnarmedMeleeStrike` also accepts an NPC `melee` item with the `unarmed` trait (it has no weapon category).
+#2130 adds Taljjae's Change Characters and Second Act. `change-characters-logic.mjs` (imports `npc-prose-table.mjs`'s `descriptionHash`) holds
+the pins to the 8.7.2 texts, the mask cycle, the persona item diff and Second Act's availability; `change-characters.mjs` (imports the logic file only)
+holds the swap (pack read of `pf2e.lost-omens-bestiary`, items, heal, record, rollback), the offer (`changeCharactersEntries`, family
+`changeCharacters`), the executor and `secondActAtTurnStart`. `dungeon-combat.mjs` imports both, never imported back (#2388), and hands the second its
+collaborators in the frozen `CHANGE_CHARACTERS_CORE`; `turn-start-feat-trigger.mjs`'s `emitTurnStart` calls the registered `secondAct` dep after its own
+emit, so Second Act runs under the same once-per-turn stamp.
 #1673 adds the Interpose bond record: `bond.mjs` (no imports, injected scene and adjacency) reads the
 GM-set `bond` flag (`{ hostTokenId, state }`), cleans an unreadable or stale record best-effort, and
 backs the `bondedWithHost` and `bondedOrAdjacentToWard` requirement predicates and the
@@ -1343,6 +1349,8 @@ graph LR
     scripts_called_shot_mjs["called-shot.mjs"]
     scripts_carry_landing_mjs["carry-landing.mjs"]
     scripts_cat_fall_mjs["cat-fall.mjs"]
+    scripts_change_characters_logic_mjs["change-characters-logic.mjs"]
+    scripts_change_characters_mjs["change-characters.mjs"]
     scripts_character_reaction_feats_mjs["character-reaction-feats.mjs"]
     scripts_character_reaction_overrides_mjs["character-reaction-overrides.mjs"]
     scripts_check_roll_install_mjs["check-roll-install.mjs"]
@@ -1785,6 +1793,8 @@ graph LR
   scripts_carry_landing_mjs --> scripts_terrain_mjs
   scripts_carry_landing_mjs --> scripts_placement_mjs
   scripts_cat_fall_mjs --> scripts_npc_prose_table_mjs
+  scripts_change_characters_logic_mjs --> scripts_npc_prose_table_mjs
+  scripts_change_characters_mjs --> scripts_change_characters_logic_mjs
   scripts_character_reaction_feats_mjs --> scripts_npc_reaction_triggers_mjs
   scripts_character_reaction_feats_mjs --> scripts_marked_target_requirements_mjs
   scripts_character_reaction_feats_mjs --> scripts_feat_requirement_predicates_mjs
@@ -2497,6 +2507,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_gunslinger_ally_reactions_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_glide_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_two_strike_mjs
+  scripts_dungeon_combat_mjs --> scripts_change_characters_mjs
+  scripts_dungeon_combat_mjs --> scripts_change_characters_logic_mjs
   scripts_dungeon_combat_mjs --> scripts_blindheim_light_mjs
   scripts_dungeon_combat_mjs --> scripts_enemy_choice_mjs
   scripts_dungeon_combat_mjs --> scripts_condition_timers_mjs
@@ -3338,6 +3350,7 @@ graph LR
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_providers_index_mjs
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_env_mjs
 ```
+
 
 
 ```
