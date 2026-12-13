@@ -163,3 +163,111 @@ describe("applyHazardBuff (#1966)", () => {
     expect(await applyHazardBuff(actor, hazardBuffSource(EFFECT_FIXTURE, { worldTime: 6 }))).toBe(false);
   });
 });
+
+// ---- expiry (Task 3) ---------------------------------------------------------------------------------------
+import { sweepExpiredHazardBuffs, registerHazardBuffHooks } from "../scripts/hazard-buffs.mjs";
+
+/** A hazard token whose actor carries effects. Live shape: effect documents answer getFlag; plain ones carry `flags`. */
+function buffedToken(id, effects) {
+  const list = effects.map((e, i) => {
+    const doc = { id: `${id}e${i}`, name: e.name ?? "Effect: Catchy Slogan", delete: vi.fn(async () => { list.splice(list.indexOf(doc), 1); }) };
+    if (e.live) doc.getFlag = (_m, k) => (k === HAZARD_BUFF_FLAG ? e.flag : undefined);
+    else doc.flags = { [MODULE_ID]: e.flag ? { [HAZARD_BUFF_FLAG]: e.flag } : {} };
+    return doc;
+  });
+  return { id, x: 0, y: 0, width: 1, height: 1, actor: { type: "hazard", itemTypes: { effect: list } }, list };
+}
+
+describe("sweepExpiredHazardBuffs (#1966)", () => {
+  it("removes an expired effect, keeps an unexpired one and one with no hazardBuff flag", async () => {
+    const t = buffedToken("t", [
+      { flag: { expiresAtWorldTime: 100 }, live: true },
+      { flag: { expiresAtWorldTime: 200 } },
+      { flag: null, name: "Effect: Something Else" },
+    ]);
+    expect(await sweepExpiredHazardBuffs(scene([t]), 100)).toBe(1);
+    expect(t.list.map((e) => e.id)).toEqual(["te1", "te2"]);
+  });
+
+  it("removes at exactly the expiry second and later, whether or not the trap fired", async () => {
+    const fired = buffedToken("fired", [{ flag: { expiresAtWorldTime: 106 }, live: true }]);
+    fired.actor.getFlag = (_m, k) => (k === "trapTriggered" ? true : undefined);
+    const unfired = buffedToken("unfired", [{ flag: { expiresAtWorldTime: 106 } }]);
+    expect(await sweepExpiredHazardBuffs(scene(collection([fired, unfired])), 105)).toBe(0);
+    expect(await sweepExpiredHazardBuffs(scene(collection([fired, unfired])), 106)).toBe(2);
+    expect(fired.list).toHaveLength(0);
+    expect(unfired.list).toHaveLength(0);
+  });
+
+  it("never throws: a failing delete or a token with no actor is skipped, the rest still go", async () => {
+    const bad = buffedToken("bad", [{ flag: { expiresAtWorldTime: 1 } }]);
+    bad.list[0].delete = vi.fn(async () => { throw new Error("nope"); });
+    const good = buffedToken("good", [{ flag: { expiresAtWorldTime: 1 } }]);
+    expect(await sweepExpiredHazardBuffs(scene([bad, { id: "x" }, good]), 50)).toBe(1);
+    expect(good.list).toHaveLength(0);
+  });
+
+  it("reads the clock from game.time.worldTime by default and treats a missing clock as nothing expired", async () => {
+    const t = buffedToken("t", [{ flag: { expiresAtWorldTime: 100 } }]);
+    globalThis.game = { time: { worldTime: 99 } };
+    expect(await sweepExpiredHazardBuffs(scene([t]))).toBe(0);
+    globalThis.game = { time: { worldTime: 100 } };
+    expect(await sweepExpiredHazardBuffs(scene([t]))).toBe(1);
+    globalThis.game = {};
+    const u = buffedToken("u", [{ flag: { expiresAtWorldTime: 1 } }]);
+    expect(await sweepExpiredHazardBuffs(scene([u]))).toBe(0);
+    delete globalThis.game;
+  });
+});
+
+describe("registerHazardBuffHooks (#1966)", () => {
+  function setup({ gm = true } = {}) {
+    const handlers = {};
+    const Hooks = { on: vi.fn((name, fn) => { handlers[name] = fn; }) };
+    const t = buffedToken("t", [{ flag: { expiresAtWorldTime: 100 } }]);
+    const sc = { id: "s1", ...scene([t]) };
+    registerHazardBuffHooks(Hooks, () => gm, { scenes: () => [sc], worldTime: () => 100 });
+    return { handlers, t, sc };
+  }
+
+  it("registers updateWorldTime, updateCombat and deleteCombat", () => {
+    const { handlers } = setup();
+    expect(Object.keys(handlers).sort()).toEqual(["deleteCombat", "updateCombat", "updateWorldTime"]);
+  });
+
+  it("updateWorldTime sweeps every scene at the new time (the hook's first argument)", async () => {
+    const { handlers, t } = setup();
+    await handlers.updateWorldTime(99, 1);
+    expect(t.list).toHaveLength(1);
+    await handlers.updateWorldTime(100, 1);
+    expect(t.list).toHaveLength(0);
+  });
+
+  it("updateCombat sweeps on a turn or round change only; deleteCombat removes every buff left on the scene", async () => {
+    const { handlers, t, sc } = setup();
+    await handlers.updateCombat({ scene: sc }, { flags: {} });
+    expect(t.list).toHaveLength(1);
+    await handlers.updateCombat({ scene: sc }, { round: 2 });
+    expect(t.list).toHaveLength(0);
+    const again = setup();
+    again.t.list[0].flags[MODULE_ID][HAZARD_BUFF_FLAG].expiresAtWorldTime = 9999;
+    await again.handlers.deleteCombat({ scene: again.sc });
+    expect(again.t.list).toHaveLength(0);
+  });
+
+  it("does nothing on a client that is not the active GM", async () => {
+    const { handlers, t, sc } = setup({ gm: false });
+    await handlers.updateWorldTime(500, 1);
+    await handlers.updateCombat({ scene: sc }, { turn: 1 });
+    await handlers.deleteCombat({ scene: sc });
+    expect(t.list).toHaveLength(1);
+  });
+});
+
+describe("module wiring (#1966)", () => {
+  it("module.mjs imports and registers the hazard-buff hooks once", () => {
+    const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
+    expect(src.match(/import \{[^}]*registerHazardBuffHooks[^}]*\} from "\.\/hazard-buffs\.mjs";/g)).toHaveLength(1);
+    expect(src.match(/registerHazardBuffHooks\(Hooks\);/g)).toHaveLength(1);
+  });
+});

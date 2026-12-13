@@ -94,12 +94,12 @@ Type branches: a strike trap has `strikeActionCount === 1`; a basic-save trap ha
 **Interfaces:**
 - Produces: `sweepExpiredHazardBuffs(scene, worldTime = game.time.worldTime) => Promise<number>` (deletes every effect on a hazard token's actor whose `flags[MODULE_ID].hazardBuff.expiresAtWorldTime <= worldTime`; never throws; returns the count); registered once by `registerHazardBuffHooks(Hooks, isActiveGM)`.
 
-- [ ] **Step 1: Write the failing tests.** The sweep removes an expired effect and leaves an unexpired one and effects with no `hazardBuff` flag; after 6 seconds of world time the effect is gone whether or not `trapTriggered` was set; combat end removes any left. A trap that fires inside the window (`triggerTrap` with a stub Strike statistic whose modifiers include the effect's FlatModifier, using the existing `trap-combat` test stubs) passes the status bonus into the roll and the damage call; the same trap after the sweep does not.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/hazard-buffs.test.mjs tests/trap-combat-hazard-buff.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the sweep and the hooks.
-- [ ] **Step 4: Run to verify they pass,** plus `npx vitest run tests/trap-combat-basic-save-trigger.test.mjs`. PASS.
-- [ ] **Step 5 (live gate, worker):** with a real crowd, a real strike trap and the owner's confirmation for any Foundry write: use Catchy Slogan, fire the trap, and confirm the card shows the +1 status modifier on the attack and the damage; record on the ticket. If it does not, the entry is switched off and the audit says why.
-- [ ] **Step 6: Commit** `feat(#1966): world-time expiry for hazard buffs`.
+- [x] **Step 1: Write the failing tests.** The sweep removes an expired effect and leaves an unexpired one and effects with no `hazardBuff` flag; after 6 seconds of world time the effect is gone whether or not `trapTriggered` was set; combat end removes any left. A trap that fires inside the window (`triggerTrap` with a stub Strike statistic whose modifiers include the effect's FlatModifier, using the existing `trap-combat` test stubs) passes the status bonus into the roll and the damage call; the same trap after the sweep does not.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/hazard-buffs.test.mjs tests/trap-combat-hazard-buff.test.mjs` FAIL.
+- [x] **Step 3: Implement** the sweep and the hooks.
+- [x] **Step 4: Run to verify they pass,** plus `npx vitest run tests/trap-combat-basic-save-trigger.test.mjs`. PASS.
+- [x] **Step 5 (live gate, worker):** with a real crowd, a real strike trap and the owner's confirmation for any Foundry write: use Catchy Slogan, fire the trap, and confirm the card shows the +1 status modifier on the attack and the damage; record on the ticket. If it does not, the entry is switched off and the audit says why.
+- [x] **Step 6: Commit** `feat(#1966): world-time expiry for hazard buffs`.
 
 ---
 

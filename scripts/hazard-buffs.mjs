@@ -85,3 +85,52 @@ export function opposingCanReach(opponents, hazards, { gridSize = 100, gridDista
   }
   return false;
 }
+
+/**
+ * Deletes every hazard-buff effect on the scene's hazard actors whose world-time clock has run out
+ * (`expiresAtWorldTime <= worldTime`), whether or not the trap fired. Effects without this module's hazardBuff
+ * flag are never touched. Never throws; returns how many were removed. `worldTime` is `game.time.worldTime`
+ * (seconds) by default; a clock that cannot be read removes nothing.
+ */
+export async function sweepExpiredHazardBuffs(scene, worldTime = globalThis.game?.time?.worldTime) {
+  if (typeof worldTime !== "number" || Number.isNaN(worldTime)) return 0;
+  let removed = 0;
+  for (const token of asArray(scene?.tokens)) {
+    try {
+      const actor = token?.actor;
+      if (actor?.type !== "hazard") continue;
+      for (const effect of asArray(actor.itemTypes?.effect)) {
+        const expires = readFlag(effect, HAZARD_BUFF_FLAG)?.expiresAtWorldTime;
+        if (typeof expires !== "number" || expires > worldTime) continue;
+        try {
+          await effect.delete();
+          removed += 1;
+        } catch (err) {
+          console.warn(`${MODULE_ID} | #1966: removing an expired hazard buff failed:`, err?.message);
+        }
+      }
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1966: sweeping a hazard token failed:`, err?.message);
+    }
+  }
+  return removed;
+}
+
+/**
+ * Registers the sweep (active GM client only; called once from module.mjs). Hazards take no turns, so the effect's own
+ * clock is the only thing that ends it: world time advancing, a turn or round passing, or the combat ending (which removes any left).
+ */
+export function registerHazardBuffHooks(Hooks, isActiveGM = () => globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM, { scenes = () => Array.from(globalThis.game?.scenes ?? []), worldTime = () => globalThis.game?.time?.worldTime } = {}) {
+  Hooks.on("updateWorldTime", async (newTime) => {
+    if (!isActiveGM()) return;
+    for (const scene of scenes()) await sweepExpiredHazardBuffs(scene, newTime);
+  });
+  Hooks.on("updateCombat", async (combat, changes) => {
+    if (!isActiveGM() || (changes?.turn === undefined && changes?.round === undefined)) return;
+    await sweepExpiredHazardBuffs(combat?.scene, worldTime());
+  });
+  Hooks.on("deleteCombat", async (combat) => {
+    if (!isActiveGM()) return;
+    await sweepExpiredHazardBuffs(combat?.scene, Number.POSITIVE_INFINITY);
+  });
+}

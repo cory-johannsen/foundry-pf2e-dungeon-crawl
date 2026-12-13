@@ -210,6 +210,7 @@ import { sustainedEffectsMenuItem } from "./sustained-effects-dialog.mjs"; // #1
 import { bindDismissCard } from "./aura-linked-save.mjs"; // #1097
 import { handleRepairForTinker, clearTinkerLimit } from "./npc-check-heal.mjs"; // #1176
 import { registerProseZoneHooks, configureZoneEffects, onZoneEffectEvent } from "./prose-zones.mjs";
+import { registerHazardBuffHooks } from "./hazard-buffs.mjs";
 import { registerAreaMoveHooks } from "./area-move.mjs";
 import { onEscapeMessage as onFlashWebEscapeMessage } from "./flash-web.mjs";
 import { onFastHealingCard, applyHealing as applyRegenerationHealing, advanceDeactivation, clearRegenerationAtCombatEnd } from "./npc-regeneration.mjs"; // #1671
@@ -1389,6 +1390,7 @@ registerPlayerInitiativeHooks(Hooks);
 /** #984: prose-ability zones follow, expire with, and are cleaned up after
  * their source (prose-zones.mjs; active GM only, handled inside). */
 registerProseZoneHooks(Hooks);
+registerHazardBuffHooks(Hooks); // #1966: Catchy Slogan's hazard buffs end on their own world-time clock
 {
   // #1762: zone creature effects. The deps keep prose-zones.mjs free of combat code; each effect is
   // flagged with its region id (never agentSelfEffect) and found again by that flag.
