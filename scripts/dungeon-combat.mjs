@@ -325,7 +325,7 @@ import { PISTOL_TWIRL_STEP, SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides
 import { COVER_FIRE_ROUND_FLAG, coverFireDuckOption, coverFireSpent, duckAcBonus, duckAcEffectSource, gunslingerAttackBonus, rangedPenaltyEffectSource } from "./cover-fire.mjs"; // #1878
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
 import { persistentConditions, sustainingSteelPlan, isSlotCast } from "./sustaining-steel.mjs"; // #1872
-import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, knowledgeSkillFor, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
+import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, knowledgeSkillFor, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, chooseWhirlwindTargets, rechargesSpellstrike, spellCanDealDamage, spellMaxTargets, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
 import { leapDistanceFeet, leapReachFeet, pickLeapCell } from "./leap-move.mjs"; // #1880
 import { deflectingShotWeapon, twinShotPair, HEADSHOT_IMMUNITY_SECONDS, HEADSHOT_MEMORY_FLAG, damagedWithinMinute, headshotMemoryFromFlag, headshotMemoryToFlag, isHeadless, rememberDamage, ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, markFirearmBroken, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { itemBreak, snapshotItem } from "./equipment-damage.mjs"; // #1876
@@ -11312,6 +11312,8 @@ export function computeKineticAuraEntries(actor, opponents, turnState, gridDista
  * (1 or 2 actions); this many entries per base action are offered at most. */
 const SPELLSTRIKE_ACTIONS = 2;
 const SPELLSTRIKE_VOCABULARY_CAP = 8;
+/** #2241: the most foes one Whirlwind Spell entry carries. */
+const WHIRLWIND_TARGET_CAP = 8;
 const CASCADING_RAY_RANGE_FEET = 120;
 
 /** #1389: the spells `actor` may channel into a Spellstrike now, highest rank
@@ -11812,10 +11814,11 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
           // #1871: Overwhelming Spellstrike only against a target whose every energy resistance is at or below the Magus's level.
           const inReach = inReachOf(reachable(weapon, spell, magusFeat));
           const candidates = magusFeat?.kind === "overwhelming" ? inReach.filter((o) => overwhelmingAvailable(spell, o.actor, magusLevel)) : inReach;
-          for (const target of extra(candidates)) {
+          for (const target of extra(candidates, spell, rank)) {
             out.push({
               kind: "spellstrike", itemId: item.id, slug: `${base}:${key}`, baseSlug: base, name: item.name, cost,
               targetId: target.targetId, ...(target.secondTargetId ? { secondTargetId: target.secondTargetId } : {}),
+              ...(target.targetIds ? { targetIds: target.targetIds } : {}),
               weaponSlug, spellId: spell.id, entryId: entry.id, spellRank: rank,
               summary: `${item.name}: Strike ${target.label} with your ${weapon.label ?? weaponSlug}, channelling ${spell.name} (rank ${rank}) through it (${cost} actions)`,
             });
@@ -11845,6 +11848,15 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
             return partner ? [{ targetId: a.id, secondTargetId: partner.id, label: `${a.name ?? a.id} and ${partner.name ?? partner.id}` }] : [];
           }),
         ));
+      } else if (magusFeat.kind === "whirlwind") {
+        // #2241: one entry per (weapon, spell) carrying every foe in reach (distance, then id), for a spell that can target 2 or more.
+        if (!charged) continue;
+        entries.push(...strikeEntries(base, item, cost, magusFeat, (inReach, spell, rank) => {
+          if (!(spellMaxTargets(spell, rank) >= 2) || inReach.length === 0) return [];
+          const ordered = [...inReach].sort((a, b) => (a.distanceSquares ?? 0) - (b.distanceSquares ?? 0) || String(a.id).localeCompare(String(b.id)));
+          const ids = ordered.slice(0, WHIRLWIND_TARGET_CAP).map((o) => o.id);
+          return [{ targetId: ids[0], targetIds: ids, label: ordered.length > 1 ? `${ordered.length} foes in reach` : (ordered[0].name ?? ordered[0].id) }];
+        }));
       } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting" || magusFeat.kind === "devastating" || magusFeat.kind === "overwhelming") {
         if (!charged) continue;
         entries.push(...strikeEntries(base, item, cost, magusFeat, singles));
@@ -30446,11 +30458,16 @@ function resolveSpellstrikePick(combat, combatant, candidate, kind, targetIds) {
   const targets = [];
   for (const id of targetIds) {
     const target = resolveOpponentForTurn(combat, combatant, id);
-    if (!target || target.isDefeated || !hasLineOfSight(combat, combatant.token, target.token)) return null;
-    if (chebyshevSquares(combatant.token, target.token, gridSize) > reachFeet / gridDistanceFt + REACH_EPSILON) return null;
+    const out = !target || target.isDefeated || !hasLineOfSight(combat, combatant.token, target.token)
+      || chebyshevSquares(combatant.token, target.token, gridSize) > reachFeet / gridDistanceFt + REACH_EPSILON;
+    if (out) {
+      if (kind === "whirlwind") continue; // #2241: a foe gone or out of reach is skipped; the rest are still struck
+      return null;
+    }
     targets.push(target);
   }
-  if (targets.length === 2 && !tokensAdjacent(targets[0], targets[1], gridSize)) return null;
+  if (kind === "whirlwind" && targets.length === 0) return null;
+  if (kind !== "whirlwind" && targets.length === 2 && !tokensAdjacent(targets[0], targets[1], gridSize)) return null;
   // #1871: Overwhelming Spellstrike is re-judged against the target's resistances now (a reaction may have changed them).
   if (kind === "overwhelming" && !targets.every((t) => overwhelmingAvailable(spell, t.actor, Number(actor.system?.details?.level?.value ?? actor.level)))) return null;
   return { entry, spell, weapon, targets, weaponSlug: candidate.weaponSlug };
@@ -30490,12 +30507,17 @@ export async function executeSpellstrike(combat, combatant, candidate) {
   const featNow = spellstrikeFeatNow(combat, combatant, candidate);
   if (!featNow) return noop;
   const kind = featNow.magusFeat?.kind ?? null;
-  if (kind !== null && !["spellSwipe", "lunging", "distracting", "devastating", "overwhelming", "doubleSpellstrike"].includes(kind)) return noop;
-  const targetIds = kind === "spellSwipe" ? [candidate.targetId, candidate.secondTargetId] : [candidate.targetId];
+  if (kind !== null && !["spellSwipe", "lunging", "distracting", "devastating", "overwhelming", "doubleSpellstrike", "whirlwind"].includes(kind)) return noop;
+  const targetIds = kind === "spellSwipe" ? [candidate.targetId, candidate.secondTargetId]
+    : kind === "whirlwind" ? (Array.isArray(candidate.targetIds) ? candidate.targetIds.slice(0, WHIRLWIND_TARGET_CAP) : [])
+    : [candidate.targetId];
   if (targetIds.some((id) => !id) || new Set(targetIds).size !== targetIds.length) return noop;
   const picked = resolveSpellstrikePick(combat, combatant, candidate, kind, targetIds);
   if (!picked) return noop;
   const { entry, spell, targets, weaponSlug } = picked;
+  // #2241: Whirlwind Spell needs a spell that can target 2 or more at the cast rank (re-read now; heightening may differ).
+  const maxTargets = kind === "whirlwind" ? spellMaxTargets(spell, candidate.spellRank) : null;
+  if (kind === "whirlwind" && !(maxTargets >= 2)) return noop;
   // #1873: Double Spellstrike's second pick, re-judged with the same rules, then the pair as a whole.
   let second = null;
   if (kind === "doubleSpellstrike") {
@@ -30550,32 +30572,49 @@ export async function executeSpellstrike(combat, combatant, candidate) {
     const fallback = outcomes.findIndex((o) => o !== "criticalFailure");
     const at = index >= 0 ? index : fallback >= 0 ? fallback : 0;
     chosen = { target: targets[at], outcome: outcomes[at] };
+    // #2241: Whirlwind Spell: the spell affects the foes the Strikes hit (not a defeated one), up to its maximum targets.
+    let affected = [chosen];
+    if (kind === "whirlwind") {
+      const hitFoes = targets.map((t, i) => ({ target: t, outcome: outcomes[i] })).filter((x) => SPELLSTRIKE_HIT.has(x.outcome) && !x.target.isDefeated);
+      const keep = new Set(chooseWhirlwindTargets(hitFoes.map((x) => x.target), maxTargets).map((t) => t.id));
+      affected = hitFoes.filter((x) => keep.has(x.target.id));
+      for (const x of hitFoes) {
+        if (!keep.has(x.target.id)) results.push({ targetId: x.target.id, text: `${spell.name}: ${x.target.name ?? x.target.id} not affected (over the ${maxTargets}-target limit)`, tone: "neutral" });
+      }
+      for (const [i, t] of targets.entries()) {
+        if (!SPELLSTRIKE_HIT.has(outcomes[i])) results.push({ targetId: t.id, text: `${spell.name}: ${t.name ?? t.id} not affected (the Strike missed)`, tone: "failure" });
+        else if (t.isDefeated) results.push({ targetId: t.id, text: `${spell.name}: ${t.name ?? t.id} not affected (already defeated)`, tone: "neutral" });
+      }
+    }
     const damagedIds = new Set(targets.filter((_t, i) => SPELLSTRIKE_HIT.has(outcomes[i])).map((t) => t.id));
     // #1871: Overwhelming Spellstrike's ignore rides on the spell's own damage roll (castOptions.bypass).
     const castOptions = kind === "overwhelming" ? { bypass: overwhelmingBypass(Number(combatant.actor?.system?.details?.level?.value ?? combatant.actor?.level)) } : null;
     // Each cast spell takes the one Strike result (an attack spell) or the target's own save (a save spell).
-    for (const [n, { entry: castEntry, spell: castSpell }] of castSpells.entries()) {
-      if (n > 0 && chosen.target.isDefeated) {
-        results.push({ targetId: chosen.target.id, text: `${castSpell.name}: skipped, ${chosen.target.name ?? chosen.target.id} is already defeated`, tone: "neutral" });
-        continue;
-      }
-      const saveStat = saveStatOf(castSpell);
-      if (saveStat) {
-        if (chosen.outcome === "criticalFailure") {
-          results.push({ targetId: chosen.target.id, text: `${castSpell.name} disrupted by the critical failure`, tone: "failure" });
-        } else if (chosen.target.actor?.saves?.[saveStat]) {
-          const saved = await applySaveSpellOutcome(combatant, chosen.target, castSpell, castEntry, saveStat, castOptions);
-          results.push({ targetId: chosen.target.id, text: `${castSpell.name}: ${saved ?? "no save result"}`, tone: "neutral" });
-          if (saved && saved !== "criticalSuccess") damagedIds.add(chosen.target.id);
-          if (!saved) gmLines.push(`${castSpell.name}: no ${saveStat} save result for ${chosen.target.name} -- resolve it by hand`);
-        } else {
-          gmLines.push(`${castSpell.name}: ${chosen.target.name} has no ${saveStat} save -- resolve it by hand`);
+    for (const aff of affected) {
+      chosen = aff;
+      for (const [n, { entry: castEntry, spell: castSpell }] of castSpells.entries()) {
+        if (n > 0 && chosen.target.isDefeated) {
+          results.push({ targetId: chosen.target.id, text: `${castSpell.name}: skipped, ${chosen.target.name ?? chosen.target.id} is already defeated`, tone: "neutral" });
+          continue;
         }
-      } else if (SPELLSTRIKE_HIT.has(chosen.outcome)) {
-        await applyAttackSpellOutcome(combatant, chosen.target, castSpell, chosen.outcome, castOptions);
-        results.push({ targetId: chosen.target.id, text: `${castSpell.name}: ${chosen.outcome === "criticalSuccess" ? "critical hit" : "hit"}`, tone: "success" });
-      } else {
-        results.push({ targetId: chosen.target.id, text: `${castSpell.name}: miss`, tone: "failure" });
+        const saveStat = saveStatOf(castSpell);
+        if (saveStat) {
+          if (chosen.outcome === "criticalFailure") {
+            results.push({ targetId: chosen.target.id, text: `${castSpell.name} disrupted by the critical failure`, tone: "failure" });
+          } else if (chosen.target.actor?.saves?.[saveStat]) {
+            const saved = await applySaveSpellOutcome(combatant, chosen.target, castSpell, castEntry, saveStat, castOptions);
+            results.push({ targetId: chosen.target.id, text: `${castSpell.name}: ${saved ?? "no save result"}`, tone: "neutral" });
+            if (saved && saved !== "criticalSuccess") damagedIds.add(chosen.target.id);
+            if (!saved) gmLines.push(`${castSpell.name}: no ${saveStat} save result for ${chosen.target.name} -- resolve it by hand`);
+          } else {
+            gmLines.push(`${castSpell.name}: ${chosen.target.name} has no ${saveStat} save -- resolve it by hand`);
+          }
+        } else if (SPELLSTRIKE_HIT.has(chosen.outcome)) {
+          await applyAttackSpellOutcome(combatant, chosen.target, castSpell, chosen.outcome, castOptions);
+          results.push({ targetId: chosen.target.id, text: `${castSpell.name}: ${chosen.outcome === "criticalSuccess" ? "critical hit" : "hit"}`, tone: "success" });
+        } else {
+          results.push({ targetId: chosen.target.id, text: `${castSpell.name}: miss`, tone: "failure" });
+        }
       }
     }
     // #1871: Devastating Spellstrike's emanation is part of the feat, not of the hit: it resolves once the Spellstrike was made.
@@ -30586,7 +30625,7 @@ export async function executeSpellstrike(combat, combatant, candidate) {
     const spellTraits = spell.system?.traits?.value ?? [];
     return {
       performed: true,
-      attacks: 2,
+      attacks: kind === "whirlwind" ? Math.max(2, strikeRecords.length) : 2, // #2241: each Strike counts, the Spellstrike at least two
       strikeRecords,
       results,
       gmNote: gmLines.length ? gmLines.join("\n") : null,

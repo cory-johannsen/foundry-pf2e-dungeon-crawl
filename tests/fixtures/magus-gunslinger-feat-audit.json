@@ -2,8 +2,8 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "magus-gunslinger",
  "counts": {
-  "override": 23,
-  "partial": 26,
+  "override": 24,
+  "partial": 25,
   "unsupported": 38,
   "noMechanicalOutcome": 1
  },
@@ -414,6 +414,23 @@
    "outcome": "override",
    "shape": "spellstrike:spellSwipe",
    "reason": null
+  },
+  {
+   "name": "Whirlwind Spell",
+   "slug": "whirlwind-spell",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 3,
+   "traits": [
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>You combine the might of a multitarget spell with a whirling flurry of attacks. You use Spellstrike, making a melee Strike against each enemy within your reach instead of against one enemy. If your spell can affect multiple targets or normally has an area, your spell affects all foes you hit, not just the first target, up to the spell's normal maximum targets. If you Strike more enemies than the spell could target, choose which foes are affected by the spell. Each attack counts toward your multiple attack penalty but doesn't increase your penalty until you've made all your attacks.</p>\n<p>You can use this activity with only melee Strikes, even if you have the starlit span hybrid study or a similar ability.</p>\n<p>If you use @UUID[Compendium.pf2e.feats-srd.Item.84n92oBsRVCxjifM]{Expansive Spellstrike} to Spellstrike with an area spell, apply the area as described in Expansive Spellstrike, choosing one of the targets to determine the area.</p>",
+   "outcome": "override",
+   "reason": null,
+   "shape": "spellstrike:whirlwind"
   },
   {
    "name": "Blast Lock",
@@ -831,22 +848,6 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm or loaded crossbow.</p><hr /><p>You go into a vicious spin, smashing your weapon into those nearby and increasing your momentum by firing. All creatures adjacent to you take @Damage[(4d6+@actor.abilities.str.mod)[bludgeoning]|options:area-damage]{4d6 bludgeoning damage plus your Strength modifier}; this increases to @Damage[(6d6+@actor.abilities.str.mod)[bludgeoning]|options:area-damage]{6d6} if your firearm has a striking rune, @Damage[(8d6+@actor.abilities.str.mod)[bludgeoning]|options:area-damage]{8d6} if it has a greater striking rune, and @Damage[(10d6+@actor.abilities.str.mod)[bludgeoning]|options:area-damage]{10d6} if it has a major striking rune. This ability does not apply other effects that increase damage with your firearm Strikes such as weapon specialization. Creatures affected by this attack must attempt a @Check[reflex|against:gunslinger|basic|options:area-effect,forced-movement] save. A creature that fails its save is also pushed 10 feet directly away from you.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
-   "name": "Whirlwind Spell",
-   "slug": "whirlwind-spell",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 3,
-   "traits": [
-    "magus"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>You combine the might of a multitarget spell with a whirling flurry of attacks. You use Spellstrike, making a melee Strike against each enemy within your reach instead of against one enemy. If your spell can affect multiple targets or normally has an area, your spell affects all foes you hit, not just the first target, up to the spell's normal maximum targets. If you Strike more enemies than the spell could target, choose which foes are affected by the spell. Each attack counts toward your multiple attack penalty but doesn't increase your penalty until you've made all your attacks.</p>\n<p>You can use this activity with only melee Strikes, even if you have the starlit span hybrid study or a similar ability.</p>\n<p>If you use @UUID[Compendium.pf2e.feats-srd.Item.84n92oBsRVCxjifM]{Expansive Spellstrike} to Spellstrike with an area spell, apply the area as described in Expansive Spellstrike, choosing one of the targets to determine the area.</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
-  DOUBLE_SPELLSTRIKE_MAX_RANK, MAGUS_FEATS, arcaneCascadeBonus, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, resistancesWithinLevel, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, isConfluxSpell, magusAuditRows, rechargesSpellstrike, spellCanDealDamage, knowledgeSkillFor, RECALL_KNOWLEDGE_SKILLS, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach,
+  DOUBLE_SPELLSTRIKE_MAX_RANK, MAGUS_FEATS, arcaneCascadeBonus, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, resistancesWithinLevel, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, isConfluxSpell, magusAuditRows, rechargesSpellstrike, spellMaxTargets, spellCanDealDamage, knowledgeSkillFor, RECALL_KNOWLEDGE_SKILLS, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach,
 } from "../scripts/spellstrike.mjs";
 
 // #1389: real item text from the pf2e 8.7.2 compendium packs (classfeatures, feats-srd, spells-srd).
@@ -70,7 +70,7 @@ describe("conflux spells and the recharge rule", () => {
 });
 
 describe("the reviewed Magus feat table", () => {
-  const SLICE_SLUGS = ["cascading-ray", "devastating-spellstrike", "distracting-spellstrike", "lunging-spellstrike", "maguss-analysis", "overwhelming-spellstrike", "rapid-recharge", "spell-swipe"];
+  const SLICE_SLUGS = ["cascading-ray", "devastating-spellstrike", "distracting-spellstrike", "lunging-spellstrike", "maguss-analysis", "overwhelming-spellstrike", "rapid-recharge", "spell-swipe", "whirlwind-spell"];
   const SLUGS = [...SLICE_SLUGS, "double-spellstrike"].sort();
   it("holds exactly the first-slice feats, each pinned", () => {
     expect([...MAGUS_FEATS.keys()].sort()).toEqual(SLUGS);
@@ -90,7 +90,7 @@ describe("the reviewed Magus feat table", () => {
     expect(Object.fromEntries([...MAGUS_FEATS].map(([k, v]) => [k, v.kind]))).toEqual({
       "double-spellstrike": "doubleSpellstrike", "spell-swipe": "spellSwipe", "cascading-ray": "cascadingRay", "lunging-spellstrike": "lunging",
       "distracting-spellstrike": "distracting", "rapid-recharge": "rapidRecharge", "devastating-spellstrike": "devastating",
-      "overwhelming-spellstrike": "overwhelming", "maguss-analysis": "magusAnalysis",
+      "overwhelming-spellstrike": "overwhelming", "maguss-analysis": "magusAnalysis", "whirlwind-spell": "whirlwind",
     });
   });
   it("a one-word change in the item's text disables the entry and warns once", () => {
@@ -150,6 +150,50 @@ describe("the reviewed Magus feat table", () => {
     const rows = magusAuditRows();
     expect(rows.map((r) => r.slug)).toEqual(SLUGS);
     expect(rows[0]).toMatchObject({ slug: "cascading-ray", kind: "cascadingRay", verifiedTextCount: MAGUS_FEATS.get("cascading-ray").verifiedText.length });
+  });
+});
+
+describe("#2241 Whirlwind Spell", () => {
+  it("is pinned to the real 3-action level 20 feat and a drifted text disables it", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const item = real("whirlwind-spell");
+    expect(item.system.actions.value).toBe(3);
+    expect(findMagusFeat(item)).toBe(MAGUS_FEATS.get("whirlwind-spell"));
+    item.system.description.value = item.system.description.value.replace("up to the spell's normal maximum targets", "up to two targets");
+    expect(findMagusFeat(item)).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("#2241 spellMaxTargets", () => {
+  const withTarget = (value, over = {}) => ({ slug: "t", system: { target: { value }, heightening: null, ...over } });
+  it("reads the target text of the real spells", () => {
+    expect(spellMaxTargets(real("ray-of-frost"), 1)).toBe(1);
+    expect(spellMaxTargets(real("daze"), 1)).toBe(1);
+    expect(spellMaxTargets(real("electric-arc"), 1)).toBe(2); // "1 or 2 creatures"
+  });
+  it("reads counts, 'up to' and qualifiers; null when unreadable", () => {
+    expect(spellMaxTargets(withTarget("5 creatures"), 1)).toBe(5);
+    expect(spellMaxTargets(withTarget("up to 5 creatures"), 1)).toBe(5);
+    expect(spellMaxTargets(withTarget("2 willing creatures"), 1)).toBe(2);
+    expect(spellMaxTargets(withTarget("1 creature within 30 feet"), 1)).toBe(1);
+    expect(spellMaxTargets(withTarget(""), 1)).toBeNull();
+    expect(spellMaxTargets(withTarget("any number of creatures"), 1)).toBeNull();
+    expect(spellMaxTargets({ slug: "t", system: {} }, 1)).toBeNull();
+    expect(spellMaxTargets(null, 1)).toBeNull();
+  });
+  it("reads the heightened text at the cast rank (live: loadVariant returns the heightened spell)", () => {
+    const fear = (rank) => ({
+      slug: "fear", system: { target: { value: "1 creature" }, heightening: { type: "fixed", levels: { 3: { target: { value: "5 creatures" } } } } },
+      loadVariant: ({ castRank }) => (castRank >= 3 ? { system: { target: { value: "5 creatures" } } } : null),
+    });
+    expect(spellMaxTargets(fear(), 1)).toBe(1);
+    expect(spellMaxTargets(fear(), 3)).toBe(5);
+    // the compendium shape (no loadVariant): the heightening table is read directly
+    const bare = { slug: "fear", system: fear().system };
+    expect(spellMaxTargets(bare, 1)).toBe(1);
+    expect(spellMaxTargets(bare, 3)).toBe(5);
+    expect(spellMaxTargets(bare, 4)).toBe(5);
   });
 });
 

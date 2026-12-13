@@ -54,6 +54,55 @@ export function spellstrikeEligibleSpell(spell) {
 }
 
 /**
+ * #2241: the most creatures `spell` can target when cast at `rank`, from its target text, or null when the text cannot be
+ * read. A heightened spell's target text changes with rank (Fear: "1 creature", "5 creatures" at rank 3); live, the module reads
+ * it through `spell.loadVariant({ castRank })`, else from `system.heightening` (a fixed table or an interval). "1 or 2
+ * creatures" is 2 ("up to" and qualifiers like "willing" are skipped); "any number" is unreadable.
+ */
+export function spellMaxTargets(spell, rank) {
+  const text = (() => {
+    try {
+      const variant = spell?.loadVariant?.({ castRank: rank });
+      const fromVariant = variant?.system?.target?.value;
+      if (typeof fromVariant === "string" && fromVariant.trim()) return fromVariant;
+    } catch {
+      // fall through to the table
+    }
+    const heightening = spell?.system?.heightening;
+    let heightened = null;
+    if (heightening?.type === "fixed") {
+      for (const [at, level] of Object.entries(heightening.levels ?? {})) {
+        if (Number(at) <= Number(rank) && typeof level?.target?.value === "string") heightened = level.target.value;
+      }
+    }
+    return heightened ?? spell?.system?.target?.value;
+  })();
+  if (typeof text !== "string") return null;
+  const before = /^(.*?)creatures?\b/i.exec(text);
+  if (!before) return null;
+  const counts = before[1].match(/\d+/g);
+  if (!counts) return null;
+  return Math.max(...counts.map(Number));
+}
+
+/**
+ * #2241: Whirlwind Spell's choice of which foes the spell affects when the Strikes hit more than it can target: the
+ * highest creature level first, then the lowest current HP fraction, then id (deterministic, no model call: executeSpellstrike
+ * runs for agent-driven turns only). `hitFoes` are combatants; no more than `max` returns them all, in the order given.
+ */
+export function chooseWhirlwindTargets(hitFoes, max) {
+  if (hitFoes.length <= max) return [...hitFoes];
+  const level = (c) => Number(c.actor?.system?.details?.level?.value ?? c.actor?.level ?? 0);
+  const fraction = (c) => {
+    const hp = c.actor?.system?.attributes?.hp;
+    return hp?.max > 0 ? hp.value / hp.max : 1;
+  };
+  return [...hitFoes]
+    .sort((x, y) => level(y) - level(x) || fraction(x) - fraction(y) || String(x.id).localeCompare(String(y.id)))
+    .slice(0, max);
+}
+
+/**
  * A conflux spell: a magus's own focus spell (the compendium marks them with
  * the `focus` and `magus` traits; there is no `conflux` trait). Another class's
  * focus spell, or a cantrip, is not.
@@ -362,6 +411,22 @@ export const MAGUS_FEATS = new Map([
         "is temporarily immune to Magus's Analysis for 1 day.",
       ],
       reviewer: "#1874 worker, read against pf2e 8.7.2 maguss-analysis",
+    },
+  ],
+  [
+    // #2241: the level 20 3-action activity (an `action`-type feat). The Strikes (one per enemy in reach, one penalty) and the
+    // per-foe spell application are dungeon-combat.mjs's executeSpellstrike; spellMaxTargets caps the foes the spell affects.
+    "whirlwind-spell",
+    {
+      kind: "whirlwind",
+      verifiedText: [
+        "Your Spellstrike is charged.",
+        "You use Spellstrike, making a melee Strike against each enemy within your reach instead of against one enemy.",
+        "your spell affects all foes you hit, not just the first target, up to the spell's normal maximum targets.",
+        "If you Strike more enemies than the spell could target, choose which foes are affected by the spell.",
+        "Each attack counts toward your multiple attack penalty but doesn't increase your penalty until you've made all your attacks.",
+      ],
+      reviewer: "#2241 worker, read against pf2e 8.7.2 whirlwind-spell",
     },
   ],
   [

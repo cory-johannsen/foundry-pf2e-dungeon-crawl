@@ -532,3 +532,71 @@ describe("#1874 Magus's Analysis", () => {
     expect(lastActionTypeOf(candidates[0])).toBe("other");
   });
 });
+
+describe("#2241 Whirlwind Spell", () => {
+  const BASE = "spellstrike:whirlwind-spell";
+  // A Fear-like save spell at rank 3: "1 creature" at its base rank, "5 creatures" heightened (live: loadVariant returns the heightened spell).
+  const fear = (rank = 3, over = {}) => {
+    const s = leveled("daze", rank, { id: "id-fear", slug: "fear", ...over });
+    s.system.target = { value: "1 creature" };
+    s.system.heightening = { type: "fixed", levels: { 3: { target: { value: "5 creatures" } } } };
+    s.loadVariant = ({ castRank }) => (castRank >= 3 ? { system: { target: { value: "5 creatures" } } } : null);
+    return s;
+  };
+  const actor = (spells, over = {}) => magus({ feats: [real("whirlwind-spell")], spells, ...over });
+  const three = () => [foe("a"), foe("b"), foe("c")];
+  const whirl = (a, foes = three(), actions = 3, ctx = ctxOf()) => bySlug(run(a, foes, actions, ctx), BASE);
+  const bySlug = (entries, base) => entries.filter((e) => e.baseSlug === base);
+
+  it("offers one entry per (weapon, spell) at cost 3 carrying every foe in reach", () => {
+    const out = whirl(actor([fear(3)]));
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ kind: "spellstrike", cost: 3, itemId: "id-whirlwind-spell", weaponSlug: "longsword", spellId: "id-fear", spellRank: 3 });
+    expect(out[0].targetIds).toEqual(["a", "b", "c"]);
+    expect(out[0].targetId).toBe("a");
+    expect(out[0].slug).toBe(`${BASE}:longsword:fear-r3`);
+  });
+
+  it("a two-target cantrip (Electric Arc) is offered; a single-target spell, an unreadable one and a rank-1 Fear are not", () => {
+    expect(whirl(actor([real("electric-arc")]))).toHaveLength(1);
+    expect(whirl(actor([real("ray-of-frost")]))).toEqual([]);
+    const unreadable = real("daze", { id: "id-odd" });
+    unreadable.system.target = { value: "" };
+    expect(whirl(actor([unreadable]))).toEqual([]);
+    expect(whirl(actor([fear(1)]))).toEqual([]); // 1 creature at rank 1
+  });
+
+  it("only foes within reach with line of sight, in distance then id order; none in reach, no offer", () => {
+    const foes = [foe("z", { distanceSquares: 1 }), foe("far", { distanceSquares: 3 }), foe("hid", { hasLineOfSight: false }), foe("m", { distanceSquares: 1 }), foe("near", { distanceSquares: 0 })];
+    expect(whirl(actor([fear(3)]), foes)[0].targetIds).toEqual(["near", "m", "z"]);
+    expect(whirl(actor([fear(3)]), [foe("far", { distanceSquares: 3 })])).toEqual([]);
+  });
+
+  it("caps the foes at 8", () => {
+    const many = Array.from({ length: 11 }, (_, i) => foe(`f${String(i).padStart(2, "0")}`));
+    expect(whirl(actor([fear(3)]), many)[0].targetIds).toHaveLength(8);
+  });
+
+  it("not offered uncharged, with fewer than 3 actions, to a ranged-only Magus, or with a drifted text", () => {
+    const a = actor([fear(3)]);
+    expect(whirl(a, three(), 3, ctxOf({ featureCtx: { spellstrikeCharged: false } }))).toEqual([]);
+    expect(whirl(a, three(), 2)).toEqual([]);
+    expect(whirl(actor([fear(3)], { strikes: [strike("shortbow", { range: 60 })] }))).toEqual([]);
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const drifted = real("whirlwind-spell");
+    drifted.system.description.value = drifted.system.description.value.replace("each enemy within your reach", "one enemy");
+    expect(whirl(magus({ feats: [drifted], spells: [fear(3)] }))).toEqual([]);
+  });
+
+  it("the entry survives the feat vocabulary and the model's pick, keeping targetIds", () => {
+    const out = whirl(actor([fear(3)]));
+    const vocab = buildFeatVocabulary({ spellstrikeEntries: out });
+    expect(vocab[0].targetIds).toEqual(["a", "b", "c"]);
+    const [cand] = buildFeatCandidates({ featVocabulary: vocab, picks: [{ type: "feat", slug: out[0].slug, targetId: out[0].targetId }] });
+    expect(cand).toMatchObject({ kind: "spellstrike", slug: BASE, targetIds: ["a", "b", "c"], spellRank: 3 });
+  });
+
+  it("other kinds are unchanged: no targetIds on a plain Spellstrike entry", () => {
+    expect(run(actor([fear(3)])).filter((e) => e.baseSlug === "spellstrike").every((e) => e.targetIds === undefined)).toBe(true);
+  });
+});
