@@ -317,7 +317,8 @@ import { PISTOL_TWIRL_STEP, SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides
 import { COVER_FIRE_ROUND_FLAG, coverFireDuckOption, coverFireSpent, duckAcBonus, duckAcEffectSource, gunslingerAttackBonus, rangedPenaltyEffectSource } from "./cover-fire.mjs"; // #1878
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
 import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
-import { twinShotPair, HEADSHOT_IMMUNITY_SECONDS, HEADSHOT_MEMORY_FLAG, damagedWithinMinute, headshotMemoryFromFlag, headshotMemoryToFlag, isHeadless, rememberDamage, ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, markFirearmBroken, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
+import { leapDistanceFeet, leapReachFeet, pickLeapCell } from "./leap-move.mjs"; // #1880
+import { deflectingShotWeapon, twinShotPair, HEADSHOT_IMMUNITY_SECONDS, HEADSHOT_MEMORY_FLAG, damagedWithinMinute, headshotMemoryFromFlag, headshotMemoryToFlag, isHeadless, rememberDamage, ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, markFirearmBroken, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { itemBreak, snapshotItem } from "./equipment-damage.mjs"; // #1876
 import { conditionItemUuid } from "./condition-uuid.mjs"; // #1876
 import { buildFeatureContext, divineSlotCastRecorded, isDivineSlotCast, isSpellstrikeCharged, readFeatureState, recordOathInvoked, recordSpellstrikeCharge, recordStrikeHarm } from "./agent-feature-state.mjs";
@@ -4774,6 +4775,7 @@ export function promptEffectText(option) {
   // #1859: Coordinated Charge's Stride must end closer to the creature that was hit.
   if (def.kind === "allyStride") return `Stride toward ${ctx?.struck?.name ?? "the creature that was hit"}, ending closer to it.`;
   if (def.kind === "acBonus") return `+${def.acBonus} circumstance bonus to AC against this attack.`;
+  if (def.kind === "allyAcBonus") return `${ctx?.allyName ?? "The ally"} gains a +${def.acBonus} circumstance bonus to AC against this attack.`; // #1880
   // #1878: Cover Fire's duck.
   if (def.kind === "coverFireDuck") return "+2 circumstance bonus to AC against this attack (+4 with cover); -2 circumstance penalty to your ranged attack rolls until the end of your next turn.";
   if (def.kind === "damageReduction") {
@@ -5139,9 +5141,15 @@ export function collectDefensiveReactionOptions(combat, reactor, attacker, trigg
   for (const { def, item } of reactionItemsFor(reactor.actor)) {
     if (!def.triggers.includes(trigger)) continue;
     if (def.requiresPhysicalRanged && !ctxBase.isPhysicalRanged) continue;
+    if (def.requiresStrike && !ctxBase.isStrike) continue; // #1880: Hit the Dirt! answers a Strike, not a spell attack
     // #962: Nimble Dodge's requirement -- "you are not encumbered".
     if (def.requiresNotEncumbered && isEncumbered(reactor.actor)) continue;
     const ctx = { ...ctxBase, item };
+    if (def.leapProne) {
+      // #1880: Hit the Dirt!'s Leap, planned now so the policy knows whether the reactor can move at all.
+      const feet = leapReachFeet(reactor.actor.system?.movement?.speeds?.land?.value ?? reactor.actor.system?.attributes?.speed?.value);
+      ctx.leapCell = planLeapMove(combat, reactor, { awayFrom: attacker, maxFeet: feet })?.cell ?? null;
+    }
     if (def.kind === "damageReduction") {
       const shield = reactor.actor.attributes?.shield;
       if (!shield?.raised || shield.broken || shield.destroyed) continue;
@@ -5164,6 +5172,38 @@ export function collectDefensiveReactionOptions(combat, reactor, attacker, trigg
   return options;
 }
 
+/**
+ * #1880: the ally AC-bonus reactions (Deflecting Shot) an attack by `attacker` on `target` triggers: each other
+ * AI-controlled, conscious character on the target's side that can see the attacker (an observed attacker with a clear
+ * line), has its reaction free, and wields a loaded firearm or crossbow whose first range increment reaches the target.
+ * `ctxBase` is `attackReactionContext`'s numbers. Returns `[{ reactor, def, ctx }]`; the policy decides after the roll.
+ */
+export function collectAllyAcBonusOptions(combat, attacker, target, ctxBaseIn) {
+  const { allowPlayers = false, ...ctxBase } = ctxBaseIn ?? {};
+  if (!attacker?.token || !target?.token || attacker.id === target.id) return [];
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const matrix = combat.getFlag?.(MODULE_ID, "detection");
+  const options = [];
+  for (const reactor of combatantAllies(combat, target)) {
+    if (reactor.id === attacker.id || reactor.isDefeated || !reactor.actor || !reactor.token) continue;
+    if (reactor.actor.type !== "character" || isDownedCharacter(reactor)) continue;
+    if (!isReactionActor(reactor, { allowPlayers, sourceIsAi: isAiSource(attacker) })) continue;
+    if (getReactionUsed(combat, reactor.id, combat.round)) continue;
+    if (!canTargetState(stateFor(matrix, attacker.id, reactor.id))) continue; // "you can see the attacker"
+    if (!hasLineOfSight(combat, reactor.token, attacker.token)) continue;
+    const rows = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes("allyTargetedByAttack"));
+    if (!rows.length) continue;
+    const feet = pf2eDistanceFeet(reactor.token, target.token, gridSize, gridDistanceFt);
+    const weapon = deflectingShotWeapon(reactor.actor, feet);
+    if (!weapon) continue;
+    for (const { def, item } of rows) {
+      options.push({ reactor, def, ctx: { ...ctxBase, item, allyId: target.id, allyName: target.name, weaponName: weapon.name } });
+    }
+  }
+  return options;
+}
+
 /** #931: the trigger numbers an attack-roll chat message carries. */
 export function attackReactionContext(attackMessage, outcome) {
   const context = attackMessage?.flags?.pf2e?.context ?? {};
@@ -5174,7 +5214,15 @@ export function attackReactionContext(attackMessage, outcome) {
     natural: naturalD20(roll),
     outcome,
     isPhysicalRanged: (context.options ?? []).includes("ranged"),
+    isStrike: isStrikeAttackContext(context),
   };
+}
+
+/** #1880: whether an attack-roll chat context is a Strike (live shape, 14.371: `action: "strike"` and the roll options
+ * `action:strike` / `self:action:slug:strike`; a spell attack carries `action:cast-a-spell` instead). */
+export function isStrikeAttackContext(context) {
+  const options = Array.from(context?.options ?? []);
+  return context?.action === "strike" || options.includes("action:strike") || options.includes("self:action:slug:strike");
 }
 
 /**
@@ -5189,6 +5237,16 @@ export function attackReactionContext(attackMessage, outcome) {
 export async function executeAcBonusReaction(combat, chosen, attacker, decision, { attackMessageId = null } = {}) {
   const { reactor, def, ctx } = chosen;
   await markReactionUsed(combat, reactor.id, combat.round);
+  // #1880: Hit the Dirt! Leaps (the movement is the +2 AC), then lands Prone "regardless of whether or not the
+  // triggering attack hits" and even if the Leap itself could not be made.
+  if (def.leapProne) {
+    try {
+      if (ctx.leapCell) await walkLeapMove(combat, reactor, { cell: ctx.leapCell });
+      if (!actorHasCondition(reactor.actor, "prone")) await reactor.actor.increaseCondition("prone");
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1880: ${reactor?.name}'s ${def.label} Leap or fall failed:`, err?.message ?? err);
+    }
+  }
   const newOutcome = degreeOfSuccess(Number(ctx.rollTotal), Number(ctx.dcValue) + def.acBonus, ctx.natural);
   if (attackMessageId) {
     const misses = combat.getFlag(MODULE_ID, "reactionAttackMisses") ?? {};
@@ -5198,11 +5256,12 @@ export async function executeAcBonusReaction(combat, chosen, attacker, decision,
     });
   }
   const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
-  const content = game.i18n.format("PF2EDC.Dungeon.Combat.ReactionAcBonusChat", {
+  const content = game.i18n.format(def.kind === "allyAcBonus" ? "PF2EDC.Dungeon.Combat.ReactionAllyAcBonusChat" : "PF2EDC.Dungeon.Combat.ReactionAcBonusChat", {
     name: esc(reactor.name),
     reaction: esc(def.label),
     bonus: def.acBonus,
     attacker: esc(attacker?.name ?? "the attacker"),
+    ally: esc(ctx.allyName ?? "an ally"), // #1880
   });
   const numbers = `Attack ${ctx.rollTotal} vs AC ${ctx.dcValue} -> ${ctx.dcValue + def.acBonus} (+${def.acBonus} circumstance).`;
   await ChatMessage.create({ content: content + reactionGmNoteHtml(reactionDecisionNote(decision, numbers)) });
@@ -5217,22 +5276,40 @@ export async function executeAcBonusReaction(combat, chosen, attacker, decision,
  * `outcome` unchanged. Never throws.
  */
 async function applyTargetedByAttackReactions(combat, attacker, target, attackMessage, outcome) {
-  if (!isHitOutcome(outcome) || !target?.getFlag?.(MODULE_ID, "agentControlled")) return outcome;
+  if (!isHitOutcome(outcome)) return outcome;
   try {
-    const options = collectDefensiveReactionOptions(
-      combat,
-      target,
-      attacker,
-      "targetedByAttack",
-      attackReactionContext(attackMessage, outcome),
-    );
-    if (!options.length) return outcome;
-    const ran = await resolveReactions(
-      combat,
-      { trigger: "targetedByAttack", mover: attacker, options },
-      (chosen, decision) => executeAcBonusReaction(combat, chosen, attacker, decision),
-    );
-    return ran.find((r) => r.result?.turnedToMiss)?.result.newOutcome ?? outcome;
+    let current = outcome;
+    if (target?.getFlag?.(MODULE_ID, "agentControlled")) {
+      const options = collectDefensiveReactionOptions(
+        combat,
+        target,
+        attacker,
+        "targetedByAttack",
+        attackReactionContext(attackMessage, outcome),
+      );
+      if (options.length) {
+        const ran = await resolveReactions(
+          combat,
+          { trigger: "targetedByAttack", mover: attacker, options },
+          (chosen, decision) => executeAcBonusReaction(combat, chosen, attacker, decision),
+        );
+        current = ran.find((r) => r.result?.turnedToMiss)?.result.newOutcome ?? outcome;
+      }
+    }
+    // #1880: an ally's AC-bonus reaction (Deflecting Shot) when the hit still stands. The numbers are the attack's own,
+    // so the policy judges the +2 against the roll as made.
+    if (isHitOutcome(current)) {
+      const allyOptions = collectAllyAcBonusOptions(combat, attacker, target, attackReactionContext(attackMessage, current));
+      if (allyOptions.length) {
+        const ran = await resolveReactions(
+          combat,
+          { trigger: "allyTargetedByAttack", mover: attacker, options: allyOptions },
+          (chosen, decision) => executeAcBonusReaction(combat, chosen, attacker, decision),
+        );
+        current = ran.find((r) => r.result?.turnedToMiss)?.result.newOutcome ?? current;
+      }
+    }
+    return current;
   } catch (err) {
     console.error(`${MODULE_ID} | #931: AC-bonus reaction check failed:`, err?.message ?? err);
     return outcome;
@@ -8102,6 +8179,7 @@ function isUnsafeSelfEffectForNpc(rules, duration, { stance = false, reviewed = 
 export const __test__castSpellOf = castSpellOf;
 export const __test__npcSelfRequirementHolds = (...args) => npcSelfRequirementHolds(...args);
 export const __test__isUnsafeSelfEffectForNpc = isUnsafeSelfEffectForNpc;
+export const __test__applyTargetedByAttackReactions = (...args) => applyTargetedByAttackReactions(...args); // #1880
 // #1069: movement-occupancy seams for the mounted-rider tests.
 export const __test__otherCombatantFootprints = (...args) => otherCombatantFootprints(...args);
 export const __test__movementBlockedEdges = (...args) => movementBlockedEdges(...args);
@@ -11099,6 +11177,22 @@ export function computeGunslingerVocabularyEntries(actor, opponents, actionsRema
               `${item.name} (1 action): Stride toward ${label(o)}, then reload your ${weapon.name}`));
           }
         }
+      } else if (feat.kind === "nightwaveSpringingReload") {
+        // #1880: a Leap (Speed 15+) toward a foe out of melee reach, and one Interact to reload, in either order.
+        // The executor plans the Leap cell; here the reach and the reload gate the offer.
+        if (leapReachFeet(actor.system?.movement?.speeds?.land?.value ?? actor.system?.attributes?.speed?.value) <= 0) continue;
+        const targets = foes.filter((o) => o.distanceSquares > MELEE_REACH_SQUARES + REACH_EPSILON).sort((a, b) => a.distanceSquares - b.distanceSquares);
+        for (const weapon of wieldedWeapons(actor)) {
+          if (!isRangedFirearm(weapon) || !reloadsWithOneInteract(actor, weapon)) continue;
+          for (const order of ["leap-first", "reload-first"]) {
+            const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}:${order}`, weapon);
+            for (const o of targets) {
+              entries.push(make("nightwaveSpringingReload", slug, weapon, order, o, order === "leap-first"
+                ? `${item.name} (1 action): Leap toward ${label(o)}, then reload your ${weapon.name}`
+                : `${item.name} (1 action): reload your ${weapon.name}, then Leap toward ${label(o)}`));
+            }
+          }
+        }
       } else if (feat.kind === "phalanxBreaker") {
         for (const weapon of wieldedWeapons(actor)) {
           if (!isRangedFirearm(weapon) || handsOf(weapon) !== 2 || !ammoLoaded(weapon)) continue;
@@ -13463,6 +13557,72 @@ function planScuttleMove(combat, combatant) {
 async function walkScuttleMove(combat, reactor, plan) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   await walkNpcMoveSteps(combat, reactor, tokenCell(reactor.token, gridSize), plan.steps, gridSize, { suppressReactions: true });
+}
+
+// --- #1880: the Leap -------------------------------------------------------
+
+/** Conditions that stop a creature moving at all, so it cannot Leap. */
+const LEAP_BLOCKING_CONDITIONS = ["immobilized", "grabbed", "restrained"];
+
+/**
+ * #1880: where `combatant` can Leap (leap-move.mjs): the best free cell within `maxFeet`, farthest from `awayFrom` or
+ * nearest to `toward` (combatants). A Leap is a jump, so no path is walked; the line to the cell must be free of walls,
+ * and the cell free of creatures, forbidden zones and hazardous terrain. Returns `{ cell }` or null (also for a
+ * creature that cannot move, a reach of 0 or no improving cell). Plans only: nothing moves.
+ */
+export function planLeapMove(combat, combatant, { awayFrom = null, toward = null, maxFeet = 0 } = {}) {
+  try {
+    if (!(maxFeet > 0) || !combatant?.token || LEAP_BLOCKING_CONDITIONS.some((slug) => actorHasCondition(combatant.actor, slug))) return null;
+    const anchor = awayFrom ?? toward;
+    if (!anchor?.token) return null;
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    const reach = Math.floor(maxFeet / gridDistanceFt);
+    const start = tokenCell(combatant.token, gridSize);
+    const fp = footprint(combatant.token, gridSize);
+    const bounds = sceneBounds(combat, gridSize);
+    const occupants = otherCombatantFootprints(combat, combatant, gridSize);
+    const isForbidden = forbiddenCellChecker(combat, combatant.token);
+    const walls = sceneWallBlockedEdges(combat);
+    const terrain = makeTerrainContext(combat.scene, gridSize);
+    const hazard = terrain ? (cell) => [...terrain.at(cell, 0, "land").kinds].some((k) => SCUTTLE_HAZARD_KINDS.has(k)) : null;
+    const cells = [];
+    for (let dx = -reach; dx <= reach; dx += 1) {
+      for (let dy = -reach; dy <= reach; dy += 1) {
+        if (dx === 0 && dy === 0) continue;
+        if (leapDistanceFeet(dx, dy, gridDistanceFt) > maxFeet) continue;
+        const cell = { gx: start.gx + dx, gy: start.gy + dy };
+        if (bounds && (cell.gx < bounds.gx0 || cell.gy < bounds.gy0 || cell.gx + fp.gw - 1 > bounds.gx1 || cell.gy + fp.gh - 1 > bounds.gy1)) continue;
+        if (cellOccupied(cell, occupants, fp) || isForbidden?.(cell, fp) || hazard?.(cell)) continue;
+        if (!sightLineClear(start, cell, walls)) continue;
+        cells.push(cell);
+      }
+    }
+    const anchorCell = tokenCell(anchor.token, gridSize);
+    const cell = pickLeapCell(cells, { origin: start, ...(awayFrom ? { awayFrom: anchorCell } : { toward: anchorCell }), gridDistanceFt });
+    return cell ? { cell } : null;
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1880: planning a Leap failed:`, err?.message ?? err);
+    return null;
+  }
+}
+
+/**
+ * #1880: places `combatant`'s token on the planned Leap cell with a scripted update (`{ teleport: true }`, like every
+ * scripted placement: a plain update is wall-collision constrained, #141) and returns whether it arrived. A Leap
+ * triggers no reactions of its own here (it is part of the reaction or action that called it). Never throws.
+ */
+export async function walkLeapMove(combat, combatant, plan) {
+  if (!plan?.cell || !combatant?.token) return false;
+  try {
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    await combatant.token.update({ x: plan.cell.gx * gridSize, y: plan.cell.gy * gridSize }, { teleport: true });
+    await followSwallowed(combat, combatant);
+    return true;
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1880: the Leap's move failed:`, err?.message ?? err);
+    return false;
+  }
 }
 
 async function announceScuttle(reactor, outcome) {
@@ -29994,6 +30154,40 @@ export async function executeGunslingerFeat(combat, combatant, candidate) {
       text: `${now.item.name}: strides toward ${target.name}${reloaded ? `, reloaded the ${reloaded.name}` : moved === "disrupted" ? "; movement disrupted, no reload" : ", could not reload"}`,
       tone: reloaded ? "success" : "failure",
       gmNote: reloaded || moved === "disrupted" ? null : `${now.item.name}: the ${weapon.name} could not be reloaded after the Stride -- reload it by hand if that is wrong`,
+    };
+  }
+
+  if (kind === "nightwaveSpringingReload") {
+    // #1880: the order rides in the candidate's `weaponSlug` ("leap-first" / "reload-first"); everything is re-read now.
+    const weapon = wieldedWeapons(actor).find((w) => w.id === candidate.weaponId);
+    if (!weapon || !isRangedFirearm(weapon) || !reloadsWithOneInteract(actor, weapon)) return noop;
+    if (squares <= MELEE_REACH_SQUARES + REACH_EPSILON) return noop;
+    const reloadFirst = candidate.weaponSlug === "reload-first";
+    const reach = leapReachFeet(actor.system?.movement?.speeds?.land?.value ?? actor.system?.attributes?.speed?.value);
+    const plan = planLeapMove(combat, combatant, { toward: target, maxFeet: reach });
+    if (!plan) return noop; // nothing is spent when the Leap cannot be made
+    let reloaded = null;
+    let leapt = false;
+    if (reloadFirst) {
+      reloaded = await reloadOneInteract(actor, candidate.weaponId);
+      if (!reloaded) return noop;
+      leapt = await walkLeapMove(combat, combatant, plan);
+    } else {
+      leapt = await walkLeapMove(combat, combatant, plan);
+      if (!leapt) return noop;
+      await offerReactiveStrikesAgainst(combat, combatant, { trigger: "strideEnd", allowPlayers: true });
+      reloaded = combatant.isDefeated ? null : await reloadOneInteract(actor, candidate.weaponId);
+    }
+    const parts = reloadFirst
+      ? [reloaded ? `reloaded the ${reloaded.name}` : "could not reload", leapt ? `leapt toward ${target.name}` : "could not leap"]
+      : [`leapt toward ${target.name}`, reloaded ? `reloaded the ${reloaded.name}` : "could not reload"];
+    return {
+      performed: true,
+      attacks: 0,
+      results: [],
+      text: `${now.item.name}: ${parts.join(", then ")}`,
+      tone: reloaded && leapt ? "success" : "failure",
+      gmNote: reloaded ? null : `${now.item.name}: the ${weapon.name} could not be reloaded after the Leap -- reload it by hand if that is wrong`,
     };
   }
 

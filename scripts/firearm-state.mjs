@@ -179,6 +179,24 @@ export function rangeIncrementFeet(weapon) {
   return null;
 }
 
+/**
+ * #1880: the weapon Deflecting Shot's Requirements ("You're wielding a loaded firearm or crossbow") and its trigger
+ * ("within the first range increment of your firearm or crossbow") point at: the first wielded, loaded, working firearm
+ * or crossbow whose first range increment reaches `distanceFeet`; null when there is none.
+ */
+export function deflectingShotWeapon(actor, distanceFeet) {
+  try {
+    return (
+      wieldedWeapons(actor).find((w) => {
+        const increment = rangeIncrementFeet(w);
+        return isRangedFirearm(w) && firearmFunctional(w) && ammoLoaded(w) && increment !== null && distanceFeet <= increment;
+      }) ?? null
+    );
+  } catch {
+    return null;
+  }
+}
+
 /** The weapon's maximum range in feet: a `system.maxRange` it names, else six range increments (PF2e's own rule); null for a melee weapon. */
 export function maxRangeFeet(weapon) {
   const named = Number(weapon?.system?.maxRange);
@@ -238,6 +256,14 @@ export const GUNSLINGER_FEATS = new Map([
       kind: "runningReload",
       verifiedText: ["You Stride, Step, or Sneak, then Interact to reload."],
       reviewer: "#1390 worker, read against pf2e 8.7.2 running-reload",
+    },
+  ],
+  [
+    "nightwave-springing-reload",
+    {
+      kind: "nightwaveSpringingReload",
+      verifiedText: ["You Leap and then Interact to reload, or Interact to reload and then Leap."],
+      reviewer: "#1880 worker, read against pf2e 8.7.2 nightwave-springing-reload (the 2-action High/Long Jump variant is out of scope)",
     },
   ],
   [

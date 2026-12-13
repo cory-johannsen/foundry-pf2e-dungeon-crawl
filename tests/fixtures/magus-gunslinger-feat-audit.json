@@ -2,9 +2,9 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "magus-gunslinger",
  "counts": {
-  "override": 21,
+  "override": 22,
   "partial": 26,
-  "unsupported": 40,
+  "unsupported": 39,
   "noMechanicalOutcome": 1
  },
  "entries": [
@@ -65,6 +65,23 @@
    "description": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirements</strong> You're wielding a loaded firearm or crossbow.</p>\n<hr />\n<p>You lay down suppressive fire to protect allies by forcing foes to take cover from your wild attacks. Make a firearm or crossbow Strike; the target must decide before you roll your attack whether it will duck out of the way. If the target ducks, it gains a +2 circumstance bonus to AC against your attack, or a +4 circumstance bonus to AC if it has cover. It also takes a -2 circumstance penalty to ranged attack rolls until the end of its next turn. If the target chooses not to duck, you gain a +1 circumstance bonus to your attack roll for that Strike.</p>",
    "outcome": "override",
    "shape": "gunslinger:coverFire",
+   "reason": null
+  },
+  {
+   "name": "Nightwave Springing Reload",
+   "slug": "nightwave-springing-reload",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p>Training with the crew of the Nightwave has taught you their technique for reloading while leaping to board another ship. You @UUID[Compendium.pf2e.actionspf2e.Item.d5I6018Mci2SWokk]{Leap} and then Interact to reload, or Interact to reload and then Leap. You can perform this ability as a 2-action activity to use your Leap to @UUID[Compendium.pf2e.actionspf2e.Item.2HJ4yuEFY1Cast4h]{High Jump} or @UUID[Compendium.pf2e.actionspf2e.Item.JUvAvruz7yRQXfz2]{Long Jump} without needing to Stride at least 10 feet first.</p>",
+   "outcome": "override",
+   "shape": "gunslinger:nightwaveSpringingReload",
    "reason": null
   },
   {
@@ -1085,22 +1102,6 @@
    "description": "<p>You make an assessment informed by your knowledge of how a creature fights. Attempt a check to @UUID[Compendium.pf2e.actionspf2e.Item.1OagaWtBpVXExToo]{Recall Knowledge} about a creature, then recharge your Spellstrike. You gain a +1 circumstance bonus to your check if you previously hit the creature with a Strike this turn. The subject of your check is temporarily immune to Magus's Analysis for 1 day.</p>",
    "outcome": "unsupported",
    "reason": "no plain 'Make a Strike.' sentence"
-  },
-  {
-   "name": "Nightwave Springing Reload",
-   "slug": "nightwave-springing-reload",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "gunslinger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p>Training with the crew of the Nightwave has taught you their technique for reloading while leaping to board another ship. You @UUID[Compendium.pf2e.actionspf2e.Item.d5I6018Mci2SWokk]{Leap} and then Interact to reload, or Interact to reload and then Leap. You can perform this ability as a 2-action activity to use your Leap to @UUID[Compendium.pf2e.actionspf2e.Item.2HJ4yuEFY1Cast4h]{High Jump} or @UUID[Compendium.pf2e.actionspf2e.Item.JUvAvruz7yRQXfz2]{Long Jump} without needing to Stride at least 10 feet first.</p>",
-   "outcome": "unsupported",
-   "reason": "no 'Choose a target within N feet.' sentence"
   },
   {
    "name": "Pistolero's Challenge",

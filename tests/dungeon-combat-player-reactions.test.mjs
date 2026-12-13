@@ -443,6 +443,7 @@ const EXPECTED_SITES = [
   "scripts/dungeon-combat.mjs :: walkWithMoveReactions",
   "scripts/dungeon-combat.mjs :: <stride-end>",
   "scripts/dungeon-combat.mjs :: <stride-end>",
+  "scripts/dungeon-combat.mjs :: <stride-end>", // #1880: Nightwave Springing Reload's Leap (AI-origin, awaited)
   "scripts/dungeon-combat.mjs :: <ally-protection>",
   "scripts/dungeon-combat.mjs :: <ally-protection>",
   "scripts/dungeon-combat.mjs :: <ally-protection>", // #1718: executeTwoUnarmedStrikes' combined damage (AI-origin, awaited)

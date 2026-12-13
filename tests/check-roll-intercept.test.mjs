@@ -176,7 +176,7 @@ describe("acBonusIntercept (#1034)", () => {
     expect(result.dc).toEqual({ slug: "ac", value: 22 });
     expect(result[CHECK_ROLL_ADJUSTED]).toBeTruthy();
     expect(commit).toHaveBeenCalledTimes(1);
-    expect(collectOptions.mock.calls[0][3]).toEqual({ isPhysicalRanged: true });
+    expect(collectOptions.mock.calls[0][3]).toEqual({ isPhysicalRanged: true, isStrike: false });
     expect(ctx.dc.value).toBe(20);
   });
 
