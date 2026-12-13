@@ -122,6 +122,71 @@ export function splitAssignments(weapons, enemies) {
   return out;
 }
 
+const MODULE_FLAG_SCOPE = "pf2e-dungeon-crawl";
+/** #2227: a module flag on an item, in either shape (`getFlag`, else the nested `flags` object a prepared item carries). */
+const moduleFlag = (item, key) => {
+  try {
+    const viaGetter = item?.getFlag?.(MODULE_FLAG_SCOPE, key);
+    if (viaGetter !== undefined) return viaGetter;
+  } catch {
+    // an item with no such flag scope: fall through to the nested object
+  }
+  return item?.flags?.[MODULE_FLAG_SCOPE]?.[key];
+};
+/** #2227: a weapon the GM or its owner flagged `improvised` (the module never sets the flag). */
+export const isImprovisedWeapon = (item) => moduleFlag(item, "improvised") === true;
+/** #2227: a weapon flagged `unbreakable` (an artifact, a cursed item, anything hard to destroy). */
+export const isUnbreakableWeapon = (item) => moduleFlag(item, "unbreakable") === true;
+
+/**
+ * #2227: whether Shattering Spellstrike's weapon breaks. Hardness above the Magus's level, or an `unbreakable` flag, means it
+ * does not break and no extra damage is dealt; equal still breaks; a missing or non-numeric hardness counts as 0.
+ */
+export function shatterOutcome({ hardness, level, unbreakable = false } = {}) {
+  if (unbreakable === true) return { breaks: false, reason: "marked unbreakable" };
+  const h = Number(hardness ?? 0);
+  const value = Number.isFinite(h) ? h : 0;
+  if (value > Number(level)) return { breaks: false, reason: `Hardness ${value} exceeds level ${Number(level)}` };
+  return { breaks: true, reason: null };
+}
+
+/** #2227: the extra damage dice, 2d6 plus the spell's rank unless the spell is a cantrip or a focus spell. */
+export function shatterExtraDice(spell, rank) {
+  const traits = traitsOf(spell);
+  const r = Number(rank);
+  return { formula: !traits.includes("cantrip") && !traits.includes("focus") && r > 0 ? `2d6+${r}` : "2d6" };
+}
+
+/**
+ * #2227: the break itself, after a Strike hit. Decides with shatterOutcome; on a break rolls the extra force damage (`rollForce(formula)`
+ * returns the roll, `applyDamage(target, roll)` applies it, `applyDefeat(target)` handles a foe reduced to 0) and then deletes the weapon.
+ * Never throws: a failed damage or delete is a GM line (the weapon still breaks by the rules when only the damage failed).
+ * Returns `{ broke, damage, text, gmLines }`.
+ */
+export async function applyShatteringSpellstrike({ weapon, target, spell, rank, level, unbreakable = false, rollForce, applyDamage, applyDefeat } = {}) {
+  const gmLines = [];
+  const name = weapon?.name ?? "the weapon";
+  const targetName = target?.name ?? target?.id ?? "the target";
+  const { breaks, reason } = shatterOutcome({ hardness: weapon?.system?.hardness, level, unbreakable });
+  if (!breaks) return { broke: false, damage: null, text: `Shattering Spellstrike: ${name} doesn't break (${reason}), no extra damage`, gmLines };
+  const { formula } = shatterExtraDice(spell, rank);
+  let damage = null;
+  try {
+    const roll = await rollForce(formula);
+    await applyDamage(target, roll);
+    damage = Number(roll?.total ?? 0);
+    await applyDefeat?.(target);
+  } catch (err) {
+    gmLines.push(`Shattering Spellstrike: the extra ${formula} force damage to ${targetName} failed -- apply it by hand (${err?.message ?? err})`);
+  }
+  try {
+    await weapon.delete();
+  } catch (err) {
+    gmLines.push(`Shattering Spellstrike: ${name} broke but could not be deleted -- remove it by hand (${err?.message ?? err})`);
+  }
+  return { broke: true, damage, text: `Shattering Spellstrike: ${name} breaks${damage === null ? "" : `, ${damage} extra force damage to ${targetName}`}`, gmLines };
+}
+
 /**
  * A conflux spell: a magus's own focus spell (the compendium marks them with
  * the `focus` and `magus` traits; there is no `conflux` trait). Another class's
@@ -431,6 +496,22 @@ export const MAGUS_FEATS = new Map([
         "is temporarily immune to Magus's Analysis for 1 day.",
       ],
       reviewer: "#1874 worker, read against pf2e 8.7.2 maguss-analysis",
+    },
+  ],
+  [
+    // #2227: the level 4 2-action activity (an `action`-type feat). A Spellstrike with an improvised weapon (the module's `improvised`
+    // item flag) in Arcane Cascade stance; on a hit the weapon breaks for 2d6 force (+ the spell's rank unless a cantrip or focus spell).
+    "shattering-spellstrike",
+    {
+      kind: "shattering",
+      verifiedText: [
+        "You're in Arcane Cascade stance and wielding an improvised weapon.",
+        "Make a Spellstrike against a target with your improvised weapon.",
+        "it deals an additional @Damage[2d6[force]] damage as your improvised weapon breaks.",
+        "increase this additional damage by the spell's rank.",
+        "If the item has a Hardness greater than your level",
+      ],
+      reviewer: "#2227 worker, read against pf2e 8.7.2 shattering-spellstrike",
     },
   ],
   [

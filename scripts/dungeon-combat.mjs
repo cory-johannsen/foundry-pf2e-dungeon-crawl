@@ -325,7 +325,7 @@ import { PISTOL_TWIRL_STEP, SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides
 import { COVER_FIRE_ROUND_FLAG, coverFireDuckOption, coverFireSpent, duckAcBonus, duckAcEffectSource, gunslingerAttackBonus, rangedPenaltyEffectSource } from "./cover-fire.mjs"; // #1878
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
 import { inArcaneCascade, persistentConditions, sustainingSteelPlan, isSlotCast } from "./sustaining-steel.mjs"; // #1872
-import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, knowledgeSkillFor, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, chooseWhirlwindTargets, rechargesSpellstrike, spellCanDealDamage, spellMaxTargets, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank, splitAssignments } from "./spellstrike.mjs";
+import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, knowledgeSkillFor, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, chooseWhirlwindTargets, applyShatteringSpellstrike, isImprovisedWeapon, isUnbreakableWeapon, rechargesSpellstrike, spellCanDealDamage, spellMaxTargets, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank, splitAssignments } from "./spellstrike.mjs";
 import { leapDistanceFeet, leapReachFeet, pickLeapCell } from "./leap-move.mjs"; // #1880
 import { deflectingShotWeapon, twinShotPair, HEADSHOT_IMMUNITY_SECONDS, HEADSHOT_MEMORY_FLAG, damagedWithinMinute, headshotMemoryFromFlag, headshotMemoryToFlag, isHeadless, rememberDamage, ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, markFirearmBroken, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { itemBreak, snapshotItem } from "./equipment-damage.mjs"; // #1876
@@ -11861,6 +11861,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
         for (const weapon of readyMeleeStrikeActions(actor)) {
           const weaponSlug = weapon.item?.slug ?? weapon.slug ?? weapon.label;
           if (!weaponSlug) continue;
+          if (magusFeat?.kind === "shattering" && !isImprovisedWeapon(weapon.item)) continue; // #2227
           if (magusFeat?.kind === "lunging" && !(weapon.item?.system?.baseItem === "staff" || weapon.item?.slug === "staff")) continue;
           const key = `${weaponSlug}:${spell.slug}-r${rank}`;
           if (seen.has(key)) continue;
@@ -11894,7 +11895,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
       if (cost === null || cost > actionsRemaining) continue;
       // #2246: Split Spellstrike's "two melee weapons, each in a different hand" is outside the closed requirement set; its branch
       // checks the pair itself (twinFeintStrikePair) and the charge, and the pinned text guarantees the clause.
-      const requirements = magusFeat.kind === "split" ? [] : parseFeatRequirements(item.system?.description?.value);
+      const requirements = magusFeat.kind === "split" || magusFeat.kind === "shattering" ? [] : parseFeatRequirements(item.system?.description?.value);
       if (requirements === null || !featRequirementsHold(requirements, featureCtx, baseHolds)) continue;
       const base = `spellstrike:${item.slug}`;
       if (magusFeat.kind === "spellSwipe") {
@@ -11937,8 +11938,9 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
           }
         }
         entries.push(...out.slice(0, SPELLSTRIKE_VOCABULARY_CAP));
-      } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting" || magusFeat.kind === "devastating" || magusFeat.kind === "overwhelming") {
+      } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting" || magusFeat.kind === "devastating" || magusFeat.kind === "overwhelming" || magusFeat.kind === "shattering") {
         if (!charged) continue;
+        if (magusFeat.kind === "shattering" && inArcaneCascade(actor) !== true) continue; // #2227: the stance must be readable and on
         entries.push(...strikeEntries(base, item, cost, magusFeat, singles));
       } else if (magusFeat.kind === "doubleSpellstrike") {
         // #1873: the real action is once per day: offered only while a use is left (the Rapid Recharge pattern).
@@ -30516,7 +30518,7 @@ function spellstrikeFeatNow(combat, combatant, candidate) {
   const item = [...(actor.itemTypes?.feat ?? []), ...(actor.itemTypes?.action ?? [])].find((i) => i?.id === candidate.itemId);
   const magusFeat = item ? findMagusFeat(item) : null;
   if (!magusFeat || `spellstrike:${item.slug}` !== candidate.slug) return false;
-  const requirements = magusFeat.kind === "split" ? [] : parseFeatRequirements(item.system?.description?.value); // #2246: checked by the executor
+  const requirements = magusFeat.kind === "split" || magusFeat.kind === "shattering" ? [] : parseFeatRequirements(item.system?.description?.value); // #2246, #2227: checked by the executor
   if (requirements === null) return false;
   const foes = spellstrikeFoes(combat, combatant);
   if (!featRequirementsHold(requirements, featureContextFor(combat, combatant), (p) => npcSelfRequirementHolds(p, actor, foes))) return false;
@@ -30539,6 +30541,8 @@ function resolveSpellstrikePick(combat, combatant, candidate, kind, targetIds) {
   const weapon = readyMeleeStrikeActions(actor).find((a) => (a.item?.slug ?? a.slug ?? a.label) === candidate.weaponSlug);
   if (!weapon) return null;
   if (kind === "lunging" && !(weapon.item?.system?.baseItem === "staff" || weapon.item?.slug === "staff")) return null;
+  // #2227: Shattering Spellstrike needs the stance and a weapon flagged improvised, re-read now.
+  if (kind === "shattering" && (inArcaneCascade(actor) !== true || !isImprovisedWeapon(weapon.item))) return null;
   // #2246: Split Spellstrike strikes with the two weapons held one per hand (the same reader as Twin Feint), each at its own foe.
   let secondWeapon = null;
   if (kind === "split") {
@@ -30609,7 +30613,7 @@ export async function executeSpellstrike(combat, combatant, candidate) {
   const featNow = spellstrikeFeatNow(combat, combatant, candidate);
   if (!featNow) return noop;
   const kind = featNow.magusFeat?.kind ?? null;
-  if (kind !== null && !["spellSwipe", "lunging", "distracting", "devastating", "overwhelming", "doubleSpellstrike", "whirlwind", "split"].includes(kind)) return noop;
+  if (kind !== null && !["spellSwipe", "lunging", "distracting", "devastating", "overwhelming", "doubleSpellstrike", "whirlwind", "split", "shattering"].includes(kind)) return noop;
   const targetIds = kind === "spellSwipe" ? [candidate.targetId, candidate.secondTargetId]
     : kind === "split" ? [candidate.targetId, candidate.secondTargetId]
     : kind === "whirlwind" ? (Array.isArray(candidate.targetIds) ? candidate.targetIds.slice(0, WHIRLWIND_TARGET_CAP) : [])
@@ -30723,6 +30727,23 @@ export async function executeSpellstrike(combat, combatant, candidate) {
           results.push({ targetId: chosen.target.id, text: `${castSpell.name}: miss`, tone: "failure" });
         }
       }
+    }
+    // #2227: Shattering Spellstrike: on a hit the improvised weapon breaks for extra force damage (read before the Strike; the item is deleted last).
+    if (kind === "shattering" && SPELLSTRIKE_HIT.has(outcomes[0])) {
+      const level = Number(combatant.actor?.system?.details?.level?.value ?? combatant.actor?.level);
+      const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll") ?? CONFIG.Dice.rolls[0];
+      const shattered = await applyShatteringSpellstrike({
+        weapon: picked.weapon.item, target: targets[0], spell, rank: candidate.spellRank, level, unbreakable: isUnbreakableWeapon(picked.weapon.item),
+        rollForce: async (formula) => {
+          const roll = new DamageRollClass(`(${formula})[force]`);
+          await roll.evaluate();
+          return roll;
+        },
+        applyDamage: (target, roll) => target.actor.applyDamage({ damage: roll, token: target.token }),
+        applyDefeat: (target) => applyDefeatIfReducedToZero(target),
+      });
+      results.push({ targetId: targets[0].id, text: shattered.text, tone: shattered.broke ? "success" : "neutral" });
+      gmLines.push(...shattered.gmLines);
     }
     // #2246: twofold tine's extra benefit between the two Strikes is the GM's to apply.
     if (kind === "split" && inArcaneCascade(combatant.actor) === true) gmLines.push("Split Spellstrike: in Arcane Cascade, twofold tine's extra benefit may apply between the two Strikes (GM)");
