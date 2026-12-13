@@ -84,11 +84,11 @@ Type branches: inside the Region vs adjacent vs two squares away vs no Region; c
 **Interfaces:**
 - Produces: `hoardDiveEntry(combatant, item)`, `hoardDiveDescriptor(combat, combatant, item)` (null for a non-action item, a drifted text, a covered dragon, or a failed `requires`); the plan `{ kind: "move", modes: ["land"], speedFactor: 1, ..., hoardDive: {...}, passThroughCreatures: true }`.
 
-- [ ] **Step 1: Write the failing tests:** offered with a `hoard` Region the token is inside, adjacent to, or standing in; not offered two squares away, with no Region on the scene, with a Region labelled otherwise, or when covered (flag true); cost comes from `system.actions.value` (2); a drifted text is not offered; the descriptor's plan has `modes: ["land"]`, `hoardDive` set and passes through allies and enemies; `carryActionDescriptor` does not also claim the row. Fixtures: a Region with `behaviors` as a Collection-shaped `{ contents }` and as an Array, `region.testPoint` stub, a token with `width`/`height` 1 and 2, the covered flag via `getFlag`.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement** beside `shieldWallDescriptor`; thread `passThroughCreatures` through the walk planning the way `passThroughEnemies` is.
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2217): Treasure Dive descriptor and hoard gate`.
+- [x] **Step 1: Write the failing tests:** offered with a `hoard` Region the token is inside, adjacent to, or standing in; not offered two squares away, with no Region on the scene, with a Region labelled otherwise, or when covered (flag true); cost comes from `system.actions.value` (2); a drifted text is not offered; the descriptor's plan has `modes: ["land"]`, `hoardDive` set and passes through allies and enemies; `carryActionDescriptor` does not also claim the row. Fixtures: a Region with `behaviors` as a Collection-shaped `{ contents }` and as an Array, `region.testPoint` stub, a token with `width`/`height` 1 and 2, the covered flag via `getFlag`.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement** beside `shieldWallDescriptor`; thread `passThroughCreatures` through the walk planning the way `passThroughEnemies` is.
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2217): Treasure Dive descriptor and hoard gate`.
 
 ---
 

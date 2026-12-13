@@ -12,6 +12,7 @@ import { applyHealing as applyNpcHealing } from "./npc-regeneration.mjs";
 import { dismissCandidates } from "./aura-linked-save.mjs";
 import { parseSaveAbility } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
+import { hoardDiveDescriptor } from "./treasure-dive.mjs"; // #2217
 import { isBonusStridePlan, bonusStridePostures, planBonusStrideReposition } from "./reposition-bonus-strides.mjs"; // #2159
 import { clearDamageSources, presetChoices } from "./npc-trigger-abilities.mjs";
 import { loadEventTable, matchEventEntry } from "./npc-event-history.mjs";
@@ -3172,7 +3173,7 @@ export function carryActionDescriptor(combat, combatant, item) {
   const hash = descriptionHash(item.system?.description?.value);
   // #1864: a path-damage row (Shoving Shield Wall) is its own descriptor; a row with `requires` is offered only while they hold.
   const entries = carryEntries(combatant.actor, getCarryTable()).filter(
-    (e) => e.kind === "action" && !e.impale && !e.pathDamage && e.name === item.name && e.descriptionHash === hash && carryRowGates(combat, combatant, e),
+    (e) => e.kind === "action" && !e.impale && !e.pathDamage && !e.hoardDive && e.name === item.name && e.descriptionHash === hash && carryRowGates(combat, combatant, e),
   );
   if (!entries.length) return null;
   const modes = [];
@@ -3223,7 +3224,7 @@ export function carryRowGates(combat, combatant, entry) {
  * the generic parse, which would drop the impale), else the parsed, carry-table and fire-table chain. */
 export function npcMoveDescriptorFor(combat, combatant, item, actor = combatant?.actor) {
   if (impaleActionEntry(combatant, item)) return impaleActionDescriptor(combat, combatant, item);
-  return parseMovementAbility(item, timedMoveLookup(actor)) ?? shieldWallDescriptor(combatant, item) ?? carryActionDescriptor(combat, combatant, item) ?? fireMoveDescriptor(combat, combatant, item);
+  return parseMovementAbility(item, timedMoveLookup(actor)) ?? shieldWallDescriptor(combatant, item) ?? hoardDiveDescriptor(combat, combatant, item, carryRowGates) ?? carryActionDescriptor(combat, combatant, item) ?? fireMoveDescriptor(combat, combatant, item);
 }
 
 /**
