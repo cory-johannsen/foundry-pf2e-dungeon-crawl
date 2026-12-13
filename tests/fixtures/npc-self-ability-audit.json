@@ -1,6 +1,6 @@
 {
-  "offeredCount": 203,
-  "notOfferedCount": 508,
+  "offeredCount": 209,
+  "notOfferedCount": 502,
   "familyCounts": {
     "allyEffectArea": 18,
     "allyEffectSingle": 19,
@@ -16,7 +16,7 @@
     "ownState": 11,
     "rage": 24,
     "selfEffectAction": 26,
-    "selfHeal": 57,
+    "selfHeal": 63,
     "timedSelfState": 24
   },
   "shapeCounts": {
@@ -25,7 +25,7 @@
     "handledElsewhere": 190,
     "multiStep": 6,
     "notSelfBuff": 97,
-    "requirementPredicate": 53,
+    "requirementPredicate": 47,
     "selfEffectOutsideGrammar": 8,
     "statefulResource": 1,
     "strikeRider": 45,
@@ -39,13 +39,6 @@
         "shape": "handledElsewhere",
         "blockedBy": null,
         "ticket": 1684
-      },
-      {
-        "ability": "Consume Flesh",
-        "creatureCount": 11,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
-        "ticket": 1685
       },
       {
         "ability": "Wicked Bite",
@@ -71,6 +64,13 @@
         "shape": "handledElsewhere",
         "blockedBy": null,
         "ticket": 1675
+      },
+      {
+        "ability": "Consume Flesh",
+        "creatureCount": 5,
+        "shape": "requirementPredicate",
+        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "ticket": 1685
       },
       {
         "ability": "Filth Wave",
@@ -2626,10 +2626,8 @@
     {
       "creature": "Nhakazarin",
       "ability": "Consume Flesh",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "selfHeal",
+      "summary": "heals itself 3d6 HP"
     },
     {
       "creature": "Nhakazarin",
@@ -2745,10 +2743,8 @@
     {
       "creature": "Falrok",
       "ability": "Consume Flesh",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "selfHeal",
+      "summary": "heals itself 8d6 HP"
     },
     {
       "creature": "Ghastly Bear",
@@ -3188,10 +3184,8 @@
     {
       "creature": "Ghoul Crocodile",
       "ability": "Consume Flesh",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "selfHeal",
+      "summary": "heals itself 2d6 HP"
     },
     {
       "creature": "Ghoul Gnawer",
@@ -3244,10 +3238,8 @@
     {
       "creature": "Pesgahi the Poisoner",
       "ability": "Consume Flesh",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "selfHeal",
+      "summary": "heals itself 2d6 HP"
     },
     {
       "creature": "Straugh",
@@ -3711,10 +3703,8 @@
     {
       "creature": "Smiler",
       "ability": "Consume Flesh",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "selfHeal",
+      "summary": "heals itself 3d6 HP"
     },
     {
       "creature": "The Vanish Man",
@@ -7259,10 +7249,8 @@
     {
       "creature": "Lyari Zinfeld",
       "ability": "Consume Flesh",
-      "family": null,
-      "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "family": "selfHeal",
+      "summary": "heals itself 1d6 HP"
     },
     {
       "creature": "Naiad Commander",
