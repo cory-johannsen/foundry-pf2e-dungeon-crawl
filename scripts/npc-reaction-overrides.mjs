@@ -12,6 +12,7 @@
  */
 import { stripHtml } from "./npc-reaction-text.mjs";
 import { GAZE_FAMILY } from "./npc-aura-linked-abilities.mjs";
+import { descriptionHash } from "./npc-prose-table.mjs"; // #1888: Trip Up is pinned by hash (two hazards share its name)
 
 const NO_RIDER = { penalty: null, onHitRetroactivePenalty: null };
 
@@ -78,20 +79,21 @@ export const NPC_REACTION_OVERRIDES = new Map([
       effect: { shape: "counterStrike", params: { limb: "jaws", ...NO_RIDER } },
     },
   ],
-  // Trip Up (gimmerling / Werendegar): a save whose failure degrees mix a
-  // flat damage amount WITH a condition, which neither #915's no-damage save
-  // parser nor the base counterStrike shape covers (Investigation finding 1).
-  // Its trigger is also compound (a critically failed melee attack OR moving
-  // into an aura). Recognized but not executable: no saveEffectWithDamage
-  // executor or crit-fail/aura emitter exists yet.
+  // #1888: Trip Up (gimmerling / Werendegar): a Reflex save whose degrees mix damage WITH a
+  // condition (Off-Guard, and Prone on a critical failure), neither of which #915's no-damage
+  // save parser nor the counterStrike shape covers. The trigger is compound (a critically failed
+  // melee attack on the reactor OR moving into its aura): `critFail` and `aura` are the two
+  // halves, emitted from different seams. An ARRAY entry pinned by `descriptionHash`, not by
+  // name/substring alone: two pfs-season-1 hazards, Ankle Trap (1-2) and (3-4), carry an item
+  // also named "Trip Up" with "must attempt a" in it. Reviewed against pf2e 8.7.2: Gimmerling
+  // (Reflex DC 32, 2d10 bludgeoning, Treacherous Aura 15 feet) and Werendegar (DC 44, 3d10,
+  // Thorny Aura 15 feet). The DC and dice are read from the item text when it runs.
   [
     "trip up",
-    {
-      executable: false,
-      verifiedAgainstSubstring: "must attempt a",
-      trigger: { kind: "attackedInReach", params: { limb: null, melee: true, targetsReactor: true, rangeFeet: null, critFailOrAura: true } },
-      effect: { shape: "saveEffectWithDamage", params: { save: "reflex", degrees: "see item text" } },
-    },
+    [
+      tripUpEntry("19011c8e465edb"),
+      tripUpEntry("000e5e64b53ea0"),
+    ],
   ],
   [
     "petrifying glance",
@@ -212,6 +214,16 @@ export const NPC_REACTION_OVERRIDES = new Map([
   ],
 ]);
 
+/** #1888: one reviewed Trip Up element, pinned by the hash of the item's plain-text description. */
+function tripUpEntry(hash) {
+  return {
+    descriptionHash: hash,
+    verifiedAgainstSubstring: "must attempt a",
+    trigger: { kind: "attackedInReach", params: { limb: null, melee: true, targetsReactor: true, rangeFeet: null, critFail: true, aura: true } },
+    effect: { shape: "saveEffectWithDamage", params: { save: "reflex" } },
+  };
+}
+
 /** The override for `item`, or null. */
 export function findReactionOverride(item) {
   const key = String(item?.name ?? "").trim().toLowerCase();
@@ -223,7 +235,10 @@ export function findReactionOverride(item) {
     // A pin may be one substring or a list that must ALL be present (#1421: Fast Swallow's wording is
     // split by the creature's name).
     const pins = [].concat(candidate.verifiedAgainstSubstring);
-    if (pins.every((pin) => text.includes(pin))) return candidate;
+    if (!pins.every((pin) => text.includes(pin))) continue;
+    // #1888: an element may also pin the description's hash (descriptionHash of the raw html).
+    if (candidate.descriptionHash && candidate.descriptionHash !== descriptionHash(item?.system?.description?.value)) continue;
+    return candidate;
   }
   return null;
 }

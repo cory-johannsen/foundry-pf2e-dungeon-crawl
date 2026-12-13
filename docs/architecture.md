@@ -988,6 +988,14 @@ Gasp's effect is created and from `settleTimedSelfState`, and `module.mjs` runs 
 
 #1613 adds `npc-save-overrides-table.mjs` (imported by `npc-ability-overrides.mjs`, whose `findNpcAbilityOverride` consults it after the in-file table; loaded from `module.mjs` at `ready`): the validator, loader and matcher for `data/npc-save-overrides.json`, a table of save-ability outcomes (degrees, shape, target filter, immunity, recharge) pinned to each item's text by `descriptionHash` and carrying the owner's approval comment. It imports `npc-prose-table.mjs` for the hash and `npc-ability-parse.mjs` for the condition list, so `npc-ability-parse` -> `npc-ability-overrides` -> `npc-save-overrides-table` -> `npc-prose-table` -> `npc-self-parse` -> `npc-ability-parse` is a further import cycle (see "Three intentional circular imports"); `npc-self-parse.mjs` builds its condition set lazily so it loads in either order.
 
+#1888 adds no file; it adds one import edge, `npc-reaction-overrides.mjs` -> `npc-prose-table.mjs`
+(`descriptionHash`), so a reviewed override element may pin the item's text by hash (the two Trip Up
+elements: two hazards share that item name). The edge closes no cycle (`npc-prose-table.mjs` reaches
+neither the override nor the trigger table). `dungeon-combat.mjs` gains `executeSaveEffectWithDamageReaction`
+(Trip Up's Reflex save with damage and Off-Guard / Prone by degree), the `critFail` gate in
+`collectOtherTriggeredOptions`, and `resolveAuraEntryReactions`, which both Stride-end seams call beside
+`resolveDarknessAfterWalk` (the aura half of Trip Up, resolved after the walk).
+
 #1719 adds a GM-only "Generate encounter" control to every journal sheet's header
 controls: `journal-encounter.mjs` (imported by `module.mjs`) sends the entry text to the
 agent service (`fetchEncounterSuggestion` in `agent-service-client.mjs`, route
@@ -2067,6 +2075,7 @@ graph LR
   scripts_npc_random_table_mjs --> scripts_npc_spell_outcome_mjs
   scripts_npc_reaction_overrides_mjs --> scripts_npc_reaction_text_mjs
   scripts_npc_reaction_overrides_mjs --> scripts_npc_aura_linked_abilities_mjs
+  scripts_npc_reaction_overrides_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_reaction_triggers_mjs --> scripts_npc_reaction_overrides_mjs
   scripts_npc_reaction_triggers_mjs --> scripts_npc_reaction_text_mjs
   scripts_npc_reactions_other_death_mjs --> scripts_npc_reactions_death_mjs

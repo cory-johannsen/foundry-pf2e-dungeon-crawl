@@ -17,6 +17,7 @@ CALLERS.push(
     ["executeCounterStrikeReaction"],
     ["executeSaveConditionReaction"],
     ["executeSaveDamageReaction"],
+    ["executeSaveEffectWithDamageReaction"], // #1888 Trip Up
     ["executeEscapeMove"],
     ["executeCrumble"],
     ["executeOverwhelmingLight"],

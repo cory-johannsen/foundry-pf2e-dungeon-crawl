@@ -4524,6 +4524,96 @@ async function resolveDarknessAfterWalk(combat, combatant, startCell, steps, gri
   return resolveDarknessReactions(combat, combatant, { path });
 }
 
+/**
+ * #1888: the radius in feet of the aura an NPC's own item declares: the action item carrying the
+ * `aura` trait. Live, such an item carries pf2e's `Aura` rule element (`system.rules[].radius`,
+ * the system's own aura radius; the Gimmerling's and Werendegar's both say 15); an item without
+ * one (a compendium/text-only shape) falls back to its plain text opening "N feet". The traits
+ * collection is an Array on a live item (`system.traits.value`, a Set is tolerated). null when
+ * there is no such item, no radius is readable, or the actor's aura items disagree on the number
+ * (a trigger keyed to "the aura" would be ambiguous). Named apart from `auraRadiusFeet`
+ * (npc-area-heal.mjs), which looks an aura up by name.
+ */
+export function ownAuraRadiusFeet(actor) {
+  const radii = new Set();
+  for (const item of Array.from(actor?.items ?? [])) {
+    if (item?.type !== "action") continue;
+    if (![...(item.system?.traits?.value ?? [])].includes("aura")) continue;
+    const rule = (item.system?.rules ?? []).find((r) => r?.key === "Aura" && Number(r.radius) > 0);
+    const text = String(item.system?.description?.value ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const match = /^(\d+)\s*(?:-\s*)?(?:feet|foot|ft\.?)\b/i.exec(text);
+    const radius = rule ? Number(rule.radius) : match ? Number(match[1]) : null;
+    if (radius == null) return null;
+    radii.add(radius);
+  }
+  return radii.size === 1 ? [...radii][0] : null;
+}
+
+/**
+ * #1888: whether a walk entered a reactor's aura: the start cell is beyond `radiusFeet` of the
+ * reactor and some step cell is within it (footprint-aware RAW distance, `pf2eDistanceFeet`). A
+ * walk that passes through the aura and ends outside still entered it; one that starts inside, or
+ * never comes within, did not. `startPoint` and `steps` are `{ gx, gy }` grid cells, exactly what
+ * the Stride-end seams hold (`plan.start`, `plan.waypoint.steps`). Pure.
+ */
+export function enteredAura({ reactorToken, moverToken, startPoint, steps, radiusFeet, gridSize, gridDistanceFt = 5 }) {
+  if (!reactorToken || !startPoint || !steps?.length || !Number.isFinite(radiusFeet)) return false;
+  const within = (cell) => pf2eDistanceFeet(reactorToken, positionAt(cell, moverToken, gridSize), gridSize, gridDistanceFt) <= radiusFeet;
+  if (within(startPoint)) return false;
+  return steps.some(within);
+}
+
+/**
+ * #1888: Trip Up's aura half -- "a creature moves into a space within the gimmerling's treacherous
+ * aura". Called at the two Stride-end seams (stepToward, strideByPosture) with the walk's start
+ * cell and steps. For each opposing, agent-controlled, not-defeated reactor with an offered
+ * saveEffectWithDamage def that has the `aura` param, an unused reaction, a readable aura radius,
+ * line of sight and an `enteredAura` result, the option runs through `resolveReactions` against the
+ * mover. APPROXIMATION: it resolves after the walk, with the mover on its final square, not on the
+ * square it crossed the line (the save and its effects do not depend on where in the aura). With
+ * `disrupted` only the squares the token actually reached count. Only a Stride counts. One option per
+ * reactor per walk; the spent reaction stops a second offer. Never throws.
+ */
+export async function resolveAuraEntryReactions(combat, mover, { start, steps, gridSize, disrupted = false } = {}) {
+  try {
+    if (!mover?.token || mover.isDefeated || !steps?.length || !isModuleCombat(combat)) return [];
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    let walked = steps;
+    if (disrupted) {
+      const at = steps.findLastIndex((c) => c.gx * gridSize === mover.token.x && c.gy * gridSize === mover.token.y);
+      walked = at >= 0 ? steps.slice(0, at + 1) : [];
+    }
+    if (!walked.length) return [];
+    const matrix = combat.getFlag?.(MODULE_ID, "detection");
+    const options = [];
+    for (const reactor of combatantOpponents(combat, mover)) {
+      if (reactor.id === mover.id || reactor.isDefeated || !reactor.actor || !reactor.token) continue;
+      if (isDownedCharacter(reactor)) continue;
+      if (!isReactionActor(reactor, { sourceIsAi: isAiSource(mover) })) continue;
+      if (getReactionUsed(combat, reactor.id, combat.round)) continue;
+      if (!canTargetState(stateFor(matrix, mover.id, reactor.id))) continue;
+      const found = reactionItemsFor(reactor.actor).find(
+        ({ def }) => def.derived && def.shape === "saveEffectWithDamage" && def.triggerParams?.aura,
+      );
+      if (!found) continue;
+      const radiusFeet = ownAuraRadiusFeet(reactor.actor);
+      if (radiusFeet == null) continue;
+      if (!enteredAura({ reactorToken: reactor.token, moverToken: mover.token, startPoint: start, steps: walked, radiusFeet, gridSize, gridDistanceFt })) continue;
+      if (!hasLineOfSight(combat, reactor.token, mover.token)) continue;
+      options.push({ reactor, def: found.def, ctx: { item: found.item, actionSlug: null, outcome: null } });
+    }
+    if (!options.length) return [];
+    return await resolveReactions(
+      combat,
+      { trigger: "enteredAura", mover, options },
+      (chosen, decision) => executeSaveEffectWithDamageReaction(combat, chosen, mover, decision),
+    );
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1888: aura-entry reaction check failed:`, err?.message ?? err);
+    return [];
+  }
+}
+
 /** #1344: reactors already offered the end-of-turn trigger for a subject this
  * turn (`${combat.id}:${subject.id}` -> Set of reactor ids), so a Stride that
  * ends adjacent and a turn end that follows never offer the same reactor
@@ -5387,6 +5477,9 @@ export function collectOtherTriggeredOptions(combat, attacker, target, attackMes
         // its params carry no targetsReactor/melee/rangeFeet, so only the limb-reach gate below applies.
         if (params.targetsReactor && target?.id !== reactor.id) continue;
         if (params.melee && isRanged) continue;
+        // #1888: Trip Up's crit-fail half fires only on the attacker's critical failure (its aura half
+        // is emitted from the Stride-end seams, resolveAuraEntryReactions).
+        if (params.critFail && outcome !== "criticalFailure") continue;
         if (params.rangeFeet != null) {
           const feet = chebyshevSquares(reactor.token, attacker.token, gridSize) * gridDistanceFt;
           if (feet > params.rangeFeet) continue;
@@ -5398,7 +5491,8 @@ export function collectOtherTriggeredOptions(combat, attacker, target, attackMes
       }
       // #1402: a save-damage reaction (Boiling Blood, Hell's Sting) is not a Strike: the
       // attacker is already in contact (a critical MELEE hit), so no Strike of the reactor's is needed.
-      const matched = def.shape === "saveDamage" ? { slug: null } : strikeReactionAt(reactor, def.limb, attacker.token, gridSize, gridDistanceFt);
+      // #1888: nor is a save-effect-with-damage reaction (Trip Up).
+      const matched = def.shape === "saveDamage" || def.shape === "saveEffectWithDamage" ? { slug: null } : strikeReactionAt(reactor, def.limb, attacker.token, gridSize, gridDistanceFt);
       if (!matched) continue;
       options.push({
         reactor,
@@ -5698,6 +5792,7 @@ export async function executeSaveConditionReaction(combat, chosen, target, decis
 /** #1402: one attack-triggered reaction's executor: a save-damage reaction (Boiling Blood,
  * Hell's Sting) runs its own save; every other one is a counter-Strike. */
 function executeAttackTriggeredReaction(combat, chosen, attacker, decision) {
+  if (chosen.def.shape === "saveEffectWithDamage") return executeSaveEffectWithDamageReaction(combat, chosen, attacker, decision); // #1888
   return chosen.def.shape === "saveDamage"
     ? executeSaveDamageReaction(combat, chosen, attacker, decision)
     : executeCounterStrikeReaction(combat, chosen, attacker, decision);
@@ -5768,6 +5863,80 @@ export async function executeSaveDamageReaction(combat, chosen, attacker, decisi
     return { performed: true, outcome };
   } catch (err) {
     console.error(`${MODULE_ID} | #1402: ${reactor?.name}'s ${def?.label} failed:`, err?.message ?? err);
+    return { performed: false };
+  }
+}
+
+/**
+ * #1888: executes a `saveEffectWithDamage` reaction (Trip Up, Gimmerling and Werendegar): the
+ * triggering creature attempts the item's own Reflex save (DC from its first inline `@Check`, dice
+ * and type from its first `@Damage`). By degree: critical success nothing; success Off-Guard until
+ * the start of its next turn; failure the damage and the same Off-Guard; critical failure the
+ * damage, the Off-Guard and Prone. The damage is rolled as a PF2e damage roll and applied through
+ * the module's damage funnel (ally protection, then `applyDamage`, so resistances apply), then
+ * defeat is checked. Off-Guard is timed with `scheduleConditionRemoval` (only when this call
+ * applied it, so an Off-Guard the target already had is never removed early); Prone has no timer.
+ * An unreadable DC or formula runs nothing and does not spend the reaction. Never throws.
+ * Returns `{ performed, outcome? }`. `deps.rollSave` / `deps.rollDamage` / `deps.applyCondition`
+ * are test seams.
+ */
+export async function executeSaveEffectWithDamageReaction(combat, chosen, target, decision, deps = {}) {
+  const rollSave = deps.rollSave ?? rollNpcAbilitySaveDetailed;
+  const applyCondition = deps.applyCondition ?? applyNpcAbilityCondition;
+  const { reactor, def, ctx } = chosen;
+  try {
+    const item = ctx.item;
+    const text = String(item?.system?.description?.value ?? "");
+    const dcMatch = /@Check\[[^\]]*?\bdc:(\d+)/.exec(text);
+    const dc = dcMatch ? Number(dcMatch[1]) : null;
+    const damageMatch = /@Damage\[(\d+d\d+)\[([a-z-]+)\]\]/i.exec(text);
+    if (!Number.isFinite(dc) || !damageMatch) return { performed: false };
+    const formula = `${damageMatch[1]}[${damageMatch[2].toLowerCase()}]`;
+    const spec = def.saveEffectWithDamage ?? {};
+    await markReactionUsed(combat, reactor.id, combat.round);
+    const descriptor = { save: spec.save ?? "reflex", dc, traits: [...(item.system?.traits?.value ?? [])], rollOptions: [], area: false };
+    const rolled = await rollSave(reactor, target, item, descriptor);
+    const outcome = rolled?.outcome ?? null;
+    const takesDamage = outcome === "failure" || outcome === "criticalFailure";
+    const offGuard = takesDamage || outcome === "success";
+    const prone = outcome === "criticalFailure";
+    let dealt = null;
+    if (takesDamage) {
+      const damage = deps.rollDamage
+        ? await deps.rollDamage(formula)
+        : await new (CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll"))(formula).evaluate();
+      dealt = damage?.total ?? null;
+      const protection = await resolveAllyProtection(combat, reactor, target, { incomingDamage: Number(damage?.total) || 0 });
+      await applyDamageWithProtection(target.actor, { damage, token: target.token, outcome }, protection);
+      await applyDefeatIfReducedToZero(target);
+    }
+    const applied = [];
+    if (offGuard && !target.isDefeated) {
+      if (await applyCondition(target.actor, { slug: "off-guard" })) {
+        applied.push("Off-Guard until the start of its next turn");
+        await scheduleConditionRemoval(
+          combat,
+          target,
+          "off-guard",
+          { until: "startOfNextTurn", source: def.label },
+          { record: recordNpcAbilityExpiry, endOfNextTurn: endOfTargetsNextTurn },
+        );
+      } else {
+        applied.push("already Off-Guard");
+      }
+    }
+    if (prone && !target.isDefeated) {
+      if (await applyCondition(target.actor, { slug: "prone" })) applied.push("knocked Prone");
+      else applied.push("already Prone");
+    }
+    const result = [
+      `${takesDamage ? `${formula}${dealt != null ? `, ${dealt} before resistances` : ""}` : "no damage"}`,
+      applied.join(", ") || "no condition",
+    ].join("; ");
+    await postReactionChat(reactor, target, def, reactionDecisionNote(decision, `${target.name}: ${outcome ?? "no result"} vs DC ${dc} (${result}).`));
+    return { performed: true, outcome };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1888: ${reactor?.name}'s ${def?.label} failed:`, err?.message ?? err);
     return { performed: false };
   }
 }
@@ -12887,6 +13056,8 @@ export async function stepToward(combat, combatant, target, distanceSquares, { m
   await resolveProximityTurnReactions(combat, combatant, { trigger: "proximityEndTurn" });
   // #1422: Overwhelming Light for a mover that entered magical darkness.
   await resolveDarknessAfterWalk(combat, combatant, start, waypoint.steps, gridSize);
+  // #1888: Trip Up's aura half -- a Stride that moved into a reactor's aura.
+  await resolveAuraEntryReactions(combat, combatant, { start, steps: waypoint.steps, gridSize, disrupted: walk.disrupted });
   return walk.disrupted ? "disrupted" : "moved";
 }
 
@@ -18799,6 +18970,8 @@ export async function strideByPosture(
     await resolveProximityTurnReactions(combat, combatant, { trigger: "proximityEndTurn" });
     // #1422: Overwhelming Light for a mover that entered magical darkness.
     await resolveDarknessAfterWalk(combat, combatant, plan.start, plan.waypoint.steps, gridSize);
+    // #1888: Trip Up's aura half -- a Stride that moved into a reactor's aura.
+    await resolveAuraEntryReactions(combat, combatant, { start: plan.start, steps: plan.waypoint.steps, gridSize, disrupted: walk.disrupted });
   }
   return walk.disrupted ? "disrupted" : "moved";
 }

@@ -1,0 +1,152 @@
+[
+ {
+  "creature": "Gimmerling",
+  "name": "Treacherous Aura",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "passive"
+   },
+   "actions": {
+    "value": null
+   },
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "aura",
+     "primal"
+    ]
+   },
+   "description": {
+    "value": "<p>15 feet.</p>\n<p>Tangled roots, jagged divots, sharp rocks and other hazards appear on surfaces in the aura, creating difficult terrain.</p>"
+   },
+   "rules": [
+    {
+     "key": "Aura",
+     "radius": 15,
+     "slug": "treacherous-aura",
+     "traits": [
+      "primal"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Gimmerling",
+  "name": "Trip Up",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "actions": {
+    "value": null
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature critically fails a melee attack to hit the gimmerling or moves into a space within the gimmerling's treacherous aura</p>\n<hr />\n<p><strong>Effect</strong> The triggering creature must attempt a @Check[reflex|dc:32|options:damaging-effect,inflicts:off-guard,inflicts:prone] save.</p>\n<hr />\n<p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] until the start of its next turn.</p>\n<p><strong>Failure</strong> The target takes @Damage[2d10[bludgeoning]] damage and is off-guard until the start of its next turn.</p>\n<p><strong>Critical Failure</strong> As failure, and the target is knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone].</p>"
+   },
+   "rules": []
+  }
+ },
+ {
+  "creature": "Werendegar",
+  "name": "Thorny Aura",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "passive"
+   },
+   "actions": {
+    "value": null
+   },
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "aura",
+     "primal"
+    ]
+   },
+   "description": {
+    "value": "<p>15 feet. Thorny roots and barbed vines writhe and twist in the aura, creating difficult hazardous terrain that inflicts @Damage[4d6[piercing]] damage whenever a non-flying creature moves within the aura.</p>"
+   },
+   "rules": [
+    {
+     "key": "Aura",
+     "radius": 15,
+     "slug": "thorny-aura",
+     "traits": [
+      "primal"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "creature": "Werendegar",
+  "name": "Trip Up",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "actions": {
+    "value": null
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature critically fails a melee attack to hit Werendegar or moves into a space within Werendegar's thorny aura.</p>\n<hr />\n<p><strong>Effect</strong> The triggering creature must attempt a @Check[reflex|dc:44|traits:damaging-effect] save.</p>\n<hr />\n<p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] until the start of its next turn.</p>\n<p><strong>Failure</strong> The target takes @Damage[3d10[bludgeoning]] damage and is off-guard until the start of its next turn.</p>\n<p><strong>Critical failure</strong> As failure, and the target is knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone].</p>"
+   },
+   "rules": []
+  }
+ },
+ {
+  "creature": "Ankle Trap (1-2)",
+  "name": "Trip Up",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "actions": {
+    "value": null
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature walks into the affected area</p>\n<hr />\n<p><strong>Effect</strong> Any creature that walks through the affected area must attempt a @Check[acrobatics|dc:14|name:Ankle Trap|traits:damaging-effect,hazard,mechanical,trap] check. Creatures that fail this check take @Damage[1d4[bludgeoning]] damage and a –5-foot penalty to their Speed for 1 hour. A critical failure increases the damage to @Damage[2d4[bludgeoning]] damage and reduces the creature's Speed by half for 1 hour.</p>"
+   },
+   "rules": []
+  }
+ },
+ {
+  "creature": "Ankle Trap (3-4)",
+  "name": "Trip Up",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "actions": {
+    "value": null
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature walks into the affected area</p>\n<hr />\n<p><strong>Effect</strong> Any creature that walks through the affected area must attempt a @Check[acrobatics|dc:14|name:Ankle Trap|traits:damaging-effect,hazard,mechanical,trap] check. Creatures that fail this check take @Damage[1d8[bludgeoning]] damage and a –5-foot penalty to their Speed for 1 hour. A critical failure increases the damage to @Damage[2d8[bludgeoning]] damage and reduces the creature's Speed by half for 1 hour.</p>"
+   },
+   "rules": []
+  }
+ }
+]
