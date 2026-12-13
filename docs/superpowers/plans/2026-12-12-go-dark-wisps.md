@@ -59,9 +59,9 @@
 - Modify: `module.json` (`version`, `download`)
 - Test: `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
+- [x] **Step 1: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
 - [ ] **Step 2: One full suite** on the branch before the PR (the table is loaded by many tests).
-- [ ] **Step 3: Commit** `chore(#1890): bump version to <version>`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1890, stays open"); the ticket moves to `verification` for the live check.
+- [x] **Step 3: Commit** `chore(#1890): bump version to <version>`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1890, stays open"); the ticket moves to `verification` for the live check.
 
 ---
 
