@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "note": "#2016: reviewed Unsettling Movement texts (the vermlek family). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item and the item's own @Check[will|dc:N] equals dc; changed text disables it. Generated from the real pf2e 8.7.2 text in tests/fixtures/npc-unsettling-movement-slice.json. radiusFeet is the emanation distance, windowSeconds the per-vermlek immunity (24 hours).",
+  "entries": [
+    {
+      "key": "unsettling-movement-vermlek",
+      "name": "Unsettling Movement",
+      "descriptionHash": "1a8dba8d14ebc7",
+      "dc": 19,
+      "radiusFeet": 30,
+      "windowSeconds": 86400,
+      "reviewer": "Vermlek (Monster Core 2): Will DC 19."
+    },
+    {
+      "key": "unsettling-movement-centaur-3-4-and-veteran",
+      "name": "Unsettling Movement",
+      "descriptionHash": "1de96af39d7e17",
+      "dc": 20,
+      "radiusFeet": 30,
+      "windowSeconds": 86400,
+      "reviewer": "Vermlek Centaur (3-4) and Veteran Vermlek (PFS S2/S4): Will DC 20, same text."
+    },
+    {
+      "key": "unsettling-movement-centaur-5-6",
+      "name": "Unsettling Movement",
+      "descriptionHash": "099043bc88b3d7",
+      "dc": 23,
+      "radiusFeet": 30,
+      "windowSeconds": 86400,
+      "reviewer": "Vermlek Centaur (5-6) (PFS S2): Will DC 23."
+    },
+    {
+      "key": "unsettling-movement-festering",
+      "name": "Unsettling Movement",
+      "descriptionHash": "1536dc692db9b3",
+      "dc": 16,
+      "radiusFeet": 30,
+      "windowSeconds": 86400,
+      "reviewer": "Festering Vermlek (PFS S4): Will DC 16."
+    }
+  ]
+}

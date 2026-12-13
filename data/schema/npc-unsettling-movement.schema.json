@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-unsettling-movement.json (#2016)",
+  "type": "object",
+  "required": [
+    "version",
+    "entries"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "note": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "descriptionHash",
+          "dc",
+          "radiusFeet",
+          "windowSeconds",
+          "reviewer"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "name": {
+            "const": "Unsettling Movement"
+          },
+          "descriptionHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{14}$"
+          },
+          "dc": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "radiusFeet": {
+            "type": "integer",
+            "minimum": 5
+          },
+          "windowSeconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reviewer": {
+            "type": "string",
+            "minLength": 10
+          }
+        }
+      }
+    }
+  }
+}

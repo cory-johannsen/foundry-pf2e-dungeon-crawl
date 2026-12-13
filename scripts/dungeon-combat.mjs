@@ -14,6 +14,8 @@
  * module.mjs — the composition root that already imports from every one of
  * these files — is what stitches "combat resolved" to "advance the room."
  */
+import { withUnsettlingMovement } from "./unsettling-movement.mjs"; // #2016
+import { makeUnsettlingDeps } from "./unsettling-movement-hooks.mjs"; // #2016
 import { panicAfterAiSave } from "./panic-the-dead-hooks.mjs"; // #2590
 import { isWarshardWeapon } from "./warshard-weapon.mjs"; // #1858
 import { makeFoundryApi, SIZE_ORDER } from "./foundry-api.mjs";
@@ -19053,7 +19055,11 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   // #2229: Grasping Mandibles / Overwhelm (giant-ant-army.mjs re-resolves the entry, the creatures and the army's state live).
   if (candidate.family === ARMY_GRAB_FAMILY) return executeArmyGrab(combat, combatant, candidate, item, armyDeps());
   // #1674: Inhabit / Abandon Body (table families; the corpse and the state are re-read live).
-  if (candidate.family === "inhabit" || candidate.family === "abandon") return applyNpcInhabit(combat, combatant, item, candidate);
+  // #2016: a performed one also fires the vermlek's Unsettling Movement (unsettling-movement.mjs).
+  if (candidate.family === "inhabit" || candidate.family === "abandon") {
+    const result = await applyNpcInhabit(combat, combatant, item, candidate);
+    return withUnsettlingMovement(combat, combatant, result, makeUnsettlingDeps(combat, combatant, { rollSaveDetailed: rollNpcAbilitySaveDetailed, applyDegree: applyNpcAbilityDegree }));
+  }
   // #1686: a reviewed own-state ability (requirements re-evaluated live inside the executor).
   if (candidate.family === "ownState") {
     await loadOwnStateTable();
