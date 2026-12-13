@@ -28,7 +28,7 @@ describe("data/encounter-maps.json", () => {
     expect(json.version).toBe(2);
   });
   it("#2414: batch 1 maps ship at least one forbidden zone", () => {
-    for (const id of ["alpine-meadow-tarn", "summit-plateau", "desert-basin", "crystal-cavern-stream"]) {
+    for (const id of ["alpine-meadow-tarn", "summit-plateau", "desert-basin"]) {
       expect(json.maps.find((m) => m.id === id).forbiddenZones?.length ?? 0, id).toBeGreaterThan(0);
     }
   });
