@@ -389,6 +389,40 @@ describe("slots without a bundled file (#2235)", () => {
   });
 });
 
+describe("sneak attack slot (#2233)", () => {
+  it("has the bundled piercing hit as default and fallback, so it is not in SLOTS_WITHOUT_BUNDLED", () => {
+    expect(SLOT_DEFAULTS.strikeSneakAttack).toEqual([`${OWN}/strike-hit-piercing.ogg`]);
+    expect(BUNDLED_FALLBACK.strikeSneakAttack).toBe(`${OWN}/strike-hit-piercing.ogg`);
+    expect(SLOTS_WITHOUT_BUNDLED.has("strikeSneakAttack")).toBe(false);
+  });
+  it("the shortlist is the five folder names, none under PSFX creature/", () => {
+    expect(SHORTLIST.strikeSneakAttack).toEqual([
+      "modules/psfx/library/weapon-attacks/sword",
+      "modules/psfx/library/weapon-swooshes/light",
+      "modules/psfx/library/impacts/slashing",
+      "modules/gAudioBundle-1/src/Airy Whooshes",
+      "modules/gAudioBundle-4/src/Whooshes",
+    ]);
+    for (const f of SHORTLIST.strikeSneakAttack) {
+      expect(isAllowedSoundFolder(f)).toBe(true);
+      expect(f.startsWith("modules/psfx/library/creature/")).toBe(false);
+    }
+  });
+  it("bundle candidates pass only through the slot's name pattern; PSFX always passes", () => {
+    expect(shortlistFileMatches("strikeSneakAttack", "modules/psfx/library/weapon-swooshes/light/x.ogg")).toBe(true);
+    expect(shortlistFileMatches("strikeSneakAttack", "modules/gAudioBundle-1/src/Airy Whooshes/Whoosh_Sound_Design_Airy_Soft.ogg")).toBe(true);
+    expect(shortlistFileMatches("strikeSneakAttack", "modules/gAudioBundle-4/src/Whooshes/Swipes_And_Whooshes_Thing.ogg")).toBe(true);
+    expect(shortlistFileMatches("strikeSneakAttack", "modules/gAudioBundle-4/src/Whooshes/Impact_Boom.ogg")).toBe(false);
+    expect(SHORTLIST_NAME_PATTERNS.strikeSneakAttack).toBeInstanceOf(RegExp);
+  });
+  it("an override validates; an absent pack falls back to the bundled path", async () => {
+    const ov = { strikeSneakAttack: ["modules/psfx/library/weapon-swooshes/light/a.ogg"] };
+    expect(validateOverrides(ov).overrides).toEqual(ov);
+    expect(await resolveSlot("strikeSneakAttack", { overrides: ov, exists: async () => true, rng: () => 0 })).toBe(ov.strikeSneakAttack[0]);
+    expect(await resolveSlot("strikeSneakAttack", { overrides: ov, exists: async () => false, log: () => {} })).toBe(`${OWN}/strike-hit-piercing.ogg`);
+  });
+});
+
 describe("reaction sound slots (#2236)", () => {
   const exists = async () => true;
   it("reactionUsed has the bundled light whoosh as default and fallback", () => {

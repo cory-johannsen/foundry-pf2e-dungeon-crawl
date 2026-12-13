@@ -46,6 +46,16 @@ describe("slot keys", () => {
     expect(strikeSlotKey("failure")).toBe("strikeMiss");
     expect(strikeSlotKey("bogus")).toBeNull();
   });
+  it("#2233: a landed sneak attack plays strikeSneakAttack, behind blocked and the critical sting", () => {
+    expect(strikeSlotKey("success", { sneakAttack: true, damageType: "slashing" })).toBe("strikeSneakAttack");
+    expect(strikeSlotKey("success", { sneakAttack: true, blocked: true })).toBe("strikeBlocked");
+    expect(strikeSlotKey("criticalSuccess", { sneakAttack: true })).toBe("strikeCriticalHit");
+    expect(strikeSlotKey("failure", { sneakAttack: true })).toBe("strikeMiss");
+    expect(strikeSlotKey("criticalFailure", { sneakAttack: true })).toBe("strikeCriticalMiss");
+    expect(strikeSlotKey("success", { sneakAttack: false, damageType: "slashing" })).toBe("strikeHitSlashing");
+    expect(strikeSlotKey("success", { damageType: "slashing" })).toBe("strikeHitSlashing");
+    expect(strikeSlotKey("success", { sneakAttack: "yes" })).not.toBe("strikeSneakAttack"); // strictly true
+  });
   it("save spells invert the outcome and pick the damage-type slot", () => {
     expect(spellSaveSlotKey("failure", { damageType: "fire" })).toBe("spellHitFire");
     expect(spellSaveSlotKey("criticalSuccess", { damageType: "cold" })).toBe("spellMissCold");
@@ -71,6 +81,22 @@ describe("play wrappers", () => {
     setSoundTestHooks({ exists: async () => false, rng: () => 0, log: () => {} });
     await playStrikeSound("success", { damageType: "slashing" });
     expect(playSound).toHaveBeenCalledWith(soundPath("strikeHitSlashing"), undefined);
+  });
+  it("#2233: a sneak attack plays its slot's override; an absent pack falls back to the bundled path", async () => {
+    setOverrides({ strikeSneakAttack: ["modules/psfx/library/weapon-swooshes/light/a.ogg"] });
+    await playStrikeSound("success", { sneakAttack: true, damageType: "slashing" });
+    expect(playSound).toHaveBeenLastCalledWith("modules/psfx/library/weapon-swooshes/light/a.ogg", undefined);
+    setSoundTestHooks({ exists: async () => false, rng: () => 0, log: () => {} });
+    await playStrikeSound("success", { sneakAttack: true, damageType: "slashing" });
+    expect(playSound).toHaveBeenLastCalledWith(`${OWN}/strike-hit-piercing.ogg`, undefined);
+  });
+  it("#2233: a blocked or critical sneak attack plays the block / critical sound, a plain hit the weapon sound", async () => {
+    await playStrikeSound("success", { sneakAttack: true, blocked: true });
+    expect(playSound).toHaveBeenLastCalledWith(`${OWN}/strike-blocked.ogg`, undefined);
+    await playStrikeSound("criticalSuccess", { sneakAttack: true });
+    expect(playSound).toHaveBeenLastCalledWith(`${OWN}/strike-critical-hit.ogg`, undefined);
+    await playStrikeSound("success", { sneakAttack: false, damageType: "slashing" });
+    expect(playSound).toHaveBeenLastCalledWith(`${OWN}/strike-hit-slashing.ogg`, undefined);
   });
   it("a slashing strike plays the slashing slot by default", async () => {
     await playStrikeSound("success", { damageType: "slashing" });

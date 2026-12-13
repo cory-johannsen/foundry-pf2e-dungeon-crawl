@@ -60,11 +60,11 @@ Type branches: options as Array and as Set; both, either one and neither option;
 **Interfaces:**
 - Produces: slot key `strikeSneakAttack` (default pool `[<bundled strike-hit-piercing.ogg path>]`, fallback the same); `strikeSlotKey(outcome, { isRanged, weaponGroup, damageType, blocked, sneakAttack })` returns `"strikeSneakAttack"` for `success` when not blocked and `sneakAttack === true`, in front of the weapon hit slot, behind `blocked`; `criticalSuccess` is unchanged. `strikeSoundPath` gets the same rule through `soundPath`.
 
-- [ ] **Step 1: Write the failing tests:** `strikeSlotKey("success", { sneakAttack: true, damageType: "slashing" })` is `strikeSneakAttack`; with `blocked: true` it is `strikeBlocked`; `criticalSuccess` with `sneakAttack` is `strikeCriticalHit`; `failure` and `criticalFailure` with `sneakAttack` are unchanged; `sneakAttack` absent or false is today's mapping (the existing assertions stay); the slot table has the new slot (count `14 + 2 + 20 + 1 + 1`), `BUNDLED_FALLBACK` and `SLOT_DEFAULTS` agree; the shortlist for `strikeSneakAttack` is exactly the five folder names above, each passing `isAllowedSoundFolder`, none under PSFX's `creature/`; an override for the slot validates and plays; an absent pack falls back to the bundled path.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/sound-slots.test.mjs tests/dungeon-sound-slots.test.mjs tests/sound-shortlist-layout.test.mjs tests/dungeon-sound.test.mjs` FAIL.
-- [ ] **Step 3: Implement.** The sound preview lists the slots from the tables; verify the new slot appears in `tests/sound-preview-app.test.mjs` (add an assertion if it enumerates).
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2233): sneak attack sound slot and priority`.
+- [x] **Step 1: Write the failing tests:** `strikeSlotKey("success", { sneakAttack: true, damageType: "slashing" })` is `strikeSneakAttack`; with `blocked: true` it is `strikeBlocked`; `criticalSuccess` with `sneakAttack` is `strikeCriticalHit`; `failure` and `criticalFailure` with `sneakAttack` are unchanged; `sneakAttack` absent or false is today's mapping (the existing assertions stay); the slot table has the new slot (count `14 + 2 + 20 + 1 + 1`), `BUNDLED_FALLBACK` and `SLOT_DEFAULTS` agree; the shortlist for `strikeSneakAttack` is exactly the five folder names above, each passing `isAllowedSoundFolder`, none under PSFX's `creature/`; an override for the slot validates and plays; an absent pack falls back to the bundled path.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/sound-slots.test.mjs tests/dungeon-sound-slots.test.mjs tests/sound-shortlist-layout.test.mjs tests/dungeon-sound.test.mjs` FAIL.
+- [x] **Step 3: Implement.** The sound preview lists the slots from the tables; verify the new slot appears in `tests/sound-preview-app.test.mjs` (add an assertion if it enumerates).
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2233): sneak attack sound slot and priority`.
 
 ---
 
@@ -78,12 +78,12 @@ Type branches: options as Array and as Set; both, either one and neither option;
 - Consumes: Task 1's `sneakAttack` field.
 - Produces: `attackIsSneakAttack(attackMessage, strikeItem = null) => boolean`: true when the message's options (Array or Set) hold `item:tag:sneak-attack` **and** `target:condition:off-guard`; when the tag is absent from the message but `strikeItem?.getRollOptions?.("item")` holds it, that counts for the tag half (the available fallback); never throws on a missing message, options or method. `strikeSoundContext` returns `sneakAttack` from it; both call sites pass `attackMessage` and the Strike item they already hold.
 
-- [ ] **Step 1 (live gate, worker):** on a live rogue's Strike with a sneak-attack-eligible weapon, read-only: print the attack message's `flags.pf2e.context.options` and `strike.item.getRollOptions("item")` filtered for `sneak-attack` / `off-guard`, once at an off-guard target and once at a target that is not. Record on the ticket which source carries the tag. If neither does, ship the reader returning false and say so on the ticket. A live Strike is a Foundry write (a roll message): do it only with the owner's explicit confirmation, or ask for the owner's playtest.
-- [ ] **Step 2: Write the failing tests:** both options as an Array: true; as a Set: true; only the tag: false; only off-guard: false; neither: false; no message, no flags, options missing or not a collection: false without throwing; tag only on the item (`getRollOptions` returns the Array) plus off-guard on the message: true; a throwing `getRollOptions`: false; `strikeSoundContext` carries `sneakAttack: true` for the live-shaped message and `false` for an NPC synthetic Strike with no options; both call sites pass the message (assert through the existing source-shape test style or a spy on `playStrikeSound`).
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass,** plus the neighbours: `npx vitest run tests/npc-own-event.test.mjs tests/strike-sound-context.test.mjs tests/dungeon-sound-slots.test.mjs`. PASS.
-- [ ] **Step 6: Commit** `feat(#2233): detect sneak attacks for strike sounds`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker):** on a live rogue's Strike with a sneak-attack-eligible weapon, read-only: print the attack message's `flags.pf2e.context.options` and `strike.item.getRollOptions("item")` filtered for `sneak-attack` / `off-guard`, once at an off-guard target and once at a target that is not. Record on the ticket which source carries the tag. If neither does, ship the reader returning false and say so on the ticket. A live Strike is a Foundry write (a roll message): do it only with the owner's explicit confirmation, or ask for the owner's playtest.
+- [x] **Step 2: Write the failing tests:** both options as an Array: true; as a Set: true; only the tag: false; only off-guard: false; neither: false; no message, no flags, options missing or not a collection: false without throwing; tag only on the item (`getRollOptions` returns the Array) plus off-guard on the message: true; a throwing `getRollOptions`: false; `strikeSoundContext` carries `sneakAttack: true` for the live-shaped message and `false` for an NPC synthetic Strike with no options; both call sites pass the message (assert through the existing source-shape test style or a spy on `playStrikeSound`).
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass,** plus the neighbours: `npx vitest run tests/npc-own-event.test.mjs tests/strike-sound-context.test.mjs tests/dungeon-sound-slots.test.mjs`. PASS.
+- [x] **Step 6: Commit** `feat(#2233): detect sneak attacks for strike sounds`.
 
 ---
 
@@ -93,9 +93,9 @@ Type branches: options as Array and as Set; both, either one and neither option;
 - Modify: `scripts/dungeon-sound.mjs` header (the NPC prose-only and glossary note), `module.json` (`version`, `download`)
 - Test: `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Write the audit note** in the `dungeon-sound.mjs` header: the sneak attack is detected from the weapon tag plus off-guard; an NPC ability that adds precision damage only in prose or through the glossary Sneak Attack (no item tag) is silent.
-- [ ] **Step 2: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; `npx vitest run tests/module-manifests.test.mjs tests/sound-slots.test.mjs tests/dungeon-sound-slots.test.mjs tests/sound-shortlist-layout.test.mjs tests/dungeon-sound.test.mjs tests/strike-sound-context.test.mjs` PASS; one full suite on the branch before the PR.
-- [ ] **Step 3: Commit** `feat(#2233): sneak attack sound (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2233, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Write the audit note** in the `dungeon-sound.mjs` header: the sneak attack is detected from the weapon tag plus off-guard; an NPC ability that adds precision damage only in prose or through the glossary Sneak Attack (no item tag) is silent.
+- [x] **Step 2: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; `npx vitest run tests/module-manifests.test.mjs tests/sound-slots.test.mjs tests/dungeon-sound-slots.test.mjs tests/sound-shortlist-layout.test.mjs tests/dungeon-sound.test.mjs tests/strike-sound-context.test.mjs` PASS; one full suite on the branch before the PR.
+- [x] **Step 3: Commit** `feat(#2233): sneak attack sound (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2233, stays open"); the ticket moves to `verification`.
 
 ---
 

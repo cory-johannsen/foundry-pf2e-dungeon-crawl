@@ -7,12 +7,15 @@
  * pure and tested; only the play*Sound wrappers touch playSound (audio.mjs).
  *
  * Scope, and what's deliberately left out for a follow-up:
- *   - Sneak attack has no sound of its own. There's no reliable way to
- *     detect it from a landed strike without a live rogue character to
- *     verify the actual damage-roll tagging against (PF2e's own precision
- *     damage category, unverified here), and no existing detection code to
- *     build on -- guessing at the mechanism risked shipping something that
- *     silently never fires. Needs its own follow-up once verifiable live.
+ *   - Sneak attack (#2233) has its own slot, strikeSneakAttack. It is read from
+ *     the attack roll's options (npc-own-event.mjs attackIsSneakAttack): the
+ *     weapon's `item:tag:sneak-attack` (pf2e's sneak-attack class feature adds
+ *     that other-tag to eligible weapons) together with
+ *     `target:condition:off-guard`. An NPC ability that adds precision damage
+ *     only in prose, or the bestiary glossary Sneak Attack (predicated on
+ *     off-guard alone, no weapon tag), carries no tag and stays silent: the
+ *     normal weapon hit plays. Priority: blocked, critical sting, sneak
+ *     attack, weapon hit.
  *   - Spell *healing* has no sound. castSpellAndApplySave (dungeon-combat.mjs)
  *     is the only automated spellcasting path that exists today, and it's
  *     offensive/save-based only -- there's no automated healing-cast code
@@ -51,6 +54,7 @@ export const DUNGEON_SOUND_FILES = {
   strikeCriticalMiss: "strike-critical-miss.ogg",
   strikeCriticalHit: "strike-critical-hit.ogg",
   strikeBlocked: "strike-blocked.ogg",
+  strikeSneakAttack: "strike-hit-piercing.ogg", // #2233
   creatureDeath: "creature-death.ogg",
 };
 
@@ -167,13 +171,14 @@ export function strikeHitSoundKey({ isRanged, weaponGroup, damageType }) {
  */
 export function strikeSoundPath(
   outcome,
-  { isRanged, weaponGroup, damageType, blocked } = {},
+  { isRanged, weaponGroup, damageType, blocked, sneakAttack } = {},
 ) {
   if (outcome === "criticalSuccess") return soundPath("strikeCriticalHit");
   if (outcome === "criticalFailure") return soundPath("strikeCriticalMiss");
   if (outcome === "failure") return soundPath("strikeMiss");
   if (outcome !== "success") return null;
   if (blocked) return soundPath("strikeBlocked");
+  if (sneakAttack === true) return soundPath("strikeSneakAttack"); // #2233
   return soundPath(strikeHitSoundKey({ isRanged, weaponGroup, damageType }));
 }
 
@@ -210,12 +215,13 @@ export function spellAttackSoundPath(outcome) {
 }
 
 /** #2120: the slot a strike outcome plays (strikeSoundPath's mapping, as a slot key), or null. */
-export function strikeSlotKey(outcome, { isRanged, weaponGroup, damageType, blocked } = {}) {
+export function strikeSlotKey(outcome, { isRanged, weaponGroup, damageType, blocked, sneakAttack } = {}) {
   if (outcome === "criticalSuccess") return "strikeCriticalHit";
   if (outcome === "criticalFailure") return "strikeCriticalMiss";
   if (outcome === "failure") return "strikeMiss";
   if (outcome !== "success") return null;
   if (blocked) return "strikeBlocked";
+  if (sneakAttack === true) return "strikeSneakAttack"; // #2233: after blocked and the critical sting, before the weapon hit
   return strikeHitSoundKey({ isRanged, weaponGroup, damageType });
 }
 

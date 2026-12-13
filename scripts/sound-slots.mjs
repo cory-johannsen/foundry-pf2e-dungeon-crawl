@@ -59,6 +59,7 @@ const BUNDLED_FILES = {
   strikeCriticalMiss: "strike-critical-miss.ogg",
   strikeCriticalHit: "strike-critical-hit.ogg",
   strikeBlocked: "strike-blocked.ogg",
+  strikeSneakAttack: "strike-hit-piercing.ogg", // #2233: reuses the bundled piercing hit; no new asset
   creatureDeath: "creature-death.ogg",
   spellHit: "card-arcane.ogg",
   spellMiss: "card-query.ogg",
@@ -154,6 +155,8 @@ export const SHORTLIST = (() => {
     heal: psfx("1st-level-spells/cure-wounds"),
     // #2236: reaction sounds (folder names only; the owner picks by ear in the preview).
     reactionUsed: psfx("weapon-swooshes/light"),
+    // #2233: sneak attack (folder names only; the owner picks by ear in the preview).
+    strikeSneakAttack: psfx("weapon-attacks/sword", "weapon-swooshes/light", "impacts/slashing"),
     reactionShieldBlock: psfx("impacts/bludgeoning"),
     reactionReactiveStrike: psfx("weapon-attacks/sword"),
   };
@@ -187,6 +190,7 @@ export const SHORTLIST_NAME_PATTERNS = {
   strikeBlocked: /\b(parry|blocked|plate|chainmail|metal impact|bang)\b/i,
   spellHit: /\b(spell|sorcery|cast|surge|blast|arcane|barrier|force field)\b/i,
   spellMiss: /\bwhoosh\b/i,
+  strikeSneakAttack: /\b(whoosh|swipes?|swoosh)\b/i, // #2233: both bundle folders name their files "Whoosh ..." / "Swipes And Whooshes ..."
   reactionUsed: /\bwhoosh\b/i, // #2236: the Airy Whooshes folder names its files "Whoosh ..."
   doorOpen: /^(?!.*\b(close|lock|knob|microwave|fridge|impact|trailer)\b).*\b(doors?)\b.*\b(open|creaks?|creaking|squeaks?)\b/i,
   doorLock: /\b(lock\w*|latch\w*|bolt|keys?)\b/i,
@@ -232,6 +236,7 @@ const BUNDLE_FOLDERS = (() => {
     spellHit: [MAGIC, "4/src/Sorcery", "2/src/Elemental", "2/src/Energy"],
     spellMiss: ["3/src/Power Accents", "1/src/Airy Whooshes"],
     reactionUsed: ["1/src/Airy Whooshes"], // #2236
+    strikeSneakAttack: ["1/src/Airy Whooshes", "4/src/Whooshes"], // #2233
     doorOpen: ["2/src/Doors", "2/src/Creepy Door", "4/src/Squeaks And Creaks"],
     doorLock: ["2/src/Doors", "3/src/Locks And Keys", "3/src/Latchlocker", "4/src/Tools And Wood"],
     doorUnlock: ["3/src/Locks And Keys", "3/src/Latchlocker", "2/src/Doors"],
