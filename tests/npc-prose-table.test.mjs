@@ -528,3 +528,43 @@ describe("counteractFire op (#1978)", () => {
     expect(both(withStep(step({ modifier: 32 }))).schema).toBe(false);
   });
 });
+
+// #1966: the buffHazards step (Catchy Slogan), under both validators.
+describe("buffHazards op (#1966)", () => {
+  const both = (entry) => ({ hand: validateProseEntry(entry), schema: ajvValidate([entry]) });
+  const plain = () => {
+    const e = base();
+    delete e.toggleVia;
+    delete e.offSummary;
+    return e;
+  };
+  const step = (over = {}) => ({ op: "buffHazards", radiusFeet: 30, effect: "Compendium.pf2e.bestiary-effects.Item.wFpKEx9KSjoVg9xq", seconds: 6, ...over });
+  const withStep = (s) => ({ ...plain(), steps: [s] });
+  it("is a known op", () => {
+    expect(PROSE_OPS).toContain("buffHazards");
+  });
+  it("accepts the shipped shape", () => {
+    const r = both(withStep(step()));
+    expect(r.hand).toEqual([]);
+    expect(r.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
+  });
+  for (const [label, over, re] of [
+    ["a zero radius", { radiusFeet: 0 }, /radiusFeet/],
+    ["a non-number radius", { radiusFeet: "30" }, /radiusFeet/],
+    ["a missing radius", { radiusFeet: undefined }, /radiusFeet/],
+    ["a name instead of an effect uuid", { effect: "Effect: Catchy Slogan" }, /effect/],
+    ["a missing effect", { effect: undefined }, /effect/],
+    ["zero seconds", { seconds: 0 }, /seconds/],
+    ["fractional seconds", { seconds: 1.5 }, /seconds/],
+    ["missing seconds", { seconds: undefined }, /seconds/],
+  ]) {
+    it(`rejects ${label}`, () => {
+      const r = both(withStep(step(over)));
+      expect(r.hand.join()).toMatch(re);
+      expect(r.schema).toBe(false);
+    });
+  }
+  it("rejects an extra field under the schema", () => {
+    expect(both(withStep(step({ bonus: 2 }))).schema).toBe(false);
+  });
+});

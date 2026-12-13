@@ -208,6 +208,7 @@ import {
   lastActionWas, usedAbilityRecently, heldCreatureTookDamage,
 } from "./creature-events.mjs"; // #1688
 import { findBestiaryEntry } from "./linked-effect.mjs";
+import { applyHazardBuff, buffableHazardsInEmanation, opposingCanReach } from "./hazard-buffs.mjs";
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted, onFormConditionCreated } from "./npc-prose-execute.mjs";
 import { loadRageTable } from "./npc-rage.mjs"; // #1668
 import { loadAllyAreaTable } from "./npc-ally-area-table.mjs"; // #1758
@@ -27599,6 +27600,31 @@ async function proseDeps() {
       if (!scene || !token) return [];
       return fireSourcesInEmanation(fireSourcesOnScene(scene), token, feet, { gridSize: scene.grid?.size ?? 100, gridDistanceFt: scene.grid?.distance ?? 5 });
     },
+    // #1966: Catchy Slogan -- the buffable Strike traps in the emanation, whether an opposing creature can walk to one,
+    // the pack's own effect (the table carries its uuid) and the world clock its 6 seconds run on.
+    buffableHazardsNear: (combatant, feet) => {
+      const scene = combatant?.parent?.scene ?? combatant?.combat?.scene ?? combatant?.token?.parent ?? null;
+      const token = combatant?.token?.document ?? combatant?.token;
+      if (!scene || !token) return [];
+      return buffableHazardsInEmanation(scene, token, feet);
+    },
+    opposingCanReach: (combat, combatant, hazards) => {
+      const opponents = Array.from(combat?.combatants ?? [])
+        .filter((c) => c.id !== combatant.id && !c.isDefeated && !sameSideAs(combat, combatant, c))
+        .map((c) => {
+          const doc = c.token?.document ?? c.token;
+          return doc ? { x: doc.x, y: doc.y, width: doc.width, height: doc.height, actor: c.actor } : null;
+        });
+      return opposingCanReach(opponents, hazards, { gridSize: combat?.scene?.grid?.size ?? 100, gridDistance: combat?.scene?.grid?.distance ?? 5 });
+    },
+    loadEffectSource: async (uuid) => {
+      const pack = game.packs?.get?.("pf2e.bestiary-effects");
+      const entry = findBestiaryEntry(await pack?.getIndex?.(), uuid);
+      const doc = entry ? await pack.getDocument(entry._id) : null;
+      return typeof doc?.toObject === "function" ? doc.toObject() : null;
+    },
+    applyHazardBuff,
+    worldTime: () => game.time?.worldTime,
     // #1592: Drench on a single square -- the fire-bearing squares near the creature, and one square's fires re-read live.
     fireSquaresNear: (combatant) => {
       const scene = combatant?.parent?.scene ?? combatant?.combat?.scene ?? combatant?.token?.parent ?? null;

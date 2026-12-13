@@ -77,11 +77,11 @@ Type branches: a strike trap has `strikeActionCount === 1`; a basic-save trap ha
 - Consumes: Task 1.
 - Produces: step `{ op: "buffHazards", radiusFeet: 30, effect: "Compendium.pf2e.bestiary-effects.Item.wFpKEx9KSjoVg9xq", seconds: 6 }`; entry `{ key: "catchy-slogan|crowd", name: "Catchy Slogan", source: "pathfinder-bestiary-3", cost: 1, requirements: [], steps: [that step], limitations: ["basic-save traps (no Strike) are not buffed: their damage roll ignores actor modifiers", "hazards that have already fired or been disabled are skipped"], summary, reviewer, fixture: { name: "Catchy Slogan", cost: 1, descriptionHash: "17a47eefa66506" } }` (the worker reads the real book slug from the crowd items); offered only when `deps.buffableHazardsNear(combatant, 30)` is non-empty and `deps.opposingCanReach(combat, combatant, hazards)` (an opposing combatant whose land Speed reaches a listed hazard) is true; execution applies the effect to each hazard, reports `applied: ["buffed N hazards"]`, and aborts the action unspent when the live re-read finds none.
 
-- [ ] **Step 1: Write the failing tests.** Offered with one buffable hazard in 30 ft and a party member who can walk to it; not offered with no hazard, only a fired/disabled/basic-save one, a hazard at 35 ft, or no opposing creature able to reach it; execution gives each in-range hazard exactly one effect and none to a hazard outside; a failing creation on one hazard never stops the others and adds a GM note; the four crowd items (same hash, four names of actor) all match the one entry; a drifted text drops it. Live-shape cases: hazard `system.actions` as a prepared Array.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-prose-catchy-slogan.test.mjs tests/npc-prose-table.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS, plus `npx vitest run tests/npc-prose-abilities.test.mjs` (`ls tests | grep npc-prose-abilities`).
-- [ ] **Step 5: Commit** `feat(#1966): Catchy Slogan entry`.
+- [x] **Step 1: Write the failing tests.** Offered with one buffable hazard in 30 ft and a party member who can walk to it; not offered with no hazard, only a fired/disabled/basic-save one, a hazard at 35 ft, or no opposing creature able to reach it; execution gives each in-range hazard exactly one effect and none to a hazard outside; a failing creation on one hazard never stops the others and adds a GM note; the four crowd items (same hash, four names of actor) all match the one entry; a drifted text drops it. Live-shape cases: hazard `system.actions` as a prepared Array.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-prose-catchy-slogan.test.mjs tests/npc-prose-table.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS, plus `npx vitest run tests/npc-prose-abilities.test.mjs` (`ls tests | grep npc-prose-abilities`).
+- [x] **Step 5: Commit** `feat(#1966): Catchy Slogan entry`.
 
 ---
 

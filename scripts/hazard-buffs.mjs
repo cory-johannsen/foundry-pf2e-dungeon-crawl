@@ -65,3 +65,23 @@ export async function applyHazardBuff(hazard, source, { replaceExisting = true }
     return false;
   }
 }
+
+/** A creature's land Speed in feet: the prepared `system.movement.speeds.land.value` (live), else `attributes.speed.total`, else the source `attributes.speed.value`. 0 when unreadable. */
+export function landSpeedFeet(actor) {
+  const v = Number(actor?.system?.movement?.speeds?.land?.value ?? actor?.system?.attributes?.speed?.total ?? actor?.system?.attributes?.speed?.value);
+  return Number.isFinite(v) && v > 0 ? v : 0;
+}
+
+/** True when one of `opponents` (tokens with an `actor`) can walk, in one Stride at its land Speed, to the footprint of one of `hazards` (`{ token }`). */
+export function opposingCanReach(opponents, hazards, { gridSize = 100, gridDistance = 5 } = {}) {
+  for (const opponent of opponents ?? []) {
+    const speed = landSpeedFeet(opponent?.actor);
+    if (!opponent || speed <= 0) continue;
+    const from = footprint(opponent, gridSize);
+    for (const hazard of hazards ?? []) {
+      if (!hazard?.token) continue;
+      if (footprintDistanceFeet(from, footprint(hazard.token, gridSize), gridDistance) <= speed) return true;
+    }
+  }
+  return false;
+}

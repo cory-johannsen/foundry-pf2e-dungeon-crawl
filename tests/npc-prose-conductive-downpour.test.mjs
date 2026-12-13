@@ -204,13 +204,13 @@ describe("executing Conductive Downpour", () => {
   });
 });
 
-describe("the four abilities that stay out (#1762)", () => {
+describe("the three abilities that stay out (#1762; Catchy Slogan left this list in #1966)", () => {
   // The prose table has no LEFT_OUT list of its own; this constant is the reviewed record (what each text
   // asks for that no entry field or linked effect expresses). The self-ability audit (tools/npc-self-audit.mjs
-  // group F, tickets #1965 #1966 #1967) keeps them as unmodeled.
+  // group F, tickets #1965 #1966 #1967) keeps them as unmodeled. #1966 modeled Catchy Slogan (the buffHazards op,
+  // tests/npc-prose-catchy-slogan.test.mjs): its four rows now match a table entry.
   const LEFT_OUT_1762 = Object.freeze({
     "Sanguine Rain": { rows: 1, distinct: 1, missing: ["concealed from one another", "cannot end persistent bleed"], textMatch: [/Concealed\]? from one another/, /cannot end that condition/] },
-    "Catchy Slogan": { rows: 4, distinct: 1, missing: ["hazards as recipients"], textMatch: [/All the hazards in a/] },
     "Technology Control": { rows: 2, distinct: 2, missing: ["redirecting a construct or hazard's target"], textMatch: [/chooses the target of one technological construct or hazard/] },
     "Chaotic Spawning": { rows: 1, distinct: 1, missing: ["swarm size change", "restricted extra action"], textMatch: [/become Huge and/, /only use the extra action each round for the Ravenous Bites action/] },
   });
@@ -231,9 +231,8 @@ describe("the four abilities that stay out (#1762)", () => {
     expect(sanguine).toMatch(/fast healing 10/);
     expect(sanguine).toMatch(/cannot end that condition/);
     expect(plain(sanguine)).toMatch(/Concealed from one another/);
-    // Chaotic Spawning / Technology Control / Catchy Slogan name recipients no zone effect can reach.
+    // Chaotic Spawning / Technology Control name recipients no zone effect can reach.
     expect(plain(slice.abilities["Chaotic Spawning"][0].item.system.description.value)).toMatch(/vescavor swarms/);
-    expect(plain(slice.abilities["Catchy Slogan"][0].item.system.description.value)).toMatch(/hazards/);
     expect(plain(slice.abilities["Technology Control"][1].item.system.description.value)).toMatch(/technological construct or hazard/);
   });
 });

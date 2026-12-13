@@ -14,7 +14,7 @@ export { hashText };
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource", "selfEffect", "heal", "endEffect", "counteractLight", "drainLight", "consumeMagic", "counteractFire"]);
+export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource", "selfEffect", "heal", "endEffect", "counteractLight", "drainLight", "consumeMagic", "counteractFire", "buffHazards"]);
 /** #1077: BaseSpeed/CreatureSize/ActorTraits/Weakness let a form effect change
  * speed, size, traits and weaknesses; the set stays closed (BattleForm, which
  * replaces the whole stat block, is never allowed). */
@@ -292,6 +292,11 @@ function validateStep(step, where, problems) {
       break;
     case "counteractFire": // #1978: Manipulate Flames -- the counteract rank and modifier are read from the item's own text
       if (!(isNum(step.radiusFeet) && step.radiusFeet > 0)) problems.push(`${where}: radiusFeet must be a positive number`);
+      break;
+    case "buffHazards": // #1966: Catchy Slogan -- the pack's effect on every buffable hazard in an emanation, on a world-time clock
+      if (!(isNum(step.radiusFeet) && step.radiusFeet > 0)) problems.push(`${where}: radiusFeet must be a positive number`);
+      if (!LINKED_EFFECT_UUID_RE.test(String(step.effect ?? ""))) problems.push(`${where}: effect must be a Compendium.pf2e.bestiary-effects.Item.<id> link`);
+      if (!(Number.isInteger(step.seconds) && step.seconds > 0)) problems.push(`${where}: seconds must be a positive integer`);
       break;
     default:
   }
