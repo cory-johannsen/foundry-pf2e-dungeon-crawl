@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "note": "#2229: the Giant Ant Army's Grasping Mandibles (role grasp) and Overwhelm (role overwhelm). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item and the actor's name is in heldBy; changed text disables it. The numbers are from the real pf2e 8.7.2 text in tests/fixtures/giant-ant-army-slice.json. grasp: afterAbility is the item whose use unlocks it (Mandible Frenzy, #2230) and pins that item's hash too. overwhelm: minTargetSize is the smallest creature it can pin; sting is the damage a creature takes at the start of its turn while Restrained by it and the slug of the affliction row in npc-afflictions.json it is exposed to. Action costs are read from each item's system.actions, never from here. The Grasping Mandibles text says 'If used after Grasping Mandibles' (a typo for Mandible Frenzy in 8.7.2); the entry pins that text, so a corrected upstream text disables it until re-reviewed.",
+  "entries": [
+    {
+      "name": "Grasping Mandibles",
+      "descriptionHash": "0ce8421f94940e",
+      "role": "grasp",
+      "afterAbility": { "name": "Mandible Frenzy", "descriptionHash": "112dcb2de30053" },
+      "heldBy": ["Giant Ant Army"]
+    },
+    {
+      "name": "Overwhelm",
+      "descriptionHash": "0eb0377c2fe73f",
+      "role": "overwhelm",
+      "minTargetSize": "large",
+      "sting": { "formula": "2d6", "type": "piercing", "affliction": "giant-ant-venom" },
+      "heldBy": ["Giant Ant Army"]
+    }
+  ]
+}

@@ -365,6 +365,14 @@ table `data/npc-cost-scaled-area-saves.json`, schema `data/schema/npc-cost-scale
 vocabulary entry per affordable action count and executes it (damage rolled once, a basic save per enemy in the emanation,
 via a deps bag `dungeon-combat.mjs` builds, so it imports nothing from the core) and `mandible-frenzy-record.mjs` keeps the
 combat flag of creatures that failed, for #2229. `module.mjs` clears the record at the end of the army's turn.
+#2229 adds the Giant Ant Army's Grasping Mandibles and Overwhelm: `npc-army-grab-table.mjs` (reviewed table
+`data/npc-army-grab-abilities.json`, schema `data/schema/npc-army-grab-abilities.schema.json`, pinned by `descriptionHash` and the
+holder's name) holds the validator, loader and `armyGrabEntryFor`; `giant-ant-army.mjs` offers Grasping Mandibles after a Mandible
+Frenzy that creatures failed (one Athletics check against each failing creature's Fortitude DC, capped at `troop-segments.mjs`'s
+`troopSegments`) and Overwhelm per Grabbed Large-or-larger creature, executes both, and runs the turn-start hook (the pinned
+creature's 2d6 piercing sting and Giant Ant Venom through the `afflictions.mjs` pipeline; the pin ends at the army's next turn).
+Its combat helpers come in through a deps bag `dungeon-combat.mjs` builds, so it imports nothing from the core; `module.mjs` calls
+`applyOverwhelmTurnStart` beside Erosion Aura's hook.
 #2023 adds the grabbed-creature save abilities (Take Root, Crush Chitin, Suck Innards): `npc-grab-save.mjs`
 (reviewed table `data/npc-grab-save-abilities.json`, 5 entries pinned per item by `descriptionHash`, schema
 `data/schema/npc-grab-save-abilities.schema.json`; an entry also needs the item's own `@Check` DC and `@Damage` formula to
@@ -1237,6 +1245,7 @@ graph LR
     scripts_flurry_of_blows_mjs["flurry-of-blows.mjs"]
     scripts_form_state_mjs["form-state.mjs"]
     scripts_form_strikes_mjs["form-strikes.mjs"]
+    scripts_giant_ant_army_mjs["giant-ant-army.mjs"]
     scripts_go_dark_reveal_mjs["go-dark-reveal.mjs"]
     scripts_hear_and_understand_mjs["hear-and-understand.mjs"]
     scripts_immunity_effect_mjs["immunity-effect.mjs"]
@@ -1272,6 +1281,7 @@ graph LR
     scripts_npc_ambush_mjs["npc-ambush.mjs"]
     scripts_npc_area_heal_mjs["npc-area-heal.mjs"]
     scripts_npc_area_move_abilities_mjs["npc-area-move-abilities.mjs"]
+    scripts_npc_army_grab_table_mjs["npc-army-grab-table.mjs"]
     scripts_npc_aura_linked_abilities_mjs["npc-aura-linked-abilities.mjs"]
     scripts_npc_aura_save_mjs["npc-aura-save.mjs"]
     scripts_npc_brain_collect_mjs["npc-brain-collect.mjs"]
@@ -1788,6 +1798,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_mandible_frenzy_mjs
+  scripts_dungeon_combat_mjs --> scripts_giant_ant_army_mjs
   scripts_dungeon_combat_mjs --> scripts_iwr_adjustments_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ally_area_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_marked_target_mjs
@@ -2125,6 +2136,17 @@ graph LR
   scripts_foundry_api_mjs --> scripts_treasure_mjs
   scripts_foundry_api_mjs --> scripts_scene_level_mjs
   scripts_foundry_api_mjs --> scripts_choice_set_mjs
+  scripts_giant_ant_army_mjs --> scripts_npc_prose_table_mjs
+  scripts_giant_ant_army_mjs --> scripts_npc_army_grab_table_mjs
+  scripts_giant_ant_army_mjs --> scripts_troop_segments_mjs
+  scripts_giant_ant_army_mjs --> scripts_mandible_frenzy_record_mjs
+  scripts_giant_ant_army_mjs --> scripts_creature_events_mjs
+  scripts_giant_ant_army_mjs --> scripts_dungeon_strike_riders_mjs
+  scripts_giant_ant_army_mjs --> scripts_area_move_mjs
+  scripts_giant_ant_army_mjs --> scripts_afflictions_mjs
+  scripts_giant_ant_army_mjs --> scripts_combat_primitives_mjs
+  scripts_giant_ant_army_mjs --> scripts_dungeon_critical_deck_mjs
+  scripts_giant_ant_army_mjs --> scripts_trap_combat_mjs
   scripts_go_dark_reveal_mjs --> scripts_npc_prose_table_mjs
   scripts_go_dark_reveal_mjs --> scripts_npc_prose_toggle_mjs
   scripts_hazard_buffs_mjs --> scripts_trap_combat_mjs
@@ -2286,6 +2308,7 @@ graph LR
   scripts_npc_ally_area_table_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_ally_single_table_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_ambush_mjs --> scripts_condition_uuid_mjs
+  scripts_npc_army_grab_table_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_carry_mjs --> scripts_npc_prose_table_mjs

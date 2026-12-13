@@ -132,6 +132,7 @@ import {
   runAuraOwnSaves,
   runCreatureEventsTurnChange,
   applyErosionAuraTurnStart,
+  applyOverwhelmTurnStart, // #2229
   sweepExpiredManeuverRiders,
   sweepExpiredNpcAbilityConditions,
   sweepSustainedEffects,
@@ -1401,6 +1402,10 @@ Hooks.on("updateCombat", async (combat, changes) => {
   // #979: a creature starting its turn inside an Erosion Aura takes its damage.
   await applyErosionAuraTurnStart(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #979: Erosion Aura failed:", err.message),
+  );
+  // #2229: the Giant Ant Army's Overwhelm: a pinned creature is stung at the start of its turn; the pin ends at the army's next turn.
+  await applyOverwhelmTurnStart(combat).catch((err) =>
+    console.error("pf2e-dungeon-crawl | #2229: Overwhelm turn start failed:", err.message),
   );
   // #2230: the army whose turn just ended loses its Mandible Frenzy failures record (#2229 reads it only on that turn).
   await clearMandibleFrenzyOnTurnEnd(combat, changes);

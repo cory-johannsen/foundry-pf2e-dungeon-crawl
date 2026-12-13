@@ -100,6 +100,7 @@ import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
 import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
 import { costScaledAreaSaveEntries, executeCostScaledAreaSave } from "./mandible-frenzy.mjs"; // #2230
+import { armyGrabEntries, executeArmyGrab, runOverwhelmTurnStart, ARMY_GRAB_FAMILY } from "./giant-ant-army.mjs"; // #2229
 import { withIwrAdjustments } from "./iwr-adjustments.mjs"; // #2023: Crush Chitin ignores the first 5 of a resistance
 import { applyAllyArea } from "./npc-ally-area-apply.mjs"; // #1758
 import { loadMarkedTable, getMarkedTable, markedEntryFor, legalFoes, allyAudience, markEffectsToRemove, MARKED_BY_FLAG, MARK_CASTER_FLAG } from "./npc-marked-target.mjs"; // #1760
@@ -7784,6 +7785,12 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         entries.push(...costScaled);
         continue;
       }
+      // #2229: the Giant Ant Army's reviewed Grasping Mandibles and Overwhelm are offered by their own gates and never fall through.
+      const armyGrab = await armyGrabEntries(combat, combatant, item, actionsRemaining, armyDeps());
+      if (armyGrab) {
+        entries.push(...armyGrab);
+        continue;
+      }
       // #2023: a reviewed grabbed-creature save ability is offered per legal target and never falls through to the parser.
       if (grabSaveEntryFor(item)) {
         if (actionsRemaining >= 1) for (const found of await grabSaveCandidates(combat, combatant, item)) entries.push(grabSaveVocabularyEntry(item, found));
@@ -13610,6 +13617,21 @@ export async function grabSaveCandidates(combat, combatant, item) {
 /** #2230: the module's combat helpers mandible-frenzy.mjs takes through its deps bag (it imports nothing from this file). */
 function costScaledDeps() {
   return { opponents: combatantOpponents, lineOfSight: hasLineOfSight, rollSave: rollNpcAbilitySave, applyBasicSaveDamage, areaOriginFor };
+}
+
+/** #2229: the module's combat helpers giant-ant-army.mjs takes through its deps bag (it imports nothing from this file). */
+function armyDeps() {
+  return {
+    mapModifier: (combat, combatant) => computeManeuverMapModifier(combatant.actor, "grapple", getAgentTurnState(combat, combatant.id).mapIncrement),
+    afflictions: (combat) => afflictionDeps(combat),
+    isActiveGm: () => !!game.users?.activeGM?.isSelf,
+    isModuleCombat,
+  };
+}
+
+/** #2229: module.mjs's updateCombat hook, beside Erosion Aura's: Overwhelm's pin ends at the army's next turn and stings the pinned creature at the start of its turn. */
+export function applyOverwhelmTurnStart(combat) {
+  return runOverwhelmTurnStart(combat, armyDeps());
 }
 
 /** #2023: the vocabulary entry for one offered grabbed-creature save target (family `grabSave`). */
@@ -21726,6 +21748,8 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   if (!item) return { performed: false };
   // #2230: a reviewed cost-scaled area save (Mandible Frenzy; mandible-frenzy.mjs re-resolves the entry and the enemies live).
   if (candidate.family === "costScaledAreaSave") return executeCostScaledAreaSave(combat, combatant, candidate, item, costScaledDeps());
+  // #2229: Grasping Mandibles / Overwhelm (giant-ant-army.mjs re-resolves the entry, the creatures and the army's state live).
+  if (candidate.family === ARMY_GRAB_FAMILY) return executeArmyGrab(combat, combatant, candidate, item, armyDeps());
   // #1674: Inhabit / Abandon Body (table families; the corpse and the state are re-read live).
   if (candidate.family === "inhabit" || candidate.family === "abandon") return applyNpcInhabit(combat, combatant, item, candidate);
   // #1686: a reviewed own-state ability (requirements re-evaluated live inside the executor).
