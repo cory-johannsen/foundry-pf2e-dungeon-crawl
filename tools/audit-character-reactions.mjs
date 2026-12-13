@@ -2,11 +2,13 @@
 // each belongs to, whether the Trigger/Effect grammar (+ reviewed overrides)
 // recognizes it, and whether it is offered. Writes the golden file the
 // ratchet test (tests/character-reaction-coverage.test.mjs) replays offline.
-//   PF2E_SYSTEM_PACKS_DIR=/path/to/pf2e/packs node tools/audit-character-reactions.mjs [--check]
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+//   PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-character-reactions.mjs [--check]
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { checkPf2eDataDir, pf2eDataDirOrExit } from "./lib/pf2e-data-dir.mjs";
+import { readPackDocs } from "./lib/pf2e-pack-docs.mjs";
 import { CHARACTER_REACTION_GROUPS, classifyCharacterReaction } from "../scripts/character-reaction-feats.mjs";
 
 const FIXTURE = fileURLToPath(new URL("../tests/fixtures/character-reaction-audit.json", import.meta.url));
@@ -42,57 +44,18 @@ export function auditCharacterReactions(items, { enabledGroups = new Set(CHARACT
   return { rows, counts };
 }
 
-function walkJson(dir, out) {
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) walkJson(p, out);
-    else if (name.endsWith(".json") && !name.startsWith("_")) {
-      try {
-        const d = JSON.parse(readFileSync(p, "utf8"));
-        if (d && typeof d === "object" && !Array.isArray(d)) out.push(d);
-      } catch {
-        /* not an item */
-      }
-    }
-  }
-}
-
 async function loadFeats(packsDir) {
-  const featsDir = join(packsDir, "feats");
-  const items = [];
-  if (readdirSync(featsDir).some((n) => n.endsWith(".ldb") || n === "CURRENT")) {
-    const { extractPack } = await import("@foundryvtt/foundryvtt-cli");
-    const scratch = mkdtempSync(join(tmpdir(), "char-reaction-audit-"));
-    const copyDir = join(scratch, "copy");
-    const extractDir = join(scratch, "extract");
-    mkdirSync(extractDir, { recursive: true });
-    cpSync(featsDir, copyDir, { recursive: true, filter: (s) => basename(s) !== "LOCK" });
-    await extractPack(copyDir, extractDir, { log: false });
-    walkJson(extractDir, items);
+  const scratch = mkdtempSync(join(tmpdir(), "char-reaction-audit-"));
+  try {
+    // The checkout names the pack feats; a live install feats-srd.
+    return await readPackDocs(packsDir, ["feats", "feats-srd"], { scratchDir: scratch });
+  } finally {
     rmSync(scratch, { recursive: true, force: true });
-  } else {
-    walkJson(featsDir, items);
   }
-  return items;
-}
-
-function systemVersion(packsDir) {
-  for (const rel of ["../system.json", "../../system.json", "../../system.pf2e.json", "../../../system.json"]) {
-    const p = join(packsDir, rel);
-    if (existsSync(p)) {
-      try {
-        return JSON.parse(readFileSync(p, "utf8")).version ?? "unknown";
-      } catch {
-        /* try the next */
-      }
-    }
-  }
-  return "unknown";
 }
 
 async function main() {
-  const packsDir = process.env.PF2E_SYSTEM_PACKS_DIR;
-  if (!packsDir || !existsSync(packsDir)) throw new Error("Set PF2E_SYSTEM_PACKS_DIR to the pf2e system packs directory");
+  const packsDir = pf2eDataDirOrExit();
   const feats = (await loadFeats(packsDir)).filter((i) => i.type === "feat" && i.system?.actionType?.value === "reaction");
   const { rows, counts } = auditCharacterReactions(feats);
   if (process.argv.includes("--check")) {
@@ -101,7 +64,7 @@ async function main() {
     if (counts.offered < fixture.counts.offered) process.exit(1);
     return;
   }
-  const version = systemVersion(packsDir);
+  const version = checkPf2eDataDir().version;
   const out = {
     generatedFrom: `pf2e ${version}`,
     counts,

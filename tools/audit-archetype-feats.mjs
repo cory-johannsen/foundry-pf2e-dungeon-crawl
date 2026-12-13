@@ -22,11 +22,13 @@
 // and writes tests/fixtures/<group>-feat-audit.json plus the readable report
 // docs/audits/<group>-feat-audit.md (#1229). Only `parses`
 // rows may go in scripts/feat-action-allowlist.mjs.
-//   PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs
-import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, cpSync, existsSync, mkdtempSync } from "node:fs";
-import { join, basename, resolve } from "node:path";
+//   PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-archetype-feats.mjs
+import { writeFileSync, mkdirSync, rmSync, mkdtempSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { pf2eDataDirOrExit } from "./lib/pf2e-data-dir.mjs";
+import { readPackDocs } from "./lib/pf2e-pack-docs.mjs";
 import { explainTargetedFeat } from "../scripts/feat-action-shapes.mjs";
 import { parseMythicSpend, spendsMythicPoints } from "../scripts/feat-action-allowlist.mjs";
 import { classifyImpulseState } from "../scripts/kinetic-state.mjs";
@@ -230,22 +232,6 @@ export function runAudit(entries, group = "archetype-mythic") {
     );
 }
 
-async function readPackDocs(systemPacksDir, packName, scratch) {
-  const { extractPack } = await import("@foundryvtt/foundryvtt-cli");
-  const system = JSON.parse(readFileSync(join(systemPacksDir, "..", "system.json"), "utf8"));
-  const decl = (system.packs ?? []).find((p) => p.name === packName);
-  if (!decl) throw new Error(`pack ${packName} not declared in system.json`);
-  const srcDir = join(systemPacksDir, "..", decl.path);
-  const copyDir = join(scratch, "copy", packName);
-  const extractDir = join(scratch, "extract", packName);
-  mkdirSync(extractDir, { recursive: true });
-  cpSync(srcDir, copyDir, { recursive: true, filter: (s) => basename(s) !== "LOCK" });
-  await extractPack(copyDir, extractDir, { log: false });
-  return readdirSync(extractDir)
-    .filter((f) => f.endsWith(".json"))
-    .map((f) => JSON.parse(readFileSync(join(extractDir, f), "utf8")));
-}
-
 function toEntry(doc, pack) {
   const sys = doc.system ?? {};
   return {
@@ -264,16 +250,14 @@ function toEntry(doc, pack) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
-  const packsDir = process.env.PF2E_SYSTEM_PACKS_DIR ?? "/srv/foundry/data/Data/systems/pf2e/packs";
-  if (!existsSync(packsDir)) {
-    console.error(`PF2E_SYSTEM_PACKS_DIR (${packsDir}) does not exist; nothing written.`);
-    process.exit(1);
-  }
+  const packsDir = pf2eDataDirOrExit();
   const scratch = mkdtempSync(join(tmpdir(), "audit-archetype-"));
   try {
     const entries = [];
-    for (const pack of ["feats-srd", "actionspf2e"]) {
-      for (const doc of await readPackDocs(packsDir, pack, scratch)) entries.push(toEntry(doc, `pf2e.${pack}`));
+    // The checkout names the packs feats / actions; a live install feats-srd / actionspf2e.
+    // The entries keep the live names (the committed fixtures carry them).
+    for (const [pack, names] of [["feats-srd", ["feats", "feats-srd"]], ["actionspf2e", ["actions", "actionspf2e"]]]) {
+      for (const doc of await readPackDocs(packsDir, names, { scratchDir: scratch })) entries.push(toEntry(doc, `pf2e.${pack}`));
     }
     const only = process.argv[2];
     for (const [group, def] of Object.entries(GROUPS)) {

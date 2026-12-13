@@ -3,15 +3,18 @@
  * RollOption, and can each toggle be mapped to a single action type?
  * Writes tests/fixtures/marked-toggle-audit.json so the test needs no packs.
  *
- *   PF2E_SYSTEM_PACKS_DIR=/path/to/pf2e/packs node tools/audit-toggle-marked-effects.mjs
+ *   PF2E_DATA_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-toggle-marked-effects.mjs
  *
- * The system's pack directory is COPIED (minus LOCK) into a scratch dir and
- * extracted from the copy; nothing under it is written.
+ * The data directory must be pf2e 8.7.2 (tools/lib/pf2e-data-dir.mjs). A LevelDB
+ * pack (a live install) is COPIED (minus LOCK) into a scratch dir and extracted
+ * from the copy; nothing under the data directory is written.
  */
-import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, cpSync, mkdtempSync } from "node:fs";
-import { join, basename, resolve } from "node:path";
+import { writeFileSync, rmSync, mkdtempSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { pf2eDataDirOrExit } from "./lib/pf2e-data-dir.mjs";
+import { readPackDocs } from "./lib/pf2e-pack-docs.mjs";
 
 const isToggle = (r) => r?.key === "RollOption" && r.toggleable === true;
 
@@ -69,20 +72,14 @@ export function auditToggleMarkedEffects(effects) {
 }
 
 async function main() {
-  const packsDir = process.env.PF2E_SYSTEM_PACKS_DIR;
-  if (!packsDir) throw new Error("Set PF2E_SYSTEM_PACKS_DIR to the pf2e system packs directory");
-  const { extractPack } = await import("@foundryvtt/foundryvtt-cli");
+  const packsDir = pf2eDataDirOrExit();
   const scratch = mkdtempSync(join(tmpdir(), "toggle-audit-"));
-  const copyDir = join(scratch, "copy");
-  const extractDir = join(scratch, "extract");
-  mkdirSync(extractDir, { recursive: true });
-  cpSync(join(packsDir, "feat-effects"), copyDir, { recursive: true, filter: (s) => basename(s) !== "LOCK" });
-  await extractPack(copyDir, extractDir, { log: false });
-  const effects = [];
-  for (const f of readdirSync(extractDir)) {
-    if (f.endsWith(".json")) effects.push(JSON.parse(readFileSync(join(extractDir, f), "utf8")));
+  let effects;
+  try {
+    effects = await readPackDocs(packsDir, "feat-effects", { scratchDir: scratch });
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
   }
-  rmSync(scratch, { recursive: true, force: true });
   const rows = auditToggleMarkedEffects(effects).sort((a, b) => String(a.slug).localeCompare(String(b.slug)));
   const kept = new Set(rows.map((r) => r.slug));
   const out = {

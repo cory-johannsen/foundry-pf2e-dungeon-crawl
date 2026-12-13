@@ -38,6 +38,16 @@ describe("readPackDocs: JSON source (the ~/pf2e-data checkout layout)", () => {
   });
 });
 
+describe("readPackDocs: a pack with two names (checkout vs live install)", () => {
+  it("reads the first name that exists and names all of them when none does", async () => {
+    const packs = join(tmp, "data", "packs", "pf2e");
+    put(join(packs, "feats", "a.json"), { _id: "a" });
+    const docs = await readPackDocs(packs, ["feats-srd", "feats"], { scratchDir: join(tmp, "s") });
+    expect(docs).toEqual([{ _id: "a" }]);
+    await expect(readPackDocs(packs, ["actionspf2e", "actions"], { scratchDir: join(tmp, "s") })).rejects.toThrow(`pack actionspf2e or actions not found in ${packs}`);
+  });
+});
+
 describe("readPackDocs: LevelDB (a live install)", () => {
   it("passes a LOCK-free copy to the extractor and returns what it wrote", async () => {
     const packs = join(tmp, "sys", "packs");

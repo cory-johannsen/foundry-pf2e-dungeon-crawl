@@ -42,10 +42,20 @@ async function defaultExtract(copyDir, extractDir) {
   await extractPack(copyDir, extractDir, { log: false });
 }
 
-export async function readPackDocs(packsDir, packName, { scratchDir, extract = defaultExtract } = {}) {
+function locate(packsDir, packName) {
   const declared = declaredPath(packsDir, packName);
-  const srcDir = declared && existsSync(declared) ? declared : join(packsDir, packName);
-  if (!existsSync(srcDir)) throw new Error(`pack ${packName} not found in ${packsDir}`);
+  if (declared && existsSync(declared)) return declared;
+  const direct = join(packsDir, packName);
+  return existsSync(direct) ? direct : null;
+}
+
+/** `packName` may be a list of names for one pack (the checkout's and a live
+ * install's differ, e.g. feats / feats-srd); the first one present is read. */
+export async function readPackDocs(packsDir, packName, { scratchDir, extract = defaultExtract } = {}) {
+  const names = Array.isArray(packName) ? packName : [packName];
+  const srcDir = names.map((n) => locate(packsDir, n)).find(Boolean);
+  if (!srcDir) throw new Error(`pack ${names.join(" or ")} not found in ${packsDir}`);
+  packName = names.find((n) => locate(packsDir, n) === srcDir);
   if (!isLevelDb(srcDir)) return walkJson(srcDir);
   const copyDir = join(scratchDir, "copy", packName);
   const extractDir = join(scratchDir, "extract", packName);
