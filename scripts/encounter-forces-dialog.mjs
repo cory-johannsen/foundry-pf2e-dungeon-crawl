@@ -475,6 +475,18 @@ function sectionLabels(regions, partyLevel) {
 }
 
 /**
+ * Generate Encounter dialog width (#2206): two Environment columns, no wrapped
+ * label, no horizontal scroll. DERIVED, not measured live (left to the live
+ * verifier): longest label "Underground ruin" (16 chars, lang/en.json) at
+ * 14 px, estimated 8 px/char = 128 px + 22 px checkbox and gap = 150 px per
+ * column; two columns + 12 px gap = 312 px field; the form-group label column
+ * is assumed as wide as the field (both flex: 1) = 312 px; + 8 px gap + 32 px
+ * content padding + 2 px border = 666 px; smallest multiple of 10 = 670.
+ * tests/encounter-forces-dialog.test.mjs recomputes this from the longest label.
+ */
+export const ENCOUNTER_DIALOG_WIDTH = 670;
+
+/**
  * Window options for the Generate Encounter dialog. Resizable (#1302) so a
  * tall dialog can be reshaped to reach its buttons; the CSS class caps its
  * height to the viewport and scrolls the content.
@@ -485,7 +497,7 @@ export function encounterDialogWindow(title) {
     // silently dropped and the CSS below never matches (#1312).
     classes: ["pf2edc-encounter-dialog"],
     window: { title, resizable: true },
-    position: { width: 520 },
+    position: { width: ENCOUNTER_DIALOG_WIDTH },
   };
 }
 

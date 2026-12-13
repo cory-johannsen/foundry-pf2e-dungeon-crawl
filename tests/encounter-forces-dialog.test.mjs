@@ -294,7 +294,22 @@ describe('encounterDialogWindow', () => {
     // top-level: ApplicationV2 ignores `window.classes` (#1312)
     expect(w.classes).toContain('pf2edc-encounter-dialog');
     expect(w.window.classes).toBeUndefined();
-    expect(w.position.width).toBe(520);
+    expect(w.position.width).toBe(ENCOUNTER_DIALOG_WIDTH);
+  });
+  it('uses a width that clears the longest Environment label in two columns (#2206)', () => {
+    const en = JSON.parse(readFileSync(new URL('../lang/en.json', import.meta.url), 'utf8'));
+    const longest = Math.max(...ENVIRONMENTS.map((e) => en[`PF2EDC.Environment.${e}`].length));
+    expect(longest).toBe('Underground ruin'.length);
+    // Same estimate as the comment on ENCOUNTER_DIALOG_WIDTH: 8 px/char, 22 px checkbox+gap,
+    // 12 px column gap, label column assumed as wide as the field column (both flex: 1), 8 px
+    // form-group gap, 32 px content padding, 2 px border.
+    const column = longest * 8 + 22;
+    const field = 2 * column + 12;
+    const min = 2 * field + 8 + 32 + 2;
+    expect(ENCOUNTER_DIALOG_WIDTH).toBeGreaterThanOrEqual(min);
+    expect(ENCOUNTER_DIALOG_WIDTH).toBeGreaterThan(520);
+    expect(ENCOUNTER_DIALOG_WIDTH % 10).toBe(0);
+    expect(ENCOUNTER_DIALOG_WIDTH - 10).toBeLessThan(min); // smallest multiple of 10
   });
 });
 
