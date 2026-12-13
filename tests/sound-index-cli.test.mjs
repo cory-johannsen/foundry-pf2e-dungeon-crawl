@@ -42,7 +42,7 @@ describe("runSoundIndex", () => {
 
   it("a tag added in the markdown lands in the json and survives further runs", async () => {
     await run();
-    writeFileSync(join(outDir, "sound-index.md"), md().replace("- alpha one.ogg", "- alpha one.ogg — tags: doorOpen"));
+    writeFileSync(join(outDir, "sound-index.md"), md().replace("- alpha one.ogg — tags: ", "- alpha one.ogg — tags: doorOpen"));
     await run();
     expect(json().packs["fake-pack"]["Folder A/alpha one.ogg"]).toEqual(["doorOpen"]);
     await run();
@@ -73,12 +73,12 @@ describe("runSoundIndex", () => {
 
   it("a misspelled slot-key tag warns; an unparsable bullet is reported with its line and kept", async () => {
     await run();
-    const edited = md().replace("- alpha one.ogg", "- alpha one.ogg — tags: doorOpne").replace("- beta two.mp3", "- beta two.mp3 — tag: x");
+    const edited = md().replace("- alpha one.ogg — tags: ", "- alpha one.ogg — tags: doorOpne").replace("- beta two.mp3 — tags: ", "- beta two.mp3 — tag: x");
     writeFileSync(join(outDir, "sound-index.md"), edited);
     const line = edited.split("\n").findIndex((l) => l.includes("tag: x")) + 1;
     const r = await run();
     expect(r.warnings.join("\n")).toContain("did you mean doorOpen");
-    expect(r.problems).toEqual([{ line, text: "- beta two.mp3 — tag: x" }]);
+    expect(r.problems).toEqual([{ line, text: "- beta two.mp3 — tag: x", hint: expect.stringContaining("tags:") }]);
     expect(md()).toContain("## Unparsed lines");
     expect(md()).toContain("- beta two.mp3 — tag: x");
     const again = await run();
@@ -106,7 +106,7 @@ describe("runSoundIndex", () => {
     await run();
     writeFileSync(join(outDir, "sound-overrides.json"), JSON.stringify({ heal: ["modules/fake-pack/Folder A/alpha one.ogg"] }));
     await run();
-    expect(md()).toContain("- alpha one.ogg · override: heal");
+    expect(md()).toContain("- alpha one.ogg — tags:  · override: heal");
   });
 
   it("writes only under outDir and never touches the data folder", async () => {

@@ -132,7 +132,7 @@ describe("derived marks stay apart from the owner's tags", () => {
   it("an owner tag typed next to the marks is kept, and only it lands in the json", async () => {
     touch(HEAL.id, `${HEAL.rest}/fake clip.ogg`);
     await run([HEAL.id]);
-    const edited = md().replace("- fake clip.ogg", "- fake clip.ogg — tags: mine").replace("mine · shortlist", "mine · shortlist");
+    const edited = md().replace("- fake clip.ogg — tags: ", "- fake clip.ogg — tags: mine").replace("mine · shortlist", "mine · shortlist");
     writeFileSync(join(outDir, "sound-index.md"), edited);
     await run([HEAL.id]);
     expect(json().packs[HEAL.id][`${HEAL.rest}/fake clip.ogg`]).toEqual(["mine"]);
@@ -181,7 +181,7 @@ describe("round trip and compatibility (#2774)", () => {
   it("(c) Missing and Unparsed lines behave as before: a tagged file that left the disk moves to Missing without derived marks; a bad bullet is kept", async () => {
     touch(HEAL.id, `${HEAL.rest}/fake clip.ogg`);
     await run([HEAL.id]);
-    writeFileSync(join(outDir, "sound-index.md"), md().replace("- fake clip.ogg", "- fake clip.ogg — tags: mine\n- broken — tag: x"));
+    writeFileSync(join(outDir, "sound-index.md"), md().replace("- fake clip.ogg — tags: ", "- fake clip.ogg — tags: mine\n- broken — tag: x"));
     rmSync(join(dataDir, "modules", HEAL.id, HEAL.rest, "fake clip.ogg"));
     touch(HEAL.id, `${HEAL.rest}/fake other.ogg`);
     const result = await run([HEAL.id]);

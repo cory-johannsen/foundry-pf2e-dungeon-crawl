@@ -66,7 +66,7 @@ function parseJsonFile(text, name) {
   }
 }
 
-/** Core run; fs is injected. Returns { warnings, problems, counts }. */
+/** Core run; fs is injected. Returns { warnings, problems, output, counts }. */
 export async function runSoundIndex({ dataDir, outDir, modules, slotKeys = Object.keys(SLOT_DEFAULTS), readFile: read, writeFile: write, listAudio, dirExists }) {
   if (!(await dirExists(dataDir))) throw new Error(`data folder not found: ${dataDir} (set FOUNDRY_DATA_DIR)`);
   const warnings = [];
@@ -106,9 +106,11 @@ export async function runSoundIndex({ dataDir, outDir, modules, slotKeys = Objec
   await write(tagsPath, `${JSON.stringify({ version: 1, packs: merged }, null, 2)}\n`);
   await write(basePath, `${JSON.stringify({ version: 1, packs: merged })}\n`);
   const offered = makeOffered(packs);
-  await write(mdPath, renderIndex({ packs, tags: present, overrides, missing, unparsed: parsed.problems.map((p) => p.text), derive: (gamePath) => derivedMarks(gamePath, { overrides, tables: { ...REAL_TABLES, offered } }) }));
+  await write(mdPath, renderIndex({ packs, tags: present, overrides, missing, unparsed: parsed.problems, derive: (gamePath) => derivedMarks(gamePath, { overrides, tables: { ...REAL_TABLES, offered } }) }));
   const count = (t) => Object.values(t).reduce((n, m) => n + Object.keys(m).length, 0);
-  return { warnings, problems: parsed.problems, counts: { modules: Object.keys(packs).length, files, tagged: count(merged), missing: count(missing) } };
+  // What the CLI prints: warnings, then each unreadable line with its line number (in the file as you edited it) and hint.
+  const output = [...warnings.map((w) => `warning: ${w}`), ...parsed.problems.map((p) => `sound-index.md line ${p.line}: ${p.hint ?? "could not parse"}; kept under "Unparsed lines": ${p.text}`)];
+  return { warnings, problems: parsed.problems, output, counts: { modules: Object.keys(packs).length, files, tagged: count(merged), missing: count(missing) } };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -124,8 +126,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       slotKeys: Object.keys(SLOT_DEFAULTS),
       ...nodeDeps(),
     });
-    for (const w of r.warnings) console.warn(`warning: ${w}`);
-    for (const p of r.problems) console.warn(`sound-index.md line ${p.line}: could not parse, kept under "Unparsed lines": ${p.text}`);
+    for (const line of r.output) console.warn(line);
     console.log(`Done. ${r.counts.files} files in ${r.counts.modules} modules, ${r.counts.tagged} tagged, ${r.counts.missing} missing. Output: local/sound-index/`);
   } catch (e) {
     console.error(e.message);
