@@ -1159,14 +1159,12 @@
       "ac": null,
       "modifiers": [
         {
-          "selector": "horn-damage",
+          "selector": "strike-damage",
           "type": "status",
-          "value": 4
-        },
-        {
-          "selector": "hoof-damage",
-          "type": "status",
-          "value": 4
+          "value": 4,
+          "predicate": [
+            "item:category:unarmed"
+          ]
         }
       ],
       "grantsConditions": [
@@ -1183,7 +1181,7 @@
       "fatiguedAfter": true,
       "fatiguedSeconds": 60,
       "cooldown": null,
-      "reviewer": "Text read against the real pf2e item (Beast Eidolon). Requires a creature taking bleed damage within the eidolon's own scent range; 10 temporary HP, +4 status damage to its unarmed attacks (Horn and Hoof), Off-Guard, can't end it or start another, 1 minute (no end for lacking an enemy), then Fatigued. The text has no Fatigued restriction on starting it; the linked compendium Effect applies the +4 to all damage, this entry follows the text (unarmed only)."
+      "reviewer": "Text read against the real pf2e item (Beast Eidolon). Requires a creature taking bleed damage within the eidolon's own scent range; 10 temporary HP, +4 status damage to every unarmed Strike (item:category:unarmed; the eidolon has only Horn and Hoof, but any unarmed Strike it gains counts), Off-Guard, can't end it or start another, 1 minute (no end for lacking an enemy), then Fatigued. The text has no Fatigued restriction on starting it; the linked compendium Effect applies the +4 to all damage, this entry follows the text (unarmed only)."
     }
   ]
 }

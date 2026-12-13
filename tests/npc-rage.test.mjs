@@ -282,7 +282,7 @@ describe('Scent of Blood table vocabulary (#2260)', () => {
   const scent = () => ({
     ...base(), key: 'scent-of-blood|beast-eidolon', name: 'Scent of Blood', tempHp: 10, ac: null, speedBonusFeet: undefined, damage: undefined, cooldown: null, fatiguedAfter: true, fatiguedSeconds: 60,
     requirements: [{ type: 'creatureBleedingNearby', sense: 'scent' }], concentrateBan: 'none', noVoluntaryStop: true, endsWhen: ['duration', 'unconscious', 'combatEnd'],
-    modifiers: [{ selector: 'horn-damage', type: 'status', value: 4 }, { selector: 'hoof-damage', type: 'status', value: 4 }], grantsConditions: ['off-guard'],
+    modifiers: [{ selector: 'strike-damage', type: 'status', value: 4, predicate: ['item:category:unarmed'] }], grantsConditions: ['off-guard'],
   });
   it('accepts creatureBleedingNearby with a sense and grantsConditions off-guard', () => {
     expect(valid(scent()).problems).toEqual([]);
@@ -303,11 +303,10 @@ describe('Scent of Blood table vocabulary (#2260)', () => {
   });
   it('rageMarkerRules: a status +4 on the unarmed Strikes only and an in-memory Off-Guard grant, no weapon or untyped damage', () => {
     const rules = rageMarkerRules(scent());
-    expect(rules).toContainEqual({ key: 'FlatModifier', selector: 'horn-damage', type: 'status', value: 4, slug: 'module-rage' });
-    expect(rules).toContainEqual({ key: 'FlatModifier', selector: 'hoof-damage', type: 'status', value: 4, slug: 'module-rage' });
+    expect(rules).toContainEqual({ key: 'FlatModifier', selector: 'strike-damage', type: 'status', value: 4, predicate: ['item:category:unarmed'], slug: 'module-rage' });
     expect(rules).toContainEqual({ key: 'GrantItem', uuid: 'Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg', inMemoryOnly: true, slug: 'module-rage' });
-    expect(rules).toHaveLength(3);
-    expect(rules.some((r) => /^(strike|melee-strike)-damage$/.test(r.selector) || r.type === 'untyped')).toBe(false);
+    expect(rules).toHaveLength(2);
+    expect(rules.some((r) => r.type === 'untyped' || !r.predicate?.includes('item:category:unarmed') && r.key === 'FlatModifier')).toBe(false);
   });
   it('describeRage says Off-Guard and the Fatigued that follows', () => {
     const text = describeRage(scent());
