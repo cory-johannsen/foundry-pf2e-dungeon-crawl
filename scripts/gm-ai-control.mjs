@@ -8,7 +8,7 @@
 
 import { getRunState, setActorAiControlled } from "./dungeon-runner.mjs";
 import { partyActorIds } from "./combat-primitives.mjs";
-import { isModuleCombat } from "./combat-leaves.mjs";
+import { isModuleCombat, isPartyMarkedAi, PARTY_AI_FLAG } from "./combat-leaves.mjs";
 import { isGmLessRunState } from "./npc-reactions.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -17,12 +17,15 @@ const HUD_ACTION = "pf2edc-ai-control";
 /** Combatant ids whose AI control was turned off during their own turn: the flag clears when that turn ends (`onAiControlTurnEnd`). */
 const pendingClear = new Set();
 
-/** The first failing reason, in order: `not-gm`, `not-party`, `gm-less`, `no-run`. */
-export function aiControlGuard({ isGm, isParty, isGmLessRun, hasRun }) {
+/**
+ * The first failing reason, in order: `not-gm`, `not-party`, `gm-less`, `no-combat`. `no-combat` (#2778) is when there is neither a run
+ * nor a combatant of the actor in a module combat on the scene: nothing to mark the character in.
+ */
+export function aiControlGuard({ isGm, isParty, isGmLessRun, hasRun, hasCombatant = false }) {
   if (!isGm) return { ok: false, reason: "not-gm" };
   if (!isParty) return { ok: false, reason: "not-party" };
   if (isGmLessRun) return { ok: false, reason: "gm-less" };
-  if (!hasRun) return { ok: false, reason: "no-run" };
+  if (!hasRun && !hasCombatant) return { ok: false, reason: "no-combat" };
   return { ok: true, reason: null };
 }
 
@@ -37,13 +40,19 @@ export function ownerUserIds(actor, users) {
     .map((u) => u.id);
 }
 
-/** Whether the run on `sceneId` lists the party actor as AI-controlled. */
-export function isPartyAiControlled(actor, sceneId) {
-  const run = sceneId ? getRunState(sceneId) : null;
-  return !!actor?.id && (run?.aiControlledActorIds ?? []).includes(actor.id);
-}
-
 const sceneCombats = (sceneId) => Array.from(game.combats?.contents ?? game.combats ?? []).filter((c) => c.scene?.id === sceneId && isModuleCombat(c));
+
+/** The actor's combatants in the module combats on `sceneId` (#2778). */
+const actorCombatants = (actor, sceneId) =>
+  sceneCombats(sceneId).flatMap((combat) => Array.from(combat.combatants ?? []).filter((c) => actor?.id && c.actor?.id === actor.id));
+
+/** Whether the run on `sceneId` lists the party actor as AI-controlled, or (#2778) one of its module-combat combatants carries the mark. */
+export function isPartyAiControlled(actor, sceneId) {
+  if (!actor?.id) return false;
+  const run = sceneId ? getRunState(sceneId) : null;
+  if ((run?.aiControlledActorIds ?? []).includes(actor.id)) return true;
+  return !!sceneId && actorCombatants(actor, sceneId).some(isPartyMarkedAi);
+}
 
 async function whisper(content, whisperTo) {
   if (!whisperTo.length) return;
@@ -67,25 +76,32 @@ export async function setPartyMemberAiControlled(actor, on, { sceneId, autoPlay 
     isParty: !!actor?.id && partyActorIds().has(actor.id),
     isGmLessRun: isGmLessRunState(run),
     hasRun: !!run,
+    hasCombatant: !run && actorCombatants(actor, sceneId).length > 0,
   });
   if (!guard.ok) {
     ui.notifications?.warn(game.i18n.localize(`PF2EDC.AiControl.Refused.${guard.reason}`));
     return { ok: false, reason: guard.reason };
   }
   const changed = isPartyAiControlled(actor, sceneId) !== !!on;
-  await setActorAiControlled(sceneId, actor.id, !!on);
+  if (run) await setActorAiControlled(sceneId, actor.id, !!on);
+  // #2778: with no run the mark lives on the combatant (`partyAiControlled`), beside the operational `agentControlled`.
   for (const combat of sceneCombats(sceneId)) {
     for (const combatant of Array.from(combat.combatants ?? [])) {
       if (combatant.actor?.id !== actor.id) continue;
       const flagged = combatant.getFlag(MODULE_ID, "agentControlled") === true;
+      const marked = isPartyMarkedAi(combatant);
       const itsTurn = combat.combatant?.id === combatant.id;
       if (on) {
         pendingClear.delete(combatant.id);
+        if (!run && !marked) await combatant.setFlag(MODULE_ID, PARTY_AI_FLAG, true);
         if (!flagged) await combatant.setFlag(MODULE_ID, "agentControlled", true);
         if (!flagged && itsTurn && !combatant.isDefeated) autoPlay?.(combat);
-      } else if (flagged) {
+      } else if (flagged || marked) {
         if (itsTurn) pendingClear.add(combatant.id);
-        else await combatant.setFlag(MODULE_ID, "agentControlled", false);
+        else {
+          if (flagged) await combatant.setFlag(MODULE_ID, "agentControlled", false);
+          if (marked) await combatant.setFlag(MODULE_ID, PARTY_AI_FLAG, false);
+        }
       }
     }
   }
@@ -103,6 +119,7 @@ export async function onAiControlTurnEnd(combatant) {
   if (!combatant || !pendingClear.delete(combatant.id)) return;
   try {
     await combatant.setFlag(MODULE_ID, "agentControlled", false);
+    if (isPartyMarkedAi(combatant)) await combatant.setFlag(MODULE_ID, PARTY_AI_FLAG, false);
   } catch (err) {
     console.error(`${MODULE_ID} | #2321: clearing the AI-control flag failed:`, err?.message ?? err);
   }
@@ -147,7 +164,9 @@ export function handleAiControlHud(app, element, { autoPlay = null } = {}) {
     const doc = app?.object?.document;
     const actor = doc?.actor;
     const sceneId = doc?.parent?.id;
-    if (!actor?.id || !sceneId || !partyActorIds().has(actor.id) || !getRunState(sceneId)) return;
+    if (!actor?.id || !sceneId || !partyActorIds().has(actor.id)) return;
+    // #2778: the control shows with a run, or with no run when the actor has a combatant in a module combat on the scene (what the guard accepts).
+    if (!getRunState(sceneId) && !actorCombatants(actor, sceneId).length) return;
     const on = isPartyAiControlled(actor, sceneId);
     const label = game.i18n.localize(on ? "PF2EDC.AiControl.Return" : "PF2EDC.AiControl.Mark");
     const button = document.createElement("button");
