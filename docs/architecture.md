@@ -1357,6 +1357,8 @@ graph LR
     scripts_marked_target_requirements_mjs["marked-target-requirements.mjs"]
     scripts_marked_toggle_effects_mjs["marked-toggle-effects.mjs"]
     scripts_metal_items_mjs["metal-items.mjs"]
+    scripts_mist_escape_runtime_mjs["mist-escape-runtime.mjs"]
+    scripts_mist_escape_mjs["mist-escape.mjs"]
     scripts_monster_hunter_mjs["monster-hunter.mjs"]
     scripts_mount_mjs["mount.mjs"]
     scripts_mountain_stance_mjs["mountain-stance.mjs"]
@@ -1960,6 +1962,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_npc_ability_parse_mjs
   scripts_combat_leaves_mjs --> scripts_undying_myth_mjs
   scripts_combat_leaves_mjs --> scripts_npc_trigger_abilities_mjs
+  scripts_combat_leaves_mjs --> scripts_mist_escape_mjs
   scripts_combat_leaves_mjs --> scripts_npc_own_event_mjs
   scripts_combat_leaves_mjs --> scripts_npc_fungal_possession_mjs
   scripts_combat_leaves_mjs --> scripts_npc_own_state_mjs
@@ -2137,6 +2140,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_grit_and_tenacity_mjs
   scripts_dungeon_combat_mjs --> scripts_offered_options_log_mjs
   scripts_dungeon_combat_mjs --> scripts_corpselight_hooks_mjs
+  scripts_dungeon_combat_mjs --> scripts_mist_escape_mjs
+  scripts_dungeon_combat_mjs --> scripts_mist_escape_runtime_mjs
   scripts_dungeon_combat_mjs --> scripts_corpselight_mjs
   scripts_dungeon_combat_mjs --> scripts_warshard_weapon_mjs
   scripts_dungeon_combat_mjs --> scripts_foundry_api_mjs
@@ -2620,8 +2625,11 @@ graph LR
   scripts_mandible_frenzy_mjs --> scripts_mandible_frenzy_record_mjs
   scripts_mandible_frenzy_mjs --> scripts_npc_trample_mjs
   scripts_marked_target_requirements_mjs --> scripts_npc_self_parse_mjs
+  scripts_mist_escape_runtime_mjs --> scripts_mist_escape_mjs
+  scripts_mist_escape_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_module_mjs --> scripts_remorseless_lash_hooks_mjs
   scripts_module_mjs --> scripts_gm_ai_control_mjs
+  scripts_module_mjs --> scripts_mist_escape_runtime_mjs
   scripts_module_mjs --> scripts_panic_the_dead_hooks_mjs
   scripts_module_mjs --> scripts_corpselight_hooks_mjs
   scripts_module_mjs --> scripts_mountain_stance_mjs
