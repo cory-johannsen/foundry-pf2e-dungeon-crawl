@@ -4,15 +4,19 @@
       <button type="button" data-action="clearAll">{{localize "PF2EDC.SoundPreview.ClearAll"}}</button>
     </p>
   {{/if}}
+  {{#each groups}}
+  {{#if this.label}}<h3 class="pf2edc-sound-preview__group">{{this.label}}</h3>{{/if}}
   <ul class="pf2edc-sound-preview__list">
-    {{#each sounds}}
+    {{#each this.rows}}
       <li class="pf2edc-sound-preview__row" data-slot="{{this.key}}">
         <span class="pf2edc-sound-preview__label">{{this.label}}{{#if this.overridden}}
             <em>({{localize "PF2EDC.SoundPreview.Overridden"}})</em>{{/if}}</span>
-        <button type="button" data-action="play" data-sound-path="{{this.path}}">{{localize
-            "PF2EDC.SoundPreview.PlayButtonLabel"
-          }}</button>
-        {{#if ../isGM}}
+        {{#if this.path}}
+          <button type="button" data-action="play" data-sound-path="{{this.path}}">{{localize
+              "PF2EDC.SoundPreview.PlayButtonLabel"
+            }}</button>
+        {{/if}}
+        {{#if @root.isGM}}
           {{#if this.overridden}}
             <button type="button" data-action="resetSlot" data-slot="{{this.key}}">{{localize
                 "PF2EDC.SoundPreview.Reset"
@@ -27,7 +31,7 @@
                 <button type="button" data-action="play" data-sound-path="{{this.path}}">{{localize
                     "PF2EDC.SoundPreview.PlayButtonLabel"
                   }}</button>
-                {{#if ../../isGM}}
+                {{#if @root.isGM}}
                   <button type="button" data-action="removeFromPool" data-slot="{{../key}}" data-sound-path="{{this.path}}">{{localize
                       "PF2EDC.SoundPreview.RemoveFromPool"
                     }}</button>
@@ -49,7 +53,7 @@
                   <button type="button" data-action="play" data-sound-path="{{this.path}}">{{localize
                       "PF2EDC.SoundPreview.PlayButtonLabel"
                     }}</button>
-                  {{#if ../../isGM}}
+                  {{#if @root.isGM}}
                     <button type="button" data-action="useThis" data-slot="{{../key}}" data-sound-path="{{this.path}}">{{localize
                         "PF2EDC.SoundPreview.UseThis"
                       }}</button>
@@ -65,4 +69,5 @@
       </li>
     {{/each}}
   </ul>
+  {{/each}}
 </section>

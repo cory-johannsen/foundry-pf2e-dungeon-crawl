@@ -119,7 +119,12 @@ export class SoundPreviewApp extends HandlebarsApplicationMixin(ApplicationV2) {
         };
       }),
     );
-    return { sounds, isGM: isGM() };
+    // #2235: the condition slots get their own group; the template renders each group's rows.
+    const groups = [
+      { label: "", rows: sounds.filter((r) => r.group !== "conditions") },
+      { label: globalThis.game?.i18n?.localize?.("PF2EDC.SoundPreview.ConditionsGroup") ?? "Conditions", rows: sounds.filter((r) => r.group === "conditions") },
+    ];
+    return { sounds, groups, isGM: isGM() };
   }
 
   /** #600: broadcast:false so auditioning a sound as GM doesn't also play

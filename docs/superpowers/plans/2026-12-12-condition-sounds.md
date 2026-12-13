@@ -96,12 +96,12 @@ Type branches: system-applied versus module-applied condition (same `createItem`
 **Interfaces:**
 - Produces: `soundPreviewEntries()` entries carry `group` (`"conditions"` for the condition slots, absent otherwise) and, for conditions, `label` from the localized system condition name with the humanized slug as fallback and `path: undefined`; `_prepareContext` returns `groups: [{ label: "", rows }, { label: <ConditionsGroup>, rows }]`; the template renders each group (the row `../isGM` depth moves one level), shows Play only when a row has a path, and keeps every existing control (use this, add to pool, remove, reset, candidates) working for condition rows.
 
-- [ ] **Step 1: Write the failing tests:** the preview context has two groups, the second holding one row per condition slot (count computed from `CONDITION_SLUGS`); a condition row has no Play button for its empty default and has candidates only for the shortlisted ones; `useThis` and `addToPool` on `condition.prone` store the override and a validated round trip through `validateOverrides` keeps the dotted key; labels come from the localized name and fall back to the humanized slug; the non-condition rows are unchanged.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/sound-preview-app.test.mjs tests/dungeon-sound.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; `npx vitest run tests/module-manifests.test.mjs tests/sound-slots.test.mjs tests/condition-slot-audit.test.mjs tests/condition-sounds.test.mjs tests/sound-preview-app.test.mjs tests/sound-shortlist-layout.test.mjs tests/dungeon-sound.test.mjs`; one full suite on the branch before the PR.
-- [ ] **Step 6: Commit** `feat(#2235): condition sounds and the preview group (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2235, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Write the failing tests:** the preview context has two groups, the second holding one row per condition slot (count computed from `CONDITION_SLUGS`); a condition row has no Play button for its empty default and has candidates only for the shortlisted ones; `useThis` and `addToPool` on `condition.prone` store the override and a validated round trip through `validateOverrides` keeps the dotted key; labels come from the localized name and fall back to the humanized slug; the non-condition rows are unchanged.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/sound-preview-app.test.mjs tests/dungeon-sound.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] (not done here: owner instruction, no version bump or full suite on this branch; the targeted files were run instead) **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; `npx vitest run tests/module-manifests.test.mjs tests/sound-slots.test.mjs tests/condition-slot-audit.test.mjs tests/condition-sounds.test.mjs tests/sound-preview-app.test.mjs tests/sound-shortlist-layout.test.mjs tests/dungeon-sound.test.mjs`; one full suite on the branch before the PR.
+- [x] **Step 6: Commit** `feat(#2235): condition sounds and the preview group (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2235, stays open"); the ticket moves to `verification`.
 
 ---
 

@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
@@ -9,7 +9,7 @@ import {
   spellAttackSoundPath,
   soundPreviewEntries,
 } from "../scripts/dungeon-sound.mjs";
-import { SLOT_DEFAULTS } from "../scripts/sound-slots.mjs";
+import { SLOT_DEFAULTS, CONDITION_SLUGS, conditionSlotKey } from "../scripts/sound-slots.mjs";
 
 const assetsDir = fileURLToPath(
   new URL("../assets/sounds/", import.meta.url),
@@ -161,6 +161,29 @@ describe("spellAttackSoundPath", () => {
 
   it("returns null for an unrecognized outcome", () => {
     expect(spellAttackSoundPath(null)).toBeNull();
+  });
+});
+
+describe("soundPreviewEntries conditions (#2235)", () => {
+  afterEach(() => {
+    delete globalThis.game;
+    delete globalThis.CONFIG;
+  });
+  it("one conditions-group row per condition slot, with no path and the humanized slug as the label fallback", () => {
+    const rows = soundPreviewEntries().filter((r) => r.group === "conditions");
+    expect(rows.map((r) => r.key)).toEqual(CONDITION_SLUGS.map(conditionSlotKey));
+    for (const r of rows) expect(r.path).toBeUndefined();
+    expect(rows.find((r) => r.key === "condition.off-guard").label).toBe("Off Guard");
+    expect(rows.find((r) => r.key === "condition.persistent-damage").label).toBe("Persistent Damage");
+    expect(soundPreviewEntries().filter((r) => r.group !== "conditions").every((r) => !("group" in r))).toBe(true);
+  });
+  it("labels come from the localized system condition name when available", () => {
+    globalThis.CONFIG = { PF2E: { conditionTypes: { "off-guard": "PF2E.ConditionTypeOffGuard", blinded: "PF2E.ConditionTypeBlinded" } } };
+    globalThis.game = { i18n: { localize: (k) => ({ "PF2E.ConditionTypeOffGuard": "Off-Guard" })[k] ?? k } };
+    const rows = soundPreviewEntries().filter((r) => r.group === "conditions");
+    expect(rows.find((r) => r.key === "condition.off-guard").label).toBe("Off-Guard");
+    // an unlocalized key (localize returns the key) falls back to the humanized slug
+    expect(rows.find((r) => r.key === "condition.blinded").label).toBe("Blinded");
   });
 });
 
