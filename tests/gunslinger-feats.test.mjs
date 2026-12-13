@@ -22,11 +22,11 @@ const real = (slug, over = {}) => {
 beforeEach(() => installGlobals());
 afterEach(() => vi.restoreAllMocks());
 
-const SLUGS = ["reloading-strike", "running-reload", "phalanx-breaker", "warning-shot", "risky-reload", "final-shot", "scatter-blast", "pistol-twirl", "cover-fire"]; // #1876 adds three, #1877 one, #1878 one
+const SLUGS = ["reloading-strike", "running-reload", "phalanx-breaker", "warning-shot", "risky-reload", "final-shot", "scatter-blast", "pistol-twirl", "cover-fire", "snipers-aim", "vital-shot", "headshot", "twin-shot-knockdown"]; // #1876 adds three, #1877 one, #1878 one, #1879 four
 const PISTOL_ROUNDS = "rounds-flintlock-pistol";
 
 describe("GUNSLINGER_FEATS table and findGunslingerFeat", () => {
-  it("pins the nine reviewed feats, each to its own kind", () => {
+  it("pins the thirteen reviewed feats, each to its own kind", () => {
     expect([...GUNSLINGER_FEATS.keys()].sort()).toEqual([...SLUGS].sort());
     expect(GUNSLINGER_FEATS.get("reloading-strike").kind).toBe("reloadingStrike");
     expect(GUNSLINGER_FEATS.get("running-reload").kind).toBe("runningReload");
@@ -37,12 +37,16 @@ describe("GUNSLINGER_FEATS table and findGunslingerFeat", () => {
     expect(GUNSLINGER_FEATS.get("risky-reload").kind).toBe("riskyReload");
     expect(GUNSLINGER_FEATS.get("final-shot").kind).toBe("finalShot");
     expect(GUNSLINGER_FEATS.get("scatter-blast").kind).toBe("scatterBlast");
+    expect(GUNSLINGER_FEATS.get("snipers-aim").kind).toBe("snipersAim"); // #1879
+    expect(GUNSLINGER_FEATS.get("vital-shot").kind).toBe("vitalShot");
+    expect(GUNSLINGER_FEATS.get("headshot").kind).toBe("headshot");
+    expect(GUNSLINGER_FEATS.get("twin-shot-knockdown").kind).toBe("twinShotKnockdown");
   });
   it.each(SLUGS)("%s matches its real pf2e 8.7.2 item text", (slug) => {
     const entry = findGunslingerFeat(real(slug));
     expect(entry).toBe(GUNSLINGER_FEATS.get(slug));
     expect(entry.verifiedText.length).toBeGreaterThan(0);
-    expect(entry.reviewer).toMatch(/#1390|#1876|#1877|#1878/);
+    expect(entry.reviewer).toMatch(/#1390|#1876|#1877|#1878|#1879/);
   });
   it("a one-word text change disables the entry and warns once, naming the feat", () => {
     const item = real("phalanx-breaker");
@@ -320,5 +324,22 @@ describe("through the feat vocabulary and candidates", () => {
   });
   it("a Gunslinger feat is not a Spellstrike for the previous-action record", () => {
     expect(lastActionTypeOf({ type: "feat", kind: "gunslinger" })).toBe("other");
+  });
+});
+
+// #1879: the audit golden after the shot-modifier feats: the four modelled feats are overrides, the six left out
+// say what they need and which ticket tracks it.
+describe("the Gunslinger audit golden (#1879)", () => {
+  it("lists Sniper's Aim, Vital Shot, Headshot and Twin Shot Knockdown as overrides with their gunslinger shape", () => {
+    for (const [slug, kind] of [["snipers-aim", "snipersAim"], ["vital-shot", "vitalShot"], ["headshot", "headshot"], ["twin-shot-knockdown", "twinShotKnockdown"]]) {
+      expect(AUDIT.find((e) => e.slug === slug)).toMatchObject({ outcome: "override", shape: `gunslinger:${kind}`, reason: null });
+    }
+  });
+  it("annotates the six left-out feats with the ticket that tracks each", () => {
+    for (const [slug, ticket] of [["called-shot", "#2281"], ["penetrating-fire", "#2283"], ["siegebreaker", "#2284"], ["blast-tackle", "#2284"], ["smoke-curtain", "#2285"], ["alchemical-shot", "#2285"]]) {
+      const row = AUDIT.find((e) => e.slug === slug);
+      expect(row.outcome).toBe("unsupported");
+      expect(row.reason).toContain(ticket);
+    }
   });
 });

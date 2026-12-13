@@ -2,11 +2,11 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 16, partial: 34, unsupported: 37, noMechanicalOutcome: 1
+Counts: override: 20, partial: 27, unsupported: 40, noMechanicalOutcome: 1
 
 Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## override (16)
+## override (20)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -21,13 +21,17 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Devastating Spellstrike | devastating-spellstrike | 2 |  | shape: spellstrike:devastating |
 | Distracting Spellstrike | distracting-spellstrike | 2 |  | shape: spellstrike:distracting |
 | Double Spellstrike | double-spellstrike | 2 |  | shape: spellstrike:doubleSpellstrike |
+| Headshot | headshot | 2 |  | shape: gunslinger:headshot |
 | Lunging Spellstrike | lunging-spellstrike | 2 |  | shape: spellstrike:lunging |
 | Phalanx Breaker | phalanx-breaker | 2 |  | shape: gunslinger:phalanxBreaker |
 | Scatter Blast | scatter-blast | 2 |  | shape: gunslinger:scatterBlast |
+| Sniper's Aim | snipers-aim | 2 |  | shape: gunslinger:snipersAim |
+| Twin Shot Knockdown | twin-shot-knockdown | 2 |  | shape: gunslinger:twinShotKnockdown |
+| Vital Shot | vital-shot | 2 |  | shape: gunslinger:vitalShot |
 | Final Shot | final-shot | 3 |  | shape: gunslinger:finalShot |
 | Spell Swipe | spell-swipe | 3 |  | shape: spellstrike:spellSwipe |
 
-## partial (34)
+## partial (27)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -46,27 +50,20 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Touch and Go | touch-and-go | 1 |  | requirement outside the closed set |
 | Triggerbrand Salvo | triggerbrand-salvo | 1 |  | requirement outside the closed set |
 | Two-Weapon Fusillade | two-weapon-fusillade | 1 |  | requirement outside the closed set |
-| Alchemical Shot | alchemical-shot | 2 |  | requirement outside the closed set |
-| Blast Tackle | blast-tackle | 2 |  | requirement outside the closed set |
 | Drifter's Juke | drifters-juke | 2 |  | requirement outside the closed set |
 | Grim Swagger | grim-swagger | 2 |  | requirement outside the closed set |
-| Headshot | headshot | 2 |  | requirement outside the closed set |
 | Overwhelming Spellstrike | overwhelming-spellstrike | 2 |  | requirement outside the closed set |
 | Paired Shots | paired-shots | 2 |  | requirement outside the closed set |
-| Penetrating Fire | penetrating-fire | 2 |  | requirement outside the closed set |
 | Rebounding Assault | rebounding-assault | 2 |  | requirement outside the closed set |
 | Recharging Flurry | recharging-flurry | 2 |  | requirement outside the closed set |
-| Siegebreaker | siegebreaker | 2 |  | requirement outside the closed set |
-| Smoke Curtain | smoke-curtain | 2 |  | requirement outside the closed set |
 | Spell Crash | spell-crash | 2 |  | requirement outside the closed set |
 | Split Spellstrike | split-spellstrike | 2 |  | requirement outside the closed set |
 | Trick Shot | trick-shot | 2 |  | requirement outside the closed set |
-| Twin Shot Knockdown | twin-shot-knockdown | 2 |  | requirement outside the closed set |
 | Unsheathing the Sword-Light | unsheathing-the-sword-light | 2 |  | requirement outside the closed set |
 | Spinning Crush | spinning-crush | 3 |  | requirement outside the closed set |
 | Whirlwind Spell | whirlwind-spell | 3 |  | requirement outside the closed set |
 
-## unsupported (37)
+## unsupported (40)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -94,14 +91,17 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Running Recharge | running-recharge | 1 |  | no 'Choose a target within N feet.' sentence |
 | Thoughtful Reload | thoughtful-reload | 1 |  | no 'Choose a target within N feet.' sentence |
 | Whirlpool's Pull | whirlpools-pull | 1 |  | no 'Choose a target within N feet.' sentence |
+| Alchemical Shot | alchemical-shot | 2 |  | needs a consumed bomb and a misfire on a failure; filed as #2285 |
+| Blast Tackle | blast-tackle | 2 |  | needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284 |
 | Break Them Down | break-them-down | 2 |  | no plain 'Make a Strike.' sentence |
-| Called Shot | called-shot | 2 |  | no plain 'Make a Strike.' sentence |
+| Called Shot | called-shot | 2 |  | needs declared body parts and their effects; filed as #2281 |
 | Halyard Strike | halyard-strike | 2 |  | has a Special/other labelled block |
 | Meteoric Spellstrike | meteoric-spellstrike | 2 |  | needs a ranged Spellstrike and damage to every creature along a line; filed as #2225 |
+| Penetrating Fire | penetrating-fire | 2 |  | needs one Strike roll against two targets with damage rolled once and counted as two attacks; filed as #2283 |
 | Shattering Spellstrike | shattering-spellstrike | 2 |  | needs an improvised weapon and breaking it; filed as #2227 |
-| Sniper's Aim | snipers-aim | 2 |  | no plain 'Make a Strike.' sentence |
+| Siegebreaker | siegebreaker | 2 |  | needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284 |
+| Smoke Curtain | smoke-curtain | 2 |  | needs an emanation of concealment and a misfire on a failure; filed as #2285 |
 | Spellstrike | spellstrike | 2 |  | has a frequency |
-| Vital Shot | vital-shot | 2 |  | no plain 'Make a Strike.' sentence |
 | Wind Them Up | wind-them-up | 2 |  | no plain 'Make a Strike.' sentence |
 | Dance of Thunder | dance-of-thunder | 3 |  | has a frequency |
 | Dispelling Spellstrike | dispelling-spellstrike | 3 |  | needs a counteract check against a spell of the target's choice; filed as #2226 |

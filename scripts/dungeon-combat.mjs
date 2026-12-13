@@ -149,7 +149,7 @@ import { isFrightenedLocked } from "./unveil-secret.mjs";
 import { flashWebMarkerOf, escapeWebCandidates, executeEscapeWeb, freeFromWeb } from "./flash-web.mjs";
 import { dropSpeechRestricted, speechExecutionRefusal } from "./steal-breath.mjs";
 import { mirrorImmunity, resolveImmunityContext, secondsWindow } from "./immunity-effect.mjs";
-import { readActorImmunity, withImmunityEntry } from "./npc-ability-immunity-record.mjs";
+import { immunitySourceKey, readActorImmunity, withImmunityEntry } from "./npc-ability-immunity-record.mjs";
 import { findSaveOutcomeEffects, applyOutcomeEffects, createTimedEffectFromRules, timedEffectDuration, startSuffocating, removeStealKnowledgePartner, createRemainingAir } from "./save-outcome-effects.mjs";
 import {
   onCombatantTurnStart as saveOutcomeTurnStart,
@@ -316,7 +316,7 @@ import { PISTOL_TWIRL_STEP, SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides
 import { COVER_FIRE_ROUND_FLAG, coverFireDuckOption, coverFireSpent, duckAcBonus, duckAcEffectSource, gunslingerAttackBonus, rangedPenaltyEffectSource } from "./cover-fire.mjs"; // #1878
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
 import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
-import { ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, markFirearmBroken, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
+import { twinShotPair, HEADSHOT_IMMUNITY_SECONDS, HEADSHOT_MEMORY_FLAG, damagedWithinMinute, headshotMemoryFromFlag, headshotMemoryToFlag, isHeadless, rememberDamage, ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, markFirearmBroken, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { itemBreak, snapshotItem } from "./equipment-damage.mjs"; // #1876
 import { conditionItemUuid } from "./condition-uuid.mjs"; // #1876
 import { buildFeatureContext, divineSlotCastRecorded, isDivineSlotCast, isSpellstrikeCharged, readFeatureState, recordOathInvoked, recordSpellstrikeCharge, recordStrikeHarm } from "./agent-feature-state.mjs";
@@ -2803,10 +2803,13 @@ function detectableOpponents(combat, combatant) {
  * attack misses (reported in chat, no damage). A clear target rolls nothing; a
  * roll that cannot be made is reported to the GM and the attack proceeds as it
  * would without the check. Players' own rolls never reach this. Never throws.
+ * #1879: `ignoreConcealment` skips only the concealed (DC 5) check.
  */
-async function lightFlatCheckMisses(combat, attacker, target) {
+export async function lightFlatCheckMisses(combat, attacker, target, { ignoreConcealment = false } = {}) {
   try {
     const visibility = visibilityBetween(combat, attacker?.token, target?.token);
+    // #1879: Sniper's Aim ignores the target's concealment; a Hidden target is not concealed and still needs its check.
+    if (ignoreConcealment && visibility === "concealed") return false;
     const dc = flatCheckDcFor(visibility);
     if (dc === null) return false;
     const esc = (v) => foundry.utils?.escapeHTML?.(String(v)) ?? String(v);
@@ -10921,11 +10924,44 @@ export async function executeReload(combat, combatant, candidate) {
 
 const GUNSLINGER_VOCABULARY_CAP = 12;
 
+/** #1879: whether Headshot can be aimed at `foe` with the weapon whose Strike is `weaponKey` now: damaged with it in
+ * the last minute (the Gunslinger's `headshotMemory`), not headless, and no live 1-day immunity. `target` is
+ * `{ id, actor, token }`, whose token UUID keys the immunity record (#1817's source key, here keyed by the target). */
+function headshotTargetOk(actor, foe, target, weaponKey, memory, worldNow) {
+  if (isHeadless(foe.actor)) return false;
+  if (!damagedWithinMinute(memory, { targetId: foe.id, weaponKey, worldTime: worldNow })) return false;
+  return !(readActorImmunity(actor, immunitySourceKey(target.actor, target.token), "headshot") > worldNow);
+}
+
+/** #1879: the Headshot feat on `actor` (a feat item). */
+const hasHeadshotFeat = (actor) => Array.from(actor?.itemTypes?.feat ?? []).some((i) => i?.slug === "headshot");
+
+/** #1879: a Gunslinger who owns Headshot remembers each hit it damages a creature with, per weapon, for a minute
+ * (the creature event log keeps only two turns). `records` are the Strike records of the executed candidate; a hit
+ * not marked `damaged: false` counts. The weapon is the Strike's slug (two identical weapons share it). Never throws. */
+export async function rememberHeadshotDamage(combatant, records) {
+  try {
+    const actor = combatant?.actor;
+    if (!hasHeadshotFeat(actor) || typeof actor.setFlag !== "function") return;
+    const worldTime = globalThis.game?.time?.worldTime ?? 0;
+    let memory = headshotMemoryFromFlag(actor.getFlag?.(MODULE_ID, HEADSHOT_MEMORY_FLAG));
+    let changed = false;
+    for (const r of records ?? []) {
+      if (!r || !HIT_TONES.has(r.outcome) || r.damaged === false || !r.slug || !r.targetId) continue;
+      memory = rememberDamage(memory, { targetId: r.targetId, weaponKey: r.slug, worldTime });
+      changed = true;
+    }
+    if (changed) await actor.setFlag(MODULE_ID, HEADSHOT_MEMORY_FLAG, headshotMemoryToFlag(memory));
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1879: recording the Headshot memory failed:`, err?.message ?? err);
+  }
+}
+
 /** #1876: Final Shot ("an unloaded firearm") and Scatter Blast ("a loaded firearm that has the scatter trait") state
  * Requirements the closed predicate set does not read. The parsed predicate is `{ type: "wielding", name }` with
  * exactly these names; the vocabulary builder and the executor check the weapon's real state themselves
  * (`loadedRounds`, `scatterFeet`), so the generic check passes them through and nothing else. */
-const GUNSLINGER_OWN_REQUIREMENT = { finalShot: "unloaded firearm", scatterBlast: "loaded firearm that has the scatter trait", pistolTwirl: "loaded one-handed ranged weapon" }; // #1877
+const GUNSLINGER_OWN_REQUIREMENT = { finalShot: "unloaded firearm", scatterBlast: "loaded firearm that has the scatter trait", pistolTwirl: "loaded one-handed ranged weapon", twinShotKnockdown: "loaded crossbow or loaded firearm in each hand" }; // #1877, #1879
 const gunslingerBaseHolds = (feat, baseHolds) => (p) =>
   p?.type === "wielding" && GUNSLINGER_OWN_REQUIREMENT[feat.kind] === p.name ? true : baseHolds(p);
 
@@ -11060,6 +11096,53 @@ export function computeGunslingerVocabularyEntries(actor, opponents, actionsRema
           for (const o of foes.filter((x) => x.distanceFeet <= range + REACH_EPSILON)) {
             entries.push(make("coverFire", slug, weapon, strikerSlug, o,
               `${item.name} (1 action): ${label(o)} decides whether to duck, then you shoot it with your ${weapon.name}; a duck gives it +2 AC (+4 with cover) and -2 to its ranged attacks until the end of its next turn, no duck gives you +1 to hit`));
+          }
+        }
+      } else if (feat.kind === "snipersAim" || feat.kind === "vitalShot") {
+        // #1879: "Make a ranged (weapon) Strike": any wielded ranged weapon with a usable Strike (a loaded firearm or
+        // crossbow, a bow with ammunition, a thrown weapon) and a foe within its maximum range.
+        for (const weapon of wieldedWeapons(actor)) {
+          const range = maxRangeFeet(weapon);
+          const strike = strikeFor(weapon);
+          if (range === null || !strike) continue;
+          const strikerSlug = strike.item?.slug ?? strike.slug ?? strike.label;
+          const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}`, weapon);
+          for (const o of foes.filter((x) => x.distanceFeet <= range + REACH_EPSILON)) {
+            entries.push(make(feat.kind, slug, weapon, strikerSlug, o, feat.kind === "snipersAim"
+              ? `${item.name} (2 actions): shoot ${label(o)} with your ${weapon.name} with a +2 circumstance bonus to hit, ignoring its concealment`
+              : `${item.name} (2 actions): shoot ${label(o)} with your ${weapon.name}; if it is Off-Guard the Strike deals an extra weapon die and it takes persistent bleed damage`));
+          }
+        }
+      } else if (feat.kind === "twinShotKnockdown") {
+        // #1879: a loaded crossbow or firearm in each hand; the foe must be within both weapons' maximum range.
+        const pair = twinShotPair(actor);
+        if (!pair) continue;
+        const strikes = pair.map(strikeFor);
+        const ranges = pair.map(maxRangeFeet);
+        if (strikes.some((st) => !st) || ranges.some((r) => r === null)) continue;
+        const reach = Math.min(...ranges);
+        const strikerSlug = strikes[0].item?.slug ?? strikes[0].slug ?? strikes[0].label;
+        const slug = slugFor(baseSlug, pair[0]);
+        for (const o of foes.filter((x) => x.distanceFeet <= reach + REACH_EPSILON)) {
+          entries.push(make("twinShotKnockdown", slug, pair[0], strikerSlug, o,
+            `${item.name} (2 actions): shoot ${label(o)} once with each of your ${pair[0].name} and ${pair[1].name}; if both Strikes succeed it is knocked Prone`));
+        }
+      } else if (feat.kind === "headshot") {
+        // #1879: a firearm or crossbow Strike at a target this Gunslinger damaged with the same weapon in the last
+        // minute, that is not headless and is not in its 1-day immunity; the save needs a class DC to roll against.
+        if (resolveFeatDC(actor, "class") === null) continue;
+        const worldNow = ctx?.worldTime ?? globalThis.game?.time?.worldTime ?? 0;
+        const memory = headshotMemoryFromFlag(actor.getFlag?.(MODULE_ID, HEADSHOT_MEMORY_FLAG));
+        for (const weapon of wieldedWeapons(actor)) {
+          if (!isRangedFirearm(weapon) || !ammoLoaded(weapon)) continue;
+          const range = maxRangeFeet(weapon);
+          const strike = strikeFor(weapon);
+          if (range === null || !strike) continue;
+          const strikerSlug = strike.item?.slug ?? strike.slug ?? strike.label;
+          const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}`, weapon);
+          for (const o of foes.filter((x) => x.distanceFeet <= range + REACH_EPSILON && headshotTargetOk(actor, x, { id: x.id, actor: x.actor, token: { uuid: x.tokenUuid ?? x.token?.uuid } }, strikerSlug, memory, worldNow))) {
+            entries.push(make("headshot", slug, weapon, strikerSlug, o,
+              `${item.name} (2 actions): shoot ${label(o)} with your ${weapon.name}; you damaged it with this weapon within the last minute, so a critical hit makes it succeed at a Fortitude save against your class DC or die (a death and incapacitation effect)`));
           }
         }
       } else if (feat.kind === "pistolTwirl") {
@@ -21716,7 +21799,7 @@ async function rollAndApplyStrikeAtVariant(
   // #1083: see rollAndApplyStrike -- record only an attack that proceeds.
   if (readForces(combat)) await recordAttack(combat, combatant, target);
   // #1424: see rollAndApplyStrike -- the concealed/hidden flat check.
-  if (await lightFlatCheckMisses(combat, combatant, target)) return "failure";
+  if (await lightFlatCheckMisses(combat, combatant, target, { ignoreConcealment: extras?.ignoreConcealment === true })) return "failure"; // #1879
 
   const prevShowCheck = game.user.flags?.pf2e?.settings?.showCheckDialogs;
   const prevShowDamage = game.user.flags?.pf2e?.settings?.showDamageDialogs;
@@ -29596,6 +29679,110 @@ export async function executeGunslingerFeat(combat, combatant, candidate) {
     };
   }
 
+  if (kind === "snipersAim" || kind === "vitalShot") {
+    // #1879: every requirement is re-read now. The feat's own toggleable RollOption (its rule elements give the +2,
+    // the extra die and the bleed, evaluated by pf2e) is on for exactly this Strike, as Lunge's is.
+    const weapon = wieldedWeapons(actor).find((w) => w.id === candidate.weaponId);
+    const range = weapon ? maxRangeFeet(weapon) : null;
+    if (!weapon || range === null || feet > range + REACH_EPSILON) return noop;
+    const strike = (actor.system?.actions ?? []).find((a) => strikeUsable(a) && a.item?.id === weapon.id && strikerSlugOf(a) === candidate.weaponSlug);
+    if (!strike) return noop;
+    const option = kind === "snipersAim" ? "snipers-aim" : "vital-shot";
+    const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+    try {
+      await actor.toggleRollOption("all", option, now.item.id, true);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1879: could not switch on ${option}:`, err?.message ?? err);
+      return noop;
+    }
+    let outcome;
+    try {
+      outcome = await rollAndApplyStrikeAtVariant(combat, combatant, target, candidate.weaponSlug, mapIncrement, kind === "snipersAim" ? { ignoreConcealment: true } : null);
+    } finally {
+      try { await actor.toggleRollOption("all", option, now.item.id, false); } catch (err) { console.warn(`${MODULE_ID} | #1879: could not clear ${option}:`, err?.message ?? err); }
+    }
+    if (outcome === null || outcome === undefined) return noop;
+    return {
+      performed: true,
+      attacks: 1,
+      strikeRecords: [{ slug: candidate.weaponSlug, targetId: target.id, outcome }],
+      results: [{ targetId: target.id, text: `${now.item.name}: ${weapon.name} ${outcome}`, tone: HIT_TONES.has(outcome) ? "success" : "failure" }],
+    };
+  }
+
+  if (kind === "twinShotKnockdown") {
+    // #1879: every requirement is re-read now. Each Strike is passed by its own action (two identical pistols share a
+    // slug), the second a step further down the multiple attack penalty and skipped if the first defeated the target.
+    const pair = twinShotPair(actor);
+    if (!pair) return noop;
+    const strikes = pair.map((w) => (actor.system?.actions ?? []).find((a) => strikeUsable(a) && a.item?.id === w.id));
+    const ranges = pair.map(maxRangeFeet);
+    if (strikes.some((st) => !st) || ranges.some((r) => r === null) || feet > Math.min(...ranges) + REACH_EPSILON) return noop;
+    const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+    const first = await rollAndApplyStrikeAtVariant(combat, combatant, target, strikerSlugOf(strikes[0]), mapIncrement, { strikeAction: strikes[0] });
+    if (first === null || first === undefined) return noop;
+    const strikeRecords = [{ slug: strikerSlugOf(strikes[0]), targetId: target.id, outcome: first }];
+    const results = [{ targetId: target.id, text: `${pair[0].name}: ${first}`, tone: HIT_TONES.has(first) ? "success" : "failure" }];
+    let second = null;
+    if (!target.isDefeated) {
+      second = (await rollAndApplyStrikeAtVariant(combat, combatant, target, strikerSlugOf(strikes[1]), mapIncrement + 1, { strikeAction: strikes[1] })) ?? null;
+      if (second !== null) {
+        strikeRecords.push({ slug: strikerSlugOf(strikes[1]), targetId: target.id, outcome: second });
+        results.push({ targetId: target.id, text: `${pair[1].name}: ${second}`, tone: HIT_TONES.has(second) ? "success" : "failure" });
+      }
+    }
+    // "If both Strikes are successful, the target is also knocked Prone."
+    if (HIT_TONES.has(first) && HIT_TONES.has(second) && !target.isDefeated && !actorHasCondition(target.actor, "prone")) {
+      await target.actor.increaseCondition("prone");
+      results.push({ targetId: target.id, text: `${target.name} is knocked Prone`, tone: "success" });
+    }
+    return { performed: true, attacks: strikeRecords.length, strikeRecords, results };
+  }
+
+  if (kind === "headshot") {
+    // #1879: every requirement is re-read now, including the minute, the headless list and the 1-day immunity.
+    const weapon = wieldedWeapons(actor).find((w) => w.id === candidate.weaponId);
+    if (!weapon || !isRangedFirearm(weapon) || !ammoLoaded(weapon)) return noop;
+    const range = maxRangeFeet(weapon);
+    if (range === null || feet > range + REACH_EPSILON) return noop;
+    const strike = (actor.system?.actions ?? []).find((a) => strikeUsable(a) && a.item?.id === weapon.id && strikerSlugOf(a) === candidate.weaponSlug);
+    const dc = resolveFeatDC(actor, "class");
+    const worldNow = globalThis.game?.time?.worldTime ?? 0;
+    const memory = headshotMemoryFromFlag(actor.getFlag?.(MODULE_ID, HEADSHOT_MEMORY_FLAG));
+    if (!strike || dc === null || !headshotTargetOk(actor, { id: target.id, actor: target.actor }, target, candidate.weaponSlug, memory, worldNow)) return noop;
+    const sourceKey = immunitySourceKey(target.actor, target.token);
+    const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+    const outcome = await rollAndApplyStrikeAtVariant(combat, combatant, target, candidate.weaponSlug, mapIncrement);
+    if (outcome === null || outcome === undefined) return noop;
+    const results = [{ targetId: target.id, text: `${weapon.name}: ${outcome}`, tone: HIT_TONES.has(outcome) ? "success" : "failure" }];
+    const notes = [];
+    // "you get a critical success on your attack roll": the target must succeed at a Fortitude save against the class DC or die.
+    if (outcome === "criticalSuccess" && !target.isDefeated) {
+      const save = await rollNpcAbilitySave(combatant, target, now.item, { save: "fortitude", dc, traits: ["death", "incapacitation"], rollOptions: [] });
+      if (!save) {
+        notes.push(`${now.item.name}: no Fortitude save result for ${target.name} (DC ${dc}) -- resolve it by hand: a failure kills it, a survivor is immune to Headshot for 1 day.`);
+      } else if (save === "failure" || save === "criticalFailure") {
+        await killCombatant(target);
+        results.push({ targetId: target.id, text: `${target.name} fails its Fortitude save (DC ${dc}) and dies`, tone: "success" });
+      } else {
+        results.push({ targetId: target.id, text: `${target.name} survives its Fortitude save (DC ${dc}) and is immune to Headshot for 1 day`, tone: "failure" });
+        try {
+          await actor.setFlag(MODULE_ID, "npcAbilityImmunity", withImmunityEntry(actor.getFlag?.(MODULE_ID, "npcAbilityImmunity"), sourceKey, "headshot", worldNow + HEADSHOT_IMMUNITY_SECONDS, worldNow));
+        } catch (err) {
+          console.error(`${MODULE_ID} | #1879: recording the Headshot immunity failed:`, err?.message ?? err);
+          notes.push(`${now.item.name}: ${target.name} is immune to Headshot for 1 day, but the record could not be written -- do not offer it again by hand.`);
+        }
+      }
+    }
+    return {
+      performed: true,
+      attacks: 1,
+      strikeRecords: [{ slug: candidate.weaponSlug, targetId: target.id, outcome }],
+      results,
+      ...(notes.length ? { gmNote: notes.join("\n") } : {}),
+    };
+  }
+
   if (kind === "pistolTwirl") {
     // #1877: every requirement is re-read now; a pick that no longer holds spends nothing.
     const weapon = wieldedWeapons(actor).find((w) => w.id === candidate.weaponId);
@@ -31756,6 +31943,7 @@ export async function applyAgentDecision(
     move: strideMove,
   });
   await dropVolcanicPurge(combat, combatant, candidate); // #1700
+  await rememberHeadshotDamage(combatant, strikeRecordsOf(candidate, executionResult)); // #1879
 
   const turnState = getAgentTurnState(combat, combatantId);
   const nextTurnState = recordLastAction(applyCandidateToTurnState(turnState, applied), {

@@ -277,6 +277,53 @@ export const GUNSLINGER_FEATS = new Map([
       reviewer: "#1878 planner, read against pf2e 8.7.2 cover-fire",
     },
   ],
+  // #1879: the shot-modifier feats. Sniper's Aim and Vital Shot carry their own toggleable RollOption rule elements
+  // (`snipers-aim`, `vital-shot`), so the module only switches the option on for the one Strike and pf2e applies the
+  // +2, the extra die and the bleed. Called Shot, Penetrating Fire, Siegebreaker, Blast Tackle, Smoke Curtain and
+  // Alchemical Shot, cut from the same ticket, are not modelled (#2281 #2283 #2284 #2285; the audit lists them).
+  [
+    "snipers-aim",
+    {
+      kind: "snipersAim",
+      verifiedText: [
+        "Make a ranged weapon Strike. You gain a +2 circumstance bonus to this Strike's attack roll and ignore the target's concealment.",
+      ],
+      reviewer: "#1879 planner, read against pf2e 8.7.2 snipers-aim",
+    },
+  ],
+  [
+    "vital-shot",
+    {
+      kind: "vitalShot",
+      verifiedText: [
+        "Make a ranged Strike. If the target is Off-Guard, the Strike deals an extra die of weapon damage,",
+        "persistent bleed damage equal to the amount of precision damage from your One Shot, One Kill.",
+      ],
+      reviewer: "#1879 planner, read against pf2e 8.7.2 vital-shot",
+    },
+  ],
+  [
+    "headshot",
+    {
+      kind: "headshot",
+      verifiedText: [
+        "Make a crossbow or firearm Strike. If you've damaged the target within the last minute with the same weapon and you get a critical success on your attack roll,",
+        "save against your class DC or die; this is a death and incapacitation effect. A creature that survives is temporarily immune for 1 day.",
+        "Creatures with no head (such as dullahans or oozes) are immune to this ability",
+      ],
+      reviewer: "#1879 planner, read against pf2e 8.7.2 headshot",
+    },
+  ],
+  [
+    "twin-shot-knockdown",
+    {
+      kind: "twinShotKnockdown",
+      verifiedText: [
+        "Make two Strikes against the same target, one with each of the required weapons. If both Strikes are successful, the target is also knocked Prone.",
+      ],
+      reviewer: "#1879 planner, read against pf2e 8.7.2 twin-shot-knockdown",
+    },
+  ],
   // #1877: Pistol Twirl -- a Feint from the required weapon's first range increment, with the Off-Guard widened to
   // melee and ranged attacks (feint-off-guard-effect.mjs, `attacks: "any"`). Paired Shots (#2276) and Ostentatious
   // Reload (#2277), cut from the same ticket, are not modelled and stay unoffered (the audit lists them as unmodelled).
@@ -371,6 +418,123 @@ export function gunslingerAuditRows(table = GUNSLINGER_FEATS) {
       reviewer: entry.reviewer ?? null,
       verifiedTextCount: (entry.verifiedText ?? []).length,
     }));
+}
+
+// ---- #1879: Twin Shot Knockdown ----
+
+/**
+ * "You're wielding a loaded crossbow or loaded firearm in each hand": exactly two weapons held, one per hand, each a
+ * one-handed crossbow or firearm that is loaded and working. Returns `[weaponA, weaponB]` or null. A pistol held in
+ * both hands is one weapon in two hands, and three held weapons are not one per hand.
+ */
+export function twinShotPair(actor) {
+  try {
+    const held = wieldedWeapons(actor);
+    if (held.length !== 2) return null;
+    const ok = (w) => isRangedFirearm(w) && handsOf(w) === 1 && handsHeldOf(w) === 1 && ammoLoaded(w) && firearmFunctional(w);
+    return held.every(ok) ? [held[0], held[1]] : null;
+  } catch {
+    return null;
+  }
+}
+
+// ---- #1879: Headshot ----
+
+/** "Within the last minute": ten rounds of world time. */
+export const HEADSHOT_WINDOW_SECONDS = 60;
+/** "A creature that survives is temporarily immune for 1 day." */
+export const HEADSHOT_IMMUNITY_SECONDS = 86400;
+
+const isRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const isTime = (v) => typeof v === "number" && Number.isFinite(v);
+
+/**
+ * The Gunslinger's record of who it has damaged and with which weapon: `{ [targetId]: { [weaponKey]: worldTime } }`
+ * (an actor flag, because the creature event log keeps only two turns and a minute is ten rounds). Returns a NEW
+ * memory with the hit written and every entry older than the window dropped; a malformed `memory` is treated as
+ * empty and a hit with no target, weapon or time writes nothing. Pure.
+ */
+export function rememberDamage(memory, { targetId, weaponKey, worldTime } = {}) {
+  const out = {};
+  if (isRecord(memory)) {
+    for (const [target, weapons] of Object.entries(memory)) {
+      if (!isRecord(weapons)) continue;
+      for (const [weapon, at] of Object.entries(weapons)) {
+        if (!isTime(at) || (isTime(worldTime) && worldTime - at > HEADSHOT_WINDOW_SECONDS)) continue;
+        (out[target] ??= {})[weapon] = at;
+      }
+    }
+  }
+  if (targetId && weaponKey && isTime(worldTime)) (out[targetId] ??= {})[weaponKey] = worldTime;
+  return out;
+}
+
+/** The actor flag the memory is stored in. */
+export const HEADSHOT_MEMORY_FLAG = "headshotMemory";
+
+/** The memory as it is stored: an Array of `{ targetId, weaponKey, at }`. Foundry's `setFlag` MERGES nested objects, so a
+ * pruned entry would never leave a stored object; an array is replaced whole. */
+export function headshotMemoryToFlag(memory) {
+  const out = [];
+  if (isRecord(memory)) {
+    for (const [targetId, weapons] of Object.entries(memory)) {
+      if (!isRecord(weapons)) continue;
+      for (const [weaponKey, at] of Object.entries(weapons)) if (isTime(at)) out.push({ targetId, weaponKey, at });
+    }
+  }
+  return out;
+}
+
+/** The stored array back as a memory map; anything malformed reads as empty. */
+export function headshotMemoryFromFlag(flag) {
+  const out = {};
+  if (!Array.isArray(flag)) return out;
+  for (const e of flag) {
+    if (isRecord(e) && typeof e.targetId === "string" && e.targetId && typeof e.weaponKey === "string" && e.weaponKey && isTime(e.at)) (out[e.targetId] ??= {})[e.weaponKey] = e.at;
+  }
+  return out;
+}
+
+/** Whether the Gunslinger damaged `targetId` with `weaponKey` in the last minute of world time (a hit stamped in the future never counts). */
+export function damagedWithinMinute(memory, { targetId, weaponKey, worldTime } = {}) {
+  if (!targetId || !weaponKey || !isTime(worldTime) || !isRecord(memory) || !isRecord(memory[targetId])) return false;
+  const at = memory[targetId][weaponKey];
+  return isTime(at) && at <= worldTime && worldTime - at <= HEADSHOT_WINDOW_SECONDS;
+}
+
+/**
+ * "Creatures with no head (such as dullahans or oozes) are immune to this ability." The module has no marker for a
+ * missing head, so this is a small reviewed list (#1879 owner-review point): by trait, or by the actor's name
+ * (an NPC actor has no slug of its own). Any other headless creature is offered the feat. A creature with redundant
+ * heads (an ettin) is not headless.
+ */
+export const HEADLESS_CREATURES = Object.freeze([
+  Object.freeze({ trait: "ooze", reason: "an ooze has no head" }),
+  Object.freeze({ slug: "dullahan", reason: "the dullahan is named in Headshot's own text as having no head" }),
+  Object.freeze({ slug: "headless-rustler", reason: "the headless rustler has no head by its name and entry" }),
+]);
+
+const nameSlug = (name) =>
+  String(name ?? "")
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/['\u2019]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .replace(/^(?:elite|weak)-|-(?:elite|weak)$/g, "");
+
+/** Whether `actor` is on the headless list. Reads both live trait shapes (the `system.traits.value` Array and the `actor.traits` Set). */
+export function isHeadless(actor) {
+  try {
+    const traits = new Set([
+      ...(Array.isArray(actor?.system?.traits?.value) ? actor.system.traits.value : []),
+      ...Array.from(actor?.traits ?? []),
+    ]);
+    const slug = nameSlug(actor?.name);
+    return HEADLESS_CREATURES.some((entry) => (entry.trait ? traits.has(entry.trait) : slug === entry.slug));
+  } catch {
+    return false;
+  }
 }
 
 // ---- #1876: misfires, jams and black powder ----
