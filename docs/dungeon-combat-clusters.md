@@ -8,11 +8,11 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 
 | Fact | Plan table (2026-12-13) | This report (scripts/dungeon-combat.mjs) |
 |---|---|---|
-| file size (lines) | 33,050 | 16,267 |
+| file size (lines) | 33,050 | 16,275 |
 | top-level symbols | 1,236 | 316 |
 | exported symbols (declaration lines starting `export`) | 437 | 142 |
 | module-level state bindings | 48 | 11 |
-| strongly connected components | 1,180 (largest 49, next 7) | 256 (largest 64, next 7) |
+| strongly connected components | 1,180 (largest 49, next 7) | 257 (largest 64, next 7) |
 | layers | 23 (layer 0: 357) | 16 (layer 0: 19) |
 
 ## Findings for the owner
@@ -42,7 +42,7 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 | 7 | 65 |
 | 8 | 86 |
 | 9 | 54 |
-| 10 | 25 |
+| 10 | 26 |
 | 11 | 11 |
 | 12 | 4 |
 | 13 | 2 |
@@ -90,7 +90,7 @@ The largest component (64 symbols) sits in layer 7. Layers 0-6 hold **59 symbols
 | timed-self-effects | timed and self effects, maneuvers, antagonize, curses, turn state | 22 | 1168 | 3 | 1 | 22 | 4 |
 | summoning-own-state | summoning, own-state, purge, corpses and souls | 38 | 1116 | 15 | 1 | 21 | 21 |
 | feat-executors | feat executors (Spellstrike, charge, coordinated, mythic) | 17 | 1132 | 7 | 0 | 25 | 9 |
-| sustained-effects | sustained effects and compulsion | 4 | 626 | 2 | 0 | 33 | 1 |
+| sustained-effects | sustained effects and compulsion | 4 | 626 | 2 | 0 | 33 | 2 |
 
 ## Foundation list
 
@@ -180,24 +180,25 @@ The setup-core band stays in `dungeon-combat.mjs`. Needs listed under "Upward ne
 
 | Binding | Kind | Home band | Lines | Referenced from bands |
 |---|---|---|---|---|
-| agentTimerGenerationSeq | let | damage-reactions | 2389 | damage-reactions |
-| inChampionReaction | let | self-entries | 4033 | self-entries |
-| kineticJunctionOverride | let | vocabulary-entries | 5426 | vocabulary-entries |
-| kineticJunctionRaw | let | vocabulary-entries | 5427 | vocabulary-entries |
-| ownEventDepsOverride | let | vocabulary-entries | 5956 | vocabulary-entries |
-| moduleSaveRollDepth | let | vocabulary-entries | 6025 | feat-executors, vocabulary-entries **(shared)** |
-| moduleConditionDepth | let | vocabulary-entries | 6026 | executors, vocabulary-entries **(shared)** |
-| coverFallbackLogged | let | vocabulary-entries | 6589 | vocabulary-entries |
-| spellshapeDeps | let | executors | 10426 | executors |
-| timedStrikeSeam | let | timed-self-effects | 11816 | timed-self-effects |
-| summonRemovalDepth | let | summoning-own-state | 13165 | summoning-own-state |
+| agentTimerGenerationSeq | let | damage-reactions | 2390 | damage-reactions |
+| inChampionReaction | let | self-entries | 4034 | self-entries |
+| kineticJunctionOverride | let | vocabulary-entries | 5427 | vocabulary-entries |
+| kineticJunctionRaw | let | vocabulary-entries | 5428 | vocabulary-entries |
+| ownEventDepsOverride | let | vocabulary-entries | 5957 | vocabulary-entries |
+| moduleSaveRollDepth | let | vocabulary-entries | 6033 | feat-executors, vocabulary-entries **(shared)** |
+| moduleConditionDepth | let | vocabulary-entries | 6034 | executors, vocabulary-entries **(shared)** |
+| coverFallbackLogged | let | vocabulary-entries | 6597 | vocabulary-entries |
+| spellshapeDeps | let | executors | 10434 | executors |
+| timedStrikeSeam | let | timed-self-effects | 11824 | timed-self-effects |
+| summonRemovalDepth | let | summoning-own-state | 13173 | summoning-own-state |
 
 ## Load-time statements (column-0 statements that are not declarations)
 
-- line 6695: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
-- line 13814: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
+- line 5971: `registerTurnStartFeatDeps(() => ({`
+- line 6703: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
+- line 13822: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
 
 ## Size target
 
-The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1827-line import block, plus 20 percent: **under 2,200 lines** (from 16,267 now). The foundation's 243 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
+The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1828-line import block, plus 20 percent: **under 2,200 lines** (from 16,275 now). The foundation's 243 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
 

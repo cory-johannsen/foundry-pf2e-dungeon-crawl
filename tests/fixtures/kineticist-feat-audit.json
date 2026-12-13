@@ -2,12 +2,49 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"kineticist\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "kineticist",
  "counts": {
+  "override": 2,
   "parses-with-state": 1,
   "unsupported": 77,
   "noMechanicalOutcome": 5,
-  "impulse-state": 13
+  "impulse-state": 11
  },
  "entries": [
+  {
+   "name": "Effortless Impulse",
+   "slug": "effortless-impulse",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "kineticist"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Trigger</strong> Your turn begins.</p>\n<hr />\n<p>A steady ripple from your kinetic gate maintains one of your impulses. You immediately Sustain one of your active impulses that can be sustained.</p>",
+   "outcome": "override",
+   "shape": "turnStart:effortless-impulse",
+   "reason": null
+  },
+  {
+   "name": "Imperious Aura",
+   "slug": "imperious-aura",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "free",
+   "actions": null,
+   "traits": [
+    "impulse",
+    "kineticist",
+    "primal"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Trigger</strong> Your turn begins.</p>\n<hr />\n<p>Your glowing and majestic kinetic aura marks you as a true child of the elements. Use a stance impulse that affects your kinetic aura.</p>",
+   "outcome": "override",
+   "shape": "turnStart:imperious-aura",
+   "reason": null
+  },
   {
    "name": "Elemental Transformation",
    "slug": "elemental-transformation",
@@ -1707,40 +1744,6 @@
    "description": "<p>Your familiar trades places with an elemental from its elemental plane. Summon a common creature that has the elemental trait and a level no greater than your level - 4. This creature appears in the same space as your familiar, which disappears for the duration of this impulse. The elemental can appear in a space it can't normally reach. A creature you summon with the Fearsome Familiar feat gains the summoned trait. You can Sustain this impulse up to 1 minute. When the impulse ends, the familiar appears in the space the summoned elemental occupied. A familiar can endure this process only so often-if you use this impulse on your familiar more than once per day, it dies as soon as it returns the second time.</p>",
    "outcome": "noMechanicalOutcome",
    "reason": "no roll, condition, penalty or damage language"
-  },
-  {
-   "name": "Effortless Impulse",
-   "slug": "effortless-impulse",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "free",
-   "actions": null,
-   "traits": [
-    "kineticist"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Trigger</strong> Your turn begins.</p>\n<hr />\n<p>A steady ripple from your kinetic gate maintains one of your impulses. You immediately Sustain one of your active impulses that can be sustained.</p>",
-   "outcome": "impulse-state",
-   "reason": "trigger is the start of your turn (Sustain an active impulse); needs a turn-start trigger shape for feats (#2166) and sustained-impulse tracking, which does not exist"
-  },
-  {
-   "name": "Imperious Aura",
-   "slug": "imperious-aura",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "free",
-   "actions": null,
-   "traits": [
-    "impulse",
-    "kineticist",
-    "primal"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Trigger</strong> Your turn begins.</p>\n<hr />\n<p>Your glowing and majestic kinetic aura marks you as a true child of the elements. Use a stance impulse that affects your kinetic aura.</p>",
-   "outcome": "impulse-state",
-   "reason": "trigger is the start of your turn (use a stance impulse that affects your kinetic aura); scripts/ has no turn-start trigger shape for feats (#2166)"
   },
   {
    "name": "Two-Element Infusion",

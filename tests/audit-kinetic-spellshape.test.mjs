@@ -92,7 +92,7 @@ describe("classifyEntry, state-aware groups (#1120)", () => {
 describe("regenerated fixtures", () => {
   it("every spellshape-trait row is spellshape or parses-with-modification; every state-text kineticist row is impulse-state or parses-with-state", () => {
     for (const r of CASTER.entries.filter((e) => e.traits.includes("spellshape"))) expect(["spellshape", "parses-with-modification"]).toContain(r.outcome);
-    for (const r of KINETICIST.entries.filter((e) => hasImpulseState(e.description))) expect(["impulse-state", "parses-with-state"]).toContain(r.outcome);
+    for (const r of KINETICIST.entries.filter((e) => hasImpulseState(e.description))) expect(["impulse-state", "parses-with-state", "override"]).toContain(r.outcome); // #2166: override = a reviewed turn-start table entry
   });
   it("the caster fixture has exactly the two reviewed parses-with-modification rows, each with a valid modification", () => {
     const rows = CASTER.entries.filter((e) => e.outcome === "parses-with-modification");
@@ -119,13 +119,13 @@ describe("kineticist impulse-state reasons (#1857)", () => {
   ];
   const rows = KINETICIST.entries.filter((e) => e.outcome === "impulse-state");
 
-  it("the 14 audited slugs are exactly the reasons table's keys", () => {
+  it("the 12 audited slugs are exactly the reasons table's keys (#2166 moved Imperious Aura and Effortless Impulse out)", () => {
     const slugs = [...rows.map((r) => r.slug), "elemental-transformation"].sort();
     expect(slugs).toEqual(Object.keys(IMPULSE_STATE_REASONS).sort());
-    expect(slugs).toHaveLength(14);
+    expect(slugs).toHaveLength(12);
   });
   it("every remaining impulse-state row has a non-empty, row-specific reason that is not a generic string", () => {
-    expect(rows).toHaveLength(13);
+    expect(rows).toHaveLength(11);
     for (const r of rows) {
       expect(r.reason, r.slug).toBe(IMPULSE_STATE_REASONS[r.slug]);
       expect(r.reason.length, r.slug).toBeGreaterThan(20);
@@ -134,7 +134,7 @@ describe("kineticist impulse-state reasons (#1857)", () => {
     expect(new Set(rows.map((r) => r.reason)).size).toBe(rows.length);
   });
   it("names the follow-up ticket where one exists (verified titles on GitHub)", () => {
-    const ticket = { "imperious-aura": "#2166", "effortless-impulse": "#2166", "clear-as-air": "#2167", "walk-through-the-conflagration": "#2168", "two-element-infusion": "#2169", "fresh-produce": "#2170" };
+    const ticket = { "clear-as-air": "#2167", "walk-through-the-conflagration": "#2168", "two-element-infusion": "#2169", "fresh-produce": "#2170" };
     for (const [slug, n] of Object.entries(ticket)) expect(row(KINETICIST, slug).reason, slug).toContain(n);
     for (const slug of ["crawling-fire", "igneogenesis", "rattle-the-earth", "drowning-mist", "eternal-torch", "omnikinesis", "extract-element"]) {
       expect(row(KINETICIST, slug).reason, slug).not.toMatch(/#\d{4}/);
@@ -143,8 +143,20 @@ describe("kineticist impulse-state reasons (#1857)", () => {
   it("Elemental Transformation moved out: parses-with-state, spellEffectSelf, gateDeactivated", () => {
     expect(row(KINETICIST, "elemental-transformation")).toMatchObject({ outcome: "parses-with-state", shape: "spellEffectSelf", requires: [{ type: "gateDeactivated" }] });
   });
+  it("#2166: Imperious Aura and Effortless Impulse are no longer impulse-state: the reviewed turn-start table entries answer them (override)", () => {
+    expect(row(KINETICIST, "imperious-aura")).toMatchObject({ outcome: "override", shape: "turnStart:imperious-aura", reason: null });
+    expect(row(KINETICIST, "effortless-impulse")).toMatchObject({ outcome: "override", shape: "turnStart:effortless-impulse", reason: null });
+    expect(Object.keys(IMPULSE_STATE_REASONS)).not.toContain("imperious-aura");
+    expect(Object.keys(IMPULSE_STATE_REASONS)).not.toContain("effortless-impulse");
+  });
+  it("#2166: the classifier answers a pinned turn-start feat with the table, and a drifted text falls back to impulse-state", () => {
+    const aura = row(KINETICIST, "imperious-aura");
+    expect(classifyEntry(aura, "kineticist")).toMatchObject({ outcome: "override", shape: "turnStart:imperious-aura" });
+    const drifted = { ...aura, outcome: undefined, description: aura.description.replace("Use a stance impulse", "Use any impulse") };
+    expect(classifyEntry(drifted, "kineticist").outcome).toBe("impulse-state");
+  });
   it("the fixture counts add up", () => {
-    expect(KINETICIST.counts).toEqual({ unsupported: 77, noMechanicalOutcome: 5, "impulse-state": 13, "parses-with-state": 1 });
+    expect(KINETICIST.counts).toEqual({ unsupported: 77, noMechanicalOutcome: 5, "impulse-state": 11, "parses-with-state": 1, override: 2 });
     expect(Object.values(KINETICIST.counts).reduce((a, b) => a + b, 0)).toBe(KINETICIST.entries.length);
   });
 });

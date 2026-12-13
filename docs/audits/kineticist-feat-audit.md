@@ -2,9 +2,16 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "kineticist" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: parses-with-state: 1, unsupported: 77, noMechanicalOutcome: 5, impulse-state: 13
+Counts: override: 2, parses-with-state: 1, unsupported: 77, noMechanicalOutcome: 5, impulse-state: 11
 
 Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineticist`
+
+## override (2)
+
+| Feat | Slug | Cost | Mythic Points | Detail |
+| --- | --- | --- | --- | --- |
+| Effortless Impulse | effortless-impulse | free |  | shape: turnStart:effortless-impulse |
+| Imperious Aura | imperious-aura | free |  | shape: turnStart:imperious-aura |
 
 ## parses-with-state (1)
 
@@ -104,12 +111,10 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs kineti
 | Barrier of Boreal Frost | barrier-of-boreal-frost | 3 |  | no roll, condition, penalty or damage language |
 | Fearsome Familiar | fearsome-familiar | 3 |  | no roll, condition, penalty or damage language |
 
-## impulse-state (13)
+## impulse-state (11)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
-| Effortless Impulse | effortless-impulse | free |  | trigger is the start of your turn (Sustain an active impulse); needs a turn-start trigger shape for feats (#2166) and sustained-impulse tracking, which does not exist |
-| Imperious Aura | imperious-aura | free |  | trigger is the start of your turn (use a stance impulse that affects your kinetic aura); scripts/ has no turn-start trigger shape for feats (#2166) |
 | Two-Element Infusion | two-element-infusion | free |  | an infusion that splits the damage into two element types, with an odd-total choice; needs split damage types (#2169) |
 | Eternal Torch | eternal-torch | 1 |  | lights an object with unlimited-duration light; unlimited-duration light sources are not modelled; reason only, no ticket |
 | Extract Element | extract-element | 1 |  | not found in the pf2e 8.7.2 packs by name, so the audit entry is the only reference and no reviewed text exists to pin; reason only, no ticket |

@@ -110,10 +110,10 @@ Type branches: aura on and off; zero, one and several qualifying stances (one al
 - Modify: `scripts/kinetic-state.mjs` (`IMPULSE_STATE_REASONS`: remove `imperious-aura` and `effortless-impulse`), `tests/fixtures/kineticist-feat-audit.json` (regenerated), `docs/architecture.md`, `module.json` (`version`, `download`)
 - Test: `tests/audit-kinetic-spellshape.test.mjs` and the test that reads the fixture (`grep -ln kineticist-feat-audit tests`, name it), `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1:** remove the two reasons; regenerate the fixture with `PF2E_SYSTEM_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-archetype-feats.mjs kineticist` (the tool's own header gives the exact form); diff must touch only the two rows, the counts and the date lines; update the tests that pinned the counts or the reasons (the `impulse-state` count 13 becomes 11).
-- [ ] **Step 2: Run `update-architecture-docs`** (the new trigger and the `module.mjs` call) and commit the refreshed `docs/architecture.md`.
+- [x] **Step 1:** remove the two reasons; regenerate the fixture with `PF2E_SYSTEM_PACKS_DIR=~/pf2e-data/packs/pf2e node tools/audit-archetype-feats.mjs kineticist` (the tool's own header gives the exact form); diff must touch only the two rows, the counts and the date lines; update the tests that pinned the counts or the reasons (the `impulse-state` count 13 becomes 11).
+- [x] **Step 2: Run `update-architecture-docs`** (the new trigger and the `module.mjs` call) and commit the refreshed `docs/architecture.md`.
 - [ ] **Step 3: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/dungeon-combat-turn-start-trigger.test.mjs tests/imperious-aura-stances.test.mjs tests/npc-trigger-abilities.test.mjs tests/npc-own-event.test.mjs` and the audit tests; PASS; one full suite on the branch before the PR.
-- [ ] **Step 4: Commit** `feat(#2166): turn-start feat trigger (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2166, stays open"); the ticket moves to `verification`.
+- [x] **Step 4: Commit** `feat(#2166): turn-start feat trigger (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2166, stays open"); the ticket moves to `verification`.
 
 ---
 
