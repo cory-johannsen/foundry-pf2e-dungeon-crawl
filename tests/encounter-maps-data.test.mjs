@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import Ajv from "ajv";
 import { ENVIRONMENTS } from "../scripts/environments.mjs";
-import { parseCatalogue, environmentsWithMaps } from "../scripts/encounter-maps.mjs";
+import { parseCatalogue, parseCatalogueWithProblems, environmentsWithMaps } from "../scripts/encounter-maps.mjs";
 import { loadEncounterMaps } from "../scripts/data-loader.mjs";
 
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
@@ -36,6 +36,17 @@ describe("data/encounter-maps.json", () => {
       expect(validate(withZones([bad])), JSON.stringify(bad)).toBe(false);
     }
   });
+  it("#2414: the schema accepts walls booleans and rejects other values", () => {
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+    const withZones = (forbiddenZones) => ({ version: 2, maps: [{ ...json.maps[0], forbiddenZones }] });
+    expect(validate(withZones([{ x: 1, y: 1, w: 1, h: 1, walls: false }, { points: [[1, 1], [5, 1], [3, 4]], walls: true }])), JSON.stringify(validate.errors)).toBe(true);
+    for (const bad of [{ x: 1, y: 1, w: 1, h: 1, walls: "no" }, { points: [[1, 1], [5, 1], [3, 4]], walls: 0 }]) expect(validate(withZones([bad])), JSON.stringify(bad)).toBe(false);
+  });
+  it("#2414: the real catalogue loads through parseCatalogueWithProblems with no problems", () => {
+    const r = parseCatalogueWithProblems(json.maps);
+    expect(r.problems).toEqual([]);
+    expect(r.maps).toHaveLength(json.maps.length);
+  });
   it("only uses known environments", () => {
     for (const m of json.maps) for (const e of m.environments) expect(ENVIRONMENTS, m.id).toContain(e);
   });
@@ -60,7 +71,7 @@ describe("loadEncounterMaps", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const out = await loadEncounterMaps();
     expect(out).toHaveLength(1);
-    expect(out[0].forbiddenZones).toEqual([{ kind: "rect", x: 1, y: 1, w: 2, h: 2 }]);
+    expect(out[0].forbiddenZones).toEqual([{ kind: "rect", x: 1, y: 1, w: 2, h: 2, walls: true }]);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0][0])).toMatch(/pf2e-dungeon-crawl \| #1928: map .*forbidden zone 1/);
     warn.mockRestore();

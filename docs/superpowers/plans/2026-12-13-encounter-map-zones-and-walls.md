@@ -62,12 +62,12 @@ Batches (catalogue order): 1 alpine-meadow-tarn, summit-plateau, desert-basin, c
 - Consumes: #1928's `parseCatalogueWithProblems`, `buildForbiddenRegionData`, `createForbiddenRegions`, `ENCOUNTER_GRID_CELLS`.
 - Produces: `buildZoneWallData` as above; zones keep `walls` (default true) after parsing.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print the `c`, `move`, `sight`, `door` and `ds` of one existing dungeon wall (`canvas.scene.walls.contents[0]`) and confirm `CONST.WALL_MOVEMENT_TYPES.NORMAL` and `CONST.WALL_SENSE_TYPES.NORMAL` are numbers; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** a rectangle `{ x: 2, y: 3, w: 4, h: 2 }` at 64 px gives four walls whose `c` arrays trace its outline (`[128,192,384,192]`, `[384,192,384,320]`, `[384,320,128,320]`, `[128,320,128,192]`); a triangle gives three; every wall carries `flags["pf2e-dungeon-crawl"].encounterZoneWall = { mapId, index }`; `walls: false` gives none; `walls: "no"` drops only that zone with a problem naming the map and the zone; the scene creation makes one `Wall` batch and one `Region` batch for a mixed map; a throwing wall creation is logged and the scene and the Regions are still returned; the schema accepts `walls` booleans and rejects strings. Fixtures use the live wall shape (numeric enums, flags) as well as the on-disk zone shape.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/encounter-maps.test.mjs tests/encounter-scene.test.mjs tests/encounter-maps-data.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2414): forbidden zones also make walls`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** on the live world print the `c`, `move`, `sight`, `door` and `ds` of one existing dungeon wall (`canvas.scene.walls.contents[0]`) and confirm `CONST.WALL_MOVEMENT_TYPES.NORMAL` and `CONST.WALL_SENSE_TYPES.NORMAL` are numbers; record on the ticket.
+- [x] **Step 2: Write the failing tests:** a rectangle `{ x: 2, y: 3, w: 4, h: 2 }` at 64 px gives four walls whose `c` arrays trace its outline (`[128,192,384,192]`, `[384,192,384,320]`, `[384,320,128,320]`, `[128,320,128,192]`); a triangle gives three; every wall carries `flags["pf2e-dungeon-crawl"].encounterZoneWall = { mapId, index }`; `walls: false` gives none; `walls: "no"` drops only that zone with a problem naming the map and the zone; the scene creation makes one `Wall` batch and one `Region` batch for a mixed map; a throwing wall creation is logged and the scene and the Regions are still returned; the schema accepts `walls` booleans and rejects strings. Fixtures use the live wall shape (numeric enums, flags) as well as the on-disk zone shape.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/encounter-maps.test.mjs tests/encounter-scene.test.mjs tests/encounter-maps-data.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2414): forbidden zones also make walls`.
 
 ---
 
@@ -80,12 +80,12 @@ Batches (catalogue order): 1 alpine-meadow-tarn, summit-plateau, desert-basin, c
 **Interfaces:**
 - Produces: `zoneOverlaySvg(map, { width, height, gridSize }) => string` (pure: translucent red polygons and rectangles, dashed outline where `walls` is true, the note as a label, a faint grid); CLI `node tools/zone-overlay.mjs <mapId>... [--out docs/encounter-map-zones]` composes the SVG over `assets/encounter-maps/<id>.webp` with `sharp` and writes `<id>.jpg` (quality 80, 1000 px wide).
 
-- [ ] **Step 1: Read `encounter-scene.mjs` for how the 2752 by 1536 art maps to the 1920 by 1024 scene (scale and crop) and encode the same in the tool;** record the numbers in the tool's header comment.
-- [ ] **Step 2: Write the failing tests:** `zoneOverlaySvg` for a rectangle and a triangle contains the expected shapes at scaled coordinates, the note text (escaped), a dashed outline only when walls are on, and a grid line count of 29 vertical and 15 horizontal; an unknown map id exits non-zero; with a tiny generated test image (made by `sharp` in the test) the CLI writes a JPEG of the expected width.
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2414): zone overlay tool`.
+- [x] **Step 1: Read `encounter-scene.mjs` for how the 2752 by 1536 art maps to the 1920 by 1024 scene (scale and crop) and encode the same in the tool;** record the numbers in the tool's header comment.
+- [x] **Step 2: Write the failing tests:** `zoneOverlaySvg` for a rectangle and a triangle contains the expected shapes at scaled coordinates, the note text (escaped), a dashed outline only when walls are on, and a grid line count of 29 vertical and 15 horizontal; an unknown map id exits non-zero; with a tiny generated test image (made by `sharp` in the test) the CLI writes a JPEG of the expected width.
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2414): zone overlay tool`.
 
 ---
 

@@ -16,6 +16,9 @@ function parseZone(z) {
   const { cols, rows } = ENCOUNTER_GRID_CELLS;
   if (!z || typeof z !== "object" || Array.isArray(z)) return "is not an object";
   const note = typeof z.note === "string" && z.note.trim() ? { note: z.note.trim() } : {};
+  // #2414: real walls along the outline unless the zone opts out (water, pits: movement stops, sight does not).
+  if ("walls" in z && typeof z.walls !== "boolean") return "has a walls value that is not true or false";
+  const walls = z.walls !== false;
   const hasPoints = "points" in z;
   const hasRect = ["x", "y", "w", "h"].some((k) => k in z);
   if (hasPoints && hasRect) return "has both a rectangle and polygon points";
@@ -26,13 +29,13 @@ function parseZone(z) {
       if (!Array.isArray(p) || p.length !== 2 || !isCell(p[0]) || !isCell(p[1])) return "has a polygon point that is not a pair of numbers";
       if (p[0] < 0 || p[0] > cols || p[1] < 0 || p[1] > rows) return `has a polygon point outside the ${cols} by ${rows} grid`;
     }
-    return { kind: "polygon", points: z.points.map((p) => [p[0], p[1]]), ...note };
+    return { kind: "polygon", points: z.points.map((p) => [p[0], p[1]]), walls, ...note };
   }
   const { x, y, w, h } = z;
   if (![x, y, w, h].every(isCell)) return "has a rectangle coordinate that is not a number";
   if (!(w > 0) || !(h > 0)) return "has a width or height that is not above 0";
   if (x < 0 || y < 0 || x + w > cols || y + h > rows) return `is outside the ${cols} by ${rows} grid`;
-  return { kind: "rect", x, y, w, h, ...note };
+  return { kind: "rect", x, y, w, h, walls, ...note };
 }
 
 /**
@@ -101,6 +104,38 @@ export function buildForbiddenRegionData(map, { gridSize = 64, behaviorType = "p
       flags: { [moduleId]: { encounterForbiddenZone: { mapId: map.id, index } } },
     };
   });
+}
+
+/**
+ * #2414: Wall creation data (pixels) for a map's forbidden zones: one segment per outline edge (a rectangle four, a polygon one
+ * per point pair, closed) for every zone whose `walls` is not false, so sight and movement stop at solid art as well as the
+ * Terrain Region steering the AI. Same shape as dungeon-scene.mjs's wallDoc (numeric CONST.WALL_* enums, read at call time:
+ * this module stays Foundry-free, so a missing CONST falls back to Foundry's NORMAL/NONE/CLOSED values 20/20/0/0).
+ * Pure; `[]` for a map without zones. Each wall carries its zone's index in a module flag.
+ */
+export function buildZoneWallData(map, { gridSize = 64, moduleId = "pf2e-dungeon-crawl" } = {}) {
+  const zones = Array.isArray(map?.forbiddenZones) ? map.forbiddenZones : [];
+  const C = globalThis.CONST;
+  const move = C?.WALL_MOVEMENT_TYPES?.NORMAL ?? 20;
+  const sight = C?.WALL_SENSE_TYPES?.NORMAL ?? 20;
+  const door = C?.WALL_DOOR_TYPES?.NONE ?? 0;
+  const ds = C?.WALL_DOOR_STATES?.CLOSED ?? 0;
+  const out = [];
+  zones.forEach((zone, index) => {
+    if (zone.walls === false) return;
+    const corners = zone.kind === "polygon"
+      ? zone.points
+      : [[zone.x, zone.y], [zone.x + zone.w, zone.y], [zone.x + zone.w, zone.y + zone.h], [zone.x, zone.y + zone.h]];
+    corners.forEach(([x1, y1], i) => {
+      const [x2, y2] = corners[(i + 1) % corners.length];
+      out.push({
+        c: [x1 * gridSize, y1 * gridSize, x2 * gridSize, y2 * gridSize],
+        move, sight, door, ds,
+        flags: { [moduleId]: { encounterZoneWall: { mapId: map.id, index } } },
+      });
+    });
+  });
+  return out;
 }
 
 export function mapsForEnvironment(catalogue, env) {

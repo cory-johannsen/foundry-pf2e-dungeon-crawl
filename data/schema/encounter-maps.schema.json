@@ -48,7 +48,8 @@
             "y": { "type": "number", "minimum": 0 },
             "w": { "type": "number", "exclusiveMinimum": 0 },
             "h": { "type": "number", "exclusiveMinimum": 0 },
-            "note": { "type": "string" }
+            "note": { "type": "string" },
+            "walls": { "type": "boolean", "description": "Also create real walls along the outline (default true); false for water, pits and the like (#2414)." }
           }
         },
         {
@@ -61,7 +62,8 @@
               "minItems": 3,
               "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0 } }
             },
-            "note": { "type": "string" }
+            "note": { "type": "string" },
+            "walls": { "type": "boolean", "description": "Also create real walls along the outline (default true); false for water, pits and the like (#2414)." }
           }
         }
       ]
