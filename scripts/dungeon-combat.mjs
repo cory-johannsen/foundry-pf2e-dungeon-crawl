@@ -101,6 +101,7 @@ import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveO
 import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
 import { costScaledAreaSaveEntries, executeCostScaledAreaSave } from "./mandible-frenzy.mjs"; // #2230
 import { armyGrabEntries, executeArmyGrab, runOverwhelmTurnStart, ARMY_GRAB_FAMILY } from "./giant-ant-army.mjs"; // #2229
+import { bondEntries, executeBondAbility, bondedCandidateFilter, isHiddenBondedGuardian, BOND_FAMILY, RELEASE_FAMILY } from "./bond-lifecycle.mjs"; // #2011
 import { withIwrAdjustments } from "./iwr-adjustments.mjs"; // #2023: Crush Chitin ignores the first 5 of a resistance
 import { applyAllyArea } from "./npc-ally-area-apply.mjs"; // #1758
 import { loadMarkedTable, getMarkedTable, markedEntryFor, legalFoes, allyAudience, markEffectsToRemove, MARKED_BY_FLAG, MARK_CASTER_FLAG } from "./npc-marked-target.mjs"; // #1760
@@ -2647,7 +2648,7 @@ function combatantTargets(combat, combatant) {
 function detectableOpponents(combat, combatant) {
   const matrix = combat.getFlag?.(MODULE_ID, "detection");
   // #1422: a Crumble-burrowed creature is underground, not a valid target.
-  const opponents = swallowTargetScope(combat, combatant, combatantOpponents(combat, combatant).filter((c) => !isBurrowedCombatant(c)));
+  const opponents = swallowTargetScope(combat, combatant, combatantOpponents(combat, combatant).filter((c) => !isBurrowedCombatant(c) && !isHiddenBondedGuardian(c))); // #2011: a hidden bonded guardian is never a target
   // #1424: a target the light model reads as hidden to THIS observer (darkness
   // it cannot see through) is dropped like any other hidden state; concealed
   // stays targetable (the Strike rolls a flat check instead). Reads degrade
@@ -6852,6 +6853,12 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       const armyGrab = await armyGrabEntries(combat, combatant, item, actionsRemaining, armyDeps());
       if (armyGrab) {
         entries.push(...armyGrab);
+        continue;
+      }
+      // #2011: a reviewed Bond with Host or Ward / Peel Away / Fly Free is offered by its own gates and never falls through.
+      const bondOffers = await bondEntries(combat, combatant, item, actionsRemaining);
+      if (bondOffers) {
+        entries.push(...bondOffers);
         continue;
       }
       // #2023: a reviewed grabbed-creature save ability is offered per legal target and never falls through to the parser.
@@ -11595,7 +11602,7 @@ async function buildPendingAgentTurn(combat, timer) {
   const lightFacts = movementLightFacts(combat, combatant, rawOpponents);
   // #1102: Sustain / Dismiss join the list; a compelled creature is narrowed to moving toward its source.
   const withSustained = (list) => withCompulsion(withSustainCandidates(list, combat, combatant, turnState.actionsRemaining, rawOpponents, rawAllies), combat, combatant);
-  const candidates = withLightFacts(dropTroopImmune(dropRageRestricted(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(calmCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
+  const candidates = bondedCandidateFilter(withLightFacts(dropTroopImmune(dropRageRestricted(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(calmCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
     seekTargets,
     opponents,
     readyActions,
@@ -11630,7 +11637,7 @@ async function buildPendingAgentTurn(combat, timer) {
     ),
     hasRangedOrReach,
     carrying: carriedNameFor(combat, combatant, "land"), // #1385
-  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combat), lightFacts); // #1668: the rage wraps the speech restriction
+  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combat), lightFacts), combatant.actor, combat.scene); // #1668: the rage wraps the speech restriction; #2011: a bonded guardian keeps only its release and End Turn
   return {
     combatId: combat.id,
     combatantId: combatant.id,
@@ -19052,6 +19059,8 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   if (candidate.family === "costScaledAreaSave") return executeCostScaledAreaSave(combat, combatant, candidate, item, costScaledDeps());
   // #2229: Grasping Mandibles / Overwhelm (giant-ant-army.mjs re-resolves the entry, the creatures and the army's state live).
   if (candidate.family === ARMY_GRAB_FAMILY) return executeArmyGrab(combat, combatant, candidate, item, armyDeps());
+  // #2011: Bond with Host or Ward / Peel Away / Fly Free (bond-lifecycle.mjs re-resolves the entry, the host and the record live).
+  if (candidate.family === BOND_FAMILY || candidate.family === RELEASE_FAMILY) return executeBondAbility(combat, combatant, candidate, item);
   // #1674: Inhabit / Abandon Body (table families; the corpse and the state are re-read live).
   if (candidate.family === "inhabit" || candidate.family === "abandon") return applyNpcInhabit(combat, combatant, item, candidate);
   // #1686: a reviewed own-state ability (requirements re-evaluated live inside the executor).

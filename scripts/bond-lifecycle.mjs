@@ -21,7 +21,9 @@
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { readBond } from "./bond.mjs";
 import { chebyshevSquares } from "./combat-leaves.mjs";
-import { combatantAllies, actionItemSlug, FEAT_TURN_GATING_TRAITS } from "./combat-primitives.mjs";
+import { combatantAllies, actionItemSlug, FEAT_TURN_GATING_TRAITS, otherVisibleTokenFootprints, sceneWallBlockedEdges, sceneBounds } from "./combat-primitives.mjs";
+import { footprint, freeSpot, overlaps } from "./placement.mjs";
+import { findPath } from "./pathfinding.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 /** The actor flag a GM sets on a player character to make it a legal host/ward: the guardian's token id. */
@@ -153,4 +155,169 @@ export function bondCandidates({ combat, combatant, item, entry, deps = {} }) {
   return Array.from(combat.combatants ?? [])
     .filter((other) => isLegalHost(combat, combatant, other, d))
     .map((other) => ({ ...base, targetId: other.id, affectedIds: [other.id], summary: `${item.name}: enter the space of ${nameOf(other)}, an adjacent willing creature, and move with it as its ${word}` }));
+}
+
+/**
+ * The vocabulary entries for `item` when it is a reviewed Bond / Peel Away / Fly Free item, else null (the caller then
+ * treats the item as any other). `[]` when it is reviewed but not offered now; never falls through to the parser, so a
+ * drifted text is simply not offered.
+ */
+export async function bondEntries(combat, combatant, item, actionsRemaining, deps = {}) {
+  const entry = bondEntryFor(item, await loadBondTable());
+  if (!entry) return null;
+  if (entry.cost > actionsRemaining) return [];
+  return bondCandidates({ combat, combatant, item, entry, deps });
+}
+
+/** While the guardian is bonded it is offered only its release action and End Turn (it takes no movement or Strikes of
+ * its own: it would leave its host's square). The same array when it is not bonded. */
+export function bondedCandidateFilter(candidates, actor, scene) {
+  if (readBond(actor, scene)?.state !== "bonded") return candidates;
+  return candidates.filter((c) => c?.type === "endTurn" || (c?.type === "npcSelf" && c.family === RELEASE_FAMILY));
+}
+
+/** A combatant whose token is hidden because it is bonded to a host: nothing can target it (attacks land on the host).
+ * Reads the raw flag, so it never cleans a record. */
+export function isHiddenBondedGuardian(combatant) {
+  try {
+    if (combatant?.token?.hidden !== true) return false;
+    return combatant.actor?.getFlag?.(MODULE_ID, "bond")?.state === "bonded";
+  } catch {
+    return false;
+  }
+}
+
+/** Puts `token` at pixel (x, y) with a scripted placement: `token.move({ action: "displace" })` (Foundry v14's wall-free
+ * movement action, #631) or, without it, `update` with `{ teleport: true }` (#141). Never a wall-constrained update. */
+export async function moveToken(token, x, y) {
+  if (typeof token.move === "function") await token.move({ x, y, action: "displace" });
+  else await token.update({ x, y }, { teleport: true });
+}
+
+const tokenOn = (scene, id) => {
+  const tokens = scene?.tokens;
+  if (!tokens) return null;
+  if (typeof tokens.get === "function") return tokens.get(id) ?? null;
+  return Array.from(tokens?.contents ?? tokens).find((t) => t?.id === id) ?? null;
+};
+const combatantOfToken = (combat, tokenId) => Array.from(combat?.combatants ?? []).find((c) => c.token?.id === tokenId) ?? null;
+const warn = (what, err) => console.warn(`${MODULE_ID} | #2011: ${what}:`, err?.message ?? err);
+
+/** Best-effort undo of a half-done bond or release: the record, the position and the hidden flag. Never throws. */
+async function rollback(actor, token, { record, x, y, hidden }) {
+  const attempt = async (fn, what) => {
+    try {
+      await fn();
+    } catch (err) {
+      warn(`bond rollback (${what}) failed`, err);
+    }
+  };
+  await attempt(() => (record ? actor.setFlag(MODULE_ID, "bond", record) : actor.unsetFlag(MODULE_ID, "bond")), "record");
+  if (token.x !== x || token.y !== y) await attempt(() => moveToken(token, x, y), "position");
+  await attempt(() => token.update({ hidden }), "hidden flag");
+}
+
+/**
+ * Bond with Host / Ward: re-checks live that the entry is a bond entry, the guardian has no record and the host (the
+ * combatant whose token is `hostTokenId`) is an adjacent willing creature, then writes the record
+ * `{ hostTokenId, state: "bonded" }`, hides the guardian's token and puts it on the host's square. A failure after the
+ * record is written undoes all three and returns `{ performed: false }`; a refusal writes nothing.
+ */
+export async function performBond(combat, combatant, item, entry, hostTokenId, deps = {}) {
+  const actor = combatant?.actor;
+  const token = combatant?.token;
+  if (entry?.ability !== "bond" || !actor || !token) return { performed: false };
+  const host = combatantOfToken(combat, hostTokenId);
+  if (!host || readBond(actor, combat.scene) || !isLegalHost(combat, combatant, host, resolveDeps(combat, deps))) return { performed: false };
+  const undo = { record: null, x: token.x, y: token.y, hidden: token.hidden === true };
+  try {
+    await actor.setFlag(MODULE_ID, "bond", { hostTokenId, state: "bonded" });
+    await token.update({ hidden: true });
+    await moveToken(token, host.token.x, host.token.y);
+  } catch (err) {
+    warn(`${item?.name ?? "Bond"} failed, rolling back`, err);
+    await rollback(actor, token, undo);
+    return { performed: false };
+  }
+  return { performed: true, text: `enters the space of ${nameOf(host)} and moves with it, hidden`, tone: "success" };
+}
+
+/** The squares around the host's footprint a guardian could step onto: inside the scene, free of visible tokens, touching
+ * the host and reachable by one legal step (the wall-aware findPath, as a mount's landing). Null when none. */
+function freeAdjacentSpot(combat, token, host) {
+  const grid = combat.scene?.grid?.size ?? 100;
+  const mine = footprint(token, grid);
+  const hostFp = footprint(host, grid);
+  const occupied = otherVisibleTokenFootprints(token, grid);
+  const rect = combat.scene?.dimensions?.sceneRect;
+  const bounds = sceneBounds(combat, grid);
+  const isBlocked = sceneWallBlockedEdges(combat);
+  const around = { gx: hostFp.gx - 1, gy: hostFp.gy - 1, gw: hostFp.gw + 2, gh: hostFp.gh + 2 };
+  const hostCells = [];
+  for (let gx = hostFp.gx; gx < hostFp.gx + hostFp.gw; gx += 1) for (let gy = hostFp.gy; gy < hostFp.gy + hostFp.gh; gy += 1) hostCells.push({ gx, gy });
+  const accept = (spot) => {
+    if (!overlaps(spot, around) || overlaps(spot, hostFp)) return false;
+    if (rect && !(spot.gx * grid >= rect.x && spot.gy * grid >= rect.y && (spot.gx + spot.gw) * grid <= rect.x + rect.width && (spot.gy + spot.gh) * grid <= rect.y + rect.height)) return false;
+    if (bounds && (spot.gx < bounds.gx0 || spot.gy < bounds.gy0 || spot.gx > bounds.gx1 || spot.gy > bounds.gy1)) return false;
+    return hostCells.some((h) => {
+      if (Math.max(Math.abs(spot.gx - h.gx), Math.abs(spot.gy - h.gy)) !== 1) return false;
+      const path = findPath(h, { gx: spot.gx, gy: spot.gy }, isBlocked, bounds, 50);
+      return !!path && path.length === 2;
+    });
+  };
+  return freeSpot({ occupied, gx: hostFp.gx, gy: hostFp.gy, gw: mine.gw, gh: mine.gh, maxRing: Math.max(hostFp.gw, hostFp.gh), accept });
+}
+
+/**
+ * Peel Away / Fly Free: needs the `bonded` record and a free adjacent square (none: `{ performed: false }`, still
+ * bonded). Sets the record to `free` (the host id kept: it is now the guardian's ward, which Interpose reads), moves the
+ * token to that square and unhides it; a failure undoes the record, the position and the hidden flag.
+ */
+export async function performRelease(combat, combatant, item, entry, _deps = {}) {
+  const actor = combatant?.actor;
+  const token = combatant?.token;
+  if (entry?.ability !== "release" || !actor || !token) return { performed: false };
+  const bond = readBond(actor, combat.scene);
+  const host = bond?.state === "bonded" ? tokenOn(combat.scene, bond.hostTokenId) : null;
+  if (!host) return { performed: false };
+  const spot = freeAdjacentSpot(combat, token, host);
+  if (!spot) return { performed: false };
+  const grid = combat.scene?.grid?.size ?? 100;
+  const undo = { record: { hostTokenId: bond.hostTokenId, state: "bonded" }, x: token.x, y: token.y, hidden: token.hidden === true };
+  try {
+    await actor.setFlag(MODULE_ID, "bond", { hostTokenId: bond.hostTokenId, state: "free" });
+    await moveToken(token, spot.gx * grid, spot.gy * grid);
+    await token.update({ hidden: false });
+  } catch (err) {
+    warn(`${item?.name ?? "Peel Away"} failed, rolling back`, err);
+    await rollback(actor, token, undo);
+    return { performed: false };
+  }
+  return { performed: true, text: `leaves ${host.name ?? "its host"} and appears on an adjacent square`, tone: "success" };
+}
+
+/**
+ * Executes a chosen Bond / Peel Away / Fly Free candidate: re-resolves the entry (a drifted text refuses), then runs
+ * performBond (the candidate's `targetId` is the host combatant) or performRelease; the item's usage card is posted on
+ * success. `{ performed: false }` (nothing spent) when it is no longer legal. Returns `{ performed, attacks, text, tone }`.
+ */
+export async function executeBondAbility(combat, combatant, candidate, item, deps = {}) {
+  const entry = bondEntryFor(item, await loadBondTable());
+  if (!entry || entry.cost !== candidate.cost) return { performed: false };
+  let result;
+  if (entry.ability === "bond" && candidate.family === BOND_FAMILY) {
+    const host = Array.from(combat.combatants ?? []).find((c) => c.id === candidate.targetId);
+    result = host?.token?.id ? await performBond(combat, combatant, item, entry, host.token.id, deps) : { performed: false };
+  } else if (entry.ability === "release" && candidate.family === RELEASE_FAMILY) {
+    result = await performRelease(combat, combatant, item, entry, deps);
+  } else {
+    return { performed: false };
+  }
+  if (!result.performed) return result;
+  try {
+    await item.toMessage?.();
+  } catch (err) {
+    warn(`posting ${item.name}'s usage card failed`, err);
+  }
+  return { ...result, attacks: 0 };
 }
