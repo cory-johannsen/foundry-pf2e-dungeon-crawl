@@ -4,6 +4,7 @@ import Ajv from "ajv";
 import { validateGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer, BLOOD_DRAIN_LEFT_OUT } from "../scripts/npc-grab-save.mjs";
 import { VARIANT_ABILITIES, variantMatches, variantTargets, describeVariantOffer } from "../scripts/npc-drain-variants.mjs";
 import { LEFT_OUT } from "../scripts/npc-drain.mjs";
+import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { HASHES, drainBloodPackItems, realDrainBlood } from "./helpers/drain-variants-pack.mjs";
 
 // #2369: the five Drain Blood entries, pinned per item by descriptionHash, against the REAL pf2e 8.7.2 items read from the pinned data
@@ -67,13 +68,44 @@ describe("the five entries match their real pf2e 8.7.2 items through the real ma
       expect(grabSaveEntryFor({ ...item, name: "Other Drain" }, entries), `${hash} name`).toBeNull();
     }
   });
+  // The hash pins the whole text, so the matcher's own number checks are a second line of defence: they are tested with an entry
+  // whose hash was recomputed for the altered text, so only the DC / damage / basic checks can drop it.
+  const altered = (hash, edit) => {
+    const { item } = realDrainBlood(hash);
+    const text = edit(item.system.description.value);
+    expect(text, "the edit must change the text").not.toBe(item.system.description.value);
+    const entry = { ...entries.find((e) => e.descriptionHash === hash), descriptionHash: descriptionHash(text) };
+    return { entry, item: { ...item, system: { ...item.system, description: { value: text } } } };
+  };
+  it("with the hash re-pinned, the matcher itself still drops a changed DC, a basic check or a changed damage formula or type", () => {
+    for (const [hash, , , , dc, damage] of ROWS) {
+      const same = altered(hash, (t) => `${t}<p>x</p>`);
+      expect(variantMatches(same.item, same.entry), `${hash} control: an extra paragraph with the hash re-pinned still matches`).toBe(true);
+      if (dc) {
+        const a = altered(hash, (t) => t.replace(`dc:${dc}`, `dc:${dc + 1}`));
+        expect(variantMatches(a.item, a.entry), `${hash} dc`).toBe(false);
+        const b = altered(hash, (t) => t.replace(`dc:${dc}`, `dc:${dc}|basic`));
+        expect(variantMatches(b.item, b.entry), `${hash} basic`).toBe(false);
+      }
+      if (damage) {
+        const a = altered(hash, (t) => t.replace(damage.formula, `${damage.formula}+1`));
+        expect(variantMatches(a.item, a.entry), `${hash} formula`).toBe(false);
+        const b = altered(hash, (t) => t.replace(`[${damage.type}]`, "[fire]"));
+        expect(variantMatches(b.item, b.entry), `${hash} type`).toBe(false);
+      }
+    }
+  });
   it("an entry with no save never matches a text that carries a check, and one with no damage never matches a text that carries damage", () => {
-    const strangle = realDrainBlood(HASHES.strangleroot).item;
-    const withCheck = { ...strangle, system: { ...strangle.system, description: { value: `${strangle.system.description.value}<p>@Check[fortitude|dc:20]</p>` } } };
-    expect(variantMatches(withCheck, entries.find((e) => e.ability === "strangleDrain"))).toBe(false);
-    const sabosan = realDrainBlood(HASHES.sabosan).item;
-    const withDamage = { ...sabosan, system: { ...sabosan.system, description: { value: `${sabosan.system.description.value}<p>@Damage[1d4[bleed]]</p>` } } };
-    expect(variantMatches(withDamage, entries.find((e) => e.ability === "sabosanDrain"))).toBe(false);
+    const check = altered(HASHES.strangleroot, (t) => `${t}<p>@Check[fortitude|dc:20]</p>`);
+    expect(variantMatches(check.item, check.entry)).toBe(false);
+    const damage = altered(HASHES.sabosan, (t) => `${t}<p>@Damage[1d4[bleed]]</p>`);
+    expect(variantMatches(damage.item, damage.entry)).toBe(false);
+    const fulthrethuCheck = altered(HASHES.fulthrethu, (t) => `${t}<p>@Check[fortitude|dc:20]</p>`);
+    expect(variantMatches(fulthrethuCheck.item, fulthrethuCheck.entry)).toBe(false);
+    const missingCheck = altered(HASHES.sabosan, (t) => t.replace(/@Check\[[^\]]*\]/, "a save"));
+    expect(variantMatches(missingCheck.item, missingCheck.entry)).toBe(false);
+    const missingDamage = altered(HASHES.drainberry, (t) => t.replace(/@Damage\[[^\]]*\]\]/, "damage"));
+    expect(variantMatches(missingDamage.item, missingDamage.entry)).toBe(false);
   });
 });
 
@@ -117,6 +149,22 @@ describe("validation: a bad entry is dropped with a problem and the rest still l
     ["an Anophilex with a missing attack effect", (e) => { delete e.variant.attackEffect; }, "anophilexDrain"],
     ["an Anophilex that offers itself (requires not strikeRider)", (e) => { e.requires = "heldGrabbed"; }, "anophilexDrain"],
     ["a Drainberry with no onCritFail", (e) => { delete e.variant.onCritFail; }, "drainberryDrain"],
+    ["an unknown variant field on the Sabosan", (e) => { e.variant.surprise = 1; }, "sabosanDrain"],
+    ["an unknown variant field on the Strangleroot", (e) => { e.variant.surprise = 1; }, "strangleDrain"],
+    ["an unknown variant field on the Fulthrethu", (e) => { e.variant.surprise = 1; }, "fulthrethuDrain"],
+    ["an unknown variant field on the Anophilex", (e) => { e.variant.surprise = 1; }, "anophilexDrain"],
+    ["an unknown top-level field", (e) => { e.surprise = 1; }, "sabosanDrain"],
+    ["damage on the Sabosan (it deals none)", (e) => { e.damage = { formula: "1d4", type: "bleed" }; }, "sabosanDrain"],
+    ["damage on the Fulthrethu (it deals none)", (e) => { e.damage = { formula: "1d4", type: "bleed" }; }, "fulthrethuDrain"],
+    ["livingTarget on the Sabosan", (e) => { e.livingTarget = true; }, "sabosanDrain"],
+    ["a Drainberry that is not living-only", (e) => { delete e.livingTarget; }, "drainberryDrain"],
+    ["a Drainberry that is not allHeld", (e) => { e.variant.scope = "first"; }, "drainberryDrain"],
+    ["a Drainberry critical damage multiplier of 3", (e) => { e.variant.onCritFail.damageMultiplier = 3; }, "drainberryDrain"],
+    ["a Sabosan that gives no temp HP", (e) => { e.variant.tempHpFromHpLost = false; }, "sabosanDrain"],
+    ["an Anophilex that is not bleed-only", (e) => { e.variant.targetHasPersistent = "fire"; }, "anophilexDrain"],
+    ["an Anophilex Quickened on the same round", (e) => { e.variant.quickened.round = "same"; }, "anophilexDrain"],
+    ["an Anophilex with no limb", (e) => { delete e.variant.limb; }, "anophilexDrain"],
+    ["a Fulthrethu with a save", (e) => { e.save = "fortitude"; e.dc = 20; }, "fulthrethuDrain"],
     ["a missing reviewer", (e) => { delete e.reviewer; }, "fulthrethuDrain"],
     ["a fixture that is not the entry's own", (e) => { e.fixture.descriptionHash = "0".repeat(14); }, "fulthrethuDrain"],
   ])("rejects %s", (_n, mutate, ability) => {

@@ -35,7 +35,7 @@ beforeEach(() => {
 afterEach(() => { setGrabSaveTable(null); });
 
 /** A stateful actor in the LIVE shape: hp { value, max, temp }, `traits` a Set beside `system.traits.value` an Array, conditions a list of items. */
-function actorOf(id, { type = "npc", hp = 20, max = 50, temp = 0, conds = {}, traits = [], drainLowersHp = true, resist = false } = {}) {
+function actorOf(id, { type = "npc", hp = 20, max = 50, temp = 0, conds = {}, traits = [], drainLowersHp = true, drainLate = false, resist = false } = {}) {
   const store = new Map(Object.entries(conds).map(([slug, value]) => [slug, { slug, value, system: {} }]));
   const actor = {
     id, uuid: `Actor.${id}`, type, name: id, flags: {},
@@ -49,7 +49,8 @@ function actorOf(id, { type = "npc", hp = 20, max = 50, temp = 0, conds = {}, tr
       const c = store.get(slug) ?? { slug, value: 0, system: {} };
       c.value += value;
       store.set(slug, c);
-      if (slug === "drained" && drainLowersHp) actor.system.attributes.hp.value = Math.max(0, actor.system.attributes.hp.value - LOSS_PER_DRAINED * value);
+      const lose = () => { actor.system.attributes.hp.value = Math.max(0, actor.system.attributes.hp.value - LOSS_PER_DRAINED * value); };
+      if (slug === "drained" && drainLowersHp) { if (drainLate) setTimeout(lose, 0); else lose(); } // drainLate: the drop lands a macrotask after the condition resolves
       return c;
     }),
     applyDamage: vi.fn(async ({ damage }) => {
@@ -154,6 +155,13 @@ describe("Sabosan (L5): Fortitude DC 22, not basic; failure or critical failure 
     expect(drained(v.actor)).toBe(1);
     expect(hp(w.actor).temp).toBe(0);
     expect(r.gmNote).toMatch(/temporary Hit Points/);
+  });
+  it("an HP drop that lands one macrotask after the condition resolves is still read (the settle step)", async () => {
+    const it1 = item();
+    const v = pc("v1", { drainLate: true });
+    const w = world(it1, { victims: [v] });
+    await run(w, it1);
+    expect(hp(w.actor).temp).toBe(LOSS_PER_DRAINED);
   });
   it("a larger existing temp HP stays (the larger-of rule)", async () => {
     const it1 = item();

@@ -99,6 +99,22 @@ describe("Sabosan", () => {
     expect(d.calls.temp).toEqual([]);
     expect(r.text).toMatch(/resists/);
   });
+  it("the HP is read AFTER the settle step: a drop that lands only once the settle step ran is still read", async () => {
+    const v = mkCombatant("v", { hp: 60, max: 60 });
+    const d = makeDeps({ lowersHp: 0 });
+    let pending = 0;
+    d.applyCondition = vi.fn(async (victim, slug, value) => { victim.actor.drained = value; pending = 8; return true; });
+    d.settle = vi.fn(async () => { v.actor.system.attributes.hp.value -= pending; pending = 0; });
+    await go("sabosanDrain", mkCombatant("sab"), v, d);
+    expect(d.settle).toHaveBeenCalledTimes(1);
+    expect(d.calls.temp).toEqual([8]);
+  });
+  it("a throwing settle step is ignored and the HP is still read", async () => {
+    const d = makeDeps();
+    d.settle = vi.fn(async () => { throw new Error("boom"); });
+    await go("sabosanDrain", mkCombatant("sab"), mkCombatant("v", { hp: 60, max: 60 }), d);
+    expect(d.calls.temp).toEqual([6]);
+  });
   it("a throwing condition write is a GM note and never throws", async () => {
     const d = makeDeps();
     d.applyCondition = vi.fn(async () => { throw new Error("boom"); });
@@ -275,5 +291,12 @@ describe("the dispatcher refuses a non-variant entry", () => {
     const d = makeDeps();
     const other = TABLE.find((e) => e.ability === "takeRoot");
     expect(await applyDrainVariant({ combatant: mkCombatant("x"), item, entry: other, target: mkCombatant("v") }, d)).toEqual({ performed: false });
+  });
+  it("the Anophilex entry (a passive rider, never a candidate) is a no-op that spends and applies nothing", async () => {
+    const d = makeDeps();
+    expect(await go("anophilexDrain", mkCombatant("an"), mkCombatant("v"), d)).toEqual({ performed: false });
+    expect(d.rollSaveFor).not.toHaveBeenCalled();
+    expect(d.applyCondition).not.toHaveBeenCalled();
+    expect(d.grantTempHp).not.toHaveBeenCalled();
   });
 });
