@@ -345,6 +345,7 @@ import { devotedGuardianEntries, executeDevotedGuardian } from "./devoted-guardi
 import { battleMedicineEntries, executeBattleMedicine } from "./battle-medicine.mjs"; // #2588
 import { noCauseForAlarmEntries, executeNoCauseForAlarm } from "./no-cause-for-alarm.mjs"; // #2589
 import { fatedDuelEntries, executeFatedDuel } from "./fated-duel-feat.mjs"; // #2175
+import { filterDuelOpponents, endDuelsAtDefeat } from "./fated-duel-guards.mjs"; // #2175
 import { resolveMonsterHunter } from "./monster-hunter.mjs"; // #2593
 import { isMountainStance, mountainStanceNote, mountainStanceRequirement, tokenDocOf } from "./mountain-stance.mjs"; // #2587
 import { pickTossCell, tossCellsInReach } from "./toss-move.mjs"; // #2312
@@ -5734,6 +5735,7 @@ export async function applyDefeatIfReducedToZero(target) {
   // #1422: the damage seam's Crumble check (a creature still on its feet).
   await crumbleAtDamageSeam(target);
   if ((target.actor?.system?.attributes?.hp?.value ?? 1) > 0) return;
+  await endDuelsAtDefeat(target); // #2175: a duelist at 0 HP ends its Fated Duel
   if (await collapseMergedCorpselight(target)) return; // #2301: a merged corpselight collapses to 1 HP instead
   // #1156: a chariot destroyed by this same hit lands its transition (marker,
   // stat changes) before the defeat; resolves at once when none is running.
@@ -7048,7 +7050,7 @@ async function buildPendingAgentTurn(combat, timer) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
 
-  const rawOpponents = combatantTargets(combat, combatant);
+  const rawOpponents = filterDuelOpponents(combat, combatant, combatantTargets(combat, combatant)); // #2175: a duelist's opponents are only the other duelist
   const rawAllies = combatantAllies(combat, combatant);
   // #91: every opponent-facing ranged/spell target-eligibility check below
   // needs "is there actually a clear shot," not just "is it in range" — a

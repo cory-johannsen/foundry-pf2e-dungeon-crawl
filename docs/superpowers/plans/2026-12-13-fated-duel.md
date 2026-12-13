@@ -88,12 +88,12 @@ Type branches: accept vs refuse vs timeout; player vs AI opponent; PC duelist vs
 - Produces: `computeFatedDuelEntries(combat, combatant, turnState) => entry[]` (`{ kind: "fatedDuel", targetId, itemId, slug, name, cost, traits, effectSummary }` per opponent within 30 ft); `askFatedDuelAccept(combat, duelist, opponent, { deps }) => { accepted, source }` (never throws; every fallback refuses); `executeFatedDuelFeat(combat, combatant, candidate) => { performed, attacks: 0, text, tone }`.
 - Consumes: Task 1; `spendMythic`, `gainMythic`, `resolveReactions`, `requestPlayerReactionDecision`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** read `scripts/feat-action-sequences.mjs` and name the exact entry point that runs a skill-check step for `action: "demoralize"` and where a mythic proficiency swap (`applyMythicProficiency`) can wrap it; record the choice on the ticket (if no entry point can be wrapped, the refusal posts the Demoralize as a GM note instead and says so in the report).
-- [ ] **Step 2: Write the failing tests:** entries are offered with a point, an opponent within 30 ft and no weekly record; none without a point, beyond 30 ft, with an active duel, within a week, for an NPC, with a drifted description; the executor spends one point and writes the weekly flag before asking; an accepting AI opponent (model decision injected) writes one duel record with both ids and the start time; a player opponent's Decline, a timeout and no connected owner all refuse; a refusal calls `gainMythic` once, runs the Demoralize with mythic proficiency applied and restored, and leaves the weekly flag spent; a failing point spend performs nothing and writes no flag. Fixtures use the live shapes in the table (Array record, numeric world time) as well as the compendium shape.
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass,** plus `tests/cover-fire.test.mjs` and the reaction decision tests (name the real files). PASS.
-- [ ] **Step 6: Commit** `feat(#2175): declare and accept a fated duel`.
+- [x] **Step 1 (live gate, worker, read-only):** read `scripts/feat-action-sequences.mjs` and name the exact entry point that runs a skill-check step for `action: "demoralize"` and where a mythic proficiency swap (`applyMythicProficiency`) can wrap it; record the choice on the ticket (if no entry point can be wrapped, the refusal posts the Demoralize as a GM note instead and says so in the report).
+- [x] **Step 2: Write the failing tests:** entries are offered with a point, an opponent within 30 ft and no weekly record; none without a point, beyond 30 ft, with an active duel, within a week, for an NPC, with a drifted description; the executor spends one point and writes the weekly flag before asking; an accepting AI opponent (model decision injected) writes one duel record with both ids and the start time; a player opponent's Decline, a timeout and no connected owner all refuse; a refusal calls `gainMythic` once, runs the Demoralize with mythic proficiency applied and restored, and leaves the weekly flag spent; a failing point spend performs nothing and writes no flag. Fixtures use the live shapes in the table (Array record, numeric world time) as well as the compendium shape.
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass,** plus `tests/cover-fire.test.mjs` and the reaction decision tests (name the real files). PASS.
+- [x] **Step 6: Commit** `feat(#2175): declare and accept a fated duel`.
 
 ---
 

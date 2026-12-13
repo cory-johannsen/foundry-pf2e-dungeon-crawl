@@ -227,6 +227,7 @@ import {
   applyDefeatIfReducedToZero, // #2301
 } from "./dungeon-combat.mjs";
 import { registerDevotedGuardianHooks, registerDevotedGuardianSocket } from "./devoted-guardian.mjs"; // #2586
+import { registerFatedDuelHooks } from "./fated-duel-hooks.mjs"; // #2175
 import { registerBattleMedicineHooks, registerBattleMedicineSocket } from "./battle-medicine.mjs"; // #2588
 import { registerNoCauseForAlarmHooks, registerNoCauseForAlarmSocket } from "./no-cause-for-alarm.mjs"; // #2589
 import { registerMonsterHunterHooks, registerMonsterHunterSocket } from "./monster-hunter.mjs"; // #2593
@@ -1245,6 +1246,7 @@ async function onCombatAutoResolved(result) {
     });
 }
 
+safeRegister("registerFatedDuelHooks", () => registerFatedDuelHooks(Hooks)); // #2175: before the updateActor handlers below, so a duel revert lands before the defeat
 // #1156: remember the HP before an update (for the ostovite chariot detector).
 Hooks.on("preUpdateActor", (actor, changes, options) => handleOstoviteActorPreUpdate(actor, changes, options));
 // #1105: Sleep ends when the sleeper takes damage (HP baseline here, the drop in updateActor).

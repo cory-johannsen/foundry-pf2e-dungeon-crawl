@@ -12,12 +12,12 @@ vi.mock("../scripts/combat-leaves-3.mjs", async (importOriginal) => {
     resolveReactions: (combat, event, execute, deps = {}) => real.resolveReactions(combat, event, execute, event.trigger === "fatedDuel" && globalThis.__duelAnswer ? { ...deps, ...globalThis.__duelAnswer } : deps),
   };
 });
-const { applyAgentDecision, promptEffectText } = await import("../scripts/dungeon-combat.mjs");
+const { applyAgentDecision, promptEffectText, getPendingAgentTurn, applyDefeatIfReducedToZero } = await import("../scripts/dungeon-combat.mjs");
 const { buildFeatVocabulary, buildFeatCandidates } = await import("../scripts/agent-candidates.mjs");
 const { FEAT_KIND_CLASS } = await import("../scripts/form-state.mjs");
 const { reactionCandidateId } = await import("../scripts/npc-reactions.mjs");
 const { resetMythicRefunds } = await import("../scripts/mythic-points.mjs");
-const { FATED_DUEL_ACCEPT_DEF, WEEKLY_FLAG, readDuels, fatedDuelOption } = await import("../scripts/fated-duel.mjs");
+const { FATED_DUEL_ACCEPT_DEF, WEEKLY_FLAG, readDuels, writeDuels, makeDuel, fatedDuelOption } = await import("../scripts/fated-duel.mjs");
 const { makeCombat, makeCombatant, installGlobals, turnState } = await import("./helpers/feat-execution-fixture.mjs");
 const { checkPf2eDataDir, requirePf2eDataDir } = await import("../tools/lib/pf2e-data-dir.mjs");
 
@@ -129,5 +129,49 @@ describe("the small seams outside the core file", () => {
     expect(text).toContain("30 feet");
     expect(text).toContain("Doomed 1");
     expect(text).toContain("Demoralize");
+  });
+});
+
+describe.skipIf(data.missing)("the AI opponent filter at the candidate-builder seam", () => {
+  /** me (5,5), orc (8,5) and bob (6,7): both are hostile to me and in reach. */
+  function crowd() {
+    const w = setup();
+    const bob = makeCombatant({ id: "bob", gx: 6, gy: 7, disposition: 1 });
+    w.combat.combatants.push(bob);
+    return { ...w, bob };
+  }
+  const targetsOf = async (combat) => new Set((await getPendingAgentTurn(combat)).candidates.map((c) => c.targetId).filter(Boolean));
+  it("offers every opponent without a duel", async () => {
+    const { combat } = crowd();
+    const targets = await targetsOf(combat);
+    expect(targets.has("orc")).toBe(true);
+    expect(targets.has("bob")).toBe(true);
+  });
+  it("offers a duelist only the other duelist", async () => {
+    const { combat } = crowd();
+    await writeDuels(combat, [makeDuel({ a: { id: "me", actorId: "me" }, b: { id: "orc", actorId: "orc" }, now: 1000, id: "d1" })]);
+    const targets = await targetsOf(combat);
+    expect(targets.has("orc")).toBe(true);
+    expect(targets.has("bob")).toBe(false);
+  });
+});
+
+describe.skipIf(data.missing)("the defeat seam", () => {
+  it("a duelist reduced to 0 HP ends its duel record", async () => {
+    const { combat, me, orc } = setup();
+    await writeDuels(combat, [makeDuel({ a: { id: "me", actorId: "me" }, b: { id: "orc", actorId: "orc" }, now: 1000, id: "d1" })]);
+    orc.parent = combat;
+    orc.actor.system.attributes.hp.value = 0;
+    orc.toggleDefeated = vi.fn(async () => { orc.isDefeated = true; });
+    await applyDefeatIfReducedToZero(orc);
+    expect(readDuels(combat)).toEqual([]);
+    expect(me.actor.system.resources.mythicPoints.value).toBe(2);
+  });
+  it("a creature that is not at 0 HP leaves the record alone", async () => {
+    const { combat, orc } = setup();
+    await writeDuels(combat, [makeDuel({ a: { id: "me", actorId: "me" }, b: { id: "orc", actorId: "orc" }, now: 1000, id: "d1" })]);
+    orc.parent = combat;
+    await applyDefeatIfReducedToZero(orc);
+    expect(readDuels(combat)).toHaveLength(1);
   });
 });
