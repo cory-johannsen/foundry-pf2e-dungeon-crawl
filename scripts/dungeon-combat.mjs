@@ -550,6 +550,8 @@ import { installInstantBackup } from "./instant-backup.mjs"; // #2290
 import { applyAllyAssistReactions, installAllyReactions, preAttackAssist, recordFakeOutDamage } from "./gunslinger-ally-reactions.mjs"; // #2288
 import { loadGlideTable, glideEntryFor, getGlideTable } from "./npc-glide.mjs"; // #2316
 import { loadTwoStrikeTable, twoStrikeEntryFor, getTwoStrikeTable, twoStrikeEntries, executeNpcTwoStrike } from "./npc-two-strike.mjs"; // #2272
+import { changeCharactersEntries, executeChangeCharacters, secondActAtTurnStart, CHANGE_CHARACTERS_FAMILY } from "./change-characters.mjs"; // #2130
+import { isChangeCharactersItem } from "./change-characters-logic.mjs"; // #2130
 import { loadBlindheimTable, blindheimEntryFor, getBlindheimTable, blindheimEntries, executeBlindheimLight, BLINDHEIM_FAMILY } from "./blindheim-light.mjs"; // #2271
 import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
@@ -5107,6 +5109,11 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         entries.push(...twoStrikeEntries(combat, combatant, item, twoStrikeEntryFor(item, getTwoStrikeTable()), actionsRemaining, TWO_STRIKE_CORE));
         continue;
       }
+      // #2130: Taljjae's reviewed Change Characters (offered by its own rule, never the parser).
+      if (isChangeCharactersItem(item)) {
+        entries.push(...changeCharactersEntries(combat, combatant, item, actionsRemaining, CHANGE_CHARACTERS_CORE));
+        continue;
+      }
       // #2271: the Blindheim's Spotlight (the light switch; offered by its own rule, never the parser).
       if (blindheimEntryFor(item, getBlindheimTable())) {
         entries.push(...blindheimEntries(combat, combatant, item, blindheimEntryFor(item, getBlindheimTable()), actionsRemaining, BLINDHEIM_CORE));
@@ -6015,6 +6022,7 @@ registerTurnStartFeatDeps(() => ({
   isActiveGm: isActiveGmClient, isModuleCombat, emitOwnEvent, ownEventDeps,
   selfEffectVocabulary: computeSelfEffectVocabularyEntries, runSelfEffectFeat: executeSelfEffectFeat,
   executeSustain: (combat, combatant, candidate) => executeSustain(combatant, candidate, sustainDepsFor(combat, combatant)),
+  secondAct: (combat, combatant) => secondActAtTurnStart(combat, combatant, CHANGE_CHARACTERS_CORE), // #2130
   markStanceUsed: async (combat, combatantId) => setAgentTurnState(combat, combatantId, { ...getAgentTurnState(combat, combatantId), stanceUsed: true }),
 }));
 
@@ -12648,6 +12656,8 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     await loadTwoStrikeTable();
     return executeNpcTwoStrike(combat, combatant, item, candidate, TWO_STRIKE_CORE);
   }
+  // #2130: Taljjae's Change Characters (re-resolved live inside change-characters.mjs).
+  if (candidate.family === CHANGE_CHARACTERS_FAMILY) return executeChangeCharacters(combat, combatant, item, candidate, CHANGE_CHARACTERS_CORE);
   // #2271: the Blindheim's Spotlight (re-resolved live inside blindheim-light.mjs).
   if (candidate.family === BLINDHEIM_FAMILY) {
     await loadBlindheimTable();
@@ -13940,6 +13950,9 @@ const OSTENTATIOUS_RELOAD_CORE = Object.freeze({ reloadOneInteract });
 
 /** #2272: the core collaborators npc-two-strike.mjs gets (it never imports this file, #2388). */
 const TWO_STRIKE_CORE = Object.freeze({ detectableOpponents, hasLineOfSight, chebyshevSquares, unarmedStrikeActionFor, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, executeTwoUnarmedStrikes, applyConditionWithReactions });
+
+/** #2130: the core collaborators change-characters.mjs gets (it never imports this file, #2388). */
+const CHANGE_CHARACTERS_CORE = Object.freeze({ isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, getAgentTurnState, maxActions: MAX_ACTIONS_PER_TURN, postPublicChat, whisperGmContent });
 
 /** #2271: the collaborators blindheim-light.mjs needs (exported: module.mjs registers its updateToken hook with them). */
 export const BLINDHEIM_CORE = Object.freeze({ rollSaveDetailed: rollNpcAbilitySaveDetailed, applyDegree: applyNpcAbilityDegree, applyConditionWithReactions, pf2eDistanceFeet, actionItemSlug, featGatingTraits, postUsage: postNpcSelfUsage, whisperGm: whisperGmContent, actionItems: actorActionItems });
