@@ -22,6 +22,8 @@ export const ASP_EFFECT = read("bestiary-effects/effect-asp-stance-irabel.json")
 export const ASP_EFFECT_UUID = `Compendium.pf2e.bestiary-effects.Item.${ASP_EFFECT._id}`;
 /** The Monk feat of the same name: different wording and a character item; neither table may match it. */
 export const MONK_ASP_STANCE = read("feats/class/monk/level-6/asp-stance.json");
+/** The Monk class feature Flurry of Blows (a character feat; its own text and a different hash). */
+export const MONK_FLURRY = read("class-features/flurry-of-blows.json");
 
 const packItem = (name) => IRABEL.items.find((i) => i.name === name);
 const sluggify = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -55,6 +57,8 @@ export function effectDoc() {
 
 const itemFor = (name, id, { live = false } = {}) => {
   const base = structuredClone(packItem(name));
+  // live: a prepared item has `frequency.value` (the use counter, = max); the compendium source has only max/per.
+  if (live && base.system.frequency) base.system.frequency.value = base.system.frequency.max;
   return {
     ...base, id, uuid: `Actor.irabel.Item.${id}`, slug: live ? sluggify(name) : null,
     update: vi.fn(async function (changes) { if ("system.frequency.value" in changes) this.system.frequency.value = changes["system.frequency.value"]; }),
@@ -69,7 +73,7 @@ const itemFor = (name, id, { live = false } = {}) => {
  */
 export function irabelSetup({
   outcomes = ["success", "success"], damage = 8, critical = 16, actions = 3, mapIncrement = 0, picks = [], live = false, effects = [],
-  foes = [{ id: "foe", gx: 1 }], aspStance = null, flurry = null, withFlurry = true, withStance = true, extraItems = [],
+  foes = [{ id: "foe", gx: 1 }], fistTraits = null, aspStance = null, flurry = null, withFlurry = true, withStance = true, extraItems = [],
 } = {}) {
   installGlobals();
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -80,9 +84,11 @@ export function irabelSetup({
   globalThis.fromUuid = vi.fn(async (uuid) => docs[uuid] ?? null);
   globalThis.Roll = class { constructor(f) { this.formula = f; } async evaluate() { this.total = 1; return this; } };
 
+  const fistSource = structuredClone(packItem("Fist"));
+  if (fistTraits) fistSource.system.traits.value = fistTraits;
   const fist = {
-    ...structuredClone(packItem("Fist")), id: packItem("Fist")._id, uuid: "Actor.irabel.Item.fist", slug: live ? "fist" : null, isMelee: true, isRanged: false,
-    ...(live ? { traits: new Set(packItem("Fist").system.traits.value) } : {}),
+    ...fistSource, id: packItem("Fist")._id, uuid: "Actor.irabel.Item.fist", slug: live ? "fist" : null, isMelee: true, isRanged: false,
+    ...(live ? { traits: new Set(fistSource.system.traits.value) } : {}),
   };
   const stanceItem = aspStance ?? itemFor("Asp Stance", "asp1", { live });
   const flurryItem = flurry ?? itemFor("Flurry of Blows", "flurry1", { live });
@@ -121,7 +127,7 @@ export function irabelSetup({
   });
 
   const foeCombatants = foes.map((f) => {
-    const c = makeCombatant({ id: f.id, gx: f.gx, gy: 1, disposition: 1, type: "character" });
+    const c = makeCombatant({ id: f.id, gx: f.gx, gy: f.gy ?? 1, disposition: 1, type: f.type ?? "character" });
     c.initiative = 5;
     c.name = f.id;
     c.actor.name = f.id;

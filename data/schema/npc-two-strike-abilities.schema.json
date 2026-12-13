@@ -1,0 +1,128 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-two-strike-abilities.json (#2272)",
+  "type": "object",
+  "required": [
+    "version",
+    "entries"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "note": {
+      "type": "string"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/entry"
+      }
+    }
+  },
+  "definitions": {
+    "entry": {
+      "type": "object",
+      "required": [
+        "key",
+        "name",
+        "descriptionHash",
+        "cost",
+        "strikes",
+        "strikeFilter",
+        "combineDamage",
+        "reviewer",
+        "fixture"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^two-strike\\|[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "descriptionHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{14}$"
+        },
+        "cost": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "strikes": {
+          "const": 2
+        },
+        "strikeFilter": {
+          "const": "unarmed-melee"
+        },
+        "combineDamage": {
+          "const": true
+        },
+        "stanceRider": {
+          "type": "object",
+          "required": [
+            "effectUuid",
+            "effectName",
+            "condition",
+            "value"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "effectUuid": {
+              "type": "string",
+              "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$"
+            },
+            "effectName": {
+              "type": "string",
+              "minLength": 1
+            },
+            "condition": {
+              "const": "sickened"
+            },
+            "value": {
+              "const": 1
+            }
+          }
+        },
+        "heldBy": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "reviewer": {
+          "type": "string",
+          "minLength": 11
+        },
+        "fixture": {
+          "type": "object",
+          "required": [
+            "name",
+            "cost",
+            "descriptionHash"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "cost": {
+              "type": "integer"
+            },
+            "descriptionHash": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

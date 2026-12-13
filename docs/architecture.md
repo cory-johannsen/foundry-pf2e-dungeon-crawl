@@ -493,6 +493,17 @@ injected deps) runs the use: re-check the gate, consume, create the `gatedSelfEf
 (not `agentSelfEffect`), heal or grant temp HP, record the immunity window. `dungeon-combat.mjs`
 reads the live facts (`readGateFacts`, `terrainKindsAround`) and offers the entries
 (`gatedSelfCandidate`). The audit tool counts a matched item as `handledElsewhere`.
+#2272 adds Irabel of Eiseth's Asp Stance and Flurry of Blows. Asp Stance is a `gated-self|asp-stance-irabel` entry with the new optional
+`stance: true` field: `npc-gated-self.mjs` now also imports `linked-effect.mjs` (`ownEffectLive`, the "already in this stance" fact
+`readGateFacts` reads), `npc-gated-self-apply.mjs` calls the injected `endOtherStance` before the effect is created (the module's own
+`findActiveStanceEffectId` rule, built in `applyNpcGatedSelf`). `npc-two-strike.mjs` (reviewed table `data/npc-two-strike-abilities.json`,
+schema `data/schema/npc-two-strike-abilities.schema.json`; imports `npc-prose-table.mjs`'s `descriptionHash` and `linked-effect.mjs`;
+imported by `dungeon-combat.mjs`, which never is imported back, #2388) holds the validator, loader, matcher, the pure rules
+(`bothHitSameTarget`, `stanceRiderLive`), the per-foe offer (`twoStrikeEntries`, family `twoStrike`) and the executor
+(`executeNpcTwoStrike`): the core hands it its collaborators in the frozen `TWO_STRIKE_CORE`, including `executeTwoUnarmedStrikes` (#1718,
+the Strikes, MAP and combined damage the player-side Flurry shares), after which the executor records the one-round recharge and applies
+the Sickened 1 rider through `applyConditionWithReactions` while the stance effect is live. `flurry-of-blows-logic.mjs`'s
+`isUnarmedMeleeStrike` also accepts an NPC `melee` item with the `unarmed` trait (it has no weapon category).
 #1673 adds the Interpose bond record: `bond.mjs` (no imports, injected scene and adjacency) reads the
 GM-set `bond` flag (`{ hostTokenId, state }`), cleans an unreadable or stale record best-effort, and
 backs the `bondedWithHost` and `bondedOrAdjacentToWard` requirement predicates and the
@@ -1467,6 +1478,7 @@ graph LR
     scripts_npc_timed_self_state_mjs["npc-timed-self-state.mjs"]
     scripts_npc_trample_mjs["npc-trample.mjs"]
     scripts_npc_trigger_abilities_mjs["npc-trigger-abilities.mjs"]
+    scripts_npc_two_strike_mjs["npc-two-strike.mjs"]
     scripts_obscuring_zones_mjs["obscuring-zones.mjs"]
     scripts_offered_options_log_mjs["offered-options-log.mjs"]
     scripts_ostentatious_reload_mjs["ostentatious-reload.mjs"]
@@ -2385,6 +2397,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_instant_backup_mjs
   scripts_dungeon_combat_mjs --> scripts_gunslinger_ally_reactions_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_glide_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_two_strike_mjs
   scripts_dungeon_combat_mjs --> scripts_enemy_choice_mjs
   scripts_dungeon_combat_mjs --> scripts_condition_timers_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_aura_save_mjs
@@ -2847,6 +2860,7 @@ graph LR
   scripts_npc_fungal_possession_mjs --> scripts_creature_events_mjs
   scripts_npc_gated_self_apply_mjs --> scripts_npc_gated_self_mjs
   scripts_npc_gated_self_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_gated_self_mjs --> scripts_linked_effect_mjs
   scripts_npc_glide_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_npc_drain_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_prose_table_mjs
@@ -2961,6 +2975,8 @@ graph LR
   scripts_npc_timed_self_state_mjs --> scripts_npc_suspended_effects_mjs
   scripts_npc_trigger_abilities_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_trigger_abilities_mjs --> scripts_feat_effect_choices_mjs
+  scripts_npc_two_strike_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_two_strike_mjs --> scripts_linked_effect_mjs
   scripts_obscuring_zones_mjs --> scripts_terrain_mjs
   scripts_ostentatious_reload_mjs --> scripts_firearm_state_mjs
   scripts_ostentatious_reload_mjs --> scripts_combat_primitives_mjs
