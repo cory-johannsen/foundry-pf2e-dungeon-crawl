@@ -53,6 +53,8 @@ import { registerPlayerInitiativeHooks } from "./player-initiative-hooks.mjs";
 import { reactionConfirmActionFor } from "./npc-reactions.mjs";
 import { loadFireTable } from "./npc-fire-abilities.mjs"; // #1980
 import { loadSaveOverridesTable } from "./npc-save-overrides-table.mjs"; // #1613
+import { loadSkillReactionTable } from "./npc-skill-reactions.mjs"; // #1893
+import { commitSkillReroll } from "./npc-skill-reaction-rolls.mjs"; // #1893
 import { bindReactionPromptCard } from "./player-reactions.mjs"; // #1386
 import {
   abandonRun,
@@ -139,6 +141,7 @@ import {
   handleRangedAttackForReactiveStrike,
   handleAttackRollForOtherReactions,
   handleSkillCheckForReactions,
+  handleEscapeCritFail,
   handleManualStrikeDamage,
   handlePersistentBleedForBloodletting,
   handleAttackRollForReactions,
@@ -767,6 +770,7 @@ Hooks.once("ready", registerDungeonActionSocket);
 // #1980: the fire table also gates the Totum Font's reactions, which can fire before it has had a turn.
 Hooks.once("ready", () => loadFireTable());
 Hooks.once("ready", () => loadSaveOverridesTable()); // #1613: the reviewed save-ability outcomes the parser consults
+Hooks.once("ready", () => loadSkillReactionTable()); // #1893: the reviewed luck / reroll / boost reactions and their gate verdicts
 Hooks.once("ready", () => runArtMigration(game)); // #1992
 Hooks.once("ready", announceAgentModels); // #1656
 Hooks.once("ready", registerModuleActorSweep); // #1650
@@ -1502,6 +1506,10 @@ Hooks.on("createChatMessage", handleSaveRollForReactions);
 Hooks.on("createChatMessage", handleAttackRollForOtherReactions);
 // #1403: actionInReach skill-check fallback for a player-client check the Check.roll wrapper never saw.
 Hooks.on("createChatMessage", handleSkillCheckForReactions);
+// #1893: Savage and Tear Flesh strike a creature they hold that critically fails an Escape.
+Hooks.on("createChatMessage", handleEscapeCritFail);
+// #1893: the active GM commits a luck reroll (Halfling Luck, Fate's Threads) that shaped a check's one card.
+Hooks.on("createChatMessage", commitSkillReroll);
 
 /** #959: an adjacent creature's successful Disable a Device check cancels a
  * pending Self-Destruct. */

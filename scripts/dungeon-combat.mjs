@@ -152,7 +152,7 @@ import { registerSubmergedHooks } from "./submerged-regions.mjs"; // #1201
 import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard, handleCounteractMessage, isCounteractMessage, classifyCounteractMessage, counteractBeatsCurse, refreshTokenFilter, registerCurseItemIcons } from "./curse.mjs";
 import { confirmDestruction, applyDestruction } from "./item-destruction-dialog.mjs";
 import { isFrightenedLocked } from "./unveil-secret.mjs";
-import { flashWebMarkerOf, escapeWebCandidates, executeEscapeWeb, freeFromWeb } from "./flash-web.mjs";
+import { flashWebMarkerOf, escapeWebCandidates, executeEscapeWeb, freeFromWeb, escapeDegreeFromRoll } from "./flash-web.mjs";
 import { dropSpeechRestricted, speechExecutionRefusal } from "./steal-breath.mjs";
 import { mirrorImmunity, resolveImmunityContext, secondsWindow } from "./immunity-effect.mjs";
 import { immunitySourceKey, readActorImmunity, withImmunityEntry } from "./npc-ability-immunity-record.mjs";
@@ -5849,6 +5849,88 @@ export async function handleSkillCheckForReactions(message) {
 }
 
 /**
+ * #1893: the Escape DC of a grab `record` held by `grabber`: the record's own (an impaling grab), else the
+ * grabber's Athletics DC (`dc.value`, else 10 + its modifier), else NaN. Shared by Liberating Step's Escape and
+ * the escape-critical-failure reactions.
+ */
+function grabEscapeDc(grabber, record) {
+  let dc = Number(record?.escapeDc);
+  if (Number.isFinite(dc)) return dc;
+  const stat = grabber?.actor?.getStatistic?.("athletics") ?? grabber?.actor?.skills?.athletics ?? null;
+  dc = Number(stat?.dc?.value);
+  if (!Number.isFinite(dc) && Number.isFinite(Number(stat?.mod))) dc = 10 + Number(stat.mod);
+  return dc;
+}
+
+/**
+ * #1893: the escapeCritFail reactions (Savage, Tear Flesh) that `roller`'s Escape triggers: each opposing,
+ * agent-controlled, not-defeated reactor with an unused reaction and line of sight that really HOLDS the roller
+ * (`currentGrabTargets`: its own grab record, a still-present Grabbed or Restrained), whose def covers the
+ * roller's condition (the Wyvern's text adds Restrained) and that has a ready Strike of the def's limb in reach.
+ * The degree is the card's own `outcome`; a card with none (an untargeted Escape) is judged from its `roll`
+ * against the grabber's Escape DC, and without either nothing is offered. Returns `[{ reactor, def, ctx }]`.
+ */
+export function collectEscapeCritFailOptions(combat, roller, { outcome = null, roll = null } = {}) {
+  if (!roller?.actor || !roller.token || roller.isDefeated) return [];
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const options = [];
+  for (const reactor of combatantOpponents(combat, roller)) {
+    if (reactor.id === roller.id || reactor.isDefeated || !reactor.actor || !reactor.token) continue;
+    if (isDownedCharacter(reactor) || !isReactionActor(reactor)) continue;
+    if (getReactionUsed(combat, reactor.id, combat.round)) continue;
+    const held = currentGrabTargets(combat, reactor).find((g) => g.target.id === roller.id);
+    if (!held || !hasLineOfSight(combat, reactor.token, roller.token)) continue;
+    if ((outcome ?? escapeDegreeFromRoll(roll, grabEscapeDc(reactor, held.record))) !== "criticalFailure") continue;
+    for (const { def, item } of reactionItemsFor(reactor.actor)) {
+      if (!def.derived || def.triggers[0] !== "escapeCritFail") continue;
+      if (!actorHasAnyConditionOf(roller.actor, def.triggerParams?.conditions ?? [])) continue;
+      const matched = strikeReactionAt(reactor, def.limb, roller.token, gridSize, gridDistanceFt);
+      if (!matched) continue;
+      options.push({ reactor, def, ctx: { item, actionSlug: matched.slug, attackTotal: null, dcValue: null, natural: null, outcome: null } });
+    }
+  }
+  return options;
+}
+
+/** Escape cards #1893 already answered (bounded; a card is delivered to the handler once per client). */
+const escapeCardsHandled = new Set();
+
+/**
+ * #1893: `createChatMessage`, active GM only: a creature's Escape skill check (the system action's card, roll
+ * option `action:escape`; an unarmed Escape is an attack roll and is not a skill check) that critically failed
+ * gives the creature holding it its Savage / Tear Flesh Strike. Registered against `createChatMessage` in
+ * module.mjs. Never throws.
+ */
+export async function handleEscapeCritFail(message) {
+  try {
+    if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
+    const context = message?.flags?.pf2e?.context;
+    if (context?.type !== "skill-check") return;
+    if (!Array.from(context.options ?? []).includes("action:escape") && context.action !== "escape") return;
+    if (context.outcome != null && context.outcome !== "criticalFailure") return;
+    const sceneId = message.speaker?.scene;
+    const rollerTokenId = message.speaker?.token;
+    if (!sceneId || !rollerTokenId) return;
+    const combat = game.combats.contents.find((c) => c.scene?.id === sceneId && isModuleCombat(c));
+    const roller = combat?.combatants.find((c) => c.tokenId === rollerTokenId);
+    if (!roller || roller.isDefeated) return;
+    if (message.id) {
+      if (escapeCardsHandled.has(message.id)) return;
+      escapeCardsHandled.add(message.id);
+      if (escapeCardsHandled.size > 200) escapeCardsHandled.delete(escapeCardsHandled.values().next().value);
+    }
+    const found = collectEscapeCritFailOptions(combat, roller, { outcome: context.outcome ?? null, roll: message.rolls?.[0] ?? null });
+    if (!found.length) return;
+    await resolveReactions(combat, { trigger: "escapeCritFail", mover: roller, options: found }, (chosen, decision) =>
+      executeCounterStrikeReaction(combat, chosen, roller, decision),
+    );
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1893: escape-critical-failure reaction failed:`, err?.message ?? err);
+  }
+}
+
+/**
  * #1646: executes a `saveCondition` reaction (Petrifying Glance): the target
  * attempts the item's own Fortitude save (DC read from its first inline
  * `@Check`), and a failure or critical failure applies the def's conditions
@@ -6614,12 +6696,7 @@ export async function attemptEscapeFromGrab(combat, ally, grab, deps = {}) {
       return { freed: false, text: `${ally.name} is held by an effect the module does not track; nothing was attempted -- resolve the escape manually.` };
     }
     const grabber = Array.from(combat.combatants ?? []).find((c) => c.id === grab.grabberId) ?? null;
-    let dc = Number(grab.escapeDc);
-    if (!Number.isFinite(dc)) {
-      const stat = grabber?.actor?.getStatistic?.("athletics") ?? grabber?.actor?.skills?.athletics ?? null;
-      dc = Number(stat?.dc?.value);
-      if (!Number.isFinite(dc) && Number.isFinite(Number(stat?.mod))) dc = 10 + Number(stat.mod);
-    }
+    const dc = grabEscapeDc(grabber, grab);
     if (!Number.isFinite(dc)) {
       return { freed: false, text: `${ally.name}'s Escape DC could not be determined -- resolve the escape manually.` };
     }

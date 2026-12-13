@@ -312,6 +312,45 @@ export function skillCheckReactionIntercept({ getCombat, collectOptions, commit 
   };
 }
 
+/**
+ * #1893: an `intercept` for the pre-roll boosts (Nanite Surge, Quick Lesson): a reactor adds a fixed bonus to a skill check
+ * or an attack roll BEFORE it is rolled. Dependencies are injected:
+ *  - `getCombat()` -> the active module combat or null
+ *  - `collectOptions(combat, roller, { type, slug, dc, options })` -> `[{ reactor, row, item }]`; owns every reaction gate
+ *  - `commit(combat, chosen, roller, check, context)` -> `{ penalty }`: spends the reaction and returns the
+ *    `{ slug, label, modifier, type }` descriptor to push (null when nothing applies)
+ * Only a roll with a DC is boosted; a secret check is left alone. One boost per reactor, in the collector's order;
+ * a commit that throws is skipped. Returns the modifiers for the wrapper to push, or null.
+ */
+export function skillBoostIntercept({ getCombat, collectOptions, commit }) {
+  return async (check, context) => {
+    if (context?.type !== "skill-check" && context?.type !== "attack-roll") return null;
+    const dc = Number(context.dc?.value);
+    const options = context.options ? Array.from(context.options) : [];
+    if (!Number.isFinite(dc) || context.secret || options.includes("secret")) return null;
+    const combat = getCombat();
+    if (!combat) return null;
+    const tokenId = idOf(context.token);
+    const actorId = context.actor?.id ?? null;
+    const roller = Array.from(combat.combatants ?? []).find((c) => (tokenId && c.tokenId === tokenId) || (!tokenId && actorId && c.actor?.id === actorId));
+    if (!roller || roller.isDefeated) return null;
+    const perReactor = new Map();
+    for (const o of collectOptions(combat, roller, { type: context.type, slug: check?.slug ?? null, dc, options }) ?? []) {
+      if (!perReactor.has(o.reactor.id)) perReactor.set(o.reactor.id, o);
+    }
+    const modifiers = new Map();
+    for (const chosen of perReactor.values()) {
+      try {
+        const result = await commit(combat, chosen, roller, check, context);
+        if (result?.penalty) modifiers.set(`${result.penalty.type}:${result.penalty.slug}`, result.penalty);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1893: ${chosen?.reactor?.id}'s skill boost failed:`, err?.message ?? err);
+      }
+    }
+    return modifiers.size ? { [CHECK_ROLL_MODIFIERS]: [...modifiers.values()] } : null;
+  };
+}
+
 // --- #1035: reroll / roll-twice reactions on a SYSTEM-OWNED save ------------
 
 const SAVE_SLUGS = ["fortitude", "reflex", "will"];
@@ -371,18 +410,21 @@ const fmt = (n) => (Number.isFinite(Number(n)) ? Number(n) : "?");
  */
 export function rerollDeciderFor(
   combat,
-  { collectOptions, reserve = () => {}, randomId = () => Math.random().toString(36).slice(2), rewriteFate = null, unveilSecret = null } = {},
+  { collectOptions, reserve = () => {}, randomId = () => Math.random().toString(36).slice(2), rewriteFate = null, unveilSecret = null, skillReroll = null } = {},
 ) {
   const existing = existingRerollDecider(combat, { collectOptions, reserve, randomId, rewriteFate });
   return (check, context) => {
     if (!combat) return null;
     // One held decision per roll (#1612): a reroll reaction or Rewrite Fate already chosen wins.
     const chosen = existing(check, context);
-    if (chosen || !unveilSecret) return chosen;
+    if (chosen || !(unveilSecret || skillReroll)) return chosen;
     const tokenId = idOf(context?.token);
     const actorId = context?.actor?.id ?? null;
     const roller = Array.from(combat.combatants ?? []).find((c) => (tokenId && c.tokenId === tokenId) || (!tokenId && actorId && c.actor?.id === actorId));
     if (!roller || roller.isDefeated) return null;
+    // #1893: the luck rerolls (Halfling Luck, Fate's Threads) on a skill check or a saving throw.
+    const luck = skillReroll ? skillRerollDecision(combat, roller, check, context, skillReroll, randomId) : null;
+    if (luck || !unveilSecret) return luck;
     return unveilSecretDecision(combat, roller, check, context, unveilSecret, randomId);
   };
 }
@@ -448,6 +490,55 @@ function existingRerollDecider(combat, { collectOptions, reserve, randomId, rewr
     };
   };
 }
+
+const FAILED_DEGREES = new Set(["failure", "criticalFailure"]);
+
+/**
+ * #1893: the luck-reroll decision for a skill check or a saving throw (Halfling Luck rerolls its own failure,
+ * Fate's Threads an ally's): held BEFORE the first roll, judged on the REAL first roll (`shouldReroll`: a failure or
+ * a critical failure; a roll with no DC is never judged, so never held), and the NEW result always stands
+ * ("takes the new result"). The reactor's reaction is reserved only when the reroll happens (`onReroll`); the
+ * authoritative spend (the reaction, one use of the item's frequency) is committed by the active GM from the
+ * `skillReroll` flag on the one final card, like #1035. One reroll per roll: the first offered option wins.
+ * `skillReroll` = `{ collectOptions(combat, roller, { type, slug, dc, options }) -> [{ reactor, row, item }],
+ * reserve(reactor, combat) }`. Returns null (one normal roll) when nothing applies.
+ */
+export function skillRerollDecision(combat, roller, check, context, skillReroll, randomId) {
+  if (context?.type !== "skill-check" && context?.type !== "saving-throw") return null;
+  const dc = Number(context.dc?.value);
+  if (!Number.isFinite(dc)) return null;
+  const chosen = skillReroll.collectOptions(combat, roller, {
+    type: context.type,
+    slug: check?.slug ?? null,
+    dc,
+    options: context.options ? Array.from(context.options) : [],
+  })?.[0];
+  if (!chosen) return null;
+  const { reactor, row, item } = chosen;
+  return {
+    reroll: true,
+    pick: (_first, second) => second,
+    shouldReroll: (first, outcome) => FAILED_DEGREES.has(outcome ?? degreeOfRoll(first, dc)),
+    onReroll: () => skillReroll.reserve(reactor, combat),
+    flags: {
+      [`flags.${MODULE_ID}.skillReroll`]: {
+        commitId: randomId(),
+        combatId: combat.id,
+        reactorId: reactor.id,
+        rowKey: row.key,
+        itemId: item?.id ?? null,
+        rollerId: roller.id,
+        round: combat.round,
+        type: context.type,
+        dc,
+      },
+    },
+    describe: (first, second, winner) =>
+      `<p class="pf2edc-reroll-note"><em>${escapeNote(row.name)}: rerolled, the new result applies (${fmt(first.total)} / ${fmt(second.total)} \u2192 ${fmt(winner.total)}).</em></p>`,
+  };
+}
+
+const escapeNote = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 /**
  * #1117: the Rewrite Fate decision for an AI-controlled mythic combatant's

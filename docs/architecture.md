@@ -21,7 +21,7 @@ across the module rather than being a one-off pattern:
   `dungeon-deck.mjs`, `trap-mechanics.mjs`, `puzzle-mechanics.mjs`,
   `skill-challenge-mechanics.mjs`, `treasure.mjs`, `room-feature-tokens.mjs`, `agent-candidates.mjs`, `setup-timing.mjs`,
   `maneuver-feat-modifiers.mjs`, `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-overrides-table.mjs`, `npc-aura-linked-abilities.mjs`, `aura-linked-save.mjs`, `npc-aura-save.mjs`, `npc-sustained-abilities.mjs`, `sustained-effects.mjs`, `sustained-effects-dialog.mjs`, `liquid-items.mjs`, `item-destruction-dialog.mjs`, `npc-area-move-abilities.mjs`, `area-move.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `npc-spell-outcome.mjs`, `text-hash.mjs`, `condition-uuid.mjs`, `save-outcome-hooks.mjs`, `breath-math.mjs`, `breath-hooks.mjs`, `submerged-regions.mjs`, `curse.mjs`, `curse-panel.mjs`, `afflictions.mjs`, `npc-move-parse.mjs`, `npc-move-trailing.mjs`, `npc-trample.mjs`, `npc-carry.mjs`, `npc-carry-rider.mjs`, `npc-swallow.mjs`, `npc-fire-abilities.mjs`, `npc-fungal-possession.mjs`, `npc-corpse-table.mjs`, `surgical-wound.mjs`, `npc-strike-shapes.mjs`, `npc-spell-riders.mjs`, `npc-dispel.mjs`, `npc-innate-cast.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `iwr-adjustments.mjs`, `form-state.mjs`, `form-strikes.mjs`, `fire-sources.mjs`, `aura-source.mjs`, `npc-self-parse.mjs`, `npc-ally-heal-parse.mjs`, `npc-hear-command-parse.mjs`, `hear-and-understand.mjs`, `npc-check-heal.mjs`, `npc-area-heal.mjs`, `npc-brain-collect.mjs`, `npc-corpse-targeting-parse.mjs`, `npc-dying-abilities.mjs`, `soul-confirm.mjs`, `combatant-transform.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `summon-derive.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `stolen-items.mjs`, `npc-counteract-targets.mjs`, `go-dark-reveal.mjs`, `prose-zones.mjs`, `terrain.mjs`, `terrain-modes.mjs`, `terrain-balance.mjs`, `terrain-region-behavior.mjs`, `trigger-rune.mjs`, `trigger-region-behavior.mjs`, `corpses.mjs`, `inhabit-body.mjs`, `npc-timed-self-state.mjs`, `npc-suspended-effects.mjs`, `npc-rage.mjs`, `npc-rage-execute.mjs`, `corpse-cleanup.mjs`, `loot-to-stash.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
-  `targeted-feat-actions.mjs`, `strategic-assessment.mjs`, `safe-register.mjs`, `magical-darkness.mjs`, `light-model.mjs`, `light-adapter.mjs`, `obscuring-zones.mjs`, `rock-earth-terrain.mjs`, `marked-target-requirements.mjs`, `marked-toggle-effects.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `spellstrike.mjs`, `firearm-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `feat-action-sequences.mjs`, `imprison-turn.mjs`, `feat-action-allowlist.mjs`, `mythic-points.mjs`, `kinetic-requires.mjs`, `kinetic-state.mjs`, `spellshape-pending.mjs`, `spellshape-state.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `player-reactions.mjs`, `player-initiative.mjs`, `player-initiative-hooks.mjs`, `npc-reactions-death.mjs`, `npc-reactions-other-death.mjs`, `ostovite-chariot.mjs`, `vool-stake-pick.mjs`, `npc-ambush.mjs`, `npc-reactions-bespoke.mjs`, `npc-reactions-saves.mjs`, `npc-reactions-spells.mjs`, `npc-reactions-ally.mjs`, `spell-intercept.mjs`, `counteract.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `combat-rewards.mjs`, `dungeon-follow-mechanics.mjs`, `cover-items.mjs`,
+  `targeted-feat-actions.mjs`, `strategic-assessment.mjs`, `safe-register.mjs`, `magical-darkness.mjs`, `light-model.mjs`, `light-adapter.mjs`, `obscuring-zones.mjs`, `rock-earth-terrain.mjs`, `marked-target-requirements.mjs`, `marked-toggle-effects.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `spellstrike.mjs`, `firearm-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `feat-action-sequences.mjs`, `imprison-turn.mjs`, `feat-action-allowlist.mjs`, `mythic-points.mjs`, `kinetic-requires.mjs`, `kinetic-state.mjs`, `spellshape-pending.mjs`, `spellshape-state.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `player-reactions.mjs`, `player-initiative.mjs`, `player-initiative-hooks.mjs`, `npc-reactions-death.mjs`, `npc-reactions-other-death.mjs`, `ostovite-chariot.mjs`, `vool-stake-pick.mjs`, `npc-ambush.mjs`, `npc-reactions-bespoke.mjs`, `npc-reactions-saves.mjs`, `npc-reactions-spells.mjs`, `npc-reactions-ally.mjs`, `spell-intercept.mjs`, `counteract.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `npc-skill-reactions.mjs`, `npc-skill-reaction-rolls.mjs`, `combat-rewards.mjs`, `dungeon-follow-mechanics.mjs`, `cover-items.mjs`,
   `encounter-deck.mjs`, `dungeon-layout.mjs`, and `dungeon-retreat.mjs` are all this shape.
 - A **Foundry-glue** file that touches `game`/`Actor`/`ChatMessage`/`Scene`
   and calls into its pure sibling for the actual decision logic.
@@ -548,6 +548,8 @@ empty) attaches the predicates or a spellshape modification to an allowlisted sl
 (pure, no imports, so `agent-candidates.mjs` can use it without a cycle) holds the pending-spellshape record
 logic applied to the next spell cast, and `spellshape-state.mjs` the closed modification kinds and audit
 classifier. `data/kinetic-junctions.json` is the reviewed, text-hash-pinned junction table.
+#1893 adds the skill-check-trigger reactions: `npc-skill-reactions.mjs` loads and validates `data/npc-skill-reactions.json` (the descriptionHash-pinned luck table with per-row on/off verdicts and reasons); `npc-skill-reaction-rolls.mjs` holds its collectors and commits (Halfling Luck and Fate's Threads rerolls via `skillRerollDecision`, Nanite Surge and Quick Lesson boosts via `skillBoostIntercept`, both in `check-roll-intercept.mjs`), importing `dungeon-combat.mjs` and `reaction-intercept.mjs` and wired by `check-roll-install.mjs` and `module.mjs`. Savage and Tear Flesh use the `escapeCritFail` trigger (`handleEscapeCritFail` in `dungeon-combat.mjs`).
+
 `check-roll-intercept.mjs` (#1034, pure) wraps the PF2e system's static `Check.roll`
 (idempotent, version-gated, never throws) so an AC-bonus reaction raises the DC before
 the dice; `check-roll-install.mjs` wires it at `ready` (the AC-bonus intercept on GM clients
@@ -1272,6 +1274,8 @@ graph LR
     scripts_npc_save_outcome_parse_mjs["npc-save-outcome-parse.mjs"]
     scripts_npc_save_overrides_table_mjs["npc-save-overrides-table.mjs"]
     scripts_npc_self_parse_mjs["npc-self-parse.mjs"]
+    scripts_npc_skill_reaction_rolls_mjs["npc-skill-reaction-rolls.mjs"]
+    scripts_npc_skill_reactions_mjs["npc-skill-reactions.mjs"]
     scripts_npc_spell_outcome_mjs["npc-spell-outcome.mjs"]
     scripts_npc_spell_riders_mjs["npc-spell-riders.mjs"]
     scripts_npc_spell_weapon_riders_mjs["npc-spell-weapon-riders.mjs"]
@@ -1488,6 +1492,7 @@ graph LR
   scripts_check_roll_install_mjs --> scripts_unveil_secret_mjs
   scripts_check_roll_install_mjs --> scripts_mythic_points_mjs
   scripts_check_roll_install_mjs --> scripts_dungeon_combat_mjs
+  scripts_check_roll_install_mjs --> scripts_npc_skill_reaction_rolls_mjs
   scripts_check_roll_install_mjs --> scripts_reaction_intercept_mjs
   scripts_check_roll_intercept_mjs --> scripts_npc_reactions_saves_mjs
   scripts_check_roll_intercept_mjs --> scripts_mythic_points_mjs
@@ -1953,6 +1958,8 @@ graph LR
   scripts_module_mjs --> scripts_npc_reactions_mjs
   scripts_module_mjs --> scripts_npc_fire_abilities_mjs
   scripts_module_mjs --> scripts_npc_save_overrides_table_mjs
+  scripts_module_mjs --> scripts_npc_skill_reactions_mjs
+  scripts_module_mjs --> scripts_npc_skill_reaction_rolls_mjs
   scripts_module_mjs --> scripts_player_reactions_mjs
   scripts_module_mjs --> scripts_dungeon_runner_mjs
   scripts_module_mjs --> scripts_dungeon_permissions_mjs
@@ -2138,6 +2145,10 @@ graph LR
   scripts_npc_self_parse_mjs --> scripts_npc_ally_area_table_mjs
   scripts_npc_self_parse_mjs --> scripts_npc_ally_single_table_mjs
   scripts_npc_self_parse_mjs --> scripts_npc_dying_abilities_mjs
+  scripts_npc_skill_reaction_rolls_mjs --> scripts_dungeon_combat_mjs
+  scripts_npc_skill_reaction_rolls_mjs --> scripts_npc_skill_reactions_mjs
+  scripts_npc_skill_reaction_rolls_mjs --> scripts_reaction_intercept_mjs
+  scripts_npc_skill_reactions_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_spell_outcome_mjs --> scripts_text_hash_mjs
   scripts_npc_spell_outcome_mjs --> scripts_condition_uuid_mjs
   scripts_npc_spell_riders_mjs --> scripts_npc_prose_table_mjs

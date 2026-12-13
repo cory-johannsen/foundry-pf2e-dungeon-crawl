@@ -289,6 +289,8 @@ const GROUPS = [
         "scripts/npc-reaction-overrides.mjs",
         "scripts/npc-reaction-text.mjs",
         "scripts/check-roll-intercept.mjs",
+        "scripts/npc-skill-reactions.mjs",
+        "scripts/npc-skill-reaction-rolls.mjs",
         "scripts/check-roll-install.mjs",
         "scripts/reaction-intercept.mjs",
         "scripts/reaction-intercept-core.mjs",

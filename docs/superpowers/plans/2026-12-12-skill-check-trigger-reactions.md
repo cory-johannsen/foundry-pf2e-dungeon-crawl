@@ -48,11 +48,11 @@
 **Interfaces:**
 - Produces: `"escapeCritFail"` in `WIRED_TRIGGERS`; override elements (names `savage` as an array of four, `tear flesh` as one) each `{ descriptionHash, trigger: { kind: "escapeCritFail", params: { limb: "stinger" | "claw", conditions: ["grabbed"] | ["grabbed", "restrained"] } }, effect: { shape: "counterStrike", params: { limb, penalty: null, onHitRetroactivePenalty: null } } }`; `collectEscapeCritFailOptions(combat, roller, { outcome, action })` returning `[{ reactor, def, ctx }]` for each opposing, agent-controlled, not-defeated reactor with an unused reaction, line of sight, a derived `escapeCritFail` def, the roller among `currentGrabTargets(combat, reactor)` carrying one of the def's conditions, and a ready Strike with that limb in reach (`strikeReactionAt`); `handleEscapeCritFail(message)`, an active-GM `createChatMessage` handler for a `skill-check` card with `context.action === "escape"` and outcome `criticalFailure` that resolves the options through `resolveReactions` with `executeCounterStrikeReaction`; a hash pin for each override element (shared with #1888's `findReactionOverride` change).
 
-- [ ] **Step 1: Write the failing tests.** Triggers: each of the five texts classifies as executable `counterStrike` with `escapeCritFail` and its limb; a one-word-changed text does not. Collector: a critical failure on Escape by a creature the reactor holds offers the Strike; a failure, a success, a creature held by another grabber, a reactor with a spent reaction or with no ready limb Strike offer nothing; the Wyvern also offers for a Restrained creature and the other three Savage items do not. Handler: a non-escape skill check and a non-critical outcome are ignored; the reaction is spent once per round.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-reaction-triggers.test.mjs tests/dungeon-combat-escape-crit-fail.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the trigger, the overrides, the collector and the handler, and register the hook.
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1893): Savage and Tear Flesh on a critically failed Escape`.
+- [x] **Step 1: Write the failing tests.** Triggers: each of the five texts classifies as executable `counterStrike` with `escapeCritFail` and its limb; a one-word-changed text does not. Collector: a critical failure on Escape by a creature the reactor holds offers the Strike; a failure, a success, a creature held by another grabber, a reactor with a spent reaction or with no ready limb Strike offer nothing; the Wyvern also offers for a Restrained creature and the other three Savage items do not. Handler: a non-escape skill check and a non-critical outcome are ignored; the reaction is spent once per round.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-reaction-triggers.test.mjs tests/dungeon-combat-escape-crit-fail.test.mjs` FAIL.
+- [x] **Step 3: Implement** the trigger, the overrides, the collector and the handler, and register the hook.
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1893): Savage and Tear Flesh on a critically failed Escape`.
 
 ---
 
@@ -66,12 +66,12 @@
 **Interfaces:**
 - Produces: table rows `{ key: "skill-reaction|<slug>", name, descriptionHash, kind: "ownReroll" | "allyReroll" | "worseReroll" | "ownBoost" | "allyBoost" | "skillSwap", rollTypes: string[], range: { feet, requires?: "sees" | "hears" } | null, perDay: number | null, status: "on" | "off", reason: string | null, reviewer, fixture: { name, descriptionHash } }` (an `off` row needs a `reason`; an `on` row has `reason: null`); `loadSkillReactionTable()`, `getSkillReactionTable()`, `setSkillReactionTable(rows)`, `skillReactionFor(item)` (name and hash match, returns null for a drifted text), `usesLeft(item): number` (the item's `system.frequency.value`, or Infinity with none), `spendUse(item): Promise<void>` (`item.update({ "system.frequency.value": Math.max(0, value - 1) })`).
 
-- [ ] **Step 1 (gate, one per row): decide `on` or `off`.** For each row, read the code path that would apply it and record the verdict and reason in the row and in this test file's header, citing line numbers: (a) Halfling Luck x2, Fate's Threads: confirm `existingRerollDecider` can be given a row for a skill check and a save rolled by an NPC through `Check.roll` on the GM client, including a module-rolled save (`isModuleRollingSave`, which today sets `collectOptions: () => []`: find what that path does for Cat's Luck and mirror it, or record the module-rolled path as the reason for `off`); (b) Rewind Fate: confirm an attack roll (`context.type === "attack-roll"`) and a player-client roll both reach `rerollDecider` and hold; (c) Nanite Surge and Quick Lesson: confirm `pushPreRollModifiers` applies to `skill-check` and `attack-roll` contexts and that a roll made on a player's client is not needed (reactors' rollers are NPCs); (d) Indispensable Savvy: confirm whether the swap can be an exact modifier at roll time; (e) Guidance Through Tales: confirm whether #1392 shipped a card-edit path for skill checks. Any row the gate cannot confirm is `off`.
-- [ ] **Step 2: Write the failing tests.** The table validates against the schema; every row's `fixture.descriptionHash` equals its item's real hash (from the real texts in a new fixture `tests/fixtures/npc-skill-reactions-slice.json`: one real item per distinct text, built by the scratchpad scan); `skillReactionFor` returns each row for its own item and null for a drifted text and for a Halfling Luck item of the other text; `on` rows have no reason and `off` rows have one; `usesLeft`/`spendUse` honour `max`, never go below zero and leave an item with no frequency alone.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-skill-reactions.test.mjs` FAIL.
-- [ ] **Step 4: Implement** the loader, the validator, the lookups and the two use helpers; write the eight rows with the Step 1 verdicts.
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#1893): the luck-reaction table with per-row gate verdicts`.
+- [x] **Step 1 (gate, one per row): decide `on` or `off`.** For each row, read the code path that would apply it and record the verdict and reason in the row and in this test file's header, citing line numbers: (a) Halfling Luck x2, Fate's Threads: confirm `existingRerollDecider` can be given a row for a skill check and a save rolled by an NPC through `Check.roll` on the GM client, including a module-rolled save (`isModuleRollingSave`, which today sets `collectOptions: () => []`: find what that path does for Cat's Luck and mirror it, or record the module-rolled path as the reason for `off`); (b) Rewind Fate: confirm an attack roll (`context.type === "attack-roll"`) and a player-client roll both reach `rerollDecider` and hold; (c) Nanite Surge and Quick Lesson: confirm `pushPreRollModifiers` applies to `skill-check` and `attack-roll` contexts and that a roll made on a player's client is not needed (reactors' rollers are NPCs); (d) Indispensable Savvy: confirm whether the swap can be an exact modifier at roll time; (e) Guidance Through Tales: confirm whether #1392 shipped a card-edit path for skill checks. Any row the gate cannot confirm is `off`.
+- [x] **Step 2: Write the failing tests.** The table validates against the schema; every row's `fixture.descriptionHash` equals its item's real hash (from the real texts in a new fixture `tests/fixtures/npc-skill-reactions-slice.json`: one real item per distinct text, built by the scratchpad scan); `skillReactionFor` returns each row for its own item and null for a drifted text and for a Halfling Luck item of the other text; `on` rows have no reason and `off` rows have one; `usesLeft`/`spendUse` honour `max`, never go below zero and leave an item with no frequency alone.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-skill-reactions.test.mjs` FAIL.
+- [x] **Step 4: Implement** the loader, the validator, the lookups and the two use helpers; write the eight rows with the Step 1 verdicts.
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#1893): the luck-reaction table with per-row gate verdicts`.
 
 ---
 
@@ -85,11 +85,11 @@
 - Consumes: Task 2's table, `usesLeft`, `spendUse`.
 - Produces: `collectSkillRerollOptions(combat, roller, { type, slug, dc, options })` returning `[{ reactor, row, item }]` for each opposing or allied, agent-controlled, not-defeated reactor (by the row's `kind`) with an unused reaction, an `on` row, `usesLeft(item) > 0`, the range and line-of-sight the text names (Fate's Threads: an ally it can see within 30 feet; Rewind Fate: within 120 feet; Halfling Luck: the roller is the reactor); a decider row in `existingRerollDecider` that returns `{ reroll: true, pick, shouldReroll, onReroll, flags, describe }` with `pick` = the new result (Halfling Luck, Fate's Threads) or the worse of the two (Rewind Fate), `shouldReroll` = the real first roll failed (Halfling Luck), any (Fate's Threads) or would succeed (Rewind Fate), `onReroll` spending the reaction and one use, and a `flags.<module>.skillReroll` commit the active GM executes once (idempotent on `commitId`, as `saveRerollReaction` is).
 
-- [ ] **Step 1: Write the failing tests.** For each `on` row: the right reactor is chosen; the first roll judged by `shouldReroll` (a success does not reroll for Halfling Luck, a failure does not for Rewind Fate); the pick is the new result or the worse; one reaction and one use are spent; a spent entry, a defeated reactor, an out-of-range or unseen roller and a reactor without the item offer nothing; the commit is idempotent; a quiet roll is never held; the kill switch off changes nothing. For each `off` row a test asserts nothing is offered.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/check-roll-intercept-skill-reroll.test.mjs tests/dungeon-combat-skill-reroll.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the collector, the decider rows and the commit.
-- [ ] **Step 4: Run to verify they pass,** then `npx vitest run tests/check-roll-intercept.test.mjs tests/check-roll-install.test.mjs` (`ls tests | grep check-roll`) PASS.
-- [ ] **Step 5: Commit** `feat(#1893): luck rerolls on skill checks and saves`.
+- [x] **Step 1: Write the failing tests.** For each `on` row: the right reactor is chosen; the first roll judged by `shouldReroll` (a success does not reroll for Halfling Luck, a failure does not for Rewind Fate); the pick is the new result or the worse; one reaction and one use are spent; a spent entry, a defeated reactor, an out-of-range or unseen roller and a reactor without the item offer nothing; the commit is idempotent; a quiet roll is never held; the kill switch off changes nothing. For each `off` row a test asserts nothing is offered.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/check-roll-intercept-skill-reroll.test.mjs tests/dungeon-combat-skill-reroll.test.mjs` FAIL.
+- [x] **Step 3: Implement** the collector, the decider rows and the commit.
+- [x] **Step 4: Run to verify they pass,** then `npx vitest run tests/check-roll-intercept.test.mjs tests/check-roll-install.test.mjs` (`ls tests | grep check-roll`) PASS.
+- [x] **Step 5: Commit** `feat(#1893): luck rerolls on skill checks and saves`.
 
 ---
 
@@ -103,11 +103,11 @@
 - Consumes: Task 2.
 - Produces: `collectSkillBoostOptions(combat, roller, rollContext)` returning `[{ reactor, row, item }]`; `commitSkillBoost(combat, chosen, roller, check, context)` returning `{ penalty }` where `penalty` is the modifier descriptor `{ slug, label, modifier: 2, type: "status" | "circumstance" }` (the existing shape `commitSkillCheckReaction` returns, applied by `pushPreRollModifiers`), after spending the reaction and, for a row with a frequency, one use; Nanite Surge's linked glow effect (`Effect: Nanite Surge (Glow)`) is applied to the reactor through the self-effect path when the row's gate verdict says it can be applied exactly, otherwise the row is `off`; `gmIntercept` runs the boost collector after the AC-bonus and action-skill collectors for a roll those do not handle.
 
-- [ ] **Step 1: Write the failing tests.** Nanite Surge: the reactor's own skill check gets +2 status, once, only when its own check is about to be rolled; an ally's check does not. Quick Lesson: an ally the reactor can see and who can hear it gets +2 circumstance on a skill check or attack roll; an enemy, a deaf ally and an ally out of sight do not; one reaction per roll; a spent reaction offers nothing. `off` rows offer nothing.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/dungeon-combat-skill-boost.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the collector, the commit and the intercept wiring.
-- [ ] **Step 4: Run to verify they pass,** then the neighbours (`tests/check-roll-intercept.test.mjs`, `tests/dungeon-combat-action-in-reach*.test.mjs`). PASS.
-- [ ] **Step 5: Commit** `feat(#1893): luck boosts before a skill check or attack roll`.
+- [x] **Step 1: Write the failing tests.** Nanite Surge: the reactor's own skill check gets +2 status, once, only when its own check is about to be rolled; an ally's check does not. Quick Lesson: an ally the reactor can see and who can hear it gets +2 circumstance on a skill check or attack roll; an enemy, a deaf ally and an ally out of sight do not; one reaction per roll; a spent reaction offers nothing. `off` rows offer nothing.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/dungeon-combat-skill-boost.test.mjs` FAIL.
+- [x] **Step 3: Implement** the collector, the commit and the intercept wiring.
+- [x] **Step 4: Run to verify they pass,** then the neighbours (`tests/check-roll-intercept.test.mjs`, `tests/dungeon-combat-action-in-reach*.test.mjs`). PASS.
+- [x] **Step 5: Commit** `feat(#1893): luck boosts before a skill check or attack roll`.
 
 ---
 
@@ -117,11 +117,11 @@
 - Modify: `tests/fixtures/npc-other-reaction-audit.json` (regenerated), `tests/npc-reaction-other-coverage.test.mjs` (count constants), `module.json` (`version`, `download`)
 - Test: `tests/npc-reaction-other-coverage.test.mjs`, `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Regenerate the audit fixture** with the command named in that test's header. Confirm the diff moves the five Savage rows (four texts, five creatures) and Tear Flesh to offered, the `on` luck rows to offered, and leaves every `off` row not offered with its table reason in the row's note.
-- [ ] **Step 2: Update the count constants** to the regenerated values; add one assertion that every `off` row's reason is non-empty and appears in the audit.
-- [ ] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
-- [ ] **Step 4: Run the neighbours.** `npx vitest run tests/npc-reaction-other-coverage.test.mjs tests/npc-reaction-triggers.test.mjs tests/dungeon-combat-escape-crit-fail.test.mjs tests/npc-skill-reactions.test.mjs tests/check-roll-intercept-skill-reroll.test.mjs tests/dungeon-combat-skill-reroll.test.mjs tests/dungeon-combat-skill-boost.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#1893): skill-check-trigger reactions, audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1893, stays open"); the ticket moves to `verification` for the live check.
+- [x] **Step 1: Regenerate the audit fixture** with the command named in that test's header. Confirm the diff moves the five Savage rows (four texts, five creatures) and Tear Flesh to offered, the `on` luck rows to offered, and leaves every `off` row not offered with its table reason in the row's note.
+- [x] **Step 2: Update the count constants** to the regenerated values; add one assertion that every `off` row's reason is non-empty and appears in the audit.
+- [x] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
+- [x] **Step 4: Run the neighbours.** `npx vitest run tests/npc-reaction-other-coverage.test.mjs tests/npc-reaction-triggers.test.mjs tests/dungeon-combat-escape-crit-fail.test.mjs tests/npc-skill-reactions.test.mjs tests/check-roll-intercept-skill-reroll.test.mjs tests/dungeon-combat-skill-reroll.test.mjs tests/dungeon-combat-skill-boost.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
+- [x] **Step 5: Commit** `feat(#1893): skill-check-trigger reactions, audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1893, stays open"); the ticket moves to `verification` for the live check.
 
 ---
 

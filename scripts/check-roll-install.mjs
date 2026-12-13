@@ -15,10 +15,11 @@
  * active GM by a flag on the one final chat message); the AC-bonus intercept
  * stays GM-only since it commits inline.
  */
-import { acBonusIntercept, installCheckRollWrapperIfVerified, rerollDeciderFor, skillCheckReactionIntercept } from "./check-roll-intercept.mjs";
+import { acBonusIntercept, installCheckRollWrapperIfVerified, rerollDeciderFor, skillBoostIntercept, skillCheckReactionIntercept } from "./check-roll-intercept.mjs";
 import { aiRevealPolicy, askUnveilReveal } from "./unveil-secret.mjs";
 import { applyMythicProficiency, commitRewriteFate, decideRewriteFate, refundRewriteFate } from "./mythic-points.mjs";
 import { collectActionInReachSkillOptions, collectDefensiveReactionOptions, commitSkillCheckReaction, isModuleCombat, isModuleRollingSave, markReactionUsed, recordMythicEvent } from "./dungeon-combat.mjs";
+import { collectSkillBoostOptions, collectSkillRerollOptions, commitSkillBoost } from "./npc-skill-reaction-rolls.mjs"; // #1893
 import {
   collectSaveRerollOptions,
   reactionInterceptionSettingOn,
@@ -108,6 +109,9 @@ function liveRerollDecider(check, context) {
       randomId: () => foundry.utils.randomID(),
       rewriteFate: liveRewriteFate(),
       unveilSecret: liveUnveilSecret(),
+      // #1893: Halfling Luck / Fate's Threads. Held even for a module-rolled save: no registry row answers these
+      // items, so applySaveReactions never offers them, and the held roll hands the caller the winning roll.
+      skillReroll: { collectOptions: collectSkillRerollOptions, reserve: reserveSaveRerollReactor },
     })(check, context);
   } catch (err) {
     recordSaveRerollError(err);
@@ -129,7 +133,9 @@ function gmIntercept() {
     collectOptions: collectActionInReachSkillOptions,
     commit: commitSkillCheckReaction,
   });
-  return async (check, context) => (await acBonus(check, context)) ?? skillReaction(check, context);
+  // #1893: Nanite Surge / Quick Lesson (a +2 before the roll); only when no earlier intercept took the roll.
+  const skillBoost = skillBoostIntercept({ getCombat, collectOptions: collectSkillBoostOptions, commit: commitSkillBoost });
+  return async (check, context) => (await acBonus(check, context)) ?? (await skillReaction(check, context)) ?? skillBoost(check, context);
 }
 
 export function installCheckRollInterception() {

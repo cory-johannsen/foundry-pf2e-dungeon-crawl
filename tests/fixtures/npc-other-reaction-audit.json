@@ -12,10 +12,11 @@
    "reactorHit": 20,
    "proximityApproach": 1,
    "reactorDamaged": 2,
-   "actionInReach": 10
+   "actionInReach": 10,
+   "escapeCritFail": 6
   },
-  "offered": 59,
-  "withParsedTrigger": 80
+  "offered": 65,
+  "withParsedTrigger": 86
  },
  "rows": [
   {
@@ -659,6 +660,54 @@
    "effect": null,
    "offered": false,
    "html": "<p><strong>Trigger</strong> An enemy damages the archon's ally and both are within 15 feet of the archon</p>\n<hr />\n<p><strong>Effect</strong> The ally gains resistance 3 to all damage against the triggering damage and the archon can make a Strike against the enemy.</p>"
+  },
+  {
+   "creature": "Barnacle Ghoul",
+   "reaction": "Tear Flesh",
+   "trigger": "escapeCritFail",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature grabbed by the barnacle ghoul critically fails a skill check to Escape</p>\n<hr />\n<p><strong>Effect</strong> The barnacle ghoul makes a claw Strike against the triggering creature.</p>"
+  },
+  {
+   "creature": "Barbtongued Wyvern",
+   "reaction": "Savage",
+   "trigger": "escapeCritFail",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] by the wyvern critically fails a skill check to Escape.</p>\n<hr />\n<p><strong>Effect</strong> The wyvern makes a stinger Strike against the triggering creature.</p>"
+  },
+  {
+   "creature": "Bloom Wyvern",
+   "reaction": "Savage",
+   "trigger": "escapeCritFail",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] by the wyvern critically fails a skill check to Escape.</p>\n<hr />\n<p><strong>Effect</strong> The wyvern makes a stinger Strike against the triggering creature.</p>"
+  },
+  {
+   "creature": "Minognos-Ushad",
+   "reaction": "Savage",
+   "trigger": "escapeCritFail",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] by Minognos-Ushad critically fails a skill check to @UUID[Compendium.pf2e.actionspf2e.Item.Escape].</p><hr /><p><strong>Effect</strong> Minognos-Ushad makes a stinger Strike against the triggering creature.</p>"
+  },
+  {
+   "creature": "Wyvern",
+   "reaction": "Savage",
+   "trigger": "escapeCritFail",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] or @UUID[Compendium.pf2e.conditionitems.Item.Restrained] by the wyvern critically fails a skill check to @UUID[Compendium.pf2e.actionspf2e.Item.Escape]</p>\n<hr />\n<p><strong>Effect</strong> The wyvern makes a stinger Strike against the triggering creature.</p>"
+  },
+  {
+   "creature": "Bloodwing",
+   "reaction": "Savage",
+   "trigger": "escapeCritFail",
+   "effect": "counterStrike",
+   "offered": true,
+   "html": "<p><strong>Trigger</strong> A creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] by Bloodwing critically fails a skill check to @UUID[Compendium.pf2e.actionspf2e.Item.Escape]</p><hr /><p><strong>Effect</strong> Bloodwing makes a stinger Strike against the triggering creature.</p>"
   }
  ],
  "registryInvoking": {
