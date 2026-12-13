@@ -17,6 +17,7 @@
 import { withUnsettlingMovement } from "./unsettling-movement.mjs"; // #2016
 import { makeUnsettlingDeps } from "./unsettling-movement-hooks.mjs"; // #2016
 import { panicAfterAiSave } from "./panic-the-dead-hooks.mjs"; // #2590
+import { gritRerollArgs } from "./grit-and-tenacity.mjs"; // #2289
 import { isWarshardWeapon } from "./warshard-weapon.mjs"; // #1858
 import { makeFoundryApi, SIZE_ORDER } from "./foundry-api.mjs";
 import { areHostile, forceIdOf, forcesWriteValue, isAlliedForceCombatant, readForces, recordAttack } from "./force-hostility.mjs";
@@ -6013,12 +6014,13 @@ export const isModuleRollingSave = () => moduleSaveRollDepth > 0;
  * `rollArgs` carries the original roll's origin / options when it had any.
  * Returns `{ total, natural, outcome }` or null when it cannot be rolled. */
 function saveRerollFor(saver, saveSlug, dc, rollArgs = {}) {
-  return async () => {
+  // #2289: `bonus` is a row's reroll bonus (Grit and Tenacity's +2 circumstance); the other rerolls roll plainly.
+  return async (bonus = null) => {
     const statistic = saver?.actor?.saves?.[saveSlug];
     if (!statistic) return null;
     moduleSaveRollDepth++;
     try {
-      const roll = await statistic.roll({ dc: { value: dc }, createMessage: true, skipDialog: true, ...rollArgs });
+      const roll = await statistic.roll({ dc: { value: dc }, createMessage: true, skipDialog: true, ...rollArgs, ...gritRerollArgs(bonus) });
       const summary = summarizeSaveRoll(roll);
       return summary.outcome ? summary : null;
     } catch (err) {

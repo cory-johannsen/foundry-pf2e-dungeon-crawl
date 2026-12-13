@@ -30,6 +30,7 @@ describe("REACTION_DEFS", () => {
         "divine-weapon", // #1700
         "debilitating-strike", "kharostan-wicked-bite", // #1701
         "bloodletting", // #2088
+        "grit-and-tenacity", // #2289
         "sustaining-steel", // #1872
         "hit-the-dirt", "deflecting-shot", // #1880
         "capture-spell", "canceling-rune", "reflect-spell", "retune", "counterspell", "alter-dweomer", // #1021
@@ -76,7 +77,7 @@ describe("REACTION_DEFS", () => {
   it("#960's save and condition rows answer only their own triggers, with matching names", () => {
     const ids = (t) => REACTION_DEFS.filter((d) => d.triggers.includes(t)).map((d) => d.id).sort();
     expect(ids("saveRolled")).toEqual([
-      "abrogation-of-consequences", "capture-spell", "cats-luck", "distracting-frolic", "free-mind", "golden-luck", "reality-twist",
+      "abrogation-of-consequences", "capture-spell", "cats-luck", "distracting-frolic", "free-mind", "golden-luck", "grit-and-tenacity", "reality-twist",
       "reflect-spell", "shift-fate", // #1021: capture-spell / reflect-spell answer the reactor's own save
     ]);
     expect(ids("spellCast")).toEqual(["alter-dweomer", "canceling-rune", "counterspell", "reflect-spell", "retune"]);
