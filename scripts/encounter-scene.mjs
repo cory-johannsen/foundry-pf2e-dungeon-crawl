@@ -3,6 +3,7 @@
  * Foundry-bound; the pure map/edge helpers live in encounter-maps.mjs.
  */
 import { MODULE_ID } from "./cover-items.mjs";
+import { buildForbiddenRegionData } from "./encounter-maps.mjs";
 import { isOutdoorMap } from "./environments.mjs";
 import { BASELINE_THRESHOLDS } from "./light-model.mjs";
 import { repairTokenLevels } from "./scene-level.mjs";
@@ -74,7 +75,7 @@ async function whisperGM(key) {
   }
 }
 
-export async function createEncounterScene({ map, originSceneId, encounterId, environment, outdoorTimeLighting = false } = {}) {
+async function createSceneDocument({ map, originSceneId, encounterId, environment, outdoorTimeLighting = false } = {}) {
   const data = {
     name: `Encounter: ${map.label ?? map.id}`,
     // Foundry v14 dropped Scene#background; the art lives on the level.
@@ -130,6 +131,37 @@ export async function createEncounterScene({ map, originSceneId, encounterId, en
   } catch (err) {
     console.error(`${LOG} outdoor lighting whispers failed`, err);
   }
+  return scene;
+}
+
+const FORBIDDEN_BEHAVIOR_TYPE = `${MODULE_ID}.terrain`;
+
+/**
+ * #1928: one Region per forbidden zone the map lists, each carrying this module's Terrain behavior at kind "forbidden"
+ * (#1843), created in one call after the scene exists. Returns how many were created; never throws: a failure or an
+ * unregistered behavior type is logged and the scene is used as before.
+ */
+export async function createForbiddenRegions(scene, map, { behaviorRegistered } = {}) {
+  try {
+    const data = buildForbiddenRegionData(map, { gridSize: GRID, behaviorType: FORBIDDEN_BEHAVIOR_TYPE, moduleId: MODULE_ID });
+    if (!data.length) return 0;
+    const registered = behaviorRegistered ?? !!globalThis.CONFIG?.RegionBehavior?.dataModels?.[FORBIDDEN_BEHAVIOR_TYPE];
+    if (!registered) {
+      console.error(`pf2e-dungeon-crawl | #1928: map ${map?.id}: the Terrain Region behavior is not registered; its ${data.length} forbidden zone(s) were not created`);
+      return 0;
+    }
+    const made = await scene.createEmbeddedDocuments("Region", data);
+    return Array.from(made ?? []).length;
+  } catch (err) {
+    console.error(`pf2e-dungeon-crawl | #1928: map ${map?.id}: the forbidden-zone Regions could not be created`, err);
+    return 0;
+  }
+}
+
+/** Creates the temporary battle-map scene for an encounter and, when the map lists forbidden zones, their Regions (#1928). */
+export async function createEncounterScene(args = {}) {
+  const scene = await createSceneDocument(args);
+  await createForbiddenRegions(scene, args.map);
   return scene;
 }
 

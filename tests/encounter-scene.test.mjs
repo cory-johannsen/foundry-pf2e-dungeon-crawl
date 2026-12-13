@@ -371,3 +371,73 @@ describe("createEncounterScene outdoor time lighting (#1459)", () => {
     err.mockRestore();
   });
 });
+
+// #1928: the encounter scene gets one forbidden Region per authored zone.
+import { createForbiddenRegions } from "../scripts/encounter-scene.mjs";
+import { parseCatalogue } from "../scripts/encounter-maps.mjs";
+
+describe("forbidden-zone Regions on the encounter scene (#1928)", () => {
+  const zoned = (zones, over = {}) => parseCatalogue([{ id: "m1", label: "Mossy Glade", file: "a.webp", environments: ["forest"], forbiddenZones: zones, ...over }])[0];
+  const twoZones = [{ x: 2, y: 3, w: 4, h: 2, note: "pillar" }, { points: [[1, 1], [5, 1], [3, 4]] }];
+  let created;
+  beforeEach(() => {
+    created = [];
+    globalThis.CONFIG = { RegionBehavior: { dataModels: { "pf2e-dungeon-crawl.terrain": class {} } } };
+    // The live scene: embedded creation resolves to the created documents.
+    globalThis.Scene = { create: vi.fn(async (d) => ({ ...d, id: "new", createEmbeddedDocuments: vi.fn(async (type, docs) => { created.push([type, docs]); return docs.map((x, i) => ({ id: `r${i}`, ...x })); }) })) };
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  const run = (map, extra = {}) => createEncounterScene({ map, originSceneId: "orig", encounterId: "e1", environment: "forest", ...extra });
+
+  it("a map with two zones makes one Region creation call with both, the Terrain behavior at forbidden", async () => {
+    const scene = await run(zoned(twoZones));
+    expect(scene.id).toBe("new");
+    expect(created).toHaveLength(1);
+    const [type, docs] = created[0];
+    expect(type).toBe("Region");
+    expect(docs).toHaveLength(2);
+    expect(docs[0].behaviors[0]).toMatchObject({ type: "pf2e-dungeon-crawl.terrain", system: { kind: "forbidden" } });
+    expect(docs[0].name).toBe("Forbidden: pillar");
+    expect(docs[0].shapes[0]).toMatchObject({ type: "rectangle", x: 128, y: 192, width: 256, height: 128 });
+  });
+  it("a map without zones, or an older map object without the field, makes no Region call", async () => {
+    await run(zoned(undefined));
+    await run({ id: "m1", label: "Old", file: "a.webp" });
+    expect(created).toEqual([]);
+  });
+  it("the outdoor-lighting path creates the zones exactly once", async () => {
+    await run(zoned(twoZones), { outdoorTimeLighting: true });
+    expect(Scene.create).toHaveBeenCalledTimes(1);
+    expect(created).toHaveLength(1);
+  });
+  it("the retry path (the outdoor options are rejected) creates the zones exactly once, on the retried scene", async () => {
+    let first = true;
+    const make = (d) => ({ ...d, id: first ? "x" : "retried", createEmbeddedDocuments: vi.fn(async (type, docs) => { created.push([type, docs, first ? "x" : "retried"]); return docs; }) });
+    globalThis.Scene = { create: vi.fn(async (d) => { if (first) { first = false; throw new Error("rejected"); } return make(d); }) };
+    const scene = await run(zoned(twoZones), { outdoorTimeLighting: true });
+    expect(scene.id).toBe("retried");
+    expect(Scene.create).toHaveBeenCalledTimes(2);
+    expect(created).toHaveLength(1);
+  });
+  it("a Region creation that throws is logged and the scene is still returned", async () => {
+    globalThis.Scene = { create: vi.fn(async (d) => ({ ...d, id: "new", createEmbeddedDocuments: vi.fn(async () => { throw new Error("boom"); }) })) };
+    const scene = await run(zoned(twoZones));
+    expect(scene.id).toBe("new");
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("#1928"), expect.anything());
+    expect(String(console.error.mock.calls.at(-1)[0])).toContain("m1");
+  });
+  it("an unregistered Terrain behavior type creates nothing and is logged", async () => {
+    globalThis.CONFIG = { RegionBehavior: { dataModels: {} } };
+    const scene = await run(zoned(twoZones));
+    expect(scene.id).toBe("new");
+    expect(created).toEqual([]);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("not registered"));
+  });
+  it("createForbiddenRegions returns the count and never throws", async () => {
+    const s = { createEmbeddedDocuments: vi.fn(async (_t, docs) => docs) };
+    expect(await createForbiddenRegions(s, zoned(twoZones), { behaviorRegistered: true })).toBe(2);
+    expect(await createForbiddenRegions(s, zoned(undefined))).toBe(0);
+    expect(await createForbiddenRegions(null, zoned(twoZones), { behaviorRegistered: true })).toBe(0);
+    expect(await createForbiddenRegions({}, zoned(twoZones), { behaviorRegistered: true })).toBe(0);
+  });
+});
