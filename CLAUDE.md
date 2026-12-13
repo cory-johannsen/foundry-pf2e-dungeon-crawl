@@ -2,13 +2,18 @@
 
 ## Versioning
 
-Every merge to `main` that changes anything an installed copy loads must
-bump the `version` field in `module.json`.  Foundry VTT uses this manifest
-version for update detection, so an un-bumped version after such a merge
-means installed copies won't see the change as an update.  Every agent MUST
-bump the version for those merges.  NEVER reuse a version number.
+Versions are assigned at merge time (#2386).  A merge to `main` that changes
+anything an installed copy loads still needs a new `version` in `module.json`,
+because Foundry VTT uses the manifest version for update detection, but **agents
+no longer bump it**.  The `assign-version` job in `.github/workflows/release.yml`
+runs on every push to `main`, works out which module needs a bump from the paths
+changed since that module's last release tag, and commits
+`chore(release): v<version>` itself, editing `version` and the manifest
+`download` URL together.  A PR therefore does not touch `version` or `download`
+in `module.json` or `modules/art/module.json`.  NEVER reuse a version number:
+the job never does, and a hand-edited number must not either.
 
-**Docs-only merges do not bump (#1823).**  A merge is docs-only when every
+**Docs-only merges bump nothing (#1823).**  A merge is docs-only when every
 file it changes is documentation that no installed copy runs:
 
 - anything under `docs/` (specs, plans, `docs/architecture.md`, and the
@@ -16,45 +21,45 @@ file it changes is documentation that no installed copy runs:
 - `README.md`, `CLAUDE.md` and `CLAUDE.local.md`;
 - agent guidance under `.claude/` (skills, agent definitions).
 
-Anything else is a runtime or tooling change and bumps as above: `scripts/`,
-`styles/`, `lang/`, `templates/`, `data/`, `packs/`, `assets/`, `modules/`, `tools/`,
-`tests/`, `module.json` itself, `package.json` and lockfiles.  A PR that
-mixes docs and any non-docs file bumps (the mix is not docs-only).  Past
-docs-only bumps stay as they are, and version numbers are still never
-reused: a docs-only merge simply leaves `module.json` as `origin/main` has
-it.  The `test` workflow's version check (#2064,
-`tools/check-version-bump.mjs`) fails a non-docs PR whose version is not above
-main's or was already released or used, and flags a duplicate that reaches
-main; no hook enforces it locally, so the rule above is still yours to follow.
+Anything else is a runtime or tooling change and gets a version from the job:
+`scripts/`, `styles/`, `lang/`, `templates/`, `data/`, `packs/`, `assets/`,
+`modules/`, `tools/`, `tests/`, `.github/`, `package.json` and lockfiles.  A PR
+that mixes docs and any non-docs file is not docs-only.
 
 **Two modules, two versions (#1992).**  Creature art and its packs ship as
 the separate module `pf2e-dungeon-crawl-art` (`modules/art/`, own
-`modules/art/module.json` `version`).  A change to the code module (anything
-outside `modules/art/`) bumps `module.json`'s `version`; a change under
-`modules/art/` (art files, compiled packs, its manifest) bumps
-`modules/art/module.json`'s `version`; a change to both bumps both.  The
-release workflow releases each module when its own version has no tag, so an
-un-bumped art version means installed copies never get the new art.  The rules
-below (docs-only exemption, patch/minor, never reuse a number) apply to each
-version separately.  `modules/art/` changes bump the art version; `.github/`
-and the rest of `modules/` bump the code version.  Every bump also
-edits the manifest's `download` URL to match the new version
-(`.../releases/download/v<version>/module.zip` for the code module,
-`.../releases/download/art-v<version>/module.zip` for the art module);
-`tests/module-manifests.test.mjs` fails when they disagree.
+`modules/art/module.json` `version`).  The art rule stays path-based: a change
+under `modules/art/` (art files, compiled packs, its manifest) gets an art
+version; a change anywhere else outside the docs list gets a code version
+(`.github/` and the rest of `modules/` are code); a change to both gets both.
+The release workflow releases each module when its own version has no tag.
 
-- Patch bump (`x.y.Z` → `x.y.Z+1`) for routine fixes and small changes.
-- Minor bump (`x.Y.0` → `x.Y+1.0`) for larger features or
-  architecture-level changes (e.g. `0.1.2` → `0.2.0` for the
-  dependency-direction reversal).
-- If several commits land in one push, a single catch-up bump covering
-  all of them is fine — it doesn't need to be one bump per commit.
+**Patch or minor.**  The default is a patch (`x.y.Z` → `x.y.Z+1`).  A PR for a
+larger feature or an architecture-level change (e.g. `0.1.2` → `0.2.0` for the
+dependency-direction reversal) carries the `minor` label, which is the one
+signal for a minor release (`x.Y.0` → `x.Y+1.0`); the job reads it from every
+PR merged since the module's last tag.  Set the label on the PR before merge;
+never encode the size of a release by editing the version.
+
+**Settling period (hand bumps).**  During the cutover the `test` workflow's
+version check (#2064, `tools/check-version-bump.mjs`) is tolerant: a PR that
+still hand-bumps is accepted (the job sees a fresh, unreleased manifest version
+and does nothing for that module), and no PR fails for a stale version.  After
+the settling period (a week, or when no open PR carries a bump; the owner
+decides) the PR check rejects any PR that changes `version` or `download`.  Until
+then a plan written before the cutover may keep its bump task, but do not add
+one to new work, and do not re-bump a PR just because `main` moved.  The push
+check on `main` still flags a duplicate version.  `tests/module-manifests.test.mjs`
+still fails when a manifest's `version` and `download` disagree.
+
+- If several commits land in one push, the job's single catch-up bump covers
+  all of them.
 - Run the `update-architecture-docs` skill in the same pass whenever a
   merge adds, removes, or rewires a `scripts/`/`tools/agent-service/` file's
   imports — `docs/architecture.md` stays honest only if it's refreshed as
   part of the same merge that changed the shape it describes, not as a
-  separate follow-up (#69).  That merge changes code, so it bumps; a refresh
-  of `docs/architecture.md` alone (no code change) is docs-only and does not.
+  separate follow-up (#69).  A refresh of `docs/architecture.md` alone (no
+  code change) is docs-only and gets no version.
 
 ## Generated creature-art compendium pack
 
@@ -108,8 +113,10 @@ Always automerge PRs once opened, unless the user has instructed otherwise
 --squash --subject "..." --body "..."`: `main` requires the `test` check,
 and auto-merge waits for it. Don't relabel the ticket until the PR has
 actually merged (`gh pr checks <n> --watch`, then check its state).
-Re-check `module.json` against `origin/main` right before enabling
-auto-merge, because `main` can move while the check runs.
+Do not re-check or re-bump `module.json` before auto-merge: the `assign-version`
+job versions the merge (see Versioning).  Until the settling period ends, a PR
+that still carries a hand bump is accepted; once `main` has moved past it, drop
+the bump (`git checkout origin/main -- module.json`) instead of renumbering.
 
 ## Testing
 
