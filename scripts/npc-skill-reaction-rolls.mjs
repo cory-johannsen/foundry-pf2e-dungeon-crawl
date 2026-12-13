@@ -13,8 +13,8 @@ import {
   hasLineOfSight,
   isActiveGmClient,
   isReactionActor,
-  markReactionUsed,
 } from "./dungeon-combat.mjs";
+import { markReactionUsed } from "./dungeon-combat.mjs";
 import { skillReactionFor, spendUse, usesLeft } from "./npc-skill-reactions.mjs";
 import { unveilReactionAvailable } from "./reaction-intercept.mjs";
 
