@@ -6,6 +6,7 @@ import { findRandomRoll } from '../scripts/npc-random-table.mjs';
 import { auraLinkedAuditRows } from '../scripts/npc-aura-linked-abilities.mjs';
 import { areaMoveAuditRows } from '../scripts/npc-area-move-abilities.mjs';
 import { setSaveOverridesTable, validateSaveOverridesTable } from '../scripts/npc-save-overrides-table.mjs';
+import { validateInitiativeSpellTable, initiativeSpellFor } from '../scripts/npc-initiative-spells.mjs';
 
 // #915: the spec's data-driven coverage audit. The fixture is the full
 // 369-ability slice (active 1-3 action / free NPC actions with a
@@ -36,6 +37,9 @@ const { entries } = JSON.parse(readFileSync(SLICE_URL, 'utf8'));
 
 // #1613: the audit runs with the shipped reviewed table loaded, as the module does at ready.
 setSaveOverridesTable(validateSaveOverridesTable(JSON.parse(readFileSync(new URL('../data/npc-save-overrides.json', import.meta.url), 'utf8'))).entries);
+
+// #1903: the reviewed initiative-spell table (Diplomatic Solution) runs these at initiative, not as save abilities.
+const initiativeSpellTable = validateInitiativeSpellTable(JSON.parse(readFileSync(new URL('../data/npc-initiative-spells.json', import.meta.url), 'utf8'))).entries;
 
 const parse = (entry) => parseSaveAbility({ ...entry.item, name: entry.name });
 const classify = (entry) => parse(entry)?.mode ?? null;
@@ -75,6 +79,9 @@ function auditRow(entry) {
  * it. `shape` classifies why; `blockedBy` names the missing capability. */
 function remainderShape(row, entry) {
   if (row.mode === null) {
+    if (initiativeSpellFor({ ...entry.item, name: entry.name }, initiativeSpellTable)) {
+      return { shape: 'initiativeSpell', blockedBy: "cast when its creature rolls initiative by the reviewed table (#1903, npc-initiative-spells), never as an in-turn save ability; hostility from another creature ending Calm and the suppression of emotion effects are not modelled" };
+    }
     return findRandomRoll(entry.item.system?.description?.value ?? '')
       ? { shape: 'randomTable', blockedBy: 'no spell-effects item for a spell outcome (#1105)' }
       : { shape: 'notOffered', blockedBy: 'outside the offered shapes (touch/burst range, requirements, basic save, target counts)' };
@@ -193,6 +200,17 @@ describe('npc save-ability parser coverage (#915)', () => {
     }
     // Ravener's curse also changes spell traits and items, which no outcome kind models.
     expect(classify(find('Ravener', 'All Becomes Flame'))).toBe('reportOnly');
+  });
+});
+
+describe('initiativeSpell shape (#1903)', () => {
+  it('names the six Diplomatic Solution rows as run at initiative, with what is not modelled, and keeps them out of the "notOffered" count', () => {
+    const row = golden.remainder.ranked.find((g) => g.ability === 'Diplomatic Solution');
+    expect(row).toMatchObject({ shape: 'initiativeSpell', creatureCount: 6, blockedBy: expect.stringContaining('#1903') });
+    expect(row.blockedBy).toMatch(/hostility from another creature/);
+    expect(golden.remainder.shapeCounts.initiativeSpell).toBe(6);
+    // they are still not offered as save abilities: no in-turn double use as a free action
+    expect(liveRows.filter((r) => r.ability === 'Diplomatic Solution').map((r) => r.mode)).toEqual([null, null, null, null, null, null]);
   });
 });
 

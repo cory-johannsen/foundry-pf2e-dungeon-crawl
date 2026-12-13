@@ -98,11 +98,11 @@
 - Modify: `tests/fixtures/npc-save-ability-audit.json` (regenerated; the Diplomatic Solution rows are in it) and any other audit that lists them (`grep -ln "Diplomatic Solution" tests/fixtures/*.json`), with their count constants; `module.json` (`version`, `download`)
 - Test: the audit tests those fixtures belong to, `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers. Confirm the diff moves every Diplomatic Solution row (the eight stat blocks, four hashes) to offered with a note that hostility from another creature and emotion-effect suppression are not modelled, and changes nothing else.
-- [ ] **Step 2: Update the count constants** to the regenerated values.
-- [ ] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
-- [ ] **Step 4: Run the neighbours.** `npx vitest run tests/npc-spell-outcome.test.mjs tests/save-outcome-effects.test.mjs tests/dungeon-combat-calm-break.test.mjs tests/npc-initiative-spells.test.mjs tests/npc-ambush-initiative-spells.test.mjs tests/npc-spell-outcome-calm-candidates.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#1903): Diplomatic Solution audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1903, stays open"); the ticket moves to `verification` for the live check.
+- [x] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers. Confirm the diff moves every Diplomatic Solution row (the eight stat blocks, four hashes) to offered with a note that hostility from another creature and emotion-effect suppression are not modelled, and changes nothing else.
+- [x] **Step 2: Update the count constants** to the regenerated values.
+- [x] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
+- [x] **Step 4: Run the neighbours.** `npx vitest run tests/npc-spell-outcome.test.mjs tests/save-outcome-effects.test.mjs tests/dungeon-combat-calm-break.test.mjs tests/npc-initiative-spells.test.mjs tests/npc-ambush-initiative-spells.test.mjs tests/npc-spell-outcome-calm-candidates.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
+- [x] **Step 5: Commit** `feat(#1903): Diplomatic Solution audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1903, stays open"); the ticket moves to `verification` for the live check.
 
 ---
 

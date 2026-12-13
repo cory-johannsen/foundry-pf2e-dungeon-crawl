@@ -215,8 +215,9 @@
   "remainder": {
     "shapeCounts": {
       "blockUnparsed": 42,
+      "initiativeSpell": 6,
       "inlineUnparsed": 45,
-      "notOffered": 168,
+      "notOffered": 162,
       "openEndedEffect": 2,
       "randomTable": 1,
       "targetFilter": 1
@@ -231,8 +232,8 @@
       {
         "ability": "Diplomatic Solution",
         "creatureCount": 6,
-        "shape": "notOffered",
-        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+        "shape": "initiativeSpell",
+        "blockedBy": "cast when its creature rolls initiative by the reviewed table (#1903, npc-initiative-spells), never as an in-turn save ability; hostility from another creature ending Calm and the suppression of emotion effects are not modelled"
       },
       {
         "ability": "Treasure Dive",
