@@ -204,6 +204,12 @@ describe("handleStunningBlowsRelay (GM side)", () => {
     expect(d.resolveStunning).not.toHaveBeenCalled();
   });
 
+  it("keeps all three outcomes of a Triangle Shot relay (#1754)", async () => {
+    const w = world({ isGM: true }); const d = mkDeps(w);
+    expect(await handleStunningBlowsRelay(msg({ outcomes: ["success", "failure", "criticalSuccess"] }), "u2", d)).toBe(true);
+    expect(d.resolveStunning.mock.calls[0][0].outcomes).toEqual(["success", "failure", "criticalSuccess"]);
+  });
+
   it("ignores a request when it is not the Monk's turn", async () => {
     const w = world({ isGM: true }); w.combat.combatant = { id: "other" }; const d = mkDeps(w);
     expect(await handleStunningBlowsRelay(msg(), "u2", d)).toBe(false);

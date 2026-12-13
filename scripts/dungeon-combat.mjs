@@ -494,6 +494,7 @@ import {
 import { splitmix32, seedFromString } from "./prng.mjs";
 import { pickUnarmedStrike, isUnarmedMeleeStrike, buildCombinedDamageRoll, wouldDefeatTarget } from "./flurry-of-blows-logic.mjs"; // #1718
 import { resolveStunningBlows, totalHitPoints } from "./stunning-blows.mjs"; // #1751
+import { executeThreeRangedStrikes, threeRangedStrikesOffered } from "./combat-three-ranged-strikes.mjs"; // #1754
 import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
 import { runAuraEndTurnSaves, loadAuraSaveTable } from "./npc-aura-save.mjs"; // #2145
@@ -12209,6 +12210,9 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
           // #1718: Flurry of Blows needs a ready unarmed melee Strike in reach.
           if (o.hasLineOfSight === false) continue;
           if (!unarmedStrikeActionFor(actor, o.distanceSquares, gridDistanceFt)) continue;
+        } else if (descriptor.shape === "threeRangedStrikes") {
+          // #1754: Triangle Shot needs the stance and a ready bow in range.
+          if (o.hasLineOfSight === false || !threeRangedStrikesOffered(actor, o.distanceSquares, gridDistanceFt, THREE_RANGED_CORE)) continue;
         } else {
           if (!o.tokenUuid || marked.includes(o.tokenUuid)) continue;
           if (!(o.distanceFeet <= descriptor.params.rangeFeet)) continue;
@@ -12223,7 +12227,7 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
             cost: descriptor.cost,
             targetId: o.id,
             traits: featGatingTraits(item),
-            attack: descriptor.shape === "strikePlus" || descriptor.shape === "twoUnarmedStrikes",
+            attack: descriptor.shape === "strikePlus" || descriptor.shape === "twoUnarmedStrikes" || descriptor.shape === "threeRangedStrikes",
             effectSummary: k ? mythicSpendSummary(descriptor, o.name, k) : summarizeTargetedFeat(descriptor, o.name),
             ...(descriptor.requires ? { requires: descriptor.requires } : {}),
           });
@@ -29757,6 +29761,13 @@ async function executeTwoUnarmedStrikes(combat, combatant, item, descriptor, tar
   };
 }
 
+/** #1754: the core collaborators combat-three-ranged-strikes.mjs gets (it never imports this file, #2388). */
+const THREE_RANGED_CORE = Object.freeze({
+  hasLineOfSight, chebyshevSquares, strikeUsable, actionReachSquares, spendTargetedFeatUse, getAgentTurnState,
+  rollAndApplyStrikeAtVariant, resolveShieldBlockForHit, resolveAllyProtection, applyDamageWithProtection,
+  applyDefeatIfReducedToZero, strikeResultText, strikeTone,
+});
+
 /** #935: a numeric duration as the system's effect duration (#987: now
  * shared in save-outcome-effects.mjs). */
 const npcPenaltyEffectDuration = timedEffectDuration;
@@ -30297,6 +30308,7 @@ export async function executeTargetedActionFeat(combat, combatant, candidate) {
   const runShape = (extraDice = 0) => {
     if (descriptor.shape === "strikePlus") return executeTargetedStrikeFeat(combat, combatant, item, descriptor, target, { extraDice });
     if (descriptor.shape === "twoUnarmedStrikes") return executeTwoUnarmedStrikes(combat, combatant, item, descriptor, target);
+    if (descriptor.shape === "threeRangedStrikes") return executeThreeRangedStrikes({ combat, combatant, item, descriptor, target }, THREE_RANGED_CORE);
     if (descriptor.shape === "targetEffect") return executeTargetEffectFeat(combat, combatant, item, descriptor, target);
     if (descriptor.shape === "sequence") return executeSequenceFeat(combat, combatant, item, descriptor, target);
     return { performed: false };

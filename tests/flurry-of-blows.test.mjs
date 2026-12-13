@@ -448,6 +448,21 @@ describe("postFlurryDamage names its target", () => {
   });
 });
 
+describe("postFlurryDamage title key (#1754)", () => {
+  afterEach(() => { delete globalThis.CONFIG; delete globalThis.game; delete globalThis.ChatMessage; });
+  it("uses the caller's title key (Triangle Shot) and Flurry's by default", async () => {
+    const toMessage = vi.fn(async () => {});
+    globalThis.CONFIG = { Dice: { rolls: [] } };
+    globalThis.game = { userId: "u1", i18n: { localize: (k) => k }, settings: { get: () => "roll" } };
+    globalThis.ChatMessage = { getSpeaker: () => ({}) };
+    const base = { strike: { item: { type: "weapon" } }, mover: { actor: {}, token: {} }, target: { name: "Ogre", actor: { uuid: "A" }, token: { uuid: "T" } }, hits: [{ roll: { toMessage }, outcome: "success" }] };
+    await postFlurryDamage({ ...base, titleKey: "PF2EDC.Dungeon.Combat.TriangleShot.DamageTitle" });
+    await postFlurryDamage(base);
+    expect(toMessage.mock.calls[0][0].flavor).toContain("PF2EDC.Dungeon.Combat.TriangleShot.DamageTitle");
+    expect(toMessage.mock.calls[1][0].flavor).toContain("PF2EDC.Dungeon.Combat.Flurry.DamageTitle");
+  });
+});
+
 describe("registerFlurryOfBlowsHooks", () => {
   it("registers createChatMessage", () => {
     const on = vi.fn();

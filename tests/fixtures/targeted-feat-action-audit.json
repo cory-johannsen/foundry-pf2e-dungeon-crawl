@@ -1,10 +1,11 @@
 {
  "source": "pf2e system 8.5.0 compendia (feats, actions, class-features): every action/free-action feat or action with no selfEffect and one of #947's nine first-slice class traits, classified by scripts/feat-action-shapes.mjs (#947)",
  "counts": {
-  "notOffered": 251,
+  "notOffered": 250,
   "targetEffect": 1,
   "strikePlus": 4,
-  "twoUnarmedStrikes": 2
+  "twoUnarmedStrikes": 2,
+  "threeRangedStrikes": 1
  },
  "entries": [
   {
@@ -3778,8 +3779,8 @@
    ],
    "frequency": null,
    "description": "<p><strong>Requirements</strong> You are in @UUID[Compendium.pf2e.feats-srd.Item.YG2RxXE9SMfwo6wP]{Monastic Archer Stance} and wielding a bow usable with that stance.</p><hr /><p>You string three arrows to your bow and fire them all at once. Make three ranged Strikes against a single target with the required weapon, each using your current multiple attack penalty, and you take an additional –2 penalty. This counts as two attacks when calculating your multiple attack penalty, and you combine the attacks' damage for the purpose of resistances and weaknesses. Your Stunning Blows benefit applies to Triangle Shot, even though it isn't a Flurry of Blows. If all three Strikes hit, the target takes @Damage[3d6[persistent,bleed]] damage.</p>",
-   "expected": "notOffered",
-   "reason": "requirement outside the closed set"
+   "expected": "threeRangedStrikes",
+   "reason": null
   },
   {
    "name": "Twin Feint",

@@ -171,6 +171,7 @@ Away cell scoring, plus the idempotent transition and the `preUpdateActor`/
 `updateActor` damage detector that `dungeon-combat.mjs` wires (via `module.mjs`'s
 hooks, ahead of the defeat work) and that emits the `chariotDestroyed` trigger
 for the self-subject Scuttle Away row.
+#1754 adds Triangle Shot (Monk 18) for players and AI Monks. `triangle-shot-logic.mjs` (pure; imports `defensive-advance-logic.mjs`'s `mapVariantIndex` and `flurry-of-blows-logic.mjs`'s `wouldDefeatHeld`, the held-damage version of `wouldDefeatTarget`) holds the card predicate, the Monastic Archer Stance and bow-Strike reads, the all-three-hit test, the bleed formula and `applyBleedWith`. `triangle-shot.mjs` (Foundry glue, imported by `module.mjs`, which calls `registerTriangleShotHooks()`; imports `flurry-of-blows.mjs`, whose Stunning Blows runner it reuses, and `flurry-of-blows-logic.mjs`) is the player's card driver: three bow Strikes at one MAP step, each with the feat's own `triangle-shot` roll option (its -2), one combined damage message, a persistent-bleed `DamageRoll` applied through `actor.applyDamage` when all three hit (a player client relays it to the GM over the module socket, `triangleShotBleedRelay`), and Stunning Blows once with the three outcomes. The AI path is the `threeRangedStrikes` shape in `feat-action-shapes.mjs` and `executeThreeRangedStrikes` in `combat-three-ranged-strikes.mjs` (#2388: a combat module that never imports `dungeon-combat.mjs`; the core hands it its collaborators in one frozen object, and the module imports `triangle-shot-logic.mjs`, `flurry-of-blows-logic.mjs` and `stunning-blows.mjs`). `defensive-advance-logic.mjs`'s `countMapAttacks` now also counts the Strikes of a completed tracker activity (Flurry, Triangle Shot), as the tracker itself does.
 #1872 adds `sustaining-steel.mjs` (pure; imports `npc-prose-table.mjs`'s `descriptionHash` and `spellstrike.mjs`'s
 Arcane Cascade slug constant; imported by `npc-own-event.mjs` and `dungeon-combat.mjs`): `isSlotCast` (a prepared or
 spontaneous entry, never a cantrip, focus spell, staff, innate cast or ritual), `inArcaneCascade`, and
@@ -1156,6 +1157,7 @@ graph LR
     scripts_check_roll_install_mjs["check-roll-install.mjs"]
     scripts_check_roll_intercept_mjs["check-roll-intercept.mjs"]
     scripts_combat_rewards_mjs["combat-rewards.mjs"]
+    scripts_combat_three_ranged_strikes_mjs["combat-three-ranged-strikes.mjs"]
     scripts_combatant_flag_guard_mjs["combatant-flag-guard.mjs"]
     scripts_combatant_transform_mjs["combatant-transform.mjs"]
     scripts_combatant_write_relay_mjs["combatant-write-relay.mjs"]
@@ -1340,6 +1342,8 @@ graph LR
     scripts_terrain_region_behavior_mjs["terrain-region-behavior.mjs"]
     scripts_terrain_mjs["terrain.mjs"]
     scripts_text_hash_mjs["text-hash.mjs"]
+    scripts_triangle_shot_logic_mjs["triangle-shot-logic.mjs"]
+    scripts_triangle_shot_mjs["triangle-shot.mjs"]
     scripts_trigger_region_behavior_mjs["trigger-region-behavior.mjs"]
     scripts_trigger_rune_mjs["trigger-rune.mjs"]
     scripts_undying_myth_mjs["undying-myth.mjs"]
@@ -1508,6 +1512,9 @@ graph LR
   scripts_check_roll_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_choice_prompts_mjs --> scripts_agent_seat_mjs
   scripts_combat_rewards_mjs --> scripts_encounter_roster_mjs
+  scripts_combat_three_ranged_strikes_mjs --> scripts_flurry_of_blows_logic_mjs
+  scripts_combat_three_ranged_strikes_mjs --> scripts_stunning_blows_mjs
+  scripts_combat_three_ranged_strikes_mjs --> scripts_triangle_shot_logic_mjs
   scripts_condition_sounds_mjs --> scripts_sound_slots_mjs
   scripts_condition_sounds_mjs --> scripts_dungeon_sound_mjs
   scripts_corpse_cleanup_mjs --> scripts_corpses_mjs
@@ -1718,6 +1725,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_prng_mjs
   scripts_dungeon_combat_mjs --> scripts_flurry_of_blows_logic_mjs
   scripts_dungeon_combat_mjs --> scripts_stunning_blows_mjs
+  scripts_dungeon_combat_mjs --> scripts_combat_three_ranged_strikes_mjs
   scripts_dungeon_combat_mjs --> scripts_enemy_choice_mjs
   scripts_dungeon_combat_mjs --> scripts_condition_timers_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_aura_save_mjs
@@ -1995,6 +2003,7 @@ graph LR
   scripts_module_mjs --> scripts_combatant_write_relay_mjs
   scripts_module_mjs --> scripts_defensive_advance_mjs
   scripts_module_mjs --> scripts_flurry_of_blows_mjs
+  scripts_module_mjs --> scripts_triangle_shot_mjs
   scripts_module_mjs --> scripts_vicious_swing_mjs
   scripts_module_mjs --> scripts_dungeon_follow_mjs
   scripts_module_mjs --> scripts_trap_combat_mjs
@@ -2264,6 +2273,15 @@ graph LR
   scripts_trap_combat_mjs --> scripts_strike_damage_mjs
   scripts_trap_combat_mjs --> scripts_pathfinding_mjs
   scripts_trap_mechanics_mjs --> scripts_prng_mjs
+  scripts_triangle_shot_logic_mjs --> scripts_defensive_advance_logic_mjs
+  scripts_triangle_shot_logic_mjs --> scripts_flurry_of_blows_logic_mjs
+  scripts_triangle_shot_mjs --> scripts_force_hostility_mjs
+  scripts_triangle_shot_mjs --> scripts_defensive_advance_logic_mjs
+  scripts_triangle_shot_mjs --> scripts_defensive_advance_mjs
+  scripts_triangle_shot_mjs --> scripts_flurry_of_blows_logic_mjs
+  scripts_triangle_shot_mjs --> scripts_flurry_of_blows_mjs
+  scripts_triangle_shot_mjs --> scripts_stunning_blows_mjs
+  scripts_triangle_shot_mjs --> scripts_triangle_shot_logic_mjs
   scripts_trigger_region_behavior_mjs --> scripts_trigger_rune_mjs
   scripts_ui_ai_action_detail_mjs --> scripts_ai_action_digest_mjs
   scripts_ui_ai_action_detail_mjs --> scripts_agent_action_display_mjs

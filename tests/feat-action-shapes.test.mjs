@@ -258,3 +258,53 @@ describe("explainTargetedFeat: sheet-state Requirements (#1858)", () => {
     expect(explainTargetedFeat(withReq("Your nimbus is active and you have a hand free.")).reason).toBe("requirement outside the closed set");
   });
 });
+
+// #1754: Triangle Shot (threeRangedStrikes), from the REAL pf2e item (the pack is the truth).
+describe("threeRangedStrikes (#1754)", () => {
+  const FILE = `${process.env.PF2E_DATA_PACKS_DIR ?? join(homedir(), "pf2e-data/packs/pf2e")}/feats/class/monk/level-18/triangle-shot.json`;
+  const doc = JSON.parse(readFileSync(FILE, "utf8"));
+  const real = (description = doc.system.description.value) =>
+    feat({ slug: "triangle-shot", traits: doc.system.traits.value, actions: doc.system.actions.value, description });
+
+  it("accepts the real item (en dash and the @Damage enricher in place)", () => {
+    expect(doc.system.description.value).toContain("\u2013" + "2 penalty");
+    const { descriptor, reason } = explainTargetedFeat(real());
+    expect(reason).toBeNull();
+    expect(descriptor).toMatchObject({
+      shape: "threeRangedStrikes",
+      params: { count: 3, penalty: -2, bleed: "3d6" },
+      requirements: { weapon: null, stance: "monastic-archer-stance" },
+      cost: 2,
+    });
+  });
+
+  it("accepts the 8.5.0 audit text (the requirement is an @UUID link)", () => {
+    const audit = JSON.parse(readFileSync(new URL("./fixtures/targeted-feat-action-audit.json", import.meta.url), "utf8")).entries.find((e) => e.slug === "triangle-shot");
+    expect(explainTargetedFeat(real(audit.description)).descriptor?.shape).toBe("threeRangedStrikes");
+  });
+
+  const text = doc.system.description.value;
+  it.each([
+    ["a changed requirement", text.replace("You are in @UUID[Compendium.pf2e.feats-srd.Item.Monastic Archer Stance] and wielding a bow usable with that stance.", "You are wielding a bow."), "requirement outside the closed set"],
+    ["a requirement with another stance", text.replace("Monastic Archer Stance", "Gorilla Stance"), "requirement outside the closed set"],
+    ["an extra sentence", text.replace(/<\/p>$/, " The target is Frightened 1.</p>"), "unmodeled rider text"],
+    ["changed bleed dice", text.replace("3d6[persistent,bleed]", "4d6[persistent,bleed]"), "unmodeled rider text"],
+    ["a changed number of Strikes", text.replace("three ranged Strikes", "four ranged Strikes"), "no 'Make three ranged Strikes' sentence"],
+    ["a missing Stunning Blows sentence", text.replace(" Your Stunning Blows benefit applies to Triangle Shot, even though it isn't a Flurry of Blows.", ""), "unmodeled rider text"],
+  ])("rejects %s", (_n, description, reason) => {
+    expect(explainTargetedFeat(real(description))).toEqual({ descriptor: null, reason });
+  });
+
+  it("another shape never carries the stance requirement, and a stance sentence never rescues a plain Strike feat", () => {
+    const stanceStrike = feat({
+      slug: "x-strike", traits: ["monk"], actions: 1,
+      description: "<p><strong>Requirements</strong> You are in @UUID[Compendium.pf2e.feats-srd.Item.Monastic Archer Stance] and wielding a bow usable with that stance.</p><hr /><p>Make a Strike. If you hit and deal damage, the target is @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 1}.</p>",
+    });
+    expect(explainTargetedFeat(stanceStrike).descriptor).toBeNull();
+  });
+
+  it("summarizes the target", () => {
+    const { descriptor } = explainTargetedFeat(real());
+    expect(summarizeTargetedFeat(descriptor, "the ogre")).toBe("three ranged Strikes at the ogre; damage combined; bleed if all hit");
+  });
+});

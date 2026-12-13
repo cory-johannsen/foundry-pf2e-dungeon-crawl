@@ -59,7 +59,7 @@ function isFlourishMessage(id) {
  * the player (see the mechanism note atop this file). `hits` is
  * `[{ roll, outcome }]`, one entry per Strike that hit.
  */
-export async function postFlurryDamage({ strike, mover, target, hits }) {
+export async function postFlurryDamage({ strike, mover, target, hits, titleKey = `${LANG}.DamageTitle` }) {
   const g = globalThis;
   const roll = await buildCombinedDamageRoll(hits, {
     DamageRoll: g.CONFIG.Dice.rolls.find((r) => r.name === "DamageRoll"),
@@ -70,7 +70,7 @@ export async function postFlurryDamage({ strike, mover, target, hits }) {
   const item = strike.item;
   const tokenDoc = mover.token;
   const targetRef = target.actor && target.token ? { actor: target.actor.uuid, token: target.token.uuid } : null;
-  const title = g.game.i18n.localize(`${LANG}.DamageTitle`);
+  const title = g.game.i18n.localize(titleKey);
   const targetName = escapeHtml(target.name ?? target.token?.name ?? "");
   await roll.toMessage({
     speaker: g.ChatMessage.getSpeaker({ actor: mover.actor, token: tokenDoc }),
@@ -264,13 +264,13 @@ export async function onFlurryCard(message, deps = {}) {
 
 // --- #1751: Stunning Blows -----------------------------------------------------------
 
-const SOCKET = `module.${MODULE_ID}`;
+export const SOCKET = `module.${MODULE_ID}`;
 const STUN_TAG = `${MODULE_ID} | #1751:`;
 const OUTCOMES = new Set(["criticalSuccess", "success", "failure", "criticalFailure"]);
 const handledCards = new Set();
 
 /** Waits (polling the synced actor data) for the damage the GM applies to land; 0 when HP never moved. */
-async function appliedDamageAfter(target, hpBefore, d) {
+export async function appliedDamageAfter(target, hpBefore, d) {
   for (let i = 0; i < 20; i++) {
     const lost = hpBefore - totalHitPoints(target.actor);
     if (lost > 0) return lost;
@@ -293,7 +293,7 @@ async function postStunningLine(monk, text, d) {
  * update the target) ask the GM client to do it through the module socket.
  * Never throws.
  */
-async function runStunningBlows({ combat, mover, target, outcomes, hpBefore, cardId }, d) {
+export async function runStunningBlows({ combat, mover, target, outcomes, hpBefore, cardId }, d) {
   try {
     if (!stunningBlowsActive(mover.actor)) return;
     if (!outcomes.some((o) => o === "success" || o === "criticalSuccess")) return;
@@ -326,7 +326,7 @@ export async function handleStunningBlowsRelay(msg, senderId, deps = {}) {
     const combat = game.combats?.get?.(msg.combatId);
     const monk = combat?.combatants?.get?.(msg.monkId);
     const target = combat?.combatants?.get?.(msg.targetId);
-    const outcomes = Array.isArray(msg.outcomes) ? msg.outcomes.filter((o) => OUTCOMES.has(o)).slice(0, 2) : [];
+    const outcomes = Array.isArray(msg.outcomes) ? msg.outcomes.filter((o) => OUTCOMES.has(o)).slice(0, 3) : [];
     if (!user || !combat || !monk || !target || !outcomes.length || typeof msg.cardId !== "string") return false;
     if (!(combat.started ?? combat.round > 0) || combat.combatant?.id !== monk.id) return false;
     if (!monk.actor?.testUserPermission?.(user, "OWNER") || monk.getFlag?.(MODULE_ID, "agentControlled")) return false;
