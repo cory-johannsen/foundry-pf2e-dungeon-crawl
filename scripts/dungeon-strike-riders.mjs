@@ -476,14 +476,39 @@ async function storeGrab(combat, grabber, target, { limb, expiresOnGrabberTurn, 
     // #1907: grabbing a different creature while carrying the first settles the
     // old carry block (captive elevation, module-applied Encumbered) before the
     // new record replaces it; settleCarry isolates each step.
-    next = [entry];
-    const replaced = entries.filter((e) => e.targetId !== target.id);
+    // #2213: an impaled creature is held without the grabber's limb ("the claws become free to Grab other creatures"), so
+    // another single-creature Grab never drops it; the newest grab is read first.
+    const impaledKept = entries.filter((e) => e.impaled === true && e.targetId !== target.id);
+    next = [entry, ...impaledKept];
+    const replaced = entries.filter((e) => e.targetId !== target.id && !impaledKept.includes(e));
     await writeGrabs(combat, withEntries(grabs, grabber.id, next));
     for (const old of replaced) if (old.carry) await settleCarry(combat, grabber.id, old);
     return;
   }
   next = previous ? entries.map((e) => (e === previous ? entry : e)) : [...entries, entry];
   await writeGrabs(combat, withEntries(grabs, grabber.id, next));
+}
+
+/**
+ * #2213: Diabolic Impalement converts a creature the grabber already holds into an impaled one, in place: the entry's limb is
+ * cleared (the claw is free to Grab again), it is marked `impaled` and gets `escapeDc` (a positive number; none leaves the
+ * grabber's Athletics DC to apply, as the other impale rows do). Round, expiry and the carry block are untouched, so the creature
+ * keeps moving with the grabber. True when the entry was converted; false for a creature not held, or on a failed write (logged).
+ */
+export async function convertToImpaled(combat, grabberId, targetId, { escapeDc = null } = {}) {
+  try {
+    if (!combat || !grabberId || !targetId) return false;
+    const entries = grabEntriesOf(combat, grabberId);
+    const entry = entries.find((e) => e.targetId === targetId);
+    if (!entry) return false;
+    const converted = { ...entry, limb: null, impaled: true };
+    if (Number.isFinite(escapeDc) && escapeDc > 0) converted.escapeDc = escapeDc;
+    await writeGrabs(combat, withEntries(readGrabs(combat), grabberId, entries.map((e) => (e === entry ? converted : e))));
+    return true;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2213: converting a grab to an impaling one failed:`, err?.message ?? err);
+    return false;
+  }
 }
 
 /** #1863: whether a grab entry is an impaling one (Impaling Charge, Tail Impalement). */

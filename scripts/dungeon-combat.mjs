@@ -535,6 +535,7 @@ import { executePairedShots } from "./paired-shots.mjs"; // #2276
 import { executeCalledShot } from "./called-shot.mjs"; // #2281
 import { executeTrickShot, trickShotObjectsOf } from "./trick-shot.mjs"; // #2251
 import { executeOstentatiousReload } from "./ostentatious-reload.mjs"; // #2277
+import { diabolicImpalementEntries, executeDiabolicImpalement, DIABOLIC_IMPALEMENT_FAMILY } from "./diabolic-impalement.mjs"; // #2213
 import { executePickUpDroppedWeapon, pickUpEntries } from "./dropped-weapon.mjs"; // #2277
 import { installInstantBackup } from "./instant-backup.mjs"; // #2290
 import { applyAllyAssistReactions, installAllyReactions, preAttackAssist, recordFakeOutDamage } from "./gunslinger-ally-reactions.mjs"; // #2288
@@ -4956,6 +4957,12 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
             summary: describeNpcSelfAbility(swallow.descriptor, { swallow: { targetName, dc: swallow.dc } }),
           });
         }
+        continue;
+      }
+      // #2213: Diabolic Impalement is recognized from the reviewed carry table, one entry per claw-held creature.
+      const impale = await diabolicImpalementEntries(combat, combatant, item, actionsRemaining, DIABOLIC_IMPALEMENT_CORE);
+      if (impale.length) {
+        entries.push(...impale);
         continue;
       }
       // #1591: the ravener's Manipulate Flames is recognized from the reviewed fire table, not the prose.
@@ -12636,6 +12643,8 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     if (!live || live.target.id !== candidate.targetId) return { performed: false };
     return applyNpcSwallowWhole(combat, combatant, item, live.descriptor, candidate);
   }
+  // #2213: Diabolic Impalement (re-resolved live inside diabolic-impalement.mjs).
+  if (candidate.family === DIABOLIC_IMPALEMENT_FAMILY) return executeDiabolicImpalement(combat, combatant, item, candidate, DIABOLIC_IMPALEMENT_CORE);
   await loadCorpseTable(); // #1685
   await loadTimedTable(); // #1743
   await loadRageTable(); // #1668
@@ -13877,6 +13886,9 @@ const CALLED_SHOT_CORE = Object.freeze({ rollAndApplyStrikeAtVariant, getAgentTu
 
 /** #2251: the core collaborators trick-shot.mjs gets (it never imports this file, #2388). */
 const TRICK_SHOT_CORE = Object.freeze({ getAgentTurnState, strikeUsable, withDialogsSuppressed, rollSharedDamageAndSaves, classDcOf, coverItemTokensForCombat, hasLineOfSight, pf2eDistanceFeet, REACH_EPSILON });
+
+/** #2213: the core collaborators diabolic-impalement.mjs gets (it never imports this file, #2388). */
+const DIABOLIC_IMPALEMENT_CORE = Object.freeze({ actionItemSlug, featGatingTraits, rollSkillAgainstDc, applyBasicSaveDamage });
 
 /** #2277: the core collaborators ostentatious-reload.mjs gets (it never imports this file, #2388). */
 const OSTENTATIOUS_RELOAD_CORE = Object.freeze({ reloadOneInteract });

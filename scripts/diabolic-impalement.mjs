@@ -1,0 +1,143 @@
+/**
+ * #2213: the Diabolic Archdragon's Diabolic Impalement (both variants share the pinned text, row `impale.trigger: "athleticsCheck"`
+ * in data/npc-carry-abilities.json): "Requirements: the dragon has a creature Grabbed or Restrained in its claw and doesn't already
+ * have a creature impaled. Effect: the dragon attempts an Athletics check against the creature's Fortitude DC. On a success, ...
+ * 7d10 piercing damage (doubled on a critical success). The creature is grabbed while on the protrusion and can attempt to Escape as
+ * normal. The dragon's claws become free to Grab other creatures ... If the dragon moves, they bring the grabbed creature along with
+ * them. An impaled creature takes 2d10 spirit damage at the end of each of its turns."
+ *
+ * Lives outside dungeon-combat.mjs (#2388) and never imports it or the combat leaves: what still lives there (the damage seam, the
+ * Athletics roll, the item-slug and gating-trait readers, the GM whisper) arrives as `core`, handed in by the three lines in
+ * dungeon-combat.mjs (the vocabulary entry beside Swallow Whole, the dispatch beside Swallow Whole, and runProximityTurnReactions).
+ *
+ *  - The gate (`impalementCandidates`): the dragon holds a live grab record (`currentGrabTargets`: the target is in the combat, alive
+ *    and still Grabbed or Restrained) whose recorded `limb` is a string containing the row's `limbPattern` (a creature grabbed with no
+ *    recorded limb is never offered), the record is not already `impaled`, the dragon carries no impaled creature
+ *    (`carrierHasImpaled`) and the target's derived Fortitude DC is readable. One option per qualifying creature.
+ *  - The check is the dragon's Athletics against `saves.fortitude.dc.value`; the usage card posts first. A success rolls the row's
+ *    damage through the basic-save seam as a "failure" (unscaled), a critical success as a "criticalFailure" (which doubles), then
+ *    converts the record in place (`convertToImpaled`); a failure changes nothing; a critical failure is a GM note only.
+ *  - The turn-end spirit damage (`applyImpaleTurnEnd`) runs once per turn end from runProximityTurnReactions on the creature whose
+ *    turn just ended, stamped on the combat flag `impaleTurnEnd` (the Erosion Aura pattern) so a second call cannot double it.
+ */
+import { carryEntries, loadCarryTable, getCarryTable } from "./npc-carry.mjs";
+import { currentGrabTargets, carrierHasImpaled, convertToImpaled } from "./dungeon-strike-riders.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+export const DIABOLIC_IMPALEMENT_FAMILY = "diabolicImpalement";
+export const IMPALE_TURN_END_FLAG = "impaleTurnEnd";
+
+const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v);
+const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id;
+
+/** The reviewed athleticsCheck row `item` matches on its holder (by name and the pinned text), or null. Needs the carry table loaded. */
+function rowFor(item) {
+  if (!item) return null;
+  return carryEntries({ items: [item] }, getCarryTable()).find((e) => e.kind === "action" && e.impale?.trigger === "athleticsCheck") ?? null;
+}
+
+/** Whether `limb` (a grab record's recorded body part) is the row's limb: a string containing the pattern, case-insensitive. */
+function limbMatches(limb, pattern) {
+  return typeof limb === "string" && typeof pattern === "string" && !!pattern && limb.toLowerCase().includes(pattern.toLowerCase());
+}
+
+/**
+ * The creatures `item` could impale right now: `[{ entry, target, record, dc }]` (empty with no row, a changed text, a dragon that
+ * already has a creature impaled, or no creature held in a claw). Async only to load the table.
+ */
+export async function impalementCandidates(combat, combatant, item) {
+  try {
+    await loadCarryTable();
+    const entry = rowFor(item);
+    if (!entry || !combatant?.actor || combatant.isDefeated) return [];
+    if (carrierHasImpaled(combat, combatant.id)) return [];
+    const out = [];
+    for (const { record, target } of currentGrabTargets(combat, combatant)) {
+      if (record.impaled === true || !limbMatches(record.limb, entry.impale.limbPattern)) continue;
+      const dc = target.actor?.saves?.fortitude?.dc?.value;
+      if (!Number.isFinite(dc)) continue;
+      out.push({ entry, target, record, dc });
+    }
+    return out;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2213: reading Diabolic Impalement's candidates failed:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/** The action cost the item states (1 for Diabolic Impalement). */
+const costOf = (item) => {
+  const n = Number(item?.system?.actions?.value);
+  return Number.isInteger(n) && n >= 1 && n <= 3 ? n : 1;
+};
+
+/**
+ * The npcSelf vocabulary entries for `item`: one per creature the dragon could impale, when the item's cost fits `actionsRemaining`.
+ * `core` supplies `actionItemSlug` and `featGatingTraits`.
+ */
+export async function diabolicImpalementEntries(combat, combatant, item, actionsRemaining, core) {
+  const cost = costOf(item);
+  if (cost > actionsRemaining) return [];
+  const candidates = await impalementCandidates(combat, combatant, item);
+  return candidates.map(({ entry, target, dc }) => {
+    const { damage, endOfTurn } = entry.impale;
+    const targetName = nameOf(target);
+    return {
+      itemId: item.id, slug: core.actionItemSlug(item), name: item.name, family: DIABOLIC_IMPALEMENT_FAMILY, cost, traits: core.featGatingTraits(item),
+      hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+      targetId: target.id, affectedIds: [target.id],
+      summary: `${item.name}: Athletics check against ${targetName}'s Fortitude DC ${dc}; on a success ${damage.dice} ${damage.type} damage (doubled on a critical success) and ${targetName} stays Grabbed, impaled on the dragon and carried along, taking ${endOfTurn.dice} ${endOfTurn.type} damage at the end of each of its turns, and the claw is free`,
+    };
+  });
+}
+
+async function damageRoll(spec) {
+  const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+  const roll = new DamageRollClass(`(${spec.dice})[${spec.type}]`);
+  await roll.evaluate();
+  return roll;
+}
+
+/** Whether `target` is still on the board after the damage: not defeated and above 0 Hit Points. */
+const standing = (target) => !target.isDefeated && (target.actor?.system?.attributes?.hp?.value ?? 1) > 0;
+
+/**
+ * Executes the chosen option: re-resolves the candidate live (a stale option performs nothing), posts the usage card, rolls the
+ * Athletics check and applies the degree. `core` supplies `rollSkillAgainstDc` and `applyBasicSaveDamage`. Never throws.
+ * Returns `{ performed, attacks: 0, degree, tone, target, text, gmNote? }`.
+ */
+export async function executeDiabolicImpalement(combat, combatant, item, candidate, core) {
+  try {
+    const live = (await impalementCandidates(combat, combatant, item)).find((c) => c.target.id === candidate?.targetId);
+    if (!live) return { performed: false };
+    const { entry, target, dc } = live;
+    const targetName = nameOf(target);
+    try {
+      await item.toMessage?.();
+    } catch (err) {
+      console.warn(`#2213: posting ${item.name}'s usage card failed:`, err.message);
+    }
+    const rolled = await core.rollSkillAgainstDc(combatant.actor, "athletics", dc);
+    if (!rolled) return { performed: false };
+    const base = { performed: true, attacks: 0, degree: rolled.degree, target: { id: target.id, name: targetName } };
+    if (rolled.degree === "criticalFailure") {
+      return { ...base, tone: "failure", text: `fails to impale ${targetName}`, gmNote: `${item.name}: ${nameOf(combatant)} critically failed the Athletics check against ${targetName}; the text names no further effect, so nothing changes and ${targetName} stays held.` };
+    }
+    if (rolled.degree !== "success" && rolled.degree !== "criticalSuccess") return { ...base, tone: "failure", text: `fails to impale ${targetName} (still grabbed)` };
+    const critical = rolled.degree === "criticalSuccess";
+    // A basic-save "criticalFailure" doubles, "failure" is unscaled (applyBasicSaveDamage); it also runs the defeat seam.
+    await core.applyBasicSaveDamage(await damageRoll(entry.impale.damage), critical ? "criticalFailure" : "failure", target, combatant);
+    const result = { ...base, tone: "success", text: `impales ${targetName}${critical ? " (critical hit, doubled)" : ""}` };
+    const stillHeld = standing(target) && currentGrabTargets(combat, combatant).some((g) => g.target.id === target.id && g.record.impaled !== true);
+    if (stillHeld) {
+      const escapeDc = entry.impale.escapeDC ?? combatant.actor?.skills?.athletics?.dc?.value ?? null;
+      if (!(await convertToImpaled(combat, combatant.id, target.id, { escapeDc }))) {
+        result.gmNote = `${item.name}: could not record ${targetName} as impaled; the grab is unchanged, so track the impalement by hand.`;
+      }
+    }
+    return result;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2213: Diabolic Impalement failed:`, err?.message ?? err);
+    return { performed: false };
+  }
+}
