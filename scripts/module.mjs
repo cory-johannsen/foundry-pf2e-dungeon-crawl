@@ -1,5 +1,4 @@
 import { handleMaelstromFlowEffectDeleted } from "./maelstrom-flow.mjs"; // #2242
-import { handleTroopPreUpdate, handleTroopUpdate } from "./troop-segments.mjs";
 import { handleTroopPreUpdate, handleTroopUpdate, handleTroopDemoralizeMessage } from "./troop-segments.mjs";
 import { onPcDeadSignal, onPcReviveSignal } from "./pc-corpses.mjs";
 import { handlePreUpdateItem as handleUnveilPreUpdate, handlePreDeleteItem as handleUnveilPreDelete, registerUnveilSecretSocket } from "./unveil-secret.mjs";
