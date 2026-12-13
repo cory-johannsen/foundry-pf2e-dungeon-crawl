@@ -11,3 +11,6 @@ Maps: swamp-stilt-village, forest-glade, flooded-temple-ruins, swamp-plank-cross
 - [x] Overlays committed under `docs/encounter-map-zones/`
 - [x] Targeted tests (every file mentioning encounter-maps, forbiddenZones, buildZoneWallData, zone-overlay) green
 - [x] Commit (no push, no PR here)
+- [x] Owner ruling (corner/edge tree trunks are walls): red test first (`red-2414-b3-trunks.txt`), forest-glade 4 corner trunks, temple 2, plank-crossing 4, stilt-village none missing
+- [x] Trunk-core overlays re-rendered, two passes per changed map; trunk tests mutation-checked
+

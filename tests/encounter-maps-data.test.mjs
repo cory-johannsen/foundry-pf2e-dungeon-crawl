@@ -339,3 +339,66 @@ describe("#2414 batch 3: walkways, paths and floors stay open and solid props ar
     expectWalled("swamp-plank-crossing", [[5.5, 1.5], [9.0, 4.6], [13.0, 6.0], [5.5, 13.1], [28.5, 1.9], [29.2, 6.4], [0.8, 10.7]]);
   });
 });
+
+// #2414 owner ruling: the centre trunk of each tree at an edge or corner is a wall, the canopy stays open.
+describe("#2414 batch 3: corner and edge tree trunk cores are walls, small, and clear of every path", () => {
+  const json = load("data/encounter-maps.json");
+  const { maps } = parseCatalogueWithProblems(json.maps);
+  const poly = (z) => (z.kind === "polygon" ? z.points : [[z.x, z.y], [z.x + z.w, z.y], [z.x + z.w, z.y + z.h], [z.x, z.y + z.h]]);
+  const inside = (pt, pg) => {
+    let c = false;
+    for (let i = 0, j = pg.length - 1; i < pg.length; j = i++) {
+      const [xi, yi] = pg[i], [xj, yj] = pg[j];
+      if (yi > pt[1] !== yj > pt[1] && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+  const cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const sx = (p1, p2, p3, p4) => cr(p3, p4, p1) * cr(p3, p4, p2) < 0 && cr(p1, p2, p3) * cr(p1, p2, p4) < 0;
+  const trunks = (id, re) => maps.find((m) => m.id === id).forbiddenZones.filter((z) => re.test(z.note));
+  // [id, note pattern, how many, [[cx, cy] inside each, in order of the zones], max across in cells]
+  const cases = [
+    ["forest-glade", /corner tree trunk/, [["NW", 1.7, 1.1], ["NE", 24.4, 2.3], ["SW", 5.0, 11.2], ["SE", 25.9, 11.0]]],
+    ["flooded-temple-ruins", /[Ss]outh-(west|east) tree trunk/, [["SW", 1.6, 14.6], ["SE", 29.2, 15.2]]],
+    ["swamp-plank-crossing", /dead tree trunk/, [["NW", 0.9, 1.2], ["NE", 21.0, 1.0], ["S", 19.0, 14.9], ["SE", 29.3, 15.2]]],
+  ];
+  for (const [id, re, expected] of cases) {
+    it(`${id}: ${expected.length} trunk-core zones exist, are walled, about 1.5 cells across at most, and hold their tree centre`, () => {
+      const zs = trunks(id, re);
+      expect(zs.map((z) => z.note.split(" ")[0]).length, id).toBe(expected.length);
+      for (const [, cx, cy] of expected) {
+        const hit = zs.filter((z) => inside([cx, cy], poly(z)));
+        expect(hit, `${id} trunk at ${cx},${cy}`).toHaveLength(1);
+        expect(hit[0].walls !== false, `${id} ${hit[0].note} walled`).toBe(true);
+        const xs = poly(hit[0]).map((p) => p[0]), ys = poly(hit[0]).map((p) => p[1]);
+        expect(Math.max(...xs) - Math.min(...xs), `${hit[0].note} width`).toBeLessThanOrEqual(1.5 + 1e-9);
+        expect(Math.max(...ys) - Math.min(...ys), `${hit[0].note} height`).toBeLessThanOrEqual(1.5 + 1e-9);
+      }
+    });
+  }
+  it("forest-glade: no corner trunk touches a path's centreline or either edge", () => {
+    const paths = [];
+    for (const d of [-0.8, 0, 0.8]) {
+      paths.push(["west path", [0, 8.2 + d], [7.5, 8.2 + d]], ["east path", [22.5, 8.2 + d], [30, 8.2 + d]]);
+      paths.push(["north path", [14.7 + d, 0], [14.7 + d, 3.0]], ["south path", [14.7 + d, 16], [14.7 + d, 13.5]]);
+    }
+    for (const z of trunks("forest-glade", /corner tree trunk/)) {
+      const pg = poly(z);
+      for (const [name, a, b] of paths) {
+        for (let t = 0; t <= 20; t++) {
+          const pt = [a[0] + ((b[0] - a[0]) * t) / 20, a[1] + ((b[1] - a[1]) * t) / 20];
+          expect(inside(pt, pg), `${z.note} ${name} ${pt}`).toBe(false);
+        }
+        for (let i = 0; i < pg.length; i++) expect(sx(a, b, pg[i], pg[(i + 1) % pg.length]), `${z.note} edge ${name}`).toBe(false);
+      }
+    }
+  });
+  it("the plank-crossing trunks stay clear of both plank bridges' ends and the temple trunks of the paving", () => {
+    for (const z of trunks("swamp-plank-crossing", /dead tree trunk/)) {
+      for (const pt of [[15.4, 2.0], [15.0, 5.5], [15.2, 10.3], [15.1, 13.9], [3.6, 7.7], [6.8, 7.7], [17.8, 8.0], [20.5, 8.0]]) expect(inside(pt, poly(z)), z.note).toBe(false);
+    }
+    for (const z of trunks("flooded-temple-ruins", /[Ss]outh-(west|east) tree trunk/)) {
+      for (const pt of [[8.5, 7.5], [11.0, 8.5], [13.0, 13.0], [16.0, 14.5]]) expect(inside(pt, poly(z)), z.note).toBe(false);
+    }
+  });
+});
