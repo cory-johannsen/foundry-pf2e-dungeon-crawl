@@ -325,6 +325,23 @@ export const REACTION_DEFS = Object.freeze([
     priority: 10,
     policy: (ctx) => acBonusTurnsHitToMiss(ctx, 4),
   }),
+  // #1880: Hit the Dirt! (gunslinger 1): "A creature you can see attempts a ranged Strike against you." The reactor
+  // Leaps (collector fills `leapCell`, the planned cell away from the attacker), the movement gives +2 circumstance
+  // AC against the attack, and it lands Prone whether or not the attack hits (`leapProne`). Only a Strike
+  // qualifies (`requiresStrike`): a ranged spell attack is not one.
+  Object.freeze({
+    id: "hit-the-dirt",
+    label: "Hit the Dirt!",
+    match: /^Hit the Dirt!?/i,
+    triggers: ["targetedByAttack"],
+    kind: "acBonus",
+    acBonus: 2,
+    requiresPhysicalRanged: true,
+    requiresStrike: true,
+    leapProne: true,
+    priority: 9,
+    policy: (ctx) => ctx.leapCell != null && acBonusTurnsHitToMiss(ctx, 2),
+  }),
   // #959: death-triggered reactions (the reactor itself dropped to 0 HP).
   // Always automatic: Ferocity/Self-Destruct are imperative in the text and
   // a free Strike before certain defeat has no downside to weigh.

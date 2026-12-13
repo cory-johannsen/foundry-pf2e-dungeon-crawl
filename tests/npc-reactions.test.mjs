@@ -30,6 +30,7 @@ describe("REACTION_DEFS", () => {
         "divine-weapon", // #1700
         "debilitating-strike", "kharostan-wicked-bite", // #1701
         "bloodletting", // #2088
+        "hit-the-dirt", // #1880
         "capture-spell", "canceling-rune", "reflect-spell", "retune", "counterspell", "alter-dweomer", // #1021
         "nimble-dodge", "retributive-strike", "flash-of-grandeur", // #962
         "slink", "crumble", "overwhelming-light", // #1027

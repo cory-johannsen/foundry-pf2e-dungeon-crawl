@@ -5140,9 +5140,15 @@ export function collectDefensiveReactionOptions(combat, reactor, attacker, trigg
   for (const { def, item } of reactionItemsFor(reactor.actor)) {
     if (!def.triggers.includes(trigger)) continue;
     if (def.requiresPhysicalRanged && !ctxBase.isPhysicalRanged) continue;
+    if (def.requiresStrike && !ctxBase.isStrike) continue; // #1880: Hit the Dirt! answers a Strike, not a spell attack
     // #962: Nimble Dodge's requirement -- "you are not encumbered".
     if (def.requiresNotEncumbered && isEncumbered(reactor.actor)) continue;
     const ctx = { ...ctxBase, item };
+    if (def.leapProne) {
+      // #1880: Hit the Dirt!'s Leap, planned now so the policy knows whether the reactor can move at all.
+      const feet = leapReachFeet(reactor.actor.system?.movement?.speeds?.land?.value ?? reactor.actor.system?.attributes?.speed?.value);
+      ctx.leapCell = planLeapMove(combat, reactor, { awayFrom: attacker, maxFeet: feet })?.cell ?? null;
+    }
     if (def.kind === "damageReduction") {
       const shield = reactor.actor.attributes?.shield;
       if (!shield?.raised || shield.broken || shield.destroyed) continue;
@@ -5175,7 +5181,15 @@ export function attackReactionContext(attackMessage, outcome) {
     natural: naturalD20(roll),
     outcome,
     isPhysicalRanged: (context.options ?? []).includes("ranged"),
+    isStrike: isStrikeAttackContext(context),
   };
+}
+
+/** #1880: whether an attack-roll chat context is a Strike (live shape, 14.371: `action: "strike"` and the roll options
+ * `action:strike` / `self:action:slug:strike`; a spell attack carries `action:cast-a-spell` instead). */
+export function isStrikeAttackContext(context) {
+  const options = Array.from(context?.options ?? []);
+  return context?.action === "strike" || options.includes("action:strike") || options.includes("self:action:slug:strike");
 }
 
 /**
@@ -5190,6 +5204,16 @@ export function attackReactionContext(attackMessage, outcome) {
 export async function executeAcBonusReaction(combat, chosen, attacker, decision, { attackMessageId = null } = {}) {
   const { reactor, def, ctx } = chosen;
   await markReactionUsed(combat, reactor.id, combat.round);
+  // #1880: Hit the Dirt! Leaps (the movement is the +2 AC), then lands Prone "regardless of whether or not the
+  // triggering attack hits" and even if the Leap itself could not be made.
+  if (def.leapProne) {
+    try {
+      if (ctx.leapCell) await walkLeapMove(combat, reactor, { cell: ctx.leapCell });
+      if (!actorHasCondition(reactor.actor, "prone")) await reactor.actor.increaseCondition("prone");
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1880: ${reactor?.name}'s ${def.label} Leap or fall failed:`, err?.message ?? err);
+    }
+  }
   const newOutcome = degreeOfSuccess(Number(ctx.rollTotal), Number(ctx.dcValue) + def.acBonus, ctx.natural);
   if (attackMessageId) {
     const misses = combat.getFlag(MODULE_ID, "reactionAttackMisses") ?? {};

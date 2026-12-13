@@ -250,7 +250,8 @@ export function acBonusIntercept({ getCombat, collectOptions, commit }) {
     const rollOptions = context.options ? Array.from(context.options) : [];
     const options = collectOptions(combat, target, attacker, {
       isPhysicalRanged: rollOptions.includes("ranged"),
-    }).filter((o) => o.def.kind === "acBonus");
+      isStrike: context.action === "strike" || rollOptions.includes("action:strike") || rollOptions.includes("self:action:slug:strike"),
+    }).filter((o) => o.def.kind === "acBonus" && !o.def.leapProne); // #1880: Hit the Dirt! Leaps, so it is chosen only after the roll (its policy needs the result)
     if (!options.length) return null;
     const chosen = options.reduce((a, b) => (b.def.acBonus > a.def.acBonus ? b : a));
     await commit(combat, chosen, attacker);
