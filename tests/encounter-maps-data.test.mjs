@@ -237,3 +237,105 @@ describe("#2414 batch 2: autumn-ruined-cabin ring and open edge path", () => {
     for (const pt of [[0.5, 14.5], [3.0, 13.2], [6.0, 11.6]]) expect(hits(pt), `path ${pt}`).toBe(false);
   });
 });
+
+// #2414 batch 3: swamp-stilt-village, forest-glade, flooded-temple-ruins, swamp-plank-crossing.
+describe("#2414 batch 3: the four maps ship at least one forbidden zone", () => {
+  const json = load("data/encounter-maps.json");
+  const { maps, problems } = parseCatalogueWithProblems(json.maps);
+  it("every batch-3 map has zones that load with no problems and a note each", () => {
+    expect(problems).toEqual([]);
+    for (const id of ["swamp-stilt-village", "forest-glade", "flooded-temple-ruins", "swamp-plank-crossing"]) {
+      const raw = json.maps.find((m) => m.id === id);
+      const map = maps.find((m) => m.id === id);
+      expect(raw.forbiddenZones?.length ?? 0, id).toBeGreaterThan(0);
+      expect(map.forbiddenZones, id).toHaveLength(raw.forbiddenZones.length);
+      for (const z of map.forbiddenZones) expect(typeof z.note === "string" && z.note.length > 0, `${id} zone note`).toBe(true);
+    }
+  });
+});
+
+describe("#2414 batch 3: walkways, paths and floors stay open and solid props are walled", () => {
+  const json = load("data/encounter-maps.json");
+  const { maps } = parseCatalogueWithProblems(json.maps);
+  const zonePoly = (z) => (z.kind === "polygon" ? z.points : [[z.x, z.y], [z.x + z.w, z.y], [z.x + z.w, z.y + z.h], [z.x, z.y + z.h]]);
+  const inside = (pt, poly) => {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if (yi > pt[1] !== yj > pt[1] && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+  const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const segsCross = (p1, p2, p3, p4) => {
+    const d1 = cross(p3, p4, p1), d2 = cross(p3, p4, p2), d3 = cross(p1, p2, p3), d4 = cross(p1, p2, p4);
+    return d1 * d2 < 0 && d3 * d4 < 0;
+  };
+  const MAP = (id) => maps.find((m) => m.id === id);
+  const held = (map, pt) => map.forbiddenZones.filter((z) => z.walls !== false).some((z) => inside(pt, zonePoly(z)));
+  // Each open run is a probe segment [name, from, to]: neither end nor any point along it is inside a wall zone, and
+  // no wall segment buildZoneWallData emits crosses it.
+  const expectOpen = (id, runs) => {
+    const map = MAP(id);
+    const walls = buildZoneWallData(map).map((w) => [[w.c[0] / 64, w.c[1] / 64], [w.c[2] / 64, w.c[3] / 64]]);
+    for (const [name, a, b] of runs) {
+      for (let t = 0; t <= 20; t++) {
+        const pt = [a[0] + ((b[0] - a[0]) * t) / 20, a[1] + ((b[1] - a[1]) * t) / 20];
+        expect(held(map, pt), `${id} ${name} ${pt.map((n) => n.toFixed(2))}`).toBe(false);
+      }
+      expect(walls.filter(([p, q]) => segsCross(a, b, p, q)), `${id} ${name}`).toEqual([]);
+    }
+  };
+  const expectWalled = (id, pts) => {
+    const map = MAP(id);
+    for (const pt of pts) expect(held(map, pt), `${id} ${JSON.stringify(pt)}`).toBe(true);
+  };
+
+  it("swamp-stilt-village: the plank walkways off the north, west, east and south edges are open", () => {
+    expectOpen("swamp-stilt-village", [
+      ["north walkway", [15.0, 0.1], [15.0, 6.0]],
+      ["west walkway", [0.1, 8.0], [12.2, 8.0]],
+      ["east walkway", [17.8, 8.0], [28.0, 8.0]],
+      ["south walkway", [17.9, 9.8], [17.9, 15.9]],
+      ["north-east plank walk", [15.8, 2.9], [19.0, 3.2]],
+      ["north-west house ramp", [9.9, 5.5], [10.3, 7.0]],
+      ["south-west house ramp", [12.0, 9.3], [11.3, 10.3]],
+      ["north-east house ramp", [19.3, 6.9], [20.8, 5.7]],
+    ]);
+  });
+  it("swamp-stilt-village: the four stilt-house bodies are walled", () => {
+    expectWalled("swamp-stilt-village", [[10.0, 2.0], [22.0, 2.6], [10.5, 13.0], [22.5, 12.0]]);
+  });
+  it("forest-glade: the four paths off the edges are open", () => {
+    expectOpen("forest-glade", [
+      ["west path", [0.1, 8.2], [7.5, 8.2]],
+      ["east path", [22.5, 8.2], [29.9, 8.2]],
+      ["north path", [14.7, 0.1], [14.7, 3.0]],
+      ["south path", [14.7, 15.9], [14.7, 13.5]],
+    ]);
+  });
+  it("forest-glade: the boulders and the fallen log are walled and the glade floor is open", () => {
+    expectWalled("forest-glade", [[8.2, 4.8], [20.0, 3.2], [22.0, 6.4], [22.2, 9.8], [9.0, 12.0]]);
+    expectOpen("forest-glade", [["glade floor", [10.0, 7.0], [20.0, 9.0]]]);
+  });
+  it("flooded-temple-ruins: ruin walls and fallen masonry are walled; the paving, water and the ruins' open sides are open", () => {
+    expectWalled("flooded-temple-ruins", [[8.0, 3.2], [5.5, 5.0], [5.5, 10.5], [8.0, 12.0], [23.7, 11.0], [22.0, 12.0], [20.5, 3.3], [23.8, 5.0], [20.0, 7.7], [11.3, 5.8], [14.0, 10.5]]);
+    expectOpen("flooded-temple-ruins", [
+      ["paving", [8.5, 7.5], [11.0, 8.5]],
+      ["north-west ruin, open east side", [6.5, 4.3], [12.5, 4.3]],
+      ["north-west ruin, open south side", [10.0, 4.0], [10.0, 8.5]],
+      ["flooded south water", [13.0, 13.0], [16.0, 14.5]],
+    ]);
+  });
+  it("swamp-plank-crossing: every plank bridge is open and the fallen logs and boulders are walled", () => {
+    expectOpen("swamp-plank-crossing", [
+      ["north plank", [15.4, 2.0], [15.0, 5.5]],
+      ["south plank", [15.2, 10.3], [15.1, 13.9]],
+      ["west bridge", [3.6, 7.7], [6.8, 7.7]],
+      ["middle-west bridge", [10.0, 8.0], [12.0, 8.0]],
+      ["east bridge", [17.8, 8.0], [20.5, 8.0]],
+      ["central mud", [13.0, 8.0], [17.0, 9.0]],
+    ]);
+    expectWalled("swamp-plank-crossing", [[5.5, 1.5], [9.0, 4.6], [13.0, 6.0], [5.5, 13.1], [28.5, 1.9], [29.2, 6.4], [0.8, 10.7]]);
+  });
+});
