@@ -103,6 +103,26 @@ export function chooseWhirlwindTargets(hitFoes, max) {
 }
 
 /**
+ * #2246: Split Spellstrike's weapon-to-foe assignments. `weapons` is the two held melee weapons `[{ slug, reachSquares }]`
+ * (first Strike, second Strike), `enemies` is `[{ id, distanceSquares }]`. Each assignment gives weapon A to one enemy and
+ * weapon B to a different one, both within that weapon's own reach; ordered by A's enemy then B's (distance, then id).
+ */
+export function splitAssignments(weapons, enemies) {
+  if (!Array.isArray(weapons) || weapons.length !== 2 || weapons[0].slug === weapons[1].slug) return [];
+  const [a, b] = weapons;
+  const order = [...(enemies ?? [])].sort((x, y) => x.distanceSquares - y.distanceSquares || String(x.id).localeCompare(String(y.id)));
+  const out = [];
+  for (const x of order) {
+    if (x.distanceSquares > a.reachSquares) continue;
+    for (const y of order) {
+      if (y.id === x.id || y.distanceSquares > b.reachSquares) continue;
+      out.push({ weaponA: a.slug, targetA: x.id, weaponB: b.slug, targetB: y.id });
+    }
+  }
+  return out;
+}
+
+/**
  * A conflux spell: a magus's own focus spell (the compendium marks them with
  * the `focus` and `magus` traits; there is no `conflux` trait). Another class's
  * focus spell, or a cantrip, is not.
@@ -411,6 +431,21 @@ export const MAGUS_FEATS = new Map([
         "is temporarily immune to Magus's Analysis for 1 day.",
       ],
       reviewer: "#1874 worker, read against pf2e 8.7.2 maguss-analysis",
+    },
+  ],
+  [
+    // #2246: the level 10 2-action activity (an `action`-type feat): two melee Strikes with two different weapons at two different
+    // creatures, the penalty rising after each, one cast. Twofold tine's extra benefit is a GM note only.
+    "split-spellstrike",
+    {
+      kind: "split",
+      verifiedText: [
+        "You're wielding two melee weapons, each in a different hand, and your Spellstrike is charged.",
+        "Make a Spellstrike with a spell that can target at least 2 creatures or that has an area.",
+        "each must be made with a different weapon and target a different creature.",
+        "Increase your multiple attack penalty normally after each Strike rather than increasing it for Spellstrike as a whole.",
+      ],
+      reviewer: "#2246 worker, read against pf2e 8.7.2 split-spellstrike",
     },
   ],
   [
