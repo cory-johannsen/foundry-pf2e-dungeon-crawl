@@ -318,7 +318,7 @@ import { COVER_FIRE_ROUND_FLAG, coverFireDuckOption, coverFireSpent, duckAcBonus
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
 import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
 import { leapDistanceFeet, leapReachFeet, pickLeapCell } from "./leap-move.mjs"; // #1880
-import { twinShotPair, HEADSHOT_IMMUNITY_SECONDS, HEADSHOT_MEMORY_FLAG, damagedWithinMinute, headshotMemoryFromFlag, headshotMemoryToFlag, isHeadless, rememberDamage, ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, markFirearmBroken, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
+import { deflectingShotWeapon, twinShotPair, HEADSHOT_IMMUNITY_SECONDS, HEADSHOT_MEMORY_FLAG, damagedWithinMinute, headshotMemoryFromFlag, headshotMemoryToFlag, isHeadless, rememberDamage, ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, markFirearmBroken, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { itemBreak, snapshotItem } from "./equipment-damage.mjs"; // #1876
 import { conditionItemUuid } from "./condition-uuid.mjs"; // #1876
 import { buildFeatureContext, divineSlotCastRecorded, isDivineSlotCast, isSpellstrikeCharged, readFeatureState, recordOathInvoked, recordSpellstrikeCharge, recordStrikeHarm } from "./agent-feature-state.mjs";
@@ -4775,6 +4775,7 @@ export function promptEffectText(option) {
   // #1859: Coordinated Charge's Stride must end closer to the creature that was hit.
   if (def.kind === "allyStride") return `Stride toward ${ctx?.struck?.name ?? "the creature that was hit"}, ending closer to it.`;
   if (def.kind === "acBonus") return `+${def.acBonus} circumstance bonus to AC against this attack.`;
+  if (def.kind === "allyAcBonus") return `${ctx?.allyName ?? "The ally"} gains a +${def.acBonus} circumstance bonus to AC against this attack.`; // #1880
   // #1878: Cover Fire's duck.
   if (def.kind === "coverFireDuck") return "+2 circumstance bonus to AC against this attack (+4 with cover); -2 circumstance penalty to your ranged attack rolls until the end of your next turn.";
   if (def.kind === "damageReduction") {
@@ -5171,6 +5172,38 @@ export function collectDefensiveReactionOptions(combat, reactor, attacker, trigg
   return options;
 }
 
+/**
+ * #1880: the ally AC-bonus reactions (Deflecting Shot) an attack by `attacker` on `target` triggers: each other
+ * AI-controlled, conscious character on the target's side that can see the attacker (an observed attacker with a clear
+ * line), has its reaction free, and wields a loaded firearm or crossbow whose first range increment reaches the target.
+ * `ctxBase` is `attackReactionContext`'s numbers. Returns `[{ reactor, def, ctx }]`; the policy decides after the roll.
+ */
+export function collectAllyAcBonusOptions(combat, attacker, target, ctxBaseIn) {
+  const { allowPlayers = false, ...ctxBase } = ctxBaseIn ?? {};
+  if (!attacker?.token || !target?.token || attacker.id === target.id) return [];
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const matrix = combat.getFlag?.(MODULE_ID, "detection");
+  const options = [];
+  for (const reactor of combatantAllies(combat, target)) {
+    if (reactor.id === attacker.id || reactor.isDefeated || !reactor.actor || !reactor.token) continue;
+    if (reactor.actor.type !== "character" || isDownedCharacter(reactor)) continue;
+    if (!isReactionActor(reactor, { allowPlayers, sourceIsAi: isAiSource(attacker) })) continue;
+    if (getReactionUsed(combat, reactor.id, combat.round)) continue;
+    if (!canTargetState(stateFor(matrix, attacker.id, reactor.id))) continue; // "you can see the attacker"
+    if (!hasLineOfSight(combat, reactor.token, attacker.token)) continue;
+    const rows = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes("allyTargetedByAttack"));
+    if (!rows.length) continue;
+    const feet = pf2eDistanceFeet(reactor.token, target.token, gridSize, gridDistanceFt);
+    const weapon = deflectingShotWeapon(reactor.actor, feet);
+    if (!weapon) continue;
+    for (const { def, item } of rows) {
+      options.push({ reactor, def, ctx: { ...ctxBase, item, allyId: target.id, allyName: target.name, weaponName: weapon.name } });
+    }
+  }
+  return options;
+}
+
 /** #931: the trigger numbers an attack-roll chat message carries. */
 export function attackReactionContext(attackMessage, outcome) {
   const context = attackMessage?.flags?.pf2e?.context ?? {};
@@ -5223,11 +5256,12 @@ export async function executeAcBonusReaction(combat, chosen, attacker, decision,
     });
   }
   const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
-  const content = game.i18n.format("PF2EDC.Dungeon.Combat.ReactionAcBonusChat", {
+  const content = game.i18n.format(def.kind === "allyAcBonus" ? "PF2EDC.Dungeon.Combat.ReactionAllyAcBonusChat" : "PF2EDC.Dungeon.Combat.ReactionAcBonusChat", {
     name: esc(reactor.name),
     reaction: esc(def.label),
     bonus: def.acBonus,
     attacker: esc(attacker?.name ?? "the attacker"),
+    ally: esc(ctx.allyName ?? "an ally"), // #1880
   });
   const numbers = `Attack ${ctx.rollTotal} vs AC ${ctx.dcValue} -> ${ctx.dcValue + def.acBonus} (+${def.acBonus} circumstance).`;
   await ChatMessage.create({ content: content + reactionGmNoteHtml(reactionDecisionNote(decision, numbers)) });
@@ -5242,22 +5276,40 @@ export async function executeAcBonusReaction(combat, chosen, attacker, decision,
  * `outcome` unchanged. Never throws.
  */
 async function applyTargetedByAttackReactions(combat, attacker, target, attackMessage, outcome) {
-  if (!isHitOutcome(outcome) || !target?.getFlag?.(MODULE_ID, "agentControlled")) return outcome;
+  if (!isHitOutcome(outcome)) return outcome;
   try {
-    const options = collectDefensiveReactionOptions(
-      combat,
-      target,
-      attacker,
-      "targetedByAttack",
-      attackReactionContext(attackMessage, outcome),
-    );
-    if (!options.length) return outcome;
-    const ran = await resolveReactions(
-      combat,
-      { trigger: "targetedByAttack", mover: attacker, options },
-      (chosen, decision) => executeAcBonusReaction(combat, chosen, attacker, decision),
-    );
-    return ran.find((r) => r.result?.turnedToMiss)?.result.newOutcome ?? outcome;
+    let current = outcome;
+    if (target?.getFlag?.(MODULE_ID, "agentControlled")) {
+      const options = collectDefensiveReactionOptions(
+        combat,
+        target,
+        attacker,
+        "targetedByAttack",
+        attackReactionContext(attackMessage, outcome),
+      );
+      if (options.length) {
+        const ran = await resolveReactions(
+          combat,
+          { trigger: "targetedByAttack", mover: attacker, options },
+          (chosen, decision) => executeAcBonusReaction(combat, chosen, attacker, decision),
+        );
+        current = ran.find((r) => r.result?.turnedToMiss)?.result.newOutcome ?? outcome;
+      }
+    }
+    // #1880: an ally's AC-bonus reaction (Deflecting Shot) when the hit still stands. The numbers are the attack's own,
+    // so the policy judges the +2 against the roll as made.
+    if (isHitOutcome(current)) {
+      const allyOptions = collectAllyAcBonusOptions(combat, attacker, target, attackReactionContext(attackMessage, current));
+      if (allyOptions.length) {
+        const ran = await resolveReactions(
+          combat,
+          { trigger: "allyTargetedByAttack", mover: attacker, options: allyOptions },
+          (chosen, decision) => executeAcBonusReaction(combat, chosen, attacker, decision),
+        );
+        current = ran.find((r) => r.result?.turnedToMiss)?.result.newOutcome ?? current;
+      }
+    }
+    return current;
   } catch (err) {
     console.error(`${MODULE_ID} | #931: AC-bonus reaction check failed:`, err?.message ?? err);
     return outcome;
@@ -8127,6 +8179,7 @@ function isUnsafeSelfEffectForNpc(rules, duration, { stance = false, reviewed = 
 export const __test__castSpellOf = castSpellOf;
 export const __test__npcSelfRequirementHolds = (...args) => npcSelfRequirementHolds(...args);
 export const __test__isUnsafeSelfEffectForNpc = isUnsafeSelfEffectForNpc;
+export const __test__applyTargetedByAttackReactions = (...args) => applyTargetedByAttackReactions(...args); // #1880
 // #1069: movement-occupancy seams for the mounted-rider tests.
 export const __test__otherCombatantFootprints = (...args) => otherCombatantFootprints(...args);
 export const __test__movementBlockedEdges = (...args) => movementBlockedEdges(...args);

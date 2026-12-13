@@ -107,6 +107,7 @@
   "PF2EDC.Dungeon.Combat.SelfDestructStartChat": "<p><strong>{name}</strong> screeches to a stop and emits a steady, loud ticking. At the start of what would have been its next turn it explodes. An adjacent creature can cancel it with a {statistic} check (DC {dc}) to Disable a Device.</p>",
   "PF2EDC.Dungeon.Combat.SelfDestructBlastChat": "<p><strong>{name}</strong> explodes, dealing {damage} damage (basic {save} save, DC {dc}) to everything in the blast!</p>",
   "PF2EDC.Dungeon.Combat.SelfDestructCancelChat": "<p><strong>{name}</strong> disables {reactor}'s self-destruct sequence!</p>",
+  "PF2EDC.Dungeon.Combat.ReactionAllyAcBonusChat": "<p><strong>{name}</strong> reacts with {reaction}: {ally} gains a +{bonus} circumstance bonus to AC against {attacker}'s attack, so the hit becomes a miss and its damage is not applied.</p>",
   "PF2EDC.Dungeon.Combat.ReactionAcBonusChat": "<p><strong>{name}</strong> reacts with {reaction} (+{bonus} circumstance bonus to AC): {attacker}'s hit becomes a miss, and its damage is not applied.</p>",
   "PF2EDC.Dungeon.Combat.ReactionAcBonusPreRollChat": "<p><strong>{name}</strong> reacts with {reaction} (+{bonus} circumstance bonus to AC) as {attacker} attacks it.</p>",
   "PF2EDC.Dungeon.Combat.ReactionDisruptedMove": "<p><strong>{name}</strong>'s {reaction} disrupts {target}'s move action.</p>",

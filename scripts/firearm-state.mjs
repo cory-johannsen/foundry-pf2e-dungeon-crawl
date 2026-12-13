@@ -179,6 +179,24 @@ export function rangeIncrementFeet(weapon) {
   return null;
 }
 
+/**
+ * #1880: the weapon Deflecting Shot's Requirements ("You're wielding a loaded firearm or crossbow") and its trigger
+ * ("within the first range increment of your firearm or crossbow") point at: the first wielded, loaded, working firearm
+ * or crossbow whose first range increment reaches `distanceFeet`; null when there is none.
+ */
+export function deflectingShotWeapon(actor, distanceFeet) {
+  try {
+    return (
+      wieldedWeapons(actor).find((w) => {
+        const increment = rangeIncrementFeet(w);
+        return isRangedFirearm(w) && firearmFunctional(w) && ammoLoaded(w) && increment !== null && distanceFeet <= increment;
+      }) ?? null
+    );
+  } catch {
+    return null;
+  }
+}
+
 /** The weapon's maximum range in feet: a `system.maxRange` it names, else six range increments (PF2e's own rule); null for a melee weapon. */
 export function maxRangeFeet(weapon) {
   const named = Number(weapon?.system?.maxRange);

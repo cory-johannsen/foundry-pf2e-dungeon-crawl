@@ -131,6 +131,8 @@ export const REACTION_TRIGGERS = Object.freeze([
   // reaction is granted by the feat on the user, no item on the ally), see
   // COORDINATED_CHARGE_REACTION_DEF.
   "coordinatedCharge",
+  // #1880: an attack roll against the reactor's ALLY hit (Deflecting Shot); see collectAllyAcBonusOptions.
+  "allyTargetedByAttack",
 ]);
 
 const always = () => true;
@@ -341,6 +343,20 @@ export const REACTION_DEFS = Object.freeze([
     leapProne: true,
     priority: 9,
     policy: (ctx) => ctx.leapCell != null && acBonusTurnsHitToMiss(ctx, 2),
+  }),
+  // #1880: Deflecting Shot (gunslinger 10): "An ally within the first range increment of your firearm or crossbow is
+  // hit by an attack, and you can see the attacker." Requirements: a loaded firearm or crossbow in hand (the
+  // collector checks them). The ally gains +2 circumstance AC against the attack, chosen after the roll like every
+  // AC-bonus reaction here; no shot is fired, so no ammunition is spent.
+  Object.freeze({
+    id: "deflecting-shot",
+    label: "Deflecting Shot",
+    match: /^Deflecting Shot\b/i,
+    triggers: ["allyTargetedByAttack"],
+    kind: "allyAcBonus",
+    acBonus: 2,
+    priority: 8,
+    policy: (ctx) => acBonusTurnsHitToMiss(ctx, 2),
   }),
   // #959: death-triggered reactions (the reactor itself dropped to 0 HP).
   // Always automatic: Ferocity/Self-Destruct are imperative in the text and
