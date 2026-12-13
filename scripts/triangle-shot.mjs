@@ -180,10 +180,19 @@ export async function onTriangleShotCard(message, deps = {}) {
   }
 }
 
-/** Registers the createChatMessage hook and the GM-side bleed relay listener. */
+/** Registers the createChatMessage hook (the socket listener is registerTriangleShotSocket). */
 export function registerTriangleShotHooks(hooks = globalThis.Hooks) {
   hooks.on("createChatMessage", (message) => onTriangleShotCard(message));
-  globalThis.game?.socket?.on?.(SOCKET, (msg, senderId) => {
+}
+
+/** #2642: the GM-side bleed relay listener, registered from module.mjs's `ready` hook
+ * (`game.socket` does not exist at top-level evaluation). */
+export function registerTriangleShotSocket(socket = globalThis.game?.socket) {
+  if (!socket?.on) {
+    console.error(`${TAG} game.socket missing at ready; bleed relay not registered`);
+    return;
+  }
+  socket.on(SOCKET, (msg, senderId) => {
     if (msg?.type === RELAY_TYPE) handleTriangleShotBleedRelay(msg, senderId);
   });
 }

@@ -235,8 +235,8 @@ import { installActionRestriction } from "./action-restriction-install.mjs";
 import { checkActionTracker } from "./action-tracker-log.mjs";
 import { onPreUpdateCombatantRelay, registerCombatantWriteRelay } from "./combatant-write-relay.mjs";
 import { registerDefensiveAdvanceHooks } from "./defensive-advance.mjs";
-import { registerFlurryOfBlowsHooks } from "./flurry-of-blows.mjs"; // #1718
-import { registerTriangleShotHooks } from "./triangle-shot.mjs"; // #1754
+import { registerFlurryOfBlowsHooks, registerFlurryOfBlowsSocket } from "./flurry-of-blows.mjs"; // #1718
+import { registerTriangleShotHooks, registerTriangleShotSocket } from "./triangle-shot.mjs"; // #1754
 import { registerViciousSwingHooks } from "./vicious-swing.mjs";
 import {
   followLeaderIfDue,
@@ -802,6 +802,9 @@ Hooks.once("ready", registerNpcGrabReactions);
 Hooks.once("init", registerReactionInterception);
 Hooks.once("init", installActionRestriction);
 Hooks.once("ready", registerRoomDescriptionSocket);
+// #2642: the Stunning Blows / Triangle Shot GM relays need game.socket, which only exists at ready.
+Hooks.once("ready", () => safeRegister("registerFlurryOfBlowsSocket", () => registerFlurryOfBlowsSocket()));
+Hooks.once("ready", () => safeRegister("registerTriangleShotSocket", () => registerTriangleShotSocket()));
 // #1269: swallow toasts on the Agent seat during a GM-less run (every client installs; only the seat is gated).
 Hooks.once("ready", () => {
   refreshAgentUserChoices();

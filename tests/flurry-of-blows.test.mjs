@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { onFlurryCard, registerFlurryOfBlowsHooks, pickFlurryTargets, postFlurryDamage } from "../scripts/flurry-of-blows.mjs";
+import { onFlurryCard, registerFlurryOfBlowsHooks, registerFlurryOfBlowsSocket, pickFlurryTargets, postFlurryDamage } from "../scripts/flurry-of-blows.mjs";
 import { TRACKER_NAMESPACE } from "../scripts/defensive-advance-logic.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -468,5 +468,13 @@ describe("registerFlurryOfBlowsHooks", () => {
     const on = vi.fn();
     registerFlurryOfBlowsHooks({ on });
     expect(on).toHaveBeenCalledWith("createChatMessage", expect.any(Function));
+  });
+});
+
+describe("registerFlurryOfBlowsSocket (#2642)", () => {
+  it("installs the relay listener on the module channel", () => {
+    const sockOn = vi.fn();
+    registerFlurryOfBlowsSocket({ on: sockOn });
+    expect(sockOn).toHaveBeenCalledWith("module.pf2e-dungeon-crawl", expect.any(Function));
   });
 });

@@ -345,10 +345,19 @@ export async function handleStunningBlowsRelay(msg, senderId, deps = {}) {
   }
 }
 
-/** Registers the createChatMessage hook (wrapped so Foundry's extra args never become `deps`). */
+/** Registers the createChatMessage hook (the socket listener is registerFlurryOfBlowsSocket; wrapped so Foundry's extra args never become `deps`). */
 export function registerFlurryOfBlowsHooks(hooks = globalThis.Hooks) {
   hooks.on("createChatMessage", (message) => onFlurryCard(message));
-  globalThis.game?.socket?.on?.(SOCKET, (msg, senderId) => {
+}
+
+/** #2642: the GM-side Stunning Blows relay listener. Registered from module.mjs's `ready`
+ * hook: `game.socket` does not exist while the module's top level is evaluated. */
+export function registerFlurryOfBlowsSocket(socket = globalThis.game?.socket) {
+  if (!socket?.on) {
+    console.error(`${MODULE_ID} | #2642: game.socket missing at ready; Stunning Blows relay not registered`);
+    return;
+  }
+  socket.on(SOCKET, (msg, senderId) => {
     if (msg?.type === "stunningBlowsRelay") handleStunningBlowsRelay(msg, senderId);
   });
 }
