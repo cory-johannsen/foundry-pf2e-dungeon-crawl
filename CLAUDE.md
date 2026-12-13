@@ -94,6 +94,10 @@ files there pollute `main` for everyone else.
   never symlink `node_modules`.
 - Remove the worktree and delete the branch after the PR merges.
 
+## Combat code
+
+`scripts/dungeon-combat.mjs` is being decomposed (#2388). New code goes in a new or smaller module under `scripts/`, never in `dungeon-combat.mjs`; extraction PRs follow `.claude/skills/extract-combat-cluster`.
+
 ## Game rules
 
 PF2e rules are the source of truth for all gameplay rule decisions. When
