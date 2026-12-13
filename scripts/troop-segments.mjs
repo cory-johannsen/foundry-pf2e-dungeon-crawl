@@ -236,3 +236,47 @@ export function handleTroopPreUpdate(actor, changes, options) {
 export function handleTroopUpdate(actor, changes, options) {
   return onUpdateTroop(actor, changes, options);
 }
+
+// --- the AI immunity filter ------------------------------------------------------
+//
+// "Troops are typically immune to non-damaging effects that target a single
+// creature, such as a Charm spell or the Demoralize action" (the Troop
+// Defenses glossary). The candidate kinds the AI builds that are exactly that:
+//   - `maneuver` with slug `demoralize` (one creature, no damage);
+//   - `castDebuff` (agent-candidates buildDebuffSpellCandidates: a spell whose
+//     target is "1 creature", with a save, NO damage, whose effect is a
+//     condition; dungeon-combat isDebuffSpellInScope).
+// Everything else is kept: Strikes and every damaging spell (damage is still
+// applied), area and multi-target candidates (an ability that can target 5 or
+// more creatures can target a segment), moves, Seek, and the kinds this rule
+// does not name (the other maneuvers, NPC abilities), which stay the GM's call.
+
+/** Whether `candidate` is a single-target non-damaging effect a troop `targetActor` is immune to. */
+export function troopImmune(candidate, targetActor) {
+  if (!candidate || !targetActor || !isTroop(targetActor)) return false;
+  if (candidate.type === "castDebuff") return true;
+  return candidate.type === "maneuver" && candidate.slug === "demoralize";
+}
+
+/** `candidates` without the pairs a troop is immune to; `resolveTargetActor(candidate)` gives the target's actor (null keeps the candidate). Same array when nothing is removed; never mutates. */
+export function filterTroopImmune(candidates, resolveTargetActor) {
+  if (!Array.isArray(candidates)) return candidates;
+  const kept = candidates.filter((c) => !troopImmune(c, resolveTargetActor?.(c) ?? null));
+  return kept.length === candidates.length ? candidates : kept;
+}
+
+/**
+ * The combat-pipeline form: the targets are combatants of `combat` (a
+ * candidate's `targetId` is a combatant id; `combat.combatants` is an
+ * EmbeddedCollection or an Array). Fails open (the list unchanged) on any error.
+ */
+export function dropTroopImmune(candidates, combat) {
+  try {
+    if (!Array.isArray(candidates) || !candidates.some((c) => c?.type === "castDebuff" || c?.type === "maneuver")) return candidates;
+    const byId = new Map(Array.from(combat?.combatants ?? []).map((c) => [c?.id, c]));
+    return filterTroopImmune(candidates, (c) => (c?.targetId == null ? null : byId.get(c.targetId)?.actor ?? null));
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #2231: troop immunity filter failed:`, err?.message ?? err);
+    return candidates;
+  }
+}
