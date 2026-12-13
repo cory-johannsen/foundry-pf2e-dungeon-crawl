@@ -33,9 +33,9 @@ describe("the shipped table", () => {
     expect(problems).toEqual([]);
     const older = entries.filter((e) => e.ability !== "bloodDrain" && !VARIANT_ABILITIES.includes(e.ability)); // #2369: the five Drain Blood variants are pinned in npc-drain-variants-table.test.mjs; #2367: the eleven Blood Drain entries are pinned in npc-blood-drain-table.test.mjs
     expect(older).toHaveLength(5);
-    expect(entries).toHaveLength(24); // #2368: +3 lastStrike entries; #2369: +5 Drain Blood variants
+    expect(entries).toHaveLength(25); // #2368: +3 lastStrike entries; #2369: +5 Drain Blood variants; #2370: +1 Middenworm
     expect(older.map((e) => e.descriptionHash).sort()).toEqual(Object.values(SHIPPED).sort());
-    expect(new Set(entries.map((e) => e.key)).size).toBe(24);
+    expect(new Set(entries.map((e) => e.key)).size).toBe(25);
     for (const e of entries) expect(e.fixture).toEqual({ name: e.name, descriptionHash: e.descriptionHash });
   });
   it("Take Root: Drained for the sugi and the corpseroot, Enfeebled for the Blood-Pear Tree, kill at 5, heal on every failure", () => {

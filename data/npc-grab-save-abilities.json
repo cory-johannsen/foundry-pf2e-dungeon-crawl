@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#2023: reviewed grabbed-creature save-and-damage abilities (#2367 adds the Blood Drain family, #2369 the five Drain Blood variants), pinned to each item's text by descriptionHash (a changed text drops its entry). Edit by hand only through a reviewed PR.",
+  "note": "#2023: reviewed grabbed-creature save-and-damage abilities (#2367 adds the Blood Drain family, #2369 the five Drain Blood variants, #2370 the Middenworm's Blood Drain), pinned to each item's text by descriptionHash (a changed text drops its entry). Edit by hand only through a reviewed PR.",
   "entries": [
     {
       "key": "grab-save|take-root-1d11a3",
@@ -705,6 +705,41 @@
       "fixture": {
         "name": "Drain Blood",
         "descriptionHash": "051f09d7bd1bcf"
+      }
+    },
+    {
+      "key": "grab-save|blood-drain-197831",
+      "ability": "middenwormDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "19783141553804",
+      "requires": "grabbedParalyzedRestrainedOrUnconscious",
+      "save": "fortitude",
+      "dc": 22,
+      "variant": {
+        "onFail": {
+          "conditionSlug": "drained",
+          "value": 1
+        },
+        "maxDrained": 4,
+        "quickened": {
+          "restrictTo": [
+            "strike",
+            "stride"
+          ],
+          "round": "next"
+        }
+      },
+      "limitations": [
+        "The Fortitude save is not a basic save: a failure or critical failure makes the victim Drained 1, and an already-drained victim's Drained rises by 1 to a maximum of Drained 4 (never above 4, never kills); a success changes nothing.",
+        "Offered against opponents only. The text's \"willing creature\" is not modeled: the module never drains an ally or a willing creature, so the GM resolves that by hand.",
+        "The requirement is read as any Grabbed, Paralyzed, Restrained or Unconscious opponent within the worm's longest melee reach (its tails, 10 feet), held by anyone or no one.",
+        "\"Becomes Quickened until the end of its next turn\" is read as one restricted extra action on the worm's NEXT turn (the combat round after the use, as Extract Bones and #2369 do), granted whatever the save's outcome, and once however many times the ability is used in a turn (Quickened does not stack). Owner-review reading.",
+        "The extra action may be used to Stride, Climb, Swim or Strike; the module plans only Strike and Stride, so Climb and Swim are not offered."
+      ],
+      "reviewer": "#2370 worker, read against the real pf2e 8.7.2 item text: a Grabbed, Paralyzed, Restrained, Unconscious or willing creature within reach of the middenworm's tails (reach 10) must succeed at a Fortitude DC 22 save or become Drained 1, an already-drained creature's drained value increasing by 1 to a maximum of 4; the middenworm becomes Quickened until the end of its next turn and can use the extra action to Stride, Climb, Swim or Strike. Carried by: Middenworm.",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "19783141553804"
       }
     }
   ]

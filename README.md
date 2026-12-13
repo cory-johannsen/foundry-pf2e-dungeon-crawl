@@ -261,7 +261,7 @@ fey or a sorcerer (Mandragora family), only against a plant (Wraithvine Offshoot
 construct). A creature that holds several captives can drain any one of them.
 
 Not modelled: the 1-minute duration of the temporary Hit Points (they last until used), the abilities that need the drinker
-to be attached to the target (Bloodseeker, Glass River Midge, Giant Tick and the like), the swarms' area bites, the Chupacabra's restricted Quickened, the Middenworm and the Mandragora Swarm.
+to be attached to the target (Bloodseeker, Glass River Midge, Giant Tick and the like), the swarms' area bites, the Chupacabra's restricted Quickened and the Mandragora Swarm (#2370, see below).
 Each is listed with its reason in `BLOOD_DRAIN_LEFT_OUT` (`scripts/npc-grab-save.mjs`). The reviewed table is
 `data/npc-grab-save-abilities.json`, each entry pinned to its text by hash, so a changed text drops the entry.
 
@@ -321,6 +321,28 @@ Readings decided by the dispatcher (record these on the ticket; changing either 
 Not modelled: the AI does not prefer the jaws Strike against a bleeding target (no Strike-target scoring seam reads conditions; the rider
 still runs whenever it Strikes a bleeding creature with its jaws), the Drainberry's berries, the Strangleroot's engorged state and
 its hourly decrease, and the timed end of the Fulthrethu's temporary Hit Points.
+
+### The Middenworm's Blood Drain (#2370), and why the Mandragora Swarm's is not modelled
+
+The **Middenworm** (level 5, Blood Drain, 1 action) is offered against any Grabbed, Paralyzed, Restrained or Unconscious opponent
+within its longest melee reach (its tails, 10 ft), held by anyone or by no one. The victim rolls Fortitude DC 22 (not basic): on a
+failure or critical failure it becomes Drained 1, and an already-drained creature's Drained rises by 1 to a maximum of Drained 4
+(it never exceeds 4 and never dies of it); on a success nothing changes. Whatever the save, the worm becomes Quickened until the end
+of its next turn: a restricted extra action for Strike or Stride only, created once however many times it drains in a turn
+(Quickened does not stack). The entry is pinned to the item's text by hash (and its own `@Check` DC), so a changed text drops it.
+
+Owner-review readings and limits:
+
+1. **"Until the end of its next turn"** is read as the extra action on the worm's next turn (the combat round after the use), as
+   Extract Bones, the Anophilex and Bellowing Command do, not on the turn it drains.
+2. **"Or willing creature"** is not modelled: only opponents are offered, never an ally or a willing creature.
+3. **Climb and Swim** (the extra action may also be used to Climb or Swim) are not offered: the module never plans those actions.
+
+The **Mandragora Swarm's** Blood Drain (a free action after its own Swarming Bites: 9d6 untyped per damaged enemy, temporary Hit
+Points against a demon, fey or sorcerer, Drained 2 until healed) is **not modelled** and stays in `BLOOD_DRAIN_LEFT_OUT`. The module
+runs a follow-up only after a breath weapon, which needs the ability's text to carry an area template; Swarming Bites ("each enemy in
+the swarm's space") carries none, so it is never offered as a breath weapon, and the trigger table's own-damage event is emitted only
+from Strikes and tracked damage. Resolve the Mandragora Swarm's Blood Drain by hand.
 
 ### Irabel of Eiseth: Asp Stance and Flurry of Blows (#2272)
 

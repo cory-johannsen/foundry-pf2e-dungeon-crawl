@@ -9,12 +9,15 @@
  *  conditionValue(actor, slug) -> number; applyCondition(victim, slug, value) -> true | false | "negated" (raises to the value, never lowers);
  *  kill(victim); heal(amount) -> { performed, healed }; grantTempHp(amount) (to the user, the larger-of rule);
  *  heldTargets() -> combatant[] (the creatures the user holds Grabbed right now, read fresh); rollTotal(formula) -> number;
- *  settle?() (awaited between a condition and a read of the HP it may have lowered).
+ *  settle?() (awaited between a condition and a read of the HP it may have lowered);
+ *  #2370 (Middenworm): round() -> the combat round NOW; hasRestrictedQuickened(round) -> boolean (the user already has a restricted Quickened
+ *  for that round: Quickened does not stack); createEffect(actor, source) (the effect on the user's own actor).
  * Returns `{ performed, text?, tone?, target?, healed?, died?, gmNote? }`; `performed: false` means nothing was spent. Never throws: a
  * failing step is a GM note and the earlier steps stand.
  */
 import { drainStep } from "./npc-drain.mjs";
 import { VARIANT_ABILITIES } from "./npc-drain-variants.mjs";
+import { restrictedQuickenedSource } from "./hear-and-understand.mjs"; // #2370: pure, no Foundry imports
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
@@ -218,7 +221,47 @@ async function fulthrethu({ combatant, item, entry, target }, deps) {
   return { performed: true, tone: landed ? "success" : "failure", target: { id: target.id, name: victim }, text: parts.join("; "), gmNote: notes.join("\n") };
 }
 
-/** Runs one of the four candidate variants; anything else is a no-op that spends nothing. */
+/**
+ * #2370: the Middenworm's Blood Drain. The victim rolls Fortitude (not basic); a failure or critical failure makes it Drained 1, or raises an
+ * existing Drained by 1 to a maximum of 4 (`drainStep`, no kill). Whatever the save, the worm becomes Quickened until the end of its next
+ * turn: a restricted extra action (Strike or Stride) on its NEXT round, created once (Quickened does not stack).
+ */
+async function middenworm({ combatant, item, entry, target }, deps) {
+  const victim = nameOf(target);
+  const user = nameOf(combatant);
+  const saved = await deps.rollSaveFor(target, entry.dc);
+  if (!saved) return { performed: false };
+  const parts = [];
+  const notes = [];
+  let landed = false;
+  if (failed(saved.outcome)) {
+    const { conditionSlug, value } = entry.variant.onFail;
+    // Read fresh after the save's await: a reaction may have changed the condition.
+    const step = drainStep({ conditions: [{ slug: conditionSlug, start: value }], killAt: null, maxDrained: entry.variant.maxDrained }, { [conditionSlug]: deps.conditionValue(target.actor, conditionSlug) });
+    const next = step.set[conditionSlug];
+    const result = await raise(deps, target, conditionSlug, next);
+    if (result === "applied") { landed = true; parts.push(`${victim} becomes ${cap(conditionSlug)} ${next}`); }
+    else if (result === "present") parts.push(`${victim} is already ${cap(conditionSlug)} ${next} or more (not lowered)`);
+    else if (result === "negated") parts.push(`${victim} resists the drain`);
+    else notes.push(`${victim}: ${cap(conditionSlug)} ${next} could not be applied; add it by hand (it rises by 1 to a maximum of ${entry.variant.maxDrained}).`);
+  } else parts.push(`${victim} resists ${item.name}`);
+  const only = entry.variant.quickened.restrictTo.join(" or ");
+  try {
+    const round = Number(deps.round()) + 1; // read fresh now, after every await above
+    if (!Number.isFinite(round)) throw new Error("the combat round is unreadable");
+    if (deps.hasRestrictedQuickened(round) === true) parts.push(`${user} is already Quickened (it does not stack)`);
+    else {
+      await deps.createEffect(combatant.actor, restrictedQuickenedSource({ name: user, abilityName: item.name, restrictTo: entry.variant.quickened.restrictTo, round }));
+      landed = true;
+      parts.push(`${user} is Quickened until the end of its next turn (${only} only)`);
+    }
+  } catch (err) {
+    notes.push(`${user}: Quickened could not be applied (${err?.message ?? err}); add it by hand for its next turn (${only} only, Climb and Swim are not planned by the module).`);
+  }
+  return { performed: true, tone: landed ? "success" : "failure", target: { id: target.id, name: victim }, text: parts.join("; "), ...(notes.length ? { gmNote: notes.join("\n") } : {}) };
+}
+
+/** Runs one of the five candidate variants; anything else is a no-op that spends nothing. */
 export async function applyDrainVariant(ctx, deps) {
   const ability = ctx?.entry?.ability;
   if (!VARIANT_ABILITIES.includes(ability)) return { performed: false };
@@ -228,6 +271,7 @@ export async function applyDrainVariant(ctx, deps) {
       case "drainberryDrain": return await drainberry(ctx, deps);
       case "strangleDrain": return await strangleroot(ctx, deps);
       case "fulthrethuDrain": return await fulthrethu(ctx, deps);
+      case "middenwormDrain": return await middenworm(ctx, deps); // #2370
       default: return { performed: false }; // the Anophilex is a passive rider, never a candidate
     }
   } catch (err) {

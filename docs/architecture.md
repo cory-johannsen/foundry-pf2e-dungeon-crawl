@@ -460,7 +460,7 @@ and "has blood" (`hasBlood`: not immune to bleed), and `grabSaveCandidates` pass
 `adjacentRestrainedOrUnconscious`, `strikeRider`): `npc-drain-variants.mjs` (pure; imports `npc-prose-table.mjs` only) holds their
 validator, matcher (the item's own `@Check` DC, not basic, and `@Damage`), offer rule and offer text, and `npc-grab-save.mjs` delegates
 to it in one line each; `npc-drain-variants-apply.mjs` (pure, injected deps; imports `npc-drain.mjs`'s `drainStep` and the variants
-module) runs the Sabosan, Drainberry Bush, Strangleroot and Fulthrethu, called from `applyNpcGrabSave`. The Anophilex has no candidate:
+module, and `hear-and-understand.mjs`'s `restrictedQuickenedSource`, #2370) runs the Sabosan, Drainberry Bush, Strangleroot, Fulthrethu and the Middenworm, called from `applyNpcGrabSave`. The Anophilex has no candidate:
 `drain-blood-rider.mjs` (imports `npc-grab-save.mjs`, `npc-drain-variants.mjs` and `hear-and-understand.mjs`) runs after its jaws
 Strike hits a bleeding creature, from the two rider call sites in `dungeon-combat.mjs`, and `dungeon-strike-riders.mjs` no longer posts
 the GM reminder for it.
@@ -2962,6 +2962,7 @@ graph LR
   scripts_npc_drain_apply_mjs --> scripts_npc_drain_mjs
   scripts_npc_drain_variants_apply_mjs --> scripts_npc_drain_mjs
   scripts_npc_drain_variants_apply_mjs --> scripts_npc_drain_variants_mjs
+  scripts_npc_drain_variants_apply_mjs --> scripts_hear_and_understand_mjs
   scripts_npc_drain_variants_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_drain_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_event_history_mjs --> scripts_npc_prose_table_mjs

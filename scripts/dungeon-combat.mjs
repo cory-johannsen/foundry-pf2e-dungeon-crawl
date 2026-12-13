@@ -13259,6 +13259,10 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
     heldTargets: () => currentGrabTargets(combat, combatant).map((g) => g.target).filter((t) => actorHasCondition(t.actor, "grabbed")),
     rollTotal: rollDiceTotal,
     settle: () => new Promise((resolve) => setTimeout(resolve, 0)),
+    // #2370: the Middenworm's restricted Quickened (npc-drain-variants-apply.mjs), read fresh at the moment it is created.
+    round: () => combat.round,
+    hasRestrictedQuickened: (round) => (combatant.actor?.itemTypes?.effect ?? []).some((e) => e?.flags?.[MODULE_ID]?.restrictedQuickened?.round === round),
+    createEffect: (actor, source) => actor.createEmbeddedDocuments("Item", [source]),
   };
   if (VARIANT_ABILITIES.includes(entry.ability)) return applyDrainVariant({ combatant, item, entry, target }, deps); // #2369
   return (entry.ability === "bloodDrain" ? applyBloodDrain : applyGrabSave)({ combatant, item, entry, target }, deps); // #2367

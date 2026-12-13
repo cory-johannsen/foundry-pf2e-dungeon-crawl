@@ -6,10 +6,13 @@
  * No Foundry imports. The executor is npc-drain-variants-apply.mjs; the Anophilex's passive rider is drain-blood-rider.mjs.
  *
  * RAW (pf2e 8.7.2 texts, see the entries' `reviewer`): none of the five says "until healed", so the Drained is the ordinary condition.
+ *
+ * #2370 adds a sixth, the Middenworm's Blood Drain (`middenwormDrain`): any Grabbed, Paralyzed, Restrained or Unconscious opponent within
+ * reach (held or not), a Fortitude save, Drained that rises by 1 to a maximum of 4, and a restricted Quickened for the worm.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 
-export const VARIANT_ABILITIES = Object.freeze(["sabosanDrain", "drainberryDrain", "strangleDrain", "fulthrethuDrain", "anophilexDrain"]);
+export const VARIANT_ABILITIES = Object.freeze(["sabosanDrain", "drainberryDrain", "strangleDrain", "fulthrethuDrain", "anophilexDrain", "middenwormDrain"]);
 
 /** Per ability: the requirement it has, whether it rolls a save, whether it deals damage, whether it needs a living target. */
 const SPEC = Object.freeze({
@@ -18,7 +21,11 @@ const SPEC = Object.freeze({
   strangleDrain: { requires: "heldRestrained", save: false, damage: true, living: false },
   fulthrethuDrain: { requires: "adjacentRestrainedOrUnconscious", save: false, damage: false, living: false },
   anophilexDrain: { requires: "strikeRider", save: true, damage: false, living: false },
+  middenwormDrain: { requires: "grabbedParalyzedRestrainedOrUnconscious", save: true, damage: false, living: false },
 });
+
+/** #2370: the conditions that make a creature a legal Middenworm victim ("A Grabbed, Paralyzed, Restrained, Unconscious, or willing creature"; willing is not modeled). */
+const WIDE_CONDITIONS = Object.freeze(["grabbed", "paralyzed", "restrained", "unconscious"]);
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v.length > 0;
@@ -37,6 +44,14 @@ function condProblems(c, where, slug, values, p, extra = []) {
   noExtra(c, ["conditionSlug", "value", ...extra], where, p);
   if (c.conditionSlug !== slug) p.push(`${where}.conditionSlug must be ${slug}`);
   if (!values.includes(c.value)) p.push(`${where}.value must be one of ${values.join("/")}`);
+}
+
+/** `variant.quickened`: a restricted extra action (Strike and/or Stride only) on the user's NEXT round. */
+function quickenedProblems(q, p) {
+  if (!isObj(q)) return p.push("variant.quickened must be an object");
+  noExtra(q, ["restrictTo", "round"], "variant.quickened", p);
+  if (!(Array.isArray(q.restrictTo) && q.restrictTo.length > 0 && q.restrictTo.every((x) => x === "strike" || x === "stride"))) p.push("variant.quickened.restrictTo must be strike and/or stride only");
+  if (q.round !== "next") p.push("variant.quickened.round must be next");
 }
 
 function variantFieldProblems(e, v, p) {
@@ -72,6 +87,12 @@ function variantFieldProblems(e, v, p) {
       condProblems(v.floor, "variant.floor", "drained", DRAINED_VALUES, p);
       if (!(isStr(v.tempHpRoll) && DICE_RE.test(v.tempHpRoll))) p.push("variant.tempHpRoll must be dice like 4d4");
       break;
+    case "middenwormDrain":
+      noExtra(v, ["onFail", "maxDrained", "quickened"], "variant", p);
+      condProblems(v.onFail, "variant.onFail", "drained", [1], p);
+      if (v.maxDrained !== 4) p.push("variant.maxDrained must be 4");
+      quickenedProblems(v.quickened, p);
+      break;
     default: {
       noExtra(v, ["attackEffect", "limb", "targetHasPersistent", "onFail", "onCritFail", "quickened"], "variant", p);
       if (!(isStr(v.attackEffect) && /^[a-z-]+$/.test(v.attackEffect))) p.push("variant.attackEffect must be an attack-effect slug");
@@ -79,13 +100,7 @@ function variantFieldProblems(e, v, p) {
       if (v.targetHasPersistent !== "bleed") p.push("variant.targetHasPersistent must be bleed");
       condProblems(v.onFail, "variant.onFail", "enfeebled", ENFEEBLED_VALUES, p);
       condProblems(v.onCritFail, "variant.onCritFail", "enfeebled", ENFEEBLED_VALUES, p);
-      const q = v.quickened;
-      if (!isObj(q)) p.push("variant.quickened must be an object");
-      else {
-        noExtra(q, ["restrictTo", "round"], "variant.quickened", p);
-        if (!(Array.isArray(q.restrictTo) && q.restrictTo.length > 0 && q.restrictTo.every((x) => x === "strike" || x === "stride"))) p.push("variant.quickened.restrictTo must be strike and/or stride only");
-        if (q.round !== "next") p.push("variant.quickened.round must be next");
-      }
+      quickenedProblems(v.quickened, p);
     }
   }
 }
@@ -182,6 +197,11 @@ export function variantTargets({ combatant, entry, pool, deps }) {
       if (entry.livingTarget && !safe(deps.isLiving, target.actor)) return false;
       return safe(deps.inReach, combatant, target);
     }
+    if (entry.requires === "grabbedParalyzedRestrainedOrUnconscious") {
+      // #2370 (Middenworm): any of the four conditions, held by anyone or no one, within reach (the tails'; the caller's `inReach`).
+      if (!WIDE_CONDITIONS.some((slug) => safe(deps.hasCondition, target.actor, slug))) return false;
+      return safe(deps.inReach, combatant, target);
+    }
     // adjacentRestrainedOrUnconscious
     if (!["restrained", "unconscious"].some((slug) => safe(deps.hasCondition, target.actor, slug))) return false;
     return safe(deps.adjacent, combatant, target);
@@ -203,6 +223,8 @@ export function describeVariantOffer(entry, targetName) {
       return `${t} takes ${entry.damage.formula} ${entry.damage.type} damage (no save) and becomes Drained ${v.firstDrain.start} and the user regains the damage dealt; if ${t} is already drained its Drained rises by 1 instead with no healing, and it dies at Drained ${v.firstDrain.killAt}`;
     case "fulthrethuDrain":
       return `${t} (adjacent, Restrained or Unconscious) becomes Drained ${v.floor.value} (never lowering a higher value) and the user gains ${v.tempHpRoll} temporary Hit Points`;
+    case "middenwormDrain":
+      return `${t} rolls Fortitude DC ${entry.dc} (not basic); on a failure or critical failure it becomes Drained ${v.onFail.value}, or its Drained rises by 1 to a maximum of Drained ${v.maxDrained}; whatever the save, the user becomes Quickened until the end of its next turn (Strike or Stride only)`;
     default:
       return `on a hit of its ${v.limb} Strike against a creature taking persistent ${v.targetHasPersistent} damage, the creature rolls Fortitude DC ${entry.dc} (not basic): Enfeebled ${v.onFail.value} on a failure, Enfeebled ${v.onCritFail.value} on a critical failure, and the user is Quickened on the following round (Strike or Stride only)`;
   }

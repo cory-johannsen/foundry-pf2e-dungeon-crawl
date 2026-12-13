@@ -13,7 +13,7 @@ const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.u
 const raw = load("data/npc-grab-save-abilities.json");
 const schema = load("data/schema/npc-grab-save-abilities.schema.json");
 const { entries, problems } = validateGrabSaveTable(raw);
-const variants = entries.filter((e) => VARIANT_ABILITIES.includes(e.ability));
+const variants = entries.filter((e) => VARIANT_ABILITIES.includes(e.ability) && e.ability !== "middenwormDrain"); // #2370 owns the Middenworm (tests/npc-middenworm-drain-table.test.mjs)
 
 // hash, carrier, ability, requires, dc (0 = none), damage (null = none)
 const ROWS = [
@@ -29,7 +29,7 @@ describe("the five entries match their real pf2e 8.7.2 items through the real ma
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
     expect(problems).toEqual([]);
-    expect(VARIANT_ABILITIES).toEqual(["sabosanDrain", "drainberryDrain", "strangleDrain", "fulthrethuDrain", "anophilexDrain"]);
+    expect(VARIANT_ABILITIES).toEqual(["sabosanDrain", "drainberryDrain", "strangleDrain", "fulthrethuDrain", "anophilexDrain", "middenwormDrain"]);
     expect(variants.map((e) => e.descriptionHash).sort()).toEqual(ROWS.map((r) => r[0]).sort());
     for (const e of variants) expect(e.fixture).toEqual({ name: e.name, descriptionHash: e.descriptionHash });
     expect(new Set(entries.map((e) => e.key)).size).toBe(entries.length);
