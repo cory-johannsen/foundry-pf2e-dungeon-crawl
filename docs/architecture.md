@@ -678,6 +678,8 @@ real item text with `descriptionHashes` (Retract Body, Shell Block, the archons)
 
 `dispelling-spellstrike.mjs` (#2226) is the Magus feat Dispelling Spellstrike: the Magus's side (`sideActorUuids`, shared with `planDispelCast`), the dispellable-effect plan on a target (`npc-dispel.mjs`'s `chooseDispelTarget`/`effectCounteractDc`), the counteract modifier (the system's own `counteraction` statistic, falling back to the entry's check modifier) and the post-hit counteract through `dispelEffect` at rank half the level rounded up. `combat-leaves-4.mjs` filters the vocabulary with it and `executeSpellstrike` calls it after a hit.
 
+`meteoric-spellstrike.mjs` (#2225) is the Magus feat Meteoric Spellstrike: the ranged Strikes and their first range increment (`meteoricStrikes`, `meteoricReachFeet`), who stands on the line between Magus and target (`creaturesOnLine`, over `lineCells`), the flat double-rank trail damage (`applyMeteoricTrail`) and the damage type it reads (`readMeteoricType`). It imports `combat-primitives.mjs`, `cover-items.mjs` and `spellstrike.mjs`; line of effect and defeat handling are injected. `arcane-cascade-type.mjs` (#2225) keeps the record it reads: createChatMessage / createItem / deleteItem hooks (registered in `module.mjs`) note the damage type of a spell cast this turn and copy it to the Arcane Cascade record when the stance is entered the same turn.
+
 `player-reactions.mjs` (#1386, pure) is the player side of the same dispatcher: who may be
 prompted for a reaction an AI action triggered (`playerReactionOwners`: a connected non-GM owner
 of a non-AI party actor), the pending-prompt registry (open / answer / timeout / cancel, injected
@@ -1306,6 +1308,7 @@ graph LR
     scripts_agent_feature_state_mjs["agent-feature-state.mjs"]
     scripts_air_counter_mjs["air-counter.mjs"]
     scripts_antagonize_mjs["antagonize.mjs"]
+    scripts_arcane_cascade_type_mjs["arcane-cascade-type.mjs"]
     scripts_arcane_shroud_mjs["arcane-shroud.mjs"]
     scripts_area_move_mjs["area-move.mjs"]
     scripts_aura_linked_save_mjs["aura-linked-save.mjs"]
@@ -1414,6 +1417,7 @@ graph LR
     scripts_marked_target_requirements_mjs["marked-target-requirements.mjs"]
     scripts_marked_toggle_effects_mjs["marked-toggle-effects.mjs"]
     scripts_metal_items_mjs["metal-items.mjs"]
+    scripts_meteoric_spellstrike_mjs["meteoric-spellstrike.mjs"]
     scripts_mist_escape_runtime_mjs["mist-escape-runtime.mjs"]
     scripts_mist_escape_mjs["mist-escape.mjs"]
     scripts_monster_hunter_mjs["monster-hunter.mjs"]
@@ -1727,6 +1731,8 @@ graph LR
   scripts_air_counter_mjs --> scripts_placement_mjs
   scripts_antagonize_mjs --> scripts_stealth_detection_mjs
   scripts_antagonize_mjs --> scripts_remorseless_lash_mjs
+  scripts_arcane_cascade_type_mjs --> scripts_spellstrike_mjs
+  scripts_arcane_cascade_type_mjs --> scripts_meteoric_spellstrike_mjs
   scripts_arcane_shroud_mjs --> scripts_npc_prose_table_mjs
   scripts_arcane_shroud_mjs --> scripts_condition_uuid_mjs
   scripts_arcane_shroud_mjs --> scripts_sustaining_steel_mjs
@@ -2032,6 +2038,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_flurry_of_blows_logic_mjs
   scripts_combat_leaves_4_mjs --> scripts_stealth_detection_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_primitives_mjs
+  scripts_combat_leaves_4_mjs --> scripts_meteoric_spellstrike_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_2_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_3_mjs
@@ -2406,6 +2413,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_mountain_stance_mjs
   scripts_dungeon_combat_mjs --> scripts_toss_move_mjs
   scripts_dungeon_combat_mjs --> scripts_maelstrom_flow_mjs
+  scripts_dungeon_combat_mjs --> scripts_meteoric_spellstrike_mjs
   scripts_dungeon_combat_mjs --> scripts_spellstrike_mjs
   scripts_dungeon_combat_mjs --> scripts_leap_move_mjs
   scripts_dungeon_combat_mjs --> scripts_firearm_state_mjs
@@ -2739,12 +2747,16 @@ graph LR
   scripts_mandible_frenzy_mjs --> scripts_mandible_frenzy_record_mjs
   scripts_mandible_frenzy_mjs --> scripts_npc_trample_mjs
   scripts_marked_target_requirements_mjs --> scripts_npc_self_parse_mjs
+  scripts_meteoric_spellstrike_mjs --> scripts_combat_primitives_mjs
+  scripts_meteoric_spellstrike_mjs --> scripts_cover_items_mjs
+  scripts_meteoric_spellstrike_mjs --> scripts_spellstrike_mjs
   scripts_mist_escape_runtime_mjs --> scripts_mist_escape_mjs
   scripts_mist_escape_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_module_mjs --> scripts_remorseless_lash_hooks_mjs
   scripts_module_mjs --> scripts_gm_ai_control_mjs
   scripts_module_mjs --> scripts_mist_escape_runtime_mjs
   scripts_module_mjs --> scripts_arcane_shroud_mjs
+  scripts_module_mjs --> scripts_arcane_cascade_type_mjs
   scripts_module_mjs --> scripts_panic_the_dead_hooks_mjs
   scripts_module_mjs --> scripts_corpselight_hooks_mjs
   scripts_module_mjs --> scripts_mountain_stance_mjs

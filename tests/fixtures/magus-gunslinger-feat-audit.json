@@ -2,9 +2,9 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "magus-gunslinger",
  "counts": {
-  "override": 35,
+  "override": 36,
   "partial": 21,
-  "unsupported": 32
+  "unsupported": 31
  },
  "entries": [
   {
@@ -132,7 +132,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding two one-handed firearms.</p>\n<hr />\n<p>Every good Firebrand knows that style can be as important as substance\u2014so long as you don't screw up the delivery. Make a @Check[performance|dc:@self.level|adjustment:-2] check against an easy DC for your level as you spin your guns around and juggle ammunition to reload them.</p>\n<hr />\n<p><strong>Critical Success</strong> You Interact to reload up to two firearms you are currently wielding.</p>\n<p><strong>Success</strong> You Interact to reload a single firearm you are currently wielding.</p>\n<p><strong>Failure</strong> You drop one of the required firearms and a round of ammunition on the ground in your space.</p>\n<p><strong>Critical Failure</strong> You drop both firearms and two rounds on the ground in your space.</p>",
+   "description": "<p><strong>Requirements</strong> You're wielding two one-handed firearms.</p>\n<hr />\n<p>Every good Firebrand knows that style can be as important as substance—so long as you don't screw up the delivery. Make a @Check[performance|dc:@self.level|adjustment:-2] check against an easy DC for your level as you spin your guns around and juggle ammunition to reload them.</p>\n<hr />\n<p><strong>Critical Success</strong> You Interact to reload up to two firearms you are currently wielding.</p>\n<p><strong>Success</strong> You Interact to reload a single firearm you are currently wielding.</p>\n<p><strong>Failure</strong> You drop one of the required firearms and a round of ammunition on the ground in your space.</p>\n<p><strong>Critical Failure</strong> You drop both firearms and two rounds on the ground in your space.</p>",
    "outcome": "override",
    "reason": null,
    "shape": "gunslinger:ostentatiousReload"
@@ -219,7 +219,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm.</p><hr /><p>Who needs words when the roar of a gun is so much more succinct? You attempt to @UUID[Compendium.pf2e.actionspf2e.Item.2u915NdUyQan6uKF]{Demoralize} a foe by firing your weapon into the air, using the firearm's maximum range rather than the usual range of 30 feet. This check doesn't take the \u20134 circumstance penalty if the target doesn't share a language with you.</p>",
+   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm.</p><hr /><p>Who needs words when the roar of a gun is so much more succinct? You attempt to @UUID[Compendium.pf2e.actionspf2e.Item.2u915NdUyQan6uKF]{Demoralize} a foe by firing your weapon into the air, using the firearm's maximum range rather than the usual range of 30 feet. This check doesn't take the –4 circumstance penalty if the target doesn't share a language with you.</p>",
    "outcome": "override",
    "shape": "gunslinger:warningShot",
    "reason": null
@@ -254,7 +254,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You target a specific area of your foe's anatomy to debilitating effect. Declare a part of your foe's anatomy to target and make a ranged weapon Strike. If you hit and deal damage, the target takes one of the following effects, based on the body part you targeted. The GM should use the stated effects as a guideline when attacking creatures with stranger anatomy-for instance, applying the \"arms\" effect to a creature's tentacles if those are what the creature uses to attack.</p><ul><li><strong>Arms</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.MIRkyAjyBeXivMa7]{Enfeebled 2} until the end of your next turn. On a critical hit, it's also @UUID[Compendium.pf2e.conditionitems.Item.MIRkyAjyBeXivMa7]{Enfeebled 1} for 1 minute.</li><li><strong>Head</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 2} until the end of your next turn. On a critical hit, it's also @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 1} for 1 minute.</li><li><strong>Legs</strong> The target takes a \u201310-foot status penalty to its Speeds until the end of your next turn. On a critical hit, it also takes a \u20135-foot penalty to its Speeds for 1 minute.</li><li><strong>Wings</strong> If the target is flying using its wings, it immediately falls 20 feet, or 40 feet on a critical hit. The fall is gradual enough that if the target hits the ground, it takes no damage from the fall.</li></ul><p>@UUID[Compendium.pf2e.feat-effects.Item.9yDGgsjW3vTZt0ez]{Effect: Called Shot}</p>",
+   "description": "<p>You target a specific area of your foe's anatomy to debilitating effect. Declare a part of your foe's anatomy to target and make a ranged weapon Strike. If you hit and deal damage, the target takes one of the following effects, based on the body part you targeted. The GM should use the stated effects as a guideline when attacking creatures with stranger anatomy-for instance, applying the \"arms\" effect to a creature's tentacles if those are what the creature uses to attack.</p><ul><li><strong>Arms</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.MIRkyAjyBeXivMa7]{Enfeebled 2} until the end of your next turn. On a critical hit, it's also @UUID[Compendium.pf2e.conditionitems.Item.MIRkyAjyBeXivMa7]{Enfeebled 1} for 1 minute.</li><li><strong>Head</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 2} until the end of your next turn. On a critical hit, it's also @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 1} for 1 minute.</li><li><strong>Legs</strong> The target takes a –10-foot status penalty to its Speeds until the end of your next turn. On a critical hit, it also takes a –5-foot penalty to its Speeds for 1 minute.</li><li><strong>Wings</strong> If the target is flying using its wings, it immediately falls 20 feet, or 40 feet on a critical hit. The fall is gradual enough that if the target hits the ground, it takes no damage from the fall.</li></ul><p>@UUID[Compendium.pf2e.feat-effects.Item.9yDGgsjW3vTZt0ez]{Effect: Called Shot}</p>",
    "outcome": "override",
    "shape": "gunslinger:calledShot",
    "reason": null
@@ -344,10 +344,28 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You\u2019re wielding a staff.</p><hr /><p>Your spell unwinds the structure of your staff to make it exceptionally long, or even separate it into shards held together by magical power.</p>\n<p>Make a Spellstrike with a staff, with a spell that isn\u2019t a cantrip or focus spell. Increase the staff\u2019s reach by 5 feet \u00d7 the spell\u2019s rank.</p>",
+   "description": "<p><strong>Requirements</strong> You’re wielding a staff.</p><hr /><p>Your spell unwinds the structure of your staff to make it exceptionally long, or even separate it into shards held together by magical power.</p>\n<p>Make a Spellstrike with a staff, with a spell that isn’t a cantrip or focus spell. Increase the staff’s reach by 5 feet × the spell’s rank.</p>",
    "outcome": "override",
    "shape": "spellstrike:lunging",
    "reason": null
+  },
+  {
+   "name": "Meteoric Spellstrike",
+   "slug": "meteoric-spellstrike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "arcane",
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a ranged or thrown weapon, or have a ranged unarmed attack.</p><hr /><p>A trail of energy flows from your target back to you. Make a Spellstrike with a ranged weapon or ranged unarmed attack against a target within the ranged weapon or unarmed attack's first range increment. The spell you cast for the Spellstrike can't be a cantrip or focus spell. Each creature in a line between you and the target, excluding you and the target, takes damage equal to double the spell's rank. Determine the damage type as described in Arcane Cascade.</p>",
+   "outcome": "override",
+   "reason": null,
+   "shape": "spellstrike:meteoric"
   },
   {
    "name": "Overwhelming Spellstrike",
@@ -686,7 +704,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding a firearm or crossbow in one hand and a slashing (or versatile S) melee weapon in the other.</p><hr /><p>You carefully align your weapon with the edge of your blade, splitting the projectile in two as you fire to attack two different targets. Make two Strikes, one each against two separate targets. The targets must be adjacent to each other and within your weapon's maximum range. Each of these attacks takes a \u20132 penalty to the attack roll, but the two count as only one attack when calculating your multiple attack penalty.</p>",
+   "description": "<p><strong>Requirements</strong> You're wielding a firearm or crossbow in one hand and a slashing (or versatile S) melee weapon in the other.</p><hr /><p>You carefully align your weapon with the edge of your blade, splitting the projectile in two as you fire to attack two different targets. Make two Strikes, one each against two separate targets. The targets must be adjacent to each other and within your weapon's maximum range. Each of these attacks takes a –2 penalty to the attack roll, but the two count as only one attack when calculating your multiple attack penalty.</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },
@@ -922,7 +940,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding two melee weapons, each in a different hand.</p><hr /><p>The clash of steel fuels your magic, preparing you to unleash another magic-infused assault. Make one Strike with each of your weapons, then recharge your Spellstrike (regardless of whether the Strikes hit). Your multiple attack penalty increases after each Strike as normal. If the second Strike targets a creature you haven't attacked yet this turn, its multiple attack penalty is \u20134 if it's your second attack this turn (\u20133 if you're using an agile weapon) or \u20138 if it's your third or further Strike (\u20136 with an agile weapon).</p>",
+   "description": "<p><strong>Requirements</strong> You're wielding two melee weapons, each in a different hand.</p><hr /><p>The clash of steel fuels your magic, preparing you to unleash another magic-infused assault. Make one Strike with each of your weapons, then recharge your Spellstrike (regardless of whether the Strikes hit). Your multiple attack penalty increases after each Strike as normal. If the second Strike targets a creature you haven't attacked yet this turn, its multiple attack penalty is –4 if it's your second attack this turn (–3 if you're using an agile weapon) or –8 if it's your third or further Strike (–6 with an agile weapon).</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },
@@ -1162,7 +1180,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>You've learned how to make a quick descent with a sudden stop\u2014directly on an enemy. You intentionally fall onto an enemy within 10 feet of you horizontally and can accurately target them from up to a height equal to 5 feet times your level. You take damage as normal; the enemy must attempt a @Check[reflex|against:class] save against your class DC with the following results, instead of the usual rules for falling on a creature. If an ability reduces the amount of damage you take from falling, the enemy's damage is based on the damage you would have taken before that reduction. In addition, if you have a means of controlling your descent, such as holding onto a rope or sliding down an adjacent wall, you do not land @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone} even if you take damage from the fall.</p><hr /><p><strong>Critical Success</strong> The enemy takes no damage.</p>\n<p><strong>Success</strong> The enemy takes bludgeoning damage equal to one-quarter the falling damage you took.</p>\n<p><strong>Failure</strong> The creature takes bludgeoning damage equal to half the falling damage you took and is knocked prone.</p>\n<p><strong>Critical Failure</strong> The creature takes the same amount of bludgeoning damage you took from the fall, is knocked prone, and is @UUID[Compendium.pf2e.conditionitems.Item.dfCMdR4wnpbYNTix]{Stunned 1}.</p>",
+   "description": "<p>You've learned how to make a quick descent with a sudden stop—directly on an enemy. You intentionally fall onto an enemy within 10 feet of you horizontally and can accurately target them from up to a height equal to 5 feet times your level. You take damage as normal; the enemy must attempt a @Check[reflex|against:class] save against your class DC with the following results, instead of the usual rules for falling on a creature. If an ability reduces the amount of damage you take from falling, the enemy's damage is based on the damage you would have taken before that reduction. In addition, if you have a means of controlling your descent, such as holding onto a rope or sliding down an adjacent wall, you do not land @UUID[Compendium.pf2e.conditionitems.Item.j91X7x0XSomq8d60]{Prone} even if you take damage from the fall.</p><hr /><p><strong>Critical Success</strong> The enemy takes no damage.</p>\n<p><strong>Success</strong> The enemy takes bludgeoning damage equal to one-quarter the falling damage you took.</p>\n<p><strong>Failure</strong> The creature takes bludgeoning damage equal to half the falling damage you took and is knocked prone.</p>\n<p><strong>Critical Failure</strong> The creature takes the same amount of bludgeoning damage you took from the fall, is knocked prone, and is @UUID[Compendium.pf2e.conditionitems.Item.dfCMdR4wnpbYNTix]{Stunned 1}.</p>",
    "outcome": "unsupported",
    "reason": "no 'Choose a target within N feet.' sentence"
   },
@@ -1405,23 +1423,6 @@
    "reason": "has a Special/other labelled block"
   },
   {
-   "name": "Meteoric Spellstrike",
-   "slug": "meteoric-spellstrike",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "arcane",
-    "magus"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding a ranged or thrown weapon, or have a ranged unarmed attack.</p><hr /><p>A trail of energy flows from your target back to you. Make a Spellstrike with a ranged weapon or ranged unarmed attack against a target within the ranged weapon or unarmed attack's first range increment. The spell you cast for the Spellstrike can't be a cantrip or focus spell. Each creature in a line between you and the target, excluding you and the target, takes damage equal to double the spell's rank. Determine the damage type as described in Arcane Cascade.</p>",
-   "outcome": "unsupported",
-   "reason": "needs a ranged Spellstrike and damage to every creature along a line; filed as #2225"
-  },
-  {
    "name": "Siegebreaker",
    "slug": "siegebreaker",
    "pack": "pf2e.actionspf2e",
@@ -1465,7 +1466,7 @@
    ],
    "frequency": null,
    "selfEffect": null,
-   "description": "<p>Should foes parry your blade or dodge your bullets? Neither\u2014they should be watching their purse. Make a melee Strike with your combination weapon, and then attempt a Thievery check with a \u20135 penalty to @UUID[Compendium.pf2e.actionspf2e.Item.RDXXE7wMrSPCLv5k]{Steal} from your target; you can't Steal closely guarded objects or objects that would take a long time to pilfer. You don't need a free hand to attempt to Steal something in this manner. If your Thievery check succeeds, the target is @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} against your ranged attacks until the start of your next turn, and you don't trigger reactions that are normally triggered by movement or a ranged attack. These effects occur even if your target has no objects to Steal.</p>",
+   "description": "<p>Should foes parry your blade or dodge your bullets? Neither—they should be watching their purse. Make a melee Strike with your combination weapon, and then attempt a Thievery check with a –5 penalty to @UUID[Compendium.pf2e.actionspf2e.Item.RDXXE7wMrSPCLv5k]{Steal} from your target; you can't Steal closely guarded objects or objects that would take a long time to pilfer. You don't need a free hand to attempt to Steal something in this manner. If your Thievery check succeeds, the target is @UUID[Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg]{Off-Guard} against your ranged attacks until the start of your next turn, and you don't trigger reactions that are normally triggered by movement or a ranged attack. These effects occur even if your target has no objects to Steal.</p>",
    "outcome": "unsupported",
    "reason": "no plain 'Make a Strike.' sentence"
   },

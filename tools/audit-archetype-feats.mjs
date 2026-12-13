@@ -51,7 +51,6 @@ const ANCESTRY_SKILL_TRAITS = new Set(["ancestry", "skill", "general"]);
 // that tracks the mechanism it needs (the generic shape reason would only say
 // "requirement outside the closed set").
 export const MAGUS_LEFT_OUT = {
-  "meteoric-spellstrike": "needs a ranged Spellstrike and damage to every creature along a line; filed as #2225",
   "dispelling-spellstrike": "needs a counteract check against a spell of the target's choice; filed as #2226",
   "shattering-spellstrike": "needs an improvised weapon and breaking it; filed as #2227",
 };

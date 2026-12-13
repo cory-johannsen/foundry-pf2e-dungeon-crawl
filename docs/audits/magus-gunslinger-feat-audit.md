@@ -2,11 +2,11 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 35, partial: 21, unsupported: 32
+Counts: override: 36, partial: 21, unsupported: 31
 
 Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## override (35)
+## override (36)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -29,6 +29,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Double Spellstrike | double-spellstrike | 2 |  | shape: spellstrike:doubleSpellstrike |
 | Headshot | headshot | 2 |  | shape: gunslinger:headshot |
 | Lunging Spellstrike | lunging-spellstrike | 2 |  | shape: spellstrike:lunging |
+| Meteoric Spellstrike | meteoric-spellstrike | 2 |  | shape: spellstrike:meteoric |
 | Overwhelming Spellstrike | overwhelming-spellstrike | 2 |  | shape: spellstrike:overwhelming |
 | Paired Shots | paired-shots | 2 |  | shape: gunslinger:pairedShots |
 | Penetrating Fire | penetrating-fire | 2 |  | shape: gunslinger:penetratingFire |
@@ -72,7 +73,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Unsheathing the Sword-Light | unsheathing-the-sword-light | 2 |  | requirement outside the closed set |
 | Spinning Crush | spinning-crush | 3 |  | requirement outside the closed set |
 
-## unsupported (32)
+## unsupported (31)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -101,7 +102,6 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Blast Tackle | blast-tackle | 2 |  | needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284 |
 | Break Them Down | break-them-down | 2 |  | no plain 'Make a Strike.' sentence |
 | Halyard Strike | halyard-strike | 2 |  | has a Special/other labelled block |
-| Meteoric Spellstrike | meteoric-spellstrike | 2 |  | needs a ranged Spellstrike and damage to every creature along a line; filed as #2225 |
 | Siegebreaker | siegebreaker | 2 |  | needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284 |
 | Spellstrike | spellstrike | 2 |  | has a frequency |
 | Wind Them Up | wind-them-up | 2 |  | no plain 'Make a Strike.' sentence |

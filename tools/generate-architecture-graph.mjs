@@ -274,6 +274,8 @@ const GROUPS = [
         "scripts/sustaining-steel.mjs",
         "scripts/dispelling-spellstrike.mjs",
         "scripts/arcane-shroud.mjs",
+        "scripts/meteoric-spellstrike.mjs",
+        "scripts/arcane-cascade-type.mjs",
         "scripts/firearm-state.mjs",
         "scripts/feat-action-shapes.mjs",
         "scripts/feat-action-overrides.mjs",
