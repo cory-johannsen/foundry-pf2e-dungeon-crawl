@@ -2,11 +2,11 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 27, partial: 24, unsupported: 37
+Counts: override: 29, partial: 24, unsupported: 35
 
 Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## override (27)
+## override (29)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -21,6 +21,7 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Risky Reload | risky-reload | 1 |  | shape: gunslinger:riskyReload |
 | Running Reload | running-reload | 1 |  | shape: gunslinger:runningReload |
 | Warning Shot | warning-shot | 1 |  | shape: gunslinger:warningShot |
+| Alchemical Shot | alchemical-shot | 2 |  | shape: gunslinger:alchemicalShot |
 | Devastating Spellstrike | devastating-spellstrike | 2 |  | shape: spellstrike:devastating |
 | Distracting Spellstrike | distracting-spellstrike | 2 |  | shape: spellstrike:distracting |
 | Double Spellstrike | double-spellstrike | 2 |  | shape: spellstrike:doubleSpellstrike |
@@ -30,6 +31,7 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Phalanx Breaker | phalanx-breaker | 2 |  | shape: gunslinger:phalanxBreaker |
 | Scatter Blast | scatter-blast | 2 |  | shape: gunslinger:scatterBlast |
 | Shattering Spellstrike | shattering-spellstrike | 2 |  | shape: spellstrike:shattering |
+| Smoke Curtain | smoke-curtain | 2 |  | shape: gunslinger:smokeCurtain |
 | Sniper's Aim | snipers-aim | 2 |  | shape: gunslinger:snipersAim |
 | Split Spellstrike | split-spellstrike | 2 |  | shape: spellstrike:split |
 | Twin Shot Knockdown | twin-shot-knockdown | 2 |  | shape: gunslinger:twinShotKnockdown |
@@ -67,7 +69,7 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Unsheathing the Sword-Light | unsheathing-the-sword-light | 2 |  | requirement outside the closed set |
 | Spinning Crush | spinning-crush | 3 |  | requirement outside the closed set |
 
-## unsupported (37)
+## unsupported (35)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -93,7 +95,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Running Recharge | running-recharge | 1 |  | no 'Choose a target within N feet.' sentence |
 | Thoughtful Reload | thoughtful-reload | 1 |  | no 'Choose a target within N feet.' sentence |
 | Whirlpool's Pull | whirlpools-pull | 1 |  | no 'Choose a target within N feet.' sentence |
-| Alchemical Shot | alchemical-shot | 2 |  | needs a consumed bomb and a misfire on a failure; filed as #2285 |
 | Blast Tackle | blast-tackle | 2 |  | needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284 |
 | Break Them Down | break-them-down | 2 |  | no plain 'Make a Strike.' sentence |
 | Called Shot | called-shot | 2 |  | needs declared body parts and their effects; filed as #2281 |
@@ -101,7 +102,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Meteoric Spellstrike | meteoric-spellstrike | 2 |  | needs a ranged Spellstrike and damage to every creature along a line; filed as #2225 |
 | Penetrating Fire | penetrating-fire | 2 |  | needs one Strike roll against two targets with damage rolled once and counted as two attacks; filed as #2283 |
 | Siegebreaker | siegebreaker | 2 |  | needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284 |
-| Smoke Curtain | smoke-curtain | 2 |  | needs an emanation of concealment and a misfire on a failure; filed as #2285 |
 | Spellstrike | spellstrike | 2 |  | has a frequency |
 | Wind Them Up | wind-them-up | 2 |  | no plain 'Make a Strike.' sentence |
 | Dance of Thunder | dance-of-thunder | 3 |  | has a frequency |

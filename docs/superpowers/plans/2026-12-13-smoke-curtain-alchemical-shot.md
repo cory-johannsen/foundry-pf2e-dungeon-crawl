@@ -68,12 +68,12 @@ Type branches: black powder present vs absent; a bomb in hand vs none; each bomb
 **Interfaces:**
 - Produces: `alchemicalBombOf(actor) => item | null`; `persistentDiceForBombLevel(level) => "1d6" | "2d6" | "3d6"` (below 11, 11-16, 17+); vocabulary entries `gunslinger:smoke-curtain:<weapon>:<targetId>` and `gunslinger:alchemical-shot:<weapon>:<targetId>`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print a Gunslinger's black powder and an alchemist's fire item (`system.damage`, `system.level.value`, `system.quantity`, `traits`, `system.equipped.carryType`); record on the ticket.
-- [ ] **Step 2: Write the failing tests:** both entries have their pins and a drifted text disables each; `persistentDiceForBombLevel` for 1, 10, 11, 16, 17, 20; `alchemicalBombOf` finds a carried bomb with quantity at least 1, none at quantity 0, none for a non-bomb weapon; Smoke Curtain is offered at cost 2 with a loaded firearm, black powder and a target, not without powder, not unloaded; Alchemical Shot with a bomb and a firearm or crossbow, not without a bomb; neither while the misfire rule is unpinned; other kinds unchanged. Fixtures carry live-shaped bombs (trait Set, nested level) beside the compendium shape.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/firearm-state.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2285): Smoke Curtain and Alchemical Shot entries and offering`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** on the live world print a Gunslinger's black powder and an alchemist's fire item (`system.damage`, `system.level.value`, `system.quantity`, `traits`, `system.equipped.carryType`); record on the ticket.
+- [x] **Step 2: Write the failing tests:** both entries have their pins and a drifted text disables each; `persistentDiceForBombLevel` for 1, 10, 11, 16, 17, 20; `alchemicalBombOf` finds a carried bomb with quantity at least 1, none at quantity 0, none for a non-bomb weapon; Smoke Curtain is offered at cost 2 with a loaded firearm, black powder and a target, not without powder, not unloaded; Alchemical Shot with a bomb and a firearm or crossbow, not without a bomb; neither while the misfire rule is unpinned; other kinds unchanged. Fixtures carry live-shaped bombs (trait Set, nested level) beside the compendium shape.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/firearm-state.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2285): Smoke Curtain and Alchemical Shot entries and offering`.
 
 ---
 

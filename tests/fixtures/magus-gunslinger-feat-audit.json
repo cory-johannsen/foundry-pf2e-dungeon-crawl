@@ -2,9 +2,9 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "magus-gunslinger",
  "counts": {
-  "override": 27,
+  "override": 29,
   "partial": 24,
-  "unsupported": 37
+  "unsupported": 35
  },
  "entries": [
   {
@@ -83,8 +83,8 @@
    "selfEffect": null,
    "description": "<p><strong>Frequency</strong> once per hour</p>\n<p><strong>Requirements</strong> You're wielding an improvised weapon.</p><hr /><p>You pour energy into an improvised weapon, speeding its destruction to grant it power. The overloaded energy grants your improvised weapon the effect of the astral, corrosive, extending, or frost rune for 1 minute, after which the item is destroyed. If the item has a Hardness greater than your level, or if it's an artifact, cursed item, or other item that's difficult to break or destroy, it is not destroyed, and this ability only lasts until the end of your turn.</p>\n<p>This effect doesn't count against the number of property runes a weapon can have based on its potency rune, but a given weapon can only have one application of Maelstrom Flow at a time.</p>",
    "outcome": "override",
-   "reason": null,
-   "shape": "spellstrike:maelstromFlow"
+   "shape": "spellstrike:maelstromFlow",
+   "reason": null
   },
   {
    "name": "Magus's Analysis",
@@ -205,6 +205,23 @@
    "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm.</p><hr /><p>Who needs words when the roar of a gun is so much more succinct? You attempt to @UUID[Compendium.pf2e.actionspf2e.Item.2u915NdUyQan6uKF]{Demoralize} a foe by firing your weapon into the air, using the firearm's maximum range rather than the usual range of 30 feet. This check doesn't take the –4 circumstance penalty if the target doesn't share a language with you.</p>",
    "outcome": "override",
    "shape": "gunslinger:warningShot",
+   "reason": null
+  },
+  {
+   "name": "Alchemical Shot",
+   "slug": "alchemical-shot",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You have an alchemical bomb worn or in one hand, and are wielding a firearm or crossbow.</p><hr /><p>You've practiced a technique for mixing alchemical bombs with your loaded shot. You Interact to retrieve the bomb (if it's not already in your hand) and pour its contents onto your ammunition, consuming the bomb, then resume your grip on the required weapon. Next, Strike with your firearm. The Strike deals damage of the same type as the bomb (for instance, fire damage for alchemist's fire), and it deals an additional 1d6 persistent damage of the same type as the bomb. If the Strike is a failure, you take 1d6 damage of the same type as the bomb you used, and the firearm misfires.</p>\n<p>The persistent damage increases to 2d6 if the bomb is 11th level or higher, or 3d6 if it's 17th level or higher.</p>",
+   "outcome": "override",
+   "shape": "gunslinger:alchemicalShot",
    "reason": null
   },
   {
@@ -363,8 +380,25 @@
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> You're in Arcane Cascade stance and wielding an improvised weapon.</p><hr /><p>You intentionally channel a rampaging cascade of magic through your weapon, breaking it to deal more damage. Make a Spellstrike against a target with your improvised weapon. If the attack hits, it deals an additional @Damage[2d6[force]] damage as your improvised weapon breaks. If the spell used with the Spellstrike wasn't a cantrip or focus spell, increase this additional damage by the spell's rank.</p>\n<p>If the item has a Hardness greater than your level, or if it's an artifact, cursed item, or other item that's difficult to break or destroy, it doesn't break and you don't deal additional damage.</p>",
    "outcome": "override",
-   "reason": null,
-   "shape": "spellstrike:shattering"
+   "shape": "spellstrike:shattering",
+   "reason": null
+  },
+  {
+   "name": "Smoke Curtain",
+   "slug": "smoke-curtain",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm and are wearing or holding a dose of black powder.</p>\n<hr />\n<p>You load an extra dose of powder into your shot, causing it to belch a cloud of smoke. You make a Strike with your firearm and create a cloud of smoke in a @Template[emanation|distance:20] centered on your location. Creatures are @UUID[Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W]{Concealed} while within the smoke, and creatures outside the area are concealed to creatures within the smoke. The smoke dissipates at the start of your next turn. If your Strike is a critical failure, your firearm misfires.</p>",
+   "outcome": "override",
+   "shape": "gunslinger:smokeCurtain",
+   "reason": null
   },
   {
    "name": "Sniper's Aim",
@@ -398,8 +432,8 @@
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> You're wielding two melee weapons, each in a different hand, and your Spellstrike is charged.</p><hr /><p>Like knives slicing through magic itself, both your weapons carry your spell, delivering it to separate foes. Make a Spellstrike with a spell that can target at least 2 creatures or that has an area. You can make two melee Strikes instead of one, but each must be made with a different weapon and target a different creature. Increase your multiple attack penalty normally after each Strike rather than increasing it for Spellstrike as a whole. If you're in Arcane Cascade, you can apply twofold tine's extra benefit between the two Strikes.</p>",
    "outcome": "override",
-   "reason": null,
-   "shape": "spellstrike:split"
+   "shape": "spellstrike:split",
+   "reason": null
   },
   {
    "name": "Twin Shot Knockdown",
@@ -483,8 +517,8 @@
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>You combine the might of a multitarget spell with a whirling flurry of attacks. You use Spellstrike, making a melee Strike against each enemy within your reach instead of against one enemy. If your spell can affect multiple targets or normally has an area, your spell affects all foes you hit, not just the first target, up to the spell's normal maximum targets. If you Strike more enemies than the spell could target, choose which foes are affected by the spell. Each attack counts toward your multiple attack penalty but doesn't increase your penalty until you've made all your attacks.</p>\n<p>You can use this activity with only melee Strikes, even if you have the starlit span hybrid study or a similar ability.</p>\n<p>If you use @UUID[Compendium.pf2e.feats-srd.Item.84n92oBsRVCxjifM]{Expansive Spellstrike} to Spellstrike with an area spell, apply the area as described in Expansive Spellstrike, choosing one of the targets to determine the area.</p>",
    "outcome": "override",
-   "reason": null,
-   "shape": "spellstrike:whirlwind"
+   "shape": "spellstrike:whirlwind",
+   "reason": null
   },
   {
    "name": "Blast Lock",
@@ -1265,22 +1299,6 @@
    "reason": "no 'Choose a target within N feet.' sentence"
   },
   {
-   "name": "Alchemical Shot",
-   "slug": "alchemical-shot",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "gunslinger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You have an alchemical bomb worn or in one hand, and are wielding a firearm or crossbow.</p><hr /><p>You've practiced a technique for mixing alchemical bombs with your loaded shot. You Interact to retrieve the bomb (if it's not already in your hand) and pour its contents onto your ammunition, consuming the bomb, then resume your grip on the required weapon. Next, Strike with your firearm. The Strike deals damage of the same type as the bomb (for instance, fire damage for alchemist's fire), and it deals an additional 1d6 persistent damage of the same type as the bomb. If the Strike is a failure, you take 1d6 damage of the same type as the bomb you used, and the firearm misfires.</p>\n<p>The persistent damage increases to 2d6 if the bomb is 11th level or higher, or 3d6 if it's 17th level or higher.</p>",
-   "outcome": "unsupported",
-   "reason": "needs a consumed bomb and a misfire on a failure; filed as #2285"
-  },
-  {
    "name": "Blast Tackle",
    "slug": "blast-tackle",
    "pack": "pf2e.feats-srd",
@@ -1396,22 +1414,6 @@
    "description": "<p><strong>Requirements</strong> You're wielding a firearm that has the kickback or scatter trait, or a two-handed crossbow.</p><hr /><p>With unbelievable force, you charge and smash your weapon into a target before digging in your heels and pulling the trigger. [[/act leap]] or Stride, then make a Strike with the required firearm or crossbow against an adjacent target. This Strike deals an additional 3d8 bludgeoning damage and ignores 10 points of the target's Hardness (if any), or of their shield's Hardness if the target uses Shield Block.</p>\n<p>After the Strike, you become @UUID[Compendium.pf2e.conditionitems.Item.eIcWbB5o3pP6OIMe]{Immobilized} and position the required weapon defensively, as the parry trait, gaining a +1 circumstance bonus to AC, or a +2 circumstance bonus if the chosen weapon has the parry trait. Both effects last until the start of your next turn. If a force would move you while you're immobilized in this way, it must succeed at an appropriate check against your class DC.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.mXn36jST9Qu1u0zD]{Effect: Siegebreaker}</p>",
    "outcome": "unsupported",
    "reason": "needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284"
-  },
-  {
-   "name": "Smoke Curtain",
-   "slug": "smoke-curtain",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "gunslinger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm and are wearing or holding a dose of black powder.</p>\n<hr />\n<p>You load an extra dose of powder into your shot, causing it to belch a cloud of smoke. You make a Strike with your firearm and create a cloud of smoke in a @Template[emanation|distance:20] centered on your location. Creatures are @UUID[Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W]{Concealed} while within the smoke, and creatures outside the area are concealed to creatures within the smoke. The smoke dissipates at the start of your next turn. If your Strike is a critical failure, your firearm misfires.</p>",
-   "outcome": "unsupported",
-   "reason": "needs an emanation of concealment and a misfire on a failure; filed as #2285"
   },
   {
    "name": "Spellstrike",

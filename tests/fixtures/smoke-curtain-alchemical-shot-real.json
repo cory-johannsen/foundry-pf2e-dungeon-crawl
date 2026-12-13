@@ -1,0 +1,647 @@
+{
+ "source": "pf2e 8.7.2 packs/pf2e (feats/class/gunslinger/level-8/smoke-curtain.json, level-4/alchemical-shot.json, equipment/alchemists-fire-{lesser,moderate,greater,major}.json, equipment/black-powder-dose.json, conditions/concealed.json, conditions/persistent-damage.json, equipment/acid-flask-lesser.json)",
+ "smokeCurtain": {
+  "_id": "WDid62NmmC6NiTE6",
+  "name": "Smoke Curtain",
+  "type": "feat",
+  "system": {
+   "actionType": {
+    "value": "action"
+   },
+   "actions": {
+    "value": 2
+   },
+   "category": "class",
+   "description": {
+    "value": "<p><strong>Requirements</strong> You're wielding a loaded firearm and are wearing or holding a dose of black powder.</p>\n<hr />\n<p>You load an extra dose of powder into your shot, causing it to belch a cloud of smoke. You make a Strike with your firearm and create a cloud of smoke in a @Template[emanation|distance:20] centered on your location. Creatures are @UUID[Compendium.pf2e.conditionitems.Item.Concealed] while within the smoke, and creatures outside the area are concealed to creatures within the smoke. The smoke dissipates at the start of your next turn. If your Strike is a critical failure, your firearm misfires.</p>"
+   },
+   "level": {
+    "value": 8
+   },
+   "prerequisites": {
+    "value": []
+   },
+   "publication": {
+    "license": "ORC",
+    "remaster": true,
+    "title": "Pathfinder Guns & Gears"
+   },
+   "rules": [],
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "gunslinger"
+    ]
+   }
+  }
+ },
+ "alchemicalShot": {
+  "_id": "Q1O4P1YIkCfeedHH",
+  "name": "Alchemical Shot",
+  "type": "feat",
+  "system": {
+   "actionType": {
+    "value": "action"
+   },
+   "actions": {
+    "value": 2
+   },
+   "category": "class",
+   "description": {
+    "value": "<p><strong>Requirements</strong> You have an alchemical bomb worn or in one hand, and are wielding a firearm or crossbow.</p><hr /><p>You've practiced a technique for mixing alchemical bombs with your loaded shot. You Interact to retrieve the bomb (if it's not already in your hand) and pour its contents onto your ammunition, consuming the bomb, then resume your grip on the required weapon. Next, Strike with your firearm. The Strike deals damage of the same type as the bomb (for instance, fire damage for alchemist's fire), and it deals an additional 1d6 persistent damage of the same type as the bomb. If the Strike is a failure, you take 1d6 damage of the same type as the bomb you used, and the firearm misfires.</p>\n<p>The persistent damage increases to 2d6 if the bomb is 11th level or higher, or 3d6 if it's 17th level or higher.</p>"
+   },
+   "level": {
+    "value": 4
+   },
+   "prerequisites": {
+    "value": []
+   },
+   "publication": {
+    "license": "ORC",
+    "remaster": true,
+    "title": "Pathfinder Guns & Gears"
+   },
+   "rules": [],
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "gunslinger"
+    ]
+   }
+  }
+ },
+ "bombs": {
+  "lesser": {
+   "_id": "yd3kEK21YknZLlcT",
+   "name": "Alchemist's Fire (Lesser)",
+   "type": "weapon",
+   "system": {
+    "ammo": null,
+    "baseItem": "alchemical-bomb",
+    "bonus": {
+     "value": 0
+    },
+    "bonusDamage": {
+     "value": 0
+    },
+    "bulk": {
+     "value": 0.1
+    },
+    "category": "martial",
+    "containerId": null,
+    "damage": {
+     "damageType": "fire",
+     "dice": 1,
+     "die": "d8",
+     "persistent": {
+      "faces": null,
+      "number": 1,
+      "type": "fire"
+     }
+    },
+    "description": {
+     "value": "<p><strong>Activate</strong> <span class=\"action-glyph\">A</span> Strike</p>\n<hr />\n<p>Alchemist's fire is a combination of volatile liquids that ignite when exposed to air. Alchemist's fire deals 1d8 fire damage, 1 persistent fire damage, and 1 fire splash damage.</p>"
+    },
+    "expend": 1,
+    "grade": null,
+    "group": "bomb",
+    "hardness": 0,
+    "hp": {
+     "max": 0,
+     "value": 0
+    },
+    "level": {
+     "value": 1
+    },
+    "material": {
+     "grade": null,
+     "type": null
+    },
+    "price": {
+     "value": {
+      "gp": 3
+     }
+    },
+    "publication": {
+     "license": "ORC",
+     "remaster": true,
+     "title": "Pathfinder GM Core"
+    },
+    "quantity": 1,
+    "range": 20,
+    "reload": {
+     "value": "-"
+    },
+    "rules": [],
+    "runes": {
+     "potency": 0,
+     "property": [],
+     "striking": 0
+    },
+    "size": "med",
+    "splashDamage": {
+     "value": 1
+    },
+    "traits": {
+     "rarity": "common",
+     "value": [
+      "alchemical",
+      "bomb",
+      "consumable",
+      "fire",
+      "splash"
+     ]
+    },
+    "usage": {
+     "canBeAmmo": false,
+     "value": "held-in-one-hand"
+    }
+   }
+  },
+  "moderate": {
+   "_id": "gWr4q4HiyGhETA8H",
+   "name": "Alchemist's Fire (Moderate)",
+   "type": "weapon",
+   "system": {
+    "ammo": null,
+    "baseItem": "alchemical-bomb",
+    "bonus": {
+     "value": 1
+    },
+    "bonusDamage": {
+     "value": 0
+    },
+    "bulk": {
+     "value": 0.1
+    },
+    "category": "martial",
+    "containerId": null,
+    "damage": {
+     "damageType": "fire",
+     "dice": 2,
+     "die": "d8",
+     "persistent": {
+      "faces": null,
+      "number": 2,
+      "type": "fire"
+     }
+    },
+    "description": {
+     "value": "<p><strong>Activate</strong> <span class=\"action-glyph\">A</span> Strike</p>\n<hr />\n<p>Alchemist's fire is a combination of volatile liquids that ignite when exposed to air. Alchemist's fire deals 2d8 fire damage, 2 persistent fire damage, and 2 fire splash damage. You gain a +1 item bonus to attack rolls.</p>"
+    },
+    "expend": 1,
+    "grade": null,
+    "group": "bomb",
+    "hardness": 0,
+    "hp": {
+     "max": 0,
+     "value": 0
+    },
+    "level": {
+     "value": 3
+    },
+    "material": {
+     "grade": null,
+     "type": null
+    },
+    "price": {
+     "value": {
+      "gp": 10
+     }
+    },
+    "publication": {
+     "license": "ORC",
+     "remaster": true,
+     "title": "Pathfinder GM Core"
+    },
+    "quantity": 1,
+    "range": 20,
+    "reload": {
+     "value": "-"
+    },
+    "rules": [],
+    "runes": {
+     "potency": 0,
+     "property": [],
+     "striking": 0
+    },
+    "size": "med",
+    "splashDamage": {
+     "value": 2
+    },
+    "traits": {
+     "rarity": "common",
+     "value": [
+      "alchemical",
+      "bomb",
+      "consumable",
+      "fire",
+      "splash"
+     ]
+    },
+    "usage": {
+     "canBeAmmo": false,
+     "value": "held-in-one-hand"
+    }
+   }
+  },
+  "greater": {
+   "_id": "n5yTlTs63o53n3k6",
+   "name": "Alchemist's Fire (Greater)",
+   "type": "weapon",
+   "system": {
+    "ammo": null,
+    "baseItem": "alchemical-bomb",
+    "bonus": {
+     "value": 2
+    },
+    "bonusDamage": {
+     "value": 0
+    },
+    "bulk": {
+     "value": 0.1
+    },
+    "category": "martial",
+    "containerId": null,
+    "damage": {
+     "damageType": "fire",
+     "dice": 3,
+     "die": "d8",
+     "persistent": {
+      "faces": null,
+      "number": 3,
+      "type": "fire"
+     }
+    },
+    "description": {
+     "value": "<p><strong>Activate</strong> <span class=\"action-glyph\">A</span> Strike</p>\n<hr />\n<p>Alchemist's fire is a combination of volatile liquids that ignite when exposed to air. Alchemist's fire deals 3d8 fire damage, 3 persistent fire damage, and 3 fire splash damage. You gain a +2 item bonus to attack rolls.</p>"
+    },
+    "expend": 1,
+    "grade": null,
+    "group": "bomb",
+    "hardness": 0,
+    "hp": {
+     "max": 0,
+     "value": 0
+    },
+    "level": {
+     "value": 11
+    },
+    "material": {
+     "grade": null,
+     "type": null
+    },
+    "price": {
+     "value": {
+      "gp": 250
+     }
+    },
+    "publication": {
+     "license": "ORC",
+     "remaster": true,
+     "title": "Pathfinder GM Core"
+    },
+    "quantity": 1,
+    "range": 20,
+    "reload": {
+     "value": "-"
+    },
+    "rules": [],
+    "runes": {
+     "potency": 0,
+     "property": [],
+     "striking": 0
+    },
+    "size": "med",
+    "splashDamage": {
+     "value": 3
+    },
+    "traits": {
+     "rarity": "common",
+     "value": [
+      "alchemical",
+      "bomb",
+      "consumable",
+      "fire",
+      "splash"
+     ]
+    },
+    "usage": {
+     "canBeAmmo": false,
+     "value": "held-in-one-hand"
+    }
+   }
+  },
+  "major": {
+   "_id": "cLZrOihPht5M7eTw",
+   "name": "Alchemist's Fire (Major)",
+   "type": "weapon",
+   "system": {
+    "ammo": null,
+    "baseItem": "alchemical-bomb",
+    "bonus": {
+     "value": 3
+    },
+    "bonusDamage": {
+     "value": 0
+    },
+    "bulk": {
+     "value": 0.1
+    },
+    "category": "martial",
+    "containerId": null,
+    "damage": {
+     "damageType": "fire",
+     "dice": 4,
+     "die": "d8",
+     "persistent": {
+      "faces": null,
+      "number": 4,
+      "type": "fire"
+     }
+    },
+    "description": {
+     "value": "<p><strong>Activate</strong> <span class=\"action-glyph\">A</span> Strike</p>\n<hr />\n<p>Alchemist's fire is a combination of volatile liquids that ignite when exposed to air. Alchemist's fire deals 4d8 fire damage, 4 persistent fire damage, and 4 fire splash damage. You gain a +3 item bonus to attack rolls.</p>"
+    },
+    "expend": 1,
+    "grade": null,
+    "group": "bomb",
+    "hardness": 0,
+    "hp": {
+     "max": 0,
+     "value": 0
+    },
+    "level": {
+     "value": 17
+    },
+    "material": {
+     "grade": null,
+     "type": null
+    },
+    "price": {
+     "value": {
+      "gp": 2500
+     }
+    },
+    "publication": {
+     "license": "ORC",
+     "remaster": true,
+     "title": "Pathfinder GM Core"
+    },
+    "quantity": 1,
+    "range": 20,
+    "reload": {
+     "value": "-"
+    },
+    "rules": [],
+    "runes": {
+     "potency": 0,
+     "property": [],
+     "striking": 0
+    },
+    "size": "med",
+    "splashDamage": {
+     "value": 4
+    },
+    "traits": {
+     "rarity": "common",
+     "value": [
+      "alchemical",
+      "bomb",
+      "consumable",
+      "fire",
+      "splash"
+     ]
+    },
+    "usage": {
+     "canBeAmmo": false,
+     "value": "held-in-one-hand"
+    }
+   }
+  }
+ },
+ "acidFlask": {
+  "_id": "M1k5QQc1qQLxzyCK",
+  "name": "Acid Flask (Lesser)",
+  "type": "weapon",
+  "system": {
+   "ammo": null,
+   "baseItem": "alchemical-bomb",
+   "bonus": {
+    "value": 0
+   },
+   "bonusDamage": {
+    "value": 0
+   },
+   "bulk": {
+    "value": 0.1
+   },
+   "category": "martial",
+   "containerId": null,
+   "damage": {
+    "damageType": "acid",
+    "dice": 1,
+    "die": "",
+    "persistent": {
+     "faces": 6,
+     "number": 1,
+     "type": "acid"
+    }
+   },
+   "description": {
+    "value": "<p><strong>Activate</strong> <span class=\"action-glyph\">A</span> Strike</p>\n<hr />\n<p>This flask filled with corrosive acid deals 1 acid damage, 1d6 persistent acid damage, and 1 acid splash damage.</p>"
+   },
+   "expend": 1,
+   "grade": null,
+   "group": "bomb",
+   "hardness": 0,
+   "hp": {
+    "max": 0,
+    "value": 0
+   },
+   "level": {
+    "value": 1
+   },
+   "material": {
+    "grade": null,
+    "type": null
+   },
+   "price": {
+    "value": {
+     "gp": 3
+    }
+   },
+   "publication": {
+    "license": "ORC",
+    "remaster": true,
+    "title": "Pathfinder GM Core"
+   },
+   "quantity": 1,
+   "range": 20,
+   "reload": {
+    "value": "-"
+   },
+   "rules": [],
+   "runes": {
+    "potency": 0,
+    "property": [],
+    "striking": 0
+   },
+   "size": "med",
+   "splashDamage": {
+    "value": 1
+   },
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "acid",
+     "alchemical",
+     "bomb",
+     "consumable",
+     "splash"
+    ]
+   },
+   "usage": {
+    "canBeAmmo": false,
+    "value": "held-in-one-hand"
+   }
+  }
+ },
+ "blackPowderDose": {
+  "_id": "AOOQJfSkTPiSzfB9",
+  "name": "Black Powder (Dose)",
+  "type": "consumable",
+  "system": {
+   "baseItem": null,
+   "bulk": {
+    "value": 0
+   },
+   "category": "other",
+   "containerId": null,
+   "damage": null,
+   "description": {
+    "value": "<p><strong>Ammunition</strong> round</p>\n<p><strong>Activate</strong> <span class=\"action-glyph\">1</span> (manipulate)</p><hr /><p>Black powder is a volatile and explosive alchemical substance commonly used in the production of firearm munitions. Black powder becomes inert and useless when wet and must be kept in a sealed, water-tight container.</p>\n<p>The smallest unit of black powder that still has a simple use, a dose can be a simple package paper parcel around black powder or it can be packaged with a metal bullet or pellet to be used as ammunition. When ignited with a fuse or exposed to direct flame, a dose of black powder explodes. This isn't powerful enough to deal damage but makes a loud sound and could trigger further explosions. A fuse for a dose can be created with a few twists of paper and causes the dose to explode the round after it's lit.</p>"
+   },
+   "hardness": 0,
+   "hp": {
+    "max": 0,
+    "value": 0
+   },
+   "level": {
+    "value": 0
+   },
+   "material": {
+    "grade": null,
+    "type": null
+   },
+   "price": {
+    "value": {
+     "cp": 1
+    }
+   },
+   "publication": {
+    "license": "ORC",
+    "remaster": true,
+    "title": "Pathfinder Guns & Gears"
+   },
+   "quantity": 1,
+   "rules": [],
+   "size": "med",
+   "traits": {
+    "rarity": "uncommon",
+    "value": [
+     "alchemical",
+     "consumable"
+    ]
+   },
+   "usage": {
+    "value": "held-in-one-hand"
+   },
+   "uses": {
+    "autoDestroy": true,
+    "max": 1,
+    "value": 1
+   }
+  }
+ },
+ "concealed": {
+  "_id": "DmAIPqOBomZ7H95W",
+  "name": "Concealed",
+  "type": "condition",
+  "system": {
+   "active": false,
+   "description": {
+    "value": "<p>You are difficult for one or more creatures to see due to thick fog or some other obscuring feature. You can be concealed to some creatures but not others. While concealed, you can still be @UUID[Compendium.pf2e.conditionitems.Item.Observed], but you're tougher to target. A creature that you're concealed from must succeed at a @Check[flat|showDC:all|dc:5] when targeting you with an attack, spell, or other effect. If the check fails, you aren't affected. Area effects aren't subject to this flat check.</p>"
+   },
+   "duration": {
+    "expiry": null,
+    "perpetual": false,
+    "text": "",
+    "unit": "unlimited",
+    "value": -1
+   },
+   "group": "senses",
+   "overrides": [],
+   "publication": {
+    "license": "ORC",
+    "remaster": true,
+    "title": "Pathfinder Player Core"
+   },
+   "references": {
+    "children": [],
+    "immunityFrom": [],
+    "overriddenBy": [],
+    "overrides": []
+   },
+   "removable": false,
+   "rules": [],
+   "traits": {
+    "value": []
+   },
+   "value": {
+    "isValued": false,
+    "value": null
+   }
+  }
+ },
+ "persistentDamage": {
+  "_id": "lDVqvLKA6eF3Df60",
+  "name": "Persistent Damage",
+  "type": "condition",
+  "system": {
+   "active": false,
+   "description": {
+    "value": "<p>You are taking damage from an ongoing effect, such as from being lit on fire. This appears as \"X persistent [type] damage,\" where \"X\" is the amount of damage dealt and \"[type]\" is the damage type. Like normal damage, it can be doubled or halved based on the results of an attack roll or saving throw. Instead of taking persistent damage immediately, you take it at the end of each of your turns as long as you have the condition, rolling any damage dice anew each time. After you take persistent damage, roll a @Check[flat|showDC:all|dc:15] to see if you recover from the persistent damage. If you succeed, the condition ends.</p>"
+   },
+   "duration": {
+    "expiry": null,
+    "perpetual": false,
+    "text": "",
+    "unit": "unlimited",
+    "value": -1
+   },
+   "group": null,
+   "overrides": [],
+   "publication": {
+    "license": "ORC",
+    "remaster": true,
+    "title": "Pathfinder Player Core"
+   },
+   "references": {
+    "children": [],
+    "immunityFrom": [],
+    "overriddenBy": [],
+    "overrides": []
+   },
+   "removable": false,
+   "rules": [],
+   "traits": {
+    "value": []
+   },
+   "value": {
+    "isValued": false,
+    "value": null
+   }
+  }
+ }
+}

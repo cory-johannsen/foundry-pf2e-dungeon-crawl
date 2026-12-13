@@ -82,7 +82,8 @@ import { tossCellsInReach } from "./toss-move.mjs";
 import { MAELSTROM_RUNES, maelstromWeapons } from "./maelstrom-flow.mjs";
 import { doubleSpellstrikePairs, findMagusFeat, knowledgeSkillFor, overwhelmingAvailable, overwhelmingSafe, isImprovisedWeapon, spellCanDealDamage, spellMaxTargets, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank, splitAssignments } from "./spellstrike.mjs";
 import { leapDistanceFeet, leapReachFeet, pickLeapCell } from "./leap-move.mjs";
-import { twinShotPair, HEADSHOT_MEMORY_FLAG, headshotMemoryFromFlag, ammoLoaded, blackPowderCount, findGunslingerFeat, firearmFunctional, handsOf, isLoadable, isRangedFirearm, loadedRounds, maxRangeFeet, misfireRulePinned, rangeIncrementFeet, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
+import { SHOT_FEAT_KINDS, shotFeatRequirements, shotFeatSummary, shotFeatWeapons } from "./gunslinger-shot-feats.mjs"; // #2285
+import { alchemicalBombOf, twinShotPair, HEADSHOT_MEMORY_FLAG, headshotMemoryFromFlag, ammoLoaded, blackPowderCount, findGunslingerFeat, firearmFunctional, handsOf, isLoadable, isRangedFirearm, loadedRounds, maxRangeFeet, misfireRulePinned, rangeIncrementFeet, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { isSpellstrikeCharged, recordOathInvoked, recordSpellstrikeCharge } from "./agent-feature-state.mjs";
 import { CHOICE_EFFECT_ALLOWLIST, legalChoices, applyChoice } from "./feat-effect-choices.mjs";
 import { resolveFeatDC } from "./feat-action-sequences.mjs";
@@ -1351,7 +1352,7 @@ export function computeGunslingerVocabularyEntries(actor, opponents, actionsRema
       if (!feat) continue;
       const cost = featActionCost(item);
       if (cost === null || cost > actionsRemaining) continue;
-      const requirements = parseFeatRequirements(item.system?.description?.value);
+      const requirements = shotFeatRequirements(feat, parseFeatRequirements(item.system?.description?.value)); // #2285
       if (requirements === null || !featRequirementsHold(requirements, featureCtx, gunslingerBaseHolds(feat, baseHolds))) continue;
       const baseSlug = `gunslinger:${item.slug}`;
       const make = (gunslingerKind, slug, weapon, strikerSlug, target, summary) => ({
@@ -1529,6 +1530,19 @@ export function computeGunslingerVocabularyEntries(actor, opponents, actionsRema
           const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}`, weapon);
           for (const o of foes.filter((x) => x.distanceFeet <= reach + REACH_EPSILON)) {
             entries.push(make(feat.kind, slug, weapon, strikerSlug, o, line(o)));
+          }
+        }
+      } else if (SHOT_FEAT_KINDS.has(feat.kind)) {
+        // #2285: Smoke Curtain and Alchemical Shot: a Strike with a loaded firearm at a foe within its range, plus the carried-item Requirement.
+        const bomb = feat.kind === "alchemicalShot" ? alchemicalBombOf(actor) : null;
+        for (const weapon of shotFeatWeapons(feat.kind, actor)) {
+          const strike = misfireStrikeFor(actor, weapon);
+          const range = maxRangeFeet(weapon);
+          if (!strike || range === null) continue;
+          const strikerSlug = strike.item?.slug ?? strike.slug ?? strike.label;
+          const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}`, weapon);
+          for (const o of foes.filter((x) => x.distanceFeet <= range + REACH_EPSILON)) {
+            entries.push(make(feat.kind, slug, weapon, strikerSlug, o, shotFeatSummary(feat.kind, { itemName: item.name, foeLabel: label(o), weaponName: weapon.name, bombName: bomb?.name })));
           }
         }
       }
@@ -5044,7 +5058,7 @@ export function gunslingerFeatNow(combat, combatant, candidate) {
   const feat = item ? findGunslingerFeat(item) : null;
   if (!feat || feat.kind !== candidate.gunslingerKind || candidate.slug !== `gunslinger:${item.slug}`) return false;
   if (featActionCost(item) !== candidate.cost) return false;
-  const requirements = parseFeatRequirements(item.system?.description?.value);
+  const requirements = shotFeatRequirements(feat, parseFeatRequirements(item.system?.description?.value)); // #2285
   if (requirements === null) return false;
   const foes = spellstrikeFoes(combat, combatant);
   if (!featRequirementsHold(requirements, featureContextFor(combat, combatant), gunslingerBaseHolds(feat, (p) => npcSelfRequirementHolds(p, actor, foes)))) return false;
