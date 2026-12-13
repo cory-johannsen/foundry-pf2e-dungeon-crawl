@@ -479,8 +479,8 @@ export async function onWardCombatDeleted(combat, deps = {}) {
 }
 
 /**
- * Registers the card hook, the re-check hooks and the socket receiver. Handlers are wrapped so Foundry's extra hook arguments never become
- * `deps`. The socket receiver registers once the world is ready (`game.socket` does not exist at module load, #1568). `core.isModuleCombat`
+ * Registers the card hook and the re-check hooks. Handlers are wrapped so Foundry's extra hook arguments never become
+ * `deps`. The socket receiver is `registerDevotedGuardianSocket`, registered at ready by module.mjs (#2642). `core.isModuleCombat`
  * comes from the caller because this module never imports dungeon-combat.mjs (#2388).
  */
 export function registerDevotedGuardianHooks(hooks = globalThis.Hooks, { isModuleCombat } = {}) {
@@ -491,9 +491,18 @@ export function registerDevotedGuardianHooks(hooks = globalThis.Hooks, { isModul
   hooks.on("deleteToken", (tokenDoc) => onWardTokenDeleted(tokenDoc));
   hooks.on("deleteCombatant", (combatant) => onWardCombatantDeleted(combatant));
   hooks.on("deleteCombat", (combat) => onWardCombatDeleted(combat));
-  hooks.once("ready", () => {
-    globalThis.game.socket.on(SOCKET, (msg, senderId) => {
-      if (msg?.type === RELAY_TYPE) handleDevotedGuardianRelay(msg, senderId);
-    });
+}
+
+/**
+ * The GM-side socket receiver for a player's Devoted Guardian relay. `game.socket` does not exist at module load (#1568, #2642), so
+ * module.mjs registers this from a `Hooks.once("ready")` handler, never at top level.
+ */
+export function registerDevotedGuardianSocket(socket = globalThis.game?.socket) {
+  if (!socket?.on) {
+    console.error("pf2e-dungeon-crawl | #2586: game.socket is missing at ready; Devoted Guardian relays will not reach the GM");
+    return;
+  }
+  socket.on(SOCKET, (msg, senderId) => {
+    if (msg?.type === RELAY_TYPE) handleDevotedGuardianRelay(msg, senderId);
   });
 }

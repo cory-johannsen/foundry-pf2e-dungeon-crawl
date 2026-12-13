@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi } from "vitest";
 import {
-  WARD_EFFECT_SLUG, applyWard, wardEffectsOf, recheckWards, registerDevotedGuardianHooks, onWardItemChange, onWardTokenUpdated,
+  WARD_EFFECT_SLUG, applyWard, wardEffectsOf, recheckWards, registerDevotedGuardianHooks, registerDevotedGuardianSocket, onWardItemChange, onWardTokenUpdated,
   onWardTokenDeleted, onWardCombatantDeleted, onWardCombatDeleted,
 } from "../scripts/devoted-guardian.mjs";
 
@@ -185,17 +185,30 @@ describe("hook handlers (active GM client only)", () => {
 });
 
 describe("registerDevotedGuardianHooks", () => {
-  it("registers the card hook, the six re-check hooks and the socket receiver once each", () => {
+  it("registers the card hook and the six re-check hooks, and never touches the socket or `ready` (#2642)", () => {
     const seen = [];
-    const hooks = { on: vi.fn((n) => seen.push(n)), once: vi.fn((n, fn) => { seen.push(`once:${n}`); fn(); }) };
-    const socket = { on: vi.fn() };
-    globalThis.game = { socket };
+    const hooks = { on: vi.fn((n) => seen.push(n)), once: vi.fn((n) => seen.push(`once:${n}`)) };
+    globalThis.game = undefined; // game.socket does not exist at module load
     registerDevotedGuardianHooks(hooks, { isModuleCombat: () => true });
     expect([...seen].sort()).toEqual(
-      ["createChatMessage", "deleteCombat", "deleteCombatant", "deleteItem", "deleteToken", "once:ready", "updateItem", "updateToken"].sort(),
+      ["createChatMessage", "deleteCombat", "deleteCombatant", "deleteItem", "deleteToken", "updateItem", "updateToken"].sort(),
     );
+    delete globalThis.game;
+  });
+});
+
+describe("registerDevotedGuardianSocket (#2642: registered from module.mjs at ready)", () => {
+  it("registers the relay receiver once on the module channel", () => {
+    const socket = { on: vi.fn() };
+    registerDevotedGuardianSocket(socket);
     expect(socket.on).toHaveBeenCalledTimes(1);
     expect(socket.on.mock.calls[0][0]).toBe(`module.${MODULE}`);
-    delete globalThis.game;
+  });
+
+  it("logs an error instead of silently skipping when game.socket is missing", () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    registerDevotedGuardianSocket(undefined);
+    expect(err).toHaveBeenCalledTimes(1);
+    err.mockRestore();
   });
 });
