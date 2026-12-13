@@ -83,11 +83,11 @@ Type branches: a flag present, expired, from another token, or absent; an item i
 - Consumes: Task 1.
 - Produces: step `{ op: "claimWealth" }`; entry `{ key: "claim-wealth|nalfeshnee", name: "Claim Wealth", source, cost: 1, requirements: [], steps: [{ op: "claimWealth" }], limitations: ["the glow is a GM-set item flag until #2353; regurgitating by Interact and vomiting on consuming an extradimensional space are not modelled (#2354, #2355)"], summary, reviewer, fixture: { name: "Claim Wealth", cost: 1, descriptionHash: "0ecc70724abe1b" } }`; the candidate is offered only when `deps.flaggedItemsInReach(...)` is non-empty and carries the count; the executor re-reads the items live, claims them, and the card reads "claims N items: <names>" plus a GM whisper naming the loot actors they came from; zero items found at execution returns `{ performed: false }` before any spend.
 
-- [ ] **Step 1: Write the failing tests.** Offered with one flagged item in reach; not offered with none, with an expired flag, another demon's flag, an item on a creature's actor, or beyond reach; executing claims all flagged items in reach and the loot actors lose them; a failed item is named in the card and left in place; an item vanished between offer and execution is skipped, and if none remain `{ performed: false }`; a drifted text drops the entry; the entry validates against the table.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-prose-claim-wealth.test.mjs tests/npc-prose-table.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass,** plus `npx vitest run tests/npc-prose-abilities.test.mjs` (the real name via `ls tests | grep npc-prose-abilities`). PASS.
-- [ ] **Step 5: Commit** `feat(#1979): Claim Wealth`.
+- [x] **Step 1: Write the failing tests.** Offered with one flagged item in reach; not offered with none, with an expired flag, another demon's flag, an item on a creature's actor, or beyond reach; executing claims all flagged items in reach and the loot actors lose them; a failed item is named in the card and left in place; an item vanished between offer and execution is skipped, and if none remain `{ performed: false }`; a drifted text drops the entry; the entry validates against the table.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-prose-claim-wealth.test.mjs tests/npc-prose-table.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass,** plus `npx vitest run tests/npc-prose-abilities.test.mjs` (the real name via `ls tests | grep npc-prose-abilities`). PASS.
+- [x] **Step 5: Commit** `feat(#1979): Claim Wealth`.
 
 ---
 

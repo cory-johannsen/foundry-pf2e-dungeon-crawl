@@ -94,7 +94,8 @@ export function collectFlaggedItems(combat, combatant, { reachSquares = 1, now, 
   const scene = combat?.scene;
   if (!origin || !scene) return [];
   const size = gridSize ?? scene.grid?.size ?? 100;
-  const measure = distanceSquares ?? ((a, b, g) => gapSquares(a, b, g) + 1);
+  // gapSquares already reads 1 for an adjacent 1x1 token (the per-axis difference of the top-left squares).
+  const measure = distanceSquares ?? gapSquares;
   const sourceTokenId = origin.id;
   const found = [];
   for (const token of asArray(scene.tokens)) {

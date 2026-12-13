@@ -114,6 +114,13 @@ describe("collectFlaggedItems", () => {
     expect(run(c, { reachSquares: 1 })).toEqual([]);
   });
 
+  it("measures reach from the demon's square: 3 squares away is in a 15-foot reach, 4 is not, adjacent is 1", () => {
+    const at = (gx) => ctx([tokenAt("t1", gx, 0, makeLoot("L1", "Corpse", [makeItem("i1", "Ring", { flag: glow() })]))]);
+    expect(run(at(3))).toHaveLength(1);
+    expect(run(at(4))).toEqual([]);
+    expect(run(at(1), { reachSquares: 1 })).toHaveLength(1);
+  });
+
   it("works on the compendium shape too: plain-object items array, flags only", () => {
     const plain = { id: "p1", name: "Ring", type: "equipment", flags: { [MID]: { lightOfAvarice: glow() } }, system: { containerId: null } };
     const loot = { id: "L2", name: "Chest", type: "loot", flags: {}, items: [plain] };

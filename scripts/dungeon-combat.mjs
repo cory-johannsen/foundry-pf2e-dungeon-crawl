@@ -213,6 +213,7 @@ import {
 } from "./creature-events.mjs"; // #1688
 import { findBestiaryEntry } from "./linked-effect.mjs";
 import { applyHazardBuff, buffableHazardsInEmanation, opposingCanReach } from "./hazard-buffs.mjs";
+import { claimItems, collectFlaggedItems, readReachFeet } from "./stolen-items.mjs"; // #1979
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted, onFormConditionCreated } from "./npc-prose-execute.mjs";
 import { loadRageTable } from "./npc-rage.mjs"; // #1668
 import { loadAllyAreaTable, actorMatchesNames } from "./npc-ally-area-table.mjs"; // #1758, #1967
@@ -28101,6 +28102,13 @@ async function proseDeps() {
     },
     applyHazardBuff,
     worldTime: () => game.time?.worldTime,
+    // #1979: Claim Wealth -- the glowing, unattended items on loot tokens within the creature's own reach (the greatest reach-N of its
+    // Strikes), re-read live, and the claim into its stolenItems record at the world time.
+    flaggedItemsInReach: (combat, combatant) => {
+      const gridDistance = combat?.scene?.grid?.distance ?? 5;
+      return collectFlaggedItems(combat, combatant, { reachSquares: Math.floor(readReachFeet(combatant?.actor) / gridDistance), now: game.time?.worldTime, distanceSquares: chebyshevSquares });
+    },
+    claimItems: (actor, entries) => claimItems(actor, entries, { now: game.time?.worldTime }),
     // #1592: Drench on a single square -- the fire-bearing squares near the creature, and one square's fires re-read live.
     fireSquaresNear: (combatant) => {
       const scene = combatant?.parent?.scene ?? combatant?.combat?.scene ?? combatant?.token?.parent ?? null;

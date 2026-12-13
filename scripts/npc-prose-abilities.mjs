@@ -169,6 +169,13 @@ export function buildNpcProseVocabulary(combat, combatant, actionsRemaining, dep
         if (!hazards.length || !deps.opposingCanReach?.(combat, combatant, hazards)) continue;
         summary = `${item.name}: ${hazards.length} ${hazards.length === 1 ? "hazard" : "hazards"} within ${buffStep.radiusFeet} ft gain a +1 status bonus to attack and damage rolls for 1 round`;
       }
+      // #1979: Claim Wealth is offered only while a glowing, unattended item is in reach (the count and names are read live).
+      const claimStep = on ? null : entry.steps.find((s) => s.op === "claimWealth");
+      if (claimStep) {
+        const found = deps.flaggedItemsInReach?.(combat, combatant) ?? [];
+        if (!found.length) continue;
+        summary = `${item.name}: claim ${found.length} ${found.length === 1 ? "item" : "items"} glowing with its Light of Avarice (${found.map((f) => f.item?.name ?? "an item").join(", ")})`;
+      }
       // #1956: Inhale Light is offered once per light source it can reach (1 action) or perceive within the far distance (farCost actions).
       const lightStep = on ? null : entry.steps.find((s) => s.op === "counteractLight");
       if (lightStep) {

@@ -1085,6 +1085,18 @@
               "minimum": 1
             }
           }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "claimWealth"
+            }
+          }
         }
       ]
     },

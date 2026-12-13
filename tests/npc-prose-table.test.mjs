@@ -604,3 +604,29 @@ describe("assumeForm onlyFly / shareSpaces / giggles (#1972)", () => {
     expect(r.join()).toMatch(/giggles.*durationSeconds|durationSeconds/);
   });
 });
+
+// #1979: the claimWealth step (Claim Wealth), under both validators. It carries no parameters: the glow flag,
+// the reach and the record are the module's own.
+describe("claimWealth op (#1979)", () => {
+  const both = (entry) => ({ hand: validateProseEntry(entry), schema: ajvValidate([entry]) });
+  const plain = () => {
+    const e = base();
+    delete e.toggleVia;
+    delete e.offSummary;
+    return e;
+  };
+  const withStep = (s) => ({ ...plain(), steps: [s] });
+  it("is a known op", () => {
+    expect(PROSE_OPS).toContain("claimWealth");
+  });
+  it("accepts the bare step", () => {
+    const r = both(withStep({ op: "claimWealth" }));
+    expect(r.hand).toEqual([]);
+    expect(r.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
+  });
+  it("rejects an extra field under both validators", () => {
+    const r = both(withStep({ op: "claimWealth", radiusFeet: 15 }));
+    expect(r.hand.join()).toMatch(/claimWealth/);
+    expect(r.schema).toBe(false);
+  });
+});
