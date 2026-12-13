@@ -1987,8 +1987,24 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
       affected: entry.affectedIds?.length ?? 0,
     }))
     .sort((a, b) => a.rank - b.rank || b.affected - a.affected || a.index - b.index)
-    .slice(0, NPC_SELF_VOCABULARY_CAP)
+    .filter(capSlots(NPC_SELF_VOCABULARY_CAP))
     .map((r) => r.entry);
+}
+
+/**
+ * #1931: a filter that lets `cap` choices through, in order. The forms of one Change Shape style ability (entries with a
+ * `formSlug` from one item) are one choice: they share a slot, so the ninth Fold Form is not cut by the eighth entry's cap.
+ */
+function capSlots(cap) {
+  const formItems = new Set();
+  let used = 0;
+  return ({ entry }) => {
+    if (entry.formSlug && formItems.has(entry.itemId)) return true;
+    if (used >= cap) return false;
+    used += 1;
+    if (entry.formSlug) formItems.add(entry.itemId);
+    return true;
+  };
 }
 
 /**
