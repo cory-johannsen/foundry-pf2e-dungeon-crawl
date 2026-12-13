@@ -80,11 +80,11 @@ Type branches: a form record with and without the new flags (an older record rea
 - Consumes: Task 1's `formOnlyFly(actor)`.
 - Produces: `effectiveMoveModes(actor, modes) => string[]`: `modes` unchanged unless `formOnlyFly(actor)`, then `modes.filter((m) => m === "fly")`; every place that enumerates a creature's movement modes (the movement-candidate builder, `NPC_MOVE_MODES` consumers, the carry-mode list, the "stride by posture" default) passes through it; a creature with no fly Speed in the form gets no mode and plans no move (`"no-speed"`).
 
-- [ ] **Step 1: Write the failing tests.** A dragon with land 60 and fly 160 in the form: `strideByPosture` plans in fly mode only and the candidates list holds no land/swim/burrow/climb move; out of the form: unchanged (land and fly both). A form-record without `onlyFly` is unchanged. A dragon with fly 0 gets `"no-speed"`.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/dungeon-combat-form-only-fly.test.mjs` FAIL.
-- [ ] **Step 3: Implement** by grepping every use of `speeds?.[mode]` and the mode lists (`grep -n "NPC_MOVE_MODES\|mode = \"land\"" scripts/dungeon-combat.mjs`) and routing each through `effectiveMoveModes`; list the sites touched in the commit message.
-- [ ] **Step 4: Run to verify they pass,** plus `npx vitest run tests/dungeon-combat-terrain-forbidden.test.mjs`. PASS.
-- [ ] **Step 5: Commit** `feat(#1972): a form that only flies plans only fly moves`.
+- [x] **Step 1: Write the failing tests.** A dragon with land 60 and fly 160 in the form: `strideByPosture` plans in fly mode only and the candidates list holds no land/swim/burrow/climb move; out of the form: unchanged (land and fly both). A form-record without `onlyFly` is unchanged. A dragon with fly 0 gets `"no-speed"`.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/dungeon-combat-form-only-fly.test.mjs` FAIL.
+- [x] **Step 3: Implement** by grepping every use of `speeds?.[mode]` and the mode lists (`grep -n "NPC_MOVE_MODES\|mode = \"land\"" scripts/dungeon-combat.mjs`) and routing each through `effectiveMoveModes`; list the sites touched in the commit message.
+- [x] **Step 4: Run to verify they pass,** plus `npx vitest run tests/dungeon-combat-terrain-forbidden.test.mjs`. PASS.
+- [x] **Step 5: Commit** `feat(#1972): a form that only flies plans only fly moves`.
 
 ---
 

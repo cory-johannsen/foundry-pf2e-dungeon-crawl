@@ -199,7 +199,7 @@ import {
 } from "./mount.mjs";
 import { loadProseAbilityTable, descriptionHash } from "./npc-prose-table.mjs";
 import { loadAfflictionTableCached, cleanupPendingExposures, findAfflictions, onAfflictionTurn, handleAfflictionMessage, classifyTreatMessage } from "./afflictions.mjs";
-import { currentForm, dropFormRestricted, formExecutionRefusal, formNote, formRestrictsStrike, isRangedStrike } from "./form-state.mjs";
+import { currentForm, dropFormRestricted, effectiveMoveMode, effectiveMoveModes, formExecutionRefusal, formNote, formRestrictsStrike, isRangedStrike } from "./form-state.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { rollOptionIsOn } from "./npc-prose-toggle.mjs"; // #1394
 import { getAbilityMemory, setAbilityMemory, clearAbilityMemory, clearAllAbilityMemory } from "./ability-memory.mjs";
@@ -11860,7 +11860,7 @@ export function computeCompositeVocabularyEntries(actor, opponents, actionsRemai
     } else if (feat.slug === "sudden-charge") {
       if (meleeActions.length === 0) continue;
       const maxReach = Math.max(...meleeActions.map((a) => actionReachSquares(a, gridDistanceFt)));
-      const speedFt = actor.system?.movement?.speeds?.land?.value ?? 0;
+      const speedFt = moverSpeedsOf(actor).land ?? 0; // #1972: none in a fly-only form
       const twoStridesSquares = 2 * Math.floor(speedFt / gridDistanceFt);
       for (const o of visible) {
         if (o.distanceSquares > maxReach + REACH_EPSILON && o.distanceSquares - maxReach <= twoStridesSquares + REACH_EPSILON) {
@@ -12734,7 +12734,8 @@ function planStrideToward(combat, combatant, target, distanceSquares, { maxFeet 
   // not system.attributes.speed (which doesn't exist) — the wrong path
   // silently gave 0 in an earlier version of this function, so nothing ever
   // moved.
-  const speedFt = combatant.actor?.system?.movement?.speeds?.land?.value ?? 0;
+  // #1972: in a form that only flies the Stride is a fly move.
+  const speedFt = combatant.actor?.system?.movement?.speeds?.[effectiveMoveMode(combatant.actor, "land")]?.value ?? 0;
   // #1118: a sequence's stride may cap the distance (`maxFeet`).
   const speedSquares = Math.floor((maxFeet ? Math.min(speedFt, maxFeet) : speedFt) / gridDistanceFt);
   if (speedSquares <= 0) return "no-speed";
@@ -13457,7 +13458,7 @@ export function collectOtherDeathReactionOptions(combat, subject, trigger) {
         } else if (def.kind === "saveAlly") {
           const heal = findPreparedHeal(reactor.actor);
           if (!heal || subject.actor?.system?.traits?.value?.includes("undead")) continue;
-          const speedFt = reactor.actor.system?.movement?.speeds?.land?.value ?? 0;
+          const speedFt = moverSpeedsOf(reactor.actor).land ?? 0; // #1972: none in a fly-only form
           if (distanceFt > speedFt + 30) continue;
           ctx.heal = heal;
         } else if (def.kind === "preserveDowned") {
@@ -13541,7 +13542,7 @@ function planScuttleMove(combat, combatant) {
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const start = tokenCell(token, gridSize);
   const fp = footprint(token, gridSize);
-  const speedFeet = combatant.actor?.system?.movement?.speeds?.land?.value ?? 0;
+  const speedFeet = moverSpeedsOf(combatant.actor).land ?? 0; // #1972: none in a fly-only form
   const bounds = sceneBounds(combat, gridSize);
   const isBlocked = movementBlockedEdges(combat, combatant, null);
   const cellCost = buildMoverCellCost(combat, combatant, "land");
@@ -18525,8 +18526,10 @@ export async function strideByPosture(
   combatant,
   posture,
   target,
-  { maxSquares = null, mode = "land", suppressReactions = false, endFoeFreeSquares = 0 } = {},
+  { maxSquares = null, mode: requestedMode = "land", suppressReactions = false, endFoeFreeSquares = 0 } = {},
 ) {
+  // #1972: a form that only flies plans every move in fly mode.
+  const mode = effectiveMoveMode(combatant.actor, requestedMode);
   const gridSize = combat.scene?.grid?.size ?? 100;
   const preSnap = rawPosition(combatant.token);
   await snapTokenToGrid(combatant.token, gridSize);
@@ -18915,7 +18918,8 @@ const NPC_MOVE_MODE_LABEL = { land: "land", fly: "fly", swim: "swim", burrow: "b
 function moverSpeedsOf(actor) {
   const speeds = actor?.system?.movement?.speeds ?? {};
   const out = {};
-  for (const mode of NPC_MOVE_MODES) {
+  // #1972: a form that only flies leaves only the fly Speed.
+  for (const mode of effectiveMoveModes(actor, NPC_MOVE_MODES)) {
     const value = Number(speeds[mode]?.value ?? 0);
     if (value > 0) out[mode] = value;
   }
@@ -32231,7 +32235,7 @@ export async function applyAgentDecision(
     executionResult = await strideByPosture(combat, combatant, candidate.posture, target);
     // #1688: the log records how far the Stride went (straight-line squares between start and end).
     const gridFt = combat.scene?.grid?.distance ?? 5;
-    strideMove = { mode: "land", feet: chebyshevSquares(strideFrom, { x: combatant.token.x, y: combatant.token.y }, combat.scene?.grid?.size ?? 100) * gridFt };
+    strideMove = { mode: effectiveMoveMode(combatant.actor, "land"), feet: chebyshevSquares(strideFrom, { x: combatant.token.x, y: combatant.token.y }, combat.scene?.grid?.size ?? 100) * gridFt };
   } else if (candidate.type === "seek") {
     // #616: matrix/conditions refresh inside performSeek, so the next
     // getPendingAgentTurn (below) rebuilds candidates from the new matrix.

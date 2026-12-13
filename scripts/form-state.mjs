@@ -175,6 +175,20 @@ export function formGiggles(actor) {
 }
 
 /**
+ * #1972: `modes` without what the actor's form forbids: while an `onlyFly` form lasts
+ * ("They can only use their fly Speed") only "fly" remains. Every place that enumerates a
+ * creature's movement modes passes them through here.
+ */
+export function effectiveMoveModes(actor, modes) {
+  return formOnlyFly(actor) ? modes.filter((m) => m === "fly") : modes;
+}
+
+/** #1972: the mode a move of `mode` is planned in: fly in an `onlyFly` form, else `mode` itself. */
+export function effectiveMoveMode(actor, mode) {
+  return formOnlyFly(actor) ? "fly" : mode;
+}
+
+/**
  * Leaves the current form: clears the record first (so the effect item's own
  * deletion hook finds nothing left to do), then removes the effect item.
  * Idempotent; returns the removed record, or null when there was none.
