@@ -1,6 +1,6 @@
 # Docs-Only Classifier Rename Fix Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** A runtime file renamed into `docs/` (or another docs-only path) is classified as a runtime change by every tool that makes a docs-only decision, so the PR bumps, versions and runs the full suite.
 
@@ -47,11 +47,11 @@ These tools read git, not Foundry data. The shape that matters is git's own outp
 **Interfaces:**
 - Produces: `changedPathsIn(cwd: string, rangeArgs: string[]) => string[]` (trimmed, non-empty lines of `git diff --name-only --no-renames ...rangeArgs`; throws on a git error).
 
-- [ ] **Step 1: Write the failing tests** with a real temp repository (the pattern in `tests/classify-pr-paths.test.mjs`: `mkdtempSync`, `git init -b main`, set user, commit): after `git mv tools/example.mjs docs/example.mjs`, `changedPathsIn(dir, ["HEAD^", "HEAD"])` lists both paths; a docs-to-docs rename lists two docs paths and `isDocsOnly` is true; with `git config diff.renames true` set in the repo the result is unchanged; an empty range returns `[]`; a bad ref throws. In `check-version-bump.test.mjs`: `runCheck({ mode: "push", cwd })` on the rename commit returns a required manifest (not "docs-only or empty diff"), and the PR mode on a branch with the rename does too; a docs-to-docs rename still returns the docs-only message.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/changed-paths.test.mjs tests/check-version-bump.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the helper, then change the `check-version-bump.mjs` call (`changedPathsIn(cwd, pushMode ? ["HEAD^", "HEAD"] : [`${baseRef}...HEAD`])`) and make `classify-pr-paths.mjs` `changedPaths` call it (its catch-and-fail-safe behavior stays).
-- [ ] **Step 4: Run to verify they pass,** plus `tests/classify-pr-paths.test.mjs`. PASS.
-- [ ] **Step 5: Commit** `fix(#2466): list changed paths without rename detection`.
+- [x] **Step 1: Write the failing tests** with a real temp repository (the pattern in `tests/classify-pr-paths.test.mjs`: `mkdtempSync`, `git init -b main`, set user, commit): after `git mv tools/example.mjs docs/example.mjs`, `changedPathsIn(dir, ["HEAD^", "HEAD"])` lists both paths; a docs-to-docs rename lists two docs paths and `isDocsOnly` is true; with `git config diff.renames true` set in the repo the result is unchanged; an empty range returns `[]`; a bad ref throws. In `check-version-bump.test.mjs`: `runCheck({ mode: "push", cwd })` on the rename commit returns a required manifest (not "docs-only or empty diff"), and the PR mode on a branch with the rename does too; a docs-to-docs rename still returns the docs-only message.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/changed-paths.test.mjs tests/check-version-bump.test.mjs` FAIL.
+- [x] **Step 3: Implement** the helper, then change the `check-version-bump.mjs` call (`changedPathsIn(cwd, pushMode ? ["HEAD^", "HEAD"] : [`${baseRef}...HEAD`])`) and make `classify-pr-paths.mjs` `changedPaths` call it (its catch-and-fail-safe behavior stays).
+- [x] **Step 4: Run to verify they pass,** plus `tests/classify-pr-paths.test.mjs`. PASS.
+- [x] **Step 5: Commit** `fix(#2466): list changed paths without rename detection`.
 
 ---
 
@@ -64,11 +64,11 @@ These tools read git, not Foundry data. The shape that matters is git's own outp
 **Interfaces:**
 - Consumes: `changedPathsIn`.
 
-- [ ] **Step 1: Write the failing tests:** in a real temp repo with a `v1.0.0` tag, a commit that renames `scripts/a.mjs` to `docs/a.mjs` makes `planOnce`/the exported planner return a bump edit for the code manifest (not a docs-only skip); a docs-to-docs rename since the tag still skips with the docs-only reason; a repo with no tag still uses `ls-files`.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement** the call-site change (`tagCommit ? changedPathsIn(cwd, [tagCommit, "HEAD"]) : lines(run(cwd, ["ls-files"]))`); then re-grep `tools/`, `.github/`, `scripts/`, `.claude/` for `--name-only` and `--name-status` and add a test in `tests/changed-paths.test.mjs` that reads the three tool files and asserts none contains `"--name-only"` outside the helper (so a future caller cannot reintroduce the bug).
-- [ ] **Step 4: Run to verify they pass,** plus `tests/assign-version-cli.test.mjs`, `tests/check-version-bump-cli.test.mjs`, `tests/test-workflow-docs-only.test.mjs` and `tests/docs-only.test.mjs`. PASS.
-- [ ] **Step 5: Commit** `fix(#2466): assign-version reads renames as runtime changes`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2466, stays open"); no hand version bump (#2386); the ticket moves to `verification`.
+- [x] **Step 1: Write the failing tests:** in a real temp repo with a `v1.0.0` tag, a commit that renames `scripts/a.mjs` to `docs/a.mjs` makes `planOnce`/the exported planner return a bump edit for the code manifest (not a docs-only skip); a docs-to-docs rename since the tag still skips with the docs-only reason; a repo with no tag still uses `ls-files`.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement** the call-site change (`tagCommit ? changedPathsIn(cwd, [tagCommit, "HEAD"]) : lines(run(cwd, ["ls-files"]))`); then re-grep `tools/`, `.github/`, `scripts/`, `.claude/` for `--name-only` and `--name-status` and add a test in `tests/changed-paths.test.mjs` that reads the three tool files and asserts none contains `"--name-only"` outside the helper (so a future caller cannot reintroduce the bug).
+- [x] **Step 4: Run to verify they pass,** plus `tests/assign-version-cli.test.mjs`, `tests/check-version-bump-cli.test.mjs`, `tests/test-workflow-docs-only.test.mjs` and `tests/docs-only.test.mjs`. PASS.
+- [x] **Step 5: Commit** `fix(#2466): assign-version reads renames as runtime changes`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2466, stays open"); no hand version bump (#2386); the ticket moves to `verification`.
 
 ---
 
