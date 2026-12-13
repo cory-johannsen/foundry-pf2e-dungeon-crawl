@@ -56,12 +56,12 @@
 **Interfaces:**
 - Produces: `DEVOTED_GUARDIAN = { name: "Devoted Guardian", descriptionHash: "0c1119de050f2d" }`; `isDevotedGuardian(item) => boolean` (name and hash); `wardBonus(shield) => 1 | 2` (2 for `system.baseItem === "tower-shield"`); `pickAiWard(candidates) => candidate | null` (allies only, lowest AC, then lowest HP, stable by id); `buildWardEffect({ guardian, ward, shield }) => effectSource`; `applyWard(combat, guardianCombatant, wardCombatant, deps?) => { applied, bonus }` (removes the guardian's previous ward effect first, then creates the new one on the ward actor); `removeWard(guardianActorId, reason, deps?)`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** re-print the hash; on the live world print Herman Brightshield's feat item, `heldShield` (`system.baseItem`, `isRaised`), and the event log and Auto Action Tracker log after a shield raise; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** `isDevotedGuardian` true for the real text, false for a one-word change; `wardBonus` returns 1 for a buckler and 2 for `tower-shield`; `pickAiWard` ignores enemies, prefers the lowest AC, breaks ties on lowest HP, and returns null for none; `buildWardEffect` has the +1/+2 `ac` circumstance rule element, unlimited duration and the guardian flag; `applyWard` removes the old ward effect and adds the new one (one effect per guardian). Fixtures carry the live shape (prepared shield with `isRaised`, flags) beside the pack shape.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/devoted-guardian.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2586): Devoted Guardian rules and ward effect`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** re-print the hash; on the live world print Herman Brightshield's feat item, `heldShield` (`system.baseItem`, `isRaised`), and the event log and Auto Action Tracker log after a shield raise; record on the ticket.
+- [x] **Step 2: Write the failing tests:** `isDevotedGuardian` true for the real text, false for a one-word change; `wardBonus` returns 1 for a buckler and 2 for `tower-shield`; `pickAiWard` ignores enemies, prefers the lowest AC, breaks ties on lowest HP, and returns null for none; `buildWardEffect` has the +1/+2 `ac` circumstance rule element, unlimited duration and the guardian flag; `applyWard` removes the old ward effect and adds the new one (one effect per guardian). Fixtures carry the live shape (prepared shield with `isRaised`, flags) beside the pack shape.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/devoted-guardian.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2586): Devoted Guardian rules and ward effect`.
 
 ---
 
@@ -75,11 +75,11 @@
 - Consumes: Task 1.
 - Produces: `devotedGuardianOffer(...) => { ok, reason?, wards: [combatantId], note? }` (needs a raised, unbroken shield, a feat action cost within the actions remaining, at least one adjacent creature); the player path prompts a choice among adjacent creatures and the AI path uses `pickAiWard`, with a candidate cost from `featActionCost`.
 
-- [ ] **Step 1: Write the failing tests:** not offered with a lowered, broken or absent shield or no adjacent creature; offered with a raised shield and one adjacent ally; the "last action" read: last event `raise-a-shield` offers, an unreadable log offers with the note, a log whose last event is something else does not; the player card on the acting client (as `onDefensiveAdviceCard`: author is the user, active turn, not agent-controlled) applies the ward chosen; the AI candidate picks the lowest-AC ally and never an enemy; a ward not adjacent at use is refused.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/devoted-guardian-offer.test.mjs` FAIL.
-- [ ] **Step 3: Implement** (the card matcher mirrors `isDefensiveAdvanceMessage`: `flags.pf2e.origin.rollOptions` contains `origin:item:slug:devoted-guardian`, then the hash check on the item).
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2586): offer Devoted Guardian to players and the AI`.
+- [x] **Step 1: Write the failing tests:** not offered with a lowered, broken or absent shield or no adjacent creature; offered with a raised shield and one adjacent ally; the "last action" read: last event `raise-a-shield` offers, an unreadable log offers with the note, a log whose last event is something else does not; the player card on the acting client (as `onDefensiveAdviceCard`: author is the user, active turn, not agent-controlled) applies the ward chosen; the AI candidate picks the lowest-AC ally and never an enemy; a ward not adjacent at use is refused.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/devoted-guardian-offer.test.mjs` FAIL.
+- [x] **Step 3: Implement** (the card matcher mirrors `isDefensiveAdvanceMessage`: `flags.pf2e.origin.rollOptions` contains `origin:item:slug:devoted-guardian`, then the hash check on the item).
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2586): offer Devoted Guardian to players and the AI`.
 
 ---
 
@@ -92,12 +92,12 @@
 **Interfaces:**
 - Produces: `recheckWards(scene, deps?)`: for every ward effect on the scene's actors, `removeWard(guardianActorId, reason)` when the guardian's shield is not raised, broken or unequipped (`updateItem` on the shield or its Raise a Shield effect, `deleteItem`), the two tokens are no longer adjacent (`moveToken` or `updateToken` on either), either token left the scene (`deleteToken`) or the combat (`deleteCombatant`, `deleteCombat`); a short card names the reason.
 
-- [ ] **Step 1: Write the failing tests:** lowering the shield, breaking it, unequipping it, the ward stepping away, the guardian stepping away, either token deleted and the combat ending each remove the effect and post one card with the reason; the ward still adjacent with the shield raised keeps it; a second use moves the effect; a ward effect whose guardian actor no longer exists is cleaned up. Fixtures use live shapes.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/devoted-guardian-recheck.test.mjs` FAIL.
-- [ ] **Step 3: Implement** and register the hooks (`updateItem`, `deleteItem`, `moveToken`, `deleteToken`, `deleteCombatant`, `deleteCombat`); `recheckWards` is idempotent and never throws into a hook.
-- [ ] **Step 4: Run to verify they pass.** Run `npx vitest run tests/devoted-guardian.test.mjs tests/devoted-guardian-offer.test.mjs tests/devoted-guardian-recheck.test.mjs tests/defensive-advance.test.mjs tests/module-manifests.test.mjs` (plus any `tests/defensive-advance*` neighbours). PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; refresh `docs/architecture.md` if the import graph changed.
-- [ ] **Step 6: Commit** `feat(#2586): keep Devoted Guardian wards in step (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2586, stays open").
+- [x] **Step 1: Write the failing tests:** lowering the shield, breaking it, unequipping it, the ward stepping away, the guardian stepping away, either token deleted and the combat ending each remove the effect and post one card with the reason; the ward still adjacent with the shield raised keeps it; a second use moves the effect; a ward effect whose guardian actor no longer exists is cleaned up. Fixtures use live shapes.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/devoted-guardian-recheck.test.mjs` FAIL.
+- [x] **Step 3: Implement** and register the hooks (`updateItem`, `deleteItem`, `moveToken`, `deleteToken`, `deleteCombatant`, `deleteCombat`); `recheckWards` is idempotent and never throws into a hook.
+- [x] **Step 4: Run to verify they pass.** Run `npx vitest run tests/devoted-guardian.test.mjs tests/devoted-guardian-offer.test.mjs tests/devoted-guardian-recheck.test.mjs tests/defensive-advance.test.mjs tests/module-manifests.test.mjs` (plus any `tests/defensive-advance*` neighbours). PASS; one full suite on the branch before the PR.
+- [x] (skipped: versions are assigned at merge time, #2386; architecture docs refreshed) **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; refresh `docs/architecture.md` if the import graph changed.
+- [x] **Step 6: Commit** `feat(#2586): keep Devoted Guardian wards in step (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2586, stays open").
 
 ---
 

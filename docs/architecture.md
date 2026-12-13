@@ -215,6 +215,8 @@ decoded paths) and gains the GM-only "Import tags" (a picked `sound-tags.json`, 
 `tools/lib/sound-index.mjs` (Node only, no module import edge beyond reading `sound-slots.mjs`'s constants); it writes only to the
 gitignored `local/sound-index/`.
 
+#2586 adds Devoted Guardian (Champion or Fighter class feat). `devoted-guardian.mjs` (never imports `dungeon-combat.mjs`, #2388; imports `npc-prose-table.mjs`'s `descriptionHash` for the pinned text, `combat-primitives.mjs`'s `featActionCost` and `footprintGapSquares`, `force-hostility.mjs`'s `areHostile` and `creature-events.mjs`'s `getCreatureLog` / `lastActionWas`) holds the rules (`isDevotedGuardian`, `wardBonus`, `pickAiWard`), the module-managed ward effect (`buildWardEffect`: a circumstance `ac` FlatModifier with no duration, flagged with the guardian) with `applyWard` / `removeWard`, the offer (`devotedGuardianOffer`), the player card driver (`onDevotedGuardianCard`; a player client asks the active GM client over the module socket, `devotedGuardianRelay`, because it cannot write to the ward's actor) and `recheckWards`, which removes an effect when the shield is lowered, broken or no longer held, the ward is no longer adjacent, or a token or combatant has left the scene or combat. `module.mjs` calls `registerDevotedGuardianHooks`, which registers `createChatMessage`, `updateItem`, `deleteItem`, `updateToken`, `deleteToken`, `deleteCombatant`, `deleteCombat` and the socket receiver (once the world is ready); the re-check hooks run on the active GM client only. The AI path is a `devotedGuardian` feat kind: `dungeon-combat.mjs` passes `devotedGuardianEntries` into `buildFeatVocabulary` (`agent-candidates.mjs`) and `executeFeatCandidate` calls `executeDevotedGuardian`.
+
 #2235 adds `condition-sounds.mjs` (imported by `module.mjs`; imports `sound-slots.mjs` and `dungeon-sound.mjs`): the
 `createItem` handler that plays a condition's sound slot. `sound-slots.mjs` gains `CONDITION_SLUGS` (one slot,
 `condition.<slug>`, per pf2e conditions-pack condition, audited against the pack), an empty default pool for each and the
@@ -1210,6 +1212,7 @@ graph LR
     scripts_curse_mjs["curse.mjs"]
     scripts_defensive_advance_logic_mjs["defensive-advance-logic.mjs"]
     scripts_defensive_advance_mjs["defensive-advance.mjs"]
+    scripts_devoted_guardian_mjs["devoted-guardian.mjs"]
     scripts_dungeon_combat_mjs["dungeon-combat.mjs"]
     scripts_dungeon_critical_deck_mjs["dungeon-critical-deck.mjs"]
     scripts_dungeon_leveling_mjs["dungeon-leveling.mjs"]
@@ -1726,6 +1729,10 @@ graph LR
   scripts_defensive_advance_mjs --> scripts_force_hostility_mjs
   scripts_defensive_advance_mjs --> scripts_defensive_advance_logic_mjs
   scripts_defensive_advance_mjs --> scripts_strike_damage_mjs
+  scripts_devoted_guardian_mjs --> scripts_npc_prose_table_mjs
+  scripts_devoted_guardian_mjs --> scripts_combat_primitives_mjs
+  scripts_devoted_guardian_mjs --> scripts_force_hostility_mjs
+  scripts_devoted_guardian_mjs --> scripts_creature_events_mjs
   scripts_dungeon_combat_mjs --> scripts_warshard_weapon_mjs
   scripts_dungeon_combat_mjs --> scripts_foundry_api_mjs
   scripts_dungeon_combat_mjs --> scripts_force_hostility_mjs
@@ -1879,6 +1886,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_cover_fire_mjs
   scripts_dungeon_combat_mjs --> scripts_feint_off_guard_effect_mjs
   scripts_dungeon_combat_mjs --> scripts_sustaining_steel_mjs
+  scripts_dungeon_combat_mjs --> scripts_devoted_guardian_mjs
   scripts_dungeon_combat_mjs --> scripts_mountain_stance_mjs
   scripts_dungeon_combat_mjs --> scripts_maelstrom_flow_mjs
   scripts_dungeon_combat_mjs --> scripts_spellstrike_mjs
@@ -2191,6 +2199,7 @@ graph LR
   scripts_module_mjs --> scripts_room_feature_tokens_mjs
   scripts_module_mjs --> scripts_dungeon_scene_mjs
   scripts_module_mjs --> scripts_dungeon_combat_mjs
+  scripts_module_mjs --> scripts_devoted_guardian_mjs
   scripts_module_mjs --> scripts_sustained_effects_dialog_mjs
   scripts_module_mjs --> scripts_aura_linked_save_mjs
   scripts_module_mjs --> scripts_npc_check_heal_mjs
