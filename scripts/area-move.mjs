@@ -566,10 +566,12 @@ export async function executeAreaMove(combat, combatant, candidate, deps) {
   }
 
   const move = moveEffectFor(candidate.option, areaMove.feet);
+  // #2587: the push or pull is forced movement, so the targets' saves carry the roll option (Mountain Stance's +2 reads it).
+  const forcedMoveDescriptor = { ...descriptor, rollOptions: [...new Set([...(descriptor.rollOptions ?? []), "forced-movement"])] };
   const results = [];
   for (const target of members) {
     try {
-      const outcome = await deps.rollSave(combatant, target, item, descriptor);
+      const outcome = await deps.rollSave(combatant, target, item, forcedMoveDescriptor);
       if (!outcome) {
         results.push({ targetId: target.id, text: "no save result -- resolve by hand" });
         continue;

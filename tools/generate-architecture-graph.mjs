@@ -266,6 +266,7 @@ const GROUPS = [
         "scripts/vicious-swing.mjs",
         "scripts/flurry-of-blows-logic.mjs",
         "scripts/flurry-of-blows.mjs",
+        "scripts/mountain-stance.mjs",
         "scripts/triangle-shot-logic.mjs",
         "scripts/triangle-shot.mjs",
         "scripts/combat-three-ranged-strikes.mjs",

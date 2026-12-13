@@ -1230,6 +1230,7 @@ graph LR
     scripts_marked_toggle_effects_mjs["marked-toggle-effects.mjs"]
     scripts_metal_items_mjs["metal-items.mjs"]
     scripts_mount_mjs["mount.mjs"]
+    scripts_mountain_stance_mjs["mountain-stance.mjs"]
     scripts_mythic_points_mjs["mythic-points.mjs"]
     scripts_npc_ability_immunity_record_mjs["npc-ability-immunity-record.mjs"]
     scripts_npc_ability_overrides_mjs["npc-ability-overrides.mjs"]
@@ -1764,6 +1765,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_cover_fire_mjs
   scripts_dungeon_combat_mjs --> scripts_feint_off_guard_effect_mjs
   scripts_dungeon_combat_mjs --> scripts_sustaining_steel_mjs
+  scripts_dungeon_combat_mjs --> scripts_mountain_stance_mjs
   scripts_dungeon_combat_mjs --> scripts_maelstrom_flow_mjs
   scripts_dungeon_combat_mjs --> scripts_spellstrike_mjs
   scripts_dungeon_combat_mjs --> scripts_leap_move_mjs
@@ -2014,6 +2016,7 @@ graph LR
   scripts_maelstrom_flow_mjs --> scripts_spellstrike_mjs
   scripts_magical_darkness_mjs --> scripts_light_adapter_mjs
   scripts_marked_target_requirements_mjs --> scripts_npc_self_parse_mjs
+  scripts_module_mjs --> scripts_mountain_stance_mjs
   scripts_module_mjs --> scripts_maelstrom_flow_mjs
   scripts_module_mjs --> scripts_troop_segments_mjs
   scripts_module_mjs --> scripts_pc_corpses_mjs
@@ -2117,6 +2120,7 @@ graph LR
   scripts_mount_mjs --> scripts_placement_mjs
   scripts_mount_mjs --> scripts_pathfinding_mjs
   scripts_mount_mjs --> scripts_npc_summon_mjs
+  scripts_mountain_stance_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_ability_overrides_mjs --> scripts_npc_save_overrides_table_mjs
   scripts_npc_ability_parse_mjs --> scripts_agent_candidates_mjs
   scripts_npc_ability_parse_mjs --> scripts_liquid_items_mjs

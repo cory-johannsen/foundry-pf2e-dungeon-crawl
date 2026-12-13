@@ -1,3 +1,4 @@
+import { handleMountainStanceEffectChange, handleMountainStanceCard } from "./mountain-stance.mjs"; // #2587
 import { handleMaelstromFlowEffectDeleted } from "./maelstrom-flow.mjs"; // #2242
 import { handleTroopPreUpdate, handleTroopUpdate, handleTroopDemoralizeMessage } from "./troop-segments.mjs";
 import { onPcDeadSignal, onPcReviveSignal } from "./pc-corpses.mjs";
@@ -1580,6 +1581,14 @@ Hooks.on("deleteItem", handleTimedSelfStateEffectDeleted);
 
 /** #2242: a Maelstrom Flow effect running out destroys its improvised weapon (an effect removed by hand does not). */
 Hooks.on("deleteItem", (item) => handleMaelstromFlowEffectDeleted(item));
+
+/** #2587: the Mountain Stance effect appearing or going adds or removes its +2 companion (Reposition and forced movement); a player's card gets the requirement note. */
+Hooks.on("createItem", (item) => handleMountainStanceEffectChange(item));
+Hooks.on("deleteItem", (item) => handleMountainStanceEffectChange(item));
+Hooks.on("createChatMessage", (message) => handleMountainStanceCard(message, {
+  actorOf: (m) => game.actors?.get?.(m.speaker?.actor) ?? null,
+  post: (html) => ChatMessage.create({ content: html, whisper: [...ChatMessage.getWhisperRecipients("GM").map((u) => u.id), game.user.id] }),
+}));
 
 /** #1668: a rage marker ending (expired, removed) ends the rage: its temp HP, Fatigued and cooldown. */
 Hooks.on("deleteItem", handleRageEffectDeleted);
