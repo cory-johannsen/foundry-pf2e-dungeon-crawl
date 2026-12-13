@@ -24,6 +24,10 @@
         "name": { "type": "string", "minLength": 1 },
         "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
         "cost": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "includeSelf": { "const": true },
+        "endsWhenNotAdjacent": { "const": true },
+        "onceEachRound": { "const": true },
+        "note": { "type": "string", "minLength": 1 },
         "rangeFeet": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "const": "reach" }, { "type": "null" }] },
         "targetFilter": { "type": "string", "pattern": "^(creature|[a-z][a-z-]*)$" },
         "filters": {

@@ -477,6 +477,25 @@
         "cost": 1,
         "descriptionHash": "1da1688e693868"
       }
+    },
+    {
+      "key": "ally-single|raise-defenses-clockwork-infantry",
+      "name": "Raise Defenses",
+      "descriptionHash": "116bb38af6be10",
+      "cost": 1,
+      "rangeFeet": 5,
+      "targetFilter": "creature",
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.szOyQaUgKZ09q4Ux",
+      "includeSelf": true,
+      "endsWhenNotAdjacent": true,
+      "onceEachRound": true,
+      "note": "until the start of the infantry's next turn, or until it is no longer adjacent to the infantry, whichever comes first",
+      "reviewer": "#2270 worker, read against the real pf2e 8.7.2 item text (battlecry-bestiary/clockwork-infantry.json, Clockwork Infantry level 11, a troop): 'The clockwork soldiers extend external plates on mechanical actuators to defend the troop or an adjacent creature. The creature gains a +2 circumstance bonus to AC until the start of the infantry's next turn, or until it is no longer adjacent to the infantry, whichever comes first.' One action, frequency once per round (the item's own frequency counter and, through onceEachRound, the recharge flag: back next round); Effect: Raise Defenses (szOyQaUgKZ09q4Ux) is FlatModifier ac circumstance +2, 1 round turn-start, so bonus and duration match. rangeFeet 5 is 'adjacent' (the text does not say reach: a Gargantuan troop's reach would also take a creature a square away); includeSelf true because the troop itself is a legal target. endsWhenNotAdjacent: the created effect records both token ids and is removed when either token moves out of adjacency and at each turn change. OWNER REVIEW: adjacency is footprint-based (the module's chebyshevSquares <= 1, as bondedOrAdjacentToWard): the pack's Clockwork Infantry is a Gargantuan (4 x 4) troop, so any creature touching any edge or corner of its footprint counts. Only allies are offered (the single-ally model), though the text says 'an adjacent creature'. The Splinter Officer's different Raise Defenses (+1, undead sharing a splintered soul) stays in LEFT_OUT.",
+      "fixture": {
+        "name": "Raise Defenses",
+        "cost": 1,
+        "descriptionHash": "116bb38af6be10"
+      }
     }
   ]
 }

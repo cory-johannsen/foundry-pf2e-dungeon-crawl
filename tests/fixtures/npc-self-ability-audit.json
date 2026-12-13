@@ -1,9 +1,9 @@
 {
-  "offeredCount": 211,
-  "notOfferedCount": 500,
+  "offeredCount": 212,
+  "notOfferedCount": 499,
   "familyCounts": {
     "allyEffectArea": 19,
-    "allyEffectSingle": 19,
+    "allyEffectSingle": 20,
     "allyHeal": 5,
     "areaHeal": 4,
     "checkHeal": 4,
@@ -30,7 +30,7 @@
     "selfEffectOutsideGrammar": 7,
     "statefulResource": 1,
     "strikeRider": 45,
-    "unmodeledTarget": 74
+    "unmodeledTarget": 73
   },
   "remainder": {
     "ranked": [
@@ -386,13 +386,6 @@
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
         "ticket": 1760
-      },
-      {
-        "ability": "Raise Defenses",
-        "creatureCount": 2,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
       },
       {
         "ability": "Remove Face",
@@ -1686,6 +1679,13 @@
         "shape": "requirementPredicate",
         "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
         "neverOffered": "only in the Lower Vault of Droskar's Crucible (a named location)"
+      },
+      {
+        "ability": "Raise Defenses",
+        "creatureCount": 1,
+        "shape": "unmodeledTarget",
+        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "ticket": 1759
       },
       {
         "ability": "Rampant Growth",
@@ -3004,10 +3004,8 @@
     {
       "creature": "Clockwork Infantry",
       "ability": "Raise Defenses",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect"
     },
     {
       "creature": "Dwarf Longshot Squad",

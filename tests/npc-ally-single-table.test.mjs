@@ -27,15 +27,15 @@ const entryNamed = (hash) => entries.find((e) => e.descriptionHash === hash);
 afterEach(() => setAllySingleTable(null));
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 16 built texts and the 12 left-out texts, each hashed as recorded", () => {
-    expect(slice.entries).toHaveLength(16);
+  it("holds the 17 built texts and the 13 left-out texts, each hashed as recorded", () => {
+    expect(slice.entries).toHaveLength(17);
     const counts = {};
     for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + 1;
     expect(counts).toEqual({
       "Bosun's Command": 1, "Captain's Command": 1, "Damned Restoration": 1, "Inspiring Display": 2, "Leader's Command": 1, "Medic!": 1,
-      "Plunderer's Command": 1, "Sting of the Lash": 1, "Word of Caution": 4, "Word of Heroism": 2, "Words of Encouragement": 1,
+      "Plunderer's Command": 1, "Raise Defenses": 1, "Sting of the Lash": 1, "Word of Caution": 4, "Word of Heroism": 2, "Words of Encouragement": 1,
     });
-    expect(slice.leftOut).toHaveLength(12);
+    expect(slice.leftOut).toHaveLength(13);
     for (const f of [...slice.entries, ...slice.leftOut]) expect(descriptionHash(textOf(f)), f.actors.join()).toBe(f.descriptionHash);
   });
 });
@@ -135,6 +135,7 @@ describe("range, subject, effect and numbers equal the item's own text", () => {
       "Sting of the Lash": { effect: "Effect: Sting of the Lash", unit: "hours", expiry: "turn-start", value: 24 },
       "Damned Restoration": { effect: "Effect: Damned Restoration", unit: "rounds", expiry: "turn-start" },
       "Inspiring Display": { effect: "Effect: Inspiring Display", unit: "rounds", expiry: "turn-start" },
+      "Raise Defenses": { effect: "Effect: Raise Defenses", unit: "rounds", expiry: "turn-start" }, // #2270
     };
     for (const e of entries) {
       const w = want[e.name];
@@ -143,7 +144,9 @@ describe("range, subject, effect and numbers equal the item's own text", () => {
         expect(e.effectUuid).toBeUndefined();
         continue;
       }
-      expect(textOf(fixtureOf(e)), e.key).toContain(`${w.effect}]`);
+      // #2270: the Clockwork Infantry's Raise Defenses links its effect by `system.selfEffect` (name), not by a link in the text
+      if (e.name === "Raise Defenses") expect(fixtureOf(e).item.system.selfEffect, e.key).toMatchObject({ name: w.effect });
+      else expect(textOf(fixtureOf(e)), e.key).toContain(`${w.effect}]`);
       const x = effectOf(e);
       expect(x, e.key).toBeTruthy();
       expect(x.name, e.key).toBe(w.effect);

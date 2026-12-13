@@ -78,6 +78,8 @@ export function member(id, gx, gy, { name = id, source = null, disposition = -1,
   const c = makeCombatant({ id, gx, gy, disposition, action: items });
   const a = c.actor;
   c.name = name;
+  c.token.id = id; // a live TokenDocument has an id
+  c.token.actor = a;
   a.name = name;
   a.slug = null;
   a._stats = { compendiumSource: source };
@@ -90,4 +92,14 @@ export function member(id, gx, gy, { name = id, source = null, disposition = -1,
   a.setFlag = vi.fn(async () => {});
   storeCreatedEffects(a);
   return c;
+}
+
+/** Puts the combatants' token documents on `combat.scene.tokens` (live: an EmbeddedCollection with `.get`, iterable) and points each token at the scene. */
+export function putTokensOnScene(combat) {
+  const docs = Array.from(combat.combatants).map((c) => c.token);
+  const tokens = [...docs];
+  tokens.get = (id) => tokens.find((t) => t.id === id);
+  combat.scene.tokens = tokens;
+  for (const t of docs) t.parent = combat.scene;
+  return tokens;
 }

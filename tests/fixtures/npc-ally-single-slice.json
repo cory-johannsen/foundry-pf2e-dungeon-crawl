@@ -621,6 +621,41 @@
      }
     }
    }
+  },
+  {
+   "pack": "battlecry-bestiary",
+   "name": "Raise Defenses",
+   "descriptionHash": "116bb38af6be10",
+   "actors": [
+    "Clockwork Infantry"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Raise Defenses",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     },
+     "rules": [],
+     "selfEffect": {
+      "name": "Effect: Raise Defenses",
+      "uuid": "Compendium.pf2e.bestiary-effects.Item.Effect: Raise Defenses"
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The clockwork soldiers of the infantry extend external plates on mechanical actuators to defend the troop or an adjacent creature. The creature gains a +2 circumstance bonus to AC until the start of the infantry's next turn, or until it is no longer adjacent to the infantry, whichever comes first.</p>"
+     }
+    }
+   }
   }
  ],
  "leftOut": [
@@ -1030,6 +1065,38 @@
      }
     }
    }
+  },
+  {
+   "pack": "claws-of-the-tyrant-bestiary",
+   "name": "Raise Defenses",
+   "descriptionHash": "1af2d8fe0b9eff",
+   "actors": [
+    "Splinter Officer"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Raise Defenses",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "divine"
+      ]
+     },
+     "frequency": null,
+     "rules": [],
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The splinter officer mentally commands its undead allies to strengthen their defenses. For 1 round, each undead that shares the officer's splintered soul gains a +1 circumstance bonus to AC.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Raise Defenses]</p>"
+     }
+    }
+   }
   }
  ],
  "effects": [
@@ -1390,6 +1457,29 @@
     ],
     "description": {
      "value": "<p>You gain 1d6 temporary Hit Points that last for 1 round.</p>"
+    }
+   }
+  },
+  {
+   "id": "szOyQaUgKZ09q4Ux",
+   "name": "Effect: Raise Defenses",
+   "system": {
+    "duration": {
+     "expiry": "turn-start",
+     "sustained": false,
+     "unit": "rounds",
+     "value": 1
+    },
+    "rules": [
+     {
+      "key": "FlatModifier",
+      "selector": "ac",
+      "type": "circumstance",
+      "value": 2
+     }
+    ],
+    "description": {
+     "value": "<p>You gain a +2 circumstances bonus to AC.</p>"
     }
    }
   }

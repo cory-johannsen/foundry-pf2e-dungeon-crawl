@@ -19,7 +19,7 @@ const describe1 = (entry, extra = {}) => describeNpcSelfAbility(parseSelfAbility
 
 describe("single-ally vocabulary text (#1759)", () => {
   it("has a slice item and a parsed descriptor for every entry", () => {
-    expect(entries).toHaveLength(16);
+    expect(entries).toHaveLength(17);
     for (const e of entries) expect(parseSelfAbility(itemFor(e))?.allySingleEntryKey, e.key).toBe(e.key);
   });
   it("names the ally for every entry, and the duration for an effect entry", () => {

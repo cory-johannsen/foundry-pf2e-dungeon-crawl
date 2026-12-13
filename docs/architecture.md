@@ -256,6 +256,8 @@ gitignored `local/sound-index/`.
 
 #2175 adds the AI's Fated Duel (Prophesied Monarch dedication feat, mythic, 1 action, once per week), in four files that never import `dungeon-combat.mjs` (#2388). `fated-duel.mjs` is pure (it imports `npc-prose-table.mjs`'s `descriptionHash`): the reviewed pin (name and description hash), the weekly gate, the duel record (an Array under the combat flag `fatedDuels`, `readDuels` / `writeDuels`), who may hurt whom (`damageAllowed`), the 30-foot cap (`moveBreaksDuel`), the doom level (`doomedLevel`), how a damage source is attributed (`attributeDamage`) and the accept decision row (`FATED_DUEL_ACCEPT_DEF`, `fatedDuelOption`). `fated-duel-feat.mjs` (imports `mythic-points.mjs`, `combat-primitives.mjs`'s `featActionCost`, `combat-leaves.mjs`'s `pf2eDistanceFeet` and `combat-leaves-3.mjs`'s `resolveReactions`) holds the offer (`fatedDuelOffer`, `fatedDuelEntries`: one vocabulary entry per opponent within 30 feet), the opponent's decision through the Cover Fire duck plumbing (`askFatedDuelAccept`) and `executeFatedDuel` (spend the Mythic Point and the weekly use, ask, then write the record or refund the point and Demoralize at mythic proficiency). `fated-duel-guards.mjs` (imports `npc-trigger-abilities.mjs`'s damage-source note, `combat-primitives.mjs`'s `conditionValue` and `combat-leaves.mjs`'s `raiseDoomed`) holds the AI target filter (`filterDuelOpponents`), the movement cap (`handleDuelTokenUpdate`), the damage guard (`stashDuelHp`, `handleDuelHpChange`), the doom clock (`runDuelClock`) and the ending (`endDuelsFor`, `endDuelsAtDefeat`); `fated-duel-hooks.mjs` registers `preUpdateToken`, `preUpdateActor`, `updateActor` and `updateWorldTime` (`module.mjs` calls `registerFatedDuelHooks` through `safeRegister`, ahead of the other `updateActor` handlers so a revert lands before the defeat). The core keeps only thin wiring: `dungeon-combat.mjs` passes `fatedDuelEntries` into `buildFeatVocabulary` (`agent-candidates.mjs`), `executeFeatCandidate` calls `executeFatedDuel` (deps bag `fatedDuelDeps`), `buildPendingAgentTurn` wraps `combatantTargets` in `filterDuelOpponents` and `applyDefeatIfReducedToZero` calls `endDuelsAtDefeat`.
 
+#2270 adds Vofnir's Commanding Shout and the Clockwork Infantry's Raise Defenses as two reviewed rows on the ally-effect tables (`data/npc-ally-area-effects.json`, `data/npc-ally-single-effects.json`) with three small new files that never import `dungeon-combat.mjs`. `inline-dc-bonus.mjs` is pure and import-free: `inlineDcBonus(actor, abilitySlug)` sums the live effects' `FlatModifier` rules on `<slug>-inline-dc` (PF2e stacking by bonus type; `INLINE_DC_UNROUTED` lists the ability no executor reads, Raise Swords!); `dungeon-combat.mjs` adds it to the Fire Crossbows! DC where `readyBreathWeapons` is built. `troop-defence.mjs` is pure and import-free: `withEndFlags` (stamped on the created effect by `applyNpcAllyEffect` in `combat-leaves-4.mjs`), `endsWhenDeafenedIds` and `endAdjacencyEffects`. `troop-defence-hooks.mjs` (imports `troop-defence.mjs`, `combat-primitives.mjs`'s `isActiveGmClient` and `combat-leaves.mjs`'s `chebyshevSquares`) registers `createItem` (a Deafened creature loses its `endsWhenDeafened` effects), `updateToken` and `updateCombat` (an `endsWhenNotAdjacent` effect ends when its two tokens are no longer adjacent); `module.mjs` calls `registerTroopDefenceHooks` through `safeRegister`. The core files keep only one-line wiring: the `notDeafened` filter in `allyMatchesBuffFilter` (`combat-leaves-2.mjs`), the scene-wide range and `includeSelf` for a single-ally entry in `resolveAllyBuffTargets` (`combat-leaves-3.mjs`).
+
 #2166 adds the `turnStart` own-event trigger (Imperious Aura, Effortless Impulse) in `turn-start-feat-trigger.mjs`, which imports `npc-trigger-abilities.mjs` (the reviewed table entries, pinned by `descriptionHash`; a `turnStart` entry may carry a `stances` list), `kinetic-state.mjs` (`kineticState`: the kinetic aura) and `sustained-effects.mjs` (`buildSustainCandidates`) and never imports `dungeon-combat.mjs`. `emitTurnStart(combat)` fires once per round, turn and combatant (the combat flag `turnStartFired`) for the agent-controlled combatant whose turn began and hands the event to `emitOwnEvent` with its own-event deps, wrapped so the two new row kinds (`turnStartStance`, `turnStartSustain`) run its executors and every other kind runs the core's `executeOwnEventReaction`. `npc-own-event.mjs` imports the option builders (`imperiousAuraOptions`, `effortlessImpulseOptions`). The combat core only registers the injected deps (`registerTurnStartFeatDeps`: the GM and module-combat checks, `emitOwnEvent`, `ownEventDeps`, `computeSelfEffectVocabularyEntries`, `executeSelfEffectFeat`, `executeSustain` with `sustainDepsFor`, and a stance-used marker over `getAgentTurnState` / `setAgentTurnState`); `module.mjs`'s `updateCombat` handler awaits `emitTurnStart` just before `autoPlayCombatantTurnIfDue`. `tools/audit-archetype-feats.mjs` classifies a kineticist feat pinned by a `turnStart` table entry as `override` (shape `turnStart:<slug>`).
 
 #2588 adds Battle Medicine (general and skill feat). `battle-medicine.mjs` (never imports `dungeon-combat.mjs`, #2388; imports `npc-prose-table.mjs`'s `descriptionHash` for the pinned text, `combat-primitives.mjs`'s `featActionCost` and `rollSkillAgainstDc`, `force-hostility.mjs`'s `areHostile`, `npc-own-state-apply.mjs`'s `isLivingTarget` and `devoted-guardian.mjs`'s `tokensAdjacentDocs`) holds the rules (`isBattleMedicine`, `hasHealersToolkit`, `dcForRank`, `healingFor`, `BATTLE_MEDICINE_TABLE`, pinned in a test against the system's Treat Wounds macro constants), the per-healer 1-day immunity (`isImmuneToHealer`, `applyImmunity`: the pack's `Effect: Battle Medicine Immunity` flagged with the healer, never Treat Wounds immunity), the player path (`onBattleMedicineCard` checks the toolkit and the target's immunity and remembers the use; `onTreatWoundsResult` applies the immunity after the system's own Treat Wounds roll, on a GM client directly and from a player client through the active GM client over the module socket, `battleMedicineRelay`, which `handleBattleMedicineRelay` re-checks for owner, feat, turn and card) and the AI character (`chooseBattleMedicineTarget`, `battleMedicineOffer`, `battleMedicineEntries`, `executeBattleMedicine`). `module.mjs` calls `registerBattleMedicineHooks` (`createChatMessage`, twice) and registers `registerBattleMedicineSocket` at ready. The AI path is a `battleMedicine` feat kind: `dungeon-combat.mjs` passes `battleMedicineEntries` into `buildFeatVocabulary` (`agent-candidates.mjs`) and `executeFeatCandidate` calls `executeBattleMedicine`.
@@ -1367,6 +1369,7 @@ graph LR
     scripts_immunity_effect_mjs["immunity-effect.mjs"]
     scripts_imprison_turn_mjs["imprison-turn.mjs"]
     scripts_inhabit_body_mjs["inhabit-body.mjs"]
+    scripts_inline_dc_bonus_mjs["inline-dc-bonus.mjs"]
     scripts_instant_backup_mjs["instant-backup.mjs"]
     scripts_item_destruction_dialog_mjs["item-destruction-dialog.mjs"]
     scripts_iwr_adjustments_mjs["iwr-adjustments.mjs"]
@@ -1539,6 +1542,8 @@ graph LR
     scripts_trick_shot_mjs["trick-shot.mjs"]
     scripts_trigger_region_behavior_mjs["trigger-region-behavior.mjs"]
     scripts_trigger_rune_mjs["trigger-rune.mjs"]
+    scripts_troop_defence_hooks_mjs["troop-defence-hooks.mjs"]
+    scripts_troop_defence_mjs["troop-defence.mjs"]
     scripts_troop_segments_mjs["troop-segments.mjs"]
     scripts_turn_start_feat_trigger_mjs["turn-start-feat-trigger.mjs"]
     scripts_undying_myth_mjs["undying-myth.mjs"]
@@ -1904,6 +1909,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_npc_own_state_apply_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_spell_weapon_riders_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_ally_area_apply_mjs
+  scripts_combat_leaves_4_mjs --> scripts_troop_defence_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_marked_target_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_check_abilities_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_fire_abilities_mjs
@@ -2302,6 +2308,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_prose_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_rage_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ally_area_table_mjs
+  scripts_dungeon_combat_mjs --> scripts_inline_dc_bonus_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ally_single_table_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_rage_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_aura_source_mjs
@@ -2799,6 +2806,7 @@ graph LR
   scripts_module_mjs --> scripts_time_of_day_chip_mjs
   scripts_module_mjs --> scripts_mount_mjs
   scripts_module_mjs --> scripts_bond_lifecycle_mjs
+  scripts_module_mjs --> scripts_troop_defence_hooks_mjs
   scripts_module_mjs --> scripts_art_module_migration_mjs
   scripts_module_mjs --> scripts_warshard_weapon_mjs
   scripts_module_mjs --> scripts_npc_cast_with_ability_runtime_mjs
@@ -3100,6 +3108,9 @@ graph LR
   scripts_trick_shot_mjs --> scripts_scene_marker_mjs
   scripts_trick_shot_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_trigger_region_behavior_mjs --> scripts_trigger_rune_mjs
+  scripts_troop_defence_hooks_mjs --> scripts_troop_defence_mjs
+  scripts_troop_defence_hooks_mjs --> scripts_combat_primitives_mjs
+  scripts_troop_defence_hooks_mjs --> scripts_combat_leaves_mjs
   scripts_troop_segments_mjs --> scripts_npc_prose_table_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_turn_start_feat_trigger_mjs --> scripts_kinetic_state_mjs
@@ -3208,6 +3219,7 @@ graph LR
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_providers_index_mjs
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_env_mjs
 ```
+
 
 ```
 

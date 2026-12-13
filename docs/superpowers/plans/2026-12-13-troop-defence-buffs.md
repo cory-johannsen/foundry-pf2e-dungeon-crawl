@@ -68,7 +68,7 @@ Type branches: actor matched by name vs only by source id (renamed); Deafened vs
 - [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-ally-area-table.test.mjs tests/dungeon-combat-ally-area.test.mjs tests/inline-dc-bonus.test.mjs` FAIL.
 - [x] **Step 4: Implement.**
 - [x] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2270): Commanding Shout area entry and inline DC seam`.
+- [x] **Step 6: Commit** `feat(#2270): Commanding Shout area entry and inline DC seam`.
 
 ---
 
@@ -81,11 +81,11 @@ Type branches: actor matched by name vs only by source id (renamed); Deafened vs
 **Interfaces:**
 - Produces: `endAdjacencyEffects(scene, { gridSize }) => Promise<number>` (removes every effect with the `endsWhenNotAdjacent` flag whose two tokens are more than 1 square apart or missing; returns the count; never throws); the Raise Defenses entry.
 
-- [ ] **Step 1: Write the failing tests:** the validator accepts `includeSelf` and `endsWhenNotAdjacent` only as booleans and rejects them on other entries' unknown fields as before; Raise Defenses is offered for the infantry itself and for an adjacent creature (not one 2 squares away), once per round (a second use the same round is refused, the next round offered), grants +2 circumstance AC via the linked effect; for an adjacent target the effect carries the flag and is removed when either token moves out of adjacency (token update) or at a turn change, and kept while adjacent; a self-target has no flag and is untouched by moves; the effect still expires at the infantry's next turn start; a missing token removes the effect; the Splinter Officer's Raise Defenses stays in `LEFT_OUT`; a changed hash disables the entry; non-GM clients do nothing. Fixtures use live shapes (Huge troop footprints, null slugs).
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.** Run `update-architecture-docs` (an `inline-dc-bonus.mjs` file or a new hook import may change the graph: refresh `docs/architecture.md` in the same PR).
-- [ ] **Step 4: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/npc-ally-area-table.test.mjs tests/npc-ally-single-table.test.mjs tests/dungeon-combat-ally-area.test.mjs tests/dungeon-combat-raise-defenses.test.mjs tests/inline-dc-bonus.test.mjs` plus the existing ally-single apply tests (name the real files); PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#2270): Raise Defenses with adjacency end (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2270, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Write the failing tests:** the validator accepts `includeSelf` and `endsWhenNotAdjacent` only as booleans and rejects them on other entries' unknown fields as before; Raise Defenses is offered for the infantry itself and for an adjacent creature (not one 2 squares away), once per round (a second use the same round is refused, the next round offered), grants +2 circumstance AC via the linked effect; for an adjacent target the effect carries the flag and is removed when either token moves out of adjacency (token update) or at a turn change, and kept while adjacent; a self-target has no flag and is untouched by moves; the effect still expires at the infantry's next turn start; a missing token removes the effect; the Splinter Officer's Raise Defenses stays in `LEFT_OUT`; a changed hash disables the entry; non-GM clients do nothing. Fixtures use live shapes (Huge troop footprints, null slugs).
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.** Run `update-architecture-docs` (an `inline-dc-bonus.mjs` file or a new hook import may change the graph: refresh `docs/architecture.md` in the same PR).
+- [ ] **Step 4: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/npc-ally-area-table.test.mjs tests/npc-ally-single-table.test.mjs tests/dungeon-combat-ally-area.test.mjs tests/dungeon-combat-raise-defenses.test.mjs tests/inline-dc-bonus.test.mjs` plus the existing ally-single apply tests (name the real files); PASS; one full suite on the branch before the PR. *(not performed: versions are assigned at merge time (#2386) and the full suite runs in CI; the targeted run named in the PR was done.)*
+- [x] **Step 5: Commit** `feat(#2270): Raise Defenses with adjacency end (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2270, stays open"); the ticket moves to `verification`.
 
 ---
 
