@@ -183,10 +183,10 @@ Type branches: gates as a string or as a list (any-of); a roll option list prese
 - Modify: the audit fixtures listing the Totum Font rows (`grep -ln "Tempest Charge" tests/fixtures/*.json`) and their count constants; `module.json` (`version`, `download`)
 - Test: the audit tests those fixtures belong to, `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the five ability rows (plus the two reaction rows) to offered and changes nothing else; update the count constants.
-- [ ] **Step 2: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
-- [ ] **Step 3: Run the neighbours.** `npx vitest run tests/npc-fire-abilities.test.mjs tests/npc-fire-abilities-move.test.mjs tests/npc-fire-abilities-strike.test.mjs tests/npc-fire-abilities-push.test.mjs tests/npc-fire-abilities-briars-hold.test.mjs tests/npc-attunement-switch.test.mjs tests/npc-reactions-gate.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
-- [ ] **Step 4: Commit** `feat(#1980): Totum Font audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1980, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the five ability rows (plus the two reaction rows) to offered and changes nothing else; update the count constants.
+- [x] **Step 2: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
+- [x] **Step 3: Run the neighbours.** `npx vitest run tests/npc-fire-abilities.test.mjs tests/npc-fire-abilities-move.test.mjs tests/npc-fire-abilities-strike.test.mjs tests/npc-fire-abilities-push.test.mjs tests/npc-fire-abilities-briars-hold.test.mjs tests/npc-attunement-switch.test.mjs tests/npc-reactions-gate.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
+- [x] **Step 4: Commit** `feat(#1980): Totum Font audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1980, stays open"); the ticket moves to `verification`.
 
 ---
 
