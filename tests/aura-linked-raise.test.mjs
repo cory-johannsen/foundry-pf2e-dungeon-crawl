@@ -30,11 +30,18 @@ describe("raisedValue (#1784)", () => {
     expect(rv({ value: 3, sourceFamily: DEATH_GAZE_FAMILY, sourceActorId: "Actor.other" }, "criticalFailure")).toBe(2);
     expect(rv({ value: 2, sourceFamily: "petrifyingGaze", sourceActorId: ME }, "failure")).toBe(1);
   });
-  it("an unflagged Drained 1 (the aura's own) is raised; any other unflagged value is not", () => {
-    expect(rv({ value: 1, sourceFamily: null, sourceActorId: null }, "failure")).toBe(2);
-    expect(rv({ value: 1, sourceFamily: null, sourceActorId: null }, "criticalFailure")).toBe(3);
+  it("#2145: an unflagged Drained, whatever its value, is never raised (the aura now flags its own; a hand-applied one stays unflagged)", () => {
+    for (const value of [1, 2, 3]) {
+      expect(isOwnRaisable({ value, sourceFamily: null, sourceActorId: null }, { sourceActorId: ME, family: DEATH_GAZE_FAMILY, raise }), String(value)).toBe(false);
+    }
+    expect(rv({ value: 1, sourceFamily: null, sourceActorId: null }, "failure")).toBe(1);
+    expect(rv({ value: 1, sourceFamily: null, sourceActorId: null }, "criticalFailure")).toBe(2);
     expect(rv({ value: 2, sourceFamily: null, sourceActorId: null }, "failure")).toBe(1);
     expect(rv({ value: 3, sourceFamily: null, sourceActorId: null }, "criticalFailure")).toBe(2);
+  });
+  it("#2145: the Drained the gaze aura itself flagged (this creature, this family) is raised like any other of its own", () => {
+    expect(isOwnRaisable(mine(1), { sourceActorId: ME, family: DEATH_GAZE_FAMILY, raise })).toBe(true);
+    expect(rv(mine(1), "failure")).toBe(2);
   });
   it("a creature with no actor id never owns a flagged Drained", () => {
     expect(isOwnRaisable(mine(1), { sourceActorId: null, family: DEATH_GAZE_FAMILY, raise })).toBe(false);

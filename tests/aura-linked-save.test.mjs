@@ -111,6 +111,9 @@ describe('evaluatePriorState sameSource (#1785)', () => {
   it("the same family flagged by another creature is not affected", () => {
     expect(evaluatePriorState({ target: withItems([flagged('paralyzingGaze', 'otherActor')]), priorState, source: me }).affected).toBe(false);
   });
+  it("#2145: the Slowed the Paralyzing Gaze aura itself applied (flagged by the aura's executor) is read as the gaze's", () => {
+    expect(evaluatePriorState({ target: withItems([flagged('paralyzingGaze', 'actorShem')]), priorState, source: me })).toEqual({ affected: true });
+  });
   it('an unflagged Slowed (a spell, say) is not affected', () => {
     expect(evaluatePriorState({ target: withItems([{ slug: 'slowed', value: 1 }]), priorState, source: me }).affected).toBe(false);
   });

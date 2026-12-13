@@ -490,6 +490,7 @@ import { pickUnarmedStrike, isUnarmedMeleeStrike, buildCombinedDamageRoll, would
 import { resolveStunningBlows, totalHitPoints } from "./stunning-blows.mjs"; // #1751
 import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
+import { runAuraEndTurnSaves, loadAuraSaveTable } from "./npc-aura-save.mjs"; // #2145
 import { classifyTinkerTarget, applyLevelGate, chooseTinkerDamageType, degreeName, TINKER_FLAG } from "./npc-check-heal.mjs"; // #1176
 import {
   DETECTION,
@@ -4751,6 +4752,56 @@ export async function runProximityTurnReactions(combat, changes) {
   } finally {
     if (current?.id) lastTurnCombatantId.set(combat.id, current.id);
   }
+}
+
+/**
+ * #2145: the `updateCombat` addition for an aura's own save. When a turn or round changed, the combatant whose turn just ended
+ * (`combat.previous.combatantId`, else the one this module saw as current after the last turn change) attempts the saves of
+ * the reviewed auras it ended its turn in (npc-aura-save.mjs). Called BEFORE runProximityTurnReactions, which advances
+ * `lastTurnCombatantId`. Never throws.
+ */
+export async function runAuraOwnSaves(combat, changes) {
+  if (!combat || (changes?.turn === undefined && changes?.round === undefined)) return;
+  try {
+    const previousId = combat.previous?.combatantId ?? lastTurnCombatantId.get(combat.id) ?? null;
+    const previous = previousId ? combat.combatants?.get?.(previousId) ?? null : null;
+    if (!previous) return;
+    await loadAuraSaveTable();
+    await runAuraEndTurnSaves(combat, previous, auraSaveDeps(combat));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2145: aura own saves failed:`, err?.message ?? err);
+  }
+}
+
+/** #2145: the Foundry-bound steps runAuraEndTurnSaves takes through its deps bag. */
+function auraSaveDeps(combat) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
+  return {
+    isActiveGm: isActiveGmClient,
+    isModuleCombat,
+    auraCenterOf,
+    distanceFeet: (center, token) => pf2eDistanceFeet(center, token, gridSize, gridDistanceFt),
+    rollNpcAbilitySave,
+    rollDamage: async (formula) => {
+      const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+      const roll = new DamageRollClass(formula);
+      await roll.evaluate();
+      return roll;
+    },
+    applyBasicSaveDamage,
+    applyCondition: applyConditionWithReactions,
+    scheduleRemoval: (c, target, slug, opts) => scheduleConditionRemoval(c, target, slug, opts, { record: recordNpcAbilityExpiry, endOfNextTurn: endOfTargetsNextTurn }),
+    recordExpiry: recordNpcAbilityExpiry,
+    chatLine: ({ bearer, aura, creature, outcome, save, dc, applied }) =>
+      ChatMessage.create({
+        content: game.i18n.format("PF2EDC.Dungeon.Combat.AuraOwnSaveChat", {
+          bearer: esc(bearer), aura: esc(aura), creature: esc(creature), result: esc(SAVE_OUTCOME_TEXT[outcome] ?? outcome), save: esc(save), dc, applied: applied ? ` (${esc(applied)})` : "",
+        }),
+      }),
+    whisperGm: whisperGmContent,
+  };
 }
 
 /** #931: the combatants' initiative order (`combat.turns`), falling back to

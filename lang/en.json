@@ -106,6 +106,7 @@
   "PF2EDC.Dungeon.Combat.FerocityChat": "<p><strong>{name}</strong> refuses to fall! Ferocity keeps it at 1 HP, and its Wounded value increases.</p>",
   "PF2EDC.Dungeon.Combat.SelfDestructStartChat": "<p><strong>{name}</strong> screeches to a stop and emits a steady, loud ticking. At the start of what would have been its next turn it explodes. An adjacent creature can cancel it with a {statistic} check (DC {dc}) to Disable a Device.</p>",
   "PF2EDC.Dungeon.Combat.SelfDestructBlastChat": "<p><strong>{name}</strong> explodes, dealing {damage} damage (basic {save} save, DC {dc}) to everything in the blast!</p>",
+  "PF2EDC.Dungeon.Combat.AuraOwnSaveChat": "<p><strong>{bearer}</strong>'s {aura}: {creature} {result} on the {save} save (DC {dc}){applied}.</p>",
   "PF2EDC.Dungeon.Combat.SelfDestructCancelChat": "<p><strong>{name}</strong> disables {reactor}'s self-destruct sequence!</p>",
   "PF2EDC.Dungeon.Combat.ReactionAllyAcBonusChat": "<p><strong>{name}</strong> reacts with {reaction}: {ally} gains a +{bonus} circumstance bonus to AC against {attacker}'s attack, so the hit becomes a miss and its damage is not applied.</p>",
   "PF2EDC.Dungeon.Combat.ReactionAcBonusChat": "<p><strong>{name}</strong> reacts with {reaction} (+{bonus} circumstance bonus to AC): {attacker}'s hit becomes a miss, and its damage is not applied.</p>",
