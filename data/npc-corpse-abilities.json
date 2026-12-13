@@ -177,6 +177,27 @@
       },
       "destroysCorpse": false,
       "reviewer": "#2088 (Carl the Cobbler, Redcap Cavalry; the text says \"its cap\"): a foe that died within the last minute and that the redcap helped kill; +4 status bonus to damage rolls for 1 minute through Effect: Blood Soak. Owner review: the text names no reach, so the corpse must be adjacent to the redcap. Limit: only damage the module tracks counts toward helping kill (module-driven strikes, saves and damage); persistent ticks, player-rolled damage and a system-applied defeat are not recorded, so the redcap then has no kill to dip in (the safe direction). No once-per-corpse limit (the text has none); the active effect blocks a second dip. The Redcap Brigade's Blood Soak is a different text and is left out."
+    },
+    {
+      "key": "claim-corpse",
+      "name": "Claim Corpse",
+      "descriptionHash": "009712f552bc1c",
+      "cost": 1,
+      "corpse": {
+        "maxAgeSeconds": null,
+        "minSize": "sm",
+        "maxSize": "med",
+        "claimWindowSeconds": 86400,
+        "oncePerCorpse": false
+      },
+      "effect": {
+        "kind": "claim",
+        "heal": "3d6",
+        "fleshyUuid": "Compendium.pf2e.bestiary-effects.Item.auJ02rr1Jr88oD3Z",
+        "skeletalUuid": "Compendium.pf2e.bestiary-effects.Item.3np7EyJ8pyrVlpie"
+      },
+      "destroysCorpse": false,
+      "reviewer": "#2301 (Corpselight, pf2e 8.7.2): in wisp form and adjacent to a Small or Medium corpse that no corpselight claimed in the past 24 hours (any age, any corpselight: the claim time is stamped on the corpse record, not the per-eater consumed list); merges with it (the corpselight takes its cell, the corpse token is hidden, not deleted), regains 3d6 and gains Effect: Claim Corpse - Fleshy (Weakness 5 slashing) or - Skeletal (Weakness 5 bludgeoning) by the corpse's skeleton trait or name. The spec's Fleshy-or-Skeletal rule is the owner-review point. The sunlight prerequisite (Sunlight Powerlessness) is read from the scene's global light only."
     }
   ]
 }

@@ -1737,6 +1737,8 @@ export function eligibleCorpsesFor(combat, combatant, descriptor, slug) {
     gridSize,
     gridDistanceFt,
     minSize: descriptor.corpse.minSize ?? null,
+    maxSize: descriptor.corpse.maxSize ?? null, // #2301
+    claimWindowSeconds: descriptor.corpse.claimWindowSeconds ?? null, // #2301
     requireTraits: descriptor.corpse.requireTraits ?? null,
     orNames: descriptor.corpse.orNames ?? null,
     excludeTraits: descriptor.corpse.excludeTraits ?? null,

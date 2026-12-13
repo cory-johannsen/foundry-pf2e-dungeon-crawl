@@ -11,7 +11,7 @@ import { descriptionHash } from "./npc-prose-table.mjs";
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 const SIZES = Object.freeze(["tiny", "sm", "med", "lg", "huge", "grg"]);
-const EFFECT_KINDS = Object.freeze(["heal", "tempHp", "extractBones", "selfEffect"]);
+const EFFECT_KINDS = Object.freeze(["heal", "tempHp", "extractBones", "selfEffect", "claim"]);
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStrList = (v) => Array.isArray(v) && v.length > 0 && v.every((t) => typeof t === "string" && t);
 const posInt = (v) => Number.isInteger(v) && v > 0;
@@ -32,6 +32,8 @@ function corpseProblems(c) {
   if (!isObj(c)) return ["corpse must be an object"];
   if (c.maxAgeSeconds !== null && !posInt(c.maxAgeSeconds)) p.push("corpse.maxAgeSeconds must be a positive integer or null");
   if (c.minSize !== undefined && !SIZES.includes(c.minSize)) p.push(`corpse.minSize must be one of ${SIZES.join("/")}`);
+  if (c.maxSize !== undefined && !SIZES.includes(c.maxSize)) p.push(`corpse.maxSize must be one of ${SIZES.join("/")}`); // #2301
+  if (c.claimWindowSeconds !== undefined && !posInt(c.claimWindowSeconds)) p.push("corpse.claimWindowSeconds must be a positive integer"); // #2301
   for (const k of ["requireTraits", "excludeTraits", "orNames"]) if (c[k] !== undefined && !isStrList(c[k])) p.push(`corpse.${k} must be a non-empty list of strings`);
   for (const k of ["sameSpace", "allowNonFlesh", "helpedKillBySelf", "foeOnly"]) if (c[k] !== undefined && typeof c[k] !== "boolean") p.push(`corpse.${k} must be a boolean`);
   if (typeof c.oncePerCorpse !== "boolean") p.push("corpse.oncePerCorpse must be a boolean");
@@ -46,6 +48,12 @@ function effectProblems(e) {
     if (!posInt(e.amount)) p.push("effect.amount must be a positive integer");
     if (e.effectUuid !== undefined && !/^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9]{16}$/.test(String(e.effectUuid))) p.push("effect.effectUuid must be a bestiary-effects uuid");
     if (e.durationSeconds !== undefined && !posInt(e.durationSeconds)) p.push("effect.durationSeconds must be a positive integer");
+    return p;
+  }
+  if (e.kind === "claim") { // #2301: Claim Corpse (heal and the two linked effects)
+    const p = [];
+    if (!/^[1-9]\d?d[1-9]\d?([+-]\d+)?$/.test(String(e.heal))) p.push("effect.heal must be a dice formula");
+    for (const k of ["fleshyUuid", "skeletalUuid"]) if (!/^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9]{16}$/.test(String(e[k]))) p.push(`effect.${k} must be a bestiary-effects uuid`);
     return p;
   }
   if (e.kind === "selfEffect") { // #2088: the linked effect only (Blood Soak)
@@ -138,6 +146,8 @@ export function descriptorFromCorpseEntry(entry) {
     maxAgeSeconds,
     oncePerCorpse: c.oncePerCorpse,
     minSize: c.minSize ?? null,
+    maxSize: c.maxSize ?? null, // #2301
+    claimWindowSeconds: c.claimWindowSeconds ?? null, // #2301: no corpselight claimed it within this many seconds
     requireTraits: c.requireTraits ?? null,
     orNames: c.orNames ?? null,
     excludeTraits: c.excludeTraits ?? null,
@@ -156,6 +166,9 @@ export function descriptorFromCorpseEntry(entry) {
   } else if (e.kind === "tempHp") {
     family = "corpseTempHp";
     params = { amount: e.amount, effectUuid: e.effectUuid ?? null, durationSeconds: e.durationSeconds ?? null };
+  } else if (e.kind === "claim") {
+    family = "corpseClaim"; // #2301
+    params = { formula: e.heal, fleshyUuid: e.fleshyUuid, skeletalUuid: e.skeletalUuid };
   } else if (e.kind === "selfEffect") {
     family = "corpseSelfEffect"; // #2088
     params = { effectUuid: e.effectUuid };

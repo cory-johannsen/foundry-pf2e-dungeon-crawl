@@ -140,13 +140,14 @@ function squaresBetween(a, b, gridSize) {
  * square measurement. #1685 filters: `minSize` (that size or larger; a record
  * without a known size never passes), `requireTraits` (any of; `orNames` is an
  * alternative to it, a substring of the record's name -- "another ore louse"),
- * `excludeTraits` and `sameSpace` (the footprints overlap, no gap squares).
+ * `excludeTraits` and `sameSpace` (the footprints overlap, no gap squares). #2301: `maxSize` (that size or smaller)
+ * and `claimWindowSeconds` (not claimed by a corpselight, `record.claimedByCorpselightAt`, within that many seconds).
  * #2088: `helpedKillBy` (a combatant id) keeps only corpses whose record lists it.
  */
 export function corpsesNear(
   tokens,
   from,
-  { adjacent = false, withinFeet = null, maxAgeSeconds = Infinity, now, gridSize = 100, gridDistanceFt = 5, measure = null, allowNonFlesh = false, includePcs = pcCorpsesEnabled(), minSize = null, requireTraits = null, orNames = null, excludeTraits = null, sameSpace = false, helpedKillBy = null } = {},
+  { adjacent = false, withinFeet = null, maxAgeSeconds = Infinity, now, gridSize = 100, gridDistanceFt = 5, measure = null, allowNonFlesh = false, includePcs = pcCorpsesEnabled(), minSize = null, maxSize = null, claimWindowSeconds = null, requireTraits = null, orNames = null, excludeTraits = null, sameSpace = false, helpedKillBy = null } = {},
 ) {
   if (!Number.isFinite(now)) return [];
   const limitSquares = adjacent ? 1 : withinFeet != null ? withinFeet / gridDistanceFt : null;
@@ -163,6 +164,11 @@ export function corpsesNear(
       const have = SIZE_ORDER.indexOf(record.size);
       if (have < 0 || have < SIZE_ORDER.indexOf(minSize)) continue;
     }
+    if (maxSize) { // #2301: that size or smaller; a record without a known size never passes
+      const have = SIZE_ORDER.indexOf(record.size);
+      if (have < 0 || have > SIZE_ORDER.indexOf(maxSize)) continue;
+    }
+    if (claimWindowSeconds && record.claimedByCorpselightAt != null && now - record.claimedByCorpselightAt < claimWindowSeconds) continue; // #2301: claimed by a corpselight too recently
     const traits = record.traits ?? [];
     if (requireTraits?.length || orNames?.length) {
       const name = String(record.name ?? "").toLowerCase();
