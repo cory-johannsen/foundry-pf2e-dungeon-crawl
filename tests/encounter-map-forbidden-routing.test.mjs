@@ -78,11 +78,11 @@ describe("an encounter map's forbidden zone steers the AI (#1928)", () => {
     const s = setup(regionsFor(undefined));
     expect(await approach(s)).toBe("moved");
   });
-  it("every shipped map parses with no problems and no zone (the shipped state)", () => {
+  it("every shipped map parses with no problems and keeps every authored zone (#2414: zones now ship)", () => {
     const json = JSON.parse(readFileSync(new URL("../data/encounter-maps.json", import.meta.url), "utf8"));
     const { maps, problems } = parseCatalogueWithProblems(json.maps);
     expect(problems).toEqual([]);
     expect(maps).toHaveLength(json.maps.length);
-    for (const m of maps) expect(m.forbiddenZones, m.id).toEqual([]);
+    for (const m of maps) expect(m.forbiddenZones, m.id).toHaveLength((json.maps.find((x) => x.id === m.id).forbiddenZones ?? []).length);
   });
 });
