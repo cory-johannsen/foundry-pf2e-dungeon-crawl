@@ -599,6 +599,8 @@ export async function executeNpcProseCandidate(combat, combatant, candidate, dep
   if (candidate.mode === "dismiss") {
     const record = currentForm(actor);
     if (!record || record.entryKey !== entry.key || record.dismissCost == null) return { performed: false };
+    // #1972: re-checked at execution; a creature may have moved in since the offer.
+    if (record.shareSpaces && deps.originalFootprintFree?.(combat, combatant) !== true) return { performed: false };
     await endForm(actor, deps, { reason: "dismiss" });
     return { performed: true, text: `${item.name}: returns to its true form`, tone: "success", attacks: 0 };
   }

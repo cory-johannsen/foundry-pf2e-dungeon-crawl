@@ -134,11 +134,11 @@ Type branches: a form record with and without the new flags (an older record rea
 **Interfaces:**
 - Produces: `deps.originalFootprintFree(combat, combatant) => boolean`: true when the record's `originalFootprint` anchored at the dragon's current top-left square has no wall edge crossing it and overlaps no other creature or living cover item; the Dismiss candidate is offered only when it is true for a form whose record has `shareSpaces`; executing Dismiss re-checks it and returns `{ performed: false }` if it no longer holds.
 
-- [ ] **Step 1: Write the failing tests.** With the cloud's square free (2 by 2 inside the 3 by 3): Dismiss is offered and works; with another creature in the 2 by 2: not offered; with a wall edge across the 2 by 2: not offered; the creature leaves: offered again; a form without `shareSpaces` (Sand Form) is unchanged.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass,** plus `npx vitest run tests/npc-prose-abilities.test.mjs` (the real name: `ls tests | grep npc-prose-abilities`). PASS.
-- [ ] **Step 5: Commit** `feat(#1972): Dismiss only with room for the original size`.
+- [x] **Step 1: Write the failing tests.** With the cloud's square free (2 by 2 inside the 3 by 3): Dismiss is offered and works; with another creature in the 2 by 2: not offered; with a wall edge across the 2 by 2: not offered; the creature leaves: offered again; a form without `shareSpaces` (Sand Form) is unchanged.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass,** plus `npx vitest run tests/npc-prose-abilities.test.mjs` (the real name: `ls tests | grep npc-prose-abilities`). PASS.
+- [x] **Step 5: Commit** `feat(#1972): Dismiss only with room for the original size`.
 
 ---
 

@@ -23756,6 +23756,33 @@ export async function decayFrightenedAtEndOfTurn(combatant) {
 }
 
 /**
+ * #1972: whether the form's original footprint (`originalFootprint`, kept on the form record when the token
+ * grew) fits at the creature's current top-left square: no wall edge inside it, no other living creature or
+ * living cover item overlapping it. Dismissing Cloud of Giggles needs this ("as long as it has space to take
+ * its original size"). A record with no footprint (nothing was resized) has nothing to check: true.
+ */
+export function originalFootprintFree(combat, combatant) {
+  const original = currentForm(combatant?.actor)?.originalFootprint;
+  const token = combatant?.token?.document ?? combatant?.token;
+  if (!original || !token) return true;
+  const gridSize = combat?.scene?.grid?.size ?? 100;
+  const here = footprint(token, gridSize);
+  const fit = { gx: here.gx, gy: here.gy, gw: original.gw, gh: original.gh };
+  const blocked = sceneWallBlockedEdges(combat);
+  for (let dx = 0; dx < fit.gw; dx += 1) {
+    for (let dy = 0; dy < fit.gh; dy += 1) {
+      const a = { gx: fit.gx + dx, gy: fit.gy + dy };
+      if (dx + 1 < fit.gw && blocked(a, { gx: a.gx + 1, gy: a.gy })) return false;
+      if (dy + 1 < fit.gh && blocked(a, { gx: a.gx, gy: a.gy + 1 })) return false;
+    }
+  }
+  const others = Array.from(combat?.combatants ?? [])
+    .filter((c) => c.id !== combatant.id && !c.isDefeated && (c.token?.document ?? c.token))
+    .map((c) => footprint(c.token?.document ?? c.token, gridSize));
+  return !others.some((f) => overlaps(fit, f)) && !livingCoverFootprints(combat, gridSize).some((f) => overlaps(fit, f));
+}
+
+/**
  * #1972: Cloud of Giggles' injected machinery: the module's own Will save, and Off-Guard through the module's own
  * condition path with an expiry on the DRAGON's clock ("until the end of the dragon's next turn"; the usual
  * `scheduleConditionRemoval` keys expiry to the victim's own turn). A creature that giggles again replaces its
@@ -27803,6 +27830,8 @@ async function proseDeps() {
     record: recordNpcAbilityExpiry,
     endOfNextTurn: endOfTargetsNextTurn,
     createTimedEffectFromRules,
+    // #1972: Dismissing a form that shares squares needs room for the original size.
+    originalFootprintFree,
     // #1077: transformations.
     loadFormBase: async ({ pack, name }) => {
       const p = game.packs?.get?.(pack);

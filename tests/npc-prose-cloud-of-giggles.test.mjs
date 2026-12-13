@@ -1,7 +1,8 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { validateProseEntry, matchProseEntry, descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { executeNpcProseCandidate } from "../scripts/npc-prose-execute.mjs";
+import { buildNpcProseVocabulary } from "../scripts/npc-prose-abilities.mjs";
 import { classifyTransformation } from "../tools/audit-transformations.mjs";
 import { currentForm, formOnlyFly, formSharesSpaces, formGiggles } from "../scripts/form-state.mjs";
 
@@ -66,7 +67,7 @@ function setup({ wrap = false, tokenUpdate = vi.fn(async () => {}) } = {}) {
     return fx;
   });
   const deps = { table, actorActionItems: () => [item], actionItemSlug: () => "cloud-of-giggles", isAbilityRecharged: () => true, createTimedEffectFromRules, loadFormBase: vi.fn(), createLinkedEffect: vi.fn(), announce: vi.fn(), record: vi.fn() };
-  return { entry, actor, combat, combatant, doc, deps, createTimedEffectFromRules };
+  return { entry, actor, combat, combatant, doc, deps, createTimedEffectFromRules, item };
 }
 
 describe("executing Cloud of Giggles (#1972)", () => {
@@ -121,5 +122,135 @@ describe("the transformation audit (#1972)", () => {
       expect(g).toMatchObject({ cls: "table-clean", reason: "named-entry" });
       expect(g.missing).toBeUndefined();
     }
+  });
+});
+
+// ---- Dismiss needs room (#1972) ------------------------------------------------------------------
+describe("Dismiss needs room for the original size (#1972)", () => {
+  const dismissOf = (entries) => entries.filter((e) => e.mode === "dismiss");
+
+  async function inCloud() {
+    const s = setup();
+    await executeNpcProseCandidate(s.combat, s.combatant, { itemId: "cg1", entryKey: s.entry.key, mode: "on" }, s.deps);
+    s.doc.width = 3; // the live token after the form grew it
+    s.doc.height = 3;
+    s.doc.update.mockClear();
+    return s;
+  }
+
+  it("is offered while the original footprint is free, and not while another creature or a wall holds it", async () => {
+    const s = await inCloud();
+    let free = true;
+    s.deps.originalFootprintFree = vi.fn(() => free);
+    expect(dismissOf(buildNpcProseVocabulary(s.combat, s.combatant, 3, s.deps))).toHaveLength(1);
+    free = false;
+    expect(dismissOf(buildNpcProseVocabulary(s.combat, s.combatant, 3, s.deps))).toHaveLength(0);
+    free = true; // the creature moves off
+    expect(dismissOf(buildNpcProseVocabulary(s.combat, s.combatant, 3, s.deps))).toHaveLength(1);
+    expect(s.deps.originalFootprintFree).toHaveBeenCalledWith(s.combat, s.combatant);
+  });
+
+  it("is not offered when the host cannot tell (no originalFootprintFree dep)", async () => {
+    const s = await inCloud();
+    expect(dismissOf(buildNpcProseVocabulary(s.combat, s.combatant, 3, s.deps))).toHaveLength(0);
+  });
+
+  it("executing it re-checks the room: refused (form kept) when blocked, and with room it ends the form and restores 2 by 2", async () => {
+    const s = await inCloud();
+    s.deps.originalFootprintFree = vi.fn(() => false);
+    const candidate = { itemId: "cg1", entryKey: s.entry.key, mode: "dismiss" };
+    expect(await executeNpcProseCandidate(s.combat, s.combatant, candidate, s.deps)).toEqual({ performed: false });
+    expect(currentForm(s.actor)).toMatchObject({ slug: "cloud-of-giggles" });
+    expect(s.doc.update).not.toHaveBeenCalled();
+    s.deps.originalFootprintFree = vi.fn(() => true);
+    expect(await executeNpcProseCandidate(s.combat, s.combatant, candidate, s.deps)).toMatchObject({ performed: true });
+    expect(currentForm(s.actor)).toBeNull();
+    expect(s.doc.update).toHaveBeenCalledWith({ width: 2, height: 2 });
+  });
+
+  it("a form without shareSpaces (Sand Form) is offered and executed as before, without asking", async () => {
+    const sand = table.find((e) => e.key === "sand-form|mummy-prophet-of-set");
+    const s = setup();
+    const SAND = "<p><strong>Frequency</strong> once per day</p><hr /><p><strong>Effect</strong> The prophet loses their coherent from and becomes an animated pile of sand. While in this form, the prophet gains resistance 10 to physical damage and is immune to precision damage. They can't cast spells, activate items, or use actions that have the attack or manipulate trait. They gain a fly Speed of 40 feet and can slip through tiny cracks. This lasts for 5 minutes, and the prophet can Dismiss the effect.</p>";
+    s.deps.actorActionItems = () => [{ ...realItem(41, SAND, { value: 1, max: 1, per: "day" }), id: "sf1", name: "Sand Form" }];
+    await executeNpcProseCandidate(s.combat, s.combatant, { itemId: "sf1", entryKey: sand.key, mode: "on" }, s.deps);
+    s.deps.originalFootprintFree = vi.fn(() => false);
+    expect(dismissOf(buildNpcProseVocabulary(s.combat, s.combatant, 3, s.deps))).toHaveLength(1);
+    expect(await executeNpcProseCandidate(s.combat, s.combatant, { itemId: "sf1", entryKey: sand.key, mode: "dismiss" }, s.deps)).toMatchObject({ performed: true });
+    expect(s.deps.originalFootprintFree).not.toHaveBeenCalled();
+  });
+});
+
+describe("originalFootprintFree (#1972)", () => {
+  const G = 100;
+  const tk = (gx, gy, size = 1) => ({ x: gx * G, y: gy * G, width: size, height: size });
+  /** The cloud: a 3 by 3 token at (5,5) whose record remembers a 2 by 2 original. `others` are [id, gx, gy, {defeated}]. */
+  function world({ others = [], walls = [], cover = [], original = { gw: 2, gh: 2 } } = {}) {
+    const store = { form: { slug: "cloud-of-giggles", entryKey: "k", effectUuid: "Actor.d.Item.fx1", dismissCost: 1, restricts: [], shareSpaces: true, ...(original ? { originalFootprint: original } : {}) } };
+    const actor = { id: "d", uuid: "Actor.d", items: Object.assign([], { get: (id) => (id === "fx1" ? { id } : undefined) }), getFlag: (_n, k) => store[k], unsetFlag: vi.fn() };
+    const dragon = { id: "dragon", isDefeated: false, actor, token: tk(5, 5, 3) };
+    const rest = others.map(([id, gx, gy, o = {}]) => ({ id, isDefeated: !!o.defeated, actor: { id }, token: tk(gx, gy) }));
+    const combat = {
+      id: "o1", round: 1, turn: 0, combatants: [dragon, ...rest],
+      scene: {
+        grid: { size: G }, width: 20 * G, height: 20 * G,
+        walls: { contents: walls.map(([x1, y1, x2, y2]) => ({ c: [x1 * G, y1 * G, x2 * G, y2 * G], move: 20, door: 0, ds: 0 })) },
+        tokens: cover.map(([gx, gy]) => ({ ...tk(gx, gy), getFlag: (_m, k) => (k === "coverItem" ? true : undefined), actor: { system: { attributes: { hp: { value: 5 } } } } })),
+      },
+    };
+    return { combat, dragon };
+  }
+  const free = async (w) => (await import("../scripts/dungeon-combat.mjs")).originalFootprintFree(w.combat, w.dragon);
+  beforeEach(() => {
+    globalThis.CONST = { WALL_MOVEMENT_TYPES: { NONE: 0, NORMAL: 20 }, WALL_DOOR_TYPES: { NONE: 0, DOOR: 1, SECRET: 2 }, WALL_DOOR_STATES: { CLOSED: 0, OPEN: 1, LOCKED: 2 } };
+  });
+
+  it("is true with nobody else around", async () => {
+    expect(await free(world())).toBe(true);
+  });
+
+  it("a creature inside the original 2 by 2 (at the cloud's top-left) blocks it; one in the cloud's other squares does not", async () => {
+    expect(await free(world({ others: [["a", 6, 6]] }))).toBe(false);
+    expect(await free(world({ others: [["a", 5, 5]] }))).toBe(false);
+    expect(await free(world({ others: [["a", 7, 7]] }))).toBe(true); // the 3x3's far corner, outside the 2x2
+    expect(await free(world({ others: [["a", 7, 5], ["b", 5, 7]] }))).toBe(true);
+  });
+
+  it("a defeated creature does not block it, and a creature that moves away unblocks it", async () => {
+    expect(await free(world({ others: [["dead", 6, 6, { defeated: true }]] }))).toBe(true);
+    const w = world({ others: [["a", 6, 6]] });
+    expect(await free(w)).toBe(false);
+    w.combat.combatants[1].token.x = 12 * G;
+    expect(await free(w)).toBe(true);
+  });
+
+  it("a wall across the original footprint blocks it; a wall on its outer edge or in the cloud's far squares does not", async () => {
+    expect(await free(world({ walls: [[6, 5, 6, 7]] }))).toBe(false); // between its two columns
+    expect(await free(world({ walls: [[5, 6, 7, 6]] }))).toBe(false); // between its two rows
+    expect(await free(world({ walls: [[7, 5, 7, 8]] }))).toBe(true); // on its outer edge, inside the cloud's third column
+    expect(await free(world({ walls: [[7, 6, 8, 6]] }))).toBe(true); // in the far squares only
+  });
+
+  it("a living cover item in the footprint blocks it", async () => {
+    expect(await free(world({ cover: [[6, 5]] }))).toBe(false);
+    expect(await free(world({ cover: [[7, 7]] }))).toBe(true);
+  });
+
+  it("a record without a footprint (an older one) reads as free: nothing to check", async () => {
+    expect(await free(world({ original: null, others: [["a", 6, 6]] }))).toBe(true);
+  });
+
+  it("works through a Token placeable (token.document) too", async () => {
+    const w = world({ others: [["a", 6, 6]] });
+    w.dragon.token = { id: "t", document: w.dragon.token };
+    expect(await free(w)).toBe(false);
+  });
+});
+
+describe("the prose deps carry the room check (#1972)", () => {
+  it("proseDeps() hands originalFootprintFree to the vocabulary and the executor", () => {
+    const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
+    const body = src.slice(src.indexOf("async function proseDeps() {"), src.indexOf("async function proseDeps() {") + 4000);
+    expect(body).toMatch(/\n\s+originalFootprintFree,\n/);
   });
 });
