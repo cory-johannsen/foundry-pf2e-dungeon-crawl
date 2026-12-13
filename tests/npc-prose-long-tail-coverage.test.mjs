@@ -10,10 +10,10 @@ const audit = load("tests/fixtures/npc-prose-long-tail-audit.json");
 const table = load("data/npc-prose-abilities.json");
 const fireTable = load("data/npc-fire-abilities.json").entries;
 
-const LONG_TAIL_OPS = ["extinguishFires", "deployAuraSource"];
+const LONG_TAIL_OPS = ["extinguishFires", "deployAuraSource", "counteractFire"]; // #1978: Manipulate Flames (Red Dragon)
 const longTailEntries = table.filter((e) => e.steps.some((s) => LONG_TAIL_OPS.includes(s.op)));
 /** Six Drench variants (emanation 5/5/5/5/10/20 ft), the two single-square wisps (#1592) and Direct Halo. Only increases. */
-const MIN_LONG_TAIL_ENTRIES = 9;
+const MIN_LONG_TAIL_ENTRIES = 10; // #1978: +1 Manipulate Flames
 
 describe("prose long-tail ratchet (#1078)", () => {
   it("every served audit group has a matching table entry (name + hash)", () => {

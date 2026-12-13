@@ -93,11 +93,11 @@ Type branches: a source with a recorded `casterActorUuid` (an enemy's, an ally's
 - Modify: the audit fixtures that list the Red Dragon rows (`grep -ln "Manipulate Flames" tests/fixtures/*.json`: `npc-prose-audit.json`, `npc-prose-long-tail-audit.json`) and their count constants (`tests/audit-prose-long-tail.test.mjs`); `module.json` (`version`, `download`)
 - Test: the audit tests those fixtures belong to, `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the two Red Dragon rows to offered (the Ravener's row unchanged), with the no-per-turn-control limit in the note, and changes nothing else.
-- [ ] **Step 2: Update the count constants.**
-- [ ] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
-- [ ] **Step 4: Run the neighbours.** `npx vitest run tests/fire-sources.test.mjs tests/npc-prose-manipulate-flames.test.mjs tests/npc-prose-table.test.mjs tests/npc-fire-abilities.test.mjs tests/audit-prose-long-tail.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#1978): Manipulate Flames audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1978, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the two Red Dragon rows to offered (the Ravener's row unchanged), with the no-per-turn-control limit in the note, and changes nothing else.
+- [x] **Step 2: Update the count constants.**
+- [x] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
+- [x] **Step 4: Run the neighbours.** `npx vitest run tests/fire-sources.test.mjs tests/npc-prose-manipulate-flames.test.mjs tests/npc-prose-table.test.mjs tests/npc-fire-abilities.test.mjs tests/audit-prose-long-tail.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
+- [x] **Step 5: Commit** `feat(#1978): Manipulate Flames audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1978, stays open"); the ticket moves to `verification`.
 
 ---
 

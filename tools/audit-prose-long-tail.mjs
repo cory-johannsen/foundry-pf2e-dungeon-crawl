@@ -37,6 +37,13 @@ const FIRE_TABLE_KEYS = new Set(
   JSON.parse(readFileSync(new URL("../data/npc-fire-abilities.json", import.meta.url), "utf8")).entries.map((e) => `${e.name}:${e.descriptionHash}`),
 );
 
+/** #1978: "<ability>:<hash>" of every prose-table entry that counteracts a registry fire (the `counteractFire` op): those groups are served. */
+const COUNTERACT_FIRE_KEYS = new Set(
+  JSON.parse(readFileSync(new URL("../data/npc-prose-abilities.json", import.meta.url), "utf8"))
+    .filter((e) => e.steps.some((step) => step.op === "counteractFire"))
+    .map((e) => `${e.name}:${e.fixture.descriptionHash}`),
+);
+
 const AURA_SOURCE_RE = /\b(?:halo|aura)\b[^.]*\b(?:emanates? from|tosses?|relocat\w+|moves? (?:to|the))/i;
 const AURA_SERVED_RE = /\btosses? (?:their|its|his|her) halo to a square within \d+ feet\b[^]*\bemanates? from the halo\b/i;
 const FIRE_RE = /\b(?:puts? out|extinguish\w*|douses?|snuffs?)\b[^.]*\bfires?\b|\bmagic(?:al)? fire\b|\bfire spell\b|\bflames?\b|\bbonfire\b|\bcampfire\b|\btorch(?:es)?\b|\bcandles?\b|\blanterns?\b/i;
@@ -83,6 +90,9 @@ export function classifyLongTail(row) {
   }
   if (FIRE_TABLE_KEYS.has(`${row?.ability}:${row?.descriptionHash}`)) {
     return { cls: "fire/light", served: true, reason: "fire-ability table (#1591): a reviewed entry matched by name and description hash" };
+  }
+  if (COUNTERACT_FIRE_KEYS.has(`${row?.ability}:${row?.descriptionHash}`)) {
+    return { cls: "fire/light", served: true, reason: "fire-source registry: counteract a magical fire, then end it or take control (#1978); a controlled fire has no per-turn behaviour (#2346)" };
   }
   if (AURA_SOURCE_RE.test(text)) {
     const served = AURA_SERVED_RE.test(text);
