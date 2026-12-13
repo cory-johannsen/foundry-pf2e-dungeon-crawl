@@ -13,6 +13,8 @@
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { degreeOfSuccess } from "./npc-reactions.mjs";
 import { pf2eDistanceFeet, rollSkillTotal } from "./combat-leaves.mjs";
+import { featActionCost } from "./combat-primitives.mjs";
+import { areHostile } from "./force-hostility.mjs";
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 export const TAG = `${MODULE_ID} | #2589:`;
@@ -157,5 +159,195 @@ export async function resolveNoCauseForAlarm(combat, combatant, deps = {}) {
   } catch (err) {
     console.error(`${TAG} No Cause for Alarm failed:`, err?.message ?? err);
     return empty;
+  }
+}
+
+// --- offering the feat (#2589 Task 2) -----------------------------------------------------------------------------------------------------
+
+const LANG = "PF2EDC.Dungeon.Combat.NoCauseForAlarm";
+/** The module socket channel (module.<id>) and the type a player's client sends the active GM client. */
+export const SOCKET = `module.${MODULE_ID}`;
+export const RELAY_TYPE = "noCauseForAlarmRelay";
+
+const featOf = (actor) => itemsOfType(actor, "feat").find((i) => i?.name === NO_CAUSE_FOR_ALARM.name) ?? null;
+const diplomacyRank = (actor) => Number(actor?.skills?.diplomacy?.rank ?? actor?.system?.skills?.diplomacy?.rank ?? 0);
+const combatantById = (combat, id) => combat?.combatants?.get?.(id) ?? Array.from(combat?.combatants ?? []).find((c) => c?.id === id) ?? null;
+
+const warnedDrift = new Set();
+/** Whispers the GM once per world session that the pinned text no longer matches (the feat stays ignored). */
+function defaultWarnDrift(item) {
+  const key = `${item?.id}:${descriptionHash(item?.system?.description?.value)}`;
+  if (warnedDrift.has(key)) return;
+  warnedDrift.add(key);
+  const text = globalThis.game?.i18n?.localize?.(`${LANG}.Drift`) ?? "No Cause for Alarm: the text changed.";
+  globalThis.ChatMessage?.create?.({ content: `<p>${esc(text)}</p>`, whisper: globalThis.ChatMessage.getWhisperRecipients?.("GM")?.map((u) => u.id) });
+}
+
+/**
+ * Whether `combatant` can use No Cause for Alarm now: `{ ok, reason?, item?, cost?, targets?, allies?, enemies? }`. `reason`: no-feat, drifted,
+ * untrained, actions, no-target. `targets` are the Frightened, not immune creatures within 10 ft (allies and enemies alike, as the text says).
+ * `deps`: actionsRemaining (omit for a player, whose card already cost the actions), warnDrift(item).
+ */
+export function noCauseForAlarmOffer(combat, combatant, deps = {}) {
+  const none = (reason) => ({ ok: false, reason });
+  const actor = combatant?.actor;
+  const item = featOf(actor);
+  if (!item) return none("no-feat");
+  if (!isNoCauseForAlarm(item)) {
+    (deps.warnDrift ?? defaultWarnDrift)(item);
+    return none("drifted");
+  }
+  if (diplomacyRank(actor) < 1) return none("untrained");
+  const cost = featActionCost(item);
+  if (cost === null || (deps.actionsRemaining !== undefined && cost > deps.actionsRemaining)) return none("actions");
+  const targets = emanationTargets(combat, combatant);
+  if (!targets.length) return none("no-target");
+  const enemies = targets.filter((t) => areHostile(combat, combatant, t)).length;
+  return { ok: true, item, cost, targets, allies: targets.length - enemies, enemies };
+}
+
+const REASON_KEY = { untrained: "Untrained", "no-target": "NoTarget" };
+
+/** True for the No Cause for Alarm feat's own chat card (not a roll it made). */
+export function isNoCauseForAlarmCard(message) {
+  const pf2e = message?.flags?.pf2e;
+  if (!pf2e || pf2e.context) return false;
+  if (pf2e.origin?.type !== "feat" && pf2e.origin?.type !== "action") return false;
+  return Array.isArray(pf2e.origin.rollOptions) && pf2e.origin.rollOptions.includes(`origin:item:slug:${NO_CAUSE_FOR_ALARM.slug}`);
+}
+
+const processedStore = new Set();
+const handledStore = new Set();
+
+function defaultDeps() {
+  const game = globalThis.game;
+  return {
+    game, log: console, processed: processedStore, handled: handledStore,
+    localize: (key) => game?.i18n?.localize?.(key) ?? key,
+    notify: (text) => globalThis.ui?.notifications?.warn(text),
+    emit: (msg) => game.socket.emit(SOCKET, msg),
+    ownsActor: (actor, user) => !!actor?.testUserPermission?.(user, "OWNER"),
+    warnDrift: defaultWarnDrift,
+    combatOf: (message) => {
+      const combat = Array.from(game?.combats ?? []).find((c) => c.scene?.id === message?.speaker?.scene && (c.started ?? c.round > 0));
+      const combatant = combat ? Array.from(combat.combatants ?? []).find((c) => c.tokenId === message?.speaker?.token) : null;
+      return { combat, combatant };
+    },
+  };
+}
+
+const isAgent = (combatant) => !!combatant?.getFlag?.(MODULE_ID, "agentControlled");
+
+/**
+ * createChatMessage: the author's own client reacts to their No Cause for Alarm card (once per card). It checks the offer (a message says why when
+ * not), rolls Diplomacy once, then applies the result (a GM client) or sends the roll to the active GM client (a player client cannot write to the
+ * other creatures' actors). Never throws.
+ */
+export async function onNoCauseForAlarmCard(message, deps = {}) {
+  const d = { ...defaultDeps(), ...deps };
+  try {
+    if (!isNoCauseForAlarmCard(message) || d.processed.has(message.id)) return;
+    if (message.author?.id !== d.game?.user?.id) return;
+    const { combat, combatant } = d.combatOf(message);
+    if (!combat || !combatant || combatant.isDefeated || isAgent(combatant) || combat.combatant?.id !== combatant.id) return;
+    d.processed.add(message.id);
+    const offer = noCauseForAlarmOffer(combat, combatant, { warnDrift: d.warnDrift });
+    if (!offer.ok) {
+      if (REASON_KEY[offer.reason]) d.notify(d.localize(`${LANG}.${REASON_KEY[offer.reason]}`));
+      return;
+    }
+    if (d.game.user.isGM) return void (await resolveNoCauseForAlarm(combat, combatant, d));
+    const rolled = await (d.rollTotal ?? rollSkillTotal)(combatant.actor, "diplomacy");
+    if (!Number.isFinite(rolled?.total)) return;
+    d.emit({ type: RELAY_TYPE, combatId: combat.id, combatantId: combatant.id, cardMessageId: message.id, total: rolled.total, natural: rolled.natural ?? null });
+  } catch (err) {
+    d.log.error?.(`${TAG} the No Cause for Alarm card handler failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * Active GM client: a player's No Cause for Alarm sent its Diplomacy roll. The sender (the socket-authenticated id) must own the actor, which must be
+ * the combatant on turn, player-controlled and holding the real feat, and must have posted the card the relay names; the targets are read now, not
+ * taken from the sender. Once per card. The roll itself is the sender's own (the one value a relay cannot check). Never throws; resolves whether it applied.
+ */
+export async function handleNoCauseForAlarmRelay(msg, senderId, deps = {}) {
+  const d = { ...defaultDeps(), ...deps };
+  try {
+    if (msg?.type !== RELAY_TYPE || !senderId || !d.game?.users?.activeGM?.isSelf) return false;
+    if (!Number.isFinite(msg.total) || !(msg.natural === null || (Number.isInteger(msg.natural) && msg.natural >= 1 && msg.natural <= 20))) return false;
+    const user = d.game.users.get?.(senderId);
+    const combat = d.game.combats?.get?.(msg.combatId);
+    const combatant = combatantById(combat, msg.combatantId);
+    const card = d.game.messages?.get?.(msg.cardMessageId);
+    if (!user || !combat || !combatant || !isNoCauseForAlarmCard(card) || card.author?.id !== senderId || card.speaker?.actor !== combatant.actor?.id) return false;
+    if (d.handled.has(msg.cardMessageId)) return false;
+    if (!(combat.started ?? combat.round > 0) || combat.combatant?.id !== combatant.id || isAgent(combatant) || !d.ownsActor(combatant.actor, user)) return false;
+    if (!noCauseForAlarmOffer(combat, combatant, { warnDrift: d.warnDrift }).ok) return false;
+    d.handled.add(msg.cardMessageId);
+    const res = await applyNoCauseForAlarm(combat, combatant, { total: msg.total, natural: msg.natural }, d);
+    return res.results.length > 0;
+  } catch (err) {
+    d.log.error?.(`${TAG} the No Cause for Alarm relay failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/** Registers the card hook (wrapped so Foundry's extra hook arguments never become `deps`). The socket receiver is registered at ready. */
+export function registerNoCauseForAlarmHooks(hooks = globalThis.Hooks) {
+  hooks.on("createChatMessage", (message) => onNoCauseForAlarmCard(message));
+}
+
+/** The GM-side socket receiver. `game.socket` does not exist at module load (#1568, #2642): module.mjs registers this from a `ready` handler. */
+export function registerNoCauseForAlarmSocket(socket = globalThis.game?.socket) {
+  if (!socket?.on) {
+    console.error(`${TAG} game.socket is missing at ready; No Cause for Alarm relays will not reach the GM`);
+    return;
+  }
+  socket.on(SOCKET, (msg, senderId) => {
+    if (msg?.type === RELAY_TYPE) handleNoCauseForAlarmRelay(msg, senderId);
+  });
+}
+
+// --- the AI character (#2589 Task 2) --------------------------------------------------------------------------------------------------------
+
+/**
+ * The AI feat vocabulary entries (none, or one) for `combatant`: offered only when more Frightened allies than enemies are in range and not immune
+ * (it would help foes otherwise). Never throws.
+ */
+export function noCauseForAlarmEntries(combat, combatant, actionsRemaining, deps = {}) {
+  try {
+    const offer = noCauseForAlarmOffer(combat, combatant, { actionsRemaining, ...deps });
+    if (!offer.ok || !(offer.allies > offer.enemies)) return [];
+    const item = offer.item;
+    return [{
+      itemId: item.id, slug: NO_CAUSE_FOR_ALARM.slug, name: item.name, cost: offer.cost, traits: item.system?.traits?.value ?? [],
+      allies: offer.allies, enemies: offer.enemies,
+      summary: `calm the ${offer.allies} frightened allies${offer.enemies ? ` (and ${offer.enemies} frightened enem${offer.enemies === 1 ? "y" : "ies"}) ` : " "}within 10 feet: a Diplomacy check against each Will DC lowers frightened by 1 (2 on a critical success)`,
+    }];
+  } catch (err) {
+    console.warn(`${TAG} offering No Cause for Alarm failed:`, err?.message ?? err);
+    return [];
+  }
+}
+
+/**
+ * Runs the AI's No Cause for Alarm: everything is re-read now (a use that no longer holds, or whose ally-versus-enemy rule no longer holds, is
+ * `{ performed: false }` and changes nothing), Diplomacy is rolled once and judged against every target. `deps`: rollTotal, post.
+ */
+export async function executeNoCauseForAlarm(combat, combatant, candidate, deps = {}) {
+  const noop = { performed: false };
+  try {
+    const offer = noCauseForAlarmOffer(combat, combatant);
+    if (!offer.ok || !(offer.allies > offer.enemies) || offer.item.id !== candidate?.itemId || offer.cost !== candidate.cost) return noop;
+    const res = await resolveNoCauseForAlarm(combat, combatant, deps);
+    if (!res.results.length) return noop;
+    const calmed = res.results.filter((r) => r.to < r.from).length;
+    return {
+      performed: true, attacks: 0, tone: calmed ? "success" : "neutral",
+      text: `${NO_CAUSE_FOR_ALARM.name}: ${combatant.name} rolls Diplomacy ${res.total} against ${res.results.length} frightened creature${res.results.length === 1 ? "" : "s"}; ${calmed} calmed, all immune for 1 hour`,
+    };
+  } catch (err) {
+    console.warn(`${TAG} No Cause for Alarm failed:`, err?.message ?? err);
+    return noop;
   }
 }

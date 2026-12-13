@@ -74,11 +74,11 @@ Type branches: Frightened 1 vs 2 vs 3 against each degree; a creature already im
 - Consumes: Task 1.
 - Produces: `noCauseForAlarmOffer(...) => { ok, allies, enemies }` (needs a trained Diplomacy, the 3-action cost within the actions left, at least one eligible target); the player hook (acting client: author is the user, active turn, not agent-controlled; matcher mirrors `isDefensiveAdvanceMessage` with `origin:item:slug:no-cause-for-alarm` then the hash check) calls `resolveNoCauseForAlarm` and posts one card naming the roll, each creature with its Will DC and degree, the frightened change and the immunity; the AI candidate is offered only when `allies > enemies` and at least one frightened ally is not immune.
 
-- [ ] **Step 1: Write the failing tests:** not offered with no Frightened creature in range, only immune ones, or no Diplomacy training; offered with one; the player card on the acting client resolves once and posts one card; the AI is offered with 2 frightened allies and 1 enemy, not with 1 ally and 1 enemy, not with only enemies, not when every frightened ally is immune; an enemy in range is still compared and immunized when the feat is used. Fixtures use live shapes.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/no-cause-for-alarm-offer.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the hooks and the candidate.
-- [ ] **Step 4: Run to verify they pass,** then `npx vitest run tests/no-cause-for-alarm.test.mjs tests/no-cause-for-alarm-offer.test.mjs tests/module-manifests.test.mjs` plus the neighbours of the composite-feat vocabulary (`ls tests | grep -i "composite\|feat-action\|defensive-advance"`). PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; refresh `docs/architecture.md` if the import graph changed.
+- [x] **Step 1: Write the failing tests:** not offered with no Frightened creature in range, only immune ones, or no Diplomacy training; offered with one; the player card on the acting client resolves once and posts one card; the AI is offered with 2 frightened allies and 1 enemy, not with 1 ally and 1 enemy, not with only enemies, not when every frightened ally is immune; an enemy in range is still compared and immunized when the feat is used. Fixtures use live shapes.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/no-cause-for-alarm-offer.test.mjs` FAIL.
+- [x] **Step 3: Implement** the hooks and the candidate.
+- [x] **Step 4: Run to verify they pass,** then `npx vitest run tests/no-cause-for-alarm.test.mjs tests/no-cause-for-alarm-offer.test.mjs tests/module-manifests.test.mjs` plus the neighbours of the composite-feat vocabulary (`ls tests | grep -i "composite\|feat-action\|defensive-advance"`). PASS; one full suite on the branch before the PR.
+- [x] (skipped: versions are assigned at merge, #2386; architecture refreshed) **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; refresh `docs/architecture.md` if the import graph changed.
 - [ ] **Step 6: Commit** `feat(#2589): offer No Cause for Alarm to players and the AI (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2589, stays open").
 
 ---

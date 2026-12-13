@@ -332,6 +332,7 @@ import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.m
 import { inArcaneCascade, persistentConditions, sustainingSteelPlan, isSlotCast } from "./sustaining-steel.mjs"; // #1872
 import { devotedGuardianEntries, executeDevotedGuardian } from "./devoted-guardian.mjs"; // #2586
 import { battleMedicineEntries, executeBattleMedicine } from "./battle-medicine.mjs"; // #2588
+import { noCauseForAlarmEntries, executeNoCauseForAlarm } from "./no-cause-for-alarm.mjs"; // #2589
 import { isMountainStance, mountainStanceNote, mountainStanceRequirement, tokenDocOf } from "./mountain-stance.mjs"; // #2587
 import { pickTossCell, tossCellsInReach } from "./toss-move.mjs"; // #2312
 import { MAELSTROM_RUNES, executeMaelstromFlow, maelstromWeapons } from "./maelstrom-flow.mjs"; // #2242
@@ -10882,6 +10883,7 @@ async function buildPendingAgentTurn(combat, timer) {
     ),
     devotedGuardianEntries: devotedGuardianEntries(combat, combatant, turnState.actionsRemaining), // #2586
     battleMedicineEntries: battleMedicineEntries(combat, combatant, turnState.actionsRemaining), // #2588
+    noCauseForAlarmEntries: noCauseForAlarmEntries(combat, combatant, turnState.actionsRemaining), // #2589
     // #1120: allowlisted spellshape feats (set the pending record).
     spellshapeEntries: computeSpellshapeEntries(combatant.actor, turnState),
     // #1857: Elemental Transformation (the gate is deactivated: become an Elemental Form).
@@ -22215,6 +22217,7 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "gunslinger") return executeGunslingerFeat(combat, combatant, candidate); // #1390
   if (candidate.kind === "devotedGuardian") return executeDevotedGuardian(combat, combatant, candidate); // #2586
   if (candidate.kind === "battleMedicine") return executeBattleMedicine(combat, combatant, candidate); // #2588
+  if (candidate.kind === "noCauseForAlarm") return executeNoCauseForAlarm(combat, combatant, candidate); // #2589
   if (candidate.kind === "spellstrike") return executeSpellstrike(combat, combatant, candidate); // #1389
   if (candidate.kind === "spellstrikeRecharge" || candidate.kind === "cascadingRay" || candidate.kind === "magusAnalysis" || candidate.kind === "maelstromFlow") return executeSpellstrikeSupport(combat, combatant, candidate);
   if (candidate.kind !== "composite") return { performed: false };
