@@ -153,6 +153,14 @@ describe.each(["live", "plain"])("no run, combat present (%s shapes) (#2778)", (
     expect(world.sent).toHaveLength(4);
   });
 
+  it("unmark clears the mark even when the GM already toggled agentControlled off by hand", async () => {
+    await set(world.actors.b, true);
+    await toggleAgentControlled(world.cB);
+    expect(flagsOf(world.cB)).toEqual({ agent: false, party: true });
+    await set(world.actors.b, false);
+    expect(flagsOf(world.cB)).toEqual({ agent: false, party: false });
+  });
+
   it("unmark during its own turn defers both clears to onAiControlTurnEnd; the agent finishes the turn", async () => {
     await set(world.actors.a, true);
     await set(world.actors.a, false);

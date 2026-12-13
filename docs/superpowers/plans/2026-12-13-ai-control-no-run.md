@@ -7,5 +7,5 @@ Refs #2778 and #2321. The party mark is a combatant flag `pf2e-dungeon-crawl.par
 - [x] `aiControlGuard`: `hasRun || hasCombatant`; new reason `no-combat` replaces `no-run`; lang key swapped.
 - [x] `setPartyMemberAiControlled`: no-run branch sets/clears both flags; `onAiControlTurnEnd` clears `partyAiControlled`.
 - [x] `isPartyAiControlled` reads the scene's module combats; token HUD shows with a run or a module-combat combatant.
-- [ ] Mutation checks per wiring point; targeted and guard test runs.
-- [ ] Commit.
+- [x] Mutation checks per wiring point; targeted and guard test runs.
+- [x] Commit.
