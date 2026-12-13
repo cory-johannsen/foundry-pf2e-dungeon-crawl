@@ -170,12 +170,24 @@ function clean(tags) {
   return out;
 }
 
-/** JSON tags overlaid with the markdown's per-file tags (markdown wins for each file it lists, an empty list clears). */
-export function mergeTags(jsonTags, markdownTags) {
+/**
+ * JSON tags overlaid with the markdown's per-file tags. Markdown wins for a
+ * file it lists (an empty list clears), unless `baseTags` (what the tool
+ * last wrote) is given and the markdown's tags still equal it: then the
+ * markdown was not edited for that file and the JSON stands.
+ */
+export function mergeTags(jsonTags, markdownTags, baseTags) {
   const merged = {};
   for (const [id, files] of Object.entries(jsonTags ?? {})) merged[id] = { ...files };
   for (const [id, files] of Object.entries(markdownTags ?? {})) {
-    merged[id] = { ...(merged[id] ?? {}), ...files };
+    for (const [rel, list] of Object.entries(files)) {
+      if (baseTags) {
+        const base = normalizeTags(baseTags[id]?.[rel]);
+        const md = normalizeTags(list);
+        if (base.length === md.length && base.every((t, i) => t === md[i])) continue;
+      }
+      (merged[id] ??= {})[rel] = list;
+    }
   }
   return clean(merged);
 }

@@ -15,7 +15,7 @@ const SOUND_DIR = `modules/${MODULE_ID}/assets/sounds`;
 /** Longest pool a slot may hold. */
 export const MAX_POOL_SIZE = 40;
 
-const ALLOWED_PREFIXES = [
+export const ALLOWED_PREFIXES = [
   "modules/psfx/",
   "modules/gAudioBundle-1/",
   "modules/gAudioBundle-2/",

@@ -41,6 +41,20 @@ describe("tagWarnings", () => {
   });
 });
 
+describe("mergeTags with a baseline (what the tool last wrote)", () => {
+  const base = { "fake-pack": { "Folder A/alpha one.ogg": ["hit"] } };
+  it("a file whose markdown tags equal the baseline keeps the json's (json was edited)", () => {
+    const json = { "fake-pack": { "Folder A/alpha one.ogg": ["heal"] } };
+    const md = { "fake-pack": { "Folder A/alpha one.ogg": ["hit"], "Folder A/beta two.ogg": [] } };
+    expect(mergeTags(json, md, base)).toEqual(json);
+  });
+  it("a file whose markdown tags differ from the baseline takes the markdown's, including a clear", () => {
+    const json = { "fake-pack": { "Folder A/alpha one.ogg": ["hit"] } };
+    expect(mergeTags(json, { "fake-pack": { "Folder A/alpha one.ogg": ["miss"] } }, base)).toEqual({ "fake-pack": { "Folder A/alpha one.ogg": ["miss"] } });
+    expect(mergeTags(json, { "fake-pack": { "Folder A/alpha one.ogg": [] } }, base)).toEqual({});
+  });
+});
+
 describe("renderIndex / parseIndex", () => {
   it("groups by module then folder with tags and override marks", () => {
     const md = renderIndex({ packs, tags, overrides: { heal: ["modules/fake-pack/Folder B/Sub/gamma three.ogg"] }, missing: {} });

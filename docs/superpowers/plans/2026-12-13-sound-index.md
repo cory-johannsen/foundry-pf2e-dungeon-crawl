@@ -80,11 +80,11 @@ Type branches: encoded vs decoded paths; setting `{}` vs populated vs malformed;
 **Interfaces:**
 - Produces: `runSoundIndex({ dataDir, outDir, modules, slotKeys, readFile, writeFile, listAudio }) => { warnings, problems, counts }` (fs injected); the CLI wires real fs and prints warnings and problems with line numbers, exit code 0 (problems are reported, not fatal), non-zero only when the data folder is missing; `npm run sound-index` script entry.
 
-- [ ] **Step 1: Write the failing tests** with a temp directory of made-up modules (`fake-pack` with two folders and files): first run writes `sound-index.md` and an empty-tag `sound-tags.json`; a tag added in the markdown lands in the JSON next run and survives a further run; a tag added in the JSON appears in the markdown; a removed file moves to Missing with its tags; a missing module folder is skipped with a note; a missing data dir fails; `sound-overrides.json` marks the used file; output files are written only under `outDir`.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.** Walk each module folder recursively collecting `AUDIO_EXT` files (relative paths, forward slashes).
-- [ ] **Step 4: Run to verify they pass,** plus `tests/sound-index-lib.test.mjs`. PASS.
-- [ ] **Step 5: Commit** `feat(#2474): sound index tool`.
+- [x] **Step 1: Write the failing tests** with a temp directory of made-up modules (`fake-pack` with two folders and files): first run writes `sound-index.md` and an empty-tag `sound-tags.json`; a tag added in the markdown lands in the JSON next run and survives a further run; a tag added in the JSON appears in the markdown; a removed file moves to Missing with its tags; a missing module folder is skipped with a note; a missing data dir fails; `sound-overrides.json` marks the used file; output files are written only under `outDir`.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.** Walk each module folder recursively collecting `AUDIO_EXT` files (relative paths, forward slashes).
+- [x] **Step 4: Run to verify they pass,** plus `tests/sound-index-lib.test.mjs`. PASS.
+- [x] **Step 5: Commit** `feat(#2474): sound index tool`.
 
 ---
 
