@@ -526,6 +526,13 @@ Hooks.once("init", () => {
     type: Object,
     default: {},
   });
+  // #2474: owner-editable sound tags ({ version: 1, packs }), imported in the sound preview window; only adds candidates.
+  game.settings.register(MODULE_ID, "soundTags", {
+    scope: "world",
+    config: false,
+    type: Object,
+    default: {},
+  });
   // #600: lets a GM audition every dungeon-crawl sound effect without
   // triggering the real game event each one is tied to.
   game.settings.registerMenu(MODULE_ID, "soundPreview", {
