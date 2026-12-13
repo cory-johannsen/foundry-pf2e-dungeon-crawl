@@ -262,6 +262,20 @@ Regions behaves exactly as before; generated dungeons do not place any.
 - Reach, range and templates stay 2-D; the AI report notes when a flyer is
   elevated.
 
+#### Hazard reactions fired by an event (#2311)
+
+Seven reviewed hazard reactions fire from an event the module sees (the table is `data/hazard-reactions.json`, each entry pinned to the compendium text; a changed text turns its entry off and whispers the GM once). They need no setup, but the GM should know what to do by hand:
+
+- **Steam Jet** (Steaming Fields): any failed skill check by a creature standing on the hazard's token fires it; discard the jet if the check was unrelated.
+- **Topple, Apple Turnover**: a party character's failed secret Perception check rolls the better of Reflex and Fortitude (the creature's choice is approximated); a failure leaves Clumsy 1, which you remove when the adventure ends. The 1 AP accrual is not tracked.
+- **Topple, Viper Urn**: the trip wire fires the urn's Strike; place the Viper by hand.
+- **Topple, Toppling Shelves**: an attack that does not destroy the shelf topples it onto a 10-foot block on the side away from the attacker (the exact lateral placement is the module's reading), basic Reflex, difficult terrain left behind, chaining into a shelf it lands on. A touch or Shove is resolved by hand.
+- **Spew Toxins** (Toxic Furnace, module-placed in a room): a living party creature entering the room draws one Boiling Toxin Strike; a creature Avoiding Notice is left to you, and the failed-Stealth trigger is not automated.
+- **Toss** (By the Horns): any skill check to disable it triggers a Fortitude save by degree on that creature only.
+- Spew Toxins and Toss end with "the hazard rolls initiative": the module posts a GM note, it does not add the hazard to the combat.
+
+A hazard with such a reaction is no longer set off by walking onto it (only the Viper Urn's trip wire is).
+
 #### GM inputs for the timed self-state and teleport abilities
 
 - **Ride the Moonbeams** (Moon Hag): teleports 30 ft. Set the Scene flag

@@ -31,6 +31,30 @@ import { blockedEdgesFromWalls, hasLineOfSight, wallBlocksMovement } from "./pat
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 /**
+ * #2311: the hazard-reaction hooks (scripts/hazard-reaction-runtime.mjs registers them; this file cannot import it,
+ * it imports this one). `kindsFor(hazardActor)` -> the trigger kinds of the hazard's reaction entries, or null for an
+ * ordinary hazard; the `on*` hooks run after the existing event they are named for and never throw into it.
+ */
+let hazardReactionHooks = {};
+export function setHazardReactionHooks(hooks) {
+  hazardReactionHooks = hooks ?? {};
+}
+
+/** #2311: whether a hazard with reaction entries is a walk-over trap: only a trip wire is. */
+function walkOverKinds(hazardActor) {
+  const kinds = hazardReactionHooks.kindsFor?.(hazardActor) ?? null;
+  return { kinds, walkOver: !kinds || kinds.includes("tripWire") };
+}
+
+async function runReactionHook(name, payload) {
+  try {
+    await hazardReactionHooks[name]?.(payload);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2311: hazard reaction hook ${name} failed:`, err?.message ?? err);
+  }
+}
+
+/**
  * Classifies a live hazard Actor the same way trap-mechanics.mjs's pure
  * `isSimpleAutomatableTrap` does, pulling the plain values off the real
  * document first — the one place that extraction happens, so nothing else
@@ -54,12 +78,15 @@ export function classifyTrap(hazardActor) {
     strikeActionCount,
     basicSaveActionCount,
     disableChecks,
-    automatable: isSimpleAutomatableTrap({
-      isComplex,
-      strikeActionCount,
-      basicSaveActionCount,
-      disableChecks,
-    }),
+    // #2311: a hazard whose reaction fires from its own event (not a trip wire) is never a walk-over trap.
+    automatable:
+      walkOverKinds(hazardActor).walkOver &&
+      isSimpleAutomatableTrap({
+        isComplex,
+        strikeActionCount,
+        basicSaveActionCount,
+        disableChecks,
+      }),
   };
 }
 
@@ -85,7 +112,7 @@ export async function withDialogsSuppressed(fn) {
 }
 
 /** PF2e degreeOfSuccess (0 crit failure .. 3 crit success) -> outcome slug. */
-const DEGREE_OUTCOMES = ["criticalFailure", "failure", "success", "criticalSuccess"];
+export const DEGREE_OUTCOMES = ["criticalFailure", "failure", "success", "criticalSuccess"];
 
 /**
  * #755: the SECRET Perception check against a hazard's Stealth DC (10 + its
@@ -232,7 +259,13 @@ export async function triggerTrap(hazardActor, target, deps = {}) {
     }
   }
   if (parsed) {
-    const area = resolveAreaTargets(parsed.areaFeet, target, hazardActor, deps);
+    // #2311: a hazard whose area is a crash rectangle needs its caller's targets (deps.areaTargets); without them
+    // it is not guessed at.
+    const area = deps.areaTargets
+      ? { targets: deps.areaTargets }
+      : parsed.areaRectFeet
+        ? { geometryMissing: true, targets: [] }
+        : resolveAreaTargets(parsed.areaFeet, target, hazardActor, deps);
     if (area.geometryMissing) {
       await whisperGMEscaped("PF2EDC.Dungeon.Trap.AreaUnavailableChat", {
         trap: hazardActor.name,
@@ -306,10 +339,17 @@ export async function triggerTrap(hazardActor, target, deps = {}) {
           await actor.increaseCondition?.("prone");
         }
       }
-      if (parsed.unparsedText) {
+      // #2311: riders the caller handles itself (difficult terrain, a chain) are not whispered as unhandled.
+      const riders = deps.handledRiders?.length
+        ? parsed.unparsedText
+            .split(/(?<=[.!?])\s+/)
+            .filter((sentence) => !deps.handledRiders.some((re) => re.test(sentence)))
+            .join(" ")
+        : parsed.unparsedText;
+      if (riders) {
         await whisperGMEscaped("PF2EDC.Dungeon.Trap.RiderChat", {
           trap: hazardActor.name,
-          text: parsed.unparsedText,
+          text: riders,
         });
       }
       const own = results.find((r) => r.actor === target.actor) ?? results[0];
@@ -348,7 +388,7 @@ export async function triggerTrap(hazardActor, target, deps = {}) {
 const GUARD_RAIL_RANGE_FEET = 15;
 
 /** #839: escapes text for HTML chat content. */
-function escapeText(value) {
+export function escapeText(value) {
   const text = String(value ?? "");
   const esc = globalThis.foundry?.utils?.escapeHTML;
   return typeof esc === "function"
@@ -357,7 +397,7 @@ function escapeText(value) {
 }
 
 /** #839: GM whisper with every interpolated value HTML-escaped. */
-async function whisperGMEscaped(key, data) {
+export async function whisperGMEscaped(key, data) {
   const safe = Object.fromEntries(
     Object.entries(data).map(([k, v]) => [k, escapeText(v)]),
   );
@@ -379,7 +419,7 @@ function hazardDescriptionText(hazardActor, items) {
 
 /** #839: ONE typed PF2e DamageRoll for the whole trigger, posted once with
  * its apply buttons suppressed (so nobody applies it to a whole selection). */
-async function rollHazardDamage(hazardActor, parsed, deps = {}) {
+export async function rollHazardDamage(hazardActor, parsed, deps = {}) {
   const DamageRoll = globalThis.CONFIG?.Dice?.rolls?.find(
     (R) => R.name === "DamageRoll",
   );
@@ -406,7 +446,7 @@ function centerCell(fp) {
 }
 
 /** Whether `actor` is a living creature a hazard's area can affect. */
-function isAffectableCreature(actor) {
+export function isAffectableCreature(actor) {
   if (!actor) return false;
   if (typeof actor.isOfType === "function" && !actor.isOfType("creature")) return false;
   if (actor.statuses?.has?.("dead")) return false;
@@ -473,12 +513,12 @@ function descriptionClause(hazardActor) {
 }
 
 /** Posts a localized public chat line for a trap event (#753). */
-async function announceTrap(key, data) {
+export async function announceTrap(key, data) {
   await ChatMessage.create({ content: game.i18n.format(key, data) });
 }
 
 /** #755: whispers a localized line to every GM. */
-async function whisperGMChat(key, data) {
+export async function whisperGMChat(key, data) {
   await ChatMessage.create({
     content: game.i18n.format(key, data),
     whisper: ChatMessage.getWhisperRecipients("GM"),
@@ -537,7 +577,7 @@ const trapChecksInFlight = new Set();
 /** #973: a token at or above this elevation (ft) flies over a walk-over trap. */
 export const TRAP_ELEVATION_THRESHOLD_FT = 5;
 
-function isPartyActor(actor) {
+export function isPartyActor(actor) {
   if (!actor) return false;
   return (game.actors?.party?.members ?? []).some((m) => m.id === actor.id);
 }
@@ -592,7 +632,8 @@ export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
     // #973: a token flying at or above the threshold passes over a
     // pressure-plate trap; a token that has landed (elevation 0) triggers it.
     const flyingOver = (Number(tokenDoc.elevation) || 0) >= TRAP_ELEVATION_THRESHOLD_FT;
-    const isTrigger = classification === "trigger" && !flyingOver;
+    // #2311: a hazard whose reaction fires from its own event is not a walk-over trap (a trip wire is).
+    const isTrigger = classification === "trigger" && !flyingOver && walkOverKinds(hazardActor).walkOver;
     let detectionActor = null;
     let minRank = null;
     if (!isTrigger) {
@@ -636,6 +677,7 @@ export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
         }
         await markTrapSpent(hazardToken);
         if (hazardToken.hidden) await hazardToken.update({ hidden: false });
+        if (!disabled) await runReactionHook("onTripWire", { hazardToken, hazardActor, tokenDoc, scene });
       } else {
         const prior = hazardActor.getFlag(MODULE_ID, "trapDetectionRolls") ?? [];
         // Record before rolling so a re-entrant move can never roll twice.
@@ -652,6 +694,8 @@ export async function handleTrapTokenMove(tokenDoc, changes, deps = {}) {
           dc: result?.dc ?? "?",
           outcome: result?.outcome ?? "?",
         });
+        // #2311: a failed check is the Apple Turnover's trigger.
+        if (!result?.detected) await runReactionHook("onDetectionFailed", { hazardToken, hazardActor, tokenDoc, scene });
         if (result?.detected) {
           await hazardActor.setFlag(MODULE_ID, "trapDetected", true);
           if (hazardToken.hidden) await hazardToken.update({ hidden: false });
@@ -712,6 +756,8 @@ export async function attemptTrapDisableForScene(
   const announce = deps.announce ?? announceTrap;
   const trigger = deps.triggerTrap ?? triggerTrap;
   const playTrapSound = deps.playTrapSound ?? playTrapTriggerSound;
+  // #2311: a skill check to disable the hazard is By the Horns' trigger, before the check resolves.
+  await runReactionHook("onDisableAttempt", { hazardToken, hazardActor, actor, scene: trapScene, skill });
   const result = await roll(hazardActor, actor, skill);
   if (!result) return result;
 

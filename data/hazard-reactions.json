@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "note": "#2311: hazard reactions fired from an event the module sees; entries are pinned by descriptionHash (a changed text disables the entry). Reviewed by hand against the pf2e 8.7.2 pack.",
+  "entries": [
+    {
+      "key": "steam-jet-5-6",
+      "hazard": "Steaming Fields (5-6)",
+      "reaction": "Steam Jet",
+      "descriptionHash": "029513ccff4576",
+      "trigger": {
+        "kind": "skillCheckFailed"
+      },
+      "resolve": {
+        "kind": "basicSave"
+      },
+      "notes": [
+        "PF2EDC.Dungeon.Trap.Reaction.SteamJetNote"
+      ],
+      "status": "on",
+      "reason": null,
+      "reviewer": "Reviewed against the 8.7.2 text: any failed skill check by a creature standing in the hazard's footprint fires it (the module cannot tell a check to navigate from another); basic Reflex DC 24 and the damage are read from the item text."
+    },
+    {
+      "key": "steam-jet-7-8",
+      "hazard": "Steaming Fields (7-8)",
+      "reaction": "Steam Jet",
+      "descriptionHash": "1e9c1bc8bdb201",
+      "trigger": {
+        "kind": "skillCheckFailed"
+      },
+      "resolve": {
+        "kind": "basicSave"
+      },
+      "notes": [
+        "PF2EDC.Dungeon.Trap.Reaction.SteamJetNote"
+      ],
+      "status": "on",
+      "reason": null,
+      "reviewer": "Reviewed against the 8.7.2 text: as the 5-6 field at the higher level; basic Reflex DC 27 and the damage are read from the item text."
+    },
+    {
+      "key": "topple-apple-turnover",
+      "hazard": "Apple Turnover",
+      "reaction": "Topple",
+      "descriptionHash": "19947e31445f02",
+      "trigger": {
+        "kind": "detectionFailed"
+      },
+      "resolve": {
+        "kind": "choiceSave"
+      },
+      "notes": [
+        "PF2EDC.Dungeon.Trap.Reaction.AppleTurnoverNote"
+      ],
+      "status": "on",
+      "reason": null,
+      "reviewer": "Reviewed against the 8.7.2 text: fires for a party token whose secret Perception check against the Stealth DC failed; the creature's choice of Reflex or Fortitude is approximated by the better modifier; the 1 AP accrual is left out."
+    },
+    {
+      "key": "topple-viper-urn",
+      "hazard": "Viper Urn",
+      "reaction": "Topple",
+      "descriptionHash": "011544eb3a4b79",
+      "trigger": {
+        "kind": "tripWire"
+      },
+      "resolve": {
+        "kind": "strikeNote"
+      },
+      "notes": [
+        "PF2EDC.Dungeon.Trap.Reaction.ViperUrnNote"
+      ],
+      "status": "on",
+      "reason": null,
+      "reviewer": "Reviewed against the 8.7.2 text: the urn's Strike already runs through the trap trigger; this entry pins the text and adds the Viper note (the Viper is placed by hand)."
+    },
+    {
+      "key": "topple-toppling-shelves",
+      "hazard": "Toppling Shelves",
+      "reaction": "Topple",
+      "descriptionHash": "0b0f89ce724b27",
+      "trigger": {
+        "kind": "attackNotDestroyed"
+      },
+      "resolve": {
+        "kind": "crashSave"
+      },
+      "notes": [
+        "PF2EDC.Dungeon.Trap.Reaction.ShelvesNote"
+      ],
+      "status": "on",
+      "reason": null,
+      "reviewer": "Reviewed against the 8.7.2 text: an attack that does not destroy the shelf; basic Reflex DC 25 over the 10-foot crash area, Prone on a critical failure, difficult terrain left behind, a crash into another shelf triggers its Topple. A touch or Shove is a note."
+    },
+    {
+      "key": "spew-toxins",
+      "hazard": "Toxic Furnace",
+      "reaction": "Spew Toxins",
+      "descriptionHash": "1e622fc9b03694",
+      "trigger": {
+        "kind": "entersRoom"
+      },
+      "resolve": {
+        "kind": "strike"
+      },
+      "notes": [
+        "PF2EDC.Dungeon.Trap.Reaction.SpewToxinsNote"
+      ],
+      "status": "on",
+      "reason": null,
+      "reviewer": "Reviewed against the 8.7.2 text: a living party creature entering the furnace's room draws one Boiling Toxin Strike; the failed-Stealth trigger is not modeled (no detection state exists against a hazard) and the hazard's initiative is a GM note."
+    },
+    {
+      "key": "toss-by-the-horns",
+      "hazard": "By the Horns",
+      "reaction": "Toss",
+      "descriptionHash": "08077e8063e6a4",
+      "trigger": {
+        "kind": "disableAttempt"
+      },
+      "resolve": {
+        "kind": "degreeSave"
+      },
+      "notes": [
+        "PF2EDC.Dungeon.Trap.Reaction.TossNote"
+      ],
+      "status": "on",
+      "reason": null,
+      "reviewer": "Reviewed against the 8.7.2 text: a skill check to disable the hazard; Fortitude, damage and the four degrees are read from the item text; the area is the triggering creature only; reaching the head is a note and the hazard's initiative is a GM note."
+    }
+  ]
+}

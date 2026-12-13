@@ -821,6 +821,8 @@ save plus structured damage (#839): `trap-mechanics.mjs` parses it, and
 `pathfinding.mjs`'s wall-aware `hasLineOfSight`, so a wall blocks the effect
 the same way it blocks movement.
 
+`hazard-reactions.mjs` (#2311, pure; imports `npc-prose-table.mjs`'s `descriptionHash` and `trap-mechanics.mjs`'s `parseDamageTerms`; imported by `hazard-reaction-runtime.mjs` and `module.mjs`) is the reviewed table `data/hazard-reactions.json` of hazard reactions (Steam Jet, the three Topples, Spew Toxins, Toss), each pinned by hazard name, reaction name and `descriptionHash`, with the pure resolvers (degree save, better-of-two save, crash block, shelf chain). `hazard-reaction-runtime.mjs` (Foundry glue; imports `hazard-reactions.mjs`, `trap-combat.mjs`, `prose-zones.mjs`, `placement.mjs`, `dungeon-runner.mjs`, `dungeon-layout.mjs` and `stealth-detection.mjs`; imported by `module.mjs`) fires them from `createChatMessage` (a failed skill check, an attack), `updateActor` (a hit that leaves the shelf standing) and `updateToken` (a creature entering the room), and registers hooks into `trap-combat.mjs` (`setHazardReactionHooks`) for the failed detection check, the trip wire and the disable attempt, so `trap-combat.mjs` never imports it.
+
 Clicking a puzzle or skill-challenge room-feature token (#822) reveals it
 and then offers the attempt through `room-feature-check.mjs`'s
 `promptRoomFeatureCheck` (Foundry-free, collaborators injected by
@@ -1446,6 +1448,8 @@ graph LR
   subgraph "Puzzle / trap / skill-challenge / treasure mechanics"
     scripts_choice_set_mjs["choice-set.mjs"]
     scripts_hazard_buffs_mjs["hazard-buffs.mjs"]
+    scripts_hazard_reaction_runtime_mjs["hazard-reaction-runtime.mjs"]
+    scripts_hazard_reactions_mjs["hazard-reactions.mjs"]
     scripts_narrative_mechanics_mjs["narrative-mechanics.mjs"]
     scripts_puzzle_mechanics_mjs["puzzle-mechanics.mjs"]
     scripts_puzzle_mjs["puzzle.mjs"]
@@ -2423,6 +2427,16 @@ graph LR
   scripts_hazard_buffs_mjs --> scripts_trap_combat_mjs
   scripts_hazard_buffs_mjs --> scripts_trap_mechanics_mjs
   scripts_hazard_buffs_mjs --> scripts_placement_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_hazard_reactions_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_trap_combat_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_trap_mechanics_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_placement_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_prose_zones_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_dungeon_runner_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_dungeon_layout_mjs
+  scripts_hazard_reaction_runtime_mjs --> scripts_stealth_detection_mjs
+  scripts_hazard_reactions_mjs --> scripts_npc_prose_table_mjs
+  scripts_hazard_reactions_mjs --> scripts_trap_mechanics_mjs
   scripts_hear_and_understand_mjs --> scripts_condition_uuid_mjs
   scripts_immunity_effect_mjs --> scripts_save_outcome_effects_mjs
   scripts_immunity_effect_mjs --> scripts_npc_ability_immunity_record_mjs
@@ -2538,6 +2552,8 @@ graph LR
   scripts_module_mjs --> scripts_vicious_swing_mjs
   scripts_module_mjs --> scripts_dungeon_follow_mjs
   scripts_module_mjs --> scripts_trap_combat_mjs
+  scripts_module_mjs --> scripts_hazard_reactions_mjs
+  scripts_module_mjs --> scripts_hazard_reaction_runtime_mjs
   scripts_module_mjs --> scripts_flanking_indicator_mjs
   scripts_module_mjs --> scripts_aura_overlay_mjs
   scripts_module_mjs --> scripts_air_counter_mjs

@@ -533,7 +533,7 @@
   "PF2EDC.Encounter.LevelAbbrev": "lvl",
   "PF2EDC.Encounter.LurkerHint": "Held back — spawned hidden. Reveal it once the party is distracted.",
   "PF2EDC.Encounter.LurkerLabel": "Lurker:",
-  "PF2EDC.Encounter.LootToParty": "Loot added to the party inventory \u2014 items: {items}, coins: {coins}.",
+  "PF2EDC.Encounter.LootToParty": "Loot added to the party inventory — items: {items}, coins: {coins}.",
   "PF2EDC.Encounter.LootToStashButton": "Loot to Stash",
   "PF2EDC.Encounter.LootToStashDone": "Looted to the party stash — items: {items}, coins: {coins}.",
   "PF2EDC.Encounter.LootTitle": "Loot",
@@ -699,5 +699,16 @@
   "PF2EDC.Warshard.DialogPrompt": "Choose the weapon that is this character's warshard weapon (expert proficiency or better).",
   "PF2EDC.Warshard.DialogTitle": "Set warshard weapon",
   "PF2EDC.Warshard.HudButton": "Set warshard weapon",
-  "PF2EDC.BleedLock.Cancelled": "Sanguine Rain: persistent bleed damage can't be ended while you are in the rain"
+  "PF2EDC.BleedLock.Cancelled": "Sanguine Rain: persistent bleed damage can't be ended while you are in the rain",
+  "PF2EDC.Dungeon.Trap.Reaction.AppleTurnoverNote": "{trap}: {name} failed to spot it and is caught. Clumsy 1 lasts for the rest of the adventure: remove it by hand when the adventure ends. The 1 AP the hazard accrues for the party is not tracked.",
+  "PF2EDC.Dungeon.Trap.Reaction.DriftChat": "{trap}'s {reaction} text has changed since it was reviewed, so its automation is off. Resolve it by hand.",
+  "PF2EDC.Dungeon.Trap.Reaction.Fired": "{trap}'s {reaction} reaction triggers on {name}.",
+  "PF2EDC.Dungeon.Trap.Reaction.InitiativeNote": "{trap} rolls initiative: add it to the combat by hand (the module does not add a hazard to a combat).",
+  "PF2EDC.Dungeon.Trap.Reaction.ShelvesNote": "{trap}: only an attack that does not destroy the shelf topples it here. A touch or a Shove into it that is not an attack must be resolved by hand.",
+  "PF2EDC.Dungeon.Trap.Reaction.SpewToxinsNote": "{trap}: {name} entered the room, so a vent aims at them and spews boiling toxin. A Stealthy creature failing to remain Hidden from the furnace is not detected by the module: resolve that trigger by hand.",
+  "PF2EDC.Dungeon.Trap.Reaction.SteamJetNote": "{trap}: Steam Jet fires on any failed skill check by a creature in the field, because the module cannot tell a check to navigate it from another. Discard this jet if {name}'s check was unrelated.",
+  "PF2EDC.Dungeon.Trap.Reaction.TerrainFailedChat": "{trap}: the toppled area could not be marked as difficult terrain. Mark it by hand.",
+  "PF2EDC.Dungeon.Trap.Reaction.TossNote": "{trap}: a skill check to disable the hazard triggers Toss. A creature reaching the Granite Ox's head triggers it too: resolve that by hand. The reaction affects {name} only, not the other creatures in its area.",
+  "PF2EDC.Dungeon.Trap.Reaction.ViperUrnNote": "{trap}: the urn releases a Viper into the square that held the trap. Place it by hand; it attacks any non-plant creature it detects.",
+  "PF2EDC.Dungeon.Trap.Reaction.SneakingChat": "{name} is Avoiding Notice in {trap}'s room, so the module does not count them as visible. If the furnace's sensors might notice them, make that call by hand."
 }
