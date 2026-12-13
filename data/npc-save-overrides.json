@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "note": "#1613: reviewed outcomes for NPC save abilities the grammar cannot read. Each entry is pinned to its text by descriptionHash (npc-prose-table.mjs) and needs the owner's approval comment in approvedBy. Edit by hand only through a reviewed PR.",
+  "entries": []
+}

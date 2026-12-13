@@ -19,6 +19,8 @@
  * Pure data plus a matcher; no Foundry API surface.
  */
 
+import { saveOverrideFor } from "./npc-save-overrides-table.mjs"; // #1613
+
 const degree = (conditions = [], { none = false, immuneSeconds = null, effects = null, gmNote = null } = {}) => ({
   none,
   conditions,
@@ -368,7 +370,8 @@ export function findNpcAbilityOverride(item, plainText, saveType) {
   const name = item?.name;
   if (!name) return null;
   const entry = NPC_ABILITY_OVERRIDES.find((e) => e.name === name && e.save === saveType);
-  if (!entry) return null;
+  // #1613: the in-file table first, then the hash-pinned JSON table (data/npc-save-overrides.json).
+  if (!entry) return saveOverrideFor(item, plainText, saveType);
   // #1680: a reviewed string may hold a raw name-form link (`@UUID[...Item.Light
   // Blindness]`); pf2e 8.7.2's text renders the label instead. Compare both
   // sides with each link reduced to its label (else its name).
