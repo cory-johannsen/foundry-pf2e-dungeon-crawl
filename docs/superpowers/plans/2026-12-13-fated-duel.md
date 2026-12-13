@@ -69,12 +69,12 @@ Type branches: accept vs refuse vs timeout; player vs AI opponent; PC duelist vs
 **Interfaces:**
 - Produces: `FATED_DUEL_SLUG = "fated-duel"`, `FATED_DUEL_HASH = "14f255d7cc12af"`, `DUEL_RANGE_FEET = 30`, `WEEK_SECONDS = 604800`, `DOOM_INTERVAL_SECONDS = 60`; `weeklyAvailable(actor, now) => boolean`; `makeDuel({ a, b, now }) => record`; `duelOf(duels, combatantId) => record | null`; `otherOf(duel, combatantId) => id | null`; `damageAllowed({ duels, victimId, sourceId }) => boolean` (the rule above, `sourceId` null allowed); `moveAllowed({ distanceFeetAfter }) => boolean`; `doomedLevel(elapsedSeconds) => number` (0 below 60, else `1 + floor((elapsed-60)/60)`); `fatedDuelOption({ duelist, opponent }) => reactionOption`; `FATED_DUEL_ACCEPT_DEF`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print a mythic character's Fated Duel item (`system.actions.value`, `system.frequency`), `actor.system.resources.mythicPoints`, and one recent damage `ChatMessage`'s `flags.pf2e.context` and `speaker`; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** `weeklyAvailable` true with no flag, false at 604799 s, true at 604800 s; `damageAllowed` allows duelist A hitting duelist B, blocks a third party hitting A, blocks A hitting a third party, allows two non-duelists, allows a null source; `doomedLevel` 59 gives 0, 60 gives 1, 119 gives 1, 120 gives 2; `moveAllowed` at 30 ft true and 31 ft false; `makeDuel` and `duelOf`/`otherOf` over an Array record; the accept def is `decision: true`, `free: true` with a policy that never auto-accepts.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/fated-duel.test.mjs` FAIL.
-- [ ] **Step 4: Implement.** Pure, no Foundry globals.
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2175): fated duel rules`.
+- [x] **Step 1 (live gate, worker, read-only):** on the live world print a mythic character's Fated Duel item (`system.actions.value`, `system.frequency`), `actor.system.resources.mythicPoints`, and one recent damage `ChatMessage`'s `flags.pf2e.context` and `speaker`; record on the ticket.
+- [x] **Step 2: Write the failing tests:** `weeklyAvailable` true with no flag, false at 604799 s, true at 604800 s; `damageAllowed` allows duelist A hitting duelist B, blocks a third party hitting A, blocks A hitting a third party, allows two non-duelists, allows a null source; `doomedLevel` 59 gives 0, 60 gives 1, 119 gives 1, 120 gives 2; `moveAllowed` at 30 ft true and 31 ft false; `makeDuel` and `duelOf`/`otherOf` over an Array record; the accept def is `decision: true`, `free: true` with a policy that never auto-accepts.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/fated-duel.test.mjs` FAIL.
+- [x] **Step 4: Implement.** Pure, no Foundry globals.
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2175): fated duel rules`.
 
 ---
 
@@ -88,12 +88,12 @@ Type branches: accept vs refuse vs timeout; player vs AI opponent; PC duelist vs
 - Produces: `computeFatedDuelEntries(combat, combatant, turnState) => entry[]` (`{ kind: "fatedDuel", targetId, itemId, slug, name, cost, traits, effectSummary }` per opponent within 30 ft); `askFatedDuelAccept(combat, duelist, opponent, { deps }) => { accepted, source }` (never throws; every fallback refuses); `executeFatedDuelFeat(combat, combatant, candidate) => { performed, attacks: 0, text, tone }`.
 - Consumes: Task 1; `spendMythic`, `gainMythic`, `resolveReactions`, `requestPlayerReactionDecision`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** read `scripts/feat-action-sequences.mjs` and name the exact entry point that runs a skill-check step for `action: "demoralize"` and where a mythic proficiency swap (`applyMythicProficiency`) can wrap it; record the choice on the ticket (if no entry point can be wrapped, the refusal posts the Demoralize as a GM note instead and says so in the report).
-- [ ] **Step 2: Write the failing tests:** entries are offered with a point, an opponent within 30 ft and no weekly record; none without a point, beyond 30 ft, with an active duel, within a week, for an NPC, with a drifted description; the executor spends one point and writes the weekly flag before asking; an accepting AI opponent (model decision injected) writes one duel record with both ids and the start time; a player opponent's Decline, a timeout and no connected owner all refuse; a refusal calls `gainMythic` once, runs the Demoralize with mythic proficiency applied and restored, and leaves the weekly flag spent; a failing point spend performs nothing and writes no flag. Fixtures use the live shapes in the table (Array record, numeric world time) as well as the compendium shape.
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass,** plus `tests/cover-fire.test.mjs` and the reaction decision tests (name the real files). PASS.
-- [ ] **Step 6: Commit** `feat(#2175): declare and accept a fated duel`.
+- [x] **Step 1 (live gate, worker, read-only):** read `scripts/feat-action-sequences.mjs` and name the exact entry point that runs a skill-check step for `action: "demoralize"` and where a mythic proficiency swap (`applyMythicProficiency`) can wrap it; record the choice on the ticket (if no entry point can be wrapped, the refusal posts the Demoralize as a GM note instead and says so in the report).
+- [x] **Step 2: Write the failing tests:** entries are offered with a point, an opponent within 30 ft and no weekly record; none without a point, beyond 30 ft, with an active duel, within a week, for an NPC, with a drifted description; the executor spends one point and writes the weekly flag before asking; an accepting AI opponent (model decision injected) writes one duel record with both ids and the start time; a player opponent's Decline, a timeout and no connected owner all refuse; a refusal calls `gainMythic` once, runs the Demoralize with mythic proficiency applied and restored, and leaves the weekly flag spent; a failing point spend performs nothing and writes no flag. Fixtures use the live shapes in the table (Array record, numeric world time) as well as the compendium shape.
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass,** plus `tests/cover-fire.test.mjs` and the reaction decision tests (name the real files). PASS.
+- [x] **Step 6: Commit** `feat(#2175): declare and accept a fated duel`.
 
 ---
 
@@ -106,12 +106,12 @@ Type branches: accept vs refuse vs timeout; player vs AI opponent; PC duelist vs
 **Interfaces:**
 - Produces: `handleDuelTokenUpdate(tokenDoc, changes) => false | undefined` (GM and non-GM clients both evaluate the same rule for the local update; the chat note is posted by the active GM only); `stashDuelHp(actor, changes, options)`; `handleDuelHpChange({ actor, changes, options, deps })` (active GM only; reverts the HP and posts a note); `filterDuelOpponents(combat, combatant, opponents) => opponents`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** with a scratch duel record on a scratch combat, confirm `preUpdateToken` fires with numeric `changes.x/y` for a `token.move` with `action: "displace"` and for a drag, and that returning `false` cancels it; record on the ticket. Name the candidate-builder opponent seam (the function that supplies `opponents` to `buildAgentCandidates`).
-- [ ] **Step 2: Write the failing tests:** a move ending 25 ft from the opponent is allowed, one ending 35 ft is cancelled with a note, a teleport to 100 ft away is cancelled, a non-duelist's move is untouched; damage from the opponent is kept, damage from a third party (noted source) is reverted to the stashed HP with a note, damage dealt by the duelist to a third party (attributed by the recent damage message's speaker) is reverted on the third party, damage with no attributable source is kept; an HP increase is never touched; `filterDuelOpponents` returns only the other duelist for a duelist and the full list for anyone else; a duel whose record was deleted stops guarding; non-GM clients do not post notes or revert.
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass,** plus `tests/ostovite-chariot*.test.mjs` (name the real files) to confirm the shared hooks still pass. PASS.
-- [ ] **Step 6: Commit** `feat(#2175): fated duel movement and damage guards`.
+- [ ] **Step 1 (live gate, worker, read-only):** with a scratch duel record on a scratch combat, confirm `preUpdateToken` fires with numeric `changes.x/y` for a `token.move` with `action: "displace"` and for a drag, and that returning `false` cancels it; record on the ticket. Name the candidate-builder opponent seam (the function that supplies `opponents` to `buildAgentCandidates`). (NOT performed by the worker: needs a write on the live world; the owner checks it live. The Task 3 candidate-builder opponent seam is `buildPendingAgentTurn`'s `combatantTargets` call.)
+- [x] **Step 2: Write the failing tests:** a move ending 25 ft from the opponent is allowed, one ending 35 ft is cancelled with a note, a teleport to 100 ft away is cancelled, a non-duelist's move is untouched; damage from the opponent is kept, damage from a third party (noted source) is reverted to the stashed HP with a note, damage dealt by the duelist to a third party (attributed by the recent damage message's speaker) is reverted on the third party, damage with no attributable source is kept; an HP increase is never touched; `filterDuelOpponents` returns only the other duelist for a duelist and the full list for anyone else; a duel whose record was deleted stops guarding; non-GM clients do not post notes or revert.
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass,** plus `tests/ostovite-chariot*.test.mjs` (name the real files) to confirm the shared hooks still pass. PASS.
+- [x] **Step 6: Commit** `feat(#2175): fated duel movement and damage guards`.
 
 ---
 
@@ -124,11 +124,11 @@ Type branches: accept vs refuse vs timeout; player vs AI opponent; PC duelist vs
 **Interfaces:**
 - Produces: `runDuelClock(combat, worldTime) => Promise<void>` (active GM only; never throws): for each duel applies `doomedLevel` to both duelists (raising Doomed to that level, never lowering), ending the duel record when a duelist is defeated; `endDuelsFor(combat, combatantId)` removes the record.
 
-- [ ] **Step 1: Write the failing tests:** at 59 s nothing happens, at 60 s both gain Doomed 1, at 120 s Doomed 2, at 90 s still 1; a duelist already at a higher Doomed is not lowered; a defeated duelist ends the record; combat end clears every record; two clock ticks at the same time raise nothing twice; a non-GM client does nothing.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement,** then run `update-architecture-docs` (the new `scripts/fated-duel.mjs` imported by `dungeon-combat.mjs`) and commit the refreshed `docs/architecture.md`.
-- [ ] **Step 4: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/fated-duel.test.mjs tests/dungeon-combat-fated-duel.test.mjs tests/cover-fire.test.mjs`; PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#2175): Fated Duel (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2175, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Write the failing tests:** at 59 s nothing happens, at 60 s both gain Doomed 1, at 120 s Doomed 2, at 90 s still 1; a duelist already at a higher Doomed is not lowered; a defeated duelist ends the record; combat end clears every record; two clock ticks at the same time raise nothing twice; a non-GM client does nothing.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement,** then run `update-architecture-docs` (the new `scripts/fated-duel.mjs` imported by `dungeon-combat.mjs`) and commit the refreshed `docs/architecture.md`.
+- [ ] **Step 4: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/fated-duel.test.mjs tests/dungeon-combat-fated-duel.test.mjs tests/cover-fire.test.mjs`; PASS; one full suite on the branch before the PR. (SKIPPED on purpose: versions are assigned at merge time by the assign-version job (#2386); the targeted tests were run instead, no full suite locally.)
+- [ ] **Step 5: Commit** `feat(#2175): Fated Duel (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2175, stays open"); the ticket moves to `verification`. (Committed as separate commits without a version; no PR opened, per the dispatcher.)
 
 ---
 

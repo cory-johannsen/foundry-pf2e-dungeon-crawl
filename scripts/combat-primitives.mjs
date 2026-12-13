@@ -928,6 +928,7 @@ export function promptEffectText(option) {
   if (def.kind === "acBonus") return `+${def.acBonus} circumstance bonus to AC against this attack.`;
   if (def.kind === "allyAcBonus") return `${ctx?.allyName ?? "The ally"} gains a +${def.acBonus} circumstance bonus to AC against this attack.`; // #1880
   // #1878: Cover Fire's duck.
+  if (def.kind === "fatedDuelAccept") return ctx?.promptText ?? "Accept the Fated Duel."; // #2175
   if (def.kind === "coverFireDuck") return "+2 circumstance bonus to AC against this attack (+4 with cover); -2 circumstance penalty to your ranged attack rolls until the end of your next turn.";
   if (def.kind === "damageReduction") {
     return `Block ${ctx?.incomingDamage ?? "the"} damage with ${ctx?.shieldName ?? "your shield"} (Hardness ${ctx?.shieldHardness ?? "?"}).`;
