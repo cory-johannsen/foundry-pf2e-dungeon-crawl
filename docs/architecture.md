@@ -171,6 +171,8 @@ Away cell scoring, plus the idempotent transition and the `preUpdateActor`/
 `updateActor` damage detector that `dungeon-combat.mjs` wires (via `module.mjs`'s
 hooks, ahead of the defeat work) and that emits the `chariotDestroyed` trigger
 for the self-subject Scuttle Away row.
+#2285 adds `gunslinger-shot-feats.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; the core hands it its collaborators in the frozen `SHOT_FEAT_CORE`; it imports `firearm-state.mjs` and `condition-uuid.mjs`), the Gunslinger's Smoke Curtain and Alchemical Shot: `shotFeatWeapons` and `shotFeatSummary` for the offer (called from `combat-leaves-4.mjs`'s Gunslinger vocabulary), and `executeShotFeat` for the pick (dispatched from `executeGunslingerFeat`). Smoke Curtain creates a `prose-zones.mjs` zone carrying an inline Concealed effect (`effect.source`, new beside `effect.uuid`); Alchemical Shot consumes the bomb `firearm-state.mjs`'s `alchemicalBombOf` finds and applies persistent damage through `applyDamage`. Both misfire through `applyMisfire`, so a misfire still offers Instant Backup.
+
 #2290 adds Instant Backup (Gunslinger class feat, reaction). `instant-backup.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; imports `npc-reactions.mjs`'s `reactionItemsFor` and `firearm-state.mjs`'s `chooseBackupWeapon`, `handsHeldOf` and `handsOf`) holds `swapWeapons` (release the jammed firearm to the inventory, draw the backup) and `offerInstantBackup`. `combat-leaves.mjs`'s `applyMisfire` calls the offer after it sets the jam flag, so every misfire caller gets the reaction; because that leaf cannot import `resolveReactions` (`combat-leaves-3.mjs`), `dungeon-combat.mjs` hands the module `getReactionUsed`, `markReactionUsed` and `resolveReactions` once through `installInstantBackup`. `npc-reactions.mjs` gains the pinned `instant-backup` row (`misfired` trigger, `weaponSwap` kind, `characterDerived`).
 
 #2317 adds `rocketing-strafe-pistol.mjs` (#2388: a combat module that never imports `dungeon-combat.mjs`; the core hands it its collaborators in the frozen `PISTOL_CORE`; it imports `firearm-state.mjs`), the Rocketeer's Rocketing Strafe slide-pistol option. `npc-move-parse.mjs` leaves it on the same plan as `strideStrikes.pistolOption`; `computeNpcMoveEntries` appends `pistolMoveEntries` (a second move entry, `variant: "pistol"`, offered only with a loaded, working slide pistol and when the melee option cannot Strike two different creatures), `executeNpcMoveCandidate` runs it through `descriptorForCandidate` and `executeStrideStrikes` through the existing loop with `combat-leaves-2.mjs`'s `npcMoveStrikeActions(..., { ranged: true })`; `pistolStrafe` spends the one round when the roll does not.
@@ -1298,6 +1300,7 @@ graph LR
     scripts_gm_ai_control_mjs["gm-ai-control.mjs"]
     scripts_go_dark_reveal_mjs["go-dark-reveal.mjs"]
     scripts_grit_and_tenacity_mjs["grit-and-tenacity.mjs"]
+    scripts_gunslinger_shot_feats_mjs["gunslinger-shot-feats.mjs"]
     scripts_hear_and_understand_mjs["hear-and-understand.mjs"]
     scripts_immunity_effect_mjs["immunity-effect.mjs"]
     scripts_imprison_turn_mjs["imprison-turn.mjs"]
@@ -1876,6 +1879,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_maelstrom_flow_mjs
   scripts_combat_leaves_4_mjs --> scripts_spellstrike_mjs
   scripts_combat_leaves_4_mjs --> scripts_leap_move_mjs
+  scripts_combat_leaves_4_mjs --> scripts_gunslinger_shot_feats_mjs
   scripts_combat_leaves_4_mjs --> scripts_firearm_state_mjs
   scripts_combat_leaves_4_mjs --> scripts_agent_feature_state_mjs
   scripts_combat_leaves_4_mjs --> scripts_feat_effect_choices_mjs
@@ -2276,6 +2280,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_combat_three_ranged_strikes_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_glide_mjs
   scripts_dungeon_combat_mjs --> scripts_rocketing_strafe_pistol_mjs
+  scripts_dungeon_combat_mjs --> scripts_gunslinger_shot_feats_mjs
   scripts_dungeon_combat_mjs --> scripts_instant_backup_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_glide_mjs
   scripts_dungeon_combat_mjs --> scripts_enemy_choice_mjs
@@ -2479,6 +2484,8 @@ graph LR
   scripts_gm_ai_control_mjs --> scripts_npc_reactions_mjs
   scripts_go_dark_reveal_mjs --> scripts_npc_prose_table_mjs
   scripts_go_dark_reveal_mjs --> scripts_npc_prose_toggle_mjs
+  scripts_gunslinger_shot_feats_mjs --> scripts_firearm_state_mjs
+  scripts_gunslinger_shot_feats_mjs --> scripts_condition_uuid_mjs
   scripts_hazard_buffs_mjs --> scripts_trap_combat_mjs
   scripts_hazard_buffs_mjs --> scripts_trap_mechanics_mjs
   scripts_hazard_buffs_mjs --> scripts_placement_mjs

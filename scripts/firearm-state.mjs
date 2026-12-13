@@ -349,8 +349,9 @@ export const GUNSLINGER_FEATS = new Map([
   ],
   // #1879: the shot-modifier feats. Sniper's Aim and Vital Shot carry their own toggleable RollOption rule elements
   // (`snipers-aim`, `vital-shot`), so the module only switches the option on for the one Strike and pf2e applies the
-  // +2, the extra die and the bleed. Called Shot, Penetrating Fire, Siegebreaker, Blast Tackle, Smoke Curtain and
-  // Alchemical Shot, cut from the same ticket, are not modelled (#2281 #2283 #2284 #2285; the audit lists them).
+  // +2, the extra die and the bleed. Called Shot, Penetrating Fire, Siegebreaker and Blast Tackle, cut from the same
+  // ticket, are not modelled (#2281 #2283 #2284; the audit lists them). Smoke Curtain and Alchemical Shot (#2285) are
+  // modelled below the misfire feats.
   [
     "snipers-aim",
     {
@@ -441,6 +442,40 @@ export const GUNSLINGER_FEATS = new Map([
         "It becomes broken, and it deals its normal weapon damage to all creatures in a",
       ],
       reviewer: "#1876 worker, read against pf2e 8.7.2 scatter-blast",
+    },
+  ],
+  // #2285: Smoke Curtain and Alchemical Shot. Each misfires, so each is offered only while MISFIRE_RULE is pinned. Their
+  // Requirements (a loaded firearm and black powder; a bomb and a firearm or crossbow) are read from the actor's items by
+  // gunslinger-shot-feats.mjs, not by the closed-set parser, and are pinned here too.
+  [
+    "smoke-curtain",
+    {
+      kind: "smokeCurtain",
+      verifiedText: [
+        "wielding a loaded firearm and are wearing or holding a dose of black powder",
+        "You make a Strike with your firearm and create a cloud of smoke in a",
+        "centered on your location.",
+        "Creatures are",
+        "while within the smoke, and creatures outside the area are concealed to creatures within the smoke.",
+        "The smoke dissipates at the start of your next turn.",
+        "If your Strike is a critical failure, your firearm misfires.",
+      ],
+      reviewer: "#2285 planner, read against pf2e 8.7.2 smoke-curtain",
+    },
+  ],
+  [
+    "alchemical-shot",
+    {
+      kind: "alchemicalShot",
+      verifiedText: [
+        "You have an alchemical bomb worn or in one hand, and are wielding a firearm or crossbow.",
+        "You Interact to retrieve the bomb (if it's not already in your hand) and pour its contents onto your ammunition, consuming the bomb",
+        "The Strike deals damage of the same type as the bomb",
+        "an additional 1d6 persistent damage of the same type as the bomb",
+        "If the Strike is a failure, you take 1d6 damage of the same type as the bomb you used, and the firearm misfires.",
+        "The persistent damage increases to 2d6 if the bomb is 11th level or higher, or 3d6 if it's 17th level or higher.",
+      ],
+      reviewer: "#2285 planner, read against pf2e 8.7.2 alchemical-shot",
     },
   ],
 ]);
@@ -722,4 +757,45 @@ export function scatterFeet(weapon) {
     if (m) return Number(m[1]);
   }
   return null;
+}
+
+// ---- #2285: Alchemical Shot's bomb ----
+
+const traitsOf = (item) => Array.from(item?.traits ?? item?.system?.traits?.value ?? []);
+
+/** #2285: an alchemical bomb `item`: a weapon in the bomb group (or with the bomb trait) that is alchemical. `traits` is a
+ * Set on a prepared item and `system.traits.value` an Array on both, so both are read. */
+export function isAlchemicalBomb(item) {
+  if (item?.type !== "weapon") return false;
+  const traits = traitsOf(item);
+  return (item.system?.group === "bomb" || traits.includes("bomb")) && traits.includes("alchemical");
+}
+
+const CARRY_RANK = { held: 0, worn: 1, stowed: 2 };
+
+/**
+ * #2285: the alchemical bomb Alchemical Shot consumes ("worn or in one hand"): the first bomb with at least one left,
+ * held before worn before stowed. A stowed bomb is accepted (the module does not tell a bandolier from a pack); a dropped
+ * one is not carried. Null when there is none.
+ */
+export function alchemicalBombOf(actor) {
+  const pool = Array.isArray(actor?.itemTypes?.weapon) ? actor.itemTypes.weapon : Array.from(actor?.items ?? []);
+  const rank = (b) => CARRY_RANK[b.system?.equipped?.carryType ?? b.carryType ?? "worn"];
+  return (
+    pool
+      .filter((i) => isAlchemicalBomb(i) && Number(i.quantity ?? i.system?.quantity) >= 1 && rank(i) !== undefined)
+      .sort((a, b) => rank(a) - rank(b))[0] ?? null
+  );
+}
+
+/** #2285: the bomb's damage type (`system.damage.damageType`, a string on the source and the prepared item), or null. */
+export function bombDamageType(bomb) {
+  const type = bomb?.system?.damage?.damageType;
+  return typeof type === "string" && type ? type : null;
+}
+
+/** #2285: Alchemical Shot's persistent dice by the bomb's level: 1d6, 2d6 at level 11 or higher, 3d6 at level 17 or higher. */
+export function persistentDiceForBombLevel(level) {
+  const n = Number(level);
+  return n >= 17 ? "3d6" : n >= 11 ? "2d6" : "1d6";
 }

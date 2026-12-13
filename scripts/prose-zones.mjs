@@ -144,7 +144,8 @@ export function buildZoneRegionData({
           expiresAtRoundTurn,
           followsSource: !!followsSource,
           ...(trigger ? { rune, persistsWithoutSource: !!persistsWithoutSource } : obscuring ? { obscuring: { blocksSight: !!obscure.blocksSight } } : { terrain: system }),
-          ...(hasEffect ? { effect: { uuid: effect.uuid, who: effect.who ?? "any" } } : {}),
+          // #2285: an inline effect source (`source`, an item data object) stands in for a compendium `uuid` when no pack effect exists.
+          ...(hasEffect ? { effect: effect.source ? { source: effect.source, who: effect.who ?? "any" } : { uuid: effect.uuid, who: effect.who ?? "any" } } : {}),
           ...(!trigger && concealsWithin ? { concealsWithin: true } : {}),
           ...(!trigger && bleedLock ? { bleedLock: true } : {}),
         },
@@ -169,6 +170,7 @@ export async function createZone(scene, params, { worldTime = globalThis.game?.t
   }
   const hasEffect = !trigger && !!params?.effect;
   if (hasEffect && !ZONE_EFFECT_WHO.includes(params.effect.who ?? "any")) throw new Error(`the zone effect "who" ${params.effect.who} is not recognized`);
+  if (hasEffect && !params.effect.uuid && !params.effect.source) throw new Error("the zone effect needs a uuid or an inline source");
   const effectRegistered = zoneEffectRegistered ?? !!globalThis.CONFIG?.RegionBehavior?.dataModels?.[ZONE_EFFECT_BEHAVIOR_TYPE];
   // A zone effect without its behavior could never sync on enter and exit: refuse rather than half-apply it.
   if (hasEffect && !effectRegistered) throw new Error("the zone effect Region behavior is not registered");
@@ -226,7 +228,7 @@ export function whoMatches(who, sourceTokenId, tokenDocument, dispositionOf) {
   return kind === "allies" ? same : !same;
 }
 
-/** The effect item data for one region: a copy of the compendium effect carrying its own
+/** The effect item data for one region: a copy of the compendium (or, #2285, inline) effect carrying its own
  * `zoneEffect.regionId` flag -- deliberately NOT `agentSelfEffect`, which the combat-end sweep
  * removes (#1249); zone removal (including combat end) is what takes it off. Pure. */
 export function zoneEffectSource(doc, regionId) {
@@ -256,7 +258,8 @@ async function giveEffect(region, zone, tokenDocument, deps) {
   if (!whoMatches(zone.effect.who, zone.sourceTokenId, tokenDocument, deps.dispositionOf)) return;
   await withZoneEffectLock(actor, region.id, async () => {
     if (deps.holdsEffect(actor, region.id)) return;
-    const doc = await deps.fromUuid(zone.effect.uuid);
+    // #2285: an inline source is copied per occupant; a uuid is looked up as before.
+    const doc = zone.effect.source ? structuredClone(zone.effect.source) : await deps.fromUuid(zone.effect.uuid);
     if (!doc || deps.holdsEffect(actor, region.id)) return;
     await deps.createEffectOn(actor, zoneEffectSource(doc, region.id));
   });

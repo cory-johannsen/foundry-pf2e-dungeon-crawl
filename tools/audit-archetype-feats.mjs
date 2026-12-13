@@ -56,8 +56,6 @@ export const GUNSLINGER_LEFT_OUT = {
   "penetrating-fire": "needs one Strike roll against two targets with damage rolled once and counted as two attacks; filed as #2283",
   siegebreaker: "needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284",
   "blast-tackle": "needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284",
-  "smoke-curtain": "needs an emanation of concealment and a misfire on a failure; filed as #2285",
-  "alchemical-shot": "needs a consumed bomb and a misfire on a failure; filed as #2285",
 };
 export const GROUPS = {
   // #997: magus and gunslinger classes (need Spellstrike/firearm state, not modeled).

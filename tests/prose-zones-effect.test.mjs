@@ -280,3 +280,48 @@ describe("zone flags and the benefitsFromBlood who (#1965)", () => {
     expect(f.tokens[2].actor.items).toHaveLength(0);
   });
 });
+
+// #2285: an inline effect source (`effect.source`) for a zone effect no pack effect provides (Smoke Curtain's Concealed).
+describe("an inline zone effect source (#2285)", () => {
+  const SOURCE = { name: "Effect: Smoke Curtain (Concealed)", type: "effect", system: { duration: { value: -1, unit: "unlimited" }, rules: [{ key: "GrantItem", uuid: "Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W", inMemoryOnly: true }] }, flags: { pf2e: { x: 1 } } };
+
+  it("buildZoneRegionData stores { source, who } in the zone flag and the uuid form is unchanged", () => {
+    const inline = buildZoneRegionData({ ...params({ effect: { source: SOURCE, who: "foes" } }), terrain: null, itemKey: "k" });
+    expect(inline.flags[MODULE_ID].zone.effect).toEqual({ source: SOURCE, who: "foes" });
+    expect(inline.behaviors.map((b) => b.type)).toEqual([ZONE_EFFECT_BEHAVIOR_TYPE]);
+    const byUuid = buildZoneRegionData({ ...params({ effect: { uuid: EFFECT_UUID, who: "foes" } }), itemKey: "k" });
+    expect(byUuid.flags[MODULE_ID].zone.effect).toEqual({ uuid: EFFECT_UUID, who: "foes" });
+    expect("source" in byUuid.flags[MODULE_ID].zone.effect).toBe(false);
+  });
+  it("an occupant is given the effect from the inline source without a uuid lookup, with its regionId flag, and loses it on exit", async () => {
+    const { scene, regions, tokens, inside } = fakeScene([{ id: "t1" }]);
+    const deps = makeDeps();
+    const { regionId } = await createZone(scene, { ...params({ effect: { source: SOURCE, who: "any" } }), terrain: null, itemKey: "k" }, { zoneEffectDeps: deps, behaviorRegistered: true, zoneEffectRegistered: true });
+    const region = regions.find((r) => r.id === regionId);
+    await onZoneEffectEvent({ event: "enter", region, tokenDocument: tokens[0] }, deps);
+    expect(deps.fromUuid).not.toHaveBeenCalled();
+    const given = tokens[0].actor.items;
+    expect(given).toHaveLength(1);
+    expect(given[0]).toMatchObject({ name: SOURCE.name, type: "effect", flags: { pf2e: { x: 1 }, [MODULE_ID]: { zoneEffect: { regionId } } } });
+    expect(given[0].system.rules).toEqual(SOURCE.system.rules);
+    await onZoneEffectEvent({ event: "enter", region, tokenDocument: tokens[0] }, deps);
+    expect(tokens[0].actor.items).toHaveLength(1); // never twice
+    await onZoneEffectEvent({ event: "exit", region, tokenDocument: tokens[0] }, deps);
+    expect(tokens[0].actor.items).toHaveLength(0);
+    expect(inside.size).toBe(0);
+  });
+  it("two occupants get independent copies of the inline source (one's edits never reach the other or the flag)", async () => {
+    const { scene, regions, tokens } = fakeScene([{ id: "a" }, { id: "b" }]);
+    const deps = makeDeps();
+    const { regionId } = await createZone(scene, { ...params({ effect: { source: SOURCE, who: "any" } }), terrain: null, itemKey: "k" }, { zoneEffectDeps: deps, behaviorRegistered: true, zoneEffectRegistered: true });
+    const region = regions.find((r) => r.id === regionId);
+    for (const t of tokens) await onZoneEffectEvent({ event: "enter", region, tokenDocument: t }, deps);
+    tokens[0].actor.items[0].system.rules.push({ key: "x" });
+    expect(tokens[1].actor.items[0].system.rules).toHaveLength(1);
+    expect(SOURCE.system.rules).toHaveLength(1);
+  });
+  it("an effect with neither a uuid nor a source is refused", async () => {
+    const { scene } = fakeScene([]);
+    await expect(createZone(scene, { ...params({ effect: { who: "any" } }), itemKey: "k" }, { behaviorRegistered: true, zoneEffectRegistered: true })).rejects.toThrow(/uuid or an inline source/);
+  });
+});

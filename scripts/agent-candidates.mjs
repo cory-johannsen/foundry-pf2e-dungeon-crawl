@@ -1557,7 +1557,7 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
 
 /** #1390: what a Gunslinger entry carries to its candidate; the kinds that make a Strike. */
 const GUNSLINGER_FIELDS = ['gunslingerKind', 'weaponId', 'weaponSlug'];
-const GUNSLINGER_STRIKE_KINDS = new Set(['reloadingStrike', 'phalanxBreaker', 'riskyReload', 'finalShot', 'scatterBlast', 'coverFire', 'snipersAim', 'vitalShot', 'headshot', 'twinShotKnockdown']); // #1876, #1878, #1879
+const GUNSLINGER_STRIKE_KINDS = new Set(['reloadingStrike', 'phalanxBreaker', 'riskyReload', 'finalShot', 'scatterBlast', 'coverFire', 'snipersAim', 'vitalShot', 'headshot', 'twinShotKnockdown', 'smokeCurtain', 'alchemicalShot']); // #1876, #1878, #1879, #2285
 
 /** #1389: what a Spellstrike entry carries to its candidate. */
 const SPELLSTRIKE_FIELDS = ['weaponSlug', 'spellId', 'entryId', 'spellRank', 'secondTargetId', 'secondWeaponSlug', 'targetIds', 'secondSpellId', 'secondEntryId', 'secondSpellRank', 'weaponId', 'rune'];
