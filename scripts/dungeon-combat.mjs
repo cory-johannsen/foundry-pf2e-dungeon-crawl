@@ -98,6 +98,7 @@ import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs
 import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
 import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
+import { costScaledAreaSaveEntries, executeCostScaledAreaSave } from "./mandible-frenzy.mjs"; // #2230
 import { withIwrAdjustments } from "./iwr-adjustments.mjs"; // #2023: Crush Chitin ignores the first 5 of a resistance
 import { applyAllyArea } from "./npc-ally-area-apply.mjs"; // #1758
 import { loadMarkedTable, getMarkedTable, markedEntryFor, legalFoes, allyAudience, markEffectsToRemove, MARKED_BY_FLAG, MARK_CASTER_FLAG } from "./npc-marked-target.mjs"; // #1760
@@ -7681,6 +7682,12 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         if (actionsRemaining >= 1) for (const found of await drainCandidates(combat, combatant, item)) entries.push(drainVocabularyEntry(item, found));
         continue;
       }
+      // #2230: a reviewed cost-scaled area save (Mandible Frenzy) is offered per affordable action count and never falls through.
+      const costScaled = await costScaledAreaSaveEntries(combat, combatant, item, actionsRemaining, costScaledDeps());
+      if (costScaled) {
+        entries.push(...costScaled);
+        continue;
+      }
       // #2023: a reviewed grabbed-creature save ability is offered per legal target and never falls through to the parser.
       if (grabSaveEntryFor(item)) {
         if (actionsRemaining >= 1) for (const found of await grabSaveCandidates(combat, combatant, item)) entries.push(grabSaveVocabularyEntry(item, found));
@@ -13496,6 +13503,11 @@ export async function grabSaveCandidates(combat, combatant, item) {
       inReach: (user, target) => pf2eDistanceFeet(user.token, target.token, gridSize, gridDistanceFt) <= reachFeet,
     },
   }).map((target) => ({ entry, target, dc: entry.dc }));
+}
+
+/** #2230: the module's combat helpers mandible-frenzy.mjs takes through its deps bag (it imports nothing from this file). */
+function costScaledDeps() {
+  return { opponents: combatantOpponents, lineOfSight: hasLineOfSight, rollSave: rollNpcAbilitySave, applyBasicSaveDamage, areaOriginFor };
 }
 
 /** #2023: the vocabulary entry for one offered grabbed-creature save target (family `grabSave`). */
@@ -21610,6 +21622,8 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   const actor = combatant?.actor;
   const item = actorActionItems(actor).find((i) => i.id === candidate.itemId);
   if (!item) return { performed: false };
+  // #2230: a reviewed cost-scaled area save (Mandible Frenzy; mandible-frenzy.mjs re-resolves the entry and the enemies live).
+  if (candidate.family === "costScaledAreaSave") return executeCostScaledAreaSave(combat, combatant, candidate, item, costScaledDeps());
   // #1674: Inhabit / Abandon Body (table families; the corpse and the state are re-read live).
   if (candidate.family === "inhabit" || candidate.family === "abandon") return applyNpcInhabit(combat, combatant, item, candidate);
   // #1686: a reviewed own-state ability (requirements re-evaluated live inside the executor).
