@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { makeFoundryApi, SIZE_ORDER } from "./foundry-api.mjs";
 import { areHostile, forcesWriteValue, readForces } from "./force-hostility.mjs";
 import { pendingInitiativeIds } from "./player-initiative.mjs";
@@ -4211,7 +4212,8 @@ export async function endRageOnDefeat(actor) {
  * acting NPC is the origin of every effect, the ally its target; each is
  * tagged agentSelfEffect for combat-end cleanup (cleanupAgentSelfEffects
  * scans every combatant). */
-export async function applyNpcAllyEffect(combat, combatant, item, descriptor, candidate) {
+export function applyNpcAllyEffect(...args) { return withModuleRoll(() => applyNpcAllyEffectMarked(...args)); } // #2543: the marker for the human-combat-sound hook
+async function applyNpcAllyEffectMarked(combat, combatant, item, descriptor, candidate) {
   const params = descriptor.params;
   const effect = params.effectUuid ? await fromUuid(params.effectUuid) : null;
   if (params.effectUuid ? typeof effect?.toObject !== "function" : !params.heal) return { performed: false };

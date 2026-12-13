@@ -222,3 +222,12 @@ describe("registration (#2543)", () => {
     expect(doc.updateSource).toHaveBeenCalledWith({ flags: { [MODULE_ID]: { moduleRolled: true } } });
   });
 });
+
+describe("module.mjs wiring (#2543)", () => {
+  it("registers the hooks through safeRegister with the real isModuleCombat", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
+    expect(src).toMatch(/safeRegister\("registerHumanCombatSounds", \(\) => registerHumanCombatSounds\(Hooks, \{ isModuleCombat \}\)\)/);
+    expect(src).toMatch(/import \{ registerHumanCombatSounds \} from "\.\/human-combat-sound-hook\.mjs"/);
+  });
+});

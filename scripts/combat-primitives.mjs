@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { SIZE_ORDER } from "./foundry-api.mjs";
 import { areHostile, forceIdOf, readForces } from "./force-hostility.mjs";
 import { getRunState } from "./dungeon-runner.mjs";
@@ -2980,7 +2981,8 @@ export function isMoveActionCandidate(candidate) {
  * negative amount -- the confirmed-live shape #132's castHealSpellAndApply
  * uses; the system clamps at maximum HP and applies healing-received
  * modifiers. Reports what was actually regained. */
-export async function applyNpcSelfHeal(combatant, item, descriptor, { target = combatant } = {}) {
+export function applyNpcSelfHeal(...args) { return withModuleRoll(() => applyNpcSelfHealMarked(...args)); } // #2543: the marker for the human-combat-sound hook
+async function applyNpcSelfHealMarked(combatant, item, descriptor, { target = combatant } = {}) {
   const actor = combatant.actor;
   const targetActor = target.actor;
   const before = targetActor.system?.attributes?.hp?.value;
