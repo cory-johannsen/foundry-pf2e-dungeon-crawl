@@ -263,6 +263,8 @@ const GROUPS = [
         "scripts/antagonize.mjs",
         "scripts/remorseless-lash.mjs",
         "scripts/remorseless-lash-hooks.mjs",
+        "scripts/panic-the-dead.mjs",
+        "scripts/panic-the-dead-hooks.mjs",
         "scripts/combatant-flag-guard.mjs",
         "scripts/safe-register.mjs",
         "scripts/combatant-write-relay.mjs",

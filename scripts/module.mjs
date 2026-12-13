@@ -1,4 +1,5 @@
 import { onLashStrikeMessage, sweepLashFloors } from "./remorseless-lash-hooks.mjs"; // #2591
+import { onPanicSaveMessage } from "./panic-the-dead-hooks.mjs"; // #2590
 import { handleMountainStanceEffectChange, handleMountainStanceCard } from "./mountain-stance.mjs"; // #2587
 import { handleMaelstromFlowEffectDeleted } from "./maelstrom-flow.mjs"; // #2242
 import { handleTroopPreUpdate, handleTroopUpdate, handleTroopDemoralizeMessage } from "./troop-segments.mjs";
@@ -151,6 +152,7 @@ import {
   handlePersistentBleedForBloodletting,
   handleAttackRollForReactions,
   handleSaveRollForReactions,
+  isModuleRollingSave,
   handleConditionCreatedForReactions,
   handleAttackForRetaliation,
   handleTokenMoveForReactions,
@@ -1528,6 +1530,8 @@ Hooks.on("createChatMessage", handleAttackRollForReactions);
 /** #960: save-triggered NPC reactions (Golden Luck, Cat's Luck, Free Mind,
  * ...) on a save the system rolled, e.g. a player's spell against a monster. */
 Hooks.on("createChatMessage", handleSaveRollForReactions);
+/** #2590: Panic the Dead -- a player's Heal cast whose undead target fails its Fortitude save is also Frightened 1 (Fleeing on a critical failure). The AI's casts are handled at its save seam. */
+Hooks.on("createChatMessage", (message) => onPanicSaveMessage(message, isModuleRollingSave));
 
 /** #961: attack-triggered counter-Strike NPC reactions (Tail Lash, Avenging
  * Bite, ...) against a human player's Strike. */
