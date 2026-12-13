@@ -277,6 +277,53 @@ export const GUNSLINGER_FEATS = new Map([
       reviewer: "#1878 planner, read against pf2e 8.7.2 cover-fire",
     },
   ],
+  // #1879: the shot-modifier feats. Sniper's Aim and Vital Shot carry their own toggleable RollOption rule elements
+  // (`snipers-aim`, `vital-shot`), so the module only switches the option on for the one Strike and pf2e applies the
+  // +2, the extra die and the bleed. Called Shot, Penetrating Fire, Siegebreaker, Blast Tackle, Smoke Curtain and
+  // Alchemical Shot, cut from the same ticket, are not modelled (#2281 #2283 #2284 #2285; the audit lists them).
+  [
+    "snipers-aim",
+    {
+      kind: "snipersAim",
+      verifiedText: [
+        "Make a ranged weapon Strike. You gain a +2 circumstance bonus to this Strike's attack roll and ignore the target's concealment.",
+      ],
+      reviewer: "#1879 planner, read against pf2e 8.7.2 snipers-aim",
+    },
+  ],
+  [
+    "vital-shot",
+    {
+      kind: "vitalShot",
+      verifiedText: [
+        "Make a ranged Strike. If the target is Off-Guard, the Strike deals an extra die of weapon damage,",
+        "persistent bleed damage equal to the amount of precision damage from your One Shot, One Kill.",
+      ],
+      reviewer: "#1879 planner, read against pf2e 8.7.2 vital-shot",
+    },
+  ],
+  [
+    "headshot",
+    {
+      kind: "headshot",
+      verifiedText: [
+        "Make a crossbow or firearm Strike. If you've damaged the target within the last minute with the same weapon and you get a critical success on your attack roll,",
+        "save against your class DC or die; this is a death and incapacitation effect. A creature that survives is temporarily immune for 1 day.",
+        "Creatures with no head (such as dullahans or oozes) are immune to this ability",
+      ],
+      reviewer: "#1879 planner, read against pf2e 8.7.2 headshot",
+    },
+  ],
+  [
+    "twin-shot-knockdown",
+    {
+      kind: "twinShotKnockdown",
+      verifiedText: [
+        "Make two Strikes against the same target, one with each of the required weapons. If both Strikes are successful, the target is also knocked Prone.",
+      ],
+      reviewer: "#1879 planner, read against pf2e 8.7.2 twin-shot-knockdown",
+    },
+  ],
   // #1877: Pistol Twirl -- a Feint from the required weapon's first range increment, with the Off-Guard widened to
   // melee and ranged attacks (feint-off-guard-effect.mjs, `attacks: "any"`). Paired Shots (#2276) and Ostentatious
   // Reload (#2277), cut from the same ticket, are not modelled and stay unoffered (the audit lists them as unmodelled).

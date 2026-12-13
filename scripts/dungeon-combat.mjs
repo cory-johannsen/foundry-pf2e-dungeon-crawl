@@ -2803,10 +2803,13 @@ function detectableOpponents(combat, combatant) {
  * attack misses (reported in chat, no damage). A clear target rolls nothing; a
  * roll that cannot be made is reported to the GM and the attack proceeds as it
  * would without the check. Players' own rolls never reach this. Never throws.
+ * #1879: `ignoreConcealment` skips only the concealed (DC 5) check.
  */
-async function lightFlatCheckMisses(combat, attacker, target) {
+export async function lightFlatCheckMisses(combat, attacker, target, { ignoreConcealment = false } = {}) {
   try {
     const visibility = visibilityBetween(combat, attacker?.token, target?.token);
+    // #1879: Sniper's Aim ignores the target's concealment; a Hidden target is not concealed and still needs its check.
+    if (ignoreConcealment && visibility === "concealed") return false;
     const dc = flatCheckDcFor(visibility);
     if (dc === null) return false;
     const esc = (v) => foundry.utils?.escapeHTML?.(String(v)) ?? String(v);
@@ -11060,6 +11063,21 @@ export function computeGunslingerVocabularyEntries(actor, opponents, actionsRema
           for (const o of foes.filter((x) => x.distanceFeet <= range + REACH_EPSILON)) {
             entries.push(make("coverFire", slug, weapon, strikerSlug, o,
               `${item.name} (1 action): ${label(o)} decides whether to duck, then you shoot it with your ${weapon.name}; a duck gives it +2 AC (+4 with cover) and -2 to its ranged attacks until the end of its next turn, no duck gives you +1 to hit`));
+          }
+        }
+      } else if (feat.kind === "snipersAim" || feat.kind === "vitalShot") {
+        // #1879: "Make a ranged (weapon) Strike": any wielded ranged weapon with a usable Strike (a loaded firearm or
+        // crossbow, a bow with ammunition, a thrown weapon) and a foe within its maximum range.
+        for (const weapon of wieldedWeapons(actor)) {
+          const range = maxRangeFeet(weapon);
+          const strike = strikeFor(weapon);
+          if (range === null || !strike) continue;
+          const strikerSlug = strike.item?.slug ?? strike.slug ?? strike.label;
+          const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}`, weapon);
+          for (const o of foes.filter((x) => x.distanceFeet <= range + REACH_EPSILON)) {
+            entries.push(make(feat.kind, slug, weapon, strikerSlug, o, feat.kind === "snipersAim"
+              ? `${item.name} (2 actions): shoot ${label(o)} with your ${weapon.name} with a +2 circumstance bonus to hit, ignoring its concealment`
+              : `${item.name} (2 actions): shoot ${label(o)} with your ${weapon.name}; if it is Off-Guard the Strike deals an extra weapon die and it takes persistent bleed damage`));
           }
         }
       } else if (feat.kind === "pistolTwirl") {
@@ -21716,7 +21734,7 @@ async function rollAndApplyStrikeAtVariant(
   // #1083: see rollAndApplyStrike -- record only an attack that proceeds.
   if (readForces(combat)) await recordAttack(combat, combatant, target);
   // #1424: see rollAndApplyStrike -- the concealed/hidden flat check.
-  if (await lightFlatCheckMisses(combat, combatant, target)) return "failure";
+  if (await lightFlatCheckMisses(combat, combatant, target, { ignoreConcealment: extras?.ignoreConcealment === true })) return "failure"; // #1879
 
   const prevShowCheck = game.user.flags?.pf2e?.settings?.showCheckDialogs;
   const prevShowDamage = game.user.flags?.pf2e?.settings?.showDamageDialogs;
@@ -29593,6 +29611,37 @@ export async function executeGunslingerFeat(combat, combatant, candidate) {
       strikeRecords: [{ slug: candidate.weaponSlug, targetId: target.id, outcome }],
       results: [{ targetId: target.id, text: `${decisionText}; ${weapon.name}: ${outcome}`, tone: HIT_TONES.has(outcome) ? "success" : "failure" }],
       ...(notes.length ? { gmNote: notes.join("\n") } : {}),
+    };
+  }
+
+  if (kind === "snipersAim" || kind === "vitalShot") {
+    // #1879: every requirement is re-read now. The feat's own toggleable RollOption (its rule elements give the +2,
+    // the extra die and the bleed, evaluated by pf2e) is on for exactly this Strike, as Lunge's is.
+    const weapon = wieldedWeapons(actor).find((w) => w.id === candidate.weaponId);
+    const range = weapon ? maxRangeFeet(weapon) : null;
+    if (!weapon || range === null || feet > range + REACH_EPSILON) return noop;
+    const strike = (actor.system?.actions ?? []).find((a) => strikeUsable(a) && a.item?.id === weapon.id && strikerSlugOf(a) === candidate.weaponSlug);
+    if (!strike) return noop;
+    const option = kind === "snipersAim" ? "snipers-aim" : "vital-shot";
+    const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+    try {
+      await actor.toggleRollOption("all", option, now.item.id, true);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1879: could not switch on ${option}:`, err?.message ?? err);
+      return noop;
+    }
+    let outcome;
+    try {
+      outcome = await rollAndApplyStrikeAtVariant(combat, combatant, target, candidate.weaponSlug, mapIncrement, kind === "snipersAim" ? { ignoreConcealment: true } : null);
+    } finally {
+      try { await actor.toggleRollOption("all", option, now.item.id, false); } catch (err) { console.warn(`${MODULE_ID} | #1879: could not clear ${option}:`, err?.message ?? err); }
+    }
+    if (outcome === null || outcome === undefined) return noop;
+    return {
+      performed: true,
+      attacks: 1,
+      strikeRecords: [{ slug: candidate.weaponSlug, targetId: target.id, outcome }],
+      results: [{ targetId: target.id, text: `${now.item.name}: ${weapon.name} ${outcome}`, tone: HIT_TONES.has(outcome) ? "success" : "failure" }],
     };
   }
 
