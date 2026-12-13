@@ -18,7 +18,7 @@
       "additionalProperties": false,
       "properties": {
         "uuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$" },
-        "to": { "enum": ["target", "alliesInEmanation", "enemiesInEmanation", "self"] },
+        "to": { "enum": ["target", "alliesInEmanation", "enemiesInEmanation", "self", "ally"] },
         "on": { "$ref": "#/definitions/degrees" },
         "choose": { "type": "object", "minProperties": 1, "additionalProperties": { "type": ["number", "string"] } }
       }
@@ -56,6 +56,22 @@
         "healFormula": { "type": "string", "pattern": "^(?:\\d+|\\d+d\\d+(?:\\+\\d+)?)$" },
         "standHp": { "$ref": "#/definitions/posInt" },
         "mistEscape": { "const": true },
+        "bodyguard": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["withinFeet", "flag", "trait", "resistance"],
+          "properties": {
+            "withinFeet": { "$ref": "#/definitions/posInt" },
+            "flag": { "type": "string" },
+            "trait": { "type": "string" },
+            "resistance": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "value"],
+              "properties": { "type": { "type": "string" }, "value": { "$ref": "#/definitions/posInt" } }
+            }
+          }
+        },
         "tempHp": { "$ref": "#/definitions/posInt" },
         "effects": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/effect" } },
         "save": {

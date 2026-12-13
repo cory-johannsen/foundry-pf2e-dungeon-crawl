@@ -612,6 +612,19 @@ export const REACTION_DEFS = Object.freeze([
     policy: always,
     free: true,
   }),
+  // #2149: Icy Protection (High Matriarch and Matriarch Szvetneera), a free decision on her own cold-trait cast: one option per
+  // bodyguard (scripts/icy-protection.mjs), so one grant per cast.
+  Object.freeze({
+    id: "icy-protection",
+    label: "Icy Protection",
+    match: /^Icy Protection\b/i,
+    triggers: ["ownSpellCast"],
+    kind: "bodyguardEffect",
+    priority: 10,
+    policy: always,
+    free: true,
+    decision: true,
+  }),
   Object.freeze({
     id: "pallid-curse",
     label: "Pallid Curse",

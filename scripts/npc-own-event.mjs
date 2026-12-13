@@ -22,6 +22,7 @@ import { sustainingSteelPlan } from "./sustaining-steel.mjs"; // #1872
 import { getChooseOneTable, matchChooseOneEntry, expandOptions, describeChooseOne, debilitationUseful } from "./npc-choose-one.mjs"; // #1701
 import { normLimb } from "./creature-events.mjs"; // #1701
 import { imperiousAuraOptions, effortlessImpulseOptions } from "./turn-start-feat-trigger.mjs"; // #2166
+import { icyProtectionOptions } from "./icy-protection.mjs"; // #2149
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -200,6 +201,10 @@ export function collectOwnEventOptions(combat, reactor, trigger, ctx = {}) {
       if (plan) options.push({ reactor, def, ctx: { ...ctx, trigger, item, plan } });
       continue;
     }
+    if (def.kind === "bodyguardEffect") { // #2149: Icy Protection, one option per eligible bodyguard on a cold-trait cast
+      options.push(...icyProtectionOptions({ combat, reactor, def, item, trigger, ctx }, table));
+      continue;
+    }
     if (def.kind === "turnStartStance") { // #2166: Imperious Aura, one option per qualifying stance
       options.push(...imperiousAuraOptions({ reactor, def, item, trigger, ctx }));
       continue;
@@ -243,6 +248,7 @@ export async function emitOwnEvent(combat, reactor, trigger, ctx, deps) {
     await deps.loadTriggerTable?.();
     const full = { ...ctx };
     if (full.distanceFeet === undefined && full.target?.token) full.distanceFeet = deps.distanceFeet?.(combat, reactor, full.target);
+    full.measureFeet = deps.distanceFeet; // #2149: the collectors that range over several creatures measure with the core's PF2e distance
     const options = collectOwnEventOptions(combat, reactor, trigger, full);
     if (!options.length) {
       // #2143: the creature has a free row for this trigger but nothing passed its gates: the log says "not offered".

@@ -1,0 +1,70 @@
+{
+  "items": {
+    "High Matriarch": {
+      "name": "Icy Protection",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "free"
+        },
+        "actions": {
+          "value": null
+        },
+        "description": {
+          "value": "<p>Whenever Szvetneera Casts a Spell with the cold trait, she can choose to grant one of her bodyguards resistance to cold 5.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Icy Protection]</p>"
+        },
+        "traits": {
+          "value": []
+        }
+      }
+    },
+    "Matriarch": {
+      "name": "Icy Protection",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "free"
+        },
+        "actions": {
+          "value": null
+        },
+        "description": {
+          "value": "<p>Whenever Szvetneera Casts a Spell with the cold trait, she can choose to grant one of her bodyguards resistance to cold 3 until the beginning of Szvetneera's next turn.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Icy Protection]</p>"
+        },
+        "traits": {
+          "value": []
+        }
+      }
+    }
+  },
+  "effect": {
+    "_id": "MwKc08dMPAFlAwrw",
+    "name": "Effect: Icy Protection",
+    "type": "effect",
+    "img": "icons/magic/water/heart-ice-freeze.webp",
+    "system": {
+      "rules": [
+        {
+          "key": "Resistance",
+          "type": "cold",
+          "value": "@item.origin.level +1"
+        }
+      ],
+      "duration": {
+        "expiry": "turn-start",
+        "sustained": false,
+        "unit": "rounds",
+        "value": 1
+      },
+      "description": {
+        "value": "<p>You gain resistance to cold.</p>"
+      },
+      "tokenIcon": {
+        "show": true
+      },
+      "level": {
+        "value": 2
+      }
+    }
+  }
+}

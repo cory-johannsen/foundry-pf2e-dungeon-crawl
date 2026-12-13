@@ -264,6 +264,60 @@
         "cost": 0,
         "descriptionHash": "19cad6fab0d3ef"
       }
+    },
+    {
+      "key": "icy-protection|high-matriarch-szvetneera",
+      "name": "Icy Protection",
+      "descriptionHash": "09608eff880be7",
+      "trigger": "ownSpellCast",
+      "bodyguard": {
+        "withinFeet": 30,
+        "flag": "bodyguard",
+        "trait": "cold",
+        "resistance": {
+          "type": "cold",
+          "value": 5
+        }
+      },
+      "effects": [
+        {
+          "uuid": "Compendium.pf2e.bestiary-effects.Item.MwKc08dMPAFlAwrw",
+          "to": "ally"
+        }
+      ],
+      "reviewer": "Checked against the pf2e 8.7.2 text (High Matriarch Szvetneera, pfs-season-6-bestiary): free action, whenever she Casts a Spell with the cold trait she can grant one of her bodyguards resistance to cold 5; the text states no duration, so the system effect's own (until the start of her next turn) is used. The linked effect is the system's Effect: Icy Protection (one cold Resistance rule, value '@item.origin.level +1', duration 1 round turn-start); the executor replaces the value with this number. The 30 ft range and the optional 'bodyguard' token flag are the spec's choices; the item names no range.",
+      "fixture": {
+        "name": "Icy Protection",
+        "cost": 0,
+        "descriptionHash": "09608eff880be7"
+      }
+    },
+    {
+      "key": "icy-protection|matriarch-szvetneera",
+      "name": "Icy Protection",
+      "descriptionHash": "1cb3ff369884b3",
+      "trigger": "ownSpellCast",
+      "bodyguard": {
+        "withinFeet": 30,
+        "flag": "bodyguard",
+        "trait": "cold",
+        "resistance": {
+          "type": "cold",
+          "value": 3
+        }
+      },
+      "effects": [
+        {
+          "uuid": "Compendium.pf2e.bestiary-effects.Item.MwKc08dMPAFlAwrw",
+          "to": "ally"
+        }
+      ],
+      "reviewer": "Checked against the pf2e 8.7.2 text (Matriarch Szvetneera, pfs-season-6-bestiary): free action, whenever she Casts a Spell with the cold trait she can grant one of her bodyguards resistance to cold 3 until the beginning of Szvetneera's next turn. The linked effect is the system's Effect: Icy Protection (one cold Resistance rule, value '@item.origin.level +1', duration 1 round turn-start); the executor replaces the value with this number. The 30 ft range and the optional 'bodyguard' token flag are the spec's choices; the item names no range.",
+      "fixture": {
+        "name": "Icy Protection",
+        "cost": 0,
+        "descriptionHash": "1cb3ff369884b3"
+      }
     }
   ]
 }
