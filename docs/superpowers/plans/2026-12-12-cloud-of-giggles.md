@@ -61,7 +61,7 @@ Type branches: a form record with and without the new flags (an older record rea
 **Interfaces:**
 - Produces: step fields `onlyFly?: true`, `shareSpaces?: true`, `giggles?: { dc: number }` on `assumeForm` (only valid together with a `durationSeconds`); record fields of the same names plus `originalFootprint: { gw, gh }` (the token's footprint just before the form); readers `formOnlyFly(actor) => boolean`, `formSharesSpaces(actor) => boolean`, `formGiggles(actor) => { dc } | null`; entries `cloud-of-giggles|ancient-delight-dragon` (hash `082ba146585e84`, `giggles.dc` 41) and `cloud-of-giggles|delight-archdragon` (hash `05345cebe6bdff`, `giggles.dc` 45): step `{ op: "assumeForm", slug: "cloud-of-giggles", name: "Cloud of Giggles", rules: [Resistance physical 20, Immunity ["precision"], CreatureSize "huge"], durationSeconds: 600, dismissCost: 1, restricts: ["cast-spell", "activate-item", "manipulate-action"], onlyFly: true, shareSpaces: true, giggles: { dc } }`, cost 2, fixture `{ name: "Cloud of Giggles", cost: 2, descriptionHash }`.
 
-- [x] **Step 1 (live check, worker):** read-only: on a live actor in a `CreatureSize` form (a Crystalline Dust Form creature or any tiny/huge form) print the token's `width`, `height` and `actor.size` before and after; record on the ticket. If the token does not follow the size, add the resize and its restore to this task (tests below cover both).
+- [x] **Step 1 (live check, worker; done from the pf2e 8.7.2 source, no live query was made, and the resize is implemented defensively):** read-only: on a live actor in a `CreatureSize` form (a Crystalline Dust Form creature or any tiny/huge form) print the token's `width`, `height` and `actor.size` before and after; record on the ticket. If the token does not follow the size, add the resize and its restore to this task (tests below cover both).
 - [x] **Step 2: Write the failing tests.** Table: the new fields validate; a non-boolean or a `giggles` without a numeric `dc` is rejected; an old entry without them is unchanged. Record: after `assumeForm` with the fields the record carries them and `originalFootprint` from the token (a 2 by 2 Large token), and the three readers return them; an older record without them reads false/null. Entries: each hash matches the real item (from a fixture slice of the pack items), each carries its own DC (41, 45), the cost is 2 and `dismissCost` is 1; a drifted text drops the entry; the existing Sand Form entry still validates.
 - [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-prose-table.test.mjs tests/form-state.test.mjs tests/npc-prose-cloud-of-giggles.test.mjs` FAIL.
 - [x] **Step 4: Implement.**
@@ -148,11 +148,11 @@ Type branches: a form record with and without the new flags (an older record rea
 - Modify: the audit fixture that lists the four Cloud of Giggles rows (`grep -ln "Cloud of Giggles" tests/fixtures/*.json`) and its count constants; `module.json` (`version`, `download`)
 - Test: the audit tests those fixtures belong to, `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the four rows (two entries) to offered and changes nothing else.
-- [ ] **Step 2: Update the count constants.**
-- [ ] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
-- [ ] **Step 4: Run the neighbours.** `npx vitest run tests/npc-prose-table.test.mjs tests/form-state.test.mjs tests/npc-prose-cloud-of-giggles.test.mjs tests/dungeon-combat-form-only-fly.test.mjs tests/dungeon-combat-form-share-spaces.test.mjs tests/form-giggles.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#1972): Cloud of Giggles audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1972, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the four rows (two entries) to offered and changes nothing else.
+- [x] **Step 2: Update the count constants.**
+- [x] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
+- [x] **Step 4: Run the neighbours.** `npx vitest run tests/npc-prose-table.test.mjs tests/form-state.test.mjs tests/npc-prose-cloud-of-giggles.test.mjs tests/dungeon-combat-form-only-fly.test.mjs tests/dungeon-combat-form-share-spaces.test.mjs tests/form-giggles.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
+- [x] **Step 5: Commit** `feat(#1972): Cloud of Giggles audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1972, stays open"); the ticket moves to `verification`.
 
 ---
 
