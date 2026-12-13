@@ -49,6 +49,30 @@ function locate(packsDir, packName) {
   return existsSync(direct) ? direct : null;
 }
 
+function readJsonOrNull(file) {
+  try {
+    return JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+/** name -> label for the packs the system declares: a live install's
+ * <packsDir>/../system.json, or the checkout's system.pf2e.json two levels up.
+ * Empty when neither is there. */
+export function readPackLabels(packsDir) {
+  const labels = new Map();
+  for (const file of [join(packsDir, "..", "system.json"), join(packsDir, "..", "..", "system.pf2e.json")]) {
+    for (const p of readJsonOrNull(file)?.packs ?? []) if (p?.name && p.label && !labels.has(p.name)) labels.set(p.name, p.label);
+  }
+  return labels;
+}
+
+/** True when the pack (or the first of a list of names) is present in packsDir. */
+export function hasPack(packsDir, packName) {
+  return (Array.isArray(packName) ? packName : [packName]).some((n) => locate(packsDir, n));
+}
+
 /** `packName` may be a list of names for one pack (the checkout's and a live
  * install's differ, e.g. feats / feats-srd); the first one present is read. */
 export async function readPackDocs(packsDir, packName, { scratchDir, extract = defaultExtract } = {}) {
@@ -57,7 +81,7 @@ export async function readPackDocs(packsDir, packName, { scratchDir, extract = d
   if (!srcDir) throw new Error(`pack ${names.join(" or ")} not found in ${packsDir}`);
   packName = names.find((n) => locate(packsDir, n) === srcDir);
   if (!isLevelDb(srcDir)) return walkJson(srcDir);
-  const copyDir = join(scratchDir, "copy", packName);
+  const copyDir = join(scratchDir, "copies", packName);
   const extractDir = join(scratchDir, "extract", packName);
   rmSync(copyDir, { recursive: true, force: true });
   rmSync(extractDir, { recursive: true, force: true });

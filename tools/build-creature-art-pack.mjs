@@ -1,27 +1,28 @@
 /**
  * Builds the `generated-creature-art` compendium pack (#599) from
  * data/creature-art.json: reads each referenced source pack's full Actor
- * documents off the local pf2e system install, overrides img /
+ * documents off the version-checked pf2e data directory (tools/lib/pf2e-data-dir.mjs:
+ * PF2E_DATA_PACKS_DIR, alias PF2E_SYSTEM_PACKS_DIR, default ~/pf2e-data/packs/pf2e;
+ * JSON source or LevelDB, see tools/lib/pf2e-pack-docs.mjs), overrides img /
  * prototypeToken.texture.src with the generated art path, and compiles
  * the result into a real LevelDB pack this module ships.
  *
- * Safety: the system's pack directories are never opened in place (a
- * running Foundry holds them locked). Each is COPIED (minus LOCK) into the
- * scratch dir and extracted from the copy; nothing under systemPacksDir is
- * written.
+ * Safety: a LevelDB pack directory is never opened in place (a running Foundry
+ * holds it locked). Each is COPIED (minus LOCK) into the scratch dir and
+ * extracted from the copy; nothing under systemPacksDir is written.
  *
  * The new actors do not reuse the source docId as `_id` (64 docIds recur
  * across source packs); `_id` is derived from `${pack}:${docId}` and
  * traceability lives in flags["pf2e-dungeon-crawl"].
  */
-import {
-  readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, cpSync, existsSync,
-} from "node:fs";
-import { join, basename, resolve, dirname, sep, parse } from "node:path";
+import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, cpSync, existsSync } from "node:fs";
+import { join, resolve, dirname, sep, parse } from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { compilePack, extractPack } from "@foundryvtt/foundryvtt-cli";
+import { compilePack } from "@foundryvtt/foundryvtt-cli";
 
+import { pf2eDataDirOrExit } from "./lib/pf2e-data-dir.mjs";
+import { hasPack, readPackDocs, readPackLabels } from "./lib/pf2e-pack-docs.mjs";
 import { ART_PREFIX, ART_MANIFEST, PACK_DIR } from "./lib/art-paths.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -32,15 +33,6 @@ export function deriveActorId(pack, docId) {
     .digest("base64")
     .replace(/[^A-Za-z0-9]/g, "")
     .slice(0, 16);
-}
-
-export function readPackDirectories(systemPacksDir) {
-  const systemJsonPath = join(systemPacksDir, "..", "system.json");
-  if (!existsSync(systemJsonPath)) {
-    throw new Error(`system.json not found at ${systemJsonPath}; cannot resolve pack directories`);
-  }
-  const system = JSON.parse(readFileSync(systemJsonPath, "utf8"));
-  return new Map((system.packs ?? []).map((p) => [p.name, { path: p.path, label: p.label ?? p.name }]));
 }
 
 const REPO_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -83,7 +75,6 @@ export async function buildCreatureArtPack({
   packOutDir = resolve(packOutDir);
   sourceOutDir = resolve(sourceOutDir);
   const entries = JSON.parse(readFileSync(creatureArtPath, "utf8"));
-  const dirOf = readPackDirectories(systemPacksDir);
   const entriesByPack = new Map();
   for (const entry of entries) {
     const list = entriesByPack.get(entry.pack) ?? [];
@@ -100,41 +91,24 @@ export async function buildCreatureArtPack({
 
   for (const [pack, packEntries] of entriesByPack) {
     const packName = pack.replace(/^pf2e\./, "");
-    const relDir = dirOf.get(packName)?.path;
-    if (!relDir) {
-      throw new Error(`Pack "${pack}" is not declared in system.json`);
+    if (!hasPack(systemPacksDir, packName)) {
+      throw new Error(`Pack "${pack}" is not in ${systemPacksDir}`);
     }
-    const srcDir = join(systemPacksDir, "..", relDir);
-    if (!existsSync(srcDir)) {
-      throw new Error(`Pack "${pack}" declares directory ${srcDir}, which does not exist`);
-    }
-
-    const copyDir = join(scratchDir, "copies", packName);
-    const extractDir = join(scratchDir, "extract", packName);
-    rmSync(copyDir, { recursive: true, force: true });
-    rmSync(extractDir, { recursive: true, force: true });
-    mkdirSync(extractDir, { recursive: true });
-    cpSync(srcDir, copyDir, { recursive: true, filter: (s) => basename(s) !== "LOCK" });
-
+    let docs;
     try {
-      await extractPack(copyDir, extractDir, { log });
+      docs = await readPackDocs(systemPacksDir, packName, { scratchDir });
     } catch (e) {
-      throw new Error(`Failed to extract source pack "${pack}" from ${srcDir}: ${e.message}`);
+      throw new Error(`Failed to read source pack "${pack}" from ${systemPacksDir}: ${e.message}`);
     }
 
-    const docsById = new Map();
-    for (const file of readdirSync(extractDir)) {
-      if (!file.endsWith(".json")) continue;
-      const doc = JSON.parse(readFileSync(join(extractDir, file), "utf8"));
-      docsById.set(doc._id, doc);
-    }
+    const docsById = new Map(docs.map((doc) => [doc._id, doc]));
 
     for (const entry of packEntries) {
       const source = docsById.get(entry.docId);
       if (!source) {
         throw new Error(
-          `docId "${entry.docId}" (${entry.name}) not found in extracted pack "${pack}" ` +
-            `(${docsById.size} documents extracted from ${srcDir})`,
+          `docId "${entry.docId}" (${entry.name}) not found in pack "${pack}" ` +
+            `(${docsById.size} documents in ${systemPacksDir})`,
         );
       }
       const newId = deriveActorId(entry.pack, entry.docId);
@@ -196,10 +170,11 @@ export async function buildCreatureArtPack({
       rmSync(full, { recursive: true, force: true });
     }
   }
+  const labelOf = readPackLabels(systemPacksDir);
   const books = [];
   for (const [pack, packEntries] of entriesByPack) {
     const slug = pack.replace(/^pf2e\./, "");
-    const label = dirOf.get(slug)?.label ?? slug;
+    const label = labelOf.get(slug) ?? slug;
     const bookCompileDir = join(scratchDir, "compile", slug);
     rmSync(bookCompileDir, { recursive: true, force: true });
     mkdirSync(bookCompileDir, { recursive: true });
@@ -239,8 +214,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const ROOT = new URL("..", import.meta.url).pathname;
   const { actors, droppedItems, books } = await buildCreatureArtPack({
     creatureArtPath: join(ROOT, "data", "creature-art.json"),
-    systemPacksDir:
-      process.env.PF2E_SYSTEM_PACKS_DIR ?? "/srv/foundry/data/Data/systems/pf2e/packs",
+    systemPacksDir: pf2eDataDirOrExit(),
     scratchDir: join(ROOT, "tools", ".pack-build-scratch"),
     sourceOutDir: join(ROOT, PACK_DIR, "_source"),
     packOutDir: join(ROOT, PACK_DIR),

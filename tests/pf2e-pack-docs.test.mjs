@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compilePack } from "@foundryvtt/foundryvtt-cli";
-import { readPackDocs } from "../tools/lib/pf2e-pack-docs.mjs";
+import { hasPack, readPackDocs, readPackLabels } from "../tools/lib/pf2e-pack-docs.mjs";
 import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 
 // #1922: one reader for a pack's documents from either layout: the
@@ -35,6 +35,44 @@ describe("readPackDocs: JSON source (the ~/pf2e-data checkout layout)", () => {
     const packs = join(tmp, "data", "packs", "pf2e");
     mkdirSync(packs, { recursive: true });
     await expect(readPackDocs(packs, "nope", { scratchDir: join(tmp, "s") })).rejects.toThrow(`pack nope not found in ${packs}`);
+  });
+});
+
+describe("hasPack", () => {
+  it("is true for a JSON-source dir and for a pack declared in system.json, false otherwise", () => {
+    const packs = join(tmp, "sys", "packs");
+    put(join(packs, "feats", "a.json"), { _id: "a" });
+    put(join(tmp, "sys", "system.json"), { packs: [{ name: "odd", path: "packs/odd-dir" }] });
+    put(join(packs, "odd-dir", "CURRENT"), "x");
+    expect(hasPack(packs, "feats")).toBe(true);
+    expect(hasPack(packs, "odd")).toBe(true);
+    expect(hasPack(packs, "ghost")).toBe(false);
+    expect(hasPack(packs, ["ghost", "feats"])).toBe(true);
+  });
+});
+
+describe("readPackLabels", () => {
+  it("reads labels from a live install's system.json", () => {
+    const packs = join(tmp, "sys", "packs");
+    mkdirSync(packs, { recursive: true });
+    put(join(tmp, "sys", "system.json"), { packs: [{ name: "a", label: "Alpha" }, { name: "b" }] });
+    expect([...readPackLabels(packs)]).toEqual([["a", "Alpha"]]);
+  });
+  it("reads labels from the checkout's system.pf2e.json two levels up", () => {
+    const packs = join(tmp, "data", "packs", "pf2e");
+    mkdirSync(packs, { recursive: true });
+    put(join(tmp, "data", "system.pf2e.json"), { packs: [{ name: "pathfinder-bestiary", label: "Bestiary 1" }] });
+    expect(readPackLabels(packs).get("pathfinder-bestiary")).toBe("Bestiary 1");
+  });
+  it("is empty (not an error) when neither file exists", () => {
+    const packs = join(tmp, "bare", "packs", "pf2e");
+    mkdirSync(packs, { recursive: true });
+    expect(readPackLabels(packs).size).toBe(0);
+  });
+  it("reads the real checkout's labels", () => {
+    const data = checkPf2eDataDir();
+    if (!data.ok) return;
+    expect(readPackLabels(data.packsDir).get("pathfinder-bestiary")).toBe("Bestiary 1");
   });
 });
 

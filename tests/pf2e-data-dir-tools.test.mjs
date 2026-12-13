@@ -8,8 +8,10 @@ import { pf2eDataDirOrExit } from "../tools/lib/pf2e-data-dir.mjs";
 // #1909: the audit tools resolve and version-check the pf2e data directory
 // through tools/lib/pf2e-data-dir.mjs and fail loudly on a mismatch.
 // #1922 adds the four tools that read the pack directories themselves.
-const TOOLS = ["area-heals", "check-heals", "prose-abilities", "spell-outcomes", "strike-long-tail", "transformations", "archetype-feats", "character-reactions", "creature-environments", "toggle-marked-effects"];
-const toolPath = (n) => new URL(`../tools/audit-${n}.mjs`, import.meta.url).pathname;
+const TOOLS = ["area-heals", "check-heals", "prose-abilities", "spell-outcomes", "strike-long-tail", "transformations", "archetype-feats", "character-reactions", "creature-environments", "toggle-marked-effects", "build-creature-art-pack"];
+// The audit tools are tools/audit-<name>.mjs; the art-pack build is tools/build-creature-art-pack.mjs.
+const fileOf = (n) => (n.startsWith("build-") ? n : `audit-${n}`);
+const toolPath = (n) => new URL(`../tools/${fileOf(n)}.mjs`, import.meta.url).pathname;
 
 let tmp;
 const fakeData = (name, version) => {
@@ -28,19 +30,19 @@ afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
 describe("audit tools use the shared pf2e data directory check", () => {
   for (const tool of TOOLS) {
-    it(`audit-${tool}: no inline PF2E_DATA_PACKS_DIR fallback; goes through the helper`, () => {
+    it(`${fileOf(tool)}: no inline PF2E_DATA_PACKS_DIR fallback; goes through the helper`, () => {
       const src = readFileSync(toolPath(tool), "utf8");
       expect(src).not.toMatch(/process\.env\.PF2E_DATA_PACKS_DIR\s*\?\?/);
       expect(src).toContain("lib/pf2e-data-dir.mjs");
     });
 
-    it(`audit-${tool}: no live-install default and no PF2E_SYSTEM_PACKS_DIR read of its own`, () => {
+    it(`${fileOf(tool)}: no live-install default and no PF2E_SYSTEM_PACKS_DIR read of its own`, () => {
       const src = readFileSync(toolPath(tool), "utf8");
       expect(src).not.toContain("/srv/foundry");
       expect(src).not.toMatch(/process\.env\.PF2E_SYSTEM_PACKS_DIR/);
     });
 
-    it(`audit-${tool}: a wrong pf2e version exits non-zero naming the directory, found and expected`, () => {
+    it(`${fileOf(tool)}: a wrong pf2e version exits non-zero naming the directory, found and expected`, () => {
       const packs = fakeData(`wrong-${tool}`, "7.11.3");
       const r = run(tool, packs);
       expect(r.status).not.toBe(0);
@@ -48,7 +50,7 @@ describe("audit tools use the shared pf2e data directory check", () => {
       expect(r.stderr).not.toMatch(/\n\s+at /); // a message, not a stack trace
     });
 
-    it(`audit-${tool}: a missing directory exits non-zero with a PF2E_DATA_PACKS_DIR hint`, () => {
+    it(`${fileOf(tool)}: a missing directory exits non-zero with a PF2E_DATA_PACKS_DIR hint`, () => {
       const r = run(tool, join(tmp, "absent", "packs", "pf2e"));
       expect(r.status).not.toBe(0);
       expect(r.stderr).toContain("PF2E_DATA_PACKS_DIR");
