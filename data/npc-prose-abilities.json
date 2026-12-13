@@ -1473,5 +1473,32 @@
       "cost": 1,
       "descriptionHash": "12f5beb7831f5e"
     }
+  },
+  {
+    "key": "drain-light|shimmerthief",
+    "name": "Drain Light",
+    "source": "season-of-ghosts-bestiary",
+    "cost": 2,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "drainLight",
+        "rangeFeet": 30,
+        "heal": "2d8+10",
+        "critHeal": "4d8+20"
+      }
+    ],
+    "limitations": [
+      "Only a magical fire in the scene fire registry (scripts/fire-sources.mjs) with a recorded caster DC and spell rank is offered; any other light source stays counteract-by-hand",
+      "The counteract rank is half the shimmerthief's level rounded up (Player Core, Counteracting; the text states none); the spell attack modifier is its spellcasting statistic's, else the stat block's stated attack bonus, else its spell DC minus 10",
+      "Whether the shimmerthief can perceive the source within 30 feet is not checked; distance is measured edge to edge in squares"
+    ],
+    "summary": "Drain Light: counteract a magical light source within 30 feet with a spell attack roll; a success heals 2d8+10, a critical success 4d8+20",
+    "reviewer": "Text read against the real Shimmerthief item (pf2e 8.7.2 season-of-ghosts-bestiary/book-3-no-breath-to-cry/shimmerthief.json): 2 actions; targets a light source within 30 feet and counteracts it with a spell attack roll (the stat block's innate entry states +17 against DC 25); a success heals 2d8+10 and a critical success 4d8+20 Hit Points. A failure or critical failure heals nothing. The source's DC and rank come from its registry record.",
+    "fixture": {
+      "name": "Drain Light",
+      "cost": 2,
+      "descriptionHash": "08bd99c393692e"
+    }
   }
 ]

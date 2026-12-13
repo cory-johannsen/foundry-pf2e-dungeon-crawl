@@ -422,3 +422,38 @@ describe("counteractLight op (#1956)", () => {
     expect(both(withStep(step({ extra: 1 }))).schema).toBe(false);
   });
 });
+
+// #1956: the drainLight step (Drain Light), under both validators.
+describe("drainLight op (#1956)", () => {
+  const both = (entry) => ({ hand: validateProseEntry(entry), schema: ajvValidate([entry]) });
+  const plain = () => {
+    const e = base();
+    delete e.toggleVia;
+    delete e.offSummary;
+    return e;
+  };
+  const step = (over = {}) => ({ op: "drainLight", rangeFeet: 30, heal: "2d8+10", critHeal: "4d8+20", ...over });
+  const withStep = (s) => ({ ...plain(), steps: [s] });
+  it("accepts the shipped shape, with or without a flat bonus", () => {
+    for (const s of [step(), step({ heal: "2d8", critHeal: "4d8" })]) {
+      const r = both(withStep(s));
+      expect(r.hand).toEqual([]);
+      expect(r.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
+    }
+  });
+  for (const [label, over, re] of [
+    ["a zero range", { rangeFeet: 0 }, /rangeFeet/],
+    ["a heal with spaces", { heal: "2d8 + 10" }, /heal must be/],
+    ["a heal that is not dice", { heal: "10" }, /heal must be/],
+    ["a bad critHeal", { critHeal: "x" }, /critHeal/],
+  ]) {
+    it(`rejects ${label}`, () => {
+      const r = both(withStep(step(over)));
+      expect(r.hand.join()).toMatch(re);
+      expect(r.schema).toBe(false);
+    });
+  }
+  it("rejects an extra field under the schema", () => {
+    expect(both(withStep(step({ extra: 1 }))).schema).toBe(false);
+  });
+});

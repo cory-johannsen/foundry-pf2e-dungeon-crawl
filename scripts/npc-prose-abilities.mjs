@@ -186,6 +186,29 @@ export function buildNpcProseVocabulary(combat, combatant, actionsRemaining, dep
         }
         continue;
       }
+      // #1956: Drain Light is offered once per magical, lit fire (both numbers recorded) within its range.
+      const drainStep = on ? null : entry.steps.find((s) => s.op === "drainLight");
+      if (drainStep) {
+        for (const source of deps.fireSourcesNear?.(combatant, drainStep.rangeFeet) ?? []) {
+          if (!resolvableFire(source)) continue;
+          entries.push({
+            type: "npcSelf",
+            family: "prose",
+            itemId: item.id,
+            slug: `${slug}:on:${source.id}`,
+            name: item.name,
+            cost,
+            traits: [],
+            tier: 2,
+            entryKey: entry.key,
+            mode: "on",
+            fireId: source.id,
+            point: { x: source.position?.x ?? 0, y: source.position?.y ?? 0 },
+            summary: `${item.name}: counteract the ${source.kind ?? "light"} at ${source.position?.x ?? 0},${source.position?.y ?? 0} and heal`,
+          });
+        }
+        continue;
+      }
       // #1931: a Change Shape style ability is offered once per form the creature can take
       // (a form already worn is not offered again; a form whose `when` flag is unset is not offered).
       const formsStep = on ? null : entry.steps.find((s) => s.op === "assumeForm" && Array.isArray(s.forms));

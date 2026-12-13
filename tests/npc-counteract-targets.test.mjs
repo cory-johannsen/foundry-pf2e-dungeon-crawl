@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { resolvableFire, recordedEffectsOn, rollRecorded, npcCounteractRank } from "../scripts/npc-counteract-targets.mjs";
+import { resolvableFire, recordedEffectsOn, rollRecorded, npcCounteractRank, creatureReachFeet, creatureSpellAttack } from "../scripts/npc-counteract-targets.mjs";
 
 const MID = "pf2e-dungeon-crawl";
 
@@ -92,5 +92,38 @@ describe("npcCounteractRank", () => {
     expect(npcCounteractRank({ system: { details: { level: { value: 7 } } } })).toBe(4);
     expect(npcCounteractRank({ level: 6 })).toBe(3);
     expect(npcCounteractRank({})).toBe(0);
+  });
+});
+
+describe("creatureReachFeet", () => {
+  it("reads the derived system.attributes.reach.base, else 5", () => {
+    expect(creatureReachFeet({ system: { attributes: { reach: { base: 10, manipulate: 10 } } } })).toBe(10);
+    expect(creatureReachFeet({ system: { attributes: { reach: { base: 0 } } } })).toBe(0);
+    expect(creatureReachFeet({ system: { attributes: {} } })).toBe(5);
+    expect(creatureReachFeet(null)).toBe(5);
+  });
+});
+
+describe("creatureSpellAttack", () => {
+  // Live: actor.spellcasting is a Collection of SpellcastingEntry objects; each has a Statistic (check.mod, dc.value).
+  class Coll extends Map {
+    [Symbol.iterator]() { return this.values(); }
+    get contents() { return Array.from(this.values()); }
+  }
+  const entry = (over = {}) => ({ id: "e1", statistic: { check: { mod: 17 }, dc: { value: 25 } }, system: { spelldc: { value: 17, dc: 25 } }, ...over });
+  it("reads the first spellcasting statistic's attack modifier (a live Collection)", () => {
+    expect(creatureSpellAttack({ spellcasting: new Coll([["e1", entry()]]) })).toBe(17);
+  });
+  it("reads it from a plain array of entries too", () => {
+    expect(creatureSpellAttack({ spellcasting: [entry()] })).toBe(17);
+  });
+  it("falls back to the entry's own system.spelldc.value (compendium shape: attack +17 against DC 25)", () => {
+    expect(creatureSpellAttack({ spellcasting: [entry({ statistic: undefined })] })).toBe(17);
+  });
+  it("falls back to the spell DC minus 10 when no entry states an attack modifier", () => {
+    expect(creatureSpellAttack({ system: { attributes: { spellDC: { value: 25 } } } })).toBe(15);
+  });
+  it("is null when nothing is known", () => {
+    expect(creatureSpellAttack({})).toBeNull();
   });
 });

@@ -974,6 +974,33 @@
               "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$"
             }
           }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "rangeFeet",
+            "heal",
+            "critHeal"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "drainLight"
+            },
+            "rangeFeet": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "heal": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]?d[1-9][0-9]?(\\+[1-9][0-9]?)?$"
+            },
+            "critHeal": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]?d[1-9][0-9]?(\\+[1-9][0-9]?)?$"
+            }
+          }
         }
       ]
     },

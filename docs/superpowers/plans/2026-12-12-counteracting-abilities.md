@@ -103,11 +103,11 @@ Type branches: a recorded effect has `counteractRank` (a marker) or only `counte
 - Consumes: Task 1; the fire-in-range dep from Task 2 (`fireSourcesWithin`).
 - Produces: step `{ op: "drainLight", rangeFeet: 30, heal: "2d8+10", critHeal: "4d8+20" }`; entry `drain-light|shimmerthief` (cost 2, fixture hash `08bd99c393692e`); candidates one per magical, lit, `resolvableFire` registry source within 30 ft; execution rolls `rollRecorded` with `modifier = creatureSpellDc(actor) - 10` (an NPC's spell attack modifier is its spell DC minus 10, as `counteractFireSource` already assumes), `counteractorRank` `npcCounteractRank(actor)`; a counteracted source is extinguished and the creature heals `heal` (`critHeal` on a critical success) through the `heal` op's dep path (`rollTotal`, `healActor`, capped at max HP); a miss does nothing.
 
-- [ ] **Step 1: Write the failing tests.** Offered for a magical fire with both numbers in 30 ft; not offered for a non-magical flame, a missing DC or rank, or 31 ft; success heals the rolled `2d8+10` (stub `rollTotal`) and extinguishes; critical success rolls `4d8+20`; failure and critical failure change nothing; healing is capped at maximum HP; a text change drops the entry.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-prose-drain-light.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1956): Drain Light`.
+- [x] **Step 1: Write the failing tests.** Offered for a magical fire with both numbers in 30 ft; not offered for a non-magical flame, a missing DC or rank, or 31 ft; success heals the rolled `2d8+10` (stub `rollTotal`) and extinguishes; critical success rolls `4d8+20`; failure and critical failure change nothing; healing is capped at maximum HP; a text change drops the entry.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-prose-drain-light.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1956): Drain Light`.
 
 ---
 

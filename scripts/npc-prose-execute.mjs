@@ -23,7 +23,7 @@ import { deployAura, recallAura } from "./aura-source.mjs";
 import { isOversizedFire } from "./fire-sources.mjs";
 import { auraRadiusFeet } from "./npc-area-heal.mjs";
 import { parseCounteractStats } from "./counteract.mjs";
-import { creatureReachFeet, npcCounteractRank, resolvableFire, rollRecorded } from "./npc-counteract-targets.mjs";
+import { creatureReachFeet, creatureSpellAttack, npcCounteractRank, resolvableFire, rollRecorded } from "./npc-counteract-targets.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -197,6 +197,44 @@ async function runCounteractLight(step, ctx) {
   report.applied.push("inhaled its light");
 }
 
+/** The creature's own healing roll, capped at its maximum Hit Points (the `heal` op, Drain Light, Arcane Consumption). */
+async function healSelf(formula, { combatant, deps, report }) {
+  const total = Number(await deps.rollTotal?.(formula));
+  if (!Number.isFinite(total) || total <= 0) throw new Error(`the ${formula} healing roll failed`);
+  const hp = combatant.actor?.system?.attributes?.hp;
+  const room = Number.isFinite(hp?.max) && Number.isFinite(hp?.value) ? Math.max(0, hp.max - hp.value) : total;
+  const amount = Math.min(total, room);
+  if (amount > 0) await deps.healActor(combatant, amount);
+  report.applied.push(`heals ${amount}`);
+}
+
+/**
+ * #1956: Drain Light. The chosen source is re-read live (a lit, magical fire with a recorded DC and rank within
+ * range); the shimmerthief's spell attack is the counteract check. A success removes the fire and heals
+ * `step.heal`, a critical success `step.critHeal`; anything else only reports the roll (the action is spent).
+ */
+async function runDrainLight(step, ctx) {
+  const { combatant, item, deps, report, candidate } = ctx;
+  const actor = combatant.actor;
+  const source = (deps.fireSourcesNear?.(combatant, step.rangeFeet) ?? []).find((s) => s.id === candidate?.fireId);
+  if (!source || !resolvableFire(source)) throw new Error("that light source is gone, out of range or has no recorded DC and rank");
+  const modifier = creatureSpellAttack(actor);
+  if (modifier === null) throw new Error("the creature's spell attack modifier is unknown");
+  const kind = source.kind ?? "light";
+  const roll = rollRecorded({ modifier, dc: source.casterDc, counteractorRank: npcCounteractRank(actor), targetRank: source.spellRank, rng: deps.rng });
+  report.notes.push(`${kind}: counteract ${roll.total} vs DC ${source.casterDc} (${roll.degree})`);
+  if (!roll.counteracted) {
+    report.applied.push(`the ${kind} holds`);
+    report.text = `${item.name}: the ${kind} holds`;
+    return;
+  }
+  const result = await deps.extinguishFire(source);
+  if (result?.extinguished) report.applied.push(`drained the ${kind}`);
+  else report.notes.push(result?.note ?? `counteracted the ${kind} but could not remove it; remove it by hand`);
+  report.text = `${item.name}: drains the ${kind}`;
+  await healSelf(roll.degree === "criticalSuccess" ? step.critHeal : step.heal, ctx);
+}
+
 export { runStep as runProseStep };
 async function runStep(step, ctx) {
   const { combat, combatant, item, entry, deps, report } = ctx;
@@ -291,17 +329,10 @@ async function runStep(step, ctx) {
     case "note":
       report.notes.push(step.text);
       return;
-    case "heal": {
+    case "heal":
       // #1931: the creature's own healing roll (Metabolize Mutagen), capped at its maximum Hit Points.
-      const total = Number(await deps.rollTotal?.(step.formula));
-      if (!Number.isFinite(total) || total <= 0) throw new Error(`the ${step.formula} healing roll failed`);
-      const hp = actor?.system?.attributes?.hp;
-      const room = Number.isFinite(hp?.max) && Number.isFinite(hp?.value) ? Math.max(0, hp.max - hp.value) : total;
-      const amount = Math.min(total, room);
-      if (amount > 0) await deps.healActor(combatant, amount);
-      report.applied.push(`heals ${amount}`);
+      await healSelf(step.formula, ctx);
       return;
-    }
     case "endEffect": {
       // #1931: removes the creature's own effect by slug; a no-op when it is not there.
       const ids = Array.from(actor?.items?.values?.() ?? []).filter((i) => i?.type === "effect" && i.slug === step.slug).map((i) => i.id);
@@ -424,13 +455,15 @@ async function runStep(step, ctx) {
     }
     case "counteractLight":
       return await runCounteractLight(step, ctx);
+    case "drainLight":
+      return await runDrainLight(step, ctx);
     default:
       throw new Error(`unknown op ${step.op}`);
   }
 }
 
 /** Zones and forms are the steps whose failure leaves the action unspent. */
-const ABORTS_ACTION = new Set(["createZone", "assumeForm", "extinguishFires", "counteractLight"]);
+const ABORTS_ACTION = new Set(["createZone", "assumeForm", "extinguishFires", "counteractLight", "drainLight"]);
 
 export async function executeNpcProseCandidate(combat, combatant, candidate, deps) {
   const actor = combatant?.actor;

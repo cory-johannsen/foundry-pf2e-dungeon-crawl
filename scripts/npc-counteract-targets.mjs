@@ -76,3 +76,19 @@ export function creatureReachFeet(actor) {
   const reach = actor?.system?.attributes?.reach?.base;
   return Number.isFinite(reach) && reach >= 0 ? reach : 5;
 }
+
+/**
+ * An NPC's spell attack modifier, for the abilities that counteract "with a spell attack roll" (Drain Light):
+ * the first spellcasting entry's statistic (`check.mod`, live), else the entry's own `system.spelldc.value`
+ * (the stat block's stated attack bonus; an NPC's attack is not always its DC minus 10), else the creature's
+ * spell DC minus 10 (Player Core: a spell DC is 10 + the attack modifier), else null.
+ */
+export function creatureSpellAttack(actor) {
+  const entry = listOf(actor?.spellcasting)[0];
+  const mod = entry?.statistic?.check?.mod;
+  if (Number.isFinite(mod)) return mod;
+  const stated = entry?.system?.spelldc?.value;
+  if (Number.isFinite(stated)) return stated;
+  const dc = actor?.system?.attributes?.spellDC?.value ?? entry?.statistic?.dc?.value;
+  return Number.isFinite(dc) ? dc - 10 : null;
+}

@@ -14,7 +14,7 @@ export { hashText };
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource", "selfEffect", "heal", "endEffect", "counteractLight"]);
+export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource", "selfEffect", "heal", "endEffect", "counteractLight", "drainLight"]);
 /** #1077: BaseSpeed/CreatureSize/ActorTraits/Weakness let a form effect change
  * speed, size, traits and weaknesses; the set stays closed (BattleForm, which
  * replaces the whole stat block, is never allowed). */
@@ -43,6 +43,8 @@ const TERRAIN_KINDS = ["water", "lava", "chasm", "rubble", "stone", "climbable",
 const REQUIREMENT_RE = new RegExp(`^(?:(?:not)?HasCondition:[a-z][a-z-]*|inForm(?::[a-z][a-z0-9-]*)?|notInForm|onTerrain:(?:${TERRAIN_KINDS.join("|")})|grabbedCountAtMost:\\d+|hasEffect:[a-z0-9][a-z0-9-]*)$`);
 /** #1774: a recharge is a dice formula like "2d6" (rolled in rounds). */
 const RECHARGE_RE = /^[1-9]\d?d[1-9]\d?$/;
+/** #1956: a healing formula, dice with an optional flat bonus: "2d8" or "2d8+10". */
+const HEAL_FORMULA_RE = /^[1-9]\d?d[1-9]\d?(?:\+[1-9]\d?)?$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
 
 /** The fixture hash of an action item's description: the hash of its
@@ -278,6 +280,11 @@ function validateStep(step, where, problems) {
       if (!(isNum(step.farFeet) && step.farFeet > 0)) problems.push(`${where}: farFeet must be a positive number`);
       if (!(Number.isInteger(step.farCost) && step.farCost >= 1 && step.farCost <= 3)) problems.push(`${where}: farCost must be 1-3`);
       if (!LINKED_EFFECT_UUID_RE.test(String(step.riderEffect ?? ""))) problems.push(`${where}: riderEffect must be a Compendium.pf2e.bestiary-effects.Item.<id> link`);
+      break;
+    case "drainLight": // #1956: Shimmerthief -- a spell attack counteracts a light source; the heal follows the degree
+      if (!(isNum(step.rangeFeet) && step.rangeFeet > 0)) problems.push(`${where}: rangeFeet must be a positive number`);
+      if (!HEAL_FORMULA_RE.test(String(step.heal ?? ""))) problems.push(`${where}: heal must be a dice formula like 2d8+10`);
+      if (!HEAL_FORMULA_RE.test(String(step.critHeal ?? ""))) problems.push(`${where}: critHeal must be a dice formula like 4d8+20`);
       break;
     default:
   }
