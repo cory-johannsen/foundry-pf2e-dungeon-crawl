@@ -169,6 +169,7 @@ const GROUPS = [
         "scripts/npc-drain-apply.mjs",
         "scripts/npc-grab-save.mjs",
         "scripts/npc-grab-save-apply.mjs",
+        "scripts/npc-glide.mjs", // #2316
         "scripts/npc-ally-area-table.mjs",
         "scripts/npc-ally-area-apply.mjs",
         "scripts/npc-marked-target.mjs",
@@ -269,6 +270,7 @@ const GROUPS = [
         "scripts/triangle-shot-logic.mjs",
         "scripts/triangle-shot.mjs",
         "scripts/combat-three-ranged-strikes.mjs",
+        "scripts/combat-glide.mjs", // #2316
         "scripts/stunning-blows.mjs",
         "scripts/npc-reactions.mjs",
         "scripts/player-reactions.mjs",

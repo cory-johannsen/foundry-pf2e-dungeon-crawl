@@ -78,13 +78,13 @@ Type branches: a flier with and without a glide this turn; elevation 0, 5, 10, 1
 - Consumes: Task 1 and #2592's `fallDamage(feet, { reduction, landsOnFeet })` and `catFallReduction`.
 - Produces: `mustFall` true when elevation is above 0 and `glidedTurn` is not the turn that just ended; `glideFallReduction(actor)` returns 20 for a creature holding a matched Glide item, else 0 (added to Cat Fall's); `runGlideFallAtEndOfTurn` never throws.
 
-- [ ] **Step 1 (live gate, worker, read-only):** confirm `pf2e.endTurn` reports the combatant whose turn just ended and `combat.round`/`combat.turn` there equal the values `executeGlide` wrote; confirm #2592 has merged (else stop and tell the dispatcher); record on the ticket.
-- [ ] **Step 2: Write the failing tests:** a creature at elevation 5 that did not glide falls to 0 with no damage and no Prone (20 ft reduction); at 10 likewise; at 40 ft it takes `floor((40 - 20) / 2)` = 10 damage and Prone; one that glided this turn keeps its elevation; a ground creature does nothing; a creature with Cat Fall stacks both reductions; the Wereant Disciple (no Glide item) gets no 20 ft; the note names the elevation and the reduction. Fixtures use live shapes.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-glide-fall.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass,** then `npx vitest run tests/npc-glide.test.mjs tests/dungeon-combat-glide.test.mjs tests/npc-glide-fall.test.mjs tests/cat-fall.test.mjs tests/module-manifests.test.mjs` plus the end-of-turn neighbours (`ls tests | grep -i "end-of-turn\|frightened-decay"`). PASS; one full suite on the branch before the PR.
-- [ ] **Step 6: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; refresh `docs/architecture.md`.
-- [ ] **Step 7: Commit** `feat(#2316): Desmohund stays aloft and falls (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2316, stays open").
+- [x] (skipped: live gate, left to the ops-verifier; source-checked, see the report) **Step 1 (live gate, worker, read-only):** confirm `pf2e.endTurn` reports the combatant whose turn just ended and `combat.round`/`combat.turn` there equal the values `executeGlide` wrote; confirm #2592 has merged (else stop and tell the dispatcher); record on the ticket.
+- [x] **Step 2: Write the failing tests:** a creature at elevation 5 that did not glide falls to 0 with no damage and no Prone (20 ft reduction); at 10 likewise; at 40 ft it takes `floor((40 - 20) / 2)` = 10 damage and Prone; one that glided this turn keeps its elevation; a ground creature does nothing; a creature with Cat Fall stacks both reductions; the Wereant Disciple (no Glide item) gets no 20 ft; the note names the elevation and the reduction. Fixtures use live shapes.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-glide-fall.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass,** then `npx vitest run tests/npc-glide.test.mjs tests/dungeon-combat-glide.test.mjs tests/npc-glide-fall.test.mjs tests/cat-fall.test.mjs tests/module-manifests.test.mjs` plus the end-of-turn neighbours (`ls tests | grep -i "end-of-turn\|frightened-decay"`). PASS; one full suite on the branch before the PR.
+- [x] (skipped: versions are assigned at merge, CLAUDE.md Versioning, #2386; the architecture refresh was done) **Step 6: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; refresh `docs/architecture.md`.
+- [x] **Step 7: Commit** `feat(#2316): Desmohund stays aloft and falls (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2316, stays open").
 
 ---
 

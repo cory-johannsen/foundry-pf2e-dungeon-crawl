@@ -145,3 +145,41 @@ export function glideOffer({ ability, hasForwardCell, foeFeet, speedFeet }) {
   if (ability === "flyingLeap") return Number(foeFeet) > Number(speedFeet);
   return ability === "glide";
 }
+
+/**
+ * Whether the recorded Glide (`{ round, turn }`, the actor flag `glidedTurn`) still counts at the end of a turn that
+ * `round` is the combat's round for. Foundry's turn-end events fire after the combat has advanced, so the turn that
+ * just ended is this round or the one before; anything older is a stale record (the hook was missed). An unreadable
+ * round accepts any record; no record never counts.
+ */
+export function glideFlagValid(flag, round) {
+  if (!isObj(flag) || !Number.isFinite(flag.round)) return false;
+  const now = Number(round);
+  if (!Number.isFinite(now)) return true;
+  const age = now - flag.round;
+  return age === 0 || age === 1;
+}
+
+/** Whether a Glide-dependent creature falls at the end of its turn: above the ground with no valid Glide record. */
+export function mustFall({ elevation, flag, round }) {
+  return feet(elevation) > 0 && !glideFlagValid(flag, round);
+}
+
+/** `actor`'s reviewed Glide, as `{ item, entry }`, or null (the Flying Leap item alone does not count). */
+export function glideItemOf(actor, table = getGlideTable()) {
+  const list = Array.isArray(actor?.itemTypes?.action) ? actor.itemTypes.action : Array.from(actor?.items ?? []);
+  for (const item of list) {
+    const entry = glideEntryFor(item, table);
+    if (entry?.ability === "glide") return { item, entry };
+  }
+  return null;
+}
+
+/** The feet the creature's own Glide text takes off a fall (20 for a Desmohund), 0 without the reviewed Glide. */
+export function glideFallReduction(actor, table = getGlideTable()) {
+  try {
+    return glideItemOf(actor, table)?.entry.fallReductionFeet ?? 0;
+  } catch {
+    return 0;
+  }
+}

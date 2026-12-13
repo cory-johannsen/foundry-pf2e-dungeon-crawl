@@ -499,7 +499,7 @@ import { splitmix32, seedFromString } from "./prng.mjs";
 import { pickUnarmedStrike, isUnarmedMeleeStrike, buildCombinedDamageRoll, wouldDefeatTarget } from "./flurry-of-blows-logic.mjs"; // #1718
 import { resolveStunningBlows, totalHitPoints } from "./stunning-blows.mjs"; // #1751
 import { executeThreeRangedStrikes, threeRangedStrikesOffered } from "./combat-three-ranged-strikes.mjs"; // #1754
-import { glideEntries, executeGlide } from "./combat-glide.mjs"; // #2316
+import { glideEntries, executeGlide, glideFallAtEndOfTurn } from "./combat-glide.mjs"; // #2316
 import { loadGlideTable, glideEntryFor, getGlideTable } from "./npc-glide.mjs"; // #2316
 import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
@@ -27205,7 +27205,14 @@ const THREE_RANGED_CORE = Object.freeze({
 /** #2316: the core collaborators combat-glide.mjs gets (it never imports this file, #2388). */
 const GLIDE_CORE = Object.freeze({
   detectableOpponents, chebyshevSquares, pf2eDistanceFeet, planStrideToward, stepToward, postNpcSelfUsage,
+  applyFallToCombatant, postNote: (text) => whisperGmContent(`<p>${text}</p>`),
 });
+
+/** #2316: the end of `combatant`'s turn (module.mjs's `pf2e.endTurn` hook, active GM only): a Desmohund aloft that did not Glide falls. Never throws. */
+export async function runGlideFallAtEndOfTurn(combatant, combat = combatant?.combat) {
+  await loadGlideTable(); // the turn may end before any offer loaded the reviewed table
+  return glideFallAtEndOfTurn(combatant, combat, GLIDE_CORE);
+}
 
 /** #947: the system effect duration for a targetEffect's own duration on
  * the ACTOR (the effect is the actor's): "until the end/start of your next

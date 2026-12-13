@@ -185,6 +185,18 @@ that only `reactionItemsFor` reads. `dungeon-combat.mjs`'s `castSpellEntry` now 
 `executeSustainingSteel` heals and ends or rolls the persistent damage through `rollPersistentRecovery` (extracted from
 #1744's `recoverFromPersistent`).
 
+#2316 adds the Desmohund's Glide and Flying Leap. `npc-glide.mjs` (pure; imports only `npc-prose-table.mjs`'s `descriptionHash`;
+imported by `combat-glide.mjs` and `dungeon-combat.mjs`) holds the reviewed table `data/npc-glide-abilities.json` (its schema is
+`data/schema/npc-glide-abilities.schema.json`; each entry is pinned by item name, `descriptionHash` and cost, so the Wereant Disciple's
+different Flying Leap matches nothing), the loader, `glideEntryFor`, the elevation arithmetic (`glideElevation`, `planGlide`), the offer
+rule (`glideBlocked`, `glideOffer`) and the stay-aloft rule (`glideFlagValid`, `mustFall`, `glideFallReduction`, the 20 feet read from the
+creature's own Glide item). `combat-glide.mjs` (#2388: a combat module that never imports `dungeon-combat.mjs`; the core hands it its
+collaborators in the frozen `GLIDE_CORE`; it imports `npc-glide.mjs`, `area-move.mjs`'s `fallDamage` and `cat-fall.mjs`) builds the
+`npcSelf` entries `computeNpcSelfEntries` offers (families `glide` and `flyingLeap`), runs them (a Stride of at most 30 feet through the
+core's `stepToward`, the token's `elevation` written with `{ teleport: true }`, the actor flag `glidedTurn` recorded) and, from
+`module.mjs`'s `pf2e.endTurn` hook through `dungeon-combat.mjs`'s `runGlideFallAtEndOfTurn`, drops a Desmohund that is aloft and did
+not Glide, with `fallDamage` reduced by the Glide's 20 feet plus Cat Fall's.
+
 #2592 adds `cat-fall.mjs` (imports only `npc-prose-table.mjs`'s `descriptionHash`; imported by `dungeon-combat.mjs` and
 `dungeon-strike-riders.mjs`): `catFallReduction(actor)` reads the faller's Cat Fall feat (pinned by slug and description hash) and its
 prepared Acrobatics rank and returns `{ reduction, landsOnFeet }`, the second argument of `area-move.mjs`'s `fallDamage`. The two fall call
@@ -1168,6 +1180,7 @@ graph LR
     scripts_character_reaction_overrides_mjs["character-reaction-overrides.mjs"]
     scripts_check_roll_install_mjs["check-roll-install.mjs"]
     scripts_check_roll_intercept_mjs["check-roll-intercept.mjs"]
+    scripts_combat_glide_mjs["combat-glide.mjs"]
     scripts_combat_primitives_mjs["combat-primitives.mjs"]
     scripts_combat_rewards_mjs["combat-rewards.mjs"]
     scripts_combat_three_ranged_strikes_mjs["combat-three-ranged-strikes.mjs"]
@@ -1263,6 +1276,7 @@ graph LR
     scripts_npc_fungal_possession_mjs["npc-fungal-possession.mjs"]
     scripts_npc_gated_self_apply_mjs["npc-gated-self-apply.mjs"]
     scripts_npc_gated_self_mjs["npc-gated-self.mjs"]
+    scripts_npc_glide_mjs["npc-glide.mjs"]
     scripts_npc_grab_save_apply_mjs["npc-grab-save-apply.mjs"]
     scripts_npc_grab_save_mjs["npc-grab-save.mjs"]
     scripts_npc_heal_records_mjs["npc-heal-records.mjs"]
@@ -1530,6 +1544,9 @@ graph LR
   scripts_check_roll_intercept_mjs --> scripts_unveil_secret_mjs
   scripts_check_roll_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_choice_prompts_mjs --> scripts_agent_seat_mjs
+  scripts_combat_glide_mjs --> scripts_npc_glide_mjs
+  scripts_combat_glide_mjs --> scripts_area_move_mjs
+  scripts_combat_glide_mjs --> scripts_cat_fall_mjs
   scripts_combat_primitives_mjs --> scripts_foundry_api_mjs
   scripts_combat_primitives_mjs --> scripts_force_hostility_mjs
   scripts_combat_primitives_mjs --> scripts_dungeon_runner_mjs
@@ -1799,6 +1816,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_flurry_of_blows_logic_mjs
   scripts_dungeon_combat_mjs --> scripts_stunning_blows_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_three_ranged_strikes_mjs
+  scripts_dungeon_combat_mjs --> scripts_combat_glide_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_glide_mjs
   scripts_dungeon_combat_mjs --> scripts_enemy_choice_mjs
   scripts_dungeon_combat_mjs --> scripts_condition_timers_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_aura_save_mjs
@@ -2156,6 +2175,7 @@ graph LR
   scripts_npc_fungal_possession_mjs --> scripts_creature_events_mjs
   scripts_npc_gated_self_apply_mjs --> scripts_npc_gated_self_mjs
   scripts_npc_gated_self_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_glide_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_npc_drain_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_heal_records_mjs --> scripts_npc_prose_table_mjs

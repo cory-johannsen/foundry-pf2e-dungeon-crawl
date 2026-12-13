@@ -388,6 +388,7 @@
     "runCreatureEventsTurnChange": null,
     "runDispellingStrikeRider": null,
     "runGigglesAtEndOfTurn": null,
+    "runGlideFallAtEndOfTurn": null,
     "runImprisonedTurnStart": null,
     "runProximityTurnReactions": null,
     "runSaveOutcomeTurnEnd": null,

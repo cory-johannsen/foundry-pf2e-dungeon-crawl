@@ -8,11 +8,15 @@
  * pf2eDistanceFeet(a, b, gridSize, gridFeet), planStrideToward(combat, combatant, foe, squares, { maxFeet }) (a
  * failure string or a plan), stepToward(combat, combatant, foe, squares, { maxFeet }) and postNpcSelfUsage(item).
  *
+ * `glideFallAtEndOfTurn` also needs applyFallToCombatant(combat, combatant, fall) and postNote(text) in `core`.
+ *
  * The Glide's forward movement is the module's own Stride planning and walking, capped at the entry's 30 ft (and, as
  * for any Stride, at the creature's land Speed); the Flying Leap's rise is vertical only, "Leaps 10 feet into the
  * air", the horizontal part being the Glide.
  */
-import { glideEntryFor, glideBlocked, glideOffer, planGlide, GLIDED_FLAG } from "./npc-glide.mjs";
+import { glideEntryFor, glideBlocked, glideOffer, planGlide, mustFall, glideItemOf, GLIDED_FLAG } from "./npc-glide.mjs";
+import { fallDamage } from "./area-move.mjs";
+import { catFallReduction } from "./cat-fall.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -137,4 +141,61 @@ export async function executeGlide(combat, combatant, item, candidate, core) {
     tone: "success",
     ...(notes.length ? { gmNote: notes.join("\n") } : {}),
   };
+}
+
+/**
+ * The end of `combatant`'s turn (module.mjs's `pf2e.endTurn` hook, active GM only): a creature with the reviewed Glide
+ * that is above the ground and did not Glide this turn falls to elevation 0. The fall is `fallDamage` with the Glide
+ * text's feet plus Cat Fall's (#2592): from 5 or 10 ft no damage and no Prone. The Glide record is consumed whatever
+ * happens, so the next turn starts clean. Only a creature holding the reviewed Glide is touched (other fliers are
+ * not). Never throws.
+ */
+export async function glideFallAtEndOfTurn(combatant, combat, core) {
+  try {
+    const actor = combatant?.actor;
+    const token = combatant?.token;
+    if (!actor || !token) return;
+    const glide = glideItemOf(actor);
+    if (!glide) return;
+    const flag = actor.getFlag?.(MODULE_ID, GLIDED_FLAG);
+    const elevation = elevationOf(token);
+    const falls = mustFall({ elevation, flag, round: combat?.round });
+    if (flag !== undefined) {
+      try {
+        await actor.unsetFlag?.(MODULE_ID, GLIDED_FLAG);
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #2316: clearing ${combatant.name}'s Glide record failed:`, err?.message ?? err);
+      }
+    }
+    if (!falls) return;
+    const name = combatant.name ?? actor.name ?? "A creature";
+    const glideFeet = glide.entry.fallReductionFeet ?? 0;
+    const cat = catFallReduction(actor);
+    const adjust = { reduction: glideFeet + cat.reduction, landsOnFeet: cat.landsOnFeet };
+    const fall = fallDamage(elevation, adjust);
+    const sources = [`Glide ${glideFeet} ft`, cat.reduction ? `Cat Fall ${cat.reduction} ft` : null].filter(Boolean).join(", ");
+    const head = cat.landsOnFeet
+      ? `${name} did not Glide this turn and falls ${elevation} ft but lands on its feet (Cat Fall)`
+      : `${name} did not Glide this turn and falls ${elevation} ft, treated as ${Math.max(0, elevation - adjust.reduction)} ft (${sources})`;
+    const notes = [];
+    try {
+      await tokenDocOf(token).update({ elevation: 0 }, { teleport: true });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #2316: landing ${name} failed:`, err?.message ?? err);
+      notes.push(`set ${name}'s token elevation to 0 by hand`);
+    }
+    let tail = ": no damage.";
+    if (fall.damage) {
+      try {
+        await core.applyFallToCombatant(combat, combatant, fall);
+        tail = `: ${fall.damage} bludgeoning damage and lands Prone.`;
+      } catch (err) {
+        console.warn(`${MODULE_ID} | #2316: applying ${name}'s fall failed:`, err?.message ?? err);
+        tail = ` (${fall.damage} bludgeoning damage and Prone) -- resolve by hand.`;
+      }
+    }
+    await core.postNote(`${head}${tail}${notes.length ? ` ${notes.join("; ")}.` : ""}`);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2316: the end-of-turn Glide check failed:`, err?.message ?? err);
+  }
 }

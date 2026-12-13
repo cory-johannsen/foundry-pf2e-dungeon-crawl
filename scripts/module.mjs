@@ -187,6 +187,7 @@ import {
   handleRemovedFromPlayMarkerDeleted,
   decayFrightenedAtEndOfTurn,
   runGigglesAtEndOfTurn,
+  runGlideFallAtEndOfTurn, // #2316
   handleDemoralizeForAntagonize,
   handleAntagonizeHostileMessage,
   sweepAntagonizeFloors,
@@ -1653,6 +1654,8 @@ Hooks.on("pf2e.endTurn", (combatant, encounter) => {
   decayFrightenedAtEndOfTurn(combatant);
   // #1972: Cloud of Giggles -- creatures sharing the dragon's space save or giggle (form-giggles.mjs).
   runGigglesAtEndOfTurn(combatant, encounter ?? combatant?.combat);
+  // #2316: a Desmohund aloft that did not Glide this turn falls (combat-glide.mjs).
+  runGlideFallAtEndOfTurn(combatant, encounter ?? combatant?.combat);
   // #987: air tracking and suffocation checks (save-outcome-hooks.mjs).
   runSaveOutcomeTurnEnd(combatant);
 });
