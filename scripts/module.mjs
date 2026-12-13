@@ -280,6 +280,7 @@ import { registerAirCounter } from "./air-counter.mjs";
 import { registerCoverIndicator } from "./cover-indicator.mjs";
 import { registerAiActionDetail } from "./ui/ai-action-detail.mjs";
 import { safeRegister } from "./safe-register.mjs";
+import { registerSpellRegionHooks } from "./spell-region.mjs"; // #2115
 import { registerHumanCombatSounds } from "./human-combat-sound-hook.mjs"; // #2543
 import { registerEffectStartStamp } from "./effect-start-stamp.mjs"; // #1762
 import { registerStrategicAssessment } from "./strategic-assessment.mjs";
@@ -1534,6 +1535,7 @@ safeRegister("registerMountHooks", () => registerMountHooks(Hooks));
 safeRegister("registerMistEscapeHooks", () => registerMistEscapeHooks(Hooks, { isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM, combatsOf: () => Array.from(game.combats ?? []), deps: mistEscapeDeps }));
 /** #2011: a bonded guardian's hidden token follows its host and is freed when the host is deleted or defeated; registered in bond-lifecycle.mjs. */
 safeRegister("registerBondHooks", () => registerBondHooks(Hooks));
+safeRegister("registerSpellRegionHooks", () => registerSpellRegionHooks(Hooks)); // #2115: an AI cast's fire or darkness Region ends with its duration or the combat
 safeRegister("registerJournalEncounterControl", () => registerJournalEncounterControl(Hooks)); // #1719
 
 /** #769: client-side, write-nothing "Flanked" badge on flanked tokens in combat. */

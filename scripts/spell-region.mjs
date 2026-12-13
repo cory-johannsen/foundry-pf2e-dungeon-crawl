@@ -179,3 +179,47 @@ export async function placeSpellRegion(scene, combatant, spell, areaCtx, deps = 
     if (castKey) inFlight.delete(castKey);
   }
 }
+
+/** Deletes the Regions of `scene` the module flag marks and `due` selects, one at a time so a failure costs only that Region. Returns how many were removed. */
+async function removeSpellRegions(scene, due) {
+  let removed = 0;
+  for (const region of listOf(scene?.regions)) {
+    const flag = moduleFlagOf(region);
+    if (!flag || !due(flag)) continue;
+    try {
+      await scene.deleteEmbeddedDocuments("Region", [region.id]);
+      removed += 1;
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #2115: removing the spell Region ${region.id} failed:`, err?.message ?? err);
+    }
+  }
+  return removed;
+}
+
+/** Removes the module's spell Regions whose `expiresAtWorldTime` has been reached; every other Region is left alone. */
+export const sweepExpiredSpellRegions = (scene, worldTime) => removeSpellRegions(scene, (flag) => Number.isFinite(flag.expiresAtWorldTime) && flag.expiresAtWorldTime <= worldTime);
+
+/** Removes the module's spell Regions bound to the combat (`endsWithCombat`) when it ends. */
+export const removeCombatSpellRegions = (scene) => removeSpellRegions(scene, (flag) => flag.endsWithCombat === true);
+
+/**
+ * Registers the ending hooks (active GM client only; called once from module.mjs): `updateCombat` and `updateWorldTime`
+ * sweep expired Regions, `deleteCombat` removes the combat-bound ones. A handler failure is warned, never thrown.
+ */
+export function registerSpellRegionHooks(Hooks, isActiveGM = defaultIsActiveGM, deps = {}) {
+  const worldTime = deps.worldTime ?? defaultWorldTime;
+  const scenesOf = deps.scenes ?? (() => listOf(globalThis.game?.scenes));
+  const guarded = (label, fn) => async (...args) => {
+    if (!isActiveGM()) return;
+    try {
+      await fn(...args);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #2115: ${label} failed:`, err?.message ?? err);
+    }
+  };
+  Hooks.on("updateCombat", guarded("the spell Region sweep", (combat) => sweepExpiredSpellRegions(combat?.scene, worldTime())));
+  Hooks.on("updateWorldTime", guarded("the spell Region sweep", async (time) => {
+    for (const scene of scenesOf()) await sweepExpiredSpellRegions(scene, Number.isFinite(time) ? time : worldTime());
+  }));
+  Hooks.on("deleteCombat", guarded("the combat spell Region cleanup", (combat) => removeCombatSpellRegions(combat?.scene)));
+}

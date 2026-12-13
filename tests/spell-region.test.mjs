@@ -3,8 +3,10 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   MODULE_ID, SPELL_REGION_FLAG, SPELL_REGION_ENDS_WITH_COMBAT_MAX_SECONDS, SPELL_REGION_NOT_LINGERING,
   parseSpellDurationSeconds, qualifiesForSpellRegion, spellRegionShape, castKeyOf, buildSpellRegionData, placeSpellRegion,
+  sweepExpiredSpellRegions, removeCombatSpellRegions, registerSpellRegionHooks,
 } from "../scripts/spell-region.mjs";
-import { spellFireRegionSources } from "../scripts/fire-sources.mjs";
+import { spellFireRegionSources, extinguish } from "../scripts/fire-sources.mjs";
+import { removeAllZones } from "../scripts/prose-zones.mjs";
 import { findMagicalDarknessAreasAt } from "../scripts/magical-darkness.mjs";
 import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { installCaster } from "./helpers/reaction-wiring-stubs.mjs";
@@ -310,5 +312,132 @@ describe("placeSpellRegion", () => {
     for (const args of [[null, fakeCaster(), liveSpell()], [fakeScene(), null, liveSpell()], [fakeScene(), fakeCaster(), null]]) {
       await expect(placeSpellRegion(...args, BURST, gm)).resolves.toMatchObject({ placed: false });
     }
+  });
+});
+
+// ---- ending the Region (#2115 Task 3) -----------------------------------------------------------------------
+
+/** A scene holding Regions of every kind a scene can hold: the module's spell Regions, a player's placed spell, a prose zone, a GM's plain Region. */
+function endingScene({ rejectIds = [] } = {}) {
+  const spell = (id, expiresAtWorldTime, endsWithCombat) => ({ id, flags: { [MODULE_ID]: { [SPELL_REGION_FLAG]: { castKey: id, expiresAtWorldTime, endsWithCombat } }, pf2e: { origin: { type: "spell", traits: ["fire"] } } } });
+  const contents = [
+    spell("short", 1060, true), spell("hour", 4600, false), spell("late", 9000, true),
+    { id: "player", flags: { pf2e: { origin: { type: "spell", traits: ["fire"] } } } },
+    { id: "prose", flags: { [MODULE_ID]: { zone: { itemKey: "x", expiresAtWorldTime: 10, createdAtWorldTime: 0 } } } },
+    { id: "gm", flags: {} },
+  ];
+  const scene = {
+    id: "scene1", regions: { contents, get: (id) => contents.find((r) => r.id === id) },
+    deleteEmbeddedDocuments: vi.fn(async (_name, ids) => {
+      if (ids.some((id) => rejectIds.includes(id))) throw new Error("locked");
+      for (const id of ids) contents.splice(contents.findIndex((r) => r.id === id), 1);
+      return [];
+    }),
+  };
+  return { scene, ids: () => contents.map((r) => r.id) };
+}
+
+describe("ending the Region", () => {
+  afterEach(() => vi.restoreAllMocks());
+  it("sweepExpiredSpellRegions removes the Regions whose expiry has passed and keeps the rest", async () => {
+    const { scene, ids } = endingScene();
+    expect(await sweepExpiredSpellRegions(scene, 1060)).toBe(1);
+    expect(ids()).toEqual(["hour", "late", "player", "prose", "gm"]);
+    expect(await sweepExpiredSpellRegions(scene, 4600)).toBe(1);
+    expect(ids()).toEqual(["late", "player", "prose", "gm"]);
+  });
+  it("combat end removes the endsWithCombat Regions and keeps the 1-hour one", async () => {
+    const { scene, ids } = endingScene();
+    expect(await removeCombatSpellRegions(scene)).toBe(2);
+    expect(ids()).toEqual(["hour", "player", "prose", "gm"]);
+  });
+  it("neither touches a player's placed spell Region, a prose zone or a plain Region, however old", async () => {
+    const { scene, ids } = endingScene();
+    await sweepExpiredSpellRegions(scene, 1e9);
+    await removeCombatSpellRegions(scene);
+    expect(ids()).toEqual(["player", "prose", "gm"]);
+  });
+  it("a removal that rejects is warned, does not stop the rest, and is not counted", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { scene, ids } = endingScene({ rejectIds: ["short"] });
+    expect(await sweepExpiredSpellRegions(scene, 1e9)).toBe(2);
+    expect(ids()).toEqual(["short", "player", "prose", "gm"]);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(String(warn.mock.calls[0][0])).toContain("#2115");
+  });
+  it("prose zones' removeAllZones (the combat-end zone cleanup) leaves the module's spell Regions alone", async () => {
+    const { scene, ids } = endingScene();
+    scene.regions.contents.forEach((r) => { r.getFlag = (m, k) => r.flags?.[m]?.[k]; });
+    await removeAllZones(scene);
+    expect(ids()).toEqual(["short", "hour", "late", "player", "gm"]);
+  });
+  it("a missing scene is a no-op", async () => {
+    expect(await sweepExpiredSpellRegions(null, 5)).toBe(0);
+    expect(await removeCombatSpellRegions(undefined)).toBe(0);
+  });
+
+  describe("registerSpellRegionHooks", () => {
+    const hooksFake = () => { const on = {}; return { on: vi.fn((name, fn) => { on[name] = fn; }), call: (name, ...a) => on[name]?.(...a), names: () => Object.keys(on) }; };
+    it("registers updateCombat, updateWorldTime and deleteCombat", () => {
+      const Hooks = hooksFake();
+      registerSpellRegionHooks(Hooks, () => true);
+      expect(Hooks.names().sort()).toEqual(["deleteCombat", "updateCombat", "updateWorldTime"]);
+    });
+    it("updateCombat sweeps the combat's scene by world time, deleteCombat removes the combat-bound Regions, updateWorldTime sweeps every scene", async () => {
+      const Hooks = hooksFake();
+      const a = endingScene();
+      const b = endingScene();
+      globalThis.game = { time: { worldTime: 1060 }, scenes: { contents: [a.scene, b.scene] } };
+      registerSpellRegionHooks(Hooks, () => true);
+      await Hooks.call("updateCombat", { scene: a.scene }, { round: 2 });
+      expect(a.ids()).not.toContain("short");
+      expect(b.ids()).toContain("short");
+      await Hooks.call("updateWorldTime", 1060, 5);
+      expect(b.ids()).not.toContain("short");
+      await Hooks.call("deleteCombat", { scene: a.scene });
+      expect(a.ids()).toEqual(["hour", "player", "prose", "gm"]);
+    });
+    it("does nothing on a client that is not the active GM", async () => {
+      const Hooks = hooksFake();
+      const a = endingScene();
+      globalThis.game = { time: { worldTime: 1e9 }, scenes: { contents: [a.scene] } };
+      registerSpellRegionHooks(Hooks, () => false);
+      await Hooks.call("updateCombat", { scene: a.scene }, {});
+      await Hooks.call("updateWorldTime", 1e9, 1);
+      await Hooks.call("deleteCombat", { scene: a.scene });
+      expect(a.scene.deleteEmbeddedDocuments).not.toHaveBeenCalled();
+    });
+    it("a handler failure is warned and never thrown into Foundry's hook call", async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      const Hooks = hooksFake();
+      registerSpellRegionHooks(Hooks, () => true);
+      globalThis.game = { time: { worldTime: 5 }, scenes: { get contents() { throw new Error("boom"); } } };
+      await expect(Hooks.call("updateWorldTime", 5, 1)).resolves.toBeUndefined();
+    });
+  });
+
+  it("Drench's extinguish deletes a Region the module placed by id (the existing path, no change)", async () => {
+    installCaster({ dc: 27, level: 5 });
+    const spell = withSystem(liveSpell({ name: "Incendiary Fog", slug: "incendiary-fog", getOriginData: () => ({ actor: "Actor.caster1", uuid: "Actor.caster1.Item.spell1", type: "spell", rollOptions: [], castRank: 5, variant: null }) }), { traits: { value: ["concentrate", "fire", "manipulate"] } });
+    const d = buildSpellRegionData({ spell, ...burstAt, worldTime: 0, castKey: "k" });
+    const r = d.shapes[0].radius;
+    const region = { id: "fogReg", flags: structuredClone(d.flags), shapes: d.shapes, bounds: { x: 450 - r, y: 350 - r, width: 2 * r, height: 2 * r }, testPoint: () => true };
+    const contents = [region];
+    const scene = { id: "scene1", grid: { size: GRID, distance: 5 }, regions: { contents, get: (id) => contents.find((x) => x.id === id) }, deleteEmbeddedDocuments: vi.fn(async (_n, ids) => { for (const id of ids) contents.splice(contents.findIndex((x) => x.id === id), 1); return []; }), getFlag: () => undefined };
+    const [source] = spellFireRegionSources(scene);
+    expect(source.id).toBe("region:fogReg");
+    expect(await extinguish(scene, source)).toMatchObject({ extinguished: true });
+    expect(scene.deleteEmbeddedDocuments).toHaveBeenCalledWith("Region", ["fogReg"]);
+    expect(contents).toHaveLength(0);
+  });
+});
+
+describe("module.mjs registers the ending hooks (#2115)", () => {
+  const moduleSrc = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
+  it("imports registerSpellRegionHooks from spell-region.mjs exactly once", () => {
+    expect(moduleSrc.match(/import \{[^}]*\bregisterSpellRegionHooks\b[^}]*\} from "\.\/spell-region\.mjs"/g) ?? []).toHaveLength(1);
+  });
+  it("registers it through safeRegister with the Hooks global, once", () => {
+    expect(moduleSrc.match(/^safeRegister\("registerSpellRegionHooks", \(\) => registerSpellRegionHooks\(Hooks\)\)/gm) ?? []).toHaveLength(1);
   });
 });
