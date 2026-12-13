@@ -457,6 +457,97 @@
         "name": "Vitality Drain",
         "descriptionHash": "0568a3885374a9"
       }
+    },
+    {
+      "key": "grab-save|blood-drain-1ed493",
+      "ability": "bloodDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "1ed493e2c1ce14",
+      "requires": "lastStrike",
+      "lastStrike": {
+        "limb": "feeding-tendril"
+      },
+      "damage": {
+        "formula": "2d4",
+        "type": "bleed"
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1,
+        "when": "damaged"
+      },
+      "limitations": [
+        "The previous-action requirement is read from the turn state's last-action record (a successful Strike with the feeding tendril against this creature); any other previous action, a miss, another limb or another target means it is not offered, and the Blood Drain itself is not a Strike, so it cannot follow itself.",
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect."
+      ],
+      "reviewer": "#2368 worker, read against the real pf2e 8.7.2 item text (tests/helpers/blood-drain-pack.mjs): the void zombie's previous action was a successful feeding tendril Strike against the target creature; 2d4 bleed, no save; a creature that takes this damage is Drained 1 until it receives healing (of any kind or amount); no blood requirement in the text. Carried by: Void Zombie Adventurer, Void Zombie Explorer.",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "1ed493e2c1ce14"
+      }
+    },
+    {
+      "key": "grab-save|blood-drain-0a5b56",
+      "ability": "bloodDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "0a5b5654c12098",
+      "requires": "lastStrike",
+      "lastStrike": {
+        "limb": "feeding-tendril"
+      },
+      "damage": {
+        "formula": "2d4",
+        "type": "bleed"
+      },
+      "untilHealed": {
+        "conditionSlug": "drained",
+        "value": 1,
+        "when": "damaged"
+      },
+      "limitations": [
+        "The previous-action requirement is read from the turn state's last-action record (a successful Strike with the feeding tendril against this creature); any other previous action, a miss, another limb or another target means it is not offered, and the Blood Drain itself is not a Strike, so it cannot follow itself.",
+        "Drained is read as lasting until the target's HP value rises by any amount (a heal of 1 counts); temporary Hit Points are not healing and do not end it.",
+        "A second hit from the same creature does not raise it or add a second effect."
+      ],
+      "reviewer": "#2368 worker, read against the real pf2e 8.7.2 item text: as the Adventurer's, differing only by a missing full stop in the requirement. Carried by: Busoborn Void Zombie.",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "0a5b5654c12098"
+      }
+    },
+    {
+      "key": "grab-save|blood-drain-083bce",
+      "ability": "bloodDrain",
+      "name": "Blood Drain",
+      "descriptionHash": "083bce9dc1bce0",
+      "requires": "lastStrike",
+      "lastStrike": {
+        "limb": "proboscis"
+      },
+      "damage": {
+        "formula": "2d4",
+        "type": "untyped"
+      },
+      "tempHp": {
+        "when": "always"
+      },
+      "condition": {
+        "slug": "drained",
+        "value": 1
+      },
+      "bloodTarget": true,
+      "limitations": [
+        "The previous-action requirement is read from the turn state's last-action record (a successful Strike with the proboscis against this creature); any other previous action, a miss, another limb or another target means it is not offered, and the Blood Drain itself is not a Strike, so it cannot follow itself.",
+        "\"A target with blood\" is read as a target that is not immune to bleed (the rules' own Bloodsense wording, 'creatures ... that have blood (this includes most creatures that aren't immune to bleed)'); no rule defines the set, so this is the module's reading. An actor whose immunities cannot be read is treated as having no blood.",
+        "The text gives plain Drained 1 with no 'until healed' clause: it is the ordinary condition (raised to 1, never lowering a higher Drained) and does not end on healing.",
+        "The temporary Hit Points follow the larger-of rule (a larger existing amount stays) and equal the damage actually dealt, so none when the damage was fully resisted."
+      ],
+      "reviewer": "#2368 worker, read against the real pf2e 8.7.2 item text: the bloodseeker's last action was a successful Strike with its proboscis against a target with blood; 2d4 untyped, no save; the bloodseeker gains temporary Hit Points equal to the damage dealt; the target becomes Drained 1 (plain condition, no end stated). Carried by: Giant Bloodseeker.",
+      "fixture": {
+        "name": "Blood Drain",
+        "descriptionHash": "083bce9dc1bce0"
+      }
     }
   ]
 }

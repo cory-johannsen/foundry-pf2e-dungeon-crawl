@@ -20,6 +20,7 @@ import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets } from "./npc-grab-save.mjs";
 import { isLivingActor } from "./npc-blood-drain-apply.mjs"; // #2367
 import { alreadyDrainedBy } from "./until-healed.mjs"; // #2367
+import { hasBlood, lastStrikeTargetId } from "./blood-target.mjs"; // #2368
 import { isHiddenBondedGuardian, retaliateGate } from "./bond-lifecycle.mjs";
 import { loadGatedTable, gatedEntryFor, entryWired, evaluateGate, consumptionPlan, liveStacks, usesFlagRecharge, GATED_SELF_FLAG } from "./npc-gated-self.mjs";
 import { applyGatedSelf } from "./npc-gated-self-apply.mjs";
@@ -2110,6 +2111,9 @@ export async function grabSaveCandidates(combat, combatant, item) {
       inReach: (user, target) => pf2eDistanceFeet(user.token, target.token, gridSize, gridDistanceFt) <= reachFeet,
       isLiving: isLivingActor, // #2367
       alreadyDrained: alreadyDrainedBy, // #2367
+      // #2368: the previous action, read fresh from the turn state at the moment of the check (never held across an await).
+      lastStrikeTarget: (user, e) => lastStrikeTargetId(getAgentTurnState(combat, user.id).lastAction, e.lastStrike.limb),
+      hasBlood, // #2368: "a target with blood" = not immune to bleed
     },
   }).map((target) => ({ entry, target, dc: entry.dc ?? null }));
 }
