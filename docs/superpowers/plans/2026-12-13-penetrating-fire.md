@@ -63,12 +63,12 @@ Type branches: a pair with a wall behind the near foe vs none; the near foe givi
 **Interfaces:**
 - Produces: `penetratingFirePairs(input) => [{ nearId, farId, value }]` (pure); `coverInputFor(combat, attacker, target, opts?: { ignoreCreatureIds?: Set<string> })`; `withCoverBonus(combat, attacker, target, roll, opts?)`; vocabulary entries `gunslinger:penetrating-fire:<nearId>:<farId>`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print `coverBetween` for a Gunslinger, a near foe and a far foe in a line, with and without the near foe in `creatures`; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** the table has the entry with the six pins and a drifted text disables it; `penetratingFirePairs` returns a pair when the near foe gives the far foe lesser cover (including when a wall also covers the far foe), returns nothing when no foe stands between, when the cover is standard (a creature two sizes larger), when either is out of range, or when a foe is defeated; ranks by value and caps; `coverInputFor` with `ignoreCreatureIds` omits that token but keeps `coverCells`; `withCoverBonus` with the option applies no creature cover but still applies wall cover; the entry is offered at cost 2 (from the item) with a pair and a loaded ranged weapon, not without; other kinds unchanged. Fixtures carry live-shaped cover inputs beside plain cells.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/firearm-state.test.mjs` plus the cover test file: FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2283): Penetrating Fire entry, pair finder and cover option`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** on the live world print `coverBetween` for a Gunslinger, a near foe and a far foe in a line, with and without the near foe in `creatures`; record on the ticket.
+- [x] **Step 2: Write the failing tests:** the table has the entry with the six pins and a drifted text disables it; `penetratingFirePairs` returns a pair when the near foe gives the far foe lesser cover (including when a wall also covers the far foe), returns nothing when no foe stands between, when the cover is standard (a creature two sizes larger), when either is out of range, or when a foe is defeated; ranks by value and caps; `coverInputFor` with `ignoreCreatureIds` omits that token but keeps `coverCells`; `withCoverBonus` with the option applies no creature cover but still applies wall cover; the entry is offered at cost 2 (from the item) with a pair and a loaded ranged weapon, not without; other kinds unchanged. Fixtures carry live-shaped cover inputs beside plain cells.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/firearm-state.test.mjs` plus the cover test file: FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2283): Penetrating Fire entry, pair finder and cover option`.
 
 ---
 

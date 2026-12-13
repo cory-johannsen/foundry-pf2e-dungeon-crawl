@@ -2,11 +2,11 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 29, partial: 24, unsupported: 35
+Counts: override: 30, partial: 24, unsupported: 34
 
 Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## override (29)
+## override (30)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -28,6 +28,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Headshot | headshot | 2 |  | shape: gunslinger:headshot |
 | Lunging Spellstrike | lunging-spellstrike | 2 |  | shape: spellstrike:lunging |
 | Overwhelming Spellstrike | overwhelming-spellstrike | 2 |  | shape: spellstrike:overwhelming |
+| Penetrating Fire | penetrating-fire | 2 |  | shape: gunslinger:penetratingFire |
 | Phalanx Breaker | phalanx-breaker | 2 |  | shape: gunslinger:phalanxBreaker |
 | Scatter Blast | scatter-blast | 2 |  | shape: gunslinger:scatterBlast |
 | Shattering Spellstrike | shattering-spellstrike | 2 |  | shape: spellstrike:shattering |
@@ -69,7 +70,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Unsheathing the Sword-Light | unsheathing-the-sword-light | 2 |  | requirement outside the closed set |
 | Spinning Crush | spinning-crush | 3 |  | requirement outside the closed set |
 
-## unsupported (35)
+## unsupported (34)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -100,7 +101,6 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Called Shot | called-shot | 2 |  | needs declared body parts and their effects; filed as #2281 |
 | Halyard Strike | halyard-strike | 2 |  | has a Special/other labelled block |
 | Meteoric Spellstrike | meteoric-spellstrike | 2 |  | needs a ranged Spellstrike and damage to every creature along a line; filed as #2225 |
-| Penetrating Fire | penetrating-fire | 2 |  | needs one Strike roll against two targets with damage rolled once and counted as two attacks; filed as #2283 |
 | Siegebreaker | siegebreaker | 2 |  | needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284 |
 | Spellstrike | spellstrike | 2 |  | has a frequency |
 | Wind Them Up | wind-them-up | 2 |  | no plain 'Make a Strike.' sentence |

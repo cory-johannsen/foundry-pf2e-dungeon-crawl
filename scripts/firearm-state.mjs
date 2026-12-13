@@ -349,8 +349,8 @@ export const GUNSLINGER_FEATS = new Map([
   ],
   // #1879: the shot-modifier feats. Sniper's Aim and Vital Shot carry their own toggleable RollOption rule elements
   // (`snipers-aim`, `vital-shot`), so the module only switches the option on for the one Strike and pf2e applies the
-  // +2, the extra die and the bleed. Called Shot, Penetrating Fire, Siegebreaker and Blast Tackle, cut from the same
-  // ticket, are not modelled (#2281 #2283 #2284; the audit lists them). Smoke Curtain and Alchemical Shot (#2285) are
+  // +2, the extra die and the bleed. Called Shot, Siegebreaker and Blast Tackle, cut from the same
+  // ticket, are not modelled (#2281 #2284; the audit lists them). Penetrating Fire (#2283) is modelled at the end of the table. Smoke Curtain and Alchemical Shot (#2285) are
   // modelled below the misfire feats.
   [
     "snipers-aim",
@@ -476,6 +476,23 @@ export const GUNSLINGER_FEATS = new Map([
         "The persistent damage increases to 2d6 if the bomb is 11th level or higher, or 3d6 if it's 17th level or higher.",
       ],
       reviewer: "#2285 planner, read against pf2e 8.7.2 alchemical-shot",
+    },
+  ],
+  // #2283: Penetrating Fire. One Strike, one attack roll against two foes' ACs, damage rolled once (penetrating-fire.mjs). The
+  // feat text has no misfire, so it is not gated on the owner-pinned misfire rule.
+  [
+    "penetrating-fire",
+    {
+      kind: "penetratingFire",
+      verifiedText: [
+        "You're wielding a loaded firearm or crossbow.",
+        "Choose two targets, one of which would give the other lesser cover against your ranged attacks.",
+        "Make a single ranged Strike with the required weapon against both targets.",
+        "This attack ignores any lesser cover the nearer target provides the other.",
+        "Roll damage only once and apply it to each creature you hit.",
+        "counts as two attacks for your multiple attack penalty",
+      ],
+      reviewer: "#2283 planner, read against pf2e 8.7.2 penetrating-fire",
     },
   ],
 ]);
@@ -798,4 +815,22 @@ export function bombDamageType(bomb) {
 export function persistentDiceForBombLevel(level) {
   const n = Number(level);
   return n >= 17 ? "3d6" : n >= 11 ? "2d6" : "1d6";
+}
+
+/**
+ * #2283: the (near, far) pairs Penetrating Fire can target. Pure: `foes` are `{ id, isDefeated?, hasLineOfSight? }`,
+ * `distanceFeet(foe)` the shooter's distance to it, `gives(near, far)` whether `near` gives `far` lesser cover against the
+ * shooter (penetrating-fire.mjs reads it off the real cover input), `scoreOf(foe)` a score. A pair is a living foe with line
+ * of effect strictly nearer than another, both within `maxRangeFeet`; ranked by combined value (stable), at most `cap`.
+ */
+export function penetratingFirePairs({ foes, distanceFeet, maxRangeFeet: range, gives, scoreOf = () => 1, cap = Infinity }) {
+  const live = (foes ?? []).filter((f) => f && !f.isDefeated && f.hasLineOfSight !== false && distanceFeet(f) <= range + 1e-6);
+  const pairs = [];
+  for (const near of live) {
+    for (const far of live) {
+      if (near === far || !(distanceFeet(near) < distanceFeet(far))) continue;
+      if (gives(near, far)) pairs.push({ nearId: near.id, farId: far.id, value: scoreOf(near) + scoreOf(far) });
+    }
+  }
+  return pairs.sort((a, b) => b.value - a.value).slice(0, cap);
 }

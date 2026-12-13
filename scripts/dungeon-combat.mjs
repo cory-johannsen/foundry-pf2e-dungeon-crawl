@@ -7196,6 +7196,7 @@ async function buildPendingAgentTurn(combat, timer) {
       gridDistanceFt,
       demoralizeImmune: (o) => immuneToDemoralize(o.actor) || (globalThis.game?.time?.worldTime ?? 0) < getDemoralizeImmunityUntil(combat, combatant.id, o.id),
       coverFireSpent: coverFireSpent(combatant.actor, combat.round), // #1878: once per round
+      coverInputFor: (o) => coverInputFor(combat, combatant, o), // #2283: Penetrating Fire reads the cover between the shooter and a foe
     }),
     // #1389: a magus's Spellstrike, Recharge Spellstrike and the reviewed Magus feats.
     spellstrikeEntries: timer.time("spellstrike", () =>

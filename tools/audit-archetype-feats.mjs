@@ -55,7 +55,6 @@ export const MAGUS_LEFT_OUT = {
 // tracks it (the generic reason would only say "requirement outside the closed set").
 export const GUNSLINGER_LEFT_OUT = {
   "called-shot": "needs declared body parts and their effects; filed as #2281",
-  "penetrating-fire": "needs one Strike roll against two targets with damage rolled once and counted as two attacks; filed as #2283",
   siegebreaker: "needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284",
   "blast-tackle": "needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284",
 };

@@ -83,7 +83,8 @@ import { MAELSTROM_RUNES, maelstromWeapons } from "./maelstrom-flow.mjs";
 import { doubleSpellstrikePairs, findMagusFeat, knowledgeSkillFor, overwhelmingAvailable, overwhelmingSafe, isImprovisedWeapon, spellCanDealDamage, spellMaxTargets, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank, splitAssignments } from "./spellstrike.mjs";
 import { leapDistanceFeet, leapReachFeet, pickLeapCell } from "./leap-move.mjs";
 import { SHOT_FEAT_KINDS, shotFeatRequirements, shotFeatSummary, shotFeatWeapons } from "./gunslinger-shot-feats.mjs"; // #2285
-import { alchemicalBombOf, twinShotPair, HEADSHOT_MEMORY_FLAG, headshotMemoryFromFlag, ammoLoaded, blackPowderCount, findGunslingerFeat, firearmFunctional, handsOf, isLoadable, isRangedFirearm, loadedRounds, maxRangeFeet, misfireRulePinned, rangeIncrementFeet, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
+import { lesserCoverFromNear, penetratingFireSummary, penetratingFireWeapons } from "./penetrating-fire.mjs"; // #2283
+import { alchemicalBombOf, twinShotPair, HEADSHOT_MEMORY_FLAG, headshotMemoryFromFlag, ammoLoaded, blackPowderCount, findGunslingerFeat, firearmFunctional, handsOf, isLoadable, isRangedFirearm, loadedRounds, maxRangeFeet, misfireRulePinned, penetratingFirePairs, rangeIncrementFeet, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { isSpellstrikeCharged, recordOathInvoked, recordSpellstrikeCharge } from "./agent-feature-state.mjs";
 import { CHOICE_EFFECT_ALLOWLIST, legalChoices, applyChoice } from "./feat-effect-choices.mjs";
 import { resolveFeatDC } from "./feat-action-sequences.mjs";
@@ -1530,6 +1531,27 @@ export function computeGunslingerVocabularyEntries(actor, opponents, actionsRema
           const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}`, weapon);
           for (const o of foes.filter((x) => x.distanceFeet <= reach + REACH_EPSILON)) {
             entries.push(make(feat.kind, slug, weapon, strikerSlug, o, line(o)));
+          }
+        }
+      } else if (feat.kind === "penetratingFire") {
+        // #2283: a loaded firearm or crossbow and a (near, far) pair where the nearer foe gives the other lesser cover.
+        const inputs = new Map();
+        const gives = (near, far) => {
+          if (typeof ctx?.coverInputFor !== "function" || !near.token?.id) return false;
+          if (!inputs.has(far.id)) inputs.set(far.id, ctx.coverInputFor(far));
+          return lesserCoverFromNear(inputs.get(far.id), near.token.id);
+        };
+        for (const weapon of penetratingFireWeapons(actor)) {
+          const strike = strikeFor(weapon);
+          const range = maxRangeFeet(weapon);
+          if (!strike || range === null) continue;
+          const strikerSlug = strike.item?.slug ?? strike.slug ?? strike.label;
+          const byId = new Map(foes.map((o) => [o.id, o]));
+          for (const { nearId, farId } of penetratingFirePairs({ foes, distanceFeet: (o) => o.distanceFeet, maxRangeFeet: range, gives })) {
+            const near = byId.get(nearId);
+            const far = byId.get(farId);
+            const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}:${nearId}:${farId}`, weapon);
+            entries.push({ ...make("penetratingFire", slug, weapon, strikerSlug, near, penetratingFireSummary({ itemName: item.name, nearLabel: label(near), farLabel: label(far), weaponName: weapon.name })), secondTargetId: farId });
           }
         }
       } else if (SHOT_FEAT_KINDS.has(feat.kind)) {
