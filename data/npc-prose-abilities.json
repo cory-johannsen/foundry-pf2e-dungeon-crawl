@@ -16,6 +16,70 @@
     "fixture": { "name": "Go Dark", "cost": 1, "descriptionHash": "0acd9f2b051865" }
   },
   {
+    "key": "go-dark|urkhas",
+    "name": "Go Dark",
+    "source": "pfs-season-2-bestiary",
+    "cost": 1,
+    "requirements": ["notHasCondition:invisible"],
+    "toggleVia": { "kind": "rollOption", "domain": "all", "option": "go-dark" },
+    "steps": [],
+    "limitations": [
+      "Shock reveal (only Hidden to all observers until it moves, when it uses its shock attack while invisible) is not applied by this toggle; the #1394 reveal adds Hidden when the shock Strike is rolled and removes it when the wisp moves"
+    ],
+    "summary": "Go Dark: extinguish its glow and become Invisible until it uses this action again",
+    "offSummary": "Go Dark: relight its glow, ending Invisible",
+    "reviewer": "Native toggleable RollOption go-dark + in-memory GrantItem (Invisible); the system grants/revokes the condition. Verified against pfs-season-2-bestiary/2-23/urkhas-3-4.json and urkhas-5-6.json (identical text) (pf2e 8.7.2).",
+    "fixture": { "name": "Go Dark", "cost": 1, "descriptionHash": "134ad2eee15bbf" }
+  },
+  {
+    "key": "go-dark|gloaming-will-o-wisp",
+    "name": "Go Dark",
+    "source": "agents-of-edgewatch-bestiary",
+    "cost": 1,
+    "requirements": ["notHasCondition:invisible"],
+    "toggleVia": { "kind": "rollOption", "domain": "all", "option": "go-dark" },
+    "steps": [],
+    "limitations": [
+      "Shock reveal (only Hidden to all observers until it moves, when it uses its shock attack while invisible) is not applied by this toggle; the #1394 reveal adds Hidden when the shock Strike is rolled and removes it when the wisp moves"
+    ],
+    "summary": "Go Dark: extinguish their hypnotic glow and become Invisible until it uses this action again",
+    "offSummary": "Go Dark: relight their hypnotic glow, ending Invisible",
+    "reviewer": "Native toggleable RollOption go-dark + in-memory GrantItem (Invisible); the system grants/revokes the condition. Verified against agents-of-edgewatch-bestiary/book-4-assault-on-hunting-lodge-seven/gloaming-will-o-wisp.json (pf2e 8.7.2).",
+    "fixture": { "name": "Go Dark", "cost": 1, "descriptionHash": "18dd64b9a01f1e" }
+  },
+  {
+    "key": "go-dark|sacuishu",
+    "name": "Go Dark",
+    "source": "abomination-vaults-bestiary",
+    "cost": 1,
+    "requirements": ["notHasCondition:invisible"],
+    "toggleVia": { "kind": "rollOption", "domain": "all", "option": "go-dark" },
+    "steps": [],
+    "limitations": [
+      "Shock reveal (only Hidden to all observers until it moves, when it uses its shock attack while invisible) is not applied by this toggle; the #1394 reveal adds Hidden when the shock Strike is rolled and removes it when the wisp moves"
+    ],
+    "summary": "Go Dark: extinguish her glow and become Invisible until it uses this action again",
+    "offSummary": "Go Dark: relight her glow, ending Invisible",
+    "reviewer": "Native toggleable RollOption go-dark + in-memory GrantItem (Invisible); the system grants/revokes the condition. Verified against abomination-vaults-bestiary/book-2-hands-of-the-devil/sacuishu.json (pf2e 8.7.2).",
+    "fixture": { "name": "Go Dark", "cost": 1, "descriptionHash": "1f0a0dc8a0849a" }
+  },
+  {
+    "key": "go-dark|dread-wisp",
+    "name": "Go Dark",
+    "source": "abomination-vaults-bestiary",
+    "cost": 1,
+    "requirements": ["notHasCondition:invisible"],
+    "toggleVia": { "kind": "rollOption", "domain": "all", "option": "go-dark" },
+    "steps": [],
+    "limitations": [
+      "Draining touch reveal (only Hidden to all observers until it moves, when it uses its draining touch Strike while invisible) is not applied by this toggle; the #1394 reveal adds Hidden when the draining touch Strike is rolled and removes it when the wisp moves"
+    ],
+    "summary": "Go Dark: extinguish its Dread Flickering and become Invisible until it uses this action again",
+    "offSummary": "Go Dark: relight its Dread Flickering, ending Invisible",
+    "reviewer": "Native toggleable RollOption go-dark + in-memory GrantItem (Invisible); the system grants/revokes the condition. Verified against abomination-vaults-bestiary/book-3-eyes-of-empty-death/dread-wisp.json (pf2e 8.7.2).",
+    "fixture": { "name": "Go Dark", "cost": 1, "descriptionHash": "13cd6329454432" }
+  },
+  {
     "key": "belly-grease|slurk",
     "name": "Belly Grease",
     "source": "pathfinder-monster-core",
