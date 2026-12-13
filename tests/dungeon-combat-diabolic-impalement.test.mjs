@@ -286,6 +286,14 @@ describe.each(SHAPES)("the dispatch (executeNpcSelfCandidate): $name", ({ live, 
     for (const b of [gone, jaws]) expect(b.dragon.actor.skills.athletics.roll).not.toHaveBeenCalled();
   });
 
+  it("a candidate naming a creature the dragon does not qualify to impale performs nothing (the option is re-resolved live)", async () => {
+    if (recordForm === "flat") return;
+    const board = await w({ victims: [{ id: "a", limb: "claws" }, { id: "b", limb: "jaws", gy: 2 }] });
+    expect(await run(board, "b")).toEqual({ performed: false });
+    expect(await run(board, "nobody")).toEqual({ performed: false });
+    expect(board.dragon.actor.skills.athletics.roll).not.toHaveBeenCalled();
+  });
+
   it("the conversion keeps the carry block (the creature keeps moving with the dragon) and frees the claw for another Grab", async () => {
     if (recordForm === "flat") return;
     const board = await w({ victims: [{ id: "pc", limb: "claws" }, { id: "other", limb: undefined, gy: 2 }] });
@@ -457,8 +465,11 @@ describe.each(SHAPES)("the turn-end spirit damage through the real runProximityT
     await endTurn(board);
     expect(spirit(board)).toHaveLength(0);
     const horned = await impaled({ withItem: false });
+    console.error.mockClear();
     await endTurn(horned);
     expect(spirit(horned)).toHaveLength(0);
+    expect(horned.flags.impaleTurnEnd).toBeUndefined(); // a holder without the row is not even a candidate: no stamp, no error
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it("an error is logged, the stamp still guards a retry, and the end-of-turn reactions still run", async () => {
@@ -470,6 +481,19 @@ describe.each(SHAPES)("the turn-end spirit damage through the real runProximityT
     expect(rollCalls).toHaveLength(1); // the medusa's Biting Snakes still fired at the end of the pc's turn
     await endTurn(board);
     expect(spirit(board)).toHaveLength(1);
+  });
+
+  it("one dragon's failing damage does not stop another's", async () => {
+    const board = await impaled();
+    const d2 = addDragon(board);
+    await recordGrab(board.combat, d2, board.who("pc"), { limb: "claws", single: false });
+    await convertToImpaled(board.combat, "dragon2", "pc", { escapeDc: 40 });
+    const apply = board.who("pc").actor.applyDamage;
+    let first = true;
+    board.who("pc").actor.applyDamage = vi.fn(async (arg) => { if (first) { first = false; throw new Error("boom"); } return apply(arg); });
+    await endTurn(board);
+    expect(spirit(board)).toHaveLength(2); // both attempted
+    expect(apply).toHaveBeenCalledTimes(1); // the second landed
   });
 
   it("the end-of-turn reactions of others are unaffected when the spirit damage succeeds", async () => {
