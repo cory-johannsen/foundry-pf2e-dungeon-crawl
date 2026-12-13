@@ -1,0 +1,164 @@
+{
+  "source": "pf2e 8.7.2 packs/battlecry-bestiary/giant-ant-army.json: the actor's HP, traits and the items the Grasping Mandibles / Overwhelm work reads (#2229), copied unchanged; descriptionHash is npc-prose-table descriptionHash of each description",
+  "actor": {
+    "name": "Giant Ant Army",
+    "type": "npc",
+    "system": {
+      "attributes": {
+        "hp": {
+          "details": "(4 segments); Thresholds 80 (3 segments), 40 (2 segments)",
+          "max": 120,
+          "temp": 0,
+          "value": 120
+        }
+      },
+      "traits": {
+        "rarity": "common",
+        "size": {
+          "value": "grg"
+        },
+        "value": [
+          "animal",
+          "troop"
+        ]
+      },
+      "details": {
+        "level": {
+          "value": 7
+        }
+      }
+    }
+  },
+  "items": [
+    {
+      "name": "Troop Defenses",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "actions": {
+          "value": null
+        },
+        "category": "defensive",
+        "description": {
+          "value": "<p><strong>HP</strong> 120 (4 segments); <strong>Thresholds</strong> 80 (3 segments), 40 (2 segments)</p>\n<p>@Localize[PF2E.NPC.Abilities.Glossary.TroopDefenses]</p>"
+        },
+        "traits": {
+          "value": []
+        },
+        "slug": "troop-defenses"
+      },
+      "descriptionHash": "0b86c51adabafa"
+    },
+    {
+      "name": "Giant Ant Venom",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "actions": {
+          "value": null
+        },
+        "category": "offensive",
+        "description": {
+          "value": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:24]</p>\n<p><strong>Maximum Duration</strong> 6 rounds</p>\n<p><strong>Stage 1</strong> @Damage[2d8[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 1} (1 round)</p>\n<p><strong>Stage 2</strong> @Damage[3d6[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 2} (1 round)</p>\n<p><strong>Stage 3</strong> @Damage[2d10[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 3} (1 round)</p>"
+        },
+        "traits": {
+          "value": []
+        },
+        "slug": null
+      },
+      "descriptionHash": "1da049327c6833"
+    },
+    {
+      "name": "Grasping Mandibles",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "category": "offensive",
+        "description": {
+          "value": "<p><strong>Requirements</strong> The giant ant army's last action was a Mandible Frenzy that at least one creature failed their save against or the giant ant army has at least one creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] or @UUID[Compendium.pf2e.conditionitems.Item.Restrained]</p><hr /><p><strong>Effect</strong> If used after Grasping Mandibles, the giant ant army can attempt an Athletics check to [[/act grapple]], comparing the result to the Fortitude DC of each creature who failed its saving throw, up to as many creatures as the giant ant army has remaining segments. The giant any army can instead use Grasping Mandibles to choose one creature it's grabbing or restraining to automatically extend that condition to the end of the army's next turn.</p>"
+        },
+        "traits": {
+          "value": []
+        },
+        "slug": null
+      },
+      "descriptionHash": "0ce8421f94940e"
+    },
+    {
+      "name": "Haul Away",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "category": "offensive",
+        "description": {
+          "value": "<p><strong>Requirements</strong> The giant ant army has at least one creature @UUID[Compendium.pf2e.conditionitems.Item.Restrained]</p><hr /><p><strong>Effect</strong> The army Strides up to its Speed, carrying any restrained creatures with it. If the creature is Gargantuan, the giant ant army is @UUID[Compendium.pf2e.conditionitems.Item.Encumbered].</p>"
+        },
+        "traits": {
+          "value": []
+        },
+        "slug": null
+      },
+      "descriptionHash": "0399504f47c252"
+    },
+    {
+      "name": "Mandible Frenzy",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "category": "offensive",
+        "description": {
+          "value": "<p><span class=\"action-glyph\">1</span> to <span class=\"action-glyph\">3</span></p>\n<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The army makes a savage bite attack against each enemy in a @Template[type:emanation|distance:5] (@Check[reflex|dc:22|basic|options:area-effect] save). The damage dealt depends on the number of actions.</p>\n<p><span class=\"action-glyph\">1</span> @Damage[1d8[slashing]|options:area-damage,grasping-mandibles] damage plus Grasping Mandibles</p>\n<p><span class=\"action-glyph\">2</span> @Damage[(2d8+6)[slashing]|options:area-damage,grasping-mandibles] damage plus Grasping Mandibles</p>\n<p><span class=\"action-glyph\">3</span> @Damage[(2d8+11)[slashing]|options:area-damage] damage</p>"
+        },
+        "traits": {
+          "value": []
+        },
+        "frequency": {
+          "max": 1,
+          "per": "round"
+        },
+        "slug": null
+      },
+      "descriptionHash": "112dcb2de30053"
+    },
+    {
+      "name": "Overwhelm",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 2
+        },
+        "category": "offensive",
+        "description": {
+          "value": "<p>The giant ant army swarms over a Large or larger creature that it has @UUID[Compendium.pf2e.conditionitems.Item.Grabbed], pinning the creature in place and causing it to become @UUID[Compendium.pf2e.conditionitems.Item.Restrained] until the start of the giant ant army's next turn or until it Escapes. A creature that begins its turn restrained by the army is repeatedly stung by the clinging ants, automatically taking @Damage[2d6[piercing]] damage and suffering the effects of giant ant venom.</p>"
+        },
+        "traits": {
+          "value": []
+        },
+        "slug": null
+      },
+      "descriptionHash": "0eb0377c2fe73f"
+    }
+  ]
+}
