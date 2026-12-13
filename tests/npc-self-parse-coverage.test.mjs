@@ -12,6 +12,7 @@ import { validateNearbyTable } from '../scripts/npc-nearby-creature.mjs';
 import { validateAllyAreaTable, setAllyAreaTable, LEFT_OUT as ALLY_AREA_LEFT_OUT } from '../scripts/npc-ally-area-table.mjs';
 import { validateAllySingleTable, setAllySingleTable } from '../scripts/npc-ally-single-table.mjs';
 import { validateDrainTable } from '../scripts/npc-drain.mjs';
+import { validateGrabSaveTable } from '../scripts/npc-grab-save.mjs'; // #2023
 import { validateCastTable } from '../scripts/npc-cast-with-ability.mjs';
 import { validateGatedTable } from '../scripts/npc-gated-self.mjs';
 import { validateMarkedTable } from '../scripts/npc-marked-target.mjs';
@@ -80,6 +81,8 @@ const nearbyTable = validateNearbyTable(JSON.parse(readFileSync(new URL('../data
 const riderTable = validateRiderTable(JSON.parse(readFileSync(new URL('../data/npc-spell-weapon-riders.json', import.meta.url), 'utf8'))).entries;
 // #1684: the reviewed drain table.
 const drainTable = validateDrainTable(JSON.parse(readFileSync(new URL('../data/npc-drain-abilities.json', import.meta.url), 'utf8'))).entries;
+// #2023: the reviewed grabbed-creature save table.
+const grabSaveTable = validateGrabSaveTable(JSON.parse(readFileSync(new URL('../data/npc-grab-save-abilities.json', import.meta.url), 'utf8'))).entries;
 // #1701: the reviewed choose-one table (Wicked Bite, Debilitating Strike, Precise Debilitations).
 const chooseOneTable = validateChooseOneTable(JSON.parse(readFileSync(new URL('../data/npc-choose-one-abilities.json', import.meta.url), 'utf8'))).entries;
 // #1760: the reviewed marked-target table.
@@ -92,7 +95,7 @@ const possessionTable = validatePossessionTable(JSON.parse(readFileSync(new URL(
 const gatedTable = validateGatedTable(JSON.parse(readFileSync(new URL('../data/npc-gated-self-abilities.json', import.meta.url), 'utf8'))).entries;
 // #1748: the reviewed cast-with-ability table.
 const castTable = validateCastTable(JSON.parse(readFileSync(new URL('../data/npc-cast-with-ability.json', import.meta.url), 'utf8'))).entries;
-const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable));
+const liveRows = entries.map((entry) => auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable));
 if (process.env.UPDATE_NPC_SELF_AUDIT) {
   let existingTickets = {};
   let existingAbilityTickets = SCREEN_ABILITY_TICKETS;
@@ -443,7 +446,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
       if (typeof g.neverOffered === 'string') { expect(g).not.toHaveProperty('ticket'); never.push(g.ability); } else (owners[g.ticket] ??= []).push(g.ability);
     }
     expect(Object.keys(owners).sort()).toEqual(['1684', '1685', '1758', '1759', '1760']);
-    expect(owners[1684]).toHaveLength(9); // #1684: Drink Blood, Drink Essence, Slurp Blood and the Blood Hag's Drain Blood are modeled (drain family); the save-and-damage rows remain
+    expect(owners[1684]).toHaveLength(6); // #1684: Drink Blood, Drink Essence, Slurp Blood and the Blood Hag's Drain Blood are modeled (drain family); #2023: Take Root, Crush Chitin and Suck Innards are modeled (grab-save table); the other save-and-damage rows remain
     expect(owners[1685]).toHaveLength(2); // #1685: Consume Flesh and Absorb Memories remain (the left-out variants)
     expect(owners[1686]).toBeUndefined(); // #1686: six built (own-state family), two re-pointed, four never offered
     expect(owners[1758]).toEqual(['One for All']);
@@ -452,10 +455,11 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(owners[1688]).toBeUndefined(); // #1688 built two and left five out as never offered
     expect(owners[1760]).toEqual(["Hunter's Onslaught"]);
     expect(never).toHaveLength(25);
-    expect(ranked).toHaveLength(39);
+    expect(ranked).toHaveLength(36); // #2023: Take Root, Crush Chitin and Suck Innards are modeled (grab-save table)
     const by = (a) => ranked.find((g) => g.ability === a);
     expect(by('Drink Blood')).toBeUndefined(); // #1684: modeled (drain family); the left-out texts surface under conditionalRider
     expect(by('Drain Qi').ticket).toBe(1684);
+    for (const a of ['Take Root', 'Crush Chitin', 'Suck Innards']) expect(by(a), a).toBeUndefined(); // #2023: modeled (grabSave family)
     expect(by('Consume Flesh').ticket).toBe(1685);
     expect(by('Twin Parry')).toBeUndefined(); // #1686: modeled (ownState family)
     expect(by('Consume Stone').neverOffered).toMatch(/Cling/);

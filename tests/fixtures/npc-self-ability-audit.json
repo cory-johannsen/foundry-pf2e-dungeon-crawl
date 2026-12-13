@@ -22,10 +22,10 @@
   "shapeCounts": {
     "characterLinkedEffect": 8,
     "conditionalRider": 24,
-    "handledElsewhere": 183,
+    "handledElsewhere": 187,
     "multiStep": 6,
     "notSelfBuff": 97,
-    "requirementPredicate": 57,
+    "requirementPredicate": 53,
     "selfEffectOutsideGrammar": 8,
     "statefulResource": 1,
     "strikeRider": 45,
@@ -467,8 +467,8 @@
       {
         "ability": "Take Root",
         "creatureCount": 2,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1684
       },
       {
@@ -936,8 +936,8 @@
       {
         "ability": "Crush Chitin",
         "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1684
       },
       {
@@ -2081,8 +2081,8 @@
       {
         "ability": "Suck Innards",
         "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1684
       },
       {
@@ -3362,8 +3362,11 @@
       "ability": "Take Root",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "grabSave"
+      ]
     },
     {
       "creature": "Ghul",
@@ -5596,8 +5599,11 @@
       "ability": "Crush Chitin",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "grabSave"
+      ]
     },
     {
       "creature": "Lampad Queen",
@@ -7447,8 +7453,11 @@
       "ability": "Suck Innards",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "grabSave"
+      ]
     },
     {
       "creature": "Aethusa's Prison",
@@ -8035,8 +8044,11 @@
       "ability": "Take Root",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "grabSave"
+      ]
     },
     {
       "creature": "Kannijo",

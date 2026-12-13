@@ -319,6 +319,17 @@ Athletics check, the condition changes, the heal and the kill, and Slurp Blood's
 (`drainCandidates`, one entry per legal victim: helpless, bleeding or the fangs-Strike target)
 and re-resolves it live in `executeNpcSelfCandidate`; `tools/npc-self-audit.mjs` reads the table
 for the `drain` handler.
+#2023 adds the grabbed-creature save abilities (Take Root, Crush Chitin, Suck Innards): `npc-grab-save.mjs`
+(reviewed table `data/npc-grab-save-abilities.json`, 5 entries pinned per item by `descriptionHash`, schema
+`data/schema/npc-grab-save-abilities.schema.json`; an entry also needs the item's own `@Check` DC and `@Damage` formula to
+match) holds the validator, loader, `grabSaveEntryFor` and the pure offer rule `grabSaveTargets` (a creature held by THIS
+user, read from the live grab record, or any Grabbed/Paralyzed/Restrained/Unconscious opponent for Suck Innards).
+`npc-grab-save-apply.mjs` (injected deps) runs the basic Fortitude save, the damage, Take Root's condition and kill (reusing
+`npc-drain.mjs`'s `drainStep`, but healing on every failure), Crush Chitin's -2 AC effect and Suck Innards' damage-threshold
+heal. `dungeon-combat.mjs` offers the family from `computeNpcSelfEntries` before `parseSelfAbility` (`grabSaveCandidates`),
+re-resolves it live in `executeNpcSelfCandidate`, and applies Crush Chitin's "ignore the first 5" of resistance through
+`iwr-adjustments.mjs`'s `withIwrAdjustments` for that one application; `tools/npc-self-audit.mjs` reads the table for the
+`grabSave` handler.
 #1758 adds the NPC ally-area buffs and heals: `npc-ally-area-table.mjs` (reviewed table
 `data/npc-ally-area-effects.json`, pinned per item by `descriptionHash`, schema
 `data/schema/npc-ally-area-effects.schema.json`, plus `LEFT_OUT`) maps the reviewed items
@@ -1185,6 +1196,8 @@ graph LR
     scripts_npc_fungal_possession_mjs["npc-fungal-possession.mjs"]
     scripts_npc_gated_self_apply_mjs["npc-gated-self-apply.mjs"]
     scripts_npc_gated_self_mjs["npc-gated-self.mjs"]
+    scripts_npc_grab_save_apply_mjs["npc-grab-save-apply.mjs"]
+    scripts_npc_grab_save_mjs["npc-grab-save.mjs"]
     scripts_npc_heal_records_mjs["npc-heal-records.mjs"]
     scripts_npc_hear_command_parse_mjs["npc-hear-command-parse.mjs"]
     scripts_npc_innate_cast_mjs["npc-innate-cast.mjs"]
@@ -1498,6 +1511,9 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_spell_weapon_riders_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_drain_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_drain_apply_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_grab_save_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_grab_save_apply_mjs
+  scripts_dungeon_combat_mjs --> scripts_iwr_adjustments_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ally_area_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_marked_target_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_marked_target_apply_mjs
@@ -1980,6 +1996,8 @@ graph LR
   scripts_npc_fungal_possession_mjs --> scripts_creature_events_mjs
   scripts_npc_gated_self_apply_mjs --> scripts_npc_gated_self_mjs
   scripts_npc_gated_self_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_grab_save_apply_mjs --> scripts_npc_drain_mjs
+  scripts_npc_grab_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_heal_records_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_marked_target_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_ability_parse_mjs
