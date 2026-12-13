@@ -5,6 +5,13 @@
  * Generate Encounter builder opens pre-filled for the GM to confirm.
  */
 import { ENVIRONMENTS } from "./environments.mjs";
+import { mapSuggestion } from "./journal-suggestion-map.mjs";
+import { isEmptyLoot } from "./encounter-loot.mjs";
+import {
+  htmlToLines, findEncounterBlock, parseEncounterBlock, parseCreatures, parseLoot, blockToSuggestion,
+  blockSetsAllParameters, mergePrefill, resolveCreatures, resolveLoot,
+} from "./journal-encounter-block.mjs";
+export { mapSuggestion };
 import { fetchEncounterSuggestion } from "./agent-service-client.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -15,7 +22,6 @@ export const MIN_TEXT_CHARS = 20;
 const REQUEST_TIMEOUT_MS = 300000;
 
 export const MAX_TEXT_CHARS = 4000;
-const DIFFICULTIES = ["trivial", "low", "moderate", "severe", "extreme"];
 
 const ENTITIES = { "&nbsp;": " ", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
 
@@ -31,80 +37,25 @@ export function truncateText(text, max = MAX_TEXT_CHARS) {
   return String(text ?? "").slice(0, max);
 }
 
-function reasonedList(list) {
-  return (Array.isArray(list) ? list : []).filter((e) => e && typeof e.value === "string" && e.value.trim());
-}
-
-/** Pure: suggestion response -> builder prefill, reasons and dropped values. */
-export function mapSuggestion(response, { knownTraits = [], environments = ENVIRONMENTS } = {}) {
-  const dropped = [];
-  const traitLookup = new Map(knownTraits.map((t) => [String(t).toLowerCase(), t]));
-  const envLookup = new Map(environments.map((e) => [String(e).toLowerCase(), e]));
-
-  const collect = (list, lookup) => {
-    const seen = new Map();
-    for (const { value, reason } of reasonedList(list)) {
-      const known = lookup.get(value.trim().toLowerCase());
-      if (!known) {
-        dropped.push(value.trim());
-        continue;
-      }
-      if (!seen.has(known)) seen.set(known, String(reason ?? ""));
-    }
-    return seen;
-  };
-
-  const traits = collect(response?.traits, traitLookup);
-  const excludeTraits = collect(response?.excludeTraits, traitLookup);
-  const envs = collect(response?.environments, envLookup);
-
-  for (const t of [...traits.keys()]) {
-    if (excludeTraits.has(t)) {
-      traits.delete(t);
-      excludeTraits.delete(t);
-      dropped.push(t);
-    }
-  }
-
-  const reasons = [];
-  const add = (field, map) => map.forEach((reason, value) => reasons.push({ field, value, reason }));
-  add("traits", traits);
-  add("excludeTraits", excludeTraits);
-  add("environments", envs);
-
-  let difficulty = null;
-  const d = response?.difficulty;
-  if (d && typeof d.value === "string") {
-    const v = d.value.trim().toLowerCase();
-    if (DIFFICULTIES.includes(v)) {
-      difficulty = v;
-      reasons.push({ field: "difficulty", value: v, reason: String(d.reason ?? "") });
-    } else dropped.push(d.value.trim());
-  }
-
-  let boss = null;
-  if (response?.boss && typeof response.boss.value === "boolean") {
-    boss = response.boss.value;
-    reasons.push({ field: "boss", value: String(boss), reason: String(response.boss.reason ?? "") });
-  }
-
-  return {
-    prefill: { traits: [...traits.keys()], excludeTraits: [...excludeTraits.keys()], environments: [...envs.keys()], boss, difficulty },
-    reasons,
-    dropped,
-  };
-}
-
-/** The viewed page's text, or every text page joined when no page is resolvable. */
-export function extractEntryText(sheet, deps = {}) {
+/** The text pages `extractEntryText` and `extractEntryLines` read: the viewed page, else every text page. */
+function chosenTextPages(sheet, deps = {}) {
   const pages = [...(sheet?.document?.pages ?? [])]
     .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
     .filter((p) => p?.type === "text");
   const viewed = deps.viewedPage ? deps.viewedPage(sheet) : sheet?.document?.pages
     ? [...sheet.document.pages].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))[sheet.pageIndex]
     : null;
-  const chosen = viewed?.type === "text" ? [viewed] : pages;
-  return chosen.map((p) => stripHtml(p?.text?.content)).filter(Boolean).join(" ");
+  return viewed?.type === "text" ? [viewed] : pages;
+}
+
+/** The viewed page's text, or every text page joined when no page is resolvable. */
+export function extractEntryText(sheet, deps = {}) {
+  return chosenTextPages(sheet, deps).map((p) => stripHtml(p?.text?.content)).filter(Boolean).join(" ");
+}
+
+/** #1733: the same pages as `extractEntryText`, with line breaks kept (HTML or markdown), for the Encounter block. */
+export function extractEntryLines(sheet, deps = {}) {
+  return chosenTextPages(sheet, deps).flatMap((p) => htmlToLines(p?.text?.content));
 }
 
 const inFlight = new WeakSet();
@@ -122,7 +73,57 @@ function defaults(deps) {
     listTraits:
       deps.listTraits ??
       (async () => (await import("./foundry-api.mjs")).makeFoundryApi(g.canvas?.scene).listCreatureTraits()),
+    // #1733: creature and item lookups by name, and the uuid resolver the loot rows are made with
+    api: deps.api ?? (async () => (await import("./foundry-api.mjs")).makeFoundryApi(g.canvas?.scene)),
+    resolveUuid: deps.resolveUuid ?? ((uuid) => g.fromUuid?.(uuid)),
   };
+}
+
+/**
+ * #1733: the entry's `Encounter:` block, read, validated and resolved. Null when there is no usable block (the existing
+ * flow then runs unchanged); never throws. `{ suggestion, pins, loot, problems }`: `suggestion` is the validated parameters
+ * (`blockToSuggestion`'s shape), `problems` the strings for one combined notice.
+ */
+async function readEncounterBlock(sheet, deps, d) {
+  try {
+    const raw = findEncounterBlock(extractEntryLines(sheet, deps));
+    if (raw === null) return null;
+    if (!raw.length) {
+      d.notify?.warn?.(d.localize("PF2EDC.JournalEncounter.BlockEmpty"));
+      return null;
+    }
+    const { fields, unknownKeys } = parseEncounterBlock(raw);
+    const suggestion = blockToSuggestion(fields, {
+      knownTraits: await d.listTraits(),
+      environments: ENVIRONMENTS,
+      reasonText: d.localize("PF2EDC.JournalEncounter.BlockFromEntry"),
+    });
+    // an unreachable compendium lookup leaves the block's parameters in place and lists its creatures and items as not found
+    const api = await Promise.resolve(d.api()).catch(() => ({ findCreatures: async () => [], findItems: async () => [] }));
+    const creatures = await resolveCreatures(parseCreatures(fields.creatures), api);
+    const loot = await resolveLoot(parseLoot(fields.loot), { api, resolveUuid: d.resolveUuid, payNpcGear: /^(yes|true|y)$/i.test(String(fields.payNpcGear ?? "").trim()) });
+    const problems = [
+      ...unknownKeys.map((k) => `${k} (unknown key)`),
+      ...suggestion.dropped.map((v) => `${v} (not understood)`),
+      ...creatures.missing.map((n) => `${n} (creature not found)`),
+      ...creatures.overCap.map((n) => `${n} (over the ${10}-creature limit)`),
+      ...loot.missing.map((n) => `${n} (item not found)`),
+    ];
+    return { suggestion, pins: creatures.pins, loot: loot.loot, problems };
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1733: reading the Encounter block failed:`, err?.message);
+    return null;
+  }
+}
+
+/** True when the block gave the builder anything: a parameter, a pinned creature or loot. */
+const blockHasContent = (b) =>
+  !!b && (b.suggestion.reasons.length > 0 || b.suggestion.prefill.boss !== null || b.pins.length > 0 || !isEmptyLoot(b.loot) || b.loot.includeNpcGear);
+
+/** The builder's `{ prefill, prefillReasons }` for a block, alone or merged over the service's mapped suggestion. */
+function blockBuilderArgs(block, mapped = null) {
+  const merged = mapped ? mergePrefill(block.suggestion, mapped) : { prefill: block.suggestion.prefill, reasons: block.suggestion.reasons };
+  return { prefill: { ...merged.prefill, pins: block.pins, loot: block.loot }, prefillReasons: merged.reasons };
 }
 
 /**
@@ -136,10 +137,19 @@ export async function generateFromJournal(sheet, deps = {}) {
   if (inFlight.has(guardKey)) return;
   inFlight.add(guardKey);
   try {
+    // #1733: the block first; one combined notice for everything in it that could not be used.
+    const block = await readEncounterBlock(sheet, deps, d);
+    if (block?.problems.length) {
+      d.notify?.warn?.(d.format("PF2EDC.JournalEncounter.BlockNotice", { details: block.problems.join("; ") }));
+    }
+    const usable = blockHasContent(block) ? block : null;
     const fallback = async (key) => {
       d.notify?.warn?.(d.localize(`PF2EDC.JournalEncounter.${key}`));
-      await d.generateEncounter();
+      if (usable) await d.generateEncounter(blockBuilderArgs(usable));
+      else await d.generateEncounter();
     };
+    // A block that sets every parameter needs no service call.
+    if (usable && blockSetsAllParameters(usable.suggestion)) return await d.generateEncounter(blockBuilderArgs(usable));
     const text = truncateText(extractEntryText(sheet, deps), MAX_TEXT_CHARS);
     if (text.length < MIN_TEXT_CHARS) return await fallback("TooShort");
     const baseUrl = d.getSetting("agentServiceUrl");
@@ -164,11 +174,12 @@ export async function generateFromJournal(sheet, deps = {}) {
       console.warn(`${MODULE_ID} | #1719: mapping the suggestion failed:`, err?.message);
       return await fallback("Invalid");
     }
-    if (!mapped.reasons.length && !mapped.prefill.boss) return await fallback("Empty");
+    if (!mapped.reasons.length && !mapped.prefill.boss && !usable) return await fallback("Empty");
     if (mapped.dropped.length) {
       d.notify?.warn?.(d.format("PF2EDC.JournalEncounter.Dropped", { values: mapped.dropped.join(", ") }));
     }
-    await d.generateEncounter({ prefill: mapped.prefill, prefillReasons: mapped.reasons });
+    if (usable) await d.generateEncounter(blockBuilderArgs(usable, mapped));
+    else await d.generateEncounter({ prefill: mapped.prefill, prefillReasons: mapped.reasons });
   } finally {
     inFlight.delete(guardKey);
   }

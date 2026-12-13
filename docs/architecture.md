@@ -1018,6 +1018,8 @@ agent service (`fetchEncounterSuggestion` in `agent-service-client.mjs`, route
 answer with the pure `mapSuggestion` (known traits, `environments.mjs` list) and opens the
 Generate Encounter builder pre-filled (`generateEncounter({ prefill })`, loaded lazily).
 
+#1733 adds the optional `Encounter:` block: the pure `journal-encounter-block.mjs` reads the entry's lines (HTML or markdown), parses the closed key list (Traits, Exclude, Environment, Boss, Difficulty, Creatures, Loot, Pay NPC gear), validates parameters through `journal-suggestion-map.mjs`'s `mapSuggestion` (moved out of `journal-encounter.mjs` so the two do not import each other) and resolves creatures and items by exact name through an injected `api`; `journal-encounter.mjs` merges it over the service's suggestion (the service is skipped when the block sets every parameter) and passes pinned creatures and loot on, which `encounter-forces-dialog.mjs`'s `prefillInitialState` and `prefillFirstForce` put on the first force and in the Loot section.
+
 `iwr-adjustments.mjs` (#1052, pure; imports no combat module) is the registry of temporary
 IWR adjustments (resistance reduction, Hardness reduction, immunity ignore, weakness add)
 derived at damage time from living aura bearers' passive items (Erosion Aura) plus timed
@@ -1089,7 +1091,9 @@ graph LR
     scripts_agent_model_status_mjs["agent-model-status.mjs"]
     scripts_agent_service_client_mjs["agent-service-client.mjs"]
     scripts_dungeon_customization_fulfillment_mjs["dungeon-customization-fulfillment.mjs"]
+    scripts_journal_encounter_block_mjs["journal-encounter-block.mjs"]
     scripts_journal_encounter_mjs["journal-encounter.mjs"]
+    scripts_journal_suggestion_map_mjs["journal-suggestion-map.mjs"]
     tools_agent_service_candidate_generator_mjs["agent-service/candidate-generator.mjs"]
     tools_agent_service_customization_generator_mjs["agent-service/customization-generator.mjs"]
     tools_agent_service_encounter_suggestion_mjs["agent-service/encounter-suggestion.mjs"]
@@ -1889,8 +1893,15 @@ graph LR
   scripts_inhabit_body_mjs --> scripts_npc_prose_table_mjs
   scripts_inhabit_body_mjs --> scripts_corpses_mjs
   scripts_item_destruction_dialog_mjs --> scripts_agent_seat_mjs
+  scripts_journal_encounter_block_mjs --> scripts_journal_suggestion_map_mjs
+  scripts_journal_encounter_block_mjs --> scripts_encounter_pins_mjs
+  scripts_journal_encounter_block_mjs --> scripts_encounter_loot_mjs
   scripts_journal_encounter_mjs --> scripts_environments_mjs
+  scripts_journal_encounter_mjs --> scripts_journal_suggestion_map_mjs
+  scripts_journal_encounter_mjs --> scripts_encounter_loot_mjs
+  scripts_journal_encounter_mjs --> scripts_journal_encounter_block_mjs
   scripts_journal_encounter_mjs --> scripts_agent_service_client_mjs
+  scripts_journal_suggestion_map_mjs --> scripts_environments_mjs
   scripts_kinetic_state_mjs --> scripts_npc_self_parse_mjs
   scripts_kinetic_state_mjs --> scripts_feat_action_shapes_mjs
   scripts_kinetic_state_mjs --> scripts_kinetic_requires_mjs
@@ -2327,6 +2338,7 @@ graph LR
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_providers_litellm_mjs
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_providers_index_mjs
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_env_mjs
+```
 ```
 
 

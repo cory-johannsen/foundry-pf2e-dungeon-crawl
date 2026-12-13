@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { lootSectionHtml } from '../scripts/encounter-loot.mjs';
 import { savePreset, readLibrary } from '../scripts/force-presets.mjs';
 import {
   defaultForce,
@@ -27,6 +28,7 @@ import {
   presetControlState,
   createPresetActions,
   prefillInitialState,
+  prefillFirstForce,
   prefillReasonsHtml,
 } from '../scripts/encounter-forces-dialog.mjs';
 
@@ -657,15 +659,44 @@ describe('preset actions (#1223)', () => {
 
 describe('prefillInitialState (#1719)', () => {
   it('returns the unfilled defaults without a prefill', () => {
-    expect(prefillInitialState()).toEqual({ difficulty: 'moderate', environments: [], traits: [], excludeTraits: [] });
+    expect(prefillInitialState()).toEqual({ difficulty: 'moderate', environments: [], traits: [], excludeTraits: [], pins: [], loot: { items: [], coins: { pp: 0, gp: 0, sp: 0, cp: 0 }, includeNpcGear: false } });
     expect(prefillInitialState(null)).toEqual(prefillInitialState(undefined));
   });
   it('turns a prefill into difficulty, environments and force-1 trait lists', () => {
     const s = prefillInitialState({ traits: ['goblin'], excludeTraits: ['undead'], environments: ['cave'], boss: true, difficulty: 'severe' });
-    expect(s).toEqual({ difficulty: 'severe', environments: ['cave'], traits: ['goblin'], excludeTraits: ['undead'] });
+    expect(s).toMatchObject({ difficulty: 'severe', environments: ['cave'], traits: ['goblin'], excludeTraits: ['undead'], pins: [] });
   });
   it('ignores an invalid difficulty', () => {
     expect(prefillInitialState({ difficulty: 'brutal' }).difficulty).toBe('moderate');
+  });
+});
+
+describe('prefillInitialState and prefillFirstForce: the journal Encounter block (#1733)', () => {
+  const pin = { pack: 'pf2e.pathfinder-bestiary', id: 'g1', name: 'Ghoul', level: 1, count: 2 };
+  const loot = { items: [{ source: { name: 'Torch', type: 'equipment', uuid: 'Compendium.pf2e.equipment-srd.Item.i2' }, quantity: 3 }], coins: { pp: 0, gp: 50, sp: 0, cp: 0 }, includeNpcGear: true };
+  it('returns normalized pins and loot, junk reading as empty', () => {
+    const s = prefillInitialState({ pins: [pin, { pack: '', id: 'x' }, null], loot });
+    expect(s.pins).toEqual([pin]);
+    expect(s.loot.items).toHaveLength(1);
+    expect(s.loot.coins.gp).toBe(50);
+    expect(s.loot.includeNpcGear).toBe(true);
+    expect(prefillInitialState({ pins: 'nope', loot: 5 }).pins).toEqual([]);
+  });
+  it('puts the pins on the first force along with the trait filters', () => {
+    const f = prefillFirstForce({ traits: ['undead'], excludeTraits: ['fire'], pins: [pin] });
+    expect(f.pinned).toEqual([pin]);
+    expect(f.filters).toMatchObject({ traits: ['undead'], excludeTraits: ['fire'] });
+    expect(f.id).toBe('f1');
+  });
+  it('without a prefill the first force is the unfilled default', () => {
+    expect(prefillFirstForce(null)).toEqual(prefillFirstForce(undefined));
+    expect(prefillFirstForce(null).pinned).toEqual([]);
+  });
+  it('the Loot section renders the block loot: items, coins and the ticked Pay NPC gear box', () => {
+    const html = lootSectionHtml({ loot: prefillInitialState({ loot }).loot, labels: { title: 'Loot', dropHint: '', quantity: 'Qty', remove: 'x', includeGear: 'Pay NPC gear', coins: { pp: 'pp', gp: 'gp', sp: 'sp', cp: 'cp' } } });
+    expect(html).toContain('Torch');
+    expect(html).toMatch(/value="50"/);
+    expect(html).toMatch(/checked/);
   });
 });
 

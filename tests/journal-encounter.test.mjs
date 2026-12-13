@@ -77,6 +77,7 @@ describe('stripHtml / truncateText', () => {
 
 import { vi } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { ENVIRONMENTS } from '../scripts/environments.mjs';
 import {
   buildJournalEncounterControls,
   generateFromJournal,
@@ -240,5 +241,107 @@ describe('wiring', () => {
     const lang = JSON.parse(readFileSync(new URL('../lang/en.json', import.meta.url), 'utf8'));
     for (const k of ['ControlLabel', 'TooShort', 'NotConfigured', 'Unreachable', 'Invalid', 'Empty', 'Dropped', 'ReasonsHeader'])
       expect(lang[`PF2EDC.JournalEncounter.${k}`], k).toBeTruthy();
+  });
+});
+
+// ---------------------------------------------------------------------------------------------- #1733
+describe('generateFromJournal with an Encounter block (#1733)', () => {
+  // the live page shape: HTML paragraphs (page.text.content, format 1)
+  const blockPage = (...lines) => `<p>${LONG.replace(/<\/?p>/g, '')}</p><p>Encounter:</p>${lines.map((l) => `<p>${l}</p>`).join('')}`;
+  const GHOUL = { pack: 'pf2e.pathfinder-bestiary', id: 'g1', name: 'Ghoul', level: 1 };
+  const TORCH = { pack: 'pf2e.equipment-srd', id: 'i2', name: 'Torch', type: 'equipment', level: 0 };
+  const docs = { 'Compendium.pf2e.equipment-srd.Item.i2': { toObject: () => ({ _id: 'i2', name: 'Torch', type: 'equipment', system: {} }) } };
+  const withApi = (over = {}) => makeDeps({
+    listTraits: vi.fn(async () => ['goblin', 'undead', 'fire']),
+    api: async () => ({
+      findCreatures: vi.fn(async ({ namePattern }) => [GHOUL].filter((c) => new RegExp(namePattern, 'i').test(c.name))),
+      findItems: vi.fn(async ({ namePattern }) => [TORCH].filter((c) => new RegExp(namePattern, 'i').test(c.name))),
+    }),
+    resolveUuid: async (u) => docs[u] ?? null,
+    ...over
+  });
+  const ENV = ENVIRONMENTS[0];
+  const FULL = ['Traits: undead', `Environment: ${ENV}`, 'Boss: no', 'Difficulty: severe'];
+
+  it('a block that sets all four parameters never calls the service', async () => {
+    const deps = withApi();
+    await generateFromJournal(sheetFor([{ html: blockPage(...FULL, 'Creatures: Ghoul x2', 'Loot: Torch x3; 50 gp', 'Pay NPC gear: yes') }]), deps);
+    expect(deps.fetchImpl).not.toHaveBeenCalled();
+    expect(deps.generateEncounter).toHaveBeenCalledTimes(1);
+    const arg = deps.generateEncounter.mock.calls[0][0];
+    expect(arg.prefill).toMatchObject({ traits: ['undead'], environments: [ENV], boss: false, difficulty: 'severe' });
+    expect(arg.prefill.pins).toEqual([{ pack: GHOUL.pack, id: 'g1', name: 'Ghoul', level: 1, count: 2 }]);
+    expect(arg.prefill.loot.items[0]).toMatchObject({ quantity: 3, source: { name: 'Torch', uuid: 'Compendium.pf2e.equipment-srd.Item.i2' } });
+    expect(arg.prefill.loot.coins.gp).toBe(50);
+    expect(arg.prefill.loot.includeNpcGear).toBe(true);
+    expect(arg.prefillReasons.every((r) => r.reason === 'PF2EDC.JournalEncounter.BlockFromEntry')).toBe(true);
+    expect(deps.notify.warn).not.toHaveBeenCalled();
+  });
+
+  it('a partial block calls the service and the block wins per field', async () => {
+    const deps = withApi();
+    await generateFromJournal(sheetFor([{ html: blockPage('Difficulty: extreme', 'Creatures: Ghoul') }]), deps);
+    expect(deps.fetchImpl).toHaveBeenCalledTimes(1);
+    const arg = deps.generateEncounter.mock.calls[0][0];
+    expect(arg.prefill).toMatchObject({ traits: ['goblin'], environments: ['cave'], difficulty: 'extreme' });
+    expect(arg.prefill.pins).toHaveLength(1);
+    expect(arg.prefillReasons.find((r) => r.field === 'difficulty').reason).toBe('PF2EDC.JournalEncounter.BlockFromEntry');
+    expect(arg.prefillReasons.find((r) => r.field === 'traits').reason).toBe('goblin warren');
+  });
+
+  it('the service unreachable with a block opens the builder pre-filled, plus the Unreachable notice', async () => {
+    const deps = withApi({ fetchImpl: vi.fn(async () => { throw new Error('down'); }) });
+    await generateFromJournal(sheetFor([{ html: blockPage('Traits: undead', 'Creatures: Ghoul') }]), deps);
+    const arg = deps.generateEncounter.mock.calls[0][0];
+    expect(arg.prefill).toMatchObject({ traits: ['undead'] });
+    expect(arg.prefill.pins).toHaveLength(1);
+    expect(deps.notify.warn).toHaveBeenCalledTimes(1);
+    expect(deps.notify.warn.mock.calls[0][0]).toBe('PF2EDC.JournalEncounter.Unreachable');
+  });
+
+  it('an empty service answer is not an error when the block supplied fields', async () => {
+    const deps = withApi({ fetchImpl: vi.fn(async () => ({ ok: true, json: async () => ({}) })) });
+    await generateFromJournal(sheetFor([{ html: blockPage('Traits: undead') }]), deps);
+    expect(deps.notify.warn).not.toHaveBeenCalled();
+    expect(deps.generateEncounter.mock.calls[0][0].prefill.traits).toEqual(['undead']);
+  });
+
+  it('works with no agent service configured when the block sets everything', async () => {
+    const deps = withApi({ getSetting: vi.fn(() => '') });
+    await generateFromJournal(sheetFor([{ html: blockPage(...FULL) }]), deps);
+    expect(deps.generateEncounter.mock.calls[0][0].prefill.difficulty).toBe('severe');
+    expect(deps.notify.warn).not.toHaveBeenCalled();
+  });
+
+  it('one combined notice lists every unusable part', async () => {
+    const deps = withApi();
+    await generateFromJournal(sheetFor([{ html: blockPage(...FULL, 'Traits: fluffy', 'Creatures: Dragon, Ghoul', 'Loot: Vorpal Sword', 'Foo: bar') }]), deps);
+    const notices = deps.notify.warn.mock.calls.map((c) => c[0]);
+    expect(notices).toHaveLength(1);
+    expect(notices[0]).toContain('BlockNotice');
+    for (const part of ['Foo (unknown key)', 'fluffy', 'Dragon (creature not found)', 'Vorpal Sword (item not found)']) expect(notices[0]).toContain(part);
+  });
+
+  it('a marker with nothing readable is one notice and the existing flow runs', async () => {
+    const deps = withApi();
+    await generateFromJournal(sheetFor([{ html: `${LONG}<p>Encounter:</p><p>and then some long prose without a key value shape at all.</p>` }]), deps);
+    expect(deps.notify.warn.mock.calls.map((c) => c[0])).toEqual(['PF2EDC.JournalEncounter.BlockEmpty']);
+    expect(deps.fetchImpl).toHaveBeenCalledTimes(1);
+    expect(deps.generateEncounter.mock.calls[0][0].prefill).toEqual({ traits: ['goblin'], excludeTraits: [], environments: ['cave'], boss: null, difficulty: 'low' });
+  });
+
+  it('an unavailable lookup keeps the block\'s parameters and lists its creatures and items as not found', async () => {
+    const deps = withApi({ api: async () => { throw new Error('no api'); } });
+    await generateFromJournal(sheetFor([{ html: blockPage(...FULL, 'Creatures: Ghoul', 'Loot: Torch') }]), deps);
+    const arg = deps.generateEncounter.mock.calls[0][0];
+    expect(arg.prefill).toMatchObject({ traits: ['undead'], difficulty: 'severe' });
+    expect(arg.prefill.pins).toEqual([]);
+    expect(deps.notify.warn.mock.calls[0][0]).toContain('Ghoul (creature not found)');
+  });
+
+  it('no block behaves exactly as before: no pins or loot keys in the prefill', async () => {
+    const deps = withApi();
+    await generateFromJournal(sheetFor([{ html: LONG }]), deps);
+    expect(Object.keys(deps.generateEncounter.mock.calls[0][0].prefill).sort()).toEqual(['boss', 'difficulty', 'environments', 'excludeTraits', 'traits']);
   });
 });
