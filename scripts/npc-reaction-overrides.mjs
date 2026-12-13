@@ -95,6 +95,23 @@ export const NPC_REACTION_OVERRIDES = new Map([
       tripUpEntry("000e5e64b53ea0"),
     ],
   ],
+  // #1893: Savage (Bloom/Barbtongued Wyvern, Minognos-Ushad, Bloodwing, Wyvern) and Tear Flesh (Barnacle Ghoul): a
+  // creature the reactor holds critically fails a skill check to Escape, and the reactor makes a stinger (claw)
+  // Strike at it. The grammar has no Escape trigger, so each element supplies it. Reviewed against pf2e 8.7.2: four
+  // distinct Savage reaction texts (the shark and megalodon Savage items are actions with other text and never
+  // match) and one Tear Flesh. Only the Wyvern's text also covers Restrained. The creature must be held by the
+  // reactor itself (collectEscapeCritFailOptions reads the grab record), and an Escape by an unarmed attack roll is
+  // not a skill check, so it is never offered.
+  [
+    "savage",
+    [
+      escapeEntry("16d859475a3952", "The wyvern makes a stinger Strike against the triggering creature", "stinger", ["grabbed"]),
+      escapeEntry("1898de4b39047a", "Minognos-Ushad makes a stinger Strike against the triggering creature", "stinger", ["grabbed"]),
+      escapeEntry("180ba67c3b8ed1", "The wyvern makes a stinger Strike against the triggering creature", "stinger", ["grabbed", "restrained"]),
+      escapeEntry("049e55f869d466", "Bloodwing makes a stinger Strike against the triggering creature", "stinger", ["grabbed"]),
+    ],
+  ],
+  ["tear flesh", escapeEntry("198c6539078429", "The barnacle ghoul makes a claw Strike against the triggering creature", "claw", ["grabbed"])],
   [
     "petrifying glance",
     [
@@ -221,6 +238,16 @@ function tripUpEntry(hash) {
     verifiedAgainstSubstring: "must attempt a",
     trigger: { kind: "attackedInReach", params: { limb: null, melee: true, targetsReactor: true, rangeFeet: null, critFail: true, aura: true } },
     effect: { shape: "saveEffectWithDamage", params: { save: "reflex" } },
+  };
+}
+
+/** #1893: one reviewed escape-critical-failure element, pinned by the hash of the item's plain-text description. */
+function escapeEntry(hash, substring, limb, conditions) {
+  return {
+    descriptionHash: hash,
+    verifiedAgainstSubstring: substring,
+    trigger: { kind: "escapeCritFail", params: { limb, conditions } },
+    effect: { shape: "counterStrike", params: { limb, ...NO_RIDER } },
   };
 }
 

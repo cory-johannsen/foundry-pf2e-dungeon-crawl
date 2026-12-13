@@ -1,0 +1,559 @@
+[
+ {
+  "creature": "Anadi Fateweaver",
+  "pack": "strength-of-thousands-bestiary",
+  "name": "Fate's Threads",
+  "descriptionHash": "0b659166a16ea6",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "actions": {
+    "value": null
+   },
+   "category": "defensive",
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "fortune"
+    ]
+   },
+   "frequency": {
+    "max": 3,
+    "per": "day",
+    "value": 3
+   },
+   "description": {
+    "value": "<p><strong>Frequency</strong> three times per day</p>\n<p><strong>Trigger</strong> An ally within 30 feet of the anadi fateweaver that they can see makes a skill check or a saving throw</p>\n<hr />\n<p><strong>Effect</strong> The creature rerolls the triggering check and takes the new result.</p>"
+   },
+   "rules": []
+  },
+  "actors": [
+   "Anadi Fateweaver"
+  ]
+ },
+ {
+  "creature": "Halfling Yarnspinner",
+  "pack": "pathfinder-npc-core",
+  "name": "Guidance Through Tales",
+  "descriptionHash": "1fd850772059d1",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "actions": {
+    "value": null
+   },
+   "category": "defensive",
+   "traits": {
+    "value": [
+     "auditory",
+     "concentrate",
+     "linguistic",
+     "mental"
+    ]
+   },
+   "frequency": null,
+   "description": {
+    "value": "<p><strong>Trigger</strong> An ally the yarnspinner can see fails a skill check</p><hr /><p><strong>Effect</strong> The yarnspinner offers a brief reminder about a legendary hero, granting their ally a +2 circumstance bonus to the triggering skill check, potentially turning the failure into a success.</p>"
+   },
+   "rules": []
+  },
+  "actors": [
+   "Halfling Yarnspinner"
+  ]
+ },
+ {
+  "creature": "The Rabbit Prince",
+  "pack": "agents-of-edgewatch-bestiary",
+  "name": "Halfling Luck",
+  "descriptionHash": "02c680d966a8ca",
+  "system": {
+   "actionType": {
+    "value": "free"
+   },
+   "actions": {
+    "value": null
+   },
+   "category": "defensive",
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "fortune"
+    ]
+   },
+   "frequency": {
+    "max": 1,
+    "per": "day",
+    "value": 1
+   },
+   "description": {
+    "value": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Trigger</strong> The Rabbit Prince fails a skill check or a saving throw</p>\n<hr />\n<p><strong>Effect</strong> The Rabbit Prince rerolls the triggering check, but he must use the new result, even if it's worse.</p>"
+   },
+   "rules": []
+  },
+  "actors": [
+   "The Rabbit Prince"
+  ]
+ },
+ {
+  "creature": "Paga Nikohian",
+  "pack": "the-slithering-bestiary",
+  "name": "Halfling Luck",
+  "descriptionHash": "05fa03a20c3850",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "actions": {
+    "value": null
+   },
+   "category": "defensive",
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "frequency": {
+    "max": 1,
+    "per": "day",
+    "value": 1
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> Paga fails or critically fails a skill check or a saving throw</p>\n<p><strong>Frequency</strong> once per day</p>\n<hr />\n<p><strong>Effect</strong> Paga rerolls the saving throw and must take the new result.</p>"
+   },
+   "rules": [
+    {
+     "key": "Note",
+     "outcome": [
+      "criticalFailure",
+      "failure"
+     ],
+     "selector": [
+      "saving-throw",
+      "skill-check"
+     ],
+     "text": "{item|system.description.value}",
+     "title": "{item|name}",
+     "visibility": "owner"
+    }
+   ]
+  },
+  "actors": [
+   "Paga Nikohian"
+  ]
+ },
+ {
+  "creature": "Nolly Peltry",
+  "pack": "age-of-ashes-bestiary",
+  "name": "Halfling Luck",
+  "descriptionHash": "168354fead1c3d",
+  "system": {
+   "actionType": {
+    "value": "free"
+   },
+   "actions": {
+    "value": null
+   },
+   "category": "defensive",
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "fortune"
+    ]
+   },
+   "frequency": {
+    "max": 1,
+    "per": "day",
+    "value": 1
+   },
+   "description": {
+    "value": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Trigger</strong> Nolly fails a skill check or a saving throw.</p>\n<hr />\n<p><strong>Effect</strong> Nolly rerolls the triggering check, but she must use the new result, even if it's worse.</p>"
+   },
+   "rules": []
+  },
+  "actors": [
+   "Nolly Peltry"
+  ]
+ },
+ {
+  "creature": "Thiarvo the Quick",
+  "pack": "strength-of-thousands-bestiary",
+  "name": "Halfling Luck",
+  "descriptionHash": "1bb5fb130c8e20",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "actions": {
+    "value": null
+   },
+   "category": "defensive",
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "fortune"
+    ]
+   },
+   "frequency": {
+    "max": 1,
+    "per": "day",
+    "value": 1
+   },
+   "description": {
+    "value": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Trigger</strong> Thiarvo fails a skill check or a saving throw</p>\n<hr />\n<p><strong>Effect</strong> Thiarvo rerolls the triggering check and must use the new result.</p>"
+   },
+   "rules": []
+  },
+  "actors": [
+   "Thiarvo the Quick"
+  ]
+ },
+ {
+  "creature": "Gylou",
+  "pack": "pathfinder-monster-core",
+  "name": "Indispensable Savvy",
+  "descriptionHash": "13a60f3572150a",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "actions": {
+    "value": null
+   },
+   "category": "offensive",
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "frequency": {
+    "max": 1,
+    "per": "day",
+    "value": 1
+   },
+   "description": {
+    "value": "<p><strong>Frequency</strong> once per day</p>\n<p><strong>Trigger</strong> The gylou attempts a skill check but hasn't rolled yet</p>\n<hr />\n<p><strong>Effect</strong> The gylou demonstrates a preternatural ability for the task at hand. They use their Deception modifier for the triggering check and for all skill checks using the same skill thereafter until the next time the gylou uses this ability or until 24 hours have passed, whichever happens first.</p>"
+   },
+   "rules": []
+  },
+  "actors": [
+   "Gylou"
+  ]
+ },
+ {
+  "creature": "Android Infiltrator",
+  "pack": "pathfinder-bestiary-3",
+  "name": "Nanite Surge",
+  "descriptionHash": "03c5c97d523e06",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "actions": {
+    "value": null
+   },
+   "category": "defensive",
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "frequency": null,
+   "description": {
+    "value": "<p><strong>Trigger</strong> The android infiltrator attempts a skill check but hasn't rolled yet</p>\n<hr />\n<p><strong>Effect</strong> The android infiltrator stimulates their nanites, forcing their body to temporarily increase its efficiency. They gain a +2 status bonus to the triggering skill check. In addition, their circuitry glows, creating a 10-foot emanation with dim light for 1 round.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Nanite Surge (Glow)]</p>"
+   },
+   "rules": [
+    {
+     "key": "RollOption",
+     "option": "nanite-surge",
+     "toggleable": true
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "nanite-surge"
+     ],
+     "selector": "skill-check",
+     "type": "status",
+     "value": 2
+    }
+   ]
+  },
+  "actors": [
+   "Android Infiltrator"
+  ]
+ },
+ {
+  "creature": "Takulu Ot",
+  "pack": "strength-of-thousands-bestiary",
+  "name": "Quick Lesson",
+  "descriptionHash": "1615d24ada464d",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "actions": {
+    "value": null
+   },
+   "category": "interaction",
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "auditory"
+    ]
+   },
+   "frequency": null,
+   "description": {
+    "value": "<p><strong>Trigger</strong> An ally Takulu can see and who can hear Takulu makes a skill check or an attack roll</p>\n<hr />\n<p><strong>Effect</strong> Takulu grants the ally a +2 circumstance bonus to the triggering check.</p>"
+   },
+   "rules": []
+  },
+  "actors": [
+   "Takulu Ot"
+  ]
+ },
+ {
+  "creature": "Chained Norn",
+  "pack": "claws-of-the-tyrant-bestiary",
+  "name": "Rewind Fate",
+  "descriptionHash": "0b259ebc20f4d2",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "actions": {
+    "value": null
+   },
+   "category": "defensive",
+   "traits": {
+    "value": [
+     "misfortune",
+     "occult"
+    ]
+   },
+   "frequency": null,
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature within 120 feet would succeed on an attack or skill check</p><hr /><p><strong>Effect</strong> The creature must attempt the attack or skill check again, rolling twice and taking the worse result.</p>"
+   },
+   "rules": []
+  },
+  "actors": [
+   "Chained Norn"
+  ]
+ },
+ {
+  "creature": "Bloodwing",
+  "pack": "triumph-of-the-tusk-bestiary",
+  "name": "Savage",
+  "descriptionHash": "049e55f869d466",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "actions": {
+    "value": null
+   },
+   "category": "defensive",
+   "traits": {
+    "value": []
+   },
+   "frequency": null,
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] by Bloodwing critically fails a skill check to @UUID[Compendium.pf2e.actionspf2e.Item.Escape]</p><hr /><p><strong>Effect</strong> Bloodwing makes a stinger Strike against the triggering creature.</p>"
+   },
+   "rules": []
+  },
+  "actors": [
+   "Bloodwing"
+  ]
+ },
+ {
+  "creature": "Great White Shark",
+  "pack": "pathfinder-monster-core",
+  "name": "Savage",
+  "descriptionHash": "0764b7e4ad6dea",
+  "system": {
+   "actionType": {
+    "value": "action"
+   },
+   "actions": {
+    "value": 1
+   },
+   "category": "offensive",
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "frequency": null,
+   "description": {
+    "value": "<p><strong>Requirements</strong> The shark hit with a jaws Strike on its most recent action this turn.</p>\n<hr />\n<p><strong>Effect</strong> The creature the shark hit takes @Damage[1d12[slashing]] damage.</p>"
+   },
+   "rules": []
+  },
+  "actors": [
+   "Great White Shark",
+   "Great White Shark (PFS 1-12)"
+  ]
+ },
+ {
+  "creature": "Bloodthirsty Razortoothed Shark",
+  "pack": "pfs-season-2-bestiary",
+  "name": "Savage",
+  "descriptionHash": "0d261c01dabe9f",
+  "system": {
+   "actionType": {
+    "value": "action"
+   },
+   "actions": {
+    "value": 1
+   },
+   "category": "offensive",
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "frequency": null,
+   "description": {
+    "value": "<p><strong>Requirements</strong> The shark hit with a jaws Strike on its most recent action this turn.</p>\n<hr />\n<p><strong>Effect</strong> The creature the shark hit takes @Damage[1d10[slashing]] damage</p>"
+   },
+   "rules": []
+  },
+  "actors": [
+   "Bloodthirsty Razortoothed Shark"
+  ]
+ },
+ {
+  "creature": "Megalodon",
+  "pack": "pathfinder-monster-core",
+  "name": "Savage",
+  "descriptionHash": "12a3b75b5f997b",
+  "system": {
+   "actionType": {
+    "value": "action"
+   },
+   "actions": {
+    "value": 1
+   },
+   "category": "offensive",
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "frequency": null,
+   "description": {
+    "value": "<p><strong>Requirements</strong> The megalodon hit with a jaws Strike on its most recent action this turn.</p>\n<hr />\n<p><strong>Effect</strong> The creature the megalodon hit takes @Damage[2d12[slashing]] damage.</p>"
+   },
+   "rules": []
+  },
+  "actors": [
+   "Megalodon"
+  ]
+ },
+ {
+  "creature": "Barbtongued Wyvern",
+  "pack": "kingmaker-bestiary",
+  "name": "Savage",
+  "descriptionHash": "16d859475a3952",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "actions": {
+    "value": null
+   },
+   "category": "defensive",
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "frequency": null,
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] by the wyvern critically fails a skill check to Escape.</p>\n<hr />\n<p><strong>Effect</strong> The wyvern makes a stinger Strike against the triggering creature.</p>"
+   },
+   "rules": []
+  },
+  "actors": [
+   "Barbtongued Wyvern",
+   "Bloom Wyvern"
+  ]
+ },
+ {
+  "creature": "Wyvern",
+  "pack": "pathfinder-monster-core",
+  "name": "Savage",
+  "descriptionHash": "180ba67c3b8ed1",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "actions": {
+    "value": null
+   },
+   "category": "defensive",
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "frequency": null,
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] or @UUID[Compendium.pf2e.conditionitems.Item.Restrained] by the wyvern critically fails a skill check to @UUID[Compendium.pf2e.actionspf2e.Item.Escape]</p>\n<hr />\n<p><strong>Effect</strong> The wyvern makes a stinger Strike against the triggering creature.</p>"
+   },
+   "rules": []
+  },
+  "actors": [
+   "Wyvern"
+  ]
+ },
+ {
+  "creature": "Minognos-Ushad",
+  "pack": "kingmaker-bestiary",
+  "name": "Savage",
+  "descriptionHash": "1898de4b39047a",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "actions": {
+    "value": null
+   },
+   "category": "defensive",
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "frequency": null,
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] by Minognos-Ushad critically fails a skill check to @UUID[Compendium.pf2e.actionspf2e.Item.Escape].</p><hr /><p><strong>Effect</strong> Minognos-Ushad makes a stinger Strike against the triggering creature.</p>"
+   },
+   "rules": []
+  },
+  "actors": [
+   "Minognos-Ushad"
+  ]
+ },
+ {
+  "creature": "Barnacle Ghoul",
+  "pack": "agents-of-edgewatch-bestiary",
+  "name": "Tear Flesh",
+  "descriptionHash": "198c6539078429",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "actions": {
+    "value": null
+   },
+   "category": "defensive",
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "frequency": null,
+   "description": {
+    "value": "<p><strong>Trigger</strong> A creature grabbed by the barnacle ghoul critically fails a skill check to Escape</p>\n<hr />\n<p><strong>Effect</strong> The barnacle ghoul makes a claw Strike against the triggering creature.</p>"
+   },
+   "rules": []
+  },
+  "actors": [
+   "Barnacle Ghoul"
+  ]
+ }
+]

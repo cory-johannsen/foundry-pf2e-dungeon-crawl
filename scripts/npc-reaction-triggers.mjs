@@ -29,6 +29,8 @@ export const WIRED_TRIGGERS = Object.freeze([
   // #1403: the reactor itself Grabs a creature (Deadly Mandibles; emitted from the recordGrab observer)
   "reactorGrabs",
   "reactorHit",
+  // #1893: a creature the reactor holds critically fails a skill check to Escape (a createChatMessage handler)
+  "escapeCritFail",
   // #1402: a creature took damage (emitted from the actor-update damage detector)
   "reactorDamaged",
   // #1344: proximity (approach / end of turn / start of turn)

@@ -139,6 +139,7 @@ import {
   handleRangedAttackForReactiveStrike,
   handleAttackRollForOtherReactions,
   handleSkillCheckForReactions,
+  handleEscapeCritFail,
   handleManualStrikeDamage,
   handlePersistentBleedForBloodletting,
   handleAttackRollForReactions,
@@ -1502,6 +1503,8 @@ Hooks.on("createChatMessage", handleSaveRollForReactions);
 Hooks.on("createChatMessage", handleAttackRollForOtherReactions);
 // #1403: actionInReach skill-check fallback for a player-client check the Check.roll wrapper never saw.
 Hooks.on("createChatMessage", handleSkillCheckForReactions);
+// #1893: Savage and Tear Flesh strike a creature they hold that critically fails an Escape.
+Hooks.on("createChatMessage", handleEscapeCritFail);
 
 /** #959: an adjacent creature's successful Disable a Device check cancels a
  * pending Self-Destruct. */

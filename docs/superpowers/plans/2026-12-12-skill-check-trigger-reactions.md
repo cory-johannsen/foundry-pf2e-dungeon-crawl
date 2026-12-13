@@ -48,11 +48,11 @@
 **Interfaces:**
 - Produces: `"escapeCritFail"` in `WIRED_TRIGGERS`; override elements (names `savage` as an array of four, `tear flesh` as one) each `{ descriptionHash, trigger: { kind: "escapeCritFail", params: { limb: "stinger" | "claw", conditions: ["grabbed"] | ["grabbed", "restrained"] } }, effect: { shape: "counterStrike", params: { limb, penalty: null, onHitRetroactivePenalty: null } } }`; `collectEscapeCritFailOptions(combat, roller, { outcome, action })` returning `[{ reactor, def, ctx }]` for each opposing, agent-controlled, not-defeated reactor with an unused reaction, line of sight, a derived `escapeCritFail` def, the roller among `currentGrabTargets(combat, reactor)` carrying one of the def's conditions, and a ready Strike with that limb in reach (`strikeReactionAt`); `handleEscapeCritFail(message)`, an active-GM `createChatMessage` handler for a `skill-check` card with `context.action === "escape"` and outcome `criticalFailure` that resolves the options through `resolveReactions` with `executeCounterStrikeReaction`; a hash pin for each override element (shared with #1888's `findReactionOverride` change).
 
-- [ ] **Step 1: Write the failing tests.** Triggers: each of the five texts classifies as executable `counterStrike` with `escapeCritFail` and its limb; a one-word-changed text does not. Collector: a critical failure on Escape by a creature the reactor holds offers the Strike; a failure, a success, a creature held by another grabber, a reactor with a spent reaction or with no ready limb Strike offer nothing; the Wyvern also offers for a Restrained creature and the other three Savage items do not. Handler: a non-escape skill check and a non-critical outcome are ignored; the reaction is spent once per round.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-reaction-triggers.test.mjs tests/dungeon-combat-escape-crit-fail.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the trigger, the overrides, the collector and the handler, and register the hook.
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1893): Savage and Tear Flesh on a critically failed Escape`.
+- [x] **Step 1: Write the failing tests.** Triggers: each of the five texts classifies as executable `counterStrike` with `escapeCritFail` and its limb; a one-word-changed text does not. Collector: a critical failure on Escape by a creature the reactor holds offers the Strike; a failure, a success, a creature held by another grabber, a reactor with a spent reaction or with no ready limb Strike offer nothing; the Wyvern also offers for a Restrained creature and the other three Savage items do not. Handler: a non-escape skill check and a non-critical outcome are ignored; the reaction is spent once per round.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-reaction-triggers.test.mjs tests/dungeon-combat-escape-crit-fail.test.mjs` FAIL.
+- [x] **Step 3: Implement** the trigger, the overrides, the collector and the handler, and register the hook.
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1893): Savage and Tear Flesh on a critically failed Escape`.
 
 ---
 

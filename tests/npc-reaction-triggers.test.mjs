@@ -446,3 +446,63 @@ describe("#1402 after-the-event overrides (real 8.7.2 text)", () => {
     expect(d.saveDamage).toBeUndefined();
   });
 });
+
+// #1893: Savage (five creatures, four texts) and Tear Flesh strike a creature they hold that critically
+// fails an Escape. Over the REAL pf2e 8.7.2 items (tests/fixtures/npc-skill-reactions-slice.json).
+describe("#1893 escapeCritFail: Savage and Tear Flesh over the real items", () => {
+  const slice = JSON.parse(readFileSync(new URL("./fixtures/npc-skill-reactions-slice.json", import.meta.url), "utf8"));
+  const asItem = (r, html) => ({ id: `e-${r.descriptionHash}`, name: r.name, type: "action", system: { ...r.system, description: { value: html ?? r.system.description.value } } });
+  const pinned = [
+    ["16d859475a3952", "Savage", "stinger", ["grabbed"]], // Barbtongued Wyvern, Bloom Wyvern
+    ["1898de4b39047a", "Savage", "stinger", ["grabbed"]], // Minognos-Ushad
+    ["180ba67c3b8ed1", "Savage", "stinger", ["grabbed", "restrained"]], // Wyvern: "Grabbed or Restrained"
+    ["049e55f869d466", "Savage", "stinger", ["grabbed"]], // Bloodwing
+    ["198c6539078429", "Tear Flesh", "claw", ["grabbed"]], // Barnacle Ghoul
+  ];
+  const real = (hash) => slice.find((r) => r.descriptionHash === hash && r.system.actionType.value === "reaction");
+
+  it("escapeCritFail is a wired trigger the registry knows", () => {
+    expect(WIRED_TRIGGERS).toContain("escapeCritFail");
+    expect(REACTION_TRIGGERS).toContain("escapeCritFail");
+  });
+
+  it.each(pinned)("%s (%s) classifies as an executable counterStrike on escapeCritFail with limb %s and conditions %j", (hash, name, limb, conditions) => {
+    const r = real(hash);
+    expect(r?.name).toBe(name);
+    expect(classifyReactionItem(asItem(r))).toMatchObject({
+      trigger: { kind: "escapeCritFail", params: { limb, conditions } },
+      effect: { shape: "counterStrike", params: { limb, penalty: null, onHitRetroactivePenalty: null } },
+      executable: true,
+      override: true,
+    });
+  });
+
+  it.each(pinned)("%s: a one-word change to the text turns the entry off (descriptionHash pin)", (hash) => {
+    const r = real(hash);
+    const edited = classifyReactionItem(asItem(r, r.system.description.value.replace("critically fails", "fails")));
+    expect(edited).toMatchObject({ executable: false, override: false });
+  });
+
+  it("the other items named Savage (the shark and megalodon Savage actions, not reactions) get no override", () => {
+    const others = slice.filter((r) => r.name === "Savage" && r.system.actionType.value !== "reaction");
+    expect(others.length).toBeGreaterThanOrEqual(3);
+    for (const r of others) expect(findReactionOverride(asItem(r)), r.descriptionHash).toBeNull();
+  });
+
+  it("the derived def carries the limb, the trigger params and its item id", () => {
+    const items = pinned.map(([hash]) => asItem(real(hash)));
+    const defs = buildDerivedReactionDefs({ items });
+    expect(defs.map((d) => [d.triggers[0], d.limb, d.triggerParams.conditions])).toEqual(pinned.map(([, , limb, conditions]) => ["escapeCritFail", limb, conditions]));
+    expect(defs.map((d) => d.itemId)).toEqual(items.map((i) => i.id));
+  });
+
+  it("every override element for them is hash-pinned and names its reviewed substring", () => {
+    for (const key of ["savage", "tear flesh"]) {
+      for (const el of [].concat(NPC_REACTION_OVERRIDES.get(key))) {
+        expect(el.descriptionHash, key).toMatch(/^[0-9a-f]{14}$/);
+        expect(el.verifiedAgainstSubstring.length).toBeGreaterThan(0);
+      }
+    }
+    expect([].concat(NPC_REACTION_OVERRIDES.get("savage")).map((e) => e.descriptionHash).sort()).toEqual(["049e55f869d466", "16d859475a3952", "180ba67c3b8ed1", "1898de4b39047a"]);
+  });
+});

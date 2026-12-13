@@ -80,6 +80,8 @@ export const REACTION_TRIGGERS = Object.freeze([
   // #1403: the reactor itself Grabs a creature (see registerNpcGrabReactions).
   "reactorGrabs",
   "reactorHit",
+  // #1893: a creature the reactor holds critically fails a skill check to Escape (see handleEscapeCritFail).
+  "escapeCritFail",
   // #1402: the reactor took damage (a damaged-actor update; see dungeon-combat).
   "reactorDamaged",
   // #1344: proximity triggers (approach within range / ends its turn adjacent /
