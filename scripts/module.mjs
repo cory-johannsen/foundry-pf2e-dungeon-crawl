@@ -229,6 +229,7 @@ import {
   isModuleCombat, // #2586
   applyDefeatIfReducedToZero, // #2301
   mistEscapeDeps, // #2127
+  BLINDHEIM_CORE, // #2271
 } from "./dungeon-combat.mjs";
 import { registerDevotedGuardianHooks, registerDevotedGuardianSocket } from "./devoted-guardian.mjs"; // #2586
 import { registerFatedDuelHooks } from "./fated-duel-hooks.mjs"; // #2175
@@ -281,6 +282,7 @@ import { registerAirCounter } from "./air-counter.mjs";
 import { registerCoverIndicator } from "./cover-indicator.mjs";
 import { registerAiActionDetail } from "./ui/ai-action-detail.mjs";
 import { safeRegister } from "./safe-register.mjs";
+import { registerBlindheimLightHook } from "./blindheim-light.mjs"; // #2271
 import { registerSpellRegionHooks } from "./spell-region.mjs"; // #2115
 import { registerHumanCombatSounds } from "./human-combat-sound-hook.mjs"; // #2543
 import { registerEffectStartStamp } from "./effect-start-stamp.mjs"; // #1762
@@ -1524,6 +1526,7 @@ Hooks.on("updateToken", resnapDriftedTokens);
  * onto its footprint. */
 Hooks.on("updateToken", (tokenDoc, changes) => handleTrapTokenMove(tokenDoc, changes));
 Hooks.on("updateToken", (tokenDoc, changes) => handleHazardRoomEntry(tokenDoc, changes)); // #2311: Spew Toxins (a creature enters the room)
+safeRegister("registerBlindheimLightHook", () => registerBlindheimLightHook(Hooks, BLINDHEIM_CORE)); // #2271: a creature enters the Blindheim's light
 
 /** #1626: Hypnosis compels once its source actually moved -- remembered by
  * event on the sustaining record. preUpdateToken only captures the old cell. */

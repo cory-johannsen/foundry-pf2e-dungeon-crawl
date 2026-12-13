@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "note": "#2271: the reviewed Blindheim light table (pf2e 8.7.2: Blindheim, Throttled Blindheim; one identical Spotlight text). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name and its action count equals cost; changed text disables it. The use switches the token's own light (bright, dim) on and a second use restores the prior light; each creature in the bright light when it is switched on, or that enters it while it stays on, makes the save once and is then immune for immunitySeconds. degrees: success and failure and criticalFailure each name a condition and a duration (seconds, or roundsFormula x 6 s); criticalSuccess is no effect.",
+  "entries": [
+    {
+      "key": "blindheim-light|spotlight",
+      "name": "Spotlight",
+      "descriptionHash": "0e4c2f92a78f30",
+      "cost": 1,
+      "bright": 30,
+      "dim": 60,
+      "save": { "type": "fortitude", "dc": 18 },
+      "traits": ["concentrate", "light"],
+      "degrees": {
+        "criticalSuccess": null,
+        "success": { "condition": "dazzled", "rounds": 1 },
+        "failure": { "condition": "blinded", "roundsFormula": "1d4" },
+        "criticalFailure": { "condition": "blinded", "seconds": 3600 }
+      },
+      "immunitySeconds": 3600,
+      "reviewer": "#2271 worker, read against the real pf2e 8.7.2 item text (Blindheim pathfinder-bestiary-2, Throttled Blindheim quest-for-the-frozen-flame-bestiary: identical): bright light in a 30-foot emanation (also dim light to 60 feet); each creature in the bright light when the blindheim uses this action, or who enters it while the light continues, attempts a DC 18 Fortitude save and is then temporarily immune for 1 hour; the light remains until the blindheim uses this action again. Critical success unaffected; success Dazzled 1 round; failure Blinded 1d4 rounds; critical failure Blinded 1 hour. 1 action, concentrate and light, no frequency.",
+      "fixture": { "name": "Spotlight", "cost": 1, "descriptionHash": "0e4c2f92a78f30" }
+    }
+  ]
+}
