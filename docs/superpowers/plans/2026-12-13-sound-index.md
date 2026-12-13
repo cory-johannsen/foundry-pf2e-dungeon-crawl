@@ -114,9 +114,9 @@ Type branches: encoded vs decoded paths; setting `{}` vs populated vs malformed;
 - Modify: `docs/architecture.md`, `module.json` (`version`, `download`)
 - Test: `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Run `update-architecture-docs`** (a new tool and `scripts/sound-tags.mjs` imported by the preview app) and commit the refreshed `docs/architecture.md`.
-- [ ] **Step 2: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/sound-index-lib.test.mjs tests/sound-index-cli.test.mjs tests/sound-tags.test.mjs tests/sound-preview-app.test.mjs tests/dungeon-sound.test.mjs`; PASS; one full suite on the branch before the PR.
-- [ ] **Step 3: Commit** `feat(#2474): sound index with tags (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2474, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Run `update-architecture-docs`** (a new tool and `scripts/sound-tags.mjs` imported by the preview app) and commit the refreshed `docs/architecture.md`.
+- [x] (skipped: version bump, owner instruction to the worker; tests run, no full suite) **Step 2: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/sound-index-lib.test.mjs tests/sound-index-cli.test.mjs tests/sound-tags.test.mjs tests/sound-preview-app.test.mjs tests/dungeon-sound.test.mjs`; PASS; one full suite on the branch before the PR.
+- [x] (commit only; no push or PR, per instruction) **Step 3: Commit** `feat(#2474): sound index with tags (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2474, stays open"); the ticket moves to `verification`.
 
 ---
 
