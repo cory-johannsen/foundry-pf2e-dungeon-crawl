@@ -75,8 +75,11 @@ function frequencyAvailable(item) {
   return typeof frequency.value === "number" && frequency.value > 0;
 }
 
+/** #1966: the prose entries whose ability lives on a `hazard`-type actor (the crowds); every other entry stays NPC-only. */
+export const HAZARD_ACTOR_ENTRY_KEYS = new Set(["catchy-slogan|crowd"]);
+
 /**
- * The prose entries `combatant` can use right now. NPC actors only. Kept
+ * The prose entries `combatant` can use right now. NPC actors, plus hazard actors for HAZARD_ACTOR_ENTRY_KEYS only. Kept
  * when: the item matches a table entry by name and fixture hash (a changed
  * description disables exactly that item and is reported), its cost fits,
  * frequency uses remain, it isn't recharging, and -- for turning on -- every
@@ -90,11 +93,14 @@ function frequencyAvailable(item) {
  */
 export function buildNpcProseVocabulary(combat, combatant, actionsRemaining, deps) {
   const actor = combatant?.actor;
-  if (actor?.type !== "npc" || !deps.table?.length) return [];
+  if (!deps.table?.length || (actor?.type !== "npc" && actor?.type !== "hazard")) return [];
+  // #1966: a hazard-typed actor (a crowd is one in pf2e) is served only the entries that need it, never the rest of the table.
+  const proseTable = actor.type === "hazard" ? deps.table.filter((e) => HAZARD_ACTOR_ENTRY_KEYS.has(e.key)) : deps.table;
+  if (!proseTable.length) return [];
   const entries = [];
   for (const item of deps.actorActionItems(actor)) {
     try {
-      const { entry, stale } = matchProseEntry(deps.table, item);
+      const { entry, stale } = matchProseEntry(proseTable, item);
       if (stale) {
         console.warn(`${MODULE_ID} | #984: "${item.name}" no longer matches its reviewed prose-table text; disabled until re-reviewed.`);
         continue;

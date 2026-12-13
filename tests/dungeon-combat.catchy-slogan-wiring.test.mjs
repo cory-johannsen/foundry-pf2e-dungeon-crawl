@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 
 // #1966: the dungeon-combat.mjs wiring of Catchy Slogan -- the real crowd item text and the shipped table, the scene's own
 // hazard tokens (a Foundry Collection), the opposing side from the combat, the pack's effect and the world clock.
+// The crowd actor is `type: "hazard"`, as in pf2e (compendium and live world); this test first built it as an npc, which hid #1966's live failure.
 const MID = "pf2e-dungeon-crawl";
 const PACKS = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
 const raw = readFileSync(new URL("../data/npc-prose-abilities.json", import.meta.url), "utf8");
@@ -45,7 +46,7 @@ function hazardToken(id, gx, { flags = {}, actions } = {}) {
 
 function setup({ hazards = [hazardToken("trap", 10)], partySpeed = 60, partyGx = 20 } = {}) {
   const item = { ...structuredClone(real), id: "i1", type: "action", toMessage: vi.fn(async () => {}), update: vi.fn() };
-  const actor = { name: "Violent Crowd", uuid: "Actor.crowd1", type: "npc", level: 9, items: [item], itemTypes: { action: [item], effect: [] }, rollOptions: {}, system: { details: { level: { value: 9 } } }, getFlag: () => undefined, setFlag: vi.fn(), unsetFlag: vi.fn(), hasCondition: () => false };
+  const actor = { name: "Violent Crowd", uuid: "Actor.crowd1", type: "hazard", level: 9, items: [item], itemTypes: { action: [item], effect: [] }, rollOptions: {}, system: { details: { level: { value: 9 } } }, getFlag: () => undefined, setFlag: vi.fn(), unsetFlag: vi.fn(), hasCondition: () => false };
   const scene = { id: "sc1", grid: { size: 100, distance: 5 }, tokens: new FoundryCollection(hazards), tiles: new FoundryCollection([]), regions: new FoundryCollection([]), getFlag: () => undefined, setFlag: vi.fn(), update: vi.fn() };
   const crowdToken = { id: "crowdTok", x: 500, y: 500, width: 1, height: 1, disposition: -1 };
   const combatant = { id: "cb1", name: "Violent Crowd", actor, token: crowdToken, isDefeated: false };
