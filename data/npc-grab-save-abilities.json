@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "note": "#2023: reviewed grabbed-creature save-and-damage abilities, pinned to each item's text by descriptionHash (a changed text drops its entry). Edit by hand only through a reviewed PR.",
+  "entries": [
+    {
+      "key": "grab-save|take-root-1d11a3",
+      "ability": "takeRoot",
+      "name": "Take Root",
+      "descriptionHash": "1d11a3c9f7422d",
+      "requires": "heldGrabbedOrRestrained",
+      "save": "fortitude",
+      "dc": 32,
+      "damage": {
+        "formula": "1d6+13",
+        "type": "piercing"
+      },
+      "onFail": {
+        "conditionSlug": "drained",
+        "start": 1,
+        "killAt": 5
+      },
+      "healOnFail": 10,
+      "reviewer": "#2023 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-grab-save-slice.json): once per round, needs a Grabbed or Restrained creature; basic Fortitude DC 32 for 1d6+13 piercing damage; on a failure Drained 1 (or +1), the user regains 10 HP; reaching 5 kills. Carried by: Corpse Sugi.",
+      "fixture": {
+        "name": "Take Root",
+        "descriptionHash": "1d11a3c9f7422d"
+      }
+    },
+    {
+      "key": "grab-save|take-root-1c42f1",
+      "ability": "takeRoot",
+      "name": "Take Root",
+      "descriptionHash": "1c42f10a0909ac",
+      "requires": "heldGrabbedOrRestrained",
+      "save": "fortitude",
+      "dc": 30,
+      "damage": {
+        "formula": "1d6+11",
+        "type": "piercing"
+      },
+      "onFail": {
+        "conditionSlug": "drained",
+        "start": 1,
+        "killAt": 5
+      },
+      "healOnFail": 10,
+      "reviewer": "#2023 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-grab-save-slice.json): once per round, needs a Grabbed or Restrained creature; basic Fortitude DC 30 for 1d6+11 piercing damage; on a failure Drained 1 (or +1), the user regains 10 HP; reaching 5 kills. Carried by: Corpseroot.",
+      "fixture": {
+        "name": "Take Root",
+        "descriptionHash": "1c42f10a0909ac"
+      }
+    },
+    {
+      "key": "grab-save|take-root-1b601a",
+      "ability": "takeRoot",
+      "name": "Take Root",
+      "descriptionHash": "1b601afa3e27ad",
+      "requires": "heldGrabbedOrRestrained",
+      "save": "fortitude",
+      "dc": 38,
+      "damage": {
+        "formula": "2d6+17",
+        "type": "piercing"
+      },
+      "onFail": {
+        "conditionSlug": "enfeebled",
+        "start": 1,
+        "killAt": 5
+      },
+      "healOnFail": 15,
+      "reviewer": "#2023 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-grab-save-slice.json): once per round, needs a Grabbed or Restrained creature; basic Fortitude DC 38 for 2d6+17 piercing damage; on a failure Enfeebled 1 (or +1), the user regains 15 HP; reaching 5 kills. Carried by: Blood-Pear Tree. The text says the corpseroot regains 15; it is the Blood-Pear Tree's own heal (an upstream typo).",
+      "fixture": {
+        "name": "Take Root",
+        "descriptionHash": "1b601afa3e27ad"
+      }
+    },
+    {
+      "key": "grab-save|crush-chitin-1eb762",
+      "ability": "crushChitin",
+      "name": "Crush Chitin",
+      "descriptionHash": "1eb7628fd76086",
+      "requires": "heldGrabbedOrRestrained",
+      "save": "fortitude",
+      "dc": 28,
+      "damage": {
+        "formula": "2d12+9",
+        "type": "piercing"
+      },
+      "bypass": {
+        "amount": 5
+      },
+      "acPenaltyOnFail": {
+        "value": -2,
+        "rounds": 1,
+        "effectUuid": "Compendium.pf2e.bestiary-effects.Item.7OJrBAEah6YFLzcK"
+      },
+      "reviewer": "#2023 worker, read against the real pf2e 8.7.2 item text: needs a Grabbed or Restrained creature; basic Fortitude DC 28 for 2d12+9 piercing that ignores the first 5 of Hardness or physical resistance; a failed save adds -2 circumstance to AC for 1 round (Effect: Crush Chitin, expiry turn-start 1 round). Carried by: Khravgodon, Tangle Khravgodon.",
+      "fixture": {
+        "name": "Crush Chitin",
+        "descriptionHash": "1eb7628fd76086"
+      }
+    },
+    {
+      "key": "grab-save|suck-innards-1d49f9",
+      "ability": "suckInnards",
+      "name": "Suck Innards",
+      "descriptionHash": "1d49f92ecc0f86",
+      "requires": "grabbedParalyzedRestrainedUnconsciousOrWilling",
+      "save": "fortitude",
+      "dc": 22,
+      "damage": {
+        "formula": "3d6",
+        "type": "untyped"
+      },
+      "healAtDamage": {
+        "threshold": 12,
+        "amount": 10
+      },
+      "reviewer": "#2023 worker, read against the real pf2e 8.7.2 item text: a Grabbed, Paralyzed, Restrained, Unconscious or willing creature within reach; basic Fortitude DC 22 for 3d6 untyped; the user regains 10 HP only if the creature takes at least 12 damage. Carried by: Rakkatak.",
+      "fixture": {
+        "name": "Suck Innards",
+        "descriptionHash": "1d49f92ecc0f86"
+      }
+    }
+  ]
+}
