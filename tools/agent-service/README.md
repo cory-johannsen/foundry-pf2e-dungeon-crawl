@@ -75,6 +75,17 @@ without the flag a repo-root `.env` is silently ignored.
   for combat-decision calls, default `30000`. Kept under Foundry's 35s
   client-side combat-decision timeout so a stuck upstream call fails
   promptly instead of tying up Ollama's serial request queue.
+  The agent-service timer alone does not bound the call (#2335): LiteLLM
+  retries a failed upstream call (2 retries by default) and used to have no
+  request timeout, so a stalled model could run for minutes after this timer
+  fired. `litellm-config.yaml` therefore also sets, on the `fast` and
+  `reasoning` entries and in `router_settings`, a per-attempt `timeout: 25`
+  (seconds, under the 30 s cap) and `num_retries: 0` / `max_retries: 0`, so a
+  stalled call fails as a fast 502 and combat falls back to the heuristic /
+  fast path. Keep that `timeout` below `LITELLM_COMBAT_TIMEOUT_MS` and
+  `LITELLM_COMBAT_CANDIDATES_TIMEOUT_MS` if you change either (a test enforces
+  the 30 s ceiling). Changing the file needs a restart of the `litellm`
+  container.
 - `COMBAT_REASONING_CANDIDATE_THRESHOLD` — optional threshold above which
   combat decisions request the `reasoning` model tier instead of `fast`,
   default `8`. If the decision has more than 8 candidates, litellm routes

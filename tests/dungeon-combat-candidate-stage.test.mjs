@@ -8,7 +8,7 @@ import {
   AGENT_TIMEOUT_MS,
   CANDIDATES_TIMEOUT_MS,
 } from "../scripts/dungeon-combat.mjs";
-import { AgentServiceError } from "../scripts/agent-service-client.mjs";
+import { AgentServiceError, fetchCombatCandidates } from "../scripts/agent-service-client.mjs";
 
 // #1148: the candidate stage's failure is recorded (status/reason/clientMs)
 // without changing turn behavior, and linked to a decision-stage fallback.
@@ -84,6 +84,33 @@ describe("candidate stage failure capture (#1148)", () => {
     });
     expect(stage.vocabulary.total).toBe(1);
     expect(deps.applyDecision.mock.calls[1][4]).not.toHaveProperty("candidateStage");
+  });
+
+  // #2335: LiteLLM now fails a stalled reasoning call at 25 s. The service
+  // relays that as a 502 shaped like server.mjs handleCombatCandidates' catch
+  // (error + meta from the generator's failure meta); drive the REAL client
+  // through it and check the turn still proceeds on the fallback path.
+  it("a LiteLLM upstream timeout relayed as the service's real 502 body falls back without an unhandled error (#2335)", async () => {
+    installGame();
+    const combat = makeCombat();
+    const body = {
+      error: "combat-candidates: generation failed: request failed (502): litellm Timeout Error: OpenrouterException - The operation was aborted",
+      meta: { provider: "litellm", tier: "reasoning", model: "reasoning", serverMs: 25040 },
+    };
+    const fetchImpl = vi.fn().mockResolvedValue({ ok: false, status: 502, json: async () => body });
+    const deps = loopDeps({
+      fetchCandidates: vi.fn((args) => fetchCombatCandidates({ ...args, baseUrl: "https://agent.example", apiKey: "k", fetchImpl })),
+    });
+    await runLoop(combat, deps);
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(combat.flags.agentTurnState.maneuverPicks).toEqual([]);
+    const stage = deps.applyDecision.mock.calls[0][4].candidateStage;
+    expect(stage).toMatchObject({ status: "http", httpStatus: 502, fallback: true, deterministicUsed: true });
+    expect(stage.reason).toContain("generation failed");
+    // the decision stage still runs (second applyDecision call) and the timer is re-armed
+    expect(deps.applyDecision).toHaveBeenCalledTimes(2);
+    expect(deps.armTimeout).toHaveBeenCalledWith(combat, combatant);
   });
 
   it("a timeout error uses CANDIDATES_TIMEOUT_MS for its text and keeps the log line", async () => {
