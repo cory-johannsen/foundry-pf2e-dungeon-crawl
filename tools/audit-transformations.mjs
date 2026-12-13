@@ -74,15 +74,10 @@ const NAMED_CLEAN = {
   "Revert Form": "ends the recorded form and grants the linked +2 bestiary effect",
   "Crystalline Dust Form": "inline BaseSpeed fly 40 and CreatureSize tiny, a Strike restriction and Dismiss",
   "Sand Form": "inline physical Resistance 10, Immunity precision and BaseSpeed fly 40 for 5 minutes, cast-spell/activate-item/manipulate-action restrictions and Dismiss",
+  "Cloud of Giggles": "inline physical Resistance 20, Immunity precision and CreatureSize huge for 10 minutes, fly-only movement, shared squares, the end-of-turn giggles Will save (the item's own DC) and a Dismiss that needs room (#1972)",
 };
-/** Unsupported by hand: the mechanics a form needs that the module does not have (#1554). */
-const MISSING_MECHANICS = {
-  "Cloud of Giggles": [
-    "shares its space with other creatures",
-    "moves only by flying",
-    "end-of-turn giggles: a Will save whose failure makes the target off-guard",
-  ],
-};
+/** Unsupported by hand: the mechanics a form needs that the module does not have (#1554). None left (#1972 modeled Cloud of Giggles). */
+const MISSING_MECHANICS = {};
 
 function spellEffectFor(text, spellEffects) {
   for (const re of SPELL_REFS) {

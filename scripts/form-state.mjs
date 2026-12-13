@@ -10,6 +10,7 @@
  * restricts: ("melee-attack" | "ranged-attack" | "cast-spell" | "activate-item"
  * | "manipulate-action")[], formSlug?: string, replacesStrikes?: "all" | string[],
  * endsOnUnconscious?: boolean } (#1931: the last three for forms that swap Strikes).
+ * #1972 adds onlyFly?, shareSpaces? (true), giggles?: { dc } and originalFootprint?: { gw, gh }.
  */
 import { isAttackCandidate } from "./agent-candidates.mjs";
 import { strikeReplaced } from "./form-strikes.mjs";
@@ -132,6 +133,48 @@ export function currentForm(actor) {
 }
 
 /**
+ * #1972: the token documents that stand for the actor: a synthetic (unlinked) actor's own
+ * token, else a linked actor's active token documents (`getActiveTokens(linked, document)`).
+ */
+function tokenDocumentsOf(actor) {
+  if (actor?.token) return [actor.token];
+  try {
+    return Array.from(actor?.getActiveTokens?.(true, true) ?? []).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * #1972: a form that grew the token (Cloud of Giggles, Huge) put the original footprint on its
+ * record; leaving gives it back. Best-effort: a failing update never blocks leaving the form.
+ */
+async function restoreTokenFootprint(actor, record) {
+  const original = record?.originalFootprint;
+  if (!original || !(original.gw >= 1) || !(original.gh >= 1)) return;
+  for (const token of tokenDocumentsOf(actor)) {
+    if (token.width === original.gw && token.height === original.gh) continue;
+    try {
+      await token.update?.({ width: original.gw, height: original.gh });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | #1972: restoring ${actor?.name}'s token size failed:`, err?.message ?? err);
+    }
+  }
+}
+
+/** #1972: the record flags Cloud of Giggles sets; an older record, or none, reads false/null. */
+export function formOnlyFly(actor) {
+  return currentForm(actor)?.onlyFly === true;
+}
+export function formSharesSpaces(actor) {
+  return currentForm(actor)?.shareSpaces === true;
+}
+export function formGiggles(actor) {
+  const g = currentForm(actor)?.giggles;
+  return g && typeof g === "object" && Number.isFinite(g.dc) ? { dc: g.dc } : null;
+}
+
+/**
  * Leaves the current form: clears the record first (so the effect item's own
  * deletion hook finds nothing left to do), then removes the effect item.
  * Idempotent; returns the removed record, or null when there was none.
@@ -148,6 +191,7 @@ export async function leaveForm(actor, { reason = null } = {}) {
     // #1556: fast healing comes back first, so a crash later cannot leave the creature without it.
     await restoreSuspendedSafely(actor, record.suspended);
     await actor.unsetFlag?.(MODULE_ID, FLAG);
+    await restoreTokenFootprint(actor, record);
     const id = formEffectId(record);
     if (id && actor.items?.get?.(id)) {
       try {

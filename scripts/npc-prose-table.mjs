@@ -241,6 +241,13 @@ function validateStep(step, where, problems) {
       if (step.restricts !== undefined && !(Array.isArray(step.restricts) && step.restricts.length && step.restricts.every((r) => FORM_RESTRICTS.includes(r)))) problems.push(`${where}: restricts must be a list of ${FORM_RESTRICTS.join("/")}`);
       if (step.suspends !== undefined && !(Array.isArray(step.suspends) && step.suspends.length && step.suspends.every((r) => FORM_SUSPENDS.includes(r)))) problems.push(`${where}: suspends must be a list of ${FORM_SUSPENDS.join("/")}`);
       if (step.scraps !== undefined && typeof step.scraps !== "boolean") problems.push(`${where}: scraps must be boolean`);
+      // #1972: Cloud of Giggles -- a form that only flies, shares other creatures' squares and giggles them at turn end.
+      for (const flag of ["onlyFly", "shareSpaces"]) if (step[flag] !== undefined && step[flag] !== true) problems.push(`${where}: ${flag} must be true when present`);
+      if (step.giggles !== undefined) {
+        const g = step.giggles;
+        if (!isObj(g) || Object.keys(g).some((k) => k !== "dc") || !(Number.isInteger(g.dc) && g.dc > 0)) problems.push(`${where}: giggles must be { dc: positive integer }`);
+        if (!isNum(step.durationSeconds)) problems.push(`${where}: giggles needs a durationSeconds`);
+      }
       break;
     }
     case "heal": // #1931: heals the creature itself

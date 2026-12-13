@@ -112,6 +112,8 @@ describe.skipIf(data.missing)("transformation entries against the real packs (#1
     "change-shape|barrow-quasit": "pfs-season-2-bestiary/2-15/barrow-quasit.json", // #1931
     "change-shape|greater-barghest": "pathfinder-bestiary/greater-barghest.json", // #1931
     "fold-form|kinzaruk": "rage-of-elements-bestiary/kinzaruk.json", // #1931
+    "cloud-of-giggles|ancient-delight-dragon": "lost-omens-bestiary/draconic-codex/delight/delight-dragon-ancient.json", // #1972
+    "cloud-of-giggles|delight-archdragon": "lost-omens-bestiary/draconic-codex/delight/delight-archdragon.json", // #1972
   };
 
   it("covers every shipped transformation entry", () => {

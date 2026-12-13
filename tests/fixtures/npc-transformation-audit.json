@@ -4,18 +4,18 @@
   "groups": 612,
   "byClass": {
    "needs-battleform": 39,
-   "table-clean": 11,
-   "unsupported": 562
+   "table-clean": 13,
+   "unsupported": 560
   },
   "byReason": {
    "appearance-only": 12,
    "battle-form-stat-block": 5,
    "change-shape-appearance": 226,
    "change-shape-stat-block": 34,
-   "named-entry": 3,
+   "named-entry": 5,
    "needs-a-choice": 4,
    "not-an-active-action": 180,
-   "other-mechanics": 107,
+   "other-mechanics": 105,
    "outlasts-the-encounter": 1,
    "spell-effect-base": 8,
    "unclassified": 32
@@ -2479,8 +2479,8 @@
   {
    "name": "Cloud of Giggles",
    "hash": "05345cebe6bdff",
-   "cls": "unsupported",
-   "reason": "other-mechanics",
+   "cls": "table-clean",
+   "reason": "named-entry",
    "score": 4,
    "creaturesSharingName": 2,
    "encounterFrequency": 2,
@@ -2490,17 +2490,15 @@
    ],
    "creatureCount": 2,
    "text": "Frequency once per day Effect The delight dragon transforms into a Huge sparkling cloud of gas for 10 minutes. During this time, the dragon gains resistance 20 to physical damage and is immune to precision damage, but th",
-   "missing": [
-    "shares its space with other creatures",
-    "moves only by flying",
-    "end-of-turn giggles: a Will save whose failure makes the target off-guard"
-   ]
+   "proposal": {
+    "note": "inline physical Resistance 20, Immunity precision and CreatureSize huge for 10 minutes, fly-only movement, shared squares, the end-of-turn giggles Will save (the item's own DC) and a Dismiss that needs room (#1972)"
+   }
   },
   {
    "name": "Cloud of Giggles",
    "hash": "082ba146585e84",
-   "cls": "unsupported",
-   "reason": "other-mechanics",
+   "cls": "table-clean",
+   "reason": "named-entry",
    "score": 4,
    "creaturesSharingName": 2,
    "encounterFrequency": 2,
@@ -2510,11 +2508,9 @@
    ],
    "creatureCount": 2,
    "text": "Frequency once per day Effect The delight dragon transforms into a Huge sparkling cloud of gas for 10 minutes. During this time, the dragon gains resistance 20 to physical damage and is immune to precision damage, but th",
-   "missing": [
-    "shares its space with other creatures",
-    "moves only by flying",
-    "end-of-turn giggles: a Will save whose failure makes the target off-guard"
-   ]
+   "proposal": {
+    "note": "inline physical Resistance 20, Immunity precision and CreatureSize huge for 10 minutes, fly-only movement, shared squares, the end-of-turn giggles Will save (the item's own DC) and a Dismiss that needs room (#1972)"
+   }
   },
   {
    "name": "Curse of the Werebat",

@@ -61,12 +61,12 @@ Type branches: a form record with and without the new flags (an older record rea
 **Interfaces:**
 - Produces: step fields `onlyFly?: true`, `shareSpaces?: true`, `giggles?: { dc: number }` on `assumeForm` (only valid together with a `durationSeconds`); record fields of the same names plus `originalFootprint: { gw, gh }` (the token's footprint just before the form); readers `formOnlyFly(actor) => boolean`, `formSharesSpaces(actor) => boolean`, `formGiggles(actor) => { dc } | null`; entries `cloud-of-giggles|ancient-delight-dragon` (hash `082ba146585e84`, `giggles.dc` 41) and `cloud-of-giggles|delight-archdragon` (hash `05345cebe6bdff`, `giggles.dc` 45): step `{ op: "assumeForm", slug: "cloud-of-giggles", name: "Cloud of Giggles", rules: [Resistance physical 20, Immunity ["precision"], CreatureSize "huge"], durationSeconds: 600, dismissCost: 1, restricts: ["cast-spell", "activate-item", "manipulate-action"], onlyFly: true, shareSpaces: true, giggles: { dc } }`, cost 2, fixture `{ name: "Cloud of Giggles", cost: 2, descriptionHash }`.
 
-- [ ] **Step 1 (live check, worker):** read-only: on a live actor in a `CreatureSize` form (a Crystalline Dust Form creature or any tiny/huge form) print the token's `width`, `height` and `actor.size` before and after; record on the ticket. If the token does not follow the size, add the resize and its restore to this task (tests below cover both).
-- [ ] **Step 2: Write the failing tests.** Table: the new fields validate; a non-boolean or a `giggles` without a numeric `dc` is rejected; an old entry without them is unchanged. Record: after `assumeForm` with the fields the record carries them and `originalFootprint` from the token (a 2 by 2 Large token), and the three readers return them; an older record without them reads false/null. Entries: each hash matches the real item (from a fixture slice of the pack items), each carries its own DC (41, 45), the cost is 2 and `dismissCost` is 1; a drifted text drops the entry; the existing Sand Form entry still validates.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-prose-table.test.mjs tests/form-state.test.mjs tests/npc-prose-cloud-of-giggles.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#1972): Cloud of Giggles entries and form flags`.
+- [x] **Step 1 (live check, worker):** read-only: on a live actor in a `CreatureSize` form (a Crystalline Dust Form creature or any tiny/huge form) print the token's `width`, `height` and `actor.size` before and after; record on the ticket. If the token does not follow the size, add the resize and its restore to this task (tests below cover both).
+- [x] **Step 2: Write the failing tests.** Table: the new fields validate; a non-boolean or a `giggles` without a numeric `dc` is rejected; an old entry without them is unchanged. Record: after `assumeForm` with the fields the record carries them and `originalFootprint` from the token (a 2 by 2 Large token), and the three readers return them; an older record without them reads false/null. Entries: each hash matches the real item (from a fixture slice of the pack items), each carries its own DC (41, 45), the cost is 2 and `dismissCost` is 1; a drifted text drops the entry; the existing Sand Form entry still validates.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-prose-table.test.mjs tests/form-state.test.mjs tests/npc-prose-cloud-of-giggles.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#1972): Cloud of Giggles entries and form flags`.
 
 ---
 

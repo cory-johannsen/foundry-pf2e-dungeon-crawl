@@ -489,6 +489,25 @@
             "scraps": {
               "type": "boolean"
             },
+            "onlyFly": {
+              "const": true
+            },
+            "shareSpaces": {
+              "const": true
+            },
+            "giggles": {
+              "type": "object",
+              "required": [
+                "dc"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "dc": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
             "forms": {
               "type": "array",
               "minItems": 1,

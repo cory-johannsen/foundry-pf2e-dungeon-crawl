@@ -69,16 +69,8 @@ describe("Sand Form entry (#1554)", () => {
     expect(dropFormRestricted(cands, actor).map((c) => c.id)).toEqual(["m1", "d1"]);
   });
 
-  it("the audit lists Sand Form as modeled and Cloud of Giggles as unsupported with its missing mechanics", () => {
+  it("the audit lists Sand Form as modeled", () => {
     const sand = audit.groups.find((g) => g.name === "Sand Form");
     expect(sand).toMatchObject({ cls: "table-clean", reason: "named-entry", hash: entry.fixture.descriptionHash });
-    const clouds = audit.groups.filter((g) => g.name === "Cloud of Giggles");
-    expect(clouds.length).toBeGreaterThan(0);
-    for (const c of clouds) {
-      expect(c.cls).toBe("unsupported");
-      expect(c.missing.join(" ")).toMatch(/shares? (its )?space/i);
-      expect(c.missing.join(" ")).toMatch(/fly/i);
-      expect(c.missing.join(" ")).toMatch(/giggles/i);
-    }
   });
 });

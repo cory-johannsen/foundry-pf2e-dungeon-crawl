@@ -70,6 +70,13 @@ export function buildFormEffectData(baseSource, step) {
   return { rules, img: baseSource?.img ?? null, description: baseSource?.system?.description?.value ?? null, flags };
 }
 
+/** #1972: the token squares per side of a `CreatureSize` rule's size (ActorSizePF2e#tokenDimensions), or null. */
+const SIZE_SQUARES = { lg: 2, large: 2, huge: 3, grg: 4, gargantuan: 4 };
+function formTokenSquares(rules) {
+  const rule = (Array.isArray(rules) ? rules : []).find((r) => r?.key === "CreatureSize");
+  return SIZE_SQUARES[rule?.value] ?? null;
+}
+
 /** The public "scraps of conjured flesh" line (Rushed Transformation). Never throws. */
 async function postScraps(actor, deps) {
   try {
@@ -438,6 +445,10 @@ async function runStep(step, ctx) {
       });
       if (!created?.uuid) throw new Error("the form effect was not created");
       const now = globalThis.game?.time?.worldTime ?? 0;
+      // #1972: a form that shares squares grows the token (PF2e's CreatureSize rule changes only the prepared
+      // size, never the token's width and height), so the footprint before it is kept to give back.
+      const tokenDoc = combatant?.token?.document ?? combatant?.token ?? null;
+      const grownTo = step.shareSpaces === true ? formTokenSquares(data.rules) : null;
       const previous = await enterForm(actor, {
         slug: formStep.slug,
         name: formStep.name,
@@ -452,7 +463,18 @@ async function runStep(step, ctx) {
         ...(Array.isArray(step.forms) ? { formSlug: formStep.slug } : {}),
         ...(formStep.replacesStrikes !== undefined ? { replacesStrikes: formStep.replacesStrikes } : {}),
         ...(formStep.endsOnUnconscious === true ? { endsOnUnconscious: true } : {}),
+        ...(step.onlyFly === true ? { onlyFly: true } : {}),
+        ...(step.shareSpaces === true ? { shareSpaces: true } : {}),
+        ...(step.giggles ? { giggles: { dc: step.giggles.dc } } : {}),
+        ...(grownTo && tokenDoc ? { originalFootprint: { gw: Math.max(1, Math.round(tokenDoc.width ?? 1)), gh: Math.max(1, Math.round(tokenDoc.height ?? 1)) } } : {}),
       });
+      if (grownTo && tokenDoc) {
+        try {
+          await tokenDoc.update?.({ width: grownTo, height: grownTo });
+        } catch (err) {
+          console.warn(`${MODULE_ID} | #1972: growing ${actor?.name}'s token for ${formStep.name} failed:`, err?.message ?? err);
+        }
+      }
       if (previous?.scraps) await postScraps(actor, deps);
       if (step.suspends?.includes("fast-healing")) {
         // #1556: after the record exists, so a crash between leaves a record the sweep can restore from.

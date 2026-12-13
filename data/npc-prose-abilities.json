@@ -257,6 +257,126 @@
     "fixture": { "name": "Sand Form", "cost": 2, "descriptionHash": "0234c473a6238f" }
   },
   {
+    "key": "cloud-of-giggles|ancient-delight-dragon",
+    "name": "Cloud of Giggles",
+    "source": "draconic-codex",
+    "cost": 2,
+    "requirements": [
+      "notInForm"
+    ],
+    "steps": [
+      {
+        "op": "assumeForm",
+        "slug": "cloud-of-giggles",
+        "name": "Cloud of Giggles",
+        "rules": [
+          {
+            "key": "Resistance",
+            "type": "physical",
+            "value": 20
+          },
+          {
+            "key": "Immunity",
+            "type": [
+              "precision"
+            ]
+          },
+          {
+            "key": "CreatureSize",
+            "value": "huge"
+          }
+        ],
+        "durationSeconds": 600,
+        "dismissCost": 1,
+        "restricts": [
+          "cast-spell",
+          "activate-item",
+          "manipulate-action"
+        ],
+        "onlyFly": true,
+        "shareSpaces": true,
+        "giggles": {
+          "dc": 41
+        }
+      }
+    ],
+    "limitations": [
+      "'Can slip through tiny cracks' is not automated (the cloud does not squeeze through walls; walls and doors still block it)",
+      "'Can't use Strikes or actions that have the attack or manipulate trait' drops every Strike and every NPC ability whose item carries either trait; it is read from the action's own traits, so an action with neither trait stays available",
+      "'Occupy the same space as other creatures' applies to the cloud's own movement only (it may end a move in a creature's square; a wall or a living cover item still blocks it); other creatures' movement is unchanged, and it is not a general shared-space model",
+      "The Huge size grows the token to 3 by 3 squares anchored at its top-left square (a wall inside that footprint is not checked on entering); leaving the form restores the original footprint",
+      "The item names no Dismiss action cost; the module uses 1 action, as the other forms do. Dismiss is offered only when the dragon's original footprint at its position is free of walls and other creatures",
+      "The giggles Will save runs at the end of the dragon's turn for every other creature whose footprint overlaps the cloud (the item's own DC 41); a failure is Off-Guard until the end of the dragon's next turn; once per day is the item's own frequency"
+    ],
+    "summary": "Cloud of Giggles: become a Huge sparkling gas cloud for 10 minutes (resistance 20 to physical damage, immune to precision damage, fly Speed only, shares other creatures' squares); cannot cast spells, activate items or use attack or manipulate actions; at the end of its turn creatures sharing its space make a DC 41 Will save or are Off-Guard until the end of its next turn; Dismiss needs room for its original size",
+    "reviewer": "Read from the Delight Dragon (Ancient) and its Spellcaster (draconic-codex, 2 actions, once per day, concentrate/divine/polymorph; pf2e 8.7.2, Will DC 41, hash 082ba146585e84). The item's own rules (toggle RollOption, CreatureSize huge, Resistance physical 20, Immunity precision) are rebuilt inline on a timed effect. Records the form with cast-spell, activate-item and manipulate-action restrictions (#1554), duration 600 s, Dismiss for 1 action, and the #1972 step fields onlyFly, shareSpaces and giggles { dc 41 }.",
+    "fixture": {
+      "name": "Cloud of Giggles",
+      "cost": 2,
+      "descriptionHash": "082ba146585e84"
+    }
+  },
+  {
+    "key": "cloud-of-giggles|delight-archdragon",
+    "name": "Cloud of Giggles",
+    "source": "draconic-codex",
+    "cost": 2,
+    "requirements": [
+      "notInForm"
+    ],
+    "steps": [
+      {
+        "op": "assumeForm",
+        "slug": "cloud-of-giggles",
+        "name": "Cloud of Giggles",
+        "rules": [
+          {
+            "key": "Resistance",
+            "type": "physical",
+            "value": 20
+          },
+          {
+            "key": "Immunity",
+            "type": [
+              "precision"
+            ]
+          },
+          {
+            "key": "CreatureSize",
+            "value": "huge"
+          }
+        ],
+        "durationSeconds": 600,
+        "dismissCost": 1,
+        "restricts": [
+          "cast-spell",
+          "activate-item",
+          "manipulate-action"
+        ],
+        "onlyFly": true,
+        "shareSpaces": true,
+        "giggles": {
+          "dc": 45
+        }
+      }
+    ],
+    "limitations": [
+      "'Can slip through tiny cracks' is not automated (the cloud does not squeeze through walls; walls and doors still block it)",
+      "'Can't use Strikes or actions that have the attack or manipulate trait' drops every Strike and every NPC ability whose item carries either trait; it is read from the action's own traits, so an action with neither trait stays available",
+      "'Occupy the same space as other creatures' applies to the cloud's own movement only (it may end a move in a creature's square; a wall or a living cover item still blocks it); other creatures' movement is unchanged, and it is not a general shared-space model",
+      "The Huge size grows the token to 3 by 3 squares anchored at its top-left square (a wall inside that footprint is not checked on entering); leaving the form restores the original footprint",
+      "The item names no Dismiss action cost; the module uses 1 action, as the other forms do. Dismiss is offered only when the dragon's original footprint at its position is free of walls and other creatures",
+      "The giggles Will save runs at the end of the dragon's turn for every other creature whose footprint overlaps the cloud (the item's own DC 45); a failure is Off-Guard until the end of the dragon's next turn; once per day is the item's own frequency"
+    ],
+    "summary": "Cloud of Giggles: become a Huge sparkling gas cloud for 10 minutes (resistance 20 to physical damage, immune to precision damage, fly Speed only, shares other creatures' squares); cannot cast spells, activate items or use attack or manipulate actions; at the end of its turn creatures sharing its space make a DC 45 Will save or are Off-Guard until the end of its next turn; Dismiss needs room for its original size",
+    "reviewer": "Read from the Delight Archdragon and its Spellcaster (draconic-codex, 2 actions, once per day, concentrate/divine/polymorph; pf2e 8.7.2, Will DC 45, hash 05345cebe6bdff). The item's own rules (toggle RollOption, CreatureSize huge, Resistance physical 20, Immunity precision) are rebuilt inline on a timed effect. Records the form with cast-spell, activate-item and manipulate-action restrictions (#1554), duration 600 s, Dismiss for 1 action, and the #1972 step fields onlyFly, shareSpaces and giggles { dc 45 }.",
+    "fixture": {
+      "name": "Cloud of Giggles",
+      "cost": 2,
+      "descriptionHash": "05345cebe6bdff"
+    }
+  },
+  {
     "key": "turn-to-mist|vampire",
     "name": "Turn to Mist",
     "source": "blood-lords-bestiary",
