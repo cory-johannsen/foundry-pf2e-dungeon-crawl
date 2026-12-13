@@ -1,0 +1,117 @@
+/**
+ * #2115: an AI NPC's lasting fire or darkness area spell places a Region, so #1594's fire-source detection
+ * (`spellFireRegionSources`) and #1422's magical-darkness readers (`findMagicalDarknessAreasAt`) see it as they see a
+ * player's placed spell. The AI cast resolves its targets itself and never reaches the system's `placeTemplate()`
+ * flow, which is what makes pf2e place a Region (`placeRegionFromItem`).
+ *
+ * The Region carries exactly what pf2e writes: `flags.pf2e.origin = { name, slug, traits, ...spell.getOriginData() }`
+ * and `flags.pf2e.areaShape`; its shape is pf2e's own `shapeDataFromEffectArea` (a burst or cylinder is a circle of
+ * radius `feet / 5 * grid size`, an emanation is an `emanation` shape on the caster's token). pf2e never expires a Region
+ * it placed, so the module's own flag `flags.pf2e-dungeon-crawl.spellRegion = { castKey, expiresAtWorldTime,
+ * endsWithCombat }` carries the cast key and the expiry; prose zones' `removeAllZones` (which reads the zone flag
+ * only) leaves these alone. Nothing here imports the combat core: the executors call `placeSpellRegion` and the hooks
+ * come in through `registerSpellRegionHooks`.
+ */
+export const MODULE_ID = "pf2e-dungeon-crawl";
+export const SPELL_REGION_FLAG = "spellRegion";
+
+/** A Region whose spell lasts this many seconds or fewer ends when the combat ends (ten rounds). The rules say nothing about a combat ending a spell; this is the plan's own rule. */
+export const SPELL_REGION_ENDS_WITH_COMBAT_MAX_SECONDS = 60; // OWNER APPROVAL NEEDED: "1 minute or less ends with the combat" is the plan's rule, not rules text
+
+/** Fire or darkness area spells whose AREA is instantaneous: the 1-minute duration is on the creatures (Dehydrate's persistent damage, Pyroclastic Truth's mark), so no Region lingers. Reviewed from the spell text (pf2e 8.7.2). */
+export const SPELL_REGION_NOT_LINGERING = Object.freeze(["dehydrate", "pyroclastic-truth"]); // OWNER APPROVAL NEEDED: a reviewed text classification
+
+/** The area types the AI executors place (a cone, line or square has no facing or origin on the candidate). */
+const CIRCLE_AREAS = new Set(["burst", "cylinder"]);
+const TRAITS = ["fire", "darkness"];
+const UNIT_SECONDS = { round: 6, minute: 60, hour: 3600, day: 86400 };
+
+const sluggify = (s) => String(s ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const slugOf = (spell) => spell?.slug ?? sluggify(spell?.name);
+
+/** `system.duration` is `{ value: "1 minute", sustained }` (a string, not `{ value, unit }`); a bare string is read too. Seconds, or null for instantaneous or unreadable. */
+export function parseSpellDurationSeconds(duration) {
+  const text = typeof duration === "string" ? duration : duration?.value;
+  if (typeof text !== "string") return null;
+  const m = /^\s*(\d+)\s*(round|minute|hour|day)s?\s*$/i.exec(text);
+  if (!m) return null;
+  const seconds = Number(m[1]) * UNIT_SECONDS[m[2].toLowerCase()];
+  return seconds > 0 ? seconds : null;
+}
+
+const areaFeetOf = (spell) => {
+  const n = Number(spell?.system?.area?.value);
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+const traitsOf = (spell) => Array.from(spell?.system?.traits?.value ?? []);
+
+/** Area present, a duration past instantaneous that the module can read, not sustained, an area that lingers, and the fire or darkness trait. */
+export function qualifiesForSpellRegion(spell) {
+  if (!spell?.system || areaFeetOf(spell) == null || !spell.system.area?.type) return false;
+  if (parseSpellDurationSeconds(spell.system.duration) == null) return false;
+  // PF2e: a sustained spell ends at the end of the caster's turn unless Sustained; the module sustains nothing, so a Region would outlive its spell.
+  if (spell.system.duration?.sustained) return false;
+  if (SPELL_REGION_NOT_LINGERING.includes(slugOf(spell))) return false;
+  return traitsOf(spell).some((t) => TRAITS.includes(t));
+}
+
+/**
+ * pf2e's `shapeDataFromEffectArea`: a burst or cylinder is a circle at the centre, radius `feet / 5 * grid size` (a fixed
+ * 5 ft per square, as pf2e does); an emanation is `{ type: "emanation", radius, base: <the caster's token source> }`. Null
+ * for any other area, a burst with no centre or an emanation with no caster base. `radiusFeet` overrides the item's area (a tier).
+ */
+export function spellRegionShape(spell, { centerPx, casterBase, gridSize, radiusFeet } = {}) {
+  const type = spell?.system?.area?.type;
+  const feet = radiusFeet ?? areaFeetOf(spell);
+  if (!(feet > 0) || !(gridSize > 0)) return null;
+  const radius = (feet / 5) * gridSize;
+  if (CIRCLE_AREAS.has(type)) {
+    if (!Number.isFinite(centerPx?.x) || !Number.isFinite(centerPx?.y)) return null;
+    return { type: "circle", x: centerPx.x, y: centerPx.y, radius, hole: false };
+  }
+  if (type === "emanation") {
+    const b = casterBase;
+    if (![b?.x, b?.y, b?.width, b?.height].every(Number.isFinite)) return null;
+    return { type: "emanation", radius, hole: false, base: { type: "token", x: b.x, y: b.y, width: b.width, height: b.height, shape: b.shape ?? 4 } };
+  }
+  return null;
+}
+
+/** One key per cast: the scene, caster, spell, combat round and turn, and where it was centred. */
+export function castKeyOf({ sceneId, combatantId, spellId, round, turn, centerType, centerId }) {
+  return `${sceneId}:${combatantId}:${spellId}:${round}:${turn}:${centerType ?? ""}:${centerId ?? ""}`;
+}
+
+/**
+ * The Region data for one AI cast, or null when the spell does not qualify, has no origin data or has no shape. The flags
+ * are `placeRegionFromItem`'s, plus the module's own flag (see the file comment).
+ */
+export function buildSpellRegionData({ spell, centerPx, casterBase, gridSize, worldTime, castKey, radiusFeet } = {}) {
+  if (!qualifiesForSpellRegion(spell) || typeof spell.getOriginData !== "function") return null;
+  const shape = spellRegionShape(spell, { centerPx, casterBase, gridSize, radiusFeet });
+  if (!shape) return null;
+  let originData;
+  try {
+    originData = spell.getOriginData();
+  } catch {
+    return null;
+  }
+  if (!originData || typeof originData !== "object") return null;
+  const seconds = parseSpellDurationSeconds(spell.system.duration);
+  return {
+    name: spell.name,
+    shapes: [shape],
+    visibility: globalThis.CONST?.REGION_VISIBILITY?.ALWAYS ?? 2,
+    highlightMode: "coverage",
+    displayMeasurements: true,
+    flags: {
+      pf2e: {
+        origin: { name: spell.name, slug: slugOf(spell), traits: traitsOf(spell), ...originData },
+        areaShape: spell.system.area.type,
+      },
+      [MODULE_ID]: {
+        [SPELL_REGION_FLAG]: { castKey, expiresAtWorldTime: (Number(worldTime) || 0) + seconds, endsWithCombat: seconds <= SPELL_REGION_ENDS_WITH_COMBAT_MAX_SECONDS },
+      },
+    },
+  };
+}
