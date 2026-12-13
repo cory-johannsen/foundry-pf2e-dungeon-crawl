@@ -109,6 +109,7 @@ import { grantAnchoriteQuickened } from "./npc-ambush.mjs";
 import { isUnarmedMeleeStrike } from "./flurry-of-blows-logic.mjs";
 import { DETECTION, applySeekOutcome, canTargetState, initialDetection, stateFor, uniformCondition } from "./stealth-detection.mjs";
 import { MODULE_ID, partyActorIds, finishing, DISPLAY_CONDITIONS, stealthDefaults, findSneakers, unpauseIfGmLessRun, gmNote, postPublicChat, isDownedCharacter, combatantAllies, REACH_EPSILON, isBreathWeaponInScope, actionItemSlug, actorActionItems, hpBeforeUpdate, actorKey, reactionDecisionNote, attackReactionsInFlight, isGmLessCombat, tokenCenter, SELF_EFFECT_VOCABULARY_CAP, isUnsafeSelfEffect, isUnsafeSelfEffectForNpc, FEAT_EXCLUDED_TRAITS, featActionCost, hasUnresolvedChoiceSet, actorAlreadyHasEffectFrom, findActiveStanceEffectId, actorHasCondition, localizeKey, heldItemsOf, requirementNeedsOpponents, npcMeleeReachFeet, hpMissing, corpseArmorClass, indefiniteArticle, summonSlug, mountBaseChoice, TARGETED_SELF_EFFECT_VOCABULARY_CAP, actorHasFeatSlug, strikeUsable, SPELLSTRIKE_ACTIONS, SPELLSTRIKE_VOCABULARY_CAP, WHIRLWIND_TARGET_CAP, SPLIT_ASSIGNMENT_CAP, CASCADING_RAY_RANGE_FEET, spellstrikeSpellChoices, spellCastsLeft, spontaneousSlotPool, GUNSLINGER_VOCABULARY_CAP, headshotTargetOk, trainedInDeception, pistolTwirlWeapon, misfireStrikeFor, reloadsWithOneInteract, MELEE_REACH_SQUARES, tokenCell, sceneBounds, sceneWallBlockedEdges, cellOccupied, posturePath, rawPosition, pathCost, forcedStepBlocked, sameSideAs, SCUTTLE_HAZARD_KINDS, LEAP_BLOCKING_CONDITIONS, stealthCoverClause, markedAudience, FIRE_SELF_FAMILIES, namesOf, ruptureMessagesUsed, damageOfMessage, SWALLOW_CUT_ACTION, impaleActionEntry, stepsBeforeForbidden, positionAt, timedMoveLookup, teleportPlaceGate, TOW_IMMOBILE_CONDITIONS, grabLimbMatches, byHpThenId, npcNetItem, actorSizeOf, isAirborne, actorHasAnyTrait, isActiveGmClient, combatantById, findCombatantByTokenId, tokenIdFromUuid, findFeatItem, timedCombatOf, writeLargerTempHp, degreeVsDc, postNpcSelfUsage, grabbedLivingTarget, ownStateHealBlocked, VOLCANIC_PURGE_KEY, escHtml, sweepOrphanedGrantedConditions, MAGUS_ANALYSIS_SLUG, MAGUS_ANALYSIS_IMMUNITY_SECONDS, endOfTargetsNextTurn, rollDiceTotal, whisperGmContent } from "./combat-primitives.mjs";
+import { meteoricReachFeet, meteoricStrikes } from "./meteoric-spellstrike.mjs"; // #2225
 import { isAiSource, isExcludedFromAutoPlay, ambushChatDeps, refreshDisplayCondition, isModuleCombat, isBurrowedCombatant, combatantOpponents, chebyshevSquares, pf2eDistanceFeet, actionReachSquares, setAbilityRecharge, getReactionUsed, markReactionUsed, attackReactionContext, computeConePlacements, computeAreaPlacements, getDemoralizeImmunityUntil, immuneToDemoralize, selfEffectFrequencyLabel, featGatingTraits, hasAbilityImmunity, actorIsSilenced, RUNE_SOCKET, hasStratagemStrike, hasAnyReadyStrike, gunslingerBaseHolds, readyMeleeStrikeActions, snapTokenToGrid, hasLineOfSight, reportMoveOverlap, walkPath, fallbackLanding, deathHandledRounds, readSwallows, debilitationCtx, clearSwallowOffGuard, SWALLOW_CUT_SELECTOR, confirmSwallowCut, carryPlanFor, shieldWallDescriptor, impaleActionDescriptor, forbiddenCellChecker, straightLineWalk, moverSpeedsOf, sceneInMoonlight, getTurnStrikeLog, netsHurled, strikeDescriptorFor, planDispelCast, getNpcAbilityImmunityUntil, recordNpcAbilityExpiry, agentSelfEffectSource, runRecallKnowledge } from "./combat-leaves.mjs";
 import { isReactionActor, strikeInReach, isAbilityRecharged, locateCombatantForActor, postReactionConfirmCard, choiceSelfEffectEntries, resolveDyingTargets, readInfusedCorpse, eligibleFontCorpses, isHazardCellFor, mistDeps, twinFeintStrikePair, getAgentTurnState, reportPreMoveOverlap, strideEndsCloser, spendSaveReactionEconomy, livingCoverFootprints, swallowRecordOf, markedAllyFacts, writeSwallows, carriedNameFor, fireMoveDescriptor, carryCappedBudget, buildMoverCellCost, npcMoveStrikeActions, npcMoveStrikeFrom, trampleParties, attackedThisTurnIds, inStrikeReach, tokensAdjacent, createLinkedEffectOnSelf, haloBoard, adjacentRecordedEffects } from "./combat-leaves-2.mjs";
 import { seekableSneakerIds, detectableOpponents, computeReadyNpcAbilities, resolveReactions, collectAllyAcBonusOptions, collectChampionOptions, npcSelfRequirementHolds, grabbedCountOf, resolveAllyBuffTargets, resolveHearCommandTargets, soulPolicyFor, resolvePuppeteerSubjects, burstCounts, mountSummonReadiness, webDeps, runeDeps, runeInteractDeps, featureContextFor, movementBlockedEdges, otherCombatantFootprints, pickDyingStrike, walkLeapMove, collectSaveReactionOptions, executeSaveReaction, executeConditionReaction, coverInputFor, swallowCandidate, swallowEscapeCandidates, heldStrikeEntry, blockingTerrainKind, strideStrikeActions, towCreature, npcStrikeActions, npcStrikeActionsMany, originalFootprintFree, clearAntagonizeOnHostileAction, timedSelfStateCandidates, cleanupAgentSelfEffectsPass, endSustainedOnTarget } from "./combat-leaves-3.mjs";
@@ -1699,7 +1700,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
     const magusLevel = Number(actor.system?.details?.level?.value ?? actor.level);
     const sideIds = Array.isArray(ctx?.sideIds) ? [actor.uuid, ...ctx.sideIds].filter(Boolean) : [actor.uuid].filter(Boolean); // #2226
     const reachable = (action, spell, magusFeat) => {
-      const weapon = { reachFeet: actionReachSquares(action, gridDistanceFt) * gridDistanceFt, baseItem: action.item?.system?.baseItem, slug: action.item?.slug };
+      const weapon = { reachFeet: magusFeat?.kind === "meteoric" ? meteoricReachFeet(action) : actionReachSquares(action, gridDistanceFt) * gridDistanceFt, baseItem: action.item?.system?.baseItem, slug: action.item?.slug }; // #2225: the first range increment
       return spellstrikeReach(weapon, spell, magusFeat?.kind) / gridDistanceFt;
     };
     const inReachOf = (squares) => foes.filter((o) => o.hasLineOfSight !== false && o.distanceSquares <= squares + REACH_EPSILON);
@@ -1711,11 +1712,11 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
       for (const { spell, entry, rank } of spellstrikeSpellChoices(actor)) {
         if (magusFeat?.kind === "devastating" && !spellCanDealDamage(spell)) continue; // #1871
         if (magusFeat?.kind === "overwhelming" && !overwhelmingSafe(spell)) continue; // #1871: no persistent, sustained or ongoing damage
-        if (magusFeat?.kind === "lunging") {
+        if (magusFeat?.kind === "lunging" || magusFeat?.kind === "meteoric") { // #2225: Meteoric's spell can't be a cantrip or focus spell either
           const traits = spell.system?.traits?.value ?? [];
           if (traits.includes("cantrip") || traits.includes("focus")) continue;
         }
-        for (const weapon of readyMeleeStrikeActions(actor)) {
+        for (const weapon of magusFeat?.kind === "meteoric" ? meteoricStrikes(actor) : readyMeleeStrikeActions(actor)) { // #2225: a ranged Strike for Meteoric only
           const weaponSlug = weapon.item?.slug ?? weapon.slug ?? weapon.label;
           if (!weaponSlug) continue;
           if (magusFeat?.kind === "shattering" && !isImprovisedWeapon(weapon.item)) continue; // #2227
@@ -1754,7 +1755,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
       if (cost === null || cost > actionsRemaining) continue;
       // #2246: Split Spellstrike's "two melee weapons, each in a different hand" is outside the closed requirement set; its branch
       // checks the pair itself (twinFeintStrikePair) and the charge, and the pinned text guarantees the clause.
-      const requirements = magusFeat.kind === "split" || magusFeat.kind === "shattering" || magusFeat.kind === "maelstromFlow" ? [] : parseFeatRequirements(item.system?.description?.value);
+      const requirements = magusFeat.kind === "split" || magusFeat.kind === "shattering" || magusFeat.kind === "maelstromFlow" || magusFeat.kind === "meteoric" ? [] : parseFeatRequirements(item.system?.description?.value);
       if (requirements === null || !featRequirementsHold(requirements, featureCtx, baseHolds)) continue;
       const base = `spellstrike:${item.slug}`;
       if (magusFeat.kind === "spellSwipe") {
@@ -1797,7 +1798,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
           }
         }
         entries.push(...out.slice(0, SPELLSTRIKE_VOCABULARY_CAP));
-      } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting" || magusFeat.kind === "devastating" || magusFeat.kind === "overwhelming" || magusFeat.kind === "shattering" || magusFeat.kind === "dispelling") {
+      } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting" || magusFeat.kind === "devastating" || magusFeat.kind === "overwhelming" || magusFeat.kind === "shattering" || magusFeat.kind === "dispelling" || magusFeat.kind === "meteoric") {
         if (!charged) continue;
         if (magusFeat.kind === "shattering" && inArcaneCascade(actor) !== true) continue; // #2227: the stance must be readable and on
         entries.push(...strikeEntries(base, item, cost, magusFeat, singles));
@@ -5046,7 +5047,7 @@ export function spellstrikeFeatNow(combat, combatant, candidate) {
   const item = [...(actor.itemTypes?.feat ?? []), ...(actor.itemTypes?.action ?? [])].find((i) => i?.id === candidate.itemId);
   const magusFeat = item ? findMagusFeat(item) : null;
   if (!magusFeat || `spellstrike:${item.slug}` !== candidate.slug) return false;
-  const requirements = magusFeat.kind === "split" || magusFeat.kind === "shattering" ? [] : parseFeatRequirements(item.system?.description?.value); // #2246, #2227: checked by the executor
+  const requirements = magusFeat.kind === "split" || magusFeat.kind === "shattering" || magusFeat.kind === "meteoric" ? [] : parseFeatRequirements(item.system?.description?.value); // #2246, #2227: checked by the executor
   if (requirements === null) return false;
   const foes = spellstrikeFoes(combat, combatant);
   if (!featRequirementsHold(requirements, featureContextFor(combat, combatant), (p) => npcSelfRequirementHolds(p, actor, foes))) return false;
@@ -5065,8 +5066,9 @@ export function resolveSpellstrikePick(combat, combatant, candidate, kind, targe
   if (!hasSpellUsesRemaining(spell) || !hasSpellSlotRemaining(spell, entry)) return null;
   const traits = spell.system?.traits?.value ?? [];
   if (traits.includes("focus") && !((actor.system?.resources?.focus?.value ?? 0) > 0)) return null;
-  if (kind === "lunging" && (traits.includes("cantrip") || traits.includes("focus"))) return null;
-  const weapon = readyMeleeStrikeActions(actor).find((a) => (a.item?.slug ?? a.slug ?? a.label) === candidate.weaponSlug);
+  if ((kind === "lunging" || kind === "meteoric") && (traits.includes("cantrip") || traits.includes("focus"))) return null;
+  // #2225: Meteoric Spellstrike resolves a ranged Strike, every other kind a melee one.
+  const weapon = (kind === "meteoric" ? meteoricStrikes(actor) : readyMeleeStrikeActions(actor)).find((a) => (a.item?.slug ?? a.slug ?? a.label) === candidate.weaponSlug);
   if (!weapon) return null;
   if (kind === "lunging" && !(weapon.item?.system?.baseItem === "staff" || weapon.item?.slug === "staff")) return null;
   // #2227: Shattering Spellstrike needs the stance and a weapon flagged improvised, re-read now.
@@ -5084,7 +5086,7 @@ export function resolveSpellstrikePick(combat, combatant, candidate, kind, targe
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const reachFeet = spellstrikeReach(
-    { reachFeet: actionReachSquares(weapon, gridDistanceFt) * gridDistanceFt, baseItem: weapon.item?.system?.baseItem, slug: weapon.item?.slug },
+    { reachFeet: kind === "meteoric" ? meteoricReachFeet(weapon) : actionReachSquares(weapon, gridDistanceFt) * gridDistanceFt, baseItem: weapon.item?.system?.baseItem, slug: weapon.item?.slug },
     spell,
     kind,
   );

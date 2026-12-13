@@ -359,6 +359,7 @@ import { resolveMonsterHunter } from "./monster-hunter.mjs"; // #2593
 import { isMountainStance, mountainStanceNote, mountainStanceRequirement, tokenDocOf } from "./mountain-stance.mjs"; // #2587
 import { pickTossCell, tossCellsInReach } from "./toss-move.mjs"; // #2312
 import { MAELSTROM_RUNES, executeMaelstromFlow, maelstromWeapons } from "./maelstrom-flow.mjs"; // #2242
+import { applyMeteoricTrail, readMeteoricType } from "./meteoric-spellstrike.mjs"; // #2225
 import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, knowledgeSkillFor, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, chooseWhirlwindTargets, applyShatteringSpellstrike, isImprovisedWeapon, isUnbreakableWeapon, rechargesSpellstrike, spellCanDealDamage, spellMaxTargets, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank, splitAssignments } from "./spellstrike.mjs";
 import { leapDistanceFeet, leapReachFeet, pickLeapCell } from "./leap-move.mjs"; // #1880
 import { deflectingShotWeapon, twinShotPair, HEADSHOT_IMMUNITY_SECONDS, HEADSHOT_MEMORY_FLAG, damagedWithinMinute, headshotMemoryFromFlag, headshotMemoryToFlag, isHeadless, rememberDamage, ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, markFirearmBroken, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
@@ -14305,7 +14306,7 @@ export async function executeSpellstrike(combat, combatant, candidate) {
   const featNow = spellstrikeFeatNow(combat, combatant, candidate);
   if (!featNow) return noop;
   const kind = featNow.magusFeat?.kind ?? null;
-  if (kind !== null && !["spellSwipe", "lunging", "distracting", "devastating", "overwhelming", "doubleSpellstrike", "whirlwind", "split", "shattering", "dispelling"].includes(kind)) return noop;
+  if (kind !== null && !["spellSwipe", "lunging", "distracting", "devastating", "overwhelming", "doubleSpellstrike", "whirlwind", "split", "shattering", "dispelling", "meteoric"].includes(kind)) return noop;
   const targetIds = kind === "spellSwipe" ? [candidate.targetId, candidate.secondTargetId]
     : kind === "split" ? [candidate.targetId, candidate.secondTargetId]
     : kind === "whirlwind" ? (Array.isArray(candidate.targetIds) ? candidate.targetIds.slice(0, WHIRLWIND_TARGET_CAP) : [])
@@ -14365,7 +14366,7 @@ export async function executeSpellstrike(combat, combatant, candidate) {
       // #2246: Split Spellstrike raises the penalty after each Strike: the second one takes the next step.
       const strikeSlug = weaponSlugs ? weaponSlugs[strikeIndex] : weaponSlug;
       const strikeVariant = kind === "split" ? mapIncrement + strikeIndex : mapIncrement;
-      const outcome = (await rollAndApplyStrikeAtVariant(combat, combatant, target, strikeSlug, strikeVariant)) ?? null;
+      const outcome = (await rollAndApplyStrikeAtVariant(combat, combatant, target, strikeSlug, strikeVariant, kind === "meteoric" ? { strikeAction: picked.weapon } : null)) ?? null; // #2225: the ranged Strike, not a melee one sharing its slug
       await endFeintOffGuard(target.actor, combatant.actor); // #1860
       outcomes.push(outcome);
       strikeRecords.push({ slug: strikeSlug, targetId: target.id, outcome });
@@ -14442,6 +14443,13 @@ export async function executeSpellstrike(combat, combatant, candidate) {
       const dispelled = await applyDispellingSpellstrike(combat, combatant, targets[0], { entry, spell, outcomes });
       if (dispelled.line) results.push({ targetId: targets[0].id, text: dispelled.line, tone: "neutral" });
       gmLines.push(...dispelled.gmLines);
+    }
+    // #2225: Meteoric Spellstrike: the trail damages everyone on the line once the Spellstrike was made, hit or miss.
+    if (kind === "meteoric") {
+      const { type, note } = readMeteoricType(combatant.actor);
+      const trail = await applyMeteoricTrail(combat, combatant, targets[0], { spell, rank: candidate.spellRank, type, typeNote: note, hasLineOfSight, applyDefeat: applyDefeatIfReducedToZero, DamageRoll: CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll") ?? CONFIG.Dice.rolls[0] });
+      if (trail.line) results.push({ targetId: targets[0].id, text: trail.line, tone: "neutral" });
+      gmLines.push(...trail.gmLines);
     }
     // #2246: twofold tine's extra benefit between the two Strikes is the GM's to apply.
     if (kind === "split" && inArcaneCascade(combatant.actor) === true) gmLines.push("Split Spellstrike: in Arcane Cascade, twofold tine's extra benefit may apply between the two Strikes (GM)");

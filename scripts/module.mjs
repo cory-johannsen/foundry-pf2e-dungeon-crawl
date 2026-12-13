@@ -2,6 +2,7 @@ import { onLashStrikeMessage, sweepLashFloors } from "./remorseless-lash-hooks.m
 import { aiControlMenuItems, handleAiControlHud, onAiControlTurnEnd } from "./gm-ai-control.mjs"; // #2321
 import { registerMistEscapeHooks } from "./mist-escape-runtime.mjs"; // #2127
 import { registerArcaneShroudHooks } from "./arcane-shroud.mjs"; // #2240
+import { registerArcaneCascadeTypeHooks } from "./arcane-cascade-type.mjs"; // #2225
 import { onPanicSaveMessage } from "./panic-the-dead-hooks.mjs"; // #2590
 import { markWispTurnStart, wispEndOfTurn } from "./corpselight-hooks.mjs"; // #2301
 import { handleMountainStanceEffectChange, handleMountainStanceCard } from "./mountain-stance.mjs"; // #2587
@@ -1542,6 +1543,8 @@ safeRegister("registerMountHooks", () => registerMountHooks(Hooks));
 safeRegister("registerMistEscapeHooks", () => registerMistEscapeHooks(Hooks, { isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM, combatsOf: () => Array.from(game.combats ?? []), deps: mistEscapeDeps }));
 // #2240: Arcane Shroud ends with the stance (its effect deleted, a turn boundary).
 safeRegister("registerArcaneShroudHooks", () => registerArcaneShroudHooks(Hooks, { isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM }));
+// #2225: the damage type Arcane Cascade carries (a spell cast, then the stance entered the same turn), read by Meteoric Spellstrike.
+safeRegister("registerArcaneCascadeTypeHooks", () => registerArcaneCascadeTypeHooks(Hooks, { isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM, activeCombat: () => game.combat, actorOf: (message) => game.actors?.get(message?.speaker?.actor) ?? null }));
 /** #2011: a bonded guardian's hidden token follows its host and is freed when the host is deleted or defeated; registered in bond-lifecycle.mjs. */
 safeRegister("registerBondHooks", () => registerBondHooks(Hooks));
 safeRegister("registerTroopDefenceHooks", () => registerTroopDefenceHooks(Hooks)); // #2270: an infantry that becomes Deafened loses Commanding Shout
