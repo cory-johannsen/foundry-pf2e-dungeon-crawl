@@ -1496,7 +1496,7 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
   // pick is unambiguous; `baseSlug` is the feat's own slug. Those that make a
   // Strike (all but the recharges) are never offered after a finisher.
   for (const entry of spellstrikeEntries) {
-    if (blocked(entry.traits) || (entry.kind !== 'spellstrikeRecharge' && entry.kind !== 'magusAnalysis' && turnState?.finisherUsed)) continue;
+    if (blocked(entry.traits) || (entry.kind !== 'spellstrikeRecharge' && entry.kind !== 'magusAnalysis' && entry.kind !== 'maelstromFlow' && turnState?.finisherUsed)) continue;
     vocabulary.push({
       type: 'feat', kind: entry.kind,
       itemId: entry.itemId, slug: entry.slug, baseSlug: entry.baseSlug, name: entry.name, cost: entry.cost,
@@ -1533,8 +1533,8 @@ const GUNSLINGER_FIELDS = ['gunslingerKind', 'weaponId', 'weaponSlug'];
 const GUNSLINGER_STRIKE_KINDS = new Set(['reloadingStrike', 'phalanxBreaker', 'riskyReload', 'finalShot', 'scatterBlast', 'coverFire', 'snipersAim', 'vitalShot', 'headshot', 'twinShotKnockdown']); // #1876, #1878, #1879
 
 /** #1389: what a Spellstrike entry carries to its candidate. */
-const SPELLSTRIKE_FIELDS = ['weaponSlug', 'spellId', 'entryId', 'spellRank', 'secondTargetId', 'secondWeaponSlug', 'targetIds', 'secondSpellId', 'secondEntryId', 'secondSpellRank'];
-const SPELLSTRIKE_KINDS = new Set(['spellstrike', 'spellstrikeRecharge', 'cascadingRay', 'magusAnalysis']);
+const SPELLSTRIKE_FIELDS = ['weaponSlug', 'spellId', 'entryId', 'spellRank', 'secondTargetId', 'secondWeaponSlug', 'targetIds', 'secondSpellId', 'secondEntryId', 'secondSpellRank', 'weaponId', 'rune'];
+const SPELLSTRIKE_KINDS = new Set(['spellstrike', 'spellstrikeRecharge', 'cascadingRay', 'magusAnalysis', 'maelstromFlow']);
 
 /**
  * #910: validates `picks` (the agent service's combined maneuver+feat

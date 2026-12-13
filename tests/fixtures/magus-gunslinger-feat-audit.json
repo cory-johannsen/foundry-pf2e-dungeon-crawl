@@ -2,10 +2,9 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "magus-gunslinger",
  "counts": {
-  "override": 26,
+  "override": 27,
   "partial": 24,
-  "unsupported": 37,
-  "noMechanicalOutcome": 1
+  "unsupported": 37
  },
  "entries": [
   {
@@ -66,6 +65,26 @@
    "outcome": "override",
    "shape": "gunslinger:coverFire",
    "reason": null
+  },
+  {
+   "name": "Maelstrom Flow",
+   "slug": "maelstrom-flow",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "magus"
+   ],
+   "frequency": {
+    "max": 1,
+    "per": "PT1H"
+   },
+   "selfEffect": null,
+   "description": "<p><strong>Frequency</strong> once per hour</p>\n<p><strong>Requirements</strong> You're wielding an improvised weapon.</p><hr /><p>You pour energy into an improvised weapon, speeding its destruction to grant it power. The overloaded energy grants your improvised weapon the effect of the astral, corrosive, extending, or frost rune for 1 minute, after which the item is destroyed. If the item has a Hardness greater than your level, or if it's an artifact, cursed item, or other item that's difficult to break or destroy, it is not destroyed, and this ability only lasts until the end of your turn.</p>\n<p>This effect doesn't count against the number of property runes a weapon can have based on its potency rune, but a given weapon can only have one application of Maelstrom Flow at a time.</p>",
+   "outcome": "override",
+   "reason": null,
+   "shape": "spellstrike:maelstromFlow"
   },
   {
    "name": "Magus's Analysis",
@@ -1496,25 +1515,6 @@
    "description": "<p><strong>Frequency</strong> once per minute</p>\n<p><strong>Requirements</strong> You're wielding a combination weapon.</p>\n<hr />\n<p>You dance through your foes, stabbing and shooting. You Stride, making up to three Strikes with your combination weapon at any point during your movement, each against a different target. You can make any combination of melee and ranged attacks without needing to change modes to do so, though typically you can't make more than one ranged attack because of the need to reload. This counts as three attacks toward your multiple attack penalty, but you don't apply the multiple attack penalty until after making all three attacks.</p>\n<p>After using Triggerbrand Blitz, you become @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued} for 1 minute.</p>",
    "outcome": "unsupported",
    "reason": "has a frequency"
-  },
-  {
-   "name": "Maelstrom Flow",
-   "slug": "maelstrom-flow",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "magus"
-   ],
-   "frequency": {
-    "max": 1,
-    "per": "PT1H"
-   },
-   "selfEffect": null,
-   "description": "<p><strong>Frequency</strong> once per hour</p>\n<p><strong>Requirements</strong> You're wielding an improvised weapon.</p><hr /><p>You pour energy into an improvised weapon, speeding its destruction to grant it power. The overloaded energy grants your improvised weapon the effect of the astral, corrosive, extending, or frost rune for 1 minute, after which the item is destroyed. If the item has a Hardness greater than your level, or if it's an artifact, cursed item, or other item that's difficult to break or destroy, it is not destroyed, and this ability only lasts until the end of your turn.</p>\n<p>This effect doesn't count against the number of property runes a weapon can have based on its potency rune, but a given weapon can only have one application of Maelstrom Flow at a time.</p>",
-   "outcome": "noMechanicalOutcome",
-   "reason": "no roll, condition, penalty or damage language"
   }
  ]
 }

@@ -326,6 +326,7 @@ import { PISTOL_TWIRL_STEP, SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides
 import { COVER_FIRE_ROUND_FLAG, coverFireDuckOption, coverFireSpent, duckAcBonus, duckAcEffectSource, gunslingerAttackBonus, rangedPenaltyEffectSource } from "./cover-fire.mjs"; // #1878
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
 import { inArcaneCascade, persistentConditions, sustainingSteelPlan, isSlotCast } from "./sustaining-steel.mjs"; // #1872
+import { MAELSTROM_RUNES, executeMaelstromFlow, maelstromWeapons } from "./maelstrom-flow.mjs"; // #2242
 import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, knowledgeSkillFor, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, chooseWhirlwindTargets, applyShatteringSpellstrike, isImprovisedWeapon, isUnbreakableWeapon, rechargesSpellstrike, spellCanDealDamage, spellMaxTargets, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank, splitAssignments } from "./spellstrike.mjs";
 import { leapDistanceFeet, leapReachFeet, pickLeapCell } from "./leap-move.mjs"; // #1880
 import { deflectingShotWeapon, twinShotPair, HEADSHOT_IMMUNITY_SECONDS, HEADSHOT_MEMORY_FLAG, damagedWithinMinute, headshotMemoryFromFlag, headshotMemoryToFlag, isHeadless, rememberDamage, ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, markFirearmBroken, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
@@ -10531,7 +10532,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
       if (cost === null || cost > actionsRemaining) continue;
       // #2246: Split Spellstrike's "two melee weapons, each in a different hand" is outside the closed requirement set; its branch
       // checks the pair itself (twinFeintStrikePair) and the charge, and the pinned text guarantees the clause.
-      const requirements = magusFeat.kind === "split" || magusFeat.kind === "shattering" ? [] : parseFeatRequirements(item.system?.description?.value);
+      const requirements = magusFeat.kind === "split" || magusFeat.kind === "shattering" || magusFeat.kind === "maelstromFlow" ? [] : parseFeatRequirements(item.system?.description?.value);
       if (requirements === null || !featRequirementsHold(requirements, featureCtx, baseHolds)) continue;
       const base = `spellstrike:${item.slug}`;
       if (magusFeat.kind === "spellSwipe") {
@@ -10606,6 +10607,18 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
           }
         }
         entries.push(...out.slice(0, SPELLSTRIKE_VOCABULARY_CAP));
+      } else if (magusFeat.kind === "maelstromFlow") {
+        // #2242: a non-Strike activity (1 action, once per hour): one entry per rune per held improvised weapon with no application on it.
+        if (!(item.system?.frequency?.value > 0)) continue;
+        for (const weapon of maelstromWeapons(actor)) {
+          for (const rune of MAELSTROM_RUNES) {
+            entries.push({
+              kind: "maelstromFlow", itemId: item.id, slug: `${base}:${weapon.id}:${rune}`, baseSlug: base, name: item.name, cost, targetId: null,
+              weaponId: weapon.id, rune,
+              summary: `${item.name} (once per hour): your ${weapon.name} gains the ${rune} rune for 1 minute, then is destroyed (unless Hardness above your level or unbreakable)`,
+            });
+          }
+        }
       } else if (magusFeat.kind === "magusAnalysis") {
         // #1874: a Recall Knowledge check that recharges the Spellstrike, so only while it is spent; the analysed creature is
         // immune to it for 1 day (the #1817 world-time flag on this actor, keyed by the creature's token UUID).
@@ -28311,6 +28324,7 @@ export async function executeSpellstrikeSupport(combat, combatant, candidate) {
     return { performed: true, attacks: 0, text: `${item.name}: Spellstrike recharged`, tone: "success" };
   }
   if (candidate.kind === "magusAnalysis") return executeMagusAnalysis(combat, combatant, candidate);
+  if (candidate.kind === "maelstromFlow") return executeMaelstromFlow(combat, combatant, candidate, { spendUse: spendTargetedFeatUse }); // #2242
   if (candidate.kind !== "cascadingRay") return noop;
 
   const featNow = spellstrikeFeatNow(combat, combatant, candidate);
@@ -28893,7 +28907,7 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "reload") return executeReload(combat, combatant, candidate); // #1390
   if (candidate.kind === "gunslinger") return executeGunslingerFeat(combat, combatant, candidate); // #1390
   if (candidate.kind === "spellstrike") return executeSpellstrike(combat, combatant, candidate); // #1389
-  if (candidate.kind === "spellstrikeRecharge" || candidate.kind === "cascadingRay" || candidate.kind === "magusAnalysis") return executeSpellstrikeSupport(combat, combatant, candidate);
+  if (candidate.kind === "spellstrikeRecharge" || candidate.kind === "cascadingRay" || candidate.kind === "magusAnalysis" || candidate.kind === "maelstromFlow") return executeSpellstrikeSupport(combat, combatant, candidate);
   if (candidate.kind !== "composite") return { performed: false };
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
   if (!target) return { performed: false };

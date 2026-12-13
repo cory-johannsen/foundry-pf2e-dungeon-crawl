@@ -70,7 +70,7 @@ describe("conflux spells and the recharge rule", () => {
 });
 
 describe("the reviewed Magus feat table", () => {
-  const SLICE_SLUGS = ["cascading-ray", "devastating-spellstrike", "distracting-spellstrike", "lunging-spellstrike", "maguss-analysis", "overwhelming-spellstrike", "rapid-recharge", "spell-swipe", "shattering-spellstrike", "split-spellstrike", "whirlwind-spell"];
+  const SLICE_SLUGS = ["cascading-ray", "devastating-spellstrike", "distracting-spellstrike", "lunging-spellstrike", "maelstrom-flow", "maguss-analysis", "overwhelming-spellstrike", "rapid-recharge", "spell-swipe", "shattering-spellstrike", "split-spellstrike", "whirlwind-spell"];
   const SLUGS = [...SLICE_SLUGS, "double-spellstrike"].sort();
   it("holds exactly the first-slice feats, each pinned", () => {
     expect([...MAGUS_FEATS.keys()].sort()).toEqual(SLUGS);
@@ -90,7 +90,7 @@ describe("the reviewed Magus feat table", () => {
     expect(Object.fromEntries([...MAGUS_FEATS].map(([k, v]) => [k, v.kind]))).toEqual({
       "double-spellstrike": "doubleSpellstrike", "spell-swipe": "spellSwipe", "cascading-ray": "cascadingRay", "lunging-spellstrike": "lunging",
       "distracting-spellstrike": "distracting", "rapid-recharge": "rapidRecharge", "devastating-spellstrike": "devastating",
-      "overwhelming-spellstrike": "overwhelming", "maguss-analysis": "magusAnalysis", "whirlwind-spell": "whirlwind", "split-spellstrike": "split", "shattering-spellstrike": "shattering",
+      "overwhelming-spellstrike": "overwhelming", "maguss-analysis": "magusAnalysis", "whirlwind-spell": "whirlwind", "split-spellstrike": "split", "shattering-spellstrike": "shattering", "maelstrom-flow": "maelstromFlow",
     });
   });
   it("a one-word change in the item's text disables the entry and warns once", () => {
@@ -160,6 +160,20 @@ describe("#2241 Whirlwind Spell", () => {
     expect(item.system.actions.value).toBe(3);
     expect(findMagusFeat(item)).toBe(MAGUS_FEATS.get("whirlwind-spell"));
     item.system.description.value = item.system.description.value.replace("up to the spell's normal maximum targets", "up to two targets");
+    expect(findMagusFeat(item)).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("#2242 Maelstrom Flow", () => {
+  it("is pinned to the real 1-action level 10 feat (once per hour) and a drifted text disables it", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const item = real("maelstrom-flow");
+    expect(item.system.actions.value).toBe(1);
+    expect(item.system.frequency).toMatchObject({ max: 1, per: "PT1H" });
+    expect(findMagusFeat(item)).toBe(MAGUS_FEATS.get("maelstrom-flow"));
+    expect(MAGUS_FEATS.get("maelstrom-flow").reviewer).toContain("0a1757ed1da4fa");
+    item.system.description.value = item.system.description.value.replace("for 1 minute", "for 1 hour");
     expect(findMagusFeat(item)).toBeNull();
     expect(warn).toHaveBeenCalledTimes(1);
   });

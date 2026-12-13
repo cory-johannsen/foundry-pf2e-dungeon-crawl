@@ -238,6 +238,7 @@ const GROUPS = [
         "scripts/feat-requirement-predicates.mjs",
         "scripts/agent-feature-state.mjs",
         "scripts/spellstrike.mjs",
+        "scripts/maelstrom-flow.mjs",
         "scripts/sustaining-steel.mjs",
         "scripts/firearm-state.mjs",
         "scripts/feat-action-shapes.mjs",

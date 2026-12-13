@@ -719,3 +719,64 @@ describe("#2227 Shattering Spellstrike", () => {
     expect(bySlug(run(actor()), "spellstrike").length).toBeGreaterThan(0);
   });
 });
+
+describe("#2242 Maelstrom Flow", () => {
+  const BASE = "spellstrike:maelstrom-flow";
+  const bySlug = (entries, base) => entries.filter((e) => e.baseSlug === base);
+  // Live shape: a prepared feat's frequency has a derived `value`; the weapon carries the module flag in item.flags and its held state in system.equipped.
+  const flow = (value = 1) => {
+    const f = real("maelstrom-flow");
+    f.system.frequency = { max: 1, per: "PT1H", value };
+    return f;
+  };
+  const heldWeapon = (id, { improvised = true, carryType = "held" } = {}) => ({
+    id, name: id, type: "weapon", slug: id, flags: improvised ? { "pf2e-dungeon-crawl": { improvised: true } } : {}, system: { hardness: 0, equipped: { carryType, handsHeld: 1 } },
+  });
+  const actor = ({ weapons = [heldWeapon("table-leg")], effects = [], feats = [flow()] } = {}) => {
+    const a = magus({ feats, spells: [real("ray-of-frost")] });
+    a.itemTypes.weapon = weapons;
+    a.itemTypes.effect = effects;
+    return a;
+  };
+  const flowEntries = (a, foes = [], actions = 3, ctx = ctxOf()) => bySlug(run(a, foes, actions, ctx), BASE);
+
+  it("one candidate per rune for an improvised held weapon, at cost 1, no target needed", () => {
+    const out = flowEntries(actor());
+    expect(out.map((e) => e.rune)).toEqual(["astral", "corrosive", "extending", "frost"]);
+    expect(out[0]).toMatchObject({ kind: "maelstromFlow", cost: 1, itemId: "id-maelstrom-flow", weaponId: "table-leg", targetId: null });
+    expect(new Set(out.map((e) => `${e.slug}|${e.targetId}`)).size).toBe(4);
+  });
+
+  it("two improvised weapons give eight unique candidates", () => {
+    const out = flowEntries(actor({ weapons: [heldWeapon("a"), heldWeapon("b")] }));
+    expect(out).toHaveLength(8);
+    expect(new Set(out.map((e) => e.slug)).size).toBe(8);
+  });
+
+  it("not offered without the flag, a held weapon, an unspent use, enough actions, or with an application already on the weapon", () => {
+    expect(flowEntries(actor({ weapons: [heldWeapon("a", { improvised: false })] }))).toEqual([]);
+    expect(flowEntries(actor({ weapons: [heldWeapon("a", { carryType: "worn" })] }))).toEqual([]);
+    expect(flowEntries(actor({ feats: [flow(0)] }))).toEqual([]);
+    const compendiumShape = real("maelstrom-flow"); // no derived frequency.value
+    expect(flowEntries(actor({ feats: [compendiumShape] }))).toEqual([]);
+    expect(flowEntries(actor(), [], 0)).toEqual([]);
+    const applied = { type: "effect", flags: { "pf2e-dungeon-crawl": { maelstromFlow: { weaponId: "table-leg", rune: "frost", destroy: true, settled: false } } } };
+    expect(flowEntries(actor({ effects: [applied] }))).toEqual([]);
+  });
+
+  it("offered whether or not the Spellstrike is charged, and not after a finisher", () => {
+    expect(flowEntries(actor(), [], 3, ctxOf({ featureCtx: { spellstrikeCharged: false } }))).toHaveLength(4);
+    const out = flowEntries(actor());
+    expect(buildFeatVocabulary({ spellstrikeEntries: out, turnState: { finisherUsed: true } })).toHaveLength(4);
+  });
+
+  it("a drifted text is not offered; the pick keeps the weapon and the rune", () => {
+    const out = flowEntries(actor());
+    const [cand] = buildFeatCandidates({ featVocabulary: buildFeatVocabulary({ spellstrikeEntries: out }), picks: [{ type: "feat", slug: out[3].slug, targetId: null }] });
+    expect(cand).toMatchObject({ kind: "maelstromFlow", weaponId: "table-leg", rune: "frost" });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const drifted = flow();
+    drifted.system.description.value = drifted.system.description.value.replace("for 1 minute", "for 1 hour");
+    expect(flowEntries(actor({ feats: [drifted] }))).toEqual([]);
+  });
+});

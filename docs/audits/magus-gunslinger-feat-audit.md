@@ -2,17 +2,18 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 26, partial: 24, unsupported: 37, noMechanicalOutcome: 1
+Counts: override: 27, partial: 24, unsupported: 37
 
 Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## override (26)
+## override (27)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
 | Rapid Recharge | rapid-recharge | free |  | shape: spellstrike:rapidRecharge |
 | Cascading Ray | cascading-ray | 1 |  | shape: spellstrike:cascadingRay |
 | Cover Fire | cover-fire | 1 |  | shape: gunslinger:coverFire |
+| Maelstrom Flow | maelstrom-flow | 1 |  | shape: spellstrike:maelstromFlow |
 | Magus's Analysis | maguss-analysis | 1 |  | shape: spellstrike:magusAnalysis |
 | Nightwave Springing Reload | nightwave-springing-reload | 1 |  | shape: gunslinger:nightwaveSpringingReload |
 | Pistol Twirl | pistol-twirl | 1 |  | shape: gunslinger:pistolTwirl |
@@ -107,9 +108,3 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Dispelling Spellstrike | dispelling-spellstrike | 3 |  | needs a counteract check against a spell of the target's choice; filed as #2226 |
 | Drifter's Wake | drifters-wake | 3 |  | no plain 'Make a Strike.' sentence |
 | Triggerbrand Blitz | triggerbrand-blitz | 3 |  | has a frequency |
-
-## noMechanicalOutcome (1)
-
-| Feat | Slug | Cost | Mythic Points | Detail |
-| --- | --- | --- | --- | --- |
-| Maelstrom Flow | maelstrom-flow | 1 |  | no roll, condition, penalty or damage language |

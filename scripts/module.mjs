@@ -1,3 +1,4 @@
+import { handleMaelstromFlowEffectDeleted } from "./maelstrom-flow.mjs"; // #2242
 import { onPcDeadSignal, onPcReviveSignal } from "./pc-corpses.mjs";
 import { handlePreUpdateItem as handleUnveilPreUpdate, handlePreDeleteItem as handleUnveilPreDelete, registerUnveilSecretSocket } from "./unveil-secret.mjs";
 import { handleCorpseLootChange, cancelPendingCorpseRechecks } from "./corpse-cleanup.mjs";
@@ -1568,6 +1569,9 @@ Hooks.on("deleteItem", handleStakePickEffectDeleted);
 
 /** #1743: a timed self-state's effect ending (expired, removed) clears its flags and starts its recharge. */
 Hooks.on("deleteItem", handleTimedSelfStateEffectDeleted);
+
+/** #2242: a Maelstrom Flow effect running out destroys its improvised weapon (an effect removed by hand does not). */
+Hooks.on("deleteItem", (item) => handleMaelstromFlowEffectDeleted(item));
 
 /** #1668: a rage marker ending (expired, removed) ends the rage: its temp HP, Fatigued and cooldown. */
 Hooks.on("deleteItem", handleRageEffectDeleted);
