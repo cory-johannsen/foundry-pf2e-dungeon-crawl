@@ -97,7 +97,9 @@ world setting from `force-presets.mjs`. Battle-map
 scenes (#1296) add `encounter-maps.mjs` (pure map catalogue lookup and
 seeded map choice, fed by `data-loader.mjs`, also used by the dialog) and
 `encounter-scene.mjs` (Foundry glue: temporary scene creation, party and
-enemy edge placement, moving users, return and cleanup), called from
+enemy edge placement, moving users, return and cleanup; #1928: it imports
+`encounter-maps.mjs`'s `buildForbiddenRegionData` to create a map's forbidden-zone
+Regions with the scene), called from
 `encounter-generator.mjs` and from `dungeon-combat.mjs` at combat end.
 `scene-level.mjs` (#1708, imports nothing from the module) pins every token
 created on a scene to one of that scene's own levels (Foundry 14 draws only
@@ -1798,6 +1800,7 @@ graph LR
   scripts_encounter_roster_mjs --> scripts_environments_mjs
   scripts_encounter_roster_mjs --> scripts_time_of_day_mjs
   scripts_encounter_scene_mjs --> scripts_cover_items_mjs
+  scripts_encounter_scene_mjs --> scripts_encounter_maps_mjs
   scripts_encounter_scene_mjs --> scripts_environments_mjs
   scripts_encounter_scene_mjs --> scripts_light_model_mjs
   scripts_encounter_scene_mjs --> scripts_scene_level_mjs
