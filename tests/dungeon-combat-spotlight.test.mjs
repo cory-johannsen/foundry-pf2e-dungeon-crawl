@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
 import { validateAllySingleTable, setAllySingleTable, allySingleEntryFor, descriptorFromSingleEntry } from "../scripts/npc-ally-single-table.mjs";
 import { parseSelfAbility } from "../scripts/npc-self-parse.mjs";
-import { previousSpotlightEffects, spotlightKeyOf, SPOTLIGHT_FLAG } from "../scripts/spotlight-designation.mjs";
+import { previousSpotlightEffects, spotlightKeyOf, spotlightLossText, SPOTLIGHT_FLAG } from "../scripts/spotlight-designation.mjs";
 import { setGatedTable } from "../scripts/npc-gated-self.mjs";
 import { REAL, FakeTokens, installGlobals, makeCombatant, makeCombat, turnState, MODULE_ID } from "./helpers/blindheim-fixture.mjs";
 
@@ -166,6 +166,12 @@ describe("previousSpotlightEffects (pure over the scene's actors' effects)", () 
     const twin = { ...viaSource.token, id: "twin" }; // a second token of the same (linked) actor
     const found = previousSpotlightEffects({ tokens: [viaSource.token, twin] }, EFFECT_UUID, "tok-a", EFFECT.name);
     expect(found).toHaveLength(1);
+  });
+  it("spotlightLossText names the creatures that lost it (not the new target), singular or plural, or says nothing", () => {
+    expect(spotlightLossText([{ id: "a", name: "Ana" }], "b")).toBe("Ana loses its spotlight");
+    expect(spotlightLossText([{ id: "a", name: "Ana" }, { id: "c", name: "Cy" }], "b")).toBe("Ana, Cy loses their spotlight");
+    expect(spotlightLossText([{ id: "a", name: "Ana" }], "a")).toBe("");
+    expect(spotlightLossText([], "a")).toBe("");
   });
   it("spotlightKeyOf is the designator's TOKEN id (an unlinked token shares its base actor's id), else its actor id", () => {
     expect(spotlightKeyOf({ token: { id: "tok" }, actor: { id: "act" } })).toBe("tok");

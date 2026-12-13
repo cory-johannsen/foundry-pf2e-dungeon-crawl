@@ -111,6 +111,14 @@ describe("the validator", () => {
     expect(problemsOf((e) => { delete e.effectUuid; e.heal = { formula: "2d6", includeSelf: false, ignoreImmunity: true }; })).toMatch(/replacesPrevious needs a linked effect/);
     expect(check((e) => { e.replacesPrevious = true; })).toMatch(/replacesPrevious needs a linked effect/);
   });
+  it("#2271: the JSON schema also accepts oncePerRound and replacesPrevious only as true", () => {
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+    const withField = (k, v) => { const t = structuredClone(raw); t.entries.find((e) => e.key === "ally-single|spotlight-theater-phantasm")[k] = v; return validate(t); };
+    expect(withField("oncePerRound", true)).toBe(true);
+    expect(withField("oncePerRound", false)).toBe(false);
+    expect(withField("replacesPrevious", true)).toBe(true);
+    expect(withField("replacesPrevious", "yes")).toBe(false);
+  });
   it("drops a duplicate key or pin and keeps the rest", () => {
     const a = base();
     const dup = validateAllySingleTable({ entries: [a, structuredClone(a)] });

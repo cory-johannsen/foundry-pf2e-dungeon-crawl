@@ -76,7 +76,7 @@ describe("validateBlindheimTable rejects what the review does not cover", () => 
     ["an immunity that is not a positive number of seconds", (e) => { e.immunitySeconds = 0; }, /immunitySeconds/],
     ["no reviewer", (e) => { delete e.reviewer; }, /reviewer/],
     ["a fixture that differs from the entry", (e) => { e.fixture.cost = 2; }, /fixture/],
-    ["a malformed hash", (e) => { e.descriptionHash = "xyz"; }, /descriptionHash/],
+    ["a malformed hash (fixture kept equal)", (e) => { e.descriptionHash = "xyz"; e.fixture.descriptionHash = "xyz"; }, /14 hex digits/],
   ])("%s", (_what, mutate, re) => {
     const { entries: kept, problems: p } = bad(mutate);
     expect(kept).toEqual([]);
@@ -86,6 +86,16 @@ describe("validateBlindheimTable rejects what the review does not cover", () => 
     const dup = validateBlindheimTable({ version: 1, entries: [good(), good()] });
     expect(dup.entries).toHaveLength(1);
     expect(dup.problems.join()).toMatch(/duplicate/);
+    const sameKey = good();
+    sameKey.name = "Other"; sameKey.fixture.name = "Other"; sameKey.descriptionHash = "aaaaaaaaaaaaaa"; sameKey.fixture.descriptionHash = "aaaaaaaaaaaaaa";
+    const k = validateBlindheimTable({ version: 1, entries: [good(), sameKey] });
+    expect(k.entries).toHaveLength(1);
+    expect(k.problems.join()).toMatch(/duplicate key/);
+    const samePin = good();
+    samePin.key = "blindheim-light|second";
+    const pn = validateBlindheimTable({ version: 1, entries: [good(), samePin] });
+    expect(pn.entries).toHaveLength(1);
+    expect(pn.problems.join()).toMatch(/duplicate name and descriptionHash/);
     expect(validateBlindheimTable(null).problems).toHaveLength(1);
     expect(validateBlindheimTable({ entries: "x" }).entries).toEqual([]);
   });

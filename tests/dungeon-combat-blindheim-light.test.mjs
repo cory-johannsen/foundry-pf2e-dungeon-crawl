@@ -161,6 +161,44 @@ describe.each(SHAPES)("switching the light on through the real decision path (%s
     expect(rolledIds(s)).toEqual(["foe"]);
     expect(flagOf(s.token).immune.odd).toBeUndefined();
   });
+  // #2271 mutation sweep: the guards below were not pinned by the first tests (self-exclusion, the unloaded-table loads, the cost re-check).
+  it("the blindheim never saves against its own light, even with a Fortitude statistic of its own", async () => {
+    const s = blindSetup({ live, picks: [pick()], creatures: [{ id: "foe", gx: 2 }] });
+    const own = vi.fn(async () => ({ degreeOfSuccess: 0, total: 1, dice: [] }));
+    s.blind.actor.saves = { fortitude: { roll: own } };
+    await pending(api, s);
+    await decide(s);
+    expect(own).not.toHaveBeenCalled();
+    expect(rolledIds(s)).toEqual(["foe"]);
+    expect(flagOf(s.token).immune.blind).toBeUndefined();
+  });
+  it("computeNpcSelfEntries itself loads the table (called directly, nothing loaded before)", async () => {
+    const s = blindSetup({ live });
+    expect(api.computeNpcSelfEntries).toBeTypeOf("function");
+    const entries = await api.computeNpcSelfEntries(s.combat, s.blind, 3);
+    expect(entries.filter((e) => e.family === "blindheimLight").map((e) => [e.effect, e.cost])).toEqual([["switchOn", 1]]);
+  });
+  it("executeNpcSelfCandidate itself loads the table (called directly, nothing loaded before)", async () => {
+    const s = blindSetup({ live, creatures: [{ id: "foe", gx: 2 }] });
+    const result = await api.executeNpcSelfCandidate(s.combat, s.blind, { type: "npcSelf", family: "blindheimLight", itemId: s.item.id, effect: "switchOn" });
+    expect(result.performed).toBe(true);
+    expect(flagOf(s.token).on).toBe(true);
+  });
+  it("a combatant with no token is offered nothing and a candidate whose item's action count is no longer the entry's performs nothing", async () => {
+    const s = blindSetup({ live, creatures: [{ id: "foe", gx: 2 }] });
+    const { blindheimEntries, setBlindheimTable, blindheimEntryFor } = await import("../scripts/blindheim-light.mjs");
+    await api.computeNpcSelfEntries(s.combat, s.blind, 3); // loads the table
+    const entry = blindheimEntryFor(s.item);
+    const core = { actionItemSlug: () => "spotlight", featGatingTraits: () => [] };
+    expect(blindheimEntries(s.combat, { ...s.blind, token: null }, s.item, entry, 3, core)).toEqual([]);
+    expect(blindheimEntries(s.combat, s.blind, s.item, entry, 3, core)).toHaveLength(1);
+    s.item.system.actions.value = 2;
+    const result = await api.executeNpcSelfCandidate(s.combat, s.blind, { type: "npcSelf", family: "blindheimLight", itemId: s.item.id, effect: "switchOn" });
+    expect(result.performed).toBe(false);
+    expect(s.token.update).not.toHaveBeenCalled();
+    expect(s.item.toMessage).not.toHaveBeenCalled();
+    expect(setBlindheimTable).toBeTypeOf("function");
+  });
   it("a stale candidate (the light came on since the offer) performs nothing and spends nothing", async () => {
     const s = blindSetup({ live, flags: lit(), light: { bright: 30, dim: 60 } });
     const result = await api.executeNpcSelfCandidate(s.combat, s.blind, { type: "npcSelf", family: "blindheimLight", itemId: s.item.id, effect: "switchOn" });
