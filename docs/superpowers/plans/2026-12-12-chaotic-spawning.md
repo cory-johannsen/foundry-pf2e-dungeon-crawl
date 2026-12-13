@@ -75,11 +75,11 @@ Type branches: an extra action with `restrictTo` only (a kind list), with `restr
 **Interfaces:**
 - Produces: `extraActionPermits(extra, candidate)` additionally: when `extra.restrictToActions` is a non-empty Array, a cost-1 candidate is permitted only if `extra.restrictToActions.includes(candidate.name)` (and `restrictTo`, when also present, is honoured as before: both must permit); `seedRestrictedExtraActions` seeds `{ count: 1, restrictTo: [...], restrictToActions: [...], expiresAt }` for a flag with `recurring: true` on every call (any round), and keeps the one-shot `round` rule for flags without it.
 
-- [ ] **Step 1: Write the failing tests.** `extraActionPermits`: `{ restrictToActions: ["Ravenous Bites"] }` permits `{ cost: 1, name: "Ravenous Bites", type: "npcMove" }`, refuses a cost-1 `Strike`, a cost-2 `Ravenous Bites`, a cost-1 `Claw`; with both lists both must agree; an extra with only `restrictTo` behaves as before (the existing tests). Seeding: a recurring flag seeds in rounds 3 and 4; a one-shot flag with `round: 3` seeds only in round 3; a swarm with no flag seeds nothing; two recurring flags seed two entries. Spending: an extra with `restrictToActions` is spent by Ravenous Bites and not by a Stride (the `applyCandidate` spend path at agent-candidates.mjs ~2081).
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass,** plus the #978 and #1772 tests named above. PASS.
-- [ ] **Step 5: Commit** `feat(#1967): restricted extra actions by name, recurring`.
+- [x] **Step 1: Write the failing tests.** `extraActionPermits`: `{ restrictToActions: ["Ravenous Bites"] }` permits `{ cost: 1, name: "Ravenous Bites", type: "npcMove" }`, refuses a cost-1 `Strike`, a cost-2 `Ravenous Bites`, a cost-1 `Claw`; with both lists both must agree; an extra with only `restrictTo` behaves as before (the existing tests). Seeding: a recurring flag seeds in rounds 3 and 4; a one-shot flag with `round: 3` seeds only in round 3; a swarm with no flag seeds nothing; two recurring flags seed two entries. Spending: an extra with `restrictToActions` is spent by Ravenous Bites and not by a Stride (the `applyCandidate` spend path at agent-candidates.mjs ~2081).
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass,** plus the #978 and #1772 tests named above. PASS.
+- [x] **Step 5: Commit** `feat(#1967): restricted extra actions by name, recurring`.
 
 ---
 

@@ -11897,14 +11897,22 @@ function featureContextFor(combat, combatant, turnState = null) {
  * combatant carrying a `restrictedQuickened` effect for the current round
  * gains one restricted extra action (count 1, `restrictTo`) that lapses at the
  * end of that turn. Effects for any other round are ignored, so it seeds the
- * ally's one next turn and never again. Pure: returns a new state. */
+ * ally's one next turn and never again. #1967: a `recurring` flag seeds every
+ * turn it exists, with `restrictToActions` (names) when it carries them. Pure: returns a new state. */
 export function seedRestrictedExtraActions(combat, combatantId, turnState) {
   const combatant = Array.from(combat.combatants ?? []).find((c) => c.id === combatantId);
   const seeded = [];
   for (const effect of combatant?.actor?.itemTypes?.effect ?? []) {
     const flag = effect?.flags?.[MODULE_ID]?.restrictedQuickened;
-    if (!flag || flag.round !== combat.round) continue;
-    seeded.push({ count: 1, restrictTo: [...(flag.restrictTo ?? [])], expiresAt: { round: combat.round, turn: combat.turn } });
+    // #1967: a `recurring` flag (Chaotic Spawning, a 1-minute effect) seeds on every turn while the effect exists
+    // and may name the abilities the extra action is limited to; a one-shot flag seeds only in its own round.
+    if (!flag || (flag.recurring !== true && flag.round !== combat.round)) continue;
+    seeded.push({
+      count: 1,
+      restrictTo: [...(flag.restrictTo ?? [])],
+      ...(Array.isArray(flag.restrictToActions) && flag.restrictToActions.length ? { restrictToActions: [...flag.restrictToActions] } : {}),
+      expiresAt: { round: combat.round, turn: combat.turn },
+    });
   }
   if (!seeded.length) return turnState;
   return { ...turnState, extraActions: [...(turnState.extraActions ?? []), ...seeded] };
