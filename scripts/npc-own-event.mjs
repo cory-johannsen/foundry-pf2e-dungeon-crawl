@@ -48,6 +48,25 @@ export function attackSawOffGuard(attackMessage) {
   return Array.isArray(options) && options.includes("target:condition:off-guard");
 }
 
+/**
+ * #2233: whether a landed Strike is a sneak attack: the attack roll's options hold both the weapon's
+ * `item:tag:sneak-attack` and `target:condition:off-guard`. The options are an Array on a created message
+ * (flags are serialised) and a Set on an in-memory roll context; both are read. When the message lacks the tag
+ * the Strike item's own `getRollOptions("item")` may carry it. Never throws.
+ */
+export function attackIsSneakAttack(attackMessage, strikeItem = null) {
+  try {
+    const has = (opts, value) => (Array.isArray(opts) ? opts.includes(value) : opts instanceof Set && opts.has(value));
+    const options = attackMessage?.flags?.pf2e?.context?.options;
+    if (!has(options, "target:condition:off-guard")) return false;
+    if (has(options, "item:tag:sneak-attack")) return true;
+    const itemOptions = strikeItem?.getRollOptions?.("item");
+    return has(itemOptions, "item:tag:sneak-attack");
+  } catch {
+    return false;
+  }
+}
+
 // #1701: whether each Strike's target was Off-Guard when hit, noted where the Strike is rolled (the state is read
 // before the roll and its riders) and read once by the creature event log, which cannot see it afterwards.
 const STRIKE_OFF_GUARD = new Map();

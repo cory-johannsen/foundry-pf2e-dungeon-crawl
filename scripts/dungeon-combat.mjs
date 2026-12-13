@@ -77,7 +77,7 @@ import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExc
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
 import { loadTriggerTable, getTriggerTable, matchTriggerEntry, persistentBleedFrom, takeDamageSource, clearDamageSources, neverFallOffer, useNeverFall, splitFreeOptions, executeTriggerAbility, presetChoices } from "./npc-trigger-abilities.mjs"; // #1699, #1759
-import { emitOwnEvent, chooseOneStrikeGatesPass, beginOwnDamage, applyTrackedDamage, finishOwnDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll, attackSawOffGuard, noteStrikeOffGuard, annotateStrikeRecords } from "./npc-own-event.mjs"; // #1699, #1701
+import { emitOwnEvent, chooseOneStrikeGatesPass, beginOwnDamage, applyTrackedDamage, finishOwnDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll, attackSawOffGuard, attackIsSneakAttack, noteStrikeOffGuard, annotateStrikeRecords } from "./npc-own-event.mjs"; // #1699, #1701
 import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
 import { loadPossessionTable, matchPossessionEntry, hostSpaceOrigin } from "./npc-fungal-possession.mjs"; // #1702
 import { loadChooseOneTable, getChooseOneTable, matchChooseOneEntry, expandOptions, describeChooseOne, applyChooseOne, conditionValueOf, debilitationHeld, debilitationUseful } from "./npc-choose-one.mjs"; // #1701
@@ -14899,7 +14899,7 @@ setTrapSaveCover(({ scene, hazardToken, target }, roll) => {
  * landed instead — true whenever Shield Block was available to use, whether
  * or not the player actually triggered it.
  */
-function strikeSoundContext(strike, target) {
+export function strikeSoundContext(strike, target, attackMessage = null) {
   const damageRolls = Object.values(strike.item?.system?.damageRolls ?? {});
   return {
     isRanged: !!strike.item?.isRanged,
@@ -14909,6 +14909,7 @@ function strikeSoundContext(strike, target) {
       damageRolls[0]?.damageType ??
       null,
     blocked: target.actor?.system?.attributes?.shield?.raised === true,
+    sneakAttack: attackIsSneakAttack(attackMessage, strike.item), // #2233
   };
 }
 
@@ -15054,7 +15055,7 @@ export async function rollAndApplyStrike(combat, combatant, target) {
       await maybeBreakStakePick(combatant.actor, strike.item, outcome); // #1249
       await maybeRevealGoDark(combatant.actor, strike.item); // #1394
       const natural = naturalD20(attackMessage?.rolls?.[0]);
-      const soundContext = strikeSoundContext(strike, target);
+      const soundContext = strikeSoundContext(strike, target, attackMessage);
       playStrikeSound(outcome, soundContext);
       await postStrikeRiderReminder(combatant, strike, outcome);
       await resolveGrabRider(combatant, target, strike, outcome, combat);
@@ -21843,7 +21844,7 @@ async function rollAndApplyStrikeAtVariant(
       await maybeBreakStakePick(combatant.actor, strike.item, outcome); // #1249
       await maybeRevealGoDark(combatant.actor, strike.item); // #1394
       const natural = naturalD20(attackMessage?.rolls?.[0]);
-      const soundContext = strikeSoundContext(strike, target);
+      const soundContext = strikeSoundContext(strike, target, attackMessage);
       playStrikeSound(outcome, soundContext);
       await postStrikeRiderReminder(combatant, strike, outcome);
       await resolveGrabRider(combatant, target, strike, outcome, combat);
