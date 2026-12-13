@@ -65,12 +65,12 @@ Type branches: a recorded effect has `counteractRank` (a marker) or only `counte
 - Produces: `resolvableFire(source) => boolean` (lit, finite `casterDc` and `spellRank`, magical); `recordedEffectsOn(actor, { sideIds = [] } = {}) => [{ effect, dc, rank, sourceActorUuid }]` for effects on `actor.itemTypes.effect` whose `saveOutcome` has a finite `counteractDC` and a finite `counteractRank` (or, for a curse, `counteractDC` and `counteractLevel` giving `counteractRank({ level })`), excluding any whose `sourceActorUuid` is in `sideIds`; `rollRecorded({ modifier, counteractorRank, dc, targetRank, rng }) => { total, degree, counteracted }` (`rollCounteract` plus the roll's degree); `npcCounteractRank(actor, statedRank) => number` (the stated rank, else `counteractRank({ level })`).
 - Unchanged: `counteractFireSource(combatant, item, source, rng)` returns what it returns today (Drench's tests pin it).
 
-- [ ] **Step 1 (live check, worker):** read-only: on a live actor with a recorded Charm marker and a curse, print the effect's `flags` and the item type collection class, and `actor.system.attributes.reach.base` for a Torcheater; record on the ticket. Differences from the table above go into this task's fixtures.
-- [ ] **Step 2: Write the failing tests.** `resolvableFire`: lit magical with both numbers true; missing `casterDc`, missing `spellRank`, unlit, non-magical false. `recordedEffectsOn`: a Charm marker (`counteractDC`, `counteractRank`) is returned with those numbers; a curse effect with only `counteractLevel` 5 returns rank 3; an effect with no record, a non-finite DC, or a `sourceActorUuid` in `sideIds` is not returned; the actor's `itemTypes.effect` as an Array and as a collection with `.contents` both work. `rollRecorded` with a stubbed `rng` returns `counteracted` per `counteractOutcome` for each degree; `npcCounteractRank(actor, 2)` is 2 and `(actor)` is half level up.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-counteract-targets.test.mjs` FAIL.
-- [ ] **Step 4: Implement** the module and point `counteractFireSource` at `rollRecorded`/`npcCounteractRank`.
-- [ ] **Step 5: Run to verify they pass,** plus the Drench tests. PASS.
-- [ ] **Step 6: Commit** `feat(#1956): shared recorded-counteract targets and roll`.
+- [x] **Step 1 (live check, worker):** read-only: on a live actor with a recorded Charm marker and a curse, print the effect's `flags` and the item type collection class, and `actor.system.attributes.reach.base` for a Torcheater; record on the ticket. Differences from the table above go into this task's fixtures.
+- [x] **Step 2: Write the failing tests.** `resolvableFire`: lit magical with both numbers true; missing `casterDc`, missing `spellRank`, unlit, non-magical false. `recordedEffectsOn`: a Charm marker (`counteractDC`, `counteractRank`) is returned with those numbers; a curse effect with only `counteractLevel` 5 returns rank 3; an effect with no record, a non-finite DC, or a `sourceActorUuid` in `sideIds` is not returned; the actor's `itemTypes.effect` as an Array and as a collection with `.contents` both work. `rollRecorded` with a stubbed `rng` returns `counteracted` per `counteractOutcome` for each degree; `npcCounteractRank(actor, 2)` is 2 and `(actor)` is half level up.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-counteract-targets.test.mjs` FAIL.
+- [x] **Step 4: Implement** the module and point `counteractFireSource` at `rollRecorded`/`npcCounteractRank`.
+- [x] **Step 5: Run to verify they pass,** plus the Drench tests. PASS.
+- [x] **Step 6: Commit** `feat(#1956): shared recorded-counteract targets and roll`.
 
 ---
 

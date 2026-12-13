@@ -22,7 +22,8 @@ import { actorSpeedsOf, expandForms, formSpeedRules } from "./form-strikes.mjs";
 import { deployAura, recallAura } from "./aura-source.mjs";
 import { isOversizedFire } from "./fire-sources.mjs";
 import { auraRadiusFeet } from "./npc-area-heal.mjs";
-import { counteractRank, parseCounteractStats, rollCounteract } from "./counteract.mjs";
+import { parseCounteractStats } from "./counteract.mjs";
+import { npcCounteractRank, rollRecorded } from "./npc-counteract-targets.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -145,11 +146,11 @@ export function counteractFireSource(combatant, item, source, rng = Math.random)
   const actor = combatant?.actor;
   const spellDc = creatureSpellDc(actor);
   const modifier = stats.modifier ?? (spellDc != null ? spellDc - 10 : null);
-  const rank = stats.rank ?? counteractRank({ level: actor?.system?.details?.level?.value ?? actor?.level ?? 0 });
+  const rank = npcCounteractRank(actor, stats.rank);
   if (modifier == null || !Number.isFinite(source?.casterDc) || !Number.isFinite(source?.spellRank)) {
     return { counteracted: false, unresolved: true, detail: `counteract the magical ${source?.kind ?? "fire"} by hand (the fire's DC or rank is not recorded)` };
   }
-  const result = rollCounteract({ modifier, dc: source.casterDc, counteractorRank: rank, targetRank: source.spellRank, rng });
+  const result = rollRecorded({ modifier, dc: source.casterDc, counteractorRank: rank, targetRank: source.spellRank, rng });
   return { counteracted: result.counteracted, detail: `${source.kind}: counteract ${result.total} vs DC ${source.casterDc} (${result.degree})` };
 }
 

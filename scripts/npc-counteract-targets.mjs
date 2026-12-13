@@ -1,0 +1,72 @@
+/**
+ * #1956: the shared reader of the counteract numbers the module recorded, for the NPC abilities that
+ * counteract (Arcane Consumption, Inhale Light, Drain Light). Pure over plain objects, no Foundry globals.
+ *
+ * - A fire is resolvable when #1078's registry holds both its caster DC and spell rank.
+ * - An effect is resolvable when #1105's marker (`flags.<module>.saveOutcome`: `counteractDC` plus
+ *   `counteractRank`, or `counteractLevel`) or #1096's curse record (`counteractDC` plus `counteractLevel`)
+ *   carries a finite DC and rank/level. Nothing else is guessed.
+ */
+import { counteractRank, rollCounteract } from "./counteract.mjs";
+import { curseOf } from "./curse.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+
+const listOf = (collection) => Array.from(collection?.contents ?? collection ?? []);
+
+/** A lit, magical registry fire whose caster DC and spell rank are both recorded (so a counteract can be rolled). */
+export function resolvableFire(source) {
+  return !!source && source.lit === true && source.magical === true && Number.isFinite(source.casterDc) && Number.isFinite(source.spellRank);
+}
+
+/** The #1105 marker record of an effect: a plain `flags` object, else `getFlag` (a live Item has both). */
+function markerOf(effect) {
+  return effect?.flags?.[MODULE_ID]?.saveOutcome ?? effect?.getFlag?.(MODULE_ID, "saveOutcome") ?? null;
+}
+
+/** The actor uuid that applied the effect: Charm's own marker field, else the effect's origin context. */
+function sourceOf(effect, marker) {
+  return marker?.sourceActorUuid ?? effect?.system?.context?.origin?.actor ?? null;
+}
+
+/**
+ * The magical effects on `actor` whose counteract DC and rank were recorded:
+ * `[{ effect, dc, rank, sourceActorUuid }]`. `sideIds` are actor uuids whose effects are skipped (the
+ * consumer's own side, #1047's rule); `requireSource` also drops an effect whose applier is unknown.
+ */
+export function recordedEffectsOn(actor, { sideIds = [], requireSource = false } = {}) {
+  const side = new Set(sideIds);
+  const out = [];
+  for (const effect of listOf(actor?.itemTypes?.effect)) {
+    const marker = markerOf(effect);
+    const curse = curseOf(effect);
+    let dc = null;
+    let rank = null;
+    if (marker && Number.isFinite(marker.counteractDC)) {
+      dc = marker.counteractDC;
+      if (Number.isFinite(marker.counteractRank)) rank = marker.counteractRank;
+      else if (Number.isFinite(marker.counteractLevel)) rank = counteractRank({ level: marker.counteractLevel });
+    }
+    if ((dc === null || rank === null) && curse && Number.isFinite(curse.counteractDC) && Number.isFinite(curse.counteractLevel)) {
+      dc = curse.counteractDC;
+      rank = counteractRank({ level: curse.counteractLevel });
+    }
+    if (dc === null || rank === null) continue;
+    const sourceActorUuid = sourceOf(effect, marker);
+    if (sourceActorUuid && side.has(sourceActorUuid)) continue;
+    if (requireSource && !sourceActorUuid) continue;
+    out.push({ effect, dc, rank, sourceActorUuid });
+  }
+  return out;
+}
+
+/** `rollCounteract` with its numbers named for the abilities: `{ roll, total, degree, counteracted }`. */
+export function rollRecorded({ modifier, counteractorRank, dc, targetRank, rng = Math.random }) {
+  return rollCounteract({ modifier, dc, counteractorRank, targetRank, rng });
+}
+
+/** An NPC's counteract rank: the stated one, else half its level rounded up (Player Core, Counteracting). */
+export function npcCounteractRank(actor, statedRank = null) {
+  if (Number.isFinite(statedRank)) return statedRank;
+  return counteractRank({ level: actor?.system?.details?.level?.value ?? actor?.level ?? 0 });
+}
