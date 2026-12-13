@@ -55,11 +55,7 @@ describe("REACTION_DEFS", () => {
         "counteractForSelf", "counteractRedirect", "counterCasting", "traditionPreEffect", "allyProtect",
         "escapeMove", "burrowAway", "counteractEffect",
         "allyProtectChoice", "selfChoice", "allyFree" /* #1030 */, "scuttleAway" /* #1156 */,
-<<<<<<< HEAD
-        "freeCancelDefeat", "healOnKill", "killAura", "ownStrikeEffect", "wardedCasting", "curseOnDamage" /* #1699 */, "frenzy" /* #1669 */, "divineWeapon" /* #1700 */, "debilitate", "chooseOneStrike" /* #1701 */, "nearbyBleedEffect" /* #2088 */, "allyAcBonus" /* #1880 */, "sustainingSteel" /* #1872 */, "initiativeSpell" /* #1903 */, "weaponSwap" /* #2290 */, "turnStartStance", "turnStartSustain" /* #2166 */]).toContain(def.kind);
-=======
-        "freeCancelDefeat", "healOnKill", "killAura", "ownStrikeEffect", "wardedCasting", "curseOnDamage" /* #1699 */, "frenzy" /* #1669 */, "divineWeapon" /* #1700 */, "debilitate", "chooseOneStrike" /* #1701 */, "nearbyBleedEffect" /* #2088 */, "allyAcBonus" /* #1880 */, "sustainingSteel" /* #1872 */, "initiativeSpell" /* #1903 */, "weaponSwap" /* #2290 */, "instantReturn", "fakeOut", "redirectingShot" /* #2288 */]).toContain(def.kind);
->>>>>>> 67e1dfdc (feat(#2288): Instant Return and the Gunslinger ally-reaction rows)
+        "freeCancelDefeat", "healOnKill", "killAura", "ownStrikeEffect", "wardedCasting", "curseOnDamage" /* #1699 */, "frenzy" /* #1669 */, "divineWeapon" /* #1700 */, "debilitate", "chooseOneStrike" /* #1701 */, "nearbyBleedEffect" /* #2088 */, "allyAcBonus" /* #1880 */, "sustainingSteel" /* #1872 */, "initiativeSpell" /* #1903 */, "weaponSwap" /* #2290 */, "turnStartStance", "turnStartSustain" /* #2166 */, "instantReturn", "fakeOut", "redirectingShot" /* #2288 */]).toContain(def.kind);
       expect(typeof def.priority).toBe("number");
       expect(typeof def.policy).toBe("function");
     }
