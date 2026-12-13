@@ -536,7 +536,18 @@ export function prefillInitialState(prefill) {
     environments: list(p.environments),
     traits: list(p.traits),
     excludeTraits: list(p.excludeTraits),
+    // #1733: the journal Encounter block's pinned creatures (first force) and loot
+    pins: normalizePins(p.pins),
+    loot: normalizeLoot(p.loot),
   };
+}
+
+/** #1719/#1733: the first force of the builder: the prefill's trait filters and, from a journal Encounter block, its pinned creatures. */
+export function prefillFirstForce(prefill) {
+  const base = defaultForce(0);
+  if (!prefill) return base;
+  const initial = prefillInitialState(prefill);
+  return defaultForce(0, { filters: { ...base.filters, traits: initial.traits, excludeTraits: initial.excludeTraits }, pinned: initial.pins });
 }
 
 /** #1719: the small "why these values" hint list; empty when there are no reasons. */
@@ -580,12 +591,7 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, pref
   const noMap = ENVIRONMENTS.filter((e) => !withMaps.has(e));
   const regions = Array.from(scene?.regions ?? []).map((r) => ({ id: r.id, name: r.name }));
   const initial = prefillInitialState(prefill);
-  const base = defaultForce(0);
-  let forces = [
-    prefill
-      ? defaultForce(0, { filters: { ...base.filters, traits: initial.traits, excludeTraits: initial.excludeTraits } })
-      : base,
-  ];
+  let forces = [prefillFirstForce(prefill)];
   let nextIndex = 1;
   const collapsed = new Set(); // #1313: collapsed force ids, per dialog session
   let lootItems = []; // #1562: the GM's dropped loot rows (source doc + quantity), per dialog session
@@ -692,7 +698,7 @@ async function buildForcesDialogConfig({ api, scene, partySize, partyLevel, pref
         );
         applyViewportFit(dialog);
       };
-      renderLoot(normalizeLoot());
+      renderLoot(initial.loot); // #1733: empty unless the journal Encounter block gave loot
 
       const refreshBudget = () => {
         const current = readForcesFromForm(root);
