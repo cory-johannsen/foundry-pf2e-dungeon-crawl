@@ -522,6 +522,13 @@ const escapeHtml = (v) => foundry.utils.escapeHTML?.(String(v ?? "")) ?? String(
  * source is an identified, human-driven attacker's weapon/melee item (the
  * system's own Apply button passes `item`; the module's own damage calls pass
  * none, so they are never touched). Never throws.
+ *
+ * #1392: `args.item?.actor` is the only attacker identity PF2e 8.7.2 hands to
+ * `applyDamage` (the card's origin item; the DamageRoll's options hold a user id
+ * and `rollOptions` no actor), so damage with no item -- HP-bar edits, hand-made
+ * rolls, a persistent-damage tick (its item is the target's own condition), a
+ * trap/hazard (never human-driven) -- is unprotected by design. The contract is
+ * pinned in tests/reaction-intercept-damage.test.mjs.
  */
 export async function interceptDamage(actor, args) {
   try {
