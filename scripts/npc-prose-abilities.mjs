@@ -103,7 +103,9 @@ export function buildNpcProseVocabulary(combat, combatant, actionsRemaining, dep
       // #1077: while the creature is in the form this ability put it in, a
       // Dismiss entry is offered (the ability's own frequency/cost don't gate it).
       const form = currentForm(actor);
-      if (form && form.entryKey === entry.key && form.dismissCost != null && form.dismissCost <= actionsRemaining) {
+      // #1972: a form that shares squares (Cloud of Giggles) can be dismissed only with room for the original size.
+      const hasRoom = !form?.shareSpaces || deps.originalFootprintFree?.(combat, combatant) === true;
+      if (form && form.entryKey === entry.key && form.dismissCost != null && form.dismissCost <= actionsRemaining && hasRoom) {
         entries.push({
           type: "npcSelf",
           family: "prose",

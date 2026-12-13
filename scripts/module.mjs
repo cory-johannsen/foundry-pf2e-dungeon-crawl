@@ -180,6 +180,7 @@ import {
   handleChariotRebuildHud, // #1247
   handleRemovedFromPlayMarkerDeleted,
   decayFrightenedAtEndOfTurn,
+  runGigglesAtEndOfTurn,
   handleDemoralizeForAntagonize,
   handleAntagonizeHostileMessage,
   sweepAntagonizeFloors,
@@ -1618,9 +1619,11 @@ Hooks.on("deleteCombat", async (combat) => {
  * handling covers persistent damage only). `pf2e.endTurn` is fired from
  * Foundry's turn events, which run on the active GM's client; the gate is
  * kept anyway so a second client can never double-decrement. */
-Hooks.on("pf2e.endTurn", (combatant) => {
+Hooks.on("pf2e.endTurn", (combatant, encounter) => {
   if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
   decayFrightenedAtEndOfTurn(combatant);
+  // #1972: Cloud of Giggles -- creatures sharing the dragon's space save or giggle (form-giggles.mjs).
+  runGigglesAtEndOfTurn(combatant, encounter ?? combatant?.combat);
   // #987: air tracking and suffocation checks (save-outcome-hooks.mjs).
   runSaveOutcomeTurnEnd(combatant);
 });

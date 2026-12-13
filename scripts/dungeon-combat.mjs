@@ -199,7 +199,8 @@ import {
 } from "./mount.mjs";
 import { loadProseAbilityTable, descriptionHash } from "./npc-prose-table.mjs";
 import { loadAfflictionTableCached, cleanupPendingExposures, findAfflictions, onAfflictionTurn, handleAfflictionMessage, classifyTreatMessage } from "./afflictions.mjs";
-import { currentForm, dropFormRestricted, formExecutionRefusal, formNote, formRestrictsStrike, isRangedStrike } from "./form-state.mjs";
+import { runGiggles } from "./form-giggles.mjs";
+import { currentForm, dropFormRestricted, effectiveMoveMode, effectiveMoveModes, formExecutionRefusal, formNote, formSharesSpaces, formRestrictsStrike, isRangedStrike } from "./form-state.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { rollOptionIsOn } from "./npc-prose-toggle.mjs"; // #1394
 import { getAbilityMemory, setAbilityMemory, clearAbilityMemory, clearAllAbilityMemory } from "./ability-memory.mjs";
@@ -11860,7 +11861,7 @@ export function computeCompositeVocabularyEntries(actor, opponents, actionsRemai
     } else if (feat.slug === "sudden-charge") {
       if (meleeActions.length === 0) continue;
       const maxReach = Math.max(...meleeActions.map((a) => actionReachSquares(a, gridDistanceFt)));
-      const speedFt = actor.system?.movement?.speeds?.land?.value ?? 0;
+      const speedFt = moverSpeedsOf(actor).land ?? 0; // #1972: none in a fly-only form
       const twoStridesSquares = 2 * Math.floor(speedFt / gridDistanceFt);
       for (const o of visible) {
         if (o.distanceSquares > maxReach + REACH_EPSILON && o.distanceSquares - maxReach <= twoStridesSquares + REACH_EPSILON) {
@@ -12133,9 +12134,14 @@ export function hasLineOfSight(combat, attackerToken, targetToken) {
  * landing check (see otherCombatantFootprints below) already guarantees the
  * mover never actually ends up standing there. */
 function hostileFootprints(combat, combatant, gridSize, excludeCell = null) {
+  // #1972: a form that shares squares (Cloud of Giggles) is never blocked by a creature; living cover and walls still are.
+  if (formSharesSpaces(combatant?.actor)) return [];
   const partners = new Set(mountPartnerIds(combatant)); // #1069: never its own mount
+  // #1972: a mover standing inside such a form's space is not walled in by it (it shares the space, so it may leave).
+  const mine = combatant?.token ? footprint(combatant.token, gridSize) : null;
   return combatantOpponents(combat, combatant)
     .filter((c) => !partners.has(c.id))
+    .filter((c) => !(mine && c.token && formSharesSpaces(c.actor) && overlaps(mine, footprint(c.token, gridSize))))
     .map((c) => footprint(c.token, gridSize))
     .filter(
       (f) =>
@@ -12153,6 +12159,8 @@ function hostileFootprints(combat, combatant, gridSize, excludeCell = null) {
  * edge-blocking (which only cares about hostiles, via hostileFootprints
  * above). */
 function otherCombatantFootprints(combat, combatant, gridSize) {
+  // #1972: a form that shares squares may end a move on another creature; only living cover still blocks a landing.
+  if (formSharesSpaces(combatant?.actor)) return livingCoverFootprints(combat, gridSize);
   // #1069: a mounted rider is never blocked by its own mount (and vice versa);
   // every other creature still blocks. Empty for an unmounted combatant.
   const partners = new Set(mountPartnerIds(combatant));
@@ -12262,6 +12270,8 @@ export async function reportMoveOverlap({
   extra = null,
 }) {
   try {
+    // #1972: a form that shares squares ends its moves on other creatures on purpose; nothing to report.
+    if (formSharesSpaces(combatant?.actor)) return false;
     const grid = gridSize ?? combat.scene?.grid?.size ?? 100;
     const mine = footprint(combatant.token, grid);
     const partners = new Set(mountPartnerIds(combatant)); // #1069
@@ -12734,7 +12744,8 @@ function planStrideToward(combat, combatant, target, distanceSquares, { maxFeet 
   // not system.attributes.speed (which doesn't exist) — the wrong path
   // silently gave 0 in an earlier version of this function, so nothing ever
   // moved.
-  const speedFt = combatant.actor?.system?.movement?.speeds?.land?.value ?? 0;
+  // #1972: in a form that only flies the Stride is a fly move.
+  const speedFt = combatant.actor?.system?.movement?.speeds?.[effectiveMoveMode(combatant.actor, "land")]?.value ?? 0;
   // #1118: a sequence's stride may cap the distance (`maxFeet`).
   const speedSquares = Math.floor((maxFeet ? Math.min(speedFt, maxFeet) : speedFt) / gridDistanceFt);
   if (speedSquares <= 0) return "no-speed";
@@ -13457,7 +13468,7 @@ export function collectOtherDeathReactionOptions(combat, subject, trigger) {
         } else if (def.kind === "saveAlly") {
           const heal = findPreparedHeal(reactor.actor);
           if (!heal || subject.actor?.system?.traits?.value?.includes("undead")) continue;
-          const speedFt = reactor.actor.system?.movement?.speeds?.land?.value ?? 0;
+          const speedFt = moverSpeedsOf(reactor.actor).land ?? 0; // #1972: none in a fly-only form
           if (distanceFt > speedFt + 30) continue;
           ctx.heal = heal;
         } else if (def.kind === "preserveDowned") {
@@ -13541,7 +13552,7 @@ function planScuttleMove(combat, combatant) {
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const start = tokenCell(token, gridSize);
   const fp = footprint(token, gridSize);
-  const speedFeet = combatant.actor?.system?.movement?.speeds?.land?.value ?? 0;
+  const speedFeet = moverSpeedsOf(combatant.actor).land ?? 0; // #1972: none in a fly-only form
   const bounds = sceneBounds(combat, gridSize);
   const isBlocked = movementBlockedEdges(combat, combatant, null);
   const cellCost = buildMoverCellCost(combat, combatant, "land");
@@ -18525,8 +18536,10 @@ export async function strideByPosture(
   combatant,
   posture,
   target,
-  { maxSquares = null, mode = "land", suppressReactions = false, endFoeFreeSquares = 0 } = {},
+  { maxSquares = null, mode: requestedMode = "land", suppressReactions = false, endFoeFreeSquares = 0 } = {},
 ) {
+  // #1972: a form that only flies plans every move in fly mode.
+  const mode = effectiveMoveMode(combatant.actor, requestedMode);
   const gridSize = combat.scene?.grid?.size ?? 100;
   const preSnap = rawPosition(combatant.token);
   await snapTokenToGrid(combatant.token, gridSize);
@@ -18915,7 +18928,8 @@ const NPC_MOVE_MODE_LABEL = { land: "land", fly: "fly", swim: "swim", burrow: "b
 function moverSpeedsOf(actor) {
   const speeds = actor?.system?.movement?.speeds ?? {};
   const out = {};
-  for (const mode of NPC_MOVE_MODES) {
+  // #1972: a form that only flies leaves only the fly Speed.
+  for (const mode of effectiveMoveModes(actor, NPC_MOVE_MODES)) {
     const value = Number(speeds[mode]?.value ?? 0);
     if (value > 0) out[mode] = value;
   }
@@ -23741,6 +23755,72 @@ export async function decayFrightenedAtEndOfTurn(combatant) {
   }
 }
 
+/**
+ * #1972: whether the form's original footprint (`originalFootprint`, kept on the form record when the token
+ * grew) fits at the creature's current top-left square: no wall edge inside it, no other living creature or
+ * living cover item overlapping it. Dismissing Cloud of Giggles needs this ("as long as it has space to take
+ * its original size"). A record with no footprint (nothing was resized) has nothing to check: true.
+ */
+export function originalFootprintFree(combat, combatant) {
+  const original = currentForm(combatant?.actor)?.originalFootprint;
+  const token = combatant?.token?.document ?? combatant?.token;
+  if (!original || !token) return true;
+  const gridSize = combat?.scene?.grid?.size ?? 100;
+  const here = footprint(token, gridSize);
+  const fit = { gx: here.gx, gy: here.gy, gw: original.gw, gh: original.gh };
+  const blocked = sceneWallBlockedEdges(combat);
+  for (let dx = 0; dx < fit.gw; dx += 1) {
+    for (let dy = 0; dy < fit.gh; dy += 1) {
+      const a = { gx: fit.gx + dx, gy: fit.gy + dy };
+      if (dx + 1 < fit.gw && blocked(a, { gx: a.gx + 1, gy: a.gy })) return false;
+      if (dy + 1 < fit.gh && blocked(a, { gx: a.gx, gy: a.gy + 1 })) return false;
+    }
+  }
+  const others = Array.from(combat?.combatants ?? [])
+    .filter((c) => c.id !== combatant.id && !c.isDefeated && (c.token?.document ?? c.token))
+    .map((c) => footprint(c.token?.document ?? c.token, gridSize));
+  return !others.some((f) => overlaps(fit, f)) && !livingCoverFootprints(combat, gridSize).some((f) => overlaps(fit, f));
+}
+
+/**
+ * #1972: Cloud of Giggles' injected machinery: the module's own Will save, and Off-Guard through the module's own
+ * condition path with an expiry on the DRAGON's clock ("until the end of the dragon's next turn"; the usual
+ * `scheduleConditionRemoval` keys expiry to the victim's own turn). A creature that giggles again replaces its
+ * earlier Cloud entry, so the old expiry (which falls due at this very turn change) cannot strip the new Off-Guard.
+ */
+function giggleDeps() {
+  return {
+    rollWill: (combat, dragon, victim, dc) => rollSaveWithReactions(combat, dragon, victim, "will", dc, {}),
+    endOfNextTurn: endOfTargetsNextTurn,
+    applyOffGuard: async (combat, dragon, victim, { until }) => {
+      const applied = await applyConditionWithReactions(combat, victim, { slug: "off-guard", value: null }, { source: dragon });
+      if (applied === "negated") return false;
+      const current = combat.getFlag(MODULE_ID, "npcAbilityExpiry") ?? [];
+      const own = (e) => e?.targetId === victim.id && e?.conditionSlug === "off-guard" && e?.source === "Cloud of Giggles";
+      // Off-Guard that is already there from another source, with no Cloud entry of ours: not ours to track.
+      if (!applied && !current.some(own)) return false;
+      await combat.setFlag(MODULE_ID, "npcAbilityExpiry", [
+        ...current.filter((e) => !own(e)),
+        { targetId: victim.id, conditionSlug: "off-guard", expiry: { untilRoundTurn: until }, expiresAtWorldTime: null, source: "Cloud of Giggles" },
+      ]);
+      return true;
+    },
+  };
+}
+
+/**
+ * #1972: the end of `combatant`'s turn -- module.mjs's `pf2e.endTurn` hook (active GM only). A dragon in
+ * Cloud of Giggles makes every creature sharing its space save or giggle. Never throws.
+ */
+export async function runGigglesAtEndOfTurn(combatant, combat = combatant?.combat) {
+  if (!combatant?.actor || !combat) return;
+  try {
+    await runGiggles(combat, combatant, giggleDeps());
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1972: the end-of-turn giggles failed:`, err?.message ?? err);
+  }
+}
+
 /** #987: whether combatant `c` attacked or cast a spell this round, read from
  * the AI action log (a human's turn is not logged, so it counts as no). */
 function attackedOrCastThisTurn(combat, c) {
@@ -27750,6 +27830,8 @@ async function proseDeps() {
     record: recordNpcAbilityExpiry,
     endOfNextTurn: endOfTargetsNextTurn,
     createTimedEffectFromRules,
+    // #1972: Dismissing a form that shares squares needs room for the original size.
+    originalFootprintFree,
     // #1077: transformations.
     loadFormBase: async ({ pack, name }) => {
       const p = game.packs?.get?.(pack);
@@ -32231,7 +32313,7 @@ export async function applyAgentDecision(
     executionResult = await strideByPosture(combat, combatant, candidate.posture, target);
     // #1688: the log records how far the Stride went (straight-line squares between start and end).
     const gridFt = combat.scene?.grid?.distance ?? 5;
-    strideMove = { mode: "land", feet: chebyshevSquares(strideFrom, { x: combatant.token.x, y: combatant.token.y }, combat.scene?.grid?.size ?? 100) * gridFt };
+    strideMove = { mode: effectiveMoveMode(combatant.actor, "land"), feet: chebyshevSquares(strideFrom, { x: combatant.token.x, y: combatant.token.y }, combat.scene?.grid?.size ?? 100) * gridFt };
   } else if (candidate.type === "seek") {
     // #616: matrix/conditions refresh inside performSeek, so the next
     // getPendingAgentTurn (below) rebuilds candidates from the new matrix.

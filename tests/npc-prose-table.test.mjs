@@ -568,3 +568,39 @@ describe("buffHazards op (#1966)", () => {
     expect(both(withStep(step({ bonus: 2 }))).schema).toBe(false);
   });
 });
+
+// #1972: Cloud of Giggles' three form step fields, under both validators.
+describe("assumeForm onlyFly / shareSpaces / giggles (#1972)", () => {
+  const both = (entry) => ({ hand: validateProseEntry(entry), schema: ajvValidate([entry]) });
+  const form = (over = {}) => ({ op: "assumeForm", slug: "cloud-of-giggles", name: "Cloud of Giggles", rules: [{ key: "Resistance", type: "physical", value: 20 }], durationSeconds: 600, dismissCost: 1, ...over });
+  const entryWith = (step) => ({ ...base(), requirements: [], steps: [step] });
+
+  it("accepts the three fields together, under both validators", () => {
+    const r = both(entryWith(form({ onlyFly: true, shareSpaces: true, giggles: { dc: 41 } })));
+    expect(r.hand).toEqual([]);
+    expect(r.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
+  });
+
+  it("an older step without them is unchanged", () => {
+    const r = both(entryWith(form()));
+    expect(r.hand).toEqual([]);
+    expect(r.schema).toBe(true);
+  });
+
+  it("rejects a non-true flag, and a giggles without a positive integer dc or with an extra key", () => {
+    const bad = [
+      { onlyFly: false }, { onlyFly: "yes" }, { shareSpaces: 1 }, { shareSpaces: false },
+      { giggles: {} }, { giggles: { dc: "41" } }, { giggles: { dc: 0 } }, { giggles: { dc: 41.5 } }, { giggles: { dc: 41, x: 1 } }, { giggles: 41 },
+    ];
+    for (const over of bad) {
+      const r = both(entryWith(form(over)));
+      expect(r.hand.join(), JSON.stringify(over)).toMatch(/onlyFly|shareSpaces|giggles/);
+      expect(r.schema, JSON.stringify(over)).toBe(false);
+    }
+  });
+
+  it("giggles need a durationSeconds (the cloud lasts a set time)", () => {
+    const r = validateProseEntry(entryWith(form({ durationSeconds: undefined, giggles: { dc: 41 } })));
+    expect(r.join()).toMatch(/giggles.*durationSeconds|durationSeconds/);
+  });
+});

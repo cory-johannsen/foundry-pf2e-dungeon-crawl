@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { currentForm, enterForm, leaveForm, formRequirementHolds, formRestrictsStrike, formEffectId } from "../scripts/form-state.mjs";
+import { currentForm, enterForm, leaveForm, formRequirementHolds, formRestrictsStrike, formEffectId, formOnlyFly, formSharesSpaces, formGiggles } from "../scripts/form-state.mjs";
 
 // #1077: the module's record of an actor's current (assumed) form.
 function makeActor({ effects = ["fx1"], flags = {} } = {}) {
@@ -86,5 +86,64 @@ describe("form-state (#1077)", () => {
     await enterForm(actor, record({ effectUuid: "Actor.a1.Item.fx2", restricts: ["melee-attack", "ranged-attack"] }));
     expect(formRestrictsStrike(actor, ranged)).toBe(true);
     expect(formRestrictsStrike(actor, { type: "spell" })).toBe(false);
+  });
+});
+
+// #1972: Cloud of Giggles' record fields and the token footprint a form restores.
+describe("form-state cloud flags (#1972)", () => {
+  const cloud = (over = {}) => record({ slug: "cloud-of-giggles", onlyFly: true, shareSpaces: true, giggles: { dc: 41 }, originalFootprint: { gw: 2, gh: 2 }, ...over });
+
+  it("the readers return the record's flags; an older record without them reads false/null", async () => {
+    const { actor } = makeActor();
+    expect([formOnlyFly(actor), formSharesSpaces(actor), formGiggles(actor)]).toEqual([false, false, null]);
+    await enterForm(actor, cloud());
+    expect([formOnlyFly(actor), formSharesSpaces(actor), formGiggles(actor)]).toEqual([true, true, { dc: 41 }]);
+    await enterForm(actor, record());
+    expect([formOnlyFly(actor), formSharesSpaces(actor), formGiggles(actor)]).toEqual([false, false, null]);
+  });
+
+  it("a malformed giggles field reads as null", () => {
+    for (const giggles of [{}, { dc: "41" }, 41, null]) {
+      const { actor } = makeActor({ flags: { form: cloud({ giggles }) } });
+      expect(formGiggles(actor)).toBeNull();
+    }
+  });
+
+  it("leaving the form puts a synthetic (unlinked) token back to its original footprint", async () => {
+    const { actor } = makeActor();
+    actor.token = { width: 3, height: 3, update: vi.fn(async () => {}) };
+    await enterForm(actor, cloud());
+    await leaveForm(actor, { reason: "dismiss" });
+    expect(actor.token.update).toHaveBeenCalledWith({ width: 2, height: 2 });
+  });
+
+  it("leaving the form puts a linked actor's active token back (getActiveTokens(true, true) documents)", async () => {
+    const { actor } = makeActor();
+    const doc = { width: 3, height: 3, update: vi.fn(async () => {}) };
+    actor.getActiveTokens = vi.fn(() => [doc]);
+    await enterForm(actor, cloud());
+    await leaveForm(actor);
+    expect(actor.getActiveTokens).toHaveBeenCalledWith(true, true);
+    expect(doc.update).toHaveBeenCalledWith({ width: 2, height: 2 });
+  });
+
+  it("a token already at its original size, a record without a footprint, or a failing update never blocks leaving", async () => {
+    const same = makeActor();
+    same.actor.token = { width: 2, height: 2, update: vi.fn() };
+    await enterForm(same.actor, cloud());
+    await leaveForm(same.actor);
+    expect(same.actor.token.update).not.toHaveBeenCalled();
+
+    const none = makeActor();
+    none.actor.token = { width: 3, height: 3, update: vi.fn() };
+    await enterForm(none.actor, record());
+    await leaveForm(none.actor);
+    expect(none.actor.token.update).not.toHaveBeenCalled();
+
+    const boom = makeActor();
+    boom.actor.token = { width: 3, height: 3, update: vi.fn(async () => { throw new Error("x"); }) };
+    await enterForm(boom.actor, cloud());
+    await expect(leaveForm(boom.actor)).resolves.toMatchObject({ slug: "cloud-of-giggles" });
+    expect(boom.store.form).toBeUndefined();
   });
 });
