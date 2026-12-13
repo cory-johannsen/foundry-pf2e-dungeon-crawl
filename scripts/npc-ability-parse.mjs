@@ -929,6 +929,7 @@ export function parseSaveAbility(item, { siblings, auraEntries } = {}) {
   // `siblingSave`) to the save type and DC of the creature's same-named
   // sibling item. Never reached when the ability has any inline check.
   let checks = inlineChecks;
+  let siblingDamage = null;
   if (!inlineChecks.length) {
     const resolved = resolveSiblingCheck(
       item,
@@ -936,13 +937,20 @@ export function parseSaveAbility(item, { siblings, auraEntries } = {}) {
       siblings ?? item?.actor?.items ?? item?.parent?.items ?? [],
       { parseCheck, entries: auraEntries },
     );
-    if (resolved.ok) checks = [resolved.check];
+    if (resolved.ok) {
+      checks = [resolved.check];
+      siblingDamage = resolved.damage ?? null; // #1795: a `siblingBasic` entry's aura damage
+    }
   }
   const check = checks[0];
   if (!check || !SAVES.has(check.type) || check.dc == null) return null;
   // A basic save is a damage save -- the breath-weapon/strike code's turf.
-  if (check.basic) return null;
-  if (gated && !findNpcAbilityOverride(item, renderPlain(html), check.type)?.requirementsNoted) return null;
+  // #1795: except the basic save of a reviewed sibling aura whose damage was read with it.
+  if (check.basic && !siblingDamage) return null;
+  // #1795: a Requirements block is also passed by a reviewed aura-linked entry that carries `requires`
+  // (evaluated for real when offering and executing).
+  const gateReviewed = gated ? findAuraLinkedAbility(item, renderPlain(html), check.type, auraEntries)?.requires : null;
+  if (gated && !findNpcAbilityOverride(item, renderPlain(html), check.type)?.requirementsNoted && !gateReviewed) return null;
 
   const { blocks, preamble } = splitDegreeBlocks(html);
   const preamblePlain = stripHtml(preamble);
@@ -1117,6 +1125,7 @@ export function parseSaveAbility(item, { siblings, auraEntries } = {}) {
       ...descriptor,
       ...reviewed.descriptor,
       ...(baseSave ? { baseSave } : {}),
+      ...(siblingDamage ? { basicDamage: siblingDamage } : {}),
       family: reviewed.family,
       mode: "auto",
       reportReasons: [],
