@@ -108,12 +108,12 @@ export function initiativeActionItemFor(actor, table = getInitiativeActionsTable
  */
 export const SUITS = Object.freeze(
   [
-    { roll: 1, suit: "hammers", kind: "damage", value: 2, doubled: 4 },
-    { roll: 2, suit: "keys", kind: "ac", value: 1, doubled: 2 },
-    { roll: 3, suit: "shields", kind: "fastHealing", value: 5, doubled: 10 },
-    { roll: 4, suit: "books", kind: "skillCheck", value: 1, doubled: 2 },
-    { roll: 5, suit: "stars", kind: "savingThrow", value: 1, doubled: 2 },
-    { roll: 6, suit: "crowns", kind: "reroll", value: null, doubled: null },
+    { roll: 1, suit: "hammers", label: "Hammers", kind: "damage", value: 2, doubled: 4 },
+    { roll: 2, suit: "keys", label: "Keys", kind: "ac", value: 1, doubled: 2 },
+    { roll: 3, suit: "shields", label: "Shields", kind: "fastHealing", value: 5, doubled: 10 },
+    { roll: 4, suit: "books", label: "Books", kind: "skillCheck", value: 1, doubled: 2 },
+    { roll: 5, suit: "stars", label: "Stars", kind: "savingThrow", value: 1, doubled: 2 },
+    { roll: 6, suit: "crowns", label: "Crown", kind: "reroll", value: null, doubled: null },
   ].map((s) => Object.freeze(s)),
 );
 
@@ -134,4 +134,85 @@ export function readHarrowSuit(rollOptions) {
     suits.add(m[1]);
   }
   return suits.size === 1 ? [...suits][0] : null;
+}
+
+const FLAT_SELECTORS = Object.freeze({ damage: "damage", ac: "ac", skillCheck: "skill-check", savingThrow: "saving-throw" });
+
+/**
+ * The rule elements of one suit row (see SUITS), `doubled` when the rolled suit
+ * is the harrowkin's own. Selectors, types and values are the pack's own
+ * Effect: Read the Cards (FlatModifier status bonuses on damage / ac /
+ * skill-check / saving-throw, FastHealing 5 or 10); the pack effect has no
+ * Crown rule, so Crown is one RollTwice keep-higher on any check ("all"),
+ * removed after the roll (#987's shape). Pure; [] for no row.
+ */
+export function suitEffectRules(row, doubled = false) {
+  if (!row) return [];
+  const value = doubled && row.doubled !== null ? row.doubled : row.value;
+  if (row.kind === "reroll") return [{ key: "RollTwice", selector: ["all"], keep: "higher", removeAfterRoll: true }];
+  if (row.kind === "fastHealing") return [{ key: "FastHealing", type: "fast-healing", value, details: "" }];
+  const selector = FLAT_SELECTORS[row.kind];
+  return selector ? [{ key: "FlatModifier", selector, type: "status", value }] : [];
+}
+
+const RULE_SUMMARY = Object.freeze({
+  damage: (v) => `+${v} status bonus to damage rolls`,
+  ac: (v) => `+${v} status bonus to AC`,
+  fastHealing: (v) => `fast healing ${v}`,
+  skillCheck: (v) => `+${v} status bonus to skill checks`,
+  savingThrow: (v) => `+${v} status bonus to saving throws`,
+  reroll: () => "can reroll 1 check within the next minute and take the higher result",
+});
+
+/** The effect `flags` entry marking a Read the Cards effect made at one combat's start. */
+const readTheCardsMark = (item) => item?.flags?.[MODULE_ID]?.readTheCards ?? null;
+
+/** Whether the actor already carries a Read the Cards effect made for this combat (a second pass adds nothing). */
+function usedThisCombat(actor, combatId) {
+  if (combatId === undefined || combatId === null) return false;
+  return Array.from(actor?.items ?? []).some((i) => i?.type === "effect" && readTheCardsMark(i)?.combatId === combatId);
+}
+
+/**
+ * Read the Cards (free action, "about to roll initiative"): rolls 1d6 for a
+ * suit and gives the harrowkin the rolled suit's effect for 1 minute, doubled
+ * when it is the harrowkin's own suit. A harrowkin whose own suit cannot be
+ * read from its roll options is not offered (no roll). Never throws.
+ *
+ * deps: { rollD6(combatant) -> number (a public chat roll), createEffect(combatant,
+ * item, rules, seconds, { name, slug, flags }), chat(html), esc?, combatId? }.
+ * Resolves `{ performed: false }` or `{ performed: true, suit, roll, doubled }`.
+ */
+export async function useReadTheCards(combatant, item, deps) {
+  try {
+    const actor = combatant?.actor;
+    let own = null;
+    try {
+      own = readHarrowSuit(actor?.getRollOptions?.());
+    } catch {
+      own = null;
+    }
+    if (!own || usedThisCombat(actor, deps.combatId)) return { performed: false };
+    const roll = Number(await deps.rollD6(combatant));
+    const row = Number.isInteger(roll) ? SUITS.find((s) => s.roll === roll) : null;
+    if (!row) {
+      console.error(`${MODULE_ID} | #2051: ${combatant?.name}: Read the Cards rolled ${roll}, not 1 to 6; nothing applied`);
+      return { performed: false };
+    }
+    const doubled = row.suit === own && row.doubled !== null;
+    const value = doubled ? row.doubled : row.value;
+    await deps.createEffect(combatant, item, suitEffectRules(row, doubled), 60, {
+      name: `Read the Cards (${row.label})`,
+      slug: "read-the-cards",
+      flags: { [MODULE_ID]: { readTheCards: { combatId: deps.combatId ?? null, suit: row.suit, roll, doubled } } },
+    });
+    const esc = deps.esc ?? ((v) => String(v));
+    await deps.chat?.(
+      `<p><strong>${esc(combatant.name)}</strong> reads the cards (rolled ${roll}: ${row.label}${doubled ? ", its own suit, so the value is doubled" : ""}): ${RULE_SUMMARY[row.kind](value)} for 1 minute.</p>`,
+    );
+    return { performed: true, suit: row.suit, roll, doubled };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2051: Read the Cards failed for ${combatant?.name}:`, err?.message ?? err);
+    return { performed: false };
+  }
 }

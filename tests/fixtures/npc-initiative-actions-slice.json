@@ -1,5 +1,124 @@
 {
- "source": "pf2e 8.7.2 packs (pf2e-data tag pf2e-8.7.2): the Read the Cards item of the 17 harrowkin stat blocks (stolen-fate-bestiary) with the actor's Harrowkin Suit item (null where the stat block has no suit selection), and the Warning Hoot item of the two owl stat blocks (gatewalkers-bestiary), verbatim, with each actor's level.",
+ "packEffect": {
+  "_id": "8tCNgEE9OsQE9Xnh",
+  "name": "Effect: Read the Cards",
+  "system": {
+   "badge": {
+    "evaluate": true,
+    "type": "formula",
+    "value": "1d6"
+   },
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "harrow-suit:hammers"
+     ],
+     "selector": "damage",
+     "type": "status",
+     "value": 2
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "harrow-suit:keys"
+     ],
+     "selector": "ac",
+     "type": "status",
+     "value": 1
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "harrow-suit:books"
+     ],
+     "selector": "skill-check",
+     "type": "status",
+     "value": 1
+    },
+    {
+     "key": "FlatModifier",
+     "predicate": [
+      "harrow-suit:stars"
+     ],
+     "selector": "saving-throw",
+     "type": "status",
+     "value": 1
+    },
+    {
+     "details": "",
+     "key": "FastHealing",
+     "predicate": [
+      "harrow-suit:shields",
+      {
+       "not": "self:effect:read-the-cards:3"
+      }
+     ],
+     "type": "fast-healing",
+     "value": 5
+    },
+    {
+     "details": "",
+     "key": "FastHealing",
+     "predicate": [
+      "harrow-suit:shields",
+      "self:effect:read-the-cards:3"
+     ],
+     "type": "fast-healing",
+     "value": 10
+    },
+    {
+     "key": "AdjustModifier",
+     "mode": "multiply",
+     "predicate": [
+      {
+       "or": [
+        {
+         "and": [
+          "harrow-suit:hammers",
+          "self:effect:read-the-cards:1"
+         ]
+        },
+        {
+         "and": [
+          "harrow-suit:keys",
+          "self:effect:read-the-cards:2"
+         ]
+        },
+        {
+         "and": [
+          "harrow-suit:books",
+          "self:effect:read-the-cards:4"
+         ]
+        },
+        {
+         "and": [
+          "harrow-suit:stars",
+          "self:effect:read-the-cards:5"
+         ]
+        }
+       ]
+      }
+     ],
+     "selectors": [
+      "strike-damage",
+      "ac",
+      "skill-check",
+      "saving-throw"
+     ],
+     "slug": "read-the-cards",
+     "value": 2
+    }
+   ]
+  }
+ },
+ "source": "pf2e 8.7.2 packs (pf2e-data tag pf2e-8.7.2): the Read the Cards item of the 17 harrowkin stat blocks (stolen-fate-bestiary) with the actor's Harrowkin Suit item (null where the stat block has no suit selection), and the pack Effect: Read the Cards (bestiary-effects, `packEffect`), and the Warning Hoot item of the two owl stat blocks (gatewalkers-bestiary), verbatim, with each actor's level.",
  "entries": [
   {
    "actor": "Aspect of Ruun",

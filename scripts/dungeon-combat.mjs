@@ -76,6 +76,7 @@ import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
+import { initiativeActionItemFor, loadInitiativeActionsTable, useReadTheCards } from "./npc-initiative-actions.mjs"; // #2051
 import { initiativeSpellItemFor, executeInitiativeSpell, loadInitiativeSpellTable, INITIATIVE_SPELL_UUIDS, INITIATIVE_SPELL_NAME } from "./npc-initiative-spells.mjs"; // #1903
 import { loadTriggerTable, getTriggerTable, matchTriggerEntry, persistentBleedFrom, takeDamageSource, clearDamageSources, neverFallOffer, useNeverFall, splitFreeOptions, executeTriggerAbility, presetChoices } from "./npc-trigger-abilities.mjs"; // #1699, #1759
 import { emitOwnEvent, chooseOneStrikeGatesPass, beginOwnDamage, applyTrackedDamage, finishOwnDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll, attackSawOffGuard, attackIsSneakAttack, noteStrikeOffGuard, annotateStrikeRecords } from "./npc-own-event.mjs"; // #1699, #1701
@@ -477,6 +478,7 @@ import {
 import {
   resolveAmbushReactions,
   applyInitiativeReactions,
+  applyPreInitiativeActions, // #2051
   grantAnchoriteQuickened,
   findStealthInitiativeNpcs,
   HOWL_DC,
@@ -800,6 +802,8 @@ export async function rollStealthInitiativeAndDetect(combat, combatants, deps = 
   const allIds = combatants.filter((c) => !stealthNpcIds.has(c.id)).map((c) => c.id);
   const initiativeReactions = () =>
     applyInitiativeReactions(combat, combatants, initiativeReactionDeps(combat, d, partyIds, stealthNpcs));
+  // #2051: Read the Cards is "about to roll initiative": before the first roll, in either path below.
+  await applyPreInitiativeActions(combat, combatants, { partyIds, readTheCards: (c) => useReadTheCardsAtInitiative(combat, c) });
 
   const sneakers = findSneakers(combatants, partyIds);
   if (!sneakers.length) {
@@ -871,6 +875,25 @@ export async function castInitiativeSpell(combat, dragon, partyIds = new Set()) 
       ),
     isPlayerCharacter: (enemy) => partyIds.has?.(enemy.actor?.id) === true,
     whisper: (html) => whisperGmContent(html).catch(() => {}),
+  });
+}
+
+/** #2051: Read the Cards (the harrowkin family): rolls 1d6 publicly and gives the rolled suit's effect for 1 minute
+ * just before the harrowkin's initiative is rolled. Never throws. */
+export async function useReadTheCardsAtInitiative(combat, combatant) {
+  if (!Array.from(combatant?.actor?.items ?? []).some((i) => i?.name === "Read the Cards")) return { performed: false };
+  await loadInitiativeActionsTable();
+  const found = initiativeActionItemFor(combatant.actor, undefined, "readTheCards");
+  if (!found) return { performed: false };
+  return useReadTheCards(combatant, found.item, {
+    ...ambushChatDeps(),
+    combatId: combat?.id,
+    rollD6: async (c) => {
+      const roll = await new Roll("1d6").evaluate();
+      await roll.toMessage?.({ flavor: `${c.name}: Read the Cards (1d6 for a suit)` });
+      return roll.total;
+    },
+    createEffect: (c, item, rules, seconds, opts) => createTimedEffectFromRules(c, item, c, rules, seconds, opts),
   });
 }
 

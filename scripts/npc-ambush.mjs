@@ -313,6 +313,26 @@ export async function executeWarningHowl(howler, deps) {
 }
 
 /**
+ * #2051: the free actions that happen as a creature is "about to roll
+ * initiative" (Read the Cards), run before the first initiative roll. Each
+ * non-party combatant is offered the step in its own try; never throws.
+ *
+ * deps: { partyIds, readTheCards?(combatant) -> { performed } }
+ */
+export async function applyPreInitiativeActions(combat, combatants, deps) {
+  const result = { used: [] };
+  for (const combatant of deps?.readTheCards ? combatants : []) {
+    if (deps.partyIds?.has?.(combatant.actor?.id)) continue;
+    try {
+      if ((await deps.readTheCards(combatant))?.performed) result.used.push(combatant.id);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #2051: pre-initiative action failed for ${combatant?.id}:`, err?.message ?? err);
+    }
+  }
+  return result;
+}
+
+/**
  * Wraps the initiative roll's own steps (called once every plain roll has been
  * made): (1) tagged `stealthInitiative` NPCs roll Stealth initiative and
  * howl; (2) each eligible anchorite spends its daily use and gains +4 to its
