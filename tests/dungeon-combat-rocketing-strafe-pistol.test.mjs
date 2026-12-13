@@ -1,7 +1,7 @@
 // tests/dungeon-combat-rocketing-strafe-pistol.test.mjs
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { applyAgentDecision } from "../scripts/dungeon-combat.mjs";
+import { applyAgentDecision, getPendingAgentTurn } from "../scripts/dungeon-combat.mjs";
 import { npcMoveStrikeActions, isAbilityRecharged } from "../scripts/combat-leaves-2.mjs";
 import { computeNpcMoveEntries, npcMoveDescriptorFor, planNpcMove } from "../scripts/combat-leaves-4.mjs";
 import { featGatingTraits, moverSpeedsOf, chebyshevSquares } from "../scripts/combat-leaves.mjs";
@@ -13,7 +13,8 @@ import { G, installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon, t
 
 // #2317: after #2660 computeNpcMoveEntries lives in combat-leaves-4.mjs and the pistol entries are added at its one call site
 // in dungeon-combat.mjs (buildPendingAgentTurn); `moveEntriesWithPistol` repeats that composition with the same real
-// collaborators the core's PISTOL_CORE holds (the call site itself is not exercised by this file).
+// collaborators the core's PISTOL_CORE holds; the call site itself is exercised by the getPendingAgentTurn describe at the
+// end of this file (the real buildPendingAgentTurn, no re-composition).
 // #2317: Rocketing Strafe's second option, one slide pistol Strike. Texts and items are the unedited pf2e 8.7.2
 // data: the Rocketing Strafe item from the #1898 fixture, the Rocketeer's weapon and melee "Slide Pistol" from the pack.
 // Shapes: the pack weapon has `system.ammo.capacity` 1 (source) and no subitems, so it is never loaded; the live
@@ -235,5 +236,31 @@ describe("Rocketing Strafe pistol option: the Strike (#2317)", () => {
     await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:b", "r");
     expect(rolls(fist)).toEqual([1, 1, 0]);
     expect(weapon.consumeAmmo).not.toHaveBeenCalled();
+  });
+});
+
+describe("the pistol entries reach the agent's candidate list through the real getPendingAgentTurn (#2317 wiring)", () => {
+  const pending = async (weapon) => {
+    const { combat, mover } = setup({ opponents: [foe("a", 8)], strikes: [fistStrike(), pistolStrike()], weapon, targetId: "a" });
+    const flags = { agentControlled: true };
+    mover.getFlag = (_m, key) => flags[key];
+    combat.combatant = mover;
+    combat.getFlag = combat.getFlag ?? (() => undefined);
+    return getPendingAgentTurn(combat);
+  };
+  const slugs = (turn) => JSON.stringify(turn?.candidates ?? turn).match(/rocketing-strafe(:pistol)?/g) ?? [];
+  // The one target is 8 squares away: out of the melee option's reach, inside the pistol's range after the Fly, so the
+  // list holds the pistol entry or nothing from Rocketing Strafe at all.
+  it("a world Rocketeer with loaded rounds is offered the pistol option", async () => {
+    const turn = await pending(liveWeapon(3));
+    expect(turn).not.toBeNull();
+    expect(slugs(turn)).toContain("rocketing-strafe:pistol");
+  });
+  it("one without loaded rounds (empty, and the compendium weapon) is not offered it", async () => {
+    for (const weapon of [liveWeapon(0), packItem("weapon", "Slide Pistol")]) {
+      const turn = await pending(weapon);
+      expect(turn).not.toBeNull();
+      expect(slugs(turn)).not.toContain("rocketing-strafe:pistol");
+    }
   });
 });
