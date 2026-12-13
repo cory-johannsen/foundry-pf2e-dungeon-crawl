@@ -246,6 +246,26 @@ await game.combat.unsetFlag("pf2e-dungeon-crawl", "fatedDuels");
 Not modelled: duels between more than two creatures, a prompt for a player character to challenge (a player's attacks
 and moves are still guarded), and elevation in the 30-foot distance.
 
+### Blood Drain: Drained until healed (#2367)
+
+An AI creature holding a grabbed creature can use its Blood Drain (Giant Leech, Giant Mosquito, the Mandragora family,
+Manananggal, Bloodsiphon; Vitality Drain for the Wraithvine Offshoot). The module rolls the damage the text gives (a basic
+Fortitude save where the text has one, no save where it has none) and, for a creature that took any of it, adds an
+`Effect: Drained until healed (<creature>)` on the target: Drained 1 (2 for the Immense Mandragora). Any rise in the target's
+HP value, by any means and by any amount, ends it; temporary Hit Points do not. Another source's Drained (a Drink Blood, a
+spell, a plain condition) is not touched, a second Blood Drain from the same creature does not raise it or add another and is
+not offered against that target, and the pf2e Drained rules (reduced by rest, the maximum-HP loss) are pf2e's own. The temporary
+Hit Points the text gives go to the drinker: equal to the damage always (Giant Mosquito, Manananggal), only against a demon, a
+fey or a sorcerer (Mandragora family), only against a plant (Wraithvine Offshoot), none (Giant Leech); the Bloodsiphon regains
+8 HP and gains the excess as temporary Hit Points. The Giant Leech from Monster Core 2 needs a living target (not undead or a
+construct). A creature that holds several captives can drain any one of them.
+
+Not modelled: the 1-minute duration of the temporary Hit Points (they last until used), the abilities that need the drinker
+to be attached to the target (Bloodseeker, Glass River Midge, Giant Tick and the like), the last-action texts (Void Zombies,
+Giant Bloodseeker), the swarms' area bites, the Chupacabra's restricted Quickened, the Middenworm and the Mandragora Swarm.
+Each is listed with its reason in `BLOOD_DRAIN_LEFT_OUT` (`scripts/npc-grab-save.mjs`). The reviewed table is
+`data/npc-grab-save-abilities.json`, each entry pinned to its text by hash, so a changed text drops the entry.
+
 ### Irabel of Eiseth: Asp Stance and Flurry of Blows (#2272)
 
 An AI Irabel of Eiseth (The Dead God's Hand, level 3) can enter Asp Stance (1 action): she gains the compendium's own

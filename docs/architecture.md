@@ -443,6 +443,13 @@ heal. `dungeon-combat.mjs` offers the family from `computeNpcSelfEntries` before
 re-resolves it live in `executeNpcSelfCandidate`, and applies Crush Chitin's "ignore the first 5" of resistance through
 `iwr-adjustments.mjs`'s `withIwrAdjustments` for that one application; `tools/npc-self-audit.mjs` reads the table for the
 `grabSave` handler.
+#2367 adds the Blood Drain family to the same table (`ability: "bloodDrain"`, 11 more entries; an optional save, `tempHp`,
+`untilHealed`, `livingTarget`; the left-out texts are `BLOOD_DRAIN_LEFT_OUT`): `npc-blood-drain-apply.mjs` (pure, injected deps; imports
+only `npc-grab-save-apply.mjs`'s `basicSaveMultiplier`) runs the optional save, the damage, Drained until healed and the temp HP, and
+reads a target's traits and "living"; `until-healed.mjs` (imports `condition-uuid.mjs` only) owns the module-managed
+`Effect: Drained until healed` and the `preUpdateActor`/`updateActor` pair that deletes it on any HP rise (registered by
+`module.mjs`). `dungeon-combat.mjs`'s `applyNpcGrabSave` dispatches `bloodDrain` entries to `applyBloodDrain`, and
+`combat-leaves-3.mjs`'s `grabSaveCandidates` passes the living and already-drained readers.
 #1758 adds the NPC ally-area buffs and heals: `npc-ally-area-table.mjs` (reviewed table
 `data/npc-ally-area-effects.json`, pinned per item by `descriptionHash`, schema
 `data/schema/npc-ally-area-effects.schema.json`, plus `LEFT_OUT`) maps the reviewed items
@@ -1424,6 +1431,7 @@ graph LR
     scripts_npc_army_grab_table_mjs["npc-army-grab-table.mjs"]
     scripts_npc_aura_linked_abilities_mjs["npc-aura-linked-abilities.mjs"]
     scripts_npc_aura_save_mjs["npc-aura-save.mjs"]
+    scripts_npc_blood_drain_apply_mjs["npc-blood-drain-apply.mjs"]
     scripts_npc_brain_collect_mjs["npc-brain-collect.mjs"]
     scripts_npc_carry_rider_mjs["npc-carry-rider.mjs"]
     scripts_npc_carry_mjs["npc-carry.mjs"]
@@ -1568,6 +1576,7 @@ graph LR
     scripts_undying_myth_mjs["undying-myth.mjs"]
     scripts_unsettling_movement_hooks_mjs["unsettling-movement-hooks.mjs"]
     scripts_unsettling_movement_mjs["unsettling-movement.mjs"]
+    scripts_until_healed_mjs["until-healed.mjs"]
     scripts_unveil_secret_mjs["unveil-secret.mjs"]
     scripts_vicious_swing_logic_mjs["vicious-swing-logic.mjs"]
     scripts_vicious_swing_mjs["vicious-swing.mjs"]
@@ -1859,6 +1868,8 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_npc_spell_weapon_riders_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_drain_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_grab_save_mjs
+  scripts_combat_leaves_3_mjs --> scripts_npc_blood_drain_apply_mjs
+  scripts_combat_leaves_3_mjs --> scripts_until_healed_mjs
   scripts_combat_leaves_3_mjs --> scripts_bond_lifecycle_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_gated_self_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_gated_self_apply_mjs
@@ -2256,6 +2267,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_drain_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_apply_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_blood_drain_apply_mjs
+  scripts_dungeon_combat_mjs --> scripts_until_healed_mjs
   scripts_dungeon_combat_mjs --> scripts_mandible_frenzy_mjs
   scripts_dungeon_combat_mjs --> scripts_giant_ant_army_mjs
   scripts_dungeon_combat_mjs --> scripts_bond_lifecycle_mjs
@@ -2781,6 +2794,7 @@ graph LR
   scripts_module_mjs --> scripts_dungeon_combat_mjs
   scripts_module_mjs --> scripts_devoted_guardian_mjs
   scripts_module_mjs --> scripts_fated_duel_hooks_mjs
+  scripts_module_mjs --> scripts_until_healed_mjs
   scripts_module_mjs --> scripts_battle_medicine_mjs
   scripts_module_mjs --> scripts_no_cause_for_alarm_mjs
   scripts_module_mjs --> scripts_monster_hunter_mjs
@@ -2871,6 +2885,7 @@ graph LR
   scripts_npc_army_grab_table_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_aura_save_mjs --> scripts_npc_ability_parse_mjs
+  scripts_npc_blood_drain_apply_mjs --> scripts_npc_grab_save_apply_mjs
   scripts_npc_carry_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_carry_mjs --> scripts_area_move_mjs
   scripts_npc_carry_mjs --> scripts_creature_events_mjs
@@ -3217,6 +3232,7 @@ graph LR
   scripts_unsettling_movement_hooks_mjs --> scripts_immunity_effect_mjs
   scripts_unsettling_movement_mjs --> scripts_npc_prose_table_mjs
   scripts_unsettling_movement_mjs --> scripts_npc_ability_immunity_record_mjs
+  scripts_until_healed_mjs --> scripts_condition_uuid_mjs
   scripts_vicious_swing_mjs --> scripts_dungeon_combat_mjs
   scripts_vicious_swing_mjs --> scripts_force_hostility_mjs
   scripts_vicious_swing_mjs --> scripts_defensive_advance_logic_mjs
