@@ -71,6 +71,13 @@ export function saveFoe(id, gx, gy, { outcome = "failure", disposition = 1, appl
   f.actor.applyDamage = vi.fn(async ({ damage, outcome: o }) => { applied.push({ id, formula: damage.formula, outcome: o }); });
   f.actor.conditions = condition;
   f.actor.getCondition = (slug) => f.actor.conditions.find((c) => c.slug === slug) ?? null;
+  // increaseCondition returns the created condition item (flags plain, setFlag recording into them), as live.
+  f.actor.increaseCondition = vi.fn(async (slug, { value } = {}) => {
+    const item = { slug, value: value ?? null, flags: {}, setFlag: vi.fn(async (scope, key, v) => { (item.flags[scope] ??= {})[key] = v; }) };
+    f.actor.conditions.push(item);
+    return item;
+  });
+  f.actor.decreaseCondition = vi.fn(async (slug) => { f.actor.conditions = f.actor.conditions.filter((c) => c.slug !== slug); });
   return f;
 }
 

@@ -12,7 +12,7 @@ import { actorHasPersistentDamage } from "./npc-ability-parse.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-const FAMILIES = Object.freeze(["foeAreaDamage", "moveThenUse", "reactionGate", "moveThenStrike", "multiStrike", "eruptionPush", "afterStrikeUse"]);
+const FAMILIES = Object.freeze(["foeAreaDamage", "moveThenUse", "reactionGate", "moveThenStrike", "multiStrike", "eruptionPush", "afterStrikeUse", "areaSaveCondition"]);
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const nonEmpty = (v) => typeof v === "string" && v.length > 0;
 const nonEmptyList = (v) => Array.isArray(v) && v.length > 0 && v.every(nonEmpty);
@@ -52,6 +52,14 @@ function entryProblems(e) {
     if (!validGate(e.requiresRollOption)) p.push("requiresRollOption must be a non-empty string or a non-empty list of non-empty strings");
     if (!(isObj(e.afterStrike) && nonEmpty(e.afterStrike.limb) && e.afterStrike.outcome === "hit")) p.push("afterStrike must be { limb, outcome: \"hit\" }");
     if (e.use !== "grapple") p.push("use must be \"grapple\"");
+  } else if (e.family === "areaSaveCondition") {
+    if (!validGate(e.requiresRollOption)) p.push("requiresRollOption must be a non-empty string or a non-empty list of non-empty strings");
+    if (!(Number.isInteger(e.radiusFeet) && e.radiusFeet > 0)) p.push("radiusFeet must be a positive integer");
+    if (!["fortitude", "reflex", "will"].includes(e.save)) p.push("save must be fortitude, reflex or will");
+    if (!(Number.isInteger(e.dc) && e.dc > 0)) p.push("dc must be a positive integer");
+    const cond = (c, withValue) => isObj(c) && nonEmpty(c.condition) && Number.isInteger(c.durationSeconds) && c.durationSeconds > 0 && (!withValue || (Number.isInteger(c.value) && c.value > 0));
+    if (!cond(e.onFail, true)) p.push("onFail must be { condition, value, durationSeconds }: a condition, a positive value and a positive duration");
+    if (!(cond(e.escalation, false) && nonEmpty(e.escalation.whenCarrying) && nonEmpty(e.escalation.source))) p.push("escalation must be { whenCarrying, source, condition, durationSeconds }");
   } else if (e.family === "reactionGate") {
     if (!nonEmptyList(e.requiresAnyRollOption)) p.push("requiresAnyRollOption must be a non-empty list of non-empty strings");
   }
@@ -160,6 +168,19 @@ export function breathDamageType(item, actor, parsedType) {
     options = null;
   }
   return damageTypeOverride(item, Array.isArray(options) ? options : null) ?? parsedType;
+}
+
+/**
+ * #1980: the radius, save and DC Briar's Hold's text states: `{ radiusFeet, save, dc }` from "within N feet" and its
+ * `@Check[save|dc:N]` enricher, or null when either is missing (a changed text is never guessed at).
+ */
+export function readAreaSave(item) {
+  const text = item?.system?.description?.value;
+  if (typeof text !== "string") return null;
+  const radius = /within (\d+) feet/.exec(text);
+  const check = /@Check\[(fortitude|reflex|will)\|dc:(\d+)\]/.exec(text);
+  if (!radius || !check) return null;
+  return { radiusFeet: Number(radius[1]), save: check[1], dc: Number(check[2]) };
 }
 
 /**

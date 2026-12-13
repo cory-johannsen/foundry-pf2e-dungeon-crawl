@@ -152,11 +152,11 @@ Type branches: gates as a string or as a list (any-of); a roll option list prese
 **Interfaces:**
 - Produces: entry `{ family: "areaSaveCondition", name: "Briar's Hold", descriptionHash: "12f799ed96c395", requiresRollOption: "elemental-attunement:wood", radiusFeet: 20, save: "fortitude", dc: 36, onFail: { condition: "slowed", value: 1, durationSeconds: 60 }, escalation: { whenCarrying: "slowed", source: "Briar's Hold", condition: "petrified", durationSeconds: 60 } }`; `dc` and `radiusFeet` are parsed from the item's text (`@Check[fortitude|dc:36]`, "within 20 feet") and must equal the entry's, else the entry is dropped; executor: for each creature in the radius (opposing creatures only, allies to a GM note), roll the save; on a failure, if the creature carries an unexpired `npcAbilityExpiry` record `{ conditionSlug: "slowed", source: "Briar's Hold" }` from this font, apply Petrified for 60 s (recorded the same way, never lowered), else Slowed 1 for 60 s recorded with `source: "Briar's Hold"`; a success changes nothing.
 
-- [ ] **Step 1: Write the failing tests.** First failure: Slowed 1 recorded with the source and 60 s expiry; second failure by the same creature: Petrified recorded; a save: nothing; a creature outside 20 ft: not rolled; an ally: GM note, not rolled; a creature slowed by something else (no Briar's Hold record) that fails becomes Slowed, not Petrified; the DC is 36 from the text (a fixture with another DC drops the entry); an expired record does not escalate; only under the wood option. Live-shape cases: the condition read through `actor.conditions`/`itemTypes.condition` as the module reads it elsewhere.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1980): Briar's Hold`.
+- [x] **Step 1: Write the failing tests.** First failure: Slowed 1 recorded with the source and 60 s expiry; second failure by the same creature: Petrified recorded; a save: nothing; a creature outside 20 ft: not rolled; an ally: GM note, not rolled; a creature slowed by something else (no Briar's Hold record) that fails becomes Slowed, not Petrified; the DC is 36 from the text (a fixture with another DC drops the entry); an expired record does not escalate; only under the wood option. Live-shape cases: the condition read through `actor.conditions`/`itemTypes.condition` as the module reads it elsewhere.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1980): Briar's Hold`.
 
 ---
 

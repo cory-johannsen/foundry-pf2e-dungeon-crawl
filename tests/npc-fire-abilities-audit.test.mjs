@@ -100,5 +100,21 @@ describe("fire abilities audit", () => {
       expect(v(withEntry((es) => { delete entomb(es).requiresRollOption; }))).toBe(false);
       expect(v(withEntry((es) => { entomb(es).extra = 1; }))).toBe(false);
     });
+    it("an areaSaveCondition entry needs its gate, radius, save, DC, failure condition and escalation, with no extra field", () => {
+      const v = validator();
+      const briar = (es) => es.find((e) => e.family === "areaSaveCondition");
+      expect(v(shipped), JSON.stringify(v.errors)).toBe(true);
+      for (const mutate of [
+        (b) => { delete b.requiresRollOption; },
+        (b) => { b.radiusFeet = 0; },
+        (b) => { b.save = "luck"; },
+        (b) => { delete b.dc; },
+        (b) => { delete b.onFail; },
+        (b) => { b.onFail.durationSeconds = 0; },
+        (b) => { delete b.escalation.source; },
+        (b) => { delete b.escalation; },
+        (b) => { b.extra = 1; },
+      ]) expect(v(withEntry((es) => mutate(briar(es))))).toBe(false);
+    });
   });
 });

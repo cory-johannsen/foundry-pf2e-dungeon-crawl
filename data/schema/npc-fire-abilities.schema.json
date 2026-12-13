@@ -7,7 +7,7 @@
   "properties": {
     "version": { "type": "integer", "minimum": 1 },
     "note": { "type": "string" },
-    "entries": { "type": "array", "items": { "oneOf": [{ "$ref": "#/definitions/foeAreaDamage" }, { "$ref": "#/definitions/moveThenUse" }, { "$ref": "#/definitions/reactionGate" }, { "$ref": "#/definitions/moveThenStrike" }, { "$ref": "#/definitions/multiStrike" }, { "$ref": "#/definitions/eruptionPush" }, { "$ref": "#/definitions/afterStrikeUse" }] } }
+    "entries": { "type": "array", "items": { "oneOf": [{ "$ref": "#/definitions/foeAreaDamage" }, { "$ref": "#/definitions/moveThenUse" }, { "$ref": "#/definitions/reactionGate" }, { "$ref": "#/definitions/moveThenStrike" }, { "$ref": "#/definitions/multiStrike" }, { "$ref": "#/definitions/eruptionPush" }, { "$ref": "#/definitions/afterStrikeUse" }, { "$ref": "#/definitions/areaSaveCondition" }] } }
   },
   "definitions": {
     "hash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
@@ -35,6 +35,37 @@
         "persistentType": { "type": "string", "minLength": 1 },
         "damage": { "type": "string", "minLength": 1 },
         "damageType": { "type": "string", "minLength": 1 }
+      }
+    },
+    "areaSaveCondition": {
+      "type": "object",
+      "required": ["family", "name", "descriptionHash", "requiresRollOption", "radiusFeet", "save", "dc", "onFail", "escalation"],
+      "additionalProperties": false,
+      "properties": {
+        "family": { "const": "areaSaveCondition" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "$ref": "#/definitions/hash" },
+        "requiresRollOption": { "oneOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/definitions/rollOptionList" }] },
+        "radiusFeet": { "type": "integer", "minimum": 1 },
+        "save": { "enum": ["fortitude", "reflex", "will"] },
+        "dc": { "type": "integer", "minimum": 1 },
+        "onFail": {
+          "type": "object",
+          "required": ["condition", "value", "durationSeconds"],
+          "additionalProperties": false,
+          "properties": { "condition": { "type": "string", "minLength": 1 }, "value": { "type": "integer", "minimum": 1 }, "durationSeconds": { "type": "integer", "minimum": 1 } }
+        },
+        "escalation": {
+          "type": "object",
+          "required": ["whenCarrying", "source", "condition", "durationSeconds"],
+          "additionalProperties": false,
+          "properties": {
+            "whenCarrying": { "type": "string", "minLength": 1 },
+            "source": { "type": "string", "minLength": 1 },
+            "condition": { "type": "string", "minLength": 1 },
+            "durationSeconds": { "type": "integer", "minimum": 1 }
+          }
+        }
       }
     },
     "afterStrikeUse": {

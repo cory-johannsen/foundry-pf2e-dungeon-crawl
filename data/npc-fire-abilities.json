@@ -54,6 +54,17 @@
       "use": "grapple"
     },
     {
+      "family": "areaSaveCondition",
+      "name": "Briar's Hold",
+      "descriptionHash": "12f799ed96c395",
+      "requiresRollOption": "elemental-attunement:wood",
+      "radiusFeet": 20,
+      "save": "fortitude",
+      "dc": 36,
+      "onFail": { "condition": "slowed", "value": 1, "durationSeconds": 60 },
+      "escalation": { "whenCarrying": "slowed", "source": "Briar's Hold", "condition": "petrified", "durationSeconds": 60 }
+    },
+    {
       "family": "reactionGate",
       "name": "Reactive Strike",
       "descriptionHash": "1f0dd3e0002df4",

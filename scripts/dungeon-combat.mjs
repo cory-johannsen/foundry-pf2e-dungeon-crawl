@@ -101,7 +101,7 @@ import { applyGatedSelf } from "./npc-gated-self-apply.mjs"; // #1744
 import { loadCastTable, getCastTable, castEntryFor, describeOption } from "./npc-cast-with-ability.mjs"; // #1748
 import { castWithAbilityCandidates, applyNpcCastWithAbility } from "./npc-cast-with-ability-runtime.mjs"; // #1748
 import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, degreesForTargets, outcomesFor, immunityToWrite, toDegree, marksOf, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
-import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType, readEruption, getFireTable } from "./npc-fire-abilities.mjs"; // #1591
+import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType, readEruption, readAreaSave, getFireTable } from "./npc-fire-abilities.mjs"; // #1591
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { riderDegreeBlock, riderDamageFormula, conditionValueOf as riderConditionValueOf } from "./npc-carry-rider.mjs";
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
@@ -17059,7 +17059,7 @@ async function fireAreaCandidate(combat, combatant, item) {
 }
 
 /** #1980: the fire-table families that are Totum Font self abilities (offered through computeNpcSelfEntries). */
-const FIRE_SELF_FAMILIES = new Set(["eruptionPush", "afterStrikeUse"]);
+const FIRE_SELF_FAMILIES = new Set(["eruptionPush", "afterStrikeUse", "areaSaveCondition"]);
 
 /** The names of `combatants` for a summary line. */
 const namesOf = (combatants) => combatants.map((c) => c.name ?? c.actor?.name ?? c.id);
@@ -17097,6 +17097,19 @@ async function fireSelfCandidate(combat, combatant, item) {
     if (grabEntriesOf(combat, combatant.id).some((g) => g.targetId === target.id)) return null;
     return { entry, cost, targets: [target], targetId: target.id, summary: `${item.name}: attempt an Athletics check to Grapple ${namesOf([target])[0]}, the target of the last Strike (free action)` };
   }
+  if (entry.family === "areaSaveCondition") {
+    // The radius, save and DC are the item's own text; an entry that disagrees with it is not offered.
+    const read = readAreaSave(item);
+    if (!read || read.radiusFeet !== entry.radiusFeet || read.save !== entry.save || read.dc !== entry.dc) return null;
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    const targets = detectableOpponents(combat, combatant).filter((c) => pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) <= read.radiusFeet);
+    if (!targets.length) return null;
+    return {
+      entry, cost, targets, targetId: null, read,
+      summary: `${item.name}: ${namesOf(targets).join(", ")} must succeed at a ${read.save} DC ${read.dc} save or become ${entry.onFail.condition} ${entry.onFail.value} for ${entry.onFail.durationSeconds / 60} minute (${entry.escalation.condition} for one already ${entry.escalation.whenCarrying} by ${entry.escalation.source})`,
+    };
+  }
   if (entry.family === "eruptionPush") {
     const eruption = actorActionItems(combatant.actor).find((i) => actionItemSlug(i) === entry.then.itemSlug);
     const read = eruption ? readEruption(eruption) : null;
@@ -17111,6 +17124,49 @@ async function fireSelfCandidate(combat, combatant, item) {
     };
   }
   return null;
+}
+
+/**
+ * #1980: Briar's Hold: each opposing creature within the radius rolls the save (the font as origin, the item's traits
+ * passed so the system applies incapacitation). A failure or critical failure applies `onFail` for its duration
+ * (Slowed 1 for 1 minute); a creature that already carries this font's own tagged `escalation.whenCarrying` condition
+ * (flagged by this ability and this actor when it was applied) becomes `escalation.condition` instead. A success
+ * changes nothing. Allies are not rolled; the GM is told.
+ */
+async function applyNpcAreaSaveCondition(combat, combatant, item, live) {
+  await postNpcSelfUsage(item);
+  const { entry, read } = live;
+  const traits = Array.from(item.system?.traits?.value ?? []);
+  const lines = [];
+  for (const foe of live.targets) {
+    const name = foe.name ?? foe.actor?.name ?? foe.id;
+    try {
+      const outcome = await rollNpcAbilitySave(combatant, foe, item, { save: read.save, dc: read.dc, traits, rollOptions: [], area: null });
+      if (!outcome) {
+        lines.push(`${name}: no save result -- resolve by hand`);
+        continue;
+      }
+      if (outcome === "success" || outcome === "criticalSuccess") {
+        lines.push(`${name}: ${outcome}, unaffected`);
+        continue;
+      }
+      const carried = foe.actor?.getCondition?.(entry.escalation.whenCarrying);
+      const escalate = !!carried && sourceFamilyOf(carried) === entry.escalation.source && sourceActorOf(carried) === (combatant.actor?.id ?? null);
+      const condition = escalate
+        ? { slug: entry.escalation.condition, value: null, durationSeconds: entry.escalation.durationSeconds, sourceFamily: entry.escalation.source }
+        : { slug: entry.onFail.condition, value: entry.onFail.value, durationSeconds: entry.onFail.durationSeconds, sourceFamily: entry.escalation.source };
+      const applied = await applyNpcAbilityDegree(combat, combatant, item, foe, { conditions: [condition], penalties: [], effects: [] });
+      lines.push(`${name}: ${outcome}, ${applied}`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1980: ${item.name} on ${name} failed:`, err?.message ?? err);
+      lines.push(`${name}: could not be resolved -- apply by hand`);
+    }
+  }
+  return {
+    performed: true,
+    text: lines.join("; "),
+    gmNote: `${item.name}: opponents only; roll it by hand for any ally within ${read.radiusFeet} feet.`,
+  };
 }
 
 /**
@@ -26384,7 +26440,8 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     const live = await fireSelfCandidate(combat, combatant, item);
     if (!live || live.entry.family !== candidate.family) return { performed: false };
     if (live.entry.family === "afterStrikeUse" && live.targetId !== candidate.targetId) return { performed: false };
-    const result = live.entry.family === "eruptionPush" ? await applyNpcEruptionPush(combat, combatant, item, live) : await applyNpcAfterStrikeUse(combat, combatant, item, live);
+    const apply = { eruptionPush: applyNpcEruptionPush, afterStrikeUse: applyNpcAfterStrikeUse, areaSaveCondition: applyNpcAreaSaveCondition }[live.entry.family];
+    const result = await apply(combat, combatant, item, live);
     if (!result.performed) return result;
     return { attacks: 0, ...result };
   }
