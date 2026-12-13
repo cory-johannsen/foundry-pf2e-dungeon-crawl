@@ -157,3 +157,23 @@ describe("labelNames", () => {
     expect(labelNames(null)).toEqual([]);
   });
 });
+
+// #2466: a rename since the tag is two changes; the old runtime path must still count.
+describe("renames since the tag (#2466)", () => {
+  const body = "export const value = 1;\n".repeat(30);
+  const mv = (from, to) => { mkdirSync(dirname(join(work, to)), { recursive: true }); g("mv", from, to); commit("move"); g("push", "-q", "origin", "main"); };
+  it("a runtime file renamed into docs/ bumps the code manifest", async () => {
+    write("scripts/a.mjs", body); commit("add"); g("push", "-q", "origin", "main");
+    g("tag", "-f", "v0.1.0"); // tag after the script exists, so the rename is the only change since
+    mv("scripts/a.mjs", "docs/a.mjs");
+    const r = await go();
+    expect(r.outcome).toBe("pushed");
+    expect(r.versions.code).toBe("0.1.1");
+  });
+  it("a docs file renamed within docs/ is still skipped", async () => {
+    write("docs/a.md", body); commit("add"); g("push", "-q", "origin", "main");
+    g("tag", "-f", "v0.1.0");
+    mv("docs/a.md", "docs/b.md");
+    expect((await go()).outcome).toBe("skipped");
+  });
+});

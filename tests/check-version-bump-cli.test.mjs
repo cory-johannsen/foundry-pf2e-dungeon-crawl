@@ -188,3 +188,48 @@ describe("push mode (no bump required)", () => {
     expect(runCheck({ mode: "push", cwd: dir }).ok).toBe(true);
   });
 });
+
+// #2466: a rename is two changes (the old path goes away, the new one appears); git's default collapses it to the new path.
+describe("renames (#2466)", () => {
+  const body = "export const value = 1;\n".repeat(30);
+  const seed = (path) => { write(path, body); commit("seed " + path); setMain(); git("checkout", "-q", "-B", "pr"); };
+  const move = (from, to) => { mkdirSync(dirname(join(dir, to)), { recursive: true }); git("mv", from, to); commit("move"); };
+  for (const mode of ["pr", "push"]) {
+    it(`${mode}: a runtime file renamed into docs/ is not docs-only`, () => {
+      seed("scripts/x.mjs");
+      if (mode === "push") git("checkout", "-q", "main"), git("merge", "-q", "--ff-only", "pr");
+      move("scripts/x.mjs", "docs/x.mjs");
+      const r = runCheck({ mode, cwd: dir });
+      expect(r.messages.join("\n")).not.toContain("docs-only or empty diff");
+      expect(r.messages.join("\n")).toContain("module.json");
+    });
+    it(`${mode}: a docs file renamed within docs/ stays docs-only`, () => {
+      seed("docs/a.md");
+      if (mode === "push") git("checkout", "-q", "main"), git("merge", "-q", "--ff-only", "pr");
+      move("docs/a.md", "docs/b.md");
+      expect(runCheck({ mode, cwd: dir }).messages.join("\n")).toContain("docs-only or empty diff");
+    });
+    it(`${mode}: a docs file renamed out of docs/ into scripts/ is a runtime change`, () => {
+      seed("docs/a.md");
+      if (mode === "push") git("checkout", "-q", "main"), git("merge", "-q", "--ff-only", "pr");
+      move("docs/a.md", "scripts/a.mjs");
+      expect(runCheck({ mode, cwd: dir }).messages.join("\n")).not.toContain("docs-only or empty diff");
+    });
+  }
+  it("a pure docs change is docs-only (control)", () => {
+    write("docs/new.md", "x");
+    commit("docs");
+    expect(runCheck({ mode: "pr", cwd: dir }).messages.join("\n")).toContain("docs-only or empty diff");
+  });
+  it("a user diff.renames config cannot change the result", () => {
+    git("config", "diff.renames", "copies");
+    seed("scripts/x.mjs");
+    move("scripts/x.mjs", "docs/x.mjs");
+    expect(runCheck({ mode: "pr", cwd: dir }).messages.join("\n")).not.toContain("docs-only or empty diff");
+  });
+  it("paths with spaces and quotes are listed as written", () => {
+    seed("scripts/odd name \"q\".mjs");
+    move("scripts/odd name \"q\".mjs", "docs/odd name.md");
+    expect(runCheck({ mode: "pr", cwd: dir }).messages.join("\n")).not.toContain("docs-only or empty diff");
+  });
+});
