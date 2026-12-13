@@ -638,6 +638,8 @@ real item text with `descriptionHashes` (Retract Body, Shell Block, the archons)
 
 `icy-protection.mjs` (#2149) holds Icy Protection (High Matriarch and Matriarch Szvetneera): `icyProtectionOptions` (called from `collectOwnEventOptions` in `npc-own-event.mjs`, one option per eligible bodyguard when the cast spell has the cold trait) and `executeBodyguardEffect` (dispatched from `executeOwnEventReaction` in `dungeon-combat.mjs` with the trigger-ability deps: the system's Effect: Icy Protection with the entry's resistance number, replacing an earlier copy). It imports only `npc-trigger-abilities.mjs` and `force-hostility.mjs`; the distance is the core's, passed in as `ctx.measureFeet`.
 
+`arcane-shroud.mjs` (#2240) is the Magus feat Arcane Shroud: the pinned feat, the spells flagged on it (`arcaneShroudChoices`), the one-round effect builders (Invisibility is hand-built; Resist Energy has its choice answered), the aftereffect `executeSelfEffectFeat` applies on entering Arcane Cascade, and the hooks that end it with the stance or, for Invisibility, on a hostile action (`clearAntagonizeOnHostileAction`). It imports only `npc-prose-table.mjs`, `condition-uuid.mjs` and `sustaining-steel.mjs`; the effect-source builder and chat post are injected.
+
 `player-reactions.mjs` (#1386, pure) is the player side of the same dispatcher: who may be
 prompted for a reaction an AI action triggered (`playerReactionOwners`: a connected non-GM owner
 of a non-AI party actor), the pending-prompt registry (open / answer / timeout / cancel, injected
@@ -1266,6 +1268,7 @@ graph LR
     scripts_agent_feature_state_mjs["agent-feature-state.mjs"]
     scripts_air_counter_mjs["air-counter.mjs"]
     scripts_antagonize_mjs["antagonize.mjs"]
+    scripts_arcane_shroud_mjs["arcane-shroud.mjs"]
     scripts_area_move_mjs["area-move.mjs"]
     scripts_aura_linked_save_mjs["aura-linked-save.mjs"]
     scripts_aura_overlay_mjs["aura-overlay.mjs"]
@@ -1673,6 +1676,9 @@ graph LR
   scripts_air_counter_mjs --> scripts_placement_mjs
   scripts_antagonize_mjs --> scripts_stealth_detection_mjs
   scripts_antagonize_mjs --> scripts_remorseless_lash_mjs
+  scripts_arcane_shroud_mjs --> scripts_npc_prose_table_mjs
+  scripts_arcane_shroud_mjs --> scripts_condition_uuid_mjs
+  scripts_arcane_shroud_mjs --> scripts_sustaining_steel_mjs
   scripts_art_module_migration_mjs --> scripts_art_module_mjs
   scripts_aura_linked_save_mjs --> scripts_counteract_mjs
   scripts_aura_overlay_mjs --> scripts_placement_mjs
@@ -1722,6 +1728,7 @@ graph LR
   scripts_combat_glide_mjs --> scripts_npc_glide_mjs
   scripts_combat_glide_mjs --> scripts_area_move_mjs
   scripts_combat_glide_mjs --> scripts_cat_fall_mjs
+  scripts_combat_leaves_2_mjs --> scripts_arcane_shroud_mjs
   scripts_combat_leaves_2_mjs --> scripts_force_hostility_mjs
   scripts_combat_leaves_2_mjs --> scripts_dungeon_runner_mjs
   scripts_combat_leaves_2_mjs --> scripts_strategic_assessment_mjs
@@ -1797,6 +1804,7 @@ graph LR
   scripts_combat_leaves_2_mjs --> scripts_stealth_detection_mjs
   scripts_combat_leaves_2_mjs --> scripts_combat_primitives_mjs
   scripts_combat_leaves_2_mjs --> scripts_combat_leaves_mjs
+  scripts_combat_leaves_3_mjs --> scripts_arcane_shroud_mjs
   scripts_combat_leaves_3_mjs --> scripts_warshard_weapon_mjs
   scripts_combat_leaves_3_mjs --> scripts_agent_candidates_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_regeneration_mjs
@@ -2657,6 +2665,7 @@ graph LR
   scripts_module_mjs --> scripts_remorseless_lash_hooks_mjs
   scripts_module_mjs --> scripts_gm_ai_control_mjs
   scripts_module_mjs --> scripts_mist_escape_runtime_mjs
+  scripts_module_mjs --> scripts_arcane_shroud_mjs
   scripts_module_mjs --> scripts_panic_the_dead_hooks_mjs
   scripts_module_mjs --> scripts_corpselight_hooks_mjs
   scripts_module_mjs --> scripts_mountain_stance_mjs

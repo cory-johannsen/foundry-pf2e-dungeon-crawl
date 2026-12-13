@@ -1,0 +1,202 @@
+{
+ "_note": "pf2e 8.7.2 spell-effects and the Arcane Shroud feat, trimmed to the fields #2240 reads (tests/arcane-shroud.test.mjs)",
+ "effects": {
+  "false-vitality": {
+   "_id": "PANUWN5xXC20WBg2",
+   "name": "Spell Effect: False Vitality",
+   "type": "effect",
+   "system": {
+    "level": {
+     "value": 2
+    },
+    "duration": {
+     "expiry": "turn-start",
+     "sustained": false,
+     "unit": "hours",
+     "value": 8
+    },
+    "rules": [
+     {
+      "key": "TempHP",
+      "value": "10 + (@item.level - 2) * 3"
+     }
+    ],
+    "traits": {
+     "value": []
+    }
+   }
+  },
+  "fleet-step": {
+   "_id": "ThFug45WHkQQXcoF",
+   "name": "Spell Effect: Fleet Step",
+   "type": "effect",
+   "system": {
+    "level": {
+     "value": 1
+    },
+    "duration": {
+     "expiry": "turn-start",
+     "sustained": false,
+     "unit": "minutes",
+     "value": 1
+    },
+    "rules": [
+     {
+      "key": "FlatModifier",
+      "selector": "land-speed",
+      "type": "status",
+      "value": 30
+     }
+    ],
+    "traits": {
+     "rarity": "common",
+     "value": []
+    }
+   }
+  },
+  "mountain-resilience": {
+   "_id": "JHpYudY14g0H4VWU",
+   "name": "Spell Effect: Mountain Resilience",
+   "type": "effect",
+   "system": {
+    "level": {
+     "value": 4
+    },
+    "duration": {
+     "expiry": "turn-start",
+     "sustained": false,
+     "unit": "minutes",
+     "value": 20
+    },
+    "rules": [
+     {
+      "exceptions": [
+       "adamantine"
+      ],
+      "key": "Resistance",
+      "type": "physical",
+      "value": "ternary(gte(@item.level,10),20,ternary(gte(@item.level,8),15,ternary(gte(@item.level,6),10,5)))"
+     }
+    ],
+    "traits": {
+     "value": []
+    }
+   }
+  },
+  "see-the-unseen": {
+   "_id": "T5bk6UH7yuYog1Fp",
+   "name": "Spell Effect: See the Unseen",
+   "type": "effect",
+   "system": {
+    "level": {
+     "value": 1
+    },
+    "duration": {
+     "expiry": "turn-start",
+     "sustained": false,
+     "unit": "minutes",
+     "value": 10
+    },
+    "rules": [
+     {
+      "key": "Sense",
+      "selector": "see-invisibility"
+     },
+     {
+      "key": "FlatModifier",
+      "predicate": [
+       "illusion"
+      ],
+      "selector": [
+       "perception",
+       "will"
+      ],
+      "type": "status",
+      "value": 2
+     }
+    ],
+    "traits": {
+     "rarity": "common",
+     "value": []
+    }
+   }
+  },
+  "resist-energy": {
+   "_id": "con2Hzt47JjpuUej",
+   "name": "Spell Effect: Resist Energy",
+   "type": "effect",
+   "system": {
+    "level": {
+     "value": 1
+    },
+    "duration": {
+     "expiry": "turn-start",
+     "sustained": false,
+     "unit": "minutes",
+     "value": 10
+    },
+    "rules": [
+     {
+      "choices": [
+       {
+        "label": "PF2E.TraitAcid",
+        "value": "acid"
+       },
+       {
+        "label": "PF2E.TraitCold",
+        "value": "cold"
+       },
+       {
+        "label": "PF2E.TraitElectricity",
+        "value": "electricity"
+       },
+       {
+        "label": "PF2E.TraitFire",
+        "value": "fire"
+       },
+       {
+        "label": "PF2E.TraitSonic",
+        "value": "sonic"
+       }
+      ],
+      "flag": "resistEnergyType",
+      "key": "ChoiceSet",
+      "prompt": "PF2E.SpecificRule.Prompt.EnergyType"
+     },
+     {
+      "key": "Resistance",
+      "type": "{item|flags.system.rulesSelections.resistEnergyType}",
+      "value": "ternary(gte(@item.level,7),15,ternary(gte(@item.level,4),10,5))"
+     }
+    ],
+    "traits": {
+     "rarity": "common",
+     "value": []
+    }
+   }
+  }
+ },
+ "feat": {
+  "name": "Arcane Shroud",
+  "type": "feat",
+  "system": {
+   "description": {
+    "value": "<p>Your magic has a powerful aftereffect, briefly granting you a certain spell. When you take this feat, choose three of @UUID[Compendium.pf2e.spells-srd.Item.False Vitality], @UUID[Compendium.pf2e.spells-srd.Item.Fleet Step], @UUID[Compendium.pf2e.spells-srd.Item.Invisibility], @UUID[Compendium.pf2e.spells-srd.Item.Mountain Resilience], @UUID[Compendium.pf2e.spells-srd.Item.Resist Energy], and @UUID[Compendium.pf2e.spells-srd.Item.See the Unseen].</p>\n<p>When you use @UUID[Compendium.pf2e.actionspf2e.Item.Arcane Cascade], choose one of the spells you selected with this feat. You're affected by this aftereffect spell until the end of your next turn, though it ends early if the stance ends or another circumstance ends it (such as if you take a hostile action while affected by <em>invisibility</em>). If you're 18th level or higher, a <em>false vitality</em> or <em>resist energy</em> you get from Arcane Shroud is heightened to 4th rank.</p><hr /><p><strong>Special</strong> You can select this feat a second time to add the remaining spells to your set of choices.</p>"
+   },
+   "actionType": {
+    "value": "passive"
+   },
+   "actions": {
+    "value": null
+   },
+   "rules": [],
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "concentrate",
+     "magus"
+    ]
+   }
+  }
+ }
+}

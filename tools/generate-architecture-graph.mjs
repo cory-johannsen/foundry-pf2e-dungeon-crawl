@@ -263,6 +263,7 @@ const GROUPS = [
         "scripts/spellstrike.mjs",
         "scripts/maelstrom-flow.mjs",
         "scripts/sustaining-steel.mjs",
+        "scripts/arcane-shroud.mjs",
         "scripts/firearm-state.mjs",
         "scripts/feat-action-shapes.mjs",
         "scripts/feat-action-overrides.mjs",

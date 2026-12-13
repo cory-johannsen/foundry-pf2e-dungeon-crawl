@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { applyArcaneShroudAftereffect } from "./arcane-shroud.mjs"; // #2240
 import { forcesWriteValue, readForces, recordAttack } from "./force-hostility.mjs";
 import { getRunState } from "./dungeon-runner.mjs";
 import { takeAssessment } from "./strategic-assessment.mjs";
@@ -2811,7 +2812,9 @@ export async function executeSelfEffectFeat(combatant, candidate) {
   if (item.system.frequency && item.system.frequency.value > 0) {
     await item.update({ "system.frequency.value": item.system.frequency.value - 1 });
   }
-  return { performed: true, attacks: 0, effectName: effect.name ?? item.name };
+  // #2240: a Magus with Arcane Shroud gains an aftereffect spell on entering Arcane Cascade.
+  const shroud = await applyArcaneShroudAftereffect(combatant, item, { fromUuid, sourceOf: agentSelfEffectSource });
+  return { performed: true, attacks: 0, effectName: effect.name ?? item.name, ...(shroud.applied ? { aftereffect: shroud.text } : {}) };
 }
 
 /** #934: an npcSelf effect ability (selfEffectAction / linkedEffectSelf):

@@ -149,7 +149,7 @@ describe("module.mjs wraps its recent registrations (#1568)", () => {
   it("every registration after the Strategic Assessment one is guarded", async () => {
     const { readFileSync } = await import("node:fs");
     const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
-    for (const name of ["registerStrategicAssessment", "registerDefensiveAdvanceHooks", "registerTriangleShotHooks", "registerViciousSwingHooks", "registerMountHooks", "registerAiActionDetail", "registerFlankedIndicator", "registerCoverIndicator", "registerAuraOverlay", "registerMythicGainHooks", "installAirActions", "registerMistEscapeHooks"]) {
+    for (const name of ["registerStrategicAssessment", "registerDefensiveAdvanceHooks", "registerTriangleShotHooks", "registerViciousSwingHooks", "registerMountHooks", "registerAiActionDetail", "registerFlankedIndicator", "registerCoverIndicator", "registerAuraOverlay", "registerMythicGainHooks", "installAirActions", "registerMistEscapeHooks", "registerArcaneShroudHooks"]) {
       expect(src, name).toMatch(new RegExp(`safeRegister\\("${name}"`));
     }
   });
