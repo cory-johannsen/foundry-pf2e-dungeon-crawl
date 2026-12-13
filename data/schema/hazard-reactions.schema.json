@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "hazard-reactions.json (#2311)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+    "entry": {
+      "type": "object",
+      "required": ["key", "hazard", "reaction", "descriptionHash", "trigger", "resolve", "notes", "status", "reason", "reviewer"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "hazard": { "type": "string", "minLength": 1 },
+        "reaction": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "$ref": "#/definitions/hash" },
+        "trigger": {
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": { "kind": { "enum": ["skillCheckFailed", "detectionFailed", "tripWire", "attackNotDestroyed", "entersRoom", "disableAttempt"] } }
+        },
+        "resolve": {
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": { "kind": { "enum": ["basicSave", "crashSave", "choiceSave", "strikeNote", "strike", "degreeSave"] } }
+        },
+        "notes": { "type": "array", "items": { "type": "string", "pattern": "^PF2EDC\\." } },
+        "status": { "enum": ["on", "off"] },
+        "reason": { "oneOf": [{ "type": "null" }, { "type": "string", "minLength": 1 }] },
+        "reviewer": { "type": "string", "minLength": 10 }
+      }
+    }
+  }
+}

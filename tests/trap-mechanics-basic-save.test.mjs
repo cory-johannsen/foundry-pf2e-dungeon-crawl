@@ -184,3 +184,62 @@ describe("#884 Effect-anchored parsing", () => {
     expect(parseBasicSaveAction(STEAM_VENTS)).not.toBeNull();
   });
 });
+
+// ---- #2311: the parenthesised damage terms and the crash area the hazard reactions use ----
+import { readFileSync } from "node:fs";
+
+const PACKS = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
+const packItem = (file, name) =>
+  JSON.parse(readFileSync(`${PACKS}/${file}.json`, "utf8")).items.find((i) => i.name === name).system.description.value;
+
+describe("#2311 parseBasicSaveAction on the real hazard reaction texts", () => {
+  it("parses Steam Jet (5-6): two parenthesised terms, DC 24, 30 ft", () => {
+    const html = packItem("pfs-season-1-bestiary/1-24/steaming-fields-5-6", "Steam Jet");
+    expect(parseBasicSaveAction(html)).toMatchObject({
+      save: "reflex",
+      dc: 24,
+      damage: [{ formula: "(2d6+6)", type: "bludgeoning" }, { formula: "(2d6+6)", type: "fire" }],
+      areaFeet: 30,
+      proneOnCritFail: false,
+      unparsedText: "",
+    });
+  });
+
+  it("parses Steam Jet (7-8) at DC 27 with the higher damage", () => {
+    const html = packItem("pfs-season-1-bestiary/1-24/steaming-fields-7-8", "Steam Jet");
+    expect(parseBasicSaveAction(html)).toMatchObject({
+      dc: 27,
+      damage: [{ formula: "(3d6+10)", type: "bludgeoning" }, { formula: "(3d6+10)", type: "fire" }],
+      areaFeet: 30,
+    });
+  });
+
+  it("parses the Toppling Shelves Topple: DC 25, Prone on a critical failure, a 10 ft crash area", () => {
+    const html = packItem("gatewalkers-bestiary/book-2-they-watched-the-stars/toppling-shelves", "Topple");
+    const parsed = parseBasicSaveAction(html);
+    expect(parsed).toMatchObject({
+      save: "reflex",
+      dc: 25,
+      damage: [{ formula: "(4d8+10)", type: "bludgeoning" }],
+      areaFeet: null,
+      areaRectFeet: 10,
+      proneOnCritFail: true,
+    });
+    // The difficult terrain and the chain are named riders the reaction code handles itself.
+    expect(parsed.unparsedText).toMatch(/difficult terrain/);
+    expect(parsed.unparsedText).toMatch(/chain reaction/);
+  });
+
+  it("still rejects an unrecognized damage shape and an unbalanced parenthesis", () => {
+    expect(parseBasicSaveAction(`<p><strong>Effect</strong> @Damage[(2d6+6[fire]] (@Check[reflex|dc:20|basic]) to creatures within 10 feet.</p>`)).toBeNull();
+    expect(parseBasicSaveAction(`<p><strong>Effect</strong> @Damage[(2d6+x)[fire]] (@Check[reflex|dc:20|basic]) to creatures within 10 feet.</p>`)).toBeNull();
+  });
+
+  it("an 'in the area' text with no stated crash rectangle is still rejected", () => {
+    expect(parseBasicSaveAction(`<p><strong>Effect</strong> Creatures in the area take @Damage[2d6[fire]] (@Check[reflex|dc:20|basic]).</p>`)).toBeNull();
+  });
+
+  it("plainDescriptionText names a condition link by its condition, not its uuid", () => {
+    expect(plainDescriptionText("falls @UUID[Compendium.pf2e.conditionitems.Item.Prone].")).toBe("falls Prone.");
+  });
+});

@@ -201,6 +201,8 @@ export function plainDescriptionText(html) {
           const dist = /distance:(\d+)/.exec(inner);
           return dist ? `${dist[1]} feet` : inner.split("|")[0];
         }
+        // #2311: a bare condition link reads as the condition ("falls Prone"), not its uuid.
+        if (/^uuid$/i.test(kind)) return inner.split("|")[0].split(".").pop();
         if (/^check$/i.test(kind)) {
           const [type, ...rest] = inner.split("|");
           const dc = rest.find((x) => x.startsWith("dc:"));
@@ -222,6 +224,30 @@ export function parseAreaFeet(descriptionHtml) {
     plainDescriptionText(effectText(descriptionHtml)),
   );
   return m ? Number(m[1]) : null;
+}
+
+/**
+ * #2311: a square crash area the Effect names ("a 10-foot-by-10-foot area"), as its side in feet, or null. Only a
+ * square counts: the placement of a non-square rectangle is not modeled.
+ */
+export function parseAreaRectFeet(descriptionHtml) {
+  if (typeof descriptionHtml !== "string") return null;
+  const m = /(\d+)-foot-by-(\d+)-foot area/i.exec(plainDescriptionText(effectText(descriptionHtml)));
+  return m && m[1] === m[2] ? Number(m[1]) : null;
+}
+
+/**
+ * #2311: the typed damage terms of an `@Damage[...]` body, `[{ formula, type }]`, or null for any shape outside
+ * `NdM[type]` and `(NdM+K)[type]` (the formula keeps its parentheses; the roll uses the whole term).
+ */
+export function parseDamageTerms(body) {
+  const damage = [];
+  for (const part of String(body).split(",")) {
+    const termMatch = /^\s*(\d+d\d+|\(\d+d\d+(?:[+-]\d+)?\))\[([a-z-]+)\]\s*$/i.exec(part);
+    if (!termMatch) return null;
+    damage.push({ formula: termMatch[1], type: termMatch[2].toLowerCase() });
+  }
+  return damage;
 }
 
 const AREA_PHRASE = /(?:to\s+)?(?:all\s+|each\s+|every\s+)?(?:living\s+)?creatures?\s+within\s+\d+\s+feet/i;
@@ -273,20 +299,18 @@ export function parseBasicSaveAction(descriptionHtml) {
   // any run of non-bracket characters or one `[...]` group.
   const damageMatch = /@Damage\[((?:[^[\]]|\[[^\]]*\])+)\]/i.exec(effect);
   if (!damageMatch) return null;
-  const damage = [];
-  for (const part of damageMatch[1].split(",")) {
-    const termMatch = /^\s*(\d+d\d+)\[([a-z-]+)\]\s*$/i.exec(part);
-    if (!termMatch) return null; // an unrecognized damage shape -- stay conservative
-    damage.push({ formula: termMatch[1], type: termMatch[2].toLowerCase() });
-  }
+  const damage = parseDamageTerms(damageMatch[1]);
+  if (!damage) return null; // an unrecognized damage shape -- stay conservative
 
   const areaFeet = parseAreaFeet(descriptionHtml);
+  const areaRectFeet = parseAreaRectFeet(descriptionHtml);
   // An area the text names only by shape or via a referenced spell ("a
   // Fireball centered on ...", "in the area", a burst/radius) is one this
   // parser cannot size: stay conservative and let the guard rail handle it
   // rather than silently shrinking it to a single target.
   if (
     areaFeet === null &&
+    areaRectFeet === null &&
     /\b(?:fireball|burst|emanation|cone|radius|centered on)\b|\bin the area\b|\b(?:all|any|each|every) creatures?\b/i.test(
       plainDescriptionText(effectText(descriptionHtml)),
     )
@@ -317,6 +341,7 @@ export function parseBasicSaveAction(descriptionHtml) {
     dc,
     damage,
     areaFeet,
+    areaRectFeet,
     traits,
     options,
     proneOnCritFail,
