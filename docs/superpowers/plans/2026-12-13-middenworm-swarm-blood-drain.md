@@ -68,15 +68,17 @@ Type branches: each requirement condition and reach (10 ft vs 5 ft); Fortitude d
 - Consumes: #2369's variant interfaces; `drainStep` (`npc-drain.mjs`); `restrictedQuickenedSource` (`hear-and-understand.mjs`).
 - Produces: `middenwormDrain` entry as in the table above; `deps.applyQuickened(combatant, item, { restrictTo, round }) -> boolean` (creates the effect on the user's actor); the card names the save, the Drained, and "Quickened (Strike or Stride only)".
 
-- [ ] **Step 1 (live gate, worker, read-only):** read the real Middenworm Blood Drain and confirm hash `19783141553804`, DC 22 and the `reach-10` tails; record on the ticket.
-- [ ] **Step 2: Write the failing tests.** The entry loads, matches its real item and drops on a changed text or DC; offered against a Grabbed, Paralyzed, Restrained or Unconscious opponent within 10 ft and not at 15 ft, nor against a free creature or an ally; resolution: success changes nothing but the Quickened effect is created; failure and critical failure give Drained 1 on a clean victim, 2 at 1, 4 at 3, 4 at 4 (no change, no kill); the effect has `restrictTo: ["strike","stride"]` and `round + 1`; a failing step is a GM note and the others stand. Run `npx vitest run tests/npc-middenworm-drain.test.mjs`: FAIL.
-- [ ] **Step 3: Implement** the validator, matcher, offer text, executor branch, the dep and the entry (`limitations`: Climb and Swim are not candidates; willing creatures are not targeted).
-- [ ] **Step 4: Run to verify they pass:** `npx vitest run tests/npc-middenworm-drain.test.mjs tests/npc-drain-variants-table.test.mjs tests/npc-grab-save-offer.test.mjs tests/npc-drain-variants-apply.test.mjs`. PASS.
-- [ ] **Step 5: Commit** `feat(#2370): Middenworm Blood Drain`.
+- [ ] **Step 1 (live gate, worker, read-only; SKIPPED: hash, DC 22 and the reach-10 tails were verified against the pinned pf2e 8.7.2 pack JSON by the tests, no live Foundry read):** read the real Middenworm Blood Drain and confirm hash `19783141553804`, DC 22 and the `reach-10` tails; record on the ticket.
+- [x] **Step 2: Write the failing tests.** The entry loads, matches its real item and drops on a changed text or DC; offered against a Grabbed, Paralyzed, Restrained or Unconscious opponent within 10 ft and not at 15 ft, nor against a free creature or an ally; resolution: success changes nothing but the Quickened effect is created; failure and critical failure give Drained 1 on a clean victim, 2 at 1, 4 at 3, 4 at 4 (no change, no kill); the effect has `restrictTo: ["strike","stride"]` and `round + 1`; a failing step is a GM note and the others stand. Run `npx vitest run tests/npc-middenworm-drain.test.mjs`: FAIL.
+- [x] **Step 3: Implement** the validator, matcher, offer text, executor branch, the dep and the entry (`limitations`: Climb and Swim are not candidates; willing creatures are not targeted).
+- [x] **Step 4: Run to verify they pass:** `npx vitest run tests/npc-middenworm-drain.test.mjs tests/npc-drain-variants-table.test.mjs tests/npc-grab-save-offer.test.mjs tests/npc-drain-variants-apply.test.mjs`. PASS.
+- [x] **Step 5: Commit** `feat(#2370): Middenworm Blood Drain`.
 
 ---
 
 ### Task 2: The Mandragora Swarm
+
+> **STOPPED (#2370 worker, dispatcher ruling):** Swarming Bites (`160ab60252af83`) carries no `@Template`, so `parseBreathWeaponEffect` returns null and it is never a `breathWeapon` candidate (guard test in `tests/npc-middenworm-drain-table.test.mjs`). The candidate gate is not widened for one ability. The Swarm's Blood Drain stays in `BLOOD_DRAIN_LEFT_OUT` with that reason; no step below was run.
 
 **Files:**
 - Create: `scripts/swarm-blood-drain.mjs` (`swarmBloodDrainEntryFor(actor, breathItem, table) -> entry | null`, `runSwarmBloodDrain(combat, combatant, breathItem, outcomes, targets, deps) -> { drained: string[] }`)

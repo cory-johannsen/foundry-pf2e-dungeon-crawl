@@ -32,7 +32,7 @@
             "not": { "anyOf": [{ "required": ["onFail"] }, { "required": ["healOnFail"] }, { "required": ["healAtDamage"] }, { "required": ["bypass"] }, { "required": ["acPenaltyOnFail"] }, { "required": ["variant"] }] }
           },
           "else": {
-            "if": { "properties": { "ability": { "enum": ["sabosanDrain", "drainberryDrain", "strangleDrain", "fulthrethuDrain", "anophilexDrain"] } } },
+            "if": { "properties": { "ability": { "enum": ["sabosanDrain", "drainberryDrain", "strangleDrain", "fulthrethuDrain", "anophilexDrain", "middenwormDrain"] } } },
             "then": { "required": ["variant"] },
             "else": {
               "required": ["save", "dc", "damage"],
@@ -49,10 +49,10 @@
       ],
       "properties": {
         "key": { "type": "string", "pattern": "^grab-save\\|[a-z0-9-]+$" },
-        "ability": { "enum": ["takeRoot", "crushChitin", "suckInnards", "bloodDrain", "sabosanDrain", "drainberryDrain", "strangleDrain", "fulthrethuDrain", "anophilexDrain"] },
+        "ability": { "enum": ["takeRoot", "crushChitin", "suckInnards", "bloodDrain", "sabosanDrain", "drainberryDrain", "strangleDrain", "fulthrethuDrain", "anophilexDrain", "middenwormDrain"] },
         "name": { "type": "string", "minLength": 1 },
         "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
-        "requires": { "enum": ["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling", "heldGrabbed", "lastStrike", "heldRestrained", "adjacentRestrainedOrUnconscious", "strikeRider"] },
+        "requires": { "enum": ["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling", "heldGrabbed", "lastStrike", "heldRestrained", "adjacentRestrainedOrUnconscious", "strikeRider", "grabbedParalyzedRestrainedOrUnconscious"] },
         "save": { "const": "fortitude" },
         "dc": { "$ref": "#/definitions/posInt" },
         "damage": {
@@ -120,6 +120,7 @@
               "properties": { "conditionSlug": { "const": "drained" }, "start": { "$ref": "#/definitions/posInt" }, "killAt": { "$ref": "#/definitions/posInt" }, "healDealt": { "const": true } }
             },
             "floor": { "$ref": "#/definitions/variantCondition" },
+            "maxDrained": { "const": 4 },
             "tempHpRoll": { "type": "string", "pattern": "^\\d+d\\d+$" },
             "attackEffect": { "type": "string", "pattern": "^[a-z-]+$" },
             "limb": { "type": "string", "pattern": "^[a-z-]+$" },
