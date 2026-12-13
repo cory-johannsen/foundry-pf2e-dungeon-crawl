@@ -420,6 +420,24 @@ export function gunslingerAuditRows(table = GUNSLINGER_FEATS) {
     }));
 }
 
+// ---- #1879: Twin Shot Knockdown ----
+
+/**
+ * "You're wielding a loaded crossbow or loaded firearm in each hand": exactly two weapons held, one per hand, each a
+ * one-handed crossbow or firearm that is loaded and working. Returns `[weaponA, weaponB]` or null. A pistol held in
+ * both hands is one weapon in two hands, and three held weapons are not one per hand.
+ */
+export function twinShotPair(actor) {
+  try {
+    const held = wieldedWeapons(actor);
+    if (held.length !== 2) return null;
+    const ok = (w) => isRangedFirearm(w) && handsOf(w) === 1 && handsHeldOf(w) === 1 && ammoLoaded(w) && firearmFunctional(w);
+    return held.every(ok) ? [held[0], held[1]] : null;
+  } catch {
+    return null;
+  }
+}
+
 // ---- #1879: Headshot ----
 
 /** "Within the last minute": ten rounds of world time. */

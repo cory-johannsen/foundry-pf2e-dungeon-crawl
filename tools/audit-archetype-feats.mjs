@@ -49,6 +49,16 @@ export const MAGUS_LEFT_OUT = {
   "dispelling-spellstrike": "needs a counteract check against a spell of the target's choice; filed as #2226",
   "shattering-spellstrike": "needs an improvised weapon and breaking it; filed as #2227",
 };
+// #1879: the Gunslinger feats cut from the shot-modifier ticket, each with the mechanism it needs and the ticket that
+// tracks it (the generic reason would only say "requirement outside the closed set").
+export const GUNSLINGER_LEFT_OUT = {
+  "called-shot": "needs declared body parts and their effects; filed as #2281",
+  "penetrating-fire": "needs one Strike roll against two targets with damage rolled once and counted as two attacks; filed as #2283",
+  siegebreaker: "needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284",
+  "blast-tackle": "needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284",
+  "smoke-curtain": "needs an emanation of concealment and a misfire on a failure; filed as #2285",
+  "alchemical-shot": "needs a consumed bomb and a misfire on a failure; filed as #2285",
+};
 export const GROUPS = {
   // #997: magus and gunslinger classes (need Spellstrike/firearm state, not modeled).
   "magus-gunslinger": { fixture: "magus-gunslinger-feat-audit.json", match: (t) => t.includes("magus") || t.includes("gunslinger") },
@@ -125,6 +135,7 @@ export function classifyEntry(entry, group = "archetype-mythic") {
     // #1390: likewise a reviewed Gunslinger feat (scripts/firearm-state.mjs GUNSLINGER_FEATS).
     const gunslingerFeat = findGunslingerFeat(asItem(entry));
     if (gunslingerFeat) return { outcome: "override", shape: `gunslinger:${gunslingerFeat.kind}`, reason: null };
+    if (GUNSLINGER_LEFT_OUT[entry.slug]) return { outcome: "unsupported", reason: GUNSLINGER_LEFT_OUT[entry.slug] };
   }
   // #1118: a hand-reviewed override entry is the whole answer for its feat.
   const overridden = explainTargetedFeat(asItem(entry, true)).descriptor;

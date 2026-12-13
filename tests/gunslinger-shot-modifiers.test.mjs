@@ -14,7 +14,7 @@ vi.mock("../scripts/light-adapter.mjs", async (orig) => ({ ...(await orig()), vi
 
 import { visibilityBetween } from "../scripts/light-adapter.mjs";
 import { applyAgentDecision, computeGunslingerVocabularyEntries, executeGunslingerFeat, lightFlatCheckMisses, rememberHeadshotDamage } from "../scripts/dungeon-combat.mjs";
-import { findGunslingerFeat, firearmFacts, headshotMemoryFromFlag, headshotMemoryToFlag } from "../scripts/firearm-state.mjs";
+import { findGunslingerFeat, firearmFacts, headshotMemoryFromFlag, headshotMemoryToFlag, twinShotPair } from "../scripts/firearm-state.mjs";
 import { readActorImmunity } from "../scripts/npc-ability-immunity-record.mjs";
 import { buildFeatVocabulary } from "../scripts/agent-candidates.mjs";
 import { makeCombatant } from "./helpers/feat-execution-fixture.mjs";
@@ -82,26 +82,31 @@ function installFlatRoll() {
  * roll options that were switched on at that moment. `outcome` is the attack's outcome (or a list, one per Strike).
  */
 export function setup({
-  featSlug, weapon = liveWeapon("flintlock-pistol", { handsHeld: 1, rounds: 1 }), foes = [foeAt("orc", 2)], actions = 3,
+  featSlug, weapon = liveWeapon("flintlock-pistol", { handsHeld: 1, rounds: 1 }), weapons = null, foes = [foeAt("orc", 2)], actions = 3,
   outcome = "success", extraFeats = [], level = 6, memory = null, save = "failure", immunityUntil = null, classDc = 24,
 } = {}) {
   const outcomes = Array.isArray(outcome) ? [...outcome] : null;
-  const strike = firearmStrike(weapon);
+  const held = weapons ?? [weapon];
   const rolled = [];
-  strike.variants.forEach((v, i) => {
-    v.index = i;
-    v.roll = vi.fn(async (args) => {
-      rolled.push({ variant: i, args, options: { ...(gunslinger.actor.rollOptions?.all ?? {}) } });
-      globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome: outcomes ? outcomes.shift() : outcome } } }, rolls: [{}] });
-      await weapon.consumeAmmo();
+  const strikes = held.map((w) => {
+    const st = firearmStrike(w);
+    st.variants.forEach((v, i) => {
+      v.index = i;
+      v.roll = vi.fn(async (args) => {
+        rolled.push({ variant: i, weaponId: w.id, args, options: { ...(gunslinger.actor.rollOptions?.all ?? {}) } });
+        globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome: outcomes ? outcomes.shift() : outcome } } }, rolls: [{}] });
+        await w.consumeAmmo();
+      });
     });
+    st.damage = vi.fn(async () => ({ total: 7, alter: async () => ({ total: 7 }) }));
+    st.critical = st.damage;
+    return st;
   });
-  strike.damage = vi.fn(async () => ({ total: 7, alter: async () => ({ total: 7 }) }));
-  strike.critical = strike.damage;
+  const strike = strikes[0];
   const feat = featSlug ? shotItem(featSlug) : null;
   const { gunslinger, combat, actor } = gunslingerSetup({
-    weapons: [weapon], stack: [ammoItem(weapon.system.ammo?.baseType ?? "rounds-flintlock-pistol", 5)], foes, picks: [], actionsRemaining: actions,
-    feats: [...(feat ? [feat] : []), ...extraFeats].filter((i) => i.type === "feat"), strikes: [strike],
+    weapons: held, stack: [ammoItem(held[0].system.ammo?.baseType ?? "rounds-flintlock-pistol", 5)], foes, picks: [], actionsRemaining: actions,
+    feats: [...(feat ? [feat] : []), ...extraFeats].filter((i) => i.type === "feat"), strikes,
   });
   // LIVE shape: Vital Shot is an `action` item (pf2e.actionspf2e), listed in itemTypes.action, not itemTypes.feat.
   actor.itemTypes.action = [...(feat ? [feat] : []), ...extraFeats].filter((i) => i.type === "action");
@@ -140,7 +145,7 @@ export function setup({
   const entry = entries()[0];
   if (entry) turnState(combat).maneuverPicks = [{ type: "feat", slug: entry.slug, targetId: entry.targetId, rationale: "r" }];
   const candidate = entry ? { type: "feat", kind: "gunslinger", gunslingerKind: entry.gunslingerKind, slug: entry.baseSlug, itemId: entry.itemId, weaponId: entry.weaponId, weaponSlug: entry.weaponSlug, targetId: entry.targetId, cost: entry.cost } : null;
-  return { gunslinger, combat, actor, entry, entries, candidate, weapon, strike, foes, flags, rolled, feat };
+  return { gunslinger, combat, actor, entry, entries, candidate, weapon: held[0], weapons: held, strike, strikes, foes, flags, rolled, feat };
 }
 export const run = (s) => executeGunslingerFeat(s.combat, s.gunslinger, s.candidate);
 
@@ -529,5 +534,126 @@ describe("Headshot: the memory the funnel writes (#1879)", () => {
     expect(s.rolled).toHaveLength(1);
     expect(headshotMemoryFromFlag(s.flags.headshotMemory)).toEqual({ orc: { [s.entry.weaponSlug]: 1000 } });
     expect(s.entries().map((e) => e.gunslingerKind).sort()).toEqual(["headshot", "snipersAim"]); // now it is offered
+  });
+});
+
+const pistols = (extra = {}) => [
+  liveWeapon("flintlock-pistol", { handsHeld: 1, rounds: 1, ...extra }),
+  liveWeapon("flintlock-pistol", { handsHeld: 1, rounds: 1, ...extra }), // an identical second pistol: the same slug, its own item id
+];
+
+describe("twinShotPair: a loaded crossbow or firearm in each hand", () => {
+  const actorWith = (...weapons) => ({ itemTypes: { weapon: weapons }, items: weapons });
+  it("two loaded one-handed firearms, or a firearm and a crossbow, make a pair", () => {
+    const [a, b] = pistols();
+    expect(twinShotPair(actorWith(a, b))).toEqual([a, b]);
+    const crossbow = liveWeapon("hand-crossbow", { handsHeld: 1, rounds: 1 });
+    expect(twinShotPair(actorWith(a, crossbow))).toEqual([a, crossbow]);
+  });
+  it("one loaded and one empty, a two-handed weapon, one weapon, a melee weapon or an unheld weapon give null", () => {
+    const [a, b] = pistols();
+    expect(twinShotPair(actorWith(a, liveWeapon("flintlock-pistol", { handsHeld: 1, rounds: 0 })))).toBeNull();
+    expect(twinShotPair(actorWith(a, liveWeapon("flintlock-pistol", { handsHeld: 2, rounds: 1 })))).toBeNull(); // a pistol held in both hands is one weapon in two hands
+    expect(twinShotPair(actorWith(a))).toBeNull();
+    expect(twinShotPair(actorWith(a, liveWeapon("longsword", { handsHeld: 1 })))).toBeNull();
+    expect(twinShotPair(actorWith(a, liveWeapon("flintlock-pistol", { handsHeld: 0, rounds: 1 })))).toBeNull();
+    expect(twinShotPair(actorWith())).toBeNull();
+    expect(twinShotPair(null)).toBeNull();
+    expect(twinShotPair(actorWith(a, b, liveWeapon("hand-crossbow", { handsHeld: 1, rounds: 1 })))).toBeNull(); // three held weapons are not one per hand
+  });
+  it("a broken or jammed weapon does not count", () => {
+    const [a, b] = pistols();
+    b.isBroken = true;
+    expect(twinShotPair(actorWith(a, b))).toBeNull();
+  });
+});
+
+describe("Twin Shot Knockdown: vocabulary", () => {
+  it("is offered with a loaded firearm or crossbow in each hand and a foe in range of both, 2 actions", () => {
+    const s = setup({ featSlug: "twin-shot-knockdown", weapons: pistols() });
+    expect(s.entries()).toHaveLength(1);
+    expect(s.entry).toMatchObject({ gunslingerKind: "twinShotKnockdown", cost: 2, targetId: "orc" });
+    expect(s.entry.summary).toMatch(/Prone/);
+  });
+  it("one candidate per foe, and none past the shorter maximum range of the pair", () => {
+    expect(setup({ featSlug: "twin-shot-knockdown", weapons: pistols(), foes: [foeAt("a", 2), foeAt("b", 4)] }).entries().map((e) => e.targetId)).toEqual(["a", "b"]);
+    // a flintlock pistol reaches 240 ft; a hand crossbow 6 x 60 ft = 360 ft: the pair reaches 240 ft
+    const mixed = [liveWeapon("flintlock-pistol", { handsHeld: 1, rounds: 1 }), liveWeapon("hand-crossbow", { handsHeld: 1, rounds: 1 })];
+    expect(setup({ featSlug: "twin-shot-knockdown", weapons: mixed, foes: [foeAt("near", 40)] }).entries()).toHaveLength(1); // 200 ft
+    expect(setup({ featSlug: "twin-shot-knockdown", weapons: mixed, foes: [foeAt("far", 60)] }).entries()).toEqual([]); // 300 ft
+  });
+  it("is not offered with one weapon, an empty second weapon, a two-handed weapon, a melee weapon or one action", () => {
+    expect(setup({ featSlug: "twin-shot-knockdown" }).entries()).toEqual([]);
+    expect(setup({ featSlug: "twin-shot-knockdown", weapons: [liveWeapon("flintlock-pistol", { handsHeld: 1, rounds: 1 }), liveWeapon("flintlock-pistol", { handsHeld: 1, rounds: 0 })] }).entries()).toEqual([]);
+    expect(setup({ featSlug: "twin-shot-knockdown", weapons: [liveWeapon("flintlock-pistol", { handsHeld: 1, rounds: 1 }), liveWeapon("longsword", { handsHeld: 1 })] }).entries()).toEqual([]);
+    expect(setup({ featSlug: "twin-shot-knockdown", weapons: pistols(), actions: 1 }).entries()).toEqual([]);
+  });
+});
+
+describe("Twin Shot Knockdown: execution", () => {
+  const conditionsOf = (c) => c.actor.increaseCondition.mock.calls.map((x) => x[0]);
+  it("fires each weapon once, at the same target, the second a step further down the multiple attack penalty", async () => {
+    installFlatRoll();
+    const s = setup({ featSlug: "twin-shot-knockdown", weapons: pistols(), outcome: ["success", "success"] });
+    const result = await run(s);
+    expect(result).toMatchObject({ performed: true, attacks: 2 });
+    expect(s.rolled.map((r) => [r.weaponId, r.variant])).toEqual([[s.weapons[0].id, 0], [s.weapons[1].id, 1]]); // two identical pistols: each fires its own Strike
+    expect(result.strikeRecords.map((r) => r.targetId)).toEqual(["orc", "orc"]);
+  });
+  it("starts from the turn's multiple attack penalty", async () => {
+    installFlatRoll();
+    const s = setup({ featSlug: "twin-shot-knockdown", weapons: pistols(), outcome: ["success", "success"] });
+    turnState(s.combat).mapIncrement = 1;
+    await run(s);
+    expect(s.rolled.map((r) => r.variant)).toEqual([1, 2]);
+  });
+  it("knocks the target Prone only when both Strikes are successful (a success or a critical success each)", async () => {
+    installFlatRoll();
+    for (const outcome of [["success", "success"], ["criticalSuccess", "success"], ["success", "criticalSuccess"], ["criticalSuccess", "criticalSuccess"]]) {
+      const s = setup({ featSlug: "twin-shot-knockdown", weapons: pistols(), outcome });
+      await run(s);
+      expect(conditionsOf(s.foes[0])).toEqual(["prone"]);
+    }
+    for (const outcome of [["failure", "success"], ["success", "failure"], ["failure", "failure"], ["criticalFailure", "criticalSuccess"], ["criticalSuccess", "criticalFailure"]]) {
+      const s = setup({ featSlug: "twin-shot-knockdown", weapons: pistols(), outcome });
+      await run(s);
+      expect(conditionsOf(s.foes[0])).toEqual([]);
+    }
+  });
+  it("skips the second Strike when the first defeated the target, and knocks nothing Prone", async () => {
+    installFlatRoll();
+    const s = setup({ featSlug: "twin-shot-knockdown", weapons: pistols(), outcome: ["criticalSuccess", "success"] });
+    s.strikes[0].critical = vi.fn(async () => { s.foes[0].isDefeated = true; return { total: 14, alter: async () => ({ total: 14 }) }; });
+    const result = await run(s);
+    expect(result).toMatchObject({ performed: true, attacks: 1 });
+    expect(s.rolled).toHaveLength(1);
+    expect(conditionsOf(s.foes[0])).toEqual([]);
+  });
+  it("an already Prone target is not knocked Prone again (and nothing throws)", async () => {
+    installFlatRoll();
+    const s = setup({ featSlug: "twin-shot-knockdown", weapons: pistols(), outcome: ["success", "success"] });
+    s.foes[0].actor.conditions = [{ slug: "prone" }];
+    s.foes[0].actor.getCondition = vi.fn((slug) => (slug === "prone" ? { slug: "prone" } : null));
+    s.foes[0].actor.itemTypes.condition = [{ slug: "prone" }];
+    await run(s);
+    expect(conditionsOf(s.foes[0])).toEqual([]);
+  });
+  it("is re-read now: a pair that no longer holds, or a target out of range, spends nothing", async () => {
+    installFlatRoll();
+    const s = setup({ featSlug: "twin-shot-knockdown", weapons: pistols() });
+    s.weapons[1].subitems = [];
+    expect(await run(s)).toEqual({ performed: false });
+    const far = setup({ featSlug: "twin-shot-knockdown", weapons: pistols() });
+    far.foes[0].token.x = 60 * 100;
+    expect(await run(far)).toEqual({ performed: false });
+    expect(s.rolled).toHaveLength(0);
+    expect(far.rolled).toHaveLength(0);
+  });
+  it("both Strikes reach the turn funnel's records, so Headshot's memory sees each weapon (through the real funnel)", async () => {
+    installFlatRoll();
+    const crossbow = liveWeapon("hand-crossbow", { handsHeld: 1, rounds: 1 });
+    const s = setup({ featSlug: "twin-shot-knockdown", extraFeats: [shotItem("headshot")], weapons: [liveWeapon("flintlock-pistol", { handsHeld: 1, rounds: 1 }), crossbow], outcome: ["success", "success"] });
+    await applyAgentDecision(s.combat, "gs", `feat:${s.entry.itemId}:${s.entry.targetId}:${s.entry.slug}`);
+    expect(headshotMemoryFromFlag(s.flags.headshotMemory)).toEqual({ orc: { "flintlock-pistol": 1000, "hand-crossbow": 1000 } });
   });
 });

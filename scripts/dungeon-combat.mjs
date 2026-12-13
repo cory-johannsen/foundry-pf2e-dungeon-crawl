@@ -316,7 +316,7 @@ import { PISTOL_TWIRL_STEP, SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides
 import { COVER_FIRE_ROUND_FLAG, coverFireDuckOption, coverFireSpent, duckAcBonus, duckAcEffectSource, gunslingerAttackBonus, rangedPenaltyEffectSource } from "./cover-fire.mjs"; // #1878
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
 import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
-import { HEADSHOT_IMMUNITY_SECONDS, HEADSHOT_MEMORY_FLAG, damagedWithinMinute, headshotMemoryFromFlag, headshotMemoryToFlag, isHeadless, rememberDamage, ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, markFirearmBroken, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
+import { twinShotPair, HEADSHOT_IMMUNITY_SECONDS, HEADSHOT_MEMORY_FLAG, damagedWithinMinute, headshotMemoryFromFlag, headshotMemoryToFlag, isHeadless, rememberDamage, ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, markFirearmBroken, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { itemBreak, snapshotItem } from "./equipment-damage.mjs"; // #1876
 import { conditionItemUuid } from "./condition-uuid.mjs"; // #1876
 import { buildFeatureContext, divineSlotCastRecorded, isDivineSlotCast, isSpellstrikeCharged, readFeatureState, recordOathInvoked, recordSpellstrikeCharge, recordStrikeHarm } from "./agent-feature-state.mjs";
@@ -10961,7 +10961,7 @@ export async function rememberHeadshotDamage(combatant, records) {
  * Requirements the closed predicate set does not read. The parsed predicate is `{ type: "wielding", name }` with
  * exactly these names; the vocabulary builder and the executor check the weapon's real state themselves
  * (`loadedRounds`, `scatterFeet`), so the generic check passes them through and nothing else. */
-const GUNSLINGER_OWN_REQUIREMENT = { finalShot: "unloaded firearm", scatterBlast: "loaded firearm that has the scatter trait", pistolTwirl: "loaded one-handed ranged weapon" }; // #1877
+const GUNSLINGER_OWN_REQUIREMENT = { finalShot: "unloaded firearm", scatterBlast: "loaded firearm that has the scatter trait", pistolTwirl: "loaded one-handed ranged weapon", twinShotKnockdown: "loaded crossbow or loaded firearm in each hand" }; // #1877, #1879
 const gunslingerBaseHolds = (feat, baseHolds) => (p) =>
   p?.type === "wielding" && GUNSLINGER_OWN_REQUIREMENT[feat.kind] === p.name ? true : baseHolds(p);
 
@@ -11112,6 +11112,20 @@ export function computeGunslingerVocabularyEntries(actor, opponents, actionsRema
               ? `${item.name} (2 actions): shoot ${label(o)} with your ${weapon.name} with a +2 circumstance bonus to hit, ignoring its concealment`
               : `${item.name} (2 actions): shoot ${label(o)} with your ${weapon.name}; if it is Off-Guard the Strike deals an extra weapon die and it takes persistent bleed damage`));
           }
+        }
+      } else if (feat.kind === "twinShotKnockdown") {
+        // #1879: a loaded crossbow or firearm in each hand; the foe must be within both weapons' maximum range.
+        const pair = twinShotPair(actor);
+        if (!pair) continue;
+        const strikes = pair.map(strikeFor);
+        const ranges = pair.map(maxRangeFeet);
+        if (strikes.some((st) => !st) || ranges.some((r) => r === null)) continue;
+        const reach = Math.min(...ranges);
+        const strikerSlug = strikes[0].item?.slug ?? strikes[0].slug ?? strikes[0].label;
+        const slug = slugFor(baseSlug, pair[0]);
+        for (const o of foes.filter((x) => x.distanceFeet <= reach + REACH_EPSILON)) {
+          entries.push(make("twinShotKnockdown", slug, pair[0], strikerSlug, o,
+            `${item.name} (2 actions): shoot ${label(o)} once with each of your ${pair[0].name} and ${pair[1].name}; if both Strikes succeed it is knocked Prone`));
         }
       } else if (feat.kind === "headshot") {
         // #1879: a firearm or crossbow Strike at a target this Gunslinger damaged with the same weapon in the last
@@ -29694,6 +29708,35 @@ export async function executeGunslingerFeat(combat, combatant, candidate) {
       strikeRecords: [{ slug: candidate.weaponSlug, targetId: target.id, outcome }],
       results: [{ targetId: target.id, text: `${now.item.name}: ${weapon.name} ${outcome}`, tone: HIT_TONES.has(outcome) ? "success" : "failure" }],
     };
+  }
+
+  if (kind === "twinShotKnockdown") {
+    // #1879: every requirement is re-read now. Each Strike is passed by its own action (two identical pistols share a
+    // slug), the second a step further down the multiple attack penalty and skipped if the first defeated the target.
+    const pair = twinShotPair(actor);
+    if (!pair) return noop;
+    const strikes = pair.map((w) => (actor.system?.actions ?? []).find((a) => strikeUsable(a) && a.item?.id === w.id));
+    const ranges = pair.map(maxRangeFeet);
+    if (strikes.some((st) => !st) || ranges.some((r) => r === null) || feet > Math.min(...ranges) + REACH_EPSILON) return noop;
+    const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+    const first = await rollAndApplyStrikeAtVariant(combat, combatant, target, strikerSlugOf(strikes[0]), mapIncrement, { strikeAction: strikes[0] });
+    if (first === null || first === undefined) return noop;
+    const strikeRecords = [{ slug: strikerSlugOf(strikes[0]), targetId: target.id, outcome: first }];
+    const results = [{ targetId: target.id, text: `${pair[0].name}: ${first}`, tone: HIT_TONES.has(first) ? "success" : "failure" }];
+    let second = null;
+    if (!target.isDefeated) {
+      second = (await rollAndApplyStrikeAtVariant(combat, combatant, target, strikerSlugOf(strikes[1]), mapIncrement + 1, { strikeAction: strikes[1] })) ?? null;
+      if (second !== null) {
+        strikeRecords.push({ slug: strikerSlugOf(strikes[1]), targetId: target.id, outcome: second });
+        results.push({ targetId: target.id, text: `${pair[1].name}: ${second}`, tone: HIT_TONES.has(second) ? "success" : "failure" });
+      }
+    }
+    // "If both Strikes are successful, the target is also knocked Prone."
+    if (HIT_TONES.has(first) && HIT_TONES.has(second) && !target.isDefeated && !actorHasCondition(target.actor, "prone")) {
+      await target.actor.increaseCondition("prone");
+      results.push({ targetId: target.id, text: `${target.name} is knocked Prone`, tone: "success" });
+    }
+    return { performed: true, attacks: strikeRecords.length, strikeRecords, results };
   }
 
   if (kind === "headshot") {
