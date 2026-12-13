@@ -1,0 +1,212 @@
+import { describe, it, expect } from "vitest";
+import { readFileSync, readdirSync } from "node:fs";
+import { descriptionHash } from "../scripts/npc-prose-table.mjs";
+import {
+  isTroop,
+  parseTroopDefensesText,
+  troopThresholds,
+  troopSegments,
+  TROOP_DEFENSES_HASHES,
+} from "../scripts/troop-segments.mjs";
+
+const PACKS = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
+const pack = (rel) => JSON.parse(readFileSync(`${PACKS}/${rel}`, "utf8"));
+const antPack = pack("battlecry-bestiary/giant-ant-army.json");
+
+/** pf2e 8.7.2 NPC prepareDerivedData (pf2e.mjs ~37900): the live derived thresholds. */
+const systemThresholds = (max) => [
+  { hp: max, segments: 4 },
+  { hp: Math.floor((max * 2) / 3), segments: 3 },
+  { hp: Math.floor(max / 3), segments: 2 },
+];
+
+/** A prepared NPC as it is live: traits.value an Array, hp.thresholds derived, items a Map-like Collection. */
+function liveTroop({ value = 120, max = 120, thresholds = systemThresholds(max), traits = ["animal", "troop"], items = [] } = {}) {
+  return {
+    type: "npc",
+    system: { traits: { value: traits }, attributes: { hp: { value, max, thresholds } } },
+    items: new Set(items), // iterable of values, as a Foundry Collection iterates
+  };
+}
+
+/** The compendium shape of the Giant Ant Army: no `thresholds`, only hp.details, raw item text. */
+function packTroop({ value = 120, html = null } = {}) {
+  const actor = structuredClone(antPack);
+  actor.system.attributes.hp.value = value;
+  if (html !== null) actor.items.find((i) => i.name === "Troop Defenses").system.description.value = html;
+  return actor;
+}
+
+describe("troop identity", () => {
+  it("is a troop for the troop trait (Array) and for derived thresholds", () => {
+    expect(isTroop(liveTroop())).toBe(true);
+    expect(isTroop(liveTroop({ traits: ["animal"], thresholds: systemThresholds(120) }))).toBe(true);
+    expect(isTroop(liveTroop({ traits: ["troop"], thresholds: null }))).toBe(true);
+  });
+  it("is not a troop for other NPCs, non-actors and a Set of traits without troop", () => {
+    expect(isTroop(liveTroop({ traits: ["animal"], thresholds: null }))).toBe(false);
+    expect(isTroop(null)).toBe(false);
+    expect(isTroop({})).toBe(false);
+    expect(isTroop({ type: "character", system: { traits: { value: ["troop"] } } })).toBe(false);
+  });
+  it("accepts a Set of traits", () => {
+    const a = liveTroop({ thresholds: null });
+    a.system.traits.value = new Set(["troop"]);
+    expect(isTroop(a)).toBe(true);
+  });
+});
+
+describe("parseTroopDefensesText", () => {
+  it("parses the Giant Ant Army's HP line", () => {
+    const html = packTroop().items.find((i) => i.name === "Troop Defenses").system.description.value;
+    expect(parseTroopDefensesText(html)).toEqual([
+      { hp: 120, segments: 4 },
+      { hp: 80, segments: 3 },
+      { hp: 40, segments: 2 },
+    ]);
+  });
+  it("is null for the bare glossary link, drifted wording and junk", () => {
+    expect(parseTroopDefensesText("<p>@Localize[PF2E.NPC.Abilities.Glossary.TroopDefenses]</p>")).toBe(null);
+    expect(parseTroopDefensesText("<p>HP 120 (4 segments); Thresholds 80 (3 segments)</p>")).toBe(null);
+    expect(parseTroopDefensesText("")).toBe(null);
+    expect(parseTroopDefensesText(undefined)).toBe(null);
+  });
+  it("is null when the thresholds are not descending below the full HP", () => {
+    expect(parseTroopDefensesText("<p>HP 60 (4 segments); Thresholds 80 (3 segments), 40 (2 segments)</p>")).toBe(null);
+  });
+});
+
+describe("the pinned hash", () => {
+  it("is the real Giant Ant Army Troop Defenses description hash", () => {
+    const item = antPack.items.find((i) => i.name === "Troop Defenses");
+    expect(descriptionHash(item.system.description.value)).toBe("0b86c51adabafa");
+    expect(TROOP_DEFENSES_HASHES.has("0b86c51adabafa")).toBe(true);
+    expect(TROOP_DEFENSES_HASHES.size).toBe(1);
+  });
+});
+
+describe("troopThresholds", () => {
+  it("reads the system's derived thresholds (live shape)", () => {
+    expect(troopThresholds(liveTroop())).toEqual([
+      { hp: 120, segments: 4 },
+      { hp: 80, segments: 3 },
+      { hp: 40, segments: 2 },
+    ]);
+  });
+  it("falls back to the pinned text on the compendium shape (no thresholds field)", () => {
+    expect(troopThresholds(packTroop())).toEqual([
+      { hp: 120, segments: 4 },
+      { hp: 80, segments: 3 },
+      { hp: 40, segments: 2 },
+    ]);
+  });
+  it("falls back for a live troop whose thresholds are null but whose item matches the pin", () => {
+    const item = packTroop().items.find((i) => i.name === "Troop Defenses");
+    expect(troopThresholds(liveTroop({ thresholds: null, items: [item] }))).toEqual([
+      { hp: 120, segments: 4 },
+      { hp: 80, segments: 3 },
+      { hp: 40, segments: 2 },
+    ]);
+  });
+  it("is null when the text drifted from the pin", () => {
+    const html = "<p><strong>HP</strong> 120 (4 segments); <strong>Thresholds</strong> 90 (3 segments), 40 (2 segments)</p>";
+    expect(troopThresholds(packTroop({ html }))).toBe(null);
+  });
+  it("is null when the pinned text disagrees with the actor's maximum HP", () => {
+    const a = packTroop();
+    a.system.attributes.hp.max = 150;
+    expect(troopThresholds(a)).toBe(null);
+  });
+  it("is null for a non-troop, an unreadable actor and malformed threshold arrays", () => {
+    expect(troopThresholds(liveTroop({ traits: ["animal"], thresholds: null }))).toBe(null);
+    expect(troopThresholds({})).toBe(null);
+    expect(troopThresholds(null)).toBe(null);
+    expect(troopThresholds(liveTroop({ thresholds: [{ hp: "x", segments: 3 }] }))).toBe(null);
+    expect(troopThresholds(liveTroop({ thresholds: [] }))).toBe(null);
+  });
+});
+
+describe("troopSegments", () => {
+  const at = (value) => troopSegments(liveTroop({ value }));
+  it("counts the segment of the last threshold at or above the HP (the system's own comparison)", () => {
+    expect([120, 119, 81].map(at)).toEqual([4, 4, 4]);
+    expect([80, 79, 41].map(at)).toEqual([3, 3, 3]);
+    expect([40, 39, 1].map(at)).toEqual([2, 2, 2]);
+  });
+  it("gives 2 at 0 and below (the caller checks 0 HP)", () => {
+    expect(at(0)).toBe(2);
+    expect(at(-5)).toBe(2);
+  });
+  it("reads HP above the full HP as 4", () => {
+    expect(at(130)).toBe(4);
+  });
+  it("is null for non-troops, unreadable HP and actors without system data", () => {
+    expect(troopSegments(liveTroop({ traits: ["animal"], thresholds: null }))).toBe(null);
+    const noHp = liveTroop();
+    delete noHp.system.attributes.hp.value;
+    expect(troopSegments(noHp)).toBe(null);
+    expect(troopSegments(liveTroop({ value: "80" }))).toBe(null);
+    expect(troopSegments({})).toBe(null);
+    expect(troopSegments(null)).toBe(null);
+  });
+  it("reads the compendium shape through the pinned fallback", () => {
+    expect(troopSegments(packTroop({ value: 80 }))).toBe(3);
+    expect(troopSegments(packTroop({ value: 81 }))).toBe(4);
+    expect(troopSegments(packTroop({ value: 40 }))).toBe(2);
+  });
+  it("is null for a troop whose thresholds are null and whose text is unreadable", () => {
+    expect(troopSegments(packTroop({ html: "<p>@Localize[PF2E.NPC.Abilities.Glossary.TroopDefenses]</p>" }))).toBe(null);
+  });
+});
+
+describe("every real pack troop", () => {
+  const troops = [];
+  for (const dir of readdirSync(PACKS)) {
+    let files;
+    try {
+      files = readdirSync(`${PACKS}/${dir}`).filter((f) => f.endsWith(".json"));
+    } catch {
+      continue;
+    }
+    for (const f of files) {
+      let d;
+      try {
+        d = pack(`${dir}/${f}`);
+      } catch {
+        continue;
+      }
+      if (d?.type === "npc" && d.system?.traits?.value?.includes("troop")) troops.push({ file: `${dir}/${f}`, d });
+    }
+  }
+  it("finds the pack's troops", () => {
+    expect(troops.length).toBeGreaterThanOrEqual(90);
+  });
+  it("gives 4 segments at full HP and 2 at 1 HP under the system's derived thresholds", () => {
+    for (const { file, d } of troops) {
+      const max = d.system.attributes.hp.max;
+      const live = liveTroop({ value: max, max });
+      expect(troopSegments(live), file).toBe(4);
+      live.system.attributes.hp.value = 1;
+      expect(troopSegments(live), file).toBe(2);
+    }
+  });
+  it("the system formula equals the stat block's own text thresholds wherever the text states them and agrees with the max", () => {
+    const disagree = [];
+    for (const { file, d } of troops) {
+      const text = d.items.find((i) => i.name === "Troop Defenses")?.system.description.value;
+      const parsed = parseTroopDefensesText(text);
+      if (!parsed) continue;
+      const max = d.system.attributes.hp.max;
+      if (parsed[0].hp !== max) continue; // stat block text drifted from its own max (checked below)
+      if (JSON.stringify(parsed) !== JSON.stringify(systemThresholds(max))) disagree.push(file);
+    }
+    expect(disagree).toEqual([]);
+  });
+  it("the pinned fallback accepts only the Giant Ant Army text, and every pack Giant Ant Army uses it", () => {
+    const ants = troops.filter(({ d }) => d.name === "Giant Ant Army");
+    expect(ants.length).toBeGreaterThan(0);
+    for (const { file, d } of ants) expect(troopThresholds(d), file).not.toBe(null);
+    const others = troops.filter(({ d }) => d.name !== "Giant Ant Army" && d.items.find((i) => i.name === "Troop Defenses") && !TROOP_DEFENSES_HASHES.has(descriptionHash(d.items.find((i) => i.name === "Troop Defenses").system.description.value)));
+    for (const { file, d } of others) expect(troopThresholds(d), file).toBe(null);
+  });
+});
