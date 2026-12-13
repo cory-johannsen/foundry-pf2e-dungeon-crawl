@@ -79,6 +79,30 @@ export function parseCatalogue(raw) {
   return parseCatalogueWithProblems(raw).maps;
 }
 
+/**
+ * #1928: Region creation data (pixels) for a map's forbidden zones: one Region per zone carrying this module's Terrain
+ * behavior at kind "forbidden", so AI movement routes around the solid art (#1843). Pure; `[]` for a map without zones.
+ * The zone's own index goes in a module flag so a Region can be traced back to its authored zone.
+ */
+export function buildForbiddenRegionData(map, { gridSize = 64, behaviorType = "pf2e-dungeon-crawl.terrain", moduleId = "pf2e-dungeon-crawl" } = {}) {
+  const zones = Array.isArray(map?.forbiddenZones) ? map.forbiddenZones : [];
+  const px = (cells) => cells * gridSize;
+  return zones.map((zone, index) => {
+    const name = `Forbidden: ${zone.note || map.label || map.id}`;
+    const shape = zone.kind === "polygon"
+      ? { type: "polygon", points: zone.points.flatMap(([x, y]) => [px(x), px(y)]), hole: false }
+      : { type: "rectangle", x: px(zone.x), y: px(zone.y), width: px(zone.w), height: px(zone.h), rotation: 0, hole: false };
+    return {
+      name,
+      color: "#8f3a3a",
+      visibility: 2,
+      shapes: [shape],
+      behaviors: [{ type: behaviorType, name, system: { kind: "forbidden" } }],
+      flags: { [moduleId]: { encounterForbiddenZone: { mapId: map.id, index } } },
+    };
+  });
+}
+
 export function mapsForEnvironment(catalogue, env) {
   return (Array.isArray(catalogue) ? catalogue : []).filter((m) => m.environments.includes(env));
 }
