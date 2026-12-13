@@ -76,11 +76,11 @@ Type branches: a healer holding vs stowing the toolkit; a target with this heale
 - Consumes: Task 1.
 - Produces: the feat-card hook (acting client only: author is the user, not agent-controlled): posts a card message when the toolkit is not worn/held or the single targeted token is immune to this healer (the player decides; nothing is blocked); the Treat Wounds result hook (the system's result message whose `flags.pf2e.origin.messageId` is the feat card): applies the immunity to the card's target once, whatever the degree.
 
-- [ ] **Step 1: Write the failing tests:** card with no toolkit posts the message; card with an immune target posts it; a clean card posts nothing; the result message applies the immunity once (a re-delivered message does not duplicate); a message from another user's client is ignored; the wounded note appears only if Task 1 Step 1 found a removal button (otherwise no note, asserted).
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/battle-medicine-player.test.mjs` FAIL.
-- [ ] **Step 3: Implement** (the matcher mirrors `isDefensiveAdvanceMessage`: `origin.rollOptions` contains `origin:item:slug:battle-medicine`, then the hash check).
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2588): Battle Medicine pre-check and immunity for players`.
+- [x] **Step 1: Write the failing tests:** card with no toolkit posts the message; card with an immune target posts it; a clean card posts nothing; the result message applies the immunity once (a re-delivered message does not duplicate); a message from another user's client is ignored; the wounded note appears only if Task 1 Step 1 found a removal button (otherwise no note, asserted).
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/battle-medicine-player.test.mjs` FAIL.
+- [x] **Step 3: Implement** (the matcher mirrors `isDefensiveAdvanceMessage`: `origin.rollOptions` contains `origin:item:slug:battle-medicine`, then the hash check).
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2588): Battle Medicine pre-check and immunity for players`.
 
 ---
 

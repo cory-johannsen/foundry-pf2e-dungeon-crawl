@@ -111,3 +111,176 @@ export async function applyImmunity(targetActor, healerActor, deps = {}) {
     return { applied: false, reason: "error" };
   }
 }
+
+// --- the player path (#2588 Task 2) ----------------------------------------------------------------------------------------------------
+
+const LANG = "PF2EDC.Dungeon.Combat.BattleMedicine";
+/** The module socket channel (module.<id>) and the type a player's client sends the active GM client. */
+export const SOCKET = `module.${MODULE_ID}`;
+export const RELAY_TYPE = "battleMedicineRelay";
+
+const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+const featOf = (actor) => itemsOfType(actor, "feat").find((i) => i?.name === BATTLE_MEDICINE.name) ?? null;
+
+const warnedDrift = new Set();
+/** Whispers the GM once per world session that the pinned text no longer matches (the feat stays ignored). */
+function defaultWarnDrift(item) {
+  const key = `${item?.id}:${descriptionHash(item?.system?.description?.value)}`;
+  if (warnedDrift.has(key)) return;
+  warnedDrift.add(key);
+  const text = globalThis.game?.i18n?.localize?.(`${LANG}.Drift`) ?? "Battle Medicine: the text changed.";
+  globalThis.ChatMessage?.create?.({ content: `<p>${esc(text)}</p>`, whisper: globalThis.ChatMessage.getWhisperRecipients?.("GM")?.map((u) => u.id) });
+}
+
+/** True for the Battle Medicine feat's own chat card (not a roll it made). */
+export function isBattleMedicineCard(message) {
+  const pf2e = message?.flags?.pf2e;
+  if (!pf2e || pf2e.context) return false;
+  if (pf2e.origin?.type !== "feat" && pf2e.origin?.type !== "action") return false;
+  return Array.isArray(pf2e.origin.rollOptions) && pf2e.origin.rollOptions.includes(`origin:item:slug:${BATTLE_MEDICINE.slug}`);
+}
+
+/** True for the system's Treat Wounds skill check (the roll the feat card's link makes): context.options carries `action:treat-wounds`. */
+export function isTreatWoundsCheck(message) {
+  const context = message?.flags?.pf2e?.context;
+  return context?.type === "skill-check" && Array.isArray(context.options) && context.options.includes("action:treat-wounds");
+}
+
+const pendingStore = new Map();
+const processedStore = new Set();
+const handledStore = new Set();
+/** The healer's open Battle Medicine use `{ cardId, targetTokenId, sceneId }` (set by the card, consumed by the Treat Wounds check), or null. */
+export function pendingBattleMedicine(healerActorId, store = pendingStore) {
+  return store.get(healerActorId) ?? null;
+}
+
+function defaultDeps() {
+  const game = globalThis.game;
+  return {
+    game, log: console, pending: pendingStore, processed: processedStore, handled: handledStore,
+    localize: (key) => game?.i18n?.localize?.(key) ?? key,
+    format: (key, data) => game?.i18n?.format?.(key, data) ?? key,
+    post: (html, { whisper } = {}) => globalThis.ChatMessage?.create?.({ content: `<p>${esc(html)}</p>`, ...(whisper ? { whisper } : {}) }),
+    emit: (msg) => game.socket.emit(SOCKET, msg),
+    actorOf: (message) => message?.actor ?? game?.actors?.get?.(message?.speaker?.actor) ?? null,
+    healerActor: (id) => game?.actors?.get?.(id) ?? null,
+    targets: () => Array.from(game?.user?.targets ?? []),
+    resolveTarget: (tokenId, sceneId) => (game?.scenes?.get?.(sceneId) ?? globalThis.canvas?.scene)?.tokens?.get?.(tokenId)?.actor ?? null,
+    isAgentControlled: (message) => {
+      for (const combat of Array.from(game?.combats ?? [])) {
+        const c = Array.from(combat?.combatants ?? []).find((m) => m.tokenId === message?.speaker?.token);
+        if (c) return !!c.getFlag?.(MODULE_ID, "agentControlled");
+      }
+      return false;
+    },
+    currentCombatantActorId: (healer, sceneId) => {
+      const combat = Array.from(game?.combats ?? []).find((c) => c.scene?.id === sceneId && (c.started ?? c.round > 0) && Array.from(c.combatants ?? []).some((m) => m.actor?.id === healer?.id));
+      return combat ? (combat.combatant?.actor?.id ?? null) : null;
+    },
+    ownsActor: (actor, user) => !!actor?.testUserPermission?.(user, "OWNER"),
+    warnDrift: defaultWarnDrift,
+  };
+}
+
+/**
+ * createChatMessage: the author's own client reacts to their Battle Medicine card. The player still runs the system's Treat Wounds roll, so
+ * nothing is blocked: a card message says when the toolkit is not held or worn or the target is already immune to this healer, and the use is
+ * remembered so the roll's result can apply the immunity. Never throws.
+ */
+export async function onBattleMedicineCard(message, deps = {}) {
+  const d = { ...defaultDeps(), ...deps };
+  try {
+    if (!isBattleMedicineCard(message)) return;
+    if (message.author?.id !== d.game?.user?.id || d.isAgentControlled(message)) return;
+    const healer = d.actorOf(message);
+    const item = featOf(healer);
+    if (!item) return;
+    if (!isBattleMedicine(item)) return void d.warnDrift(item);
+    const whisper = [d.game.user.id];
+    if (!hasHealersToolkit(healer)) d.post(d.localize(`${LANG}.NoToolkit`), { whisper });
+    const targets = d.targets();
+    const target = targets.length === 1 ? targets[0] : null;
+    if (!target?.actor) return void d.pending.delete(healer.id);
+    if (isImmuneToHealer(target.actor, healer.id)) d.post(d.localize(`${LANG}.Immune`), { whisper });
+    d.pending.set(healer.id, { cardId: message.id, targetTokenId: target.id ?? target.document?.id ?? null, sceneId: message.speaker?.scene ?? null });
+  } catch (err) {
+    d.log.error?.(`${TAG} the Battle Medicine card handler failed:`, err?.message ?? err);
+  }
+}
+
+async function applyAndAnnounce(d, healer, target) {
+  const res = await applyImmunity(target, healer, { fromUuid: d.fromUuid });
+  if (res.applied) d.post(d.format(`${LANG}.ImmunityApplied`, { healer: healer.name, target: target.name }));
+  return res;
+}
+
+/**
+ * createChatMessage: the author's own client sees the Treat Wounds check its Battle Medicine card led to (the card's own message id on the
+ * result's origin, or the system's `action:treat-wounds` check from the same actor) and applies the 1-day immunity to the remembered target,
+ * whatever the degree. A GM client writes it; a player client asks the active GM client (it cannot write to another actor). Once per use.
+ */
+export async function onTreatWoundsResult(message, deps = {}) {
+  const d = { ...defaultDeps(), ...deps };
+  try {
+    if (message?.author?.id !== d.game?.user?.id) return;
+    const healerId = message.speaker?.actor;
+    const pending = healerId ? pendingBattleMedicine(healerId, d.pending) : null;
+    if (!pending || d.processed.has(message.id)) return;
+    if (!isTreatWoundsCheck(message) && message.flags?.pf2e?.origin?.messageId !== pending.cardId) return;
+    d.processed.add(message.id);
+    d.pending.delete(healerId);
+    if (d.game.user.isGM) {
+      const healer = d.actorOf(message);
+      const target = d.resolveTarget(pending.targetTokenId, pending.sceneId);
+      if (healer && target) await applyAndAnnounce(d, healer, target);
+      return;
+    }
+    d.emit({ type: RELAY_TYPE, cardMessageId: pending.cardId, healerActorId: healerId, targetTokenId: pending.targetTokenId, sceneId: pending.sceneId });
+  } catch (err) {
+    d.log.error?.(`${TAG} the Treat Wounds result handler failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * Active GM client: a player's Battle Medicine asked for its immunity. The sender (the socket-authenticated id) must own the healer, who must
+ * hold the real feat, be the combatant on turn when in a combat, and have posted the card (by this sender) the relay names; once per card.
+ * Never throws; resolves whether it applied.
+ */
+export async function handleBattleMedicineRelay(msg, senderId, deps = {}) {
+  const d = { ...defaultDeps(), ...deps };
+  try {
+    if (msg?.type !== RELAY_TYPE || !senderId || !d.game?.users?.activeGM?.isSelf) return false;
+    const user = d.game.users.get?.(senderId);
+    const card = d.game.messages?.get?.(msg.cardMessageId);
+    if (!user || !isBattleMedicineCard(card) || card.author?.id !== senderId || card.speaker?.actor !== msg.healerActorId) return false;
+    if (d.handled.has(msg.cardMessageId)) return false;
+    const healer = d.healerActor(msg.healerActorId);
+    if (!healer || !d.ownsActor(healer, user) || !isBattleMedicine(featOf(healer))) return false;
+    const current = d.currentCombatantActorId(healer, msg.sceneId);
+    if (current !== null && current !== healer.id) return false;
+    const target = d.resolveTarget(msg.targetTokenId, msg.sceneId);
+    if (!target) return false;
+    d.handled.add(msg.cardMessageId);
+    return (await applyAndAnnounce(d, healer, target)).applied === true;
+  } catch (err) {
+    d.log.error?.(`${TAG} the Battle Medicine relay failed:`, err?.message ?? err);
+    return false;
+  }
+}
+
+/** Registers the card and result hooks (wrapped so Foundry's extra hook arguments never become `deps`). The socket receiver is registered at ready. */
+export function registerBattleMedicineHooks(hooks = globalThis.Hooks) {
+  hooks.on("createChatMessage", (message) => onBattleMedicineCard(message));
+  hooks.on("createChatMessage", (message) => onTreatWoundsResult(message));
+}
+
+/** The GM-side socket receiver. `game.socket` does not exist at module load (#1568, #2642): module.mjs registers this from a `ready` handler. */
+export function registerBattleMedicineSocket(socket = globalThis.game?.socket) {
+  if (!socket?.on) {
+    console.error(`${TAG} game.socket is missing at ready; Battle Medicine relays will not reach the GM`);
+    return;
+  }
+  socket.on(SOCKET, (msg, senderId) => {
+    if (msg?.type === RELAY_TYPE) handleBattleMedicineRelay(msg, senderId);
+  });
+}
