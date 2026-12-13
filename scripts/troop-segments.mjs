@@ -226,3 +226,13 @@ export async function onUpdateTroop(actor, changes, options, deps = null) {
     return none;
   }
 }
+
+/** Hook target for `preUpdateActor` (module.mjs registers it). */
+export function handleTroopPreUpdate(actor, changes, options) {
+  return onPreUpdateTroop(actor, changes, options);
+}
+
+/** Hook target for `updateActor` (module.mjs registers it). */
+export function handleTroopUpdate(actor, changes, options) {
+  return onUpdateTroop(actor, changes, options);
+}
