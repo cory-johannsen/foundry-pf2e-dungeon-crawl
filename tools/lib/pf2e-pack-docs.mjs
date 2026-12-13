@@ -1,0 +1,60 @@
+// #1922: every document of a pf2e pack, from either layout the audit tools
+// meet: the ~/pf2e-data git checkout (JSON source files under
+// <packsDir>/<pack>, nested for some packs) or a live install (LevelDB
+// directories, located through <packsDir>/../system.json). LevelDB packs are
+// copied minus LOCK into scratchDir and extracted from the copy; nothing under
+// packsDir is ever written.
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { basename, join } from "node:path";
+
+/** Every JSON document (plain object, not `_`-prefixed files) under dir, recursively. */
+export function walkJson(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) walkJson(p, out);
+    else if (name.endsWith(".json") && !name.startsWith("_")) {
+      try {
+        const d = JSON.parse(readFileSync(p, "utf8"));
+        if (d && typeof d === "object" && !Array.isArray(d)) out.push(d);
+      } catch {
+        /* not a document */
+      }
+    }
+  }
+  return out;
+}
+
+const isLevelDb = (dir) => readdirSync(dir).some((n) => n === "CURRENT" || n.endsWith(".ldb"));
+
+function declaredPath(packsDir, packName) {
+  const systemJson = join(packsDir, "..", "system.json");
+  if (!existsSync(systemJson)) return null;
+  try {
+    const decl = (JSON.parse(readFileSync(systemJson, "utf8")).packs ?? []).find((p) => p.name === packName);
+    return decl?.path ? join(packsDir, "..", decl.path) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function defaultExtract(copyDir, extractDir) {
+  const { extractPack } = await import("@foundryvtt/foundryvtt-cli");
+  await extractPack(copyDir, extractDir, { log: false });
+}
+
+export async function readPackDocs(packsDir, packName, { scratchDir, extract = defaultExtract } = {}) {
+  const declared = declaredPath(packsDir, packName);
+  const srcDir = declared && existsSync(declared) ? declared : join(packsDir, packName);
+  if (!existsSync(srcDir)) throw new Error(`pack ${packName} not found in ${packsDir}`);
+  if (!isLevelDb(srcDir)) return walkJson(srcDir);
+  const copyDir = join(scratchDir, "copy", packName);
+  const extractDir = join(scratchDir, "extract", packName);
+  rmSync(copyDir, { recursive: true, force: true });
+  rmSync(extractDir, { recursive: true, force: true });
+  mkdirSync(extractDir, { recursive: true });
+  cpSync(srcDir, copyDir, { recursive: true, filter: (s) => basename(s) !== "LOCK" });
+  await extract(copyDir, extractDir);
+  return readdirSync(extractDir)
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => JSON.parse(readFileSync(join(extractDir, f), "utf8")));
+}
