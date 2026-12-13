@@ -301,6 +301,35 @@
         "cost": 3,
         "descriptionHash": "01a6e914d654d8"
       }
+    },
+    {
+      "key": "ally-area|commanding-shout",
+      "name": "Commanding Shout",
+      "descriptionHash": "15b259508f67fa",
+      "cost": 1,
+      "distanceFeet": "scene",
+      "includeSelf": false,
+      "filters": [
+        {
+          "type": "nameMatches",
+          "value": [
+            "Gorumite Infantry",
+            "VUnzeDyz7gkJbS15"
+          ]
+        },
+        {
+          "type": "notDeafened"
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.F1JHRa75KBAjHOs1",
+      "endsWhenDeafened": true,
+      "note": "earshot was not measured: every Gorumite infantry on the scene that can hear is affected (the text says 'within earshot'; this deviates from it and goes to the owner); Fire Crossbows! DC 33 until the start of Vofnir's next turn (Raise Swords! DC is not changed: no executor reads it)",
+      "reviewer": "#2270 worker, read against the real pf2e 8.7.2 item text (prey-for-death-bestiary/vofnir.json, Vofnir level 12): 'Vofnir commands the Gorumite infantry ... as long as the troop is within earshot. Until the start of Vofnir's next turn, the Gorumite infantry's save DCs for their Fire Crossbows! and Raise Swords! actions increase to DC 33 and they gain a +2 status bonus to their saving throws.' One action, auditory; Effect: Commanding Shout (F1JHRa75KBAjHOs1) is FlatModifier saving-throw status +2 and FlatModifier +2 on raise-swords-inline-dc and fire-crossbows-inline-dc, 1 round turn-start, so duration and bonus match (the DC rules are read by inline-dc-bonus.mjs at the Fire Crossbows! executor only; Raise Swords! is routed by no executor). The infantry are matched by name and by compendium actor id VUnzeDyz7gkJbS15 (live _stats.compendiumSource is id-form; #2468). OWNER REVIEW 1 (the auditory trait, not a reading): the pf2e trait text 'A spell or effect with the auditory trait has its effect only if the target can hear it' and Deafened's 'You are immune to auditory effects while deafened' (8.7.2) ground the notDeafened filter and removing the effect from an infantry that becomes Deafened (endsWhenDeafened). OWNER REVIEW 2 (a deviation from the text): 'within earshot' is NOT measured: distanceFeet 'scene' affects every hearing Gorumite infantry on the scene with no distance or line of sight; the text gives no distance and inventing one would be a house rule.",
+      "fixture": {
+        "name": "Commanding Shout",
+        "cost": 1,
+        "descriptionHash": "15b259508f67fa"
+      }
     }
   ]
 }

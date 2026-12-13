@@ -63,11 +63,11 @@ Type branches: actor matched by name vs only by source id (renamed); Deafened vs
 **Interfaces:**
 - Produces: `distanceFeet: "scene"` accepted by the validator and treated as unlimited range (`resolveAllyBuffTargets` ignores distance); filter `{ type: "notDeafened" }`; `inlineDcBonus(actor, abilitySlug) => number` (0 when none); the Commanding Shout entry.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print a Gorumite infantry's `_stats.compendiumSource`, `slug`, `system.slug`, and its Fire Crossbows! and Raise Swords! descriptions; confirm which executor reads each DC; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** the validator accepts `distanceFeet: "scene"` and `notDeafened`, rejects other strings; `inlineDcBonus` sums string and Array selectors across effects and returns 0 with none; Commanding Shout offered to Vofnir with at least one infantry on the scene, not otherwise; a renamed infantry matched by source id is buffed, a similar-named creature of another source is not; a Deafened infantry is skipped and a newly Deafened one loses the effect; both abilities roll DC 33 with the effect and DC 31 without, via the seam; the effect expires at the start of Vofnir's next turn (the compendium effect's own `turn-start` expiry; counted from Vofnir's initiative as `agentSelfEffectSource` does); a changed description hash disables the entry; the card says earshot was not measured. Fixtures carry null slugs, source ids and live effect shapes.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-ally-area-table.test.mjs tests/dungeon-combat-ally-area.test.mjs tests/inline-dc-bonus.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 1 (live gate, worker, read-only):** on the live world print a Gorumite infantry's `_stats.compendiumSource`, `slug`, `system.slug`, and its Fire Crossbows! and Raise Swords! descriptions; confirm which executor reads each DC; record on the ticket.
+- [x] **Step 2: Write the failing tests:** the validator accepts `distanceFeet: "scene"` and `notDeafened`, rejects other strings; `inlineDcBonus` sums string and Array selectors across effects and returns 0 with none; Commanding Shout offered to Vofnir with at least one infantry on the scene, not otherwise; a renamed infantry matched by source id is buffed, a similar-named creature of another source is not; a Deafened infantry is skipped and a newly Deafened one loses the effect; both abilities roll DC 33 with the effect and DC 31 without, via the seam; the effect expires at the start of Vofnir's next turn (the compendium effect's own `turn-start` expiry; counted from Vofnir's initiative as `agentSelfEffectSource` does); a changed description hash disables the entry; the card says earshot was not measured. Fixtures carry null slugs, source ids and live effect shapes.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-ally-area-table.test.mjs tests/dungeon-combat-ally-area.test.mjs tests/inline-dc-bonus.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
 - [ ] **Step 6: Commit** `feat(#2270): Commanding Shout area entry and inline DC seam`.
 
 ---

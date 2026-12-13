@@ -21,6 +21,7 @@ import { loadOwnStateTable, ownStateEntryFor } from "./npc-own-state.mjs";
 import { isApplicableOwnState, describeOwnState, recheckParry } from "./npc-own-state-apply.mjs";
 import { loadRiderTable, matchRiderEntry, hasRiderEffect } from "./npc-spell-weapon-riders.mjs";
 import { applyAllyArea } from "./npc-ally-area-apply.mjs";
+import { withEndFlags } from "./troop-defence.mjs"; // #2270
 import { loadMarkedTable, markedEntryFor, legalFoes, markEffectsToRemove } from "./npc-marked-target.mjs";
 import { loadCheckTable, checkEntryFor, legalCheckTargets, targetCap, immuneToTraits } from "./npc-check-abilities.mjs";
 import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType, readEruption, readAreaSave, findAttunement, currentAttunement, chooseAttunement, switchAttunement } from "./npc-fire-abilities.mjs";
@@ -4342,7 +4343,7 @@ async function applyNpcAllyEffectMarked(combat, combatant, item, descriptor, can
     { item, params, effectName: effect ? (effect.name ?? item.name) : null, targets, self: combatant },
     {
       // #1967: Chaotic Spawning's effect carries the recurring named extra-action restriction.
-      createEffect: (target) => target.actor.createEmbeddedDocuments("Item", [withRestrictedExtra(withChoice(agentSelfEffectSource(combatant, item, effect, target)), params.restrictedExtra)]),
+      createEffect: (target) => target.actor.createEmbeddedDocuments("Item", [withEndFlags(withRestrictedExtra(withChoice(agentSelfEffectSource(combatant, item, effect, target)), params.restrictedExtra), params, combatant, target)]), // #2270: the end-condition flags
       writeTempHp: (target, amount) => writeLargerTempHp(target.actor, amount),
       onHealed: () => playHealSound(), // #2120
       rollHeal: async (formula) => {

@@ -27,6 +27,8 @@ const isStr = (v) => typeof v === "string" && v.length > 0;
 const posInt = (v) => Number.isInteger(v) && v > 0;
 const HEAL_RE = /^(?:\d+|\d+d\d+(?:\+\d+)?)$/;
 const EFFECT_UUID_RE = /^Compendium\.pf2e\.(?:bestiary|equipment|other)-effects\.Item\.[A-Za-z0-9]{16}$/;
+/** #2270: the scene-wide range of an area entry (Commanding Shout's "within earshot", which the text gives no distance for). */
+export const SCENE_RANGE = "scene";
 const ALIGNMENTS = ["good", "evil", "lawful", "chaotic"];
 const WINDOW_TARGETS = ["benefited", "self"];
 /** #1762: the one reviewed audience beyond allies: every creature in the area, foes included (Scraping Clamor). */
@@ -67,20 +69,27 @@ function filterProblems(f) {
       noExtra(f, ["type", "value"], "filter nameMatches", p);
       if (!Array.isArray(f.value) || !f.value.length || !f.value.every(isStr)) p.push("filter nameMatches: value must be a non-empty list of creature names");
       return p;
+    case "notDeafened":
+      // #2270: the creature can hear (the PF2e auditory trait rule; see allyMatchesBuffFilter). Unreadable conditions exclude it.
+      noExtra(f, ["type"], "filter notDeafened", p);
+      return p;
     default:
-      return [`filter type ${JSON.stringify(f.type)} is not one of ancestryOrTrait/levelAtMost/hears/alignmentTrait/traitGroup/living/nameMatches`];
+      return [`filter type ${JSON.stringify(f.type)} is not one of ancestryOrTrait/levelAtMost/hears/alignmentTrait/traitGroup/living/nameMatches/notDeafened`];
   }
 }
 
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "distanceFeet", "includeSelf", "audience", "filters", "effectUuid", "immunityWindow", "heal", "restrictedExtra", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "distanceFeet", "includeSelf", "audience", "filters", "effectUuid", "immunityWindow", "heal", "restrictedExtra", "endsWhenDeafened", "note", "reviewer", "fixture"], "entry", p);
   if (!/^ally-area\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be ally-area|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
   if (!(Number.isInteger(e.cost) && e.cost >= 0 && e.cost <= 3)) p.push("cost must be an integer 0-3 (0 is a free action)");
-  if (!posInt(e.distanceFeet)) p.push("distanceFeet must be a positive integer");
+  // #2270: "scene" is the one reviewed non-numeric range: every creature on the scene, no distance or line of sight measured.
+  if (!(posInt(e.distanceFeet) || e.distanceFeet === SCENE_RANGE)) p.push('distanceFeet must be a positive integer or "scene"');
+  if (e.endsWhenDeafened !== undefined && e.endsWhenDeafened !== true) p.push("endsWhenDeafened must be true when present (omit it otherwise)");
+  if (e.note !== undefined && !isStr(e.note)) p.push("note must be a non-empty string when present (appended to the usage card text)");
   if (typeof e.includeSelf !== "boolean") p.push("includeSelf must be a boolean");
   if (e.audience !== undefined && !AUDIENCES.includes(e.audience)) p.push(`audience must be ${AUDIENCES.map((a) => JSON.stringify(a)).join("/")} when present (omit it for allies only)`);
   if (!Array.isArray(e.filters)) p.push("filters must be a list");
@@ -200,6 +209,8 @@ export function allyAreaEntryFor(item, table = getAllyAreaTable()) {
 export function descriptorFromEntry(entry, item = null) {
   const params = { shape: "emanation", distanceFeet: entry.distanceFeet, includeSelf: entry.includeSelf, filters: entry.filters.map((f) => ({ ...f })) };
   if (entry.audience) params.audience = entry.audience;
+  if (entry.endsWhenDeafened) params.endsWhenDeafened = true; // #2270
+  if (entry.note) params.note = entry.note; // #2270
   if (entry.effectUuid) params.effectUuid = entry.effectUuid;
   if (entry.immunityWindow) params.immunityWindow = { ...entry.immunityWindow };
   if (entry.heal) params.heal = { ...entry.heal };

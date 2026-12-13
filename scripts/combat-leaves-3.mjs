@@ -1156,8 +1156,9 @@ export function resolveAllyBuffTargets(combat, combatant, descriptor, item, effe
   // #1762: audience "all" (Scraping Clamor, "all creatures within 30 feet") adds the standing opponents; unset is allies only.
   if (isArea && params.audience === "all") pool.push(...combatantOpponents(combat, combatant).filter((c) => c.actor && !actorHasCondition(c.actor, "unconscious") && !actorHasCondition(c.actor, "dying")));
   if (isArea && params.includeSelf) pool.unshift(combatant);
+  const sceneWide = isArea && params.distanceFeet === "scene"; // #2270: Commanding Shout's "within earshot" is not measured (no distance, no line of sight)
   return pool.filter((c) => {
-    if (c !== combatant) {
+    if (c !== combatant && !sceneWide) {
       if (pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) > reach) return false;
       if (!hasLineOfSight(combat, combatant.token, c.token)) return false;
     }

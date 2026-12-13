@@ -1036,6 +1036,8 @@ export function allyMatchesBuffFilter(filter, allyActor, actor, ctx = null) {
     });
   }
   if (filter?.type === "nameMatches") return actorMatchesNames(allyActor, filter.value); // #1967
+  // #2270: the PF2e auditory trait (an auditory effect "has its effect only if the target can hear it"; Deafened: "immune to auditory effects"). Unreadable conditions -> false.
+  if (filter?.type === "notDeafened") return allyActor?.conditions != null && !actorHasCondition(allyActor, "deafened");
   if (filter?.type === "alignmentTrait") return actorTraitSet(allyActor)?.has(filter.value) ?? false;
   if (filter?.type === "traitGroup") {
     const traits = actorTraitSet(allyActor);

@@ -237,6 +237,7 @@ import { claimItems, collectFlaggedItems, readReachFeet, releaseStolenItems } fr
 import { executeNpcProseCandidate, endForm, endProseToggles, endForms, onFormEffectDeleted, onFormConditionCreated } from "./npc-prose-execute.mjs";
 import { loadRageTable } from "./npc-rage.mjs"; // #1668
 import { loadAllyAreaTable, actorMatchesNames } from "./npc-ally-area-table.mjs"; // #1758, #1967
+import { inlineDcBonus } from "./inline-dc-bonus.mjs"; // #2270
 import { loadAllySingleTable } from "./npc-ally-single-table.mjs"; // #1759
 import { rageEntries, applyRage, startRage, frenzyEntryFor, dismissRage, endRage, checkRageEnds as checkRageEndsWith, onRageEffectDeleted, endRages, dropRageRestricted, rageExecutionRefusal, rageNote } from "./npc-rage-execute.mjs"; // #1668
 import { auraCenterPoint, candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
@@ -7901,7 +7902,7 @@ async function buildPendingAgentTurn(combat, timer) {
       damageType: effect.damageType,
       damage: effect.damage,
       save: effect.save,
-      dc: effect.dc,
+      dc: effect.dc + inlineDcBonus(combatant.actor, slug), // #2270: an effect's inline-DC modifier (Commanding Shout, Fire Crossbows!)
       rechargeFormula: effect.rechargeFormula,
       placements,
     });
