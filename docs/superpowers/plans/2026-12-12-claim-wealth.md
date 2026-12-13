@@ -64,12 +64,12 @@ Type branches: a flag present, expired, from another token, or absent; an item i
 **Interfaces:**
 - Produces: `readLightOfAvarice(item, { sourceTokenId, now }) => boolean` (true only for an object flag whose `sourceTokenId` matches and `expiresAtWorldTime > now`); `collectFlaggedItems(combat, combatant, { reachSquares, now, gridSize }) => Array<{ lootActor, tokenId, item }>` (scans `loot`-type tokens on `combat.scene` within `reachSquares` as `collectUnattendedMetalItems` does, skipping room-feature and web props, returning flagged physical items; a container is returned once with its `contents`); `readReachFeet(actor) => number` (greatest `reach-N` on its melee items, default 5); `claimItems(actor, entries) => Promise<{ claimed: string[], failed: string[] }>` (for each entry: append `{ item: item.toObject(), contents?, from: { actorId, tokenId, name }, claimedAt }` to `stolenItems`, then delete the item and its contents from the loot actor; on a deletion error remove that record again and report it in `failed`; never throws).
 
-- [ ] **Step 1 (live check, worker):** read-only: on a live corpse token print `token.actor.type`, `Array.from(actor.items).map((i) => [i.type, i.system.equipped?.carryType, i.system.containerId])` and a nalfeshnee's melee `system.traits.value`; record on the ticket.
-- [ ] **Step 2: Write the failing tests.** Flag: unexpired and matching passes; expired, another token, missing and a non-object fail. Collect: a flagged item on a loot token 2 squares away is returned with `reachSquares` 3 and not with 1; an item on a creature token's actor, a room-feature loot prop and a web prop are skipped; a flagged container returns once with its contents. Reach: `reach-15` melee gives 15; none gives 5. Claim: the item data lands in the record with its source and the loot actor loses it (and a container's contents); a deletion that throws leaves the loot actor intact, adds nothing to the record and reports `failed`; a second claim appends rather than replaces. Fixtures: the compendium shape (`items` array of plain objects) and the live shape (a Collection-like `items`, flags on `item.flags`).
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/stolen-items.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#1979): flagged items and the claim`.
+- [x] **Step 1 (live check, worker):** read-only: on a live corpse token print `token.actor.type`, `Array.from(actor.items).map((i) => [i.type, i.system.equipped?.carryType, i.system.containerId])` and a nalfeshnee's melee `system.traits.value`; record on the ticket.
+- [x] **Step 2: Write the failing tests.** Flag: unexpired and matching passes; expired, another token, missing and a non-object fail. Collect: a flagged item on a loot token 2 squares away is returned with `reachSquares` 3 and not with 1; an item on a creature token's actor, a room-feature loot prop and a web prop are skipped; a flagged container returns once with its contents. Reach: `reach-15` melee gives 15; none gives 5. Claim: the item data lands in the record with its source and the loot actor loses it (and a container's contents); a deletion that throws leaves the loot actor intact, adds nothing to the record and reports `failed`; a second claim appends rather than replaces. Fixtures: the compendium shape (`items` array of plain objects) and the live shape (a Collection-like `items`, flags on `item.flags`).
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/stolen-items.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#1979): flagged items and the claim`.
 
 ---
 
