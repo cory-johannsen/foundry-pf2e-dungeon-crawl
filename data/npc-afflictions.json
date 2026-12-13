@@ -179,5 +179,73 @@
       "textHash": "1e05bc8c6b0124",
       "sourceText": "<p>The target can't recover from the fatigued condition caused by black apoxia until the disease is cured</p>\n<p><strong>Saving Throw</strong> @Check[fortitude|dc:24]</p>\n<hr />\n<p><strong>Stage 1</strong> carrier with no ill effect (1 day)</p>\n<p><strong>Stage 2</strong> @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 1} and @UUID[Compendium.pf2e.conditionitems.Item.Fatigued] (1 day)</p>\n<p><strong>Stage 3</strong> @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 2} and fatigued (1 day)</p>\n<p><strong>Stage 4</strong> dead</p>"
     }
+  },
+  {
+    "name": "Giant Ant Venom",
+    "slug": "giant-ant-venom",
+    "traits": [
+      "poison"
+    ],
+    "level": 7,
+    "save": {
+      "type": "fortitude",
+      "dc": 24
+    },
+    "maxDuration": 36,
+    "stages": [
+      {
+        "conditions": [
+          {
+            "slug": "enfeebled",
+            "value": 1
+          }
+        ],
+        "damage": [
+          {
+            "formula": "2d8",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 1: 2d8 poison damage and Enfeebled 1 (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "enfeebled",
+            "value": 2
+          }
+        ],
+        "damage": [
+          {
+            "formula": "3d6",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 2: 3d6 poison damage and Enfeebled 2 (1 round)"
+      },
+      {
+        "conditions": [
+          {
+            "slug": "enfeebled",
+            "value": 3
+          }
+        ],
+        "damage": [
+          {
+            "formula": "2d10",
+            "type": "poison"
+          }
+        ],
+        "duration": 6,
+        "text": "Stage 3: 2d10 poison damage and Enfeebled 3 (1 round)"
+      }
+    ],
+    "reviewed": {
+      "book": "battlecry-bestiary",
+      "textHash": "1da049327c6833",
+      "sourceText": "<p><strong>Saving Throw</strong> @Check[fortitude|dc:24]</p>\n<p><strong>Maximum Duration</strong> 6 rounds</p>\n<p><strong>Stage 1</strong> @Damage[2d8[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 1} (1 round)</p>\n<p><strong>Stage 2</strong> @Damage[3d6[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 2} (1 round)</p>\n<p><strong>Stage 3</strong> @Damage[2d10[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 3} (1 round)</p>"
+    }
   }
 ]
