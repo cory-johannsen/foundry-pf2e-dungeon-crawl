@@ -19,7 +19,7 @@
  * placement.mjs); this file imports nothing from dungeon-combat.mjs.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
-import { readBond } from "./bond.mjs";
+import { readBond, bondTargetToken } from "./bond.mjs";
 import { chebyshevSquares } from "./combat-leaves.mjs";
 import { combatantAllies, actionItemSlug, whisperGmContent, FEAT_TURN_GATING_TRAITS, otherVisibleTokenFootprints, sceneWallBlockedEdges, sceneBounds } from "./combat-primitives.mjs";
 import { footprint, freeSpot, overlaps, isPositionChange } from "./placement.mjs";
@@ -430,4 +430,54 @@ export function registerBondHooks(hooks) {
   hooks.on("updateToken", (tokenDoc, changes, options, userId) => followHost(tokenDoc, changes ?? {}, options, userId));
   hooks.on("deleteToken", (tokenDoc) => handleHostTokenDeleted(tokenDoc));
   hooks.on("updateCombatant", (combatant, changes) => handleHostDefeated(combatant, changes ?? {}));
+}
+
+// ---- Retaliate -----------------------------------------------------------------------------------------------------
+
+/**
+ * Whether a guardian's Retaliate may answer an attack on `attackedTokenId`: its bond record names that token as the host
+ * or ward, the host is live, and the record's state suits the mode: "bonded" (the Chakanaj, "Bonded with a Host") needs
+ * `bonded`; "bond" (Tattoo and Thorn Guardian) accepts `bonded` or `free` (the ward). Any other mode, no record or a
+ * gone host: false.
+ */
+export function retaliateGate(actor, scene, attackedTokenId, mode) {
+  if ((mode !== "bonded" && mode !== "bond") || !actor || !attackedTokenId) return false;
+  const bond = readBond(actor, scene);
+  if (!bond || (mode === "bonded" && bond.state !== "bonded")) return false;
+  return bondTargetToken(actor, scene)?.id === attackedTokenId;
+}
+
+const HIT = new Set(["success", "criticalSuccess"]);
+
+/**
+ * The reviewed riders of a Retaliate Strike (the def's `riders`), after the Strike: `cardNote` is added to the reaction
+ * card; `onHitDamage` (`{ formula, type }`, the Thorn Guardian's additional 2d6 bleed) is rolled and applied to the
+ * struck creature only when the Strike hit, doubled on a critical hit, through `deps.applyBasicSaveDamage` (the module's
+ * damage funnel; a hit is "failure", a critical hit "criticalFailure", which it doubles). Returns the card notes; never
+ * throws (a failed damage roll becomes a note for the GM).
+ */
+export async function applyRetaliateRiders(riders, { reactor, attacker, outcome }, deps = {}) {
+  const notes = [];
+  if (!riders) return notes;
+  if (riders.cardNote) notes.push(riders.cardNote);
+  const spec = riders.onHitDamage;
+  if (!spec || !HIT.has(outcome)) return notes;
+  const label = `${spec.formula} ${spec.type}`;
+  try {
+    const DamageRollClass = globalThis.CONFIG?.Dice?.rolls?.find((c) => c.name === "DamageRoll");
+    if (!DamageRollClass) throw new Error("DamageRoll is unavailable");
+    const roll = new DamageRollClass(`(${spec.formula})[${spec.type}]`);
+    await roll.evaluate();
+    try {
+      await roll.toMessage?.({ flavor: `Retaliate: additional ${label} damage`, speaker: globalThis.ChatMessage?.getSpeaker?.({ actor: reactor?.actor, token: reactor?.token }) });
+    } catch (err) {
+      warn("posting the Retaliate bleed roll failed", err);
+    }
+    await deps.applyBasicSaveDamage(roll, outcome === "criticalSuccess" ? "criticalFailure" : "failure", attacker, reactor);
+    notes.push(`Additional ${label} damage to ${nameOf(attacker)}${outcome === "criticalSuccess" ? " (doubled on a critical hit)" : ""}.`);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2011: Retaliate's additional ${label} damage failed:`, err?.message ?? err);
+    notes.push(`Retaliate's additional ${label} damage could not be applied to ${nameOf(attacker)}: apply it by hand.`);
+  }
+  return notes;
 }

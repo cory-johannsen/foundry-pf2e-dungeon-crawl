@@ -101,7 +101,7 @@ import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveO
 import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
 import { costScaledAreaSaveEntries, executeCostScaledAreaSave } from "./mandible-frenzy.mjs"; // #2230
 import { armyGrabEntries, executeArmyGrab, runOverwhelmTurnStart, ARMY_GRAB_FAMILY } from "./giant-ant-army.mjs"; // #2229
-import { bondEntries, executeBondAbility, bondedCandidateFilter, isHiddenBondedGuardian, BOND_FAMILY, RELEASE_FAMILY } from "./bond-lifecycle.mjs"; // #2011
+import { bondEntries, executeBondAbility, bondedCandidateFilter, isHiddenBondedGuardian, retaliateGate, applyRetaliateRiders, BOND_FAMILY, RELEASE_FAMILY } from "./bond-lifecycle.mjs"; // #2011
 import { withIwrAdjustments } from "./iwr-adjustments.mjs"; // #2023: Crush Chitin ignores the first 5 of a resistance
 import { applyAllyArea } from "./npc-ally-area-apply.mjs"; // #1758
 import { loadMarkedTable, getMarkedTable, markedEntryFor, legalFoes, allyAudience, markEffectsToRemove, MARKED_BY_FLAG, MARK_CASTER_FLAG } from "./npc-marked-target.mjs"; // #1760
@@ -3813,6 +3813,7 @@ export function collectOtherTriggeredOptions(combat, attacker, target, attackMes
       if (kind === "allyAttacked") {
         if (!target || target.id === reactor.id) continue;
         if (!combatantAllies(combat, reactor).some((c) => c.id === target.id)) continue;
+        if (params.bondGate && !retaliateGate(reactor.actor, combat.scene, target.token?.id, params.bondGate)) continue; // #2011: Retaliate answers only an attack on its own host or ward
       } else if (kind === "attackedInReach" || kind === "actionInReach") {
         // #1403: actionInReach's Strike half is this same path (its skill-check half is a separate emitter);
         // its params carry no targetsReactor/melee/rangeFeet, so only the limb-reach gate below applies.
@@ -3933,6 +3934,7 @@ export async function executeCounterStrikeReaction(combat, chosen, attacker, dec
   if (modifiers.length) extras.modifiers = modifiers;
   if (ctx.strike) extras.strikeAction = ctx.strike;
   const outcome = await rollAndApplyStrikeAtVariant(combat, reactor, attacker, ctx.actionSlug, 0, extras);
+  notes.push(...(await applyRetaliateRiders(riders, { reactor, attacker, outcome }, { applyBasicSaveDamage }))); // #2011: Retaliate's bleed and Impersonating note
   let turnedToMiss = false;
   let newOutcome = ctx.outcome;
   let disrupted = false;

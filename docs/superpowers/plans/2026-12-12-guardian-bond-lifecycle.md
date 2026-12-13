@@ -121,11 +121,11 @@ Type branches: a record bonded or free; a host that is an NPC ally, a player cha
 - Consumes: Task 2 (a bonded guardian sits on the host's square).
 - Produces: override entries pinned by a substring of each text (`verifiedAgainstSubstring`: "makes a leg Strike against the triggering creature", "makes an ink blade Strike against the triggering creature", "makes a briar Strike against the triggering creature"); trigger `{ kind: "allyAttacked", params: { limb: "leg" | "ink blade" | "briar", rangeFeet: null } }`; effect `counterStrike` with `limb` the same and, for the briar, a rider of persistent bleed `2d6` applied on a hit; `retaliateGate(actor, scene, attackedTokenId, { chakanaj }) => boolean`: true when the attacked token is the bond's target (`bondTargetToken`) and, for the Chakanaj, the state is `bonded` (the others: either state); the collector skips a Retaliate option whose gate is false; the reaction card for the Chakanaj adds a GM note "Impersonating ends if it was in effect (not modelled)".
 
-- [ ] **Step 1: Write the failing tests.** A creature within reach attacks the host: the bonded guardian's reaction is offered with the Strike of its limb; an attack on someone else (not the host) is not; an attacker beyond the guardian's reach (measured from the host's square) is not; a free Tattoo or Thorn guardian bonded to a ward reacts for the ward and a free Chakanaj does not; the reaction is once per round; the Thorn Guardian's hit adds the 2d6 bleed and a miss does not; the Chakanaj's card carries the Impersonating note; the three texts match their entries and a changed text does not.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/bond-retaliate.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass,** plus the reaction override tests (`ls tests | grep npc-reaction-overrides`, name them). PASS.
-- [ ] **Step 5: Commit** `feat(#2011): Retaliate`.
+- [x] **Step 1: Write the failing tests.** A creature within reach attacks the host: the bonded guardian's reaction is offered with the Strike of its limb; an attack on someone else (not the host) is not; an attacker beyond the guardian's reach (measured from the host's square) is not; a free Tattoo or Thorn guardian bonded to a ward reacts for the ward and a free Chakanaj does not; the reaction is once per round; the Thorn Guardian's hit adds the 2d6 bleed and a miss does not; the Chakanaj's card carries the Impersonating note; the three texts match their entries and a changed text does not.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/bond-retaliate.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass,** plus the reaction override tests (`ls tests | grep npc-reaction-overrides`, name them). PASS.
+- [x] **Step 5: Commit** `feat(#2011): Retaliate`.
 
 ---
 
