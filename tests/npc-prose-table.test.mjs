@@ -383,3 +383,42 @@ describe("assumeForm suspends (#1556)", () => {
     }
   });
 });
+
+// #1956: the counteractLight step (Inhale Light), under both validators.
+describe("counteractLight op (#1956)", () => {
+  const both = (entry) => ({ hand: validateProseEntry(entry), schema: ajvValidate([entry]) });
+  const plain = () => {
+    const e = base();
+    delete e.toggleVia;
+    delete e.offSummary;
+    return e;
+  };
+  const RIDER = "Compendium.pf2e.bestiary-effects.Item.ANZPiu3eb3byDRUk";
+  const step = (over = {}) => ({ op: "counteractLight", modifier: 8, rank: 2, farFeet: 30, farCost: 2, riderEffect: RIDER, ...over });
+  const withStep = (s) => ({ ...plain(), steps: [s] });
+  it("accepts the shipped shape", () => {
+    const r = both(withStep(step()));
+    expect(r.hand).toEqual([]);
+    expect(r.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
+  });
+  for (const [label, over, re] of [
+    ["a non-integer modifier", { modifier: 8.5 }, /modifier/],
+    ["a rank above 10", { rank: 11 }, /rank/],
+    ["a zero far distance", { farFeet: 0 }, /farFeet/],
+    ["a far cost of 4", { farCost: 4 }, /farCost/],
+    ["a non-bestiary rider", { riderEffect: "Compendium.pf2e.spells-srd.Item.Fireball" }, /riderEffect/],
+  ]) {
+    it(`rejects ${label}`, () => {
+      const r = both(withStep(step(over)));
+      expect(r.hand.join()).toMatch(re);
+      expect(r.schema).toBe(false);
+    });
+  }
+  it("rejects a missing field and an extra field", () => {
+    const missing = step();
+    delete missing.riderEffect;
+    expect(both(withStep(missing)).hand.join()).toMatch(/riderEffect/);
+    expect(both(withStep(missing)).schema).toBe(false);
+    expect(both(withStep(step({ extra: 1 }))).schema).toBe(false);
+  });
+});

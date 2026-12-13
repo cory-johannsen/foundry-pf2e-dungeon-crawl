@@ -20425,7 +20425,7 @@ function circumstanceModifier(slug, label, value) {
  * ChoiceSet (Hurl Net) -- that choice pre-selected so no prompt opens. The
  * link is name-based, which `fromUuid` doesn't resolve, so the pack index
  * is searched by name. Returns true when the effect was created. */
-async function applyBestiaryEffect(combatant, item, target, effectName, { selection = null, flags = null } = {}) {
+async function applyBestiaryEffect(combatant, item, target, effectName, { selection = null, flags = null, durationRounds = null } = {}) {
   try {
     const pack = game.packs?.get?.("pf2e.bestiary-effects");
     const index = await pack?.getIndex?.();
@@ -20437,6 +20437,10 @@ async function applyBestiaryEffect(combatant, item, target, effectName, { select
     // #2343: remember the pack entry, so a recast finds (and replaces) it by source.
     source._stats = { ...(source._stats ?? {}), compendiumSource: `Compendium.pf2e.bestiary-effects.Item.${entry._id}` };
     if (flags) source.flags = foundry.utils.mergeObject(source.flags ?? {}, flags);
+    // #1956: a duration the table computed (Inhale Light: 1 + the counteracted effect's rank rounds, ending at turn end).
+    if (Number.isInteger(durationRounds) && durationRounds > 0) {
+      source.system = { ...source.system, duration: { value: durationRounds, unit: "rounds", expiry: "turn-end", sustained: false } };
+    }
     if (selection) {
       for (const rule of source.system?.rules ?? []) {
         if (rule?.key === "ChoiceSet") rule.selection = selection;
@@ -20466,8 +20470,8 @@ async function applyBestiaryEffect(combatant, item, target, effectName, { select
 
 /** #2343: the prose ops' `createLinkedEffect`: a table uuid (`Compendium.pf2e.bestiary-effects.Item.<id>`) or a name,
  * resolved by id first. */
-export function createLinkedEffectOnSelf(combatant, item, uuid) {
-  return applyBestiaryEffect(combatant, item, combatant, uuid, { flags: { [MODULE_ID]: { agentSelfEffect: true } } });
+export function createLinkedEffectOnSelf(combatant, item, uuid, { durationRounds = null } = {}) {
+  return applyBestiaryEffect(combatant, item, combatant, uuid, { flags: { [MODULE_ID]: { agentSelfEffect: true } }, durationRounds });
 }
 
 /** Rolls the given Strikes against `target` one after another (each at its

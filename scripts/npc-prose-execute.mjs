@@ -23,7 +23,7 @@ import { deployAura, recallAura } from "./aura-source.mjs";
 import { isOversizedFire } from "./fire-sources.mjs";
 import { auraRadiusFeet } from "./npc-area-heal.mjs";
 import { parseCounteractStats } from "./counteract.mjs";
-import { npcCounteractRank, rollRecorded } from "./npc-counteract-targets.mjs";
+import { creatureReachFeet, npcCounteractRank, resolvableFire, rollRecorded } from "./npc-counteract-targets.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -152,6 +152,49 @@ export function counteractFireSource(combatant, item, source, rng = Math.random)
   }
   const result = rollRecorded({ modifier, dc: source.casterDc, counteractorRank: rank, targetRank: source.spellRank, rng });
   return { counteracted: result.counteracted, detail: `${source.kind}: counteract ${result.total} vs DC ${source.casterDc} (${result.degree})` };
+}
+
+/**
+ * #1956: Inhale Light. The chosen source is re-read live (it must still be lit, within the far distance, and
+ * reachable for the cost already paid); a non-magical flame is put out automatically with no rider, a magical
+ * one is counteracted at the step's rank and modifier against its recorded DC, and only a successful
+ * counteract grants the rider (the pack effect, lasting 1 + the counteracted effect's rank rounds).
+ */
+async function runCounteractLight(step, ctx) {
+  const { combatant, item, deps, report, candidate } = ctx;
+  const actor = combatant.actor;
+  const near = deps.fireSourcesNear?.(combatant, step.farFeet) ?? [];
+  const source = near.find((s) => s.id === candidate?.fireId && s.lit);
+  if (!source) throw new Error("that light source is gone or out of range");
+  const inReach = (deps.fireSourcesNear?.(combatant, creatureReachFeet(actor)) ?? []).some((s) => s.id === source.id);
+  if (!inReach && (candidate?.cost ?? 0) < step.farCost) throw new Error("that light source is beyond reach and the action cost paid does not cover it");
+  if (source.magical ? !resolvableFire(source) : isOversizedFire(source)) throw new Error("that light source cannot be resolved");
+  const kind = source.kind ?? "light";
+  if (!source.magical) {
+    const result = await deps.extinguishFire(source);
+    if (!result?.extinguished) throw new Error(result?.note ?? `could not put out the ${kind}`);
+    report.applied.push(`extinguished the ${kind}`);
+    report.text = `${item.name}: puts out the ${kind}`;
+    return;
+  }
+  const roll = rollRecorded({ modifier: step.modifier, dc: source.casterDc, counteractorRank: npcCounteractRank(actor, step.rank), targetRank: source.spellRank, rng: deps.rng });
+  const detail = `${kind}: counteract ${roll.total} vs DC ${source.casterDc} (${roll.degree})`;
+  if (!roll.counteracted) {
+    report.notes.push(detail);
+    report.applied.push(`the ${kind} holds`);
+    report.text = `${item.name}: the ${kind} holds`;
+    return;
+  }
+  report.notes.push(detail);
+  const result = await deps.extinguishFire(source);
+  if (result?.extinguished) report.applied.push(`counteracted the ${kind}`);
+  else report.notes.push(result?.note ?? `counteracted the ${kind} but could not remove it; remove it by hand`);
+  report.text = `${item.name}: counteracts the ${kind}`;
+  // The rider: a recast replaces the earlier one (matched by source uuid or the pack entry's name).
+  const name = (await deps.linkedEffectName?.(step.riderEffect)) ?? null;
+  for (const effect of Array.from(actor?.itemTypes?.effect ?? []).filter((e) => effectIsLinked(e, step.riderEffect, name))) await effect.delete?.();
+  if (!(await deps.createLinkedEffect(combatant, item, step.riderEffect, { durationRounds: 1 + source.spellRank }))) throw new Error(`effect ${step.riderEffect} not created`);
+  report.applied.push("inhaled its light");
 }
 
 export { runStep as runProseStep };
@@ -379,13 +422,15 @@ async function runStep(step, ctx) {
       report.text = `${item.name}: extinguished ${out}, resisted ${resisted}`;
       return;
     }
+    case "counteractLight":
+      return await runCounteractLight(step, ctx);
     default:
       throw new Error(`unknown op ${step.op}`);
   }
 }
 
 /** Zones and forms are the steps whose failure leaves the action unspent. */
-const ABORTS_ACTION = new Set(["createZone", "assumeForm", "extinguishFires"]);
+const ABORTS_ACTION = new Set(["createZone", "assumeForm", "extinguishFires", "counteractLight"]);
 
 export async function executeNpcProseCandidate(combat, combatant, candidate, deps) {
   const actor = combatant?.actor;

@@ -70,3 +70,9 @@ export function npcCounteractRank(actor, statedRank = null) {
   if (Number.isFinite(statedRank)) return statedRank;
   return counteractRank({ level: actor?.system?.details?.level?.value ?? actor?.level ?? 0 });
 }
+
+/** A creature's reach in feet: the derived `system.attributes.reach.base`, else 5 (the default for a Small or Medium creature). */
+export function creatureReachFeet(actor) {
+  const reach = actor?.system?.attributes?.reach?.base;
+  return Number.isFinite(reach) && reach >= 0 ? reach : 5;
+}

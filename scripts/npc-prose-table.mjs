@@ -14,7 +14,7 @@ export { hashText };
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource", "selfEffect", "heal", "endEffect"]);
+export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource", "selfEffect", "heal", "endEffect", "counteractLight"]);
 /** #1077: BaseSpeed/CreatureSize/ActorTraits/Weakness let a form effect change
  * speed, size, traits and weaknesses; the set stays closed (BattleForm, which
  * replaces the whole stat block, is never allowed). */
@@ -271,6 +271,13 @@ function validateStep(step, where, problems) {
       if (step.effect !== undefined) zoneEffectProblems(step.effect, where, problems); // #1593: the halo's zone effect
       break;
     case "recallAuraSource":
+      break;
+    case "counteractLight": // #1956: Inhale Light -- a light source in reach (or farCost actions within farFeet)
+      if (!Number.isInteger(step.modifier)) problems.push(`${where}: modifier must be an integer`);
+      if (!(Number.isInteger(step.rank) && step.rank >= 0 && step.rank <= 10)) problems.push(`${where}: rank must be an integer 0-10`);
+      if (!(isNum(step.farFeet) && step.farFeet > 0)) problems.push(`${where}: farFeet must be a positive number`);
+      if (!(Number.isInteger(step.farCost) && step.farCost >= 1 && step.farCost <= 3)) problems.push(`${where}: farCost must be 1-3`);
+      if (!LINKED_EFFECT_UUID_RE.test(String(step.riderEffect ?? ""))) problems.push(`${where}: riderEffect must be a Compendium.pf2e.bestiary-effects.Item.<id> link`);
       break;
     default:
   }

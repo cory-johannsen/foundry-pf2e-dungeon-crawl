@@ -1443,5 +1443,35 @@
       "cost": 1,
       "descriptionHash": "0c4e170e8dbd61"
     }
+  },
+  {
+    "key": "inhale-light|torcheater",
+    "name": "Inhale Light",
+    "source": "myth-speaker-bestiary",
+    "cost": 1,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "counteractLight",
+        "modifier": 8,
+        "rank": 2,
+        "farFeet": 30,
+        "farCost": 2,
+        "riderEffect": "Compendium.pf2e.bestiary-effects.Item.ANZPiu3eb3byDRUk"
+      }
+    ],
+    "limitations": [
+      "The source's size (the text's \"no larger than a human\") is not checked for a magical fire or light; a non-magical fire larger than one square is not offered",
+      "Whether the torcheater can perceive a source within 30 feet (the 2-action version) is not checked; distance is measured edge to edge in squares",
+      "Only fires in the scene fire registry (scripts/fire-sources.mjs) with a recorded caster DC and spell rank are counteracted; any other magical light stays counteract-by-hand and is not offered",
+      "The rider's duration is 1 + the counteracted effect's rank rounds, ending at the end of the torcheater's turn (the text: until the end of its next turn plus rounds equal to the effect's rank)"
+    ],
+    "summary": "Inhale Light: consume a light source (a non-magical flame goes out; a magical fire is counteracted at rank 2, +8); on a successful counteract gain reach 10 ft, +5 Speed, fast healing 2 and physical resistance 2",
+    "reviewer": "Text read against the real Torcheater item (pf2e 8.7.2 myth-speaker-bestiary/book-1-the-acropolis-pyre/torcheater.json): 1 action, a source within reach; 2 actions for a source it can perceive within 30 feet; automatically extinguishes a non-magical flame, counteracts a magical fire or light at 2nd rank with +8; on a successful counteract only, the rider is the system's own bestiary effect ANZPiu3eb3byDRUk (reach-10 AdjustStrike, +5 status land-speed, FastHealing 2, physical Resistance 2 with a bronze exception). The fire's DC and rank come from its registry record.",
+    "fixture": {
+      "name": "Inhale Light",
+      "cost": 1,
+      "descriptionHash": "12f5beb7831f5e"
+    }
   }
 ]
