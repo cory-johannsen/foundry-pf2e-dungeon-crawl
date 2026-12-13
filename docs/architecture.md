@@ -1354,6 +1354,8 @@ graph LR
     scripts_reaction_intercept_core_mjs["reaction-intercept-core.mjs"]
     scripts_reaction_intercept_html_mjs["reaction-intercept-html.mjs"]
     scripts_reaction_intercept_mjs["reaction-intercept.mjs"]
+    scripts_remorseless_lash_hooks_mjs["remorseless-lash-hooks.mjs"]
+    scripts_remorseless_lash_mjs["remorseless-lash.mjs"]
     scripts_rock_earth_terrain_mjs["rock-earth-terrain.mjs"]
     scripts_safe_register_mjs["safe-register.mjs"]
     scripts_save_outcome_effects_mjs["save-outcome-effects.mjs"]
@@ -1535,6 +1537,7 @@ graph LR
   scripts_ai_history_store_mjs --> scripts_ai_history_pages_mjs
   scripts_air_counter_mjs --> scripts_placement_mjs
   scripts_antagonize_mjs --> scripts_stealth_detection_mjs
+  scripts_antagonize_mjs --> scripts_remorseless_lash_mjs
   scripts_art_module_migration_mjs --> scripts_art_module_mjs
   scripts_aura_linked_save_mjs --> scripts_counteract_mjs
   scripts_aura_overlay_mjs --> scripts_placement_mjs
@@ -2148,6 +2151,7 @@ graph LR
   scripts_mandible_frenzy_mjs --> scripts_mandible_frenzy_record_mjs
   scripts_mandible_frenzy_mjs --> scripts_npc_trample_mjs
   scripts_marked_target_requirements_mjs --> scripts_npc_self_parse_mjs
+  scripts_module_mjs --> scripts_remorseless_lash_hooks_mjs
   scripts_module_mjs --> scripts_mountain_stance_mjs
   scripts_module_mjs --> scripts_maelstrom_flow_mjs
   scripts_module_mjs --> scripts_troop_segments_mjs
@@ -2437,6 +2441,10 @@ graph LR
   scripts_reaction_intercept_mjs --> scripts_dungeon_critical_deck_mjs
   scripts_reaction_intercept_mjs --> scripts_npc_regeneration_mjs
   scripts_reaction_intercept_mjs --> scripts_iwr_adjustments_mjs
+  scripts_remorseless_lash_hooks_mjs --> scripts_remorseless_lash_mjs
+  scripts_remorseless_lash_hooks_mjs --> scripts_combat_primitives_mjs
+  scripts_remorseless_lash_hooks_mjs --> scripts_force_hostility_mjs
+  scripts_remorseless_lash_mjs --> scripts_npc_prose_table_mjs
   scripts_rock_earth_terrain_mjs --> scripts_terrain_mjs
   scripts_room_description_mjs --> scripts_agent_seat_mjs
   scripts_room_description_mjs --> scripts_player_choice_mjs

@@ -18,6 +18,7 @@
  */
 
 import { DETECTION } from "./stealth-detection.mjs";
+import { readLashMap } from "./remorseless-lash.mjs"; // #2591
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -33,9 +34,10 @@ export function readAntagonizeMap(actor) {
 
 /** The value Frightened may not decay below at the end of the actor's turn:
  * 1 while any antagonizer holds a floor, else 0. Several antagonizers still
- * floor at 1 ("can't decrease to less than 1"). */
+ * floor at 1 ("can't decrease to less than 1"). #2591: a Remorseless Lash
+ * marker floors it the same way. */
 export function frightenedFloorFor(actor) {
-  return Object.keys(readAntagonizeMap(actor)).length > 0 ? 1 : 0;
+  return Object.keys(readAntagonizeMap(actor)).length > 0 || Object.keys(readLashMap(actor)).length > 0 ? 1 : 0;
 }
 
 /** Whether the frightened creature still observes or senses its
