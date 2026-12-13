@@ -77,6 +77,11 @@ export function simpleDcForLevel(level) {
   return SIMPLE_DC_BY_LEVEL[clamped] ?? 20;
 }
 
+/** #2277: "an easy DC for your level" -- the level DC two lower (the pack's `@Check[...|dc:@self.level|adjustment:-2]`). */
+export function easyDcForLevel(level) {
+  return simpleDcForLevel(level) - 2;
+}
+
 // GM Core's own standard per-check VP table.
 export const VP_DELTA_BY_OUTCOME = {
   criticalSuccess: 2,

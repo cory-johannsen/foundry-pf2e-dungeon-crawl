@@ -1414,7 +1414,7 @@ export function buildManeuverCandidates({ maneuverVocabulary = [], maneuverPicks
  * once this turn already spent a flourish/stance/finisher action, and after
  * a finisher no entry that makes a Strike is offered (#947).
  */
-export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], elementalTransformationEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], gunslingerEntries = [], devotedGuardianEntries = [], battleMedicineEntries = [], noCauseForAlarmEntries = [], fatedDuelEntries = [], turnState = null }) {
+export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], elementalTransformationEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], gunslingerEntries = [], devotedGuardianEntries = [], battleMedicineEntries = [], noCauseForAlarmEntries = [], fatedDuelEntries = [], droppedWeaponEntries = [], turnState = null }) {
   const blocked = (traits = []) =>
     (turnState?.flourishUsed && traits.includes('flourish')) ||
     (turnState?.stanceUsed && traits.includes('stance')) ||
@@ -1544,6 +1544,15 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
       ...Object.fromEntries(GUNSLINGER_FIELDS.filter((f) => entry[f] !== undefined).map((f) => [f, entry[f]])),
     });
   }
+  // #2277: Pick up a dropped weapon -- an Interact (no attack trait) naming the dropped-weapon token in reach.
+  for (const entry of droppedWeaponEntries) {
+    if (blocked(entry.traits)) continue;
+    vocabulary.push({
+      type: 'feat', kind: 'pickUpDroppedWeapon',
+      itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,
+      targetId: null, traits: entry.traits ?? [], effectSummary: entry.summary ?? null, droppedTokenId: entry.droppedTokenId,
+    });
+  }
   // #2586: Devoted Guardian -- guard one adjacent ally (the entry names the ward). No attack trait, so a finisher does not bar it.
   for (const entry of devotedGuardianEntries) {
     if (blocked(entry.traits)) continue;
@@ -1651,6 +1660,7 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
     if (match.mythicSpend) candidate.mythicSpend = match.mythicSpend;
     if (match.kind === 'devotedGuardian') candidate.wardId = match.wardId; // #2586
     if (match.kind === 'battleMedicine') candidate.patientId = match.patientId; // #2588
+    if (match.kind === 'pickUpDroppedWeapon') candidate.droppedTokenId = match.droppedTokenId; // #2277
     if (match.kind === 'reload') { candidate.weaponId = match.weaponId; if (match.clearJam) candidate.clearJam = true; } // #1390, #1876
     if (match.kind === 'gunslinger') {
       for (const f of GUNSLINGER_FIELDS) if (match[f] !== undefined) candidate[f] = match[f];

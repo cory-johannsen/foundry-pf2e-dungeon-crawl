@@ -397,8 +397,8 @@ export const GUNSLINGER_FEATS = new Map([
   ],
   // #1877: Pistol Twirl -- a Feint from the required weapon's first range increment, with the Off-Guard widened to
   // melee and ranged attacks (feint-off-guard-effect.mjs, `attacks: "any"`). Ostentatious Reload (#2277), cut from the same
-  // ticket, is not modelled and stays unoffered (the audit lists it as unmodelled). Paired Shots (#2276) is modelled at the
-  // end of the table (paired-shots.mjs).
+  // ticket, is modelled at the end of the table (ostentatious-reload.mjs). Paired Shots (#2276) is modelled there too
+  // (paired-shots.mjs).
   [
     "pistol-twirl",
     {
@@ -539,6 +539,27 @@ export const GUNSLINGER_FEATS = new Map([
       reviewer: "#2281 planner, read against pf2e 8.7.2 called-shot",
     },
   ],
+  // #2277: Ostentatious Reload. A Performance check against an easy DC for the Gunslinger's level; a critical success reloads up
+  // to two of the two wielded firearms, a success one, a failure drops one firearm and a round and a critical failure drops both
+  // and two rounds, as loot tokens (ostentatious-reload.mjs, dropped-weapon.mjs). Its text has no misfire, so it is not gated on
+  // the owner-pinned misfire rule. The Requirements text parses to a "wielding" predicate the generic check cannot read
+  // (shotFeatRequirements bypasses it); ostentatiousPair checks it.
+  [
+    "ostentatious-reload",
+    {
+      kind: "ostentatiousReload",
+      verifiedText: [
+        "You're wielding two one-handed firearms.",
+        "Make a",
+        "check against an easy DC for your level",
+        "You Interact to reload up to two firearms you are currently wielding.",
+        "You Interact to reload a single firearm you are currently wielding.",
+        "You drop one of the required firearms and a round of ammunition on the ground in your space.",
+        "You drop both firearms and two rounds on the ground in your space.",
+      ],
+      reviewer: "#2277 planner, read against pf2e 8.7.2 ostentatious-reload",
+    },
+  ],
 ]);
 
 /** Entries already warned about, so a rejected or drifted entry logs once. */
@@ -605,6 +626,22 @@ export function scoreCalledShotPart({ flying = false, caster = false, headless =
  * wings only when it is flying. (Where a creature plainly lacks a part it is not offered; stranger anatomy is the GM's call.) */
 export function calledShotParts({ flying = false, headless = false } = {}) {
   return ["arms", ...(headless ? [] : ["head"]), "legs", ...(flying ? ["wings"] : [])];
+}
+
+/**
+ * #2277: "You're wielding two one-handed firearms": exactly two weapons held, one per hand, each a one-handed firearm (the
+ * `firearm` weapon group: a crossbow is not a firearm) that works. Loaded or not, unlike twinShotPair: the feat exists to
+ * reload them. Returns `[weaponA, weaponB]` or null.
+ */
+export function ostentatiousPair(actor) {
+  try {
+    const held = wieldedWeapons(actor);
+    if (held.length !== 2) return null;
+    const ok = (w) => w.system?.group === "firearm" && handsOf(w) === 1 && handsHeldOf(w) === 1 && firearmFunctional(w);
+    return held.every(ok) ? [held[0], held[1]] : null;
+  } catch {
+    return null;
+  }
 }
 
 // ---- #1879: Twin Shot Knockdown ----

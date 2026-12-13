@@ -2,8 +2,8 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "magus-gunslinger",
  "counts": {
-  "override": 32,
-  "partial": 23,
+  "override": 33,
+  "partial": 22,
   "unsupported": 33
  },
  "entries": [
@@ -119,6 +119,23 @@
    "outcome": "override",
    "shape": "gunslinger:nightwaveSpringingReload",
    "reason": null
+  },
+  {
+   "name": "Ostentatious Reload",
+   "slug": "ostentatious-reload",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 1,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding two one-handed firearms.</p>\n<hr />\n<p>Every good Firebrand knows that style can be as important as substance—so long as you don't screw up the delivery. Make a @Check[performance|dc:@self.level|adjustment:-2] check against an easy DC for your level as you spin your guns around and juggle ammunition to reload them.</p>\n<hr />\n<p><strong>Critical Success</strong> You Interact to reload up to two firearms you are currently wielding.</p>\n<p><strong>Success</strong> You Interact to reload a single firearm you are currently wielding.</p>\n<p><strong>Failure</strong> You drop one of the required firearms and a round of ammunition on the ground in your space.</p>\n<p><strong>Critical Failure</strong> You drop both firearms and two rounds on the ground in your space.</p>",
+   "outcome": "override",
+   "reason": null,
+   "shape": "gunslinger:ostentatiousReload"
   },
   {
    "name": "Pistol Twirl",
@@ -685,22 +702,6 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> On your last action, you failed (but didn't critically fail) a Strike with a firearm or crossbow you're holding in one hand, and your other hand is either wielding a melee weapon or empty.</p>\n<hr />\n<p>Your last attack failed, but it set you up for another. Make a Strike with your other hand, using a one-handed melee weapon or unarmed attack. This Strike uses the same multiple attack penalty as the Strike that failed on the last action. Afterward, increase your multiple attack penalty normally.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
-   "name": "Ostentatious Reload",
-   "slug": "ostentatious-reload",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 1,
-   "traits": [
-    "gunslinger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding two one-handed firearms.</p>\n<hr />\n<p>Every good Firebrand knows that style can be as important as substance—so long as you don't screw up the delivery. Make a @Check[performance|dc:@self.level|adjustment:-2] check against an easy DC for your level as you spin your guns around and juggle ammunition to reload them.</p>\n<hr />\n<p><strong>Critical Success</strong> You Interact to reload up to two firearms you are currently wielding.</p>\n<p><strong>Success</strong> You Interact to reload a single firearm you are currently wielding.</p>\n<p><strong>Failure</strong> You drop one of the required firearms and a round of ammunition on the ground in your space.</p>\n<p><strong>Critical Failure</strong> You drop both firearms and two rounds on the ground in your space.</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },

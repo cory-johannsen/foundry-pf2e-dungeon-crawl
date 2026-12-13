@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   simpleDcForLevel,
+  easyDcForLevel,
   vpDeltaForOutcome,
   attemptBudgetForPartySize,
   vpTargetForDepth,
@@ -16,6 +17,19 @@ import {
   VP_TARGET,
 } from "../scripts/skill-challenge-mechanics.mjs";
 import { MAX_DEPTH_BIAS } from "../scripts/dungeon-deck.mjs";
+
+describe("easyDcForLevel (#2277)", () => {
+  it("is the level DC two lower (the 'easy DC for your level': dc:@self.level with adjustment:-2)", () => {
+    expect(easyDcForLevel(10)).toBe(25);
+    expect(easyDcForLevel(0)).toBe(12);
+    expect(easyDcForLevel(20)).toBe(38);
+  });
+  it("tracks simpleDcForLevel's clamping and its unreadable-level default", () => {
+    expect(easyDcForLevel(-5)).toBe(simpleDcForLevel(-1) - 2);
+    expect(easyDcForLevel(99)).toBe(simpleDcForLevel(25) - 2);
+    expect(easyDcForLevel(undefined)).toBe(simpleDcForLevel(0) - 2);
+  });
+});
 
 describe("simpleDcForLevel", () => {
   it("matches GM Core's Simple DC table at a few known points", () => {

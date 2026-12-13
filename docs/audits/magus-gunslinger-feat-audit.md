@@ -2,11 +2,11 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 32, partial: 23, unsupported: 33
+Counts: override: 33, partial: 22, unsupported: 33
 
 Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## override (32)
+## override (33)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -16,6 +16,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Maelstrom Flow | maelstrom-flow | 1 |  | shape: spellstrike:maelstromFlow |
 | Magus's Analysis | maguss-analysis | 1 |  | shape: spellstrike:magusAnalysis |
 | Nightwave Springing Reload | nightwave-springing-reload | 1 |  | shape: gunslinger:nightwaveSpringingReload |
+| Ostentatious Reload | ostentatious-reload | 1 |  | shape: gunslinger:ostentatiousReload |
 | Pistol Twirl | pistol-twirl | 1 |  | shape: gunslinger:pistolTwirl |
 | Reloading Strike | reloading-strike | 1 |  | shape: gunslinger:reloadingStrike |
 | Risky Reload | risky-reload | 1 |  | shape: gunslinger:riskyReload |
@@ -43,7 +44,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Spell Swipe | spell-swipe | 3 |  | shape: spellstrike:spellSwipe |
 | Whirlwind Spell | whirlwind-spell | 3 |  | shape: spellstrike:whirlwind |
 
-## partial (23)
+## partial (22)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -54,7 +55,6 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Cauterize | cauterize | 1 |  | requirement outside the closed set |
 | Clear a Path | clear-a-path | 1 |  | requirement outside the closed set |
 | Finish The Job | finish-the-job | 1 |  | requirement outside the closed set |
-| Ostentatious Reload | ostentatious-reload | 1 |  | requirement outside the closed set |
 | Seize an Advantage | seize-an-advantage | 1 |  | requirement outside the closed set |
 | Shattering Shot | shattering-shot | 1 |  | requirement outside the closed set |
 | Stab and Blast | stab-and-blast | 1 |  | requirement outside the closed set |

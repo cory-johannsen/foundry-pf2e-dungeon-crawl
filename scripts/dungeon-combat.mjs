@@ -527,6 +527,8 @@ import { executeShotFeat } from "./gunslinger-shot-feats.mjs"; // #2285
 import { executePenetratingFire } from "./penetrating-fire.mjs"; // #2283
 import { executePairedShots } from "./paired-shots.mjs"; // #2276
 import { executeCalledShot } from "./called-shot.mjs"; // #2281
+import { executeOstentatiousReload } from "./ostentatious-reload.mjs"; // #2277
+import { executePickUpDroppedWeapon, pickUpEntries } from "./dropped-weapon.mjs"; // #2277
 import { installInstantBackup } from "./instant-backup.mjs"; // #2290
 import { loadGlideTable, glideEntryFor, getGlideTable } from "./npc-glide.mjs"; // #2316
 import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
@@ -7199,6 +7201,7 @@ async function buildPendingAgentTurn(combat, timer) {
     battleMedicineEntries: battleMedicineEntries(combat, combatant, turnState.actionsRemaining), // #2588
     noCauseForAlarmEntries: noCauseForAlarmEntries(combat, combatant, turnState.actionsRemaining), // #2589
     fatedDuelEntries: fatedDuelEntries(combat, combatant, turnState.actionsRemaining, fatedDuelDeps()), // #2175
+    droppedWeaponEntries: pickUpEntries(combat, combatant, turnState.actionsRemaining), // #2277
     // #1120: allowlisted spellshape feats (set the pending record).
     spellshapeEntries: computeSpellshapeEntries(combatant.actor, turnState),
     // #1857: Elemental Transformation (the gate is deactivated: become an Elemental Form).
@@ -13805,6 +13808,9 @@ const PAIRED_SHOTS_CORE = Object.freeze({ rollAndApplyStrikeAtVariant, getAgentT
 /** #2281: the core collaborators called-shot.mjs gets (it never imports this file, #2388). */
 const CALLED_SHOT_CORE = Object.freeze({ rollAndApplyStrikeAtVariant, getAgentTurnState, strikeUsable, REACH_EPSILON });
 
+/** #2277: the core collaborators ostentatious-reload.mjs gets (it never imports this file, #2388). */
+const OSTENTATIOUS_RELOAD_CORE = Object.freeze({ reloadOneInteract });
+
 /** #2316: the core collaborators combat-glide.mjs gets (it never imports this file, #2388). */
 const GLIDE_CORE = Object.freeze({
   detectableOpponents, chebyshevSquares, pf2eDistanceFeet, planStrideToward, stepToward, postNpcSelfUsage,
@@ -14516,6 +14522,7 @@ export async function executeGunslingerFeat(combat, combatant, candidate) {
   const now = gunslingerFeatNow(combat, combatant, candidate);
   if (!now) return noop;
   const kind = now.feat.kind;
+  if (kind === "ostentatiousReload") return executeOstentatiousReload(combat, combatant, candidate, now, OSTENTATIOUS_RELOAD_CORE); // #2277: no target
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
@@ -14959,6 +14966,7 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "battleMedicine") return executeBattleMedicine(combat, combatant, candidate); // #2588
   if (candidate.kind === "noCauseForAlarm") return executeNoCauseForAlarm(combat, combatant, candidate); // #2589
   if (candidate.kind === "fatedDuel") return executeFatedDuel(combat, combatant, candidate, fatedDuelDeps()); // #2175
+  if (candidate.kind === "pickUpDroppedWeapon") return executePickUpDroppedWeapon(combat, combatant, candidate); // #2277
   if (candidate.kind === "spellstrike") return executeSpellstrike(combat, combatant, candidate); // #1389
   if (candidate.kind === "spellstrikeRecharge" || candidate.kind === "cascadingRay" || candidate.kind === "magusAnalysis" || candidate.kind === "maelstromFlow") return executeSpellstrikeSupport(combat, combatant, candidate);
   if (candidate.kind !== "composite") return { performed: false };

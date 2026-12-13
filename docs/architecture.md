@@ -171,6 +171,8 @@ Away cell scoring, plus the idempotent transition and the `preUpdateActor`/
 `updateActor` damage detector that `dungeon-combat.mjs` wires (via `module.mjs`'s
 hooks, ahead of the defeat work) and that emits the `chariotDestroyed` trigger
 for the self-subject Scuttle Away row.
+#2277 adds `ostentatious-reload.mjs` and `dropped-weapon.mjs` (neither imports `dungeon-combat.mjs` or the combat leaves, #2388; the core hands `ostentatious-reload.mjs` its collaborator in the frozen `OSTENTATIOUS_RELOAD_CORE`), the Gunslinger's Ostentatious Reload and the loot token a dropped firearm becomes. `ostentatious-reload.mjs` imports `firearm-state.mjs` (`ostentatiousPair`, the weapon readers), `combat-primitives.mjs` (`rollSkillAgainstDc`, `reloadsWithOneInteract`), `skill-challenge-mechanics.mjs` (`easyDcForLevel`) and `dropped-weapon.mjs`; `ostentatiousOffer` and `ostentatiousSummary` serve the offer (called from `combat-leaves-4.mjs`'s Gunslinger vocabulary, one target-less entry carrying both weapons) and `executeOstentatiousReload` rolls Performance against the easy DC, reloads through the core's `reloadOneInteract` and drops through `dropWeaponsAt` (dispatched from `executeGunslingerFeat` before the target is read, since the feat has none). `dropped-weapon.mjs` imports `firearm-state.mjs`, `module-actor-folder.mjs` and `scene-level.mjs`: `dropPlan` picks the reloads and drops per degree, `buildDroppedWeaponActorData` and `droppedTokenSource` build the loot actor and token (the weapon's own image; the pattern of `room-feature-tokens.mjs`), `dropWeaponsAt` creates the actor and token, moves the weapon and round onto it and rolls back on a failure, and the pick-up half (`pickUpEntries`, `executePickUpDroppedWeapon`) is `agent-candidates.mjs`'s `droppedWeaponEntries` / `pickUpDroppedWeapon` feat kind, wired from `dungeon-combat.mjs`. `corpse-cleanup.mjs` imports `isDroppedWeaponToken` so an emptied dropped-weapon token is removed like an emptied corpse; the run-end `sweepLooseNpcActors` removes a never-recovered one.
+
 #2281 adds `called-shot.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; the core hands it its collaborators in the frozen `CALLED_SHOT_CORE`; it imports `firearm-state.mjs` (the pure `scoreCalledShotPart`/`calledShotParts`, `isHeadless`, the weapon readers), `form-strikes.mjs` (`actorSpeedsOf`, the fly Speed), `condition-uuid.mjs` and `stunning-blows.mjs` (`totalHitPoints`)), the Gunslinger's Called Shot. `calledShotWeapons`, `calledShotPartFor` and `calledShotSummary` serve the offer (called from `combat-leaves-4.mjs`'s Gunslinger vocabulary, one entry per foe at its scored part); `executeCalledShot` makes one Strike through `rollAndApplyStrikeAtVariant` and, when the hit took hit points off the target, creates the hand-built effect items from `calledShotEffectSources` on the target (arms Enfeebled, head Stupefied, legs a Speed penalty, plus the minute-long second effect on a critical hit; mirroring the pack's `Effect: Called Shot` values, which carry interactive choices and no wings) or, for wings, lowers a flying target's token elevation through `lowerFlyingTarget` (dispatched from `executeGunslingerFeat`).
 
 #2276 adds `paired-shots.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; the core hands it its collaborators in the frozen `PAIRED_SHOTS_CORE`; it imports `firearm-state.mjs` (`twinShotPair`, `maxRangeFeet`, `misfireRulePinned`) and `flurry-of-blows-logic.mjs`), the Gunslinger's Paired Shots. `pairedShotsPair` names the two held weapons, each one's own Strike and the shorter range (read by the vocabulary branch in `combat-leaves-4.mjs`, which imports it); `executePairedShots` makes two Strikes through `rollAndApplyStrikeAtVariant`, each by its own action at the turn's current penalty, holds each hit's damage (`onDamage`), applies one combined roll through `buildCombinedDamageRoll` (resistances and weaknesses once, precision once via `keepPrecisionOnce`/`choosePrecisionHit` in `flurry-of-blows-logic.mjs`) and counts as two attacks (dispatched from `executeGunslingerFeat`). `gunslinger-shot-feats.mjs`'s `shotFeatRequirements` also bypasses the closed-set Requirements parse for it.
@@ -1294,6 +1296,7 @@ graph LR
     scripts_defensive_advance_logic_mjs["defensive-advance-logic.mjs"]
     scripts_defensive_advance_mjs["defensive-advance.mjs"]
     scripts_devoted_guardian_mjs["devoted-guardian.mjs"]
+    scripts_dropped_weapon_mjs["dropped-weapon.mjs"]
     scripts_dungeon_combat_mjs["dungeon-combat.mjs"]
     scripts_dungeon_critical_deck_mjs["dungeon-critical-deck.mjs"]
     scripts_dungeon_leveling_mjs["dungeon-leveling.mjs"]
@@ -1441,6 +1444,7 @@ graph LR
     scripts_npc_trigger_abilities_mjs["npc-trigger-abilities.mjs"]
     scripts_obscuring_zones_mjs["obscuring-zones.mjs"]
     scripts_offered_options_log_mjs["offered-options-log.mjs"]
+    scripts_ostentatious_reload_mjs["ostentatious-reload.mjs"]
     scripts_ostovite_chariot_mjs["ostovite-chariot.mjs"]
     scripts_paired_shots_mjs["paired-shots.mjs"]
     scripts_panic_the_dead_hooks_mjs["panic-the-dead-hooks.mjs"]
@@ -1918,6 +1922,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_penetrating_fire_mjs
   scripts_combat_leaves_4_mjs --> scripts_paired_shots_mjs
   scripts_combat_leaves_4_mjs --> scripts_called_shot_mjs
+  scripts_combat_leaves_4_mjs --> scripts_ostentatious_reload_mjs
   scripts_combat_leaves_4_mjs --> scripts_firearm_state_mjs
   scripts_combat_leaves_4_mjs --> scripts_agent_feature_state_mjs
   scripts_combat_leaves_4_mjs --> scripts_feat_effect_choices_mjs
@@ -2082,6 +2087,7 @@ graph LR
   scripts_corpse_cleanup_mjs --> scripts_treasure_mjs
   scripts_corpse_cleanup_mjs --> scripts_npc_self_parse_mjs
   scripts_corpse_cleanup_mjs --> scripts_corpselight_mjs
+  scripts_corpse_cleanup_mjs --> scripts_dropped_weapon_mjs
   scripts_corpselight_hooks_mjs --> scripts_combat_primitives_mjs
   scripts_corpselight_hooks_mjs --> scripts_combat_leaves_mjs
   scripts_corpselight_hooks_mjs --> scripts_corpselight_mjs
@@ -2111,6 +2117,9 @@ graph LR
   scripts_devoted_guardian_mjs --> scripts_combat_primitives_mjs
   scripts_devoted_guardian_mjs --> scripts_force_hostility_mjs
   scripts_devoted_guardian_mjs --> scripts_creature_events_mjs
+  scripts_dropped_weapon_mjs --> scripts_firearm_state_mjs
+  scripts_dropped_weapon_mjs --> scripts_module_actor_folder_mjs
+  scripts_dropped_weapon_mjs --> scripts_scene_level_mjs
   scripts_dungeon_combat_mjs --> scripts_breath_multi_damage_mjs
   scripts_dungeon_combat_mjs --> scripts_module_roll_marker_mjs
   scripts_dungeon_combat_mjs --> scripts_unsettling_movement_mjs
@@ -2327,6 +2336,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_penetrating_fire_mjs
   scripts_dungeon_combat_mjs --> scripts_paired_shots_mjs
   scripts_dungeon_combat_mjs --> scripts_called_shot_mjs
+  scripts_dungeon_combat_mjs --> scripts_ostentatious_reload_mjs
+  scripts_dungeon_combat_mjs --> scripts_dropped_weapon_mjs
   scripts_dungeon_combat_mjs --> scripts_instant_backup_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_glide_mjs
   scripts_dungeon_combat_mjs --> scripts_enemy_choice_mjs
@@ -2887,6 +2898,10 @@ graph LR
   scripts_npc_trigger_abilities_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_trigger_abilities_mjs --> scripts_feat_effect_choices_mjs
   scripts_obscuring_zones_mjs --> scripts_terrain_mjs
+  scripts_ostentatious_reload_mjs --> scripts_firearm_state_mjs
+  scripts_ostentatious_reload_mjs --> scripts_combat_primitives_mjs
+  scripts_ostentatious_reload_mjs --> scripts_dropped_weapon_mjs
+  scripts_ostentatious_reload_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_ostovite_chariot_mjs --> scripts_npc_prose_table_mjs
   scripts_ostovite_chariot_mjs --> scripts_art_module_mjs
   scripts_ostovite_chariot_mjs --> scripts_art_module_migration_mjs

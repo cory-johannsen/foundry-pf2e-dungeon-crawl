@@ -67,12 +67,12 @@ Type branches: two loaded vs one loaded vs both empty weapons; spare ammunition 
 **Interfaces:**
 - Produces: `ostentatiousPair(actor) => [weaponA, weaponB] | null` (exactly two held one-handed functional ranged firearms, one per hand, loaded or not); vocabulary entries `gunslinger:ostentatious-reload`; `easyDcForLevel(level) => number`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print a Gunslinger's two held pistols (`system.equipped`, `hasEmptyChamber`, `findReloadAmmo`) and `actor.skills.performance`; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** the table has the entry with the seven pins and a drifted text disables it; `ostentatiousPair` accepts two loaded, one loaded and two empty one-handed pistols, rejects one weapon, three held, a two-handed weapon, a non-firearm, a broken weapon; the entry is offered at cost 1 (from the item) with a pair, not without, not with no actions, not without a readable Performance skill; `easyDcForLevel(10)` is 25; other kinds unchanged. Fixtures carry live-shaped weapons beside the compendium shape.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/firearm-state.test.mjs tests/skill-challenge-mechanics.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2277): Ostentatious Reload entry and pair reader`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** on the live world print a Gunslinger's two held pistols (`system.equipped`, `hasEmptyChamber`, `findReloadAmmo`) and `actor.skills.performance`; record on the ticket.
+- [x] **Step 2: Write the failing tests:** the table has the entry with the seven pins and a drifted text disables it; `ostentatiousPair` accepts two loaded, one loaded and two empty one-handed pistols, rejects one weapon, three held, a two-handed weapon, a non-firearm, a broken weapon; the entry is offered at cost 1 (from the item) with a pair, not without, not with no actions, not without a readable Performance skill; `easyDcForLevel(10)` is 25; other kinds unchanged. Fixtures carry live-shaped weapons beside the compendium shape.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/firearm-state.test.mjs tests/skill-challenge-mechanics.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2277): Ostentatious Reload entry and pair reader`.
 
 ---
 
@@ -86,12 +86,12 @@ Type branches: two loaded vs one loaded vs both empty weapons; spare ammunition 
 **Interfaces:**
 - Produces: `dropPlan(degree, pair) => { reload: [weaponId], drop: [{ weaponId, rounds }] }` (pure: critical success reload both that can, success one, failure drop the loaded one plus a round, critical failure drop both plus two); `buildDroppedWeaponActorData(weapon, { ownerActorId })` (the actor data above); `droppedTokenSource(actorId, weapon, position)` (the token source with the `droppedWeapon` token flag); `dropWeaponsAt(combat, combatant, drops) => Promise<{ dropped, notes }>` (creates actor then token, moves items, deletes from the Gunslinger; never throws; rolls back on a partial failure).
 
-- [ ] **Step 1 (live gate, worker, read-only):** with the owner's agreement, on a scratch world create one dropped-weapon loot actor and token by hand-run `dropWeaponsAt` against a copy of a pistol; confirm the token shows the weapon image, the Gunslinger no longer wields it (`wieldedWeapons`) and the loot sheet lists it; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** `dropPlan` for all four degrees with loaded/empty pairs; the actor data has `type: "loot"`, the weapon's `img` as `prototypeToken.texture.src`, ownership 3, the module flag; a success reloads exactly one weapon through `reloadOneInteract` (ammunition spent, one Interact), a critical success two (skipping a full weapon); a failure creates exactly one loot actor and token at the Gunslinger's position holding the weapon and one round, deletes both from the Gunslinger, and the weapon no longer counts as wielded; a critical failure two of each; a missing round drops none; a creation failure mid-drop rolls back (no stray actor, token or deleted item) and the card says so; the check uses `easyDcForLevel(level)`; a null check result spends nothing; a pick that no longer holds returns `performed: false`. Fixtures use live shapes.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/dropped-weapon.test.mjs tests/dungeon-combat-ostentatious-reload.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2277): Ostentatious Reload check, reloads and dropped-weapon tokens`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** with the owner's agreement, on a scratch world create one dropped-weapon loot actor and token by hand-run `dropWeaponsAt` against a copy of a pistol; confirm the token shows the weapon image, the Gunslinger no longer wields it (`wieldedWeapons`) and the loot sheet lists it; record on the ticket.
+- [x] **Step 2: Write the failing tests:** `dropPlan` for all four degrees with loaded/empty pairs; the actor data has `type: "loot"`, the weapon's `img` as `prototypeToken.texture.src`, ownership 3, the module flag; a success reloads exactly one weapon through `reloadOneInteract` (ammunition spent, one Interact), a critical success two (skipping a full weapon); a failure creates exactly one loot actor and token at the Gunslinger's position holding the weapon and one round, deletes both from the Gunslinger, and the weapon no longer counts as wielded; a critical failure two of each; a missing round drops none; a creation failure mid-drop rolls back (no stray actor, token or deleted item) and the card says so; the check uses `easyDcForLevel(level)`; a null check result spends nothing; a pick that no longer holds returns `performed: false`. Fixtures use live shapes.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/dropped-weapon.test.mjs tests/dungeon-combat-ostentatious-reload.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2277): Ostentatious Reload check, reloads and dropped-weapon tokens`.
 
 ---
 
@@ -104,11 +104,11 @@ Type branches: two loaded vs one loaded vs both empty weapons; spare ammunition 
 **Interfaces:**
 - Produces: `nearbyDroppedTokens(scene, token, gridSize) => [tokenDoc]` (tokens flagged `droppedWeapon` within `chebyshevSquares <= 1`, nearest first); `pickUpPlan(lootActor) => { weapon, rounds }`; the `pickUpDroppedWeapon` candidate (cost 1) and its execution.
 
-- [ ] **Step 1: Write the failing tests:** the candidate is offered with a dropped token in the space or adjacent and a free hand, not with two hands full, not with the token two squares away, not to a non-character; executing returns the weapon and rounds to the Gunslinger, re-wields (`carryType: "held"`, `handsHeld: 1`), deletes the token and the loot actor, and the weapon counts as wielded again; a missing token or actor returns `performed: false`; the combat-end cleanup (the real function, `resolveCombat` tail) leaves a dropped-weapon token and actor in place; `handleCorpseLootChange` removes the dropped loot token only after a player empties it; `sweepLooseNpcActors` removes a leftover one at run end. Fixtures use live shapes.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.** Run `update-architecture-docs` (the new `scripts/dropped-weapon.mjs` and its imports go into `docs/architecture.md` in the same PR).
-- [ ] **Step 4: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/firearm-state.test.mjs tests/dropped-weapon.test.mjs tests/dungeon-combat-ostentatious-reload.test.mjs tests/dungeon-combat-pick-up-weapon.test.mjs` plus the corpse-cleanup and dungeon-scene sweep tests (name the real files); PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#2277): pick up a dropped weapon, Ostentatious Reload (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2277, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Write the failing tests:** the candidate is offered with a dropped token in the space or adjacent and a free hand, not with two hands full, not with the token two squares away, not to a non-character; executing returns the weapon and rounds to the Gunslinger, re-wields (`carryType: "held"`, `handsHeld: 1`), deletes the token and the loot actor, and the weapon counts as wielded again; a missing token or actor returns `performed: false`; the combat-end cleanup (the real function, `resolveCombat` tail) leaves a dropped-weapon token and actor in place; `handleCorpseLootChange` removes the dropped loot token only after a player empties it; `sweepLooseNpcActors` removes a leftover one at run end. Fixtures use live shapes.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.** Run `update-architecture-docs` (the new `scripts/dropped-weapon.mjs` and its imports go into `docs/architecture.md` in the same PR).
+- [x] (skipped: versions are assigned at merge) **Step 4: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/firearm-state.test.mjs tests/dropped-weapon.test.mjs tests/dungeon-combat-ostentatious-reload.test.mjs tests/dungeon-combat-pick-up-weapon.test.mjs` plus the corpse-cleanup and dungeon-scene sweep tests (name the real files); PASS; one full suite on the branch before the PR.
+- [x] **Step 5: Commit** `feat(#2277): pick up a dropped weapon, Ostentatious Reload (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2277, stays open"); the ticket moves to `verification`.
 
 ---
 
