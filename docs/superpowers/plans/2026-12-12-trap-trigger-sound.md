@@ -72,11 +72,11 @@ No actor, item or spell fields are read beyond what the trap code already reads.
 - Consumes: Task 1.
 - Produces: `deps.playTrapSound` (default `playTrapTriggerSound`) called in `handleTrapTokenMove` right after `setFlag(trapTriggered)` when `!disabled`, before `announce`; and in `attemptTrapDisableForScene`'s critical-failure branch right after `setFlag(trapTriggered)`, before `markTrapSpent` and `announce`. Each call is wrapped in a try so a throwing dep is logged and ignored.
 
-- [ ] **Step 1: Write the failing tests:** a live trap stepped on: `playTrapSound` called once, and its call order is before `announce` and `trigger` (record the order in a shared array); `trapDisabled` set: not called, and the trap is still marked triggered and spent as today; `trapTriggered` already set: not called; a move that is only detection: not called; a flying token over a pressure plate: not called; a critically failed disable attempt: called once, before `announce`; a plain failure or success of a disable attempt: not called; a throwing `playTrapSound` does not prevent `announce`, `trigger` or `markTrapSpent` and logs once.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass,** plus the neighbours: `npx vitest run tests/trap-combat-trigger-sound.test.mjs tests/trap-combat-basic-save-trigger.test.mjs tests/trap-combat-save-cover.test.mjs`. PASS.
-- [ ] **Step 5: Commit** `feat(#2234): play the trap trigger sound`.
+- [x] **Step 1: Write the failing tests:** a live trap stepped on: `playTrapSound` called once, and its call order is before `announce` and `trigger` (record the order in a shared array); `trapDisabled` set: not called, and the trap is still marked triggered and spent as today; `trapTriggered` already set: not called; a move that is only detection: not called; a flying token over a pressure plate: not called; a critically failed disable attempt: called once, before `announce`; a plain failure or success of a disable attempt: not called; a throwing `playTrapSound` does not prevent `announce`, `trigger` or `markTrapSpent` and logs once.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass,** plus the neighbours: `npx vitest run tests/trap-combat-trigger-sound.test.mjs tests/trap-combat-basic-save-trigger.test.mjs tests/trap-combat-save-cover.test.mjs`. PASS.
+- [x] **Step 5: Commit** `feat(#2234): play the trap trigger sound`.
 
 ---
 
