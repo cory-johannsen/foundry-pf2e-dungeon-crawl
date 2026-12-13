@@ -188,8 +188,14 @@ const GROUPS = [
         "scripts/mortal-reflection-live.mjs", // #2372
         "scripts/npc-glide.mjs", // #2316
         "scripts/npc-two-strike.mjs", // #2272
+<<<<<<< HEAD
         "scripts/change-characters-logic.mjs", // #2130
         "scripts/change-characters.mjs", // #2130
+=======
+        "scripts/npc-two-strike-save.mjs", // #2379
+        "scripts/npc-strike-save.mjs", // #2379
+        "scripts/npc-strike-save-execute.mjs", // #2379
+>>>>>>> f1c95656 (feat(#2379): architecture docs)
         "scripts/blindheim-light.mjs", // #2271
         "scripts/spotlight-designation.mjs", // #2271
         "scripts/npc-cost-scaled-area-save.mjs",

@@ -717,6 +717,17 @@ real item text with `descriptionHashes` (Retract Body, Shell Block, the archons)
 #2744 adds `stat-block-firearm.mjs` (a leaf; it imports `firearm-state.mjs` only): a pack NPC's firearm (the Rocketeer's Slide Pistol) carries no loaded `subitems`, so the module read it as never loaded and never offered Rocketing Strafe's pistol option. The first time the module sees an NPC's firearm (`initNpcFirearms`, top of its agent turn) it records the model from live data: real `subitems` -> `"real"` (the system's own count, Reload through `attach`, never refilled), none plus a fitting ammo item -> a stat-block pistol. The stat-block model keeps the weapon's rounds in the actor flag `statBlockRounds` (full at the start, one per shot) and Reload draws from the matching ammo item; `rocketing-strafe-pistol.mjs`, `computeReloadVocabularyEntries` (combat-primitives.mjs) and `executeReload` (combat-leaves.mjs) read it, and a weapon with real subitems stays in the system's own model.
 
 `meteoric-spellstrike.mjs` (#2225) is the Magus feat Meteoric Spellstrike: the ranged Strikes and their first range increment (`meteoricStrikes`, `meteoricReachFeet`), who stands on the line between Magus and target (`creaturesOnLine`, over `lineCells`), the flat double-rank trail damage (`applyMeteoricTrail`) and the damage type it reads (`readMeteoricType`). It imports `combat-primitives.mjs`, `cover-items.mjs` and `spellstrike.mjs`; line of effect and defeat handling are injected. `arcane-cascade-type.mjs` (#2225) keeps the record it reads: createChatMessage / createItem / deleteItem hooks (registered in `module.mjs`) note the damage type of a spell cast this turn and copy it to the Arcane Cascade record when the stance is entered the same turn.
+#2379 adds the Strike-with-a-save abilities in three files that never import `dungeon-combat.mjs` (#2388). `npc-strike-save.mjs`
+(reviewed table `data/npc-strike-save-abilities.json`, 9 entries pinned per item by `descriptionHash` and the item's own `@Check` save and DC,
+schema `data/schema/npc-strike-save-abilities.schema.json`; imports `npc-prose-table.mjs` and `creature-events.mjs`) holds the validator, loader,
+matcher (`strikeSaveEntryFor`) and `earlierHitOk` (Stunning Strike's "already hit this foe this turn"). `parseStrikePlusAbility` in
+`npc-strike-shapes.mjs` consults it first and returns the `strikeThenSave` shape for the five actives; `npc-strike-save-execute.mjs` holds
+`strikeThenSaveTargets` (called from `npcStrikeOptions`) and `executeStrikeThenSave` (the Strike, any extra damage, the save and the degree,
+with the core's steps handed in as `core` by `strikeSaveCore` in `dungeon-combat.mjs`). The two own-Strike-hit triggers (Frightful Strike,
+Exquisite Pain) are `strikeSaveRider` rows in `npc-reactions.mjs`; `collectOwnEventOptions` offers them through `strikeSaveRiderEntry` and
+`executeStrikeSaveRider` in `npc-trigger-abilities.mjs` runs the save. `npc-two-strike-save.mjs` (imported by `npc-two-strike.mjs`) holds the
+save half of Stunning Flurry and Aging Strikes (`saveGateHolds`, `agingStep`, `runTwoStrikeSave`); the post-hit save of the charges
+(Ramming Speed, Thundering Charge) generalised `post-hit-save` in `npc-move-parse.mjs` and `applyPostHitSave` in `npc-move-trailing.mjs`.
 
 `player-reactions.mjs` (#1386, pure) is the player side of the same dispatcher: who may be
 prompted for a reaction an AI action triggered (`playerReactionOwners`: a connected non-GM owner
@@ -1548,6 +1559,8 @@ graph LR
     scripts_npc_spell_outcome_mjs["npc-spell-outcome.mjs"]
     scripts_npc_spell_riders_mjs["npc-spell-riders.mjs"]
     scripts_npc_spell_weapon_riders_mjs["npc-spell-weapon-riders.mjs"]
+    scripts_npc_strike_save_execute_mjs["npc-strike-save-execute.mjs"]
+    scripts_npc_strike_save_mjs["npc-strike-save.mjs"]
     scripts_npc_strike_shapes_mjs["npc-strike-shapes.mjs"]
     scripts_npc_summon_parse_mjs["npc-summon-parse.mjs"]
     scripts_npc_summon_vocabulary_mjs["npc-summon-vocabulary.mjs"]
@@ -1558,6 +1571,7 @@ graph LR
     scripts_npc_timed_self_state_mjs["npc-timed-self-state.mjs"]
     scripts_npc_trample_mjs["npc-trample.mjs"]
     scripts_npc_trigger_abilities_mjs["npc-trigger-abilities.mjs"]
+    scripts_npc_two_strike_save_mjs["npc-two-strike-save.mjs"]
     scripts_npc_two_strike_mjs["npc-two-strike.mjs"]
     scripts_obscuring_zones_mjs["obscuring-zones.mjs"]
     scripts_offered_options_log_mjs["offered-options-log.mjs"]
@@ -1749,9 +1763,6 @@ graph LR
     scripts_npc_initiative_actions_mjs["npc-initiative-actions.mjs"]
     scripts_npc_initiative_spells_mjs["npc-initiative-spells.mjs"]
     scripts_npc_opportune_dodge_mjs["npc-opportune-dodge.mjs"]
-    scripts_npc_strike_save_execute_mjs["npc-strike-save-execute.mjs"]
-    scripts_npc_strike_save_mjs["npc-strike-save.mjs"]
-    scripts_npc_two_strike_save_mjs["npc-two-strike-save.mjs"]
     scripts_pathfinding_mjs["pathfinding.mjs"]
   end
   scripts_action_restriction_install_mjs --> scripts_action_restriction_mjs
