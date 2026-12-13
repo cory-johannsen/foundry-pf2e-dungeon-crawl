@@ -1782,6 +1782,7 @@ export async function runFreeDeathCancels(combat, target, opts) {
     const offer = await freeDeathCancelOffer(target, opts);
     if (!offer) return { cancelled: false };
     if (offer.neverFall) return await useNeverFall(target.actor, target.name, game.time?.worldTime ?? 0);
+    if (offer.mistEscape) return { cancelled: false, mistEscape: offer }; // #2127: started by the seam, which owns the Turn to Mist runner
     return await useUndyingMyth(target.actor, target.name);
   } catch (err) {
     console.error(`${MODULE_ID} | #1675: free death cancel failed:`, err?.message ?? err);

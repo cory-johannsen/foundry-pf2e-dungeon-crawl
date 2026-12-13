@@ -1,5 +1,6 @@
 import { onLashStrikeMessage, sweepLashFloors } from "./remorseless-lash-hooks.mjs"; // #2591
 import { aiControlMenuItems, handleAiControlHud, onAiControlTurnEnd } from "./gm-ai-control.mjs"; // #2321
+import { registerMistEscapeHooks } from "./mist-escape-runtime.mjs"; // #2127
 import { onPanicSaveMessage } from "./panic-the-dead-hooks.mjs"; // #2590
 import { markWispTurnStart, wispEndOfTurn } from "./corpselight-hooks.mjs"; // #2301
 import { handleMountainStanceEffectChange, handleMountainStanceCard } from "./mountain-stance.mjs"; // #2587
@@ -226,6 +227,7 @@ import {
   recheckOwnStateParry, // #1686
   isModuleCombat, // #2586
   applyDefeatIfReducedToZero, // #2301
+  mistEscapeDeps, // #2127
 } from "./dungeon-combat.mjs";
 import { registerDevotedGuardianHooks, registerDevotedGuardianSocket } from "./devoted-guardian.mjs"; // #2586
 import { registerFatedDuelHooks } from "./fated-duel-hooks.mjs"; // #2175
@@ -1528,6 +1530,8 @@ Hooks.on("updateToken", (tokenDoc, changes) => markSustainedSourceMoved(tokenDoc
 /** #1069: a mounted rider's steed token follows it (and, in later hooks,
  * dismounts it); registered in mount.mjs. */
 safeRegister("registerMountHooks", () => registerMountHooks(Hooks));
+// #2127: Mist Escape ends at the world-clock limit or when the combat is deleted.
+safeRegister("registerMistEscapeHooks", () => registerMistEscapeHooks(Hooks, { isActiveGM: () => game.users?.activeGM?.isSelf ?? game.user?.isGM, combatsOf: () => Array.from(game.combats ?? []), deps: mistEscapeDeps }));
 /** #2011: a bonded guardian's hidden token follows its host and is freed when the host is deleted or defeated; registered in bond-lifecycle.mjs. */
 safeRegister("registerBondHooks", () => registerBondHooks(Hooks));
 safeRegister("registerJournalEncounterControl", () => registerJournalEncounterControl(Hooks)); // #1719

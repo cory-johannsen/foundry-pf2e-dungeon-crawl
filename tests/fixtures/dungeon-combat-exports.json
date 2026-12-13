@@ -302,6 +302,7 @@
     "maybeResolveCombatForCondition": null,
     "maybeRevealGoDark": "combat-leaves.mjs",
     "measureAgentSetup": null,
+    "mistEscapeDeps": null,
     "moveElevationFor": "combat-leaves.mjs",
     "moveLootToParty": "combat-primitives.mjs",
     "moveTokenBy": "combat-leaves-4.mjs",

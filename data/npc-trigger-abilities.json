@@ -251,6 +251,19 @@
         "cost": 0,
         "descriptionHash": "1ac4d41058d7cc"
       }
+    },
+    {
+      "key": "mist-escape|count-of-petals",
+      "name": "Mist Escape",
+      "descriptionHash": "19cad6fab0d3ef",
+      "trigger": "reducedToZero",
+      "mistEscape": true,
+      "reviewer": "Checked against the pf2e 8.7.2 text (The Count of Petals, troubles-in-grayce-bestiary): free action, trigger 'reduced to 0 HP', effect 'uses Turn to Mist; can take move actions toward his coffin at 0 HP; unaffected by further damage in this form; returns to corporeal form, Unconscious, at the coffin or after 2 hours'. The Turn to Mist half is the existing prose entry turn-to-mist|count-of-petals; this entry only pins the text and marks the reaction. The coffin is a scene token (flag coffin, else a name containing 'coffin').",
+      "fixture": {
+        "name": "Mist Escape",
+        "cost": 0,
+        "descriptionHash": "19cad6fab0d3ef"
+      }
     }
   ]
 }

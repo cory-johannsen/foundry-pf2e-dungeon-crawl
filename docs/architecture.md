@@ -626,6 +626,8 @@ real item text with `descriptionHashes` (Retract Body, Shell Block, the archons)
 
 `offered-options-log.mjs` (#2143, pure; the writers are injected) is the offered-options log: for every decision `resolveReactions` (`combat-leaves-3.mjs`) reaches, one GM-only `agentLog` record (`type: "offeredOptions"`) says which options were offered, which was chosen and the decision's source, and `emitOwnEvent` (`npc-own-event.mjs`, through the `logNotOffered` dep `ownEventDeps()` supplies) records "not offered" when a creature has a free row for the trigger but no option passed its gates. The records never reach a non-GM (`visibleRecords`), and the turn card is refreshed only when it already exists, so a GM-only first record cannot whisper the whole card.
 
+`mist-escape.mjs` (#2127, pure) holds the Count of Petals' Mist Escape rules: the coffin (the nearest scene token flagged `coffin`, else the nearest named like a coffin), arrival (footprints on or beside it), the 2-hour limit, the offer (the pinned item in the trigger table, one use per creature) and the restricted turn (a Stride toward the coffin and End Turn). `mist-escape-runtime.mjs` is its Foundry half and imports only `mist-escape.mjs`, everything else injected through `mistEscapeDeps()` in `dungeon-combat.mjs`: `useMistEscape` runs Turn to Mist at the free death step (`freeDeathCancelOffer` offers it after Undying Myth and Never Fall), `endMistEscape` ends it (arrival, expiry, combat deletion) and `registerMistEscapeHooks` (`updateWorldTime`, `deleteCombat`, active GM only) is registered in `module.mjs`. The defeat seam and the system-defeat fallback leave a creature in mist form undefeated.
+
 `player-reactions.mjs` (#1386, pure) is the player side of the same dispatcher: who may be
 prompted for a reaction an AI action triggered (`playerReactionOwners`: a connected non-GM owner
 of a non-AI party actor), the pending-prompt registry (open / answer / timeout / cancel, injected
@@ -1355,6 +1357,8 @@ graph LR
     scripts_marked_target_requirements_mjs["marked-target-requirements.mjs"]
     scripts_marked_toggle_effects_mjs["marked-toggle-effects.mjs"]
     scripts_metal_items_mjs["metal-items.mjs"]
+    scripts_mist_escape_runtime_mjs["mist-escape-runtime.mjs"]
+    scripts_mist_escape_mjs["mist-escape.mjs"]
     scripts_monster_hunter_mjs["monster-hunter.mjs"]
     scripts_mount_mjs["mount.mjs"]
     scripts_mountain_stance_mjs["mountain-stance.mjs"]
@@ -1958,6 +1962,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_npc_ability_parse_mjs
   scripts_combat_leaves_mjs --> scripts_undying_myth_mjs
   scripts_combat_leaves_mjs --> scripts_npc_trigger_abilities_mjs
+  scripts_combat_leaves_mjs --> scripts_mist_escape_mjs
   scripts_combat_leaves_mjs --> scripts_npc_own_event_mjs
   scripts_combat_leaves_mjs --> scripts_npc_fungal_possession_mjs
   scripts_combat_leaves_mjs --> scripts_npc_own_state_mjs
@@ -2135,6 +2140,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_grit_and_tenacity_mjs
   scripts_dungeon_combat_mjs --> scripts_offered_options_log_mjs
   scripts_dungeon_combat_mjs --> scripts_corpselight_hooks_mjs
+  scripts_dungeon_combat_mjs --> scripts_mist_escape_mjs
+  scripts_dungeon_combat_mjs --> scripts_mist_escape_runtime_mjs
   scripts_dungeon_combat_mjs --> scripts_corpselight_mjs
   scripts_dungeon_combat_mjs --> scripts_warshard_weapon_mjs
   scripts_dungeon_combat_mjs --> scripts_foundry_api_mjs
@@ -2618,8 +2625,11 @@ graph LR
   scripts_mandible_frenzy_mjs --> scripts_mandible_frenzy_record_mjs
   scripts_mandible_frenzy_mjs --> scripts_npc_trample_mjs
   scripts_marked_target_requirements_mjs --> scripts_npc_self_parse_mjs
+  scripts_mist_escape_runtime_mjs --> scripts_mist_escape_mjs
+  scripts_mist_escape_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_module_mjs --> scripts_remorseless_lash_hooks_mjs
   scripts_module_mjs --> scripts_gm_ai_control_mjs
+  scripts_module_mjs --> scripts_mist_escape_runtime_mjs
   scripts_module_mjs --> scripts_panic_the_dead_hooks_mjs
   scripts_module_mjs --> scripts_corpselight_hooks_mjs
   scripts_module_mjs --> scripts_mountain_stance_mjs

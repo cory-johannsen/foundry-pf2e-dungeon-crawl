@@ -13,7 +13,8 @@ import { parseAreaSpellTierOverrides, parseSpellEffectUuid, AGENT_MELEE_REACH_SQ
 import { raiseDyingCapped } from "./npc-regeneration.mjs";
 import { parseSaveAbility, describeNpcPenalty } from "./npc-ability-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer } from "./undying-myth.mjs";
-import { loadTriggerTable, neverFallOffer } from "./npc-trigger-abilities.mjs";
+import { loadTriggerTable, neverFallOffer, getTriggerTable } from "./npc-trigger-abilities.mjs";
+import { mistEscapeOffer } from "./mist-escape.mjs";
 import { hasOffGuard } from "./npc-own-event.mjs";
 import { hostSpaceOrigin } from "./npc-fungal-possession.mjs";
 import { withWornMeleeFallback } from "./npc-own-state.mjs";
@@ -2546,9 +2547,13 @@ export async function freeDeathCancelOffer(reactor, { allowDefeated = false } = 
     const offer = undyingMythOffer(reactor.actor);
     if (offer) return offer;
   }
-  if (!Array.from(reactor.actor.items ?? []).some((i) => /^Never Fall\b/i.test(i?.name ?? ""))) return null;
+  const items = Array.from(reactor.actor.items ?? []);
+  if (!items.some((i) => /^(?:Never Fall|Mist Escape)\b/i.test(i?.name ?? ""))) return null;
   await loadTriggerTable();
-  return neverFallOffer(reactor.actor, game.time?.worldTime ?? 0);
+  const neverFall = neverFallOffer(reactor.actor, game.time?.worldTime ?? 0);
+  if (neverFall) return neverFall;
+  // #2127: Mist Escape comes after Never Fall (a creature with both stands first).
+  return mistEscapeOffer(reactor.actor, reactor.parent?.scene ?? reactor.combat?.scene ?? reactor.token?.parent ?? null, reactor.token?.document ?? reactor.token, getTriggerTable());
 }
 
 export function pendingBlastsOf(combat) {

@@ -117,7 +117,7 @@ function effectProblems(e, i) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "trigger", "when", "subject", "healFormula", "standHp", "tempHp", "effects", "save", "resistance", "frequencyKind", "notes", "notesOn", "stances", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "trigger", "when", "subject", "healFormula", "standHp", "mistEscape", "tempHp", "effects", "save", "resistance", "frequencyKind", "notes", "notesOn", "stances", "reviewer", "fixture"], "entry", p);
   if (!/^[a-z0-9-]+\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be <ability-slug>|<creature-slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -134,6 +134,7 @@ function entryProblems(e) {
   if (e.subject !== undefined) p.push(...subjectProblems(e.subject));
   if (e.healFormula !== undefined && !HEAL_RE.test(String(e.healFormula))) p.push("healFormula must be a number or dice formula");
   if (e.standHp !== undefined && !posInt(e.standHp)) p.push("standHp must be a positive integer");
+  if (e.mistEscape !== undefined && e.mistEscape !== true) p.push("mistEscape must be true");
   if (e.tempHp !== undefined && !posInt(e.tempHp)) p.push("tempHp must be a positive integer");
   if (e.effects !== undefined) {
     if (!Array.isArray(e.effects) || !e.effects.length) p.push("effects must be a non-empty list");

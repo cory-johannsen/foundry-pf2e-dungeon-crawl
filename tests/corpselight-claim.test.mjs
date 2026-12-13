@@ -285,8 +285,9 @@ describe("a hidden claimed corpse is never swept while merged (#2301)", () => {
 describe("the wisp-form restriction is wired into the candidate list (#2301)", () => {
   it("dungeon-combat.mjs wraps the final candidate list in dropWispRestricted with the combatant's actor", () => {
     const src = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
-    expect(src).toMatch(/const candidates = dropWispRestricted\(bondedCandidateFilter\(/);
-    expect(src).toMatch(/combat\.scene\), combatant\.actor\); \/\/ #1668/);
+    // #2127: the mist-escape restriction wraps it, outermost.
+    expect(src).toMatch(/const candidates = mistEscapeCandidates\(dropWispRestricted\(bondedCandidateFilter\(/);
+    expect(src).toMatch(/combat\.scene\), combatant\.actor\), combat, combatant\); \/\/ #2127/);
   });
   it("module.mjs runs the wisp bookkeeping on the turn hooks", () => {
     const src = readFileSync(new URL("../scripts/module.mjs", import.meta.url), "utf8");
