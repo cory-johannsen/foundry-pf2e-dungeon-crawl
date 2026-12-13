@@ -44,9 +44,13 @@ export function liveHazard(key, { flags = {}, extra = {} } = {}) {
     type: "hazard",
     system: { ...pack.system, actions: [] },
     items,
+    isOfType: (t) => t === "hazard",
     getFlag: (_m, k) => store[k],
     setFlag: async (_m, k, v) => {
       store[k] = v;
+    },
+    unsetFlag: async (_m, k) => {
+      delete store[k];
     },
     flags: store,
     ...extra,

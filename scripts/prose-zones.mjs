@@ -103,6 +103,8 @@ export function buildZoneRegionData({
   // obscuring-zones.mjs `concealingZonesAt`); `bleedLock`: a creature in it cannot end persistent bleed damage
   // with a flat check (read by bleed-lock.mjs). Flag-only zones carry no terrain.
   concealsWithin = false, bleedLock = false,
+  // #2311: a square block (pixels `{ x, y, width, height }`) instead of a circle, for a crash area.
+  rect = null,
 }) {
   const trigger = behavior === "trigger";
   // #1774: an obscuring cloud (Ink Cloud) is a behavior-less Region; its zone
@@ -116,7 +118,9 @@ export function buildZoneRegionData({
     ...(excludeSource && sourceTokenId ? { excludeSourceTokenId: sourceTokenId } : {}),
     ...(enemyOnly && sourceTokenId ? { enemyOnlyOfTokenId: sourceTokenId } : {}), // #1702
   };
-  const regionShape = shape === "cone"
+  const regionShape = rect
+    ? { type: "rectangle", x: rect.x, y: rect.y, width: rect.width, height: rect.height, rotation: 0, hole: false }
+    : shape === "cone"
     ? { type: "polygon", points: conePolygonPx({ origin: center, facingRad, lengthFeet: distanceFeet, gridSize, gridDistance, tokenRadiusPx }).flatMap((p) => [p.x, p.y]), hole: false }
     : { type: "circle", x: center.x, y: center.y, radius, hole: false };
   return {

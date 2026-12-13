@@ -259,6 +259,13 @@ import {
   handleTrapTokenMove,
   attemptTrapDisableForScene,
 } from "./trap-combat.mjs";
+import { loadHazardReactionTable } from "./hazard-reactions.mjs"; // #2311
+import {
+  installHazardReactions,
+  handleHazardSkillCheck,
+  handleHazardAttack,
+  handleHazardHpChange,
+} from "./hazard-reaction-runtime.mjs"; // #2311
 import { registerFlankedIndicator } from "./flanking-indicator.mjs";
 import { registerAuraOverlay } from "./aura-overlay.mjs";
 import { registerAirCounter } from "./air-counter.mjs";
@@ -786,6 +793,7 @@ Hooks.once("ready", registerDungeonActionSocket);
 // #1980: the fire table also gates the Totum Font's reactions, which can fire before it has had a turn.
 Hooks.once("ready", () => loadFireTable());
 Hooks.once("ready", () => loadSaveOverridesTable()); // #1613: the reviewed save-ability outcomes the parser consults
+Hooks.once("ready", () => loadHazardReactionTable().then(() => installHazardReactions())); // #2311: hazard reactions fired by a check, an attack or a room entry
 Hooks.once("ready", () => loadSkillReactionTable()); // #1893: the reviewed luck / reroll / boost reactions and their gate verdicts
 Hooks.once("ready", () => runArtMigration(game)); // #1992
 Hooks.once("ready", announceAgentModels); // #1656
@@ -1272,6 +1280,7 @@ Hooks.on("updateActor", async (actor, changes, options) => {
 });
 // #2231: a troop at 0 HP disperses (a GM note; no condition).
 Hooks.on("updateActor", handleTroopUpdate);
+Hooks.on("updateActor", (actor, changes) => handleHazardHpChange(actor, changes)); // #2311: a hit that leaves the shelf standing
 /** #1065: the core `dead` status effect appearing on / leaving a party
  * character (pf2e 8.5 marks death with it) writes / clears its corpse record. */
 Hooks.on("createActiveEffect", (effect) => {
@@ -1550,6 +1559,8 @@ Hooks.on("createChatMessage", (message) => onPanicSaveMessage(message, isModuleR
 Hooks.on("createChatMessage", handleAttackRollForOtherReactions);
 // #1403: actionInReach skill-check fallback for a player-client check the Check.roll wrapper never saw.
 Hooks.on("createChatMessage", handleSkillCheckForReactions);
+Hooks.on("createChatMessage", handleHazardSkillCheck); // #2311: Steam Jet (a failed skill check in the field)
+Hooks.on("createChatMessage", handleHazardAttack); // #2311: Toppling Shelves (an attack that does not destroy it)
 // #1893: Savage and Tear Flesh strike a creature they hold that critically fails an Escape.
 Hooks.on("createChatMessage", handleEscapeCritFail);
 // #1893: the active GM commits a luck reroll (Halfling Luck, Fate's Threads) that shaped a check's one card.
