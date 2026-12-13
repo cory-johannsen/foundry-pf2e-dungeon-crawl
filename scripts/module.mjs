@@ -221,6 +221,7 @@ import {
   isModuleCombat, // #2586
 } from "./dungeon-combat.mjs";
 import { registerDevotedGuardianHooks, registerDevotedGuardianSocket } from "./devoted-guardian.mjs"; // #2586
+import { registerBattleMedicineHooks, registerBattleMedicineSocket } from "./battle-medicine.mjs"; // #2588
 import { sustainedEffectsMenuItem } from "./sustained-effects-dialog.mjs"; // #1624 #1625 #1628
 import { bindDismissCard } from "./aura-linked-save.mjs"; // #1097
 import { handleRepairForTinker, clearTinkerLimit } from "./npc-check-heal.mjs"; // #1176
@@ -810,6 +811,7 @@ Hooks.once("ready", registerRoomDescriptionSocket);
 Hooks.once("ready", () => safeRegister("registerFlurryOfBlowsSocket", () => registerFlurryOfBlowsSocket()));
 Hooks.once("ready", () => safeRegister("registerTriangleShotSocket", () => registerTriangleShotSocket()));
 Hooks.once("ready", () => safeRegister("registerDevotedGuardianSocket", () => registerDevotedGuardianSocket())); // #2586
+Hooks.once("ready", () => safeRegister("registerBattleMedicineSocket", () => registerBattleMedicineSocket())); // #2588
 // #1269: swallow toasts on the Agent seat during a GM-less run (every client installs; only the seat is gated).
 Hooks.once("ready", () => {
   refreshAgentUserChoices();
@@ -1618,6 +1620,7 @@ Hooks.on("deleteItem", handlePersistentFireEnded);
  * the targeted enemy when the first movement ends in melee reach. */
 safeRegister("registerDefensiveAdvanceHooks", () => registerDefensiveAdvanceHooks());
 safeRegister("registerDevotedGuardianHooks", () => registerDevotedGuardianHooks(Hooks, { isModuleCombat })); // #2586
+safeRegister("registerBattleMedicineHooks", () => registerBattleMedicineHooks()); // #2588
 safeRegister("registerFlurryOfBlowsHooks", () => registerFlurryOfBlowsHooks()); // #1718
 safeRegister("registerTriangleShotHooks", () => registerTriangleShotHooks()); // #1754
 safeRegister("registerViciousSwingHooks", () => registerViciousSwingHooks());

@@ -215,6 +215,8 @@ decoded paths) and gains the GM-only "Import tags" (a picked `sound-tags.json`, 
 `tools/lib/sound-index.mjs` (Node only, no module import edge beyond reading `sound-slots.mjs`'s constants); it writes only to the
 gitignored `local/sound-index/`.
 
+#2588 adds Battle Medicine (general and skill feat). `battle-medicine.mjs` (never imports `dungeon-combat.mjs`, #2388; imports `npc-prose-table.mjs`'s `descriptionHash` for the pinned text, `combat-primitives.mjs`'s `featActionCost` and `rollSkillAgainstDc`, `force-hostility.mjs`'s `areHostile`, `npc-own-state-apply.mjs`'s `isLivingTarget` and `devoted-guardian.mjs`'s `tokensAdjacentDocs`) holds the rules (`isBattleMedicine`, `hasHealersToolkit`, `dcForRank`, `healingFor`, `BATTLE_MEDICINE_TABLE`, pinned in a test against the system's Treat Wounds macro constants), the per-healer 1-day immunity (`isImmuneToHealer`, `applyImmunity`: the pack's `Effect: Battle Medicine Immunity` flagged with the healer, never Treat Wounds immunity), the player path (`onBattleMedicineCard` checks the toolkit and the target's immunity and remembers the use; `onTreatWoundsResult` applies the immunity after the system's own Treat Wounds roll, on a GM client directly and from a player client through the active GM client over the module socket, `battleMedicineRelay`, which `handleBattleMedicineRelay` re-checks for owner, feat, turn and card) and the AI character (`chooseBattleMedicineTarget`, `battleMedicineOffer`, `battleMedicineEntries`, `executeBattleMedicine`). `module.mjs` calls `registerBattleMedicineHooks` (`createChatMessage`, twice) and registers `registerBattleMedicineSocket` at ready. The AI path is a `battleMedicine` feat kind: `dungeon-combat.mjs` passes `battleMedicineEntries` into `buildFeatVocabulary` (`agent-candidates.mjs`) and `executeFeatCandidate` calls `executeBattleMedicine`.
+
 #2586 adds Devoted Guardian (Champion or Fighter class feat). `devoted-guardian.mjs` (never imports `dungeon-combat.mjs`, #2388; imports `npc-prose-table.mjs`'s `descriptionHash` for the pinned text, `combat-primitives.mjs`'s `featActionCost` and `footprintGapSquares`, `force-hostility.mjs`'s `areHostile` and `creature-events.mjs`'s `getCreatureLog` / `lastActionWas`) holds the rules (`isDevotedGuardian`, `wardBonus`, `pickAiWard`), the module-managed ward effect (`buildWardEffect`: a circumstance `ac` FlatModifier with no duration, flagged with the guardian) with `applyWard` / `removeWard`, the offer (`devotedGuardianOffer`), the player card driver (`onDevotedGuardianCard`; a player client asks the active GM client over the module socket, `devotedGuardianRelay`, because it cannot write to the ward's actor) and `recheckWards`, which removes an effect when the shield is lowered, broken or no longer held, the ward is no longer adjacent, or a token or combatant has left the scene or combat. `module.mjs` calls `registerDevotedGuardianHooks`, which registers `createChatMessage`, `updateItem`, `deleteItem`, `updateToken`, `deleteToken`, `deleteCombatant`, `deleteCombat` and the socket receiver (once the world is ready); the re-check hooks run on the active GM client only. The AI path is a `devotedGuardian` feat kind: `dungeon-combat.mjs` passes `devotedGuardianEntries` into `buildFeatVocabulary` (`agent-candidates.mjs`) and `executeFeatCandidate` calls `executeDevotedGuardian`.
 
 #2235 adds `condition-sounds.mjs` (imported by `module.mjs`; imports `sound-slots.mjs` and `dungeon-sound.mjs`): the
@@ -1181,6 +1183,7 @@ graph LR
     scripts_aura_linked_save_mjs["aura-linked-save.mjs"]
     scripts_aura_overlay_mjs["aura-overlay.mjs"]
     scripts_aura_source_mjs["aura-source.mjs"]
+    scripts_battle_medicine_mjs["battle-medicine.mjs"]
     scripts_bleed_lock_mjs["bleed-lock.mjs"]
     scripts_blood_drinkers_mjs["blood-drinkers.mjs"]
     scripts_bond_mjs["bond.mjs"]
@@ -1542,6 +1545,11 @@ graph LR
   scripts_aura_linked_save_mjs --> scripts_counteract_mjs
   scripts_aura_overlay_mjs --> scripts_placement_mjs
   scripts_aura_source_mjs --> scripts_prose_zones_mjs
+  scripts_battle_medicine_mjs --> scripts_npc_prose_table_mjs
+  scripts_battle_medicine_mjs --> scripts_combat_primitives_mjs
+  scripts_battle_medicine_mjs --> scripts_force_hostility_mjs
+  scripts_battle_medicine_mjs --> scripts_npc_own_state_apply_mjs
+  scripts_battle_medicine_mjs --> scripts_devoted_guardian_mjs
   scripts_bleed_lock_mjs --> scripts_light_adapter_mjs
   scripts_bleed_lock_mjs --> scripts_check_roll_intercept_mjs
   scripts_breath_hooks_mjs --> scripts_save_outcome_effects_mjs
@@ -1891,6 +1899,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_feint_off_guard_effect_mjs
   scripts_dungeon_combat_mjs --> scripts_sustaining_steel_mjs
   scripts_dungeon_combat_mjs --> scripts_devoted_guardian_mjs
+  scripts_dungeon_combat_mjs --> scripts_battle_medicine_mjs
   scripts_dungeon_combat_mjs --> scripts_mountain_stance_mjs
   scripts_dungeon_combat_mjs --> scripts_toss_move_mjs
   scripts_dungeon_combat_mjs --> scripts_maelstrom_flow_mjs
@@ -2206,6 +2215,7 @@ graph LR
   scripts_module_mjs --> scripts_dungeon_scene_mjs
   scripts_module_mjs --> scripts_dungeon_combat_mjs
   scripts_module_mjs --> scripts_devoted_guardian_mjs
+  scripts_module_mjs --> scripts_battle_medicine_mjs
   scripts_module_mjs --> scripts_sustained_effects_dialog_mjs
   scripts_module_mjs --> scripts_aura_linked_save_mjs
   scripts_module_mjs --> scripts_npc_check_heal_mjs

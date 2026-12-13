@@ -57,12 +57,12 @@ Type branches: a healer holding vs stowing the toolkit; a target with this heale
 **Interfaces:**
 - Produces: `BATTLE_MEDICINE = { name: "Battle Medicine", descriptionHash: "0a50ad572830ee" }`; `isBattleMedicine(item)`; `hasHealersToolkit(actor)`; `dcForRank(rank) => { dc, bonus } | null` (rank 1 trained 15/+0, 2 expert 20/+10, 3 master 30/+30, 4 legendary 40/+50; rank 0 null); `healingFor(outcome, bonus, { magicHands = false }) => { formula, kind: "heal" | "damage" | null }`; `isImmuneToHealer(targetActor, healerActorId) => boolean`; `applyImmunity(targetActor, healerActor, deps?)` (the pack effect via its UUID, flagged with the healer id; falls back to a hand-built 1-day effect if the UUID will not resolve).
 
-- [ ] **Step 1 (live gate, worker, read-only):** re-print the hash; on the live world print the feat item on Griffith VanMercer, his toolkit's `carryType`, `skills.medicine.rank`, the pack effect, and one real Treat Wounds result card's buttons (does it offer a wounded removal?); read the macro's dice from `treatWoundsMacroCallback`; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** `isBattleMedicine` true for the real text, false for a one-word change; `dcForRank` for ranks 0-4; `healingFor` for each outcome (2d8, 4d8, 1d8 damage, none) with the +10/+30/+50 bonuses and with Magic Hands; `hasHealersToolkit` true for held or worn toolkit (either slug), false when stowed or absent; `isImmuneToHealer` true only for an effect flagged with that healer id (another healer's, and Treat Wounds immunity, do not count); `applyImmunity` adds the flagged effect once and never the Treat Wounds immunity. Fixtures use live shapes (prepared items, flags) beside the pack shape.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/battle-medicine.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2588): Battle Medicine rules and immunity`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** re-print the hash; on the live world print the feat item on Griffith VanMercer, his toolkit's `carryType`, `skills.medicine.rank`, the pack effect, and one real Treat Wounds result card's buttons (does it offer a wounded removal?); read the macro's dice from `treatWoundsMacroCallback`; record on the ticket.
+- [x] **Step 2: Write the failing tests:** `isBattleMedicine` true for the real text, false for a one-word change; `dcForRank` for ranks 0-4; `healingFor` for each outcome (2d8, 4d8, 1d8 damage, none) with the +10/+30/+50 bonuses and with Magic Hands; `hasHealersToolkit` true for held or worn toolkit (either slug), false when stowed or absent; `isImmuneToHealer` true only for an effect flagged with that healer id (another healer's, and Treat Wounds immunity, do not count); `applyImmunity` adds the flagged effect once and never the Treat Wounds immunity. Fixtures use live shapes (prepared items, flags) beside the pack shape.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/battle-medicine.test.mjs` FAIL.
+- [x] **Step 4: Implement.**$
+- [x] **Step 5: Run to verify they pass.** PASS.$
+- [x] **Step 6: Commit** `feat(#2588): Battle Medicine rules and immunity`.
 
 ---
 
@@ -76,11 +76,11 @@ Type branches: a healer holding vs stowing the toolkit; a target with this heale
 - Consumes: Task 1.
 - Produces: the feat-card hook (acting client only: author is the user, not agent-controlled): posts a card message when the toolkit is not worn/held or the single targeted token is immune to this healer (the player decides; nothing is blocked); the Treat Wounds result hook (the system's result message whose `flags.pf2e.origin.messageId` is the feat card): applies the immunity to the card's target once, whatever the degree.
 
-- [ ] **Step 1: Write the failing tests:** card with no toolkit posts the message; card with an immune target posts it; a clean card posts nothing; the result message applies the immunity once (a re-delivered message does not duplicate); a message from another user's client is ignored; the wounded note appears only if Task 1 Step 1 found a removal button (otherwise no note, asserted).
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/battle-medicine-player.test.mjs` FAIL.
-- [ ] **Step 3: Implement** (the matcher mirrors `isDefensiveAdvanceMessage`: `origin.rollOptions` contains `origin:item:slug:battle-medicine`, then the hash check).
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2588): Battle Medicine pre-check and immunity for players`.
+- [x] **Step 1: Write the failing tests:** card with no toolkit posts the message; card with an immune target posts it; a clean card posts nothing; the result message applies the immunity once (a re-delivered message does not duplicate); a message from another user's client is ignored; the wounded note appears only if Task 1 Step 1 found a removal button (otherwise no note, asserted).
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/battle-medicine-player.test.mjs` FAIL.
+- [x] **Step 3: Implement** (the matcher mirrors `isDefensiveAdvanceMessage`: `origin.rollOptions` contains `origin:item:slug:battle-medicine`, then the hash check).
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2588): Battle Medicine pre-check and immunity for players`.
 
 ---
 
@@ -93,12 +93,12 @@ Type branches: a healer holding vs stowing the toolkit; a target with this heale
 **Interfaces:**
 - Produces: `chooseBattleMedicineTarget(adjacentAllies) => ally | null` (below half HP, not immune to this healer, most-hurt first by missing HP, then lowest id); `executeBattleMedicine(combat, combatant, target)`: rolls `rollSkillAgainstDc(actor, "medicine", dc)`, applies `healingFor(degree, bonus)` (healing through the actor's HP update clamped to max; a critical failure as 1d8 untyped damage to the target), then `applyImmunity`; the card names the healer, target, DC, degree, HP and the immunity; wounded is never touched.
 
-- [ ] **Step 1: Write the failing tests:** not offered with no toolkit, rank 0 Medicine, no adjacent ally, or only healthy or immune allies; the most-hurt adjacent ally below half HP is chosen; the DC is the highest the rank allows (15/20/30/40) and the dice by degree; healing is clamped to max HP; a critical failure deals 1d8 untyped to the target; wounded is unchanged in every case; the immunity is applied after every degree and a second use is refused; an enemy is never chosen. Fixtures use live shapes.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/battle-medicine-ai.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the candidate (cost from `featActionCost`; weight by missing HP share) and the executor.
-- [ ] **Step 4: Run to verify they pass,** then `npx vitest run tests/battle-medicine.test.mjs tests/battle-medicine-player.test.mjs tests/battle-medicine-ai.test.mjs tests/module-manifests.test.mjs` plus the neighbours of the composite-feat vocabulary (`ls tests | grep -i "composite\|feat-action"`). PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; refresh `docs/architecture.md` if the import graph changed.
-- [ ] **Step 6: Commit** `feat(#2588): Battle Medicine AI candidate (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2588, stays open").
+- [x] **Step 1: Write the failing tests:** not offered with no toolkit, rank 0 Medicine, no adjacent ally, or only healthy or immune allies; the most-hurt adjacent ally below half HP is chosen; the DC is the highest the rank allows (15/20/30/40) and the dice by degree; healing is clamped to max HP; a critical failure deals 1d8 untyped to the target; wounded is unchanged in every case; the immunity is applied after every degree and a second use is refused; an enemy is never chosen. Fixtures use live shapes.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/battle-medicine-ai.test.mjs` FAIL.
+- [x] **Step 3: Implement** the candidate (cost from `featActionCost`; weight by missing HP share) and the executor.
+- [x] **Step 4: Run to verify they pass,** then `npx vitest run tests/battle-medicine.test.mjs tests/battle-medicine-player.test.mjs tests/battle-medicine-ai.test.mjs tests/module-manifests.test.mjs` plus the neighbours of the composite-feat vocabulary (`ls tests | grep -i "composite\|feat-action"`). PASS; one full suite on the branch before the PR.
+- [x] (skipped: versions are assigned at merge, #2386; architecture refreshed) **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; refresh `docs/architecture.md` if the import graph changed.
+- [x] **Step 6: Commit** `feat(#2588): Battle Medicine AI candidate (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2588, stays open").
 
 ---
 

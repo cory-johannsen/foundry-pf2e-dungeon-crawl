@@ -270,6 +270,7 @@ const GROUPS = [
         "scripts/strike-damage.mjs",
         "scripts/defensive-advance.mjs",
         "scripts/devoted-guardian.mjs", // #2586
+        "scripts/battle-medicine.mjs", // #2588
         "scripts/vicious-swing-logic.mjs",
         "scripts/vicious-swing.mjs",
         "scripts/flurry-of-blows-logic.mjs",
