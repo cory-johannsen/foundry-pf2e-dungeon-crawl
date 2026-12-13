@@ -65,11 +65,11 @@ Type branches: a record with a claw limb vs a non-claw limb vs null limb; Grabbe
 **Interfaces:**
 - Produces: `IMPALE_TRIGGERS` including `"athleticsCheck"`; the row above; `impaleProblems` rules for `damage`, `endOfTurn`, `limbPattern` on that trigger only.
 
-- [ ] **Step 1: Write the failing tests:** the shipped table still validates and contains the Diabolic Impalement row pinned to hash `1d00c48f8cde05` with both `heldBy` names; a row with trigger `athleticsCheck` and `kind: "passive"` is rejected; missing or malformed `damage`, `endOfTurn` or `limbPattern` are each rejected with a problem line; `damage` on a `strikeHit` row is rejected; the existing Impaling Charge and Tail Impalement rows still validate.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-carry.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2213): athleticsCheck impale trigger and the Diabolic Impalement row`.
+- [x] **Step 1: Write the failing tests:** the shipped table still validates and contains the Diabolic Impalement row pinned to hash `1d00c48f8cde05` with both `heldBy` names; a row with trigger `athleticsCheck` and `kind: "passive"` is rejected; missing or malformed `damage`, `endOfTurn` or `limbPattern` are each rejected with a problem line; `damage` on a `strikeHit` row is rejected; the existing Impaling Charge and Tail Impalement rows still validate.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-carry.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2213): athleticsCheck impale trigger and the Diabolic Impalement row`.
 
 ---
 

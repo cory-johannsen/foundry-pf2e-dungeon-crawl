@@ -2,7 +2,8 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
-import { validateCarryTable, carryEntries, carryAllowance, carryDestination } from "../scripts/npc-carry.mjs";
+import { validateCarryTable, carryEntries, carryAllowance, carryDestination, IMPALE_TRIGGERS } from "../scripts/npc-carry.mjs";
+import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 
 // #1385: data/npc-carry-abilities.json -- the reviewed table of NPC abilities that carry a grabbed creature.
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
@@ -54,7 +55,7 @@ describe("data/npc-carry-abilities.json (#1385)", () => {
 
   it("excluded abilities (damage, impale, saves, armies) have no entry", () => {
     const names = new Set(TABLE.map((e) => e.name));
-    for (const n of ["Aquatic Feast", "Electrifying Pierce", "Lift and Drop", "Diabolic Impalement"]) expect(names.has(n), n).toBe(false);
+    for (const n of ["Aquatic Feast", "Electrifying Pierce", "Lift and Drop"]) expect(names.has(n), n).toBe(false);
     expect(fixture.excluded.map((x) => x.name)).not.toContain("Rough Rampage");
   });
 
@@ -399,11 +400,11 @@ describe("the impale rows (#1863)", () => {
   const rowsFor = (name) => TABLE.filter((e) => e.impale && e.name === name);
   const base = () => structuredClone(TABLE.find((e) => e.impale?.trigger === "action"));
 
-  it("moves the four modelled rows from excluded to entries; Diabolic Impalement and Electrifying Pierce stay excluded", () => {
+  it("moves the modelled rows from excluded to entries (Diabolic Impalement since #2213); Electrifying Pierce stays excluded", () => {
     const excluded = fixture.excluded.map((x) => x.name);
     expect(excluded).not.toContain("Impaling Charge");
     expect(excluded).not.toContain("Tail Impalement");
-    expect(excluded).toContain("Diabolic Impalement");
+    expect(excluded).not.toContain("Diabolic Impalement");
     expect(excluded).toContain("Electrifying Pierce");
     expect(fixture.entries.filter((f) => f.name === "Impaling Charge").length).toBe(3);
     expect(fixture.entries.filter((f) => f.name === "Tail Impalement").length).toBe(1);
@@ -577,5 +578,111 @@ describe("requires, dropAtEnd, strikeOption and pathDamage rows (#1864)", () => 
     expect(carryAllowance(args).carry).toBe(false);
     expect(carryAllowance({ ...args, via: row })).toMatchObject({ carry: true, speedFraction: 0.5 });
     expect(carryAllowance({ ...args, via: wall() }).carry).toBe(false);
+  });
+});
+
+// #2213: Diabolic Impalement, the `athleticsCheck` impale trigger, on the real 8.7.2 text of both Diabolic Archdragon variants.
+describe("the Diabolic Impalement row and the athleticsCheck trigger (#2213)", () => {
+  const HASH = "1d00c48f8cde05";
+  const HELD_BY = ["Diabolic Archdragon", "Diabolic Archdragon (Spellcaster)"];
+  const rows = () => TABLE.filter((e) => e.name === "Diabolic Impalement");
+  const row = () => structuredClone(rows()[0]);
+  const problemsOf = (e) => validateCarryTable({ version: 1, entries: [e] }).problems;
+  const FIXTURE = fixture.entries.filter((f) => f.name === "Diabolic Impalement");
+
+  it("the shipped table validates and holds exactly one Diabolic Impalement row pinned to the real text for both dragons", () => {
+    expect(problems).toEqual([]);
+    expect(rows()).toHaveLength(1);
+    const [e] = rows();
+    expect(e.descriptionHash).toBe(HASH);
+    expect(e.heldBy).toEqual(HELD_BY);
+    expect(e).toMatchObject({ mode: "stride", kind: "action", speedFraction: 1, conditions: ["grabbed", "restrained"] });
+    expect(e.impale).toEqual({
+      trigger: "athleticsCheck", escapeDC: null, criticalRestrainedRounds: null,
+      damage: { dice: "7d10", type: "piercing" }, endOfTurn: { dice: "2d10", type: "spirit" }, limbPattern: "claw",
+    });
+    expect(IMPALE_TRIGGERS).toContain("athleticsCheck");
+  });
+
+  it("the committed fixture is the real text of both variants and hashes to the row", () => {
+    expect(FIXTURE).toHaveLength(1);
+    expect(FIXTURE[0].actors).toEqual(HELD_BY);
+    expect(descriptionHash(FIXTURE[0].item.system.description.value)).toBe(HASH);
+    expect(carryEntries(actorHolding(itemOf(FIXTURE[0])), TABLE)).toEqual(rows());
+  });
+
+  const data = checkPf2eDataDir();
+  it.skipIf(!data.ok)("the committed fixture equals the pf2e pack text of both Diabolic Archdragon variants (ids lWf5BxzYmc6TjBgi, ECwNEXwdhZnBQhmb)", () => {
+    const dir = `${data.packsDir}/lost-omens-bestiary/draconic-codex/diabolic`;
+    const ids = { "diabolic-archdragon": "lWf5BxzYmc6TjBgi", "diabolic-archdragon-spellcaster": "ECwNEXwdhZnBQhmb" };
+    for (const [file, id] of Object.entries(ids)) {
+      const actor = JSON.parse(readFileSync(`${dir}/${file}.json`, "utf8"));
+      const item = actor.items.find((i) => i._id === id);
+      expect(item.name).toBe("Diabolic Impalement");
+      expect(item.system.actions.value).toBe(1);
+      expect(descriptionHash(item.system.description.value)).toBe(HASH);
+      expect(item.system.description.value).toBe(FIXTURE[0].item.system.description.value);
+    }
+  });
+
+  it("a changed text disables the row (no entry for a drifted description)", () => {
+    const drifted = { name: "Diabolic Impalement", system: { description: { value: FIXTURE[0].item.system.description.value.replace("7d10", "8d10") } } };
+    expect(carryEntries(actorHolding(drifted), TABLE)).toEqual([]);
+  });
+
+  it("an athleticsCheck row without kind action is rejected", () => {
+    const e = row();
+    e.kind = "passive";
+    expect(problemsOf(e).join("\n")).toMatch(/athleticsCheck needs kind action/);
+  });
+
+  for (const field of ["damage", "endOfTurn"]) {
+    it(`a missing ${field} is rejected with a problem line`, () => {
+      const e = row();
+      delete e.impale[field];
+      expect(problemsOf(e).join("\n")).toMatch(new RegExp(`impale\\.${field}`));
+    });
+    for (const bad of [{ dice: "seven", type: "piercing" }, { dice: "7d10" }, { dice: "7d10", type: "" }, "7d10", null]) {
+      it(`a malformed ${field} ${JSON.stringify(bad)} is rejected`, () => {
+        const e = row();
+        e.impale[field] = bad;
+        expect(problemsOf(e).join("\n")).toMatch(new RegExp(`impale\\.${field}`));
+      });
+    }
+  }
+
+  for (const bad of [undefined, "", 7]) {
+    it(`a ${bad === undefined ? "missing" : "bad"} limbPattern (${JSON.stringify(bad)}) is rejected`, () => {
+      const e = row();
+      if (bad === undefined) delete e.impale.limbPattern;
+      else e.impale.limbPattern = bad;
+      expect(problemsOf(e).join("\n")).toMatch(/impale\.limbPattern/);
+    });
+  }
+
+  it("damage, endOfTurn and limbPattern are only valid on the athleticsCheck trigger", () => {
+    const strike = structuredClone(TABLE.find((e) => e.impale?.trigger === "strikeHit"));
+    const action = structuredClone(TABLE.find((e) => e.impale?.trigger === "action"));
+    for (const [e, field, value] of [
+      [strike, "damage", { dice: "7d10", type: "piercing" }],
+      [action, "endOfTurn", { dice: "2d10", type: "spirit" }],
+      [action, "limbPattern", "claw"],
+    ]) {
+      e.impale[field] = value;
+      expect(problemsOf(e).join("\n"), field).toMatch(new RegExp(`impale\\.${field} is only valid on an athleticsCheck trigger`));
+    }
+  });
+
+  it("the existing Impaling Charge and Tail Impalement rows still validate", () => {
+    const old = TABLE.filter((e) => e.impale && e.impale.trigger !== "athleticsCheck");
+    expect(old.length).toBeGreaterThanOrEqual(4);
+    for (const e of old) expect(problemsOf(e), e.name).toEqual([]);
+  });
+
+  it("the JSON schema accepts the new trigger and its three fields and rejects a stray field", () => {
+    expect(validateSchema(raw), JSON.stringify(validateSchema.errors)).toBe(true);
+    const bad = structuredClone(raw);
+    bad.entries.find((e) => e.name === "Diabolic Impalement").impale.surprise = 1;
+    expect(validateSchema(bad)).toBe(false);
   });
 });

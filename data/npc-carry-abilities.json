@@ -904,6 +904,23 @@
       "heldBy": [
         "Arboreal Copse"
       ]
+    },
+    {
+      "name": "Diabolic Impalement",
+      "descriptionHash": "1d00c48f8cde05",
+      "mode": "stride",
+      "kind": "action",
+      "speedFraction": 1,
+      "conditions": ["grabbed", "restrained"],
+      "impale": {
+        "trigger": "athleticsCheck",
+        "escapeDC": null,
+        "criticalRestrainedRounds": null,
+        "damage": { "dice": "7d10", "type": "piercing" },
+        "endOfTurn": { "dice": "2d10", "type": "spirit" },
+        "limbPattern": "claw"
+      },
+      "heldBy": ["Diabolic Archdragon", "Diabolic Archdragon (Spellcaster)"]
     }
   ]
 }

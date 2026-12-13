@@ -88,7 +88,17 @@ function pathDamageProblems(e) {
   return p;
 }
 
-export const IMPALE_TRIGGERS = Object.freeze(["action", "strikeHit"]);
+// #2213: "athleticsCheck" is an action that converts a creature the actor already holds in a limb (Diabolic Impalement).
+export const IMPALE_TRIGGERS = Object.freeze(["action", "strikeHit", "athleticsCheck"]);
+
+/** #2213: the `{ dice: "7d10", type: "piercing" }` shape of an athleticsCheck row's `damage` and `endOfTurn`. */
+function diceTypeProblems(label, v) {
+  if (!isObj(v)) return [`${label} must be an object { dice, type }`];
+  const p = [];
+  if (!/^\d+d\d+$/.test(String(v.dice))) p.push(`${label}.dice must look like 7d10`);
+  if (typeof v.type !== "string" || !v.type) p.push(`${label}.type required`);
+  return p;
+}
 
 /** #1863: validates an entry's `impale` block (Impaling Charge, Tail Impalement). */
 function impaleProblems(e) {
@@ -101,6 +111,14 @@ function impaleProblems(e) {
   if (!positive(r.criticalRestrainedRounds)) p.push("impale.criticalRestrainedRounds must be null or a positive integer");
   if (r.trigger === "action" && e.kind !== "action") p.push("impale.trigger action needs kind action");
   if (r.trigger === "strikeHit" && e.kind !== "passive") p.push("impale.trigger strikeHit needs kind passive");
+  if (r.trigger === "athleticsCheck" && e.kind !== "action") p.push("impale.trigger athleticsCheck needs kind action");
+  // #2213: the damage, the turn-end damage and the claw a held creature must be in belong to the athleticsCheck trigger only.
+  if (r.trigger === "athleticsCheck") {
+    p.push(...diceTypeProblems("impale.damage", r.damage), ...diceTypeProblems("impale.endOfTurn", r.endOfTurn));
+    if (typeof r.limbPattern !== "string" || !r.limbPattern) p.push("impale.limbPattern required for an athleticsCheck trigger");
+  } else {
+    for (const key of ["damage", "endOfTurn", "limbPattern"]) if (r[key] !== undefined) p.push(`impale.${key} is only valid on an athleticsCheck trigger`);
+  }
   if (r.trigger === "strikeHit") {
     if (typeof r.strikeLimb !== "string" || !r.strikeLimb) p.push("impale.strikeLimb required for a strikeHit trigger");
   } else if (r.strikeLimb !== undefined) p.push("impale.strikeLimb is only valid on a strikeHit trigger");

@@ -72,11 +72,23 @@
       "required": ["trigger", "escapeDC", "criticalRestrainedRounds"],
       "additionalProperties": false,
       "properties": {
-        "trigger": { "enum": ["action", "strikeHit"] },
+        "trigger": { "enum": ["action", "strikeHit", "athleticsCheck"] },
         "escapeDC": { "type": ["integer", "null"], "minimum": 1 },
         "criticalRestrainedRounds": { "type": ["integer", "null"], "minimum": 1 },
         "strikeLimb": { "type": "string", "minLength": 1 },
-        "immuneAtSizeOrLarger": { "$ref": "#/definitions/size" }
+        "immuneAtSizeOrLarger": { "$ref": "#/definitions/size" },
+        "damage": { "$ref": "#/definitions/diceType" },
+        "endOfTurn": { "$ref": "#/definitions/diceType" },
+        "limbPattern": { "type": "string", "minLength": 1 }
+      }
+    },
+    "diceType": {
+      "type": "object",
+      "required": ["dice", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "dice": { "type": "string", "pattern": "^\\d+d\\d+$" },
+        "type": { "type": "string", "minLength": 1 }
       }
     },
     "riderCondition": {
