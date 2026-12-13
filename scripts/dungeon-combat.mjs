@@ -9177,6 +9177,7 @@ async function executeNpcMoveStrike(combat, combatant, candidate, planned, plan,
       : 0,
   );
   if (charge.note) riders.push(charge.note);
+  const hpBeforeStrike = totalHitPoints(target.actor); // #2379
   const outcome = await rollAndApplyStrikeAtVariant(
     combat, combatant, target, action.slug, mapIncrement,
     charge.applied ? charge.extras : null,
@@ -9219,9 +9220,10 @@ async function executeNpcMoveStrike(combat, combatant, candidate, planned, plan,
     }
     if (plan.postHitSave) {
       const saved = await applyPostHitSave(combat, combatant, target, outcome, plan, gridDistanceFt, {
-        rollSave: (descriptor) => rollNpcAbilitySave(combatant, target, candidate.item, descriptor),
+        rollSave: (descriptor) => rollNpcAbilitySave(combatant, target, abilityItem, descriptor),
         shove: (squares) => pushTokenAway(combat, combatant, target, Math.max(1, Math.round(squares))),
-        applyProne: () => applyNpcAbilityDegree(combat, combatant, candidate.item, target, { conditions: [{ slug: "prone" }] }),
+        applyConditions: (conditions) => applyNpcAbilityDegree(combat, combatant, abilityItem, target, { conditions }), // #2379: Prone, Slowed, Stunned
+        damagedBy: () => Math.max(0, hpBeforeStrike - totalHitPoints(target.actor)), // #2379: Thundering Charge needs damage dealt
         targetSize: (t) => t.actor?.system?.traits?.size?.value,
       });
       if (saved.note) riders.push(saved.note);
