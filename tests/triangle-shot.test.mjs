@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import {
-  onTriangleShotCard, registerTriangleShotHooks, deliverBleed, handleTriangleShotBleedRelay, applyBleedNow,
+  onTriangleShotCard, registerTriangleShotHooks, registerTriangleShotSocket, deliverBleed, handleTriangleShotBleedRelay, applyBleedNow,
 } from "../scripts/triangle-shot.mjs";
 import { TRACKER_NAMESPACE } from "../scripts/defensive-advance-logic.mjs";
 
@@ -351,13 +351,15 @@ describe("handleTriangleShotBleedRelay (GM side)", () => {
 });
 
 describe("registerTriangleShotHooks and language keys", () => {
-  it("registers createChatMessage and a socket listener", () => {
+  it("registers createChatMessage (the socket listener is registered separately at ready, #2642)", () => {
     const on = vi.fn();
-    const sockOn = vi.fn();
-    globalThis.game = { socket: { on: sockOn } };
     registerTriangleShotHooks({ on });
-    delete globalThis.game;
     expect(on).toHaveBeenCalledWith("createChatMessage", expect.any(Function));
+  });
+
+  it("registerTriangleShotSocket installs the relay listener on the module channel", () => {
+    const sockOn = vi.fn();
+    registerTriangleShotSocket({ on: sockOn });
     expect(sockOn).toHaveBeenCalledWith(`module.${MODULE_ID}`, expect.any(Function));
   });
 
