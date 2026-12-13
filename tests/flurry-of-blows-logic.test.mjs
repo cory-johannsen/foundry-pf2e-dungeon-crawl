@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   FLURRY_SLUG, isFlurryMessage, eligibleFlurryTargets, defaultFlurryPicks, groupHitsByTarget, pickUnarmedStrike, flurryVariants,
   flourishAlreadyUsed, combineHits, applyResistancesOnce, isUnarmedMeleeStrike, damageFormulaFor,
-  damageInstancesOf, wouldDefeatTarget, buildCombinedDamageRoll,
+  damageInstancesOf, wouldDefeatTarget, buildCombinedDamageRoll, keepPrecisionOnce, choosePrecisionHit,
 } from "../scripts/flurry-of-blows-logic.mjs";
 
 describe("isFlurryMessage", () => {
@@ -220,5 +220,76 @@ describe("damageFormulaFor", () => {
   it("plain terms and persistent", () => {
     expect(damageFormulaFor([{ type: "bludgeoning", total: 12, precision: 0, splash: 0, persistent: false }])).toBe("{12[bludgeoning]}");
     expect(damageFormulaFor([{ type: "fire", total: 3, precision: 0, splash: 0, persistent: true }])).toBe("{3[persistent,fire]}");
+  });
+});
+
+// #2276 (Paired Shots): "You add any precision damage, only once, to the attack of your choice."
+describe("keepPrecisionOnce / choosePrecisionHit / buildCombinedDamageRoll with a precision hit", () => {
+  const hitA = () => [{ type: "piercing", total: 11, precision: 3, splash: 0, persistent: false }, { type: "fire", total: 4, precision: 0, splash: 0, persistent: false }];
+  const hitB = () => [{ type: "piercing", total: 9, precision: 3, splash: 0, persistent: false }];
+
+  it("keeps the chosen hit untouched and strips the other hit's precision from its total", () => {
+    const [a, b] = keepPrecisionOnce([hitA(), hitB()], 0);
+    expect(a).toEqual(hitA());
+    expect(b).toEqual([{ type: "piercing", total: 6, precision: 0, splash: 0, persistent: false }]);
+    const [a2, b2] = keepPrecisionOnce([hitA(), hitB()], 1);
+    expect(a2).toEqual([{ type: "piercing", total: 8, precision: 0, splash: 0, persistent: false }, { type: "fire", total: 4, precision: 0, splash: 0, persistent: false }]);
+    expect(b2).toEqual(hitB());
+  });
+  it("does not mutate its input, and the combined precision is one weapon's, not two", () => {
+    const input = [hitA(), hitB()];
+    const snapshot = structuredClone(input);
+    const out = keepPrecisionOnce(input, 1);
+    expect(input).toEqual(snapshot);
+    const combined = combineHits(out);
+    expect(combined.find((i) => i.type === "piercing")).toMatchObject({ total: 17, precision: 3 }); // 8 + 9, precision 3 once
+    expect(combineHits(input).find((i) => i.type === "piercing")).toMatchObject({ total: 20, precision: 6 }); // the unfixed sum counts it twice
+  });
+  it("never goes below zero and ignores persistent instances' (absent) precision", () => {
+    expect(keepPrecisionOnce([[{ type: "fire", total: 2, precision: 5 }], [{ type: "fire", total: 3, precision: 0 }]], 1)[0][0].total).toBe(0);
+    expect(keepPrecisionOnce([[{ type: "bleed", total: 4, precision: 0, persistent: true }], hitB()], 1)[0][0]).toMatchObject({ total: 4, persistent: true });
+  });
+  it("returns the hits unchanged for a single hit or a chosen index out of range", () => {
+    expect(keepPrecisionOnce([hitA()], 0)).toEqual([hitA()]);
+    expect(keepPrecisionOnce(null, 0)).toEqual([]);
+  });
+
+  it("chooses the critical hit when exactly one is critical, the first critical when both are, else the first Strike", () => {
+    expect(choosePrecisionHit(["success", "criticalSuccess"])).toBe(1);
+    expect(choosePrecisionHit(["criticalSuccess", "success"])).toBe(0);
+    expect(choosePrecisionHit(["criticalSuccess", "criticalSuccess"])).toBe(0);
+    expect(choosePrecisionHit(["success", "success"])).toBe(0);
+    expect(choosePrecisionHit([])).toBe(0);
+  });
+
+  // live shape: pf2e 8.7.2 DamageInstance.componentTotal(flavor) throws unless evaluated and already includes a critical roll's
+  // doubling; a plain instance has no componentTotal at all (precision then reads as 0).
+  const live = (type, total, precision, { crit = false } = {}) => ({
+    type, total, _evaluated: true, persistent: false,
+    componentTotal(flavor) { if (!this._evaluated) throw new Error("not evaluated"); return flavor === "precision" ? precision * (crit ? 2 : 1) : 0; },
+  });
+  const plain = (type, total) => ({ type, total });
+  const rollOf = (...instances) => ({ instances, total: instances.reduce((s, i) => s + i.total, 0), options: { bypass: "B" } });
+  class FakeDamageRoll {
+    constructor(formula, data, options) { this.formula = formula; this.options = options; }
+    async evaluate() { return this; }
+  }
+  it("builds the combined roll with precision once, from live-shaped rolls (componentTotal a function)", async () => {
+    const hits = [{ roll: rollOf(live("piercing", 11, 3)), outcome: "success" }, { roll: rollOf(live("piercing", 9, 3)), outcome: "success" }];
+    const once = await buildCombinedDamageRoll(hits, { DamageRoll: FakeDamageRoll, targetActor: {}, userId: "u", precisionIndex: 0 });
+    expect(once.formula).toBe("{(14 + 3[precision])[piercing]}"); // total 17 = 11 + (9 - 3), of which precision 3
+    const twice = await buildCombinedDamageRoll(hits, { DamageRoll: FakeDamageRoll, targetActor: {}, userId: "u" });
+    expect(twice.formula).toBe("{(14 + 6[precision])[piercing]}"); // unchanged behaviour without the option (Flurry)
+  });
+  it("a critical roll's precision is already doubled in its held instance and is not doubled again", async () => {
+    const hits = [{ roll: rollOf(live("piercing", 20, 3, { crit: true })), outcome: "criticalSuccess" }, { roll: rollOf(live("piercing", 9, 3)), outcome: "success" }];
+    const roll = await buildCombinedDamageRoll(hits, { DamageRoll: FakeDamageRoll, targetActor: {}, userId: "u", precisionIndex: 0 });
+    expect(roll.formula).toBe("{(20 + 6[precision])[piercing]}"); // total 26 = 20 + (9 - 3), precision 6 (the critical hit's doubled 3) once
+    expect(roll.options.degreeOfSuccess).toBe(2);
+  });
+  it("plain-shaped rolls (no componentTotal) carry no precision, so the option changes nothing", async () => {
+    const hits = [{ roll: rollOf(plain("piercing", 11)), outcome: "success" }, { roll: rollOf(plain("piercing", 9)), outcome: "success" }];
+    const roll = await buildCombinedDamageRoll(hits, { DamageRoll: FakeDamageRoll, targetActor: {}, userId: "u", precisionIndex: 1 });
+    expect(roll.formula).toBe("{20[piercing]}");
   });
 });

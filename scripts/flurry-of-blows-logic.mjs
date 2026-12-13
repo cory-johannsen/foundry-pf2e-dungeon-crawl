@@ -129,6 +129,34 @@ export function combineHits(hits) {
   return [...groups.values()];
 }
 
+/**
+ * #2276 (Paired Shots): "You add any precision damage, only once, to the attack of your choice." For every hit except
+ * `chosenIndex`, each damage instance's `precision` is taken out of its `total` and zeroed, so the sum `combineHits` makes
+ * carries one hit's precision. The chosen hit is untouched (a critical roll's precision is already doubled in its own
+ * instance). `hits` are arrays of `combineHits` instances; the input is not mutated. Pure.
+ */
+export function keepPrecisionOnce(hits, chosenIndex) {
+  return (hits ?? []).map((hit, i) => {
+    if (i === chosenIndex) return hit;
+    return (hit ?? []).map((inst) => {
+      const precision = Number(inst.precision) || 0;
+      if (!precision) return inst;
+      return { ...inst, total: Math.max(0, (Number(inst.total) || 0) - precision), precision: 0 };
+    });
+  });
+}
+
+/**
+ * #2276: which of two hits carries the precision damage. `outcomes` are the hits' degrees of success in Strike order: the
+ * critical hit when exactly one is a critical success (its precision is doubled), the first critical hit when both are, else
+ * the first Strike.
+ */
+export function choosePrecisionHit(outcomes) {
+  const list = outcomes ?? [];
+  const crit = list.findIndex((o) => o === "criticalSuccess");
+  return crit === -1 ? 0 : crit;
+}
+
 /** The PF2e damage formula for combined instances: one pool term per type. */
 export function damageFormulaFor(combined) {
   const terms = combined.map((i) => {
@@ -187,12 +215,15 @@ export function wouldDefeatHeld(targetActor, rolls) {
 /**
  * The single DamageRoll that stands for both hits: one instance per damage
  * type (see the mechanism note in flurry-of-blows.mjs). `DamageRoll` is the
- * system's class (CONFIG.Dice.rolls). One hit is returned as it is.
+ * system's class (CONFIG.Dice.rolls). One hit is returned as it is. `precisionIndex` (#2276) keeps only that hit's
+ * precision damage.
  */
-export async function buildCombinedDamageRoll(hits, { DamageRoll, targetActor, userId }) {
+export async function buildCombinedDamageRoll(hits, { DamageRoll, targetActor, userId, precisionIndex }) {
   if (hits.length === 1) return hits[0].roll;
   const critImmune = !!targetActor?.attributes?.immunities?.some?.((i) => i.type === "critical-hits");
-  const formula = damageFormulaFor(combineHits(hits.map((h) => damageInstancesOf(h.roll, { critImmune }))));
+  const instances = hits.map((h) => damageInstancesOf(h.roll, { critImmune }));
+  // #2276: Paired Shots adds precision damage only once, to the hit at `precisionIndex`; Flurry passes none.
+  const formula = damageFormulaFor(combineHits(precisionIndex === undefined ? instances : keepPrecisionOnce(instances, precisionIndex)));
   return new DamageRoll(formula, {}, {
     rollerId: userId,
     degreeOfSuccess: 2,

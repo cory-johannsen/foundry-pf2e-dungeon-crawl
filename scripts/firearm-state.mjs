@@ -396,8 +396,9 @@ export const GUNSLINGER_FEATS = new Map([
     },
   ],
   // #1877: Pistol Twirl -- a Feint from the required weapon's first range increment, with the Off-Guard widened to
-  // melee and ranged attacks (feint-off-guard-effect.mjs, `attacks: "any"`). Paired Shots (#2276) and Ostentatious
-  // Reload (#2277), cut from the same ticket, are not modelled and stay unoffered (the audit lists them as unmodelled).
+  // melee and ranged attacks (feint-off-guard-effect.mjs, `attacks: "any"`). Ostentatious Reload (#2277), cut from the same
+  // ticket, is not modelled and stays unoffered (the audit lists it as unmodelled). Paired Shots (#2276) is modelled at the
+  // end of the table (paired-shots.mjs).
   [
     "pistol-twirl",
     {
@@ -493,6 +494,26 @@ export const GUNSLINGER_FEATS = new Map([
         "counts as two attacks for your multiple attack penalty",
       ],
       reviewer: "#2283 planner, read against pf2e 8.7.2 penetrating-fire",
+    },
+  ],
+  // #2276: Paired Shots. Two Strikes, one per weapon, each at the turn's current penalty; both hits' damage is combined once
+  // (resistances and weaknesses once, precision once) and the activity counts as two attacks (paired-shots.mjs). The Requirements
+  // ("two weapons, each of which can be either a loaded one-handed firearm or loaded one-handed crossbow") are outside the
+  // closed-set parser, so the offer checks them (twinShotPair) and the sentence is pinned here too.
+  [
+    "paired-shots",
+    {
+      kind: "pairedShots",
+      verifiedText: [
+        "You're wielding two weapons, each of which can be either a loaded one-handed firearm or loaded one-handed crossbow.",
+        "Make two Strikes, one with each of your two ranged weapons, each using your current multiple attack penalty.",
+        "Both Strikes must have the same target.",
+        "If both attacks hit, combine their damage and then add any applicable effects from both weapons.",
+        "You add any precision damage, only once, to the attack of your choice.",
+        "Combine the damage from both Strikes and apply resistances and weaknesses only once.",
+        "This counts as two attacks when calculating your multiple attack penalty.",
+      ],
+      reviewer: "#2276 planner, read against pf2e 8.7.2 paired-shots",
     },
   ],
 ]);
