@@ -77,12 +77,12 @@ Type branches: save order (`dc` first, `basic` first), one or two or three damag
 - Consumes: `parseBreathWeaponEffect` from Task 1.
 - Produces: `buildBreathWeaponCandidates` copies `ability.damage` onto the candidate as `damage`; `castBreathWeaponAndApplyDamage(combat, combatant, targets, itemId, damageFormula, damageType, save, dc, rechargeFormula, areaCtx, damage = null)`: when `damage` has more than one entry the roll formula is `damage.map(({ formula, type }) => \`(${formula})[${type}]\`).join(",")`, else the existing `(${damageFormula})[${damageType}]`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world, with an actor that can build a `DamageRoll` (any), evaluate `(10d6)[fire],(5d12)[bludgeoning]` (no chat message, nothing applied) and print `roll.instances.map(i => [i.type, i.total])`, then `(await roll.alter(0.5, 0)).instances` and the `+`-joined form for contrast; record on the ticket that two typed instances survive `alter`.
-- [ ] **Step 2: Write the failing tests:** the candidate carries `damage`; the executor with two terms builds one roll whose formula is the comma-joined string (fake `DamageRoll` records the formula) and applies it once per target, with `.alter(0.5, 0)` on a success, `.alter(2, 0)` on a critical failure and no roll on a critical success; a one-term call builds exactly `(4d6)[fire]` as today (the existing save-cover test unchanged); a `damage` of two entries with the same type and one of three entries do not throw; a roll fixture carries a live-shaped `instances` Array and a compendium-shaped single-instance one; `purgeBreathOffer` for a Magma-shaped item with a creature in the cone returns an offer (it returned null before).
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement** the three edits above.
-- [ ] **Step 5: Run to verify they pass,** plus `tests/dungeon-combat-save-cover.test.mjs`, `tests/dungeon-combat-npc-event-history-vocabulary.test.mjs` and the Volcanic Purge tests. PASS.
-- [ ] **Step 6: Commit** `fix(#2096): breath weapons roll every damage type`.
+- [x] **Step 1 (live gate, worker, read-only):** on the live world, with an actor that can build a `DamageRoll` (any), evaluate `(10d6)[fire],(5d12)[bludgeoning]` (no chat message, nothing applied) and print `roll.instances.map(i => [i.type, i.total])`, then `(await roll.alter(0.5, 0)).instances` and the `+`-joined form for contrast; record on the ticket that two typed instances survive `alter`.
+- [x] **Step 2: Write the failing tests:** the candidate carries `damage`; the executor with two terms builds one roll whose formula is the comma-joined string (fake `DamageRoll` records the formula) and applies it once per target, with `.alter(0.5, 0)` on a success, `.alter(2, 0)` on a critical failure and no roll on a critical success; a one-term call builds exactly `(4d6)[fire]` as today (the existing save-cover test unchanged); a `damage` of two entries with the same type and one of three entries do not throw; a roll fixture carries a live-shaped `instances` Array and a compendium-shaped single-instance one; `purgeBreathOffer` for a Magma-shaped item with a creature in the cone returns an offer (it returned null before).
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement** the three edits above.
+- [x] **Step 5: Run to verify they pass,** plus `tests/dungeon-combat-save-cover.test.mjs`, `tests/dungeon-combat-npc-event-history-vocabulary.test.mjs` and the Volcanic Purge tests. PASS.
+- [x] **Step 6: Commit** `fix(#2096): breath weapons roll every damage type`.
 
 ---
 

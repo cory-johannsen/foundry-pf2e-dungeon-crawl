@@ -123,10 +123,20 @@ describe('Volcanic Purge is offered only with its breath ready, a target and the
     w.items[0].system.description = { value: w.items[0].system.description.value.replace('4d6', '5d6') };
     expect(await offered(w)).toEqual([]);
   });
-  it('the Magma Dragons name Pyroclastic Breath, whose text the breath parser does not read (so it is not offered)', async () => {
-    const w = world({ purge: 'Magma Dragon (Adult)', breath: 'Magma Dragon (Adult, Spellcaster)' });
-    expect(await offered(w)).toEqual([]);
-    expect(w.items[0].system.description.value).toContain('Pyroclastic Breath');
+  it.each([
+    ['Magma Dragon (Adult)', 'Magma Dragon (Adult, Spellcaster)'],
+    ['Magma Dragon (Ancient)', 'Magma Dragon (Ancient, Spellcaster)'],
+    ['Magma Archdragon', 'Magma Archdragon (Spellcaster)'],
+  ])('%s: Pyroclastic Breath is a breath candidate now (#2096), so Volcanic Purge is offered naming it', async (purge, breath) => {
+    const w = world({ purge, breath });
+    expect(w.items[1].system.description.value).toContain('Pyroclastic Breath');
+    const out = await offered(w);
+    expect(out).toEqual([expect.objectContaining({ family: 'weaponRider', name: 'Volcanic Purge', cost: 1, itemId: w.items[0].id })]);
+    expect(out[0].summary).toMatch(/Pyroclastic Breath/);
+  });
+  it('a Magma Dragon with no target in the cone is not offered the purge', async () => {
+    templateContains = () => false;
+    expect(await offered(world({ purge: 'Magma Dragon (Adult)', breath: 'Magma Dragon (Adult, Spellcaster)' }))).toEqual([]);
   });
 });
 

@@ -14,6 +14,7 @@
  * module.mjs — the composition root that already imports from every one of
  * these files — is what stitches "combat resolved" to "advance the room."
  */
+import { breathDamageRollFormula } from "./breath-multi-damage.mjs"; // #2096
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { withUnsettlingMovement } from "./unsettling-movement.mjs"; // #2016
 import { makeUnsettlingDeps } from "./unsettling-movement-hooks.mjs"; // #2016
@@ -7836,6 +7837,7 @@ async function buildPendingAgentTurn(combat, timer) {
       cost: item.system.actions.value,
       damageFormula: effect.damageFormula,
       damageType: effect.damageType,
+      damage: effect.damage,
       save: effect.save,
       dc: effect.dc,
       rechargeFormula: effect.rechargeFormula,
@@ -11384,6 +11386,7 @@ export async function castBreathWeaponAndApplyDamage(
   dc,
   rechargeFormula,
   areaCtx,
+  damage = null,
 ) {
   const item = combatant.actor?.items?.get(itemId);
   if (!item) return null;
@@ -11407,7 +11410,7 @@ export async function castBreathWeaponAndApplyDamage(
         area,
       });
       if (outcome !== "criticalSuccess") {
-        const roll = new DamageRollClass(`(${damageFormula})[${damageType}]`);
+        const roll = new DamageRollClass(breathDamageRollFormula(damage, damageFormula, damageType));
         await roll.evaluate();
         const scaled =
           outcome === "success"
@@ -15845,6 +15848,7 @@ export async function applyAgentDecision(
         candidate.dc,
         candidate.rechargeFormula,
         { centerType: candidate.centerType, centerId: candidate.centerId },
+        candidate.damage,
       );
     // #1700: a pending Volcanic Purge for this breath burns the creatures that failed their save.
     const breathItem = combatant.actor?.items?.get(candidate.itemId);
