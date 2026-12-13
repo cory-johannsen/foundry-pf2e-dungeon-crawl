@@ -191,7 +191,8 @@ describe("Grasping Mandibles: the offer", () => {
     await afterFrenzy(w, ["b"]);
     expect((await graspOnly()).map((e) => e.effect)).toEqual(["grapple"]);
   });
-  it.each([[120, 4], [81, 4], [80, 3], [41, 3], [40, 2], [1, 2]])("at %i HP the army grapples at most %i of the creatures that failed, the lowest Fortitude DC first", async (hp, cap) => {
+  // #2735: a segment is lost only when the HP drops BELOW a threshold, so exactly 80 and exactly 40 are still the tier above.
+  it.each([[120, 4], [81, 4], [80, 4], [79, 3], [41, 3], [40, 3], [39, 2], [1, 2]])("at %i HP the army grapples at most %i of the creatures that failed, the lowest Fortitude DC first", async (hp, cap) => {
     const w = world({ hp, victims: FOUR });
     await afterFrenzy(w, ["a", "b", "c", "d", "e"]);
     const [entry] = ours((await candidatesFor(w)).entries);
@@ -199,14 +200,14 @@ describe("Grasping Mandibles: the offer", () => {
     expect(entry.affectedIds).toEqual(byDc.slice(0, cap));
   });
   it("the cap counts from HP in the compendium shape too (no derived thresholds: the pinned Troop Defenses text)", async () => {
-    for (const [hp, cap] of [[120, 4], [80, 3], [40, 2]]) {
+    for (const [hp, cap] of [[120, 4], [80, 4], [79, 3], [40, 3], [39, 2]]) {
       const w = world({ hp, shape: "pack", victims: FOUR });
       await afterFrenzy(w, ["a", "b", "c", "d", "e"]);
       expect(ours((await candidatesFor(w)).entries)[0].affectedIds, `${hp} HP`).toHaveLength(cap);
     }
   });
   it("breaks equal Fortitude DCs by id, deterministically", async () => {
-    const w = world({ hp: 80, victims: ["z", "m", "q", "k"].map((id, i) => ({ id, gx: 4, gy: i, fortDc: 20 })) });
+    const w = world({ hp: 79, victims: ["z", "m", "q", "k"].map((id, i) => ({ id, gx: 4, gy: i, fortDc: 20 })) });
     await afterFrenzy(w, ["z", "m", "q", "k"]);
     expect(ours((await candidatesFor(w)).entries)[0].affectedIds).toEqual(["k", "m", "q"]);
   });
