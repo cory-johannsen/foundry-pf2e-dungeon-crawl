@@ -67,11 +67,11 @@ Type branches: a record bonded or free; a host that is an NPC ally, a player cha
 **Interfaces:**
 - Produces: `validateBondTable(raw) => { entries, problems }` (entry `{ ability: "bond" | "release", kind: "host" | "ward", name, descriptionHash, cost: 1, reviewer }`; duplicates and bad fields dropped with a problem); `loadBondTable()`, `getBondTable()`, `setBondTable(entries)`; `bondEntryFor(item, table)`; `bondCandidates({ combat, combatant, item, entry, deps }) => candidate[]`: for `bond`, one candidate per adjacent willing creature when `readBond` is null (`deps.adjacent`, `deps.isAlly`, `deps.pcMarked`); for `release`, one candidate while the record's state is `bonded`; the shipped table holds the six Bond/Peel Away/Fly Free entries (Retaliate lives in Task 4).
 
-- [ ] **Step 1: Write the failing tests.** Each of the six real texts (a fixture slice of the pack items) matches its entry; a changed text matches none; Bond is offered for an adjacent ally NPC and not for a non-adjacent one, a foe, an unmarked player character, or when a bond exists; a marked player character is offered; Peel Away/Fly Free are offered only while bonded and not when free or unbonded.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/bond-lifecycle-table.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2011): guardian bond table and candidates`.
+- [x] **Step 1: Write the failing tests.** Each of the six real texts (a fixture slice of the pack items) matches its entry; a changed text matches none; Bond is offered for an adjacent ally NPC and not for a non-adjacent one, a foe, an unmarked player character, or when a bond exists; a marked player character is offered; Peel Away/Fly Free are offered only while bonded and not when free or unbonded.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/bond-lifecycle-table.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2011): guardian bond table and candidates`.
 
 ---
 
