@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { changedPathsIn } from "./lib/changed-paths.mjs";
 import { ART_MANIFEST, CODE_MANIFEST, applyVersion, decideModule, isReleaseCommit, labelNames, latestTagVersion, releaseSubject } from "./lib/assign-version.mjs";
 
 const GENERIC_AUTHOR = { name: "github-actions[bot]", email: "41898282+github-actions[bot]@users.noreply.github.com" };
@@ -41,7 +42,7 @@ async function planOnce({ cwd, labelsFor }) {
     const manifestVersion = JSON.parse(text).version;
     const latest = latestTagVersion(tagNames, prefix);
     const tagCommit = latest ? run(cwd, ["rev-list", "-n", "1", `${prefix}${latest}`]).trim() : null;
-    const changedPaths = lines(run(cwd, tagCommit ? ["diff", "--name-only", tagCommit, "HEAD"] : ["ls-files"]));
+    const changedPaths = tagCommit ? changedPathsIn(cwd, [tagCommit, "HEAD"]) : lines(run(cwd, ["ls-files"]));
     // Changes since the module's last tag come from main's history, not from the triggering merge: a run the
     // concurrency group replaced still catches the earlier merge's bump.
     const shas = lines(run(cwd, tagCommit ? ["rev-list", `${tagCommit}..HEAD`] : ["rev-list", "HEAD"]));

@@ -6,9 +6,9 @@
 //
 // Prints `docs_only=true|false` (and appends it to $GITHUB_OUTPUT when set). It fails SAFE: if git cannot produce the
 // diff, it prints `docs_only=false` so the full suite runs. Node built-ins only (it runs before `npm ci`).
-import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { changedPathsIn } from "./lib/changed-paths.mjs";
 import { isDocsOnly } from "./lib/docs-only.mjs";
 
 /**
@@ -17,8 +17,7 @@ import { isDocsOnly } from "./lib/docs-only.mjs";
  * old (non-docs) path and the PR is not mistaken for docs-only.
  */
 export function changedPaths({ cwd = process.cwd(), base = "origin/main" } = {}) {
-  const out = execFileSync("git", ["diff", "--name-only", "--no-renames", `${base}...HEAD`], { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
-  return out.split("\n").map((l) => l.trim()).filter(Boolean);
+  return changedPathsIn(cwd, [`${base}...HEAD`]);
 }
 
 /** `{ docsOnly, paths }`; an empty diff is docs-only (nothing an install loads changed). */

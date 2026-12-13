@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // #2064: the version-uniqueness check the `test` workflow runs. The pure rule is exported; the git-reading
 // CLI is below it (added with Task 3 of the plan).
+import { changedPathsIn } from "./lib/changed-paths.mjs";
 import { isDocsOnly } from "./lib/docs-only.mjs";
 
 const VERSION_RE = /^(\d+)\.(\d+)\.(\d+)$/;
@@ -125,7 +126,7 @@ export function runCheck({ mode, strict = false, cwd = process.cwd() }) {
   const pushMode = mode === "push";
   const baseRef = pushMode ? "HEAD^" : "origin/main";
   git(cwd, ["rev-parse", "--verify", `${baseRef}^{commit}`]);
-  const changed = lines(git(cwd, pushMode ? ["diff", "--name-only", "HEAD^", "HEAD"] : ["diff", "--name-only", `${baseRef}...HEAD`]));
+  const changed = changedPathsIn(cwd, pushMode ? ["HEAD^", "HEAD"] : [`${baseRef}...HEAD`]);
   const required = requiredManifests(changed);
   if (!required.length) return { ok: true, messages: ["docs-only or empty diff: no version bump required"] };
   const messages = [];
