@@ -156,6 +156,24 @@ describe("fallDamage (#1104)", () => {
   });
 });
 
+describe("fallDamage reduction argument (#2592)", () => {
+  it("no second argument, an empty one and a zero reduction all equal today's result", () => {
+    for (const feet of [0, 5, 6, 20, 30]) {
+      expect(fallDamage(feet, {})).toEqual(fallDamage(feet));
+      expect(fallDamage(feet, { reduction: 0, landsOnFeet: false })).toEqual(fallDamage(feet));
+    }
+    expect(fallDamage(30)).toEqual({ formula: "15", damage: 15, damageType: "bludgeoning", prone: true });
+  });
+  it("a reduction shortens the fall before the 5 ft threshold and the halving", () => {
+    expect(fallDamage(15, { reduction: 10 })).toEqual({ formula: null, damage: 0, damageType: "bludgeoning", prone: false });
+    expect(fallDamage(30, { reduction: 10 })).toEqual({ formula: "10", damage: 10, damageType: "bludgeoning", prone: true });
+    expect(fallDamage(5, { reduction: 50 })).toMatchObject({ damage: 0, prone: false });
+  });
+  it("landsOnFeet: no damage and not Prone at any distance", () => {
+    expect(fallDamage(200, { landsOnFeet: true })).toEqual({ formula: null, damage: 0, damageType: "bludgeoning", prone: false });
+  });
+});
+
 describe("resolveForcedMoveHazards (#1104)", () => {
   const target = { id: "t", name: "Tom", token: {}, actor: {} };
   const base = (over = {}) => ({

@@ -213,6 +213,7 @@ const GROUPS = [
         "scripts/npc-prose-execute.mjs",
         "scripts/stolen-items.mjs",
         "scripts/go-dark-reveal.mjs",
+        "scripts/cat-fall.mjs", // #2592
         "scripts/form-state.mjs",
         "scripts/form-strikes.mjs",
         "scripts/fire-sources.mjs",

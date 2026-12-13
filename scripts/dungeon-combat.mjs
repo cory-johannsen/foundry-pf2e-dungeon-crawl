@@ -251,6 +251,7 @@ import { readPacingSetting, walkTokenThroughSteps } from "./token-walk.mjs";
 import { createZone, findZones, removeZone, withZoneTargetToggle } from "./prose-zones.mjs";
 import { executeEntanglingRune, onRuneEvent, removeRune, freeRuneHeld, interactRemoveRune, handleRuneRemoveRequest, runeCardHtml, runeCardFlags, bindRuneCard, RUNE_MARKER } from "./trigger-rune.mjs"; // #1611
 import { setTriggerHandler } from "./trigger-region-behavior.mjs"; // #1611
+import { catFallReduction } from "./cat-fall.mjs"; // #2592
 import { sizeRank as areaSizeRank, actorSizeOf as areaActorSizeOf, orbitToken, affectedSetInAura, chooseAreaMove, areaMoveSummary, planStraightLine, executeAreaMove, resolveForcedMoveHazards, executeSolidifyMist, escapeMistCandidates, executeEscapeMist, escapeRuneCandidates, executeEscapeRune, SOLIDIFY_MARKER } from "./area-move.mjs";
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
 import { isEmptyLoot, normalizeLoot, payoutFromLoot } from "./encounter-loot.mjs"; // #1562
@@ -9375,6 +9376,7 @@ function forcedMoveHazardDeps(combat) {
     untriggeredTrapsAt: (cell, member) => untriggeredTrapNamesAt(combat, cell, member ?? { token: { width: 1, height: 1, x: 0, y: 0 } }),
     isPartyActor: (actor) => !!actor && (globalThis.game?.actors?.party?.members ?? []).some((m) => m.id === actor.id),
     applyFall: (target, fall) => applyFallToCombatant(combat, target, fall),
+    fallReduction: (target) => catFallReduction(target.actor), // #2592
   };
 }
 

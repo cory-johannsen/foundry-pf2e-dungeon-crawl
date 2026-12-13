@@ -427,10 +427,27 @@ const MODULE_ID = "pf2e-dungeon-crawl";
  * PF2e falling (Player Core, "Falling"; the GM screen's rules text): more
  * than 5 feet is bludgeoning damage equal to half the distance fallen, and a
  * creature that takes any damage lands Prone. Pure.
+ *
+ * #2592: `reduction` shortens the fall first (Cat Fall, a water landing: they add), never below 0;
+ * `landsOnFeet` (a legendary Acrobat's Cat Fall) takes no damage and is not Prone at any distance.
+ * With no second argument the result is exactly the unreduced one.
  */
-export function fallDamage(feet) {
-  const damage = feet > 5 ? Math.floor(feet / 2) : 0;
+export function fallDamage(feet, { reduction = 0, landsOnFeet = false } = {}) {
+  const effective = Math.max(0, feet - (Number.isFinite(reduction) ? reduction : 0));
+  const damage = !landsOnFeet && effective > 5 ? Math.floor(effective / 2) : 0;
   return { formula: damage > 0 ? String(damage) : null, damage, damageType: "bludgeoning", prone: damage > 0 };
+}
+
+/**
+ * #2592: the head of a fall note, "falls 30 ft", plus ", treated as 20 ft by Cat Fall" or " but lands on its
+ * feet (Cat Fall)" when the adjustment changed what a fall of `feet` would have done. Pure.
+ */
+export function fallPhrase(feet, adjust) {
+  const base = `falls ${feet} ft`;
+  if (!adjust || (!adjust.reduction && !adjust.landsOnFeet)) return base;
+  if (fallDamage(feet).damage === 0) return base;
+  if (adjust.landsOnFeet) return `${base} but lands on its feet (Cat Fall)`;
+  return `${base}, treated as ${Math.max(0, feet - adjust.reduction)} ft by Cat Fall`;
 }
 
 /**
@@ -444,6 +461,8 @@ export function fallDamage(feet) {
  *   isPartyActor(actor)                     party tokens already trigger traps
  *     through the movement hook (trap-combat.mjs handleTrapTokenMove, on every
  *     displace hop), so only a non-party creature is reported;
+ *   fallReduction(target) -> { reduction, landsOnFeet } | undefined   (#2592) the faller's Cat Fall
+ *     adjustment, passed to fallDamage; absent or throwing means a normal fall;
  *   applyFall(target, fall, { feet, cell }) applies the damage and Prone.
  * Failures are logged and reported as a note and never undo the move.
  * Returns the notes (GM-facing lines), `[]` for plain movement.
@@ -457,16 +476,23 @@ export async function resolveForcedMoveHazards(combat, target, steps, deps) {
     const dropOffs = deps.dropOffs?.(combat?.scene) ?? [];
     const hit = steps.map((cell) => dropOffs.find((d) => d.gx === cell.gx && d.gy === cell.gy)).find(Boolean);
     if (hit) {
-      const fall = fallDamage(hit.feet);
+      let adjust;
+      try {
+        adjust = deps.fallReduction?.(target);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2592: reading ${name}'s Cat Fall failed:`, err?.message ?? err);
+      }
+      const fall = fallDamage(hit.feet, adjust);
+      const phrase = fallPhrase(hit.feet, adjust);
       if (!fall.damage) {
-        notes.push(`${name} falls ${hit.feet} ft: no damage.`);
+        notes.push(`${name} ${phrase}: no damage.`);
       } else {
         try {
           await deps.applyFall(target, fall, { feet: hit.feet, cell: { gx: hit.gx, gy: hit.gy } });
-          notes.push(`${name} falls ${hit.feet} ft: ${fall.damage} bludgeoning damage and lands Prone.`);
+          notes.push(`${name} ${phrase}: ${fall.damage} bludgeoning damage and lands Prone.`);
         } catch (err) {
           console.error(`${MODULE_ID} | #1104: applying ${name}'s fall failed:`, err?.message ?? err);
-          notes.push(`${name} falls ${hit.feet} ft ( ${fall.damage} bludgeoning damage and Prone ) -- resolve by hand.`);
+          notes.push(`${name} ${phrase} ( ${fall.damage} bludgeoning damage and Prone ) -- resolve by hand.`);
         }
       }
     }

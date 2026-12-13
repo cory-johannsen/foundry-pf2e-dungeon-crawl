@@ -185,6 +185,12 @@ that only `reactionItemsFor` reads. `dungeon-combat.mjs`'s `castSpellEntry` now 
 `executeSustainingSteel` heals and ends or rolls the persistent damage through `rollPersistentRecovery` (extracted from
 #1744's `recoverFromPersistent`).
 
+#2592 adds `cat-fall.mjs` (imports only `npc-prose-table.mjs`'s `descriptionHash`; imported by `dungeon-combat.mjs` and
+`dungeon-strike-riders.mjs`): `catFallReduction(actor)` reads the faller's Cat Fall feat (pinned by slug and description hash) and its
+prepared Acrobatics rank and returns `{ reduction, landsOnFeet }`, the second argument of `area-move.mjs`'s `fallDamage`. The two fall call
+sites pass it: `resolveForcedMoveHazards` through the `fallReduction` dep that `dungeon-combat.mjs`'s `forcedMoveHazardDeps` supplies, and
+`applyCarryFall` in `dungeon-strike-riders.mjs` by calling it directly. `area-move.mjs` stays pure and gains `fallPhrase` for the notes.
+
 #2474 adds `sound-tags.mjs` (pure; imports only `sound-slots.mjs`'s `isAllowedSoundPath`): `validateTags`, `getSoundTags`
 (reads the world setting `soundTags`, registered by `module.mjs`), `tagsOfPath` and `taggedFilesForSlot`. `ui/sound-preview-app.mjs`
 imports it so a file tagged with a slot key joins that slot's candidate list (added after the name filter, once each, compared on
@@ -1157,6 +1163,7 @@ graph LR
     scripts_bond_mjs["bond.mjs"]
     scripts_breath_hooks_mjs["breath-hooks.mjs"]
     scripts_breath_math_mjs["breath-math.mjs"]
+    scripts_cat_fall_mjs["cat-fall.mjs"]
     scripts_character_reaction_feats_mjs["character-reaction-feats.mjs"]
     scripts_character_reaction_overrides_mjs["character-reaction-overrides.mjs"]
     scripts_check_roll_install_mjs["check-roll-install.mjs"]
@@ -1503,6 +1510,7 @@ graph LR
   scripts_bleed_lock_mjs --> scripts_check_roll_intercept_mjs
   scripts_breath_hooks_mjs --> scripts_save_outcome_effects_mjs
   scripts_breath_hooks_mjs --> scripts_breath_math_mjs
+  scripts_cat_fall_mjs --> scripts_npc_prose_table_mjs
   scripts_character_reaction_feats_mjs --> scripts_npc_reaction_triggers_mjs
   scripts_character_reaction_feats_mjs --> scripts_marked_target_requirements_mjs
   scripts_character_reaction_feats_mjs --> scripts_feat_requirement_predicates_mjs
@@ -1728,6 +1736,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_prose_zones_mjs
   scripts_dungeon_combat_mjs --> scripts_trigger_rune_mjs
   scripts_dungeon_combat_mjs --> scripts_trigger_region_behavior_mjs
+  scripts_dungeon_combat_mjs --> scripts_cat_fall_mjs
   scripts_dungeon_combat_mjs --> scripts_area_move_mjs
   scripts_dungeon_combat_mjs --> scripts_treasure_mjs
   scripts_dungeon_combat_mjs --> scripts_encounter_loot_mjs
@@ -1877,6 +1886,7 @@ graph LR
   scripts_dungeon_strike_riders_mjs --> scripts_npc_carry_rider_mjs
   scripts_dungeon_strike_riders_mjs --> scripts_npc_carry_mjs
   scripts_dungeon_strike_riders_mjs --> scripts_area_move_mjs
+  scripts_dungeon_strike_riders_mjs --> scripts_cat_fall_mjs
   scripts_dungeon_stub_oracle_mjs --> scripts_dungeon_layout_mjs
   scripts_encounter_deck_mjs --> scripts_prng_mjs
   scripts_encounter_force_model_mjs --> scripts_force_budget_mjs
@@ -2449,6 +2459,7 @@ graph LR
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_providers_index_mjs
   tools_agent_service_validate_decision_model_mjs --> tools_agent_service_env_mjs
 ```
+
 ```
 
 
