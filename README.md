@@ -246,6 +246,18 @@ await game.combat.unsetFlag("pf2e-dungeon-crawl", "fatedDuels");
 Not modelled: duels between more than two creatures, a prompt for a player character to challenge (a player's attacks
 and moves are still guarded), and elevation in the 30-foot distance.
 
+### Irabel of Eiseth: Asp Stance and Flurry of Blows (#2272)
+
+An AI Irabel of Eiseth (The Dead God's Hand, level 3) can enter Asp Stance (1 action): she gains the compendium's own
+`Effect: Asp Stance (Irabel)`, which lasts the encounter, makes her fist Strikes deal piercing damage and gives her a +1
+circumstance bonus to AC. Entering it ends any other stance she is in, and it is not offered again while it lasts. Her
+Flurry of Blows (1 action, once per round) makes two unarmed Strikes at one creature in reach, the second at the next
+multiple attack penalty step, and applies the damage once as a combined roll (resistances and weaknesses count once). While
+Asp Stance is on her, when both Strikes hit the target becomes Sickened 1 (no save, no timer: remove it by hand or with the
+usual means). The reviewed table is `data/npc-two-strike-abilities.json`; the Monk's feat and class feature of the same names are
+not matched. If a Strike's damage does not read piercing in chat while she is in the stance, tell the module's maintainer:
+the stance's damage change relies on the system applying the effect's `fist-damage` alteration to her Fist.
+
 ### Regions for AI spell casts (#2115)
 
 A player's placed area spell leaves a Region the module reads (a fire spell is a magical fire source Drench can counteract,

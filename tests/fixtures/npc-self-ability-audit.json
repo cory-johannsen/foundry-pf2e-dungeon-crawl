@@ -23,14 +23,14 @@
   "shapeCounts": {
     "characterLinkedEffect": 8,
     "conditionalRider": 22,
-    "handledElsewhere": 192,
+    "handledElsewhere": 193,
     "multiStep": 6,
     "notSelfBuff": 97,
     "requirementPredicate": 47,
     "selfEffectOutsideGrammar": 7,
     "statefulResource": 1,
     "strikeRider": 45,
-    "unmodeledTarget": 76
+    "unmodeledTarget": 75
   },
   "remainder": {
     "ranked": [
@@ -568,8 +568,8 @@
       {
         "ability": "Asp Stance",
         "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1747
       },
       {
@@ -8167,8 +8167,11 @@
       "ability": "Asp Stance",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "gatedSelf"
+      ]
     },
     {
       "creature": "Irabel of Eiseth",

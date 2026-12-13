@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "note": "#2272: reviewed NPC two-Strike abilities (the pf2e 8.7.2 text of Irabel of Eiseth's Flurry of Blows). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name; changed text disables it. strikes is the number of Strikes (2), strikeFilter unarmed-melee picks the ready unarmed melee Strike in reach (the player-side Flurry's rule), combineDamage holds each hit's damage and applies it once as one combined roll (resistances and weaknesses apply once). stanceRider is the condition the text adds when every Strike hit and the named stance effect is live on the creature.",
+  "entries": [
+    {
+      "key": "two-strike|flurry-of-blows-irabel",
+      "name": "Flurry of Blows",
+      "descriptionHash": "00434f8096beaf",
+      "cost": 1,
+      "strikes": 2,
+      "strikeFilter": "unarmed-melee",
+      "combineDamage": true,
+      "stanceRider": {
+        "effectUuid": "Compendium.pf2e.bestiary-effects.Item.7SFfnWTAUIjnbMfR",
+        "effectName": "Effect: Asp Stance (Irabel)",
+        "condition": "sickened",
+        "value": 1
+      },
+      "heldBy": [
+        "Irabel of Eiseth"
+      ],
+      "reviewer": "#2272 worker, read against the real pf2e 8.7.2 item text (the-dead-gods-hand-bestiary adventuring-companions Irabel of Eiseth, level 3): 1 action, frequency once per round, no traits, no rules. 'Irabel makes two fist Strikes. If both hit the same creature, combine the damage for the purpose of resistances and weaknesses. Apply her multiple attack penalty to the Strikes normally.': both Strikes go to one creature with her ready unarmed melee Strike (the player-side Flurry's reach rule), each at the turn's multiple attack penalty (the second one step beyond), the hits' damage held then applied once as a combined roll. The rider is the Asp Stance text's: 'When she targets the same creature with two Strikes from her Flurry of Blows, if both Strikes hit, the target becomes Sickened 1 from the pain', applied only while Effect: Asp Stance (Irabel) is on her; a Strike that misses, a second Strike that is not made, or a defeated target applies nothing. The Monk class feature of the same name hashes differently and is not matched.",
+      "fixture": {
+        "name": "Flurry of Blows",
+        "cost": 1,
+        "descriptionHash": "00434f8096beaf"
+      }
+    }
+  ]
+}

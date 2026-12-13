@@ -162,6 +162,27 @@
         "cost": 1,
         "descriptionHash": "1b38ec18f16965"
       }
+    },
+    {
+      "key": "gated-self|asp-stance-irabel",
+      "name": "Asp Stance",
+      "abilitySlug": "asp-stance",
+      "descriptionHash": "0077955b258c58",
+      "cost": 1,
+      "gate": {
+        "kind": "none"
+      },
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.7SFfnWTAUIjnbMfR",
+      "stance": true,
+      "heldBy": [
+        "Irabel of Eiseth"
+      ],
+      "reviewer": "#2272 worker, read against the real pf2e 8.7.2 item text (the-dead-gods-hand-bestiary adventuring-companions Irabel of Eiseth, level 3): 1 action, trait stance, no frequency, no rules. 'Her fist Strikes deal piercing damage while she's in Asp Stance, and she gains a +1 circumstance bonus to AC': both are carried by the linked effect (Effect: Asp Stance (Irabel), bestiary-effects 7SFfnWTAUIjnbMfR: duration unit encounter; DamageAlteration override damage-type piercing on selector fist-damage, which is one of the Fist Strike's real damage domains (`${slug}-damage` in pf2e getAttackDamageDomains); FlatModifier ac circumstance +1). `stance: true`: entering a stance ends any stance you are already in (the module's own findActiveStanceEffectId rule), and the entry is not offered while its own effect is live. The Flurry rider (Sickened 1 when both Strikes of her Flurry of Blows hit) is the two-strike table's (data/npc-two-strike-abilities.json). The Monk feat of the same name (a character feat, different wording: poison resistance, Sickened on a critical hit) hashes differently and is not matched.",
+      "fixture": {
+        "name": "Asp Stance",
+        "cost": 1,
+        "descriptionHash": "0077955b258c58"
+      }
     }
   ]
 }

@@ -538,6 +538,7 @@ import { executePickUpDroppedWeapon, pickUpEntries } from "./dropped-weapon.mjs"
 import { installInstantBackup } from "./instant-backup.mjs"; // #2290
 import { applyAllyAssistReactions, installAllyReactions, preAttackAssist, recordFakeOutDamage } from "./gunslinger-ally-reactions.mjs"; // #2288
 import { loadGlideTable, glideEntryFor, getGlideTable } from "./npc-glide.mjs"; // #2316
+import { loadTwoStrikeTable, twoStrikeEntryFor, getTwoStrikeTable, twoStrikeEntries, executeNpcTwoStrike } from "./npc-two-strike.mjs"; // #2272
 import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
 import { runAuraEndTurnSaves, loadAuraSaveTable } from "./npc-aura-save.mjs"; // #2145
@@ -4912,6 +4913,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadPossessionTable(); // #1702: possessionCandidate matches items against the reviewed table
   await loadGatedTable(); // #1744: gatedSelfCandidate matches items against the reviewed table
   await loadGlideTable(); // #2316: the Desmohund's Glide and Flying Leap
+  await loadTwoStrikeTable(); // #2272: Irabel's Flurry of Blows
   await loadFireTable(); // #1591: fireAreaCandidate matches items against the reviewed table
   await loadCastTable(); // #1748: castWithAbilityCandidates matches items against the reviewed table
   const inhabitTable = await loadInhabitTable(); // #1674
@@ -5077,6 +5079,11 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       // #2316: the Desmohund's reviewed Glide and Flying Leap (offered by their own rule, never the parser).
       if (glideEntryFor(item, getGlideTable())) {
         entries.push(...glideEntries(combat, combatant, item, actionsRemaining, GLIDE_CORE));
+        continue;
+      }
+      // #2272: a reviewed two-Strike ability (Irabel's Flurry of Blows) is offered per foe in reach and never falls through to the parser.
+      if (twoStrikeEntryFor(item, getTwoStrikeTable())) {
+        entries.push(...twoStrikeEntries(combat, combatant, item, twoStrikeEntryFor(item, getTwoStrikeTable()), actionsRemaining, TWO_STRIKE_CORE));
         continue;
       }
       // #1744: a reviewed gated self ability (an item, coins or the scene) is offered only while its gate holds and never falls through.
@@ -12604,6 +12611,11 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     await loadGlideTable();
     return executeGlide(combat, combatant, item, candidate, GLIDE_CORE);
   }
+  // #2272: Irabel's Flurry of Blows (re-resolved live inside npc-two-strike.mjs).
+  if (candidate.family === "twoStrike") {
+    await loadTwoStrikeTable();
+    return executeNpcTwoStrike(combat, combatant, item, candidate, TWO_STRIKE_CORE);
+  }
   // #1421: Swallow Whole (a table family; re-resolved live inside the executor).
   if (candidate.family === "swallowWhole") {
     const live = await swallowCandidate(combat, combatant, item);
@@ -13854,6 +13866,9 @@ const TRICK_SHOT_CORE = Object.freeze({ getAgentTurnState, strikeUsable, withDia
 
 /** #2277: the core collaborators ostentatious-reload.mjs gets (it never imports this file, #2388). */
 const OSTENTATIOUS_RELOAD_CORE = Object.freeze({ reloadOneInteract });
+
+/** #2272: the core collaborators npc-two-strike.mjs gets (it never imports this file, #2388). */
+const TWO_STRIKE_CORE = Object.freeze({ detectableOpponents, hasLineOfSight, chebyshevSquares, unarmedStrikeActionFor, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, executeTwoUnarmedStrikes, applyConditionWithReactions });
 
 /** #2316: the core collaborators combat-glide.mjs gets (it never imports this file, #2388). */
 const GLIDE_CORE = Object.freeze({

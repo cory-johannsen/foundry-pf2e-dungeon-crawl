@@ -605,6 +605,35 @@
      "uuid": "Compendium.pf2e.conditionitems.Item.Off-Guard"
     }
    ]
+  },
+  "7SFfnWTAUIjnbMfR": {
+   "pack": "bestiary-effects",
+   "name": "Effect: Asp Stance (Irabel)",
+   "duration": {
+    "expiry": null,
+    "sustained": false,
+    "unit": "encounter",
+    "value": -1
+   },
+   "rules": [
+    {
+     "key": "DamageAlteration",
+     "mode": "override",
+     "property": "damage-type",
+     "selectors": [
+      "fist-damage"
+     ],
+     "value": "piercing"
+    },
+    {
+     "key": "FlatModifier",
+     "selector": [
+      "ac"
+     ],
+     "type": "circumstance",
+     "value": 1
+    }
+   ]
   }
  },
  "effectsByName": {
@@ -612,7 +641,8 @@
   "bestiary-effects|Effect: Swig (Clumsy)": "AelmQNBS2ZDuYs7k",
   "bestiary-effects|Effect: Wallow": "x95cRqu4JjgCO0xQ",
   "bestiary-effects|Effect: Jury-Rig": "WYJdjmvfm8J6sG6g",
-  "bestiary-effects|Effect: Unbelievable Connection": "Q4LJQDtEYEYw5Sjo"
+  "bestiary-effects|Effect: Unbelievable Connection": "Q4LJQDtEYEYw5Sjo",
+  "bestiary-effects|Effect: Asp Stance (Irabel)": "7SFfnWTAUIjnbMfR"
  },
  "holdings": {
   "Ailuran": [

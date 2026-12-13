@@ -69,10 +69,12 @@ export function groupHitsByTarget(strikes) {
   return [...groups.values()];
 }
 
-/** An unarmed (category "unarmed") melee weapon Strike. */
+/** An unarmed melee Strike: a weapon of category "unarmed", or (#2272) an NPC's melee attack item with the `unarmed` trait (a `melee`
+ * item has no weapon category in pf2e 8.7.2: Irabel's Fist is `type: "melee"` with the traits agile, finesse, magical, nonlethal, unarmed). */
 export function isUnarmedMeleeStrike(action) {
   const item = action?.item;
-  return item?.system?.category === "unarmed" && item.isMelee !== false;
+  if (item?.isMelee === false) return false;
+  return item?.system?.category === "unarmed" || (item?.type === "melee" && (item.system?.traits?.value ?? []).includes("unarmed"));
 }
 
 /** The ready unarmed melee Strike with the best modifier that reaches the target. */

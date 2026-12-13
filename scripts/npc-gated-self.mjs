@@ -11,6 +11,7 @@
  * Pure: no Foundry globals except `fetch` in the loader.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { linkedEffectSourceOf } from "./linked-effect.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -74,7 +75,7 @@ function gateProblems(g) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "abilitySlug", "descriptionHash", "cost", "gate", "consumes", "effectUuid", "heal", "amounts", "enhancedWhen", "enhancedDcReduction", "persistentRecovery", "immunityMinutes", "heldBy", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "abilitySlug", "descriptionHash", "cost", "gate", "consumes", "effectUuid", "heal", "amounts", "enhancedWhen", "enhancedDcReduction", "persistentRecovery", "immunityMinutes", "stance", "heldBy", "reviewer", "fixture"], "entry", p);
   if (!/^gated-self\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be gated-self|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!SLUG_RE.test(String(e.abilitySlug))) p.push("abilitySlug must be a slug");
@@ -100,6 +101,9 @@ function entryProblems(e) {
     if (!isObj(r) || !Array.isArray(r.types) || !r.types.length || !r.types.every((t) => PERSISTENT_TYPES.includes(t)) || !posInt(r.count)) p.push("persistentRecovery must be { types, count }");
   }
   if (e.immunityMinutes !== undefined && !posInt(e.immunityMinutes)) p.push("immunityMinutes must be a positive integer");
+  // #2272: a stance (Asp Stance): entering ends any other stance, and it is not offered while its own effect lives.
+  if (e.stance !== undefined && e.stance !== true) p.push("stance, when present, must be true");
+  if (e.stance === true && e.effectUuid === undefined) p.push("stance needs an effectUuid");
   if (e.effectUuid === undefined && e.heal === undefined && e.amounts === undefined) p.push("an entry needs an effectUuid, a heal or amounts");
   if (e.heldBy !== undefined && !(Array.isArray(e.heldBy) && e.heldBy.length && e.heldBy.every(isStr))) p.push("heldBy must be a non-empty list of actor names");
   if (!isStr(e.reviewer)) p.push("reviewer required");
@@ -181,6 +185,8 @@ export function evaluateGate(entry, facts) {
   if (!g) return FAIL("no gate");
   // An entry with an immunity window (Jury-Rig) is unavailable while the actor is inside one.
   if (entry.immunityMinutes && facts?.immune === true) return FAIL("inside its immunity window");
+  // #2272: a stance entry is not offered while the actor is already in that very stance (its own effect is live).
+  if (entry.stance === true && facts?.stanceLive === true) return FAIL("already in this stance");
   switch (g.kind) {
     case "none": return { ok: true };
     case "item": {
@@ -224,6 +230,12 @@ export function wallowAmounts(entry, facts) {
 export function roomTagsFromFlag(value) {
   const list = Array.isArray(value) ? value : [value];
   return list.filter((v) => typeof v === "string" && v.length > 0).map((v) => v.toLowerCase());
+}
+
+/** #2272: whether `entry`'s own effect is live among `effects` (the actor's effect items): one the module made from this entry
+ * (its `gatedSelfEffect` flag is the entry's `abilitySlug`) or one whose compendium source is the entry's `effectUuid`. */
+export function ownEffectLive(effects, entry) {
+  return Array.from(effects ?? []).some((e) => e?.flags?.[MODULE_ID]?.[GATED_SELF_FLAG] === entry?.abilitySlug || (!!entry?.effectUuid && linkedEffectSourceOf(e) === entry.effectUuid));
 }
 
 /** The temp HP the effect source itself grants (its first numeric TempHP rule), or null. */
