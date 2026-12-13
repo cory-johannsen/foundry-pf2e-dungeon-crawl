@@ -51,6 +51,25 @@ describe("resolvePf2eDataDir", () => {
   });
 });
 
+describe("resolvePf2eDataDir: PF2E_SYSTEM_PACKS_DIR alias (#1922)", () => {
+  it("is used when PF2E_DATA_PACKS_DIR is unset", () => {
+    expect(resolvePf2eDataDir({ env: { PF2E_SYSTEM_PACKS_DIR: "/live/systems/pf2e/packs" }, home: HOME }).packsDir).toBe("/live/systems/pf2e/packs");
+  });
+  it("PF2E_DATA_PACKS_DIR wins over the alias, which wins over the default", () => {
+    const both = { PF2E_DATA_PACKS_DIR: "/a/packs/pf2e", PF2E_SYSTEM_PACKS_DIR: "/b/packs" };
+    expect(resolvePf2eDataDir({ env: both, home: HOME }).packsDir).toBe("/a/packs/pf2e");
+    expect(resolvePf2eDataDir({ env: { PF2E_SYSTEM_PACKS_DIR: "" }, home: HOME }).packsDir).toBe(DEFAULT_PACKS);
+  });
+  it("a live install (system.json beside packs, no package.json) is version-checked", () => {
+    const live = { "/srv/sys/pf2e/system.json": pkg("8.7.2"), "/srv/sys/pf2e/packs/feats/CURRENT": "x" };
+    const env = { PF2E_SYSTEM_PACKS_DIR: "/srv/sys/pf2e/packs" };
+    expect(checkPf2eDataDir({ env, home: HOME, fs: fakeFs(live) })).toMatchObject({ ok: true, version: "8.7.2", packsDir: "/srv/sys/pf2e/packs" });
+    const stale = checkPf2eDataDir({ env, home: HOME, fs: fakeFs({ ...live, "/srv/sys/pf2e/system.json": pkg("7.11.3") }) });
+    expect(stale.ok).toBe(false);
+    expect(stale.reason).toContain("/srv/sys/pf2e/packs is pf2e 7.11.3, expected 8.7.2");
+  });
+});
+
 describe("readPf2eVersion", () => {
   it("reads package.json", () => {
     const fs = fakeFs(withVersion("8.7.2"));

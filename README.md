@@ -128,8 +128,11 @@ Encounters can be themed by environment (forest, swamp, underwater, ...).
   (with `data/creature-environments.sources.json` recording where each
   entry came from). Hand edits are never overwritten: `--merge` only adds
   ids that are not already present.
-- `npm run audit:environments` rebuilds or checks the map from a local pf2e
-  install; set `PF2E_SYSTEM_PACKS_DIR` to point at it.
+- `npm run audit:environments` rebuilds or checks the map from the local pf2e
+  data checkout (`~/pf2e-data/packs/pf2e`, or `PF2E_DATA_PACKS_DIR`; the old
+  name `PF2E_SYSTEM_PACKS_DIR` still works). The directory must be pf2e 8.7.2:
+  the tool prints the version it read and exits 1 on any other
+  (`PF2E_DATA_ALLOW_VERSION=<x>` accepts a deliberate other version).
 
 Coverage is partial: about 48% of creatures are mapped. Creature prose
 covers only about 5%, most mapped entries are derived from traits, and the
@@ -448,13 +451,18 @@ GitHub's 100 MB limit. It is derived data: never edit it by hand.
 book; never hand-maintain it.
 
 ```bash
-npm run packs:build    # rebuild; needs a local pf2e install
+npm run packs:build    # rebuild; needs the local pf2e data checkout (pf2e 8.7.2)
 npm run packs:check    # offline staleness report (add -- --strict to exit 1 if stale)
 ```
 
-`packs:build` reads the pf2e system packs from `PF2E_SYSTEM_PACKS_DIR`
-(default `/srv/foundry/data/Data/systems/pf2e/packs`; the directory above it must hold the pf2e `system.json`); it copies them first
-and never modifies the install. Rebuild and commit the result when an art
+`packs:build` reads the pf2e packs from the version-checked pf2e data
+directory: `PF2E_DATA_PACKS_DIR` (alias `PF2E_SYSTEM_PACKS_DIR`), default
+`~/pf2e-data/packs/pf2e`. There is no live-install default: a directory that is
+missing or not pf2e 8.7.2 stops the build with a message
+(`PF2E_DATA_ALLOW_VERSION=<x>` builds from another version deliberately). It
+reads a git checkout's JSON source files or a live install's LevelDB packs (a
+live install needs its `system.json` beside `packs`); LevelDB packs are copied
+first and the data directory is never modified. Rebuild and commit the result when an art
 batch finishes or before a minor version bump, not on every PR (the shared
 `_source/*.json` files are unchanged across rebuilds; each book's compiled
 LevelDB pack is rewritten completely, so rebuilds still add binary blobs to

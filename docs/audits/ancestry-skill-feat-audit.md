@@ -4,7 +4,7 @@ Source: pf2e system compendia (feats, actions): action/free-action feats in the 
 
 Counts: partial: 4, unsupported: 17, noMechanicalOutcome: 3
 
-Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs ancestry-skill`
+Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs ancestry-skill`
 
 ## partial (4)
 

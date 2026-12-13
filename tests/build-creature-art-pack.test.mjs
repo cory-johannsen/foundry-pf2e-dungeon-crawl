@@ -181,17 +181,41 @@ describe("buildCreatureArtPack", () => {
     expect(readdirSync(paths.sourceOutDir)).toEqual([`${newIdOf("fixture-name", "cccccccccccccccc")}.json`]);
   });
 
-  it("throws naming the pack for missing system.json, undeclared pack, and declared-but-missing dir", async () => {
+  it("throws naming the pack, not a stack of ENOENT, when the directory lacks it (no system.json, undeclared, declared-but-missing dir)", async () => {
+    const notIn = /Pack "pf2e\.ghost-pack" is not in .*sys\/packs/;
     // no system.json yet
-    await expect(run([entry("ghost-pack", "dddddddddddddddd", "G", "x.webp")])).rejects.toThrow(/system\.json/);
+    await expect(run([entry("ghost-pack", "dddddddddddddddd", "G", "x.webp")])).rejects.toThrow(notIn);
 
     declared = [{ name: "other", path: "packs/other" }];
     writeSystemJson();
-    await expect(run([entry("ghost-pack", "dddddddddddddddd", "G", "x.webp")])).rejects.toThrow(/"pf2e\.ghost-pack" is not declared/);
+    await expect(run([entry("ghost-pack", "dddddddddddddddd", "G", "x.webp")])).rejects.toThrow(notIn);
 
     declared = [{ name: "ghost-pack", path: "packs/nowhere" }];
     writeSystemJson();
-    await expect(run([entry("ghost-pack", "dddddddddddddddd", "G", "x.webp")])).rejects.toThrow(/"pf2e\.ghost-pack" declares directory .*does not exist/);
+    await expect(run([entry("ghost-pack", "dddddddddddddddd", "G", "x.webp")])).rejects.toThrow(notIn);
+  });
+
+  it("builds from a JSON-source directory (the ~/pf2e-data checkout layout: packs/<name>/**.json, no system.json, no _key)", async () => {
+    const dir = join(root, "sys", "packs", "json-pack");
+    mkdirSync(join(dir, "nested"), { recursive: true });
+    const { _key, ...plain } = actor("jjjjjjjjjjjjjjjj", "Json Goblin", { items: [item("jjjjjjjjjjjjjjjj", "iiiiiiiiiiiiiii9", "Jaws")] });
+    writeFileSync(join(dir, "nested", "json-goblin.json"), JSON.stringify(plain));
+    writeFileSync(join(dir, "_folders.json"), JSON.stringify([{ _id: "f" }]));
+    expect(existsSync(join(root, "sys", "system.json"))).toBe(false);
+    const paths = await run([entry("json-pack", "jjjjjjjjjjjjjjjj", "Json Goblin", "x/json.webp")]);
+    const out = readOut(paths.sourceOutDir, `${newIdOf("json-pack", "jjjjjjjjjjjjjjjj")}.json`);
+    expect(out.name).toBe("Json Goblin");
+    expect(out._key).toBe(`!actors!${out._id}`);
+    expect(out.items[0]._key).toBe(`!actors.items!${out._id}.iiiiiiiiiiiiiii9`);
+    // the book label comes from the checkout's system.pf2e.json, falling back to the slug
+    expect(paths.result.books.map((b) => b.label)).toEqual(["json-pack"]);
+    writeFileSync(join(root, "system.pf2e.json"), JSON.stringify({ packs: [{ name: "json-pack", label: "Json Book" }] }));
+    const again = await run([entry("json-pack", "jjjjjjjjjjjjjjjj", "Json Goblin", "x/json.webp")]);
+    expect(again.result.books.map((b) => b.label)).toEqual(["Json Book"]);
+  });
+
+  it("has no built-in live-install default (#1922): the source never names /srv/foundry", () => {
+    expect(readFileSync(new URL("../tools/build-creature-art-pack.mjs", import.meta.url), "utf8")).not.toContain("/srv/foundry");
   });
 
   it("throws naming the docId when it is absent from the pack", async () => {

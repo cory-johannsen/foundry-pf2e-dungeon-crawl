@@ -1,46 +1,27 @@
 #!/usr/bin/env node
 // Audit tool for the creature -> environment map (#1272).
 // Usage: node tools/audit-creature-environments.mjs [--probe] [--merge] [--out out/]
-// PF2E_SYSTEM_PACKS_DIR follows the packs:build convention (see README); pack
-// dirs are copied (minus LOCK) into os.tmpdir() before extraction, never opened
-// in place. Writes only to out/ and, with --merge, data/.
+// PF2E_DATA_PACKS_DIR (alias PF2E_SYSTEM_PACKS_DIR) must be pf2e 8.7.2 (see
+// tools/lib/pf2e-data-dir.mjs); LevelDB pack dirs are copied (minus LOCK) into
+// os.tmpdir() before extraction, never opened in place. Writes only to out/
+// and, with --merge, data/.
 // Probe result (habitat prose): see tools/creature-environment-patterns.mjs.
-import {
-  readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, cpSync, existsSync, mkdtempSync,
-} from "node:fs";
-import { join, basename, resolve } from "node:path";
+import { readFileSync, writeFileSync, mkdirSync, rmSync, mkdtempSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { extractPack } from "@foundryvtt/foundryvtt-cli";
-import { readPackDirectories } from "./build-creature-art-pack.mjs";
+import { pf2eDataDirOrExit } from "./lib/pf2e-data-dir.mjs";
+import { readPackDocs } from "./lib/pf2e-pack-docs.mjs";
 import { candidateFor, mergeCandidates, matchArtToDocs, extractHabitatText } from "./creature-environment-patterns.mjs";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
-/** Copy (minus LOCK) and extract every pack referenced by creature-art.json
- * into a scratch dir under os.tmpdir(). Yields { pack, docs[] } per pack. */
+/** Read every pack referenced by creature-art.json (JSON source or LevelDB,
+ * see lib/pf2e-pack-docs.mjs) one at a time. Yields { pack, docs[] } per pack. */
 export async function* readSourcePacks(systemPacksDir, packNames, scratchDir) {
-  const dirOf = readPackDirectories(systemPacksDir);
   for (const pack of packNames) {
     const packName = pack.replace(/^pf2e\./, "");
-    const relDir = dirOf.get(packName);
-    if (!relDir) throw new Error(`Pack "${pack}" is not declared in system.json`);
-    const srcDir = join(systemPacksDir, "..", relDir);
-    if (!existsSync(srcDir)) throw new Error(`Pack "${pack}" directory ${srcDir} does not exist`);
-    const copyDir = join(scratchDir, "copies", packName);
-    const extractDir = join(scratchDir, "extract", packName);
-    mkdirSync(extractDir, { recursive: true });
-    cpSync(srcDir, copyDir, { recursive: true, filter: (s) => basename(s) !== "LOCK" });
-    await extractPack(copyDir, extractDir, { log: false });
-    const docs = [];
-    for (const file of readdirSync(extractDir)) {
-      if (!file.endsWith(".json")) continue;
-      docs.push(JSON.parse(readFileSync(join(extractDir, file), "utf8")));
-    }
-    // Free this pack's scratch right away so disk use stays at one pack.
-    rmSync(copyDir, { recursive: true, force: true });
-    rmSync(extractDir, { recursive: true, force: true });
-    yield { pack, docs };
+    yield { pack, docs: await readPackDocs(systemPacksDir, packName, { scratchDir }) };
   }
 }
 
@@ -155,17 +136,16 @@ async function audit(args, art, packNames, systemPacksDir, scratch) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const args = parseArgs(process.argv.slice(2));
-  const systemPacksDir = process.env.PF2E_SYSTEM_PACKS_DIR ?? "/srv/foundry/data/Data/systems/pf2e/packs";
-  if (!existsSync(systemPacksDir)) {
-    console.error(`PF2E_SYSTEM_PACKS_DIR (${systemPacksDir}) does not exist; set it to a local pf2e install's packs dir. Nothing written.`);
-    process.exit(1);
-  }
+  const systemPacksDir = pf2eDataDirOrExit();
   const art = JSON.parse(readFileSync(join(ROOT, "data", "creature-art.json"), "utf8"));
   const packNames = [...new Set(art.map((e) => e.pack))];
   const scratch = mkdtempSync(join(tmpdir(), "audit-env-"));
   try {
     if (args.probe) await probe(systemPacksDir, packNames, scratch);
     else await audit(args, art, packNames, systemPacksDir, scratch);
+  } catch (e) {
+    console.error(`${e.message}\nNothing written.`);
+    process.exitCode = 1;
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

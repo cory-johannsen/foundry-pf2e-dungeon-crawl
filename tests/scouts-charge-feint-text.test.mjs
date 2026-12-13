@@ -1,16 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
+import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 
 // #1860: the Feint outcome text Scout's Charge's offGuardAgainst follows is
 // pinned here against the pf2e pack (the sync override gate pins only the
 // feat's own text). A changed Feint text fails this test: re-review the entry.
-const FILE = [process.env.PF2E_DATA_PACKS_DIR, process.env.PF2E_SYSTEM_PACKS_DIR, join(homedir(), "pf2e-data/packs/pf2e")]
-  .filter(Boolean)
-  .map((dir) => join(dir, "actions/skill/feint.json"))
-  .find((file) => existsSync(file));
-const have = Boolean(FILE);
+const data = checkPf2eDataDir();
+const FILE = data.missing ? undefined : join(data.packsDir, "actions/skill/feint.json");
+const have = existsSync(FILE ?? "");
 
 const plain = (html) =>
   html
@@ -21,6 +19,10 @@ const plain = (html) =>
     .trim();
 
 describe.skipIf(!have)("Feint outcome text (pf2e 8.7.2)", () => {
+  it("the pf2e data directory is the expected version", () => {
+    requirePf2eDataDir();
+  });
+
   const text = have ? plain(JSON.parse(readFileSync(FILE, "utf8")).system.description.value) : "";
   it.each([
     "is Off-Guard against melee attacks that you attempt against it until the end of your next turn.",
