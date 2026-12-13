@@ -63,7 +63,7 @@ Type branches: critical success vs success vs lesser; Master Monster Hunter on a
 - [x] **Step 3: Run to verify they fail.** `npx vitest run tests/monster-hunter.test.mjs` FAIL.
 - [x] **Step 4: Implement.**
 - [x] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2593): Monster Hunter rules and once-a-day record`.
+- [x] **Step 6: Commit** `feat(#2593): Monster Hunter rules and once-a-day record`.
 
 ---
 
@@ -78,12 +78,12 @@ Type branches: critical success vs success vs lesser; Master Monster Hunter on a
 - Produces: `resolveMonsterHunter(...) => { rolled, outcome, applied: [combatantId], blocked: "oncePerDay" | null }`; the effect is created from the pack UUID `Compendium.pf2e.feat-effects.Item.Effect: Monster Hunter` with the Ranger as origin.
 
 - [x] **Step 1 (live gate, worker, read-only):** on a scratch scene create the pack effect on an ally with the Ranger as origin and confirm the `TokenMark` binds to the prey, the +1 applies to the next attack roll against it only and is removed after the roll, and that a Legendary-tagged Monster Hunter gives +2; confirm `runRecallKnowledge` can run inside the Hunt Prey action without spending an action; record on the ticket. (skipped: live gate, left to the ops-verifier)
-- [ ] **Step 2: Write the failing tests:** a critical success creates the effect on the Ranger and the chosen allies (AI: every active ally) with the Ranger as origin; a success, failure and critical failure create nothing (a success does with Master Monster Hunter); a second critical success the same day creates nothing and the card says so, one after 86400 s does; the Hunt Prey card offers the check and declining spends nothing and rolls nothing; no extra action is charged; a later Recall Knowledge critical success on the same prey counts; a different prey is a separate record. Fixtures use live shapes.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/monster-hunter-resolve.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass,** then `npx vitest run tests/monster-hunter.test.mjs tests/monster-hunter-resolve.test.mjs tests/module-manifests.test.mjs` plus the Hunt Prey and Magus Analysis neighbours (`ls tests | grep -i "hunt-prey\|analysis\|recall"`). PASS; one full suite on the branch before the PR.
-- [ ] **Step 6: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; refresh `docs/architecture.md`.
-- [ ] **Step 7: Commit** `feat(#2593): Monster Hunter effect on a critical Recall Knowledge (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2593, stays open").
+- [x] **Step 2: Write the failing tests:** a critical success creates the effect on the Ranger and the chosen allies (AI: every active ally) with the Ranger as origin; a success, failure and critical failure create nothing (a success does with Master Monster Hunter); a second critical success the same day creates nothing and the card says so, one after 86400 s does; the Hunt Prey card offers the check and declining spends nothing and rolls nothing; no extra action is charged; a later Recall Knowledge critical success on the same prey counts; a different prey is a separate record. Fixtures use live shapes.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/monster-hunter-resolve.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass,** then `npx vitest run tests/monster-hunter.test.mjs tests/monster-hunter-resolve.test.mjs tests/module-manifests.test.mjs` plus the Hunt Prey and Magus Analysis neighbours (`ls tests | grep -i "hunt-prey\|analysis\|recall"`). PASS; one full suite on the branch before the PR.
+- [x] **Step 6: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; refresh `docs/architecture.md`. (skipped: the merge-time assign-version job (#2386) numbers it; architecture refreshed by update-architecture-docs)
+- [x] **Step 7: Commit** `feat(#2593): Monster Hunter effect on a critical Recall Knowledge (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2593, stays open"). (committed locally; no push, PR or version per the dispatcher)
 
 ---
 
