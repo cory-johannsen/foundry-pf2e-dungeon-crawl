@@ -1,12 +1,19 @@
 // tests/dungeon-combat-rocketing-strafe-pistol.test.mjs
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { applyAgentDecision, computeNpcMoveEntries } from "../scripts/dungeon-combat.mjs";
-import { npcMoveStrikeActions } from "../scripts/combat-leaves-2.mjs";
+import { applyAgentDecision } from "../scripts/dungeon-combat.mjs";
+import { npcMoveStrikeActions, isAbilityRecharged } from "../scripts/combat-leaves-2.mjs";
+import { computeNpcMoveEntries, npcMoveDescriptorFor, planNpcMove } from "../scripts/combat-leaves-4.mjs";
+import { featGatingTraits, moverSpeedsOf, chebyshevSquares } from "../scripts/combat-leaves.mjs";
+import { actorActionItems, actionItemSlug } from "../scripts/combat-primitives.mjs";
+import { npcMoveBudget } from "../scripts/npc-move-parse.mjs";
 import { loadedRounds } from "../scripts/firearm-state.mjs";
-import { pistolWeaponOf, pistolReady } from "../scripts/rocketing-strafe-pistol.mjs";
+import { pistolWeaponOf, pistolReady, pistolMoveEntries } from "../scripts/rocketing-strafe-pistol.mjs";
 import { G, installGlobals, makeCombatant, makeCombat, makeStrike, makeWeapon, turnState } from "./helpers/feat-execution-fixture.mjs";
 
+// #2317: after #2660 computeNpcMoveEntries lives in combat-leaves-4.mjs and the pistol entries are added at its one call site
+// in dungeon-combat.mjs (buildPendingAgentTurn); `moveEntriesWithPistol` repeats that composition with the same real
+// collaborators the core's PISTOL_CORE holds (the call site itself is not exercised by this file).
 // #2317: Rocketing Strafe's second option, one slide pistol Strike. Texts and items are the unedited pf2e 8.7.2
 // data: the Rocketing Strafe item from the #1898 fixture, the Rocketeer's weapon and melee "Slide Pistol" from the pack.
 // Shapes: the pack weapon has `system.ammo.capacity` 1 (source) and no subitems, so it is never loaded; the live
@@ -71,7 +78,9 @@ function setup({ opponents, strikes, weapon = null, mapIncrement = 0, targetId, 
   return { mover, combat };
 }
 const foe = (id, gx, gy = 1) => { const c = makeCombatant({ id, gx, gy, disposition: 1 }); c.token.elevation = 0; return c; };
-const names = (combat, mover, foes) => computeNpcMoveEntries(combat, mover, foes, 3).map((e) => e.slug);
+const PISTOL_CORE = { actorActionItems, npcMoveDescriptorFor, actionItemSlug, isAbilityRecharged, featGatingTraits, moverSpeedsOf, npcMoveBudget, planNpcMove, npcMoveStrikeActions, chebyshevSquares };
+const moveEntriesWithPistol = (combat, mover, foes, actions) => { const base = computeNpcMoveEntries(combat, mover, foes, actions); return [...base, ...pistolMoveEntries(combat, mover, foes, actions, base, PISTOL_CORE)]; };
+const names = (combat, mover, foes) => moveEntriesWithPistol(combat, mover, foes, 3).map((e) => e.slug);
 const lastText = (combat) => combat.getFlag("pf2e-dungeon-crawl", "agentLog").at(-1).result.text;
 
 class DamageRoll {
@@ -126,7 +135,7 @@ describe("Rocketing Strafe pistol option: candidates (#2317)", () => {
   it("a loaded pistol and one target in range: both options are offered", () => {
     const { combat, mover } = setup({ opponents: [foe("a", 8)], strikes: [fistStrike(), pistolStrike()], weapon: liveWeapon(3), targetId: "a" });
     expect(names(combat, mover, [combat.combatants[1]])).toEqual(["rocketing-strafe", "rocketing-strafe:pistol"]);
-    const pistol = computeNpcMoveEntries(combat, mover, [combat.combatants[1]], 3)[1];
+    const pistol = moveEntriesWithPistol(combat, mover, [combat.combatants[1]], 3)[1];
     expect(pistol).toMatchObject({ variant: "pistol", kind: "move", cost: 2, mode: "fly", itemId: "ab1" });
     expect(pistol.plan.strideStrikes).toMatchObject({ maxStrikes: 1, mapRule: "normal", ranged: true, bonusDamage: { dice: "2d6", precision: false, whenAbove: false } });
   });
