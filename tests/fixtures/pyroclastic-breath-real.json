@@ -1,0 +1,186 @@
+{
+ "source": "pf2e 8.7.2 packs: Pyroclastic Breath action items, copied verbatim",
+ "items": [
+  {
+   "actor": "Magma Dragon (Young)",
+   "pack": "lost-omens-bestiary/draconic-codex/magma/magma-dragon-young",
+   "item": {
+    "_id": "paCSZJTo8kuWdQzz",
+    "img": "systems/pf2e/icons/actions/TwoActions.webp",
+    "name": "Pyroclastic Breath",
+    "sort": 1400000,
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The dragon breathes a blast of magma that deals @Damage[5d6[fire],3d12[bludgeoning]|options:area-damage] in a @Template[cone|distance:30] (@Check[reflex|basic|dc:28|options:area-effect]). They can't use Pyroclastic Breath again for [[/gmr 1d4#Recharge Pyroclastic Breath]]{1d4 rounds}</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "value": [
+       "fire",
+       "primal"
+      ]
+     }
+    },
+    "type": "action"
+   }
+  },
+  {
+   "actor": "Magma Dragon (Adult)",
+   "pack": "lost-omens-bestiary/draconic-codex/magma/magma-dragon-adult",
+   "item": {
+    "_id": "paCSZJTo8kuWdQzz",
+    "img": "systems/pf2e/icons/actions/TwoActions.webp",
+    "name": "Pyroclastic Breath",
+    "sort": 1600000,
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The dragon breathes a blast of magma that deals @Damage[7d6[fire],4d12[bludgeoning]|options:area-damage] in a @Template[cone|distance:40] (@Check[reflex|basic|dc:33|options:area-effect]). They can't use Pyroclastic Breath again for [[/gmr 1d4#Recharge Pyroclastic Breath]]{1d4 rounds}</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "value": [
+       "fire",
+       "primal"
+      ]
+     }
+    },
+    "type": "action"
+   }
+  },
+  {
+   "actor": "Magma Dragon (Ancient)",
+   "pack": "lost-omens-bestiary/draconic-codex/magma/magma-dragon-ancient",
+   "item": {
+    "_id": "paCSZJTo8kuWdQzz",
+    "img": "systems/pf2e/icons/actions/TwoActions.webp",
+    "name": "Pyroclastic Breath",
+    "sort": 1800000,
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The dragon breathes a blast of magma that deals @Damage[10d6[fire],5d12[bludgeoning]|options:area-damage] in a @Template[cone|distance:60] (@Check[reflex|basic|dc:40|options:area-effect]). They can't use Pyroclastic Breath again for [[/gmr 1d4#Recharge Pyroclastic Breath]]{1d4 rounds}</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "value": [
+       "fire",
+       "primal"
+      ]
+     }
+    },
+    "type": "action"
+   }
+  },
+  {
+   "actor": "Magma Archdragon",
+   "pack": "lost-omens-bestiary/draconic-codex/magma/magma-archdragon",
+   "item": {
+    "_id": "paCSZJTo8kuWdQzz",
+    "img": "systems/pf2e/icons/default-icons/action.svg",
+    "name": "Pyroclastic Breath",
+    "sort": 1900000,
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The dragon breathes a blast of magma that deals @Damage[11d6[fire],6d12[bludgeoning]|options:area-damage] in a @Template[cone|distance:60] (@Check[reflex|basic|dc:44|options:area-effect]). They can't use Pyroclastic Breath again for [[/gmr 1d4#Recharge Pyroclastic Breath]]{1d4 rounds}</p>"
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "value": [
+       "fire",
+       "primal"
+      ]
+     }
+    },
+    "type": "action"
+   }
+  },
+  {
+   "actor": "Tor Linnorm",
+   "pack": "pathfinder-monster-core/tor-linnorm",
+   "item": {
+    "_id": "JvFUFSxHH2EThNAC",
+    "img": "systems/pf2e/icons/actions/TwoActions.webp",
+    "name": "Pyroclastic Breath",
+    "sort": 1400000,
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "category": "offensive",
+     "description": {
+      "value": "<p>The tor linnorm expels a @Template[cone|distance:60] of flame and ash dealing @Damage[20d6[fire]|options:area-damage] damage to creatures within the area (@Check[reflex|dc:46|basic|options:area-effect] save).</p>\n<p>The linnorm can't use Pyroclastic Breath again for [[/gmr 1d4 #Recharge Pyroclastic Breath]]{1d4 rounds}.</p>\n<p>At the start of the tor linnorm's next turn, the area of the Pyroclastic Breath is covered in thick, scorching smoke that burns both the lungs and eyes, dealing an additional @Damage[10d6[fire]|options:area-damage] damage to all creatures in the area (@Check[reflex|dc:46|basic|options:area-effect] save). A creature that spends an entire round in the smoke with open eyes must succeed at a @Check[fortitude|dc:44] save or be @UUID[Compendium.pf2e.conditionitems.Item.Blinded] for 1 minute.</p>\n<p>The smoke dissipates after 1 minute; in strong winds, the smoke dissipates in 5 rounds, and in more powerful winds, it may clear even more quickly.</p>"
+     },
+     "publication": {
+      "license": "ORC",
+      "remaster": true,
+      "title": ""
+     },
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "fire",
+       "primal"
+      ]
+     }
+    },
+    "type": "action"
+   }
+  }
+ ]
+}
