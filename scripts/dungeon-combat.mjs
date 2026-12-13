@@ -336,6 +336,7 @@ import { inArcaneCascade, persistentConditions, sustainingSteelPlan, isSlotCast 
 import { devotedGuardianEntries, executeDevotedGuardian } from "./devoted-guardian.mjs"; // #2586
 import { battleMedicineEntries, executeBattleMedicine } from "./battle-medicine.mjs"; // #2588
 import { noCauseForAlarmEntries, executeNoCauseForAlarm } from "./no-cause-for-alarm.mjs"; // #2589
+import { resolveMonsterHunter } from "./monster-hunter.mjs"; // #2593
 import { isMountainStance, mountainStanceNote, mountainStanceRequirement, tokenDocOf } from "./mountain-stance.mjs"; // #2587
 import { pickTossCell, tossCellsInReach } from "./toss-move.mjs"; // #2312
 import { MAELSTROM_RUNES, executeMaelstromFlow, maelstromWeapons } from "./maelstrom-flow.mjs"; // #2242
@@ -20526,6 +20527,7 @@ async function executeTargetedSelfEffectFeat(combat, combatant, candidate) {
       console.warn(`#990: recording the stratagem Strike restriction failed:`, err.message);
     }
   }
+  if (candidate.slug === "hunt-prey") await resolveMonsterHunter(combat, combatant, { prey: target }); // #2593: the free Recall Knowledge (Monster Hunter)
   const text =
     candidate.slug === "hunt-prey"
       ? "hunts its target as prey"

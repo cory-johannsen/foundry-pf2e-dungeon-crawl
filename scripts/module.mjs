@@ -226,6 +226,7 @@ import {
 import { registerDevotedGuardianHooks, registerDevotedGuardianSocket } from "./devoted-guardian.mjs"; // #2586
 import { registerBattleMedicineHooks, registerBattleMedicineSocket } from "./battle-medicine.mjs"; // #2588
 import { registerNoCauseForAlarmHooks, registerNoCauseForAlarmSocket } from "./no-cause-for-alarm.mjs"; // #2589
+import { registerMonsterHunterHooks, registerMonsterHunterSocket } from "./monster-hunter.mjs"; // #2593
 import { sustainedEffectsMenuItem } from "./sustained-effects-dialog.mjs"; // #1624 #1625 #1628
 import { bindDismissCard } from "./aura-linked-save.mjs"; // #1097
 import { handleRepairForTinker, clearTinkerLimit } from "./npc-check-heal.mjs"; // #1176
@@ -818,6 +819,7 @@ Hooks.once("ready", () => safeRegister("registerTriangleShotSocket", () => regis
 Hooks.once("ready", () => safeRegister("registerDevotedGuardianSocket", () => registerDevotedGuardianSocket())); // #2586
 Hooks.once("ready", () => safeRegister("registerBattleMedicineSocket", () => registerBattleMedicineSocket())); // #2588
 Hooks.once("ready", () => safeRegister("registerNoCauseForAlarmSocket", () => registerNoCauseForAlarmSocket())); // #2589
+Hooks.once("ready", () => safeRegister("registerMonsterHunterSocket", () => registerMonsterHunterSocket())); // #2593
 // #1269: swallow toasts on the Agent seat during a GM-less run (every client installs; only the seat is gated).
 Hooks.once("ready", () => {
   refreshAgentUserChoices();
@@ -1636,6 +1638,7 @@ safeRegister("registerDefensiveAdvanceHooks", () => registerDefensiveAdvanceHook
 safeRegister("registerDevotedGuardianHooks", () => registerDevotedGuardianHooks(Hooks, { isModuleCombat })); // #2586
 safeRegister("registerBattleMedicineHooks", () => registerBattleMedicineHooks()); // #2588
 safeRegister("registerNoCauseForAlarmHooks", () => registerNoCauseForAlarmHooks()); // #2589
+safeRegister("registerMonsterHunterHooks", () => registerMonsterHunterHooks()); // #2593
 safeRegister("registerFlurryOfBlowsHooks", () => registerFlurryOfBlowsHooks()); // #1718
 safeRegister("registerTriangleShotHooks", () => registerTriangleShotHooks()); // #1754
 safeRegister("registerViciousSwingHooks", () => registerViciousSwingHooks());
