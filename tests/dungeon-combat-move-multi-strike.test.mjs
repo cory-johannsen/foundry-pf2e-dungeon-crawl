@@ -344,7 +344,7 @@ describe("bonusDamage riders (#1898)", () => {
     expect(DamageRoll.log).toEqual([]);
   });
 
-  it("Rocketing Strafe: the slide-pistol option is never chosen; a rocketeer with only a ranged pistol is not offered it", () => {
+  it("Rocketing Strafe: a rocketeer with only a ranged pistol Strike and no loaded slide pistol weapon is offered nothing (#2317 offers the pistol option only with a loaded round)", () => {
     const pistol = strikeWithOutcome("slide-pistol", "success", "Slide Pistol");
     pistol.item.system.range = { increment: 30 };
     const { combat, mover } = setup({ item: strafe(), opponents: [foe("a", 5)], strikes: [pistol], speeds: { fly: { value: 30 } }, targetId: "a" });

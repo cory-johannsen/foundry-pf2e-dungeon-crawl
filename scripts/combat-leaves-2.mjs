@@ -42,7 +42,7 @@ import { createTimedEffectFromRules } from "./save-outcome-effects.mjs";
 import { compulsionOf, compelledCandidates } from "./sustained-effects.mjs";
 import { appendWastedActions, TRACKER_ID } from "./action-tracker-log.mjs";
 import { mountPartnerIds } from "./mount.mjs";
-import { formSharesSpaces } from "./form-state.mjs";
+import { formSharesSpaces, isRangedStrike } from "./form-state.mjs";
 import { getAbilityMemory, clearAbilityMemory } from "./ability-memory.mjs";
 import { buildEvent, appendEvent, getCreatureLog, setCreatureLog } from "./creature-events.mjs";
 import { actorMatchesNames } from "./npc-ally-area-table.mjs";
@@ -2271,8 +2271,10 @@ export async function setMoverElevation(combatant, mode) {
 /** The ready melee Strikes a movement ability's Strike may use: the named
  * limb(s) ("talon", "beak or talon"), or every ready melee Strike when the
  * text names none ("makes a Strike", "makes a melee Strike"). */
-export function npcMoveStrikeActions(actor, limbs, gridDistanceFt) {
-  const melee = readyMeleeStrikeActions(actor).map((a) => ({
+export function npcMoveStrikeActions(actor, limbs, gridDistanceFt, { ranged = false } = {}) {
+  // #2317: Rocketing Strafe's slide pistol Strike: the ready ranged Strikes, their reach the first range increment.
+  const pool = ranged ? (actor?.system?.actions ?? []).filter((a) => strikeUsable(a) && isRangedStrike(a)) : readyMeleeStrikeActions(actor);
+  const melee = pool.map((a) => ({
     slug: a.item?.slug ?? a.slug ?? a.label,
     label: a.label,
     reachSquares: actionReachSquares(a, gridDistanceFt),

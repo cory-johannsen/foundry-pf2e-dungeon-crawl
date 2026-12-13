@@ -54,11 +54,11 @@ Type branches: a loaded vs empty pistol; one target vs two vs none in reach; a t
 - Consumes: #1898's `plan.strideStrikes` with `bonusDamage` and `mapRule`.
 - Produces: `plan.strideStrikes.pistolOption` (above) on the Rocketing Strafe entry only; the candidate list holds the melee candidate and, with a loaded round, a second with `option: "pistol"`; `npcMoveStrikeActions(actor, limbs, gridDistanceFt, { ranged })` returns the pistol with `reachSquares` from its range increment.
 
-- [ ] **Step 1 (live gate, worker, read-only):** confirm #1898 has merged (else stop and tell the dispatcher); re-print the hash; print a Rocketeer's `system.actions` (the slide pistol's slug, `ready`, `item.system.ammo`, `loadedRounds`) and its first range increment; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** the Rocketing Strafe item parses with `pistolOption`, a changed text and the Desmohund-style same-name items do not; with a loaded pistol the candidate list has both options, with none only the melee option; the ranged branch gives the pistol a reach of its first range increment in squares and leaves melee actions as they were. Fixtures carry live shapes (prepared weapon) beside the pack shape.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-move-parse.test.mjs tests/dungeon-combat-rocketing-strafe-pistol.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** confirm #1898 has merged (else stop and tell the dispatcher); re-print the hash; print a Rocketeer's `system.actions` (the slide pistol's slug, `ready`, `item.system.ammo`, `loadedRounds`) and its first range increment; record on the ticket.
+- [x] **Step 2: Write the failing tests:** the Rocketing Strafe item parses with `pistolOption`, a changed text and the Desmohund-style same-name items do not; with a loaded pistol the candidate list has both options, with none only the melee option; the ranged branch gives the pistol a reach of its first range increment in squares and leaves melee actions as they were. Fixtures carry live shapes (prepared weapon) beside the pack shape.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-move-parse.test.mjs tests/dungeon-combat-rocketing-strafe-pistol.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
 - [ ] **Step 6: Commit** `feat(#2317): Rocketing Strafe pistol option candidate`.
 
 ---

@@ -397,13 +397,14 @@ const RIDER_TABLE = Object.freeze([
     },
   },
   {
-    // #1898 (Rocketing Strafe): the slide-pistol alternative is not modeled (#2317); the melee option is always chosen.
+    // #1898/#2317 (Rocketing Strafe): the slide-pistol alternative is the plan's `pistolOption`; its Strike, round and
+    // Interact are rocketing-strafe-pistol.mjs's. The +2d6 and the normal MAP are the next sentence's, copied there.
     id: "move-forgo-pistol-option",
     reviewedIds: ["rocketing-strafe"],
     needsStrikes: true,
     re: /^The [\w'’ -]+? can forgo the melee Strikes to instead make one slide pistol Strike at any point during that movement and Interact to select the next loaded chamber of their slide pistol; they can do these in either order\.?$/,
     apply: (plan) => {
-      plan.strideStrikes.skippedOption = "slide pistol Strike with Interact";
+      plan.strideStrikes.pistolOption = { limb: "slide pistol", maxStrikes: 1, mapRule: "normal", bonusDamage: null, ranged: true };
     },
   },
   {
@@ -416,6 +417,8 @@ const RIDER_TABLE = Object.freeze([
     apply: (plan, match) => {
       plan.strideStrikes.bonusDamage = { dice: match[1], precision: false, whenAbove: false };
       plan.strideStrikes.mapRule = "normal";
+      // #2317: "Any Strike made as part of a Rocketing Strafe", the pistol Strike included.
+      if (plan.strideStrikes.pistolOption) plan.strideStrikes.pistolOption.bonusDamage = { ...plan.strideStrikes.bonusDamage };
     },
   },
   {
@@ -1035,7 +1038,7 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   // #1385: a carry action is "Stride carrying <name>"; any other move of a carrier gets a trailing rider.
   // #1408: a whole-movement Strikes plan names its Strike count and limb up front.
   const multiStrikes = plan.strideStrikes && !plan.strideStrikes.perStride ? plan.strideStrikes : null;
-  const strikesText = multiStrikes ? ` and Strike up to ${multiStrikes.maxStrikes} targets with ${multiStrikes.strikes ? multiStrikes.strikes.join(", then ") : multiStrikes.limb ?? "melee"}` : "";
+  const strikesText = multiStrikes ? ` and ${multiStrikes.ranged ? `make one ${multiStrikes.limb} Strike` : `Strike up to ${multiStrikes.maxStrikes} targets with ${multiStrikes.strikes ? multiStrikes.strikes.join(", then ") : multiStrikes.limb ?? "melee"}`}` : "";
   const parts = [`${verb}${times}${strikesText}${carrying && carryAction ? ` carrying ${carrying}` : ""}`];
   if (feet != null) parts.push(`${feet} ft in all`);
   if (plan.straightLine) parts.push("straight line");

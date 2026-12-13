@@ -512,6 +512,7 @@ import { pickUnarmedStrike, isUnarmedMeleeStrike, buildCombinedDamageRoll, would
 import { resolveStunningBlows, totalHitPoints } from "./stunning-blows.mjs"; // #1751
 import { executeThreeRangedStrikes, threeRangedStrikesOffered } from "./combat-three-ranged-strikes.mjs"; // #1754
 import { glideEntries, executeGlide, glideFallAtEndOfTurn } from "./combat-glide.mjs"; // #2316
+import { pistolMoveEntries, descriptorForCandidate, pistolStrafe } from "./rocketing-strafe-pistol.mjs"; // #2317
 import { loadGlideTable, glideEntryFor, getGlideTable } from "./npc-glide.mjs"; // #2316
 import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
@@ -7223,9 +7224,10 @@ async function buildPendingAgentTurn(combat, timer) {
   await loadFireTable(); // #1591: fireMoveDescriptor matches items against the reviewed table
   await loadTimedTable(); // #1743: parseMovementAbility reads the reviewed teleports through a lookup
   const npcMoveVocabulary = buildNpcMoveVocabulary({
-    npcMoveEntries: timer.time("npcMove", () =>
-      computeNpcMoveEntries(combat, combatant, rawOpponents, turnState.actionsRemaining),
-    ),
+    npcMoveEntries: timer.time("npcMove", () => {
+      const moveEntries = computeNpcMoveEntries(combat, combatant, rawOpponents, turnState.actionsRemaining);
+      return [...moveEntries, ...pistolMoveEntries(combat, combatant, rawOpponents, turnState.actionsRemaining, moveEntries, PISTOL_CORE)]; // #2317
+    }),
     opponents,
     hasRangedOrReach,
     turnState,
@@ -8692,7 +8694,7 @@ export async function executeNpcMoveCandidate(combat, combatant, candidate) {
   await loadTimedTable(); // #1743
   const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
   await loadFireTable(); // #1591
-  const descriptor = item ? npcMoveDescriptorFor(combat, combatant, item) : null;
+  const descriptor = item ? descriptorForCandidate(candidate, npcMoveDescriptorFor(combat, combatant, item), combatant.actor) : null; // #2317
   if (!descriptor) return { performed: false };
   // #1743: Shadow Step's 2-action heal variant must match its entry; anything else is stale.
   if (candidate.variant === "heal" && !(descriptor.plan.extras?.heal && descriptor.plan.extras.healAtCost === candidate.cost)) return { performed: false };
@@ -8891,7 +8893,9 @@ async function executeStrideStrikes(combat, combatant, planned, plan, result, ta
   const { mapIncrement } = getAgentTurnState(combat, combatant.id);
   // #1898: a plan's `bonusDamage` follows each Strike (npc-move-trailing.mjs's withMoveBonusDamage).
   const bonusSink = { notes: [], gm: [] };
-  const strikeAt = withMoveBonusDamage((opponent, action, variant) => rollAndApplyStrikeAtVariant(combat, combatant, opponent, action.slug, variant), spec.bonusDamage ?? null, {
+  const pistol = spec.ranged ? pistolStrafe(combatant.actor, spec, { spendFirearmRound }) : null; // #2317: the one slide pistol Strike and its round
+  const rollStrike = (opponent, action, variant) => rollAndApplyStrikeAtVariant(combat, combatant, opponent, action.slug, variant);
+  const strikeAt = withMoveBonusDamage(pistol ? pistol.wrap(rollStrike) : rollStrike, spec.bonusDamage ?? null, {
     mover: combatant,
     strikeFor: (action) => (combatant.actor?.system?.actions ?? []).find((a) => a.type === "strike" && (a.item?.slug ?? a.slug ?? a.label) === action.slug),
     damageTypeOf: strikeDamageType,
@@ -8933,6 +8937,7 @@ async function executeStrideStrikes(combat, combatant, planned, plan, result, ta
       ? `${run.attacks} Strike${run.attacks === 1 ? "" : "s"} at ${run.strikeRecords.map((r) => resolveCombatantName(combat, r.targetId)).join(", ")}${run.ended === "critical failure" ? "; a critical failure ended it" : ""}`
       : "no creature in reach during any Stride",
     ...bonusSink.notes,
+    ...(pistol?.notes() ?? []), // #2317
   ];
   if (bonusSink.gm.length) result.gmNote = [result.gmNote, ...bonusSink.gm].filter(Boolean).join("\n");
   return result;
@@ -13723,6 +13728,9 @@ const THREE_RANGED_CORE = Object.freeze({
   rollAndApplyStrikeAtVariant, resolveShieldBlockForHit, resolveAllyProtection, applyDamageWithProtection,
   applyDefeatIfReducedToZero, strikeResultText, strikeTone,
 });
+
+/** #2317: the core collaborators rocketing-strafe-pistol.mjs gets (it never imports this file, #2388). */
+const PISTOL_CORE = Object.freeze({ actorActionItems, npcMoveDescriptorFor, actionItemSlug, isAbilityRecharged, featGatingTraits, moverSpeedsOf, npcMoveBudget, planNpcMove, npcMoveStrikeActions, chebyshevSquares });
 
 /** #2316: the core collaborators combat-glide.mjs gets (it never imports this file, #2388). */
 const GLIDE_CORE = Object.freeze({
