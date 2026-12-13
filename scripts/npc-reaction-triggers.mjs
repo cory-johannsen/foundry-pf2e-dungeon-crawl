@@ -37,10 +37,12 @@ export const WIRED_TRIGGERS = Object.freeze([
   "proximityApproach",
   "proximityEndTurn",
   "proximityStartTurn",
+  // #2312: the reactor's own Strike hit and dealt damage (Beheaded Bison Toss; emitted by finishOwnDamage)
+  "ownStrikeHit",
 ]);
 
 /** Effect shapes the module can execute. */
-export const EXECUTABLE_SHAPES = Object.freeze(["counterStrike", "saveCondition", "saveDamage", "saveEffectWithDamage", "useAbility", "strideStrike"]);
+export const EXECUTABLE_SHAPES = Object.freeze(["counterStrike", "saveCondition", "saveDamage", "saveEffectWithDamage", "useAbility", "strideStrike", "shoveReaction", "tossMove"]);
 
 const always = () => true;
 
@@ -231,6 +233,9 @@ export function buildDerivedReactionDefs(actor) {
       ...(effect.shape === "saveEffectWithDamage" ? { shape: "saveEffectWithDamage", saveEffectWithDamage: effect.params } : {}),
       // #1898: the strideStrike shape (Opportune Dodge) likewise.
       ...(effect.shape === "strideStrike" ? { shape: "strideStrike", strideStrike: effect.params } : {}),
+      // #2312: the Toss shapes (Long-horned shove, Beheaded move) carry their params.
+      ...(effect.shape === "shoveReaction" ? { shape: "shoveReaction", shoveReaction: effect.params } : {}),
+      ...(effect.shape === "tossMove" ? { shape: "tossMove", tossMove: effect.params } : {}),
       // #1421: the useAbility shape (Fast Swallow runs Swallow Whole) carries its ability key.
       ...(effect.shape === "useAbility" ? { shape: "useAbility", useAbility: effect.params } : {}),
       riders: effect.params.riders ?? null,

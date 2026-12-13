@@ -111,6 +111,27 @@ export const NPC_REACTION_OVERRIDES = new Map([
       escapeEntry("049e55f869d466", "Bloodwing makes a stinger Strike against the triggering creature", "stinger", ["grabbed"]),
     ],
   ],
+  // #2312: Toss, two Quest for the Frozen Flame bison, pinned by descriptionHash (both items are named Toss; reviewed against pf2e 8.7.2).
+  // The Long-horned Bison Shoves a creature that ends its movement within reach of its horn Strike (horn reach, not adjacency:
+  // `reach` makes the proximity collector use the limb's reach). The Beheaded Bison, after its own horn Strike that dealt damage,
+  // rolls Athletics against the target's Fortitude DC and on a success moves it to another space within its horns' reach.
+  [
+    "toss",
+    [
+      {
+        descriptionHash: "0d1690696af904",
+        verifiedAgainstSubstring: "Shove the triggering creature with its horns",
+        trigger: { kind: "proximityEndTurn", params: { limb: "horn", reach: true } },
+        effect: { shape: "shoveReaction", params: { limb: "horn" } },
+      },
+      {
+        descriptionHash: "000ce1b01508c9",
+        verifiedAgainstSubstring: "tosses its head",
+        trigger: { kind: "ownStrikeHit", params: { limb: "horn", requiresDamage: true } },
+        effect: { shape: "tossMove", params: { limb: "horn" } },
+      },
+    ],
+  ],
   // #1898: Opportune Dodge (Daemonic Rumormonger): a creature critically fails a Strike against the reactor, which
   // Strides up to 20 feet and can Strike at any point during it; "this Strike counts toward the multiple attack
   // penalty on his next turn" is carried by an actor flag. Pinned by descriptionHash (reviewed against pf2e 8.7.2:
