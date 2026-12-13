@@ -12,7 +12,7 @@ import { applyHealing as applyNpcHealing } from "./npc-regeneration.mjs";
 import { dismissCandidates } from "./aura-linked-save.mjs";
 import { parseSaveAbility } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
-import { hoardDiveDescriptor } from "./treasure-dive.mjs"; // #2217
+import { hoardDiveDescriptor, planHoardDiveMove } from "./treasure-dive.mjs"; // #2217
 import { isBonusStridePlan, bonusStridePostures, planBonusStrideReposition } from "./reposition-bonus-strides.mjs"; // #2159
 import { clearDamageSources, presetChoices } from "./npc-trigger-abilities.mjs";
 import { loadEventTable, matchEventEntry } from "./npc-event-history.mjs";
@@ -3587,6 +3587,7 @@ export function planNpcMove(combat, combatant, descriptor, posture, target) {
       return { ok: true, kind: "move", budget, walk: chainWalk };
     }
     const walk = planPostureWalk(combat, combatant, posture, target, budget.squares, { straightLine: plan.straightLine, mode: budget.mode, passThroughHostiles: plan.passThroughEnemies === true });
+    if (plan.hoardDive) return planHoardDiveMove(combat, combatant, posture, target, budget, walk, { movementBlockedEdges, buildMoverCellCost, otherCombatantFootprints }, MELEE_REACH_SQUARES); // #2217: the Stride must pass through the hoard Region
     if (plan.strideStrikes && walk.status === "ok" && !walk.waypoint.steps.length) return { ok: false, reason: "already-in-reach" };
     return walk.status === "ok" ? { ok: true, kind: "move", budget, walk } : { ok: false, reason: walk.status, terrainKind: walk.terrainKind };
   }
@@ -3800,7 +3801,7 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
       // without water, no fly move under a ceiling); a terrain-free scene keeps
       // the unconditional entry.
       let validPostures;
-      if (plan.strideStrikes || plan.pathDamage || plan.strideStrikeChain || makeTerrainContext(combat.scene, combat.scene?.grid?.size ?? 100)) {
+      if (plan.strideStrikes || plan.pathDamage || plan.hoardDive || plan.strideStrikeChain || makeTerrainContext(combat.scene, combat.scene?.grid?.size ?? 100)) {
         validPostures = [];
         const gridSize = combat.scene?.grid?.size ?? 100;
         const enemyIds = plan.pathDamage ? new Set(combatantOpponents(combat, combatant).map((c) => c.id)) : null;

@@ -16,7 +16,9 @@ import { carryEntries, getCarryTable } from "./npc-carry.mjs";
 import { affectedCreaturesAlongPath } from "./npc-move-parse.mjs";
 import { regainSpontaneousSlot } from "./npc-reactions-spells.mjs";
 import { markerRegionsOf, tokenInMarker } from "./scene-marker.mjs";
-import { MODULE_ID, tokenCell, resolveCombatantName } from "./combat-primitives.mjs";
+import { MODULE_ID, tokenCell, resolveCombatantName, sceneBounds, cellOccupied, pathCost } from "./combat-primitives.mjs";
+import { findPath } from "./pathfinding.mjs";
+import { footprint } from "./placement.mjs";
 
 export const COVERED_FLAG = "coveredInRiches";
 
@@ -66,6 +68,104 @@ export function hoardDiveDescriptor(combat, combatant, item, gates) {
 }
 
 const HOARD_SLUG = "hoard";
+
+/**
+ * Whether the dragon's footprint at `cell` has a square inside a `hoard` Region (a square centre inside it; an adjacent square outside
+ * the Region is not "through"). `regions` is the scene's hoard Regions; never throws.
+ */
+function inHoardAt(mover, cell, regions, gridSize) {
+  const token = { x: cell.gx * gridSize, y: cell.gy * gridSize, width: mover.token?.width ?? 1, height: mover.token?.height ?? 1, elevation: mover.token?.elevation ?? 0 };
+  return tokenInMarker(token, regions, HOARD_SLUG, { gridSize });
+}
+
+/** Whether a walk (`{ start, waypoint: { steps } }`) really moves and passes through the hoard: some square of [start, ...steps] is inside a Region. */
+function walkCrossesHoard(mover, walk, regions, gridSize) {
+  const steps = walk?.waypoint?.steps ?? [];
+  return steps.length > 0 && [walk.start, ...steps].some((cell) => inHoardAt(mover, cell, regions, gridSize));
+}
+
+/**
+ * A walk of at most `budget.squares` that passes through a `hoard` Region and ends on a free square, the best by `posture` (approach:
+ * nearest `target`; otherwise farthest), or null. Candidate ends are tried best-first; each takes the direct route when that crosses the
+ * Region, else the cheapest bend through one of the few cheapest-to-reach Region squares. `deps` are the planner's own path inputs
+ * (movementBlockedEdges, buildMoverCellCost, otherCombatantFootprints), handed in so this file never imports the leaves.
+ */
+function hoardWalk(combat, mover, posture, target, budget, regions, deps, { gridSize, stopWithin }) {
+  const squares = budget.squares;
+  const fp = footprint(mover.token, gridSize);
+  const start = tokenCell(mover.token, gridSize);
+  const targetCell = tokenCell(target.token, gridSize);
+  const bounds = sceneBounds(combat, gridSize);
+  const isBlocked = deps.movementBlockedEdges(combat, mover, null, { passThroughHostiles: true });
+  const cellCost = deps.buildMoverCellCost(combat, mover, budget.mode);
+  const occupants = deps.otherCombatantFootprints(combat, mover, gridSize);
+  const cheb = (a, b) => Math.max(Math.abs(a.gx - b.gx), Math.abs(a.gy - b.gy));
+  const route = (a, b) => findPath(a, b, isBlocked, bounds, 2000, fp, cellCost);
+  const box = [];
+  for (let dy = -squares; dy <= squares; dy += 1) {
+    for (let dx = -squares; dx <= squares; dx += 1) {
+      const cell = { gx: start.gx + dx, gy: start.gy + dy };
+      if (bounds && (cell.gx < bounds.gx0 || cell.gx > bounds.gx1 || cell.gy < bounds.gy0 || cell.gy > bounds.gy1)) continue;
+      box.push(cell);
+    }
+  }
+  // The Region squares the dragon can enter, cheapest first (a handful is enough to bend through).
+  const entries = [];
+  for (const cell of box) {
+    if ((cell.gx === start.gx && cell.gy === start.gy) || !inHoardAt(mover, cell, regions, gridSize)) continue;
+    const leg = route(start, cell);
+    if (leg && leg.length > 1 && pathCost(leg, cellCost) <= squares) entries.push({ cell, leg, cost: pathCost(leg, cellCost) });
+  }
+  if (!entries.length) return null;
+  entries.sort((a, b) => a.cost - b.cost || a.cell.gy - b.cell.gy || a.cell.gx - b.cell.gx);
+  const bends = entries.slice(0, 4);
+  const sign = posture === "approach" ? 1 : -1;
+  const ends = box
+    .filter((cell) => !(cell.gx === start.gx && cell.gy === start.gy) && !cellOccupied(cell, occupants, fp))
+    .map((cell) => ({ cell, key: [sign * cheb(cell, targetCell), cheb(cell, start), cell.gy, cell.gx] }))
+    .sort((a, b) => a.key.reduce((d, v, i) => d || v - b.key[i], 0));
+  for (const { cell: end } of ends) {
+    const direct = route(start, end);
+    if (direct && direct.length > 1 && pathCost(direct, cellCost) <= squares && direct.slice(1).some((c) => inHoardAt(mover, c, regions, gridSize))) {
+      return walkOf(start, targetCell, stopWithin, direct, occupants, cellCost);
+    }
+    let best = null;
+    for (const bend of bends) {
+      if (bend.cost + cheb(bend.cell, end) > squares) continue;
+      const rest = route(bend.cell, end);
+      if (!rest) continue;
+      const path = [...bend.leg, ...rest.slice(1)];
+      const cost = pathCost(path, cellCost);
+      if (cost <= squares && (!best || cost < best.cost)) best = { path, cost };
+    }
+    if (best) return walkOf(start, targetCell, stopWithin, best.path, occupants, cellCost);
+  }
+  return null;
+}
+
+function walkOf(start, targetCell, stopWithin, path, occupants, cellCost) {
+  const steps = path.slice(1);
+  return { status: "ok", start, targetCell, stopWithin, path, waypoint: { cell: steps.at(-1), steps }, occupants, cellCost };
+}
+
+/**
+ * planNpcMove's tail for a `hoardDive` plan (#2217): "The dragon Strides or Burrows through their hoard", so the Stride must pass through
+ * a `hoard` Region (any square of the walked path, the start included, inside it; it may end anywhere). `walk` is the ordinary posture
+ * walk (kept when it already crosses); otherwise the path is bent through the Region within the Speed, and when no reachable path
+ * crosses it the dive is not offered (`no-hoard-path`). Returns planNpcMove's move result. `deps` as for hoardWalk.
+ */
+export function planHoardDiveMove(combat, mover, posture, target, budget, walk, deps, MELEE_REACH_SQUARES = 1) {
+  try {
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const regions = markerRegionsOf(combat.scene, HOARD_SLUG);
+    if (walk?.status === "ok" && walkCrossesHoard(mover, walk, regions, gridSize)) return { ok: true, kind: "move", budget, walk };
+    const bent = regions.length ? hoardWalk(combat, mover, posture, target, budget, regions, deps, { gridSize, stopWithin: posture === "approach" ? MELEE_REACH_SQUARES : 0 }) : null;
+    return bent ? { ok: true, kind: "move", budget, walk: bent } : { ok: false, reason: "no-hoard-path" };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2217: planning Treasure Dive's path failed:`, err?.message ?? err);
+    return { ok: false, reason: "no-hoard-path" };
+  }
+}
 
 /** The name of the `hoard` Region the dragon stood in or beside at `cell` (its footprint on that square), else "the hoard". */
 function hoardNameAt(combat, mover, cell, gridSize) {
