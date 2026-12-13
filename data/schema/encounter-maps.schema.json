@@ -29,8 +29,42 @@
             "enum": ["forest", "swamp", "cave", "desert", "urban", "underwater", "mountain", "arctic", "plains", "underground-ruin", "planar"]
           }
         },
-        "axis": { "enum": ["horizontal", "vertical", null], "description": "Edge axis along which the image is unsafe to extend; omitted when none." }
+        "axis": { "enum": ["horizontal", "vertical", null], "description": "Edge axis along which the image is unsafe to extend; omitted when none." },
+        "forbiddenZones": {
+          "type": "array",
+          "description": "Solid art the AI must route around, in grid cells from the map's top-left (the scene is 30 by 16 cells). Each becomes a Terrain Region at kind forbidden on the encounter scene (#1928).",
+          "items": { "$ref": "#/definitions/forbiddenZone" }
+        }
       }
+    },
+    "forbiddenZone": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["x", "y", "w", "h"],
+          "additionalProperties": false,
+          "properties": {
+            "x": { "type": "number", "minimum": 0 },
+            "y": { "type": "number", "minimum": 0 },
+            "w": { "type": "number", "exclusiveMinimum": 0 },
+            "h": { "type": "number", "exclusiveMinimum": 0 },
+            "note": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["points"],
+          "additionalProperties": false,
+          "properties": {
+            "points": {
+              "type": "array",
+              "minItems": 3,
+              "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0 } }
+            },
+            "note": { "type": "string" }
+          }
+        }
+      ]
     }
   }
 }

@@ -3,25 +3,80 @@
 // malformed input.
 import { ENVIRONMENTS, normalizeEnvironmentList, seededRng } from "./environments.mjs";
 
-/** Parse raw catalogue JSON into MapEntry[]; drops malformed entries and unknown Environments. */
-export function parseCatalogue(raw) {
-  if (!Array.isArray(raw)) return [];
-  const out = [];
+/**
+ * #1928: the encounter scene's fixed grid in cells. encounter-scene.mjs always builds a 1920 px wide scene of 64 px squares from
+ * a 2752x1536 image; this module cannot import that Foundry-bound file, so the derivation is repeated here and a test pins it.
+ */
+export const ENCOUNTER_GRID_CELLS = { cols: 1920 / 64, rows: Math.floor(((1536 * 1920) / 2752) / 64) };
+
+const isCell = (n) => typeof n === "number" && Number.isFinite(n);
+
+/** One authored zone -> a normalized Zone, or a reason string when it is invalid (never throws). */
+function parseZone(z) {
+  const { cols, rows } = ENCOUNTER_GRID_CELLS;
+  if (!z || typeof z !== "object" || Array.isArray(z)) return "is not an object";
+  const note = typeof z.note === "string" && z.note.trim() ? { note: z.note.trim() } : {};
+  const hasPoints = "points" in z;
+  const hasRect = ["x", "y", "w", "h"].some((k) => k in z);
+  if (hasPoints && hasRect) return "has both a rectangle and polygon points";
+  if (!hasPoints && !hasRect) return "has neither a rectangle (x, y, w, h) nor polygon points";
+  if (hasPoints) {
+    if (!Array.isArray(z.points) || z.points.length < 3) return "has fewer than three polygon points";
+    for (const p of z.points) {
+      if (!Array.isArray(p) || p.length !== 2 || !isCell(p[0]) || !isCell(p[1])) return "has a polygon point that is not a pair of numbers";
+      if (p[0] < 0 || p[0] > cols || p[1] < 0 || p[1] > rows) return `has a polygon point outside the ${cols} by ${rows} grid`;
+    }
+    return { kind: "polygon", points: z.points.map((p) => [p[0], p[1]]), ...note };
+  }
+  const { x, y, w, h } = z;
+  if (![x, y, w, h].every(isCell)) return "has a rectangle coordinate that is not a number";
+  if (!(w > 0) || !(h > 0)) return "has a width or height that is not above 0";
+  if (x < 0 || y < 0 || x + w > cols || y + h > rows) return `is outside the ${cols} by ${rows} grid`;
+  return { kind: "rect", x, y, w, h, ...note };
+}
+
+/**
+ * Parse raw catalogue JSON into MapEntry[] plus the problems found (#1928). Drops malformed entries and unknown
+ * Environments; a bad forbidden zone drops only that zone (each reported as `map <id>: forbidden zone <index>[ (<note>)]: <reason>`).
+ */
+export function parseCatalogueWithProblems(raw) {
+  const maps = [];
+  const problems = [];
+  if (!Array.isArray(raw)) return { maps, problems };
   for (const e of raw) {
     if (!e || typeof e !== "object") continue;
     const { id, file } = e;
     if (typeof id !== "string" || !id || typeof file !== "string" || !file) continue;
     const environments = normalizeEnvironmentList(e.environments);
     if (!environments) continue;
-    out.push({
+    const forbiddenZones = [];
+    if (e.forbiddenZones !== undefined) {
+      if (!Array.isArray(e.forbiddenZones)) problems.push(`map ${id}: forbiddenZones is not an array; ignored`);
+      else {
+        e.forbiddenZones.forEach((z, index) => {
+          const parsed = parseZone(z);
+          if (typeof parsed === "string") {
+            const note = typeof z?.note === "string" && z.note.trim() ? ` (${z.note.trim()})` : "";
+            problems.push(`map ${id}: forbidden zone ${index}${note}: ${parsed}`);
+          } else forbiddenZones.push(parsed);
+        });
+      }
+    }
+    maps.push({
       id,
       label: typeof e.label === "string" && e.label ? e.label : id,
       file,
       environments,
       axis: e.axis === "horizontal" || e.axis === "vertical" ? e.axis : null,
+      forbiddenZones,
     });
   }
-  return out;
+  return { maps, problems };
+}
+
+/** Parse raw catalogue JSON into MapEntry[]; see parseCatalogueWithProblems. */
+export function parseCatalogue(raw) {
+  return parseCatalogueWithProblems(raw).maps;
 }
 
 export function mapsForEnvironment(catalogue, env) {
