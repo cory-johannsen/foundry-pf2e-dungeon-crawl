@@ -57,10 +57,10 @@ describe("the real turn builder offers Paired Shots only with two loaded one-han
     drifted.feat.system.description.value = drifted.feat.system.description.value.replace("apply resistances and weaknesses only once", "apply resistances and weaknesses twice");
     expect(await offered(drifted)).toEqual([]);
   });
-  it("is offered with the misfire rule pinned (the default) and not while it is unpinned", async () => {
+  it("is offered whether or not the misfire rule is pinned (Paired Shots' text has no misfire and none is applied)", async () => {
     expect(await offered(psSetup())).toHaveLength(1);
     setMisfireRule({ pinned: false });
-    expect(await offered(psSetup())).toEqual([]);
+    expect(await offered(psSetup())).toHaveLength(1);
   });
   it("a persisted pick becomes a real candidate carrying both weapons, the target and the feat's cost", async () => {
     const s = psSetup();

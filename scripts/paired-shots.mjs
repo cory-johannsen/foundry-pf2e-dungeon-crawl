@@ -18,7 +18,7 @@
  *    on its own as an ordinary Strike; no hit -> nothing.
  *  - A first hit that alone is certain to defeat the target skips the second Strike (as Flurry does), and nothing is combined.
  */
-import { misfireRulePinned, twinShotPair, maxRangeFeet } from "./firearm-state.mjs";
+import { twinShotPair, maxRangeFeet } from "./firearm-state.mjs";
 import { buildCombinedDamageRoll, choosePrecisionHit, wouldDefeatTarget } from "./flurry-of-blows-logic.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -34,7 +34,6 @@ const strikerSlugOf = (a) => a.item?.slug ?? a.slug ?? a.label;
  */
 export function pairedShotsPair(actor, strikeUsable) {
   try {
-    if (!misfireRulePinned()) return null;
     const weapons = twinShotPair(actor);
     if (!weapons) return null;
     const strikes = weapons.map((w) => (actor.system?.actions ?? []).find((a) => strikeUsable(a) && a.item?.id === w.id));

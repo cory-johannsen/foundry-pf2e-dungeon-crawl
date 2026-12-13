@@ -170,16 +170,16 @@ describe("a pick that no longer holds spends nothing", () => {
     expect(await executeGunslingerFeat(s.combat, s.gunslinger, candidate)).toEqual({ performed: false });
     expect(s.rolled).toHaveLength(0);
   });
-  it("the misfire rule becoming unpinned", async () => {
+  it("the misfire rule being unpinned does not stop a pick (Paired Shots' text has no misfire)", async () => {
     const { setMisfireRule } = await import("../scripts/firearm-state.mjs");
     const s = psSetup();
     const candidate = await candidateOf(s);
     setMisfireRule({ pinned: false });
     try {
-      expect(await executeGunslingerFeat(s.combat, s.gunslinger, candidate)).toEqual({ performed: false });
+      expect((await executeGunslingerFeat(s.combat, s.gunslinger, candidate)).performed).toBe(true);
     } finally {
       setMisfireRule(null);
     }
-    expect(s.rolled).toHaveLength(0);
+    expect(s.rolled.length).toBeGreaterThan(0);
   });
 });
