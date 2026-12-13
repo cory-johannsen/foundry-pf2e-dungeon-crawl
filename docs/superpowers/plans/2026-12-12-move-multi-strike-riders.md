@@ -47,11 +47,11 @@
 **Interfaces:**
 - Produces: a movement plan for hash `10e79d57d978f8`: `{ kind: "move", modes: ["fly"], repeat: 2, strideStrikes: { limb: "chin blade", maxStrikes: 2, mapRule: "deferredIncrease", perStride: false, endsOnCritFailure: false } }` with `ctx.distinct` true (each Strike at a different creature); steps for "The dragon Flies twice;" and "...makes up to two chin blade Strikes, each against a different creature within reach." and "The dragon's multiple attack penalty doesn't increase until all Strikes are made."
 
-- [ ] **Step 1: Write the failing tests.** The real item (every stat block hash `10e79d57d978f8`) parses to the plan above with cost 2 and the item's own frequency; a one-word-changed text and an item with another hash do not; in the executor test two reachable creatures give two Strikes at different creatures at the turn's MAP variant, one creature gives one Strike, none gives the move alone, and a spent frequency is not offered.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-move-parse.test.mjs tests/dungeon-combat-move-multi-strike.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the three grammar steps and the hash gate.
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1898): Heads Will Roll! as a multi-Strike movement`.
+- [x] **Step 1: Write the failing tests.** The real item (every stat block hash `10e79d57d978f8`) parses to the plan above with cost 2 and the item's own frequency; a one-word-changed text and an item with another hash do not; in the executor test two reachable creatures give two Strikes at different creatures at the turn's MAP variant, one creature gives one Strike, none gives the move alone, and a spent frequency is not offered.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-move-parse.test.mjs tests/dungeon-combat-move-multi-strike.test.mjs` FAIL.
+- [x] **Step 3: Implement** the three grammar steps and the hash gate.
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1898): Heads Will Roll! as a multi-Strike movement`.
 
 ---
 

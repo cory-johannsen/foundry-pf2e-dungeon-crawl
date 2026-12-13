@@ -15,8 +15,10 @@ const realItem = (name, id = "ab1") => {
   return Object.assign(item, { id, slug: null, update: vi.fn(async () => {}), toMessage: vi.fn(async () => {}) });
 };
 
-function strikeWithOutcome(slug, outcome = "success") {
+// `label` is the item's display name (live: action.label "Chin Blade" beside action.slug "chin-blade").
+function strikeWithOutcome(slug, outcome = "success", label = null) {
   const strike = makeStrike(makeWeapon({ id: `${slug}-w`, slug }));
+  if (label) strike.label = label;
   for (const variant of strike.variants) {
     variant.roll = vi.fn(async () => {
       globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome } } }, rolls: [] });
@@ -148,5 +150,63 @@ describe("move with up to N Strikes (#1408)", () => {
     expect(rolls(wing)).toEqual([2, 0, 0]);
     expect(lastText(combat)).toContain("2 Strikes at a, a");
     expect(turnState(combat).mapIncrement).toBe(2);
+  });
+});
+
+// #1898: Heads Will Roll! through the real parser and executor. The live item carries `frequency.value`
+// (pf2e's prepareBaseData sets `value ??= max`); the compendium shape has only `{ max, per }`.
+describe("Heads Will Roll! (#1898)", () => {
+  const liveHwr = (value = 1) => {
+    const item = realItem("Heads Will Roll!");
+    item.system.frequency = { max: 1, per: "PT1M", value };
+    return item;
+  };
+  const opts = (item, opponents, extra = {}) => setup({ item, opponents, strikes: [strikeWithOutcome("chin-blade", "success", "Chin Blade")], speeds: { fly: { value: 30 } }, ...extra });
+
+  it("two creatures in reach: two chin blade Strikes at two different creatures, MAP rising only after both", async () => {
+    const chin = strikeWithOutcome("chin-blade", "success", "Chin Blade");
+    const { combat } = setup({ item: liveHwr(), opponents: [foe("a", 3, 0), foe("b", 6, 2)], strikes: [chin], speeds: { fly: { value: 30 } }, targetId: "b" });
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:b", "r");
+    expect(rolls(chin)).toEqual([2, 0, 0]);
+    expect(lastText(combat)).toContain("2 Strikes at a, b");
+    expect(turnState(combat).mapIncrement).toBe(2);
+  });
+
+  it("one creature in reach: one Strike", async () => {
+    const chin = strikeWithOutcome("chin-blade", "success", "Chin Blade");
+    const { combat } = setup({ item: liveHwr(), opponents: [foe("a", 4)], strikes: [chin], speeds: { fly: { value: 30 } }, targetId: "a" });
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:a", "r");
+    expect(rolls(chin)).toEqual([1, 0, 0]);
+    expect(turnState(combat).mapIncrement).toBe(1);
+  });
+
+  it("the budget is twice the Fly Speed (Flies twice) in one movement", async () => {
+    const chin = strikeWithOutcome("chin-blade", "success", "Chin Blade");
+    const { combat, mover } = setup({ item: liveHwr(), opponents: [foe("far", 12)], strikes: [chin], speeds: { fly: { value: 30 } }, targetId: "far" });
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:far", "r");
+    expect(mover.token.x / G).toBe(11); // 12 squares of budget, ends adjacent
+    expect(rolls(chin)[0]).toBe(1);
+  });
+
+  it("using it spends the frequency, and a spent one is not offered again", async () => {
+    const item = liveHwr();
+    const { combat, mover } = opts(item, [foe("a", 4)], { targetId: "a" });
+    expect(computeNpcMoveEntries(combat, mover, [combat.combatants[1]], 3).map((e) => e.name)).toEqual(["Heads Will Roll!"]);
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:a", "r");
+    expect(item.update).toHaveBeenCalledWith({ "system.frequency.value": 0 });
+    const spent = opts(liveHwr(0), [foe("a", 4)], { targetId: "a" });
+    expect(computeNpcMoveEntries(spent.combat, spent.mover, [spent.combat.combatants[1]], 3)).toEqual([]);
+  });
+
+  it("a mover with no chin blade Strike is not offered it", () => {
+    const { combat, mover } = setup({ item: liveHwr(), opponents: [foe("a", 5)], strikes: [], speeds: { fly: { value: 30 } }, targetId: "a" });
+    expect(computeNpcMoveEntries(combat, mover, [combat.combatants[1]], 3)).toEqual([]);
+  });
+
+  it("a one-word-changed text is not offered", () => {
+    const item = liveHwr();
+    item.system.description.value = item.system.description.value.replace("two chin blade", "three chin blade");
+    const { combat, mover } = opts(item, [foe("a", 4)], { targetId: "a" });
+    expect(computeNpcMoveEntries(combat, mover, [combat.combatants[1]], 3)).toEqual([]);
   });
 });

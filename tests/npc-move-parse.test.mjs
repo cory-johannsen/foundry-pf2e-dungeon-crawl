@@ -621,7 +621,6 @@ describe('move with up to N Strikes (#1408)', () => {
     ['Taljjae (The Wanderer)', 'Circling the Kingdom', 'no different-target requirement'],
     ['Grogrisant', 'Dual Pounce', 'two Strikes at the same creature at the end of the movement'],
     ['Wereant Disciple', 'Flying Leap', '#1898 rider variant'],
-    ['Vorpal Dragon (Adult)', 'Heads Will Roll!', '#1898 rider variant'],
     ['Rocketeer', 'Rocketing Strafe', '#1898 rider variant'],
     ['The Rabbit Prince', 'Darting Flurry', '#1898 rider variant'],
     ['Daemonic Rumormonger', 'Opportune Dodge', 'a reaction'],
@@ -633,13 +632,13 @@ describe('move with up to N Strikes (#1408)', () => {
     expect(parseMovementAbility(real(actor, name))).toBeNull();
   });
 
-  it('every distinct plain-shape sentence set is offered: 11 abilities on 25 creatures', () => {
+  it('every distinct plain-shape sentence set is offered: 12 abilities on 31 creatures (#1898: Heads Will Roll! on its 6)', () => {
     const offered = realEntries.filter((e) => parseMovementAbility(e.item)?.plan?.strideStrikes && !parseMovementAbility(e.item).plan.strideStrikes.perStride);
     expect([...new Set(offered.map((e) => e.name))].sort()).toEqual([
-      'Aerial Attack', 'Flying Fists', 'Flying Strafe', 'Lumbering Swings', 'Mauling Rush', 'Rampaging Strikes',
+      'Aerial Attack', 'Flying Fists', 'Flying Strafe', 'Heads Will Roll!', 'Lumbering Swings', 'Mauling Rush', 'Rampaging Strikes',
       'Reap the Treacherous', 'Rolling Assault', 'Slashing Surge', 'Tear Them Down!', 'Whirling Slashes',
     ]);
-    expect(new Set(offered.map((e) => e.actor)).size).toBe(25);
+    expect(new Set(offered.map((e) => e.actor)).size).toBe(31);
   });
 
   describe('all-or-nothing (#972)', () => {
@@ -712,6 +711,52 @@ describe('move with up to N Strikes (#1408)', () => {
     it('Skittering Assault keeps its per-Stride summary', () => {
       expect(describeNpcMove(strikes('Gogiteth', 'Skittering Assault'), { ...opts, mode: 'land' }))
         .toContain('up to one leg Strike per Stride, each at a different creature, MAP applied only after all of them; a critical failure ends it');
+    });
+  });
+});
+
+// #1898: the move-plus-multi-Strike riders. Every item is the real, unedited pf2e 8.7.2 item
+// (tests/fixtures/npc-move-multi-strike-8.7.2.json); an entry parses only when its text hash is reviewed.
+describe('move-plus-multi-Strike riders (#1898)', () => {
+  const { entries: riderEntries } = JSON.parse(
+    readFileSync(new URL('./fixtures/npc-move-multi-strike-8.7.2.json', import.meta.url), 'utf8'),
+  );
+  const real = (actor, name) => {
+    const entry = riderEntries.find((e) => e.actor === actor && e.name === name);
+    if (!entry) throw new Error(`8.7.2 fixture has no ${actor}: ${name}`);
+    return entry.item;
+  };
+  const reword = (actor, name, fn) => {
+    const base = real(actor, name);
+    return { ...base, system: { ...base.system, description: { value: fn(base.system.description.value) } } };
+  };
+
+  describe('Heads Will Roll!', () => {
+    const HWR = ['Vorpal Archdragon', 'Vorpal Archdragon (Spellcaster)', 'Vorpal Dragon (Adult)', 'Vorpal Dragon (Adult, Spellcaster)', 'Vorpal Dragon (Ancient)', 'Vorpal Dragon (Ancient, Spellcaster)'];
+    it.each(HWR)('%s: the real item is two Flies with two chin blade Strikes at different creatures and a deferred MAP', (actor) => {
+      const item = real(actor, 'Heads Will Roll!');
+      const d = parseMovementAbility(item);
+      expect(d, `${actor} should parse`).not.toBeNull();
+      expect(d.cost).toBe(2);
+      expect(d.frequency).toEqual({ max: 1, per: 'PT1M' });
+      expect(d.plan).toMatchObject({
+        kind: 'move', modes: ['fly'], repeat: 2, strike: null, pathDamage: null, postMoveSave: null,
+        strideStrikes: { limb: 'chin blade', maxStrikes: 2, mapRule: 'deferredIncrease', perStride: false, endsOnCritFailure: false },
+      });
+      expect(d.plan.strideStrikes.allowRepeatTarget).toBeUndefined();
+    });
+    it('a one-word change to the text turns it off', () => {
+      expect(parseMovementAbility(real('Vorpal Dragon (Adult)', 'Heads Will Roll!'))).not.toBeNull();
+      expect(parseMovementAbility(reword('Vorpal Dragon (Adult)', 'Heads Will Roll!', (h) => h.replace('up to two chin blade', 'up to three chin blade')))).toBeNull();
+      expect(parseMovementAbility(reword('Vorpal Dragon (Adult)', 'Heads Will Roll!', (h) => h.replace('each against a different creature', 'each against any creature')))).toBeNull();
+    });
+    it('the reviewed hash gates the sentences: the same sentences in an unreviewed text are not parsed', () => {
+      const other = reword('Vorpal Dragon (Adult)', 'Heads Will Roll!', (h) => h.replace('swoops across', 'glides across'));
+      expect(parseMovementAbility(other)).toBeNull();
+    });
+    it('a different action count than the reviewed one turns it off', () => {
+      const item = real('Vorpal Dragon (Adult)', 'Heads Will Roll!');
+      expect(parseMovementAbility({ ...item, system: { ...item.system, actions: { value: 3 } } })).toBeNull();
     });
   });
 });
