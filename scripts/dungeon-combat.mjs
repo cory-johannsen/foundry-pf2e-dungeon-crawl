@@ -199,6 +199,7 @@ import {
 } from "./mount.mjs";
 import { loadProseAbilityTable, descriptionHash } from "./npc-prose-table.mjs";
 import { loadAfflictionTableCached, cleanupPendingExposures, findAfflictions, onAfflictionTurn, handleAfflictionMessage, classifyTreatMessage } from "./afflictions.mjs";
+import { runGiggles } from "./form-giggles.mjs";
 import { currentForm, dropFormRestricted, effectiveMoveMode, effectiveMoveModes, formExecutionRefusal, formNote, formSharesSpaces, formRestrictsStrike, isRangedStrike } from "./form-state.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { rollOptionIsOn } from "./npc-prose-toggle.mjs"; // #1394
@@ -23751,6 +23752,45 @@ export async function decayFrightenedAtEndOfTurn(combatant) {
     await actor.decreaseCondition("frightened");
   } catch (err) {
     console.error(`${MODULE_ID} | #943: Frightened end-of-turn decay failed:`, err?.message);
+  }
+}
+
+/**
+ * #1972: Cloud of Giggles' injected machinery: the module's own Will save, and Off-Guard through the module's own
+ * condition path with an expiry on the DRAGON's clock ("until the end of the dragon's next turn"; the usual
+ * `scheduleConditionRemoval` keys expiry to the victim's own turn). A creature that giggles again replaces its
+ * earlier Cloud entry, so the old expiry (which falls due at this very turn change) cannot strip the new Off-Guard.
+ */
+function giggleDeps() {
+  return {
+    rollWill: (combat, dragon, victim, dc) => rollSaveWithReactions(combat, dragon, victim, "will", dc, {}),
+    endOfNextTurn: endOfTargetsNextTurn,
+    applyOffGuard: async (combat, dragon, victim, { until }) => {
+      const applied = await applyConditionWithReactions(combat, victim, { slug: "off-guard", value: null }, { source: dragon });
+      if (applied === "negated") return false;
+      const current = combat.getFlag(MODULE_ID, "npcAbilityExpiry") ?? [];
+      const own = (e) => e?.targetId === victim.id && e?.conditionSlug === "off-guard" && e?.source === "Cloud of Giggles";
+      // Off-Guard that is already there from another source, with no Cloud entry of ours: not ours to track.
+      if (!applied && !current.some(own)) return false;
+      await combat.setFlag(MODULE_ID, "npcAbilityExpiry", [
+        ...current.filter((e) => !own(e)),
+        { targetId: victim.id, conditionSlug: "off-guard", expiry: { untilRoundTurn: until }, expiresAtWorldTime: null, source: "Cloud of Giggles" },
+      ]);
+      return true;
+    },
+  };
+}
+
+/**
+ * #1972: the end of `combatant`'s turn -- module.mjs's `pf2e.endTurn` hook (active GM only). A dragon in
+ * Cloud of Giggles makes every creature sharing its space save or giggle. Never throws.
+ */
+export async function runGigglesAtEndOfTurn(combatant, combat = combatant?.combat) {
+  if (!combatant?.actor || !combat) return;
+  try {
+    await runGiggles(combat, combatant, giggleDeps());
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1972: the end-of-turn giggles failed:`, err?.message ?? err);
   }
 }
 

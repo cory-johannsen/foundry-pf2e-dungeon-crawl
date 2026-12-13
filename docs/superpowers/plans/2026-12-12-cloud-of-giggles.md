@@ -117,11 +117,11 @@ Type branches: a form record with and without the new flags (an older record rea
 **Interfaces:**
 - Produces: `runGiggles(combat, combatant, deps) => Promise<{ saved: string[], giggling: string[] }>`: a no-op unless `formGiggles(combatant.actor)`; for each other combatant (not defeated) whose token footprint overlaps the dragon's, not already in `giggledThisTurn`, it rolls `deps.rollWill(victim, dc)`; a failure (or critical failure) calls `deps.applyOffGuard(victim, { until: dragonNextTurnEnd })`; marks the victim in the turn's list; never throws, one failing victim never stops the others. `deps.rollWill` is the module's save helper (the `rollSaveAgainstDc` family the other saves use); `deps.applyOffGuard` adds `off-guard` through `applyNpcAbilityCondition` and records `{ targetId: victim.id, conditionSlug: "off-guard", expiry: { untilRoundTurn: endOfTargetsNextTurn(combat, dragon.id) }, source: "Cloud of Giggles" }` with `recordNpcAbilityExpiry`.
 
-- [ ] **Step 1: Write the failing tests.** Two creatures overlapping, one fails (stubbed roll): only that one gets Off-Guard with an expiry at the end of the dragon's next turn (the round and turn of the dragon's slot, not the victim's); the saver gets nothing; none overlapping: no roll at all; the dragon is never its own target; a defeated creature is skipped; the same creature is not rolled twice in one turn (call twice); the DC used is the record's; a form without `giggles` does nothing; a throwing roll for one creature does not stop the next.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/form-giggles.test.mjs` FAIL.
-- [ ] **Step 3: Implement** and register in the existing `pf2e.endTurn` GM hook beside `decayFrightenedAtEndOfTurn`.
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1972): the cloud's end-of-turn giggles save`.
+- [x] **Step 1: Write the failing tests.** Two creatures overlapping, one fails (stubbed roll): only that one gets Off-Guard with an expiry at the end of the dragon's next turn (the round and turn of the dragon's slot, not the victim's); the saver gets nothing; none overlapping: no roll at all; the dragon is never its own target; a defeated creature is skipped; the same creature is not rolled twice in one turn (call twice); the DC used is the record's; a form without `giggles` does nothing; a throwing roll for one creature does not stop the next.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/form-giggles.test.mjs` FAIL.
+- [x] **Step 3: Implement** and register in the existing `pf2e.endTurn` GM hook beside `decayFrightenedAtEndOfTurn`.
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1972): the cloud's end-of-turn giggles save`.
 
 ---
 
