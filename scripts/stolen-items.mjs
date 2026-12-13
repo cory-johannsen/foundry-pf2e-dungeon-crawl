@@ -10,6 +10,7 @@
  */
 import { gapSquares } from "./iwr-adjustments.mjs";
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
+import { withActorFolder } from "./module-actor-folder.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const STOLEN_ITEMS_FLAG = "stolenItems";
@@ -171,4 +172,62 @@ export async function claimItems(actor, entries, { now } = {}) {
     }
   }
   return out;
+}
+
+const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+/** Creatures whose items are being released right now (a death and a teleport can land together): one drop only. */
+const releasing = new Set();
+const REASON_TEXT = { death: "dies", teleport: "is teleported" };
+
+/**
+ * Vomits every stored item up: one `loot`-type actor "<name>'s vomit" holding the stored item data unchanged
+ * (containers with their contents, owner default Owner as the corpse loot actors of #172) and a token for it on
+ * `token`'s square (or `at`, `{ x, y }`, the destination of a teleport), then clears the record. With no record it
+ * does nothing. A failed actor or token creation leaves the record intact (the actor made so far is removed) and
+ * returns the error. One chat line and a GM whisper name the items. Never throws.
+ */
+export async function releaseStolenItems(actor, token, { reason = "death", at = null } = {}) {
+  const none = { dropped: 0, tokenId: null };
+  const key = token?.id ?? actor?.id;
+  if (!actor || !key || releasing.has(key)) return none;
+  let lootActor = null;
+  try {
+    const record = readRecord(actor);
+    if (!record.length) return none;
+    releasing.add(key);
+    const scene = token?.parent;
+    if (!scene) throw new Error("the creature's token is not on a scene");
+    const name = actor.name ?? token.name ?? "The creature";
+    const items = record.flatMap((r) => [r.item, ...asArray(r.contents)]).filter(Boolean);
+    [lootActor] = await Actor.createDocuments([
+      await withActorFolder({ name: `${name}'s vomit`, type: "loot", items, ownership: { default: 3 }, prototypeToken: { actorLink: true } }),
+    ]);
+    const td = await lootActor.getTokenDocument({ x: at?.x ?? token.x, y: at?.y ?? token.y, elevation: Number(token.elevation) || 0 });
+    const [placed] = await scene.createEmbeddedDocuments("Token", [td.toObject()]);
+    try {
+      await actor.unsetFlag(MODULE_ID, STOLEN_ITEMS_FLAG);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1979: clearing ${name}'s stolen-items record failed (the items are on the ground):`, err?.message ?? err);
+    }
+    await announceRelease(name, record, reason);
+    return { dropped: items.length, tokenId: placed?.id ?? null };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1979: vomiting up the stolen items failed:`, err?.message ?? err);
+    if (lootActor) await lootActor.delete?.().catch?.(() => {});
+    return { ...none, error: String(err?.message ?? err) };
+  } finally {
+    releasing.delete(key);
+  }
+}
+
+async function announceRelease(name, record, reason) {
+  try {
+    const names = record.map((r) => r.item?.name ?? "an item");
+    await ChatMessage.create({ content: `<p><strong>${esc(name)}</strong> ${REASON_TEXT[reason] ?? "loses its hold"} and vomits up everything it stole: ${esc(names.join(", "))}.</p>` });
+    const ids = globalThis.ChatMessage?.getWhisperRecipients?.("GM")?.map((u) => u.id) ?? [];
+    const lines = record.map((r) => `${esc(r.item?.name ?? "an item")} (from ${esc(r.from?.name ?? "unknown")})`);
+    await ChatMessage.create({ content: `<p>${esc(name)}'s Claim Wealth (${esc(reason)}): ${lines.join(", ")}.</p>`, whisper: ids });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1979: announcing the vomited items failed:`, err?.message ?? err);
+  }
 }
