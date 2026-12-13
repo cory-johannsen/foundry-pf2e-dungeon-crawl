@@ -317,6 +317,7 @@ import { PISTOL_TWIRL_STEP, SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides
 import { COVER_FIRE_ROUND_FLAG, coverFireDuckOption, coverFireSpent, duckAcBonus, duckAcEffectSource, gunslingerAttackBonus, rangedPenaltyEffectSource } from "./cover-fire.mjs"; // #1878
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
 import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
+import { leapDistanceFeet, leapReachFeet, pickLeapCell } from "./leap-move.mjs"; // #1880
 import { twinShotPair, HEADSHOT_IMMUNITY_SECONDS, HEADSHOT_MEMORY_FLAG, damagedWithinMinute, headshotMemoryFromFlag, headshotMemoryToFlag, isHeadless, rememberDamage, ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, markFirearmBroken, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { itemBreak, snapshotItem } from "./equipment-damage.mjs"; // #1876
 import { conditionItemUuid } from "./condition-uuid.mjs"; // #1876
@@ -13463,6 +13464,72 @@ function planScuttleMove(combat, combatant) {
 async function walkScuttleMove(combat, reactor, plan) {
   const gridSize = combat.scene?.grid?.size ?? 100;
   await walkNpcMoveSteps(combat, reactor, tokenCell(reactor.token, gridSize), plan.steps, gridSize, { suppressReactions: true });
+}
+
+// --- #1880: the Leap -------------------------------------------------------
+
+/** Conditions that stop a creature moving at all, so it cannot Leap. */
+const LEAP_BLOCKING_CONDITIONS = ["immobilized", "grabbed", "restrained"];
+
+/**
+ * #1880: where `combatant` can Leap (leap-move.mjs): the best free cell within `maxFeet`, farthest from `awayFrom` or
+ * nearest to `toward` (combatants). A Leap is a jump, so no path is walked; the line to the cell must be free of walls,
+ * and the cell free of creatures, forbidden zones and hazardous terrain. Returns `{ cell }` or null (also for a
+ * creature that cannot move, a reach of 0 or no improving cell). Plans only: nothing moves.
+ */
+export function planLeapMove(combat, combatant, { awayFrom = null, toward = null, maxFeet = 0 } = {}) {
+  try {
+    if (!(maxFeet > 0) || !combatant?.token || LEAP_BLOCKING_CONDITIONS.some((slug) => actorHasCondition(combatant.actor, slug))) return null;
+    const anchor = awayFrom ?? toward;
+    if (!anchor?.token) return null;
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    const reach = Math.floor(maxFeet / gridDistanceFt);
+    const start = tokenCell(combatant.token, gridSize);
+    const fp = footprint(combatant.token, gridSize);
+    const bounds = sceneBounds(combat, gridSize);
+    const occupants = otherCombatantFootprints(combat, combatant, gridSize);
+    const isForbidden = forbiddenCellChecker(combat, combatant.token);
+    const walls = sceneWallBlockedEdges(combat);
+    const terrain = makeTerrainContext(combat.scene, gridSize);
+    const hazard = terrain ? (cell) => [...terrain.at(cell, 0, "land").kinds].some((k) => SCUTTLE_HAZARD_KINDS.has(k)) : null;
+    const cells = [];
+    for (let dx = -reach; dx <= reach; dx += 1) {
+      for (let dy = -reach; dy <= reach; dy += 1) {
+        if (dx === 0 && dy === 0) continue;
+        if (leapDistanceFeet(dx, dy, gridDistanceFt) > maxFeet) continue;
+        const cell = { gx: start.gx + dx, gy: start.gy + dy };
+        if (bounds && (cell.gx < bounds.gx0 || cell.gy < bounds.gy0 || cell.gx + fp.gw - 1 > bounds.gx1 || cell.gy + fp.gh - 1 > bounds.gy1)) continue;
+        if (cellOccupied(cell, occupants, fp) || isForbidden?.(cell, fp) || hazard?.(cell)) continue;
+        if (!sightLineClear(start, cell, walls)) continue;
+        cells.push(cell);
+      }
+    }
+    const anchorCell = tokenCell(anchor.token, gridSize);
+    const cell = pickLeapCell(cells, { origin: start, ...(awayFrom ? { awayFrom: anchorCell } : { toward: anchorCell }), gridDistanceFt });
+    return cell ? { cell } : null;
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1880: planning a Leap failed:`, err?.message ?? err);
+    return null;
+  }
+}
+
+/**
+ * #1880: places `combatant`'s token on the planned Leap cell with a scripted update (`{ teleport: true }`, like every
+ * scripted placement: a plain update is wall-collision constrained, #141) and returns whether it arrived. A Leap
+ * triggers no reactions of its own here (it is part of the reaction or action that called it). Never throws.
+ */
+export async function walkLeapMove(combat, combatant, plan) {
+  if (!plan?.cell || !combatant?.token) return false;
+  try {
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    await combatant.token.update({ x: plan.cell.gx * gridSize, y: plan.cell.gy * gridSize }, { teleport: true });
+    await followSwallowed(combat, combatant);
+    return true;
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1880: the Leap's move failed:`, err?.message ?? err);
+    return false;
+  }
 }
 
 async function announceScuttle(reactor, outcome) {
