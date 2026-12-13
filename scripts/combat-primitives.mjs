@@ -3026,12 +3026,13 @@ export async function writeLargerTempHp(actor, amount) {
  * system's own skill statistic (the call #8875's balance check uses; pf2e
  * 8.5.0 resolves it to a roll whose `degreeOfSuccess` is 0-3). Dialogs are
  * suppressed. `{ degree, total }` or `null` when the roll could not be made.
+ * #2213: `modifiers` (pf2e Modifier instances, e.g. the multiple attack penalty) are added to the check; omitted when empty.
  */
-export async function rollSkillAgainstDc(actor, skillSlug, dc, { createMessage = true } = {}) {
+export async function rollSkillAgainstDc(actor, skillSlug, dc, { createMessage = true, modifiers = [] } = {}) {
   try {
     const statistic = actor?.skills?.[skillSlug] ?? actor?.getStatistic?.(skillSlug);
     if (typeof statistic?.roll !== "function" || !Number.isFinite(dc)) return null;
-    const roll = await withDialogsSuppressed(() => statistic.roll({ dc: { value: dc }, createMessage }));
+    const roll = await withDialogsSuppressed(() => statistic.roll({ dc: { value: dc }, createMessage, ...(modifiers.length ? { modifiers } : {}) }));
     const degree = degreeName(roll?.degreeOfSuccess);
     return degree ? { degree, total: roll.total } : null;
   } catch (err) {

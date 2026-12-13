@@ -65,11 +65,11 @@ Type branches: a record with a claw limb vs a non-claw limb vs null limb; Grabbe
 **Interfaces:**
 - Produces: `IMPALE_TRIGGERS` including `"athleticsCheck"`; the row above; `impaleProblems` rules for `damage`, `endOfTurn`, `limbPattern` on that trigger only.
 
-- [ ] **Step 1: Write the failing tests:** the shipped table still validates and contains the Diabolic Impalement row pinned to hash `1d00c48f8cde05` with both `heldBy` names; a row with trigger `athleticsCheck` and `kind: "passive"` is rejected; missing or malformed `damage`, `endOfTurn` or `limbPattern` are each rejected with a problem line; `damage` on a `strikeHit` row is rejected; the existing Impaling Charge and Tail Impalement rows still validate.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-carry.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2213): athleticsCheck impale trigger and the Diabolic Impalement row`.
+- [x] **Step 1: Write the failing tests:** the shipped table still validates and contains the Diabolic Impalement row pinned to hash `1d00c48f8cde05` with both `heldBy` names; a row with trigger `athleticsCheck` and `kind: "passive"` is rejected; missing or malformed `damage`, `endOfTurn` or `limbPattern` are each rejected with a problem line; `damage` on a `strikeHit` row is rejected; the existing Impaling Charge and Tail Impalement rows still validate.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-carry.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2213): athleticsCheck impale trigger and the Diabolic Impalement row`.
 
 ---
 
@@ -82,12 +82,12 @@ Type branches: a record with a claw limb vs a non-claw limb vs null limb; Grabbe
 **Interfaces:**
 - Produces: `impalementCandidates(combat, combatant, item) => [{ entry, target, record, dc }]` (empty with no row, a changed text, an impaled dragon or no claw-held creature); `applyDiabolicImpalement(combat, combatant, item, candidate) => { performed, attacks: 0, degree, tone, target, text }`; `convertToImpaled(combat, grabberId, targetId, { escapeDc }) => Promise<boolean>` (clears `limb`, sets `impaled`, keeps the carry block).
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print one Diabolic Archdragon's grab record shape after a claw grab (the `limb` string) and `applyBasicSaveDamage`'s signature and behaviour for `"criticalFailure"`; confirm a doubled result; record on the ticket. If `limb` is not a string containing "claw" for a claw Grab, set `limbPattern` to the real slug and note it.
-- [ ] **Step 2: Write the failing tests:** one option per held creature in a claw with Grabbed or Restrained; none with a null limb, a "jaws" limb, an already-impaled record, a second impaled creature, a changed text or an NPC without the row; success rolls 7d10 piercing at the target, critical success the doubled result, failure and critical failure change nothing (critical failure adds the GM note); after success the record has `impaled: true`, no `limb`, the Escape DC from the dragon's Athletics, and `carrierHasImpaled` is true; the claw is free (a second `recordGrab` on another creature succeeds); the converted creature moves with the dragon (the carry block present); a target defeated by the damage ends the grab and does not convert; usage card posts before the roll; a throwing roll returns not performed. Fixtures carry the live shapes above as well as the compendium shape.
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass,** plus `tests/dungeon-strike-riders*.test.mjs` and the Impaling Charge and Tail Impalement tests (name the real files). PASS.
-- [ ] **Step 6: Commit** `feat(#2213): Diabolic Impalement`.
+- [x] (skipped: live gate, left to the ops-verifier; `applyBasicSaveDamage` doubling proven from source and tests instead) **Step 1 (live gate, worker, read-only):** on the live world print one Diabolic Archdragon's grab record shape after a claw grab (the `limb` string) and `applyBasicSaveDamage`'s signature and behaviour for `"criticalFailure"`; confirm a doubled result; record on the ticket. If `limb` is not a string containing "claw" for a claw Grab, set `limbPattern` to the real slug and note it.
+- [x] **Step 2: Write the failing tests:** one option per held creature in a claw with Grabbed or Restrained; none with a null limb, a "jaws" limb, an already-impaled record, a second impaled creature, a changed text or an NPC without the row; success rolls 7d10 piercing at the target, critical success the doubled result, failure and critical failure change nothing (critical failure adds the GM note); after success the record has `impaled: true`, no `limb`, the Escape DC from the dragon's Athletics, and `carrierHasImpaled` is true; the claw is free (a second `recordGrab` on another creature succeeds); the converted creature moves with the dragon (the carry block present); a target defeated by the damage ends the grab and does not convert; usage card posts before the roll; a throwing roll returns not performed. Fixtures carry the live shapes above as well as the compendium shape.
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass,** plus `tests/dungeon-strike-riders*.test.mjs` and the Impaling Charge and Tail Impalement tests (name the real files). PASS.
+- [x] **Step 6: Commit** `feat(#2213): Diabolic Impalement`.
 
 ---
 
@@ -100,11 +100,11 @@ Type branches: a record with a claw limb vs a non-claw limb vs null limb; Grabbe
 **Interfaces:**
 - Produces: `applyImpaleTurnEnd(combat, previous) => Promise<void>` (active GM only; never throws): for each dragon whose impaled record targets `previous` (and a row with `endOfTurn`), rolls `endOfTurn.dice` of `endOfTurn.type` once (stamp), applies it with no save, runs `applyDefeatIfReducedToZero`, and adds the condemned-to-Hell GM note when it defeats the creature.
 
-- [ ] **Step 1: Write the failing tests:** at the end of the impaled creature's turn it takes the 2d10 spirit damage once, a second call with the same round, turn and combatant does nothing, a different creature's turn end does nothing, a cleared record (Escape, defeat of the dragon, release) stops it, a non-impaled grab never triggers it, a defeat by the spirit damage posts the GM note and ends the record, a non-GM client does nothing, an error is logged and the end-of-turn reactions still run.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.** Then run `update-architecture-docs` (expected no change: no new file or import; confirm with `git diff --stat`).
-- [ ] **Step 4: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/npc-carry.test.mjs tests/dungeon-combat-diabolic-impalement.test.mjs tests/dungeon-strike-riders.test.mjs`; PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#2213): Diabolic Impalement turn-end damage (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2213, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Write the failing tests:** at the end of the impaled creature's turn it takes the 2d10 spirit damage once, a second call with the same round, turn and combatant does nothing, a different creature's turn end does nothing, a cleared record (Escape, defeat of the dragon, release) stops it, a non-impaled grab never triggers it, a defeat by the spirit damage posts the GM note and ends the record, a non-GM client does nothing, an error is logged and the end-of-turn reactions still run.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.** Then run `update-architecture-docs` (expected no change: no new file or import; confirm with `git diff --stat`).
+- [x] (skipped: versions are assigned at merge) **Step 4: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/npc-carry.test.mjs tests/dungeon-combat-diabolic-impalement.test.mjs tests/dungeon-strike-riders.test.mjs`; PASS; one full suite on the branch before the PR.
+- [x] **Step 5: Commit** `feat(#2213): Diabolic Impalement turn-end damage (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2213, stays open"); the ticket moves to `verification`.
 
 ---
 

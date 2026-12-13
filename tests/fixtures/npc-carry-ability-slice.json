@@ -6,10 +6,6 @@
    "reason": "damage (Harbor Seal)"
   },
   {
-   "name": "Diabolic Impalement",
-   "reason": "impale with damage and ongoing damage (#2213)"
-  },
-  {
    "name": "Electrifying Pierce",
    "reason": "damage and impale"
   },
@@ -1072,6 +1068,25 @@
      },
      "description": {
       "value": "<p>A creature hit by a pagulin's tail becomes impaled on one of the tail's spikes. The creature becomes @UUID[Compendium.pf2e.conditionitems.Item.Grabbed]. If the pagulin moves, it brings the grabbed creature along with it. The pagulin doesn't need to use additional actions to keep the creature grabbed; the creature remains grabbed as long as it's impaled. The grabbed creature can attempt to @UUID[Compendium.pf2e.actionspf2e.Item.Escape] as normal. Large and larger creatures are immune to a pagulin's Tail Impalement.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actors": [
+    "Diabolic Archdragon",
+    "Diabolic Archdragon (Spellcaster)"
+   ],
+   "name": "Diabolic Impalement",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The dragon has a creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] or @UUID[Compendium.pf2e.conditionitems.Item.Restrained] in its claw and doesn't already have a creature impaled</p><hr /><p><strong>Effect</strong> The dragon attempts an Athletics check against the creature's Fortitude DC. On a success, the dragon drives the creature through the bony protrusion on their chest, dealing @Damage[7d10[piercing]] damage (doubled on a critical success). The creature is grabbed while on the protrusion and can attempt to Escape as normal. The dragon's claws become free to Grab other creatures, and the dragon doesn't need to use additional actions to keep the impaled creature grabbed. If the dragon moves, they bring the grabbed creature along with them.</p>\n<p>An impaled creature takes @Damage[2d10[spirit]] damage at the end of each of its turns, as the bone drives itself deeper to pierce the creature's soul. If the creature dies from this spirit damage, its soul becomes condemned to Hell. A creature condemned to Hell in this way can't be resurrected except by a @UUID[Compendium.pf2e.spells-srd.Item.Wish] ritual, divine intervention, or reclaiming the soul from Hell.</p>"
      }
     }
    }
