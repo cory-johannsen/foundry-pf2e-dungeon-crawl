@@ -58,11 +58,11 @@ Type branches: an extra action with `restrictTo` only (a kind list), with `restr
 **Interfaces:**
 - Produces: filter `{ type: "nameMatches", value: ["Vescavor Swarm", "Damned Vescavor Swarm"] }` (a non-empty list of non-empty strings; a match is exact on the name, or on the slugified name, against any of `actor.name`, `actor.slug`, and the last path segment of `actor._stats?.compendiumSource`); entry field `restrictedExtra: { restrictToActions: [string, ...] }` (non-empty list; each a non-empty string); the schema mirrors both.
 
-- [ ] **Step 1: Write the failing tests.** Table: a `nameMatches` filter with a good list validates; an empty list, a non-string member or an unknown extra key is rejected; `restrictedExtra` validates and rejects an empty list; existing entries are unchanged. Filter: `allyMatchesBuffFilter` matches an actor named `Vescavor Swarm`, one named `Damned Vescavor Swarm`, one whose `slug` is `vescavor-swarm` but whose name is `Vescavor Swarm 2`, one whose compendium source ends in `.vescavor-swarm`; it rejects a `Spider Swarm` (trait `swarm`) and a plain `Vescavor Queen`.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-ally-area-table.test.mjs tests/npc-ally-area-filters.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1967): nameMatches filter and restrictedExtra field`.
+- [x] **Step 1: Write the failing tests.** Table: a `nameMatches` filter with a good list validates; an empty list, a non-string member or an unknown extra key is rejected; `restrictedExtra` validates and rejects an empty list; existing entries are unchanged. Filter: `allyMatchesBuffFilter` matches an actor named `Vescavor Swarm`, one named `Damned Vescavor Swarm`, one whose `slug` is `vescavor-swarm` but whose name is `Vescavor Swarm 2`, one whose compendium source ends in `.vescavor-swarm`; it rejects a `Spider Swarm` (trait `swarm`) and a plain `Vescavor Queen`.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-ally-area-table.test.mjs tests/npc-ally-area-filters.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1967): nameMatches filter and restrictedExtra field`.
 
 ---
 
@@ -75,11 +75,11 @@ Type branches: an extra action with `restrictTo` only (a kind list), with `restr
 **Interfaces:**
 - Produces: `extraActionPermits(extra, candidate)` additionally: when `extra.restrictToActions` is a non-empty Array, a cost-1 candidate is permitted only if `extra.restrictToActions.includes(candidate.name)` (and `restrictTo`, when also present, is honoured as before: both must permit); `seedRestrictedExtraActions` seeds `{ count: 1, restrictTo: [...], restrictToActions: [...], expiresAt }` for a flag with `recurring: true` on every call (any round), and keeps the one-shot `round` rule for flags without it.
 
-- [ ] **Step 1: Write the failing tests.** `extraActionPermits`: `{ restrictToActions: ["Ravenous Bites"] }` permits `{ cost: 1, name: "Ravenous Bites", type: "npcMove" }`, refuses a cost-1 `Strike`, a cost-2 `Ravenous Bites`, a cost-1 `Claw`; with both lists both must agree; an extra with only `restrictTo` behaves as before (the existing tests). Seeding: a recurring flag seeds in rounds 3 and 4; a one-shot flag with `round: 3` seeds only in round 3; a swarm with no flag seeds nothing; two recurring flags seed two entries. Spending: an extra with `restrictToActions` is spent by Ravenous Bites and not by a Stride (the `applyCandidate` spend path at agent-candidates.mjs ~2081).
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass,** plus the #978 and #1772 tests named above. PASS.
-- [ ] **Step 5: Commit** `feat(#1967): restricted extra actions by name, recurring`.
+- [x] **Step 1: Write the failing tests.** `extraActionPermits`: `{ restrictToActions: ["Ravenous Bites"] }` permits `{ cost: 1, name: "Ravenous Bites", type: "npcMove" }`, refuses a cost-1 `Strike`, a cost-2 `Ravenous Bites`, a cost-1 `Claw`; with both lists both must agree; an extra with only `restrictTo` behaves as before (the existing tests). Seeding: a recurring flag seeds in rounds 3 and 4; a one-shot flag with `round: 3` seeds only in round 3; a swarm with no flag seeds nothing; two recurring flags seed two entries. Spending: an extra with `restrictToActions` is spent by Ravenous Bites and not by a Stride (the `applyCandidate` spend path at agent-candidates.mjs ~2081).
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass,** plus the #978 and #1772 tests named above. PASS.
+- [x] **Step 5: Commit** `feat(#1967): restricted extra actions by name, recurring`.
 
 ---
 
@@ -93,11 +93,11 @@ Type branches: an extra action with `restrictTo` only (a kind list), with `restr
 - Consumes: Tasks 1 and 2.
 - Produces: entry `{ key: "ally-area|chaotic-spawning", name: "Chaotic Spawning", descriptionHash: "01a6e914d654d8", cost: 3, distanceFeet: 100, includeSelf: false, filters: [{ type: "nameMatches", value: ["Vescavor Swarm", "Damned Vescavor Swarm"] }], effectUuid: "Compendium.pf2e.bestiary-effects.Item.jhPkOUdLPSQ46vkU", restrictedExtra: { restrictToActions: ["Ravenous Bites"] }, reviewer, fixture: { name: "Chaotic Spawning", cost: 3, descriptionHash: "01a6e914d654d8" } }`; `applyNpcAllyEffect` merges `flags["pf2e-dungeon-crawl"].restrictedQuickened = { restrictTo: [], restrictToActions: [...], recurring: true }` into each created effect when the entry has `restrictedExtra` (other entries are untouched).
 
-- [ ] **Step 1: Write the failing tests.** The entry is offered with two vescavor swarms in 100 ft and creates one effect on each (and none on the queen, none on a `Spider Swarm` in range, none on a swarm at 110 ft); each created effect carries the `restrictedQuickened` flag with `recurring` and the named list; a swarm that already carries `Effect: Chaotic Spawning` is skipped, and the entry is not offered when every swarm in range has it; not offered with no swarm in range; a drifted text drops the entry; a failing creation on one swarm never stops the others. Live-shape cases: the swarm actors as world copies named `Vescavor Swarm 2`.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-ally-area-chaotic-spawning.test.mjs tests/npc-ally-area-apply.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1967): Chaotic Spawning entry`.
+- [x] **Step 1: Write the failing tests.** The entry is offered with two vescavor swarms in 100 ft and creates one effect on each (and none on the queen, none on a `Spider Swarm` in range, none on a swarm at 110 ft); each created effect carries the `restrictedQuickened` flag with `recurring` and the named list; a swarm that already carries `Effect: Chaotic Spawning` is skipped, and the entry is not offered when every swarm in range has it; not offered with no swarm in range; a drifted text drops the entry; a failing creation on one swarm never stops the others. Live-shape cases: the swarm actors as world copies named `Vescavor Swarm 2`.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-ally-area-chaotic-spawning.test.mjs tests/npc-ally-area-apply.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1967): Chaotic Spawning entry`.
 
 ---
 
@@ -107,11 +107,11 @@ Type branches: an extra action with `restrictTo` only (a kind list), with `restr
 - Modify: the audit fixture that lists the Vescavor Queen's Chaotic Spawning (`grep -ln "Chaotic Spawning" tests/fixtures/*.json`) and its count constants; `module.json` (`version`, `download`)
 - Test: the audit tests those fixtures belong to, `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1 (live gate, worker):** read-only: put `Effect: Chaotic Spawning` on a scratch swarm (only with the owner's confirmation for the Foundry write; otherwise read a creature already in a `CreatureSize` form) and print the token's `width`, `height`, `actor.size` and the footprint the module's `footprint(token, gridSize)` returns, before and after; record on the ticket. If the token does not grow, either add a resize and restore to this ticket (tests for both) or switch the entry off and say why in the audit, as the spec requires; the plan prefers adding the resize if it is a few lines, and records the choice on the ticket.
-- [ ] **Step 2: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the Vescavor Queen row to offered (or to the stated off reason) and changes nothing else; update the count constants.
-- [ ] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
-- [ ] **Step 4: Run the neighbours.** `npx vitest run tests/npc-ally-area-table.test.mjs tests/npc-ally-area-filters.test.mjs tests/npc-ally-area-apply.test.mjs tests/npc-ally-area-chaotic-spawning.test.mjs tests/agent-candidates-extra-actions.test.mjs tests/dungeon-combat-restricted-quickened.test.mjs tests/module-manifests.test.mjs` PASS (use the real file names from Tasks 1 and 2); one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#1967): Chaotic Spawning audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1967, stays open"); the ticket moves to `verification`.
+- [x] **Step 1 (live gate, worker):** read-only: put `Effect: Chaotic Spawning` on a scratch swarm (only with the owner's confirmation for the Foundry write; otherwise read a creature already in a `CreatureSize` form) and print the token's `width`, `height`, `actor.size` and the footprint the module's `footprint(token, gridSize)` returns, before and after; record on the ticket. If the token does not grow, either add a resize and restore to this ticket (tests for both) or switch the entry off and say why in the audit, as the spec requires; the plan prefers adding the resize if it is a few lines, and records the choice on the ticket.
+- [x] **Step 2: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the Vescavor Queen row to offered (or to the stated off reason) and changes nothing else; update the count constants.
+- [x] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
+- [x] **Step 4: Run the neighbours.** `npx vitest run tests/npc-ally-area-table.test.mjs tests/npc-ally-area-filters.test.mjs tests/npc-ally-area-apply.test.mjs tests/npc-ally-area-chaotic-spawning.test.mjs tests/agent-candidates-extra-actions.test.mjs tests/dungeon-combat-restricted-quickened.test.mjs tests/module-manifests.test.mjs` PASS (use the real file names from Tasks 1 and 2); one full suite on the branch before the PR.
+- [x] **Step 5: Commit** `feat(#1967): Chaotic Spawning audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1967, stays open"); the ticket moves to `verification`.
 
 ---
 

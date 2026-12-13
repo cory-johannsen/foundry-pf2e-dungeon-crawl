@@ -49,3 +49,35 @@ describe('seedRestrictedExtraActions (#1772)', () => {
     expect(list.map((c) => c.type).sort()).toEqual(['endTurn', 'stride']);
   });
 });
+
+// #1967: Chaotic Spawning's recurring form: the flag carries no `round`, it seeds on every turn while the effect
+// exists (the pack's 1-minute effect), restricted to named abilities. Live shape: the flag sits at
+// effect.flags["pf2e-dungeon-crawl"].restrictedQuickened on an effect Item in the actor's itemTypes.effect Array.
+describe('seedRestrictedExtraActions: recurring and named (#1967)', () => {
+  const recurring = (names = ['Ravenous Bites']) => ({ slug: 'effect-chaotic-spawning', flags: { [MODULE_ID]: { restrictedQuickened: { restrictTo: [], restrictToActions: names, recurring: true } } } });
+  it('seeds one named extra action in every round while the effect exists', () => {
+    for (const round of [3, 4, 9]) {
+      const state = seedRestrictedExtraActions(combatWith({ effects: [recurring()], round }), 'ogre', initAgentTurnState());
+      expect(state.extraActions).toEqual([{ count: 1, restrictTo: [], restrictToActions: ['Ravenous Bites'], expiresAt: { round, turn: 2 } }]);
+    }
+  });
+  it('seeds nothing once the effect is gone or for a swarm without it', () => {
+    expect(seedRestrictedExtraActions(combatWith({ effects: [] }), 'ogre', initAgentTurnState()).extraActions).toEqual([]);
+    expect(seedRestrictedExtraActions(combatWith({ effects: [{ slug: 'plain' }] }), 'ogre', initAgentTurnState()).extraActions).toEqual([]);
+  });
+  it('two recurring effects seed two entries; a recurring flag beside a one-shot for this round seeds both', () => {
+    expect(seedRestrictedExtraActions(combatWith({ effects: [recurring(), recurring(['Claw'])] }), 'ogre', initAgentTurnState()).extraActions).toHaveLength(2);
+    const mixed = seedRestrictedExtraActions(combatWith({ effects: [recurring(), effect(3)] }), 'ogre', initAgentTurnState());
+    expect(mixed.extraActions.map((e) => e.restrictTo)).toEqual([[], ['step', 'stride']]);
+  });
+  it('a one-shot flag still seeds only in its own round, and a recurring flag with recurring false is one-shot', () => {
+    expect(seedRestrictedExtraActions(combatWith({ effects: [effect(4)] }), 'ogre', initAgentTurnState()).extraActions).toEqual([]);
+    const off = { slug: 'x', flags: { [MODULE_ID]: { restrictedQuickened: { restrictTo: ['stride'], round: 4, recurring: false } } } };
+    expect(seedRestrictedExtraActions(combatWith({ effects: [off] }), 'ogre', initAgentTurnState()).extraActions).toEqual([]);
+  });
+  it('getAgentTurnState seeds a fresh turn of a later round, and not a stored one', () => {
+    expect(getAgentTurnState(combatWith({ effects: [recurring()], round: 5 }), 'ogre').extraActions).toHaveLength(1);
+    const stored = { combatantId: 'ogre', round: 5, turn: 2, actionsRemaining: 1, mapIncrement: 0, extraActions: [] };
+    expect(getAgentTurnState(combatWith({ effects: [recurring()], round: 5, stored }), 'ogre').extraActions).toEqual([]);
+  });
+});

@@ -70,6 +70,22 @@ export function restrictedQuickenedSource({ name, abilityName, restrictTo, round
   };
 }
 
+/**
+ * #1967: the flag a reviewed ally-area entry with `restrictedExtra` (Chaotic Spawning) stamps on the pack effect it
+ * creates: the same `restrictedQuickened` record #1772 reads, in its recurring form (no `round`: every turn while the
+ * effect exists seeds one extra action) limited to the named abilities. Pure.
+ */
+export function restrictedExtraFlag(restrictedExtra) {
+  return { restrictTo: [], restrictToActions: [...restrictedExtra.restrictToActions], recurring: true };
+}
+
+/** #1967: `source` (an effect's creation data) with the recurring named restriction merged into its module flags;
+ * `source` itself when the entry has no `restrictedExtra`. Never mutates. */
+export function withRestrictedExtra(source, restrictedExtra) {
+  if (!restrictedExtra) return source;
+  return { ...source, flags: { ...source.flags, [MODULE_ID]: { ...source.flags?.[MODULE_ID], restrictedQuickened: restrictedExtraFlag(restrictedExtra) } } };
+}
+
 const MOVE_MODES = ["land", "fly", "swim", "climb", "burrow"];
 
 /** The movement mode of a creature's fastest Speed (ties prefer land, fly, swim, climb, burrow order), or null when none is above 0. */

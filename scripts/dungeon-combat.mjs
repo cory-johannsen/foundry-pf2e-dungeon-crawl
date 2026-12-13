@@ -127,7 +127,7 @@ import {
   auraHardnessReduction,
 } from "./strike-equipment-riders.mjs";
 import { parseSelfAbility, describeNpcSelfAbility } from "./npc-self-parse.mjs";
-import { hearsAndUnderstands, parseTelepathyRangeFeet, isOgre, isEvil, restrictedQuickenedSource, bestMoveMode } from "./hear-and-understand.mjs";
+import { hearsAndUnderstands, parseTelepathyRangeFeet, isOgre, isEvil, restrictedQuickenedSource, bestMoveMode, withRestrictedExtra } from "./hear-and-understand.mjs";
 import { transformCombatant } from "./combatant-transform.mjs";
 import { standardArmorClass } from "./npc-corpse-targeting-parse.mjs";
 import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, clearHeldBrain, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
@@ -212,7 +212,7 @@ import { findBestiaryEntry } from "./linked-effect.mjs";
 import { applyHazardBuff, buffableHazardsInEmanation, opposingCanReach } from "./hazard-buffs.mjs";
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted, onFormConditionCreated } from "./npc-prose-execute.mjs";
 import { loadRageTable } from "./npc-rage.mjs"; // #1668
-import { loadAllyAreaTable } from "./npc-ally-area-table.mjs"; // #1758
+import { loadAllyAreaTable, actorMatchesNames } from "./npc-ally-area-table.mjs"; // #1758, #1967
 import { loadAllySingleTable } from "./npc-ally-single-table.mjs"; // #1759
 import { rageEntries, applyRage, startRage, frenzyEntryFor, dismissRage, endRage, checkRageEnds as checkRageEndsWith, onRageEffectDeleted, endRages, dropRageRestricted, rageExecutionRefusal, rageNote } from "./npc-rage-execute.mjs"; // #1668
 import { auraCenterPoint, candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
@@ -8714,6 +8714,7 @@ export function allyMatchesBuffFilter(filter, allyActor, actor, ctx = null) {
       allyLanguages: allyActor?.system?.details?.languages?.value ?? null,
     });
   }
+  if (filter?.type === "nameMatches") return actorMatchesNames(allyActor, filter.value); // #1967
   if (filter?.type === "alignmentTrait") return actorTraitSet(allyActor)?.has(filter.value) ?? false;
   if (filter?.type === "traitGroup") {
     const traits = actorTraitSet(allyActor);
@@ -11896,14 +11897,22 @@ function featureContextFor(combat, combatant, turnState = null) {
  * combatant carrying a `restrictedQuickened` effect for the current round
  * gains one restricted extra action (count 1, `restrictTo`) that lapses at the
  * end of that turn. Effects for any other round are ignored, so it seeds the
- * ally's one next turn and never again. Pure: returns a new state. */
+ * ally's one next turn and never again. #1967: a `recurring` flag seeds every
+ * turn it exists, with `restrictToActions` (names) when it carries them. Pure: returns a new state. */
 export function seedRestrictedExtraActions(combat, combatantId, turnState) {
   const combatant = Array.from(combat.combatants ?? []).find((c) => c.id === combatantId);
   const seeded = [];
   for (const effect of combatant?.actor?.itemTypes?.effect ?? []) {
     const flag = effect?.flags?.[MODULE_ID]?.restrictedQuickened;
-    if (!flag || flag.round !== combat.round) continue;
-    seeded.push({ count: 1, restrictTo: [...(flag.restrictTo ?? [])], expiresAt: { round: combat.round, turn: combat.turn } });
+    // #1967: a `recurring` flag (Chaotic Spawning, a 1-minute effect) seeds on every turn while the effect exists
+    // and may name the abilities the extra action is limited to; a one-shot flag seeds only in its own round.
+    if (!flag || (flag.recurring !== true && flag.round !== combat.round)) continue;
+    seeded.push({
+      count: 1,
+      restrictTo: [...(flag.restrictTo ?? [])],
+      ...(Array.isArray(flag.restrictToActions) && flag.restrictToActions.length ? { restrictToActions: [...flag.restrictToActions] } : {}),
+      expiresAt: { round: combat.round, turn: combat.turn },
+    });
   }
   if (!seeded.length) return turnState;
   return { ...turnState, extraActions: [...(turnState.extraActions ?? []), ...seeded] };
@@ -25555,7 +25564,8 @@ async function applyNpcAllyEffect(combat, combatant, item, descriptor, candidate
   return applyAllyArea(
     { item, params, effectName: effect ? (effect.name ?? item.name) : null, targets, self: combatant },
     {
-      createEffect: (target) => target.actor.createEmbeddedDocuments("Item", [withChoice(agentSelfEffectSource(combatant, item, effect, target))]),
+      // #1967: Chaotic Spawning's effect carries the recurring named extra-action restriction.
+      createEffect: (target) => target.actor.createEmbeddedDocuments("Item", [withRestrictedExtra(withChoice(agentSelfEffectSource(combatant, item, effect, target)), params.restrictedExtra)]),
       writeTempHp: (target, amount) => writeLargerTempHp(target.actor, amount),
       onHealed: () => playHealSound(), // #2120
       rollHeal: async (formula) => {

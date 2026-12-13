@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#1758: reviewed ally-area effect entries (every pf2e 8.7.2 text of Dire Warning, Battle Cry (4 buff texts), Call to Blood, Lantern of Hope (2), Enraging Whistle, Inspired Recitation and Healing Pulse in tests/fixtures/npc-ally-area-slice.json; #1762 adds Scraping Clamor, whose audience \"all\" also reaches foes). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name and its action count equals cost; changed text disables it and the regex parser's result (if any) applies. filters are the closed set of allyMatchesBuffFilter (ancestryOrTrait, levelAtMost, hears, alignmentTrait, traitGroup, living); unreadable data excludes the ally. The texts left out and why are LEFT_OUT in scripts/npc-ally-area-table.mjs.",
+  "note": "#1758: reviewed ally-area effect entries (every pf2e 8.7.2 text of Dire Warning, Battle Cry (4 buff texts), Call to Blood, Lantern of Hope (2), Enraging Whistle, Inspired Recitation and Healing Pulse in tests/fixtures/npc-ally-area-slice.json; #1762 adds Scraping Clamor, whose audience \"all\" also reaches foes). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item of the same name and its action count equals cost; changed text disables it and the regex parser's result (if any) applies. filters are the closed set of allyMatchesBuffFilter (ancestryOrTrait, levelAtMost, hears, alignmentTrait, traitGroup, living, nameMatches); unreadable data excludes the ally. The texts left out and why are LEFT_OUT in scripts/npc-ally-area-table.mjs.",
   "entries": [
     {
       "key": "ally-area|dire-warning",
@@ -271,6 +271,35 @@
         "name": "Scraping Clamor",
         "cost": 1,
         "descriptionHash": "05fe6386aebdc8"
+      }
+    },
+    {
+      "key": "ally-area|chaotic-spawning",
+      "name": "Chaotic Spawning",
+      "descriptionHash": "01a6e914d654d8",
+      "cost": 3,
+      "distanceFeet": 100,
+      "includeSelf": false,
+      "filters": [
+        {
+          "type": "nameMatches",
+          "value": [
+            "Vescavor Swarm",
+            "Damned Vescavor Swarm"
+          ]
+        }
+      ],
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.jhPkOUdLPSQ46vkU",
+      "restrictedExtra": {
+        "restrictToActions": [
+          "Ravenous Bites"
+        ]
+      },
+      "reviewer": "#1967 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-ally-area-slice.json; 1 row, 1 text): Vescavor Queen (Monster Core): 'All vescavor swarms within 100 feet become Huge and Quickened for 1 minute. Vescavor swarms can only use the extra action each round for the Ravenous Bites action' (3 actions, no trait; 'All vescavor swarms' names creatures, not the queen, so includeSelf false). The subject is the Vescavor Swarm and the Damned Vescavor Swarm, the only two creatures whose name is a vescavor swarm; both share the generic swarm trait with non-vescavor swarms, so the nameMatches filter lists the two names. Effect: Chaotic Spawning (jhPkOUdLPSQ46vkU) is rules CreatureSize huge plus an in-memory GrantItem Quickened, duration 1 minute (turn-start expiry), so size, condition and duration match the text and none is typed here. The pack effect carries no restriction and the AI turn loop does not read the Quickened condition, so restrictedExtra stamps the module's recurring restrictedQuickened flag on each created effect: a restricted extra action each round, spendable only on the 1-action Ravenous Bites (both swarms carry one). Limits: the Quickened condition itself (the system's own extra action) is not removed, and only a world copy named or slugged as a reviewed swarm, or whose compendium source is name-form, is matched.",
+      "fixture": {
+        "name": "Chaotic Spawning",
+        "cost": 3,
+        "descriptionHash": "01a6e914d654d8"
       }
     }
   ]

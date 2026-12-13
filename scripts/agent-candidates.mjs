@@ -125,9 +125,12 @@ export function liveExtraActions(extraActions, { round = 0, turn = 0 } = {}) {
 }
 
 /** #978: whether a restricted extra action's `restrictTo` list permits
- * `candidate` (only cost-1 candidates spend one: Strike or Stride). */
+ * `candidate` (only cost-1 candidates spend one: Strike or Stride). #1967: and its `restrictToActions` names. */
 export function extraActionPermits(extra, candidate) {
   if (!extra || candidate?.cost !== 1) return false;
+  // #1967: a named restriction (Chaotic Spawning: Ravenous Bites only) is a second check on the candidate's name;
+  // when `restrictTo` is present too, both must permit.
+  if (Array.isArray(extra.restrictToActions) && extra.restrictToActions.length && !extra.restrictToActions.includes(candidate.name)) return false;
   if (!Array.isArray(extra.restrictTo) || !extra.restrictTo.length) return true;
   const kind = candidate.type === 'npcMove' && candidate.kind === 'strike' ? 'strike' : candidate.type;
   return extra.restrictTo.includes(kind);

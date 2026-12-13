@@ -129,3 +129,36 @@ describe("extraActions in the candidate list and the turn-state transition (#978
     expect(next).toMatchObject({ actionsRemaining: 1, extraActions: [quick] });
   });
 });
+
+// #1967: Chaotic Spawning's extra action can only be spent on a named ability (Ravenous Bites). Live shape of the
+// candidate: an ability candidate carries the item's own `name` string and a numeric `cost`; the extra action record
+// is a plain Array entry in turnState.extraActions with an Array `restrictToActions`.
+describe("extraActionPermits with restrictToActions (#1967)", () => {
+  const named = { count: 1, restrictToActions: ["Ravenous Bites"], expiresAt: { round: 2, turn: 1 } };
+  const bites = { type: "npcAbility", name: "Ravenous Bites", cost: 1 };
+  it("permits a cost-1 candidate named on the list, whatever its type", () => {
+    expect(extraActionPermits(named, bites)).toBe(true);
+    expect(extraActionPermits(named, { type: "npcSelf", name: "Ravenous Bites", cost: 1 })).toBe(true);
+    expect(extraActionPermits(named, { type: "npcStrike", name: "Ravenous Bites", cost: 1 })).toBe(true);
+  });
+  it("refuses a Strike, a Stride, another cost-1 ability, a cost-2 ability of the same name and a nameless candidate", () => {
+    expect(extraActionPermits(named, { type: "strike", cost: 1 })).toBe(false);
+    expect(extraActionPermits(named, { type: "stride", cost: 1 })).toBe(false);
+    expect(extraActionPermits(named, { type: "npcAbility", name: "Claw", cost: 1 })).toBe(false);
+    expect(extraActionPermits(named, { ...bites, cost: 2 })).toBe(false);
+    expect(extraActionPermits(named, { type: "npcAbility", cost: 1 })).toBe(false);
+  });
+  it("with both lists, both must permit; an empty restrictToActions is no name restriction", () => {
+    const both = { count: 1, restrictTo: ["npcAbility"], restrictToActions: ["Ravenous Bites"] };
+    expect(extraActionPermits(both, bites)).toBe(true);
+    expect(extraActionPermits({ ...both, restrictTo: ["strike"] }, bites)).toBe(false);
+    expect(extraActionPermits({ ...both, restrictToActions: ["Claw"] }, bites)).toBe(false);
+    expect(extraActionPermits({ count: 1, restrictToActions: [] }, { type: "stride", cost: 1 })).toBe(true);
+    expect(extraActionPermits({ count: 1, restrictTo: ["strike", "stride"] }, { type: "stride", cost: 1 })).toBe(true);
+  });
+  it("Ravenous Bites spends the named extra action first; a Stride spends a normal action and keeps it", () => {
+    const state = { ...initAgentTurnState(), actionsRemaining: 2, extraActions: [named] };
+    expect(applyCandidateToTurnState(state, bites)).toMatchObject({ actionsRemaining: 2, extraActions: [] });
+    expect(applyCandidateToTurnState(state, { type: "stride", cost: 1 })).toMatchObject({ actionsRemaining: 1, extraActions: [named] });
+  });
+});

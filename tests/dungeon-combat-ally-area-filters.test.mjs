@@ -180,3 +180,83 @@ describe("the offered abilities with the real table (#1758)", () => {
     expect(await offered(setup(item, { others: [mate("orc1", 3, 0, { traits: ["orc"] })] }))).toEqual([]);
   });
 });
+
+// #1967: the nameMatches filter (Chaotic Spawning's "vescavor swarms"): both swarms share the generic swarm trait
+// with non-vescavor swarms, so only the reviewed names can say it. Live shape: a world actor's `name`, its prepared
+// `slug` (a string getter, null when none is set) and `_stats.compendiumSource` (a string uuid, id form
+// `Compendium.<pack>.Actor.<id>` or name form `...Actor.<Name>`); the compendium fixture has only the bare name.
+describe("allyMatchesBuffFilter: nameMatches (#1967)", () => {
+  const filter = { type: "nameMatches", value: ["Vescavor Swarm", "Damned Vescavor Swarm"] };
+  const named = (name, extra = {}) => ({ ...actorOf({ name, traits: ["fiend", "swarm", "unholy"] }), ...extra });
+  it("matches the compendium-shaped actors by name", () => {
+    expect(allyMatchesBuffFilter(filter, named("Vescavor Swarm"), actorOf())).toBe(true);
+    expect(allyMatchesBuffFilter(filter, named("Damned Vescavor Swarm"), actorOf())).toBe(true);
+  });
+  it("matches a renamed world copy by its prepared slug or its slugified name", () => {
+    expect(allyMatchesBuffFilter(filter, named("Vescavor Swarm 2", { slug: "vescavor-swarm" }), actorOf())).toBe(true);
+    expect(allyMatchesBuffFilter(filter, named("Vescavor Swarm 2", { system: { slug: "damned-vescavor-swarm", traits: { value: ["swarm"] } } }), actorOf())).toBe(true);
+    expect(allyMatchesBuffFilter(filter, named("vescavor-swarm"), actorOf())).toBe(true);
+  });
+  it("matches a copy whose compendium source ends in the swarm's name, not an id-form source of another creature", () => {
+    expect(allyMatchesBuffFilter(filter, named("Gnawing Thing", { _stats: { compendiumSource: "Compendium.pf2e.pathfinder-monster-core.Actor.Vescavor Swarm" } }), actorOf())).toBe(true);
+    expect(allyMatchesBuffFilter(filter, named("Gnawing Thing", { _stats: { compendiumSource: "Compendium.pf2e.pathfinder-monster-core.Actor.ksJuhQGIyTejZYWS" } }), actorOf())).toBe(false);
+  });
+  it("rejects another swarm, the queen and an unreadable actor", () => {
+    expect(allyMatchesBuffFilter(filter, named("Spider Swarm"), actorOf())).toBe(false);
+    expect(allyMatchesBuffFilter(filter, named("Vescavor Queen"), actorOf())).toBe(false);
+    expect(allyMatchesBuffFilter(filter, named("Vescavor Swarmling"), actorOf())).toBe(false);
+    expect(allyMatchesBuffFilter(filter, {}, actorOf())).toBe(false);
+    expect(allyMatchesBuffFilter(filter, null, actorOf())).toBe(false);
+    expect(allyMatchesBuffFilter({ type: "nameMatches", value: [] }, named("Vescavor Swarm"), actorOf())).toBe(false);
+  });
+});
+
+// #1967: Chaotic Spawning is offered only while an unaffected vescavor swarm is within 100 ft. Live shape: a
+// world copy may carry a suffixed name with the prepared slug; the effect on it is an Item in itemTypes.effect
+// (an Array) with `slug` and `system.context.origin.item`.
+describe("Chaotic Spawning is offered (#1967)", () => {
+  const swarmOf = (id, gx, extra = {}) => mate(id, gx, 0, { traits: ["fiend", "swarm", "unholy"], ...extra });
+  const queen = () => real("01a6e914d654d8", "cs1", "chaotic-spawning");
+  const spawned = { slug: "effect-chaotic-spawning", system: { context: { origin: { item: "Actor.other.Item.zz" } } } };
+  it("offers the two vescavor swarms in 100 ft, never the queen, another swarm, one out of range or a foe", async () => {
+    const swarm = swarmOf("Vescavor Swarm", 3);
+    const damned = swarmOf("Damned Vescavor Swarm", 4);
+    const spider = swarmOf("Spider Swarm", 5);
+    const far = swarmOf("Vescavor Swarm far", 22);
+    far.actor.name = "Vescavor Swarm";
+    const foe = swarmOf("Vescavor Swarm foe", 6, { disposition: 1 });
+    foe.actor.name = "Vescavor Swarm";
+    const ctx = setup(queen(), { self: { name: "Vescavor Queen", traits: ["fiend", "unholy"] }, others: [swarm, damned, spider, far, foe] });
+    swarm.actor.name = "Vescavor Swarm";
+    damned.actor.name = "Damned Vescavor Swarm";
+    spider.actor.name = "Spider Swarm";
+    const list = await offered(ctx);
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ family: "allyEffectArea", affectedIds: ["Vescavor Swarm", "Damned Vescavor Swarm"], cost: 3 });
+  });
+  it("matches a suffixed world copy by its slug, and skips a swarm already carrying the effect", async () => {
+    const copy = swarmOf("copy", 3, { slug: "vescavor-swarm" });
+    copy.actor.name = "Vescavor Swarm 2";
+    copy.actor.slug = "vescavor-swarm";
+    const done = swarmOf("done", 4, { effects: [spawned] });
+    done.actor.name = "Vescavor Swarm";
+    const ctx = setup(queen(), { others: [copy, done] });
+    expect((await offered(ctx))[0].affectedIds).toEqual(["copy"]);
+  });
+  it("is not offered with no vescavor swarm in range or when every one in range is already affected", async () => {
+    const spider = swarmOf("spider", 3);
+    spider.actor.name = "Spider Swarm";
+    expect(await offered(setup(queen(), { others: [spider] }))).toEqual([]);
+    const done = swarmOf("done", 3, { effects: [spawned] });
+    done.actor.name = "Vescavor Swarm";
+    expect(await offered(setup(queen(), { others: [done] }))).toEqual([]);
+    expect(await offered(setup(queen(), { others: [] }))).toEqual([]);
+  });
+  it("a drifted text drops the entry and nothing is offered", async () => {
+    const item = queen();
+    item.system.description.value = item.system.description.value.replace("100 feet", "120 feet");
+    const swarm = swarmOf("s", 3);
+    swarm.actor.name = "Vescavor Swarm";
+    expect(await offered(setup(item, { others: [swarm] }))).toEqual([]);
+  });
+});
