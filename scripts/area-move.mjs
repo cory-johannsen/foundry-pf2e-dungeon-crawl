@@ -427,9 +427,14 @@ const MODULE_ID = "pf2e-dungeon-crawl";
  * PF2e falling (Player Core, "Falling"; the GM screen's rules text): more
  * than 5 feet is bludgeoning damage equal to half the distance fallen, and a
  * creature that takes any damage lands Prone. Pure.
+ *
+ * #2592: `reduction` shortens the fall first (Cat Fall, a water landing: they add), never below 0;
+ * `landsOnFeet` (a legendary Acrobat's Cat Fall) takes no damage and is not Prone at any distance.
+ * With no second argument the result is exactly the unreduced one.
  */
-export function fallDamage(feet) {
-  const damage = feet > 5 ? Math.floor(feet / 2) : 0;
+export function fallDamage(feet, { reduction = 0, landsOnFeet = false } = {}) {
+  const effective = Math.max(0, feet - (Number.isFinite(reduction) ? reduction : 0));
+  const damage = !landsOnFeet && effective > 5 ? Math.floor(effective / 2) : 0;
   return { formula: damage > 0 ? String(damage) : null, damage, damageType: "bludgeoning", prone: damage > 0 };
 }
 
