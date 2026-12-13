@@ -23,14 +23,14 @@
   "shapeCounts": {
     "characterLinkedEffect": 8,
     "conditionalRider": 22,
-    "handledElsewhere": 190,
+    "handledElsewhere": 192,
     "multiStep": 6,
     "notSelfBuff": 97,
     "requirementPredicate": 47,
     "selfEffectOutsideGrammar": 7,
     "statefulResource": 1,
     "strikeRider": 45,
-    "unmodeledTarget": 78
+    "unmodeledTarget": 76
   },
   "remainder": {
     "ranked": [
@@ -364,8 +364,8 @@
       {
         "ability": "Icy Protection",
         "creatureCount": 2,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 2149
       },
       {
@@ -7150,8 +7150,11 @@
       "ability": "Icy Protection",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "triggerAbility"
+      ]
     },
     {
       "creature": "High Matriarch Szvetneera",
@@ -7172,8 +7175,11 @@
       "ability": "Icy Protection",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "triggerAbility"
+      ]
     },
     {
       "creature": "Matriarch Szvetneera",

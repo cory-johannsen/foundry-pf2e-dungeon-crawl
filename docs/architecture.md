@@ -1341,6 +1341,7 @@ graph LR
     scripts_gunslinger_ally_reactions_mjs["gunslinger-ally-reactions.mjs"]
     scripts_gunslinger_shot_feats_mjs["gunslinger-shot-feats.mjs"]
     scripts_hear_and_understand_mjs["hear-and-understand.mjs"]
+    scripts_icy_protection_mjs["icy-protection.mjs"]
     scripts_immunity_effect_mjs["immunity-effect.mjs"]
     scripts_imprison_turn_mjs["imprison-turn.mjs"]
     scripts_inhabit_body_mjs["inhabit-body.mjs"]
@@ -2147,6 +2148,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_corpselight_hooks_mjs
   scripts_dungeon_combat_mjs --> scripts_mist_escape_mjs
   scripts_dungeon_combat_mjs --> scripts_mist_escape_runtime_mjs
+  scripts_dungeon_combat_mjs --> scripts_icy_protection_mjs
   scripts_dungeon_combat_mjs --> scripts_corpselight_mjs
   scripts_dungeon_combat_mjs --> scripts_warshard_weapon_mjs
   scripts_dungeon_combat_mjs --> scripts_foundry_api_mjs
@@ -2606,6 +2608,8 @@ graph LR
   scripts_human_combat_sounds_mjs --> scripts_dungeon_sound_mjs
   scripts_human_combat_sounds_mjs --> scripts_sound_slots_mjs
   scripts_human_combat_sounds_mjs --> scripts_npc_own_event_mjs
+  scripts_icy_protection_mjs --> scripts_npc_trigger_abilities_mjs
+  scripts_icy_protection_mjs --> scripts_force_hostility_mjs
   scripts_immunity_effect_mjs --> scripts_save_outcome_effects_mjs
   scripts_immunity_effect_mjs --> scripts_npc_ability_immunity_record_mjs
   scripts_inhabit_body_mjs --> scripts_npc_prose_table_mjs
@@ -2843,6 +2847,7 @@ graph LR
   scripts_npc_own_event_mjs --> scripts_npc_choose_one_mjs
   scripts_npc_own_event_mjs --> scripts_creature_events_mjs
   scripts_npc_own_event_mjs --> scripts_turn_start_feat_trigger_mjs
+  scripts_npc_own_event_mjs --> scripts_icy_protection_mjs
   scripts_npc_own_state_apply_mjs --> scripts_npc_own_state_mjs
   scripts_npc_own_state_apply_mjs --> scripts_corpses_mjs
   scripts_npc_own_state_mjs --> scripts_firearm_state_mjs
