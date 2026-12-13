@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import Ajv from "ajv";
 import { ENVIRONMENTS } from "../scripts/environments.mjs";
-import { parseCatalogue, parseCatalogueWithProblems, environmentsWithMaps } from "../scripts/encounter-maps.mjs";
+import { parseCatalogue, parseCatalogueWithProblems, buildZoneWallData, environmentsWithMaps } from "../scripts/encounter-maps.mjs";
 import { loadEncounterMaps } from "../scripts/data-loader.mjs";
 
 const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
@@ -83,5 +83,76 @@ describe("loadEncounterMaps", () => {
   it("returns [] on failure without throwing", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
     expect(await loadEncounterMaps()).toEqual([]);
+  });
+});
+
+// #2414 batch 1b: crystal-cavern-stream. The cave's outer outline and the void outside it are walls, with an opening
+// (a gap between separate wall polygons) at every side tunnel, dark arch and the south door.
+describe("#2414 batch 1b: crystal-cavern-stream zones", () => {
+  const json = load("data/encounter-maps.json");
+  const raw = json.maps.find((m) => m.id === "crystal-cavern-stream");
+  const { maps, problems } = parseCatalogueWithProblems(json.maps);
+  const map = maps.find((m) => m.id === "crystal-cavern-stream");
+  const zonePoly = (z) => (z.kind === "polygon" ? z.points : [[z.x, z.y], [z.x + z.w, z.y], [z.x + z.w, z.y + z.h], [z.x, z.y + z.h]]);
+  const inside = (pt, poly) => {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if (yi > pt[1] !== yj > pt[1] && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+  const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const segsCross = (p1, p2, p3, p4) => {
+    const d1 = cross(p3, p4, p1), d2 = cross(p3, p4, p2), d3 = cross(p1, p2, p3), d4 = cross(p1, p2, p4);
+    return d1 * d2 < 0 && d3 * d4 < 0;
+  };
+  const wallZones = () => map.forbiddenZones.filter((z) => z.walls !== false);
+  // Each exit: [name, room-side point, scene-edge point]; the segment between them runs through the opening.
+  const EXITS = [
+    ["north-west dark arch", [4.2, 3.0], [4.2, 0.1]],
+    ["north middle dark arch", [13.2, 3.0], [13.2, 0.1]],
+    ["north-east stream arch", [20.5, 3.0], [20.5, 0.1]],
+    ["north-east dark arch", [27.0, 3.0], [27.0, 0.1]],
+    ["west tunnel", [1.4, 7.2], [0.1, 7.2]],
+    ["east tunnel", [28.4, 7.7], [29.9, 7.7]],
+    ["south door, left side", [13.6, 12.6], [13.6, 15.9]],
+    ["south door, middle", [14.0, 12.6], [14.0, 15.9]],
+    ["south door, east", [16.4, 12.6], [16.4, 15.9]],
+  ];
+
+  it("ships zones that load with no problems", () => {
+    expect(problems).toEqual([]);
+    expect(raw.forbiddenZones?.length ?? 0).toBeGreaterThan(0);
+    expect(map.forbiddenZones).toHaveLength(raw.forbiddenZones.length);
+  });
+  it("has no chasm zone below the south rim (the south opening is a door)", () => {
+    expect(map.forbiddenZones.filter((z) => /chasm/i.test(z.note ?? ""))).toEqual([]);
+    expect(map.forbiddenZones.filter((z) => z.walls === false)).toEqual([]);
+  });
+  it("walls the void outside the outline: every corner of the scene is inside a wall zone", () => {
+    for (const pt of [[0.2, 0.2], [29.8, 0.2], [0.2, 15.8], [29.8, 15.8], [0.2, 3], [29.8, 12]]) {
+      expect(wallZones().some((z) => inside(pt, zonePoly(z))), JSON.stringify(pt)).toBe(true);
+    }
+  });
+  it("keeps every exit open: no wall zone holds an exit point and no wall segment crosses it", () => {
+    const walls = buildZoneWallData(map).map((w) => [[w.c[0] / 64, w.c[1] / 64], [w.c[2] / 64, w.c[3] / 64]]);
+    for (const [name, a, b] of EXITS) {
+      for (const pt of [a, b]) expect(wallZones().some((z) => inside(pt, zonePoly(z))), `${name} ${pt}`).toBe(false);
+      expect(walls.filter(([p, q]) => segsCross(a, b, p, q)), name).toEqual([]);
+    }
+  });
+  it("walls the dark area south of the stalagmite cluster: only the lit floor right of it is the south door", () => {
+    const walls = buildZoneWallData(map).map((w) => [[w.c[0] / 64, w.c[1] / 64], [w.c[2] / 64, w.c[3] / 64]]);
+    for (const pt of [[8.0, 14.8], [9.0, 14.5], [10.0, 15.0], [11.0, 14.0], [11.5, 15.5], [12.0, 15.8]]) {
+      expect(wallZones().some((z) => inside(pt, zonePoly(z))), `dark area ${pt}`).toBe(true);
+    }
+    for (const x of [8.5, 9.5, 10.3, 11.7]) {
+      const a = [x, 12.4], b = [x, 15.9];
+      expect(walls.filter(([p, q]) => segsCross(a, b, p, q)).length, `room to edge at x ${x}`).toBeGreaterThan(0);
+    }
+  });
+  it("every outline wall zone names its area", () => {
+    for (const z of map.forbiddenZones) expect(typeof z.note === "string" && z.note.length > 0, JSON.stringify(z).slice(0, 40)).toBe(true);
   });
 });
