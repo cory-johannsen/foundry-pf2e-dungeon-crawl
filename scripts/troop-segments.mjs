@@ -11,7 +11,8 @@
  *
  * The installed pf2e already derives `system.attributes.hp.thresholds` for an
  * NPC with the `troop` trait (pf2e.mjs ~37900) and counts segments with
- * `thresholds.findLast((t) => t.hp >= hp)` (~33924). This module reads that
+ * `thresholds.findLast((t) => t.hp >= hp)` (~33924); this module deliberately counts "drops below" (strictly, #2735, owner decision RAW), so
+ * it differs from the system's display by 1 HP at an exact threshold. It reads the system's
  * data; it parses the stat block text only as a pinned fallback.
  *
  * This file is the Foundry-free half (pure rules + hook handlers that take
@@ -87,12 +88,12 @@ export function troopThresholds(actor) {
   return isNum(max) && parsed[0].hp === max ? parsed : null;
 }
 
-/** The segment count (4, 3 or 2) of the last threshold at or above the current HP, as the system counts it; null when not a readable troop. */
+/** The segment count (4, 3 or 2): a segment is lost only when the HP drops BELOW a threshold (rules as written, #2735), so the tier is the last threshold strictly above the current HP (the pf2e system counts at-or-below, 1 HP earlier); null when not a readable troop. */
 export function troopSegments(actor) {
   const thresholds = troopThresholds(actor);
   const hp = actor?.system?.attributes?.hp?.value;
   if (!thresholds || !isNum(hp)) return null;
-  const tier = thresholds.findLast((t) => t.hp >= hp);
+  const tier = thresholds.findLast((t) => t.hp > hp);
   return tier ? tier.segments : thresholds[0].segments;
 }
 
@@ -101,15 +102,15 @@ export function troopSegments(actor) {
 /**
  * The troop's new cap after an HP change: "once the troop drops below the
  * higher threshold ... setting the first threshold as the troop's new maximum
- * Hit Points". The tier the new HP falls in (the system's own comparison,
- * `findLast(hp >= value)`) names the threshold HP; the cap is the lower of
+ * Hit Points". The tier the new HP falls in (strictly below a threshold, #2735:
+ * `findLast(hp > value)`; at exactly a threshold the troop has not dropped below it and no cap is set) names the threshold HP; the cap is the lower of
  * that and any existing cap. No cap while the troop is still in its top tier
  * or when HP did not fall. Returns the (possibly unchanged) cap, or null.
  */
 export function troopCapAfterDamage({ thresholds, before, after, currentCap = null }) {
   const keep = isNum(currentCap) ? currentCap : null;
   if (!validThresholds(thresholds) || !isNum(before) || !isNum(after) || after >= before) return keep;
-  const tier = thresholds.findLast((t) => t.hp >= after);
+  const tier = thresholds.findLast((t) => t.hp > after);
   const top = Math.max(...thresholds.map((t) => t.hp));
   if (!tier || tier.hp >= top) return keep;
   return keep === null ? tier.hp : Math.min(keep, tier.hp);
