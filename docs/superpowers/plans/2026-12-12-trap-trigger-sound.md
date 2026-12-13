@@ -86,9 +86,9 @@ No actor, item or spell fields are read beyond what the trap code already reads.
 - Modify: `docs/architecture.md`, `module.json` (`version`, `download`)
 - Test: `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Run `update-architecture-docs`** (new import edge `trap-combat.mjs` to `dungeon-sound.mjs`) and commit the refreshed `docs/architecture.md`.
-- [ ] **Step 2: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; `npx vitest run tests/module-manifests.test.mjs tests/sound-slots.test.mjs tests/sound-shortlist-layout.test.mjs tests/dungeon-sound-slots.test.mjs tests/trap-combat-trigger-sound.test.mjs` PASS; one full suite on the branch before the PR.
-- [ ] **Step 3: Commit** `feat(#2234): trap trigger sound (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2234, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Run `update-architecture-docs`** (new import edge `trap-combat.mjs` to `dungeon-sound.mjs`) and commit the refreshed `docs/architecture.md`.
+- [x] (skipped: version bump not done, dispatcher instruction; targeted tests run) **Step 2: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; `npx vitest run tests/module-manifests.test.mjs tests/sound-slots.test.mjs tests/sound-shortlist-layout.test.mjs tests/dungeon-sound-slots.test.mjs tests/trap-combat-trigger-sound.test.mjs` PASS; one full suite on the branch before the PR.
+- [x] **Step 3: Commit** `feat(#2234): trap trigger sound (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2234, stays open"); the ticket moves to `verification`.
 
 ---
 
