@@ -1,0 +1,17 @@
+{
+  "_note": "Real pf2e 8.7.2 pack text of Grit and Tenacity (feats/class/gunslinger/level-8/grit-and-tenacity.json); frequency per PT1H as the pack stores it, value added as a live item carries it (#2289).",
+  "name": "Grit and Tenacity",
+  "type": "feat",
+  "actionType": "reaction",
+  "traits": [
+    "fortune",
+    "gunslinger"
+  ],
+  "level": 8,
+  "frequency": {
+    "value": 1,
+    "max": 1,
+    "per": "PT1H"
+  },
+  "description": "<p><strong>Frequency</strong> once per hour</p>\n<p><strong>Trigger</strong> You fail a Fortitude or Will save.</p>\n<hr />\n<p>You call upon deep reserves of toughness and mental fortitude to power through an otherwise debilitating effect. Reroll the triggering save with a +2 circumstance bonus; you must use the second result.</p>"
+}

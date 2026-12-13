@@ -6,6 +6,7 @@
  * check-roll-install.mjs. The wrapper never throws into the system and always
  * calls the original, with the caller's own context object left untouched.
  */
+import { gritBonus, gritCheckPrep } from "./grit-and-tenacity.mjs"; // #2289
 import { REROLL_DEF_IDS, better, degreeFor, saveReactionApplies, saveTraits, worse } from "./npc-reactions-saves.mjs";
 import { rollContextFromCheck } from "./mythic-points.mjs";
 import { UNVEIL_SECRET_FLAG, markerOf } from "./unveil-secret.mjs";
@@ -388,7 +389,7 @@ const higherOrFirst = (a, b) => better(a, b);
  * Distracting Frolic) outrank Cat's Luck, which acts only on a failure and so
  * would waste the choice on a success. One reaction per roll. */
 function chooseRerollOption(options) {
-  const rank = (o) => (o.def.id === "cats-luck" ? 0 : 1000) + (o.def.priority ?? 0);
+  const rank = (o) => (o.def.id === "cats-luck" || o.def.id === "grit-and-tenacity" ? 0 : 1000) + (o.def.priority ?? 0); // #2289: Grit and Tenacity also acts only on a failure
   return [...options].sort((a, b) => rank(b) - rank(a))[0] ?? null;
 }
 
@@ -452,17 +453,20 @@ function existingRerollDecider(combat, { collectOptions, reserve, randomId, rewr
     if (!chosen) return rewrite();
     const { reactor, def, ctx } = chosen;
     const ally = !!ctx?.saverIsAllyOfReactor;
-    const pick =
-      def.id === "cats-luck" ? betterDegree(dc) : def.id === "shift-fate" ? (ally ? higherOrFirst : lowerOrFirst) : higherOrFirst;
+    const grit = def.id === "grit-and-tenacity"; // #2289: the second roll is always the one used
+    const pick = grit
+      ? (_first, second) => second
+      : def.id === "cats-luck" ? betterDegree(dc) : def.id === "shift-fate" ? (ally ? higherOrFirst : lowerOrFirst) : higherOrFirst;
     const commitId = randomId();
     return {
       reroll: true,
       pick,
       shouldReroll:
-        def.id === "cats-luck"
+        def.id === "cats-luck" || grit
           ? (first, outcome) =>
-              saveReactionApplies("cats-luck", { ...event, outcome: outcome ?? degreeOfRoll(first, dc), total: first?.total, natural: naturalOf(first) }, ctx?.item)
+              saveReactionApplies(def.id, { ...event, outcome: outcome ?? degreeOfRoll(first, dc), total: first?.total, natural: naturalOf(first) }, ctx?.item)
           : undefined,
+      prepareReroll: grit ? (check) => gritCheckPrep(check, gritBonus(def.rerollBonus)) : undefined, // #2289: +2 circumstance on the second roll
       onReroll: () => reserve(reactor, combat),
       flags: {
         [`flags.${MODULE_ID}.saveRerollReaction`]: {
@@ -479,7 +483,9 @@ function existingRerollDecider(combat, { collectOptions, reserve, randomId, rewr
       },
       describe: (first, second, winner) => {
         const how =
-          def.id === "cats-luck"
+          grit
+            ? "rerolled with +2, the second result is used"
+            : def.id === "cats-luck"
             ? "rerolled, the better result applies"
             : def.id === "shift-fate"
               ? ally

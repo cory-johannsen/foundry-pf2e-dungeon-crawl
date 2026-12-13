@@ -60,6 +60,7 @@ import { parseFerocityRider, dyingStrikeLimb, dyingStrikeIsRandom, isAdjacent } 
 import { allyInChampionAura, championAuraFeet, readTextResistance, readAegisRider, readGlimpseNumbers } from "./npc-reactions-ally.mjs";
 import { isMagicalSave, saveBonusOutcome } from "./character-reaction-feats.mjs";
 import { saveReactionApplies, runSaveReaction } from "./npc-reactions-saves.mjs";
+import { isFrequencyAvailable } from "./frequency-refill.mjs"; // #2289
 import { splitmix32, seedFromString } from "./prng.mjs";
 import { classifyTinkerTarget } from "./npc-check-heal.mjs";
 import { canTargetState, stateFor, effectiveDetection } from "./stealth-detection.mjs";
@@ -1815,8 +1816,7 @@ export function collectSaveReactionOptions(combat, saver, event) {
           // #1031: the reactor's own magical save only (Leshy Superstition).
           if (!isSelf || !isMagicalSave(event)) continue;
         } else if (!saveReactionApplies(def.id, event, item)) continue;
-        const frequency = item.system?.frequency;
-        if (frequency && !(frequency.value > 0)) continue;
+        if (!isFrequencyAvailable(item, game.time?.worldTime)) continue; // #2289: a use left, or an hourly refill that has come due
         if (def.id === "golden-luck" && !isAbilityRecharged(combat, reactor.id, actionItemSlug(item))) continue;
         options.push({ reactor, def, ctx: { item, event, saverIsAllyOfReactor: sameSide, subject: saver } });
       }
@@ -1847,7 +1847,7 @@ export async function executeSaveReaction(combat, chosen, decision, state, rerol
     result = bonus && { outcome: bonus.outcome, newRoll: { total: bonus.total, natural: bonus.natural }, note: bonus.note };
   } else {
     if (!saveReactionApplies(def.id, event, ctx.item)) return {};
-    result = await runSaveReaction(def.id, event, { reroll, item: ctx.item, actor: reactor.actor }); // #1021: item/actor for Capture Spell
+    result = await runSaveReaction(def.id, event, { reroll, item: ctx.item, actor: reactor.actor, rerollBonus: def.rerollBonus }); // #2289: Grit and Tenacity's +2 // #1021: item/actor for Capture Spell
   }
   if (!result) return {};
   await markReactionUsed(combat, reactor.id, combat.round);

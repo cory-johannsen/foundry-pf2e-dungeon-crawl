@@ -725,6 +725,20 @@ export const REACTION_DEFS = Object.freeze([
     priority: 7,
     policy: always,
   }),
+  // #2289: Gunslinger 8, "You fail a Fortitude or Will save": reroll with a +2 circumstance bonus and use the second result. A character
+  // feat, pinned to the pack text (name AND hash); `characterDerived` lets a character reactor be offered it; once per hour (`PT1H`).
+  Object.freeze({
+    id: "grit-and-tenacity",
+    label: "Grit and Tenacity",
+    match: /^Grit and Tenacity\b/i,
+    descriptionHashes: ["04bf0a0332039f"],
+    triggers: ["saveRolled"],
+    kind: "ownSaveAdjust",
+    characterDerived: true,
+    rerollBonus: 2,
+    priority: 7,
+    policy: always,
+  }),
   Object.freeze({
     id: "shift-fate",
     label: "Shift Fate",

@@ -67,6 +67,7 @@ import { counteractRank, rollCounteract, parseCounteractStats } from "./countera
 import { isAdjacent, isLivingActor, subjectMatches, parseHealingFormula, lifesenseRangeFeet, sceneIsShadowPlane } from "./npc-reactions-death.mjs";
 import { seedMapCarry, consumeMapCarry } from "./npc-opportune-dodge.mjs";
 import { isHarmfulCondition } from "./npc-reactions-saves.mjs";
+import { frequencySpendUpdate } from "./frequency-refill.mjs"; // #2289
 import { reactionPromptHtml, playerReactionTimeoutMs } from "./player-reactions.mjs";
 import { reawakenEligible } from "./npc-reactions-other-death.mjs";
 import { stashHpBefore, noteCriticalDamage, clearCriticalHint, loadOstoviteTables, cachedOstoviteTables, messageTargets, CRITICAL_HINT_TTL_MS } from "./ostovite-chariot.mjs";
@@ -1646,8 +1647,9 @@ export function collectOtherDeathReactionOptions(combat, subject, trigger) {
  * (Cat's Luck, Slough Skin: once per day) and Golden Luck's 1d4-round
  * recharge. */
 export async function spendSaveReactionEconomy(combat, reactor, def, item) {
-  const uses = item?.system?.frequency?.value;
-  if (typeof uses === "number") await item.update({ "system.frequency.value": Math.max(0, uses - 1) });
+  // #2289: also stamps an hourly frequency's refill time (frequency-refill.mjs); a per-day use is spent exactly as before.
+  const spend = frequencySpendUpdate(item, game.time?.worldTime);
+  if (spend) await item.update(spend);
   if (def.id === "golden-luck") {
     const formula = /\[\[\/gmr (\d+d\d+) #Recharge/.exec(item?.system?.description?.value ?? "")?.[1] ?? "1d4";
     await setAbilityRecharge(combat, reactor.id, actionItemSlug(item), formula);

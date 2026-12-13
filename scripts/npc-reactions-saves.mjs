@@ -35,6 +35,7 @@
 import { degreeOfSuccess } from "./npc-reactions.mjs";
 import { spellSaveReactionApplies, runSpellSaveReaction } from "./npc-reactions-spells.mjs";
 import { rollCounteract } from "./counteract.mjs";
+import { gritBonus } from "./grit-and-tenacity.mjs"; // #2289
 
 const ORDER = ["criticalFailure", "failure", "success", "criticalSuccess"];
 
@@ -151,6 +152,8 @@ export function saveReactionApplies(defId, event, item = null) {
       return hasTrait(event, "linguistic") && (outcome === "success" || outcome === "criticalFailure");
     case "cats-luck":
       return event.saveSlug === "reflex" && isFailureOutcome(outcome);
+    case "grit-and-tenacity": // #2289
+      return (event.saveSlug === "fortitude" || event.saveSlug === "will") && isFailureOutcome(outcome);
     case "shift-fate":
       return true;
     case "distracting-frolic":
@@ -200,6 +203,19 @@ export function adjustCatsLuck(event, rolls) {
   };
 }
 
+/** #2289: Grit and Tenacity: `rolls.reroll` is `{ total, natural?, outcome? }`, made with the +2 circumstance bonus. The SECOND result is
+ * used unconditionally (even a worse degree): that is the feat's text, not a choice. */
+export function adjustGritAndTenacity(event, rolls) {
+  if (!saveReactionApplies("grit-and-tenacity", event) || !rolls?.reroll) return null;
+  const outcome = outcomeOfRoll(rolls.reroll, event.dc);
+  const shown = (n) => (Number.isFinite(Number(n)) && n !== null ? Number(n) : "?");
+  return {
+    outcome,
+    newRoll: rolls.reroll,
+    note: `Grit and Tenacity: rerolled with +2 (${shown(event.total)} -> ${shown(rolls.reroll.total)}); the second result is used.`,
+  };
+}
+
 /** Shift Fate: the norn picks the lower roll against an opponent of hers,
  * the higher for an ally. `rolls` is `{ first, second }`. */
 export function adjustShiftFate(event, rolls) {
@@ -225,7 +241,7 @@ export function adjustFreeMind(event) {
 }
 
 /** Which defs need a second roll before they can adjust. */
-export const REROLL_DEF_IDS = Object.freeze(new Set(["cats-luck", "shift-fate", "distracting-frolic"]));
+export const REROLL_DEF_IDS = Object.freeze(new Set(["cats-luck", "shift-fate", "distracting-frolic", "grit-and-tenacity"]));
 
 /**
  * Runs one chosen save reaction. `deps.reroll()` (only called for the defs
@@ -245,8 +261,10 @@ export async function runSaveReaction(defId, event, deps = {}) {
     return runSpellSaveReaction(defId, event, { item: deps.item, actor: deps.actor, rollCounteract, rng: deps.rng });
   }
   if (REROLL_DEF_IDS.has(defId)) {
-    const second = await deps.reroll?.();
+    // #2289: Grit and Tenacity's reroll carries the row's +2 circumstance bonus; the others roll plainly.
+    const second = await deps.reroll?.(defId === "grit-and-tenacity" ? gritBonus(deps.rerollBonus) : undefined);
     if (!second) return null;
+    if (defId === "grit-and-tenacity") return adjustGritAndTenacity(event, { reroll: second });
     if (defId === "cats-luck") return adjustCatsLuck(event, { reroll: second });
     if (defId === "shift-fate") return adjustShiftFate(event, { first, second });
     return adjustDistractingFrolic(event, { first, second });
