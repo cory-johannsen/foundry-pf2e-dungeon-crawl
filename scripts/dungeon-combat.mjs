@@ -101,7 +101,7 @@ import { applyGatedSelf } from "./npc-gated-self-apply.mjs"; // #1744
 import { loadCastTable, getCastTable, castEntryFor, describeOption } from "./npc-cast-with-ability.mjs"; // #1748
 import { castWithAbilityCandidates, applyNpcCastWithAbility } from "./npc-cast-with-ability-runtime.mjs"; // #1748
 import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, degreesForTargets, outcomesFor, immunityToWrite, toDegree, marksOf, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
-import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType, readEruption, getFireTable } from "./npc-fire-abilities.mjs"; // #1591
+import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType, readEruption, readAreaSave, getFireTable, findAttunement, currentAttunement, chooseAttunement, switchAttunement } from "./npc-fire-abilities.mjs"; // #1591
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { riderDegreeBlock, riderDamageFormula, conditionValueOf as riderConditionValueOf } from "./npc-carry-rider.mjs";
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
@@ -848,6 +848,12 @@ function initiativeReactionDeps(combat, d, partyIds, stealthNpcs) {
     partyIds,
     stealthNpcs,
     rollStealth: (actor) => d.rollStealth(actor),
+    // #1980: the Totum Font's free attunement change at initiative.
+    attunement: async (combatant) => {
+      const result = await switchAttunementAtInitiative(combat, combatant);
+      if (result.note) await whisperGmContent(result.note).catch(() => {});
+      return result;
+    },
     howlDeps: (howler) => {
       const item = Array.from(howler.actor?.items ?? []).find((i) => /^Warning Howl\b/i.test(i.name ?? ""));
       return {
@@ -9515,6 +9521,39 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         }
         continue;
       }
+      // #1980: the one-action attunement switch: a candidate per other element whose abilities reach more creatures
+      // than the current element's do.
+      if (fireEntryFor(item, getFireTable())?.family === "attunementSwitch") {
+        const entry = fireEntryFor(item, getFireTable());
+        if (entry.cost <= actionsRemaining) {
+          const state = await attunementState(combat, combatant);
+          if (state && state.item === item) {
+            const have = state.counts[state.current] ?? 0;
+            for (const element of state.elements) {
+              if (element === state.current || !((state.counts[element] ?? 0) > have)) continue;
+              entries.push({
+                itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "attunementSwitch", cost: entry.cost, traits: featGatingTraits(item),
+                hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null, effect: element,
+                targetId: null, affectedIds: [], summary: `${item.name}: change attunement from ${state.current} to ${element} (its abilities reach ${state.counts[element]} creature(s), ${state.current}'s ${have})`,
+              });
+            }
+          }
+        }
+        continue;
+      }
+      // #1980: a reviewed Totum Font self ability (Overflowing Tide, ...) is offered only by its own gate and never
+      // falls through to the parser.
+      if (FIRE_SELF_FAMILIES.has(fireEntryFor(item, getFireTable())?.family)) {
+        const live = await fireSelfCandidate(combat, combatant, item);
+        if (live && live.cost <= actionsRemaining) {
+          entries.push({
+            itemId: item.id, slug: actionItemSlug(item), name: item.name, family: live.entry.family, cost: live.cost, traits: featGatingTraits(item),
+            hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
+            targetId: live.targetId ?? null, affectedIds: live.targets.map((c) => c.id), summary: live.summary,
+          });
+        }
+        continue;
+      }
       // #1688: a reviewed history ability (its text is in the table) is offered only by its own gate.
       const history = await eventHistoryCandidate(combat, combatant, item);
       if (history || matchEventEntry(getEventTable(), item)) {
@@ -17045,6 +17084,236 @@ async function fireAreaCandidate(combat, combatant, item) {
   return { descriptor, foes };
 }
 
+/** #1980: the fire-table families that are Totum Font self abilities (offered through computeNpcSelfEntries). */
+const FIRE_SELF_FAMILIES = new Set(["eruptionPush", "afterStrikeUse", "areaSaveCondition"]);
+
+/** The names of `combatants` for a summary line. */
+const namesOf = (combatants) => combatants.map((c) => c.name ?? c.actor?.name ?? c.id);
+
+/**
+ * #1980: whether `item` is a reviewed Totum Font self ability that can be used right now: `{ entry, cost, targets,
+ * targetId, summary }` or null. Every gate is checked live: the table entry (name and text hash), the font's own
+ * attunement roll option (an unreadable list never meets it), a 1..3-action item, and the family's own target gate.
+ * `eruptionPush` (Overflowing Tide): the font's Elemental Eruption must be present and readable (readEruption),
+ * and a detectable opponent must stand in its emanation.
+ */
+async function fireSelfCandidate(combat, combatant, item) {
+  const entry = fireEntryFor(item, await loadFireTable());
+  if (!entry || !FIRE_SELF_FAMILIES.has(entry.family)) return null;
+  // Entomb is a free action (cost 0); every other family is a 1..3-action item.
+  const free = entry.family === "afterStrikeUse";
+  const type = item.system?.actionType?.value;
+  if (type !== (free ? "free" : "action")) return null;
+  const cost = free ? 0 : Number(item.system?.actions?.value);
+  if (!free && !(cost >= 1 && cost <= 3)) return null;
+  let options = null;
+  try {
+    options = combatant.actor?.getRollOptions?.() ?? null;
+  } catch {
+    options = null;
+  }
+  if (!attunementMet(options, entry.requiresRollOption)) return null;
+  if (entry.family === "afterStrikeUse") {
+    // "its last action was a successful tendril Strike": the turn's lastAction record (a Strike that hit, by that
+    // limb); the Grapple is on that Strike's target, who must still be a detectable opponent and not already held.
+    const last = getAgentTurnState(combat, combatant.id).lastAction;
+    if (!lastActionSatisfies(last, [{ type: "lastStrikeHit" }, { type: "lastStrikeLimb", value: entry.afterStrike.limb }])) return null;
+    const target = detectableOpponents(combat, combatant).find((c) => c.id === last.strike.targetId && !c.isDefeated);
+    if (!target) return null;
+    if (grabEntriesOf(combat, combatant.id).some((g) => g.targetId === target.id)) return null;
+    return { entry, cost, targets: [target], targetId: target.id, summary: `${item.name}: attempt an Athletics check to Grapple ${namesOf([target])[0]}, the target of the last Strike (free action)` };
+  }
+  if (entry.family === "areaSaveCondition") {
+    // The radius, save and DC are the item's own text; an entry that disagrees with it is not offered.
+    const read = readAreaSave(item);
+    if (!read || read.radiusFeet !== entry.radiusFeet || read.save !== entry.save || read.dc !== entry.dc) return null;
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    const targets = detectableOpponents(combat, combatant).filter((c) => pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) <= read.radiusFeet);
+    if (!targets.length) return null;
+    return {
+      entry, cost, targets, targetId: null, read,
+      summary: `${item.name}: ${namesOf(targets).join(", ")} must succeed at a ${read.save} DC ${read.dc} save or become ${entry.onFail.condition} ${entry.onFail.value} for ${entry.onFail.durationSeconds / 60} minute (${entry.escalation.condition} for one already ${entry.escalation.whenCarrying} by ${entry.escalation.source})`,
+    };
+  }
+  if (entry.family === "eruptionPush") {
+    const eruption = actorActionItems(combatant.actor).find((i) => actionItemSlug(i) === entry.then.itemSlug);
+    const read = eruption ? readEruption(eruption) : null;
+    if (!read) return null;
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    const targets = detectableOpponents(combat, combatant).filter((c) => pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt) <= read.distanceFeet);
+    if (!targets.length) return null;
+    return {
+      entry, cost, targets, targetId: null,
+      summary: `${item.name}: ${eruption.name} (${read.formula} ${breathDamageType(eruption, combatant.actor, read.damageType)}, basic ${read.save} DC ${read.dc}) on ${namesOf(targets).join(", ")}, then each is pushed ${entry.push.feet} feet (${entry.push.successFeet} on a successful save)`,
+    };
+  }
+  return null;
+}
+
+/**
+ * #1980: how many opposing creatures each element's reviewed ability could reach from where `combatant` is now
+ * (element to count; the most any one ability of that element reaches): Tempest Charge the creatures beyond reach
+ * and within the Fly move plus reach, Serrated Flurry the creatures in reach when there are enough for its Strikes,
+ * Entomb the creatures in reach, Overflowing Tide the creatures in the Eruption's emanation, Briar's Hold the
+ * creatures within its radius. An ability the font does not carry, or whose text cannot be read, counts 0, and the
+ * fire abilities (which need a creature already burning) count 0. A rough "has targets" signal, not a plan.
+ */
+function attunementTargetCounts(combat, combatant, table) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const actor = combatant.actor;
+  const items = actorActionItems(actor);
+  const distances = detectableOpponents(combat, combatant).map((c) => pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt));
+  const within = (feet) => distances.filter((d) => d <= feet).length;
+  const reachOf = (limb) => {
+    const strike = Array.from(actor?.system?.actions ?? []).find((a) => a?.slug === limb);
+    return strike ? actionReachSquares(strike, gridDistanceFt) * gridDistanceFt : 0;
+  };
+  const counts = {};
+  for (const entry of table) {
+    const element = typeof entry.requiresRollOption === "string" && entry.requiresRollOption.startsWith("elemental-attunement:") ? entry.requiresRollOption.slice("elemental-attunement:".length) : null;
+    if (!element) continue;
+    const item = items.find((i) => fireEntryFor(i, table) === entry);
+    if (!item) continue;
+    let n = 0;
+    if (entry.family === "moveThenStrike") {
+      const reach = reachOf(entry.strike.limb);
+      n = reach ? within(entry.move.feet + reach) - within(reach) : 0;
+    } else if (entry.family === "multiStrike") {
+      const reach = reachOf(entry.limb);
+      n = within(reach) >= entry.strikes ? within(reach) : 0;
+    } else if (entry.family === "afterStrikeUse") {
+      n = within(reachOf(entry.afterStrike.limb));
+    } else if (entry.family === "eruptionPush") {
+      const eruption = items.find((i) => actionItemSlug(i) === entry.then.itemSlug);
+      const read = eruption ? readEruption(eruption) : null;
+      n = read ? within(read.distanceFeet) : 0;
+    } else if (entry.family === "areaSaveCondition") {
+      const read = readAreaSave(item);
+      n = read ? within(read.radiusFeet) : 0;
+    }
+    counts[element] = Math.max(counts[element] ?? 0, n);
+  }
+  return counts;
+}
+
+/** #1980: the font's attunement state: `{ item, elements, current, counts }`, or null when it has no reviewed
+ * attunement item or its current element cannot be read. */
+async function attunementState(combat, combatant) {
+  const table = await loadFireTable();
+  const found = findAttunement(combatant.actor, table);
+  if (!found) return null;
+  let options = null;
+  try {
+    options = combatant.actor.getRollOptions?.() ?? null;
+  } catch {
+    options = null;
+  }
+  const current = currentAttunement(options, found.elements);
+  if (!current) return null;
+  return { ...found, current, table, counts: attunementTargetCounts(combat, combatant, table) };
+}
+
+/**
+ * #1980: the free attunement change when initiative is rolled ("or as a free action when they roll initiative"):
+ * the element whose abilities reach the most creatures from the opening positions, the current one when none does
+ * (or on a tie). Returns `{ switched, element?, note? }`; `switched` is false when nothing changed or the system
+ * did not take the write (the note says so).
+ */
+export async function switchAttunementAtInitiative(combat, combatant) {
+  const state = await attunementState(combat, combatant);
+  if (!state) return { switched: false };
+  const element = chooseAttunement({ elements: state.elements, current: state.current, targetsByElement: state.counts });
+  if (!element || element === state.current) return { switched: false };
+  const result = await switchAttunement(combatant.actor, element, state.table);
+  return result.switched ? { switched: true, element } : { switched: false, note: result.note };
+}
+
+/**
+ * #1980: Briar's Hold: each opposing creature within the radius rolls the save (the font as origin, the item's traits
+ * passed so the system applies incapacitation). A failure or critical failure applies `onFail` for its duration
+ * (Slowed 1 for 1 minute); a creature that already carries this font's own tagged `escalation.whenCarrying` condition
+ * (flagged by this ability and this actor when it was applied) becomes `escalation.condition` instead. A success
+ * changes nothing. Allies are not rolled; the GM is told.
+ */
+async function applyNpcAreaSaveCondition(combat, combatant, item, live) {
+  await postNpcSelfUsage(item);
+  const { entry, read } = live;
+  const traits = Array.from(item.system?.traits?.value ?? []);
+  const lines = [];
+  for (const foe of live.targets) {
+    const name = foe.name ?? foe.actor?.name ?? foe.id;
+    try {
+      const outcome = await rollNpcAbilitySave(combatant, foe, item, { save: read.save, dc: read.dc, traits, rollOptions: [], area: null });
+      if (!outcome) {
+        lines.push(`${name}: no save result -- resolve by hand`);
+        continue;
+      }
+      if (outcome === "success" || outcome === "criticalSuccess") {
+        lines.push(`${name}: ${outcome}, unaffected`);
+        continue;
+      }
+      const carried = foe.actor?.getCondition?.(entry.escalation.whenCarrying);
+      const escalate = !!carried && sourceFamilyOf(carried) === entry.escalation.source && sourceActorOf(carried) === (combatant.actor?.id ?? null);
+      const condition = escalate
+        ? { slug: entry.escalation.condition, value: null, durationSeconds: entry.escalation.durationSeconds, sourceFamily: entry.escalation.source }
+        : { slug: entry.onFail.condition, value: entry.onFail.value, durationSeconds: entry.onFail.durationSeconds, sourceFamily: entry.escalation.source };
+      const applied = await applyNpcAbilityDegree(combat, combatant, item, foe, { conditions: [condition], penalties: [], effects: [] });
+      lines.push(`${name}: ${outcome}, ${applied}`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1980: ${item.name} on ${name} failed:`, err?.message ?? err);
+      lines.push(`${name}: could not be resolved -- apply by hand`);
+    }
+  }
+  return {
+    performed: true,
+    text: lines.join("; "),
+    gmNote: `${item.name}: opponents only; roll it by hand for any ally within ${read.radiusFeet} feet.`,
+  };
+}
+
+/**
+ * #1980: Entomb: the Athletics Grapple (the module's own maneuver check at the turn's multiple attack penalty, and the
+ * RAW Grapple outcome) on the target of the last Strike. The free action makes an attack-trait check, so it counts
+ * toward the turn's MAP (`attacks: 1`). A target that is gone refuses before any check.
+ */
+async function applyNpcAfterStrikeUse(combat, combatant, item, live) {
+  const result = await executeManeuverCandidate(combat, combatant, { slug: "grapple", targetId: live.targetId, skill: "athletics" });
+  if (!result) return { performed: false };
+  await postNpcSelfUsage(item);
+  return { performed: true, attacks: 1, text: `Grapple: ${result.outcome ?? "no check result"}${result.text ? ` (${result.text})` : ""}`, gmNote: result.gmNote ?? null };
+}
+
+/**
+ * #1980: Overflowing Tide: the font's own Elemental Eruption (executeFireThenUse: opponents in the emanation, the
+ * save DC and damage read from the Eruption's text, its damage type from the attunement), then each creature that
+ * rolled a save is pushed straight away from the font: `push.feet` on a failure or critical failure,
+ * `push.successFeet` on a success or critical success, through the forced-move path (a wall or forbidden zone stops
+ * it, falls and hazards are reported). Opponents only (allies are left to the GM, as the Eruption's note says).
+ */
+async function applyNpcEruptionPush(combat, combatant, item, live) {
+  await postNpcSelfUsage(item);
+  const eruption = await executeFireThenUse(combat, combatant, item, live.entry.then);
+  const lines = [];
+  for (const r of eruption.results ?? []) {
+    const target = combatantById(combat, r.targetId);
+    if (!target) continue;
+    const success = r.outcome === "success" || r.outcome === "criticalSuccess";
+    const feet = success ? live.entry.push.successFeet : live.entry.push.feet;
+    try {
+      const text = await executeForcedMoveOutcome(combat, combatant, target, { kind: "forcedMove", op: "push", feet, directionFrom: "source", straight: true });
+      lines.push(`${target.name ?? target.id}: ${r.outcome}, ${text}`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1980: pushing ${target.name ?? target.id} failed:`, err?.message ?? err);
+      lines.push(`${target.name ?? target.id}: ${r.outcome}, could not be pushed ${feet} ft -- move them by hand`);
+    }
+  }
+  const text = [eruption.rider, ...lines].filter(Boolean).join("; ");
+  return { performed: true, text, gmNote: eruption.gmNote ?? null };
+}
+
 /** #1591: the damage of a `foeAreaDamage` ability to each live foe: one roll per foe through the damage seam, no
  * save. A foe whose damage throws (an immunity the system reports as an error) is noted and skipped; the
  * ability is still spent. */
@@ -17869,7 +18138,7 @@ function fireMoveDescriptor(combat, combatant, item) {
   if (!item) return null;
   if (item.system?.actionType?.value !== "action") return null;
   const entry = fireEntryFor(item, getFireTable());
-  if (entry?.family !== "moveThenUse") return null;
+  if (entry?.family !== "moveThenUse" && entry?.family !== "moveThenStrike") return null;
   let options = null;
   try {
     options = combatant.actor?.getRollOptions?.() ?? null;
@@ -17887,9 +18156,11 @@ function fireMoveDescriptor(combat, combatant, item) {
     mode: "auto",
     plan: {
       kind: "move", modes: [entry.move.mode], speedFactor: 1, repeat: 1, fixedFeet: entry.move.feet, bonusFeet: 0, bonusType: null, straightLine: false,
-      elevationNote: null, strike: null, jump: false, suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false,
+      elevationNote: null, strike: entry.family === "moveThenStrike" ? { limbs: [entry.strike.limb], timing: "end" } : null, jump: false,
+      // #1980: Tempest Charge's Strike is at "a creature it hasn't attacked this turn".
+      ...(entry.family === "moveThenStrike" && entry.strike.notAttackedThisTurn ? { notAttackedThisTurn: true } : {}), suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false,
       postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, strikeDamageBonus: null,
-      thenUse: { itemSlug: entry.then.itemSlug, cost: entry.then.cost },
+      ...(entry.family === "moveThenUse" ? { thenUse: { itemSlug: entry.then.itemSlug, cost: entry.then.cost } } : {}),
     },
   };
 }
@@ -19051,7 +19322,9 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
     }
     const postures = plan.strike.timing === "any" ? ["approach", "hitAndRun"] : ["approach"];
     const strikeOptions = [];
+    const attacked = plan.notAttackedThisTurn ? attackedThisTurnIds(combat, combatant.id) : null; // #1980
     for (const target of targets) {
+      if (attacked?.has(target.id)) continue;
       for (const posture of postures) {
         if (planNpcMove(combat, combatant, descriptor, posture, target).ok) {
           strikeOptions.push({ posture, targetId: target.id });
@@ -19494,6 +19767,8 @@ export async function executeNpcMoveCandidate(combat, combatant, candidate) {
   if (candidate.variant === "heal" && !(descriptor.plan.extras?.heal && descriptor.plan.extras.healAtCost === candidate.cost)) return { performed: false };
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
   if (!target) return { performed: false };
+  // #1980: Tempest Charge never Strikes a creature the font already attacked this turn (a stale pick spends nothing).
+  if (descriptor.plan.notAttackedThisTurn && attackedThisTurnIds(combat, combatant.id).has(target.id)) return { performed: false };
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
   await snapTokenToGrid(combatant.token, gridSize);
@@ -19943,6 +20218,13 @@ function getTurnStrikeLog(combat, combatantId) {
   const stored = combat.getFlag?.(MODULE_ID, "agentStrikeLog");
   if (!stored || stored.combatantId !== combatantId || stored.round !== combat.round) return [];
   return Array.isArray(stored.records) ? stored.records : [];
+}
+
+/** #1980: the ids of the creatures `combatantId` has made a Strike against this turn (the #933 Strike log: every
+ * executed Strike action's records, the Strike-plus and move-Strike abilities included), for "a creature it hasn't
+ * attacked this turn". The log keeps its last 8 Strikes, and a spell attack or a non-Strike attack is not in it. */
+function attackedThisTurnIds(combat, combatantId) {
+  return new Set(getTurnStrikeLog(combat, combatantId).map((r) => r?.targetId).filter((id) => id != null));
 }
 
 async function appendTurnStrikeLog(combat, combatantId, records) {
@@ -20474,6 +20756,47 @@ function npcStrikeOptions(combat, combatant, item, descriptor, targets) {
 }
 
 /**
+ * #1980: the Strike-plus descriptor of a reviewed `multiStrike` fire-table ability (the Totum Font's Serrated Flurry:
+ * two tendril Strikes, each at a different creature in reach), in the shape of the #978 multiStrikeVariant: normal
+ * MAP, one Strike per distinct target. Null for a drifted text, an unmet attunement (an unreadable roll-option list
+ * never meets it), a non-1..3-action item, a missing toggleable roll option of the item's own (the one that makes
+ * its DamageAlteration apply) or the Strike's limb. Once per round is a one-round recharge (the same convention as
+ * the other once-per-round abilities), so the item's own frequency is not consulted. Sync: the table must be loaded.
+ */
+function fireStrikeDescriptor(combatant, item) {
+  if (!item || item.system?.actionType?.value !== "action") return null;
+  const entry = fireEntryFor(item, getFireTable());
+  if (entry?.family !== "multiStrike") return null;
+  let options = null;
+  try {
+    options = combatant?.actor?.getRollOptions?.() ?? null;
+  } catch {
+    options = null;
+  }
+  if (!attunementMet(options, entry.requiresRollOption)) return null;
+  const cost = Number(item.system?.actions?.value);
+  if (!(cost >= 1 && cost <= 3)) return null;
+  const toggle = ambushToggleRule(item);
+  if (!toggle || toggle.option !== entry.rollOption) return null;
+  const frequency = item.system?.frequency ?? null;
+  const perRound = frequency?.per === "round" && frequency?.max === 1;
+  return {
+    shape: "multiStrikeVariant",
+    cost,
+    frequency: perRound ? null : frequency,
+    rechargeFormula: perRound ? "1" : null,
+    requirement: { grabbed: false, grabLimb: null, item: null },
+    toggle,
+    params: { limb: entry.limb, count: entry.strikes, limbMode: "same", penalty: 0, targetMode: "different", mapRule: "normal", allHitRider: null },
+  };
+}
+
+/** #1980: the reviewed fire-table Strike descriptor of `item`, else the parsed Strike-plus one. */
+function strikeDescriptorFor(combatant, item) {
+  return fireStrikeDescriptor(combatant, item) ?? parseStrikePlusAbility(item);
+}
+
+/**
  * #933: the Strike-plus abilities `combatant` (an NPC) can use right now, as
  * buildNpcStrikeVocabulary's entries: parsed (npc-strike-shapes.mjs),
  * affordable this turn, with frequency uses left and off recharge, and with
@@ -20484,7 +20807,7 @@ export function computeNpcStrikeEntries(combat, combatant, targets, actionsRemai
   if (actor?.type !== "npc") return [];
   const entries = [];
   for (const item of actorActionItems(actor)) {
-    const descriptor = parseStrikePlusAbility(item);
+    const descriptor = strikeDescriptorFor(combatant, item);
     if (!descriptor) continue;
     if (descriptor.cost > actionsRemaining) continue;
     const uses = descriptor.frequency?.value;
@@ -21538,7 +21861,8 @@ const NPC_STRIKE_MULTI_TARGET = new Set(["twoTargetStrikes", "singleRollMultiAC"
  */
 async function executeNpcStrikeCandidate(combat, combatant, candidate) {
   const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
-  const descriptor = item ? parseStrikePlusAbility(item) : null;
+  await loadFireTable(); // #1980
+  const descriptor = item ? strikeDescriptorFor(combatant, item) : null;
   if (!descriptor || descriptor.shape !== candidate.shape) return { performed: false };
   const targets = (candidate.targetIds ?? []).map((id) => resolveOpponentForTurn(combat, combatant, id));
   if (!targets.length || targets.some((t) => !t)) return { performed: false };
@@ -21547,42 +21871,63 @@ async function executeNpcStrikeCandidate(combat, combatant, candidate) {
   const options = npcStrikeOptions(combat, combatant, item, descriptor, combatantTargets(combat, combatant));
   if (!options.some((o) => o.targetIds.join(",") === key)) return { performed: false, reason: "not legal now" };
 
-  const uses = item.system?.frequency?.value;
-  if (typeof uses === "number") {
-    await item.update({ "system.frequency.value": Math.max(0, uses - 1) });
-  }
+  // #1980: a reviewed toggle (Serrated Flurry's) is on while the Strikes roll; one that cannot be set spends nothing.
+  const toggled = descriptor.toggle ? await setStrikeToggle(combatant.actor, descriptor.toggle, item, true) : false;
+  if (descriptor.toggle && !toggled) return { performed: false, reason: "its roll option could not be set" };
   try {
-    await item.toMessage?.();
-  } catch (err) {
-    console.error(`${MODULE_ID} | #933: posting ${item.name} failed:`, err?.message);
-  }
-  const execute = NPC_STRIKE_EXECUTORS[descriptor.shape];
-  const run = NPC_STRIKE_MULTI_TARGET.has(descriptor.shape)
-    ? () => execute(combat, combatant, item, descriptor, targets)
-    : () => execute(combat, combatant, item, descriptor, targets[0]);
-  let outcome;
-  try {
-    // #1421: a swallowed creature's attacks leave its swallower Off-Guard (its only legal target).
-    outcome = await withSwallowOffGuard(combat, combatant, targets[0], run);
-  } catch (err) {
-    console.error(`${MODULE_ID} | #933: ${item.name} failed:`, err?.message);
-    outcome = {
-      attacks: 0,
-      strikeRecords: [],
-      results: targets.map((t) => ({ targetId: t.id, text: "not resolved", tone: "neutral" })),
-      gmLines: [`${item.name} failed (${err?.message}) -- resolve by hand`],
+    const uses = item.system?.frequency?.value;
+    if (typeof uses === "number" && descriptor.frequency) {
+      await item.update({ "system.frequency.value": Math.max(0, uses - 1) });
+    }
+    await setAbilityRecharge(combat, combatant.id, actionItemSlug(item), descriptor.rechargeFormula ?? null); // #1980
+    try {
+      await item.toMessage?.();
+    } catch (err) {
+      console.error(`${MODULE_ID} | #933: posting ${item.name} failed:`, err?.message);
+    }
+    const execute = NPC_STRIKE_EXECUTORS[descriptor.shape];
+    const run = NPC_STRIKE_MULTI_TARGET.has(descriptor.shape)
+      ? () => execute(combat, combatant, item, descriptor, targets)
+      : () => execute(combat, combatant, item, descriptor, targets[0]);
+    let outcome;
+    try {
+      // #1421: a swallowed creature's attacks leave its swallower Off-Guard (its only legal target).
+      outcome = await withSwallowOffGuard(combat, combatant, targets[0], run);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #933: ${item.name} failed:`, err?.message);
+      outcome = {
+        attacks: 0,
+        strikeRecords: [],
+        results: targets.map((t) => ({ targetId: t.id, text: "not resolved", tone: "neutral" })),
+        gmLines: [`${item.name} failed (${err?.message}) -- resolve by hand`],
+      };
+    }
+    // #1047: an executor that aborted before any Strike (no destination, a
+    // failed cast, a blocked move) spends nothing.
+    if (outcome.aborted) return { performed: false, reason: outcome.reason };
+    return {
+      performed: true,
+      attacks: outcome.attacks ?? 0,
+      results: outcome.results ?? [],
+      strikeRecords: outcome.strikeRecords ?? [],
+      gmNote: outcome.gmLines?.length ? outcome.gmLines.join("\n") : null,
     };
+  } finally {
+    if (toggled) await setStrikeToggle(combatant.actor, descriptor.toggle, item, false);
   }
-  // #1047: an executor that aborted before any Strike (no destination, a
-  // failed cast, a blocked move) spends nothing.
-  if (outcome.aborted) return { performed: false, reason: outcome.reason };
-  return {
-    performed: true,
-    attacks: outcome.attacks ?? 0,
-    results: outcome.results ?? [],
-    strikeRecords: outcome.strikeRecords ?? [],
-    gmNote: outcome.gmLines?.length ? outcome.gmLines.join("\n") : null,
-  };
+}
+
+/** #1980: sets (or clears) the item's own toggleable roll option (`{ domain, option }`) through the system's
+ * `actor.toggleRollOption`; true when the call succeeded, false (logged) when it is missing or throws. Never throws. */
+async function setStrikeToggle(actor, toggle, item, on) {
+  try {
+    if (typeof actor?.toggleRollOption !== "function") throw new Error("actor.toggleRollOption is unavailable");
+    await actor.toggleRollOption(toggle.domain, toggle.option, item.id, on);
+    return true;
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #1980: could not ${on ? "set" : "clear"} the ${toggle.option} toggle:`, err?.message ?? err);
+    return false;
+  }
 }
 
 /** #979: the optional `extras.onDamage(roll, outcome) -> boolean` hook of
@@ -26194,6 +26539,24 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     const result = await applyNpcFoeAreaDamage(combat, combatant, item, live);
     if (!result.performed) return result;
     return { ...result, attacks: 0 };
+  }
+  // #1980: the attunement switch (re-resolved live: the element must still be another, known one).
+  if (candidate.family === "attunementSwitch") {
+    const state = await attunementState(combat, combatant);
+    if (!state || state.item !== item || candidate.effect === state.current || !state.elements.includes(candidate.effect)) return { performed: false };
+    const switched = await switchAttunement(combatant.actor, candidate.effect, state.table);
+    if (!switched.switched) return { performed: false, gmNote: switched.note ?? `Elemental Attunement: could not switch to ${candidate.effect}` };
+    return { performed: true, attacks: 0, text: `Elemental Attunement: now attuned to ${candidate.effect}` };
+  }
+  // #1980: the Totum Font's reviewed self abilities (re-resolved live: the gate, the Eruption and the creatures).
+  if (FIRE_SELF_FAMILIES.has(candidate.family)) {
+    const live = await fireSelfCandidate(combat, combatant, item);
+    if (!live || live.entry.family !== candidate.family) return { performed: false };
+    if (live.entry.family === "afterStrikeUse" && live.targetId !== candidate.targetId) return { performed: false };
+    const apply = { eruptionPush: applyNpcEruptionPush, afterStrikeUse: applyNpcAfterStrikeUse, areaSaveCondition: applyNpcAreaSaveCondition }[live.entry.family];
+    const result = await apply(combat, combatant, item, live);
+    if (!result.performed) return result;
+    return { attacks: 0, ...result };
   }
   // #1688: a reviewed event-history ability (the history and its target are re-resolved live).
   if (candidate.family === "eventHistory") {

@@ -18,6 +18,70 @@
       "requiresRollOption": "elemental-attunement:fire",
       "move": { "mode": "fly", "feet": 30 },
       "then": { "itemSlug": "elemental-eruption", "cost": 0 }
+    },
+    {
+      "family": "moveThenStrike",
+      "name": "Tempest Charge",
+      "descriptionHash": "16fdaf3a315a8c",
+      "requiresRollOption": "elemental-attunement:air",
+      "move": { "mode": "fly", "feet": 60 },
+      "strike": { "limb": "tendril", "notAttackedThisTurn": true }
+    },
+    {
+      "family": "multiStrike",
+      "name": "Serrated Flurry",
+      "descriptionHash": "0b7ecb8f7096ab",
+      "requiresRollOption": "elemental-attunement:metal",
+      "strikes": 2,
+      "limb": "tendril",
+      "distinctTargets": true,
+      "rollOption": "serrated-flurry"
+    },
+    {
+      "family": "eruptionPush",
+      "name": "Overflowing Tide",
+      "descriptionHash": "1d599948ce9e5b",
+      "requiresRollOption": "elemental-attunement:water",
+      "then": { "itemSlug": "elemental-eruption" },
+      "push": { "feet": 20, "successFeet": 10 }
+    },
+    {
+      "family": "afterStrikeUse",
+      "name": "Entomb",
+      "descriptionHash": "14c93b0d179551",
+      "requiresRollOption": "elemental-attunement:earth",
+      "afterStrike": { "limb": "tendril", "outcome": "hit" },
+      "use": "grapple"
+    },
+    {
+      "family": "areaSaveCondition",
+      "name": "Briar's Hold",
+      "descriptionHash": "12f799ed96c395",
+      "requiresRollOption": "elemental-attunement:wood",
+      "radiusFeet": 20,
+      "save": "fortitude",
+      "dc": 36,
+      "onFail": { "condition": "slowed", "value": 1, "durationSeconds": 60 },
+      "escalation": { "whenCarrying": "slowed", "source": "Briar's Hold", "condition": "petrified", "durationSeconds": 60 }
+    },
+    {
+      "family": "attunementSwitch",
+      "name": "Elemental Attunement",
+      "descriptionHash": "13458acd38e4da",
+      "option": "elemental-attunement",
+      "cost": 1
+    },
+    {
+      "family": "reactionGate",
+      "name": "Reactive Strike",
+      "descriptionHash": "1f0dd3e0002df4",
+      "requiresAnyRollOption": ["elemental-attunement:air", "elemental-attunement:fire", "elemental-attunement:water"]
+    },
+    {
+      "family": "reactionGate",
+      "name": "Shield Block",
+      "descriptionHash": "00b60131d15269",
+      "requiresAnyRollOption": ["elemental-attunement:earth", "elemental-attunement:metal", "elemental-attunement:wood"]
     }
   ]
 }

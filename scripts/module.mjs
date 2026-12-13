@@ -51,6 +51,7 @@ import { retreatCardActionFor } from "./dungeon-retreat.mjs";
 import { useStairs } from "./dungeon-stairs.mjs";
 import { registerPlayerInitiativeHooks } from "./player-initiative-hooks.mjs";
 import { reactionConfirmActionFor } from "./npc-reactions.mjs";
+import { loadFireTable } from "./npc-fire-abilities.mjs"; // #1980
 import { bindReactionPromptCard } from "./player-reactions.mjs"; // #1386
 import {
   abandonRun,
@@ -751,6 +752,8 @@ Hooks.once("ready", async () => {
 });
 
 Hooks.once("ready", registerDungeonActionSocket);
+// #1980: the fire table also gates the Totum Font's reactions, which can fire before it has had a turn.
+Hooks.once("ready", () => loadFireTable());
 Hooks.once("ready", () => runArtMigration(game)); // #1992
 Hooks.once("ready", announceAgentModels); // #1656
 Hooks.once("ready", registerModuleActorSweep); // #1650

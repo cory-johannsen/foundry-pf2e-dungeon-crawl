@@ -7,10 +7,22 @@
   "properties": {
     "version": { "type": "integer", "minimum": 1 },
     "note": { "type": "string" },
-    "entries": { "type": "array", "items": { "oneOf": [{ "$ref": "#/definitions/foeAreaDamage" }, { "$ref": "#/definitions/moveThenUse" }] } }
+    "entries": { "type": "array", "items": { "oneOf": [{ "$ref": "#/definitions/foeAreaDamage" }, { "$ref": "#/definitions/moveThenUse" }, { "$ref": "#/definitions/reactionGate" }, { "$ref": "#/definitions/moveThenStrike" }, { "$ref": "#/definitions/multiStrike" }, { "$ref": "#/definitions/eruptionPush" }, { "$ref": "#/definitions/afterStrikeUse" }, { "$ref": "#/definitions/areaSaveCondition" }, { "$ref": "#/definitions/attunementSwitch" }] } }
   },
   "definitions": {
     "hash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+    "rollOptionList": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "reactionGate": {
+      "type": "object",
+      "required": ["family", "name", "descriptionHash", "requiresAnyRollOption"],
+      "additionalProperties": false,
+      "properties": {
+        "family": { "const": "reactionGate" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "$ref": "#/definitions/hash" },
+        "requiresAnyRollOption": { "$ref": "#/definitions/rollOptionList" }
+      }
+    },
     "foeAreaDamage": {
       "type": "object",
       "required": ["family", "name", "descriptionHash", "rangeFeet", "persistentType", "damage", "damageType"],
@@ -25,6 +37,128 @@
         "damageType": { "type": "string", "minLength": 1 }
       }
     },
+    "attunementSwitch": {
+      "type": "object",
+      "required": ["family", "name", "descriptionHash", "option", "cost"],
+      "additionalProperties": false,
+      "properties": {
+        "family": { "const": "attunementSwitch" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "$ref": "#/definitions/hash" },
+        "option": { "const": "elemental-attunement" },
+        "cost": { "type": "integer", "minimum": 1, "maximum": 3 }
+      }
+    },
+    "areaSaveCondition": {
+      "type": "object",
+      "required": ["family", "name", "descriptionHash", "requiresRollOption", "radiusFeet", "save", "dc", "onFail", "escalation"],
+      "additionalProperties": false,
+      "properties": {
+        "family": { "const": "areaSaveCondition" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "$ref": "#/definitions/hash" },
+        "requiresRollOption": { "oneOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/definitions/rollOptionList" }] },
+        "radiusFeet": { "type": "integer", "minimum": 1 },
+        "save": { "enum": ["fortitude", "reflex", "will"] },
+        "dc": { "type": "integer", "minimum": 1 },
+        "onFail": {
+          "type": "object",
+          "required": ["condition", "value", "durationSeconds"],
+          "additionalProperties": false,
+          "properties": { "condition": { "type": "string", "minLength": 1 }, "value": { "type": "integer", "minimum": 1 }, "durationSeconds": { "type": "integer", "minimum": 1 } }
+        },
+        "escalation": {
+          "type": "object",
+          "required": ["whenCarrying", "source", "condition", "durationSeconds"],
+          "additionalProperties": false,
+          "properties": {
+            "whenCarrying": { "type": "string", "minLength": 1 },
+            "source": { "type": "string", "minLength": 1 },
+            "condition": { "type": "string", "minLength": 1 },
+            "durationSeconds": { "type": "integer", "minimum": 1 }
+          }
+        }
+      }
+    },
+    "afterStrikeUse": {
+      "type": "object",
+      "required": ["family", "name", "descriptionHash", "requiresRollOption", "afterStrike", "use"],
+      "additionalProperties": false,
+      "properties": {
+        "family": { "const": "afterStrikeUse" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "$ref": "#/definitions/hash" },
+        "requiresRollOption": { "oneOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/definitions/rollOptionList" }] },
+        "afterStrike": {
+          "type": "object",
+          "required": ["limb", "outcome"],
+          "additionalProperties": false,
+          "properties": { "limb": { "type": "string", "minLength": 1 }, "outcome": { "const": "hit" } }
+        },
+        "use": { "const": "grapple" }
+      }
+    },
+    "eruptionPush": {
+      "type": "object",
+      "required": ["family", "name", "descriptionHash", "requiresRollOption", "then", "push"],
+      "additionalProperties": false,
+      "properties": {
+        "family": { "const": "eruptionPush" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "$ref": "#/definitions/hash" },
+        "requiresRollOption": { "oneOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/definitions/rollOptionList" }] },
+        "then": {
+          "type": "object",
+          "required": ["itemSlug"],
+          "additionalProperties": false,
+          "properties": { "itemSlug": { "type": "string", "minLength": 1 } }
+        },
+        "push": {
+          "type": "object",
+          "required": ["feet", "successFeet"],
+          "additionalProperties": false,
+          "properties": { "feet": { "type": "integer", "minimum": 1 }, "successFeet": { "type": "integer", "minimum": 1 } }
+        }
+      }
+    },
+    "multiStrike": {
+      "type": "object",
+      "required": ["family", "name", "descriptionHash", "requiresRollOption", "strikes", "limb", "distinctTargets", "rollOption"],
+      "additionalProperties": false,
+      "properties": {
+        "family": { "const": "multiStrike" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "$ref": "#/definitions/hash" },
+        "requiresRollOption": { "oneOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/definitions/rollOptionList" }] },
+        "strikes": { "type": "integer", "minimum": 2 },
+        "limb": { "type": "string", "minLength": 1 },
+        "distinctTargets": { "const": true },
+        "rollOption": { "type": "string", "minLength": 1 }
+      }
+    },
+    "moveThenStrike": {
+      "type": "object",
+      "required": ["family", "name", "descriptionHash", "requiresRollOption", "move", "strike"],
+      "additionalProperties": false,
+      "properties": {
+        "family": { "const": "moveThenStrike" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "$ref": "#/definitions/hash" },
+        "requiresRollOption": { "oneOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/definitions/rollOptionList" }] },
+        "move": {
+          "type": "object",
+          "required": ["mode", "feet"],
+          "additionalProperties": false,
+          "properties": { "mode": { "const": "fly" }, "feet": { "type": "integer", "minimum": 1 } }
+        },
+        "strike": {
+          "type": "object",
+          "required": ["limb", "notAttackedThisTurn"],
+          "additionalProperties": false,
+          "properties": { "limb": { "type": "string", "minLength": 1 }, "notAttackedThisTurn": { "const": true } }
+        }
+      }
+    },
     "moveThenUse": {
       "type": "object",
       "required": ["family", "name", "descriptionHash", "requiresRollOption", "move", "then"],
@@ -33,7 +167,7 @@
         "family": { "const": "moveThenUse" },
         "name": { "type": "string", "minLength": 1 },
         "descriptionHash": { "$ref": "#/definitions/hash" },
-        "requiresRollOption": { "type": "string", "minLength": 1 },
+        "requiresRollOption": { "oneOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/definitions/rollOptionList" }] },
         "move": {
           "type": "object",
           "required": ["mode", "feet"],

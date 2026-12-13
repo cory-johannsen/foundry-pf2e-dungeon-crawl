@@ -65,12 +65,12 @@ Type branches: gates as a string or as a list (any-of); a roll option list prese
 **Interfaces:**
 - Produces: `attunementMet(rollOptions, option | option[])` true when any listed option is held; `requiresRollOption` may be a string or a non-empty list; family `reactionGate` `{ family: "reactionGate", name, descriptionHash, requiresAnyRollOption: string[] }` (non-empty list, each `elemental-attunement:<element>`); `reactionGateFor(item, table) => string[] | null`; `reactionItemsFor(actor)` drops an item whose gate is set and not met (`actor.getRollOptions()` an Array; unreadable is not met).
 
-- [ ] **Step 1 (live check, worker):** read-only on a live Totum Font: print `actor.getRollOptions().filter((o) => o.startsWith("elemental-attunement"))` and the Elemental Attunement item's `system.rules[0]`; confirm the option and the `selection` shape; record on the ticket.
-- [ ] **Step 2: Write the failing tests.** `attunementMet` with a list; validation accepts a string or a non-empty list and rejects an empty list; a `reactionGate` entry validates and rejects an empty list. Reactions: a font attuned to water keeps Reactive Strike and loses Shield Block; attuned to metal the reverse; with a null roll-option list neither; a different creature's Reactive Strike (another hash) is unaffected; an item without an entry is unaffected. Fixtures: roll options as the live Array and the compendium rule shape.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-fire-abilities.test.mjs tests/npc-reactions-gate.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass,** plus the existing reaction tests (`ls tests | grep npc-reactions`, name them). PASS.
-- [ ] **Step 6: Commit** `feat(#1980): any-of attunement gate and reaction gate`.
+- [x] **Step 1 (live check, worker):** read-only on a live Totum Font: print `actor.getRollOptions().filter((o) => o.startsWith("elemental-attunement"))` and the Elemental Attunement item's `system.rules[0]`; confirm the option and the `selection` shape; record on the ticket.
+- [x] **Step 2: Write the failing tests.** `attunementMet` with a list; validation accepts a string or a non-empty list and rejects an empty list; a `reactionGate` entry validates and rejects an empty list. Reactions: a font attuned to water keeps Reactive Strike and loses Shield Block; attuned to metal the reverse; with a null roll-option list neither; a different creature's Reactive Strike (another hash) is unaffected; an item without an entry is unaffected. Fixtures: roll options as the live Array and the compendium rule shape.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-fire-abilities.test.mjs tests/npc-reactions-gate.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass,** plus the existing reaction tests (`ls tests | grep npc-reactions`, name them). PASS.
+- [x] **Step 6: Commit** `feat(#1980): any-of attunement gate and reaction gate`.
 
 ---
 
@@ -83,11 +83,11 @@ Type branches: gates as a string or as a list (any-of); a roll option list prese
 **Interfaces:**
 - Produces: entry `{ family: "moveThenStrike", name: "Tempest Charge", descriptionHash: "16fdaf3a315a8c", requiresRollOption: "elemental-attunement:air", move: { mode: "fly", feet: 60 }, strike: { limb: "tendril", notAttackedThisTurn: true } }`; `turnState.attackedIds` (an Array of target ids, appended when a Strike is made); the executor picks, after the move, the tendril Strike's target among creatures in reach that are not in `attackedIds`; none in reach: the move stands and the card says no Strike was made.
 
-- [ ] **Step 1: Write the failing tests.** Offered only with the air roll option and a fly Speed; flies 60 ft then Strikes an unattacked creature in reach; a creature already in `attackedIds` is never the target (with only that creature in reach: move only); `attackedIds` grows after any Strike (candidate or the ability); the entry validates and a drifted text drops it.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-fire-abilities-strike.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass,** plus `tests/npc-fire-abilities-move.test.mjs`. PASS.
-- [ ] **Step 5: Commit** `feat(#1980): Tempest Charge`.
+- [x] **Step 1: Write the failing tests.** Offered only with the air roll option and a fly Speed; flies 60 ft then Strikes an unattacked creature in reach; a creature already in `attackedIds` is never the target (with only that creature in reach: move only); `attackedIds` grows after any Strike (candidate or the ability); the entry validates and a drifted text drops it.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-fire-abilities-strike.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass,** plus `tests/npc-fire-abilities-move.test.mjs`. PASS.
+- [x] **Step 5: Commit** `feat(#1980): Tempest Charge`.
 
 ---
 
@@ -100,11 +100,11 @@ Type branches: gates as a string or as a list (any-of); a roll option list prese
 **Interfaces:**
 - Produces: entry `{ family: "multiStrike", name: "Serrated Flurry", descriptionHash: "0b7ecb8f7096ab", requiresRollOption: "elemental-attunement:metal", strikes: 2, limb: "tendril", distinctTargets: true, rollOption: "serrated-flurry" }`; the executor sets the item's toggleable `serrated-flurry` roll option for the duration of the Strikes (so the item's own `DamageAlteration` applies slashing) and clears it afterwards, in a `finally`; targets are distinct creatures in reach; frequency (once per round) is the item's own `system.frequency`.
 
-- [ ] **Step 1: Write the failing tests.** Two creatures in reach: two Strikes, one each; one creature in reach: not offered; the toggle is set during the Strikes and cleared after (also when a Strike throws); once per round honoured; the damage type of the Strikes is slashing (assert through the item's rule, `damageTypeOverride(item, [..., "serrated-flurry"])` is `slashing`); only under the metal option.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement,** reusing #1408's strike-while-moving executor with zero movement and the distinct-target filter.
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1980): Serrated Flurry`.
+- [x] **Step 1: Write the failing tests.** Two creatures in reach: two Strikes, one each; one creature in reach: not offered; the toggle is set during the Strikes and cleared after (also when a Strike throws); once per round honoured; the damage type of the Strikes is slashing (assert through the item's rule, `damageTypeOverride(item, [..., "serrated-flurry"])` is `slashing`); only under the metal option.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement,** reusing #1408's strike-while-moving executor with zero movement and the distinct-target filter.
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1980): Serrated Flurry`.
 
 ---
 
@@ -118,11 +118,11 @@ Type branches: gates as a string or as a list (any-of); a roll option list prese
 - Consumes: `executeFireThenUse` (Elemental Eruption), `planPush`/`executeAreaMove` from `area-move.mjs`.
 - Produces: entry `{ family: "eruptionPush", name: "Overflowing Tide", descriptionHash: "1d599948ce9e5b", requiresRollOption: "elemental-attunement:water", then: { itemSlug: "elemental-eruption" }, push: { feet: 20, successFeet: 10 } }`; the executor runs the Eruption on the opponents in the emanation (the existing path returns each target's `outcome`), then pushes each target away from the font: 20 ft on a failure or critical failure, 10 ft on a success or critical success (the save outcomes `executeFireThenUse` returns); a push stops at a wall or forbidden zone (the area-move planner); allies are left to a GM note as in #1591.
 
-- [ ] **Step 1: Write the failing tests.** Failure: pushed 20 ft away; success: 10 ft; a wall at 5 ft stops the push there; a creature outside the 20 ft emanation is untouched; only under the water option; a missing Eruption item: no push and a GM note; the damage type is bludgeoning (water has no override).
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass,** plus `npx vitest run tests/area-move.test.mjs` (`ls tests | grep area-move`). PASS.
-- [ ] **Step 5: Commit** `feat(#1980): Overflowing Tide`.
+- [x] **Step 1: Write the failing tests.** Failure: pushed 20 ft away; success: 10 ft; a wall at 5 ft stops the push there; a creature outside the 20 ft emanation is untouched; only under the water option; a missing Eruption item: no push and a GM note; the damage type is bludgeoning (water has no override).
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass,** plus `npx vitest run tests/area-move.test.mjs` (`ls tests | grep area-move`). PASS.
+- [x] **Step 5: Commit** `feat(#1980): Overflowing Tide`.
 
 ---
 
@@ -135,11 +135,11 @@ Type branches: gates as a string or as a list (any-of); a roll option list prese
 **Interfaces:**
 - Produces: entry `{ family: "afterStrikeUse", name: "Entomb", descriptionHash: "14c93b0d179551", requiresRollOption: "elemental-attunement:earth", afterStrike: { limb: "tendril", outcome: "hit" }, use: "grapple" }`; the candidate (cost 0, free action) is offered only when `turnState.lastAction.strike` is a tendril Strike that hit, for that Strike's target, and executes through the existing Grapple executor (Athletics); a creature already grabbed by the font is not offered it again.
 
-- [ ] **Step 1: Write the failing tests.** Offered right after a tendril hit (target = the struck creature); not offered after a miss, after another action, or when a different action was taken since; not offered under another element; executing calls the Grapple executor with that target; a missed Strike then Entomb is refused.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1980): Entomb`.
+- [x] **Step 1: Write the failing tests.** Offered right after a tendril hit (target = the struck creature); not offered after a miss, after another action, or when a different action was taken since; not offered under another element; executing calls the Grapple executor with that target; a missed Strike then Entomb is refused.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1980): Entomb`.
 
 ---
 
@@ -152,11 +152,11 @@ Type branches: gates as a string or as a list (any-of); a roll option list prese
 **Interfaces:**
 - Produces: entry `{ family: "areaSaveCondition", name: "Briar's Hold", descriptionHash: "12f799ed96c395", requiresRollOption: "elemental-attunement:wood", radiusFeet: 20, save: "fortitude", dc: 36, onFail: { condition: "slowed", value: 1, durationSeconds: 60 }, escalation: { whenCarrying: "slowed", source: "Briar's Hold", condition: "petrified", durationSeconds: 60 } }`; `dc` and `radiusFeet` are parsed from the item's text (`@Check[fortitude|dc:36]`, "within 20 feet") and must equal the entry's, else the entry is dropped; executor: for each creature in the radius (opposing creatures only, allies to a GM note), roll the save; on a failure, if the creature carries an unexpired `npcAbilityExpiry` record `{ conditionSlug: "slowed", source: "Briar's Hold" }` from this font, apply Petrified for 60 s (recorded the same way, never lowered), else Slowed 1 for 60 s recorded with `source: "Briar's Hold"`; a success changes nothing.
 
-- [ ] **Step 1: Write the failing tests.** First failure: Slowed 1 recorded with the source and 60 s expiry; second failure by the same creature: Petrified recorded; a save: nothing; a creature outside 20 ft: not rolled; an ally: GM note, not rolled; a creature slowed by something else (no Briar's Hold record) that fails becomes Slowed, not Petrified; the DC is 36 from the text (a fixture with another DC drops the entry); an expired record does not escalate; only under the wood option. Live-shape cases: the condition read through `actor.conditions`/`itemTypes.condition` as the module reads it elsewhere.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1980): Briar's Hold`.
+- [x] **Step 1: Write the failing tests.** First failure: Slowed 1 recorded with the source and 60 s expiry; second failure by the same creature: Petrified recorded; a save: nothing; a creature outside 20 ft: not rolled; an ally: GM note, not rolled; a creature slowed by something else (no Briar's Hold record) that fails becomes Slowed, not Petrified; the DC is 36 from the text (a fixture with another DC drops the entry); an expired record does not escalate; only under the wood option. Live-shape cases: the condition read through `actor.conditions`/`itemTypes.condition` as the module reads it elsewhere.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1980): Briar's Hold`.
 
 ---
 
@@ -169,11 +169,11 @@ Type branches: gates as a string or as a list (any-of); a roll option list prese
 **Interfaces:**
 - Produces: `attunementElements(item) => string[]` (the suboption values of `rules[0]` of the Elemental Attunement item, an Array); `chooseAttunement({ elements, current, targetsByElement }) => string` (the element whose abilities have targets, ties broken by keeping `current`, none: `current`); `switchAttunement(actor, element) => Promise<{ switched: boolean, note?: string }>` writes `rules[sourceIndex].selection = element` with `item.update({ "system.rules": rules })` then re-reads `actor.getRollOptions()`; if the new option is not present it returns `{ switched: false, note }` and the caller adds a GM note, never assuming; candidates: a cost-1 `switchAttunement` candidate per other element, offered only when some ability of that element has a target and the current element's do not (or fewer); a free switch at initiative (the existing initiative reaction path, `applyInitiativeReactions`) picks `chooseAttunement`.
 
-- [ ] **Step 1: Write the failing tests.** Elements read from the rule; choose picks the element with targets (an adjacent creature favours metal/earth, a group within 20 ft favours water/wood, a lone far creature favours air); no targets keeps current; `switchAttunement` writes the selection and the roll option follows (stub `getRollOptions` live-shaped); a write that does not change the roll option reports `switched: false`; a candidate is not offered for the current element; at initiative the free switch happens once. Fixtures: the compendium rule (no `selection`) and the live rule (with `selection`).
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-attunement-switch.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1980): attunement switch`.
+- [x] **Step 1: Write the failing tests.** Elements read from the rule; choose picks the element with targets (an adjacent creature favours metal/earth, a group within 20 ft favours water/wood, a lone far creature favours air); no targets keeps current; `switchAttunement` writes the selection and the roll option follows (stub `getRollOptions` live-shaped); a write that does not change the roll option reports `switched: false`; a candidate is not offered for the current element; at initiative the free switch happens once. Fixtures: the compendium rule (no `selection`) and the live rule (with `selection`).
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-attunement-switch.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1980): attunement switch`.
 
 ---
 
@@ -183,10 +183,10 @@ Type branches: gates as a string or as a list (any-of); a roll option list prese
 - Modify: the audit fixtures listing the Totum Font rows (`grep -ln "Tempest Charge" tests/fixtures/*.json`) and their count constants; `module.json` (`version`, `download`)
 - Test: the audit tests those fixtures belong to, `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the five ability rows (plus the two reaction rows) to offered and changes nothing else; update the count constants.
-- [ ] **Step 2: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
-- [ ] **Step 3: Run the neighbours.** `npx vitest run tests/npc-fire-abilities.test.mjs tests/npc-fire-abilities-move.test.mjs tests/npc-fire-abilities-strike.test.mjs tests/npc-fire-abilities-push.test.mjs tests/npc-fire-abilities-briars-hold.test.mjs tests/npc-attunement-switch.test.mjs tests/npc-reactions-gate.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
-- [ ] **Step 4: Commit** `feat(#1980): Totum Font audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1980, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the five ability rows (plus the two reaction rows) to offered and changes nothing else; update the count constants.
+- [x] **Step 2: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
+- [x] **Step 3: Run the neighbours.** `npx vitest run tests/npc-fire-abilities.test.mjs tests/npc-fire-abilities-move.test.mjs tests/npc-fire-abilities-strike.test.mjs tests/npc-fire-abilities-push.test.mjs tests/npc-fire-abilities-briars-hold.test.mjs tests/npc-attunement-switch.test.mjs tests/npc-reactions-gate.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
+- [x] **Step 4: Commit** `feat(#1980): Totum Font audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1980, stays open"); the ticket moves to `verification`.
 
 ---
 
