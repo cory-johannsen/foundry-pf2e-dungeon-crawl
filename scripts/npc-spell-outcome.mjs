@@ -481,6 +481,24 @@ export function charmCandidates(candidates, actor, combat) {
   }
 }
 
+/**
+ * #1903: Calm's failure text is "the creature can't use hostile actions" (all of
+ * them, not only against the caster as Charm's is). Removes every hostile
+ * candidate from an actor carrying a Calm marker; moving, seeking, helping
+ * allies, self-only abilities and `endTurn` stay. The list is returned
+ * unchanged when `actor` has no Calm marker (the -1 attack effect of a success
+ * blocks nothing).
+ */
+export function calmCandidates(candidates, actor) {
+  try {
+    if (!calmMarkersOf(actor).length) return candidates;
+    return candidates.filter((c) => NON_HOSTILE_TYPES.has(c.type));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1903: filtering Calm candidates failed:`, err?.message);
+    return candidates;
+  }
+}
+
 /** The turn-start reminder for a human-driven charmed creature, or null. */
 export function charmReminder(actor) {
   const markers = charmMarkersOf(actor);

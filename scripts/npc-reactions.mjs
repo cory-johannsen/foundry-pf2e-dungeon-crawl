@@ -108,6 +108,9 @@ export const REACTION_TRIGGERS = Object.freeze([
   "rolledInitiativeWithStealth",
   "touchedWebBeforeInitiative",
   "walkedOverBuriedBeforeInitiative",
+  // #1903: the reactor's own initiative was rolled (Diplomatic Solution, run from
+  // applyInitiativeReactions once every initiative exists; fixture matching only).
+  "rolledInitiative",
   // #1027: the reactor takes damage from a hostile source while atop rock or
   // earth (Crumble) / enters or begins its turn in magical darkness
   // (Overwhelming Light). #1422 wired the emitters: Crumble from the damage
@@ -716,6 +719,17 @@ export const REACTION_DEFS = Object.freeze([
     kind: "preInitiativeApproach",
     priority: 10,
     policy: always,
+  }),
+  // #1903: Diplomatic Solution (a free action, run at initiative by npc-initiative-spells.mjs).
+  Object.freeze({
+    id: "diplomatic-solution",
+    label: "Diplomatic Solution",
+    match: /^Diplomatic Solution\b/i,
+    triggers: ["rolledInitiative"],
+    kind: "initiativeSpell",
+    priority: 10,
+    policy: always,
+    free: true,
   }),
   // #1021: spell-counteracting reactions. Names are shared by unrelated items,
   // so each item's own text picks the variant (npc-reactions-spells.mjs
