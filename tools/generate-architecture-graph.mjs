@@ -96,6 +96,7 @@ const GROUPS = [
         "scripts/player-initiative.mjs",
         "scripts/player-initiative-hooks.mjs",
         "scripts/combat-rewards.mjs",
+        "scripts/combat-primitives.mjs",
         "scripts/agent-candidates.mjs",
         "scripts/setup-timing.mjs",
         "scripts/agent-action-display.mjs",

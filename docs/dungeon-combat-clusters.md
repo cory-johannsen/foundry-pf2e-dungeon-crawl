@@ -8,23 +8,23 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 
 | Fact | Plan table (2026-12-13) | This report (scripts/dungeon-combat.mjs) |
 |---|---|---|
-| file size (lines) | 33,050 | 33,497 |
-| top-level symbols | 1,236 | 1,252 |
-| exported symbols (declaration lines starting `export`) | 437 | 445 |
-| module-level state bindings | 48 | 53 |
-| strongly connected components | 1,180 (largest 49, next 7) | 1,199 (largest 51, next 7) |
-| layers | 23 (layer 0: 357) | 23 (layer 0: 365) |
+| file size (lines) | 33,050 | 30,806 |
+| top-level symbols | 1,236 | 903 |
+| exported symbols (declaration lines starting `export`) | 437 | 401 |
+| module-level state bindings | 48 | 11 |
+| strongly connected components | 1,180 (largest 49, next 7) | 849 (largest 53, next 7) |
+| layers | 23 (layer 0: 357) | 22 (layer 0: 248) |
 
 ## Findings for the owner
 
-- **Band-by-band extraction does not stand alone.** Taking symbols used from two or more other bands, plus what they need, gives a foundation of 967 of 1252 symbols (77%). The 13 bands are tangled: one 51-symbol component spans 9 of them.
-- **A layer-ordered extraction works.** The 1033 symbols (83%) in layers below that component depend on nothing above them, so they can leave the core in layer slices (see the cumulative table) with no upward import; that component and everything above it (219 symbols) stay as the orchestration core until last, or are split by the owner's call.
-- **State.** 53 module-level bindings; those referenced from two or more bands are marked shared in the state table and must move with their readers and writers.
+- **Band-by-band extraction does not stand alone.** Taking symbols used from two or more other bands, plus what they need, gives a foundation of 693 of 903 symbols (77%). The 13 bands are tangled: one 53-symbol component spans 9 of them.
+- **A layer-ordered extraction works.** The 682 symbols (76%) in layers below that component depend on nothing above them, so they can leave the core in layer slices (see the cumulative table) with no upward import; that component and everything above it (221 symbols) stay as the orchestration core until last, or are split by the owner's call.
+- **State.** 11 module-level bindings; those referenced from two or more bands are marked shared in the state table and must move with their readers and writers.
 
 ## Strongly connected components of more than one symbol
 
-- **51 symbols**, bands: turn-automation, self-entries, vocabulary-entries, feat-executors, damage-reactions, executors, timed-self-effects, other-reactions, strike-move-planning
-  - afflictionDeps, applyBaseManeuverOutcome, applyBasicSaveDamage, applyDeathReactionsAtSeam, applyDefeatIfReducedToZero, applyFallToCombatant, applyManeuverOutcome, applyManeuverRiders, applyNpcAbilityDegree, applyOtherDropReactionsAtSeam, applyOtherTriggeredReactions, attemptEscapeFromGrab, crumbleAtDamageSeam, emitDamagedAtopTerrain, executeAllyProtection, executeAllyProtectionBody, executeAttackTriggeredReaction, executeCounterStrikeReaction, executeDeathReaction, executeDyingStrike, executeElectricReflexesReaction, executeEscapeMove, executeForcedMoveOutcome, executeInvokingReaction, executeIronCommand, executeLiberatingStep, executeOtherDeathReaction, executeSaveConditionReaction, executeSaveDamageReaction, executeSaveEffectWithDamageReaction, executeStrikeReaction, forcedMoveHazardDeps, interceptSpellCasting, offerReactiveStrikesAgainst, resolveAllyProtection, resolveAuraEntryReactions, resolveDarknessAfterWalk, resolveDarknessReactions, resolveProximityTurnReactions, resolveShieldBlockForHit, resolveStrikeReactions, rollAndApplyStrikeAtVariant, rollSaveWithReactions, runDeathReactions, runOtherDeathReactions, runPassiveEquipmentRiders, spellInterceptDeps, strideByPosture, walkNpcMoveSteps, walkScuttleMove, walkWithMoveReactions
+- **53 symbols**, bands: turn-automation, self-entries, vocabulary-entries, feat-executors, damage-reactions, executors, timed-self-effects, other-reactions, strike-move-planning
+  - aegisAfterStep, afflictionDeps, applyBaseManeuverOutcome, applyBasicSaveDamage, applyDeathReactionsAtSeam, applyDefeatIfReducedToZero, applyFallToCombatant, applyManeuverOutcome, applyManeuverRiders, applyNpcAbilityDegree, applyOtherDropReactionsAtSeam, applyOtherTriggeredReactions, attemptEscapeFromGrab, crumbleAtDamageSeam, emitDamagedAtopTerrain, executeAllyProtection, executeAllyProtectionBody, executeAttackTriggeredReaction, executeCounterStrikeReaction, executeDeathReaction, executeDyingStrike, executeElectricReflexesReaction, executeEscapeMove, executeForcedMoveOutcome, executeInvokingReaction, executeIronCommand, executeLiberatingStep, executeOtherDeathReaction, executeSaveConditionReaction, executeSaveDamageReaction, executeSaveEffectWithDamageReaction, executeStrideStrikeReaction, executeStrikeReaction, forcedMoveHazardDeps, interceptSpellCasting, offerReactiveStrikesAgainst, resolveAllyProtection, resolveAuraEntryReactions, resolveDarknessAfterWalk, resolveDarknessReactions, resolveProximityTurnReactions, resolveShieldBlockForHit, resolveStrikeReactions, rollAndApplyStrikeAtVariant, rollSaveWithReactions, runDeathReactions, runOtherDeathReactions, runPassiveEquipmentRiders, spellInterceptDeps, strideByPosture, walkNpcMoveSteps, walkScuttleMove, walkWithMoveReactions
 - **7 symbols**, bands: self-entries, summoning-own-state, sustained-effects, turn-automation
   - applyAgentDecision, armAgentTimeout, requestSoulConfirm, resolveSoulConfirmTimeout, runAgentDecisionLoop, settleSoulConfirm, skipUnperformedFeat
 
@@ -32,29 +32,28 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 
 | Layer | Symbols |
 |---|---|
-| 0 | 365 |
-| 1 | 246 |
-| 2 | 160 |
-| 3 | 93 |
-| 4 | 73 |
-| 5 | 42 |
-| 6 | 23 |
-| 7 | 17 |
-| 8 | 5 |
-| 9 | 2 |
-| 10 | 1 |
+| 0 | 248 |
+| 1 | 170 |
+| 2 | 95 |
+| 3 | 73 |
+| 4 | 42 |
+| 5 | 23 |
+| 6 | 17 |
+| 7 | 5 |
+| 8 | 3 |
+| 9 | 1 |
+| 10 | 3 |
 | 11 | 3 |
 | 12 | 3 |
-| 13 | 3 |
-| 14 | 51 |
-| 15 | 75 |
-| 16 | 47 |
-| 17 | 22 |
-| 18 | 8 |
-| 19 | 4 |
-| 20 | 2 |
-| 21 | 8 |
-| 22 | 2 |
+| 13 | 53 |
+| 14 | 75 |
+| 15 | 47 |
+| 16 | 22 |
+| 17 | 8 |
+| 18 | 4 |
+| 19 | 2 |
+| 20 | 8 |
+| 21 | 2 |
 
 ## Cumulative layers (a bottom-up extraction up to each layer)
 
@@ -62,110 +61,109 @@ A symbol in layer N depends only on layers below N (or on its own component), so
 
 | Up to layer | Symbols | Lines | Exports | State bindings | Share of symbols |
 |---|---|---|---|---|---|
-| 0 | 363 | 2086 | 46 | 52 | 29% |
-| 1 | 609 | 5485 | 138 | 52 | 49% |
-| 2 | 769 | 8228 | 198 | 52 | 61% |
-| 3 | 862 | 10668 | 251 | 52 | 69% |
-| 4 | 935 | 13197 | 286 | 52 | 75% |
-| 5 | 976 | 14430 | 308 | 52 | 78% |
-| 6 | 999 | 14862 | 327 | 52 | 80% |
-| 7 | 1016 | 15328 | 337 | 52 | 81% |
-| 8 | 1021 | 15500 | 338 | 52 | 82% |
-| 9 | 1023 | 15544 | 340 | 52 | 82% |
-| 10 | 1024 | 15551 | 340 | 52 | 82% |
-| 11 | 1027 | 15579 | 341 | 52 | 82% |
-| 12 | 1030 | 15650 | 342 | 52 | 82% |
-| 13 | 1033 | 15755 | 342 | 52 | 83% |
-| 14 | 1084 | 17517 | 364 | 52 | 87% |
-| 15 | 1159 | 20200 | 394 | 52 | 93% |
-| 16 | 1206 | 22109 | 412 | 53 | 96% |
-| 17 | 1228 | 22773 | 428 | 53 | 98% |
-| 18 | 1236 | 23833 | 433 | 53 | 99% |
-| 19 | 1240 | 25082 | 436 | 53 | 99% |
-| 20 | 1242 | 25105 | 437 | 53 | 99% |
-| 21 | 1250 | 26157 | 443 | 53 | 100% |
-| 22 | 1252 | 26222 | 445 | 53 | 100% |
+| 0 | 245 | 3326 | 84 | 10 | 27% |
+| 1 | 415 | 6111 | 152 | 10 | 46% |
+| 2 | 510 | 8609 | 206 | 10 | 56% |
+| 3 | 583 | 11072 | 240 | 10 | 65% |
+| 4 | 624 | 12325 | 262 | 10 | 69% |
+| 5 | 647 | 12757 | 281 | 10 | 72% |
+| 6 | 664 | 13223 | 291 | 10 | 74% |
+| 7 | 669 | 13395 | 292 | 10 | 74% |
+| 8 | 672 | 13564 | 295 | 10 | 74% |
+| 9 | 673 | 13571 | 295 | 10 | 75% |
+| 10 | 676 | 13599 | 296 | 10 | 75% |
+| 11 | 679 | 13670 | 297 | 10 | 75% |
+| 12 | 682 | 13775 | 297 | 10 | 76% |
+| 13 | 735 | 15600 | 320 | 10 | 81% |
+| 14 | 810 | 18294 | 350 | 10 | 90% |
+| 15 | 857 | 20203 | 368 | 11 | 95% |
+| 16 | 879 | 20873 | 384 | 11 | 97% |
+| 17 | 887 | 21979 | 389 | 11 | 98% |
+| 18 | 891 | 23228 | 392 | 11 | 99% |
+| 19 | 893 | 23251 | 393 | 11 | 99% |
+| 20 | 901 | 24303 | 399 | 11 | 100% |
+| 21 | 903 | 24368 | 401 | 11 | 100% |
 
-The largest component (51 symbols) sits in layer 14. Layers 0-13 hold **1033 symbols (83%) and 15755 lines** and depend on nothing above them; layer 14 upward holds 219 symbols and 10467 lines, the orchestration the component ties together.
+The largest component (53 symbols) sits in layer 13. Layers 0-12 hold **682 symbols (76%) and 13775 lines** and depend on nothing above them; layer 13 upward holds 221 symbols and 10593 lines, the orchestration the component ties together.
 
 ## Bands (the ticket's 13 clusters mapped onto symbols)
 
 | Band | Description | Symbols | Lines | Exports | State | Uses from other bands | Used by other bands |
 |---|---|---|---|---|---|---|---|
-| setup-core | setup, initiative, small per-creature special cases | 95 | 1363 | 52 | 5 | 19 | 29 |
-| turn-automation | non-player turn automation, spell scope, area and range helpers | 109 | 1593 | 36 | 13 | 51 | 64 |
-| damage-reactions | reactions to damage, strike and attack execution | 108 | 2386 | 56 | 3 | 63 | 28 |
-| self-entries | soul abilities, self/heal/area entries, corpses, maneuvers, feats | 143 | 2276 | 42 | 4 | 82 | 73 |
-| vocabulary-entries | vocabulary and candidate entries, runes, kinetic, movement walk state | 118 | 2314 | 33 | 6 | 64 | 78 |
-| other-reactions | death-triggered and other-creature reactions, own-event triggers, save/condition reactions | 109 | 2698 | 41 | 9 | 150 | 41 |
-| agent-turns | external agent-controlled turn decisions, Swallow Whole | 79 | 1378 | 31 | 2 | 64 | 49 |
-| strike-move-planning | strike and move planning, carry, stride, trample, posture | 91 | 2242 | 23 | 0 | 75 | 32 |
-| executors | executors: cast/spell, damage, save, area, multi-strike, riders, dispel | 69 | 2061 | 19 | 3 | 64 | 28 |
-| timed-self-effects | timed and self effects, maneuvers, antagonize, curses, turn state | 126 | 2205 | 49 | 1 | 50 | 52 |
-| summoning-own-state | summoning, own-state, purge, corpses and souls | 90 | 2250 | 30 | 1 | 138 | 23 |
-| feat-executors | feat executors (Spellstrike, charge, coordinated, mythic) | 74 | 2291 | 21 | 3 | 111 | 17 |
-| sustained-effects | sustained effects and compulsion | 41 | 1165 | 12 | 3 | 82 | 15 |
+| setup-core | setup, initiative, small per-creature special cases | 46 | 977 | 31 | 0 | 15 | 10 |
+| turn-automation | non-player turn automation, spell scope, area and range helpers | 84 | 1590 | 47 | 1 | 31 | 40 |
+| damage-reactions | reactions to damage, strike and attack execution | 78 | 2242 | 49 | 1 | 47 | 20 |
+| self-entries | soul abilities, self/heal/area entries, corpses, maneuvers, feats | 98 | 2261 | 39 | 0 | 67 | 43 |
+| vocabulary-entries | vocabulary and candidate entries, runes, kinetic, movement walk state | 83 | 2142 | 31 | 2 | 49 | 53 |
+| other-reactions | death-triggered and other-creature reactions, own-event triggers, save/condition reactions | 71 | 2236 | 34 | 4 | 81 | 32 |
+| agent-turns | external agent-controlled turn decisions, Swallow Whole | 75 | 1575 | 32 | 0 | 41 | 52 |
+| strike-move-planning | strike and move planning, carry, stride, trample, posture | 68 | 2003 | 18 | 0 | 51 | 34 |
+| executors | executors: cast/spell, damage, save, area, multi-strike, riders, dispel | 53 | 1950 | 19 | 1 | 54 | 25 |
+| timed-self-effects | timed and self effects, maneuvers, antagonize, curses, turn state | 102 | 2047 | 44 | 1 | 38 | 46 |
+| summoning-own-state | summoning, own-state, purge, corpses and souls | 65 | 2112 | 27 | 1 | 99 | 19 |
+| feat-executors | feat executors (Spellstrike, charge, coordinated, mythic) | 51 | 2120 | 18 | 0 | 77 | 12 |
+| sustained-effects | sustained effects and compulsion | 29 | 1113 | 12 | 0 | 68 | 9 |
 
 ## Foundation list
 
-Symbols used from two or more other bands, plus everything those need (the set is closed downward), grouped by the band that defines them (at most 8 groups). **967 symbols, 21562 lines** (77% of the symbols).
+Symbols used from two or more other bands, plus everything those need (the set is closed downward), grouped by the band that defines them (at most 8 groups). **693 symbols, 20684 lines** (77% of the symbols).
 
 | Group | Symbols | Lines | Layer range | State bindings |
 |---|---|---|---|---|
-| foundation-strike-move-planning | 90 | 2237 | 0-17 | 0 |
-| foundation-feat-executors | 68 | 2192 | 0-20 | 3 |
-| foundation-other-reactions | 78 | 2172 | 0-20 | 8 |
-| foundation-vocabulary-entries | 105 | 2117 | 0-17 | 6 |
-| foundation-executors | 64 | 2006 | 0-18 | 2 |
-| foundation-summoning-own-state | 71 | 1992 | 0-21 | 1 |
-| foundation-self-entries | 121 | 1900 | 0-21 | 4 |
-| foundation-other | 370 | 6946 | 0-21 | 16 |
-
-<details><summary>foundation-strike-move-planning</summary>
-
-FLY_ELEVATION_FT, NPC_MOVE_MODES, NPC_MOVE_MODE_LABEL, NPC_STRIKE_HIT_TEXT, TOW_IMMOBILE_CONDITIONS, actorSizeOf, appendTurnStrikeLog, applyCarryRider, applyPathDamage, applyPounceHidden, applyPushOnHit, applyTeleportExtras, attackedThisTurnIds, beginCarryOrRelease, blockingTerrainKind, buildMoverCellCost, byHpThenId, carryCappedBudget, carryRowGates, clearPounceDeferral, computeChargeDistance, computeNpcMoveEntries, computeNpcTrampleEntry, creaturesInEmanation, creaturesInShapeAt, ensureImpaleTable, executeFireThenUse, executeHeldStrike, executeNpcMoveCandidate, executeNpcMoveStrike, executeNpcTrample, executePointAreaSave, executePostMoveSave, executeStrideStrikeChain, executeStrideStrikes, finishCarry, fireMoveDescriptor, forbiddenCellChecker, forbiddenSpotAccept, getTurnStrikeLog, grabLimbMatches, heldStrikeEntry, impaleActionDescriptor, impaleActionEntry, inStrikeReach, isAirborne, moveElevationFor, moverSpeedsOf, multiStrikeVariantActions, netsHurled, npcMoveDescriptorFor, npcMoveGmNote, npcMoveStrikeActions, npcMoveStrikeFrom, npcNetItem, npcStrikeActions, npcStrikeActionsMany, npcStrikeOptions, planChainReposition, planDimensionalAmbush, planEachInReach, planNpcMove, planNpcTeleport, planNpcTrample, planPostureWalk, planPostureWalkWith, planRepositionWalk, positionAt, readyNpcStrikes, recordNetHurled, resolveChargeRider, resolveCombatantName, rollSharedDamageAndSaves, rollStrikeDamageOverride, sceneInMoonlight, setMoverElevation, stepsBeforeForbidden, straightLineWalk, strideByPosture, strideStrikeLimbs, strikeDamageType, strikeRecordsOf, teleportPlaceGate, timedMoveLookup, tokensAdjacent, towCreature, towFailedSaves, trampleParties, trimStepsToFoeFreeEnd, walkNpcMoveSteps
-
-</details>
-
-<details><summary>foundation-feat-executors</summary>
-
-CASCADING_RAY_ENERGY, DEGREE_OUTCOMES, HIT_TONES, MAGUS_ANALYSIS_IMMUNITY_SECONDS, MAGUS_ANALYSIS_SLUG, NPC_ABILITY_SAVE_TIMEOUT_MS, SPELLSTRIKE_HIT, TARGETED_ATTACK_TEXT, THREE_RANGED_CORE, afflictionDeps, applyDevastatingEmanation, applyMisfire, applyNpcAbilityCondition, applyNpcAbilityDegree, applyTimedPenalty, collectCoordinatedChargeOptions, coordinatedChargeTriggered, createMythicExtraDiceEffect, damagePartsFromFormula, describeAlternativeRoll, doubleSpellstrikePairNow, endOfTargetsNextTurn, executeAreaMoveCandidate, executeCoordinatedChargeReaction, executeElementalTransformationFeat, executeFeatCandidate, executeGunslingerFeat, executeKineticAuraFeat, executeMagusAnalysis, executeMisfireFeat, executeMythicSpendFeat, executeNpcAbilityCandidate, executeSequenceFeat, executeSolidifyMistCandidate, executeSpellshapeFeat, executeSpellstrike, executeSpellstrikeSupport, executeTargetEffectFeat, executeTargetedActionFeat, executeTargetedStrikeFeat, executeTwoUnarmedStrikes, explodeFirearm, finalShotAftermathSource, gunslingerFeatNow, hitPointsOf, npcPenaltyEffectDuration, pushReportingObstacle, raiseCoordinatedCharge, rechargeSpellstrikeFromConflux, reloadOneInteract, removeMythicExtraDiceEffect, resolveSpellstrikePick, rollNpcAbilitySave, rollNpcAbilitySaveDetailed, runKineticJunctionStep, runRecallKnowledge, sequenceApproximateDeps, sequenceStepExecutors, spellDamageTypes, spellstrikeFeatNow, spellstrikeFeint, spellstrikeFoes, spellstrikeRayRank, spendBlackPowder, spendTargetedFeatUse, statisticModifier, tagConditionSource, targetEffectDuration
-
-</details>
-
-<details><summary>foundation-other-reactions</summary>
-
-AREA_ORIGIN_TOKEN_ID, AREA_SHAPES, COVER_EFFECT_SLUG, COVER_EFFECT_UUID, LEAP_BLOCKING_CONDITIONS, SAVE_OUTCOME_LABELS, SCUTTLE_HAZARD_KINDS, activeCoverCells, announceScuttle, applyConditionWithReactions, applyDeathReactionsAtSeam, applyOtherDropReactionsAtSeam, applyRedirectedSpell, applySaveReactions, areaOriginFor, beginDamageBy, buildPendingAgentTurn, castSpellEntry, collectConditionReactionOptions, collectOtherDeathReactionOptions, collectSaveReactionOptions, coverEffectData, coverFallbackLogged, coverInputFor, drawCriticalCardForStrike, drawHitCardMultiplier, emitOwnSpellCast, executeChooseOneStrike, executeConditionReaction, executeDeathReaction, executeDivineWeapon, executeDyingStrike, executeFerocity, executeFreeTriggerAbility, executeFrenzy, executeOtherDeathReaction, executeOwnEventReaction, executeSaveReaction, executeSelfDestructSetup, executeSustainingSteel, existingCoverLevel, findPreparedHeal, finishDamageBy, footprintCells, freeDeathCancelOffer, getPendingAgentTurn, interceptSpellCasting, isCell, livingCoverFootprints, livingCoverTokens, moduleConditionDepth, moduleSaveRollDepth, nextTurnStartOf, otherDeathHandled, ownEventDeps, ownEventDepsOverride, planLeapMove, planScuttleMove, playHeuristicTurn, rollAndApplyStrike, rollSaveWithReactions, runDeathReactions, runFreeDeathCancels, runOtherDeathReactions, sameSideAs, saveAreaFor, saveRerollFor, spellInterceptDeps, spendSaveReactionEconomy, stealthCoverBonus, stealthCoverClause, strikeSoundContext, summarizeSaveRoll, triggerAbilityDeps, walkLeapMove, walkScuttleMove, withCoverBonus, withSaveCover
-
-</details>
+| foundation-vocabulary-entries | 79 | 2091 | 0-16 | 2 |
+| foundation-self-entries | 80 | 2052 | 0-20 | 0 |
+| foundation-feat-executors | 46 | 2026 | 0-19 | 0 |
+| foundation-strike-move-planning | 67 | 1998 | 0-16 | 0 |
+| foundation-summoning-own-state | 50 | 1896 | 0-20 | 1 |
+| foundation-executors | 49 | 1880 | 0-17 | 1 |
+| foundation-other-reactions | 45 | 1730 | 0-19 | 4 |
+| foundation-other | 277 | 7011 | 0-20 | 3 |
 
 <details><summary>foundation-vocabulary-entries</summary>
 
-CASCADING_RAY_RANGE_FEET, COMPOSITE_FEAT_SLUGS, GUNSLINGER_OWN_REQUIREMENT, GUNSLINGER_VOCABULARY_CAP, MELEE_REACH_SQUARES, SPELLSTRIKE_ACTIONS, SPELLSTRIKE_VOCABULARY_CAP, TARGETED_ACTION_VOCABULARY_CAP, TARGETED_SELF_EFFECT_VOCABULARY_CAP, actorHasFeatSlug, applyDefeatIfReducedToZero, balanceOffGuard, cellOccupied, collectDeathReactionOptions, computeCompositeVocabularyEntries, computeElementalTransformationEntries, computeGunslingerVocabularyEntries, computeKineticAuraEntries, computeNpcSummonEntries, computeReloadVocabularyEntries, computeSpellshapeEntries, computeSpellstrikeVocabularyEntries, computeTargetedActionVocabularyEntries, computeTargetedSelfEffectVocabularyEntries, deathHandledRounds, deathReactionsHandled, deathReactionsInFlight, elementalTransformationNow, executeForcedMoveOutcome, executeReload, fallbackLanding, featureContextFor, finisherRollOption, forcedMoveContext, forcedStepBlocked, formBlocksStrikeSlug, getAgentTurnState, gunslingerBaseHolds, hasAnyReadyStrike, hasHeadshotFeat, hasLineOfSight, hasStratagemStrike, headshotTargetOk, hostileFootprints, isMeleeStrikeAction, isMeleeWeaponStrike, kineticImpulseRequirementsHold, kineticJunctionOverride, kineticJunctionRaw, lungeStrikeFor, misfireStrikeFor, movementBlockedEdges, mythicSpendSummary, nearestOpponent, orbitTokenAround, otherCombatantFootprints, pathCost, persistDeathHandled, pickDyingStrike, pistolTwirlWeapon, planStraightPushDestination, planStrideToward, postMoveDisruptedNote, posturePath, pullTokenToward, pullTokenTowardWithSteps, pushTokenAway, pushTokenAwayWithSteps, pushTokenStraight, rawPosition, readyMeleeStrikeActions, reloadsWithOneInteract, rememberHeadshotDamage, reportMoveOverlap, reportPreMoveOverlap, reportStrikeOutOfReach, resolveKineticJunctions, sceneBounds, sceneWallBlockedEdges, seedRestrictedExtraActions, senseTraitAgainst, sequenceStrikeDescriptor, sequenceWeaponMatches, setAgentTurnState, snapTokenToGrid, spellCastsLeft, spellshapeCastOptions, spellstrikeSpellChoices, spendFirearmRound, spontaneousSlotPool, stepToward, strideEndsCloser, strikeUsable, targetEffectMarkedTokens, targetedActionUsable, targetedStrikeActionAllowed, targetedStrikeActionFor, tokenCell, trainedInDeception, twinFeintStrikePair, unarmedStrikeActionFor, walkPath, walkStepsOnTerrain, walkStepsOnTerrainBare, walkWithMoveReactions
-
-</details>
-
-<details><summary>foundation-executors</summary>
-
-NPC_STRIKE_EXECUTORS, NPC_STRIKE_MULTI_TARGET, SAVE_OUTCOME_TEXT, actorHasAnyTrait, actorHpPool, applyAllHitRider, applyAttackSpellOutcome, applyBasicSaveDamage, applyBasicSaveDamagePlusCriticalDeath, applyBestiaryEffect, applySaveSpellOutcome, applySpellshapeEffects, carryBypass, castAreaSpellAndApplySaves, castAttackSpellAndApplyRoll, castAutoHitAreaSpellAndApplyDamage, castBuffSpellAndApply, castChainSpellAndApplySaves, castDebuffSpellAndApplyCondition, castDualAreaAndApply, castDualHealAndApply, castHealSpellAndApply, castMultiStrikeBundleAndApply, castSpellAndApplySave, castTargetCountSpellAndApply, castTierScalingAreaSpellAndApplySaves, circumstanceModifier, computeNpcStrikeEntries, createLinkedEffectOnSelf, defaultMarkedToggleGmNote, dispelLine, executeBundleWithBothHitRider, executeCastThenStrike, executeConstrictLike, executeEachInReach, executeEquipmentStrike, executeExtendedReachStrike, executeLastActionDispel, executeLastActionFollowUp, executeMultiStrikeVariant, executeNpcStrikeCandidate, executeRend, executeSingleRollMultiAC, executeStrikeAgainstGrabbed, executeStrikePlusSelfBuff, executeStrikeWithAreaSave, executeStrikeWithBleedOnDamage, executeStrikeWithOnHit, executeTwoTargetStrikes, explicitModifier, fireStrikeDescriptor, markedToggleLabel, npcStrikeSeries, planDispelCast, rollAndApplyStrikeAtVariant, runDispellingStrikeRider, runOnDamageRedirect, runPassiveEquipmentRiders, setStrikeToggle, spellshapeDeps, strikeDescriptorFor, strikeResultText, strikeTone, withMarkedToggle
-
-</details>
-
-<details><summary>foundation-summoning-own-state</summary>
-
-CHECK_DEGREE_WORDS, DOOMED_MAX, DYING_DEATH_VALUE, SOUL_DRAINED_FLAG, SOUL_RETURN_DONE_FLAG, SOUL_RETURN_FEET, SOUL_RETURN_SECONDS, SOUL_TRAPPED_FLAG, VOLCANIC_PURGE_KEY, adjacentRecordedEffects, announceAndWhisper, announceSummon, applyConjuredObjects, applyCreatureSummon, applyMountSummon, applyNpcCheckVsDc, applyNpcCorpseStrikeTransform, applyNpcDrain, applyNpcDrainSoul, applyNpcEventHistory, applyNpcFungalPossession, applyNpcGatedSelf, applyNpcGrabSave, applyNpcInfuseCorpse, applyNpcMarkedTarget, applyNpcNearbyCreature, applyNpcOwnState, applyNpcReleaseCorpse, applyNpcSoulFeeding, applyNpcTrapSoul, applyNpcVolcanicPurge, applyNpcWeaponRider, computeNpcProseEntries, consumeVolcanicPurge, createNpcMarkEffect, degreeVsDc, dismountRidersOf, dropVolcanicPurge, escHtml, executeCommandMinionCandidate, executeDismissSummonCandidate, executeLunge, executeNpcSelfCandidate, executeNpcSummonCandidate, executeSuddenCharge, executeTargetedSelfEffectFeat, executeTwinFeint, grabbedLivingTarget, haloBoard, isOpponentTarget, nameOfCombatantId, ordinal, ownStateHealBlocked, ownStateOffer, ownStateOpponents, ownStateRequirementsHold, playMinionCommand, postNpcSelfUsage, proseDeps, purgeBreathOffer, purgeEntryFor, raiseDoomed, recoverFromPersistent, removeSummonedCombatants, restoreDrainedSoul, returnDrainedSouls, rollPersistentRecovery, rollSkillTotal, skipUnperformedFeat, summonRemovalDepth, summonsOfItem
+applyDefeatIfReducedToZero, collectDeathReactionOptions, collectOtherDeathReactionOptions, computeCompositeVocabularyEntries, computeElementalTransformationEntries, computeGunslingerVocabularyEntries, computeKineticAuraEntries, computeSpellshapeEntries, computeSpellstrikeVocabularyEntries, computeTargetedActionVocabularyEntries, computeTargetedSelfEffectVocabularyEntries, deathHandledRounds, elementalTransformationNow, executeChooseOneStrike, executeDeathReaction, executeDivineWeapon, executeDyingStrike, executeFerocity, executeForcedMoveOutcome, executeFreeTriggerAbility, executeOtherDeathReaction, executeOwnEventReaction, executeReload, executeSelfDestructSetup, executeSustainingSteel, fallbackLanding, featureContextFor, forcedMoveContext, getAgentTurnState, gunslingerBaseHolds, hasAnyReadyStrike, hasLineOfSight, hasStratagemStrike, hostileFootprints, kineticJunctionOverride, kineticJunctionRaw, lungeStrikeFor, movementBlockedEdges, nearestOpponent, orbitTokenAround, otherCombatantFootprints, persistDeathHandled, pickDyingStrike, planLeapMove, planScuttleMove, planStraightPushDestination, planStrideToward, pullTokenToward, pullTokenTowardWithSteps, pushTokenAway, pushTokenAwayWithSteps, pushTokenStraight, readyMeleeStrikeActions, rememberHeadshotDamage, reportMoveOverlap, reportPreMoveOverlap, resolveKineticJunctions, runOtherDeathReactions, seedRestrictedExtraActions, senseTraitAgainst, sequenceVocabularyEntries, sequenceWeaponMatches, setAgentTurnState, snapTokenToGrid, stepToward, strideEndsCloser, targetEffectMarkedTokens, targetedActionUsable, targetedStrikeActionAllowed, targetedStrikeActionFor, triggerAbilityDeps, twinFeintStrikePair, unarmedStrikeActionFor, walkLeapMove, walkPath, walkScuttleMove, walkStepsOnTerrain, walkStepsOnTerrainBare, walkWithMoveReactions
 
 </details>
 
 <details><summary>foundation-self-entries</summary>
 
-ALLY_BUFF_FAMILIES, ALLY_HEAL_CAP, CHECK_HEAL_CAP, DEMORALIZE_BLOCKING_IMMUNITIES, DYING_TARGET_CAP, EIGHT_DIRECTIONS, FEAT_EXCLUDED_TRAITS, FEAT_TURN_GATING_TRAITS, FREQUENCY_PER_LABELS, HEAR_COMMAND_FAMILIES, INFUSED_BY_FLAG, INFUSED_FLAG, MELEE_MANEUVER_SLUGS, PUPPETEER_CAP, SELF_EFFECT_VOCABULARY_CAP, SOUL_RESULT_KEYS, actorAlreadyHasEffectFrom, actorFeatSlugs, actorHasCondition, actorIsAiControlled, actorIsRaging, actorIsSilenced, actorLevelOf, actorTraitSet, allyMatchesBuffFilter, applyFallToCombatant, areaMoveDeps, auraCenterOf, castSpellOf, checkHealPool, choiceSelfEffectEntries, clearInfusion, computeAreaPlacements, computeConePlacements, computeManeuverAttackerProfile, computeNpcSelfEntries, computeSelfEffectVocabularyEntries, conditionValue, corpseArmorClass, currentStoredAgentTurnState, eligibleBrainCorpses, eligibleCorpsesFor, eligibleFontCorpses, eligibleRepastCorpses, eventsOfCtx, executeEntanglingRuneCandidate, featActionCost, featGatingTraits, findActiveStanceEffectId, forcedMoveHazardDeps, freeFromMist, freeFromRuneHold, getDemoralizeImmunityUntil, grabbedCountOf, grantedConditionSlugs, hasAbilityImmunity, hasFreeHandOrManeuverWeapon, hasUnresolvedChoiceSet, hazardousRegionAt, heldCreaturesOf, heldItemsOf, holdsAnItem, hpMissing, immuneToDemoralize, indefiniteArticle, isFoeCorpse, isHazardCellFor, isUndeadActor, isUnsafeSelfEffect, isUnsafeSelfEffectForNpc, itemNameIncludes, localizeKey, mistDeps, mistMarkerOf, mountBaseChoice, mountSpotContext, mountSummonReadiness, noteMissingMarker, npcMeleeReachFeet, npcSelfRequirementHolds, ownStateHeldItems, placedAt, plural, rankCommandChoices, rankSingleAllies, readInfusedCorpse, recordCreatureEvent, recordSoulDeclined, requestSoulConfirm, requirementNeedsOpponents, resolveAllyBuffTargets, resolveAllyHealTargets, resolveAreaHealRecipients, resolveCheckHealTargets, resolveDyingTargets, resolveHearCommandTargets, resolvePuppeteerSubjects, resolveSoulConfirmTimeout, runeDeps, runeMarkerOf, runeRemovalDeps, selfEffectFrequencyLabel, setDemoralizeImmunityUntil, settleSoulConfirm, sizeOkForManeuver, soulConfirmationRecord, soulModeNow, soulPolicyFor, soulSetting, soulStaleReason, soulTimeoutNow, standingOpponents, strikeReachFeet, summonSlug, tokenCenter, underFearEffect, untriggeredTrapNamesAt, walkedFeet, weaponIsRanged, webDeps, withKillFacts
+actorIsAiControlled, actorIsSilenced, allyMatchesBuffFilter, applyFallToCombatant, areaHealEntries, areaMoveDeps, brainEntries, burstCounts, checkHealPool, choiceSelfEffectEntries, clearInfusion, computeAreaMoveEntries, computeAreaPlacements, computeConePlacements, computeManeuverAttackerProfile, computeNpcSelfEntries, computeNpcSummonEntries, computeSelfEffectVocabularyEntries, currentStoredAgentTurnState, dyingEntries, eligibleBrainCorpses, eligibleCorpsesFor, eligibleFontCorpses, eligibleRepastCorpses, entanglingRuneEntry, excludeSoulPair, executeEntanglingRuneCandidate, featGatingTraits, fontEntries, forcedMoveHazardDeps, freeFromMist, freeFromRuneHold, getDemoralizeImmunityUntil, grabbedCountOf, hasAbilityImmunity, hazardousRegionAt, heldCreaturesOf, immuneToDemoralize, isHazardCellFor, mistDeps, mistMarkerOf, mountSpotContext, mountSummonReadiness, noteMissingMarker, npcSelfRequirementHolds, ownStateHeldItems, puppeteerEntries, rankCommandChoices, rankSingleAllies, readInfusedCorpse, readPendingSoul, recordCreatureEvent, recordSoulDeclined, repastEntries, requestSoulConfirm, resolveAllyBuffTargets, resolveAllyHealTargets, resolveAreaHealRecipients, resolveCheckHealTargets, resolveDyingTargets, resolveHearCommandTargets, resolvePuppeteerSubjects, resolveSoulConfirmTimeout, runeDeps, runeMarkerOf, runeRemovalDeps, selfEffectFrequencyLabel, setDemoralizeImmunityUntil, settleSoulConfirm, solidifyMistEntry, soulModeNow, soulPolicyFor, soulSetting, soulStaleReason, soulTimeoutNow, standingOpponents, underFearEffect, untriggeredTrapNamesAt, webDeps, withKillFacts
+
+</details>
+
+<details><summary>foundation-feat-executors</summary>
+
+THREE_RANGED_CORE, afflictionDeps, applyDevastatingEmanation, applyMisfire, applyNpcAbilityCondition, applyNpcAbilityDegree, applyTimedPenalty, collectCoordinatedChargeOptions, coordinatedChargeTriggered, doubleSpellstrikePairNow, executeAreaMoveCandidate, executeCoordinatedChargeReaction, executeElementalTransformationFeat, executeFeatCandidate, executeGunslingerFeat, executeKineticAuraFeat, executeMagusAnalysis, executeMisfireFeat, executeMythicSpendFeat, executeNpcAbilityCandidate, executeSequenceFeat, executeSolidifyMistCandidate, executeSpellshapeFeat, executeSpellstrike, executeSpellstrikeSupport, executeTargetEffectFeat, executeTargetedActionFeat, executeTwoUnarmedStrikes, explodeFirearm, finalShotAftermathSource, gunslingerFeatNow, pushReportingObstacle, raiseCoordinatedCharge, reloadOneInteract, resolveSpellstrikePick, rollNpcAbilitySave, rollNpcAbilitySaveDetailed, runKineticJunctionStep, runRecallKnowledge, sequenceApproximateDeps, sequenceStepExecutors, spellstrikeFeatNow, spellstrikeFeint, spellstrikeFoes, tagConditionSource, targetEffectDuration
+
+</details>
+
+<details><summary>foundation-strike-move-planning</summary>
+
+appendTurnStrikeLog, applyBestiaryEffect, applyCarryRider, applyPathDamage, applyPounceHidden, applyPushOnHit, applyTeleportExtras, attackedThisTurnIds, blockingTerrainKind, buildMoverCellCost, clearPounceDeferral, computeNpcMoveEntries, computeNpcStrikeEntries, computeNpcTrampleEntry, createLinkedEffectOnSelf, creaturesInEmanation, creaturesInShapeAt, executeFireThenUse, executeNpcMoveCandidate, executeNpcMoveStrike, executeNpcTrample, executePointAreaSave, executePostMoveSave, executeStrideStrikeChain, executeStrideStrikes, executeStrikeAgainstGrabbed, forbiddenCellChecker, forbiddenSpotAccept, getTurnStrikeLog, inStrikeReach, moveElevationFor, moverSpeedsOf, multiStrikeVariantActions, netsHurled, npcMoveGmNote, npcMoveStrikeActions, npcMoveStrikeFrom, npcStrikeActions, npcStrikeActionsMany, npcStrikeOptions, npcStrikeSeries, planChainReposition, planDimensionalAmbush, planEachInReach, planNpcMove, planNpcTeleport, planNpcTrample, planPostureWalk, planPostureWalkWith, planRepositionWalk, readyNpcStrikes, recordNetHurled, rollSharedDamageAndSaves, rollStrikeDamageOverride, sceneInMoonlight, setMoverElevation, straightLineWalk, strideByPosture, strideStrikeActions, strikeDescriptorFor, strikeResultText, tokensAdjacent, towCreature, towFailedSaves, trampleParties, trimStepsToFoeFreeEnd, walkNpcMoveSteps
+
+</details>
+
+<details><summary>foundation-summoning-own-state</summary>
+
+adjacentRecordedEffects, announceSummon, applyConjuredObjects, applyCreatureSummon, applyMountSummon, applyNpcCheckVsDc, applyNpcDrain, applyNpcDrainSoul, applyNpcEventHistory, applyNpcFungalPossession, applyNpcGatedSelf, applyNpcGrabSave, applyNpcMarkedTarget, applyNpcNearbyCreature, applyNpcOwnState, applyNpcSoulFeeding, applyNpcTrapSoul, applyNpcVolcanicPurge, applyNpcWeaponRider, computeNpcProseEntries, consumeVolcanicPurge, createMythicExtraDiceEffect, createNpcMarkEffect, dismountRidersOf, dropVolcanicPurge, executeCommandMinionCandidate, executeDismissSummonCandidate, executeLunge, executeNpcSelfCandidate, executeNpcSummonCandidate, executeSuddenCharge, executeTargetedSelfEffectFeat, executeTargetedStrikeFeat, executeTwinFeint, haloBoard, ownStateOffer, ownStateOpponents, ownStateRequirementsHold, playMinionCommand, proseDeps, purgeBreathOffer, purgeEntryFor, recoverFromPersistent, removeSummonedCombatants, removeSummonedTokensAtCombatEnd, restoreDrainedSoul, returnDrainedSouls, rollSkillTotal, skipUnperformedFeat, summonRemovalDepth
+
+</details>
+
+<details><summary>foundation-executors</summary>
+
+NPC_STRIKE_EXECUTORS, applyAllHitRider, applyAttackSpellOutcome, applyBasicSaveDamage, applyBasicSaveDamagePlusCriticalDeath, applySaveSpellOutcome, applySpellshapeEffects, castAreaSpellAndApplySaves, castAttackSpellAndApplyRoll, castAutoHitAreaSpellAndApplyDamage, castBreathWeaponAndApplyDamage, castBuffSpellAndApply, castChainSpellAndApplySaves, castDebuffSpellAndApplyCondition, castDualAreaAndApply, castDualHealAndApply, castHealSpellAndApply, castMultiStrikeBundleAndApply, castSpellAndApplySave, castTargetCountSpellAndApply, castTierScalingAreaSpellAndApplySaves, defaultMarkedToggleGmNote, executeBundleWithBothHitRider, executeCastThenStrike, executeConstrictLike, executeEachInReach, executeEquipmentStrike, executeExtendedReachStrike, executeLastActionDispel, executeLastActionFollowUp, executeMultiStrikeVariant, executeNpcStrikeCandidate, executeRend, executeSingleRollMultiAC, executeStrikePlusSelfBuff, executeStrikeWithAreaSave, executeStrikeWithBleedOnDamage, executeStrikeWithOnHit, executeTwoTargetStrikes, planDispelCast, recordManeuverRiderExpiry, rollAndApplyStrikeAtVariant, runDispellingStrikeRider, runManeuverCheck, runOnDamageRedirect, runPassiveEquipmentRiders, setStrikeToggle, spellshapeDeps, withMarkedToggle
+
+</details>
+
+<details><summary>foundation-other-reactions</summary>
+
+activeCoverCells, applyConditionWithReactions, applyDeathReactionsAtSeam, applyOtherDropReactionsAtSeam, applyRedirectedSpell, applySaveReactions, areaOriginFor, buildPendingAgentTurn, castSpellEntry, collectConditionReactionOptions, collectSaveReactionOptions, coverEffectData, coverFallbackLogged, coverInputFor, drawCriticalCardForStrike, emitOwnSpellCast, executeConditionReaction, executeFrenzy, executeSaveReaction, existingCoverLevel, finishDamageBy, freeDeathCancelOffer, getPendingAgentTurn, hasPendingBlasts, interceptSpellCasting, livingCoverFootprints, livingCoverTokens, moduleConditionDepth, moduleSaveRollDepth, ownEventDeps, ownEventDepsOverride, pendingBlastsOf, playHeuristicTurn, rollAndApplyStrike, rollSaveWithReactions, runDeathReactions, runFreeDeathCancels, saveAreaFor, saveRerollFor, spellInterceptDeps, spendSaveReactionEconomy, stealthCoverBonus, summarizeSaveRoll, withCoverBonus, withSaveCover
 
 </details>
 
 <details><summary>foundation-other</summary>
 
-ACTION_PACE_DELAY_MS, AGENT_FALLBACK_REASONS_MAX, AGENT_PHASES, AGENT_PHASE_MAX, AGENT_TIMEOUT_MS, BASIC_SAVE_MULTIPLIER, CANDIDATES_TIMEOUT_MS, CANDIDATE_FAILURE_DEFAULT_THRESHOLD, CANDIDATE_FAILURE_FLAG, CARRY_MODE_OF, CHAMPIONS_EXTRA_DAMAGE_EFFECT_UUID, DEFAULT_TIMED_STRIKE_SEAM, DISPLAY_CONDITIONS, FIRE_SELF_FAMILIES, FREEABLE_CONDITION_SLUGS, IMMOBILIZING_CONDITION_SLUGS, INVOKING_REACTION_KINDS, MANEUVER_CHECK_TIMEOUT_MS, MANEUVER_RIDER_FEAT_NAMES, MODULE_ID, OTHER_TRIGGERED_KINDS, REACH_EPSILON, SWALLOWS_FLAG, SWALLOW_OFF_GUARD_FLAG, abilityRequiresHold, actionItemSlug, actionPaceDelayMs, actionReachSquares, actorActionItems, actorHasAnyConditionOf, actorHasPanache, actorKey, agentDisplayName, agentFallbackReasons, agentPhases, agentSelfEffectSource, agentTimerGenerationSeq, agentTimerGenerations, agentTurnKey, appendAgentActionRecord, applyAgentDecision, applyAuraBasicDamage, applyBaseManeuverOutcome, applyDamageWithAllyResistance, applyDamageWithAllyResistanceInner, applyDamageWithProtection, applyIronCommandExtraDamage, applyManeuverOutcome, applyManeuverRiders, applyNpcAfterStrikeUse, applyNpcAllyEffect, applyNpcAllyHeal, applyNpcAreaHeal, applyNpcAreaPush, applyNpcAreaSaveCondition, applyNpcCheckHeal, applyNpcChooseOne, applyNpcCollectBrain, applyNpcCorpseMoveBlast, applyNpcCorpseTempHp, applyNpcEruptionPush, applyNpcExtractBones, applyNpcFoeAreaDamage, applyNpcHearCommandQuickened, applyNpcInhabit, applyNpcSecureBrain, applyNpcSelfEffect, applyNpcSelfHeal, applyNpcSwallowWhole, applyNpcTelepathicStride, applyNpcTimedSelfState, applyOtherTriggeredReactions, applyRevealingLight, applySelfEffects, applyStakePickRepair, applyTargetedByAttackReactions, applyTimedDrawback, armAgentTimeout, askCoverFireDuck, attackReactionContext, attackedOrCastThisTurn, attemptEscapeFromGrab, attunementState, attunementTargetCounts, buildSustainingEntry, candidateStageInfos, cannotActNow, carriedNameFor, carryActionDescriptor, carryPlanFor, castAbilityHost, castBreathWeaponAndApplyDamage, castWithAbilityEntry, chebyshevSquares, checkAbilityCandidates, checkAbilityEntry, checkRageEnds, chooseEnemyOutcome, chooseOneCandidate, claimRaisedCondition, clearAgentFallbackReason, clearAntagonizeOnHostileAction, clearSwallowOffGuard, closePromptCard, collectAllyAcBonusOptions, collectAllyProtectionOptions, collectBurrowOptions, collectChampionOptions, collectDarknessCounteractOptions, collectDefensiveReactionOptions, collectOtherTriggeredOptions, collectProximityReactionOptions, collectStrikeReactionOptions, combatantAllies, combatantById, combatantOpponents, combatantTargets, compulsionReported, computeManeuverMapModifier, computeNpcAbilityVocabulary, computeReadyNpcAbilities, crumbleAlreadyEmitted, crumbleAtDamageSeam, crumbleEmitted, curseCardDeps, damageRollTypes, damageSourceIsHostile, degreeOneWorse, detectableOpponents, dismissDepsFor, drainCandidates, drainVocabularyEntry, dropAllHeldItems, dropHeldItem, dualNatureHarmfulTrait, emitDamagedAtopTerrain, endMoveActionStates, endRageOnDefeat, endSwallow, endSwallowsHeldBy, endTimedSelfState, endTimedSelfStatesOnDefeat, endUnawareTurn, enemyChoiceSnapshot, ensureCarryTable, enteredAura, escalateTimedSelfState, escalatedDegree, escapeChatHtml, eventHistoryCandidate, eventHistoryEntry, excludeSoulPair, executeAcBonusReaction, executeAllyProtection, executeAllyProtectionBody, executeAttackTriggeredReaction, executeCounterStrikeReaction, executeCrumble, executeElectricReflexesReaction, executeEscapeMove, executeInvokingReaction, executeIronCommand, executeLiberatingStep, executeManeuverCandidate, executeOverwhelmingLight, executeSaveConditionReaction, executeSaveDamageReaction, executeSaveEffectWithDamageReaction, executeSelfEffectFeat, executeShieldBlock, executeStrikeReaction, executeSwallowEscape, extendSustainedMark, findFeatItem, findManeuverWeapon, fireAreaCandidate, fireSelfCandidate, followSwallowed, footprintGapSquares, fungalPossessionEntry, gatedSelfCandidate, gatedSelfEntry, getAbilityRecharge, getNpcAbilityImmunityUntil, getNpcAbilityTurnImmunity, getReactionUsed, glanceBlocked, gmNote, grabEscapeDc, grabHolding, grabSaveCandidates, grabSaveVocabularyEntry, hasTrait, healSpellCost, healSpellRangeSquares, hpBeforeUpdate, inChampionReaction, initiativeIndexOf, isAbilityRecharged, isActiveGmClient, isAiSource, isAreaSpellInScope, isAttackSpellInScope, isAutoHitAreaSpellInScope, isBreathWeaponInScope, isBuffSpellInScope, isBurrowedCombatant, isChainSpellInScope, isDebuffSpellInScope, isDownedCharacter, isDualNatureTieredSpellInScope, isDyingDefeatedCharacter, isExcludedFromAutoPlay, isGmLessCombat, isHealSpellInScope, isLatestAgentTimer, isModuleCombat, isMoveActionCandidate, isMultiStrikeBundleInScope, isNpcAbilityTurnImmune, isReactionActor, isSpellInScope, isStrikeAttackContext, isTargetCountSpellInScope, isTierScalingAreaSpellInScope, isTimeoutError, isUnawareHostile, isVariableCostSpellInScope, itemHasRollOptionModifier, itemHasTrait, killCombatant, landAfterTimedFlight, lightFlatCheckMisses, livePlayerReactionOwners, markReactionUsed, markedAllyFacts, markedAudience, markedTargetCandidates, markedTargetEntry, matchMultiStrikeActionSlug, maybeBreakStakePick, maybeRevealGoDark, minimumTierRangeSquares, minimumVariableCost, mirrorImmunityFromCombat, namesOf, nearbyCandidate, nearbyCreatureEntry, nearestHazardousRegionPoint, nextAgentTimerGeneration, noRangePenaltyOffset, noteAgentFallbackReason, noteAgentPhase, noteCandidateFailureRun, noteCandidateStageInfo, offerReactiveStrikesAgainst, originalFootprintFree, ownAuraRadiusFeet, partyActorIds, performSeek, pf2eDistanceFeet, pickTimedStrike, placeSwallowedExit, planRaise, playerReactionRegistry, positionCentre, possessionCandidate, postPublicChat, postReactionChat, postSelfReactionChat, promptEffectText, proximityEndTurnOffered, rageDeps, reachCastOutOfRange, reactionDecisionNote, reactionDecisionRequester, reactionLabelFor, readCandidateFailureThreshold, readGateFacts, readPendingSoul, readSwallows, recordAgentAction, recordAntagonizeFloor, recordManeuverRiderExpiry, recordNpcAbilityExpiry, reduceTimedConditions, refreshDisplayCondition, refreshSustainedTarget, removeAntagonizeEntries, renderAgentTurnCard, requestEnemyChoiceCard, requestPlayerReactionDecision, resolveAllyProtection, resolveAreaSpellTiers, resolveAuraEntryReactions, resolveAutoHitAreaTiers, resolveDarknessAfterWalk, resolveDarknessReactions, resolveItemDestruction, resolveOpponentForTurn, resolveProximityTurnReactions, resolveReactions, resolveShieldBlockForHit, resolveStrikeReactions, revealSneakerAfterAttack, riderCandidate, rollAndApplyDamage, rollDiceTotal, rollSkillAgainstDc, rollSwallowDamage, roundUseKey, runAgentDecisionLoop, runManeuverCheck, saveOutcomeDeps, seekableSneakerIds, setAbilityRecharge, setNpcAbilityImmunityUntil, setNpcAbilityTurnImmunity, settleTimedSelfState, shieldWallDescriptor, shieldWallEntry, soulEsc, soulI18n, spellRangeSquares, stakePickTable, stealthAwarenessFor, stealthDefaults, strikeInReach, strikeReactionAt, sustainAlliesInView, sustainDepsFor, sustainHasEffect, sustainTagMatches, sustainTargetInArea, sustainedAlive, swallowCandidate, swallowDamageFormula, swallowRecordOf, swallowTargetScope, swirlTimedSelfState, systemFlagScope, takeAgentFallbackReason, takeAgentPhase, takeCandidateStageInfo, terrainKindsAround, timedAfterStrike, timedCombatOf, timedEffectSource, timedEffectsOf, timedEntryByKey, timedItemFor, timedLockedOut, timedSelfStateCandidates, timedSelfStateEntries, timedStateOf, timedStrikeSeam, timedSwirlOf, tinkerFallbackEffectSource, turnHasPendingConfirm, updatePendingReaction, updatePendingReactionMap, vanishOnDefeat, weaponRiderEntry, whisperAntagonize, whisperGmContent, withCompulsion, withSustainCandidates, withSwallowOffGuard, writeLargerTempHp, writeSwallows
+DEFAULT_TIMED_STRIKE_SEAM, actionPaceDelayMs, actionReachSquares, aegisAfterStep, agentDisplayName, agentSelfEffectSource, agentTimerGenerationSeq, announceAndWhisper, appendAgentActionRecord, applyAgentDecision, applyAuraBasicDamage, applyBaseManeuverOutcome, applyDamageWithAllyResistance, applyDamageWithAllyResistanceInner, applyDamageWithProtection, applyIronCommandExtraDamage, applyManeuverOutcome, applyManeuverRiders, applyNpcAfterStrikeUse, applyNpcAllyEffect, applyNpcAllyHeal, applyNpcAreaHeal, applyNpcAreaPush, applyNpcAreaSaveCondition, applyNpcCheckHeal, applyNpcChooseOne, applyNpcCollectBrain, applyNpcCorpseMoveBlast, applyNpcCorpseStrikeTransform, applyNpcCorpseTempHp, applyNpcEruptionPush, applyNpcExtractBones, applyNpcFoeAreaDamage, applyNpcHearCommandQuickened, applyNpcInfuseCorpse, applyNpcInhabit, applyNpcReleaseCorpse, applyNpcSecureBrain, applyNpcSelfEffect, applyNpcSwallowWhole, applyNpcTelepathicStride, applyNpcTimedSelfState, applyOtherTriggeredReactions, applyRevealingLight, applySelfEffects, applyStakePickRepair, applyTargetedByAttackReactions, applyTimedDrawback, archiveCombatAiLog, armAgentTimeout, askCoverFireDuck, attackReactionContext, attackedOrCastThisTurn, attemptEscapeFromGrab, attunementState, attunementTargetCounts, autoResolveIfDecided, beginCarryOrRelease, buildSustainingEntry, cannotActNow, carriedNameFor, carryActionDescriptor, carryCappedBudget, carryPlanFor, carryRowGates, castAbilityHost, castWithAbilityEntry, chebyshevSquares, checkAbilityCandidates, checkAbilityEntry, checkRageEnds, chooseEnemyOutcome, chooseOneCandidate, chooseOneEntries, claimRaisedCondition, clearAgentFallbackReason, clearAntagonizeOnHostileAction, clearSwallowOffGuard, closePromptCard, collectAllyAcBonusOptions, collectAllyProtectionOptions, collectBurrowOptions, collectChampionOptions, collectDarknessCounteractOptions, collectDefensiveReactionOptions, collectEscapeMoveOptions, collectOtherTriggeredOptions, collectProximityReactionOptions, collectStrikeReactionOptions, combatSideStatus, combatantOpponents, combatantTargets, computeManeuverMapModifier, computeNpcAbilityVocabulary, computeReadyNpcAbilities, coverItemTokensForCombat, crumbleAlreadyEmitted, crumbleAtDamageSeam, damageSourceIsHostile, debilitationCtx, decisionDetailFields, detectableOpponents, dismissDepsFor, drainCandidates, drainVocabularyEntry, dropAllHeldItems, emitDamagedAtopTerrain, endMoveActionStates, endRageOnDefeat, endSwallow, endSwallowsHeldBy, endTimedSelfState, endTimedSelfStatesOnDefeat, enteredAura, escalateTimedSelfState, eventHistoryCandidate, eventHistoryEntry, executeAcBonusReaction, executeAllyProtection, executeAllyProtectionBody, executeAttackTriggeredReaction, executeCounterStrikeReaction, executeCrumble, executeElectricReflexesReaction, executeEscapeMove, executeHeldStrike, executeInvokingReaction, executeIronCommand, executeLiberatingStep, executeManeuverCandidate, executeOverwhelmingLight, executeSaveConditionReaction, executeSaveDamageReaction, executeSaveEffectWithDamageReaction, executeSelfEffectFeat, executeShieldBlock, executeStrideStrikeReaction, executeStrikeReaction, executeSwallowEscape, findManeuverWeapon, finishCarry, fireAreaCandidate, fireMoveDescriptor, fireSelfCandidate, followSwallowed, fungalPossessionEntry, gatedSelfCandidate, gatedSelfEntry, getAbilityRecharge, getNpcAbilityImmunityUntil, getNpcAbilityTurnImmunity, getReactionUsed, grabHolding, grabSaveCandidates, grabSaveVocabularyEntry, healSpellCost, healSpellRangeSquares, heldStrikeEntry, impaleActionDescriptor, inChampionReaction, isAbilityRecharged, isAiSource, isBuffSpellInScope, isBurrowedCombatant, isExcludedFromAutoPlay, isHealSpellInScope, isLatestAgentTimer, isModuleCombat, isNpcAbilityTurnImmune, isOpponentTarget, isReactionActor, isUnawareHostile, isVariableCostSpellInScope, killCombatant, landAfterTimedFlight, lightFlatCheckMisses, livePlayerReactionOwners, markReactionUsed, markedAllyFacts, markedTargetCandidates, markedTargetEntry, maybeBreakStakePick, maybeRevealGoDark, minimumTierRangeSquares, mirrorImmunityFromCombat, nearbyCandidate, nearbyCreatureEntry, nearestHazardousRegionPoint, nextAgentTimerGeneration, noteAgentFallbackReason, noteAgentPhase, noteCandidateFailureRun, noteCandidateStageInfo, npcMoveDescriptorFor, offerReactiveStrikesAgainst, originalFootprintFree, performSeek, pf2eDistanceFeet, pickTimedStrike, placeSwallowedExit, possessionCandidate, rageDeps, raiseDoomed, reachCastOutOfRange, reactionDecisionRequester, readCandidateFailureThreshold, readGateFacts, readSwallows, recordAgentAction, recordAntagonizeFloor, recordNpcAbilityExpiry, reduceTimedConditions, refreshDisplayCondition, refreshSustainedTarget, removeAntagonizeEntries, renderAgentTurnCard, requestEnemyChoiceCard, requestPlayerReactionDecision, resolveAllyProtection, resolveAreaSpellTiers, resolveAuraEntryReactions, resolveCombat, resolveCombatInner, resolveDarknessAfterWalk, resolveDarknessReactions, resolveItemDestruction, resolveOpponentForTurn, resolveProximityTurnReactions, resolveReactions, resolveShieldBlockForHit, resolveStrikeReactions, revealSneakerAfterAttack, riderCandidate, rollAndApplyDamage, rollSwallowDamage, runAgentDecisionLoop, saveOutcomeDeps, seekableSneakerIds, setAbilityRecharge, setNpcAbilityImmunityUntil, setNpcAbilityTurnImmunity, settleTimedSelfState, shieldWallDescriptor, stealthAwarenessFor, strikeInReach, strikeReactionAt, sustainAlliesInView, sustainDepsFor, sustainHasEffect, sustainTargetInArea, swallowCandidate, swallowEscapeCandidates, swallowRecordOf, swallowTargetScope, swirlTimedSelfState, takeAgentFallbackReason, takeAgentPhase, takeCandidateStageInfo, timedAfterStrike, timedEffectsOf, timedItemFor, timedSelfStateCandidates, timedSelfStateEntries, timedStateOf, timedStrikeSeam, timedSwirlOf, tinkerFallbackEffectSource, turnHasPendingConfirm, updatePendingReaction, updatePendingReactionMap, vanishOnDefeat, weaponRiderEntry, whisperAntagonize, withCompulsion, withSustainCandidates, withSwallowOffGuard, writeSwallows
 
 </details>
 
@@ -175,18 +173,18 @@ Leaf clusters first: a cluster is ready when every non-foundation symbol it uses
 
 | # | Cluster | Symbols | Lines | State | Needs from the foundation | Needs from other clusters | Upward needs on the core |
 |---|---|---|---|---|---|---|---|
-| 1 | executors | 5 | 55 | 1 | 2 | - | 0 |
-| 2 | feat-executors | 6 | 99 | 0 | 6 | - | 0 |
-| 3 | strike-move-planning | 1 | 5 | 0 | 1 | - | 0 |
-| 4 | turn-automation | 17 | 302 | 3 | 26 | - | 0 |
-| 5 | agent-turns | 17 | 215 | 1 | 17 | turn-automation (1) | 0 |
-| 6 | vocabulary-entries | 13 | 197 | 0 | 27 | - | 0 |
-| 7 | timed-self-effects | 40 | 532 | 0 | 22 | agent-turns (1) | 0 |
-| 8 | sustained-effects | 13 | 209 | 2 | 15 | timed-self-effects (1) | 0 |
-| 9 | summoning-own-state | 19 | 258 | 0 | 16 | timed-self-effects (1), feat-executors (1) | 0 |
-| 10 | other-reactions | 31 | 526 | 1 | 41 | timed-self-effects (1) | 3 |
-| 11 | damage-reactions | 36 | 751 | 2 | 56 | turn-automation (4), other-reactions (2) | 0 |
-| 12 | self-entries | 22 | 376 | 0 | 45 | vocabulary-entries (1), agent-turns (1) | 0 |
+| 1 | feat-executors | 5 | 94 | 0 | 2 | - | 0 |
+| 2 | executors | 4 | 70 | 0 | 1 | - | 0 |
+| 3 | strike-move-planning | 1 | 5 | 0 | 0 | - | 0 |
+| 4 | other-reactions | 26 | 506 | 0 | 32 | - | 0 |
+| 5 | damage-reactions | 30 | 681 | 0 | 34 | other-reactions (2) | 0 |
+| 6 | vocabulary-entries | 4 | 51 | 0 | 8 | - | 0 |
+| 7 | turn-automation | 26 | 478 | 0 | 18 | - | 0 |
+| 8 | agent-turns | 11 | 187 | 0 | 8 | turn-automation (1) | 0 |
+| 9 | self-entries | 18 | 209 | 0 | 15 | - | 0 |
+| 10 | timed-self-effects | 31 | 443 | 0 | 16 | agent-turns (1) | 0 |
+| 11 | sustained-effects | 10 | 183 | 0 | 6 | timed-self-effects (1) | 0 |
+| 12 | summoning-own-state | 15 | 216 | 0 | 9 | timed-self-effects (1), feat-executors (1) | 0 |
 
 The setup-core band stays in `dungeon-combat.mjs`. Needs listed under "Upward needs on the core" are symbols that live in setup-core today: each must move down (into the foundation) before its cluster can leave without an upward import.
 
@@ -194,65 +192,23 @@ The setup-core band stays in `dungeon-combat.mjs`. Needs listed under "Upward ne
 
 | Binding | Kind | Home band | Lines | Referenced from bands |
 |---|---|---|---|---|
-| finishing | const | setup-core | 681 | setup-core |
-| DISPLAY_CONDITIONS | const | setup-core | 736 | setup-core |
-| STEALTH_BREAK_TYPES | const | setup-core | 1228 | setup-core |
-| resolvingCombatIds | const | setup-core | 1809 | setup-core |
-| agentFallbackReasons | const | setup-core | 2332 | setup-core, turn-automation **(shared)** |
-| candidateStageInfos | const | turn-automation | 2369 | turn-automation |
-| AGENT_PHASES | const | turn-automation | 2433 | turn-automation |
-| AGENT_PHASE_MAX | const | turn-automation | 2434 | turn-automation |
-| agentPhases | const | turn-automation | 2435 | turn-automation |
-| agentTimerGenerations | const | turn-automation | 2460 | turn-automation |
-| agentTimerGenerationSeq | let | turn-automation | 2461 | turn-automation |
-| INVOKING_REACTION_KINDS | const | turn-automation | 4056 | turn-automation |
-| hpBeforeUpdate | const | turn-automation | 4086 | agent-turns, turn-automation **(shared)** |
-| crumbleEmitted | const | turn-automation | 4101 | turn-automation |
-| damagedEmitted | const | turn-automation | 4225 | turn-automation |
-| damagerMessagesUsed | const | turn-automation | 4240 | turn-automation |
-| proximityEndTurnOffered | const | turn-automation | 4680 | turn-automation |
-| lastTurnCombatantId | const | turn-automation | 4685 | damage-reactions |
-| escapeCardsHandled | const | damage-reactions | 5898 | damage-reactions |
-| inChampionReaction | let | damage-reactions | 6950 | damage-reactions |
-| attackReactionsInFlight | const | damage-reactions | 7520 | damage-reactions |
-| DEMORALIZE_BLOCKING_IMMUNITIES | const | self-entries | 8487 | self-entries |
-| FEAT_EXCLUDED_TRAITS | const | self-entries | 8596 | self-entries, vocabulary-entries **(shared)** |
-| ALLY_BUFF_FAMILIES | const | self-entries | 9062 | self-entries, summoning-own-state **(shared)** |
-| HEAR_COMMAND_FAMILIES | const | self-entries | 9289 | self-entries |
-| kineticJunctionOverride | let | vocabulary-entries | 11968 | vocabulary-entries |
-| kineticJunctionRaw | let | vocabulary-entries | 11969 | vocabulary-entries |
-| COMPOSITE_FEAT_SLUGS | const | vocabulary-entries | 12232 | vocabulary-entries |
-| balanceOffGuard | const | vocabulary-entries | 12985 | vocabulary-entries |
-| deathReactionsHandled | const | vocabulary-entries | 13634 | vocabulary-entries |
-| deathReactionsInFlight | const | vocabulary-entries | 13637 | other-reactions |
-| otherDeathHandled | const | other-reactions | 13804 | other-reactions |
-| SCUTTLE_HAZARD_KINDS | const | other-reactions | 13952 | other-reactions |
-| ownEventDepsOverride | let | other-reactions | 14232 | other-reactions |
-| moduleSaveRollDepth | let | other-reactions | 14310 | feat-executors, other-reactions **(shared)** |
-| moduleConditionDepth | let | other-reactions | 14311 | executors, other-reactions **(shared)** |
-| handledSaveMessages | const | other-reactions | 14319 | other-reactions |
-| coverFallbackLogged | let | other-reactions | 15350 | other-reactions |
-| AREA_ORIGIN_TOKEN_ID | const | other-reactions | 15468 | other-reactions |
-| AREA_SHAPES | const | other-reactions | 15469 | other-reactions, strike-move-planning **(shared)** |
-| FIRE_SELF_FAMILIES | const | agent-turns | 17814 | agent-turns, self-entries, summoning-own-state **(shared)** |
-| ruptureMessagesUsed | const | agent-turns | 18378 | agent-turns |
-| woundCardsHandled | const | executors | 22107 | executors |
-| NPC_STRIKE_MULTI_TARGET | const | executors | 22598 | executors |
-| spellshapeDeps | let | executors | 23129 | executors |
-| timedStrikeSeam | let | timed-self-effects | 25574 | timed-self-effects |
-| summonRemovalDepth | let | summoning-own-state | 28618 | summoning-own-state |
-| SPELLSTRIKE_HIT | const | feat-executors | 30403 | feat-executors |
-| CASCADING_RAY_ENERGY | const | feat-executors | 30691 | feat-executors |
-| HIT_TONES | const | feat-executors | 31452 | feat-executors, summoning-own-state, vocabulary-entries **(shared)** |
-| sustainPrevPositions | const | sustained-effects | 32394 | sustained-effects |
-| compulsionReported | const | sustained-effects | 32577 | sustained-effects |
-| SOUL_CONFIRMATION_ANSWERS | const | sustained-effects | 32797 | sustained-effects |
+| agentTimerGenerationSeq | let | turn-automation | 2566 | turn-automation |
+| inChampionReaction | let | damage-reactions | 6387 | damage-reactions |
+| kineticJunctionOverride | let | vocabulary-entries | 10697 | vocabulary-entries |
+| kineticJunctionRaw | let | vocabulary-entries | 10698 | vocabulary-entries |
+| ownEventDepsOverride | let | other-reactions | 12645 | other-reactions |
+| moduleSaveRollDepth | let | other-reactions | 12713 | feat-executors, other-reactions **(shared)** |
+| moduleConditionDepth | let | other-reactions | 12714 | executors, other-reactions **(shared)** |
+| coverFallbackLogged | let | other-reactions | 13743 | other-reactions |
+| spellshapeDeps | let | executors | 21028 | executors |
+| timedStrikeSeam | let | timed-self-effects | 23290 | timed-self-effects |
+| summonRemovalDepth | let | summoning-own-state | 26166 | summoning-own-state |
 
 ## Load-time statements (column-0 statements that are not declarations)
 
-- line 15591: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
+- line 13961: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
 
 ## Size target
 
-The core is the setup-core band (95 symbols, 1363 lines) scaled by the file's comment-and-blank density (x1.26), plus the 509-line import block, plus 20 percent: **under 2,700 lines** (from 33,497 now). The foundation's 967 symbols and the 53 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
+The core is the setup-core band (46 symbols, 977 lines) scaled by the file's comment-and-blank density (x1.23), plus the 922-line import block, plus 20 percent: **under 2,550 lines** (from 30,806 now). The foundation's 693 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
 

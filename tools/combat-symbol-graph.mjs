@@ -255,7 +255,7 @@ export function symbolDeps(symbols, source) {
     if (!ownRanges.has(key)) {
       const body = lines.slice(s.start - 1, s.end).join("\n");
       const refs = new Set();
-      for (const m of body.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)/g)) {
+      for (const m of body.matchAll(/(?<![\w$])([A-Za-z_$][\w$]*)/g)) {
         const at = m.index;
         // `...name` is a spread of the variable (a reference); `.name` is a property (not)
         if (at >= 1 && body[at - 1] === "." && !(at >= 3 && body.slice(at - 3, at) === "...")) continue;
