@@ -49,7 +49,7 @@ describe('Scent of Blood (#2260)', () => {
   });
   it('carries the text numbers: 10 temp HP, no AC change, status +4 damage on Horn and Hoof only, Off-Guard, 60 s, Fatigued after, no cooldown', () => {
     const e = scent();
-    expect(e).toMatchObject({ tempHp: 10, ac: null, concentrateBan: 'none', noVoluntaryStop: true, durationSeconds: 60, fatiguedAfter: true, cooldown: null, grantsConditions: ['off-guard'] });
+    expect(e).toMatchObject({ tempHp: 10, ac: null, concentrateBan: 'none', noVoluntaryStop: true, durationSeconds: 60, fatiguedAfter: true, fatiguedSeconds: 60, cooldown: null, grantsConditions: ['off-guard'] });
     expect(e.modifiers).toEqual([{ selector: 'horn-damage', type: 'status', value: 4 }, { selector: 'hoof-damage', type: 'status', value: 4 }]);
     const row = slice.find((r) => r.actor === 'Beast Eidolon');
     expect(row.melee.map((m) => m.name.toLowerCase()).sort()).toEqual(['hoof', 'horn']);

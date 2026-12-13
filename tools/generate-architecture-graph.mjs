@@ -214,6 +214,7 @@ const GROUPS = [
         "scripts/npc-suspended-effects.mjs",
         "scripts/npc-rage.mjs",
         "scripts/npc-rage-execute.mjs",
+        "scripts/timed-fatigued.mjs",
         "scripts/pc-corpses.mjs",
         "scripts/corpse-cleanup.mjs",
         "scripts/corpselight.mjs",

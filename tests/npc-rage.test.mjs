@@ -280,7 +280,7 @@ describe('bleedingCreatureWithinSense (#2260)', () => {
 
 describe('Scent of Blood table vocabulary (#2260)', () => {
   const scent = () => ({
-    ...base(), key: 'scent-of-blood|beast-eidolon', name: 'Scent of Blood', tempHp: 10, ac: null, speedBonusFeet: undefined, damage: undefined, cooldown: null, fatiguedAfter: true,
+    ...base(), key: 'scent-of-blood|beast-eidolon', name: 'Scent of Blood', tempHp: 10, ac: null, speedBonusFeet: undefined, damage: undefined, cooldown: null, fatiguedAfter: true, fatiguedSeconds: 60,
     requirements: [{ type: 'creatureBleedingNearby', sense: 'scent' }], concentrateBan: 'none', noVoluntaryStop: true, endsWhen: ['duration', 'unconscious', 'combatEnd'],
     modifiers: [{ selector: 'horn-damage', type: 'status', value: 4 }, { selector: 'hoof-damage', type: 'status', value: 4 }], grantsConditions: ['off-guard'],
   });

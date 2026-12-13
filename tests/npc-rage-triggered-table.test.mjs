@@ -69,14 +69,16 @@ describe('the triggered entries', () => {
       expect(e.modifiers.map((m) => `${m.selector} ${m.value}`).sort(), actor).toEqual(['claw-attack 1', 'claw-damage 4', 'jaws-attack 1', 'jaws-damage 4']);
       expect(e.modifiers.every((m) => m.type === 'status'), actor).toBe(true);
       expect(e.noVoluntaryStop && e.fatiguedAfter, actor).toBe(true);
+      expect(e.fatiguedSeconds, actor).toBeNull(); // #2703: "After its frenzy, the sea devil is Fatigued" states no duration
       expect(e.trigger, actor).toEqual({ kind: 'ownDamageDealt', damageType: 'bleed', targetLiving: true });
     }
     const bunyip = entryOf('Bunyip');
     expect(slice.find((r) => r.actor === 'Bunyip').item.system.description.value).not.toMatch(/can't voluntarily|After its frenzy/i);
     expect(bunyip).toMatchObject({ tempHp: 8, ac: { delta: -2 }, noVoluntaryStop: false, fatiguedAfter: false });
+    expect(bunyip).not.toHaveProperty('fatiguedSeconds');
     expect(bunyip.modifiers).toEqual([{ selector: 'jaws-damage', type: 'status', value: 4 }]);
     const eater = entryOf('Poison Eater');
-    expect(eater).toMatchObject({ tempHp: 20, ac: { delta: -2, type: 'status' }, noVoluntaryStop: true, fatiguedAfter: true });
+    expect(eater).toMatchObject({ tempHp: 20, ac: { delta: -2, type: 'status' }, noVoluntaryStop: true, fatiguedAfter: true, fatiguedSeconds: null });
     expect(eater.modifiers).toEqual([{ selector: 'melee-strike-attack-roll', type: 'status', value: 1 }, { selector: 'melee-strike-damage', type: 'status', value: 4 }]);
     expect(eater.trigger).toEqual({ kind: 'ownDamageDealt', requiresRollOption: 'consume-poison' });
   });
