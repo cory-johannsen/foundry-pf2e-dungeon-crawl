@@ -50,7 +50,8 @@ describe("the table entry (#2301)", () => {
   });
 
   it("reads a Small or Medium corpse of any age, claimable once per 24 hours by ANY corpselight, adjacent", () => {
-    expect(entry.corpse).toMatchObject({ maxAgeSeconds: null, minSize: "sm", maxSize: "med", claimWindowSeconds: 86400, oncePerCorpse: false });
+    expect(entry.corpse).toMatchObject({ maxAgeSeconds: null, minSize: "sm", maxSize: "med", claimWindowSeconds: 86400, oncePerCorpse: false, allowNonFlesh: true });
+    expect(entry.corpse.excludeTraits).toEqual(["construct", "elemental", "incorporeal", "spirit"]); // an undead corpse (a skeleton) counts
   });
 
   it("becomes a corpseClaim descriptor carrying the heal and both effect uuids", () => {

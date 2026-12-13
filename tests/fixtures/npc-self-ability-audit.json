@@ -2562,7 +2562,7 @@
       "creature": "Corpselight",
       "ability": "Claim Corpse",
       "family": "corpseClaim",
-      "summary": "self-buff (effect)"
+      "summary": "merges with the adjacent corpse corpse and causes it to Stand, regains 3d6 HP and gains Claim Corpse - Fleshy or Skeletal"
     },
     {
       "creature": "Corpselight",

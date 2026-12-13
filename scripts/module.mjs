@@ -1,5 +1,6 @@
 import { onLashStrikeMessage, sweepLashFloors } from "./remorseless-lash-hooks.mjs"; // #2591
 import { onPanicSaveMessage } from "./panic-the-dead-hooks.mjs"; // #2590
+import { markWispTurnStart, wispEndOfTurn } from "./corpselight-hooks.mjs"; // #2301
 import { handleMountainStanceEffectChange, handleMountainStanceCard } from "./mountain-stance.mjs"; // #2587
 import { handleMaelstromFlowEffectDeleted } from "./maelstrom-flow.mjs"; // #2242
 import { handleTroopPreUpdate, handleTroopUpdate, handleTroopDemoralizeMessage } from "./troop-segments.mjs";
@@ -222,6 +223,7 @@ import {
   markSustainedSourceMoved, // #1626
   recheckOwnStateParry, // #1686
   isModuleCombat, // #2586
+  applyDefeatIfReducedToZero, // #2301
 } from "./dungeon-combat.mjs";
 import { registerDevotedGuardianHooks, registerDevotedGuardianSocket } from "./devoted-guardian.mjs"; // #2586
 import { registerBattleMedicineHooks, registerBattleMedicineSocket } from "./battle-medicine.mjs"; // #2588
@@ -1727,6 +1729,8 @@ Hooks.on("pf2e.endTurn", (combatant, encounter) => {
   runGlideFallAtEndOfTurn(combatant, encounter ?? combatant?.combat);
   // #987: air tracking and suffocation checks (save-outcome-hooks.mjs).
   runSaveOutcomeTurnEnd(combatant);
+  // #2301: a corpselight that started its turn in wisp form checks flat DC 16 or loses 1 HP (corpselight-hooks.mjs).
+  wispEndOfTurn(encounter ?? combatant?.combat, combatant, { applyDefeat: applyDefeatIfReducedToZero });
 });
 
 /** #1424: Magical / Rank fields on the ambient light sheet (stored as module flags). */
@@ -1789,6 +1793,11 @@ Hooks.on("createChatMessage", function npcRegenerationCard(message) {
 /** #1671: regeneration's deactivation mark advances with the creature's own turns (active GM client only):
  * `pending` (damaged) becomes `turn` when its next turn starts, and clears when that turn ends. */
 const isActiveGmForRegeneration = () => !!globalThis.game?.users?.activeGM?.isSelf;
+/** #2301: a corpselight records whether it starts its turn in wisp form (active GM client only). */
+Hooks.on("pf2e.startTurn", function corpselightStartTurn(combatant) {
+  if (!isActiveGmForRegeneration()) return null;
+  return markWispTurnStart(combatant);
+});
 Hooks.on("pf2e.startTurn", function npcRegenerationStartTurn(combatant) {
   if (!isActiveGmForRegeneration()) return null;
   return advanceDeactivation(combatant?.actor, "startTurn");

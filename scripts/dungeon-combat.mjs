@@ -19,6 +19,8 @@ import { withUnsettlingMovement } from "./unsettling-movement.mjs"; // #2016
 import { makeUnsettlingDeps } from "./unsettling-movement-hooks.mjs"; // #2016
 import { panicAfterAiSave } from "./panic-the-dead-hooks.mjs"; // #2590
 import { gritRerollArgs } from "./grit-and-tenacity.mjs"; // #2289
+import { applyNpcClaimCorpse, claimOffered, collapseMergedCorpselight } from "./corpselight-hooks.mjs"; // #2301
+import { dropWispRestricted } from "./corpselight.mjs"; // #2301
 import { isWarshardWeapon } from "./warshard-weapon.mjs"; // #1858
 import { makeFoundryApi, SIZE_ORDER } from "./foundry-api.mjs";
 import { areHostile, forceIdOf, forcesWriteValue, isAlliedForceCombatant, readForces, recordAttack } from "./force-hostility.mjs";
@@ -5208,6 +5210,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         durationLabel: effectInfo.durationLabel,
         frequencyLabel: selfEffectFrequencyLabel(descriptor.frequency),
       };
+      if (descriptor.family === "corpseClaim" && !claimOffered(combat, combatant)) continue; // #2301: wisp form, not in sunlight
       if (descriptor.corpse) {
         // #982: one entry per eligible adjacent corpse, youngest first.
         for (const corpse of eligibleCorpsesFor(combat, combatant, descriptor, slug)) {
@@ -5718,6 +5721,7 @@ export async function applyDefeatIfReducedToZero(target) {
   // #1422: the damage seam's Crumble check (a creature still on its feet).
   await crumbleAtDamageSeam(target);
   if ((target.actor?.system?.attributes?.hp?.value ?? 1) > 0) return;
+  if (await collapseMergedCorpselight(target)) return; // #2301: a merged corpselight collapses to 1 HP instead
   // #1156: a chariot destroyed by this same hit lands its transition (marker,
   // stat changes) before the defeat; resolves at once when none is running.
   if (target.actor?.id) await awaitChariotTransition(target.actor.id);
@@ -7890,7 +7894,7 @@ async function buildPendingAgentTurn(combat, timer) {
   const lightFacts = movementLightFacts(combat, combatant, rawOpponents);
   // #1102: Sustain / Dismiss join the list; a compelled creature is narrowed to moving toward its source.
   const withSustained = (list) => withCompulsion(withSustainCandidates(list, combat, combatant, turnState.actionsRemaining, rawOpponents, rawAllies), combat, combatant);
-  const candidates = bondedCandidateFilter(withLightFacts(dropTroopImmune(dropRageRestricted(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(calmCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
+  const candidates = dropWispRestricted(bondedCandidateFilter(withLightFacts(dropTroopImmune(dropRageRestricted(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(calmCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
     seekTargets,
     opponents,
     readyActions,
@@ -7925,7 +7929,7 @@ async function buildPendingAgentTurn(combat, timer) {
     ),
     hasRangedOrReach,
     carrying: carriedNameFor(combat, combatant, "land"), // #1385
-  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combat), lightFacts), combatant.actor, combat.scene); // #1668: the rage wraps the speech restriction; #2011: a bonded guardian keeps only its release and End Turn
+  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combat), lightFacts), combatant.actor, combat.scene), combatant.actor); // #1668: the rage wraps the speech restriction; #2011: a bonded guardian keeps only its release and End Turn; #2301: a wisp-form corpselight keeps only Claim Corpse, a move and End Turn
   return {
     combatId: combat.id,
     combatantId: combatant.id,
@@ -12712,6 +12716,13 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
   if (descriptor.corpse) {
     corpse = eligibleCorpsesFor(combat, combatant, descriptor, actionItemSlug(item)).find((c) => c.tokenId === candidate.targetId) ?? null;
     if (!corpse) return { performed: false };
+  }
+
+  if (descriptor.family === "corpseClaim") { // #2301: merges with the corpse (its own card text; no feeding announcement)
+    const claimed = await applyNpcClaimCorpse(combat, combatant, item, descriptor, corpse);
+    if (!claimed.performed) return claimed;
+    await postNpcSelfUsage(item);
+    return { ...claimed, attacks: 0 };
   }
 
   let result;

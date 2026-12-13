@@ -188,6 +188,13 @@
         "minSize": "sm",
         "maxSize": "med",
         "claimWindowSeconds": 86400,
+        "allowNonFlesh": true,
+        "excludeTraits": [
+          "construct",
+          "elemental",
+          "incorporeal",
+          "spirit"
+        ],
         "oncePerCorpse": false
       },
       "effect": {
@@ -197,7 +204,7 @@
         "skeletalUuid": "Compendium.pf2e.bestiary-effects.Item.3np7EyJ8pyrVlpie"
       },
       "destroysCorpse": false,
-      "reviewer": "#2301 (Corpselight, pf2e 8.7.2): in wisp form and adjacent to a Small or Medium corpse that no corpselight claimed in the past 24 hours (any age, any corpselight: the claim time is stamped on the corpse record, not the per-eater consumed list); merges with it (the corpselight takes its cell, the corpse token is hidden, not deleted), regains 3d6 and gains Effect: Claim Corpse - Fleshy (Weakness 5 slashing) or - Skeletal (Weakness 5 bludgeoning) by the corpse's skeleton trait or name. The spec's Fleshy-or-Skeletal rule is the owner-review point. The sunlight prerequisite (Sunlight Powerlessness) is read from the scene's global light only."
+      "reviewer": "#2301 (Corpselight, pf2e 8.7.2): in wisp form and adjacent to a Small or Medium corpse that no corpselight claimed in the past 24 hours (any age, any corpselight; an undead corpse such as a skeleton counts, a construct, elemental, incorporeal or spirit leaves none: the claim time is stamped on the corpse record, not the per-eater consumed list); merges with it (the corpselight takes its cell, the corpse token is hidden, not deleted), regains 3d6 and gains Effect: Claim Corpse - Fleshy (Weakness 5 slashing) or - Skeletal (Weakness 5 bludgeoning) by the corpse's skeleton trait or name. The spec's Fleshy-or-Skeletal rule is the owner-review point. The sunlight prerequisite (Sunlight Powerlessness) is read from the scene's global light only."
     }
   ]
 }

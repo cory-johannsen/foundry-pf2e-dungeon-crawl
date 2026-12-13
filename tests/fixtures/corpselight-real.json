@@ -106,5 +106,79 @@
         "frequency": null
       }
     }
+  },
+  "effects": {
+    "fleshy": {
+      "_id": "auJ02rr1Jr88oD3Z",
+      "name": "Effect: Claim Corpse - Fleshy",
+      "type": "effect",
+      "img": "systems/pf2e/icons/spells/litany-against-sloth.webp",
+      "system": {
+        "rules": [
+          {
+            "key": "CreatureSize",
+            "value": "medium"
+          },
+          {
+            "key": "Weakness",
+            "type": "slashing",
+            "value": 5
+          }
+        ],
+        "duration": {
+          "expiry": "turn-start",
+          "sustained": false,
+          "unit": "unlimited",
+          "value": -1
+        },
+        "description": {
+          "value": ""
+        },
+        "slug": null,
+        "traits": {
+          "rarity": "common",
+          "value": []
+        },
+        "level": {
+          "value": 2
+        }
+      }
+    },
+    "skeletal": {
+      "_id": "3np7EyJ8pyrVlpie",
+      "name": "Effect: Claim Corpse - Skeletal",
+      "type": "effect",
+      "img": "icons/magic/death/undead-skeleton-fire-green.webp",
+      "system": {
+        "rules": [
+          {
+            "key": "CreatureSize",
+            "value": "medium"
+          },
+          {
+            "key": "Weakness",
+            "type": "bludgeoning",
+            "value": 5
+          }
+        ],
+        "duration": {
+          "expiry": "turn-start",
+          "sustained": false,
+          "unit": "unlimited",
+          "value": -1
+        },
+        "description": {
+          "value": ""
+        },
+        "slug": null,
+        "traits": {
+          "rarity": "common",
+          "value": []
+        },
+        "level": {
+          "value": 2
+        }
+      }
+    }
   }
 }
