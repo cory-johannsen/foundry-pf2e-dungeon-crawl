@@ -10,10 +10,10 @@ const audit = load("tests/fixtures/npc-prose-long-tail-audit.json");
 const table = load("data/npc-prose-abilities.json");
 const fireTable = load("data/npc-fire-abilities.json").entries;
 
-const LONG_TAIL_OPS = ["extinguishFires", "deployAuraSource", "counteractFire"]; // #1978: Manipulate Flames (Red Dragon)
+const LONG_TAIL_OPS = ["extinguishFires", "deployAuraSource", "counteractFire", "claimWealth"]; // #1978: Manipulate Flames (Red Dragon); #1979: Claim Wealth (Nalfeshnee)
 const longTailEntries = table.filter((e) => e.steps.some((s) => LONG_TAIL_OPS.includes(s.op)));
 /** Six Drench variants (emanation 5/5/5/5/10/20 ft), the two single-square wisps (#1592) and Direct Halo. Only increases. */
-const MIN_LONG_TAIL_ENTRIES = 10; // #1978: +1 Manipulate Flames
+const MIN_LONG_TAIL_ENTRIES = 11; // #1978: +1 Manipulate Flames; #1979: +1 Claim Wealth
 
 describe("prose long-tail ratchet (#1078)", () => {
   it("every served audit group has a matching table entry (name + hash)", () => {
@@ -26,6 +26,12 @@ describe("prose long-tail ratchet (#1078)", () => {
       expect(entry, `${g.ability} ${g.hash}`).toBeTruthy();
       expect(entry.steps.some((s) => LONG_TAIL_OPS.includes(s.op)), g.ability).toBe(true);
     }
+  });
+
+  it("Claim Wealth (#1979) is a served item-handling group, matched to its entry by name and hash", () => {
+    const group = audit.groups.find((g) => g.ability === "Claim Wealth");
+    expect(group).toMatchObject({ cls: "item-handling", served: true, hash: "0ecc70724abe1b" });
+    expect(table.find((e) => e.name === "Claim Wealth" && e.fixture.descriptionHash === group.hash)?.steps).toEqual([{ op: "claimWealth" }]);
   });
 
   it("only ever grows the long-tail entry count, and the whole table validates", () => {

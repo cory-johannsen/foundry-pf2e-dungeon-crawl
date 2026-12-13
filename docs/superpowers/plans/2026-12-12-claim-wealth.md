@@ -115,11 +115,11 @@ Type branches: a flag present, expired, from another token, or absent; an item i
 - Modify: the audit fixtures that list the Nalfeshnee row (`grep -ln "Claim Wealth" tests/fixtures/*.json`) and their count constants; `docs/architecture.md` (the new `stolen-items.mjs` and its importers); `module.json` (`version`, `download`)
 - Test: the audit tests those fixtures belong to, `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the Nalfeshnee's Claim Wealth row to offered (Light of Avarice stays report-only) and changes nothing else; update the count constants.
-- [ ] **Step 2: Run `update-architecture-docs`** (a new file under `scripts/` with new imports) and commit the refreshed `docs/architecture.md`.
-- [ ] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
-- [ ] **Step 4: Run the neighbours.** `npx vitest run tests/stolen-items.test.mjs tests/stolen-items-release.test.mjs tests/npc-prose-claim-wealth.test.mjs tests/npc-prose-table.test.mjs tests/module-manifests.test.mjs` plus the audit tests; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#1979): Claim Wealth audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1979, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the Nalfeshnee's Claim Wealth row to offered (Light of Avarice stays report-only) and changes nothing else; update the count constants.
+- [x] **Step 2: Run `update-architecture-docs`** (a new file under `scripts/` with new imports) and commit the refreshed `docs/architecture.md`.
+- [x] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
+- [x] **Step 4: Run the neighbours.** `npx vitest run tests/stolen-items.test.mjs tests/stolen-items-release.test.mjs tests/npc-prose-claim-wealth.test.mjs tests/npc-prose-table.test.mjs tests/module-manifests.test.mjs` plus the audit tests; one full suite on the branch before the PR.
+- [x] **Step 5: Commit** `feat(#1979): Claim Wealth audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1979, stays open"); the ticket moves to `verification`.
 
 ---
 

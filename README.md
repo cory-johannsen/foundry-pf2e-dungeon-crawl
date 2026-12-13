@@ -250,6 +250,29 @@ touch:
   ends when the creature cannot act, or when its turn passes without taking it
   again.
 
+#### GM inputs for Claim Wealth (#1979)
+
+The Nalfeshnee's Claim Wealth steals every item "glowing with its Light of Avarice". The
+module does not yet make items glow (Light of Avarice is #2353), so you mark them by hand:
+set the item flag `lightOfAvarice` (module scope `pf2e-dungeon-crawl`) on an item that lies
+in a loot actor (a corpse or loot token) on the scene, for example
+
+```js
+await item.setFlag("pf2e-dungeon-crawl", "lightOfAvarice", {
+  sourceTokenId: "<the nalfeshnee's token id>",
+  expiresAtWorldTime: game.time.worldTime + 60, // Light of Avarice lasts 1 minute
+});
+```
+
+An expired flag, or one naming another token, is ignored. The AI offers Claim Wealth only
+while such an item is within the Nalfeshnee's reach (the greatest `reach-N` of its Strikes,
+15 feet); an item a creature holds or wears is never taken. The stolen items sit in the
+actor's `stolenItems` flag. When it is defeated, or the module teleports it (an NPC
+teleport, Dimensional Ambush, a return from removal), they appear unchanged as a loot token
+"<name>'s vomit" on its square. A teleport the module does not perform is not detected: drop
+the items yourself. Regurgitating by Interact (#2354) and vomiting on consuming an
+extradimensional space (#2355) are not modelled.
+
 ### The generator interface
 
 Room sequencing and encounter rosters are produced by whatever generator

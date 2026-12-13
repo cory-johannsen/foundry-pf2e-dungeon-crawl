@@ -2,7 +2,7 @@
  "source": "tests/fixtures/npc-prose-audit.json rows with expressible \"no\" (#984's inventory of the five source books), classified by the concept they need and ranked by creatures x encounter frequency.",
  "counts": {
   "groups": 180,
-  "served": 3,
+  "served": 4,
   "byClass": {
    "aura-source": 1,
    "fire/light": 2,
@@ -624,8 +624,8 @@
    "ability": "Claim Wealth",
    "hash": "0ecc70724abe1b",
    "cls": "item-handling",
-   "served": false,
-   "reason": "item handling is not modeled",
+   "served": true,
+   "reason": "claims items glowing with Light of Avarice into a stolenItems record, vomited up on death or a module teleport (#1979); regurgitating by Interact (#2354) and consuming an extradimensional space (#2355) are not modelled",
    "creatureCount": 1,
    "score": 1
   },
