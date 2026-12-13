@@ -1,5 +1,8 @@
 # #2037: run the full vitest suite on GitHub Actions for every PR and for main,
 # so concurrent agent sessions do not each run it on the owner's machine.
+# #2462: a pull request that changes only documentation (tools/lib/docs-only.mjs, the same definition the version
+# check uses) still runs this job, so the required `test` check always reports, but it skips setup, install and the
+# suite and goes green in about a minute. A mixed PR, a push to main and the nightly run run everything.
 name: test
 
 on:
@@ -31,7 +34,22 @@ jobs:
         with:
           fetch-depth: 0 # the version check reads tags and the manifest's history
 
+      # #2462: pull requests only. Node built-ins only (the runner's own node), and it fails safe: if the diff cannot be
+      # read it reports docs_only=false and the full suite runs. A push or the nightly run never gets this output, so
+      # every step below (guarded by `!= 'true'`) runs for them.
+      - name: Classify changed paths (PR)
+        id: classify
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch origin main
+          node tools/classify-pr-paths.mjs
+
+      - name: Docs-only PR, skipping the suite
+        if: steps.classify.outputs.docs_only == 'true'
+        run: echo "Only documentation changed (see tools/lib/docs-only.mjs), so the vitest suite and the version check are skipped."
+
       - uses: actions/setup-node@v4
+        if: steps.classify.outputs.docs_only != 'true'
         with:
           node-version: 20
           cache: npm
@@ -40,7 +58,7 @@ jobs:
       # that is above main's and was never released or used before; a duplicate that reaches main is flagged.
       # Node built-ins only, so it runs before npm ci. The nightly schedule run skips it.
       - name: Version check (PR)
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.classify.outputs.docs_only != 'true'
         run: |
           git fetch origin main --tags
           node tools/check-version-bump.mjs --pr
@@ -50,29 +68,32 @@ jobs:
         run: node tools/check-version-bump.mjs --push
 
       - run: npm ci
+        if: steps.classify.outputs.docs_only != 'true'
 
       # Tests that read the pf2e compendium data (summon oracle, audit fixtures, ...) need a
       # checkout of foundryvtt/pf2e at the pinned tag at ~/pf2e-data. Only the pack JSON and
       # the version files are fetched.
       - name: Restore pf2e data
         id: pf2e-cache
+        if: steps.classify.outputs.docs_only != 'true'
         uses: actions/cache/restore@v4
         with:
           path: ~/pf2e-data
           key: pf2e-data-${{ env.PF2E_TAG }}
 
       - name: Fetch pf2e data
-        if: steps.pf2e-cache.outputs.cache-hit != 'true'
+        if: steps.classify.outputs.docs_only != 'true' && steps.pf2e-cache.outputs.cache-hit != 'true'
         run: |
           git clone --depth 1 --branch "$PF2E_TAG" --filter=blob:none --sparse https://github.com/foundryvtt/pf2e "$HOME/pf2e-data"
           git -C "$HOME/pf2e-data" sparse-checkout set --no-cone /packs/pf2e /package.json /system.json /system.pf2e.json
 
       # Saved right after the fetch (not at job end) so a failing test run still keeps the data.
       - name: Save pf2e data
-        if: steps.pf2e-cache.outputs.cache-hit != 'true'
+        if: steps.classify.outputs.docs_only != 'true' && steps.pf2e-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ~/pf2e-data
           key: pf2e-data-${{ env.PF2E_TAG }}
 
       - run: npm test
+        if: steps.classify.outputs.docs_only != 'true'

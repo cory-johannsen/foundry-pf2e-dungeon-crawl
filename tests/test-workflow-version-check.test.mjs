@@ -14,7 +14,7 @@ describe("test workflow version check (#2064)", () => {
     }
   });
   it("gates each step on its event, never on schedule", () => {
-    expect(yml).toMatch(/if: github\.event_name == 'pull_request'\s+run: \|\s+git fetch origin main --tags\s+node tools\/check-version-bump\.mjs --pr/);
+    expect(yml).toMatch(/if: github\.event_name == 'pull_request'( && [^\n]+)?\s+run: \|\s+git fetch origin main --tags\s+node tools\/check-version-bump\.mjs --pr/);
     expect(yml).toMatch(/if: github\.event_name == 'push'\s+run: node tools\/check-version-bump\.mjs --push/);
     expect(yml).not.toMatch(/event_name == 'schedule'[^\n]*\n\s+run: [^\n]*check-version-bump/);
   });
