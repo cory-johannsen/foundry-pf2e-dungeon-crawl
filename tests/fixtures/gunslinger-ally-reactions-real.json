@@ -1,0 +1,88 @@
+{
+  "source": "pf2e 8.7.2 feats/class/gunslinger (real pack text)",
+  "feats": {
+    "redirecting-shot": {
+      "_id": "HKNOA5WGBWGEpdmH",
+      "name": "Redirecting Shot",
+      "type": "feat",
+      "system": {
+        "level": {
+          "value": 10
+        },
+        "category": "class",
+        "actionType": {
+          "value": "reaction"
+        },
+        "actions": {
+          "value": null
+        },
+        "traits": {
+          "rarity": "common",
+          "value": [
+            "fortune",
+            "gunslinger"
+          ]
+        },
+        "description": {
+          "value": "<p><strong>Trigger</strong> An ally misses with a ranged attack that uses a thrown weapon or ammunition. The ally must be willing to accept your assistance, you must see the attack's target, and the attack's target must be within the first range increment of your firearm or crossbow.</p>\n<p><strong>Requirements</strong> You're wielding a loaded firearm or crossbow.</p><hr /><p>Seeing your ally's attack about to go astray, you fire your weapon to right its course. Discharge your firearm and roll a d20. Your ally uses this roll instead of their own, and the attack ignores any bonuses the target would gain against the attack from lesser or standard cover, as well as the flat check if the target is @UUID[Compendium.pf2e.conditionitems.Item.Concealed].</p>"
+        },
+        "rules": []
+      }
+    },
+    "fake-out": {
+      "_id": "Stydu9VtrhQZFZxt",
+      "name": "Fake Out",
+      "type": "feat",
+      "system": {
+        "level": {
+          "value": 2
+        },
+        "category": "class",
+        "actionType": {
+          "value": "reaction"
+        },
+        "actions": {
+          "value": null
+        },
+        "traits": {
+          "rarity": "common",
+          "value": [
+            "gunslinger",
+            "visual"
+          ]
+        },
+        "description": {
+          "value": "<p><strong>Trigger</strong> An ally is about to use an action that requires an attack roll, targeting a creature within your weapon's first range increment.</p>\n<p><strong>Requirements</strong> You're wielding a loaded firearm or crossbow.</p>\n<hr />\n<p>With a skilled flourish of your weapon, you force an enemy to acknowledge you as a threat. Make an attack roll to @UUID[Compendium.pf2e.actionspf2e.Item.Aid] the triggering attack. If you dealt damage to that enemy with the same weapon since the start of your last turn, you gain a +1 circumstance bonus to this roll.</p>"
+        },
+        "rules": []
+      }
+    },
+    "instant-return": {
+      "_id": "mDczSj3GolIbkhGJ",
+      "name": "Instant Return",
+      "type": "feat",
+      "system": {
+        "level": {
+          "value": 16
+        },
+        "category": "class",
+        "actionType": {
+          "value": "reaction"
+        },
+        "actions": {
+          "value": null
+        },
+        "traits": {
+          "rarity": "common",
+          "value": [
+            "gunslinger"
+          ]
+        },
+        "description": {
+          "value": "<p><strong>Trigger</strong> An enemy misses you with a ranged attack using a type of ammunition appropriate to your weapon (a bullet if you're wielding a firearm).</p>\n<p><strong>Requirements</strong> You're wielding an unloaded firearm or crossbow.</p><hr /><p>With a single fluid gesture, you catch a projectile out of the air, load it in your weapon, and shoot it back at the attacker. Interact to load the projectile into your weapon, then make a Strike with the required weapon against the triggering opponent. Since you're using the foe's ammunition, this Strike applies any special effects that ammunition would have (for instance, if it was @UUID[Compendium.pf2e.equipment-srd.Item.Explosive Ammunition], it would explode in a burst of fire if your Strike hits).</p>"
+        },
+        "rules": []
+      }
+    }
+  }
+}

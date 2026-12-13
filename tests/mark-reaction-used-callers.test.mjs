@@ -46,6 +46,9 @@ CALLERS.push(
   { file: "npc-skill-reaction-rolls.mjs", fn: "commitSkillBoost", sound: "none" }, // #1893
   { file: "npc-skill-reaction-rolls.mjs", fn: "commitSkillRerollRecord", sound: "none" }, // #1893
   { file: "instant-backup.mjs", fn: "offerInstantBackup", sound: "none" }, // #2290 Instant Backup
+  { file: "gunslinger-ally-reactions.mjs", fn: "executeInstantReturn", sound: "none" }, // #2288 Instant Return
+  { file: "gunslinger-ally-reactions.mjs", fn: "executeFakeOut", sound: "none" }, // #2288 Fake Out
+  { file: "gunslinger-ally-reactions.mjs", fn: "executeRedirectingShot", sound: "none" }, // #2288 Redirecting Shot
   { file: "spell-intercept.mjs", fn: "executeSpellCastReaction", sound: "none", count: 2 }, // via deps.markReactionUsed
 );
 /** Deliberate non-callers: npc-ambush.mjs bypasses markReactionUsed (its header says so) and stays silent. */

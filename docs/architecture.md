@@ -171,6 +171,8 @@ Away cell scoring, plus the idempotent transition and the `preUpdateActor`/
 `updateActor` damage detector that `dungeon-combat.mjs` wires (via `module.mjs`'s
 hooks, ahead of the defeat work) and that emits the `chariotDestroyed` trigger
 for the self-subject Scuttle Away row.
+#2288 adds `gunslinger-ally-reactions.mjs` (never imports `dungeon-combat.mjs`, #2388; the core hands it `rollAndApplyStrikeAtVariant` once through `installAllyReactions`; it imports `npc-reactions.mjs`, `firearm-state.mjs`, `cover-calc.mjs`, `stealth-detection.mjs` and the leaves `combat-primitives.mjs`, `combat-leaves.mjs`, `combat-leaves-2.mjs` and `combat-leaves-3.mjs`, none of which import it), the Gunslinger's Instant Return, Fake Out and Redirecting Shot. The module's Strike functions call two seams in it, one line each in `rollAndApplyStrike` and `rollAndApplyStrikeAtVariant`: `preAttackAssist` before the attack roll (Fake Out rolls to Aid and returns a circumstance modifier for `variant.roll`) and `applyAllyAssistReactions` after `applyOtherTriggeredReactions` (Instant Return loads the foe's round and Strikes back; Redirecting Shot discharges the weapon and re-resolves the ally's miss with the Gunslinger's d20). `recordFakeOutDamage` runs from `finishDamageBy` for Fake Out's damage memory. `npc-reactions.mjs` gains three pinned rows (`instant-return`, `fake-out`, `redirecting-shot`) and the triggers `targetedByAttackMiss`, `allyAttackIncoming` and `allyMissedRanged`.
+
 #2277 adds `ostentatious-reload.mjs` and `dropped-weapon.mjs` (neither imports `dungeon-combat.mjs` or the combat leaves, #2388; the core hands `ostentatious-reload.mjs` its collaborator in the frozen `OSTENTATIOUS_RELOAD_CORE`), the Gunslinger's Ostentatious Reload and the loot token a dropped firearm becomes. `ostentatious-reload.mjs` imports `firearm-state.mjs` (`ostentatiousPair`, the weapon readers), `combat-primitives.mjs` (`rollSkillAgainstDc`, `reloadsWithOneInteract`), `skill-challenge-mechanics.mjs` (`easyDcForLevel`) and `dropped-weapon.mjs`; `ostentatiousOffer` and `ostentatiousSummary` serve the offer (called from `combat-leaves-4.mjs`'s Gunslinger vocabulary, one target-less entry carrying both weapons) and `executeOstentatiousReload` rolls Performance against the easy DC, reloads through the core's `reloadOneInteract` and drops through `dropWeaponsAt` (dispatched from `executeGunslingerFeat` before the target is read, since the feat has none). `dropped-weapon.mjs` imports `firearm-state.mjs`, `module-actor-folder.mjs` and `scene-level.mjs`: `dropPlan` picks the reloads and drops per degree, `buildDroppedWeaponActorData` and `droppedTokenSource` build the loot actor and token (the weapon's own image; the pattern of `room-feature-tokens.mjs`), `dropWeaponsAt` creates the actor and token, moves the weapon and round onto it and rolls back on a failure, and the pick-up half (`pickUpEntries`, `executePickUpDroppedWeapon`) is `agent-candidates.mjs`'s `droppedWeaponEntries` / `pickUpDroppedWeapon` feat kind, wired from `dungeon-combat.mjs`. `corpse-cleanup.mjs` imports `isDroppedWeaponToken` so an emptied dropped-weapon token is removed like an emptied corpse; the run-end `sweepLooseNpcActors` removes a never-recovered one.
 
 #2281 adds `called-shot.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; the core hands it its collaborators in the frozen `CALLED_SHOT_CORE`; it imports `firearm-state.mjs` (the pure `scoreCalledShotPart`/`calledShotParts`, `isHeadless`, the weapon readers), `form-strikes.mjs` (`actorSpeedsOf`, the fly Speed), `condition-uuid.mjs` and `stunning-blows.mjs` (`totalHitPoints`)), the Gunslinger's Called Shot. `calledShotWeapons`, `calledShotPartFor` and `calledShotSummary` serve the offer (called from `combat-leaves-4.mjs`'s Gunslinger vocabulary, one entry per foe at its scored part); `executeCalledShot` makes one Strike through `rollAndApplyStrikeAtVariant` and, when the hit took hit points off the target, creates the hand-built effect items from `calledShotEffectSources` on the target (arms Enfeebled, head Stupefied, legs a Speed penalty, plus the minute-long second effect on a critical hit; mirroring the pack's `Effect: Called Shot` values, which carry interactive choices and no wings) or, for wings, lowers a flying target's token elevation through `lowerFlyingTarget` (dispatched from `executeGunslingerFeat`).
@@ -1334,6 +1336,7 @@ graph LR
     scripts_gm_ai_control_mjs["gm-ai-control.mjs"]
     scripts_go_dark_reveal_mjs["go-dark-reveal.mjs"]
     scripts_grit_and_tenacity_mjs["grit-and-tenacity.mjs"]
+    scripts_gunslinger_ally_reactions_mjs["gunslinger-ally-reactions.mjs"]
     scripts_gunslinger_shot_feats_mjs["gunslinger-shot-feats.mjs"]
     scripts_hear_and_understand_mjs["hear-and-understand.mjs"]
     scripts_immunity_effect_mjs["immunity-effect.mjs"]
@@ -2354,6 +2357,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_ostentatious_reload_mjs
   scripts_dungeon_combat_mjs --> scripts_dropped_weapon_mjs
   scripts_dungeon_combat_mjs --> scripts_instant_backup_mjs
+  scripts_dungeon_combat_mjs --> scripts_gunslinger_ally_reactions_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_glide_mjs
   scripts_dungeon_combat_mjs --> scripts_enemy_choice_mjs
   scripts_dungeon_combat_mjs --> scripts_condition_timers_mjs
@@ -2568,6 +2572,15 @@ graph LR
   scripts_gm_ai_control_mjs --> scripts_npc_reactions_mjs
   scripts_go_dark_reveal_mjs --> scripts_npc_prose_table_mjs
   scripts_go_dark_reveal_mjs --> scripts_npc_prose_toggle_mjs
+  scripts_gunslinger_ally_reactions_mjs --> scripts_npc_reactions_mjs
+  scripts_gunslinger_ally_reactions_mjs --> scripts_firearm_state_mjs
+  scripts_gunslinger_ally_reactions_mjs --> scripts_dungeon_critical_deck_mjs
+  scripts_gunslinger_ally_reactions_mjs --> scripts_stealth_detection_mjs
+  scripts_gunslinger_ally_reactions_mjs --> scripts_combat_primitives_mjs
+  scripts_gunslinger_ally_reactions_mjs --> scripts_combat_leaves_mjs
+  scripts_gunslinger_ally_reactions_mjs --> scripts_combat_leaves_2_mjs
+  scripts_gunslinger_ally_reactions_mjs --> scripts_combat_leaves_3_mjs
+  scripts_gunslinger_ally_reactions_mjs --> scripts_cover_calc_mjs
   scripts_gunslinger_shot_feats_mjs --> scripts_firearm_state_mjs
   scripts_gunslinger_shot_feats_mjs --> scripts_condition_uuid_mjs
   scripts_hazard_buffs_mjs --> scripts_trap_combat_mjs

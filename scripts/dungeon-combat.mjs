@@ -533,6 +533,7 @@ import { executeCalledShot } from "./called-shot.mjs"; // #2281
 import { executeOstentatiousReload } from "./ostentatious-reload.mjs"; // #2277
 import { executePickUpDroppedWeapon, pickUpEntries } from "./dropped-weapon.mjs"; // #2277
 import { installInstantBackup } from "./instant-backup.mjs"; // #2290
+import { applyAllyAssistReactions, installAllyReactions, preAttackAssist, recordFakeOutDamage } from "./gunslinger-ally-reactions.mjs"; // #2288
 import { loadGlideTable, glideEntryFor, getGlideTable } from "./npc-glide.mjs"; // #2316
 import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
@@ -6027,7 +6028,7 @@ async function castSpellEntry(combatant, entry, spell, opts) {
   return cast;
 }
 
-const finishDamageBy = (combat, tracked, outcome) => finishOwnDamage(combat ?? tracked?.attacker?.combat, tracked, outcome, ownEventDeps());
+const finishDamageBy = (combat, tracked, outcome) => { const c = combat ?? tracked?.attacker?.combat; const memo = recordFakeOutDamage(c, tracked); return finishOwnDamage(c, tracked, outcome, ownEventDeps()).then((r) => memo.then(() => r)); }; // #2288: Fake Out's damage memory, started beside (never before) the own-event emission, which keeps its synchronous start
 
 // --- #960: save- and condition-triggered reactions -------------------------
 
@@ -6774,7 +6775,7 @@ async function rollAndApplyStrikeMarked(combat, combatant, target) {
     return await withZoneTargetToggle(combat, combatant, target, () => withCoverBonus(combat, combatant, target, async () => {
       const targetRef = { document: target.token };
       const offGuardBefore = hasOffGuard(target.actor); // #1699: read before the roll and its riders
-      await strike.variants[0].roll({ target: targetRef, createMessage: true });
+      await strike.variants[0].roll({ target: targetRef, createMessage: true, ...(await preAttackAssist(combat, combatant, target)) }); // #2288
       // #976: capture the attack message itself right here -- the rider
       // resolution below can post further chat messages before the card
       // draw, so a later `.at(-1)` would no longer be the attack roll.
@@ -6791,7 +6792,7 @@ async function rollAndApplyStrikeMarked(combat, combatant, target) {
       );
       // #961: attack-triggered counter-Strikes (Tail Lash, Avenging Bite, ...)
       // -- a retroactive penalty may likewise turn the hit into a miss.
-      const outcome = await applyOtherTriggeredReactions(combat, combatant, target, attackMessage, acOutcome);
+      const outcome = await applyAllyAssistReactions(combat, combatant, target, attackMessage, await applyOtherTriggeredReactions(combat, combatant, target, attackMessage, acOutcome), strike); // #2288
       await maybeBreakStakePick(combatant.actor, strike.item, outcome); // #1249
       await maybeRevealGoDark(combatant.actor, strike.item); // #1394
       const natural = naturalD20(attackMessage?.rolls?.[0]);
@@ -10270,7 +10271,7 @@ async function rollAndApplyStrikeAtVariantMarked(
         target: targetRef,
         createMessage: true,
         ...(extras?.rollOptions?.length ? { options: [...extras.rollOptions] } : {}),
-        ...(extras?.modifiers?.length ? { modifiers: [...extras.modifiers] } : {}),
+        ...(await preAttackAssist(combat, combatant, target, extras)), // #2288: extras.modifiers plus Fake Out's
       });
       // #976: see rollAndApplyStrike -- capture the attack message before
       // any rider can post a newer one.
@@ -10289,7 +10290,7 @@ async function rollAndApplyStrikeAtVariantMarked(
       );
       // #961: attack-triggered counter-Strikes (Tail Lash, Avenging Bite, ...)
       // -- a retroactive penalty may likewise turn the hit into a miss.
-      const reactedOutcome = await applyOtherTriggeredReactions(combat, combatant, target, attackMessage, acOutcome);
+      const reactedOutcome = await applyAllyAssistReactions(combat, combatant, target, attackMessage, await applyOtherTriggeredReactions(combat, combatant, target, attackMessage, acOutcome), strike); // #2288
       // #1876: Final Shot -- "If you roll a success, the attack is instead a critical success."
       const outcome = extras?.upgradeSuccessToCrit && reactedOutcome === "success" ? "criticalSuccess" : reactedOutcome;
       await maybeBreakStakePick(combatant.actor, strike.item, outcome); // #1249
@@ -13851,6 +13852,7 @@ const GLIDE_CORE = Object.freeze({
 });
 
 installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #2290: applyMisfire's reaction (it never imports this file, #2388)
+installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Strike (the module never imports this file, #2388)
 
 /** #2316: the end of `combatant`'s turn (module.mjs's `pf2e.endTurn` hook, active GM only): a Desmohund aloft that did not Glide falls. Never throws. */
 export async function runGlideFallAtEndOfTurn(combatant, combat = combatant?.combat) {

@@ -144,6 +144,11 @@ export const REACTION_TRIGGERS = Object.freeze([
   // #2166: the reactor's own turn begins (Imperious Aura, Effortless Impulse); fired once per turn start by
   // emitTurnStart in turn-start-feat-trigger.mjs, before the AI plans the turn.
   "turnStart",
+  // #2288: the reactor, a Gunslinger, was missed by an enemy's ranged Strike (Instant Return; see gunslinger-ally-reactions.mjs).
+  "targetedByAttackMiss",
+  // #2288: an ally's attack is about to be rolled, before the roll (Fake Out), and an ally's ranged Strike missed (Redirecting Shot).
+  "allyAttackIncoming",
+  "allyMissedRanged",
 ]);
 
 const always = () => true;
@@ -271,6 +276,50 @@ export const REACTION_DEFS = Object.freeze([
     characterDerived: true,
     priority: 6,
     policy: (ctx) => ctx?.backupId != null,
+  }),
+  // #2288: Gunslinger 16, "An enemy misses you with a ranged attack using a type of ammunition appropriate to your weapon":
+  // load the projectile for free and Strike the attacker (gunslinger-ally-reactions.mjs). Pinned to the pack text (name AND
+  // hash); the collector checks the unloaded firearm and the ammunition, so the policy is simply "always".
+  Object.freeze({
+    id: "instant-return",
+    label: "Instant Return",
+    match: /^Instant Return\b/i,
+    descriptionHashes: ["07f81026831df9"],
+    triggers: ["targetedByAttackMiss"],
+    kind: "instantReturn",
+    priority: 7,
+    policy: (ctx) => ctx?.weaponId != null,
+  }),
+  // #2288: Gunslinger 2, "An ally is about to use an action that requires an attack roll": the Gunslinger rolls to Aid before the
+  // ally's roll (a free circumstance bonus or penalty on it). Used for every qualifying ally attack (the AI rule: no downside
+  // beyond a critical failure's -1).
+  Object.freeze({
+    id: "fake-out",
+    label: "Fake Out",
+    match: /^Fake Out\b/i,
+    descriptionHashes: ["14c35391993573"],
+    triggers: ["allyAttackIncoming"],
+    kind: "fakeOut",
+    priority: 7,
+    policy: (ctx) => ctx?.weaponId != null,
+  }),
+  // #2288: Gunslinger 10 (fortune), "An ally misses with a ranged attack that uses a thrown weapon or ammunition": discharge the
+  // weapon and roll a d20 the ally uses instead. The AI uses it only when a 20 could turn the miss into a hit (the ally's own
+  // modifier is kept: `attackTotal - natural + 20` against the DC without lesser and standard cover).
+  Object.freeze({
+    id: "redirecting-shot",
+    label: "Redirecting Shot",
+    match: /^Redirecting Shot\b/i,
+    descriptionHashes: ["0e976404dacbfc"],
+    triggers: ["allyMissedRanged"],
+    kind: "redirectingShot",
+    priority: 7,
+    policy: (ctx) => {
+      const total = Number(ctx?.rollTotal);
+      const natural = Number(ctx?.natural);
+      const dc = Number(ctx?.dcValue) - (Number(ctx?.coverBonus) || 0);
+      return ctx?.weaponId != null && Number.isFinite(total) && Number.isFinite(natural) && Number.isFinite(dc) && total - natural + 20 >= dc;
+    },
   }),
   // #962: champion ally protection -- the ally gets 2 + level resistance to
   // the triggering damage (applied at the damage seam); Retributive Strike
