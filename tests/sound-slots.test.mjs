@@ -11,6 +11,8 @@ import {
   isAllowedSoundFolder,
   validateOverrides,
   resolveSlot,
+  fallbackSlotFor,
+  SLOT_FALLBACK,
   makeExistsCache,
   spellDamageType,
   spellSlotKey,
@@ -18,6 +20,7 @@ import {
 import { soundPath, DUNGEON_SOUND_FILES } from "../scripts/dungeon-sound.mjs";
 
 const OWN = "modules/pf2e-dungeon-crawl/assets/sounds";
+const NAMED_REACTION_SLOTS = ["reactionShieldBlock", "reactionReactiveStrike"]; // #2236: no bundled file
 const TYPES = ["Fire", "Cold", "Electricity", "Acid", "Force", "Sonic", "Mental", "Poison", "Void", "Vitality"];
 
 describe("slot table", () => {
@@ -29,12 +32,14 @@ describe("slot table", () => {
       expect(keys).toContain(`spellHit${t}`);
       expect(keys).toContain(`spellMiss${t}`);
     }
-    expect(keys).toHaveLength(14 + 2 + 20 + 1);
-    expect(Object.keys(BUNDLED_FALLBACK).sort()).toEqual([...keys].sort());
+    // #2236: computed from the tables (other tickets add slots); every slot has a bundled fallback except the named reaction slots.
+    expect(keys).toHaveLength(Object.keys(BUNDLED_FALLBACK).length + NAMED_REACTION_SLOTS.length);
+    expect(Object.keys(BUNDLED_FALLBACK).sort()).toEqual(keys.filter((k) => !NAMED_REACTION_SLOTS.includes(k)).sort());
   });
 
   it("every default path is an allowed string; pre-existing slots equal today's soundPath", () => {
     for (const [slot, pool] of Object.entries(SLOT_DEFAULTS)) {
+      if (NAMED_REACTION_SLOTS.includes(slot)) continue; // empty pool, covered below
       expect(pool.length).toBeGreaterThan(0);
       for (const p of pool) {
         expect(typeof p).toBe("string");
@@ -363,5 +368,55 @@ describe("crossbow and thrown shortlists (#2237)", () => {
         expect(f).not.toContain("Amc Javelin");
       }
     }
+  });
+});
+
+describe("reaction sound slots (#2236)", () => {
+  const exists = async () => true;
+  it("reactionUsed has the bundled light whoosh as default and fallback", () => {
+    expect(SLOT_DEFAULTS.reactionUsed).toEqual([`${OWN}/strike-miss.ogg`]);
+    expect(BUNDLED_FALLBACK.reactionUsed).toBe(`${OWN}/strike-miss.ogg`);
+  });
+  it("the two named slots exist with an empty default pool and no bundled fallback", () => {
+    for (const k of NAMED_REACTION_SLOTS) {
+      expect(SLOT_DEFAULTS[k]).toEqual([]);
+      expect(k in BUNDLED_FALLBACK).toBe(false);
+    }
+  });
+  it("fallbackSlotFor maps the named slots to reactionUsed and everything else to null", () => {
+    expect(fallbackSlotFor("reactionShieldBlock")).toBe("reactionUsed");
+    expect(fallbackSlotFor("reactionReactiveStrike")).toBe("reactionUsed");
+    expect(fallbackSlotFor("reactionUsed")).toBeNull();
+    expect(fallbackSlotFor("heal")).toBeNull();
+    expect(Object.isFrozen(SLOT_FALLBACK)).toBe(true);
+  });
+  it("shortlists are exactly the planned folders, all allowed, none under PSFX creature/", () => {
+    expect(SHORTLIST.reactionUsed).toEqual([
+      "modules/psfx/library/weapon-swooshes/light",
+      "modules/gAudioBundle-1/src/Airy Whooshes",
+    ]);
+    expect(SHORTLIST.reactionShieldBlock).toEqual(["modules/psfx/library/impacts/bludgeoning"]);
+    expect(SHORTLIST.reactionReactiveStrike).toEqual(["modules/psfx/library/weapon-attacks/sword"]);
+    for (const k of ["reactionUsed", ...NAMED_REACTION_SLOTS]) {
+      for (const f of SHORTLIST[k]) {
+        expect(isAllowedSoundFolder(f)).toBe(true);
+        expect(f.startsWith("modules/psfx/library/creature/")).toBe(false);
+      }
+    }
+  });
+  it("the bundle folder of reactionUsed has a name pattern that admits whoosh files and rejects others", () => {
+    const F = "modules/gAudioBundle-1/src/Airy Whooshes";
+    expect(shortlistFileMatches("reactionUsed", `${F}/Whoosh_Sound_Design_Airy_Soft.ogg`)).toBe(true);
+    expect(shortlistFileMatches("reactionUsed", `${F}/Door_Slam_01.ogg`)).toBe(false);
+    expect(shortlistFileMatches("reactionUsed", "modules/psfx/library/weapon-swooshes/light/v1/a.ogg")).toBe(true);
+  });
+  it("validateOverrides accepts the new slot keys", () => {
+    const p = "modules/psfx/library/impacts/bludgeoning/v1/a.ogg";
+    expect(validateOverrides({ reactionShieldBlock: [p] }).overrides).toEqual({ reactionShieldBlock: [p] });
+  });
+  it("resolveSlot: named slot with no pool resolves to nothing; the generic slot to its bundled file", async () => {
+    expect(await resolveSlot("reactionShieldBlock", { overrides: {}, exists })).toBeFalsy();
+    expect(await resolveSlot("reactionReactiveStrike", { overrides: {}, exists })).toBeFalsy();
+    expect(await resolveSlot("reactionUsed", { overrides: {}, exists })).toBe(`${OWN}/strike-miss.ogg`);
   });
 });

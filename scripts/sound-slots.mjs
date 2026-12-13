@@ -63,6 +63,7 @@ const BUNDLED_FILES = {
   spellHit: "card-arcane.ogg",
   spellMiss: "card-query.ogg",
   heal: "card-restore.ogg",
+  reactionUsed: "strike-miss.ogg", // #2236: the generic reaction sound reuses the light whoosh; no new asset
 };
 
 /** The ten damage types that get their own spell slots. */
@@ -82,6 +83,19 @@ export const BUNDLED_FALLBACK = (() => {
 
 /** Default pools. Until the owner chooses by ear these are today's bundled sounds. */
 export const SLOT_DEFAULTS = Object.fromEntries(Object.entries(BUNDLED_FALLBACK).map(([k, v]) => [k, [v]]));
+
+/**
+ * #2236: named reaction slots start with an EMPTY pool and no bundled file (the owner picks by ear).
+ * While a named slot resolves to nothing (no override, or none of its files exist) the generic slot
+ * plays instead, never silence; see fallbackSlotFor.
+ */
+export const SLOT_FALLBACK = Object.freeze({ reactionShieldBlock: "reactionUsed", reactionReactiveStrike: "reactionUsed" });
+for (const k of Object.keys(SLOT_FALLBACK)) SLOT_DEFAULTS[k] = [];
+
+/** The slot to play when `slotKey` resolves to nothing, or null. */
+export function fallbackSlotFor(slotKey) {
+  return SLOT_FALLBACK[slotKey] ?? null;
+}
 
 // The pack keeps every sound under library/ (verified against the installed layout, #2200).
 const PSFX = "modules/psfx/library/";
@@ -118,6 +132,10 @@ export const SHORTLIST = (() => {
       "modules/gAudioBundle-4/src/Scream",
     ],
     heal: psfx("1st-level-spells/cure-wounds"),
+    // #2236: reaction sounds (folder names only; the owner picks by ear in the preview).
+    reactionUsed: psfx("weapon-swooshes/light"),
+    reactionShieldBlock: psfx("impacts/bludgeoning"),
+    reactionReactiveStrike: psfx("weapon-attacks/sword"),
   };
   for (const t of SPELL_DAMAGE_TYPES) {
     out[`spellHit${cap(t)}`] = psfx(...spellFolders[t]);
@@ -144,6 +162,7 @@ export const SHORTLIST_NAME_PATTERNS = {
   strikeBlocked: /\b(parry|blocked|plate|chainmail|metal impact|bang)\b/i,
   spellHit: /\b(spell|sorcery|cast|surge|blast|arcane|barrier|force field)\b/i,
   spellMiss: /\bwhoosh\b/i,
+  reactionUsed: /\bwhoosh\b/i, // #2236: the Airy Whooshes folder names its files "Whoosh ..."
   doorOpen: /^(?!.*\b(close|lock|knob|microwave|fridge|impact|trailer)\b).*\b(doors?)\b.*\b(open|creaks?|creaking|squeaks?)\b/i,
   doorLock: /\b(lock\w*|latch\w*|bolt|keys?)\b/i,
   doorUnlock: /\b(unlock\w*|opening|release|knob|scratch|click)\b/i,
@@ -187,6 +206,7 @@ const BUNDLE_FOLDERS = (() => {
     strikeBlocked: ["3/src/Medieval Armor And Impacts", "3/src/Punch Sound Pack", "2/src/Heavy Metal Impact Sound Effects"],
     spellHit: [MAGIC, "4/src/Sorcery", "2/src/Elemental", "2/src/Energy"],
     spellMiss: ["3/src/Power Accents", "1/src/Airy Whooshes"],
+    reactionUsed: ["1/src/Airy Whooshes"], // #2236
     doorOpen: ["2/src/Doors", "2/src/Creepy Door", "4/src/Squeaks And Creaks"],
     doorLock: ["2/src/Doors", "3/src/Locks And Keys", "3/src/Latchlocker", "4/src/Tools And Wood"],
     doorUnlock: ["3/src/Locks And Keys", "3/src/Latchlocker", "2/src/Doors"],

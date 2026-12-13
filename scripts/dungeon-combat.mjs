@@ -253,6 +253,8 @@ import {
   playAttackSpellSound,
   playCreatureDeathSound,
   playHealSound,
+  playReactionSound,
+  reactionSoundSlot,
 } from "./dungeon-sound.mjs";
 import { spellDamageType } from "./sound-slots.mjs"; // #2120
 import {
@@ -3671,13 +3673,23 @@ export function getReactionUsed(combat, combatantId, round) {
   return stored[combatantId] === round;
 }
 
-/** Records that `combatantId` has spent their reaction for `round`. */
-export async function markReactionUsed(combat, combatantId, round) {
+/**
+ * Records that `combatantId` has spent their reaction for `round`, then plays the reaction sound (#2236):
+ * `sound` is an optional named slot key (Shield Block, Reactive Strike), else the generic reactionUsed slot.
+ * Runs on the GM client (it writes a combat flag); playSound broadcasts. A failing sound is logged and
+ * never blocks the reaction; a failed write plays nothing.
+ */
+export async function markReactionUsed(combat, combatantId, round, sound) {
   const stored = combat.getFlag(MODULE_ID, "reactionUsed") ?? {};
   await combat.setFlag(MODULE_ID, "reactionUsed", {
     ...stored,
     [combatantId]: round,
   });
+  try {
+    void playReactionSound(sound);
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #2236: reaction sound failed:`, err?.message ?? err);
+  }
 }
 
 /**
@@ -5059,9 +5071,9 @@ function itemHasRollOptionModifier(item, option) {
  * triggering move: Twisting Tail on a hit, Wing Rebuff when its push
  * succeeded. Returns `{ outcome, disrupted }`.
  */
-async function executeStrikeReaction(combat, chosen, mover, decision) {
+export async function executeStrikeReaction(combat, chosen, mover, decision) {
   const { reactor, def, ctx } = chosen;
-  await markReactionUsed(combat, reactor.id, combat.round);
+  await markReactionUsed(combat, reactor.id, combat.round, reactionSoundSlot(def)); // #2236
   const extras = { report: {} };
   if (def.rollOption && itemHasRollOptionModifier(ctx.item, def.rollOption)) {
     extras.rollOptions = [def.rollOption];
@@ -5846,7 +5858,7 @@ export async function handleAttackRollForOtherReactions(message) {
  * the shield's own damage. */
 export async function executeShieldBlock(combat, chosen, attacker, decision) {
   const { reactor, def, ctx } = chosen;
-  await markReactionUsed(combat, reactor.id, combat.round);
+  await markReactionUsed(combat, reactor.id, combat.round, "reactionShieldBlock"); // #2236
   const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
   const content = game.i18n.format("PF2EDC.Dungeon.Combat.ReactionChat", {
     name: esc(reactor.name),

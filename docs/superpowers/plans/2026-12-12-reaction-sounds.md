@@ -56,11 +56,11 @@ No actor, item or spell fields are read. The reaction registry entry `chosen.def
 **Interfaces:**
 - Produces: slot `reactionUsed` (default `[<bundled path>]`; bundled fallback: the existing `strike-miss.ogg`, a light whoosh; no new binary asset); slots `reactionShieldBlock` and `reactionReactiveStrike` in `SLOT_DEFAULTS` with `[]` and absent from `BUNDLED_FALLBACK`; `SLOT_FALLBACK` (frozen map as above); `fallbackSlotFor(slotKey) => string | null`; `SHORTLIST` entries as in Global Constraints; `validateOverrides` accepts overrides for the new slot keys (they are in `SLOT_DEFAULTS`).
 
-- [ ] **Step 1: Write the failing tests:** the three slots exist; `reactionUsed` has a bundled fallback and the two named ones have none and an empty default pool; `BUNDLED_FALLBACK` keys are `SLOT_DEFAULTS` keys minus exactly the two named slots; the count assertion matches the table size (computed, not a hard-coded number); `fallbackSlotFor` returns `reactionUsed` for both named slots and null for others; each shortlist is exactly the folders above, every folder passes `isAllowedSoundFolder`, none under PSFX `creature/`; `validateOverrides` accepts a path for `reactionShieldBlock`; `resolveSlot("reactionShieldBlock", { overrides: {}, exists })` returns undefined/null (no pool, no bundled), `resolveSlot("reactionUsed")` returns the bundled path; the preview lists the three slots and renders an empty pool without throwing.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/sound-slots.test.mjs tests/sound-shortlist-layout.test.mjs tests/sound-preview-app.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2236): reaction sound slots`.
+- [x] **Step 1: Write the failing tests:** the three slots exist; `reactionUsed` has a bundled fallback and the two named ones have none and an empty default pool; `BUNDLED_FALLBACK` keys are `SLOT_DEFAULTS` keys minus exactly the two named slots; the count assertion matches the table size (computed, not a hard-coded number); `fallbackSlotFor` returns `reactionUsed` for both named slots and null for others; each shortlist is exactly the folders above, every folder passes `isAllowedSoundFolder`, none under PSFX `creature/`; `validateOverrides` accepts a path for `reactionShieldBlock`; `resolveSlot("reactionShieldBlock", { overrides: {}, exists })` returns undefined/null (no pool, no bundled), `resolveSlot("reactionUsed")` returns the bundled path; the preview lists the three slots and renders an empty pool without throwing.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/sound-slots.test.mjs tests/sound-shortlist-layout.test.mjs tests/sound-preview-app.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2236): reaction sound slots`.
 
 ---
 
@@ -74,11 +74,11 @@ No actor, item or spell fields are read. The reaction registry entry `chosen.def
 - Consumes: Task 1.
 - Produces: `reactionSoundSlot(def) => "reactionShieldBlock" | "reactionReactiveStrike" | undefined` (by `def.id`: `shield-block`, `reactive-strike`; anything else, including `twisting-tail` and `wing-rebuff`, undefined); `playReactionSound(slotKey = "reactionUsed")` plays the named slot and, when it resolves to nothing, `fallbackSlotFor(slotKey)`; never throws; `markReactionUsed(combat, combatantId, round, sound)` writes the flag exactly as today, then calls `playReactionSound(sound)` inside a try so a failure is logged and ignored. `executeShieldBlock` passes `"reactionShieldBlock"`; `executeStrikeReaction` passes `reactionSoundSlot(def)`; every other caller is unchanged (and gets the generic slot); the deps object in `spellInterceptDeps` keeps passing `markReactionUsed` itself.
 
-- [ ] **Step 1: Write the failing tests:** `markReactionUsed(combat, id, 2)` writes the flag and plays `reactionUsed` once; with `"reactionShieldBlock"` it plays that slot and not `reactionUsed` (spy on the sound hook); a named slot with no pool plays `reactionUsed` instead (never silence); a GM override for the named slot plays the override only; `reactionSoundSlot` for each def id (`reactive-strike`, `shield-block`, `twisting-tail`, `wing-rebuff`, `nimble-dodge`); `executeStrikeReaction` for a Reactive Strike def plays the Reactive Strike slot and for Twisting Tail plays the generic one; `executeShieldBlock` plays the Shield Block slot; a throwing sound hook does not stop the flag write or the reaction result; `setFlag` rejecting plays nothing (the sound follows the write).
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/dungeon-sound-slots.test.mjs tests/dungeon-combat-reaction-sound.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass,** plus the existing reaction tests (`ls tests | grep -i "reaction"`, name them: `tests/dungeon-combat-npc-reactions.test.mjs`, `tests/dungeon-combat-character-reactions.test.mjs`, `tests/dungeon-combat-choose-one-reactions.test.mjs`, `tests/dungeon-combat-npc-other-reactions.test.mjs`). PASS.
-- [ ] **Step 5: Commit** `feat(#2236): reaction sounds from markReactionUsed`.
+- [x] **Step 1: Write the failing tests:** `markReactionUsed(combat, id, 2)` writes the flag and plays `reactionUsed` once; with `"reactionShieldBlock"` it plays that slot and not `reactionUsed` (spy on the sound hook); a named slot with no pool plays `reactionUsed` instead (never silence); a GM override for the named slot plays the override only; `reactionSoundSlot` for each def id (`reactive-strike`, `shield-block`, `twisting-tail`, `wing-rebuff`, `nimble-dodge`); `executeStrikeReaction` for a Reactive Strike def plays the Reactive Strike slot and for Twisting Tail plays the generic one; `executeShieldBlock` plays the Shield Block slot; a throwing sound hook does not stop the flag write or the reaction result; `setFlag` rejecting plays nothing (the sound follows the write).
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/dungeon-sound-slots.test.mjs tests/dungeon-combat-reaction-sound.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass,** plus the existing reaction tests (`ls tests | grep -i "reaction"`, name them: `tests/dungeon-combat-npc-reactions.test.mjs`, `tests/dungeon-combat-character-reactions.test.mjs`, `tests/dungeon-combat-choose-one-reactions.test.mjs`, `tests/dungeon-combat-npc-other-reactions.test.mjs`). PASS.
+- [x] **Step 5: Commit** `feat(#2236): reaction sounds from markReactionUsed`.
 
 ---
 
@@ -96,10 +96,10 @@ No actor, item or spell fields are read. The reaction registry entry `chosen.def
   - `spell-intercept.mjs`: `executeSpellCastReaction` twice via `deps.markReactionUsed` (`none`);
   - `npc-ambush.mjs` is listed as a deliberate non-caller (its header says it bypasses it) and must stay one.
 
-- [ ] **Step 1: Write the failing audit test** (it fails first because the table is empty or the sound argument of the two named call sites is missing). **Step 2: Run to verify it fails.** `npx vitest run tests/mark-reaction-used-callers.test.mjs` FAIL.
-- [ ] **Step 3: Fill the table and make the two named call sites pass their keys (Task 2 already did).** **Step 4: Run to verify it passes.** PASS.
-- [ ] **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; `npx vitest run tests/module-manifests.test.mjs tests/mark-reaction-used-callers.test.mjs tests/dungeon-combat-reaction-sound.test.mjs tests/sound-slots.test.mjs tests/dungeon-sound-slots.test.mjs tests/sound-shortlist-layout.test.mjs tests/sound-preview-app.test.mjs` PASS; one full suite on the branch before the PR.
-- [ ] **Step 6: Commit** `feat(#2236): reaction sound caller audit (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2236, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Write the failing audit test** (it fails first because the table is empty or the sound argument of the two named call sites is missing). **Step 2: Run to verify it fails.** `npx vitest run tests/mark-reaction-used-callers.test.mjs` FAIL.
+- [x] **Step 3: Fill the table and make the two named call sites pass their keys (Task 2 already did).** **Step 4: Run to verify it passes.** PASS.
+- [x] **Step 5: Bump the version (NOT done in this pass: dispatcher instruction; the targeted run below passed)** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; `npx vitest run tests/module-manifests.test.mjs tests/mark-reaction-used-callers.test.mjs tests/dungeon-combat-reaction-sound.test.mjs tests/sound-slots.test.mjs tests/dungeon-sound-slots.test.mjs tests/sound-shortlist-layout.test.mjs tests/sound-preview-app.test.mjs` PASS; one full suite on the branch before the PR.
+- [x] **Step 6: Commit (local commit only; no push or PR in this pass)** `feat(#2236): reaction sound caller audit (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2236, stays open"); the ticket moves to `verification`.
 
 ---
 

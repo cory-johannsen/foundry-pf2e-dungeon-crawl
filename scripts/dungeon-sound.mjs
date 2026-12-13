@@ -29,6 +29,7 @@ import {
   resolveSlot,
   makeExistsCache,
   spellSlotKey,
+  fallbackSlotFor,
 } from "./sound-slots.mjs"; // #2120
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -246,15 +247,15 @@ export function getSoundOverrides() {
   }
 }
 
-/** Resolve `slotKey`'s pool and play the pick. Never throws; the promise is only for tests (an all-bundled pool plays synchronously). */
+/** Resolve `slotKey`'s pool and play the pick. Never throws; resolves true when a sound was played (#2236), else false/undefined. The promise is only for tests and the reaction fallback (an all-bundled pool plays synchronously). */
 async function playSlot(slotKey, opts) {
-  if (!slotKey) return;
+  if (!slotKey) return false;
   try {
     // A pool of only the module's own bundled files needs no existence check, so it plays at once (no await).
     const pool = getSoundOverrides()[slotKey] ?? SLOT_DEFAULTS[slotKey];
     if (pool?.length && pool.every((p) => p.startsWith(`${SOUND_DIR}/`))) {
       playSound(pool[Math.min(pool.length - 1, Math.floor(rngFn() * pool.length))], opts);
-      return;
+      return true;
     }
     const path = await resolveSlot(slotKey, {
       overrides: getSoundOverrides(),
@@ -263,9 +264,36 @@ async function playSlot(slotKey, opts) {
       loggedMissing,
       log: logFn,
     });
-    if (path) playSound(path, opts);
+    if (!path) return false;
+    playSound(path, opts);
+    return true;
   } catch (e) {
     console.warn(`${MODULE_LOG} | #2120: playing slot ${slotKey} failed`, e);
+    return false;
+  }
+}
+
+/**
+ * #2236: the named reaction slot for a reaction registry row, or undefined (= the generic slot).
+ * Twisting Tail and Wing Rebuff share Reactive Strike's executor but keep the generic sound.
+ */
+export function reactionSoundSlot(def) {
+  if (def?.id === "shield-block") return "reactionShieldBlock";
+  if (def?.id === "reactive-strike") return "reactionReactiveStrike";
+  return undefined;
+}
+
+/**
+ * #2236: one sound for a recorded reaction. Plays `slotKey`; when that resolves to nothing (a named slot
+ * with no pool, or none of its files exist) plays its fallback slot instead, never both. Never throws.
+ */
+export async function playReactionSound(slotKey = "reactionUsed") {
+  try {
+    if (await playSlot(slotKey)) return;
+    const fallback = fallbackSlotFor(slotKey);
+    if (fallback) await playSlot(fallback);
+  } catch (e) {
+    console.warn(`${MODULE_LOG} | #2236: reaction sound failed`, e);
   }
 }
 
