@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   MODULE_ID, SPELL_REGION_FLAG, SPELL_REGION_ENDS_WITH_COMBAT_MAX_SECONDS, SPELL_REGION_NOT_LINGERING,
-  parseSpellDurationSeconds, qualifiesForSpellRegion, spellRegionShape, castKeyOf, buildSpellRegionData,
+  parseSpellDurationSeconds, qualifiesForSpellRegion, spellRegionShape, castKeyOf, buildSpellRegionData, placeSpellRegion,
 } from "../scripts/spell-region.mjs";
 import { spellFireRegionSources } from "../scripts/fire-sources.mjs";
 import { findMagicalDarknessAreasAt } from "../scripts/magical-darkness.mjs";
@@ -207,5 +207,108 @@ describe("a built Region is read unchanged by the fire and darkness readers", ()
     const d = buildSpellRegionData({ spell, ...burstAt, worldTime: 0, castKey: "k" });
     const plain = { ...liveRegion(d), behaviors: [] };
     expect(findMagicalDarknessAreasAt(sceneOf([plain]), { x: 450, y: 350 })).toHaveLength(1);
+  });
+});
+
+// ---- placeSpellRegion (#2115 Task 2) ---------------------------------------------------------------------------
+
+/** A scene whose `regions` is a live-shaped collection (`.contents`, `.get`) and whose createEmbeddedDocuments stores what it is given. */
+function fakeScene({ reject = false } = {}) {
+  const contents = [];
+  const scene = {
+    id: "scene1", grid: { size: GRID, distance: 5 }, regions: { contents, get: (id) => contents.find((r) => r.id === id) },
+    createEmbeddedDocuments: vi.fn(async (name, docs) => {
+      if (reject) throw new Error("permission denied");
+      return docs.map((d) => { const r = { id: `reg${contents.length + 1}`, ...structuredClone(d) }; contents.push(r); return r; });
+    }),
+  };
+  return scene;
+}
+function fakeCaster({ round = 2, turn = 1 } = {}) {
+  const target = { id: "opp", token: { x: 400, y: 300, width: 1, height: 1 } };
+  const combatant = { id: "caster", token: { x: 100, y: 100, width: 1, height: 1, _source: { x: 100, y: 100, width: 1, height: 1, shape: 4 } } };
+  combatant.combat = { round, turn, combatants: [combatant, target] };
+  return combatant;
+}
+const gm = { isActiveGM: () => true, worldTime: () => 5000 };
+
+describe("placeSpellRegion", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const BURST = { centerType: "opponent", centerId: "opp" };
+
+  it("a qualifying burst cast creates exactly one Region at the centre token with the built data", async () => {
+    const scene = fakeScene();
+    const out = await placeSpellRegion(scene, fakeCaster(), liveSpell(), BURST, gm);
+    expect(out).toEqual({ placed: true, regionId: "reg1" });
+    expect(scene.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    const [name, [data]] = scene.createEmbeddedDocuments.mock.calls[0];
+    expect(name).toBe("Region");
+    expect(data.shapes[0]).toMatchObject({ type: "circle", x: 450, y: 350, radius: 400 });
+    expect(data.flags[MODULE_ID][SPELL_REGION_FLAG]).toEqual({ castKey: "scene1:caster:6sZAJAOCCuZzXmxq:2:1:opponent:opp", expiresAtWorldTime: 5060, endsWithCombat: true });
+  });
+  it("an emanation is placed at the caster's own token", async () => {
+    const scene = fakeScene();
+    const spell = withSystem(liveSpell(), { area: { type: "emanation", value: 10 }, traits: { value: ["fire"] } });
+    expect(await placeSpellRegion(scene, fakeCaster(), spell, { centerType: "self", centerId: null }, gm)).toMatchObject({ placed: true });
+    expect(scene.createEmbeddedDocuments.mock.calls[0][1][0].shapes[0]).toMatchObject({ type: "emanation", radius: 200, base: { x: 100, y: 100, width: 1, height: 1, shape: 4 } });
+  });
+  it("the same cast again places no second Region, also when two calls race", async () => {
+    const scene = fakeScene();
+    const caster = fakeCaster();
+    await placeSpellRegion(scene, caster, liveSpell(), BURST, gm);
+    expect(await placeSpellRegion(scene, caster, liveSpell(), BURST, gm)).toEqual({ placed: false, reason: "already placed for this cast" });
+    const racing = fakeScene();
+    const both = await Promise.all([placeSpellRegion(racing, caster, liveSpell(), BURST, gm), placeSpellRegion(racing, caster, liveSpell(), BURST, gm)]);
+    expect(both.filter((r) => r.placed)).toHaveLength(1);
+    expect(racing.createEmbeddedDocuments).toHaveBeenCalledTimes(1);
+  });
+  it("a different turn, or a different centre, is a different cast", async () => {
+    const scene = fakeScene();
+    await placeSpellRegion(scene, fakeCaster({ turn: 1 }), liveSpell(), BURST, gm);
+    await placeSpellRegion(scene, fakeCaster({ turn: 2 }), liveSpell(), BURST, gm);
+    expect(scene.createEmbeddedDocuments).toHaveBeenCalledTimes(2);
+  });
+  it("places nothing, and makes no createEmbeddedDocuments call, for an instant, non-fire, sustained or cone spell", async () => {
+    const scene = fakeScene();
+    const caster = fakeCaster();
+    const no = [
+      withSystem(liveSpell(), { duration: { value: "", sustained: false } }),
+      withSystem(liveSpell(), { traits: { value: ["cold"] } }),
+      withSystem(liveSpell(), { duration: { value: "1 minute", sustained: true } }),
+      withSystem(liveSpell(), { area: { type: "cone", value: 15 } }),
+    ];
+    for (const spell of no) expect(await placeSpellRegion(scene, caster, spell, BURST, gm)).toMatchObject({ placed: false });
+    expect(scene.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+  it("logs an unplaced shape (a cone) and says why", async () => {
+    const debug = vi.spyOn(console, "debug").mockImplementation(() => {});
+    const out = await placeSpellRegion(fakeScene(), fakeCaster(), withSystem(liveSpell(), { area: { type: "cone", value: 15 } }), BURST, gm);
+    expect(out).toEqual({ placed: false, reason: "no shape for this area" });
+    expect(debug).toHaveBeenCalledOnce();
+    expect(String(debug.mock.calls[0][0])).toMatch(/#2115.*unplaced/);
+  });
+  it("a burst whose centre combatant is gone is not placed", async () => {
+    vi.spyOn(console, "debug").mockImplementation(() => {});
+    const scene = fakeScene();
+    expect(await placeSpellRegion(scene, fakeCaster(), liveSpell(), { centerType: "opponent", centerId: "gone" }, gm)).toMatchObject({ placed: false });
+    expect(scene.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+  it("a client that is not the active GM places nothing", async () => {
+    const scene = fakeScene();
+    expect(await placeSpellRegion(scene, fakeCaster(), liveSpell(), BURST, { ...gm, isActiveGM: () => false })).toEqual({ placed: false, reason: "not the active GM" });
+    expect(scene.createEmbeddedDocuments).not.toHaveBeenCalled();
+  });
+  it("a createEmbeddedDocuments that rejects resolves { placed: false }, warns once and never throws", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const out = await placeSpellRegion(fakeScene({ reject: true }), fakeCaster(), liveSpell(), BURST, gm);
+    expect(out).toMatchObject({ placed: false, reason: "permission denied" });
+    expect(warn).toHaveBeenCalledOnce();
+    expect(String(warn.mock.calls[0][0])).toContain("#2115");
+  });
+  it("a missing scene, combatant or spell never throws", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const args of [[null, fakeCaster(), liveSpell()], [fakeScene(), null, liveSpell()], [fakeScene(), fakeCaster(), null]]) {
+      await expect(placeSpellRegion(...args, BURST, gm)).resolves.toMatchObject({ placed: false });
+    }
   });
 });

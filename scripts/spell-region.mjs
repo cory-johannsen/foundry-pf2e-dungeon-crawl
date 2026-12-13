@@ -115,3 +115,67 @@ export function buildSpellRegionData({ spell, centerPx, casterBase, gridSize, wo
     },
   };
 }
+
+const listOf = (collection) => Array.from(collection?.contents ?? collection ?? []);
+const defaultIsActiveGM = () => globalThis.game?.users?.activeGM?.isSelf ?? globalThis.game?.user?.isGM ?? false;
+const defaultWorldTime = () => globalThis.game?.time?.worldTime ?? 0;
+const moduleFlagOf = (region) => region?.flags?.[MODULE_ID]?.[SPELL_REGION_FLAG] ?? region?.getFlag?.(MODULE_ID, SPELL_REGION_FLAG) ?? null;
+
+/** Casts being placed right now: two calls racing for one cast must not both create a Region. */
+const inFlight = new Set();
+
+/** The token's pixel centre (x, y are its top-left corner, width and height in squares). */
+function tokenCenterPx(token, gridSize) {
+  if (![token?.x, token?.y].every(Number.isFinite)) return null;
+  return { x: token.x + ((token.width ?? 1) * gridSize) / 2, y: token.y + ((token.height ?? 1) * gridSize) / 2 };
+}
+
+/** The token's source data, the base of pf2e's emanation shape (`token._source`, the live document's raw fields). */
+function tokenBase(token) {
+  const src = token?._source ?? token;
+  return src ? { x: src.x, y: src.y, width: src.width, height: src.height, shape: src.shape } : null;
+}
+
+/**
+ * Places the Region for one AI area cast (see the file comment). `areaCtx` is the candidate's `{ centerType, centerId }`:
+ * a burst or cylinder is centred on the `centerId` combatant's token, an emanation sits on the caster's token.
+ * `deps`: `isActiveGM()`, `worldTime()`, `radiusFeet` (a tier's radius). Returns `{ placed, reason?, regionId? }` and
+ * never throws: a failure is warned and the spell goes on. A scene that already holds a Region with this cast's key gets none.
+ */
+export async function placeSpellRegion(scene, combatant, spell, areaCtx, deps = {}) {
+  let castKey = null;
+  try {
+    if (!(deps.isActiveGM ?? defaultIsActiveGM)()) return { placed: false, reason: "not the active GM" };
+    if (!scene || !combatant || !qualifiesForSpellRegion(spell)) return { placed: false, reason: "does not qualify" };
+    const combat = combatant.combat;
+    const gridSize = scene.grid?.size ?? 100;
+    const areaType = spell.system.area.type;
+    const center = areaType === "emanation" ? null : listOf(combat?.combatants).find((c) => c.id === areaCtx?.centerId);
+    const spec = {
+      spell,
+      gridSize,
+      radiusFeet: deps.radiusFeet,
+      centerPx: center ? tokenCenterPx(center.token, gridSize) : null,
+      casterBase: areaType === "emanation" ? tokenBase(combatant.token) : null,
+    };
+    if (!spellRegionShape(spell, spec)) {
+      console.debug(`${MODULE_ID} | #2115: ${spell.name} left unplaced: no shape for its ${areaType} area here`);
+      return { placed: false, reason: "no shape for this area" };
+    }
+    castKey = castKeyOf({ sceneId: scene.id, combatantId: combatant.id, spellId: spell.id, round: combat?.round, turn: combat?.turn, centerType: areaCtx?.centerType, centerId: areaCtx?.centerId });
+    if (inFlight.has(castKey) || listOf(scene.regions).some((r) => moduleFlagOf(r)?.castKey === castKey)) {
+      return { placed: false, reason: "already placed for this cast" };
+    }
+    const data = buildSpellRegionData({ ...spec, worldTime: (deps.worldTime ?? defaultWorldTime)(), castKey });
+    if (!data) return { placed: false, reason: "no Region data" };
+    inFlight.add(castKey);
+    const [region] = (await scene.createEmbeddedDocuments("Region", [data])) ?? [];
+    return { placed: true, regionId: region?.id };
+  } catch (err) {
+    const reason = err?.message ?? String(err);
+    console.warn(`${MODULE_ID} | #2115: placing the Region for ${spell?.name ?? "a spell"} failed:`, reason);
+    return { placed: false, reason };
+  } finally {
+    if (castKey) inFlight.delete(castKey);
+  }
+}
