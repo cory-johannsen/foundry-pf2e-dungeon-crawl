@@ -144,12 +144,11 @@ describe.each(["Vrolikai", "Ziberae", "Nabasu"])("Consume Death: %s", (creature)
     expect(s.pcActor.increaseCondition).not.toHaveBeenCalled();
     expect(s.existing.setFlag).not.toHaveBeenCalled();
   });
-  it("the aura's own unflagged Drained 1 is raised and claimed, so the next use sees it as this creature's", async () => {
+  it("#2145: an unflagged Drained 1 (hand-applied) is no longer taken for the gaze's: it is not raised and not claimed", async () => {
     const s = setup(creature, { outcome: "failure", drained: { value: 1 } });
     await run(s);
-    expect(s.pcActor.increaseCondition).toHaveBeenCalledWith("drained", { value: 1 });
-    expect(s.existing.setFlag).toHaveBeenCalledWith(MODULE, "sourceFamily", "deathStealingGaze");
-    expect(s.existing.setFlag).toHaveBeenCalledWith(MODULE, "sourceActorId", ME(creature));
+    expect(s.pcActor.increaseCondition).not.toHaveBeenCalled();
+    expect(s.existing.setFlag).not.toHaveBeenCalled();
   });
   it("existing temporary HP is never lowered", async () => {
     const s = setup(creature, { outcome: "failure", temp: 15 });
