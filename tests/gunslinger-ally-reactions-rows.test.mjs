@@ -1,6 +1,7 @@
 // #2288: the three registry rows (Instant Return, Fake Out, Redirecting Shot), pinned to the real pf2e 8.7.2 pack text by name AND
 // description hash (the existing `descriptionHashes` pin, #1887), and their new triggers.
 import { readFileSync, existsSync } from "node:fs";
+import { checkPf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { describe, it, expect } from "vitest";
 import { REACTION_DEFS, REACTION_TRIGGERS, reactionItemsFor } from "../scripts/npc-reactions.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
@@ -52,8 +53,9 @@ describe("the Gunslinger ally-reaction rows (#2288)", () => {
     for (const id of Object.keys(PLAN_HASH)) expect(JSON.stringify(REACTION_DEFS.find((d) => d.id === id))).not.toMatch(/misfire/i);
   });
 
-  const packDir = `${process.env.HOME}/pf2e-data/packs/pf2e/feats/class/gunslinger/`;
-  it.skipIf(!existsSync(packDir))("the fixture text is still the installed pack's text (hash equality with ~/pf2e-data)", () => {
+  const data = checkPf2eDataDir();
+  const packDir = data.ok ? `${data.packsDir}/feats/class/gunslinger/` : "";
+  it.skipIf(!data.ok || !existsSync(packDir))("the fixture text is still the installed pack's text (hash equality with the version-checked pf2e data)", () => {
     for (const id of Object.keys(PLAN_HASH)) {
       const pack = JSON.parse(readFileSync(packDir + PACK[id], "utf8"));
       expect(descriptionHash(pack.system.description.value), id).toBe(PLAN_HASH[id]);
