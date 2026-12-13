@@ -293,6 +293,7 @@ const GROUPS = [
         "scripts/combat-three-ranged-strikes.mjs",
         "scripts/combat-glide.mjs", // #2316
         "scripts/rocketing-strafe-pistol.mjs", // #2317
+        "scripts/instant-backup.mjs", // #2290
         "scripts/stunning-blows.mjs",
         "scripts/npc-reactions.mjs",
         "scripts/toss-move.mjs",

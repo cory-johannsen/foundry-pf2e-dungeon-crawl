@@ -515,6 +515,7 @@ import { resolveStunningBlows, totalHitPoints } from "./stunning-blows.mjs"; // 
 import { executeThreeRangedStrikes, threeRangedStrikesOffered } from "./combat-three-ranged-strikes.mjs"; // #1754
 import { glideEntries, executeGlide, glideFallAtEndOfTurn } from "./combat-glide.mjs"; // #2316
 import { pistolMoveEntries, descriptorForCandidate, pistolStrafe } from "./rocketing-strafe-pistol.mjs"; // #2317
+import { installInstantBackup } from "./instant-backup.mjs"; // #2290
 import { loadGlideTable, glideEntryFor, getGlideTable } from "./npc-glide.mjs"; // #2316
 import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
@@ -13751,6 +13752,8 @@ const GLIDE_CORE = Object.freeze({
   detectableOpponents, chebyshevSquares, pf2eDistanceFeet, planStrideToward, stepToward, postNpcSelfUsage,
   applyFallToCombatant, postNote: (text) => whisperGmContent(`<p>${text}</p>`),
 });
+
+installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #2290: applyMisfire's reaction (it never imports this file, #2388)
 
 /** #2316: the end of `combatant`'s turn (module.mjs's `pf2e.endTurn` hook, active GM only): a Desmohund aloft that did not Glide falls. Never throws. */
 export async function runGlideFallAtEndOfTurn(combatant, combat = combatant?.combat) {

@@ -10,7 +10,9 @@ import {
   loadedRounds,
   reloadCost,
   wieldedWeapons,
+  chooseBackupWeapon,
 } from "../scripts/firearm-state.mjs";
+import { liveWeapon } from "./helpers/firearm-fixture.mjs";
 
 // #1390: firearm and crossbow state read from LIVE weapon items. The weapon data is the real pf2e 8.7.2
 // equipment compendium (tests/fixtures/gunslinger-firearm-slice.json). pf2e 8.7.2 has no `system.ammo.value`:
@@ -293,5 +295,88 @@ describe("firearm broken marker (#2341)", () => {
     await markFirearmBroken(item);
     await clearFirearmBroken(item);
     expect(calls).toEqual([["set", "pf2e-dungeon-crawl", "firearmBroken", true], ["unset", "pf2e-dungeon-crawl", "firearmBroken"]]);
+  });
+});
+
+// #2290: Instant Backup's chooser. Real compendium weapons (liveWeapon: nested system.equipped, module flags through
+// getFlag) beside plain objects (flat flags, no getFlag).
+describe("chooseBackupWeapon (#2290)", () => {
+  const rounds = (weapon, n = 1) => { weapon.subitems = [{ type: "ammo", quantity: n, system: { baseItem: "x", uses: { value: 1, max: 1 } }, isMagazine: false }]; return weapon; };
+  const carried = (slug, over = {}) => liveWeapon(slug, { carryType: "worn", handsHeld: 0, ...over });
+  const actorOf = (...weapons) => ({ itemTypes: { weapon: weapons }, items: weapons });
+  const released = () => liveWeapon("flintlock-pistol", { rounds: 0 });
+
+  it("prefers a loaded firearm over a melee weapon", () => {
+    const sword = carried("longsword");
+    const second = carried("flintlock-pistol", { rounds: 1 });
+    const r = released();
+    expect(chooseBackupWeapon(actorOf(r, sword, second), r)).toBe(second);
+  });
+  it("prefers a loaded one-handed crossbow-group weapon (hand crossbow) too", () => {
+    const hand = carried("hand-crossbow", { rounds: 1 });
+    const r = released();
+    expect(chooseBackupWeapon(actorOf(r, carried("dagger"), hand), r)).toBe(hand);
+  });
+  it("picks the best melee weapon by damage when no loaded ranged backup exists; ties go to the first", () => {
+    const dagger = carried("dagger");
+    const sword = carried("longsword");
+    const unloaded = carried("flintlock-pistol");
+    const r = released();
+    expect(chooseBackupWeapon(actorOf(r, dagger, unloaded, sword), r)).toBe(sword);
+    const sword2 = carried("longsword");
+    expect(chooseBackupWeapon(actorOf(r, sword, sword2), r)).toBe(sword);
+  });
+  it("among loaded ranged backups picks the higher damage", () => {
+    const small = carried("hand-crossbow", { rounds: 1 });
+    const big = carried("flintlock-pistol", { rounds: 1 });
+    big.system.damage = { ...big.system.damage, dice: 2, die: "d6" };
+    const r = released();
+    expect(chooseBackupWeapon(actorOf(r, small, big), r)).toBe(big);
+  });
+  it("refuses a weapon needing more hands than the released one, and accepts equal and fewer", () => {
+    const crossbow = carried("crossbow", { rounds: 1 }); // two-handed
+    const r = released(); // one-handed
+    expect(chooseBackupWeapon(actorOf(r, crossbow), r)).toBeNull();
+    const twoHanded = liveWeapon("crossbow", { rounds: 1 });
+    expect(chooseBackupWeapon(actorOf(twoHanded, crossbow2(), carried("dagger")), twoHanded)).toBeTruthy(); // equal (two hands) and fewer (one hand) both fit
+    function crossbow2() { return carried("crossbow", { rounds: 1 }); }
+    const sameHands = carried("flintlock-pistol", { rounds: 1 });
+    expect(chooseBackupWeapon(actorOf(r, sameHands), r)).toBe(sameHands);
+  });
+  it("skips the released weapon, a held, a dropped, a jammed, a broken and a container-stowed candidate", () => {
+    const r = released();
+    const held = liveWeapon("longsword"); // held
+    const dropped = carried("longsword");
+    dropped.system.equipped.carryType = "dropped";
+    const jammed = carried("flintlock-pistol", { rounds: 1 });
+    jammed.flags = { "pf2e-dungeon-crawl": { jammed: true } };
+    jammed.getFlag = (_m, k) => jammed.flags["pf2e-dungeon-crawl"][k];
+    const broken = carried("flintlock-pistol", { rounds: 1, broken: true });
+    const inBag = carried("longsword");
+    inBag.system.equipped.carryType = "stowed";
+    inBag.system.containerId = "bag1";
+    expect(chooseBackupWeapon(actorOf(r, held, dropped, jammed, broken, inBag), r)).toBeNull();
+    // a jammed or broken firearm is skipped but a working melee weapon beside it is still chosen
+    const sword = carried("longsword");
+    expect(chooseBackupWeapon(actorOf(r, jammed, broken, sword), r)).toBe(sword);
+  });
+  it("accepts a stowed weapon that is not in a container (carryType stowed, no containerId)", () => {
+    const loose = carried("longsword");
+    loose.system.equipped.carryType = "stowed";
+    const r = released();
+    expect(chooseBackupWeapon(actorOf(r, loose), r)).toBe(loose);
+  });
+  it("returns null with no candidate, no actor or no released weapon", () => {
+    const r = released();
+    expect(chooseBackupWeapon(actorOf(r), r)).toBeNull();
+    expect(chooseBackupWeapon(null, r)).toBeNull();
+    expect(chooseBackupWeapon(actorOf(r), null)).toBeNull();
+  });
+  it("reads a plain-shaped actor (items only, flat jam flag, no getFlag) the same way", () => {
+    const plain = (id, over = {}) => ({ id, type: "weapon", system: { group: "sword", usage: { value: "held-in-one-hand" }, damage: { dice: 1, die: "d6" }, range: null, equipped: { carryType: "worn" } }, ...over });
+    const r = plain("r", { system: { group: "firearm", usage: { value: "held-in-one-hand" }, damage: { dice: 1, die: "d4" }, range: 40, equipped: { carryType: "held", handsHeld: 1 } } });
+    const jam = plain("j", { flags: { "pf2e-dungeon-crawl": { jammed: true } } });
+    const ok = plain("ok");
+    expect(chooseBackupWeapon({ items: [r, jam, ok] }, r)).toBe(ok);
   });
 });

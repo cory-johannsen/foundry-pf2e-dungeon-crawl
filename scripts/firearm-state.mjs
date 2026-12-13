@@ -103,6 +103,50 @@ export function wieldedWeapons(actor) {
   return actorWeapons(actor).filter((w) => handsHeldOf(w) > 0 && handsHeldOf(w) >= handsOf(w));
 }
 
+/** #2290: `dice * die` of a weapon's `system.damage` (`die` "d6" or a number), 0 when unreadable. */
+function damageScore(weapon) {
+  const damage = weapon?.system?.damage;
+  const dice = Number(damage?.dice);
+  const die = Number(String(damage?.die ?? "").replace(/^d/i, ""));
+  return { total: Number.isFinite(dice) && Number.isFinite(die) ? dice * die : 0, die: Number.isFinite(die) ? die : 0 };
+}
+
+/** The first of `list` with the highest damage (ties: the higher die, then the earlier). */
+function bestByDamage(list) {
+  let best = null;
+  let bestScore = null;
+  for (const w of list) {
+    const score = damageScore(w);
+    if (!best || score.total > bestScore.total || (score.total === bestScore.total && score.die > bestScore.die)) {
+      best = w;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+/**
+ * #2290: the weapon Instant Backup draws after `released` (the firearm that just misfired): a different weapon the actor
+ * carries (not held, not dropped, not in a container: `system.equipped.carryType` worn, or stowed with no `containerId`),
+ * working (not jammed, broken or destroyed) and needing no more hands than `released`. A loaded firearm or crossbow comes
+ * first (best by damage), then the best melee weapon. Null when none qualifies.
+ */
+export function chooseBackupWeapon(actor, released) {
+  if (!actor || !released) return null;
+  const maxHands = handsOf(released);
+  const candidates = actorWeapons(actor).filter((w) => {
+    if (!w || w === released || (w.id !== undefined && w.id === released.id)) return false;
+    const equipped = w.system?.equipped;
+    if (equipped?.carryType !== "worn" && equipped?.carryType !== "stowed") return false;
+    if (w.system?.containerId) return false;
+    if (isJammed(w) || isFlaggedBroken(w) || w.isBroken === true || w.isDestroyed === true) return false;
+    return handsOf(w) <= maxHands;
+  });
+  const loaded = candidates.filter((w) => isRangedFirearm(w) && ammoLoaded(w));
+  if (loaded.length) return bestByDamage(loaded);
+  return bestByDamage(candidates.filter((w) => !isRangedFirearm(w) && isMeleeWeapon(w)));
+}
+
 const isMeleeWeapon = (w) => !(w?.isRanged ?? !!w?.system?.range);
 
 /**

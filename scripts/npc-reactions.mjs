@@ -139,6 +139,8 @@ export const REACTION_TRIGGERS = Object.freeze([
   "coordinatedCharge",
   // #1880: an attack roll against the reactor's ALLY hit (Deflecting Shot); see collectAllyAcBonusOptions.
   "allyTargetedByAttack",
+  // #2290: the reactor's own firearm attack misfired (Instant Backup); fired from applyMisfire once the jam is set.
+  "misfired",
 ]);
 
 const always = () => true;
@@ -252,6 +254,20 @@ export const REACTION_DEFS = Object.freeze([
     requiresAdjacentMelee: true,
     priority: 9,
     policy: (ctx) => acBonusTurnsHitToMiss(ctx, 2),
+  }),
+  // #2290: Gunslinger 4, "Your attack with a firearm misfires": release the jammed firearm and draw a backup (see
+  // instant-backup.mjs). A character feat pinned to the pack text (name AND hash); `characterDerived` lets a character be
+  // offered it; the policy needs a backup the chooser found.
+  Object.freeze({
+    id: "instant-backup",
+    label: "Instant Backup",
+    match: /^Instant Backup\b/i,
+    descriptionHashes: ["17cb8bc41fbe24"],
+    triggers: ["misfired"],
+    kind: "weaponSwap",
+    characterDerived: true,
+    priority: 6,
+    policy: (ctx) => ctx?.backupId != null,
   }),
   // #962: champion ally protection -- the ally gets 2 + level resistance to
   // the triggering damage (applied at the damage seam); Retributive Strike
