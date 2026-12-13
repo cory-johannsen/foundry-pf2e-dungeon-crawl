@@ -658,10 +658,12 @@ export const AURA_LINKED_ABILITIES = Object.freeze([
   // Flare (`priorState` with `sameSource`) that fails is also Blinded until the end of its next turn.
   // REVIEW (owner): the gaze text names no damage; "the save is against solar flare" is read as the aura's
   // whole outcome (damage and Dazzled), with Blinded added on top.
-  // LIMITATION: the Solar Flare AURA's own save is not automated by the module, so a Dazzled it applies (by
-  // hand) carries no flag and does not count as "dazzled by solar flare" (the normal outcome applies, not
-  // Blinded). Only a Dazzled this Focus Gaze applied does. A Dazzled from a spell or another creature never
-  // counts, by design.
+  // The Solar Flare AURA's own save is automated (#2145: data/npc-aura-save-table.json, npc-aura-save.mjs), and the
+  // Dazzled it applies is flagged `sourceFamily: solarFlare` and `sourceActorId` (the bearer's actor id) by the same
+  // applyConditionWithReactions path this entry uses, so a Dazzled from the aura counts as "already Dazzled by solar
+  // flare" for the bearer's own Focus Gaze and for no other creature's (`sameSource`). A Dazzled from a spell, by hand or
+  // from another Anguished Flame never counts, by design. The family string must stay equal to the aura row's
+  // `sourceFamily` in that table (tests/dungeon-combat-anguished-flame-pipeline.test.mjs runs both).
   {
     name: "Focus Gaze",
     save: "fortitude",

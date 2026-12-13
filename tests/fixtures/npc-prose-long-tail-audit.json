@@ -1,13 +1,13 @@
 {
  "source": "tests/fixtures/npc-prose-audit.json rows with expressible \"no\" (#984's inventory of the five source books), classified by the concept they need and ranked by creatures x encounter frequency.",
  "counts": {
-  "groups": 180,
+  "groups": 179,
   "served": 4,
   "byClass": {
    "aura-source": 1,
    "fire/light": 2,
    "item-handling": 9,
-   "unmodeled": 168
+   "unmodeled": 167
   }
  },
  "groups": [
@@ -862,16 +862,6 @@
    "cls": "unmodeled",
    "served": false,
    "reason": "no closed primitive fits",
-   "creatureCount": 1,
-   "score": 1
-  },
-  {
-   "ability": "Focus Gaze",
-   "hash": "1ff2e39d3a7ca3",
-   "cls": "unmodeled",
-   "served": false,
-   "reason": "owned by #1795",
-   "ticket": 1795,
    "creatureCount": 1,
    "score": 1
   },

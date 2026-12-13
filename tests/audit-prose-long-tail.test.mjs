@@ -44,20 +44,22 @@ describe("classifyLongTail", () => {
     expect(CLASSES).not.toContain("sense/communication");
   });
   it("Focus Gaze rows map by hash", () => {
-    // #1773 served seven of the eight Focus Gaze texts; only Anguished Flame (#1795) is left.
-    expect(classifyLongTail(row("Focus Gaze", "The creature sees.", { descriptionHash: "1ff2e39d3a7ca3" }))).toMatchObject({ cls: "unmodeled", ticket: 1795 });
+    // #1773 served seven of the eight Focus Gaze texts and #1795 the eighth (Anguished Flame), so no Focus Gaze hash carries a ticket now.
+    const flame = classifyLongTail(row("Focus Gaze", "The creature sees.", { descriptionHash: "1ff2e39d3a7ca3" }));
+    expect(flame.cls).toBe("unmodeled");
+    expect(flame).not.toHaveProperty("ticket");
     const served = classifyLongTail(row("Focus Gaze", "The creature sees.", { descriptionHash: "02bdd52dab3770" }));
     expect(served).not.toHaveProperty("ticket");
     const unknown = classifyLongTail(row("Focus Gaze", "The creature sees.", { descriptionHash: "ffffffffffffff" }));
     expect(unknown.cls).toBe("unmodeled");
     expect(unknown).not.toHaveProperty("ticket");
   });
-  it("SENSE_SCREEN has 12 entries with the spec's per-ticket counts (#1784 served the two Consume Death rows)", () => {
+  it("SENSE_SCREEN has 11 entries with the spec's per-ticket counts (#1784 served the two Consume Death rows, #1795 Anguished Flame's Focus Gaze)", () => {
     const entries = Object.values(SENSE_SCREEN);
-    expect(entries).toHaveLength(12);
+    expect(entries).toHaveLength(11);
     const byTicket = {};
     for (const e of entries) if ("ticket" in e) byTicket[e.ticket] = (byTicket[e.ticket] ?? 0) + 1;
-    expect(byTicket).toEqual({ 1758: 1, 1795: 1, 1761: 1 });
+    expect(byTicket).toEqual({ 1758: 1, 1761: 1 });
     const reasons = entries.filter((e) => "unmodeledReason" in e);
     expect(reasons).toHaveLength(9);
     for (const e of reasons) {
@@ -154,10 +156,10 @@ describe("shipped fixture", () => {
     // item-handling rows that also match the detector are the known loose-word overlap; the screen's rows were all sense-class before.
     expect(unmapped).toEqual([]);
   });
-  it("byClass has no sense/communication key and unmodeled count is 168 (#1784 served two, #1591 one, #2081 regenerated)", () => {
+  it("byClass has no sense/communication key and unmodeled count is 167 (#1784 served two, #1591 one, #2081 regenerated, #1795 one)", () => {
     const { byClass } = load("tests/fixtures/npc-prose-long-tail-audit.json").counts;
     expect(byClass).not.toHaveProperty("sense/communication");
-    expect(byClass.unmodeled).toBe(168);
+    expect(byClass.unmodeled).toBe(167);
   });
   it("renders a report with every class", () => {
     const report = buildReport(built().groups);
