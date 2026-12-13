@@ -227,6 +227,25 @@ await game.combat.unsetFlag("pf2e-dungeon-crawl", "fatedDuels");
 Not modelled: duels between more than two creatures, a prompt for a player character to challenge (a player's attacks
 and moves are still guarded), and elevation in the 30-foot distance.
 
+### Regions for AI spell casts (#2115)
+
+A player's placed area spell leaves a Region the module reads (a fire spell is a magical fire source Drench can counteract,
+a darkness spell is magical darkness). An AI creature's area cast resolves its targets itself and placed none, so the module
+now places one, on the active GM's client, right after the cast: a burst at the opposing creature the cast was aimed at, an
+emanation on the caster. It carries the same `flags.pf2e.origin` a player's placed spell gets, so those readers see it
+unchanged, with the spell's rank and the caster's spell DC.
+
+Only a lasting area spell with the fire or darkness trait is placed. Not placed: an instant area (Fireball); a **sustained**
+spell (Wildfire, Shroud of Flame, Earth's Bile, Flame Vortex), because the module never Sustains one and by the rules it
+ends at the end of the caster's turn; Dehydrate and Pyroclastic Truth, whose 1-minute duration is on the creatures, not the
+area; a cone, line or square (the cast has no facing or origin for them; the cast is logged as unplaced); spells with
+another trait. A failed placement is logged and never stops the spell's damage and saves.
+
+The Region is removed when the spell's duration passes (world time) and, for a spell of a minute or less, when the combat
+ends; a Drench counteract removes it like any placed fire. These Regions carry the module flag
+`pf2e-dungeon-crawl.spellRegion` (`{ castKey, expiresAtWorldTime, endsWithCombat }`); zones from the prose abilities and
+Regions you place by hand are never touched. Delete one by hand like any Region if you want it gone sooner.
+
 ### Battle-map scenes for encounters
 
 Generate Encounter has a **Use custom scene for combat** option. The

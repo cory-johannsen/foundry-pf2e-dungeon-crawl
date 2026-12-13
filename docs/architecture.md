@@ -462,6 +462,12 @@ imports its `immunitySourceKey`, and `dungeon-combat.mjs`'s `getNpcAbilityImmuni
 a placed spell area's origin) from `magical-darkness.mjs`, which `findMagicalDarknessAreasAt` now also
 uses. `fireSourcesOnScene` appends one `spellFire` source per fire-trait spell Region, carrying the
 grid cells it covers, and `extinguish` deletes the Region on a successful counteract.
+#2115 adds `spell-region.mjs` (no imports; never imports `dungeon-combat.mjs`), which places the Region #1594's and
+#1422's readers expect for an AI NPC's lasting fire or darkness area spell: `dungeon-combat.mjs` imports `placeSpellRegion`
+and calls it once after `castSpellEntry` in `castAreaSpellAndApplySavesMarked` and
+`castTierScalingAreaSpellAndApplySavesMarked`, and `module.mjs` imports `registerSpellRegionHooks` (expiry on
+`updateCombat`/`updateWorldTime`, combat-bound Regions on `deleteCombat`). The Region carries pf2e's own
+`flags.pf2e.origin` and a module flag (`spellRegion`), so `prose-zones.mjs`'s `removeAllZones` leaves it alone.
 #1592 adds the single-square Drench: `npc-prose-execute.mjs` now imports `isOversizedFire` from the
 leaf `fire-sources.mjs` (no imports of its own), which also gains `fireSquaresNear` and
 `fireSourcesInSquare`; `dungeon-combat.mjs` wires both into `proseDeps`. The two Water Wisp entries
@@ -1487,6 +1493,7 @@ graph LR
     scripts_setup_timing_mjs["setup-timing.mjs"]
     scripts_soul_confirm_mjs["soul-confirm.mjs"]
     scripts_spell_intercept_mjs["spell-intercept.mjs"]
+    scripts_spell_region_mjs["spell-region.mjs"]
     scripts_spellshape_pending_mjs["spellshape-pending.mjs"]
     scripts_spellshape_state_mjs["spellshape-state.mjs"]
     scripts_spellstrike_mjs["spellstrike.mjs"]
@@ -2307,6 +2314,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_cover_fire_mjs
   scripts_dungeon_combat_mjs --> scripts_feint_off_guard_effect_mjs
   scripts_dungeon_combat_mjs --> scripts_sustaining_steel_mjs
+  scripts_dungeon_combat_mjs --> scripts_spell_region_mjs
   scripts_dungeon_combat_mjs --> scripts_devoted_guardian_mjs
   scripts_dungeon_combat_mjs --> scripts_battle_medicine_mjs
   scripts_dungeon_combat_mjs --> scripts_no_cause_for_alarm_mjs
@@ -2741,6 +2749,7 @@ graph LR
   scripts_module_mjs --> scripts_cover_indicator_mjs
   scripts_module_mjs --> scripts_ui_ai_action_detail_mjs
   scripts_module_mjs --> scripts_safe_register_mjs
+  scripts_module_mjs --> scripts_spell_region_mjs
   scripts_module_mjs --> scripts_human_combat_sound_hook_mjs
   scripts_module_mjs --> scripts_effect_start_stamp_mjs
   scripts_module_mjs --> scripts_strategic_assessment_mjs
