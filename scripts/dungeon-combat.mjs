@@ -76,7 +76,7 @@ import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
-import { initiativeActionItemFor, loadInitiativeActionsTable, useReadTheCards } from "./npc-initiative-actions.mjs"; // #2051
+import { initiativeActionItemFor, loadInitiativeActionsTable, useReadTheCards, useWarningHoot, HOOT_FLAG } from "./npc-initiative-actions.mjs"; // #2051
 import { initiativeSpellItemFor, executeInitiativeSpell, loadInitiativeSpellTable, INITIATIVE_SPELL_UUIDS, INITIATIVE_SPELL_NAME } from "./npc-initiative-spells.mjs"; // #1903
 import { loadTriggerTable, getTriggerTable, matchTriggerEntry, persistentBleedFrom, takeDamageSource, clearDamageSources, neverFallOffer, useNeverFall, splitFreeOptions, executeTriggerAbility, presetChoices } from "./npc-trigger-abilities.mjs"; // #1699, #1759
 import { emitOwnEvent, chooseOneStrikeGatesPass, beginOwnDamage, applyTrackedDamage, finishOwnDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll, attackSawOffGuard, attackIsSneakAttack, noteStrikeOffGuard, annotateStrikeRecords } from "./npc-own-event.mjs"; // #1699, #1701
@@ -479,6 +479,7 @@ import {
   resolveAmbushReactions,
   applyInitiativeReactions,
   applyPreInitiativeActions, // #2051
+  ANCHORITE_FLAG, // #2051
   grantAnchoriteQuickened,
   findStealthInitiativeNpcs,
   HOWL_DC,
@@ -897,6 +898,27 @@ export async function useReadTheCardsAtInitiative(combat, combatant) {
   });
 }
 
+/** #2051: Warning Hoot (Stone-Breasted Owl, Aspect of Ruun): +1 circumstance to each ally's rolled initiative total once
+ * the owl has rolled Perception (or Survival) initiative. Run from applyInitiativeReactions after the anchorite's +4,
+ * which it never stacks with. Never throws. */
+export async function warningHootAtInitiative(combat, owl) {
+  if (!Array.from(owl?.actor?.items ?? []).some((i) => i?.name === "Warning Hoot")) return { hooted: false };
+  await loadInitiativeActionsTable();
+  const found = initiativeActionItemFor(owl.actor, undefined, "warningHoot");
+  if (!found) return { hooted: false };
+  const statisticOf = (c) => c.flags?.pf2e?.initiativeStatistic ?? c.actor?.system?.initiative?.statistic ?? null;
+  return useWarningHoot(owl, found.item, {
+    ...ambushChatDeps(),
+    statistic: statisticOf,
+    allies: (c) => combatantAllies(combat, c),
+    anchoriteIds: () => combat.getFlag?.(MODULE_ID, ANCHORITE_FLAG) ?? [],
+    hootedIds: () => combat.getFlag?.(MODULE_ID, HOOT_FLAG) ?? [],
+    // The statistic is passed so Combat#setInitiative keeps it (it resets to the actor's default otherwise).
+    setInitiative: (c, value) => combat.setInitiative(c.id, value, statisticOf(c) ?? undefined),
+    recordHooted: (ids) => combat.setFlag(MODULE_ID, HOOT_FLAG, ids),
+  });
+}
+
 /** #1026: executor deps for applyInitiativeReactions -- Warning Howl's save
  * and Frightened reuse #915's own NPC-ability helpers. */
 function initiativeReactionDeps(combat, d, partyIds, stealthNpcs) {
@@ -914,6 +936,7 @@ function initiativeReactionDeps(combat, d, partyIds, stealthNpcs) {
       return result;
     },
     initiativeSpell: (combatant) => castInitiativeSpell(combat, combatant, partyIds), // #1903
+    warningHoot: (combatant) => warningHootAtInitiative(combat, combatant), // #2051
     howlDeps: (howler) => {
       const item = Array.from(howler.actor?.items ?? []).find((i) => /^Warning Howl\b/i.test(i.name ?? ""));
       return {

@@ -339,10 +339,10 @@ export async function applyPreInitiativeActions(combat, combatants, deps) {
  * rolled initiative, recorded on the combat so Quickened can be decided once
  * the order is final. Never throws; with no eligible reactor it does nothing.
  *
- * deps: { rollStealth(actor) -> roll, howlDeps(howler), initiativeSpell?(combatant) -> { cast } }
+ * deps: { rollStealth(actor) -> roll, howlDeps(howler), initiativeSpell?(combatant) -> { cast }, warningHoot?(combatant) -> { hooted } }
  */
 export async function applyInitiativeReactions(combat, combatants, deps) {
-  const result = { howlers: [], anchorites: [], attunements: [], diplomats: [] };
+  const result = { howlers: [], anchorites: [], attunements: [], diplomats: [], hoots: [] };
   try {
     for (const howler of deps.stealthNpcs ?? []) {
       try {
@@ -387,6 +387,15 @@ export async function applyInitiativeReactions(combat, combatants, deps) {
     if (result.anchorites.length) {
       const prior = combat.getFlag?.(MODULE_ID, ANCHORITE_FLAG) ?? [];
       await combat.setFlag?.(MODULE_ID, ANCHORITE_FLAG, [...new Set([...prior, ...result.anchorites])]);
+    }
+    // #2051: Warning Hoot (+1 circumstance to each ally's rolled initiative), after the anchorite's +4 so the larger bonus is kept.
+    for (const combatant of deps.warningHoot ? combatants : []) {
+      if (deps.partyIds?.has?.(combatant.actor?.id)) continue;
+      try {
+        if ((await deps.warningHoot(combatant))?.hooted) result.hoots.push(combatant.id);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2051: Warning Hoot failed for ${combatant?.id}:`, err?.message ?? err);
+      }
     }
   } catch (err) {
     console.error(`${MODULE_ID} | #1026: initiative reactions failed:`, err?.message ?? err);

@@ -216,3 +216,78 @@ export async function useReadTheCards(combatant, item, deps) {
     return { performed: false };
   }
 }
+
+/** Combat flag listing the combatants Warning Hoot's +1 went to this start (a second pass adds nothing). */
+export const HOOT_FLAG = "hootBonus";
+/** What the owl's initiative roll must have been for its trigger ("a Perception or Survival check to determine initiative"). */
+const HOOT_STATISTICS = Object.freeze(["perception", "survival"]);
+
+const idSet = (v) => new Set(Array.from(v ?? []));
+
+/**
+ * Warning Hoot's plan: each ally of `owl` (never the owl itself) gets +1
+ * circumstance to its initiative when the owl's own initiative statistic was
+ * Perception or Survival (a Stealth roller never triggers it). Circumstance
+ * bonuses do not stack: an ally in `anchoriteIds` (the anchorite's +4) keeps
+ * the larger bonus, and one already in `hootedIds` got its +1 from another
+ * hoot. An ally without a rolled initiative or already defeated is skipped.
+ * Pure. `{ bonuses: [{ id, bonus }], skipped: [{ id, reason }] }`.
+ */
+export function planHoot({ owl, allies, anchoriteIds, hootedIds, statistic }) {
+  const plan = { bonuses: [], skipped: [] };
+  if (!HOOT_STATISTICS.includes(statistic)) return plan;
+  const larger = idSet(anchoriteIds);
+  const hooted = idSet(hootedIds);
+  for (const c of Array.from(allies ?? [])) {
+    if (!c || c.id === owl?.id) continue;
+    if (c.isDefeated) plan.skipped.push({ id: c.id, reason: "defeated" });
+    else if (larger.has(c.id)) plan.skipped.push({ id: c.id, reason: "larger-circumstance" });
+    else if (hooted.has(c.id)) plan.skipped.push({ id: c.id, reason: "already-hooted" });
+    else if (!Number.isFinite(c.initiative)) plan.skipped.push({ id: c.id, reason: "not-rolled" });
+    else plan.bonuses.push({ id: c.id, bonus: 1 });
+  }
+  return plan;
+}
+
+/**
+ * Warning Hoot (free action, the owl "is about to roll a Perception or
+ * Survival check to determine initiative"): the +1 is added to each eligible
+ * ally's already-rolled total, as All This Has Happened Before's +4 is, so
+ * order and ties match a bonus on the roll. Records who got it on the combat
+ * and announces it publicly. Never throws; one ally's failure does not stop
+ * the next.
+ *
+ * deps: { statistic(owl), allies(owl), anchoriteIds(), hootedIds(),
+ * setInitiative(combatant, value), recordHooted(ids), chat(html), esc? }.
+ * Resolves `{ hooted: false }` or `{ hooted: true, ids }`.
+ */
+export async function useWarningHoot(owl, item, deps) {
+  try {
+    const allies = Array.from(deps.allies(owl) ?? []);
+    const prior = Array.from(deps.hootedIds() ?? []);
+    const plan = planHoot({ owl, allies, anchoriteIds: deps.anchoriteIds(), hootedIds: prior, statistic: deps.statistic(owl) });
+    const done = [];
+    for (const { id, bonus } of plan.bonuses) {
+      const c = allies.find((a) => a.id === id);
+      try {
+        await deps.setInitiative(c, Number(c.initiative) + bonus);
+        done.push(id);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2051: Warning Hoot bonus failed for ${c?.name}:`, err?.message ?? err);
+      }
+    }
+    if (!done.length) return { hooted: false };
+    try {
+      await deps.recordHooted([...new Set([...prior, ...done])]);
+    } catch (err) {
+      console.error(`${MODULE_ID} | #2051: Warning Hoot record failed:`, err?.message ?? err);
+    }
+    const esc = deps.esc ?? ((v) => String(v));
+    const names = done.map((id) => esc(allies.find((a) => a.id === id)?.name ?? id)).join(", ");
+    await deps.chat?.(`<p><strong>${esc(owl.name)}</strong> lets out a hoot to warn its allies: ${names} gain a +1 circumstance bonus to initiative.</p>`);
+    return { hooted: true, ids: done };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2051: Warning Hoot failed for ${owl?.name}:`, err?.message ?? err);
+    return { hooted: false };
+  }
+}
