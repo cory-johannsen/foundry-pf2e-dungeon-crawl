@@ -298,6 +298,7 @@ const GROUPS = [
         "scripts/rocketing-strafe-pistol.mjs", // #2317
         "scripts/instant-backup.mjs", // #2290
         "scripts/gunslinger-shot-feats.mjs", // #2285
+        "scripts/penetrating-fire.mjs", // #2283
         "scripts/stunning-blows.mjs",
         "scripts/npc-reactions.mjs",
         "scripts/toss-move.mjs",
