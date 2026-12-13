@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "note": "#2230: reviewed cost-scaled area saves (an ability whose damage depends on the actions spent, each enemy in an emanation saving). An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item and the actor's name is in heldBy; changed text disables it. Numbers are from the real pf2e 8.7.2 text in tests/fixtures/npc-cost-scaled-area-save-slice.json. emanationFeet is the emanation from the creature's edge; costs has one row per action count (1, 2 and 3): formula and type are the damage, recordsFailures is whether the creatures that fail the save are recorded for Grasping Mandibles (#2229).",
+  "entries": [
+    {
+      "name": "Mandible Frenzy",
+      "descriptionHash": "112dcb2de30053",
+      "emanationFeet": 5,
+      "save": "reflex",
+      "dc": 22,
+      "costs": [
+        { "actions": 1, "formula": "1d8", "type": "slashing", "recordsFailures": true },
+        { "actions": 2, "formula": "2d8+6", "type": "slashing", "recordsFailures": true },
+        { "actions": 3, "formula": "2d8+11", "type": "slashing", "recordsFailures": false }
+      ],
+      "heldBy": ["Giant Ant Army"]
+    }
+  ]
+}
