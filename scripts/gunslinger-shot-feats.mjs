@@ -25,7 +25,8 @@ export const SHOT_FEAT_KINDS = new Set(["smokeCurtain", "alchemicalShot"]);
  * is bypassed.
  */
 export function shotFeatRequirements(feat, parsed) {
-  return SHOT_FEAT_KINDS.has(feat?.kind) ? [] : parsed;
+  // #2276: Paired Shots' "two weapons, each of which ..." is outside the closed set too; paired-shots.mjs checks it.
+  return SHOT_FEAT_KINDS.has(feat?.kind) || feat?.kind === "pairedShots" ? [] : parsed;
 }
 
 /**

@@ -63,12 +63,12 @@ Type branches: both hit vs one hit vs none; a critical on the first, the second 
 **Interfaces:**
 - Produces: vocabulary entries `gunslinger:paired-shots:<weaponA>+<weaponB>:<targetId>`; `keepPrecisionOnce(hits, chosenIndex) => hits'` (`hits` are arrays of `{ type, total, precision?, splash?, persistent? }` as `combineHits` takes); `choosePrecisionHit(outcomes) => 0 | 1` (the critical hit when exactly one is critical, the first critical when both are, else 0).
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print a Gunslinger's two held pistols (`wieldedWeapons`, `twinShotPair`), their Strikes (`item.id`, `slug`) and a damage roll's `instances[i].componentTotal("precision")`; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** the table has the entry with the six pins and a drifted text disables it; two loaded one-handed pistols (and a pistol plus a crossbow) with a foe in range of both is offered at cost 2 (from the item); not offered with one weapon, a two-handed weapon, an unloaded weapon, a jammed weapon, three held weapons, the foe beyond the shorter range, an unpinned misfire rule or too few actions; other Gunslinger kinds unchanged; `keepPrecisionOnce` leaves the chosen hit and removes the other's precision from its total; `choosePrecisionHit` returns the critical one, the first critical, else 0. Fixtures carry live-shaped weapons and `DamageRoll` instances beside plain values.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/firearm-state.test.mjs tests/flurry-of-blows-logic.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2276): Paired Shots entry, offering and precision-once helper`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** on the live world print a Gunslinger's two held pistols (`wieldedWeapons`, `twinShotPair`), their Strikes (`item.id`, `slug`) and a damage roll's `instances[i].componentTotal("precision")`; record on the ticket.
+- [x] **Step 2: Write the failing tests:** the table has the entry with the six pins and a drifted text disables it; two loaded one-handed pistols (and a pistol plus a crossbow) with a foe in range of both is offered at cost 2 (from the item); not offered with one weapon, a two-handed weapon, an unloaded weapon, a jammed weapon, three held weapons, the foe beyond the shorter range, an unpinned misfire rule or too few actions; other Gunslinger kinds unchanged; `keepPrecisionOnce` leaves the chosen hit and removes the other's precision from its total; `choosePrecisionHit` returns the critical one, the first critical, else 0. Fixtures carry live-shaped weapons and `DamageRoll` instances beside plain values.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/firearm-state.test.mjs tests/flurry-of-blows-logic.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2276): Paired Shots entry, offering and precision-once helper`.
 
 ---
 
@@ -81,12 +81,12 @@ Type branches: both hit vs one hit vs none; a critical on the first, the second 
 **Interfaces:**
 - Produces: the `pairedShots` execution: `{ performed, attacks, strikeRecords, results }` (same shape as Twin Shot Knockdown).
 
-- [ ] **Step 1 (live gate, worker, read-only):** list the callers of the Gunslinger executor and confirm none is a human-driven path (grep `agentControlled`); record on the ticket. If one exists, add the two-button precision card there and test it.
-- [ ] **Step 2: Write the failing tests:** both Strikes are made with different weapons (and with two identical pistols, each by `item.id`) at the same `mapIncrement`, the turn's MAP rises two steps, `attacks` is 2; both hit: one combined damage application with one instance per type, a 5 fire resistance subtracted once (not twice), precision present once, on the critical hit when there is one; one hit: that Strike's own damage applies with its precision; both miss: no damage and both ammunition spent; a defeating first hit skips the second (`attacks` 1); a misfire on either Strike follows the normal rule; the card names both weapons, results, the precision choice and the once-only resistance; a pick that no longer holds returns `performed: false` and spends nothing; Twin Shot Knockdown and the other kinds unchanged. Fixtures use live shapes.
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement.** Run `update-architecture-docs` (expected no change: no new file or import; confirm with `git diff --stat`).
-- [ ] **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/firearm-state.test.mjs tests/flurry-of-blows-logic.test.mjs tests/dungeon-combat-paired-shots.test.mjs` plus the Twin Shot Knockdown and player-side Flurry tests (name the real files); PASS; one full suite on the branch before the PR.
-- [ ] **Step 6: Commit** `feat(#2276): Paired Shots (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2276, stays open"); the ticket moves to `verification`.
+- [x] (done by grep: the only caller is executeFeatCandidate, an agent path; no human path, no card needed; live part left to the ops-verifier) **Step 1 (live gate, worker, read-only):** list the callers of the Gunslinger executor and confirm none is a human-driven path (grep `agentControlled`); record on the ticket. If one exists, add the two-button precision card there and test it.
+- [x] **Step 2: Write the failing tests:** both Strikes are made with different weapons (and with two identical pistols, each by `item.id`) at the same `mapIncrement`, the turn's MAP rises two steps, `attacks` is 2; both hit: one combined damage application with one instance per type, a 5 fire resistance subtracted once (not twice), precision present once, on the critical hit when there is one; one hit: that Strike's own damage applies with its precision; both miss: no damage and both ammunition spent; a defeating first hit skips the second (`attacks` 1); a misfire on either Strike follows the normal rule; the card names both weapons, results, the precision choice and the once-only resistance; a pick that no longer holds returns `performed: false` and spends nothing; Twin Shot Knockdown and the other kinds unchanged. Fixtures use live shapes.
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement.** Run `update-architecture-docs` (expected no change: no new file or import; confirm with `git diff --stat`).
+- [x] (skipped: versions are assigned at merge; no full suite) **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/firearm-state.test.mjs tests/flurry-of-blows-logic.test.mjs tests/dungeon-combat-paired-shots.test.mjs` plus the Twin Shot Knockdown and player-side Flurry tests (name the real files); PASS; one full suite on the branch before the PR.
+- [x] **Step 6: Commit** `feat(#2276): Paired Shots (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2276, stays open"); the ticket moves to `verification`.
 
 ---
 

@@ -2,8 +2,8 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "magus-gunslinger",
  "counts": {
-  "override": 30,
-  "partial": 24,
+  "override": 31,
+  "partial": 23,
   "unsupported": 34
  },
  "entries": [
@@ -329,6 +329,23 @@
    "description": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>You pierce through your foe's resistance. Make a Spellstrike. The spell you cast as part of the Spellstrike ignores an amount of the target's resistance to acid, cold, electricity, fire, or sonic damage equal to your level. This applies to all damage the spell deals, including @UUID[Compendium.pf2e.conditionitems.Item.lDVqvLKA6eF3Df60]{Persistent Damage} and damage caused by an ongoing effect of the spell. A creature's immunities are unaffected.</p>",
    "outcome": "override",
    "shape": "spellstrike:overwhelming",
+   "reason": null
+  },
+  {
+   "name": "Paired Shots",
+   "slug": "paired-shots",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding two weapons, each of which can be either a loaded one-handed firearm or loaded one-handed crossbow.</p>\n<hr />\n<p>Your shots hit simultaneously. Make two Strikes, one with each of your two ranged weapons, each using your current multiple attack penalty. Both Strikes must have the same target.</p>\n<p>If both attacks hit, combine their damage and then add any applicable effects from both weapons. You add any precision damage, only once, to the attack of your choice. Combine the damage from both Strikes and apply resistances and weaknesses only once. This counts as two attacks when calculating your multiple attack penalty.</p>",
+   "outcome": "override",
+   "shape": "gunslinger:pairedShots",
    "reason": null
   },
   {
@@ -821,22 +838,6 @@
    "frequency": null,
    "selfEffect": null,
    "description": "<p><strong>Requirements</strong> You have a one-handed firearm or one-handed crossbow visibly worn or wielded.</p><hr /><p>You attempt to clear the room by promising a grim fate to anyone who doesn't do what you say, and quickly. Attempt a @Check[deception] or @Check[intimidation] check against the Will DCs of each creature within 30 feet, except for your allies. Regardless of whether you succeed or fail, each subject is temporarily immune to your Grim Swagger for 10 minutes.</p>\n<p>For example, if you attempt a Deception check, you lie and boast about your prowess or the large group of friends on their way to back you up. If you attempt an Intimidation check, you promise everyone in the room that you're going to be the last thing they see.</p><hr /><p><strong>Critical Success</strong> The creature becomes @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 3}. If it's lower level than you, it's also @UUID[Compendium.pf2e.conditionitems.Item.sDPxOjQ9kx2RZE8D]{Fleeing} for 1 round.</p>\n<p><strong>Success</strong> The creature becomes @UUID[Compendium.pf2e.conditionitems.Item.TBSHQspnbcqxsmjL]{Frightened 2}.</p>",
-   "outcome": "partial",
-   "reason": "requirement outside the closed set"
-  },
-  {
-   "name": "Paired Shots",
-   "slug": "paired-shots",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "gunslinger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding two weapons, each of which can be either a loaded one-handed firearm or loaded one-handed crossbow.</p>\n<hr />\n<p>Your shots hit simultaneously. Make two Strikes, one with each of your two ranged weapons, each using your current multiple attack penalty. Both Strikes must have the same target.</p>\n<p>If both attacks hit, combine their damage and then add any applicable effects from both weapons. You add any precision damage, only once, to the attack of your choice. Combine the damage from both Strikes and apply resistances and weaknesses only once. This counts as two attacks when calculating your multiple attack penalty.</p>",
    "outcome": "partial",
    "reason": "requirement outside the closed set"
   },

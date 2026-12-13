@@ -2,11 +2,11 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 30, partial: 24, unsupported: 34
+Counts: override: 31, partial: 23, unsupported: 34
 
 Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## override (30)
+## override (31)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -28,6 +28,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Headshot | headshot | 2 |  | shape: gunslinger:headshot |
 | Lunging Spellstrike | lunging-spellstrike | 2 |  | shape: spellstrike:lunging |
 | Overwhelming Spellstrike | overwhelming-spellstrike | 2 |  | shape: spellstrike:overwhelming |
+| Paired Shots | paired-shots | 2 |  | shape: gunslinger:pairedShots |
 | Penetrating Fire | penetrating-fire | 2 |  | shape: gunslinger:penetratingFire |
 | Phalanx Breaker | phalanx-breaker | 2 |  | shape: gunslinger:phalanxBreaker |
 | Scatter Blast | scatter-blast | 2 |  | shape: gunslinger:scatterBlast |
@@ -41,7 +42,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Spell Swipe | spell-swipe | 3 |  | shape: spellstrike:spellSwipe |
 | Whirlwind Spell | whirlwind-spell | 3 |  | shape: spellstrike:whirlwind |
 
-## partial (24)
+## partial (23)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -62,7 +63,6 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Two-Weapon Fusillade | two-weapon-fusillade | 1 |  | requirement outside the closed set |
 | Drifter's Juke | drifters-juke | 2 |  | requirement outside the closed set |
 | Grim Swagger | grim-swagger | 2 |  | requirement outside the closed set |
-| Paired Shots | paired-shots | 2 |  | requirement outside the closed set |
 | Rebounding Assault | rebounding-assault | 2 |  | requirement outside the closed set |
 | Recharging Flurry | recharging-flurry | 2 |  | requirement outside the closed set |
 | Spell Crash | spell-crash | 2 |  | requirement outside the closed set |

@@ -84,6 +84,7 @@ import { doubleSpellstrikePairs, findMagusFeat, knowledgeSkillFor, overwhelmingA
 import { leapDistanceFeet, leapReachFeet, pickLeapCell } from "./leap-move.mjs";
 import { SHOT_FEAT_KINDS, shotFeatRequirements, shotFeatSummary, shotFeatWeapons } from "./gunslinger-shot-feats.mjs"; // #2285
 import { lesserCoverFromNear, penetratingFireSummary, penetratingFireWeapons } from "./penetrating-fire.mjs"; // #2283
+import { pairedShotsPair, pairedShotsSummary } from "./paired-shots.mjs"; // #2276
 import { alchemicalBombOf, twinShotPair, HEADSHOT_MEMORY_FLAG, headshotMemoryFromFlag, ammoLoaded, blackPowderCount, findGunslingerFeat, firearmFunctional, handsOf, isLoadable, isRangedFirearm, loadedRounds, maxRangeFeet, misfireRulePinned, penetratingFirePairs, rangeIncrementFeet, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { isSpellstrikeCharged, recordOathInvoked, recordSpellstrikeCharge } from "./agent-feature-state.mjs";
 import { CHOICE_EFFECT_ALLOWLIST, legalChoices, applyChoice } from "./feat-effect-choices.mjs";
@@ -1472,6 +1473,16 @@ export function computeGunslingerVocabularyEntries(actor, opponents, actionsRema
         for (const o of foes.filter((x) => x.distanceFeet <= reach + REACH_EPSILON)) {
           entries.push(make("twinShotKnockdown", slug, pair[0], strikerSlug, o,
             `${item.name} (2 actions): shoot ${label(o)} once with each of your ${pair[0].name} and ${pair[1].name}; if both Strikes succeed it is knocked Prone`));
+        }
+      } else if (feat.kind === "pairedShots") {
+        // #2276: two loaded one-handed firearms or crossbows, one per hand; the foe must be within the shorter maximum range.
+        const pair = pairedShotsPair(actor, strikeUsable);
+        if (!pair) continue;
+        const strikerSlug = pair.strikes[0].item?.slug ?? pair.strikes[0].slug ?? pair.strikes[0].label;
+        const slug = slugFor(`${baseSlug}:${weaponSlugOf(pair.weapons[0])}+${weaponSlugOf(pair.weapons[1])}`, pair.weapons[0]);
+        for (const o of foes.filter((x) => x.distanceFeet <= pair.reach + REACH_EPSILON)) {
+          entries.push({ ...make("pairedShots", slug, pair.weapons[0], strikerSlug, o,
+            pairedShotsSummary({ itemName: item.name, foeLabel: label(o), weaponNames: pair.weapons.map((w) => w.name) })), secondWeaponId: pair.weapons[1].id });
         }
       } else if (feat.kind === "headshot") {
         // #1879: a firearm or crossbow Strike at a target this Gunslinger damaged with the same weapon in the last
