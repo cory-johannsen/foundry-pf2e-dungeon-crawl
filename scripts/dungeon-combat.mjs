@@ -5970,7 +5970,11 @@ const ownEventDeps = () => ({
   ...(ownEventDepsOverride ?? {}),
 });
 // #2166: the turn-start trigger (turn-start-feat-trigger.mjs) fires through these deps; module.mjs's updateCombat handler calls it.
-registerTurnStartFeatDeps(() => ({ isActiveGm: isActiveGmClient, isModuleCombat, emitOwnEvent, ownEventDeps }));
+registerTurnStartFeatDeps(() => ({
+  isActiveGm: isActiveGmClient, isModuleCombat, emitOwnEvent, ownEventDeps,
+  selfEffectVocabulary: computeSelfEffectVocabularyEntries, runSelfEffectFeat: executeSelfEffectFeat,
+  markStanceUsed: async (combat, combatantId) => setAgentTurnState(combat, combatantId, { ...getAgentTurnState(combat, combatantId), stanceUsed: true }),
+}));
 
 /**
  * #2088: createChatMessage (active GM only): a persistent bleed tick makes every creature within reach of the bleeding

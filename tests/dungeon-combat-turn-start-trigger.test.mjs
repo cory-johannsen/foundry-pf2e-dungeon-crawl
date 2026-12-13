@@ -66,7 +66,7 @@ describe("emitTurnStart (#2166)", () => {
     const deps = makeDeps();
     await emitTurnStart(combat, deps);
     expect(deps.emitOwnEvent).toHaveBeenCalledTimes(1);
-    expect(deps.emitOwnEvent).toHaveBeenCalledWith(combat, combat.combatant, "turnStart", {}, { tag: "own-event-deps" });
+    expect(deps.emitOwnEvent).toHaveBeenCalledWith(combat, combat.combatant, "turnStart", {}, expect.objectContaining({ tag: "own-event-deps", execute: expect.any(Function) }));
     expect(combat.getFlag(MODULE_ID, TURN_START_FLAG)).toBe("1:0:c1");
   });
   it("does not emit a second time for the same round, turn and combatant", async () => {

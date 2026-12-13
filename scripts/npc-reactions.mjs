@@ -625,6 +625,21 @@ export const REACTION_DEFS = Object.freeze([
     free: true,
     featItem: true,
   }),
+  // #2166: Imperious Aura (kineticist feat 16, a free `feat` item, Trigger "Your turn begins"): use a stance impulse that
+  // affects the kinetic aura. A free decision with one option per qualifying stance, from the reviewed table entry
+  // (data/npc-trigger-abilities.json `stances`); `featItem` because it is a free feat, not an action item.
+  Object.freeze({
+    id: "imperious-aura",
+    label: "Imperious Aura",
+    match: /^Imperious Aura\b/i,
+    triggers: ["turnStart"],
+    kind: "turnStartStance",
+    priority: 5,
+    policy: always,
+    free: true,
+    decision: true,
+    featItem: true,
+  }),
   // #1701: Debilitating Strike and Precise Debilitations (a Trigger text: the Strike hit an Off-Guard creature and
   // dealt damage), and Kharostan's Wicked Bite (a Trigger text: a damaging jaws Strike): a free decision with one
   // option per debilitation / drain, from the reviewed table (data/npc-choose-one-abilities.json). A requirement text

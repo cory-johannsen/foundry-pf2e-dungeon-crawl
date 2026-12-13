@@ -56,7 +56,7 @@ describe("#1699 registry rows and triggers", () => {
   });
 
   it("no other registry row is free (#1669 adds the frenzy decision row, #1700 Divine Weapon, #1701 the two choose-one rows, #2088 Bloodletting, #1872 Sustaining Steel, #1903 Diplomatic Solution)", () => {
-    expect(REACTION_DEFS.filter((d) => d.free).map((d) => d.id).sort()).toEqual([...ROWS.map((r) => r.id), "frenzy", "divine-weapon", "debilitating-strike", "kharostan-wicked-bite", "bloodletting", "sustaining-steel", "diplomatic-solution"].sort());
+    expect(REACTION_DEFS.filter((d) => d.free).map((d) => d.id).sort()).toEqual([...ROWS.map((r) => r.id), "frenzy", "divine-weapon", "debilitating-strike", "kharostan-wicked-bite", "bloodletting", "sustaining-steel", "diplomatic-solution", "imperious-aura"].sort());
   });
 });
 

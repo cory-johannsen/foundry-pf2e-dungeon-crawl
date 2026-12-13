@@ -78,11 +78,11 @@ Type branches: aura on and off; zero, one and several qualifying stances (one al
 **Interfaces:**
 - Produces: the entry fields `trigger: "turnStart"`, `stances: [feat slugs]`; options one per qualifying stance (`optionKey` the stance slug, summary "Use <stance> (Imperious Aura)"); `executeTurnStartStance(args, deps)` runs `executeSelfEffectFeat` for the stance feat through `deps.runSelfEffectFeat(combatant, { itemId, replacesStance })`.
 
-- [ ] **Step 1: Write the failing tests:** with the aura up and two qualifying stances there are two options; aura down, no stance feat, an unlisted stance, and the already-active stance each give none; a changed text gives none; the executor creates the stance effect and removes the previous stance effect; a missing `selfEffect` is not performed; the pack test: every slug in `stances` resolves to a pack feat with both `stance` and `impulse` traits whose text names the kinetic aura, and no other such feat is missing from the list.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2166): Imperious Aura`.
+- [x] **Step 1: Write the failing tests:** with the aura up and two qualifying stances there are two options; aura down, no stance feat, an unlisted stance, and the already-active stance each give none; a changed text gives none; the executor creates the stance effect and removes the previous stance effect; a missing `selfEffect` is not performed; the pack test: every slug in `stances` resolves to a pack feat with both `stance` and `impulse` traits whose text names the kinetic aura, and no other such feat is missing from the list.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2166): Imperious Aura`.
 
 ---
 

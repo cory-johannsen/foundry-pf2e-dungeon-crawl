@@ -117,7 +117,7 @@ function effectProblems(e, i) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "trigger", "when", "subject", "healFormula", "standHp", "tempHp", "effects", "save", "resistance", "frequencyKind", "notes", "notesOn", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "trigger", "when", "subject", "healFormula", "standHp", "tempHp", "effects", "save", "resistance", "frequencyKind", "notes", "notesOn", "stances", "reviewer", "fixture"], "entry", p);
   if (!/^[a-z0-9-]+\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be <ability-slug>|<creature-slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -162,6 +162,8 @@ function entryProblems(e) {
   if (e.frequencyKind !== undefined && !["flag-day", "item"].includes(e.frequencyKind)) p.push("frequencyKind must be flag-day or item");
   if (e.notes !== undefined && !(Array.isArray(e.notes) && e.notes.length && e.notes.every(isStr))) p.push("notes must be a non-empty list of strings");
   if (e.notesOn !== undefined && !(Array.isArray(e.notesOn) && e.notesOn.length && e.notesOn.every((d) => DEGREES.includes(d)))) p.push("notesOn must be a non-empty list of degrees");
+  // #2166: a turnStart stance entry (Imperious Aura) lists the reviewed stance feat slugs it may run.
+  if (e.stances !== undefined && !(Array.isArray(e.stances) && e.stances.length && e.stances.every((x) => typeof x === "string" && /^[a-z0-9-]+$/.test(x)))) p.push("stances must be a non-empty list of feat slugs");
   if (!isStr(e.reviewer)) p.push("reviewer required");
   const f = e.fixture;
   if (!isObj(f) || f.name !== e.name || f.cost !== 0 || f.descriptionHash !== e.descriptionHash) p.push("fixture must be { name, cost: 0, descriptionHash } equal to the entry's own");

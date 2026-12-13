@@ -4,11 +4,13 @@
  * turn, and hands the combatant's own-event options for `turnStart` to `emitOwnEvent` (npc-own-event.mjs), so the
  * reviewed trigger table, the free-action rules, the decision path and #2143's offered-options log all apply.
  *
- * This file holds the firing guard and (further down) the two executors; everything that needs the combat engine
- * (the GM check, the module-combat test, the own-event deps, the stance vocabulary, Sustain's deps) is injected.
- * dungeon-combat.mjs registers it once through `registerTurnStartFeatDeps`, so the combat core gains no logic and
- * this file imports nothing from it.
+ * This file holds the firing guard, the option builders npc-own-event.mjs's collector calls and the executors;
+ * everything that needs the combat engine (the GM check, the module-combat test, the own-event deps, the stance
+ * vocabulary, the self-effect runner, Sustain's deps) is injected. dungeon-combat.mjs registers it once through
+ * `registerTurnStartFeatDeps`, so the combat core gains no logic and this file imports nothing from it.
  */
+import { getTriggerTable, matchTriggerEntry } from "./npc-trigger-abilities.mjs";
+import { kineticState } from "./kinetic-state.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -53,8 +55,132 @@ export async function emitTurnStart(combat, deps = currentTurnStartDeps()) {
       console.error(`${MODULE_ID} | #2166: recording the turn-start stamp failed; turnStart not emitted:`, err?.message ?? err);
       return;
     }
-    await deps.emitOwnEvent(combat, combatant, "turnStart", {}, deps.ownEventDeps());
+    await deps.emitOwnEvent(combat, combatant, "turnStart", await turnStartContext(combatant, deps), withTurnStartExecutors(deps.ownEventDeps(), deps));
   } catch (err) {
     console.error(`${MODULE_ID} | #2166: turnStart for ${combat?.combatant?.name ?? "a combatant"} failed:`, err?.message ?? err);
   }
+}
+
+// --- options -------------------------------------------------------------------------------------------------------
+
+/** A full turn's actions: the stance vocabulary is asked as if all three were left (a free action spends none). */
+const FULL_TURN_ACTIONS = 3;
+
+const NOT_PERFORMED = Object.freeze({ performed: false });
+const live = (c) => Boolean(c?.actor) && !c.isDefeated;
+
+/** The items of `type` the actor owns: `actor.items` is an EmbeddedCollection live (a Map of values), an Array in a fixture. */
+function ownedItems(actor, type) {
+  const raw = actor?.items;
+  const list = Array.isArray(raw) ? raw : Array.isArray(raw?.contents) ? raw.contents : raw && typeof raw[Symbol.iterator] === "function" ? [...raw] : [];
+  return list.filter((i) => i?.type === type);
+}
+
+/** A feat's slug: `item.slug` live (derived), `system.slug` where present, else the sluggified name (a compendium-shaped item). */
+export function featSlug(item) {
+  const given = item?.slug ?? item?.system?.slug;
+  if (typeof given === "string" && given) return given;
+  return String(item?.name ?? "").toLowerCase().replace(/['\u2019]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+/** Whether `effects` already hold the effect of `stance` (made from that feat, or from its compendium effect). */
+function stanceIsActive(stance, effects) {
+  const selfUuid = stance.system?.selfEffect?.uuid ?? null;
+  return effects.some((e) => {
+    if (stance.uuid && e.system?.context?.origin?.item === stance.uuid) return true;
+    const source = e._stats?.compendiumSource ?? e.flags?.core?.sourceId ?? e.sourceId ?? null;
+    return Boolean(selfUuid) && source === selfUuid;
+  });
+}
+
+/**
+ * Imperious Aura's options for `reactor`: one per stance impulse feat the actor holds that the reviewed entry lists, that
+ * has a selfEffect to run, that the normal self-effect gates allow (`ctx.runnableStanceIds`, computed by `turnStartContext`;
+ * none given offers nothing) and that is not already the active stance, while the kinetic aura is up. `item` is the Imperious
+ * Aura item; nothing is offered when its text no longer matches the pinned entry.
+ */
+export function imperiousAuraOptions({ reactor, def, item, trigger, ctx = {} }) {
+  const runnable = Array.isArray(ctx.runnableStanceIds) ? ctx.runnableStanceIds : [];
+  const entry = matchTriggerEntry(getTriggerTable(), item);
+  if (!entry || entry.trigger !== trigger || !Array.isArray(entry.stances)) return [];
+  const actor = reactor?.actor;
+  if (!kineticState(actor).auraActive) return [];
+  const effects = ownedItems(actor, "effect");
+  const options = [];
+  for (const stance of ownedItems(actor, "feat")) {
+    const slug = featSlug(stance);
+    if (!entry.stances.includes(slug) || !runnable.includes(stance.id) || !stance.system?.selfEffect?.uuid || stanceIsActive(stance, effects)) continue;
+    options.push({ reactor, def, optionKey: slug, ctx: { ...ctx, trigger, item, entry, stanceItemId: stance.id, stanceSlug: slug, summary: `Use ${stance.name} (${item.name})` } });
+  }
+  return options;
+}
+
+/**
+ * The event context `turnStart` carries: `{}` for a creature without Imperious Aura, else `runnableStanceIds`, the ids of
+ * the stances normal play would allow it to enter now (`deps.selfEffectVocabulary`, computeSelfEffectVocabularyEntries,
+ * which is async, so it is read here and not in the synchronous collector). A failing read gives `{}` (nothing offered).
+ */
+export async function turnStartContext(combatant, deps) {
+  try {
+    const actor = combatant?.actor;
+    if (!ownedItems(actor, "feat").some((f) => featSlug(f) === "imperious-aura")) return {};
+    const vocabulary = await deps.selfEffectVocabulary(actor, FULL_TURN_ACTIONS);
+    return { runnableStanceIds: vocabulary.map((e) => e.itemId) };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2166: reading the stances ${combatant?.name ?? "a creature"} may enter failed:`, err?.message ?? err);
+    return {};
+  }
+}
+
+// --- executors -----------------------------------------------------------------------------------------------------
+
+/**
+ * Imperious Aura: enters the chosen stance as a free action. Everything is re-checked first (the pinned text, the aura,
+ * the stance feat, and the same safety gates a stance gets in normal play: `deps.selfEffectVocabulary` is
+ * computeSelfEffectVocabularyEntries, which also supplies the stance to replace), so a stale offer spends nothing.
+ * The stance runs through `deps.runSelfEffectFeat` (executeSelfEffectFeat: effect created first, previous stance removed,
+ * usage card). It spends no action; it does count as the turn's stance action (`deps.markStanceUsed`), since PF2e allows
+ * no second stance action for a round.
+ * args: { combat, reactor, ctx: { item, entry, stanceItemId } }.
+ */
+export async function executeTurnStartStance({ combat, reactor, ctx = {} }, deps) {
+  if (!live(reactor)) return NOT_PERFORMED;
+  const entry = matchTriggerEntry(getTriggerTable(), ctx.item);
+  if (!entry || entry.key !== ctx.entry?.key || entry.trigger !== "turnStart" || !Array.isArray(entry.stances)) return NOT_PERFORMED;
+  const actor = reactor.actor;
+  if (!kineticState(actor).auraActive) return NOT_PERFORMED;
+  const stance = ownedItems(actor, "feat").find((f) => f.id === ctx.stanceItemId);
+  if (!stance || !entry.stances.includes(featSlug(stance)) || !stance.system?.selfEffect?.uuid) return NOT_PERFORMED;
+  const runnable = (await deps.selfEffectVocabulary(actor, FULL_TURN_ACTIONS)).find((e) => e.itemId === stance.id);
+  if (!runnable) return NOT_PERFORMED;
+  const result = await deps.runSelfEffectFeat(reactor, { itemId: stance.id, replacesStance: runnable.replacesStance ?? null });
+  if (!result?.performed) return NOT_PERFORMED;
+  try {
+    await deps.markStanceUsed(combat, reactor.id);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2166: noting ${stance.name} as the turn's stance action failed:`, err?.message ?? err);
+  }
+  return { performed: true, tone: "success", text: `uses ${stance.name} (${ctx.item.name})` };
+}
+
+const EXECUTORS = { turnStartStance: executeTurnStartStance };
+
+/**
+ * `ownDeps` (the combat core's own-event deps) with `execute` taking the two turn-start kinds here and handing every other
+ * kind to the core's own execute. A failing executor is logged and reports nothing performed.
+ */
+export function withTurnStartExecutors(ownDeps, deps) {
+  return {
+    ...ownDeps,
+    execute: async (combat, chosen, decision) => {
+      const run = EXECUTORS[chosen?.def?.kind];
+      if (!run) return ownDeps.execute(combat, chosen, decision);
+      try {
+        return await run({ combat, reactor: chosen.reactor, ctx: chosen.ctx ?? {} }, deps);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2166: ${chosen.def.label} failed:`, err?.message ?? err);
+        return NOT_PERFORMED;
+      }
+    },
+  };
 }
