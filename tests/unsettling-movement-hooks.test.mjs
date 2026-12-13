@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { makeUnsettlingDeps } from "../scripts/unsettling-movement-hooks.mjs";
 import { readActorImmunity, immunitySourceKey } from "../scripts/npc-ability-immunity-record.mjs";
-import { windowActive } from "../scripts/unsettling-movement.mjs";
+import { windowActive, withUnsettlingMovement, validateUnsettlingTable } from "../scripts/unsettling-movement.mjs";
+import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 
 // #2016: the real wiring. The window is written in the #1817 live shape (the source token UUID encoded, one record per target actor) and read back by windowActive.
 const MODULE = "pf2e-dungeon-crawl";
@@ -54,5 +55,35 @@ describe("module wiring", () => {
   it("the Inhabit/Abandon executor wraps its result with withUnsettlingMovement", () => {
     const core = readFileSync(new URL("../scripts/dungeon-combat.mjs", import.meta.url), "utf8");
     expect(core).toMatch(/withUnsettlingMovement\(combat, combatant, result, makeUnsettlingDeps\(/);
+  });
+});
+
+// #2016 owner decision: an ally of the vermlek rolls too. Through the real trigger and the hook's own dep bag (distance, sight, blinded, window).
+describe("the real trigger rolls an ally of the vermlek", () => {
+  const data = checkPf2eDataDir();
+  class Conditions extends Map { *[Symbol.iterator]() { yield* this.values(); } }
+  const tok = (id, x, disposition) => ({ id, uuid: `Scene.s1.Token.${id}`, x: x * 100, y: 0, width: 1, height: 1, disposition });
+  const creature = (id, x, disposition, o = {}) => {
+    const t = target();
+    return { id, name: id, isDefeated: false, token: tok(id, x, disposition), actor: { ...t.actor, conditions: new Conditions((o.blinded ? ["blinded"] : []).map((s) => [s, { slug: s }])) } };
+  };
+  it.skipIf(data.missing)("a real vermlek's Inhabit result rolls an ally within 30 ft, writes its 24 h window, and skips one 8 squares away", async () => {
+    requirePf2eDataDir();
+    const real = JSON.parse(readFileSync(`${data.packsDir}/pathfinder-monster-core-2/vermlek.json`, "utf8"));
+    const item = real.items.find((i) => i.name === "Unsettling Movement");
+    const table = validateUnsettlingTable(JSON.parse(readFileSync(new URL("../data/npc-unsettling-movement.json", import.meta.url), "utf8"))).entries;
+    const vermlek = { id: "v", name: "Vermlek", isDefeated: false, token: tok("verm", 0, -1), actor: { id: "va", name: "Vermlek", uuid: "Actor.va", flags: {}, getFlag: () => undefined, itemTypes: { action: [{ type: "action", name: item.name, system: item.system }] } } };
+    const ally = creature("ally", 3, -1), enemy = creature("enemy", 4, 1), far = creature("far", 8, -1), blind = creature("blind", 2, -1, { blinded: true });
+    const combat = { scene: { grid: { size: 100, distance: 5 } }, combatants: [vermlek, ally, enemy, far, blind] };
+    const save = vi.fn(async () => ({ outcome: "failure" }));
+    const deg = vi.fn(async () => "Frightened 1");
+    const deps = { ...makeUnsettlingDeps(combat, vermlek, { rollSaveDetailed: save, applyDegree: deg }), loadTable: async () => table };
+    const out = await withUnsettlingMovement(combat, vermlek, { performed: true, text: "inhabits a body" }, deps);
+    expect(save.mock.calls.map((c) => c[1].id)).toEqual(["ally", "enemy"]);
+    expect(deg.mock.calls.map((c) => c[3].id)).toEqual(["ally", "enemy"]);
+    expect(windowActive(ally.actor, deps.sourceKey, 5000)).toBe(true);
+    expect(windowActive(far.actor, deps.sourceKey, 5000)).toBe(false);
+    expect(out.text).toMatch(/Unsettling Movement: 2 creatures/);
+    expect(deps).not.toHaveProperty("allies");
   });
 });

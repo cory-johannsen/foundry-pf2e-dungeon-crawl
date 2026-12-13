@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
-import { windowActive, unsettlingTargets, resolveUnsettlingMovement, withUnsettlingMovement, unsettlingItemOf, setUnsettlingTable } from "../scripts/unsettling-movement.mjs";
+import { windowActive, unsettlingTargets, resolveUnsettlingMovement, withUnsettlingMovement, unsettlingItemOf, unsettlingEntryFor, setUnsettlingTable } from "../scripts/unsettling-movement.mjs";
 import { encodeSourceKey } from "../scripts/npc-ability-immunity-record.mjs";
 import { readFileSync } from "node:fs";
+import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
+import { validateUnsettlingTable } from "../scripts/unsettling-movement.mjs";
 
 // #2016: when a vermlek Inhabits or Abandons a Body, creatures within 30 ft that can see it make a Will save: Frightened 1 on a failure, plus
 // Sickened 1 on a critical failure; every creature rolled is then immune to this vermlek's Unsettling Movement for 24 hours.
@@ -21,7 +23,6 @@ const baseDeps = (over = {}) => ({
   distanceFeet: (_v, tok) => tok._ft,
   visibility: (_c, _v) => "clear",
   blinded: (a) => a.blinded === true,
-  allies: () => [],
   ...over,
 });
 
@@ -37,15 +38,15 @@ describe("windowActive", () => {
 
 describe("unsettlingTargets", () => {
   const combat = (list) => ({ combatants: [verm, ...list] });
-  it("within 30 ft and seen: yes; beyond, hidden, blinded, ally, the vermlek and a live window: no; an expired window: yes", () => {
+  it("within 30 ft and seen: yes (an ally of the vermlek too, #2016 owner decision: the text says all creatures); beyond, hidden, blinded, the vermlek and a live window: no; an expired window: yes", () => {
     const near = mk("near", 10), edge = mk("edge", 30), far = mk("far", 35);
     const hidden = mk("hidden", 10), blind = mk("blind", 10, { blinded: true }), ally = mk("ally", 10), windowed = mk("win", 10, { flag: { [encodeSourceKey(SRC)]: { "unsettling-movement": NOW + 100 } } });
     const expired = mk("exp", 10, { flag: { [encodeSourceKey(SRC)]: { "unsettling-movement": NOW - 100 } } });
     const list = [near, edge, far, hidden, blind, ally, windowed, expired];
-    const deps = baseDeps({ visibility: (c) => (c.id === "hidden" ? "hidden" : "clear"), allies: () => [ally] });
+    const deps = baseDeps({ visibility: (c) => (c.id === "hidden" ? "hidden" : "clear") });
     // the visibility dep receives the creature's token and the vermlek's token
     const got = unsettlingTargets(combat(list), verm, ENTRY, { ...deps, visibility: (obsTok) => (obsTok.id === "hidden" ? "hidden" : "clear") });
-    expect(got.map((c) => c.id)).toEqual(["near", "edge", "exp"]);
+    expect(got.map((c) => c.id)).toEqual(["near", "edge", "ally", "exp"]);
   });
   it("concealed counts as seeing it", () => {
     const c = mk("c", 10);
@@ -140,5 +141,64 @@ describe("withUnsettlingMovement (the trigger)", () => {
   it("unsettlingItemOf finds the matching action item by table", () => {
     expect(unsettlingItemOf(withItem(real("Vermlek")).actor, table())?.name).toBe("Unsettling Movement");
     expect(unsettlingItemOf({ itemTypes: { action: [] } }, table())).toBeNull();
+  });
+});
+
+// #2016 owner decision: the text says "all creatures within 30 feet who can see the vermlek", with no exception for the vermlek's allies.
+describe("an ally of the vermlek rolls exactly like an enemy (real vermlek)", () => {
+  const data = checkPf2eDataDir();
+  const table = validateUnsettlingTable(JSON.parse(readFileSync(new URL("../data/npc-unsettling-movement.json", import.meta.url), "utf8"))).entries;
+  // Live shape: a Foundry Collection iterates its values; pf2e's actor.conditions is one. Plain shape: a bare array.
+  class Conditions extends Map { *[Symbol.iterator]() { yield* this.values(); } }
+  const liveConds = (...slugs) => new Conditions(slugs.map((s) => [s, { slug: s }]));
+  const liveCreature = (id, ft, o = {}) => ({
+    id, name: id, isDefeated: o.defeated === true,
+    token: { id, uuid: `Scene.s1.Token.${id}`, disposition: o.disposition ?? -1, _ft: ft },
+    actor: { ...actor(o.flag), conditions: liveConds(...(o.blinded ? ["blinded"] : [])) },
+  });
+  const liveBlinded = (a) => Array.from(a.conditions).some((c) => c.slug === "blinded");
+  const realVermlek = () => {
+    requirePf2eDataDir();
+    const real = JSON.parse(readFileSync(`${data.packsDir}/pathfinder-monster-core-2/vermlek.json`, "utf8"));
+    const item = real.items.find((i) => i.name === "Unsettling Movement");
+    const verm = { id: "verm", name: "Vermlek", isDefeated: false, token: { id: "verm", uuid: SRC, disposition: -1 }, actor: { ...actor(), itemTypes: { action: [{ type: "action", name: item.name, system: item.system }] } } };
+    const entry = unsettlingEntryFor(verm.actor.itemTypes.action[0], table);
+    return { verm, entry };
+  };
+  const deps = (rolls, writes, outcome = "failure") => ({
+    now: () => NOW, sourceKey: SRC, distanceFeet: (_v, tok) => tok._ft, visibility: () => "clear", blinded: liveBlinded,
+    rollSave: vi.fn(async (t) => { rolls.push(t.id); return typeof outcome === "function" ? outcome(t) : outcome; }),
+    applyDegree: vi.fn(async () => "applied"), writeWindow: vi.fn(async (t, s) => { writes.push([t.id, s]); }),
+  });
+
+  it.skipIf(data.missing)("the real vermlek's item resolves to the 30 ft / DC 19 / 24 h entry", () => {
+    const { entry } = realVermlek();
+    expect(entry).toMatchObject({ dc: 19, radiusFeet: 30, windowSeconds: 86400 });
+  });
+  it.skipIf(data.missing)("an ally within 30 ft that sees the vermlek gets the Will save, the degree and the 24 h window; so does an enemy", async () => {
+    const { verm, entry } = realVermlek();
+    const ally = liveCreature("ally", 20, { disposition: -1 }), enemy = liveCreature("enemy", 20, { disposition: 1 });
+    const rolls = [], writes = [];
+    const d = deps(rolls, writes, (t) => (t.id === "ally" ? "criticalFailure" : "failure"));
+    const out = await withUnsettlingMovement({ combatants: [verm, ally, enemy] }, verm, { performed: true, text: "inhabits" }, { ...d, loadTable: async () => table });
+    expect(rolls).toEqual(["ally", "enemy"]);
+    expect(d.applyDegree.mock.calls.map(([t, deg]) => [t.id, deg.conditions.map((c) => c.slug)])).toEqual([["ally", ["frightened", "sickened"]], ["enemy", ["frightened"]]]);
+    expect(writes).toEqual([["ally", entry.windowSeconds], ["enemy", entry.windowSeconds]]);
+    expect(out.text).toMatch(/2 creatures/);
+  });
+  it.skipIf(data.missing)("an ally beyond 30 ft, blinded, or inside a live window, the vermlek itself and a defeated creature are not rolled", async () => {
+    const { verm, entry } = realVermlek();
+    const far = liveCreature("far", 35), blind = liveCreature("blind", 10, { blinded: true }), defeated = liveCreature("dead", 10, { defeated: true });
+    const win = liveCreature("win", 10, { flag: { [encodeSourceKey(SRC)]: { "unsettling-movement": NOW + 100 } } });
+    const rolls = [], writes = [];
+    await resolveUnsettlingMovement({ combatants: [verm, far, blind, defeated, win] }, verm, {}, entry, deps(rolls, writes));
+    expect(rolls).toEqual([]);
+    expect(writes).toEqual([]);
+  });
+  it("plain shape (conditions as an array, no live collection): an ally within range is rolled", () => {
+    const ally = mk("ally", 10);
+    ally.token.disposition = -1;
+    verm.token.disposition = -1;
+    expect(unsettlingTargets({ combatants: [verm, ally] }, verm, ENTRY, baseDeps()).map((c) => c.id)).toEqual(["ally"]);
   });
 });

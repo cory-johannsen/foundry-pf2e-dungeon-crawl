@@ -96,14 +96,14 @@ export function windowActive(actor, sourceKey, now) {
 
 /**
  * The combatants rolled: within the entry's radius (`deps.distanceFeet(vermlekToken, creatureToken)`), seeing the vermlek (`deps.visibility(creatureToken,
- * vermlekToken)` clear or concealed, and not blinded), not the vermlek, not its ally (`deps.allies(combat, vermlek)`), not defeated and not inside a
- * live window for this vermlek (`deps.sourceKey`, `deps.now()`).
+ * vermlekToken)` clear or concealed, and not blinded), not the vermlek itself (it is not a creature in range of itself), not defeated and not inside
+ * a live window for this vermlek (`deps.sourceKey`, `deps.now()`). The vermlek's allies are rolled like anyone else: the text says "all creatures"
+ * (owner decision on #2016).
  */
 export function unsettlingTargets(combat, vermlek, entry, deps) {
-  const allyIds = new Set((deps.allies(combat, vermlek) ?? []).map((c) => c.id));
   const now = deps.now();
   return Array.from(combat?.combatants ?? []).filter((c) => {
-    if (c.id === vermlek.id || allyIds.has(c.id) || c.isDefeated || !c.actor) return false;
+    if (c.id === vermlek.id || c.isDefeated || !c.actor) return false;
     if (deps.distanceFeet(vermlek.token, c.token) > entry.radiusFeet) return false;
     const sight = deps.visibility(c.token, vermlek.token);
     if (sight !== "clear" && sight !== "concealed") return false;
