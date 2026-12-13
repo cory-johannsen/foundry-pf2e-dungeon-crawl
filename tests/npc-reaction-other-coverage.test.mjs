@@ -11,7 +11,7 @@ import { reactionItemsFor, parseCrumbleDepthFeet } from "../scripts/npc-reaction
 const audit = JSON.parse(readFileSync(new URL("./fixtures/npc-other-reaction-audit.json", import.meta.url), "utf8"));
 
 /** Floor for the number of offered (executable) reaction items; may only go up. */
-const MIN_OFFERED = 57;
+const MIN_OFFERED = 59;
 
 function classify(row) {
   const item = { id: "x", name: row.reaction, type: "action", system: { actionType: { value: "reaction" }, description: { value: row.html } } };
@@ -46,7 +46,29 @@ describe("#961 coverage audit over real reaction text", () => {
   it("only wired triggers with an executable shape are ever offered", () => {
     for (const r of audit.rows.filter((x) => x.offered)) {
       expect(["allyAttacked", "attackedInReach", "actionInReach", "reactorGrabs", "reactorHit", "reactorDamaged", "proximityApproach", "proximityEndTurn", "proximityStartTurn"]).toContain(r.trigger);
-      expect(["counterStrike", "saveCondition", "saveDamage", "useAbility"]).toContain(r.effect);
+      expect(["counterStrike", "saveCondition", "saveDamage", "saveEffectWithDamage", "useAbility"]).toContain(r.effect);
+    }
+  });
+});
+
+// #1888: Trip Up (Gimmerling, Werendegar) is offered; the two Ankle Trap hazard items that share its name are not.
+describe("#1888 Trip Up over real 8.7.2 text", () => {
+  const tripUps = JSON.parse(readFileSync(new URL("./fixtures/trip-up-items.json", import.meta.url), "utf8")).filter((r) => r.name === "Trip Up");
+  it("both audit rows are offered as saveEffectWithDamage on attackedInReach", () => {
+    const rows = audit.rows.filter((r) => r.reaction === "Trip Up");
+    expect(rows.map((r) => r.creature).sort()).toEqual(["Gimmerling", "Werendegar"]);
+    for (const r of rows) expect({ trigger: r.trigger, effect: r.effect, offered: r.offered }, r.creature).toEqual({ trigger: "attackedInReach", effect: "saveEffectWithDamage", offered: true });
+  });
+  it("the pack items classify as offered for the two creatures and not for either Ankle Trap", () => {
+    const offered = Object.fromEntries(
+      tripUps.map((r) => [r.creature, classifyReactionItem({ id: "x", name: r.name, type: "action", system: r.system }).executable]),
+    );
+    expect(offered).toEqual({ Gimmerling: true, Werendegar: true, "Ankle Trap (1-2)": false, "Ankle Trap (3-4)": false });
+  });
+  it("the audit rows' html is the pack items' html (the hash pin matches the recorded text)", () => {
+    for (const row of audit.rows.filter((r) => r.reaction === "Trip Up")) {
+      const item = tripUps.find((t) => t.creature === row.creature);
+      expect(row.html, row.creature).toBe(item.system.description.value);
     }
   });
 });

@@ -14,7 +14,7 @@
    "reactorDamaged": 2,
    "actionInReach": 10
   },
-  "offered": 57,
+  "offered": 59,
   "withParsedTrigger": 80
  },
  "rows": [
@@ -367,7 +367,8 @@
    "reaction": "Trip Up",
    "trigger": "attackedInReach",
    "effect": "saveEffectWithDamage",
-   "offered": false,
+   "offered": true,
+   "note": "#1888: offered. The critical-failure half runs from collectOtherTriggeredOptions (a critically failed melee attack on the reactor); the aura half runs from the two Stride-end seams (stepToward, strideByPosture). Aura limits: only a Stride counts as moving into the aura (forced movement, Steps and teleports do not), and the reaction resolves after the walk, with the mover on its final square, not where it crossed the line.",
    "html": "<p><strong>Trigger</strong> A creature critically fails a melee attack to hit the gimmerling or moves into a space within the gimmerling's treacherous aura</p>\n<hr />\n<p><strong>Effect</strong> The triggering creature must attempt a @Check[reflex|dc:32|options:damaging-effect,inflicts:off-guard,inflicts:prone] save.</p>\n<hr />\n<p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] until the start of its next turn.</p>\n<p><strong>Failure</strong> The target takes @Damage[2d10[bludgeoning]] damage and is off-guard until the start of its next turn.</p>\n<p><strong>Critical Failure</strong> As failure, and the target is knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone].</p>"
   },
   {
@@ -623,7 +624,8 @@
    "reaction": "Trip Up",
    "trigger": "attackedInReach",
    "effect": "saveEffectWithDamage",
-   "offered": false,
+   "offered": true,
+   "note": "#1888: offered. The critical-failure half runs from collectOtherTriggeredOptions (a critically failed melee attack on the reactor); the aura half runs from the two Stride-end seams (stepToward, strideByPosture). Aura limits: only a Stride counts as moving into the aura (forced movement, Steps and teleports do not), and the reaction resolves after the walk, with the mover on its final square, not where it crossed the line.",
    "html": "<p><strong>Trigger</strong> A creature critically fails a melee attack to hit Werendegar or moves into a space within Werendegar's thorny aura.</p>\n<hr />\n<p><strong>Effect</strong> The triggering creature must attempt a @Check[reflex|dc:44|traits:damaging-effect] save.</p>\n<hr />\n<p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] until the start of its next turn.</p>\n<p><strong>Failure</strong> The target takes @Damage[3d10[bludgeoning]] damage and is off-guard until the start of its next turn.</p>\n<p><strong>Critical failure</strong> As failure, and the target is knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone].</p>"
   },
   {
@@ -669,7 +671,8 @@
     "defId": "slink",
     "kind": "escapeMove",
     "trigger": "proximityEndTurn",
-    "html": "<p><strong>Trigger</strong> A creature ends its movement adjacent to the viper or within the viper's space.</p>\n<hr />\n<p><strong>Effect</strong> The viper Strides, Climbs, or Swims up to 10 feet (or up to the relevant Speed, if that Speed is less than 10 feet). It must end its movement in a location that isn't within 5 feet of a foe. This movement doesn't trigger reactions.</p>"
+    "html": "<p><strong>Trigger</strong> A creature ends its movement adjacent to the viper or within the viper's space.</p>\n<hr />\n<p><strong>Effect</strong> The viper Strides, Climbs, or Swims up to 10 feet (or up to the relevant Speed, if that Speed is less than 10 feet). It must end its movement in a location that isn't within 5 feet of a foe. This movement doesn't trigger reactions.</p>",
+    "note": "#1888: offered through #1422's escapeMove registry entry (counted in registryInvoking.offered), not the derived grammar; nothing further to build."
    },
    {
     "creature": "Living Landslide",
