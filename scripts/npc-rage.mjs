@@ -102,7 +102,7 @@ function entryProblems(e) {
   }
   if (e.absoluteStrikes !== undefined && !(Array.isArray(e.absoluteStrikes) && e.absoluteStrikes.every((s) => isObj(s) && SLUG_RE.test(String(s.weaponMatch)) && DICE_RE.test(String(s.formula))))) p.push("absoluteStrikes must list { weaponMatch, formula }");
   if (e.weakness !== undefined && !(Array.isArray(e.weakness) && e.weakness.every((w) => isObj(w) && typeof w.type === "string" && w.type && posInt(w.value)))) p.push("weakness must list { type, value }");
-  if (e.modifiers !== undefined && !(Array.isArray(e.modifiers) && e.modifiers.every((m) => isObj(m) && typeof m.selector === "string" && m.selector && MODIFIER_TYPES.includes(m.type) && isNum(m.value) && m.value !== 0))) p.push("modifiers must list { selector, type, value }");
+  if (e.modifiers !== undefined && !(Array.isArray(e.modifiers) && e.modifiers.every((m) => isObj(m) && typeof m.selector === "string" && m.selector && MODIFIER_TYPES.includes(m.type) && isNum(m.value) && m.value !== 0 && (m.predicate === undefined || (Array.isArray(m.predicate) && m.predicate.length > 0 && m.predicate.every((x) => typeof x === "string" && x !== "")))))) p.push("modifiers must list { selector, type, value } and an optional predicate (a non-empty list of strings)");
   if (e.grantsConditions !== undefined && !(Array.isArray(e.grantsConditions) && e.grantsConditions.length > 0 && e.grantsConditions.every((c) => GRANTED_CONDITIONS.includes(c)))) p.push(`grantsConditions must list ${GRANTED_CONDITIONS.join("/")}`);
   if (!CONCENTRATE_BANS.includes(e.concentrateBan)) p.push(`concentrateBan must be one of ${CONCENTRATE_BANS.join("/")}`);
   if (typeof e.noVoluntaryStop !== "boolean") p.push("noVoluntaryStop must be a boolean");
@@ -270,7 +270,7 @@ export function rageMarkerRules(entry) {
   if (entry?.speedBonusFeet) rules.push(tag({ key: "FlatModifier", selector: "land-speed", type: "status", value: entry.speedBonusFeet }));
   for (const d of entry?.damage ?? []) rules.push(...damageRules(d));
   for (const w of entry?.weakness ?? []) rules.push(tag({ key: "Weakness", type: w.type, value: w.value }));
-  for (const m of entry?.modifiers ?? []) rules.push(tag({ key: "FlatModifier", selector: m.selector, type: m.type, value: m.value }));
+  for (const m of entry?.modifiers ?? []) rules.push(tag({ key: "FlatModifier", selector: m.selector, type: m.type, value: m.value, ...(m.predicate ? { predicate: [...m.predicate] } : {}) }));
   // #2260: a condition the rage puts on the creature (Scent of Blood: Off-Guard), in memory so it leaves with the marker.
   for (const slug of entry?.grantsConditions ?? []) rules.push(tag({ key: "GrantItem", uuid: conditionItemUuid(slug), inMemoryOnly: true }));
   return rules;
@@ -343,7 +343,7 @@ export function describeRage(entry, actor = null) {
     gains.push(`+${parts.join(" and +")} damage with ${what} attacks`);
   }
   for (const w of entry.weakness ?? []) gains.push(`weakness ${w.type} ${w.value}`);
-  for (const m of entry.modifiers ?? []) gains.push(`${signed(m.value)} ${m.selector}`);
+  for (const m of entry.modifiers ?? []) gains.push(`${signed(m.value)} ${m.selector}${m.predicate?.includes("item:category:unarmed") ? " (unarmed Strikes only)" : ""}`);
   for (const slug of entry.grantsConditions ?? []) gains.push(`becomes ${slug.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("-")}`);
   const ends = ["after 1 minute", ...entry.endsWhen.filter((c) => ENDS_WORDS[c]).map((c) => `when ${ENDS_WORDS[c]}`)];
   const after = [entry.fatiguedAfter ? "then it is Fatigued" : null, entry.cooldown ? "can't rage again for a while" : null].filter(Boolean);

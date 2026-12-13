@@ -1,0 +1,239 @@
+{
+ "source": "pf2e pack melee attack items of real actors",
+ "items": {
+  "Horn": {
+   "actor": "Beast Eidolon",
+   "item": {
+    "_id": "KWTF7oYWfght4wob",
+    "img": "systems/pf2e/icons/default-icons/melee.svg",
+    "name": "Horn",
+    "sort": 100000,
+    "system": {
+     "attackEffects": {
+      "value": [
+       "grab"
+      ]
+     },
+     "bonus": {
+      "value": 22
+     },
+     "damageRolls": {
+      "T8pb3APqdToXb3vl": {
+       "damage": "2d8+11",
+       "damageType": "piercing"
+      },
+      "f6Hz1fMsQOEvId7E": {
+       "category": "persistent",
+       "damage": "1d6",
+       "damageType": "bleed"
+      }
+     },
+     "description": {
+      "value": ""
+     },
+     "publication": {
+      "license": "ORC",
+      "remaster": true,
+      "title": ""
+     },
+     "range": null,
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "value": [
+       "unarmed"
+      ]
+     }
+    },
+    "type": "melee"
+   }
+  },
+  "Hoof": {
+   "actor": "Beast Eidolon",
+   "item": {
+    "_id": "0tbpiJqyIMvczbjU",
+    "img": "systems/pf2e/icons/default-icons/melee.svg",
+    "name": "Hoof",
+    "sort": 200000,
+    "system": {
+     "attackEffects": {
+      "value": []
+     },
+     "bonus": {
+      "value": 22
+     },
+     "damageRolls": {
+      "mFhXLjbGXEB2TxLU": {
+       "damage": "2d6+11",
+       "damageType": "bludgeoning"
+      }
+     },
+     "description": {
+      "value": ""
+     },
+     "publication": {
+      "license": "ORC",
+      "remaster": true,
+      "title": ""
+     },
+     "range": null,
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "value": [
+       "agile",
+       "unarmed"
+      ]
+     }
+    },
+    "type": "melee"
+   }
+  },
+  "Fist": {
+   "actor": "Hecatinia",
+   "item": {
+    "_id": "d8BIFJSfmdwffGcU",
+    "img": "systems/pf2e/icons/default-icons/melee.svg",
+    "name": "Fist",
+    "sort": 900000,
+    "system": {
+     "action": "strike",
+     "area": null,
+     "attackEffects": {
+      "value": []
+     },
+     "bonus": {
+      "value": 13
+     },
+     "damageRolls": {
+      "0": {
+       "damage": "1d4+7",
+       "damageType": "bludgeoning"
+      }
+     },
+     "description": {
+      "value": ""
+     },
+     "publication": {
+      "license": "ORC",
+      "remaster": true,
+      "title": ""
+     },
+     "range": null,
+     "rules": [],
+     "slug": null,
+     "traits": {
+      "config": {},
+      "value": [
+       "agile",
+       "nonlethal",
+       "unarmed"
+      ]
+     }
+    },
+    "type": "melee"
+   }
+  },
+  "Shortbow": {
+   "actor": "Chelaxian Recruit",
+   "item": {
+    "_id": "2qaMUBaaQQuZ1MX5",
+    "flags": {
+     "pf2e": {
+      "linkedWeapon": "0rgaDNxL9bC4Yeah"
+     }
+    },
+    "img": "systems/pf2e/icons/default-icons/melee.svg",
+    "name": "Shortbow",
+    "sort": 600000,
+    "system": {
+     "action": "strike",
+     "area": null,
+     "attackEffects": {
+      "value": []
+     },
+     "bonus": {
+      "value": 6
+     },
+     "damageRolls": {
+      "9whQe5xcCn03IQr4": {
+       "damage": "1d6",
+       "damageType": "piercing"
+      }
+     },
+     "description": {
+      "value": ""
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "range": {
+      "increment": 60,
+      "max": null
+     },
+     "rules": [],
+     "slug": "shortbow",
+     "traits": {
+      "config": {},
+      "value": [
+       "deadly-d10",
+       "reload-0"
+      ]
+     }
+    },
+    "type": "melee"
+   }
+  },
+  "Longsword": {
+   "actor": "Nayren Allurajix",
+   "item": {
+    "_id": "98sSuu2MEmY5jeu8",
+    "flags": {
+     "pf2e": {
+      "linkedWeapon": "KYJrUBVvKkiPBaBJ"
+     }
+    },
+    "img": "systems/pf2e/icons/default-icons/melee.svg",
+    "name": "Longsword",
+    "sort": 600000,
+    "system": {
+     "action": "strike",
+     "area": null,
+     "attackEffects": {
+      "value": []
+     },
+     "bonus": {
+      "value": 21
+     },
+     "damageRolls": {
+      "JNOlqdJCs6UfyhBI": {
+       "damage": "2d8+13",
+       "damageType": "slashing"
+      }
+     },
+     "description": {
+      "value": ""
+     },
+     "publication": {
+      "license": "OGL",
+      "remaster": false,
+      "title": ""
+     },
+     "range": null,
+     "rules": [],
+     "slug": "longsword",
+     "traits": {
+      "config": {},
+      "value": [
+       "magical",
+       "versatile-p"
+      ]
+     }
+    },
+    "type": "melee"
+   }
+  }
+ }
+}

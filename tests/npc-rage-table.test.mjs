@@ -47,10 +47,10 @@ describe('Scent of Blood (#2260)', () => {
     expect(LEFT_OUT_RAGE.some((x) => x.name === 'Scent of Blood')).toBe(false);
     expect(RAGE_ABILITY_NAMES).toContain('Scent of Blood');
   });
-  it('carries the text numbers: 10 temp HP, no AC change, status +4 damage on Horn and Hoof only, Off-Guard, 60 s, Fatigued after, no cooldown', () => {
+  it('carries the text numbers: 10 temp HP, no AC change, status +4 damage on every unarmed Strike (predicate item:category:unarmed), Off-Guard, 60 s, Fatigued after, no cooldown', () => {
     const e = scent();
     expect(e).toMatchObject({ tempHp: 10, ac: null, concentrateBan: 'none', noVoluntaryStop: true, durationSeconds: 60, fatiguedAfter: true, fatiguedSeconds: 60, cooldown: null, grantsConditions: ['off-guard'] });
-    expect(e.modifiers).toEqual([{ selector: 'horn-damage', type: 'status', value: 4 }, { selector: 'hoof-damage', type: 'status', value: 4 }]);
+    expect(e.modifiers).toEqual([{ selector: 'strike-damage', type: 'status', value: 4, predicate: ['item:category:unarmed'] }]);
     const row = slice.find((r) => r.actor === 'Beast Eidolon');
     expect(row.melee.map((m) => m.name.toLowerCase()).sort()).toEqual(['hoof', 'horn']);
     expect(e.damage).toBeUndefined();

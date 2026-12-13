@@ -6059,7 +6059,7 @@
       "creature": "Beast Eidolon",
       "ability": "Scent of Blood",
       "family": "rage",
-      "summary": "starts a rage: 10 temporary HP, +4 horn-damage, +4 hoof-damage, becomes Off-Guard; can't stop raging by choice; ends after 1 minute, when it falls unconscious; then it is Fatigued"
+      "summary": "starts a rage: 10 temporary HP, +4 strike-damage (unarmed Strikes only), becomes Off-Guard; can't stop raging by choice; ends after 1 minute, when it falls unconscious; then it is Fatigued"
     },
     {
       "creature": "Big Boss Goblin",

@@ -234,7 +234,7 @@ describe('Scent of Blood: the frenzy (#2260)', () => {
   const go = async (s) => executeNpcSelfCandidate(s.combat, s.combatant, cand(s.item));
   const bleeding = (opts = {}) => eidolonScene({ foeFeet: 25, foeConditions: [persistentCondition('bleed')], ...opts });
 
-  it('grants 10 temp HP, a status +4 to Horn and Hoof damage only, Off-Guard, the marker for 60 seconds, and records it with no cooldown', async () => {
+  it('grants 10 temp HP, a status +4 to unarmed Strike damage (predicated), Off-Guard, the marker for 60 seconds, and records it with no cooldown', async () => {
     const s = bleeding();
     const result = await go(s);
     expect(result).toMatchObject({ performed: true, attacks: 0, tone: 'success' });
@@ -243,10 +243,9 @@ describe('Scent of Blood: the frenzy (#2260)', () => {
     expect(s.actor.effects).toHaveLength(1);
     expect(marker.system.slug).toBe('module-rage');
     expect(marker.system.duration).toMatchObject({ unit: 'minutes', value: 1 });
-    expect(marker.system.rules).toContainEqual({ key: 'FlatModifier', selector: 'horn-damage', type: 'status', value: 4, slug: 'module-rage' });
-    expect(marker.system.rules).toContainEqual({ key: 'FlatModifier', selector: 'hoof-damage', type: 'status', value: 4, slug: 'module-rage' });
+    expect(marker.system.rules).toContainEqual({ key: 'FlatModifier', selector: 'strike-damage', type: 'status', value: 4, predicate: ['item:category:unarmed'], slug: 'module-rage' });
     expect(marker.system.rules).toContainEqual({ key: 'GrantItem', uuid: 'Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg', inMemoryOnly: true, slug: 'module-rage' });
-    expect(marker.system.rules.some((r) => /^(strike|melee-strike)-damage$|^damage$/.test(r.selector ?? '') || r.type === 'untyped')).toBe(false);
+    expect(marker.system.rules.some((r) => r.type === 'untyped' || (r.key === 'FlatModifier' && !r.predicate?.includes('item:category:unarmed')))).toBe(false);
     expect(s.flags[MODULE].rage).toMatchObject({ entryKey: KEY, itemId: s.item.id, grantedTo: 10, markerId: marker.id, startedRound: s.combat.round });
     expect(rechargeAt(s.combat, s.combatant, 'scent-of-blood')).toBeNull();
     expect(s.item.toMessage).toHaveBeenCalled();
