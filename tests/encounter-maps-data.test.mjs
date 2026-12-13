@@ -24,9 +24,13 @@ describe("data/encounter-maps.json", () => {
       expect(existsSync(new URL(`../${m.file}`, import.meta.url)), m.file).toBe(true);
     }
   });
-  it("#1928: is data version 2 and ships no zone", () => {
+  it("#1928: is data version 2", () => {
     expect(json.version).toBe(2);
-    for (const m of json.maps) expect(m.forbiddenZones ?? [], m.id).toEqual([]);
+  });
+  it("#2414: batch 1 maps ship at least one forbidden zone", () => {
+    for (const id of ["alpine-meadow-tarn", "summit-plateau", "desert-basin"]) {
+      expect(json.maps.find((m) => m.id === id).forbiddenZones?.length ?? 0, id).toBeGreaterThan(0);
+    }
   });
   it("#1928: the schema accepts good zones and rejects a malformed one", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
