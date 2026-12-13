@@ -322,7 +322,7 @@ export async function executeWarningHowl(howler, deps) {
  * deps: { rollStealth(actor) -> roll, howlDeps(howler) }
  */
 export async function applyInitiativeReactions(combat, combatants, deps) {
-  const result = { howlers: [], anchorites: [] };
+  const result = { howlers: [], anchorites: [], attunements: [] };
   try {
     for (const howler of deps.stealthNpcs ?? []) {
       try {
@@ -336,6 +336,15 @@ export async function applyInitiativeReactions(combat, combatants, deps) {
         console.error(`${MODULE_ID} | #1026: Warning Howl initiative failed for ${howler?.id}:`, err?.message ?? err);
       } finally {
         await clearAmbushTag(howler);
+      }
+    }
+    // #1980: a Totum Font attunes to the element that suits the opening positions (a free action at initiative).
+    for (const combatant of deps.attunement ? combatants : []) {
+      if (deps.partyIds?.has?.(combatant.actor?.id)) continue;
+      try {
+        if ((await deps.attunement(combatant))?.switched) result.attunements.push(combatant.id);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1980: attunement at initiative failed for ${combatant?.id}:`, err?.message ?? err);
       }
     }
     for (const combatant of combatants) {

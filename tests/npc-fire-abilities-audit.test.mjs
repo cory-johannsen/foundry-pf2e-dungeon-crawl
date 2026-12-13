@@ -116,5 +116,13 @@ describe("fire abilities audit", () => {
         (b) => { b.extra = 1; },
       ]) expect(v(withEntry((es) => mutate(briar(es))))).toBe(false);
     });
+    it("an attunementSwitch entry needs the attunement option and a cost of 1 to 3, with no extra field", () => {
+      const v = validator();
+      const sw = (es) => es.find((e) => e.family === "attunementSwitch");
+      expect(v(shipped), JSON.stringify(v.errors)).toBe(true);
+      for (const mutate of [(e) => { delete e.option; }, (e) => { e.option = "other"; }, (e) => { e.cost = 0; }, (e) => { e.cost = 4; }, (e) => { delete e.cost; }, (e) => { e.extra = 1; }]) {
+        expect(v(withEntry((es) => mutate(sw(es))))).toBe(false);
+      }
+    });
   });
 });

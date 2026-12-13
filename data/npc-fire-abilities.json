@@ -65,6 +65,13 @@
       "escalation": { "whenCarrying": "slowed", "source": "Briar's Hold", "condition": "petrified", "durationSeconds": 60 }
     },
     {
+      "family": "attunementSwitch",
+      "name": "Elemental Attunement",
+      "descriptionHash": "13458acd38e4da",
+      "option": "elemental-attunement",
+      "cost": 1
+    },
+    {
       "family": "reactionGate",
       "name": "Reactive Strike",
       "descriptionHash": "1f0dd3e0002df4",

@@ -101,7 +101,7 @@ import { applyGatedSelf } from "./npc-gated-self-apply.mjs"; // #1744
 import { loadCastTable, getCastTable, castEntryFor, describeOption } from "./npc-cast-with-ability.mjs"; // #1748
 import { castWithAbilityCandidates, applyNpcCastWithAbility } from "./npc-cast-with-ability-runtime.mjs"; // #1748
 import { loadCheckTable, getCheckTable, checkEntryFor, legalCheckTargets, targetCap, skipImmune, degreesForTargets, outcomesFor, immunityToWrite, toDegree, marksOf, immuneToTraits, describeCheckEntry } from "./npc-check-abilities.mjs"; // #1761
-import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType, readEruption, readAreaSave, getFireTable } from "./npc-fire-abilities.mjs"; // #1591
+import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType, readEruption, readAreaSave, getFireTable, findAttunement, currentAttunement, chooseAttunement, switchAttunement } from "./npc-fire-abilities.mjs"; // #1591
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { riderDegreeBlock, riderDamageFormula, conditionValueOf as riderConditionValueOf } from "./npc-carry-rider.mjs";
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
@@ -848,6 +848,12 @@ function initiativeReactionDeps(combat, d, partyIds, stealthNpcs) {
     partyIds,
     stealthNpcs,
     rollStealth: (actor) => d.rollStealth(actor),
+    // #1980: the Totum Font's free attunement change at initiative.
+    attunement: async (combatant) => {
+      const result = await switchAttunementAtInitiative(combat, combatant);
+      if (result.note) await whisperGmContent(result.note).catch(() => {});
+      return result;
+    },
     howlDeps: (howler) => {
       const item = Array.from(howler.actor?.items ?? []).find((i) => /^Warning Howl\b/i.test(i.name ?? ""));
       return {
@@ -9515,6 +9521,26 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         }
         continue;
       }
+      // #1980: the one-action attunement switch: a candidate per other element whose abilities reach more creatures
+      // than the current element's do.
+      if (fireEntryFor(item, getFireTable())?.family === "attunementSwitch") {
+        const entry = fireEntryFor(item, getFireTable());
+        if (entry.cost <= actionsRemaining) {
+          const state = await attunementState(combat, combatant);
+          if (state && state.item === item) {
+            const have = state.counts[state.current] ?? 0;
+            for (const element of state.elements) {
+              if (element === state.current || !((state.counts[element] ?? 0) > have)) continue;
+              entries.push({
+                itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "attunementSwitch", cost: entry.cost, traits: featGatingTraits(item),
+                hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null, effect: element,
+                targetId: null, affectedIds: [], summary: `${item.name}: change attunement from ${state.current} to ${element} (its abilities reach ${state.counts[element]} creature(s), ${state.current}'s ${have})`,
+              });
+            }
+          }
+        }
+        continue;
+      }
       // #1980: a reviewed Totum Font self ability (Overflowing Tide, ...) is offered only by its own gate and never
       // falls through to the parser.
       if (FIRE_SELF_FAMILIES.has(fireEntryFor(item, getFireTable())?.family)) {
@@ -17124,6 +17150,85 @@ async function fireSelfCandidate(combat, combatant, item) {
     };
   }
   return null;
+}
+
+/**
+ * #1980: how many opposing creatures each element's reviewed ability could reach from where `combatant` is now
+ * (element to count; the most any one ability of that element reaches): Tempest Charge the creatures beyond reach
+ * and within the Fly move plus reach, Serrated Flurry the creatures in reach when there are enough for its Strikes,
+ * Entomb the creatures in reach, Overflowing Tide the creatures in the Eruption's emanation, Briar's Hold the
+ * creatures within its radius. An ability the font does not carry, or whose text cannot be read, counts 0, and the
+ * fire abilities (which need a creature already burning) count 0. A rough "has targets" signal, not a plan.
+ */
+function attunementTargetCounts(combat, combatant, table) {
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const actor = combatant.actor;
+  const items = actorActionItems(actor);
+  const distances = detectableOpponents(combat, combatant).map((c) => pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt));
+  const within = (feet) => distances.filter((d) => d <= feet).length;
+  const reachOf = (limb) => {
+    const strike = Array.from(actor?.system?.actions ?? []).find((a) => a?.slug === limb);
+    return strike ? actionReachSquares(strike, gridDistanceFt) * gridDistanceFt : 0;
+  };
+  const counts = {};
+  for (const entry of table) {
+    const element = typeof entry.requiresRollOption === "string" && entry.requiresRollOption.startsWith("elemental-attunement:") ? entry.requiresRollOption.slice("elemental-attunement:".length) : null;
+    if (!element) continue;
+    const item = items.find((i) => fireEntryFor(i, table) === entry);
+    if (!item) continue;
+    let n = 0;
+    if (entry.family === "moveThenStrike") {
+      const reach = reachOf(entry.strike.limb);
+      n = reach ? within(entry.move.feet + reach) - within(reach) : 0;
+    } else if (entry.family === "multiStrike") {
+      const reach = reachOf(entry.limb);
+      n = within(reach) >= entry.strikes ? within(reach) : 0;
+    } else if (entry.family === "afterStrikeUse") {
+      n = within(reachOf(entry.afterStrike.limb));
+    } else if (entry.family === "eruptionPush") {
+      const eruption = items.find((i) => actionItemSlug(i) === entry.then.itemSlug);
+      const read = eruption ? readEruption(eruption) : null;
+      n = read ? within(read.distanceFeet) : 0;
+    } else if (entry.family === "areaSaveCondition") {
+      const read = readAreaSave(item);
+      n = read ? within(read.radiusFeet) : 0;
+    }
+    counts[element] = Math.max(counts[element] ?? 0, n);
+  }
+  return counts;
+}
+
+/** #1980: the font's attunement state: `{ item, elements, current, counts }`, or null when it has no reviewed
+ * attunement item or its current element cannot be read. */
+async function attunementState(combat, combatant) {
+  const table = await loadFireTable();
+  const found = findAttunement(combatant.actor, table);
+  if (!found) return null;
+  let options = null;
+  try {
+    options = combatant.actor.getRollOptions?.() ?? null;
+  } catch {
+    options = null;
+  }
+  const current = currentAttunement(options, found.elements);
+  if (!current) return null;
+  return { ...found, current, table, counts: attunementTargetCounts(combat, combatant, table) };
+}
+
+/**
+ * #1980: the free attunement change when initiative is rolled ("or as a free action when they roll initiative"):
+ * the element whose abilities reach the most creatures from the opening positions, the current one when none does
+ * (or on a tie). Returns `{ switched, element?, note? }`; `switched` is false when nothing changed or the system
+ * did not take the write (the note says so).
+ */
+export async function switchAttunementAtInitiative(combat, combatant) {
+  const state = await attunementState(combat, combatant);
+  if (!state) return { switched: false };
+  const element = chooseAttunement({ elements: state.elements, current: state.current, targetsByElement: state.counts });
+  if (!element || element === state.current) return { switched: false };
+  const result = await switchAttunement(combatant.actor, element, state.table);
+  return result.switched ? { switched: true, element } : { switched: false, note: result.note };
 }
 
 /**
@@ -26434,6 +26539,14 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     const result = await applyNpcFoeAreaDamage(combat, combatant, item, live);
     if (!result.performed) return result;
     return { ...result, attacks: 0 };
+  }
+  // #1980: the attunement switch (re-resolved live: the element must still be another, known one).
+  if (candidate.family === "attunementSwitch") {
+    const state = await attunementState(combat, combatant);
+    if (!state || state.item !== item || candidate.effect === state.current || !state.elements.includes(candidate.effect)) return { performed: false };
+    const switched = await switchAttunement(combatant.actor, candidate.effect, state.table);
+    if (!switched.switched) return { performed: false, gmNote: switched.note ?? `Elemental Attunement: could not switch to ${candidate.effect}` };
+    return { performed: true, attacks: 0, text: `Elemental Attunement: now attuned to ${candidate.effect}` };
   }
   // #1980: the Totum Font's reviewed self abilities (re-resolved live: the gate, the Eruption and the creatures).
   if (FIRE_SELF_FAMILIES.has(candidate.family)) {

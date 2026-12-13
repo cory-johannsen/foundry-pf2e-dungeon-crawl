@@ -12,7 +12,7 @@ import { actorHasPersistentDamage } from "./npc-ability-parse.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-const FAMILIES = Object.freeze(["foeAreaDamage", "moveThenUse", "reactionGate", "moveThenStrike", "multiStrike", "eruptionPush", "afterStrikeUse", "areaSaveCondition"]);
+const FAMILIES = Object.freeze(["foeAreaDamage", "moveThenUse", "reactionGate", "moveThenStrike", "multiStrike", "eruptionPush", "afterStrikeUse", "areaSaveCondition", "attunementSwitch"]);
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const nonEmpty = (v) => typeof v === "string" && v.length > 0;
 const nonEmptyList = (v) => Array.isArray(v) && v.length > 0 && v.every(nonEmpty);
@@ -60,6 +60,9 @@ function entryProblems(e) {
     const cond = (c, withValue) => isObj(c) && nonEmpty(c.condition) && Number.isInteger(c.durationSeconds) && c.durationSeconds > 0 && (!withValue || (Number.isInteger(c.value) && c.value > 0));
     if (!cond(e.onFail, true)) p.push("onFail must be { condition, value, durationSeconds }: a condition, a positive value and a positive duration");
     if (!(cond(e.escalation, false) && nonEmpty(e.escalation.whenCarrying) && nonEmpty(e.escalation.source))) p.push("escalation must be { whenCarrying, source, condition, durationSeconds }");
+  } else if (e.family === "attunementSwitch") {
+    if (e.option !== "elemental-attunement") p.push("option must be \"elemental-attunement\"");
+    if (!(Number.isInteger(e.cost) && e.cost >= 1 && e.cost <= 3)) p.push("cost must be an integer from 1 to 3");
   } else if (e.family === "reactionGate") {
     if (!nonEmptyList(e.requiresAnyRollOption)) p.push("requiresAnyRollOption must be a non-empty list of non-empty strings");
   }
@@ -168,6 +171,76 @@ export function breathDamageType(item, actor, parsedType) {
     options = null;
   }
   return damageTypeOverride(item, Array.isArray(options) ? options : null) ?? parsedType;
+}
+
+const ATTUNEMENT_PREFIX = "elemental-attunement:";
+
+/** The attunement RollOption rule of `item` as `{ index, rule }`, or null (a toggleable `elemental-attunement` rule
+ * with a suboption list; `item.system.rules` is the source Array of plain objects, live and in the compendium). */
+function attunementRuleOf(item) {
+  const rules = item?.system?.rules;
+  if (!Array.isArray(rules)) return null;
+  const index = rules.findIndex((r) => r?.key === "RollOption" && r.option === "elemental-attunement" && Array.isArray(r.suboptions));
+  return index >= 0 ? { index, rule: rules[index] } : null;
+}
+
+/** #1980: the elements the font can attune to: the values of the attunement rule's suboptions (objects with a
+ * `value`, as in the compendium and live, or plain strings), or [] when the item has no such rule. */
+export function attunementElements(item) {
+  const found = attunementRuleOf(item);
+  if (!found) return [];
+  return found.rule.suboptions.map((s) => (typeof s === "string" ? s : s?.value)).filter(nonEmpty);
+}
+
+/** #1980: the element `rollOptions` (an Array, or null when unreadable) say the font is attuned to, among `elements`. */
+export function currentAttunement(rollOptions, elements) {
+  if (!Array.isArray(rollOptions)) return null;
+  return elements.find((e) => rollOptions.includes(`${ATTUNEMENT_PREFIX}${e}`)) ?? null;
+}
+
+/** #1980: the element to attune to: the one whose abilities reach the most creatures (`targetsByElement`: element to
+ * count); a tie, or no target anywhere, keeps `current`; with no current element the first of `elements`. */
+export function chooseAttunement({ elements = [], current = null, targetsByElement = {} } = {}) {
+  if (!elements.length) return null;
+  const count = (e) => Number(targetsByElement[e]) || 0;
+  let best = current && elements.includes(current) ? current : elements[0];
+  for (const e of elements) if (count(e) > count(best)) best = e;
+  return best;
+}
+
+/** #1980: the reviewed Elemental Attunement item of `actor` (matched by name and description hash through `table`)
+ * as `{ item, elements }`, or null. */
+export function findAttunement(actor, table) {
+  for (const item of Array.from(actor?.items ?? [])) {
+    if (fireEntryFor(item, table)?.family !== "attunementSwitch") continue;
+    const elements = attunementElements(item);
+    if (elements.length) return { item, elements };
+  }
+  return null;
+}
+
+/**
+ * #1980: attunes `actor` to `element`: writes `selection` into a copy of the attunement rule (the system's own
+ * RollOption toggle stores the choice there) through `item.update`, then re-reads `actor.getRollOptions()`. Returns
+ * `{ switched: true }` only when the roll option now names `element`; otherwise `{ switched: false, note }` (an
+ * unreadable list, a write the system did not apply, a refused update). Never throws.
+ */
+export async function switchAttunement(actor, element, table) {
+  try {
+    const found = findAttunement(actor, table);
+    if (!found) return { switched: false, note: "Elemental Attunement: no reviewed attunement item found" };
+    if (!found.elements.includes(element)) return { switched: false, note: `Elemental Attunement: ${element} is not one of ${found.elements.join(", ")}` };
+    const { index } = attunementRuleOf(found.item);
+    const rules = JSON.parse(JSON.stringify(found.item.system.rules));
+    rules[index].selection = element;
+    await found.item.update({ "system.rules": rules });
+    const options = actor.getRollOptions?.();
+    if (!Array.isArray(options)) return { switched: false, note: `Elemental Attunement: could not confirm the switch to ${element} (roll options unreadable)` };
+    if (!options.includes(`${ATTUNEMENT_PREFIX}${element}`)) return { switched: false, note: `Elemental Attunement: the switch to ${element} did not take effect -- set it by hand` };
+    return { switched: true };
+  } catch (err) {
+    return { switched: false, note: `Elemental Attunement: switching to ${element} failed (${err?.message ?? err}) -- set it by hand` };
+  }
 }
 
 /**

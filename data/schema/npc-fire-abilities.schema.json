@@ -7,7 +7,7 @@
   "properties": {
     "version": { "type": "integer", "minimum": 1 },
     "note": { "type": "string" },
-    "entries": { "type": "array", "items": { "oneOf": [{ "$ref": "#/definitions/foeAreaDamage" }, { "$ref": "#/definitions/moveThenUse" }, { "$ref": "#/definitions/reactionGate" }, { "$ref": "#/definitions/moveThenStrike" }, { "$ref": "#/definitions/multiStrike" }, { "$ref": "#/definitions/eruptionPush" }, { "$ref": "#/definitions/afterStrikeUse" }, { "$ref": "#/definitions/areaSaveCondition" }] } }
+    "entries": { "type": "array", "items": { "oneOf": [{ "$ref": "#/definitions/foeAreaDamage" }, { "$ref": "#/definitions/moveThenUse" }, { "$ref": "#/definitions/reactionGate" }, { "$ref": "#/definitions/moveThenStrike" }, { "$ref": "#/definitions/multiStrike" }, { "$ref": "#/definitions/eruptionPush" }, { "$ref": "#/definitions/afterStrikeUse" }, { "$ref": "#/definitions/areaSaveCondition" }, { "$ref": "#/definitions/attunementSwitch" }] } }
   },
   "definitions": {
     "hash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
@@ -35,6 +35,18 @@
         "persistentType": { "type": "string", "minLength": 1 },
         "damage": { "type": "string", "minLength": 1 },
         "damageType": { "type": "string", "minLength": 1 }
+      }
+    },
+    "attunementSwitch": {
+      "type": "object",
+      "required": ["family", "name", "descriptionHash", "option", "cost"],
+      "additionalProperties": false,
+      "properties": {
+        "family": { "const": "attunementSwitch" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "$ref": "#/definitions/hash" },
+        "option": { "const": "elemental-attunement" },
+        "cost": { "type": "integer", "minimum": 1, "maximum": 3 }
       }
     },
     "areaSaveCondition": {

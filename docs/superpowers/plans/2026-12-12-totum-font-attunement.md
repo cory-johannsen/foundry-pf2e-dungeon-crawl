@@ -169,11 +169,11 @@ Type branches: gates as a string or as a list (any-of); a roll option list prese
 **Interfaces:**
 - Produces: `attunementElements(item) => string[]` (the suboption values of `rules[0]` of the Elemental Attunement item, an Array); `chooseAttunement({ elements, current, targetsByElement }) => string` (the element whose abilities have targets, ties broken by keeping `current`, none: `current`); `switchAttunement(actor, element) => Promise<{ switched: boolean, note?: string }>` writes `rules[sourceIndex].selection = element` with `item.update({ "system.rules": rules })` then re-reads `actor.getRollOptions()`; if the new option is not present it returns `{ switched: false, note }` and the caller adds a GM note, never assuming; candidates: a cost-1 `switchAttunement` candidate per other element, offered only when some ability of that element has a target and the current element's do not (or fewer); a free switch at initiative (the existing initiative reaction path, `applyInitiativeReactions`) picks `chooseAttunement`.
 
-- [ ] **Step 1: Write the failing tests.** Elements read from the rule; choose picks the element with targets (an adjacent creature favours metal/earth, a group within 20 ft favours water/wood, a lone far creature favours air); no targets keeps current; `switchAttunement` writes the selection and the roll option follows (stub `getRollOptions` live-shaped); a write that does not change the roll option reports `switched: false`; a candidate is not offered for the current element; at initiative the free switch happens once. Fixtures: the compendium rule (no `selection`) and the live rule (with `selection`).
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-attunement-switch.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1980): attunement switch`.
+- [x] **Step 1: Write the failing tests.** Elements read from the rule; choose picks the element with targets (an adjacent creature favours metal/earth, a group within 20 ft favours water/wood, a lone far creature favours air); no targets keeps current; `switchAttunement` writes the selection and the roll option follows (stub `getRollOptions` live-shaped); a write that does not change the roll option reports `switched: false`; a candidate is not offered for the current element; at initiative the free switch happens once. Fixtures: the compendium rule (no `selection`) and the live rule (with `selection`).
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-attunement-switch.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1980): attunement switch`.
 
 ---
 
