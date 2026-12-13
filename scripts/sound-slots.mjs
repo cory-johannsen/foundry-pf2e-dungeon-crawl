@@ -134,6 +134,9 @@ const spellFolders = {
   vitality: ["cantrips/sacred-flame", "class-features/divine-smite"],
 };
 
+/** #2456: hit slots never offer the whoosh-family weapon-swoosh PSFX folders (those are miss sounds); the miss slots keep them. */
+const hitSpellFolders = (t) => spellFolders[t].filter((n) => !n.startsWith("weapon-swooshes/"));
+
 /** Candidate FOLDERS per slot, from the design spec's names, checked against the installed PSFX layout (#2200). */
 export const SHORTLIST = (() => {
   const psfx = (...names) => names.map((n) => `${PSFX}${n}`);
@@ -157,12 +160,13 @@ export const SHORTLIST = (() => {
     // #2236: reaction sounds (folder names only; the owner picks by ear in the preview).
     reactionUsed: psfx("weapon-swooshes/light"),
     // #2233: sneak attack (folder names only; the owner picks by ear in the preview).
-    strikeSneakAttack: psfx("weapon-attacks/sword", "weapon-swooshes/light", "impacts/slashing"),
+    // #2456: a sneak attack is a hit, so no whoosh-family folder.
+    strikeSneakAttack: psfx("weapon-attacks/sword", "impacts/slashing"),
     reactionShieldBlock: psfx("impacts/bludgeoning"),
     reactionReactiveStrike: psfx("weapon-attacks/sword"),
   };
   for (const t of SPELL_DAMAGE_TYPES) {
-    out[`spellHit${cap(t)}`] = psfx(...spellFolders[t]);
+    out[`spellHit${cap(t)}`] = psfx(...hitSpellFolders(t));
     out[`spellMiss${cap(t)}`] = psfx(...spellFolders[t]);
   }
   // #2235: PSFX conditions/ holds only boon and generic-layers; offered where they plausibly fit (folder names only).
@@ -186,12 +190,11 @@ export const SHORTLIST_NAME_PATTERNS = {
   strikeHitPiercing: /\bstabs?\b/i,
   strikeHitSlashing: /\b(chops?|slash\w*)\b/i,
   strikeHitCrossbow: /crossbow/i,
-  strikeHitThrown: /\b(passby|by|doppler|rod|pole|torch|airy)\b/i,
+  strikeHitThrown: /\b(impacts?|thud|smack)\b/i, // #2456: hit/impact words; whoosh-family names are miss sounds
   strikeMiss: /\b(swipes?|swings?|swoosh|whip|rope|cloth|fabric|knife|airy)\b/i,
   strikeBlocked: /\b(parry|blocked|plate|chainmail|metal impact|bang)\b/i,
   spellHit: /\b(spell|sorcery|cast|surge|blast|arcane|barrier|force field)\b/i,
   spellMiss: /\bwhoosh\b/i,
-  strikeSneakAttack: /\b(whoosh|swipes?|swoosh)\b/i, // #2233: both bundle folders name their files "Whoosh ..." / "Swipes And Whooshes ..."
   trapTrigger: /\b(mechanism|mechanical|gears?|machine|alarms?)\b/i, // #2234: generic words of the five mechanism/gear/alarm folders
   reactionUsed: /\bwhoosh\b/i, // #2236: the Airy Whooshes folder names its files "Whoosh ..."
   doorOpen: /^(?!.*\b(close|lock|knob|microwave|fridge|impact|trailer)\b).*\b(doors?)\b.*\b(open|creaks?|creaking|squeaks?)\b/i,
@@ -212,6 +215,8 @@ for (const [t, re] of Object.entries({ fire: FIRE, cold: COLD, electricity: ELEC
   SHORTLIST_NAME_PATTERNS[`spellMiss${cap(t)}`] = re;
 }
 
+/** #2456: bundle folders whose pattern-matching files are all whoosh-family names (miss sounds); the miss slots keep them. */
+const WHOOSH_ONLY_BUNDLE_FOLDERS = ["3/src/Power Accents"];
 const MAGIC = "3/src/Magic Spells, Buffs And Attacks";
 /** Bundle folders per slot as `<N>/src/<Library>`; every folder here contributes at least one file under its slot's pattern (tested against the install). */
 const BUNDLE_FOLDERS = (() => {
@@ -232,20 +237,19 @@ const BUNDLE_FOLDERS = (() => {
     strikeHitPiercing: ["1/src/Bloodbath", "2/src/Dark Materials"],
     strikeHitSlashing: ["1/src/Bloodbath"],
     strikeHitCrossbow: ["3/src/Nocked"],
-    strikeHitThrown: ["4/src/Whooshes", "1/src/Airy Whooshes", "3/src/Power Accents"],
+    strikeHitThrown: ["2/src/Impacts", "3/src/Melee"], // #2456: impact/thud/smack names, no whoosh-family folders
     strikeMiss: ["4/src/Whooshes", "1/src/Airy Whooshes", "3/src/Melee"],
     strikeBlocked: ["3/src/Medieval Armor And Impacts", "3/src/Punch Sound Pack", "2/src/Heavy Metal Impact Sound Effects"],
     spellHit: [MAGIC, "4/src/Sorcery", "2/src/Elemental", "2/src/Energy"],
     spellMiss: ["3/src/Power Accents", "1/src/Airy Whooshes"],
     reactionUsed: ["1/src/Airy Whooshes"], // #2236
-    strikeSneakAttack: ["1/src/Airy Whooshes", "4/src/Whooshes"], // #2233
     trapTrigger: ["3/src/Mechanism", "4/src/Ui Mechanical", "2/src/Electro Mechanics Toolkit", "2/src/Elements Gears", "1/src/Alarms"], // #2234
     doorOpen: ["2/src/Doors", "2/src/Creepy Door", "4/src/Squeaks And Creaks"],
     doorLock: ["2/src/Doors", "3/src/Locks And Keys", "3/src/Latchlocker", "4/src/Tools And Wood"],
     doorUnlock: ["3/src/Locks And Keys", "3/src/Latchlocker", "2/src/Doors"],
   };
   for (const [k, v] of Object.entries(elem)) {
-    out[k] = v;
+    out[k] = v.filter((f) => !WHOOSH_ONLY_BUNDLE_FOLDERS.includes(f)); // #2456: hit slots drop folders whose matching files are all whoosh-family
     out[k.replace("spellHit", "spellMiss")] = v;
   }
   return out;
@@ -258,25 +262,39 @@ for (const [slot, folders] of Object.entries(BUNDLE_FOLDERS)) {
   SHORTLIST[slot] = [...(SHORTLIST[slot] ?? []), ...folders.map((f) => `modules/gAudioBundle-${f}`)];
 }
 
-// #2237: the crossbow slot also offers the PSFX longbow; the thrown slot offers PSFX light and heavy swooshes.
-// PSFX has no crossbow or thrown-weapon folder; a bundle car recording ("Amc Javelin") is never offered.
+// #2237: the crossbow slot also offers the PSFX longbow. PSFX has no crossbow or thrown-weapon folder, and
+// #2456 removed the whoosh-family folders from the thrown slot (hit slots offer impact names only);
+// a bundle car recording ("Amc Javelin") is never offered.
 SHORTLIST.strikeHitCrossbow = [...SHORTLIST.strikeHitCrossbow, `${PSFX}ranged-weapons/longbow`];
-SHORTLIST.strikeHitThrown = [`${PSFX}weapon-swooshes/light`, `${PSFX}weapon-swooshes/heavy`, ...SHORTLIST.strikeHitThrown];
 
 const BUNDLE_SEP = /[\s_.-]+/g;
 const BUNDLE_PREFIX = "modules/gAudioBundle-";
-/** Whether a candidate file path should be listed for `slotKey`: non-bundle paths always; bundle files only when their name matches the slot's pattern. */
-export function shortlistFileMatches(slotKey, path) {
-  if (typeof path !== "string" || !path.startsWith(BUNDLE_PREFIX)) return true;
-  const re = SHORTLIST_NAME_PATTERNS[slotKey];
-  if (!re) return false;
+/** #2456: whoosh, swoosh and swipe names (plurals too) are MISS sounds. */
+export const MISS_FAMILY_NAME = /\b(whooshe?s?|swooshe?s?|swipes?)\b/i;
+/** #2456: the hit slots; they never offer a miss-family file, bundle or PSFX. reactionUsed is neither hit nor miss and is not listed. */
+export const isHitSlot = (slotKey) =>
+  /^(strikeHit|spellHit)/.test(slotKey) || ["strikeCriticalHit", "strikeSneakAttack", "strikeBlocked", "reactionShieldBlock", "reactionReactiveStrike"].includes(slotKey);
+function foldedName(path) {
   let name = path.split("/").pop() ?? "";
   try {
     name = decodeURIComponent(name);
   } catch {
     /* keep the raw name when it is not valid percent-encoding */
   }
-  return re.test(name.replace(AUDIO_EXT, "").replace(BUNDLE_SEP, " ").trim());
+  return name.replace(AUDIO_EXT, "").replace(BUNDLE_SEP, " ").trim();
+}
+/**
+ * Whether a candidate file path should be listed for `slotKey`: hit slots never list a whoosh/swoosh/swipe name (#2456, any pack);
+ * otherwise non-bundle paths always; bundle files only when their name matches the slot's pattern.
+ * Display filter only: saved overrides (validateOverrides, resolveSlot) never consult it.
+ */
+export function shortlistFileMatches(slotKey, path) {
+  if (typeof path !== "string") return true;
+  if (isHitSlot(slotKey) && MISS_FAMILY_NAME.test(foldedName(path))) return false;
+  if (!path.startsWith(BUNDLE_PREFIX)) return true;
+  const re = SHORTLIST_NAME_PATTERNS[slotKey];
+  if (!re) return false;
+  return re.test(foldedName(path));
 }
 
 /**
