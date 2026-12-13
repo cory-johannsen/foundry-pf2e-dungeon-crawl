@@ -12260,8 +12260,8 @@ export function getAgentTurnState(combat, combatantId) {
         usedOnTargets: stored.usedOnTargets ?? {},
         // #1686: state stored before this field existed reads false (no attack action yet).
         attackActionUsed: stored.attackActionUsed ?? false,
-        // #2332: what the turn's picks were fetched against; state stored before this field existed reads null (no refetch).
-        offeredKeys: stored.offeredKeys ?? null,
+        // #2332: what the turn's picks were fetched against; absent until the first picks are fetched, and for state stored before this field existed (no refetch).
+        ...(Array.isArray(stored.offeredKeys) ? { offeredKeys: stored.offeredKeys } : {}),
       }
     : seedRestrictedExtraActions(combat, combatantId, initAgentTurnState());
 }
@@ -12301,7 +12301,7 @@ export async function setAgentTurnState(combat, combatantId, turnState) {
     usedOnTargets: turnState.usedOnTargets ?? {},
     // #1686
     attackActionUsed: turnState.attackActionUsed ?? false,
-    offeredKeys: turnState.offeredKeys ?? null, // #2332
+    ...(Array.isArray(turnState.offeredKeys) ? { offeredKeys: turnState.offeredKeys } : {}), // #2332
     counter,
   }));
 }
