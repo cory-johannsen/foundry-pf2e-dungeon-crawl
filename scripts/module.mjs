@@ -1,4 +1,5 @@
 import { handleMaelstromFlowEffectDeleted } from "./maelstrom-flow.mjs"; // #2242
+import { handleTroopPreUpdate, handleTroopUpdate, handleTroopDemoralizeMessage } from "./troop-segments.mjs";
 import { onPcDeadSignal, onPcReviveSignal } from "./pc-corpses.mjs";
 import { handlePreUpdateItem as handleUnveilPreUpdate, handlePreDeleteItem as handleUnveilPreDelete, registerUnveilSecretSocket } from "./unveil-secret.mjs";
 import { handleCorpseLootChange, cancelPendingCorpseRechecks } from "./corpse-cleanup.mjs";
@@ -1216,6 +1217,8 @@ Hooks.on("preUpdateActor", (actor, changes, options) => handleOstoviteActorPreUp
 Hooks.on("preUpdateActor", (actor, changes) => rememberHpBeforeSleepUpdate(actor, changes));
 // #1688: Feed on Blood's Drained ends on the target's next healing (HP baseline here, the rise in updateActor).
 Hooks.on("preUpdateActor", (actor, changes) => rememberHpBeforeHealingUpdate(actor, changes));
+// #2231: a troop's healing is held at the threshold it dropped to; the cap is recorded when HP falls into a lower tier.
+Hooks.on("preUpdateActor", handleTroopPreUpdate);
 // #1247: GM-only "Rebuild bone chariot" action in the Token HUD.
 Hooks.on("renderTokenHUD", (app, element) => handleChariotRebuildHud(app, element));
 Hooks.on("renderTokenHUD", (app, element) => handleWarshardHud(app, element)); // #1858
@@ -1247,6 +1250,8 @@ Hooks.on("updateActor", async (actor, changes, options) => {
   // subtracts, so the carry-over is written once, not once per client.
   if (game.users?.activeGM?.isSelf) await subtractXpOnLevelUp(actor, changes);
 });
+// #2231: a troop at 0 HP disperses (a GM note; no condition).
+Hooks.on("updateActor", handleTroopUpdate);
 /** #1065: the core `dead` status effect appearing on / leaving a party
  * character (pf2e 8.5 marks death with it) writes / clears its corpse record. */
 Hooks.on("createActiveEffect", (effect) => {
@@ -1490,6 +1495,9 @@ safeRegister("registerAiActionDetail", () => registerAiActionDetail());
 
 /** #1109: Strategic Assessment reveals on a Devise-substituted Strike hit. */
 safeRegister("registerStrategicAssessment", () => registerStrategicAssessment());
+
+// #2231: a player's Demoralize aimed at a troop earns the GM a note (troops are immune to single-target non-damaging effects).
+Hooks.on("createChatMessage", handleTroopDemoralizeMessage);
 
 /** #202: reactive/triggered NPC abilities (ranged-Strike-triggered Reactive
  * Strike/Attack of Opportunity). */

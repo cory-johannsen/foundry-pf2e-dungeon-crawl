@@ -171,6 +171,7 @@ Away cell scoring, plus the idempotent transition and the `preUpdateActor`/
 `updateActor` damage detector that `dungeon-combat.mjs` wires (via `module.mjs`'s
 hooks, ahead of the defeat work) and that emits the `chariotDestroyed` trigger
 for the self-subject Scuttle Away row.
+#2231 adds `troop-segments.mjs` (Foundry-free rules plus hook handlers that take their dependencies as arguments; imports `npc-prose-table.mjs`'s `descriptionHash` for the pinned Troop Defenses fallback). It reads the pf2e system's own derived `hp.thresholds` for a `troop` NPC: `troopSegments`, a per-actor `troopHpCap` flag that holds healing at the threshold a troop dropped to (`preUpdateActor`), a GM note at 0 HP (`updateActor`), a GM note when a player Demoralizes a troop (`createChatMessage`), and `dropTroopImmune`, which `dungeon-combat.mjs`'s `buildPendingAgentTurn` applies to the AI's assembled candidate list so Demoralize and single-target non-damaging spells are never offered against a troop. `module.mjs` registers the three hooks.
 #1965 adds Sanguine Rain: `blood-drinkers.mjs` (pure, no imports; imported by `prose-zones.mjs`) holds `benefitsFromBlood`, the audience of the zone effect's new `who` value (the vampire trait, or a Drink Blood, Blood Drain or Suck Blood action). `prose-zones.mjs` gains the zone flags `concealsWithin` and `bleedLock` (a flag-only zone has no terrain behavior; `npc-prose-table.mjs`, `npc-prose-execute.mjs` and the table schema carry them). `obscuring-zones.mjs` gains `concealingZonesAt`, `light-model.mjs` gains `mutualConcealment`, and `light-adapter.mjs`'s `visibilityBetween` folds it in through `worseVisibility` beside the #1774 clouds. `bleed-lock.mjs` (read-only; imports `light-adapter.mjs`'s `tokenPoint` and `check-roll-intercept.mjs`'s cancel marker) cancels the system's persistent-bleed recovery flat check: `check-roll-install.mjs` installs `bleedLockIntercept` on every client (previously the non-GM intercept was empty) and runs it first on a GM client, and `dungeon-combat.mjs`'s `recoverFromPersistent` (Wallow) asks `bleedLockedRecovery` before rolling.
 #1754 adds Triangle Shot (Monk 18) for players and AI Monks. `triangle-shot-logic.mjs` (pure; imports `defensive-advance-logic.mjs`'s `mapVariantIndex` and `flurry-of-blows-logic.mjs`'s `wouldDefeatHeld`, the held-damage version of `wouldDefeatTarget`) holds the card predicate, the Monastic Archer Stance and bow-Strike reads, the all-three-hit test, the bleed formula and `applyBleedWith`. `triangle-shot.mjs` (Foundry glue, imported by `module.mjs`, which calls `registerTriangleShotHooks()`; imports `flurry-of-blows.mjs`, whose Stunning Blows runner it reuses, and `flurry-of-blows-logic.mjs`) is the player's card driver: three bow Strikes at one MAP step, each with the feat's own `triangle-shot` roll option (its -2), one combined damage message, a persistent-bleed `DamageRoll` applied through `actor.applyDamage` when all three hit (a player client relays it to the GM over the module socket, `triangleShotBleedRelay`), and Stunning Blows once with the three outcomes. The AI path is the `threeRangedStrikes` shape in `feat-action-shapes.mjs` and `executeThreeRangedStrikes` in `combat-three-ranged-strikes.mjs` (#2388: a combat module that never imports `dungeon-combat.mjs`; the core hands it its collaborators in one frozen object, and the module imports `triangle-shot-logic.mjs`, `flurry-of-blows-logic.mjs` and `stunning-blows.mjs`). `defensive-advance-logic.mjs`'s `countMapAttacks` now also counts the Strikes of a completed tracker activity (Flurry, Triangle Shot), as the tracker itself does.
 
@@ -1360,6 +1361,7 @@ graph LR
     scripts_triangle_shot_mjs["triangle-shot.mjs"]
     scripts_trigger_region_behavior_mjs["trigger-region-behavior.mjs"]
     scripts_trigger_rune_mjs["trigger-rune.mjs"]
+    scripts_troop_segments_mjs["troop-segments.mjs"]
     scripts_undying_myth_mjs["undying-myth.mjs"]
     scripts_unveil_secret_mjs["unveil-secret.mjs"]
     scripts_vicious_swing_logic_mjs["vicious-swing-logic.mjs"]
@@ -1803,6 +1805,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_condition_timers_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_aura_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_check_heal_mjs
+  scripts_dungeon_combat_mjs --> scripts_troop_segments_mjs
   scripts_dungeon_combat_mjs --> scripts_stealth_detection_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_primitives_mjs
   scripts_dungeon_customization_fulfillment_mjs --> scripts_agent_service_client_mjs
@@ -2012,6 +2015,7 @@ graph LR
   scripts_magical_darkness_mjs --> scripts_light_adapter_mjs
   scripts_marked_target_requirements_mjs --> scripts_npc_self_parse_mjs
   scripts_module_mjs --> scripts_maelstrom_flow_mjs
+  scripts_module_mjs --> scripts_troop_segments_mjs
   scripts_module_mjs --> scripts_pc_corpses_mjs
   scripts_module_mjs --> scripts_unveil_secret_mjs
   scripts_module_mjs --> scripts_corpse_cleanup_mjs
@@ -2363,6 +2367,7 @@ graph LR
   scripts_triangle_shot_mjs --> scripts_stunning_blows_mjs
   scripts_triangle_shot_mjs --> scripts_triangle_shot_logic_mjs
   scripts_trigger_region_behavior_mjs --> scripts_trigger_rune_mjs
+  scripts_troop_segments_mjs --> scripts_npc_prose_table_mjs
   scripts_ui_ai_action_detail_mjs --> scripts_ai_action_digest_mjs
   scripts_ui_ai_action_detail_mjs --> scripts_agent_action_display_mjs
   scripts_ui_ai_action_detail_mjs --> scripts_ui_ai_action_log_view_mjs

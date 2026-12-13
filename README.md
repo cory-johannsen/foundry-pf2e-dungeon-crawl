@@ -149,6 +149,41 @@ once the firearm is repaired, the GM clears it by hand, from the console:
 await item.unsetFlag("pf2e-dungeon-crawl", "firearmBroken");
 ```
 
+### Troops: segments, lowered maximum HP and immunity (#2231)
+
+An NPC with the `troop` trait uses the pf2e system's own HP thresholds
+(`system.attributes.hp.thresholds`, which also gives the segment count and the
+"threshold reached" chat message). On top of that the module follows the
+Troop Defenses rule:
+
+- **Lowered maximum HP.** When a troop drops to a lower threshold, healing
+  cannot raise it above that threshold. The module records the threshold in
+  the actor flag `flags.pf2e-dungeon-crawl.troopHpCap` (a number) in the same
+  update that crosses it, and holds a later rise in HP at that number. The
+  rule restores the maximum only through downtime (long-term treatment or new
+  recruits), so the module never clears it itself. To restore it, clear the
+  flag from the console (set the HP in the same or a later update):
+
+  ```js
+  await actor.unsetFlag("pf2e-dungeon-crawl", "troopHpCap");
+  ```
+
+  An update that itself writes the flag (setting a different cap) is not held
+  back, so the GM can also set the cap by hand. A segment token of a placed
+  troop has its own actor; each carries its own flag.
+- **0 HP.** The GM gets a whisper that the troop disperses and the survivors
+  surrender, flee or are easily dispatched; the module applies no condition
+  and decides nothing (your call).
+- **Immunity.** Troops are typically immune to non-damaging effects that
+  target a single creature. The combat AI is never offered Demoralize or a
+  single-target non-damaging spell (a save spell that applies a condition)
+  against a troop, and a player's Demoralize aimed at a troop gets a GM note.
+  Damaging effects, area effects, abilities that can target 5 or more
+  creatures, and the other maneuvers and NPC abilities are not filtered.
+- **Left to the GM.** Segment positions, flanking and cover from a segment's
+  centre, per-segment area saves, targeting whole segments, Troop Movement,
+  and removing a segment when a non-damaging effect would take it out.
+
 ### Battle-map scenes for encounters
 
 Generate Encounter has a **Use custom scene for combat** option. The
