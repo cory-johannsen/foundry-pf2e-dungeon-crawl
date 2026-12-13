@@ -75,7 +75,7 @@ function gateProblems(g) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "abilitySlug", "descriptionHash", "cost", "gate", "consumes", "effectUuid", "heal", "amounts", "enhancedWhen", "enhancedDcReduction", "persistentRecovery", "immunityMinutes", "stance", "heldBy", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "abilitySlug", "descriptionHash", "cost", "gate", "consumes", "effectUuid", "heal", "amounts", "enhancedWhen", "enhancedDcReduction", "persistentRecovery", "immunityMinutes", "stance", "stacks", "heldBy", "reviewer", "fixture"], "entry", p);
   if (!/^gated-self\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be gated-self|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!SLUG_RE.test(String(e.abilitySlug))) p.push("abilitySlug must be a slug");
@@ -104,6 +104,14 @@ function entryProblems(e) {
   // #2272: a stance (Asp Stance): entering ends any other stance, and it is not offered while its own effect lives.
   if (e.stance !== undefined && e.stance !== true) p.push("stance, when present, must be true");
   if (e.stance === true && e.effectUuid === undefined) p.push("stance needs an effectUuid");
+  // #2266: a stacking effect (All Are One): each use adds one more effect, up to `max` live ones.
+  if (e.stacks !== undefined) {
+    const k = e.stacks;
+    if (!isObj(k) || !posInt(k.max) || !posInt(k.feetPerStack) || !isStr(k.widens) || (k.note !== undefined && !isStr(k.note))) p.push("stacks must be { max, feetPerStack, widens, note? } (positive integers, text)");
+    else noExtra(k, ["max", "feetPerStack", "widens", "note"], "stacks", p);
+    if (e.effectUuid === undefined) p.push("stacks needs an effectUuid");
+    if (e.stance === true) p.push("stacks cannot be combined with stance");
+  }
   if (e.effectUuid === undefined && e.heal === undefined && e.amounts === undefined) p.push("an entry needs an effectUuid, a heal or amounts");
   if (e.heldBy !== undefined && !(Array.isArray(e.heldBy) && e.heldBy.length && e.heldBy.every(isStr))) p.push("heldBy must be a non-empty list of actor names");
   if (!isStr(e.reviewer)) p.push("reviewer required");
@@ -187,6 +195,12 @@ export function evaluateGate(entry, facts) {
   if (entry.immunityMinutes && facts?.immune === true) return FAIL("inside its immunity window");
   // #2272: a stance entry is not offered while the actor is already in that very stance (its own effect is live).
   if (entry.stance === true && facts?.stanceLive === true) return FAIL("already in this stance");
+  // #2266: a stacking entry is not offered at its cap; a count that could not be read fails closed.
+  if (entry.stacks) {
+    const live = facts?.stacks;
+    if (typeof live !== "number" || !Number.isFinite(live)) return FAIL("unreadable stack count");
+    if (live >= entry.stacks.max) return FAIL(`already at ${entry.stacks.max} stacks`);
+  }
   switch (g.kind) {
     case "none": return { ok: true };
     case "item": {
@@ -236,6 +250,24 @@ export function roomTagsFromFlag(value) {
  * (its `gatedSelfEffect` flag is the entry's `abilitySlug`) or one whose compendium source is the entry's `effectUuid`. */
 export function ownEffectLive(effects, entry) {
   return Array.from(effects ?? []).some((e) => e?.flags?.[MODULE_ID]?.[GATED_SELF_FLAG] === entry?.abilitySlug || (!!entry?.effectUuid && linkedEffectSourceOf(e) === entry.effectUuid));
+}
+
+/** #2266: how many live effects of `entry` the actor has (`effects`: its effect items, an Array or any iterable), or null when the list
+ * is unreadable. Each use of a `stacks` entry makes one effect, counted by `ownEffectLive`'s own two markers: the module's flag, or the
+ * entry's `effectUuid` as the effect's compendium source (a same-named effect from another source is not one). The effect the module
+ * makes from `toObject()` carries no compendium source, so its flag is the marker that counts it. */
+export function liveStacks(effects, entry) {
+  if (effects === null || effects === undefined || typeof effects === "string" || typeof effects[Symbol.iterator] !== "function") return null;
+  return Array.from(effects).filter((e) => ownEffectLive([e], entry)).length;
+}
+
+/** #2266: the item frequencies whose use counter the module never restores, so its own recharge flag (one round) is the limit instead:
+ * once per round (Wallow) and once per turn (All Are One). Every other `per` value is limited by the use counter as before. */
+export const FLAG_RECHARGE_PERS = Object.freeze(["round", "turn"]);
+
+/** True when `frequency` (an item's `system.frequency`) is limited by the module's recharge flag rather than its use counter. */
+export function usesFlagRecharge(frequency) {
+  return FLAG_RECHARGE_PERS.includes(frequency?.per);
 }
 
 /** The temp HP the effect source itself grants (its first numeric TempHP rule), or null. */

@@ -21,7 +21,8 @@ const effectRules = (uuid) => slice.effects[idOf(uuid)]?.rules ?? null;
 const { entries: allEntries, problems } = validateGatedTable(raw, { effectRules });
 // #2272: Irabel's Asp Stance (a `stance` entry on a bestiary of its own) is pinned against the real items in npc-asp-stance.test.mjs; this file's
 // counts and `want` table are the five abilities of #1744's slice.
-const entries = allEntries.filter((e) => e.key !== "gated-self|asp-stance-irabel");
+// #2266: All Are One (the `stacks` entry, the Warden of Oceans and Rivers) is pinned against the real items in npc-all-are-one.test.mjs.
+const entries = allEntries.filter((e) => !["gated-self|asp-stance-irabel", "gated-self|all-are-one"].includes(e.key));
 const entryOfHash = (hash) => entries.find((e) => e.descriptionHash === hash);
 const fixtureOf = (name, actor) => slice.entries.find((f) => f.name === name && f.actors.includes(actor));
 const effectOf = (e) => slice.effects[idOf(e.effectUuid)];

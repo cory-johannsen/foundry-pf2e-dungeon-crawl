@@ -23,11 +23,11 @@
   "shapeCounts": {
     "characterLinkedEffect": 7,
     "conditionalRider": 22,
-    "handledElsewhere": 193,
+    "handledElsewhere": 194,
     "multiStep": 6,
     "notSelfBuff": 97,
     "requirementPredicate": 47,
-    "selfEffectOutsideGrammar": 7,
+    "selfEffectOutsideGrammar": 6,
     "statefulResource": 1,
     "strikeRider": 45,
     "unmodeledTarget": 73
@@ -527,8 +527,8 @@
       {
         "ability": "All Are One",
         "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1672
       },
       {
@@ -4202,8 +4202,11 @@
       "ability": "All Are One",
       "family": null,
       "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "gatedSelf"
+      ]
     },
     {
       "creature": "Warden of Peaks and Skies",

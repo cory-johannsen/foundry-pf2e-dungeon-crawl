@@ -18,7 +18,7 @@ import { getRiderTable, divineWeaponEntryFor } from "./npc-spell-weapon-riders.m
 import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs";
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets } from "./npc-grab-save.mjs";
 import { isHiddenBondedGuardian, retaliateGate } from "./bond-lifecycle.mjs";
-import { loadGatedTable, gatedEntryFor, entryWired, evaluateGate, consumptionPlan, GATED_SELF_FLAG } from "./npc-gated-self.mjs";
+import { loadGatedTable, gatedEntryFor, entryWired, evaluateGate, consumptionPlan, liveStacks, usesFlagRecharge, GATED_SELF_FLAG } from "./npc-gated-self.mjs";
 import { applyGatedSelf } from "./npc-gated-self-apply.mjs";
 import { loadSwallowTable, swallowEntryFor, swallowDecision } from "./npc-swallow.mjs";
 import { requireAllNamedStrikes } from "./npc-move-trailing.mjs";
@@ -2118,7 +2118,7 @@ export async function gatedSelfCandidate(combat, combatant, item) {
   const entry = gatedEntryFor(item, await loadGatedTable());
   if (!entry || !entryWired(entry)) return null;
   const uses = item.system?.frequency?.value;
-  if (typeof uses === "number" && uses <= 0 && item.system?.frequency?.per !== "round") return null;
+  if (typeof uses === "number" && uses <= 0 && !usesFlagRecharge(item.system?.frequency)) return null; // #2266: per round and per turn
   if (!isAbilityRecharged(combat, combatant.id, actionItemSlug(item))) return null;
   return evaluateGate(entry, await readGateFacts(combat, combatant, entry, item)).ok ? { entry } : null;
 }

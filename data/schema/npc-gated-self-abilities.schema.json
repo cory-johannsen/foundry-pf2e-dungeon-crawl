@@ -244,6 +244,33 @@
         "stance": {
           "const": true
         },
+        "stacks": {
+          "type": "object",
+          "required": [
+            "max",
+            "feetPerStack",
+            "widens"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "max": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "feetPerStack": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "widens": {
+              "type": "string",
+              "minLength": 1
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
         "heldBy": {
           "type": "array",
           "minItems": 1,
