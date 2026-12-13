@@ -64,11 +64,11 @@
 **Interfaces:**
 - Produces: `calmMarkersOf(actor)` (the `hostileActionBlock` markers with `spell === "calm"`) and `calmEffectsOf(actor)` (those plus the linked -1 effects stamped `saveOutcome.spell === "calm"`); the extension of `endCharmOnHostileAction`: when the hostile action's speaker is the source of a Calm effect on the victim (same source token or actor uuid as Charm's `fromCharmer`), every Calm marker and linked effect that source applied, on any creature `deps.allActors()` returns, is removed through `removeMarkers`, with one announcement naming the dragon ("Calm ends: <dragon> took a hostile action"); Charm's own removal is unchanged; `runSpellOutcomeMessage` passes `allActors: () => Array.from(game.combat?.combatants ?? []).map((c) => c.actor).filter(Boolean)`.
 
-- [ ] **Step 1: Write the failing tests.** The dragon's attack roll against a Calm-affected creature removes the markers and the -1 effects on all affected creatures, once (the `handledMessages` guard); its damaging save against an affected creature does the same; its attack against an unaffected creature and a non-hostile message remove nothing; another creature's attack on an affected one removes nothing (hostility from others is not modelled); a Charm marker from the same dragon is handled exactly as before.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/dungeon-combat-calm-break.test.mjs` plus the Charm test file FAIL.
-- [ ] **Step 3: Implement** the readers and the break.
-- [ ] **Step 4: Run to verify they pass.** PASS, Charm tests included.
-- [ ] **Step 5: Commit** `feat(#1903): the dragon's hostile action ends every Calm it applied`.
+- [x] **Step 1: Write the failing tests.** The dragon's attack roll against a Calm-affected creature removes the markers and the -1 effects on all affected creatures, once (the `handledMessages` guard); its damaging save against an affected creature does the same; its attack against an unaffected creature and a non-hostile message remove nothing; another creature's attack on an affected one removes nothing (hostility from others is not modelled); a Charm marker from the same dragon is handled exactly as before.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/dungeon-combat-calm-break.test.mjs` plus the Charm test file FAIL.
+- [x] **Step 3: Implement** the readers and the break.
+- [x] **Step 4: Run to verify they pass.** PASS, Charm tests included.
+- [x] **Step 5: Commit** `feat(#1903): the dragon's hostile action ends every Calm it applied`.
 
 ---
 

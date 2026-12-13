@@ -440,6 +440,16 @@ export function charmMarkersOf(actor) {
   return effectsOf(actor).filter((e) => outcomeOf(e).kind === "hostileActionBlock" && outcomeOf(e).spell === "charm");
 }
 
+/** #1903: the Calm markers on `actor` (a spell-created hostileActionBlock with `spell === "calm"`). */
+export function calmMarkersOf(actor) {
+  return effectsOf(actor).filter((e) => outcomeOf(e).kind === "hostileActionBlock" && outcomeOf(e).spell === "calm");
+}
+
+/** #1903: every effect Calm left on `actor`: the markers plus the linked -1 attack effects (`linkedEffect`, `spell === "calm"`). */
+export function calmEffectsOf(actor) {
+  return effectsOf(actor).filter((e) => outcomeOf(e).spell === "calm" && ["hostileActionBlock", "linkedEffect"].includes(outcomeOf(e).kind));
+}
+
 /** Candidate types that cannot be a hostile action against a creature: moving,
  * seeking, ending the turn, helping allies, self-only abilities. */
 const NON_HOSTILE_TYPES = new Set(["stride", "seek", "endTurn", "castHeal", "castBuff", "castDualHeal", "npcSelf"]);
@@ -494,6 +504,33 @@ const handledMessages = new Set();
 export const resetSpellMessages = () => handledMessages.clear();
 
 /**
+ * #1903: "if the dragon takes any hostile action against those affected, it
+ * breaks the effect for all creatures". `victim` is the target of the hostile
+ * action; when it carries Calm from the acting creature (`fromSource`), every
+ * Calm marker and linked effect that creature applied, on any creature
+ * `deps.allActors()` returns (else the victim alone), is removed, with one
+ * announcement. A hostile action against a creature Calm did not affect ends nothing.
+ */
+async function endCalmOnHostileAction(victim, message, fromSource, deps) {
+  if (!calmEffectsOf(victim).some((e) => fromSource(outcomeOf(e)))) return false;
+  const seen = new Set();
+  const actors = [victim, ...(deps.allActors?.() ?? [])].filter((a) => {
+    const key = a?.uuid ?? a?.id;
+    if (!a || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const quiet = { ...deps, announce: undefined };
+  let ended = false;
+  for (const actor of actors) {
+    const affected = calmEffectsOf(actor).filter((e) => fromSource(outcomeOf(e)));
+    if (affected.length) ended = (await removeMarkers(actor, affected, quiet, "Calm")) || ended;
+  }
+  if (ended) await deps.announce?.(`<p>Calm ends: ${esc(message.speaker?.alias ?? "the caster")} took a hostile action.</p>`);
+  return ended;
+}
+
+/**
  * createChatMessage body (active GM only): Charm ends when the CHARMER uses a
  * hostile action against the target (real text: "If you use hostile actions
  * against the target, the spell ends"). A hostile action here is an attack or
@@ -528,7 +565,9 @@ export async function endCharmOnHostileAction(message, deps) {
     }
     if (!victim) return false;
     const ending = charmMarkersOf(victim).filter((m) => fromCharmer(outcomeOf(m)));
-    return await removeMarkers(victim, ending, deps, "the charmer used a hostile action against it");
+    const charmEnded = await removeMarkers(victim, ending, deps, "the charmer used a hostile action against it");
+    const calmEnded = await endCalmOnHostileAction(victim, message, fromCharmer, deps);
+    return charmEnded || calmEnded;
   } catch (err) {
     console.error(`${MODULE_ID} | #1105: ending Charm on a hostile action failed:`, err?.message);
     return false;

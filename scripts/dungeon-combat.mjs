@@ -24250,7 +24250,9 @@ export async function runSpellOutcomeMessage(message) {
       return doc?.actor ?? doc ?? null;
     };
     const markDeletion = (ids) => markModuleDeletion(ids);
-    await endCharmOnHostileAction(message, { isActiveGm: isActiveGmClient, resolveActor, resolveSpeakerActor: speakerActor, announce, markDeletion });
+    // #1903: Calm's break reaches every creature the caster calmed, not only the one attacked.
+    const allActors = () => Array.from(game.combat?.combatants ?? []).map((c) => c.actor).filter(Boolean);
+    await endCharmOnHostileAction(message, { isActiveGm: isActiveGmClient, resolveActor, resolveSpeakerActor: speakerActor, announce, markDeletion, allActors });
     if (isCounteractMessage(message)) {
       const targetActors = async (msg, result) => {
         if (result.targetActorUuid) {
