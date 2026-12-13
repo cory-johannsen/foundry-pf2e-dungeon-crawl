@@ -2,9 +2,9 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "magus-gunslinger",
  "counts": {
-  "override": 29,
+  "override": 30,
   "partial": 24,
-  "unsupported": 35
+  "unsupported": 34
  },
  "entries": [
   {
@@ -329,6 +329,23 @@
    "description": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>You pierce through your foe's resistance. Make a Spellstrike. The spell you cast as part of the Spellstrike ignores an amount of the target's resistance to acid, cold, electricity, fire, or sonic damage equal to your level. This applies to all damage the spell deals, including @UUID[Compendium.pf2e.conditionitems.Item.lDVqvLKA6eF3Df60]{Persistent Damage} and damage caused by an ongoing effect of the spell. A creature's immunities are unaffected.</p>",
    "outcome": "override",
    "shape": "spellstrike:overwhelming",
+   "reason": null
+  },
+  {
+   "name": "Penetrating Fire",
+   "slug": "penetrating-fire",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "gunslinger"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm or crossbow.</p><hr /><p>You blast a bullet through one foe and into another. Choose two targets, one of which would give the other lesser cover against your ranged attacks. Make a single ranged Strike with the required weapon against both targets. This attack ignores any lesser cover the nearer target provides the other. Roll damage only once and apply it to each creature you hit. Penetrating Fire counts as two attacks for your multiple attack penalty.</p>",
+   "outcome": "override",
+   "shape": "gunslinger:penetratingFire",
    "reason": null
   },
   {
@@ -1382,22 +1399,6 @@
    "description": "<p><strong>Requirements</strong> You're wielding a ranged or thrown weapon, or have a ranged unarmed attack.</p><hr /><p>A trail of energy flows from your target back to you. Make a Spellstrike with a ranged weapon or ranged unarmed attack against a target within the ranged weapon or unarmed attack's first range increment. The spell you cast for the Spellstrike can't be a cantrip or focus spell. Each creature in a line between you and the target, excluding you and the target, takes damage equal to double the spell's rank. Determine the damage type as described in Arcane Cascade.</p>",
    "outcome": "unsupported",
    "reason": "needs a ranged Spellstrike and damage to every creature along a line; filed as #2225"
-  },
-  {
-   "name": "Penetrating Fire",
-   "slug": "penetrating-fire",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "gunslinger"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm or crossbow.</p><hr /><p>You blast a bullet through one foe and into another. Choose two targets, one of which would give the other lesser cover against your ranged attacks. Make a single ranged Strike with the required weapon against both targets. This attack ignores any lesser cover the nearer target provides the other. Roll damage only once and apply it to each creature you hit. Penetrating Fire counts as two attacks for your multiple attack penalty.</p>",
-   "outcome": "unsupported",
-   "reason": "needs one Strike roll against two targets with damage rolled once and counted as two attacks; filed as #2283"
   },
   {
    "name": "Siegebreaker",

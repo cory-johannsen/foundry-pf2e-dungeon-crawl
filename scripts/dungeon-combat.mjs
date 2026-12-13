@@ -519,6 +519,7 @@ import { executeThreeRangedStrikes, threeRangedStrikesOffered } from "./combat-t
 import { glideEntries, executeGlide, glideFallAtEndOfTurn } from "./combat-glide.mjs"; // #2316
 import { pistolMoveEntries, descriptorForCandidate, pistolStrafe } from "./rocketing-strafe-pistol.mjs"; // #2317
 import { executeShotFeat } from "./gunslinger-shot-feats.mjs"; // #2285
+import { executePenetratingFire } from "./penetrating-fire.mjs"; // #2283
 import { installInstantBackup } from "./instant-backup.mjs"; // #2290
 import { loadGlideTable, glideEntryFor, getGlideTable } from "./npc-glide.mjs"; // #2316
 import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
@@ -7198,6 +7199,7 @@ async function buildPendingAgentTurn(combat, timer) {
       gridDistanceFt,
       demoralizeImmune: (o) => immuneToDemoralize(o.actor) || (globalThis.game?.time?.worldTime ?? 0) < getDemoralizeImmunityUntil(combat, combatant.id, o.id),
       coverFireSpent: coverFireSpent(combatant.actor, combat.round), // #1878: once per round
+      coverInputFor: (o) => coverInputFor(combat, combatant, o), // #2283: Penetrating Fire reads the cover between the shooter and a foe
     }),
     // #1389: a magus's Spellstrike, Recharge Spellstrike and the reviewed Magus feats.
     spellstrikeEntries: timer.time("spellstrike", () =>
@@ -13764,6 +13766,9 @@ const PISTOL_CORE = Object.freeze({ actorActionItems, npcMoveDescriptorFor, acti
 /** #2285: the core collaborators gunslinger-shot-feats.mjs gets (it never imports this file, #2388). */
 const SHOT_FEAT_CORE = Object.freeze({ rollAndApplyStrikeAtVariant, applyMisfire, getAgentTurnState, createZone, resolveImmuneUntil, HIT_TONES, REACH_EPSILON });
 
+/** #2283: the core collaborators penetrating-fire.mjs gets (it never imports this file, #2388). */
+const PENETRATING_FIRE_CORE = Object.freeze({ rollAndApplyStrikeAtVariant, getAgentTurnState, coverInputFor, resolveOpponent: resolveOpponentForTurn, hasLineOfSight, pf2eDistanceFeet, applyDefeatIfReducedToZero, withDialogsSuppressed, strikeUsable, HIT_TONES, REACH_EPSILON });
+
 /** #2316: the core collaborators combat-glide.mjs gets (it never imports this file, #2388). */
 const GLIDE_CORE = Object.freeze({
   detectableOpponents, chebyshevSquares, pf2eDistanceFeet, planStrideToward, stepToward, postNpcSelfUsage,
@@ -14797,6 +14802,7 @@ export async function executeGunslingerFeat(combat, combatant, candidate) {
   }
   if (kind === "riskyReload" || kind === "finalShot" || kind === "scatterBlast") return executeMisfireFeat(combat, combatant, candidate, now, { kind, target, feet, noop });
   if (kind === "smokeCurtain" || kind === "alchemicalShot") return executeShotFeat(combat, combatant, candidate, now, { target, feet, noop }, SHOT_FEAT_CORE); // #2285
+  if (kind === "penetratingFire") return executePenetratingFire(combat, combatant, candidate, now, { target, feet, noop }, PENETRATING_FIRE_CORE); // #2283
   return noop;
 }
 

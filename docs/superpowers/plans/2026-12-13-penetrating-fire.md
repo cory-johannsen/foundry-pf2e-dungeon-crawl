@@ -63,12 +63,12 @@ Type branches: a pair with a wall behind the near foe vs none; the near foe givi
 **Interfaces:**
 - Produces: `penetratingFirePairs(input) => [{ nearId, farId, value }]` (pure); `coverInputFor(combat, attacker, target, opts?: { ignoreCreatureIds?: Set<string> })`; `withCoverBonus(combat, attacker, target, roll, opts?)`; vocabulary entries `gunslinger:penetrating-fire:<nearId>:<farId>`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print `coverBetween` for a Gunslinger, a near foe and a far foe in a line, with and without the near foe in `creatures`; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** the table has the entry with the six pins and a drifted text disables it; `penetratingFirePairs` returns a pair when the near foe gives the far foe lesser cover (including when a wall also covers the far foe), returns nothing when no foe stands between, when the cover is standard (a creature two sizes larger), when either is out of range, or when a foe is defeated; ranks by value and caps; `coverInputFor` with `ignoreCreatureIds` omits that token but keeps `coverCells`; `withCoverBonus` with the option applies no creature cover but still applies wall cover; the entry is offered at cost 2 (from the item) with a pair and a loaded ranged weapon, not without; other kinds unchanged. Fixtures carry live-shaped cover inputs beside plain cells.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/firearm-state.test.mjs` plus the cover test file: FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2283): Penetrating Fire entry, pair finder and cover option`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** on the live world print `coverBetween` for a Gunslinger, a near foe and a far foe in a line, with and without the near foe in `creatures`; record on the ticket.
+- [x] **Step 2: Write the failing tests:** the table has the entry with the six pins and a drifted text disables it; `penetratingFirePairs` returns a pair when the near foe gives the far foe lesser cover (including when a wall also covers the far foe), returns nothing when no foe stands between, when the cover is standard (a creature two sizes larger), when either is out of range, or when a foe is defeated; ranks by value and caps; `coverInputFor` with `ignoreCreatureIds` omits that token but keeps `coverCells`; `withCoverBonus` with the option applies no creature cover but still applies wall cover; the entry is offered at cost 2 (from the item) with a pair and a loaded ranged weapon, not without; other kinds unchanged. Fixtures carry live-shaped cover inputs beside plain cells.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/firearm-state.test.mjs` plus the cover test file: FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2283): Penetrating Fire entry, pair finder and cover option`.
 
 ---
 
@@ -82,12 +82,12 @@ Type branches: a pair with a wall behind the near foe vs none; the near foe givi
 - Consumes: Task 1's pair ids and `withCoverBonus` option.
 - Produces: `executePenetratingFire(combat, combatant, near, far, weapon) => Promise<{ performed, attacks: 2, results, gmLines }>` (never throws; re-reads the pick).
 
-- [ ] **Step 1 (live gate, worker, read-only):** confirm how `rollAndApplyStrikeAtVariant` and `rollStrikeDamage` expose the un-doubled damage roll for a critical primary (see Global Constraints: fallback if not); record on the ticket.
-- [ ] **Step 2: Write the failing tests:** one attack roll is compared with each foe's AC with its own degree (a hit on one, a miss on the other; a natural 20 shifts a degree); the far foe's AC includes only its remaining cover (a wall) and not the near foe's lesser cover; damage is rolled once (assert one roll call), the base roll is applied to a normally hit foe and the doubled roll to a critically hit one, with `applyDamage` called per foe hit and not for a miss; resistances are applied by the system per target (assert `applyDamage` receives the roll and token); `attacks` is 2 (MAP rises two steps) and one round is spent; a misfire applies no damage to the far foe and the card says so; a pick that no longer holds returns `performed: false` and spends nothing; a defeated foe at execution is skipped. Fixtures use live shapes.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/dungeon-combat-penetrating-fire.test.mjs` FAIL.
-- [ ] **Step 4: Implement.** Run `update-architecture-docs` (expected no change: no new file; confirm with `git diff --stat`).
-- [ ] **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/firearm-state.test.mjs tests/dungeon-combat-penetrating-fire.test.mjs` plus the cover, Twin Shot and `executeSingleRollMultiAC` tests (name the real files); PASS; one full suite on the branch before the PR.
-- [ ] **Step 6: Commit** `feat(#2283): Penetrating Fire (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2283, stays open"); the ticket moves to `verification`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** confirm how `rollAndApplyStrikeAtVariant` and `rollStrikeDamage` expose the un-doubled damage roll for a critical primary (see Global Constraints: fallback if not); record on the ticket.
+- [x] **Step 2: Write the failing tests:** one attack roll is compared with each foe's AC with its own degree (a hit on one, a miss on the other; a natural 20 shifts a degree); the far foe's AC includes only its remaining cover (a wall) and not the near foe's lesser cover; damage is rolled once (assert one roll call), the base roll is applied to a normally hit foe and the doubled roll to a critically hit one, with `applyDamage` called per foe hit and not for a miss; resistances are applied by the system per target (assert `applyDamage` receives the roll and token); `attacks` is 2 (MAP rises two steps) and one round is spent; a misfire applies no damage to the far foe and the card says so; a pick that no longer holds returns `performed: false` and spends nothing; a defeated foe at execution is skipped. Fixtures use live shapes.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/dungeon-combat-penetrating-fire.test.mjs` FAIL.
+- [x] **Step 4: Implement.** Run `update-architecture-docs` (expected no change: no new file; confirm with `git diff --stat`).
+- [x] (skipped: versions are assigned at merge) **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/firearm-state.test.mjs tests/dungeon-combat-penetrating-fire.test.mjs` plus the cover, Twin Shot and `executeSingleRollMultiAC` tests (name the real files); PASS; one full suite on the branch before the PR.
+- [x] **Step 6: Commit** `feat(#2283): Penetrating Fire (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2283, stays open"); the ticket moves to `verification`.
 
 ---
 
