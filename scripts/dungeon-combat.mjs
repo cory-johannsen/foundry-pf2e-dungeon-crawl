@@ -1118,6 +1118,227 @@ import {
   agentDisplayName,
   decisionDetailFields,
 } from "./combat-leaves.mjs"; // #2388
+import {
+  isReactionActor,
+  createCombat,
+  useReadTheCardsAtInitiative,
+  warningHootAtInitiative,
+  stealthAwarenessFor,
+  revealSneakerAfterAttack,
+  findModuleCombatForActor,
+  handleOstoviteActorPreUpdate,
+  handleManualStakePickBreak,
+  handleManualGoDarkReveal,
+  handleGoDarkRevealTokenMoved,
+  handleGoDarkRevealInvisibleEnded,
+  handleGoDarkRevealGoDarkToggled,
+  handleChariotRebuildHud,
+  locateChariotCombat,
+  noteCandidateFailureRun,
+  strikeInReach,
+  reachCastOutOfRange,
+  healSpellRangeSquares,
+  isAbilityRecharged,
+  strikeReactionAt,
+  collectEscapeMoveOptions,
+  damageSourceIsHostile,
+  locateCombatantForActor,
+  takeDamagerOf,
+  collectDarknessCounteractOptions,
+  enteredAura,
+  requestPlayerReactionDecision,
+  chooseEnemyOutcome,
+  executeOverwhelmingLight,
+  executeShieldBlock,
+  applyDamageWithAllyResistance,
+  postReactionConfirmCard,
+  handleAttackForRetaliationInner,
+  readPendingSoul,
+  choiceSelfEffectEntries,
+  actorIsAiControlled,
+  heldCreaturesOf,
+  recordCreatureEvent,
+  allyMatchesBuffFilter,
+  rankSingleAllies,
+  resolveAllyHealTargets,
+  standingOpponents,
+  checkHealPool,
+  resolveAreaHealRecipients,
+  eligibleBrainCorpses,
+  resolveDyingTargets,
+  soulModeNow,
+  soulTimeoutNow,
+  readInfusedCorpse,
+  eligibleFontCorpses,
+  mountSpotContext,
+  isHazardCellFor,
+  mistDeps,
+  runeRemovalDeps,
+  executeEntanglingRuneCandidate,
+  unarmedStrikeActionFor,
+  targetedStrikeActionFor,
+  computeSpellshapeEntries,
+  computeElementalTransformationEntries,
+  sequenceWeaponMatches,
+  twinFeintStrikePair,
+  lungeStrikeFor,
+  getAgentTurnState,
+  setAgentTurnState,
+  hostileFootprints,
+  reportPreMoveOverlap,
+  strideEndsCloser,
+  persistDeathHandled,
+  collectOtherDeathReactionOptions,
+  spendSaveReactionEconomy,
+  commitUnveilSecretReveal,
+  postSaveReactionConfirmCard,
+  collectConditionReactionOptions,
+  postConditionConfirmCard,
+  runFreeDeathCancels,
+  hasPendingBlasts,
+  removePendingBlast,
+  activeCoverCells,
+  livingCoverFootprints,
+  saveAreaFor,
+  swallowRecordOf,
+  chooseOneEntries,
+  weaponRiderEntry,
+  grabSaveVocabularyEntry,
+  drainVocabularyEntry,
+  markedAllyFacts,
+  checkAbilityEntry,
+  markedTargetEntry,
+  readGateFacts,
+  castWithAbilityEntry,
+  gatedSelfEntry,
+  nearbyCreatureEntry,
+  fungalPossessionEntry,
+  eventHistoryEntry,
+  writeSwallows,
+  swallowTargetScope,
+  followSwallowed,
+  carriedNameFor,
+  fireMoveDescriptor,
+  carryCappedBudget,
+  beginCarryOrRelease,
+  trimStepsToFoeFreeEnd,
+  buildMoverCellCost,
+  forbiddenSpotAccept,
+  setMoverElevation,
+  npcMoveStrikeActions,
+  npcMoveStrikeFrom,
+  trampleParties,
+  applyTeleportExtras,
+  attackedThisTurnIds,
+  appendTurnStrikeLog,
+  readyNpcStrikes,
+  inStrikeReach,
+  tokensAdjacent,
+  creaturesInEmanation,
+  creaturesInShapeAt,
+  createLinkedEffectOnSelf,
+  withMarkedToggle,
+  decayFrightenedAtEndOfTurn,
+  bindCurseSuppressCard,
+  installSubmergedRegions,
+  recordAntagonizeFloor,
+  removeAntagonizeEntries,
+  setNpcAbilityImmunityUntil,
+  setNpcAbilityTurnImmunity,
+  isNpcAbilityTurnImmune,
+  sweepExpiredNpcAbilityConditions,
+  settleNpcAbilityConditionsAtCombatEnd,
+  computeManeuverMapModifier,
+  executeSelfEffectFeat,
+  applyNpcSelfEffect,
+  timedEffectsOf,
+  escalateTimedSelfState,
+  settleTimedSelfState,
+  applyNpcCorpseTempHp,
+  isOpponentTarget,
+  returnDrainedSouls,
+  clearInfusedCorpses,
+  consumeVolcanicPurge,
+  applyNpcWeaponRider,
+  haloBoard,
+  adjacentRecordedEffects,
+  applyConjuredObjects,
+  endMarksOnCombatantGone,
+  executeTargetEffectFeat,
+  removedFromPlayDeps,
+  coordinatedChargeTriggered,
+  executeKineticAuraFeat,
+  executeElementalTransformationFeat,
+  applyNpcAbilityCondition,
+  endSustainedConditions,
+  sustainTargetInArea,
+  sustainAlliesInView,
+  gmSustainedDeps,
+  withCompulsion,
+  recordAgentAction,
+  recordMythicEvent,
+} from "./combat-leaves-2.mjs"; // #2388
+export {
+  isReactionActor,
+  useReadTheCardsAtInitiative,
+  warningHootAtInitiative,
+  handleOstoviteActorPreUpdate,
+  handleManualStakePickBreak,
+  handleManualGoDarkReveal,
+  handleGoDarkRevealTokenMoved,
+  handleGoDarkRevealInvisibleEnded,
+  handleGoDarkRevealGoDarkToggled,
+  handleChariotRebuildHud,
+  noteCandidateFailureRun,
+  collectEscapeMoveOptions,
+  collectDarknessCounteractOptions,
+  enteredAura,
+  requestPlayerReactionDecision,
+  chooseEnemyOutcome,
+  executeOverwhelmingLight,
+  executeShieldBlock,
+  applyDamageWithAllyResistance,
+  heldCreaturesOf,
+  allyMatchesBuffFilter,
+  resolveAllyHealTargets,
+  resolveAreaHealRecipients,
+  resolveDyingTargets,
+  soulModeNow,
+  soulTimeoutNow,
+  readInfusedCorpse,
+  computeSpellshapeEntries,
+  computeElementalTransformationEntries,
+  getAgentTurnState,
+  setAgentTurnState,
+  collectOtherDeathReactionOptions,
+  commitUnveilSecretReveal,
+  collectConditionReactionOptions,
+  hasPendingBlasts,
+  swallowRecordOf,
+  readGateFacts,
+  followSwallowed,
+  beginCarryOrRelease,
+  creaturesInShapeAt,
+  createLinkedEffectOnSelf,
+  withMarkedToggle,
+  decayFrightenedAtEndOfTurn,
+  bindCurseSuppressCard,
+  installSubmergedRegions,
+  recordAntagonizeFloor,
+  setNpcAbilityImmunityUntil,
+  setNpcAbilityTurnImmunity,
+  sweepExpiredNpcAbilityConditions,
+  settleNpcAbilityConditionsAtCombatEnd,
+  returnDrainedSouls,
+  clearInfusedCorpses,
+  consumeVolcanicPurge,
+  haloBoard,
+  adjacentRecordedEffects,
+  endMarksOnCombatantGone,
+  coordinatedChargeTriggered,
+  gmSustainedDeps,
+  recordMythicEvent,
+};
 export {
   livePlayerReactionOwners,
   isExcludedFromAutoPlay,
@@ -1251,53 +1472,6 @@ export {
   damagePartsFromFormula,
   endOfTargetsNextTurn,
 };
-
-/**
- * #1386: whether `reactor` (a combatant) may be offered a reaction by a
- * collector. An AI-controlled combatant always may (today's behavior). A
- * player-controlled party combatant only when the collector is on an
- * awaitable AI-origin path (`allowPlayers`), the trigger's source is an AI
- * action (`sourceIsAi`) and a connected non-GM owner can be prompted.
- * `allowPlayers` defaults to false: every synchronous hook path keeps it so.
- */
-export function isReactionActor(reactor, { allowPlayers = false, sourceIsAi = true, ownersOf = livePlayerReactionOwners } = {}) {
-  if (reactor?.getFlag?.(MODULE_ID, "agentControlled")) return true;
-  if (!allowPlayers || !sourceIsAi) return false;
-  return ownersOf(reactor, { sourceIsAi }).length > 0;
-}
-
-/**
- * Every non-party combatant defaults to agent-controlled
- * (flags["pf2e-dungeon-crawl"].agentControlled) the instant it's added to a Combat — a GM can disable it
- * per-combatant via the Combat Tracker's own context menu (module.mjs's
- * get{Combat,Encounter}TrackerContextOptions hooks). Party combatants never get the flag,
- * matching the partyActorIds() split ITEM-8's own reopening already uses.
- */
-async function createCombat(scene, flagKey, flagValue, { forces = null, loot = null } = {}) {
-  const tokens = combatantTokens(scene, flagKey, flagValue);
-  if (!tokens.length) return null;
-  const combat = await Combat.create({ scene: scene.id });
-  await combat.setFlag(MODULE_ID, flagKey, flagValue);
-  // #1083: multi-force encounters carry their forces table from the start.
-  if (forces) await combat.setFlag(MODULE_ID, "forces", forces);
-  // #1562: the GM-specified loot of this encounter (source docs + quantities), paid on a victory.
-  if (loot && !isEmptyLoot(loot)) await combat.setFlag(MODULE_ID, "loot", normalizeLoot(loot));
-  const partyIds = partyActorIds();
-  const aiControlledIds = new Set(
-    getRunState(scene.id)?.aiControlledActorIds ?? [],
-  );
-  const combatants = await combat.createEmbeddedDocuments(
-    "Combatant",
-    tokens.map((t) => ({
-      tokenId: t.id,
-      sceneId: scene.id,
-      ...(isAgentEligible(t.actor?.id, partyIds, aiControlledIds)
-        ? { flags: { [MODULE_ID]: { agentControlled: true } } }
-        : {}),
-    })),
-  );
-  return { combat, combatants, partyIds };
-}
 
 export async function startCombat(scene, flagKey, flagValue, { forces = null, loot = null } = {}, deps = {}) {
   const created = await createCombat(scene, flagKey, flagValue, { forces, loot });
@@ -1466,46 +1640,6 @@ export async function castInitiativeSpell(combat, dragon, partyIds = new Set()) 
   });
 }
 
-/** #2051: Read the Cards (the harrowkin family): rolls 1d6 publicly and gives the rolled suit's effect for 1 minute
- * just before the harrowkin's initiative is rolled. Never throws. */
-export async function useReadTheCardsAtInitiative(combat, combatant) {
-  if (!Array.from(combatant?.actor?.items ?? []).some((i) => i?.name === "Read the Cards")) return { performed: false };
-  await loadInitiativeActionsTable();
-  const found = initiativeActionItemFor(combatant.actor, undefined, "readTheCards");
-  if (!found) return { performed: false };
-  return useReadTheCards(combatant, found.item, {
-    ...ambushChatDeps(),
-    combatId: combat?.id,
-    rollD6: async (c) => {
-      const roll = await new Roll("1d6").evaluate();
-      await roll.toMessage?.({ flavor: `${c.name}: Read the Cards (1d6 for a suit)` });
-      return roll.total;
-    },
-    createEffect: (c, item, rules, seconds, opts) => createTimedEffectFromRules(c, item, c, rules, seconds, opts),
-  });
-}
-
-/** #2051: Warning Hoot (Stone-Breasted Owl, Aspect of Ruun): +1 circumstance to each ally's rolled initiative total once
- * the owl has rolled Perception (or Survival) initiative. Run from applyInitiativeReactions after the anchorite's +4,
- * which it never stacks with. Never throws. */
-export async function warningHootAtInitiative(combat, owl) {
-  if (!Array.from(owl?.actor?.items ?? []).some((i) => i?.name === "Warning Hoot")) return { hooted: false };
-  await loadInitiativeActionsTable();
-  const found = initiativeActionItemFor(owl.actor, undefined, "warningHoot");
-  if (!found) return { hooted: false };
-  const statisticOf = (c) => c.flags?.pf2e?.initiativeStatistic ?? c.actor?.system?.initiative?.statistic ?? null;
-  return useWarningHoot(owl, found.item, {
-    ...ambushChatDeps(),
-    statistic: statisticOf,
-    allies: (c) => combatantAllies(combat, c),
-    anchoriteIds: () => combat.getFlag?.(MODULE_ID, ANCHORITE_FLAG) ?? [],
-    hootedIds: () => combat.getFlag?.(MODULE_ID, HOOT_FLAG) ?? [],
-    // The statistic is passed so Combat#setInitiative keeps it (it resets to the actor's default otherwise).
-    setInitiative: (c, value) => combat.setInitiative(c.id, value, statisticOf(c) ?? undefined),
-    recordHooted: (ids) => combat.setFlag(MODULE_ID, HOOT_FLAG, ids),
-  });
-}
-
 /** #1026: executor deps for applyInitiativeReactions -- Warning Howl's save
  * and Frightened reuse #915's own NPC-ability helpers. */
 function initiativeReactionDeps(combat, d, partyIds, stealthNpcs) {
@@ -1650,20 +1784,6 @@ export async function applyDetection(combat, combatants, rolled, deps, partyIds)
   }
 }
 
-/**
- * #616: what a hostile knows about the party under the stealth matrix, or
- * `null` when there is no matrix (nothing to do: today's behavior). Downed
- * and defeated opponents are ignored (they are not valid targets anyway).
- */
-function stealthAwarenessFor(combat, combatant) {
-  const matrix = combat.getFlag?.(MODULE_ID, "detection");
-  if (!matrix) return null;
-  const ids = combatantOpponents(combat, combatant)
-    .filter((c) => !isDownedCharacter(c))
-    .map((c) => c.id);
-  return hostileAwareness(matrix, combatant.id, ids);
-}
-
 /** #616: true when every sneaker is unnoticed by this hostile (it takes no offensive action). */
 function isUnawareHostile(combat, combatant) {
   return Boolean(stealthAwarenessFor(combat, combatant)?.unaware);
@@ -1755,17 +1875,6 @@ export async function handleStealthBreakMessage(message, deps = {}) {
     await revealSneakerAfterAttack(combat, sneaker, d);
     return;
   }
-}
-
-/** #616: the attack reveal itself (see handleStealthBreakMessage). */
-async function revealSneakerAfterAttack(combat, sneaker, d) {
-  const matrix = combat.getFlag?.(MODULE_ID, "detection");
-  if (!matrix) return;
-  const next = afterAttack(matrix, sneaker.id);
-  if (JSON.stringify(next) === JSON.stringify(matrix)) return;
-  await combat.setFlag(MODULE_ID, "detection", next);
-  await refreshDisplayCondition(combat, sneaker, next, d);
-  await d.chat("PF2EDC.Dungeon.Combat.StealthRevealedChat", { name: sneaker.name });
 }
 
 // #93 pre-flight fix (Step 3d): renamed from startCombatForSlot/
@@ -2067,16 +2176,6 @@ export async function autoResolveIfDecided(combat, { api = null, anyGm = false, 
   }
 }
 
-/** The module's own combat currently involving `actorId`, if any — shared
- * by every hook target below that needs to find "is this actor's combat
- * decided yet" from something other than the Combat/Combatant document
- * itself. */
-function findModuleCombatForActor(actorId) {
-  return game.combats.find(
-    (c) => isModuleCombat(c) && c.combatants.some((cb) => cb.actorId === actorId),
-  );
-}
-
 /** Hook target for `updateActor` — module.mjs registers this. */
 export function maybeResolveCombatForActor(actor) {
   const combat = findModuleCombatForActor(actor.id);
@@ -2145,19 +2244,6 @@ export async function autoDefeatZeroHpNpcs(actor, changes = null) {
 
 // --- #1156: the ostovite's bone chariot ---------------------------------
 
-/** Hook target for `preUpdateActor` -- module.mjs registers this. Remembers
- * the HP before an update that touches it and warms the reviewed tables. */
-export function handleOstoviteActorPreUpdate(actor, changes, options) {
-  try {
-    if (typeof changes?.system?.attributes?.hp?.value !== "number") return;
-    rememberHpBeforeUpdate(actor);
-    stashHpBefore(actor, changes, options);
-    if (!cachedOstoviteTables()) void loadOstoviteTables();
-  } catch (err) {
-    console.warn(`${MODULE_ID} | #1156: preUpdateActor chariot stash failed:`, err?.message ?? err);
-  }
-}
-
 /** Hook target for `updateActor` -- module.mjs registers this ahead of the
  * defeat work. Runs the chariot transition for an HP drop that destroyed an
  * ostovite's chariot; a no-op for every other actor and update. `deps` is a
@@ -2191,164 +2277,6 @@ export async function handleOstoviteActorUpdate(actor, changes, options, deps = 
 
 // --- #1249: Vool's wooden stake pick breaks on a critical failure --------------
 
-/** createChatMessage hook target: a manual (non-module) attack roll that
- * critically fails with the pick breaks it too. Active GM only. `deps`:
- * `table`, `isActiveGM`, `resolveActor(message)`. */
-export async function handleManualStakePickBreak(message, deps = {}) {
-  try {
-    const isGM = deps.isActiveGM ? deps.isActiveGM() : Boolean(game.users?.activeGM?.isSelf);
-    if (!isGM) return { applied: false };
-    const context = message?.flags?.pf2e?.context;
-    if (context?.type !== "attack-roll" || context.outcome !== "criticalFailure") return { applied: false };
-    const actor = deps.resolveActor
-      ? deps.resolveActor(message)
-      : game.scenes?.get(message.speaker?.scene)?.tokens?.get(message.speaker?.token)?.actor ?? game.actors?.get(message.speaker?.actor);
-    const item = message.item ?? actor?.items?.get?.(String(message.flags?.pf2e?.origin?.uuid ?? "").split(".").pop());
-    return await maybeBreakStakePick(actor, item, context.outcome, deps.table ? { table: deps.table } : {});
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1249: manual stake pick break failed:`, err?.message ?? err);
-    return { applied: false };
-  }
-}
-
-// --- #1394: Go Dark's revealing attack makes the Invisible wisp Hidden ----------
-
-/** createChatMessage hook target: a manual (non-module) attack roll with the
- * wisp's revealing attack reveals it too, any outcome. Active GM only. `deps`:
- * `table`, `isActiveGM`, `resolveActor(message)`, `token`, `grid`, `postChat`. */
-export async function handleManualGoDarkReveal(message, deps = {}) {
-  try {
-    const isGM = deps.isActiveGM ? deps.isActiveGM() : Boolean(game.users?.activeGM?.isSelf);
-    if (!isGM) return { applied: false };
-    const context = message?.flags?.pf2e?.context;
-    if (context?.type !== "attack-roll") return { applied: false };
-    const actor = deps.resolveActor
-      ? deps.resolveActor(message)
-      : game.scenes?.get(message.speaker?.scene)?.tokens?.get(message.speaker?.token)?.actor ?? game.actors?.get(message.speaker?.actor);
-    const item = message.item ?? actor?.items?.get?.(String(message.flags?.pf2e?.origin?.uuid ?? "").split(".").pop()) ?? actor?.items?.find?.((i) => i.id === String(message.flags?.pf2e?.origin?.uuid ?? "").split(".").pop());
-    const { isActiveGM: _gm, resolveActor: _ra, ...rest } = deps;
-    return await maybeRevealGoDark(actor, item, rest);
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1394: manual Go Dark reveal failed:`, err?.message ?? err);
-    return { applied: false };
-  }
-}
-
-/** updateToken hook target: the revealed wisp moved to another grid cell or
- * elevation, so it is unseen again. Cells, not pixels. Active GM only; never
- * throws. `deps`: `isActiveGM`, `grid`. */
-export async function handleGoDarkRevealTokenMoved(tokenDoc, changes, deps = {}) {
-  try {
-    if (!changes || !("x" in changes || "y" in changes || "elevation" in changes)) return false;
-    if (!goDarkGM(deps)) return false;
-    const actor = tokenDoc?.actor;
-    const flag = goDarkFlag(actor);
-    if (!flag) return false;
-    if (flag.tokenId && tokenDoc.id !== flag.tokenId) return false;
-    const grid = deps.grid ?? tokenDoc.parent?.grid?.size ?? tokenDoc.scene?.grid?.size ?? canvas?.grid?.size;
-    const token = { x: changes.x ?? tokenDoc.x, y: changes.y ?? tokenDoc.y, elevation: changes.elevation ?? tokenDoc.elevation };
-    if (!shouldClearReveal({ flag, token, grid })) return false;
-    return await clearGoDarkReveal({ actor });
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1394: clearing the Go Dark reveal on a move failed:`, err?.message ?? err);
-    return false;
-  }
-}
-
-/** deleteItem hook target: a real invisible condition item ended (a spell, the
- * GM). Clears the reveal when no Invisible is left. Active GM only; never
- * throws. */
-export async function handleGoDarkRevealInvisibleEnded(item, deps = {}) {
-  try {
-    if (item?.type !== "condition" || (item.slug ?? item.system?.slug) !== "invisible") return false;
-    if (!goDarkGM(deps)) return false;
-    const actor = item.parent;
-    if (!goDarkFlag(actor) || actor.hasCondition?.("invisible")) return false;
-    return await clearGoDarkReveal({ actor });
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1394: clearing the Go Dark reveal on Invisible ending failed:`, err?.message ?? err);
-    return false;
-  }
-}
-
-/** updateItem hook target: Go Dark's Invisible is in-memory only (no item to
- * delete), so turning Go Dark off, or switching it to Hidden, arrives as an
- * update to the Go Dark item's rules. Clears the reveal once the wisp is no
- * longer Invisible. Active GM only; never throws. */
-export async function handleGoDarkRevealGoDarkToggled(item, changes, deps = {}) {
-  try {
-    if (item?.type !== "action" || item.name !== "Go Dark") return false;
-    if (changes?.system?.rules === undefined && changes?.["system.rules"] === undefined) return false;
-    if (!goDarkGM(deps)) return false;
-    const actor = item.parent;
-    if (!goDarkFlag(actor) || !goDarkInvisibleGone(actor)) return false;
-    return await clearGoDarkReveal({ actor });
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1394: clearing the Go Dark reveal on a toggle failed:`, err?.message ?? err);
-    return false;
-  }
-}
-
-/** `renderTokenHUD` handler: adds the GM-only "Rebuild bone chariot" button.
- * `overrides` (tables, warm, run) are test seams. */
-export function handleChariotRebuildHud(app, element, overrides = {}) {
-  try {
-    const root = typeof element?.querySelector === "function" ? element : element?.[0];
-    if (!root) return;
-    root.querySelector(REBUILD_SELECTOR)?.remove();
-    const actor = app?.object?.document?.actor ?? null;
-    if (!actor) return;
-    const tables = "tables" in overrides ? overrides.tables : cachedOstoviteTables();
-    if (!tables) {
-      (overrides.warm ?? loadOstoviteTables)();
-      return;
-    }
-    if (!chariotRebuildAvailable({ actor, isGM: Boolean(game.user?.isGM), table: tables.table })) return;
-    const label = game.i18n.localize("PF2EDC.Ostovite.RebuildButton");
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "control-icon";
-    button.dataset.action = REBUILD_ACTION;
-    button.setAttribute("title", label);
-    button.setAttribute("aria-label", label);
-    button.innerHTML = '<i class="fa-solid fa-hammer"></i>';
-    const token = app.object?.document ?? null;
-    const run =
-      overrides.run ??
-      (() =>
-        runChariotRebuild({
-          actor,
-          token,
-          confirm: confirmChariotRebuild,
-          advanceClock: (seconds) => game.time.advance(seconds),
-          deps: {
-            table: tables.table,
-            postChat: postPublicChat,
-            whisperGM: (html) => ChatMessage.create({ content: html, whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id) }),
-            notifyWarn: (msg) => ui.notifications?.warn(msg),
-          },
-        }));
-    button.addEventListener("click", (event) => {
-      event.preventDefault();
-      void run();
-    });
-    (root.querySelector(".col.right") ?? root).append(button);
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1247: rebuild-chariot HUD button failed:`, err?.message ?? err);
-  }
-}
-
-/** The module combat, combatant and token an actor is fighting in (token
- * falls back to the actor's own active token). */
-function locateChariotCombat(actor) {
-  const combat = (game.combats?.contents ?? []).find(
-    (c) => isModuleCombat(c) && c.combatants.some((cb) => cb.actorId === actor.id),
-  );
-  const combatant = combat?.combatants.find((cb) => cb.actorId === actor.id) ?? null;
-  const token = combatant?.token ?? actor.getActiveTokens?.(false, true)?.[0] ?? null;
-  return { combat: combat ?? null, token };
-}
-
 /** Hook target for `updateCombatant` — module.mjs registers this. */
 export function maybeResolveCombatForCombatant(combatant, changes) {
   if (!("defeated" in changes)) return null;
@@ -2357,33 +2285,6 @@ export function maybeResolveCombatForCombatant(combatant, changes) {
 }
 
 // --- ITEM-8: automating a non-player combatant's own turn ---------------
-
-
-export async function noteCandidateFailureRun(combat, stage, deps = {}) {
-  try {
-    const isActiveGm = deps.isActiveGm ?? (() => game.users?.activeGM?.isSelf === true);
-    if (!isActiveGm()) return;
-    const threshold = (deps.getThreshold ?? readCandidateFailureThreshold)();
-    const prev = combat.getFlag(MODULE_ID, CANDIDATE_FAILURE_FLAG);
-    const { state, whisper } = nextFailureRun(prev, stage, threshold);
-    const before = { run: Number.isFinite(prev?.run) ? prev.run : 0, notified: prev?.notified === true };
-    if (before.run !== state.run || before.notified !== state.notified) {
-      await combat.setFlag(MODULE_ID, CANDIDATE_FAILURE_FLAG, state);
-    }
-    if (!whisper) return;
-    const createMessage = deps.createMessage ?? ((data) => ChatMessage.create(data));
-    await createMessage({
-      content: game.i18n.format("PF2EDC.Dungeon.Combat.CandidateFailureWhisper", {
-        count: escapeChatHtml(state.run),
-        // "status: reason", or just the status when there is no reason.
-        detail: escapeChatHtml(stage?.reason ? `${stage.status}: ${stage.reason}` : stage?.status),
-      }),
-      whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
-    });
-  } catch (err) {
-    console.error("agent-service: candidate failure whisper failed:", err?.message);
-  }
-}
 
 
 let agentTimerGenerationSeq = 0;
@@ -2767,47 +2668,6 @@ function resolveOpponentForTurn(combat, combatant, id) {
   return detectableOpponents(combat, combatant).find((c) => c.id === id);
 }
 
-/** #551: whether `action` can reach `target` from `combatant`'s current
- * footprint-aware position. */
-function strikeInReach(combatant, target, action, gridSize, gridDistanceFt) {
-  const distance = chebyshevSquares(combatant.token, target.token, gridSize);
-  const reach = actionReachSquares(action, gridDistanceFt);
-  return { inReach: distance <= reach + REACH_EPSILON, distance, reach };
-}
-
-/** #1856: whether a cast candidate carrying a Reach Spell (extendRange) record has its
- * target beyond the extended range now (a stale pick: the target moved since the
- * candidates were built). False for every cast without such a record. */
-function reachCastOutOfRange(combat, combatant, target, candidate) {
-  const mod = candidate.spellshape?.modification;
-  if (mod?.kind !== "extendRange") return false;
-  const spell = combatant.actor?.spellcasting?.contents?.find((e) => e.id === candidate.entryId)?.spells?.contents?.find((sp) => sp.id === candidate.spellId);
-  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const range = readyRange(spell?.system?.range?.value, gridDistanceFt, mod);
-  if (!range) return true;
-  const [widened] = widenSpellRanges([range], mod, gridDistanceFt);
-  return chebyshevSquares(combatant.token, target.token, combat.scene?.grid?.size ?? 100) > widened.rangeSquares;
-}
-
-/** The range (in squares) of a #132-scoped heal spell — reuses #122's
- * `minimumTierRangeSquares` for a variable-cost spell like Heal (whose
- * range is "varies", touch-only at the minimum tier), or plain
- * `spellRangeSquares` for a fixed-cost one. */
-function healSpellRangeSquares(spell, gridDistanceFt) {
-  const timeValue = spell.system?.time?.value ?? "";
-  if (/^[123]\s+to\s+[123]$/.test(timeValue)) {
-    return minimumTierRangeSquares(spell, gridDistanceFt);
-  }
-  return spellRangeSquares(spell, gridDistanceFt);
-}
-
-/** False only while `itemSlug` is still on cooldown for `combatantId`. */
-function isAbilityRecharged(combat, combatantId, itemSlug) {
-  const recharge = getAbilityRecharge(combat, combatantId, itemSlug);
-  if (!recharge) return true;
-  return combat.round >= recharge.availableAtRound;
-}
-
 /**
  * #915: the Foundry-touching half of NPC-ability readiness -- parses each
  * action item with npc-ability-parse.mjs's pure parser, drops anything out
@@ -2927,31 +2787,6 @@ export function findReactiveStrikeOpportunities(
     opportunities.push({ reactor, actionSlug: matched.slug });
   }
   return opportunities;
-}
-
-/**
- * #202/#931: the ready melee Strike `reactor` would make against a creature
- * standing at `position` (a token or a token-shaped `{x, y, width,
- * height}`), or null -- the first ready melee Strike whose reach covers that
- * position, restricted to the named attack when `restriction` is given
- * (an "(Jaws Only)" item suffix, or a registry reaction's own limb such as
- * Twisting Tail's tail). A ranged action's range increment never counts
- * (#21: these are melee Strikes).
- */
-function strikeReactionAt(reactor, restriction, position, gridSize, gridDistanceFt) {
-  const readyActions = (reactor.actor?.system?.actions ?? [])
-    .filter((a) => strikeUsable(a) && !a.item?.isRanged)
-    .map((a) => ({
-      slug: a.item?.slug ?? a.slug ?? a.label,
-      label: a.label,
-      reachSquares: actionReachSquares(a, gridDistanceFt),
-    }));
-  const distanceSquares = chebyshevSquares(reactor.token, position, gridSize);
-  const inReachActions = readyActions.filter((a) => distanceSquares <= a.reachSquares);
-  if (!inReachActions.length) return null;
-  return restriction
-    ? matchMultiStrikeActionSlug(restriction, inReachActions)
-    : inReachActions[0];
 }
 
 /**
@@ -3082,43 +2917,6 @@ export function collectProximityReactionOptions(combat, subject, event, gridSize
 }
 
 /**
- * #1422: Slink-shaped (`kind: "escapeMove"`) options for `subject`'s end of
- * turn / Stride end: an agent-controlled, not-defeated, not-burrowed opponent
- * of `subject` with its reaction unused that observed the subject, has line of
- * sight, and is adjacent (Chebyshev <= 1 square, so the viper's own space
- * counts). RAW (Monster Core viper): "A creature ends its movement adjacent to
- * the viper or within the viper's space." Same gates as
- * `collectProximityReactionOptions`; `event = { trigger, skipReactorIds? }`.
- * `ctx` is `{ item, subject }`. Never throws.
- */
-export function collectEscapeMoveOptions(combat, subject, event, gridSize, gridDistanceFt) {
-  const options = [];
-  try {
-    if (event?.trigger !== "proximityEndTurn") return options;
-    void gridDistanceFt;
-    const matrix = combat.getFlag?.(MODULE_ID, "detection");
-    const skip = event.skipReactorIds ?? null;
-    for (const reactor of combatantOpponents(combat, subject)) {
-      if (reactor.id === subject.id || reactor.isDefeated || !reactor.actor || !reactor.token) continue;
-      if (skip?.has(reactor.id) || isBurrowedCombatant(reactor)) continue;
-      if (isDownedCharacter(reactor)) continue;
-      if (!reactor.getFlag?.(MODULE_ID, "agentControlled")) continue;
-      if (getReactionUsed(combat, reactor.id, combat.round)) continue;
-      if (!canTargetState(stateFor(matrix, subject.id, reactor.id))) continue;
-      const found = reactionItemsFor(reactor.actor).find(({ def }) => def.kind === "escapeMove" && def.triggers.includes(event.trigger));
-      if (!found) continue;
-      if (!isAdjacentSquares(chebyshevSquares(reactor.token, subject.token, gridSize))) continue;
-      if (!hasLineOfSight(combat, reactor.token, subject.token)) continue;
-      options.push({ reactor, def: found.def, ctx: { item: found.item, subject } });
-    }
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1422: Slink option collection failed:`, err?.message ?? err);
-    return [];
-  }
-  return options;
-}
-
-/**
  * #1422: the one executor for the ability-invoking/moving reactions (#1027):
  * dispatches on `option.def.kind` to `executeEscapeMove` (Slink),
  * `executeCrumble` or `executeOverwhelmingLight`. It never spends the
@@ -3143,20 +2941,6 @@ export async function executeInvokingReaction(combat, option, deps = {}) {
 }
 
 // --- #1422: Crumble (burrowAway) emitters, collector and surfacing ---------
-
-/**
- * #1422: whether HP lost by `target` came from a hostile source. A known
- * `source` combatant counts when it is an opponent of `target`. When the
- * source is unknown (system-applied damage, and the module's damage seam,
- * which is not told the attacker) the creature whose turn it is stands in:
- * hostile only when that creature is an opponent of `target` (so persistent
- * damage on its own turn, an ally's turn or no active turn is not hostile).
- */
-function damageSourceIsHostile(combat, target, source) {
-  const who = source ?? combat.combatant ?? null;
-  if (!who || who.id === target.id) return false;
-  return combatantOpponents(combat, target).some((c) => c.id === who.id);
-}
 
 /**
  * #1422: the Crumble option for `target` after a hostile hit: `event =
@@ -3216,16 +3000,6 @@ export async function emitDamagedAtopTerrain(combat, target, { hpBefore, hpAfter
   }
 }
 
-/** The module combat and combatant `actor` is fighting as (null when none). */
-function locateCombatantForActor(actor) {
-  for (const combat of game.combats?.contents ?? []) {
-    if (!isModuleCombat(combat)) continue;
-    const combatant = combat.combatants.find((cb) => cb.actor === actor || (cb.actor?.uuid && cb.actor.uuid === actor?.uuid));
-    if (combatant) return { combat, combatant };
-  }
-  return null;
-}
-
 /**
  * #1422: the `updateActor` fallback -- HP dropped for a module-combat
  * combatant (system-applied damage; the source is unknown, so the current
@@ -3250,43 +3024,6 @@ export async function handleCrumbleActorUpdate(actor, changes, options) {
 }
 
 // --- #1402: reactorDamaged (Retaliating Strike, Vengeful Throw) ------------
-
-/**
- * #1402: the creature that dealt the damage `target` just took: the newest
- * unconsumed chat message (within the hint window) aimed at the target's actor
- * names it in `speaker.token`. Every unconsumed message from that same speaker
- * aimed at the target is consumed with it (an attack roll and its damage roll
- * are one hit), so a later drop never reuses it. Only an opponent of `target`
- * counts; null when unreadable. Never throws.
- */
-function takeDamagerOf(combat, target, { now = Date.now(), messages = null } = {}) {
-  try {
-    const tokenIds = Array.from(target.actor?.getActiveTokens?.(false, true) ?? []).map((t) => t?.id).filter(Boolean);
-    if (target.tokenId) tokenIds.push(target.tokenId);
-    const list = Array.from(messages ?? game.messages?.contents ?? []);
-    const fresh = (m) => {
-      if (!m || (m.id && damagerMessagesUsed.has(m.id))) return false;
-      const stamp = Number(m.timestamp);
-      if (Number.isFinite(stamp) && now - stamp > CRITICAL_HINT_TTL_MS) return false;
-      return !!m.speaker?.token && messageTargets(m, target.actor?.id, tokenIds);
-    };
-    let found = null;
-    for (let i = list.length - 1; i >= 0 && !found; i -= 1) if (fresh(list[i])) found = list[i];
-    if (!found) return null;
-    for (const m of list) {
-      if (m?.id && m.speaker?.token === found.speaker.token && fresh(m)) {
-        damagerMessagesUsed.add(m.id);
-        if (damagerMessagesUsed.size > 200) damagerMessagesUsed.delete(damagerMessagesUsed.values().next().value);
-      }
-    }
-    const who = combat.combatants.find((c) => c.tokenId === found.speaker.token) ?? null;
-    if (!who || who.id === target.id || who.isDefeated || !who.token) return null;
-    return combatantOpponents(combat, target).some((c) => c.id === who.id) ? who : null;
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1402: reading the damage source failed:`, err?.message ?? err);
-    return null;
-  }
-}
 
 /**
  * #1402: the `reactorDamaged` options for `reactor` (the combatant that just
@@ -3488,59 +3225,6 @@ function findSurfacingCell(combat, combatant, start, speedSquares, gridSize) {
 // --- #1422: Overwhelming Light (counteractEffect) ---------------------------
 
 /**
- * #1422: Overwhelming Light options for `subject` itself (RAW: the reactor
- * "enters an area of magical darkness or begins its turn in an area of magical
- * darkness" -- only its own movement and turn count). `event = { trigger:
- * "enteredOrBeganInDarkness", path? }`. Without `path` (the begin-turn case)
- * the area at the subject's own square counts. With `path` (the positions of a
- * move, origin first) a darkness area counts when some later position is
- * inside it and the previous one was not, so it was entered, passing through
- * included; staying inside one area is not entering it. A recognized area
- * with no resolvable caster DC is not offered (nothing to roll against).
- * Gates: agent-controlled, not defeated/downed/burrowed, reaction unused.
- * Returns `[{ reactor, def, ctx: { item, darkness } }]`; never throws.
- */
-export function collectDarknessCounteractOptions(combat, subject, event) {
-  try {
-    if (event?.trigger !== "enteredOrBeganInDarkness") return [];
-    if (!subject || subject.isDefeated || !subject.actor || !subject.token) return [];
-    if (isBurrowedCombatant(subject) || isDownedCharacter(subject)) return [];
-    if (!subject.getFlag?.(MODULE_ID, "agentControlled")) return [];
-    if (getReactionUsed(combat, subject.id, combat.round)) return [];
-    const found = reactionItemsFor(subject.actor).find(
-      ({ def }) => def.kind === "counteractEffect" && def.triggers.includes(event.trigger),
-    );
-    if (!found) return [];
-    const scene = combat.scene;
-    const gridSize = scene?.grid?.size ?? 100;
-    const elevation = subject.token.elevation ?? 0;
-    const areasAt = (pos) => findMagicalDarknessAreasAt(scene, positionCentre(pos, gridSize, elevation));
-    let darkness = null;
-    if (Array.isArray(event.path) && event.path.length) {
-      let previous = new Set(areasAt(event.path[0]).map((a) => a.id));
-      for (const pos of event.path.slice(1)) {
-        const here = areasAt(pos);
-        const entered = here.filter((a) => !previous.has(a.id) && a.dc != null);
-        if (entered.length) {
-          darkness = entered[0];
-          break;
-        }
-        previous = new Set(here.map((a) => a.id));
-      }
-    } else {
-      const here = areasAt(subject.token);
-      darkness = here.find((a) => a.dc != null) ?? null;
-    }
-    if (!darkness) return [];
-    const { name, rank, dc, remove } = darkness;
-    return [{ reactor: subject, def: found.def, ctx: { item: found.item, darkness: { name, rank, dc, remove } } }];
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1422: Overwhelming Light option collection failed:`, err?.message ?? err);
-    return [];
-  }
-}
-
-/**
  * #1422: offers and resolves Overwhelming Light for `subject`'s own movement
  * (`path` = the positions walked, origin first) or turn start (`path` null).
  * Returns what ran; never throws.
@@ -3568,20 +3252,6 @@ async function resolveDarknessAfterWalk(combat, combatant, startCell, steps, gri
   const token = combatant.token;
   const path = [startCell, ...steps].map((cell) => positionAt(cell, token, gridSize));
   return resolveDarknessReactions(combat, combatant, { path });
-}
-
-/**
- * #1888: whether a walk entered a reactor's aura: the start cell is beyond `radiusFeet` of the
- * reactor and some step cell is within it (footprint-aware RAW distance, `pf2eDistanceFeet`). A
- * walk that passes through the aura and ends outside still entered it; one that starts inside, or
- * never comes within, did not. `startPoint` and `steps` are `{ gx, gy }` grid cells, exactly what
- * the Stride-end seams hold (`plan.start`, `plan.waypoint.steps`). Pure.
- */
-export function enteredAura({ reactorToken, moverToken, startPoint, steps, radiusFeet, gridSize, gridDistanceFt = 5 }) {
-  if (!reactorToken || !startPoint || !steps?.length || !Number.isFinite(radiusFeet)) return false;
-  const within = (cell) => pf2eDistanceFeet(reactorToken, positionAt(cell, moverToken, gridSize), gridSize, gridDistanceFt) <= radiusFeet;
-  if (within(startPoint)) return false;
-  return steps.some(within);
 }
 
 /**
@@ -3885,119 +3555,6 @@ export async function askCoverFireDuck(combat, gunslinger, target, { hasCover = 
     console.warn(`${MODULE_ID} | #1878: the Cover Fire duck decision failed; no duck:`, err?.message ?? err);
     return { ducked: false, source };
   }
-}
-
-/**
- * #1386: asks a player to Use or Decline a reaction an AI action triggered.
- * Opens a registry prompt (timeout from the world setting), posts ONE card
- * whispered to the owners and every GM, awaits the answer, then edits the
- * card to its final state. Resolves the `{ choiceId, source }` that
- * `decideReaction` consumes. Never throws: a card failure is a decline.
- */
-export async function requestPlayerReactionDecision(combat, reactor, owners, { candidates = [], trigger = null, mover = null, options = [] } = {}) {
-  let prompt = null;
-  let card = null;
-  const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
-  const t = (key, data) => game.i18n.format(`PF2EDC.Dungeon.Combat.${key}`, data);
-  try {
-    let raw;
-    try {
-      raw = game.settings.get(MODULE_ID, "playerReactionTimeoutSeconds");
-    } catch {
-      raw = null;
-    }
-    const timeoutMs = playerReactionTimeoutMs(raw);
-    const byId = new Map(options.map((o) => [reactionCandidateId(o.def.id, reactor.id, o.optionKey ?? null), o])); // #1701
-    const optionIds = candidates.map((c) => c.id).filter((id) => id !== "decline");
-    const ownerIds = owners.map((u) => u.id);
-    prompt = playerReactionRegistry.open({ combatId: combat.id, reactorId: reactor.id, ownerIds, optionIds, timeoutMs });
-    const html = reactionPromptHtml({
-      reactorName: reactor.name,
-      triggerText: trigger,
-      options: optionIds.map((id) => {
-        const o = byId.get(id);
-        return { id, label: o?.def.label ?? id, effect: o ? promptEffectText(o) : "" };
-      }),
-      timeoutSeconds: Math.round(timeoutMs / 1000),
-      esc,
-      format: () => t("ReactionPromptCard", { name: reactor.name, mover: mover?.name ?? "the attacker", trigger }),
-      labels: {
-        use: game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionPromptUse"),
-        decline: game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionPromptDecline"),
-        timeoutNote: game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionPromptTimeoutNote"),
-      },
-    });
-    const whisper = [
-      ...new Set([...ownerIds, ...ChatMessage.getWhisperRecipients("GM").map((u) => u.id)]),
-    ];
-    card = await ChatMessage.create({
-      content: html,
-      whisper,
-      flags: {
-        [MODULE_ID]: {
-          reactionPrompt: { combatId: combat.id, promptId: prompt.promptId, reactorId: reactor.id, ownerIds },
-        },
-      },
-    });
-    const result = await prompt.promise;
-    await closePromptCard(card, combat, prompt.promptId, reactor, ownerIds, result, byId, t);
-    return { choiceId: result.choiceId, source: result.source };
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1386: player reaction prompt failed:`, err?.message ?? err);
-    if (prompt) playerReactionRegistry.cancel(prompt.promptId, "error");
-    return { choiceId: null, source: "declined" };
-  }
-}
-
-/**
- * #1030: the damaging enemy's choice for Glimpse of Redemption (Repent /
- * Refuse) or Iron Command (Kneel / Refuse). A creature that cannot choose
- * (mindless, unconscious, paralyzed, dead) and every AI-controlled enemy get
- * the deterministic policy (`enemy-choice.mjs`); a human-controlled enemy
- * with a live owner gets a whispered two-button card, answered by a click or
- * -- on timeout, decline, cancel, no owner, GM-less mode, or any failure -- by
- * the same policy. Posts one public result line ("<enemy> repents", with
- * "(auto)" when the policy chose). Never throws.
- *
- * `inputs` are the policy inputs (`forfeitedDamage`, `level`, `mentalImmune`,
- * `mentalResistant`); `deps` overrides `owners`, `gmLess`, `request`, `chat`
- * for tests.
- */
-export async function chooseEnemyOutcome({ combat, reaction, reactor, enemy, ally = null, options, inputs = {} }, deps = {}) {
-  void ally;
-  const unable = unableToChoose(enemyChoiceSnapshot(enemy));
-  const byPolicy = () => chooseEnemyOutcomeByPolicy({ reaction, ...inputs, unable });
-  let result;
-  try {
-    if (unable || isAiSource(enemy)) {
-      result = byPolicy();
-    } else {
-      // The champion's reaction is an AI action, so the enemy PC is prompted
-      // as an AI-origin trigger target (`sourceIsAi: true`).
-      const owners = (deps.owners ?? livePlayerReactionOwners)(enemy, { sourceIsAi: true });
-      const gmLess = deps.gmLess ?? isGmLessCombat(combat);
-      if (!owners.length || gmLess) {
-        result = byPolicy();
-      } else {
-        const answer = await (deps.request ?? requestEnemyChoiceCard)({ combat, reaction, reactor, enemy, options, owners });
-        result = options.some((o) => o.id === answer?.choiceId) ? { choice: answer.choiceId, source: "player" } : byPolicy();
-      }
-    }
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1030: enemy choice failed, using the policy:`, err?.message ?? err);
-    result = byPolicy();
-  }
-  try {
-    const t = (key, data) => game.i18n.format(`PF2EDC.Dungeon.Combat.${key}`, data);
-    const verbKey = { repent: "EnemyChoiceRepents", refuse: "EnemyChoiceRefuses", kneel: "EnemyChoiceKneels" }[result.choice];
-    const verb = verbKey ? game.i18n.localize(`PF2EDC.Dungeon.Combat.${verbKey}`) : result.choice;
-    const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
-    const content = `<p>${esc(t("EnemyChoiceResult", { enemy: enemy?.name ?? "The enemy", verb, auto: result.source === "policy" ? " (auto)" : "" }))}</p>`;
-    await (deps.chat ?? ((data) => ChatMessage.create(data)))({ content });
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1030: enemy choice result line failed:`, err?.message ?? err);
-  }
-  return result;
 }
 
 /**
@@ -4965,55 +4522,6 @@ export async function executeCrumble(combat, reactor, item) {
 }
 
 /**
- * #1027: Overwhelming Light -- "attempts to counteract the magical darkness
- * (counteract rank 7, counteract modifier +23)" through the RAW counteract
- * helper (#1021). The reactor's own rank and modifier are read from its item
- * text (`parseCounteractStats`), falling back to the registry row's reviewed
- * numbers. `darknessEffect` is `{ name?, rank | level, dc }` -- the darkness
- * spell's counteract rank (or half its level, rounded up) and the DC to beat
- * (the caster's spell DC); the caller that recognizes magical darkness owns
- * both. Without a DC nothing is rolled or spent. `remove` (optional) deletes
- * the darkness effect/template on success; a failing removal is reported to
- * the GM, never thrown. Returns the roll plus `{ counteracted, removed }`.
- */
-export async function executeOverwhelmingLight(combat, reactor, darknessEffect, { rng, item = null, remove = null } = {}) {
-  try {
-    const def = reactionDefById("overwhelming-light");
-    const dc = Number(darknessEffect?.dc);
-    if (!Number.isFinite(dc)) return { counteracted: false, reason: "no-dc" };
-    const stats = parseCounteractStats(item?.system?.description?.value);
-    const rank = stats.rank ?? def.counteract.rank;
-    const modifier = stats.modifier ?? def.counteract.modifier;
-    const targetRank = counteractRank(darknessEffect);
-    await markReactionUsed(combat, reactor.id, combat.round);
-    const roll = rollCounteract({ modifier, dc, counteractorRank: rank, targetRank, rng });
-    let removed = false;
-    let removalNote = "";
-    if (roll.counteracted && typeof remove === "function") {
-      try {
-        await remove();
-        removed = true;
-      } catch (err) {
-        removalNote = " The darkness effect could not be removed automatically: remove it by hand.";
-        console.error(`${MODULE_ID} | #1027: removing the counteracted darkness failed:`, err?.message ?? err);
-      }
-    }
-    const darkness = darknessEffect?.name ? `the ${darknessEffect.name}` : "the magical darkness";
-    const detail = `Counteract rank ${rank}: ${roll.total} vs DC ${dc} (${roll.degree}) against rank ${targetRank}.${removalNote}`;
-    await postSelfReactionChat(
-      reactor,
-      def,
-      roll.counteracted ? `dispels ${darkness} with overwhelming light!` : `fails to overcome ${darkness}.`,
-      detail,
-    );
-    return { ...roll, removed };
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1027: ${reactor?.name}'s Overwhelming Light failed:`, err?.message ?? err);
-    return { counteracted: false, reason: "error" };
-  }
-}
-
-/**
  * #961: attack-triggered counter-Strikes against an attack this module
  * rolled itself (an AI attacker's Strike): run inline after the attack
  * resolved. Returns the outcome the rest of the Strike resolves with (a
@@ -5087,24 +4595,6 @@ export async function handleAttackRollForOtherReactions(message) {
   } finally {
     if (message.id && attackReactionsInFlight.get(message.id) === work) attackReactionsInFlight.delete(message.id);
   }
-}
-
-/** #931: executes Shield Block -- records the reaction and announces it;
- * the caller passes `shieldBlockRequest: true` to its single `applyDamage`
- * (never a second damage application), and the system applies Hardness and
- * the shield's own damage. */
-export async function executeShieldBlock(combat, chosen, attacker, decision) {
-  const { reactor, def, ctx } = chosen;
-  await markReactionUsed(combat, reactor.id, combat.round, "reactionShieldBlock"); // #2236
-  const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
-  const content = game.i18n.format("PF2EDC.Dungeon.Combat.ReactionChat", {
-    name: esc(reactor.name),
-    reaction: esc(def.label),
-    target: esc(attacker?.name ?? "the attacker"),
-  });
-  const numbers = `${ctx.incomingDamage} damage vs ${ctx.shieldName} Hardness ${ctx.shieldHardness}.`;
-  await ChatMessage.create({ content: content + reactionGmNoteHtml(reactionDecisionNote(decision, numbers)) });
-  return { shieldBlock: true };
 }
 
 /**
@@ -5753,28 +5243,6 @@ export async function applyDamageWithProtection(actor, args, protection) {
   return outcome;
 }
 
-/**
- * #962: `actor.applyDamage(args)` with the ally-protection resistance (all
- * damage, against THIS damage only) in force: a temporary PF2e effect carries
- * a Resistance rule element for the one call and is removed afterwards, so the
- * ally's own weaknesses/resistances combine per RAW and persistent damage
- * still attaches. With no resistance it is a plain applyDamage. If the effect
- * cannot be created the damage is applied unreduced (never lost).
- */
-export async function applyDamageWithAllyResistance(actor, args, resistance) {
-  // #1156: a critical hit is not visible in the HP update itself; note it for
-  // the chariot detector for the duration of this one damage call.
-  if (args?.outcome === "criticalSuccess" && actor?.id) {
-    noteCriticalDamage(actor.id, { round: game.combat?.round ?? null, turn: game.combat?.turn ?? null });
-    try {
-      return await applyDamageWithAllyResistanceInner(actor, args, resistance);
-    } finally {
-      clearCriticalHint(actor.id);
-    }
-  }
-  return applyDamageWithAllyResistanceInner(actor, args, resistance);
-}
-
 /** #1022: executes Electric Reflexes -- a Grapple (Athletics vs Fortitude DC,
  * no MAP) on the adjacent opponent through the module's own maneuver check
  * and RAW Grapple outcome, plus 3d6/6d6 electricity damage by degree. */
@@ -6057,61 +5525,6 @@ async function applyManualStrikeDamage(combat, message, attacker, target, { shie
 }
 
 /**
- * #931: the one-click GM-confirm card for a defensive reaction against a
- * player's Strike at a table with a human GM (never in GM-less mode, see
- * `defensiveReactionMode`). Records what the click needs (ids and the
- * trigger's numbers -- never live documents) under
- * `flags.pf2e-dungeon-crawl.pendingReactions` on the combat; the damage of
- * that Strike waits for the answer. Returns `{ confirmPending: true }`.
- */
-async function postReactionConfirmCard(combat, chosen, attacker, decision, { attackMessageId = null, damageMessageId = null } = {}) {
-  const { reactor, def, ctx } = chosen;
-  const confirmId = foundry.utils.randomID();
-  await updatePendingReactionMap(combat, confirmId, {
-    kind: def.kind,
-    defId: def.id,
-    reactorId: reactor.id,
-    attackerId: attacker?.id ?? null,
-    attackMessageId,
-    damageMessageId,
-    round: combat.round,
-    status: "pending",
-    ctx: {
-      rollTotal: ctx.rollTotal ?? null,
-      dcValue: ctx.dcValue ?? null,
-      natural: ctx.natural ?? null,
-      outcome: ctx.outcome ?? null,
-      incomingDamage: ctx.incomingDamage ?? null,
-      shieldHardness: ctx.shieldHardness ?? null,
-      shieldName: ctx.shieldName ?? null,
-    },
-  });
-  const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
-  const effect =
-    def.kind === "acBonus"
-      ? `+${def.acBonus} circumstance bonus to AC turns the hit (${ctx.rollTotal} vs AC ${ctx.dcValue}) into a miss. Its damage waits for your answer.`
-      : `block ${ctx.incomingDamage} damage with ${ctx.shieldName} (Hardness ${ctx.shieldHardness}). The damage waits for your answer.`;
-  const content =
-    game.i18n.format("PF2EDC.Dungeon.Combat.ReactionConfirmCard", {
-      name: esc(reactor.name),
-      reaction: esc(def.label),
-      attacker: esc(attacker?.name ?? "the attacker"),
-      effect: esc(effect),
-    }) +
-    `<div class="pf2edc-reaction-confirm">` +
-    `<button type="button" data-pf2edc-reaction="accept">${esc(game.i18n.format("PF2EDC.Dungeon.Combat.ReactionConfirmUse", { reaction: def.label }))}</button>` +
-    `<button type="button" data-pf2edc-reaction="decline">${esc(game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionConfirmDecline"))}</button>` +
-    `</div>` +
-    reactionGmNoteHtml(reactionDecisionNote(decision));
-  await ChatMessage.create({
-    content,
-    whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
-    flags: { [MODULE_ID]: { reactionConfirm: { combatId: combat.id, confirmId } } },
-  });
-  return { confirmPending: true, confirmId };
-}
-
-/**
  * #931: Shield Block against a player's Strike damage -- `"block"` (used
  * automatically: GM-less run), `"deferred"` (a GM-confirm card holds the
  * damage) or `"none"`. Never throws.
@@ -6208,22 +5621,6 @@ export async function handleAttackForRetaliation(message) {
   }
 }
 
-async function handleAttackForRetaliationInner(message) {
-  if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
-  const context = message.flags?.pf2e?.context;
-  if (context?.type !== "attack-roll" && context?.type !== "damage-roll") return;
-  const sceneId = message.speaker?.scene;
-  const attackerTokenId = message.speaker?.token;
-  const targetTokenId = context.target?.token?.split(".").pop();
-  if (!sceneId || !attackerTokenId || !targetTokenId) return;
-  const combat = game.combats.contents.find((c) => c.scene?.id === sceneId && isModuleCombat(c));
-  if (!combat || !readForces(combat)) return;
-  const attacker = combat.combatants.find((c) => c.tokenId === attackerTokenId);
-  const victim = combat.combatants.find((c) => c.tokenId === targetTokenId);
-  if (!attacker || !victim) return;
-  await recordAttack(combat, attacker, victim);
-}
-
 /**
  * #931: the GM's answer to a reaction confirm card (`accept` true = use the
  * reaction). Re-resolves every document fresh by id; a card answered after
@@ -6298,18 +5695,6 @@ function turnHasPendingConfirm(combat, combatantId) {
     return !!getAgentTurnState(combat, combatantId).pendingConfirm;
   } catch {
     return false;
-  }
-}
-
-/** The still-pending soul-ability record this turn is held on, or null. */
-function readPendingSoul(combat, combatantId) {
-  try {
-    const confirmId = currentStoredAgentTurnState(combat, combatantId)?.pendingConfirm;
-    if (!confirmId) return null;
-    const record = (combat.getFlag(MODULE_ID, "pendingReactions") ?? {})[confirmId];
-    return record?.kind === "soulAbility" && record.status === "pending" ? { confirmId, record } : null;
-  } catch {
-    return null;
   }
 }
 
@@ -6712,58 +6097,6 @@ export async function computeSelfEffectVocabularyEntries(actor, actionsRemaining
   return scored.slice(0, SELF_EFFECT_VOCABULARY_CAP).map((s) => s.entry);
 }
 
-/** #991: the vocabulary entries of one CHOICE_EFFECT_ALLOWLIST feat (Hunt
- * Runelord, Come and Get Me, Intensified Element Stance): the same #914 gates
- * as any self-effect (already applied by the caller: cost, frequency, traits)
- * plus the effect's own safety check (isUnsafeChoiceEffect), a rage-trait
- * action needing Rage and a concentrate action refusing it, and not already
- * active. One entry per LEGAL choice (legalChoices against the actor's
- * current roll options/items; none legal means not offered), each with its
- * own pick slug `<slug>:<value>` and `choice: {ruleIndex, value, label}`;
- * a feat without a ChoiceSet yields the one plain entry. Returns scored
- * `{tier, entry}` pairs. */
-async function choiceSelfEffectEntries(actor, item, effect, config, { cost, isStance }) {
-  if (typeof effect.toObject !== "function") return [];
-  const source = effect.toObject();
-  const rules = source.system?.rules ?? [];
-  const duration = source.system?.duration;
-  if (isUnsafeChoiceEffect(rules, duration, config)) return [];
-  const traits = item.system?.traits?.value ?? [];
-  const raging = actorIsRaging(actor);
-  if (config.requiresRaging && !raging) return [];
-  if (raging && traits.includes("concentrate") && !traits.includes("rage")) return [];
-  if (actorAlreadyHasEffectFrom(actor, item, effect.slug)) return [];
-  const legal = legalChoices(source, actor, localizeKey);
-  if (legal === null || legal.length > 1) return [];
-  const options = legal.length ? legal[0].options.slice(0, CHOICE_ENTRIES_PER_FEAT_CAP) : [null];
-  if (!options.length) return [];
-  const replacesStance = isStance ? await findActiveStanceEffectId(actor) : null;
-  const summary = `${summarizeEffect(rules)} (${config.note})`;
-  return options.map((option) => ({
-    tier: effectRelevanceTier(rules),
-    entry: {
-      itemId: item.id,
-      slug: option ? `${item.slug}:${option.value}` : item.slug,
-      ...(option ? { baseSlug: item.slug, choice: { ruleIndex: legal[0].ruleIndex, value: option.value, label: option.label } } : {}),
-      name: item.name,
-      cost,
-      replacesStance,
-      traits: featGatingTraits(item),
-      effectSummary: option ? `${summary} [${option.label}]` : summary,
-      durationLabel: effectDurationLabel(duration),
-      frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
-      ...(config.requiresDivineSlotCast ? { requiresDivineSlotCast: true } : {}),
-    },
-  }));
-}
-
-/** #1858: whether the actor is an AI-controlled combatant in any combat. */
-function actorIsAiControlled(actor) {
-  return Array.from(globalThis.game?.combats ?? []).some((c) =>
-    Array.from(c.combatants ?? []).some((cb) => cb.actor?.id === actor?.id && isAiSource(cb)),
-  );
-}
-
 /** #934: one npc-self-parse.mjs requirement predicate against the actor and
  * its detectable opponents (`{actor, distanceFeet}`). Unknown predicate ->
  * false.
@@ -6881,40 +6214,6 @@ export function grabbedCountOf(combat, combatantId) {
   return heldCreaturesOf(combat, combatantId).grabbed.length;
 }
 
-/** #1688: the creatures `combatantId` holds right now, `{ swallowed: Combatant[], grabbed: Combatant[] }`
- * (the `swallows` records naming it as swallower; the live grab record). */
-export function heldCreaturesOf(combat, combatantId) {
-  const holder = combatantById(combat, combatantId);
-  const swallowed = Object.entries(readSwallows(combat))
-    .filter(([, r]) => r?.swallowerId === combatantId)
-    .map(([id]) => combatantById(combat, id))
-    .filter(Boolean);
-  // #1865: every creature the holder grabs, not just the first.
-  const grabbed = holder ? currentGrabTargets(combat, holder).map((g) => g.target) : [];
-  return { swallowed, grabbed };
-}
-
-/** #1688: the funnel's write -- the event an executed candidate left, appended to the combatant's log.
- * Never throws (the log is advisory; a failed write must not stall the turn). */
-async function recordCreatureEvent(combat, combatant, candidate, executionResult, { strikeRecords, move }) {
-  try {
-    const log = getCreatureLog(combat, combatant.id);
-    const item = candidate.itemId ? Array.from(combatant.actor?.items ?? []).find((i) => i.id === candidate.itemId) : null;
-    const event = buildEvent(candidate, executionResult, {
-      round: combat.round ?? 0,
-      index: log.current.length,
-      worldTime: globalThis.game?.time?.worldTime ?? 0,
-      name: item?.name ?? null,
-      strikeRecords: withKillFacts(combat, annotateStrikeRecords(combatant.id, strikeRecords)), // #1701: the target's Off-Guard state at the hit
-      move,
-      spell: castSpellOf(combatant.actor, candidate), // #1700
-    });
-    if (event) await setCreatureLog(combat, combatant.id, appendEvent(log, event));
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1688: recording the creature event failed:`, err?.message ?? err);
-  }
-}
-
 /**
  * #1688: a turn change (the updateCombat hook). The combatant whose turn just ended snapshots the HP of the
  * creatures it holds (`heldHpAtTurnEnd`, the baseline of "has taken damage since the end of its last turn");
@@ -6939,53 +6238,6 @@ export async function runCreatureEventsTurnChange(combat, changes) {
   } catch (err) {
     console.error(`${MODULE_ID} | #1688: creature event turn change failed:`, err?.message ?? err);
   }
-}
-
-/** #981: one closed subject filter (npc-self-parse.mjs, or the #1758 table) against an ally:
- * `ancestryOrTrait` is a trait slug on the ally actor ("orc", "hryngar");
- * `levelAtMost` bounds the ally's level by the acting creature's own
- * ("of equal or lower level") or a number. #1758: `hears` (the ally hears the
- * actor within `ctx.rangeFeet`, and shares a language unless `understand` is
- * false: the same inputs as Bellowing Command), `alignmentTrait` (the legacy
- * `good`/`evil`/`lawful`/`chaotic` trait), `traitGroup` (any of a list of
- * traits) and `living` (neither undead nor a construct). `ctx` is
- * `{ combatant, ally, gridSize, gridDistanceFt, rangeFeet }`, passed by
- * resolveAllyBuffTargets. Unreadable data -> false.
- */
-export function allyMatchesBuffFilter(filter, allyActor, actor, ctx = null) {
-  if (filter?.type === "ancestryOrTrait") {
-    const traits = new Set([...(allyActor?.system?.traits?.value ?? []), ...Array.from(allyActor?.traits ?? [])]);
-    return traits.has(filter.value);
-  }
-  if (filter?.type === "levelAtMost") {
-    const level = Number(allyActor?.system?.details?.level?.value ?? allyActor?.level);
-    const bound = filter.value === "self" ? Number(actor?.system?.details?.level?.value ?? actor?.level) : Number(filter.value);
-    return Number.isFinite(level) && Number.isFinite(bound) && level <= bound;
-  }
-  if (filter?.type === "hears") {
-    if (allyActor === actor) return true;
-    if (!ctx?.combatant?.token || !ctx.ally?.token) return false;
-    return hearsAndUnderstands({
-      distanceFeet: pf2eDistanceFeet(ctx.combatant.token, ctx.ally.token, ctx.gridSize, ctx.gridDistanceFt),
-      rangeFeet: ctx.rangeFeet,
-      understand: filter.understand !== false,
-      userSilenced: actorIsSilenced(actor),
-      userLanguages: actor?.system?.details?.languages?.value ?? null,
-      allyDeafened: allyActor?.conditions == null ? null : actorHasCondition(allyActor, "deafened"),
-      allyLanguages: allyActor?.system?.details?.languages?.value ?? null,
-    });
-  }
-  if (filter?.type === "nameMatches") return actorMatchesNames(allyActor, filter.value); // #1967
-  if (filter?.type === "alignmentTrait") return actorTraitSet(allyActor)?.has(filter.value) ?? false;
-  if (filter?.type === "traitGroup") {
-    const traits = actorTraitSet(allyActor);
-    return Boolean(traits) && (filter.value ?? []).some((t) => traits.has(t));
-  }
-  if (filter?.type === "living") {
-    const traits = actorTraitSet(allyActor);
-    return Boolean(traits) && !traits.has("undead") && !traits.has("construct");
-  }
-  return false;
 }
 
 /**
@@ -7068,65 +6320,6 @@ export function rankCommandChoices(combat, combatant, allies, choiceKey) {
   return rows.map((r) => r.ally);
 }
 
-/** #1759: the order a single-ally table entry offers its allies: the most wounded first for a heal or temporary HP,
- * otherwise the nearest first; ties by distance, then id. The caller applies the cap of 3. */
-function rankSingleAllies(combat, combatant, allies, params) {
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const byWounds = Boolean(params.heal || params.tempHp);
-  return allies
-    .map((ally) => {
-      const hp = ally.actor?.system?.attributes?.hp;
-      return { ally, distance: pf2eDistanceFeet(combatant.token, ally.token, gridSize, gridDistanceFt), fraction: hp && hp.max > 0 ? hp.value / hp.max : 1 };
-    })
-    .sort((a, b) => (byWounds ? a.fraction - b.fraction : 0) || a.distance - b.distance || String(a.ally.id).localeCompare(String(b.ally.id)))
-    .map((r) => r.ally);
-}
-
-/**
- * #1056: the targets an allyHeal ability (Dero Medicine) would heal right
- * now: the actor itself plus standing allies in melee reach with line of
- * sight, wounded, and not immune (carrying the linked effect, or an
- * unexpired abilityImmunity flag). Lowest HP fraction first, ties by
- * distance then id, capped at 3. Computed fresh by the vocabulary builder
- * and again by the executor.
- */
-export function resolveAllyHealTargets(combat, combatant, descriptor, item, effectSlug) {
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const reachFeet = npcMeleeReachFeet(combatant.actor);
-  const slug = actionItemSlug(item);
-  const pool = combatantAllies(combat, combatant).filter(
-    (c) => c.actor && !actorHasCondition(c.actor, "unconscious") && !actorHasCondition(c.actor, "dying"),
-  );
-  pool.unshift(combatant);
-  return pool
-    .map((c) => {
-      const hp = c.actor?.system?.attributes?.hp;
-      const distance = c === combatant ? 0 : pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt);
-      return { c, distance, fraction: hp && hp.max > 0 ? hp.value / hp.max : 1 };
-    })
-    .filter(({ c, distance, fraction }) => {
-      if (!(fraction < 1)) return false;
-      if (c !== combatant) {
-        if (distance > reachFeet) return false;
-        if (!hasLineOfSight(combat, combatant.token, c.token)) return false;
-      }
-      if (hasAbilityImmunity(c.actor, slug)) return false;
-      return !(effectSlug && (c.actor.itemTypes?.effect ?? []).some((e) => e.slug === effectSlug));
-    })
-    .sort((a, b) => a.fraction - b.fraction || a.distance - b.distance || String(a.c.id).localeCompare(String(b.c.id)))
-    .slice(0, ALLY_HEAL_CAP)
-    .map(({ c }) => c);
-}
-
-/** #1772: the standing opponents of `combatant` (not unconscious or dying). */
-function standingOpponents(combat, combatant) {
-  return combatantOpponents(combat, combatant).filter(
-    (c) => c.actor && !actorHasCondition(c.actor, "unconscious") && !actorHasCondition(c.actor, "dying"),
-  );
-}
-
 /**
  * #1772: the allies a hearCommandQuickened (Bellowing Command) or
  * telepathicStride (Tactician of Cocytus) ability would really affect right
@@ -7178,30 +6371,6 @@ export function resolveHearCommandTargets(combat, combatant, descriptor) {
   return [];
 }
 
-/** #1176: the creatures an NPC Tinker (checkHeal) ability could act on:
- * combatants, plus hazard tokens that are not combatants (a hazard's side is
- * its token disposition against the actor's: equal = allied, opposite =
- * enemy, neutral = neither). */
-function checkHealPool(combat, combatant) {
-  const allies = new Set(combatantAllies(combat, combatant).map((c) => c.id));
-  const enemies = new Set(combatantOpponents(combat, combatant).map((c) => c.id));
-  const pool = [];
-  const seenTokens = new Set();
-  for (const c of combat.combatants ?? []) {
-    if (c.token?.id) seenTokens.add(c.token.id);
-    if (c.id === combatant.id || c.isDefeated || !c.actor || !c.token) continue;
-    pool.push({ c, side: allies.has(c.id) ? "ally" : enemies.has(c.id) ? "enemy" : null });
-  }
-  const mine = combatant.token?.disposition;
-  for (const token of Array.from(combat.scene?.tokens ?? [])) {
-    if (!token?.actor || token.actor.type !== "hazard" || seenTokens.has(token.id)) continue;
-    const theirs = token.disposition;
-    const side = typeof mine === "number" && typeof theirs === "number" ? (theirs === mine ? "ally" : theirs * mine < 0 ? "enemy" : null) : null;
-    pool.push({ c: { id: token.id, name: token.name, actor: token.actor, token, isDefeated: false, isHazardToken: true }, side });
-  }
-  return pool;
-}
-
 /**
  * #1176: the legal targets of a checkHeal ability right now, one entry per
  * (target, mode). Heal mode: adjacent allied constructs/hazards below max HP
@@ -7233,25 +6402,6 @@ export function resolveCheckHealTargets(combat, combatant, descriptor, _item) {
       .slice(0, CHECK_HEAL_CAP);
   return [...rank("heal", 1), ...rank("damage", -1)];
 }
-
-/** #1057: every non-defeated combatant other than the bearer within
- * `radiusFeet` of the aura center (edge to edge, PF2e distance; an aura needs
- * no line of sight), split into the bearer's allies and everyone else. */
-export function resolveAreaHealRecipients(combat, combatant, radiusFeet) {
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const center = auraCenterOf(combatant);
-  const allyIds = new Set(combatantAllies(combat, combatant).map((c) => c.id));
-  const allies = [];
-  const enemies = [];
-  for (const c of Array.from(combat.combatants ?? [])) {
-    if (c.id === combatant.id || c.isDefeated || !c.token || !c.actor) continue;
-    if (pf2eDistanceFeet(center, c.token, gridSize, gridDistanceFt) > radiusFeet) continue;
-    (allyIds.has(c.id) ? allies : enemies).push(c);
-  }
-  return { allies, enemies };
-}
-
 
 /** #1057: the vocabulary entries for one areaHeal ability, one per usable
  * effect; empty when the aura radius is unreadable or nobody is in it. */
@@ -7303,26 +6453,6 @@ function areaHealEntries(combat, combatant, descriptor, item, base) {
   return rankAreaHealEntries(out);
 }
 
-/**
- * #1062: the corpses `combatant` could Collect a Brain from right now: within
- * its melee reach (PF2e distance), no older than the ability's window (a
- * freshly read world clock), not already collected from by this creature,
- * never its own. Youngest first.
- */
-function eligibleBrainCorpses(combat, combatant, descriptor, slug) {
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const eater = combatant.token?.uuid ?? combatant.actor?.uuid;
-  return corpsesNear(Array.from(combat.scene?.tokens ?? []), combatant.token, {
-    withinFeet: npcMeleeReachFeet(combatant.actor),
-    maxAgeSeconds: descriptor.params.maxAgeSeconds,
-    now: globalThis.game?.time?.worldTime,
-    gridSize,
-    gridDistanceFt,
-    measure: (snapshot, from) => pf2eDistanceFeet(snapshot, from, gridSize, gridDistanceFt) / gridDistanceFt,
-  }).filter((c) => c.tokenId !== combatant.token?.id && !isConsumedBy(c.record, eater, slug));
-}
-
 /** #1062: the Collect Brain entries (one per eligible corpse) while no brain
  * is held, or the single Secure Brain follow-up while one is. Either needs an
  * empty, non-destroyed blister. */
@@ -7344,40 +6474,6 @@ function brainEntries(combat, combatant, descriptor, item, base) {
 }
 
 
-/**
- * #1064: the dying creatures `combatant` could target with Drain Soul
- * (`dyingDrain`: adjacent, one square edge to edge) or Trap Soul (`dyingTrap`:
- * line of sight, level at most the gems' cap), ranked (higher dying first, a
- * doomed condition breaking ties) and capped at three. Owner decision on #1064:
- * dying player characters are legal targets, so this reads the combatants
- * directly -- it does NOT go through combatantTargets / isDownedCharacter
- * (#410), which hide downed PCs from an AI's attacks. Any side qualifies; the
- * actor itself, defeated and tokenless combatants never do.
- */
-export function resolveDyingTargets(combat, combatant, descriptor, { cap = DYING_TARGET_CAP } = {}) {
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const enemyIds = new Set(combatantOpponents(combat, combatant).map((c) => c.id));
-  const out = [];
-  for (const c of combat.combatants ?? []) {
-    if (c.id === combatant.id || c.isDefeated || !c.token) continue;
-    const dying = conditionValue(c.actor, "dying");
-    if (!(dying > 0)) continue;
-    if (descriptor.family === "dyingDrain" || descriptor.family === "dyingFeed") {
-      if (chebyshevSquares(combatant.token, c.token, gridSize) > Math.floor(descriptor.params.adjacentFeet / (combat.scene?.grid?.distance ?? 5))) continue;
-    } else {
-      if (actorLevelOf(c.actor) > descriptor.params.levelCap) continue;
-      if (!hasLineOfSight(combat, combatant.token, c.token)) continue;
-    }
-    const side = c.actor?.type === "character" ? "party member" : enemyIds.has(c.id) ? "enemy" : "ally";
-    out.push({ combatant: c, dying, doomed: conditionValue(c.actor, "doomed"), side });
-  }
-  return out
-    .sort((a, b) => dyingTargetScore(b.dying, b.doomed) - dyingTargetScore(a.dying, a.doomed) || String(a.combatant.id).localeCompare(String(b.combatant.id)))
-    .slice(0, cap);
-}
-
-export const soulModeNow = () => readSoulMode(soulSetting);
-export const soulTimeoutNow = () => readSoulTimeoutS(soulSetting);
 
 /**
  * #1188: `"offer" | "confirm" | "hide"` for one (ability, target actor) pair
@@ -7554,40 +6650,6 @@ function repastEntries(combat, combatant, descriptor, base) {
   }));
 }
 
-
-/**
- * #1063: `actor`'s live Font of Death infusion `{ tokenId, infusedAt,
- * expiresAt }`, or `null`. Lazily expires: a malformed flag, one whose hour
- * has elapsed (`now >= expiresAt`) or whose corpse token is no longer on
- * `scene` is cleared (best effort) and reads as none.
- */
-export function readInfusedCorpse(actor, scene, now) {
-  const raw = actor?.getFlag?.(MODULE_ID, INFUSED_FLAG);
-  if (!raw) return null;
-  const valid = typeof raw.tokenId === "string" && Number.isFinite(raw.infusedAt) && Number.isFinite(raw.expiresAt);
-  const onScene = valid && Array.from(scene?.tokens ?? []).some((t) => t.id === raw.tokenId);
-  if (valid && onScene && Number.isFinite(now) && now < raw.expiresAt) return raw;
-  void clearInfusion(actor, scene, valid ? raw.tokenId : null);
-  return null;
-}
-
-/** #1063: the corpses `combatant` could infuse right now (touch reach, died
- * within the window, any creature kind, not already infused, not released
- * through this ability before, never its own). Youngest first. */
-function eligibleFontCorpses(combat, combatant, descriptor, slug) {
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const eater = combatant.token?.uuid ?? combatant.actor?.uuid;
-  return corpsesNear(Array.from(combat.scene?.tokens ?? []), combatant.token, {
-    withinFeet: npcMeleeReachFeet(combatant.actor),
-    maxAgeSeconds: descriptor.params.windowSeconds,
-    now: globalThis.game?.time?.worldTime,
-    gridSize,
-    gridDistanceFt,
-    allowNonFlesh: true,
-    measure: (snapshot, from) => pf2eDistanceFeet(snapshot, from, gridSize, gridDistanceFt) / gridDistanceFt,
-  }).filter((c) => c.tokenId !== combatant.token?.id && !c.token.getFlag?.(MODULE_ID, INFUSED_BY_FLAG) && !isConsumedBy(c.record, eater, slug));
-}
 
 /** #1063: the enemies and allies a burst centered on `token` would catch
  * (the actor itself counts as an ally). */
@@ -8056,17 +7118,6 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   return entries;
 }
 
-/** #1069: the free-2x2 predicate pieces for a summoner (scene occupancy, wall
- * predicate, bounds) -- shared by the gate and the spawn so they agree. */
-function mountSpotContext(combat, combatant) {
-  const grid = combat.scene?.grid?.size ?? 100;
-  const summoner = footprint(combatant.token, grid);
-  const occupied = Array.from(combat.scene?.tokens ?? []).map((t) => footprint(t, grid));
-  const isBlocked = sceneWallBlockedEdges(combat);
-  const bounds = sceneBounds(combat, grid);
-  return { summoner, occupied, isBlocked, bounds, isForbidden: forbiddenCellChecker(combat, combatant.token) }; // #1843
-}
-
 /**
  * #1069: whether Phantom Mount can be used right now, with the derived steed
  * statistics. Not ready: a live mount already exists (a stale flag does not
@@ -8098,12 +7149,6 @@ function mountSummonReadiness(combat, combatant, descriptor) {
   }
   if (!findMountSpot(mountSpotContext(combat, combatant))) return { ok: false, reason: "no room" };
   return { ok: true, stats, clockUnreadable: !Number.isFinite(now) && actor.getFlag?.(MODULE_ID, "mountLockoutUntil") != null };
-}
-
-/** True when `cell` is hazardous for `member`: a hazardous Region or an
- * untriggered trap footprint. Read only. */
-function isHazardCellFor(combat, cell, member) {
-  return hazardousRegionAt(combat, cell, member) || untriggeredTrapNamesAt(combat, cell, member).length > 0;
 }
 
 /** #1104: what resolveForcedMoveHazards needs from this combat and scene. */
@@ -8239,17 +7284,6 @@ export function computeAreaMoveEntries(combat, combatant, actionsRemaining) {
   return entries;
 }
 
-function mistDeps(combat) {
-  return {
-    markerOf: mistMarkerOf,
-    free: (t) => freeFromMist(combat, t),
-    rollSkill: async (c, slug, dc) => {
-      await c.actor?.skills?.[slug]?.roll?.({ dc: { value: dc }, createMessage: true });
-      return game.messages?.contents?.at?.(-1)?.flags?.pf2e?.context?.outcome ?? null;
-    },
-  };
-}
-
 /** #1663: the deps for Escaping a Flash Web: the marker (its Escape DC), freeing
  * (marker and Immobilized) and the same Athletics/Acrobatics roll as the mist. */
 function webDeps(combat) {
@@ -8266,11 +7300,6 @@ function webDeps(combat) {
 // ---------------------------------------------------------------------------
 // #1611: Entangling Rune (trigger-rune.mjs over the trigger Region behavior)
 // ---------------------------------------------------------------------------
-
-/** The deps trigger-rune.mjs's removal functions need, bound to a scene. */
-function runeRemovalDeps(scene) {
-  return { markerOf: runeMarkerOf, free: (t) => freeFromRuneHold(t), removeZone: (regionId) => removeZone(scene, regionId) };
-}
 
 /** Escape from a rune: Athletics/Acrobatics vs the save DC; a success frees
  * the creature AND removes the rune (it vanishes when a creature Escapes it). */
@@ -8322,55 +7351,6 @@ function entanglingRuneEntry(combat, combatant, item, d, actionsRemaining) {
     affectedIds: enemies.filter((e) => deps.distanceFeet(best.center.token, e.token) <= burstFeet).map((e) => e.id),
     summary: `${item.name}: a ${burstFeet} ft trapping rune near ${best.center.name ?? best.center.id} that holds one creature that enters or ends its turn in it (${d.save} DC ${d.dc})`,
   };
-}
-
-/** #1611: the trigger-behavior zone and the rune card, over executeEntanglingRune. */
-async function executeEntanglingRuneCandidate(combat, combatant, candidate) {
-  return executeEntanglingRune(combat, combatant, candidate, {
-    findItem: (c, itemId) => actorActionItems(c.actor).find((i) => i.id === itemId) ?? null,
-    parse: parseSaveAbility,
-    createZone: async (item, zone, { center, rune }) => {
-      const grid = combat.scene?.grid ?? {};
-      return createZone(combat.scene, {
-        name: item.name,
-        shape: zone.shape,
-        distanceFeet: zone.distanceFeet,
-        center,
-        gridSize: grid.size ?? 100,
-        gridDistance: grid.distance ?? 5,
-        behavior: "trigger",
-        rune,
-        persistsWithoutSource: zone.persistsWithoutSource,
-        durationSeconds: zone.durationSeconds,
-        sourceTokenId: rune.sourceTokenId,
-        itemKey: `${actionItemSlug(item)}|${combatant.id}`,
-      });
-    },
-    insideTokens: (center, radiusFeet) => {
-      const gridSize = combat.scene?.grid?.size ?? 100;
-      const gridFeet = combat.scene?.grid?.distance ?? 5;
-      const radiusPx = (radiusFeet / gridFeet) * gridSize;
-      return Array.from(combat.scene?.tokens?.contents ?? combat.scene?.tokens ?? [])
-        .filter((t) => {
-          const c = tokenCenter(t, gridSize);
-          return Math.hypot(c.x - center.x, c.y - center.y) <= radiusPx;
-        })
-        .map((t) => t.id);
-    },
-    spendUse: async (item) => {
-      const uses = item.system?.frequency?.value;
-      if (typeof uses === "number") await item.update({ "system.frequency.value": Math.max(0, uses - 1) });
-      await setAbilityRecharge(combat, combatant.id, actionItemSlug(item), parseSaveAbility(item)?.rechargeFormula);
-    },
-    postCard: async (item, { regionId }) => {
-      const descriptor = parseSaveAbility(item);
-      await ChatMessage.create({
-        content: runeCardHtml(item.name, { regionId, dc: descriptor?.dc }),
-        flags: runeCardFlags(regionId, combat.scene?.id ?? null),
-      });
-    },
-    whisper: whisperGmContent,
-  });
 }
 
 function runeEventDeps() {
@@ -8730,27 +7710,6 @@ export async function computeTargetedSelfEffectVocabularyEntries(actor, opponent
     }
   }
   return entries.slice(0, TARGETED_SELF_EFFECT_VOCABULARY_CAP);
-}
-
-/** #1718: the best ready unarmed melee Strike reaching a target
- * `distanceSquares` away, or null (Flurry of Blows). */
-function unarmedStrikeActionFor(actor, distanceSquares, gridDistanceFt) {
-  return pickUnarmedStrike((actor?.system?.actions ?? []).filter((a) => strikeUsable(a)), distanceSquares, {
-    reachOf: (a) => actionReachSquares(a, gridDistanceFt),
-    isUnarmedMelee: (a) => isUnarmedMeleeStrike(a) && isMeleeStrikeAction(a),
-  });
-}
-
-/** #947: the best ready strike (highest attack modifier) `descriptor` may
- * use against a target `distanceSquares` away, or null. */
-function targetedStrikeActionFor(actor, descriptor, distanceSquares, gridDistanceFt) {
-  const usable = (actor?.system?.actions ?? []).filter(
-    (a) =>
-      targetedStrikeActionAllowed(a, descriptor) &&
-      distanceSquares <= actionReachSquares(a, gridDistanceFt) + REACH_EPSILON,
-  );
-  usable.sort((a, b) => (b.totalModifier ?? 0) - (a.totalModifier ?? 0));
-  return usable[0] ?? null;
 }
 
 /** #1120: the Channel Elements vocabulary entry, offered only when the aura is
@@ -9237,48 +8196,6 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
   }
 }
 
-/** #1120: the allowlisted spellshape feats `actor` can use now (cost, frequency and
- * trait gates as for every targeted feat; a spellcaster only). The spellshape
- * descriptor already guarantees a reviewed modification that matches the feat text. */
-export function computeSpellshapeEntries(actor, turnState) {
-  if (actor?.type !== "character" || !(actor.spellcasting?.contents?.length > 0)) return [];
-  const entries = [];
-  for (const item of [...(actor.itemTypes?.action ?? []), ...(actor.itemTypes?.feat ?? [])]) {
-    try {
-      const descriptor = parseTargetedFeat(item);
-      if (descriptor?.shape !== "spellshape" || !targetedActionUsable(actor, item, descriptor, turnState)) continue;
-      entries.push({
-        itemId: item.id,
-        slug: item.slug,
-        name: item.name,
-        cost: descriptor.cost,
-        traits: featGatingTraits(item),
-        modification: descriptor.params.modification,
-        effectSummary: `your next spell gains ${describeModification(descriptor.params.modification)}`,
-      });
-    } catch (err) {
-      console.warn(`#1120: skipping unreadable spellshape ${item?.name ?? item?.id}:`, err.message);
-    }
-  }
-  return entries;
-}
-
-/** #1857: the Elemental Transformation vocabulary entry (0 or 1) for `actor`. */
-export function computeElementalTransformationEntries(actor, turnState) {
-  if (actor?.type !== "character") return [];
-  const entries = [];
-  for (const item of [...(actor.itemTypes?.action ?? []), ...(actor.itemTypes?.feat ?? [])]) {
-    const now = elementalTransformationNow(actor, item);
-    if (!now || !targetedActionUsable(actor, item, now.descriptor, turnState)) continue;
-    entries.push({
-      itemId: item.id, slug: item.slug, name: item.name, cost: now.descriptor.cost, traits: featGatingTraits(item),
-      element: now.element, rank: now.rank,
-      effectSummary: `become an Elemental Form (${now.element}, rank ${now.rank}); once per day`,
-    });
-  }
-  return entries;
-}
-
 let kineticJunctionOverride = null;
 let kineticJunctionRaw;
 /** #1120 (tests): replaces the junction table (a Map from loadJunctions); null restores the module's data file. */
@@ -9302,13 +8219,6 @@ async function resolveKineticJunctions(actor) {
   }
   const gate = [...(actor?.itemTypes?.feat ?? [])].find((i) => i?.slug === KINETIC_SLUGS.gate);
   return loadJunctions(kineticJunctionRaw, { gateDescription: gate?.system?.description?.value ?? null });
-}
-
-/** #1118: whether `actor` holds a ready Strike that satisfies a sequence's
- * `weapon` predicate (the `requires` form of a weapon requirement). */
-function sequenceWeaponMatches(actor, predicate) {
-  const wr = { params: { melee: predicate.melee === true || !!predicate.damageType }, requirements: { weapon: predicate.damageType ? { melee: true, damageType: predicate.damageType } : null } };
-  return (actor?.system?.actions ?? []).some((a) => targetedStrikeActionAllowed(a, wr));
 }
 
 /** #1118: the legal targets of a `sequence` feat, one entry per opponent the
@@ -9432,34 +8342,6 @@ export function computeTargetedActionVocabularyEntries(actor, opponents, turnSta
   return entries.slice(0, TARGETED_ACTION_VOCABULARY_CAP);
 }
 
-/** #910: Twin Feint's "two melee weapons, each in a different hand": two
- * distinct held weapon items each wielded in exactly one hand (so,
- * necessarily, different hands). Returns the two strike actions, or null. */
-function twinFeintStrikePair(actor) {
-  const byItem = new Map();
-  for (const a of readyMeleeStrikeActions(actor)) {
-    if (!isMeleeWeaponStrike(a)) continue;
-    const equipped = a.item?.system?.equipped;
-    if (equipped?.carryType !== "held" || equipped?.handsHeld !== 1) continue;
-    if (!byItem.has(a.item.id)) byItem.set(a.item.id, a);
-  }
-  const pair = [...byItem.values()].slice(0, 2);
-  return pair.length === 2 ? pair : null;
-}
-
-/** #910: Lunge's strike for a target `distanceSquares` away -- the first
- * melee weapon strike whose reach falls exactly 5 ft short of it. */
-function lungeStrikeFor(actor, distanceSquares, gridDistanceFt) {
-  const extra = 5 / gridDistanceFt;
-  return (
-    readyMeleeStrikeActions(actor).find((a) => {
-      if (!isMeleeWeaponStrike(a)) return false;
-      const reach = actionReachSquares(a, gridDistanceFt);
-      return distanceSquares > reach + REACH_EPSILON && distanceSquares <= reach + extra + REACH_EPSILON;
-    }) ?? null
-  );
-}
-
 /** #910: the curated composite-feat allowlist's own eligibility -- each
  * feat's real PF2e requirement (installed system text) checked against the
  * actor's ready strikes; character actors only. `opponents` is the
@@ -9520,80 +8402,6 @@ function featureContextFor(combat, combatant, turnState = null) {
   });
 }
 
-/** Reads back Combat's own per-turn agent bookkeeping, or a fresh one
- * (`initAgentTurnState()`) if this is the first decision seen for this exact
- * combatant/round/turn — see `currentStoredAgentTurnState` above. */
-export function getAgentTurnState(combat, combatantId) {
-  const stored = currentStoredAgentTurnState(combat, combatantId);
-  return stored
-    ? {
-        actionsRemaining: stored.actionsRemaining,
-        mapIncrement: stored.mapIncrement,
-        maneuverPicks: stored.maneuverPicks ?? null,
-        flourishUsed: stored.flourishUsed ?? false,
-        stanceUsed: stored.stanceUsed ?? false,
-        finisherUsed: stored.finisherUsed ?? false,
-        lastAction: stored.lastAction ?? null,
-        // #978: a restricted extra action lapses once its expiresAt passes.
-        extraActions: liveExtraActions(stored.extraActions, { round: combat.round, turn: combat.turn }),
-        commanded: stored.commanded ?? [],
-        divineSlotCastThisTurn: stored.divineSlotCastThisTurn ?? false,
-        // #1188: state stored before this field existed reads the defaults.
-        excludedCandidates: stored.excludedCandidates ?? [],
-        pendingConfirm: stored.pendingConfirm ?? null,
-        // #1120: state stored before this field existed reads null.
-        pendingSpellshape: stored.pendingSpellshape ?? null,
-        // #1097: state stored before this field existed reads {}.
-        usedOnTargets: stored.usedOnTargets ?? {},
-        // #1686: state stored before this field existed reads false (no attack action yet).
-        attackActionUsed: stored.attackActionUsed ?? false,
-        // #2332: what the turn's picks were fetched against; absent until the first picks are fetched, and for state stored before this field existed (no refetch).
-        ...(Array.isArray(stored.offeredKeys) ? { offeredKeys: stored.offeredKeys } : {}),
-      }
-    : seedMapCarry(combat, combatantId, seedRestrictedExtraActions(combat, combatantId, initAgentTurnState()), MODULE_ID); // #1898
-}
-
-/** Writes the per-turn state back, tagged with the combat's current
- * `round`/`turn` (so a later turn can never mistake this for "still
- * current," see `currentStoredAgentTurnState`) and a `counter` that
- * increments on every write for this same turn. `armAgentTimeout` captures
- * that counter at arm time and re-checks it before firing its fallback, so
- * a timer superseded by a real decision already applied can tell it's stale
- * instead of firing on top of a turn that's still being played. */
-export async function setAgentTurnState(combat, combatantId, turnState) {
-  const counter =
-    (currentStoredAgentTurnState(combat, combatantId)?.counter ?? 0) + 1;
-  // setFlag merges objects: send the previous turn's dropped keys (usedOnTargets) as `-=` markers.
-  const previous = combat.getFlag?.(MODULE_ID, "agentTurnState");
-  await combat.setFlag(MODULE_ID, "agentTurnState", forcesWriteValue(previous, {
-    combatantId,
-    round: combat.round,
-    turn: combat.turn,
-    actionsRemaining: turnState.actionsRemaining,
-    mapIncrement: turnState.mapIncrement,
-    maneuverPicks: turnState.maneuverPicks ?? null,
-    flourishUsed: turnState.flourishUsed ?? false,
-    stanceUsed: turnState.stanceUsed ?? false,
-    finisherUsed: turnState.finisherUsed ?? false,
-    lastAction: turnState.lastAction ?? null,
-    extraActions: turnState.extraActions ?? [],
-    commanded: turnState.commanded ?? [],
-    divineSlotCastThisTurn: turnState.divineSlotCastThisTurn ?? false,
-    // #1188
-    excludedCandidates: turnState.excludedCandidates ?? [],
-    pendingConfirm: turnState.pendingConfirm ?? null,
-    // #1120
-    pendingSpellshape: turnState.pendingSpellshape ?? null,
-    // #1097
-    usedOnTargets: turnState.usedOnTargets ?? {},
-    // #1686
-    attackActionUsed: turnState.attackActionUsed ?? false,
-    ...(Array.isArray(turnState.offeredKeys) ? { offeredKeys: turnState.offeredKeys } : {}), // #2332
-    counter,
-  }));
-  await consumeMapCarry(combat, combatantId, MODULE_ID); // #1898: Opportune Dodge's carried penalty was seeded into this turn's first state
-}
-
 /** The closest opposing combatant, or null if none remain. */
 function nearestOpponent(combat, combatant) {
   const gridSize = combat.scene?.grid?.size ?? 100;
@@ -9627,30 +8435,6 @@ function movementBlockedEdges(combat, combatant, excludeCell = null, { passThrou
     wallBlocked(a, b) || cellOccupied(b, hostiles) || cellOccupied(b, cover);
 }
 
-/** Footprints (placement.mjs's {gx,gy,gw,gh} shape) of every hostile
- * combatant relative to `combatant` — #27: a Stride must never pass
- * through an enemy's space. `excludeCell`, if given, drops any hostile
- * whose own footprint sits exactly there — the specific square a Stride
- * is approaching (an opponent's own square) would otherwise become
- * permanently unreachable to findPath, even though walkPath's own
- * landing check (see otherCombatantFootprints below) already guarantees the
- * mover never actually ends up standing there. */
-function hostileFootprints(combat, combatant, gridSize, excludeCell = null) {
-  // #1972: a form that shares squares (Cloud of Giggles) is never blocked by a creature; living cover and walls still are.
-  if (formSharesSpaces(combatant?.actor)) return [];
-  const partners = new Set(mountPartnerIds(combatant)); // #1069: never its own mount
-  // #1972: a mover standing inside such a form's space is not walled in by it (it shares the space, so it may leave).
-  const mine = combatant?.token ? footprint(combatant.token, gridSize) : null;
-  return combatantOpponents(combat, combatant)
-    .filter((c) => !partners.has(c.id))
-    .filter((c) => !(mine && c.token && formSharesSpaces(c.actor) && overlaps(mine, footprint(c.token, gridSize))))
-    .map((c) => footprint(c.token, gridSize))
-    .filter(
-      (f) =>
-        !(excludeCell && f.gx === excludeCell.gx && f.gy === excludeCell.gy),
-    );
-}
-
 /** Footprints of every living cover item (#567) plus every OTHER
  * still-alive combatant (i.e. excluding
  * `combatant` itself), ally or hostile, relative to `combatant` — #27: a
@@ -9676,34 +8460,6 @@ function otherCombatantFootprints(combat, combatant, gridSize) {
     // #567: a mover also never ends on a living cover item (non-combatant).
     ...livingCoverFootprints(combat, gridSize),
   ];
-}
-
-/** #554 diagnostic: the pre-move variant of reportMoveOverlap, called right
- * after a mover function's own snapTokenToGrid and before any early return
- * can fire -- catches an overlap that already existed or that the snap
- * itself produced (`preSnap` is the token's raw {x, y} captured before the
- * snap). Returns whether it reported, so the post-walk check can skip a
- * duplicate whisper for the same call. Never throws, never moves anything. */
-async function reportPreMoveOverlap(fn, combat, combatant, preSnap, gridSize, target) {
-  try {
-    const t = combatant.token;
-    return await reportMoveOverlap({
-      combat,
-      combatant,
-      kind: `${fn}:pre-move`,
-      targetCombatant: target ?? null,
-      startCell: tokenCell(t, gridSize),
-      gridSize,
-      extra: {
-        preSnapPosition: preSnap,
-        snapMoved: preSnap.x !== t.x || preSnap.y !== t.y,
-        earlyReturnPossible: true,
-      },
-    });
-  } catch (err) {
-    console.debug("pf2e-dungeon-crawl | reportPreMoveOverlap failed", err);
-    return false;
-  }
 }
 
 /**
@@ -9851,14 +8607,6 @@ function planStrideToward(combat, combatant, target, distanceSquares, { maxFeet 
     );
   if (!waypoint) return "blocked";
   return { gridSize, start, goal, path, occupants, speedSquares, waypoint };
-}
-
-/** #1859: whether the planned Stride lands the mover strictly closer to `target`
- * (footprint-aware squares) than where it stands. */
-function strideEndsCloser(plan, mover, target) {
-  const { gridSize, waypoint } = plan;
-  const there = { x: waypoint.cell.gx * gridSize, y: waypoint.cell.gy * gridSize, width: mover.token.width, height: mover.token.height };
-  return chebyshevSquares(there, target.token, gridSize) < chebyshevSquares(mover.token, target.token, gridSize);
 }
 
 /**
@@ -10263,14 +9011,6 @@ export async function applyDefeatIfReducedToZero(target) {
 // --- #959: death-triggered NPC reactions (reducedToZero) -----------------
 
 
-async function persistDeathHandled(combat, combatantId) {
-  const stored = combat.getFlag?.(MODULE_ID, "deathReactionHandled") ?? {};
-  await combat.setFlag(MODULE_ID, "deathReactionHandled", {
-    ...stored,
-    [combatantId]: [...deathHandledRounds(combat, combatantId)],
-  });
-}
-
 /** #959: the legal Strike a Strike-before-dying reaction makes -- a ready
  * melee Strike (restricted to the named limb) against an opponent in reach
  * and line of sight. Death Slam picks a seeded-random creature within reach
@@ -10376,89 +9116,6 @@ async function executeDeathReaction(combat, chosen, decision) {
 }
 
 // --- #1019: reactions to ANOTHER creature dropping or dying ---------------
-
-/**
- * #1019: the options for `trigger` ("reducedToZero" | "died") about
- * `subject`, from every OTHER agent-controlled, standing combatant -- these
- * reactions answer allies, any creature, or a sensed one, not just the
- * subject's opponents. Each registry row's `subject` filter is evaluated
- * against measured facts, then its kind's own eligibility is checked.
- */
-export function collectOtherDeathReactionOptions(combat, subject, trigger) {
-  const options = [];
-  if (!subject?.token) return options;
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const subjectAlive = isLivingActor(subject.actor);
-  // #1699: who killed the subject, read ONCE per death so every reactor sees
-  // the same source (the note is cleared on read).
-  const killerId = trigger === "died" ? (takeDamageSource(subject.actor?.id)?.attackerCombatantId ?? null) : null;
-  const levelOf = (c) => Number(c.actor?.system?.details?.level?.value ?? c.actor?.level);
-  const triggerTable = getTriggerTable();
-  for (const reactor of combat.combatants) {
-    try {
-      if (reactor.isDefeated || !reactor.token || !reactor.actor) continue;
-      if (!reactor.getFlag?.(MODULE_ID, "agentControlled")) continue;
-      // #1699: a spent reaction only rules out the non-free rows.
-      const reactionSpent = getReactionUsed(combat, reactor.id, combat.round);
-      // #1156: a `self` row answers only its own creature's event; every
-      // other row never answers the subject itself (as before).
-      const isSelf = reactor.id === subject.id;
-      const found = reactionItemsFor(reactor.actor).filter(
-        ({ def }) => def.subject && def.triggers.includes(trigger) && (def.subject.relation === "self") === isSelf,
-      );
-      if (!found.length) continue;
-      const distanceFt = pf2eDistanceFeet(reactor.token, subject.token, gridSize, gridDistanceFt);
-      const lifesense = lifesenseRangeFeet(reactor.actor);
-      const sameSide = sameSideAs(combat, reactor, subject);
-      const facts = {
-        isSelf,
-        sameSide,
-        subjectAlive,
-        squares: chebyshevSquares(reactor.token, subject.token, gridSize),
-        distanceFt,
-        canSee: hasLineOfSight(combat, reactor.token, subject.token),
-        canSense: lifesense != null && subjectAlive && distanceFt <= lifesense,
-        killedByReactor: killerId != null && killerId === reactor.id,
-        subjectLevel: levelOf(subject),
-        reactorLevel: levelOf(reactor),
-        wasLiving: subjectAlive,
-      };
-      for (const { def, item } of found) {
-        if (reactionSpent && !def.free) continue;
-        if (!subjectMatches(def.subject, facts)) continue;
-        const ctx = { item, subject };
-        if (def.kind === "healOnDeath") {
-          if (!parseHealingFormula(item)) continue;
-        } else if (def.kind === "saveAlly") {
-          const heal = findPreparedHeal(reactor.actor);
-          if (!heal || subject.actor?.system?.traits?.value?.includes("undead")) continue;
-          const speedFt = moverSpeedsOf(reactor.actor).land ?? 0; // #1972: none in a fly-only form
-          if (distanceFt > speedFt + 30) continue;
-          ctx.heal = heal;
-        } else if (def.kind === "preserveDowned") {
-          if (subject.actor?.getFlag?.(MODULE_ID, "preservePrey")?.round === combat.round) continue;
-        } else if (def.kind === "resurrect") {
-          if (!reawakenEligible({ subject, sameSide })) continue;
-        } else if (def.kind === "planarLeap") {
-          if (!sceneIsShadowPlane(combat.scene)) continue;
-        } else if (def.kind === "scuttleAway") {
-          // #1156: a creature at 0 HP cannot move.
-          if ((subject.actor?.system?.attributes?.hp?.value ?? 0) <= 0) continue;
-        } else if (def.kind === "healOnKill" || def.kind === "killAura") {
-          // #1699: only an item whose text still matches its reviewed entry.
-          const entry = matchTriggerEntry(triggerTable, item);
-          if (!entry || entry.trigger !== trigger) continue;
-          ctx.entry = entry;
-        } else continue;
-        options.push({ reactor, def, ctx });
-      }
-    } catch (err) {
-      console.warn(`${MODULE_ID} | #1019: skipping ${reactor?.name} as an other-death reactor:`, err?.message ?? err);
-    }
-  }
-  return options;
-}
 
 async function executeOtherDeathReaction(combat, chosen, decision) {
   const { reactor, def, ctx } = chosen;
@@ -10874,18 +9531,6 @@ export function collectSaveReactionOptions(combat, saver, event) {
   return options;
 }
 
-/** Spends a reaction's own economy beyond the round slot: a frequency use
- * (Cat's Luck, Slough Skin: once per day) and Golden Luck's 1d4-round
- * recharge. */
-async function spendSaveReactionEconomy(combat, reactor, def, item) {
-  const uses = item?.system?.frequency?.value;
-  if (typeof uses === "number") await item.update({ "system.frequency.value": Math.max(0, uses - 1) });
-  if (def.id === "golden-luck") {
-    const formula = /\[\[\/gmr (\d+d\d+) #Recharge/.exec(item?.system?.description?.value ?? "")?.[1] ?? "1d4";
-    await setAbilityRecharge(combat, reactor.id, actionItemSlug(item), formula);
-  }
-}
-
 /**
  * #1035: commits a reroll reaction (Cat's Luck, Shift Fate, Distracting
  * Frolic) that already shaped a system-rolled save's one chat card. `c` is
@@ -10939,37 +9584,6 @@ export async function commitSaveAdjustmentReaction(combat, c) {
   if (!chosen) return false;
   const result = await executeSaveReaction(combat, chosen, { source: "policy", rationale: null }, { event }, null);
   return !!result?.adjustedOutcome;
-}
-
-/**
- * #1612: commits an Unveil Secret reveal that already shaped a check's one chat
- * card. `c` is the card's `unveilSecretReveal` flag. Active GM only (the caller
- * checks). The marker is ended whenever the commit arrives (the lower roll
- * already happened); the dragon's reaction is spent only if it still has one.
- * Returns true when the reaction was spent now, false when it was already spent
- * or the record is stale (nothing is spent or announced twice).
- */
-export async function commitUnveilSecretReveal(combat, c) {
-  const members = Array.from(combat?.combatants ?? []);
-  const dragon = members.find((m) => m.id === c?.dragonId);
-  const roller = members.find((m) => m.id === c?.rollerId);
-  if (!dragon || combat.round !== c.round) return false;
-  try {
-    const marker = roller?.actor?.items?.get?.(c.markerId);
-    if (marker) await marker.delete();
-  } catch (err) {
-    console.warn(`${MODULE_ID} | #1612: could not end the Unveil Secret effect:`, err?.message ?? err);
-  }
-  if (getReactionUsed(combat, dragon.id, combat.round)) return false;
-  await markReactionUsed(combat, dragon.id, combat.round);
-  const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
-  await ChatMessage.create({
-    content: game.i18n.format("PF2EDC.Dungeon.Combat.UnveilSecretRevealChat", {
-      name: esc(dragon.name),
-      target: esc(roller?.name ?? "the creature"),
-    }),
-  });
-  return true;
 }
 
 /**
@@ -11208,44 +9822,6 @@ async function applyRedirectedSpell(combatant, intercepted, spell, save, dc) {
   }
 }
 
-/** #960: a save-reaction GM-confirm card for a save the system rolled (a
- * player's spell against an agent-controlled creature) at a table with a
- * human GM. Uses #931's pending-reaction record and the same Use/No buttons;
- * `answerSaveReaction` finishes it. */
-async function postSaveReactionConfirmCard(combat, chosen, saver, decision, event, messageId) {
-  const { reactor, def } = chosen;
-  const confirmId = foundry.utils.randomID();
-  await updatePendingReactionMap(combat, confirmId, {
-    kind: def.kind,
-    defId: def.id,
-    reactorId: reactor.id,
-    attackerId: null,
-    round: combat.round,
-    status: "pending",
-    save: { saverId: saver.id, messageId, event, saverIsAllyOfReactor: chosen.ctx.saverIsAllyOfReactor },
-    ctx: {},
-  });
-  const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
-  const content =
-    game.i18n.format("PF2EDC.Dungeon.Combat.SaveReactionConfirmCard", {
-      name: esc(reactor.name),
-      reaction: esc(def.label),
-      saver: esc(saver.name),
-      result: esc(SAVE_OUTCOME_LABELS[event.outcome] ?? event.outcome),
-    }) +
-    `<div class="pf2edc-reaction-confirm">` +
-    `<button type="button" data-pf2edc-reaction="accept">${esc(game.i18n.format("PF2EDC.Dungeon.Combat.ReactionConfirmUse", { reaction: def.label }))}</button>` +
-    `<button type="button" data-pf2edc-reaction="decline">${esc(game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionConfirmDecline"))}</button>` +
-    `</div>` +
-    reactionGmNoteHtml(reactionDecisionNote(decision));
-  await ChatMessage.create({
-    content,
-    whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
-    flags: { [MODULE_ID]: { reactionConfirm: { combatId: combat.id, confirmId } } },
-  });
-  return { confirmPending: true, confirmId };
-}
-
 /**
  * #960: saves the SYSTEM rolled (a player's spell against an agent-controlled
  * creature, a save button clicked on a card). Seen through the
@@ -11319,23 +9895,6 @@ async function answerSaveReaction(combat, pending, reactor, def, use) {
 }
 
 // --- #960: condition negation (Slough Skin) --------------------------------
-
-/** The `conditionIncoming` options for a harmful `conditionSlug` about to be
- * applied to `reactor` itself (Slough Skin is self-only). */
-export function collectConditionReactionOptions(combat, reactor, conditionSlug) {
-  if (!isHarmfulCondition(conditionSlug)) return [];
-  if (!reactor?.getFlag?.(MODULE_ID, "agentControlled")) return [];
-  if (reactor.isDefeated || !reactor.actor || reactor.actor.type === "character" || !reactor.token) return [];
-  if (getReactionUsed(combat, reactor.id, combat.round)) return [];
-  const options = [];
-  for (const { def, item } of reactionItemsFor(reactor.actor)) {
-    if (!def.triggers.includes("conditionIncoming")) continue;
-    const frequency = item.system?.frequency;
-    if (frequency && !(frequency.value > 0)) continue;
-    options.push({ reactor, def, ctx: { item, subject: reactor, conditionSlug } });
-  }
-  return options;
-}
 
 export async function executeConditionReaction(combat, chosen, decision) {
   const { reactor, def, ctx } = chosen;
@@ -11436,39 +9995,6 @@ export async function handleConditionCreatedForReactions(item) {
   }
 }
 
-async function postConditionConfirmCard(combat, chosen, reactor, decision, item) {
-  const { def } = chosen;
-  const confirmId = foundry.utils.randomID();
-  await updatePendingReactionMap(combat, confirmId, {
-    kind: def.kind,
-    defId: def.id,
-    reactorId: reactor.id,
-    attackerId: null,
-    round: combat.round,
-    status: "pending",
-    condition: { itemUuid: item.uuid, conditionSlug: chosen.ctx.conditionSlug },
-    ctx: {},
-  });
-  const esc = (s) => foundry.utils.escapeHTML?.(String(s)) ?? String(s);
-  const content =
-    game.i18n.format("PF2EDC.Dungeon.Combat.ConditionReactionConfirmCard", {
-      name: esc(reactor.name),
-      reaction: esc(def.label),
-      condition: esc(chosen.ctx.conditionSlug),
-    }) +
-    `<div class="pf2edc-reaction-confirm">` +
-    `<button type="button" data-pf2edc-reaction="accept">${esc(game.i18n.format("PF2EDC.Dungeon.Combat.ReactionConfirmUse", { reaction: def.label }))}</button>` +
-    `<button type="button" data-pf2edc-reaction="decline">${esc(game.i18n.localize("PF2EDC.Dungeon.Combat.ReactionConfirmDecline"))}</button>` +
-    `</div>` +
-    reactionGmNoteHtml(reactionDecisionNote(decision));
-  await ChatMessage.create({
-    content,
-    whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
-    flags: { [MODULE_ID]: { reactionConfirm: { combatId: combat.id, confirmId } } },
-  });
-  return { confirmPending: true, confirmId };
-}
-
 /** #960: the GM's answer to a Slough Skin confirm card. */
 async function answerConditionReaction(combat, pending, reactor, def, use) {
   if (!use || !reactor || !def) return;
@@ -11517,20 +10043,6 @@ async function runDeathReactions(combat, reactor, { allowDefeated = false } = {}
   }
 }
 
-/** #1675: Undying Myth cancels the defeat before any reaction runs; no
- * reaction is spent and `deathHandledRounds` is untouched. Never throws. */
-async function runFreeDeathCancels(combat, target, opts) {
-  try {
-    const offer = await freeDeathCancelOffer(target, opts);
-    if (!offer) return { cancelled: false };
-    if (offer.neverFall) return await useNeverFall(target.actor, target.name, game.time?.worldTime ?? 0);
-    return await useUndyingMyth(target.actor, target.name);
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1675: free death cancel failed:`, err?.message ?? err);
-    return { cancelled: false };
-  }
-}
-
 /** #959: the damage seam's death-reaction step. Returns true when the
  * defeat was cancelled. A second concurrent caller waits for the first
  * (never defeating the creature mid-reaction) and reports cancelled. */
@@ -11563,20 +10075,6 @@ async function maybeRunDeathReactionAfterSystemDefeat(combat, combatant) {
   }
   await combatant.toggleDefeated();
   await applyDefeatIfReducedToZero(combatant);
-}
-
-/** #959: a pending Self-Destruct must detonate or be cancelled before the
- * combat can resolve, even once every hostile is defeated. */
-export function hasPendingBlasts(combat) {
-  return pendingBlastsOf(combat).length > 0;
-}
-
-async function removePendingBlast(combat, blastId) {
-  await combat.setFlag(
-    MODULE_ID,
-    "pendingBlasts",
-    pendingBlastsOf(combat).filter((b) => b.id !== blastId),
-  );
 }
 
 async function detonateBlast(combat, blast) {
@@ -11716,23 +10214,6 @@ export async function handleSelfDestructCancelCheck(message) {
   return null;
 }
 
-/** Grid cells currently occupied by an undestroyed cover item (#96) on this
- * combat's scene — a hazard actor cover-items.mjs's spawnCoverItems flagged
- * `flags["pf2e-dungeon-crawl"].coverItem` at spawn time, filtered to ones that still have HP
- * (a destroyed cover item no longer blocks a line of fire, whatever state
- * its token/actor happen to still be in on the scene). */
-function activeCoverCells(combat) {
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  return livingCoverTokens(combat).map((t) => tokenCell(t, gridSize));
-}
-
-/** Footprints of every living cover item (#567) -- impassable and
- * unlandable for AI combat movement. */
-function livingCoverFootprints(combat, gridSize) {
-  return livingCoverTokens(combat).map((t) => footprint(t, gridSize));
-}
-
-
 let coverFallbackLogged = false;
 
 /** Plain-value input for `coverBetween` (#1441) built from the live combat:
@@ -11865,28 +10346,6 @@ export async function withSaveCover(combat, area, target, roll) {
     return await roll();
   } finally {
     if (effect) await effect.delete();
-  }
-}
-
-/**
- * #1452: the `{ origin, shape }` an area-effect call site passes as
- * `options.area` / `descriptor.area`, or undefined (no bonus) when the shape
- * is unknown or its origin cell cannot be found. `ctx` is the candidate's
- * `{ centerType, centerId }`: a burst is centered on the combatant `centerId`.
- */
-function saveAreaFor(combat, caster, shape, ctx) {
-  try {
-    const gridSize = combat?.scene?.grid?.size ?? 100;
-    const casterCell = caster?.token ? tokenCell(caster.token, gridSize) : null;
-    let burstCenter = null;
-    if (shape === "burst" && ctx?.centerId) {
-      const center = Array.from(combat?.combatants ?? []).find((c) => c.id === ctx.centerId);
-      if (center?.token) burstCenter = tokenCell(center.token, gridSize);
-    }
-    const origin = areaOriginFor(shape, { burstCenter, casterCell });
-    return origin ? { origin, shape } : undefined;
-  } catch {
-    return undefined;
   }
 }
 
@@ -13263,11 +11722,6 @@ async function computeNpcAbilityVocabulary(
 
 // --- #1421: Swallow Whole -------------------------------------------------
 
-/** #1421: the swallow record for `combatantId`, or null. */
-export function swallowRecordOf(combat, combatantId) {
-  return readSwallows(combat)[combatantId] ?? null;
-}
-
 /**
  * #1421: whether `item` is a reviewed Swallow Whole the creature can use right
  * now: `{ descriptor, target, grab, dc }` or null. Needs a live grab (grabbed or
@@ -13383,17 +11837,6 @@ export async function chooseOneCandidate(combat, combatant, item) {
   if (entry.kind === "debilitation") options = options.filter((o) => debilitationUseful({ ...debilitationCtx(combat, combatant, target), option: entry.options.find((x) => x.key === o.key) }));
   if (!options.length) return null;
   return { entry, target, targetId: target.id, critical, options };
-}
-
-/** #1701: the vocabulary entries of an offered choose-one ability: one per option (the option key rides in `effect`). */
-function chooseOneEntries(combat, combatant, item, { entry, target, targetId, options }) {
-  const targetName = target.name ?? target.actor?.name ?? targetId;
-  return options.map((option) => ({
-    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "chooseOne", cost: entry.cost, traits: featGatingTraits(item),
-    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: entry.frequency === "item" ? selfEffectFrequencyLabel(item.system?.frequency) : null,
-    targetId, affectedIds: [targetId], effect: option.key, entryKey: entry.key,
-    summary: describeChooseOne(entry, option, { targetName }),
-  }));
 }
 
 /**
@@ -13530,20 +11973,6 @@ export async function riderCandidate(combat, combatant, item) {
   return { entry };
 }
 
-/** #1700: the vocabulary entry for an offered weapon rider (family `weaponRider`). */
-function weaponRiderEntry(combatant, item, { entry, breathName }) {
-  const summary = entry.family === "breach"
-    ? `${item.name}: until the end of the turn the weapon deals an extra 2d6 damage, its type rolled once on a d20 (${describeBreachTable(entry.table)})`
-    : entry.family === "volcanicPurge"
-      ? `${item.name}: if the next action is ${breathName}, each creature that fails its save also takes ${entry.purge.persistentFormula} persistent ${entry.purge.persistentType} damage and a -10 ft Speed penalty while it burns (use it, then ${breathName}, as the very next action)`
-      : `${item.name}: gains its effect (the weapon's extra damage and traits)`;
-  return {
-    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "weaponRider", cost: entry.cost, traits: featGatingTraits(item),
-    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: entry.frequency === "item" ? selfEffectFrequencyLabel(item.system?.frequency) : null,
-    targetId: null, affectedIds: [combatant.id], summary,
-  };
-}
-
 /**
  * #1684: the victims `combatant` can use the reviewed drain ability `item` on right now, most wounded first:
  * `[{ entry, target, grabbed, dc }]` (empty when the item has no table entry, its frequency is spent or nothing
@@ -13634,26 +12063,6 @@ export function applyOverwhelmTurnStart(combat) {
   return runOverwhelmTurnStart(combat, armyDeps());
 }
 
-/** #2023: the vocabulary entry for one offered grabbed-creature save target (family `grabSave`). */
-function grabSaveVocabularyEntry(item, { entry, target }) {
-  return {
-    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "grabSave", cost: 1, traits: featGatingTraits(item),
-    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
-    targetId: target.id, affectedIds: [target.id],
-    summary: describeGrabSaveOffer(entry, target.name ?? target.actor?.name ?? target.id),
-  };
-}
-
-/** #1684: the vocabulary entry for one offered drain victim (family `drain`). */
-function drainVocabularyEntry(item, { entry, target, grabbed }) {
-  return {
-    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "drain", cost: 1, traits: featGatingTraits(item),
-    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
-    targetId: target.id, affectedIds: [target.id],
-    summary: describeDrainOffer(entry, target.name ?? target.actor?.name ?? target.id, { grabbed }),
-  };
-}
-
 /**
  * #1760: the foes `combatant` can mark with the reviewed marked-target ability `item` right now, nearest first
  * then the lowest HP fraction: `[{ entry, target }]` (empty when the item has no table entry, its frequency is
@@ -13699,36 +12108,6 @@ export async function markedTargetCandidates(combat, combatant, item) {
     .map(({ c }) => ({ entry, target: c, audience: markedAudience(entry, allyFacts, c.token.uuid) }))
     .filter((found) => entry.selfGains !== false || found.audience.length > 0)
     .slice(0, TARGETED_SELF_EFFECT_VOCABULARY_CAP); // #922: the same per-ability cap as the other one-entry-per-target abilities
-}
-
-/**
- * #1760 Task 3: the facts allyAudience reads for each of the caster's standing allies (the same side as
- * combatantAllies): `canHear` / `understands` through #1758's hearsAndUnderstands inputs (the caster's silenced
- * and the ally's deafened state, shared language) within the entry's audienceRangeFeet, `canSee` within that
- * range with a wall-aware line and no blinded condition, plus the standing flags. `marks` is the foe token uuids
- * this ability+caster already marks on the ally.
- */
-function markedAllyFacts(combat, combatant, entry) {
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const rangeFeet = entry.audienceRangeFeet ?? 30;
-  const caster = combatant.actor;
-  return combatantAllies(combat, combatant).filter((c) => c.actor && c.token).map((c) => {
-    const distanceFeet = pf2eDistanceFeet(combatant.token, c.token, gridSize, gridDistanceFt);
-    const base = {
-      distanceFeet, rangeFeet, userSilenced: actorIsSilenced(caster), userLanguages: caster?.system?.details?.languages?.value ?? null,
-      allyDeafened: c.actor.conditions == null ? null : actorHasCondition(c.actor, "deafened"),
-      allyLanguages: c.actor.system?.details?.languages?.value ?? null,
-    };
-    return {
-      id: c.id, combatant: c,
-      canHear: hearsAndUnderstands({ ...base, understand: false }),
-      understands: hearsAndUnderstands({ ...base, understand: true }),
-      canSee: distanceFeet <= rangeFeet && !actorHasCondition(c.actor, "blinded") && hasLineOfSight(combat, combatant.token, c.token),
-      unconscious: actorHasCondition(c.actor, "unconscious"), dying: actorHasCondition(c.actor, "dying"), defeated: c.isDefeated === true,
-      marks: markEffectsToRemove(c.actor.itemTypes?.effect ?? [], entry.abilitySlug, combatant.id).map((e) => e.flags?.[MODULE_ID]?.markTargetTokenUuid),
-    };
-  });
 }
 
 /**
@@ -13787,33 +12166,6 @@ export async function checkAbilityCandidates(combat, combatant, item) {
   return [{ entry, targets: legal.slice(0, targetCap(entry)) }];
 }
 
-/** #1761: the vocabulary entry for one offered foe set of a check-and-debuff ability (family `checkVsDc`). */
-function checkAbilityEntry(item, { entry, targets }) {
-  const names = targets.map((t) => t.name ?? t.actor?.name ?? t.id);
-  return {
-    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "checkVsDc", cost: entry.cost, traits: featGatingTraits(item),
-    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
-    targetId: targets[0].id, affectedIds: targets.map((t) => t.id),
-    summary: describeCheckEntry(entry, names),
-  };
-}
-
-/** #1760: the vocabulary entry for one offered foe of a marked-target ability (family `markedTarget`). */
-function markedTargetEntry(item, { entry, target, audience = [] }) {
-  const foeName = target.name ?? target.actor?.name ?? target.id;
-  const how = { hear: "hear", see: "see", hearOrSee: "hear or see" }[entry.allyEffect?.audience] ?? "hear";
-  const names = audience.map((a) => a.name ?? a.actor?.name ?? a.id).join(", ");
-  const sharing = audience.length ? `; allies who ${how} you: ${names}` : "";
-  return {
-    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "markedTarget", cost: entry.cost, traits: featGatingTraits(item),
-    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
-    targetId: target.id, affectedIds: [target.id],
-    summary: entry.selfGains === false
-      ? `${item.name}: marks ${foeName} for allies who ${how} you: ${names}`
-      : `${item.name}: marks ${foeName}${entry.riders?.includes("demoralize") ? " and attempts to Demoralize it" : ""}${sharing} (the bonuses and penalties apply to ${foeName} only)`,
-  };
-}
-
 /**
  * #1744: the reviewed gated self ability `item` as `{ entry }` when `combatant` can use it right now, else null: the
  * item has a table entry whose gate kind is wired, its frequency is not spent (a once-per-round frequency is the
@@ -13829,64 +12181,9 @@ export async function gatedSelfCandidate(combat, combatant, item) {
   return evaluateGate(entry, await readGateFacts(combat, combatant, entry, item)).ok ? { entry } : null;
 }
 
-/**
- * #1744: the gate facts of `combatant`'s actor for `entry`: its items and silver (npc-gated-self.mjs reads them),
- * the terrain it needs (a terrain gate: its own `withinSquares` ring; Wallow's amounts: its own cells only, a
- * neighbouring Region is not "in" the area), the room tags (the token's `flags.pf2e-dungeon-crawl.terrain`, which
- * #1393's encounter placement writes as "mud" for a swamp room), and whether it is inside the entry's immunity window.
- */
-export function readGateFacts(combat, combatant, entry = null, item = null) {
-  const items = combatant?.actor?.items;
-  const list = Array.isArray(items) ? items : Array.isArray(items?.contents) ? items.contents : null;
-  const squares = entry?.gate?.kind === "terrain" ? entry.gate.withinSquares : entry?.amounts ? 0 : null;
-  const tokenDoc = combatant?.token?.document ?? combatant?.token;
-  return {
-    ...gateFactsFromItems(list),
-    terrainKinds: squares === null ? null : terrainKindsAround(combat, combatant, squares),
-    roomTags: roomTagsFromFlag(tokenDoc?.flags?.[MODULE_ID]?.terrain),
-    immune: entry?.immunityMinutes && item ? hasAbilityImmunity(combatant?.actor, actionItemSlug(item)) : false,
-  };
-}
-
 /** #1748: what the Ballad of the cast-with-ability family reads from this file (the ally-area resolver and the system-built effect source), handed to npc-cast-with-ability-runtime.mjs. */
 function castAbilityHost(combat, combatant) {
   return { combat, combatant, resolveAllyBuffTargets, effectSource: agentSelfEffectSource };
-}
-
-/** #1748: the vocabulary entry for one offered option of a cast-with-ability ability (family `castWithAbility`): its own name and slug, the option key as `effect`. */
-function castWithAbilityEntry(item, { entry, option }) {
-  return {
-    itemId: item.id, slug: `${actionItemSlug(item)}-${option.key}`, name: option.label, family: "castWithAbility", cost: entry.cost, traits: featGatingTraits(item),
-    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
-    targetId: null, affectedIds: [], effect: option.key, entryKey: entry.key,
-    summary: describeOption(entry, option),
-  };
-}
-
-/** #1744: the vocabulary entry for an offered gated self ability (family `gatedSelf`). */
-function gatedSelfEntry(item, { entry }) {
-  const does = [
-    entry.amounts ? `gains ${entry.amounts.base} temporary HP (${entry.amounts.enhanced} in ${[...entry.enhancedWhen.terrain, ...entry.enhancedWhen.roomTags].join(", ")}), then flat-checks to recover from one persistent ${entry.persistentRecovery?.types.join("/")} effect` : entry.effectUuid ? "gains its effect" : null,
-    entry.heal ? `regains ${entry.heal} HP` : null,
-    entry.immunityMinutes ? `then immune for ${entry.immunityMinutes} minutes` : null,
-  ].filter(Boolean).join(" and ");
-  return {
-    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "gatedSelf", cost: entry.cost, traits: featGatingTraits(item),
-    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
-    targetId: null, affectedIds: [],
-    summary: `${item.name}: ${[describeGate(entry), does].filter(Boolean).join(", then ")}`,
-  };
-}
-
-/** #1687: the vocabulary entry for an offered nearby-creature ability (family `nearbyCreature`). */
-function nearbyCreatureEntry(item, { entry, hit, count }) {
-  const targetId = entry.rider ? hit.id : null;
-  return {
-    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "nearbyCreature", cost: entry.cost, traits: featGatingTraits(item),
-    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
-    targetId, affectedIds: targetId ? [targetId] : [],
-    summary: describeNearbyEntry(entry, item.name, hit, count),
-  };
 }
 
 /**
@@ -13908,38 +12205,6 @@ export async function possessionCandidate(combat, combatant, item) {
   const onScene = combat.scene?.tokens?.get ? combat.scene.tokens.get(tokenId) : token; // a deleted corpse token cannot be entered
   if (!onScene) return null;
   return { entry, hostId: host.id, corpseTokenId: tokenId };
-}
-
-/** #1702: the vocabulary entry for an offered Fungal Possession (family `fungalPossession`). */
-function fungalPossessionEntry(item, { entry }) {
-  return {
-    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "fungalPossession", cost: entry.cost, traits: featGatingTraits(item),
-    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
-    summary: `${item.name}: regains ${entry.healFormula} HP and moves into the space of the target it just killed`,
-  };
-}
-
-/** #1688: the vocabulary entry for an offered event-history ability (family `eventHistory`). */
-function eventHistoryEntry(combat, combatant, item, { entry, targetId, damagedIds }) {
-  const who = (id) => { const c = combatantById(combat, id); return c?.name ?? c?.actor?.name ?? id; };
-  const parts = [];
-  if (entry.effect) parts.push(entry.rider?.kind === "allyEffect" ? `gives ${who(targetId)} its effect` : "gains its effect");
-  if (entry.tempHp) parts.push(`${entry.tempHp} temporary HP`);
-  if (entry.heal?.perDamaged) parts.push(`regains ${entry.heal.perDamaged * damagedIds.length} HP (${entry.heal.perDamaged} per creature damaged, the excess as temporary HP)`);
-  else if (entry.heal) parts.push(`regains ${entry.heal.formula} HP`);
-  const r = entry.rider;
-  if (r?.kind === "condition") parts.push(`${who(targetId)} becomes ${r.slug} ${r.value}${r.endsOnHealing ? " until it receives healing" : ""}`);
-  if (r?.kind === "healConditions") parts.push(`removes ${r.remove.join(" and ")}${r.reduce ? ` and lowers ${r.reduce.slug} by ${r.reduce.by}` : ""}`);
-  if (r?.kind === "saveOutcomes") {
-    const fail = r.outcomes.failure;
-    parts.push(`${who(targetId)} makes a DC ${r.dc} ${r.save} save; on a failure it becomes ${fail.condition.slug} ${fail.condition.value}${fail.heal ? ` and the user regains ${fail.heal} HP` : ""}`);
-  }
-  return {
-    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "eventHistory", cost: entry.cost, traits: featGatingTraits(item),
-    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(entry.frequency),
-    targetId, affectedIds: targetId ? [targetId] : [],
-    summary: `${item.name}: ${parts.join("; ")}`,
-  };
 }
 
 /** #1421: rolls the swallow's @Damage formula once and applies it to `target`
@@ -14238,31 +12503,6 @@ async function applyNpcFoeAreaDamage(combat, combatant, item, live) {
   return { performed: true, text: parts.filter(Boolean).join("; ") };
 }
 
-/** #1421: read-modify-write of the swallow records. `mutate(records)` edits a
- * copy. A removal unsets the flag first (a merge would keep the removed key). */
-async function writeSwallows(combat, mutate, { unset = false } = {}) {
-  const before = readSwallows(combat);
-  const next = { ...before };
-  mutate(next);
-  if (unset) await combat.unsetFlag?.(MODULE_ID, SWALLOWS_FLAG);
-  await combat.setFlag(MODULE_ID, SWALLOWS_FLAG, next);
-}
-
-/**
- * #1421: narrows an AI combatant's opponent list around Swallow Whole. A
- * swallowed AI creature may target only its swallower; a swallower never
- * targets a creature it has swallowed. Player-controlled creatures are left
- * alone (the GM adjudicates).
- */
-function swallowTargetScope(combat, combatant, opponents) {
-  if (!combatant?.getFlag?.(MODULE_ID, "agentControlled")) return opponents;
-  const swallows = readSwallows(combat);
-  const own = swallows[combatant.id];
-  if (own) return opponents.filter((c) => c.id === own.swallowerId);
-  const held = new Set(Object.entries(swallows).filter(([, r]) => r?.swallowerId === combatant.id).map(([id]) => id));
-  return held.size ? opponents.filter((c) => !held.has(c.id)) : opponents;
-}
-
 /**
  * #1421: runs `roll` (a swallowed creature's attack on its swallower) with the
  * swallower Off-Guard, via a flagged effect that grants the condition. Same
@@ -14294,31 +12534,6 @@ export async function withSwallowOffGuard(combat, attacker, target, roll) {
     return await roll();
   } finally {
     if (effect) await effect.delete();
-  }
-}
-
-/**
- * #1421: puts every creature swallowed by `swallower` in the swallower's cell
- * at its elevation, `{ teleport: true }` like every scripted placement (#141).
- * Runs after every walk; never throws.
- */
-export async function followSwallowed(combat, swallower) {
-  try {
-    const held = Object.entries(readSwallows(combat)).filter(([, r]) => r?.swallowerId === swallower?.id);
-    if (!held.length || !swallower?.token) return;
-    for (const [id] of held) {
-      const victim = Array.from(combat.combatants ?? []).find((c) => c.id === id);
-      if (!victim?.token) continue;
-      const to = { x: swallower.token.x, y: swallower.token.y, elevation: Number(swallower.token.elevation) || 0 };
-      if (victim.token.x === to.x && victim.token.y === to.y && (Number(victim.token.elevation) || 0) === to.elevation) continue;
-      try {
-        await victim.token.update(to, { teleport: true });
-      } catch (err) {
-        console.error(`${MODULE_ID} | #1421: moving ${victim.name} with its swallower failed:`, err?.message ?? err);
-      }
-    }
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1421: following swallowed creatures failed:`, err?.message ?? err);
   }
 }
 
@@ -14726,15 +12941,6 @@ export async function applyNpcSwallowWhole(combat, combatant, item, descriptor, 
 
 // --- #1385: carrying a grabbed creature -----------------------------------
 
-/** Whom a plain Stride of `combatant` would bring along (the captive's name),
- * or null: no live grab, no permitting carry ability, or a blocked move. */
-function carriedNameFor(combat, combatant, mode = "land", via = null) {
-  const cp = carryPlanFor(combat, combatant, mode, via);
-  if (!cp || !cp.allowance.carry || cp.blocked) return null;
-  // #1865: every creature the move brings along, by name.
-  return cp.grabs.filter((g) => g.allowance.carry).map((g) => g.grab.target.name ?? "the captive").join(", ");
-}
-
 /**
  * #1385: a parse-shaped descriptor for an `action` entry of the carry table
  * the creature holds (Haul Away, Slither): a plain move whose modes are the
@@ -14864,109 +13070,6 @@ async function executeHeldStrike(combat, combatant, candidate, item, descriptor,
 function npcMoveDescriptorFor(combat, combatant, item, actor = combatant?.actor) {
   if (impaleActionEntry(combatant, item)) return impaleActionDescriptor(combat, combatant, item);
   return parseMovementAbility(item, timedMoveLookup(actor)) ?? shieldWallDescriptor(combatant, item) ?? carryActionDescriptor(combat, combatant, item) ?? fireMoveDescriptor(combat, combatant, item);
-}
-
-/**
- * #1591: a parse-shaped descriptor for a reviewed `moveThenUse` ability (the Totum Font's Brilliance of Flame):
- * a plain fixed-distance move whose plan carries `thenUse`, the free use that follows it. Null for a drifted
- * text, a non-action item, an unmet attunement (the actor's roll options must hold `requiresRollOption`; an
- * unreadable list never does) or an actor with no Speed for the move's mode. Sync: the table must be loaded.
- */
-function fireMoveDescriptor(combat, combatant, item) {
-  if (!item) return null;
-  if (item.system?.actionType?.value !== "action") return null;
-  const entry = fireEntryFor(item, getFireTable());
-  if (entry?.family !== "moveThenUse" && entry?.family !== "moveThenStrike") return null;
-  let options = null;
-  try {
-    options = combatant.actor?.getRollOptions?.() ?? null;
-  } catch {
-    options = null;
-  }
-  if (entry.requiresRollOption && !attunementMet(options, entry.requiresRollOption)) return null;
-  if (!(moverSpeedsOf(combatant.actor)[entry.move.mode] > 0)) return null;
-  const cost = Number(item.system?.actions?.value);
-  if (!(cost >= 1 && cost <= 3)) return null;
-  return {
-    cost,
-    frequency: item.system?.frequency ?? null,
-    rechargeFormula: null,
-    mode: "auto",
-    plan: {
-      kind: "move", modes: [entry.move.mode], speedFactor: 1, repeat: 1, fixedFeet: entry.move.feet, bonusFeet: 0, bonusType: null, straightLine: false,
-      elevationNote: null, strike: entry.family === "moveThenStrike" ? { limbs: [entry.strike.limb], timing: "end" } : null, jump: false,
-      // #1980: Tempest Charge's Strike is at "a creature it hasn't attacked this turn".
-      ...(entry.family === "moveThenStrike" && entry.strike.notAttackedThisTurn ? { notAttackedThisTurn: true } : {}), suppressReactions: false, charge: null, pushOnHit: null, pounceHidden: false,
-      postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null, strikeDamageBonus: null,
-      ...(entry.family === "moveThenUse" ? { thenUse: { itemSlug: entry.then.itemSlug, cost: entry.then.cost } } : {}),
-    },
-  };
-}
-
-/** `budget` (npcMoveBudget's `{ mode, squares, feet }`) as a carrying
- * `combatant` could really move: a carry ability's Speed fraction applied
- * (`floor(squares x speedFraction)`), `null` when nothing is left or when the
- * Fly restriction forbids the move. An unencumbered or non-carrying mover's
- * budget is returned unchanged. */
-function carryCappedBudget(combat, combatant, budget, via = null) {
-  if (!budget) return budget;
-  const cp = carryPlanFor(combat, combatant, budget.mode, via);
-  if (!cp) return budget;
-  if (cp.blocked) return null;
-  const fraction = cp.allowance.carry ? cp.allowance.speedFraction : 1;
-  if (!(fraction < 1)) return budget;
-  const squares = Math.floor(budget.squares * fraction);
-  if (squares <= 0) return null;
-  return { ...budget, squares, feet: Math.round((budget.feet / budget.squares) * squares) };
-}
-
-/**
- * #1385: the move-time replacement for `releaseGrab`. When the mover's
- * reviewed carry ability permits this `mode` move (carryAllowance), the grab
- * is kept: a `carry` block is written on the record (the elevation to restore,
- * kept from an earlier carry move), Encumbered is applied through the native
- * condition where the entry says so and the actor does not already have it,
- * and the result is `{ carrying: true, maxSquares }` -- `maxSquares` is
- * `floor(speedSquares x speedFraction)` when the entry slows the carrier and
- * `speedSquares` is given, else null. Anything else releases the grab as
- * before and returns `{ carrying: false, maxSquares: null }`. Never throws.
- */
-export async function beginCarryOrRelease(combat, combatant, mode, { speedSquares = null, via = null } = {}) {
-  const release = async () => {
-    await releaseGrab(combat, combatant);
-    return { carrying: false, maxSquares: null };
-  };
-  try {
-    await ensureCarryTable(combat, combatant);
-    const cp = carryPlanFor(combat, combatant, mode, via);
-    if (!cp?.allowance.carry) return await release();
-    const { key, allowance } = cp;
-    // #1865: a creature the ability does not permit is released as a plain move releases it (RAW: the
-    // grab ends when the grabber moves away); the permitted ones stay held and come along.
-    const carried = cp.grabs.filter((g) => g.allowance.carry);
-    for (const g of cp.grabs) if (!g.allowance.carry) await releaseGrab(combat, combatant, { targetId: g.grab.target.id });
-    const prior = grabEntriesOf(combat, combatant.id).find((e) => e.carry?.encumberedApplied === true)?.carry ?? {};
-    let encumberedApplied = prior.encumberedApplied === true;
-    const alreadyEncumbered = Array.from(combatant.actor?.conditions ?? []).some((c) => c?.slug === "encumbered");
-    if (allowance.encumbered && !encumberedApplied && !alreadyEncumbered) {
-      try {
-        await combatant.actor.increaseCondition("encumbered");
-        encumberedApplied = true;
-      } catch (err) {
-        console.error(`${MODULE_ID} | #1385: applying Encumbered failed:`, err?.message ?? err);
-      }
-    }
-    for (const { grab, allowance: own } of carried) {
-      const before = grab.record.carry ?? {};
-      const restoreElevation = Number.isFinite(before.restoreElevation) ? before.restoreElevation : Number(grab.target.token?.elevation) || 0;
-      await setGrabCarry(combat, combatant.id, { mode: key, restoreElevation, encumberedApplied, encumbering: own.encumbered === true }, { targetId: grab.target.id });
-    }
-    const maxSquares = speedSquares != null && allowance.speedFraction < 1 ? Math.floor(speedSquares * allowance.speedFraction) : null;
-    return { carrying: true, maxSquares };
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1385: carry check failed; releasing the grab:`, err?.message ?? err);
-    return await release();
-  }
 }
 
 /**
@@ -15165,59 +13268,6 @@ export async function strideByPosture(
   return walk.disrupted ? "disrupted" : "moved";
 }
 
-/**
- * #1027: `plan` cut back to its last step that ends more than `squares` from
- * every foe (Chebyshev, footprint-aware) and is not occupied, or `null` when
- * no step qualifies. Moves nothing.
- */
-function trimStepsToFoeFreeEnd(combat, combatant, plan, squares, gridSize) {
-  const foes = combatantOpponents(combat, combatant);
-  const moverFootprint = footprint(combatant.token, gridSize);
-  const steps = plan.waypoint.steps;
-  for (let i = steps.length - 1; i >= 0; i -= 1) {
-    const at = positionAt(steps[i], combatant.token, gridSize);
-    if (cellOccupied(steps[i], plan.occupants, moverFootprint)) continue;
-    if (foes.some((f) => chebyshevSquares(at, f.token, gridSize) <= squares)) continue;
-    return { ...plan, waypoint: { ...plan.waypoint, steps: steps.slice(0, i + 1), cell: steps[i] } };
-  }
-  return null;
-}
-
-// --- #973: terrain- and elevation-aware movement ---------------------------
-
-/**
- * `(cell) => cost` for `combatant` moving in `mode`, or `undefined` when the
- * scene has no terrain (the literal no-cost-function path, so pathing is
- * unchanged). Any failure building it falls back to no terrain.
- */
-function buildMoverCellCost(combat, combatant, mode) {
-  try {
-    const gridSize = combat.scene?.grid?.size ?? 100;
-    const ctx = makeTerrainContext(combat.scene, gridSize);
-    if (!ctx) return undefined;
-    const elevation = moveElevationFor(mode, combatant.token?.elevation);
-    return buildCellCost(ctx, mode, combatant.actor, elevation, {
-      tokenId: combatant.token?.id ?? null,
-      footprint: footprint(combatant.token, gridSize),
-      startCell: tokenCell(combatant.token, gridSize), // #1843: a forbidden zone the mover stands in may be left
-      // #1702: an enemy-only zone costs a mover that is on the opposing side of the zone's source token.
-      isEnemyOf: (sourceTokenId) => {
-        const source = Array.from(combat.combatants ?? []).find((c) => (c.token?.id ?? c.tokenId) === sourceTokenId);
-        return source ? !sameSideAs(combat, combatant, source) : true;
-      },
-    });
-  } catch (err) {
-    console.error(`${MODULE_ID} | #973: terrain context failed; pathing without terrain:`, err?.message ?? err);
-    return undefined;
-  }
-}
-
-/** #1843: the `accept` predicate a spawn's free-spot search also honours, or undefined with no forbidden zones to avoid. */
-function forbiddenSpotAccept(combat, token) {
-  const isForbidden = forbiddenCellChecker(combat, token);
-  return isForbidden ? (spot) => !isForbidden(spot, { gw: spot.gw ?? 1, gh: spot.gh ?? 1 }) : undefined;
-}
-
 /** The terrain kind that stopped a route only terrain blocked: the first
  * Infinity-cost square on the terrain-free route, read back from the scene. */
 function blockingTerrainKind(combat, combatant, plain, mode) {
@@ -15231,26 +13281,6 @@ function blockingTerrainKind(combat, combatant, plain, mode) {
     return [...kinds][0] ?? null;
   } catch {
     return null;
-  }
-}
-
-/**
- * Sets the mover's token elevation for a move in `mode`: raised for Fly,
- * reset to 0 for anything else (landing). Writes nothing when it is already
- * right; a failed write is reported to the GM and the move proceeds at the
- * previous elevation.
- */
-async function setMoverElevation(combatant, mode) {
-  const token = combatant?.token;
-  if (!token) return;
-  const current = Number(token.elevation) || 0;
-  const wanted = moveElevationFor(mode, current);
-  if (wanted === current) return;
-  try {
-    await token.update({ elevation: wanted });
-  } catch (err) {
-    console.error(`${MODULE_ID} | #973: setting elevation failed:`, err?.message ?? err);
-    globalThis.ui?.notifications?.warn?.(`${combatant.name ?? "A creature"}: could not set elevation to ${wanted} ft; moving at ${current} ft.`);
   }
 }
 
@@ -15384,38 +13414,9 @@ function planRepositionWalk(combat, combatant, target, speedSquares, { mode = "l
   return { ...base, status: "ok", path: best.path, waypoint: { cell: steps.at(-1), steps } };
 }
 
-/** The ready melee Strikes a movement ability's Strike may use: the named
- * limb(s) ("talon", "beak or talon"), or every ready melee Strike when the
- * text names none ("makes a Strike", "makes a melee Strike"). */
-function npcMoveStrikeActions(actor, limbs, gridDistanceFt) {
-  const melee = readyMeleeStrikeActions(actor).map((a) => ({
-    slug: a.item?.slug ?? a.slug ?? a.label,
-    label: a.label,
-    reachSquares: actionReachSquares(a, gridDistanceFt),
-  }));
-  if (!limbs?.length) return melee;
-  const out = [];
-  for (const limb of limbs) {
-    const matched = matchMultiStrikeActionSlug(limb, melee);
-    if (matched && !out.includes(matched)) out.push(matched);
-  }
-  return out;
-}
-
 /** #1898: the ready Strikes of a plan.strideStrikes; named Strikes (Darting Flurry) need every one of them. */
 function strideStrikeActions(actor, spec, gridDistanceFt) {
   return requireAllNamedStrikes(spec, npcMoveStrikeActions(actor, strideStrikeLimbs(spec), gridDistanceFt));
-}
-
-/** The first of `actions` that can hit `target` with `mover` standing on
- * `cell`: in reach (footprint-aware) and a clear line (#91), or null. */
-function npcMoveStrikeFrom(combat, mover, target, cell, actions, gridSize) {
-  if (!target?.token) return null;
-  const position = positionAt(cell, mover.token, gridSize);
-  const distance = chebyshevSquares(position, target.token, gridSize);
-  const action = actions.find((a) => distance <= a.reachSquares + REACH_EPSILON);
-  if (!action) return null;
-  return hasLineOfSight(combat, position, target.token) ? action : null;
 }
 
 /** #1564: planNpcMove's `reposition` for a Stride-and-Strike chain plan: the target must already be in reach, and
@@ -15583,30 +13584,6 @@ export function planNpcMove(combat, combatant, descriptor, posture, target) {
 }
 
 // --- #986: Trample ---------------------------------------------------------
-
-/** #986: who a Trample may pass through (`eligible`: still-alive hostile
- * creatures at or below `maxSize`, as `{ id, footprint }`) and who blocks it
- * (`blockers`: allies, neutrals and larger hostiles -- the reverse of
- * movementBlockedEdges, which blocks every hostile and no ally). Read from
- * live state, so a creature whose disposition flipped is re-classified. */
-function trampleParties(combat, combatant, maxSize, gridSize) {
-  const forces = readForces(combat);
-  const eligible = [];
-  const blockers = [];
-  // #1385: a creature the trampler carries along is neither run over nor in the way.
-  const carried = carryPlanFor(combat, combatant, "land");
-  const carriedId = carried?.allowance.carry ? carried.grab.target.id : null;
-  for (const c of combatantOpponents(combat, combatant)) {
-    if (c.id === carriedId) continue;
-    const fp = footprint(c.token, gridSize);
-    const hostile = forces || c.token.disposition !== 0;
-    if (hostile && sizeAtMost(c.actor?.system?.traits?.size?.value, maxSize)) eligible.push({ id: c.id, footprint: fp });
-    else blockers.push(fp);
-  }
-  const partners = new Set(mountPartnerIds(combatant)); // #1069: not its own mount
-  for (const c of combatantAllies(combat, combatant)) if (!partners.has(c.id)) blockers.push(footprint(c.token, gridSize));
-  return { eligible, blockers };
-}
 
 /**
  * #986: plans one Trample toward `target` (moving nothing): the Stride's
@@ -16427,34 +14404,6 @@ async function executeFireThenUse(combat, combatant, item, thenUse) {
   }
 }
 
-/**
- * #1743: what a reviewed teleport does after the move: the heal (Forest Step always; Shadow Step only on its
- * 2-action variant) through the self-heal path, and the granted effect (Ride the Moonbeams' fly Speed) created
- * like a timed self-state: marked `timedSelfState` and NOT `agentSelfEffect`, so the combat-end sweep leaves
- * it to its own expiry, which lands the creature (settleTimedSelfState). Failures are GM notes, never thrown.
- */
-async function applyTeleportExtras(combat, combatant, item, plan, candidate) {
-  const x = plan.extras;
-  const notes = [];
-  if (x.heal && (!x.healAtCost || candidate.variant === "heal")) {
-    const heal = await applyNpcSelfHeal(combatant, item, { params: { formula: x.heal } });
-    notes.push(heal.performed ? `${item.name}: heals ${heal.healed} HP` : `${item.name}: the ${x.heal} heal did not apply`);
-  }
-  if (x.grantEffect && x.effectUuid) {
-    try {
-      const effect = await fromUuid(x.effectUuid);
-      if (typeof effect?.toObject !== "function") throw new Error("the effect could not be resolved");
-      const source = agentSelfEffectSource(combatant, item, effect);
-      source.flags = { ...source.flags, [MODULE_ID]: { timedSelfState: { entryKey: x.entryKey, endsAtRound: combat.round + 1, startElevation: Number(combatant.token?.elevation) || 0 } } };
-      await combatant.actor.createEmbeddedDocuments("Item", [source]);
-    } catch (err) {
-      console.error(`${MODULE_ID} | #1743: applying ${item.name}'s effect failed:`, err?.message ?? err);
-      notes.push(`${item.name}: could not apply its fly Speed effect.`);
-    }
-  }
-  return { gmNote: notes.join("\n") || null };
-}
-
 /** #1038: Skittering Assault -- walks the planned route Stride by Stride,
  * making up to one Strike per Stride at a different creature in reach, every
  * Strike at the turn's multiple attack penalty from before the ability (the
@@ -16685,38 +14634,6 @@ async function executeNpcMoveStrike(combat, combatant, candidate, planned, plan,
 
 // --- #933: NPC Strike-plus abilities ------------------------------------
 
-/** #1980: the ids of the creatures `combatantId` has made a Strike against this turn (the #933 Strike log: every
- * executed Strike action's records, the Strike-plus and move-Strike abilities included), for "a creature it hasn't
- * attacked this turn". The log keeps its last 8 Strikes, and a spell attack or a non-Strike attack is not in it. */
-function attackedThisTurnIds(combat, combatantId) {
-  return new Set(getTurnStrikeLog(combat, combatantId).map((r) => r?.targetId).filter((id) => id != null));
-}
-
-async function appendTurnStrikeLog(combat, combatantId, records) {
-  if (!records?.length) return;
-  const current = getTurnStrikeLog(combat, combatantId);
-  await combat.setFlag(MODULE_ID, "agentStrikeLog", {
-    combatantId,
-    round: combat.round,
-    records: [...current, ...records].slice(-8),
-  });
-}
-
-/** #933: the ready Strike actions a shape may use: the named limb (a
- * melee or ranged Strike), or -- `limb` null, "makes a melee Strike" --
- * every ready melee Strike. `{ slug, label, reachSquares, action }`. */
-function readyNpcStrikes(actor, gridDistanceFt) {
-  return (actor?.system?.actions ?? [])
-    .filter((a) => strikeUsable(a))
-    .map((a) => ({
-      slug: a.item?.slug ?? a.slug ?? a.label,
-      label: a.label,
-      reachSquares: actionReachSquares(a, gridDistanceFt),
-      action: a,
-      melee: isMeleeStrikeAction(a),
-    }));
-}
-
 function npcStrikeActions(actor, limb, gridDistanceFt) {
   const ready = readyNpcStrikes(actor, gridDistanceFt);
   if (!limb) return ready.filter((a) => a.melee);
@@ -16746,18 +14663,6 @@ function npcStrikeActionsMany(actor, limb, gridDistanceFt) {
         : slug.includes(want[0]) || label.includes(want[0]);
     })
     .sort((a, b) => String(a.slug).localeCompare(String(b.slug)));
-}
-
-function inStrikeReach(combat, combatant, target, squares, gridSize) {
-  if (!target?.token) return false;
-  return (
-    chebyshevSquares(combatant.token, target.token, gridSize) <= squares + REACH_EPSILON &&
-    hasLineOfSight(combat, combatant.token, target.token)
-  );
-}
-
-function tokensAdjacent(a, b, gridSize) {
-  return chebyshevSquares(a.token, b.token, gridSize) <= MELEE_REACH_SQUARES;
 }
 
 /** #978: the Strikes a multiStrikeVariant uses: the one named limb, or
@@ -16809,46 +14714,6 @@ function planEachInReach(combat, combatant, params, live, gridDistanceFt, gridSi
     plan.push({ target, slot });
   }
   return plan;
-}
-
-/** #978: the creatures (friend or foe, never the actor) caught by an
- * emanation centered on the actor, with a clear line to it, and not
- * excluded by the ability's own subject filter ("each non-cloud giant").
- * Measured edge to edge in squares (chebyshevSquares is footprint-aware). */
-function creaturesInEmanation(combat, combatant, params) {
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const squares = Math.floor(params.area.distanceFeet / gridDistanceFt);
-  const descriptor = { targetFilter: params.subjectFilter };
-  return Array.from(combat.combatants ?? []).filter(
-    (c) =>
-      c.id !== combatant.id &&
-      !c.isDefeated &&
-      c.token &&
-      chebyshevSquares(combatant.token, c.token, gridSize) <= squares + REACH_EPSILON &&
-      hasLineOfSight(combat, combatant.token, c.token) &&
-      !npcAbilityExcludesTarget(descriptor, c.actor),
-  );
-}
-
-/** #1063: the live creatures (friend or foe) whose footprint is within a
- * burst/emanation of `feet` centered on `center` (a token-like `{x, y, width,
- * height}` point), with a clear line from it, minus `exclude` (combatant or
- * token ids). Measured edge to edge in squares like creaturesInEmanation. */
-export function creaturesInShapeAt(combat, center, { feet, exclude = [] }) {
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const squares = Math.floor(feet / gridDistanceFt);
-  const skip = new Set(exclude);
-  return Array.from(combat.combatants ?? []).filter(
-    (c) =>
-      !c.isDefeated &&
-      c.token &&
-      !skip.has(c.id) &&
-      !skip.has(c.token.id) &&
-      chebyshevSquares(center, c.token, gridSize) <= squares + REACH_EPSILON &&
-      hasLineOfSight(combat, center, c.token),
-  );
 }
 
 /**
@@ -17178,12 +15043,6 @@ export function computeNpcStrikeEntries(combat, combatant, targets, actionsRemai
     });
   }
   return entries;
-}
-
-/** #2343: the prose ops' `createLinkedEffect`: a table uuid (`Compendium.pf2e.bestiary-effects.Item.<id>`) or a name,
- * resolved by id first. */
-export function createLinkedEffectOnSelf(combatant, item, uuid, { durationRounds = null } = {}) {
-  return applyBestiaryEffect(combatant, item, combatant, uuid, { flags: { [MODULE_ID]: { agentSelfEffect: true } }, durationRounds });
 }
 
 /** Rolls the given Strikes against `target` one after another (each at its
@@ -18156,64 +16015,6 @@ export async function runDispellingStrikeRider(combat, combatant, target, outcom
     console.error(`${MODULE_ID} | #1047: Dispelling Strike failed:`, err?.message ?? err);
     return null;
   }
-}
-
-/**
- * #1046: flips the PF2e toggle of every active marked-toggle effect
- * (marked-toggle-effects.mjs) the actor holds for `action` against `target`,
- * runs `run()` (the roll the toggle benefits), and always clears the toggle
- * in `finally`. A toggle is set only when the roll's target is the creature
- * the effect marks; a `firstPerRound` entry also only when its
- * `markedToggleUsedRound` flag is not already this round, and that flag is
- * written once `run()` resolves. A missing/failed toggleRollOption skips the
- * toggle (GM note) -- the action still runs. Returns
- * `{ result, riders }`; with no matching effect it is just `run()`.
- */
-export async function withMarkedToggle(combat, combatant, target, action, run, deps = {}) {
-  const actor = combatant?.actor;
-  const targetUuid = target?.token?.uuid;
-  const matches = (actor?.itemTypes?.effect ?? []).filter((item) => {
-    if (item?.flags?.[MODULE_ID]?.agentSelfEffect !== true) return false;
-    const entry = toggleEntryForEffect(item.slug);
-    if (!entry || entry.action !== action) return false;
-    if (!targetUuid || item.flags[MODULE_ID].markTargetTokenUuid !== targetUuid) return false;
-    if (entry.scope === "firstPerRound" && item.flags[MODULE_ID].markedToggleUsedRound === combat?.round) return false;
-    return true;
-  });
-  if (!matches.length) return { result: await run(), riders: [] };
-  const gmNote = deps.gmNote ?? defaultMarkedToggleGmNote;
-  const applied = [];
-  for (const item of matches) {
-    const entry = toggleEntryForEffect(item.slug);
-    try {
-      if (typeof actor.toggleRollOption !== "function") throw new Error("actor.toggleRollOption is unavailable");
-      await actor.toggleRollOption(entry.domain, entry.option, item.id, true);
-      applied.push({ item, entry });
-    } catch (err) {
-      await gmNote(`${markedToggleLabel(item)}: could not set toggle "${entry.option}" (${err?.message}); the roll proceeds without it.`);
-    }
-  }
-  let result;
-  try {
-    result = await run();
-    for (const { item, entry } of applied) {
-      if (entry.scope !== "firstPerRound") continue;
-      try {
-        await item.setFlag(MODULE_ID, "markedToggleUsedRound", combat?.round);
-      } catch (err) {
-        console.warn(`${MODULE_ID} | #1046: could not record first-strike round:`, err?.message);
-      }
-    }
-  } finally {
-    for (const { item, entry } of applied) {
-      try {
-        await actor.toggleRollOption(entry.domain, entry.option, item.id, false);
-      } catch (err) {
-        console.warn(`${MODULE_ID} | #1046: could not clear toggle "${entry.option}":`, err?.message);
-      }
-    }
-  }
-  return { result, riders: applied.map(({ item }) => `${markedToggleLabel(item)} toggle applied`) };
 }
 
 /** Rolls one strike at a specific MAP `variantIndex` against `target` and
@@ -19489,34 +17290,6 @@ export async function castBreathWeaponAndApplyDamage(
   }
 }
 
-/** #943: PF2e RAW -- "at the end of each of your turns, the value of your
- * frightened condition decreases by 1." The pf2e system (8.5.0) does not
- * do this itself: ConditionPF2e#onEndTurn only acts on persistent damage.
- * Called from module.mjs's `pf2e.endTurn` hook for every combatant, player-
- * or AI-controlled. `actor.decreaseCondition("frightened")` drops a valued
- * condition by 1 and deletes it at 0. Never throws: a failure is logged so
- * it can't break other `pf2e.endTurn` listeners. */
-export async function decayFrightenedAtEndOfTurn(combatant) {
-  const actor = combatant?.actor;
-  if (!actor) return;
-  try {
-    const condition = actor.getCondition("frightened");
-    if (!condition) return;
-    // #1612: Unveil Secret locks Frightened until the secret is revealed or 1 minute passes.
-    if (isFrightenedLocked(actor)) return;
-    // #920: Antagonize holds Frightened at 1 while any antagonizer's floor
-    // lasts (antagonize.mjs).
-    const floor = frightenedFloorFor(actor);
-    if ((condition.value ?? 0) <= floor) {
-      if (floor > 0) await whisperAntagonize(`${actor.name}'s Frightened stays at ${floor} (Antagonize).`);
-      return;
-    }
-    await actor.decreaseCondition("frightened");
-  } catch (err) {
-    console.error(`${MODULE_ID} | #943: Frightened end-of-turn decay failed:`, err?.message);
-  }
-}
-
 /**
  * #1972: whether the form's original footprint (`originalFootprint`, kept on the form record when the token
  * grew) fits at the creature's current top-left square: no wall edge inside it, no other living creature or
@@ -19673,33 +17446,6 @@ export async function runCounteractCurseMessage(message) {
 /** #1208: re-exported for module.mjs (no new import edge): grayscale item icons while cursed. */
 export { registerCurseItemIcons };
 
-/** #1096: module.mjs's renderChatMessageHTML hook -- binds the curse card's
- * "Suppress curse (1 action)" button for the effect's owner or the GM. */
-export function bindCurseSuppressCard(message, html) {
-  bindCurseCard(message, html, {
-    fromUuid: (uuid) => fromUuid(uuid),
-    isGM: () => game.user?.isGM === true,
-    canAct: (actor) => game.user?.isGM === true || actor?.testUserPermission?.(game.user, "OWNER") === true,
-    promptCounteract: promptCurseCounteract,
-    gmDeps: curseGmDeps,
-    combatantFor: (actor) => {
-      const combat = game.combat ?? null;
-      const combatant = combat?.combatants?.find?.((c) => c.actorId === actor?.id) ?? null;
-      return { combat, combatant };
-    },
-    humanDeps: () => ({
-      announce: (text) => ChatMessage.create({ content: text }),
-      trackerActive: () => game.modules?.get(TRACKER_ID)?.active === true,
-      appendWastedActions: (c, args) =>
-        appendWastedActions(c, args, {
-          isGM: game.user?.isGM === true,
-          warn: (m) => console.warn(`${MODULE_ID} | #1096: ${m}`),
-        }),
-    }),
-    notify: (m) => ui.notifications?.warn?.(m),
-  });
-}
-
 /** #987: module.mjs's updateCombat hook -- the start of the current
  * combatant's turn (waste/restrict-actions outcomes). Active GM only. */
 export async function runSaveOutcomeTurnStart(combat) {
@@ -19729,61 +17475,6 @@ export async function runSaveOutcomeTurnEnd(combatant) {
 /** #1095: module.mjs's renderChatMessageHTML hook -- the GM's suffocation card buttons. */
 export function bindSuffocationCardRender(message, html) {
   bindSuffocationCard(message, html, { isGm: () => game.user?.isGM === true, makeDeps: saveOutcomeDeps });
-}
-
-/** #1201: registers the hooks that start and stop Remaining Air for tokens
- * ending movement in a submerged water Region (module.mjs, beside installAirActions). */
-export function installSubmergedRegions() {
-  registerSubmergedHooks(makeSubmergedDeps());
-}
-
-/** #920: records `antagonizer`'s Antagonize floor on `target` after a
- * successful Demoralize -- only when the antagonizer really has the feat
- * (slug `antagonize`). Keyed by the antagonizer's combatant id (see
- * antagonize.mjs); a repeat Demoralize by the same antagonizer restarts its
- * entry. Returns whether a floor was recorded. A failed write is logged and
- * reported; it never affects the Demoralize result itself. */
-export async function recordAntagonizeFloor(antagonizer, target) {
-  const actor = target?.actor;
-  if (!antagonizer?.id || !actor || antagonizer.id === target.id) return false;
-  if (!actorFeatSlugs(antagonizer.actor).includes(ANTAGONIZE_FEAT_SLUG)) return false;
-  try {
-    await actor.setFlag(MODULE_ID, `antagonize.${antagonizer.id}`, {
-      antagonizerUuid: antagonizer.actor?.uuid ?? null,
-      sinceWorldTime: game.time?.worldTime ?? 0,
-      unsensedSince: null,
-    });
-    return true;
-  } catch (err) {
-    console.error(`${MODULE_ID} | #920: recording an Antagonize floor failed:`, err?.message);
-    await whisperAntagonize(
-      `could not record ${antagonizer.name}'s floor on ${target.name} -- keep its Frightened at 1 by hand.`,
-    );
-    return false;
-  }
-}
-
-/** #920: removes the given antagonizers' entries from `frightened`'s map
- * (the whole flag when none would remain) and reports each, naming why. */
-async function removeAntagonizeEntries(combat, frightened, ids, reason) {
-  const actor = frightened?.actor;
-  const map = readAntagonizeMap(actor);
-  const removing = ids.filter((id) => Object.hasOwn(map, id));
-  if (!removing.length) return;
-  try {
-    if (removing.length === Object.keys(map).length) {
-      await actor.unsetFlag(MODULE_ID, "antagonize");
-    } else {
-      for (const id of removing) await actor.unsetFlag(MODULE_ID, `antagonize.${id}`);
-    }
-  } catch (err) {
-    console.error(`${MODULE_ID} | #920: clearing an Antagonize floor failed:`, err?.message);
-    return;
-  }
-  for (const id of removing) {
-    const name = combatantById(combat, id)?.name ?? "its antagonizer";
-    await whisperAntagonize(`${frightened.name}'s floor from ${name} ends (${reason}).`);
-  }
 }
 
 /** #920: the frightened creature `frightened` used a hostile action against
@@ -19914,108 +17605,6 @@ export async function sweepAntagonizeFloors(combat) {
       console.error(`${MODULE_ID} | #920: Antagonize sense sweep failed for ${combatant.name}:`, err?.message);
     }
   }
-}
-
-export async function setNpcAbilityImmunityUntil(combat, itemId, targetId, worldTimeExpiry) {
-  const current = combat.getFlag(MODULE_ID, "npcAbilityImmunity") ?? {};
-  await combat.setFlag(MODULE_ID, "npcAbilityImmunity", {
-    ...current,
-    [itemId]: { ...(current[itemId] ?? {}), [targetId]: worldTimeExpiry },
-  });
-  // #1817: the durable copy on the target actor; never blocks the Combat flag.
-  try {
-    const ctx = resolveImmunityContext(combat, itemId, targetId);
-    if (ctx?.sourceKey && typeof ctx.targetActor.setFlag === "function") {
-      const now = globalThis.game?.time?.worldTime ?? 0;
-      const existing = ctx.targetActor.getFlag?.(MODULE_ID, "npcAbilityImmunity");
-      await ctx.targetActor.setFlag(MODULE_ID, "npcAbilityImmunity", withImmunityEntry(existing, ctx.sourceKey, actionItemSlug(ctx.item), worldTimeExpiry, now));
-    }
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1817: recording post-save immunity on the target actor failed:`, err?.message);
-  }
-  // #1210: display-only mirror on the effects list; gating stays on the flag.
-  await mirrorImmunityFromCombat(combat, itemId, targetId, () => secondsWindow(worldTimeExpiry));
-}
-
-export async function setNpcAbilityTurnImmunity(combat, itemId, targetId, roundTurn) {
-  const current = combat.getFlag(MODULE_ID, "npcAbilityTurnImmunity") ?? {};
-  await combat.setFlag(MODULE_ID, "npcAbilityTurnImmunity", {
-    ...current,
-    [itemId]: { ...(current[itemId] ?? {}), [targetId]: roundTurn },
-  });
-  await mirrorImmunityFromCombat(combat, itemId, targetId, () => ({ kind: "untilSourceTurn" }));
-}
-
-/** True while `targetId` is inside that window. */
-function isNpcAbilityTurnImmune(combat, itemId, targetId) {
-  const expiry = getNpcAbilityTurnImmunity(combat, itemId, targetId);
-  return !!expiry && !roundTurnReached({ round: combat.round ?? 0, turn: combat.turn ?? 0 }, expiry);
-}
-
-/** #915: removes NPC-ability conditions whose duration ran out at this
- * (round, turn) -- PF2e condition items carry no duration of their own, so
- * the module removes them, exactly as #911 does for maneuver riders
- * (module.mjs's updateCombat hook, GM only). A failed removal is logged and
- * its entry dropped; it never aborts the rest of the sweep. */
-export async function sweepExpiredNpcAbilityConditions(combat) {
-  // #1648: active GM only (the updateCombat hook fires on every GM client).
-  if (globalThis.game?.user && !(game.users?.activeGM?.isSelf ?? game.user.isGM)) return;
-  if (typeof combat?.getFlag !== "function") return;
-  const entries = combat.getFlag(MODULE_ID, "npcAbilityExpiry") ?? [];
-  if (!Array.isArray(entries) || !entries.length) return;
-  const remaining = [];
-  for (const entry of entries) {
-    if (!npcAbilityConditionExpired(combat, entry)) {
-      remaining.push(entry);
-      continue;
-    }
-    await removeTrackedCondition(combat, entry);
-  }
-  if (remaining.length !== entries.length) {
-    await combat.setFlag(MODULE_ID, "npcAbilityExpiry", remaining);
-  }
-}
-
-/** #915: when a combat ends, a condition whose duration is turn-scoped or
- * already over on the game clock is removed; one that still has time left
- * (a "for 1 hour" Stupefied) is left on the creature and the GM is whispered
- * what remains, rather than silently dropping or orphaning it. */
-export async function settleNpcAbilityConditionsAtCombatEnd(combat) {
-  if (typeof combat?.getFlag !== "function") return;
-  const entries = combat.getFlag(MODULE_ID, "npcAbilityExpiry") ?? [];
-  if (!Array.isArray(entries) || !entries.length) return;
-  const now = globalThis.game?.time?.worldTime ?? 0;
-  const lingering = [];
-  const linked = [];
-  for (const entry of entries) {
-    const end = entry?.expiresAtWorldTime;
-    if (entry?.expiry?.whileCondition) {
-      // #933: lasts as long as another condition -- still running if that
-      // one is.
-      if (whileConditionEnded(combat, entry)) await removeTrackedCondition(combat, entry);
-      else linked.push(entry);
-    } else if (typeof end === "number" && end > now) lingering.push(entry);
-    else await removeTrackedCondition(combat, entry);
-  }
-  if (linked.length) {
-    const escLinked = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
-    const items = linked.map((entry) => {
-      const name = Array.from(combat.combatants ?? []).find((c) => c.id === entry.targetId)?.name ?? entry.targetId;
-      return `<li>${escLinked(name)}: ${escLinked(entry.conditionSlug)} (while ${escLinked(entry.expiry.whileCondition)}${entry.source ? `, ${escLinked(entry.source)}` : ""})</li>`;
-    });
-    await whisperGmContent(
-      `<p><strong>Monster ability conditions tied to another condition:</strong> remove each when that condition ends.</p><ul>${items.join("")}</ul>`,
-    );
-  }
-  if (!lingering.length) return;
-  const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
-  const lines = lingering.map((entry) => {
-    const name = Array.from(combat.combatants ?? []).find((c) => c.id === entry.targetId)?.name ?? entry.targetId;
-    return `<li>${esc(name)}: ${esc(entry.conditionSlug)} (${esc(remainingTimeLabel(entry.expiresAtWorldTime - now))} left${entry.source ? `, ${esc(entry.source)}` : ""})</li>`;
-  });
-  await whisperGmContent(
-    `<p><strong>Monster ability conditions still running:</strong> remove each by hand when its time is up.</p><ul>${lines.join("")}</ul>`,
-  );
 }
 
 /** PF2e RAW outcome table for the five basic maneuvers, verbatim from the
@@ -20170,44 +17759,6 @@ async function applyManeuverRiders(combat, combatant, target, slug, outcome, ski
   return notes;
 }
 
-/**
- * #940: the multiple attack penalty modifier for an attack-trait maneuver
- * (Trip/Shove/Grapple/Disarm) at this turn's `mapIncrement`, or null when
- * none applies (the first attack of the turn, or Demoralize, which has no
- * attack trait). The system's maneuver macros forward a caller-supplied
- * `modifiers` array to the roll but add no MAP themselves, and its own
- * `calculateMAPs` is module-private (not on game.pf2e), so the values here
- * mirror it: -4/-8 when the maneuver's weapon is agile, else -5/-10 --
- * the same -5/-10 the system's Statistic#getChatData falls back to when
- * no item is involved (an unarmed/free-hand maneuver is never agile).
- * #919: the value comes from the pure maneuverMapPenalty, which also
- * applies the Agile Maneuvers feat (-4/-8, or -3/-6 with an agile weapon
- * and Panache); this function only gathers the actor-side inputs.
- * Rule-element MAP overrides (`synthetics.multipleAttackPenalties`) are
- * not applied.
- */
-function computeManeuverMapModifier(actor, slug, mapIncrement) {
-  if (!maneuverHasAttackTrait(slug) || !(mapIncrement > 0)) return null;
-  const Modifier = game.pf2e?.Modifier;
-  if (typeof Modifier !== "function") {
-    console.warn(`#940: game.pf2e.Modifier unavailable -- ${slug} rolled without MAP`);
-    return null;
-  }
-  const value = maneuverMapPenalty({
-    attackNumber: mapIncrement + 1,
-    weaponIsAgile: itemHasTrait(findManeuverWeapon(actor, slug), "agile"),
-    featSlugs: actorFeatSlugs(actor),
-    hasPanache: actorHasPanache(actor),
-  });
-  if (value === 0) return null;
-  return new Modifier({
-    slug: "multiple-attack-penalty",
-    label: "PF2E.MultipleAttackPenalty",
-    modifier: value,
-    type: "untyped",
-  });
-}
-
 /** #909: rolls and applies a chosen maneuver. #925: returns
  * `{ outcome, text, gmNote? }` for the AI turn card (which replaced this
  * function's own GM whisper), or null when the target is gone. */
@@ -20237,98 +17788,6 @@ async function executeManeuverCandidate(combat, combatant, candidate) {
   );
   return { outcome, text: result };
 }
-
-/** #910: applies a self-effect action (stance/Rage) the way the installed
- * PF2e system's own chat-card button does (ChatLogPF2e#onClickApplyEffect,
- * a UI handler with no public API): the linked effect's source merged
- * with an origin context (actor/token/item uuids, the item's origin roll
- * options), the actor itself as target, and only the action traits that
- * are valid effect traits. The new effect is created first; only then is
- * a replaced stance removed, the usage card posted and the item's
- * frequency spent (mirroring createUseActionMessage), so a failed creation
- * leaves no side effects. Returns `{ performed, attacks }`. */
-async function executeSelfEffectFeat(combatant, candidate) {
-  const actor = combatant.actor;
-  const item = findFeatItem(actor, candidate.itemId);
-  const uuid = item?.system?.selfEffect?.uuid;
-  if (!uuid) return { performed: false };
-  const effect = await fromUuid(uuid);
-  if (typeof effect?.toObject !== "function") return { performed: false };
-
-  let source = agentSelfEffectSource(combatant, item, effect);
-  // #991: a choice/Off-Guard-grant feat re-validates its pick against the
-  // live actor and bakes it into the source so the system never prompts; a
-  // stale pick, or a pick on any other feat, fails with nothing spent.
-  const choiceConfig = CHOICE_EFFECT_ALLOWLIST[item.slug];
-  if (candidate.choice && !choiceConfig) return { performed: false };
-  if (choiceConfig) {
-    if (isUnsafeChoiceEffect(source.system?.rules, source.system?.duration, choiceConfig)) return { performed: false };
-    if (choiceConfig.requiresRaging && !actorIsRaging(actor)) return { performed: false };
-    source = applyChoice(source, actor, candidate.choice, localizeKey);
-    if (!source) return { performed: false };
-    if (choiceConfig.endsWithCombat) {
-      source = { ...source, flags: { ...source.flags, [MODULE_ID]: { ...source.flags?.[MODULE_ID], endsWithCombat: true } } };
-    }
-  }
-
-  try {
-    await actor.createEmbeddedDocuments("Item", [source]);
-  } catch (err) {
-    console.error(`#910: applying ${item.name}'s effect failed:`, err.message);
-    return { performed: false };
-  }
-
-  // PF2e RAW: entering a stance ends the one you were in.
-  if (
-    candidate.replacesStance &&
-    (actor.itemTypes?.effect ?? []).some((e) => e.id === candidate.replacesStance)
-  ) {
-    try {
-      await actor.deleteEmbeddedDocuments("Item", [candidate.replacesStance]);
-    } catch (err) {
-      console.error("#910: removing the previous stance effect failed:", err.message);
-    }
-  }
-  try {
-    await item.toMessage?.();
-  } catch (err) {
-    console.warn(`#910: posting ${item.name}'s usage card failed:`, err.message);
-  }
-  if (item.system.frequency && item.system.frequency.value > 0) {
-    await item.update({ "system.frequency.value": item.system.frequency.value - 1 });
-  }
-  return { performed: true, attacks: 0, effectName: effect.name ?? item.name };
-}
-
-/** #934: an npcSelf effect ability (selfEffectAction / linkedEffectSelf):
- * the linked effect applied to the monster exactly as executeSelfEffectFeat
- * applies a character's (agentSelfEffectSource), created first so a failed
- * creation spends nothing. RAW: entering a stance ends the one you were in. */
-async function applyNpcSelfEffect(combatant, item, descriptor) {
-  const actor = combatant.actor;
-  const effect = await fromUuid(descriptor.params.effectUuid);
-  if (typeof effect?.toObject !== "function") return { performed: false };
-  const isStance = (item.system?.traits?.value ?? []).includes("stance");
-  const previousStance = isStance ? await findActiveStanceEffectId(actor) : null;
-  try {
-    await actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect)]);
-  } catch (err) {
-    console.error(`#934: applying ${item.name}'s effect failed:`, err.message);
-    return { performed: false };
-  }
-  if (previousStance) {
-    try {
-      await actor.deleteEmbeddedDocuments("Item", [previousStance]);
-    } catch (err) {
-      console.error("#934: removing the previous stance effect failed:", err.message);
-    }
-  }
-  return { performed: true, text: `gains ${effect.name ?? item.name}`, tone: "success" };
-}
-
-// --- #1743: timed self-states (Ectoplasmic Form, Death Gasp, Shed Armor) ----------------------------------------
-
-const timedEffectsOf = (actor) => (actor?.itemTypes?.effect ?? []).filter((e) => timedStateOf(e));
 
 /** The nearest detectable opponent a usable Strike reaches, with that Strike's slug: `{ target, slug }` or null. */
 function pickTimedStrike(combat, combatant) {
@@ -20541,70 +18000,6 @@ async function timedAfterStrike(combat, combatant) {
   const mapIncrement = getAgentTurnState(combat, combatant.id)?.mapIncrement ?? 0;
   const outcome = await timedStrikeSeam.strikeAt(combat, combatant, pick.target, pick.slug, mapIncrement);
   return outcome == null ? null : { ...pick, outcome };
-}
-
-/** #1747: a repeat use of an escalating state (Monologue): once per round, the bonuses grow by the entry's step. */
-async function escalateTimedSelfState(combat, combatant, item, entry, effect) {
-  const rec = timedStateOf(effect);
-  if (rec.settled || rec.lastRound === combat.round || cannotActNow(combatant.actor)) return { performed: false };
-  const stack = (rec.stack ?? 1) + 1;
-  const value = escalatedModifier(entry, stack);
-  try {
-    await effect.update({ "system.badge.value": value });
-    await effect.setFlag(MODULE_ID, "timedSelfState", { ...rec, stack, lastRound: combat.round });
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1747: raising ${item.name} failed:`, err?.message ?? err);
-    return { performed: false };
-  }
-  await postNpcSelfUsage(item);
-  return { performed: true, attacks: 0, text: `uses ${item.name} again (Will saves +${value}, spell damage +${value * 2})`, tone: "success" };
-}
-
-/**
- * #1743: settles a timed self-state exactly once, whichever way it ended: clears its set-up flags, removes the
- * effect when it is still there, and (for an entry with a recharge) starts the recharge in `combat`. `reason`:
- * earlyEnd / expired / swept (recharge starts), defeated / combatEnd (it does not). The `settled` mark on the
- * effect makes a second path (the delete hook after an early end) a no-op.
- */
-async function settleTimedSelfState(effect, { reason, combat = null }) {
-  const actor = effect?.parent ?? effect?.actor ?? null;
-  const rec = timedStateOf(effect);
-  if (!actor || !rec || rec.settled) return false;
-  await loadTimedTable();
-  const entry = timedEntryByKey(rec.entryKey);
-  try {
-    await effect.setFlag?.(MODULE_ID, "timedSelfState", { ...rec, settled: true });
-  } catch {
-    // the effect may already be gone (natural expiry)
-  }
-  if (entry) {
-    for (const name of Object.keys(entry.setup?.flags ?? {})) {
-      try {
-        await actor.unsetFlag(systemFlagScope(), name);
-      } catch (err) {
-        console.error(`${MODULE_ID} | #1743: clearing flag ${name} failed:`, err?.message ?? err);
-      }
-    }
-  }
-  if ((actor.itemTypes?.effect ?? []).includes(effect)) {
-    try {
-      await effect.delete();
-    } catch (err) {
-      console.error(`${MODULE_ID} | #1743: removing ${effect.name} failed:`, err?.message ?? err);
-    }
-  }
-  // #1932: the breath is over: suspended effects come back (a defeated creature's are dropped).
-  if (entry?.suspends) await restoreSuspended(actor, effect.id, { drop: reason === "defeated" }).catch((err) => console.error(`${MODULE_ID} | #1932: restoring failed:`, err?.message ?? err));
-  // #1743: a creature still airborne on Ride the Moonbeams' flight floats down: no fall damage, just the ground.
-  if (entry?.teleport?.extras?.grantEffect) await landAfterTimedFlight(actor, rec.startElevation);
-  const rechargeReasons = ["earlyEnd", "expired", "swept"];
-  const fight = combat ?? timedCombatOf(actor);
-  if (entry?.recharge && rechargeReasons.includes(reason) && fight) {
-    const combatant = Array.from(fight.combatants ?? []).find((c) => c.actor?.uuid === actor.uuid);
-    const item = timedItemFor(actor, entry);
-    if (combatant && item) await setAbilityRecharge(fight, combatant.id, actionItemSlug(item), entry.recharge.formula);
-  }
-  return true;
 }
 
 /** #1743: the free-action early-end candidates (type `endTimedSelfState`, cost 0) for the timed self-states
@@ -20931,38 +18326,6 @@ async function applyNpcTelepathicStride(combat, combatant, item, descriptor, dep
     tone: "success",
     ...(gmNote ? { gmNote } : {}),
   };
-}
-
-/** #1685: Consume Organ. The linked compendium effect (+1 status to attack and
- * damage, 10 minutes) replaces any earlier copy from this ability (a second
- * corpse refreshes, never stacks) and the 15 temporary HP are written as the
- * larger of the two. A failed effect creation spends nothing. */
-async function applyNpcCorpseTempHp(combatant, item, descriptor) {
-  const actor = combatant.actor;
-  const { amount, effectUuid } = descriptor.params;
-  let effectName = null;
-  if (effectUuid) {
-    const effect = await fromUuid(effectUuid);
-    if (typeof effect?.toObject !== "function") return { performed: false };
-    try {
-      const stale = (actor.itemTypes?.effect ?? [])
-        .filter((e) => e.system?.context?.origin?.item === item.uuid || (effect.slug && e.slug === effect.slug))
-        .map((e) => e.id);
-      if (stale.length) await actor.deleteEmbeddedDocuments("Item", stale);
-      await actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect)]);
-    } catch (err) {
-      console.error(`#1685: applying ${item.name}'s effect failed:`, err.message);
-      return { performed: false };
-    }
-    effectName = effect.name ?? item.name;
-  }
-  if (!amount) return { performed: true, text: `gains ${effectName}`, tone: "success" }; // #2088: an effect-only corpse ability
-  try {
-    await writeLargerTempHp(actor, amount);
-  } catch (err) {
-    console.error(`#1685: ${item.name}'s temporary HP failed:`, err.message);
-  }
-  return { performed: true, text: `gains ${amount} temporary HP${effectName ? ` and ${effectName}` : ""}`, tone: "success" };
 }
 
 /** #1056: an allyHeal npcSelf (Dero Medicine). The target is re-resolved from
@@ -21437,11 +18800,6 @@ async function applyNpcReleaseCorpse(combat, combatant, item, descriptor) {
 // --- #1064: Drain Soul / Trap Soul -----------------------------------------
 
 
-/** Whether `target`'s side is hostile to the soul eater (a party member always is). */
-function isOpponentTarget(combat, combatant, target) {
-  return target.actor?.type === "character" || combatantOpponents(combat, combatant).some((c) => c.id === target.id);
-}
-
 /**
  * #1064: Drain Soul -- re-resolves the dying target against the live board
  * (healed or moved away -> nothing spent), rolls the target's Will save, raises
@@ -21590,56 +18948,6 @@ async function applyNpcSoulFeeding(combat, combatant, item, descriptor, candidat
 }
 
 /**
- * #1064: at the soul eater's defeat, every creature it drained (`soulDrained.by`
- * is its combatant id) that died no more than a minute ago and lies within 100
- * ft of it comes back to life, announced publicly. Once per soul eater (a guard
- * flag); a removed or unrestorable token is skipped without stopping the rest.
- * Resolves to the restored names.
- */
-export async function returnDrainedSouls(combat, soulEater) {
-  const actor = soulEater?.actor;
-  if (!actor || !combat || actor.getFlag?.(MODULE_ID, SOUL_RETURN_DONE_FLAG)) return [];
-  try {
-    await actor.setFlag?.(MODULE_ID, SOUL_RETURN_DONE_FLAG, true);
-  } catch (err) {
-    console.warn(`${MODULE_ID} | #1064: writing the soul-return guard failed:`, err?.message);
-  }
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const records = [];
-  for (const token of Array.from(combat.scene?.tokens ?? [])) {
-    if (token.id === soulEater.token?.id) continue;
-    const soulDrained = token.getFlag?.(MODULE_ID, SOUL_DRAINED_FLAG) ?? token.actor?.getFlag?.(MODULE_ID, SOUL_DRAINED_FLAG);
-    if (soulDrained) records.push({ token, soulDrained, position: { x: token.x, y: token.y, width: token.width, height: token.height } });
-  }
-  if (!records.length || !soulEater.token) return [];
-  const restored = [];
-  // Each record carries the window the Drain Soul text stated when it was used.
-  const candidates = records.filter((r) =>
-    soulReturnCandidates([r], soulEater.id, soulEater.token, globalThis.game?.time?.worldTime, {
-      feet: r.soulDrained.soulReturn?.feet ?? SOUL_RETURN_FEET,
-      seconds: r.soulDrained.soulReturn?.seconds ?? SOUL_RETURN_SECONDS,
-      gridSize,
-      gridDistanceFt,
-    }).length,
-  );
-  for (const { token } of candidates) {
-    const name = token.actor?.name ?? token.name ?? "creature";
-    try {
-      await restoreDrainedSoul(combat, token);
-      restored.push(name);
-      const esc = (v) => foundry.utils.escapeHTML?.(String(v)) ?? String(v);
-      await ChatMessage.create({ content: `${esc(soulEater.name ?? "The soul eater")} is slain, and the soul of ${esc(name)} returns to its body: restored to life, Unconscious and dying 1, no longer Doomed.` });
-    } catch (err) {
-      console.error(`${MODULE_ID} | #1064: returning ${name}'s soul failed:`, err?.message);
-      await whisperGmContent(`Could not return ${foundry.utils.escapeHTML?.(String(name)) ?? name}'s soul (${err?.message}); restore them by hand.`).catch(() => {});
-    }
-  }
-  return restored;
-}
-
-
-/**
  * #1064: Trap Soul -- re-resolves the dying target (healed, out of sight or
  * above the gems' level cap aborts with nothing spent), consumes a gem BEFORE
  * the save, rolls the target's Fortitude save, then: critical success nothing;
@@ -21723,14 +19031,6 @@ async function applyNpcTrapSoul(combat, combatant, item, descriptor, candidate) 
     text: `${target.name} Fortitude DC ${params.dc}: ${SAVE_OUTCOME_TEXT[outcome]}; the soul is trapped and the body turns to dust`,
     ...(notes.length ? { gmNote: notes.join("\n") } : {}),
   };
-}
-
-/** #1063: drops every live infusion on the combat's actors (combat end). */
-export async function clearInfusedCorpses(combat) {
-  for (const combatant of combat?.combatants ?? []) {
-    const raw = combatant?.actor?.getFlag?.(MODULE_ID, INFUSED_FLAG);
-    if (raw) await clearInfusion(combatant.actor, combat.scene, raw.tokenId);
-  }
 }
 
 /** #934: executes an npcSelf candidate. The item is re-read and re-parsed
@@ -22222,94 +19522,6 @@ async function purgeBreathOffer(combat, combatant, entry) {
 }
 
 /**
- * The creature's breath `breathSlug` just resolved (`outcomes`: `{ targetId, outcome }` per target, `targets` the
- * combatants hit). A pending purge for that breath is spent: each creature that failed its save (failure or
- * critical failure) takes the persistent fire and gets Effect: Volcanic Purge (once). Returns `{ applied }`, the ids
- * it reached. A different breath leaves the entry alone (the funnel clears it). Never throws.
- */
-export async function consumeVolcanicPurge(combat, combatant, breathSlug, outcomes, targets) {
-  const none = { applied: [] };
-  try {
-    if (getAbilityMemory(combat, combatant.id, VOLCANIC_PURGE_KEY) !== breathSlug) return none;
-    await clearAbilityMemory(combat, combatant.id, VOLCANIC_PURGE_KEY);
-    const found = purgeEntryFor(combatant.actor, breathSlug);
-    if (!found) return none;
-    const { entry, item } = found;
-    const { persistentFormula, persistentType, effectUuid } = entry.purge;
-    const effect = await fromUuid(effectUuid);
-    const applied = [];
-    for (const o of outcomes ?? []) {
-      if (o?.outcome !== "failure" && o?.outcome !== "criticalFailure") continue;
-      const target = (targets ?? []).find((t) => t.id === o.targetId);
-      if (!target?.actor) continue;
-      try {
-        const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
-        const roll = new DamageRollClass(`${persistentFormula}[persistent,${persistentType}]`);
-        await roll.evaluate();
-        await target.actor.applyDamage({ damage: roll, token: target.token, outcome: o.outcome });
-        const has = (target.actor.itemTypes?.effect ?? []).some((e) => e.flags?.[MODULE_ID]?.volcanicPurge);
-        if (!has && typeof effect?.toObject === "function") {
-          const source = agentSelfEffectSource(combatant, item, effect, target);
-          source.flags[MODULE_ID].volcanicPurge = true;
-          await target.actor.createEmbeddedDocuments("Item", [source]);
-        }
-        applied.push(target.id);
-      } catch (err) {
-        console.error(`${MODULE_ID} | #1700: Volcanic Purge on ${target.name} failed:`, err?.message ?? err);
-      }
-    }
-    if (applied.length) {
-      const names = applied.map((id) => (targets ?? []).find((t) => t.id === id)?.name ?? id).join(", ");
-      await ChatMessage.create({ content: `<p>${foundry.utils.escapeHTML?.(`Volcanic Purge: ${names} burn${applied.length === 1 ? "s" : ""} with ${persistentFormula} persistent ${persistentType} damage and a -10 ft Speed penalty while it lasts.`) ?? names}</p>` });
-    }
-    return { applied };
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1700: consuming Volcanic Purge failed:`, err?.message ?? err);
-    return none;
-  }
-}
-
-/**
- * #1700: puts a weapon rider's effect on `combatant` (Breach: a module effect of the seeded d20's type; the
- * others: the compendium effect, the Captain's copy with the +2 bleed). Returns `{ performed, text, tone }`;
- * nothing is created for an effect that cannot be built. Shared by the self actions and Divine Weapon.
- */
-async function applyNpcWeaponRider(combat, combatant, item, entry) {
-  let effect;
-  let text;
-  let roll = null;
-  if (entry.family === "breach") {
-    const rolled = rollBreachType(entry, { combatId: combat.id, round: combat.round ?? 0, combatantId: combatant.id });
-    if (!rolled.type) return { performed: false };
-    roll = rolled;
-    const data = breachEffectSource(entry, rolled.roll, rolled.type);
-    effect = { name: data.name, toObject: () => data };
-    text = `rolled ${rolled.roll} on the d20: the weapon deals an extra 2d6 ${rolled.type} damage until the end of the turn`;
-  } else {
-    const found = await fromUuid(entry.effectUuid);
-    if (typeof found?.toObject !== "function") return { performed: false };
-    effect = entry.extraRules ? { name: found.name, toObject: () => mergeExtraRules(found.toObject(), entry.extraRules) } : found;
-    text = `gains ${found.name}`;
-  }
-  try {
-    const source = agentSelfEffectSource(combatant, item, effect);
-    source.flags[MODULE_ID].weaponRider = riderEffectFlag(entry, roll);
-    await combatant.actor.createEmbeddedDocuments("Item", [source]);
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1700: applying ${item.name}'s effect failed:`, err?.message);
-    return { performed: false };
-  }
-  if (roll) {
-    try {
-      await ChatMessage.create({ content: `<p>${foundry.utils.escapeHTML?.(`${combatant.name ?? combatant.actor?.name ?? "A creature"} uses ${item.name}: ${text}.`) ?? text}</p>` });
-    } catch (err) {
-      console.warn(`${MODULE_ID} | #1700: announcing ${item.name}'s roll failed:`, err?.message);
-    }
-  }
-  return { performed: true, text, tone: "success" };
-}
-
-/**
  * #1687: applies a reviewed nearby-creature entry (npc-nearby-creature-apply.mjs holds the logic; this builds its
  * Foundry-touching deps from the helpers the precedent families use). `live` is the `nearbyCandidate` result.
  */
@@ -22598,47 +19810,6 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
 }
 
 // --- #984: prose-table NPC abilities ----------------------------------------
-
-/**
- * #1078: the board `candidateHaloSquares` reads -- the bearer's footprint, the
- * wall-aware line of effect (walls block, creatures do not), and every other
- * living combatant split into the bearer's allies and everyone else (the same
- * split `resolveAreaHealRecipients` uses for the aura).
- */
-export function haloBoard(combat, combatant) {
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  const isBlocked = sceneWallBlockedEdges(combat);
-  const footprintOf = (c) => ({ id: c.id, x: c.token.x, y: c.token.y, width: c.token.width ?? 1, height: c.token.height ?? 1 });
-  const allyIds = new Set(combatantAllies(combat, combatant).map((c) => c.id));
-  const others = Array.from(combat.combatants ?? []).filter((c) => c.id !== combatant.id && !c.isDefeated && c.token && c.actor);
-  return {
-    gridSize,
-    gridDistanceFt,
-    origin: footprintOf(combatant),
-    lineOfEffect: (from, to) => sightLineClear(from, to, isBlocked),
-    distanceFeet: (a, b) => pf2eDistanceFeet(a, b, gridSize, gridDistanceFt),
-    allies: others.filter((c) => allyIds.has(c.id)).map(footprintOf),
-    enemies: others.filter((c) => !allyIds.has(c.id)).map(footprintOf),
-  };
-}
-
-/**
- * #1956: Arcane Consumption's targets -- the recorded magical effects (a spell marker or a curse with a counteract DC
- * and rank) on every living creature within 5 ft of `combatant`, skipping any effect its own side applied (the Dispel
- * Magic rule, #1047) or whose applier is unknown. `[{ effect, dc, rank, sourceActorUuid, holderCombatantId, holderName }]`.
- */
-export function adjacentRecordedEffects(combat, combatant) {
-  const gridSize = combat?.scene?.grid?.size ?? 100;
-  const sideIds = [combatant, ...combatantAllies(combat, combatant)].map((c) => c.actor?.uuid).filter(Boolean);
-  const rows = [];
-  for (const other of Array.from(combat?.combatants ?? [])) {
-    if (other.id === combatant.id || other.isDefeated || !other.token || !other.actor) continue;
-    if (chebyshevSquares(combatant.token, other.token, gridSize) > 1 + REACH_EPSILON) continue;
-    for (const r of recordedEffectsOn(other.actor, { sideIds, requireSource: true })) rows.push({ ...r, holderCombatantId: other.id, holderName: other.name ?? other.actor?.name ?? null });
-  }
-  return rows;
-}
 
 /** The Foundry-owned helpers the prose-ability files take by injection. */
 async function proseDeps() {
@@ -23055,35 +20226,6 @@ async function applyMountSummon(combat, combatant, item, descriptor) {
   return { performed: true, text: `summoned a Phantom Steed (${describeNpcSummon(descriptor, { stats })})`, tone: "success", summonedCombatantId: spawned.combatantId };
 }
 
-/** #983: a conjured-object ability: the reviewed definition is recorded as
- * state on the actor (the bikkhasura's "Spirit Blade" Strike is already on its
- * sheet) with the dispel rule reported to the GM. */
-async function applyConjuredObjects(combat, combatant, item, descriptor) {
-  const definition = descriptor.params.definition;
-  const actor = combatant.actor;
-  const existing = actor.getFlag?.(MODULE_ID, "conjured") ?? {};
-  await actor.setFlag(MODULE_ID, "conjured", {
-    ...existing,
-    [item.id]: {
-      name: definition.name,
-      count: definition.count,
-      dispelDC: definition.dispel.dc,
-      counteractRank: definition.dispel.counteractRank,
-      conjuredAtWorldTime: game.time?.worldTime ?? 0,
-    },
-  });
-  await announceSummon(
-    combat,
-    `<p><strong>${escHtml(combatant.name)}</strong> conjures ${definition.count} ${escHtml(definition.name.toLowerCase())}s!</p>`,
-  );
-  return {
-    performed: true,
-    text: `conjured ${definition.count} ${definition.name.toLowerCase()}s`,
-    tone: "success",
-    gmNote: `${item.name}: dispelled by a successful counteract check (rank ${definition.dispel.counteractRank}, DC ${definition.dispel.dc}); success dispels all ${definition.count}.`,
-  };
-}
-
 /** #983: executes an npcSummon candidate. The item is re-read and re-parsed
  * (it may have changed since the vocabulary was built); a stale, spent or
  * failed one returns `{performed: false}` (nothing spent). On success the
@@ -23443,17 +20585,6 @@ async function cleanupAgentSelfEffectsPass(combat) {
   }
 }
 
-/** #946: hook target for `updateCombatant` (a combatant newly marked
- * defeated) and `deleteCombatant` (it left the combat -- fled or was
- * removed): ends the marks on its token. Active GM only. */
-export async function endMarksOnCombatantGone(combatant, changes = null) {
-  if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
-  if (changes && changes.defeated !== true) return;
-  const combat = combatant?.parent ?? combatant?.combat ?? null;
-  if (!combat || !isModuleCombat(combat)) return;
-  await removeMarksTargeting(combat, combatant.token?.uuid ?? null);
-}
-
 /** #910: a feat candidate that turned out impossible at execution time
  * (item/effect/target/weapon gone, or effect creation failed) spends no
  * actions; its pick is dropped from this turn's persisted picks so the
@@ -23752,85 +20883,6 @@ export async function runGlideFallAtEndOfTurn(combatant, combat = combatant?.com
   return glideFallAtEndOfTurn(combatant, combat, GLIDE_CORE);
 }
 
-/** #947: a `targetEffect` feat -- Instant Opening: "Choose a target within
- * 30 feet. It's Off-Guard against your attacks until the end of your next
- * turn." Off-Guard against ONE creature's attacks is not the Off-Guard
- * condition (that would expose the target to everyone), so the module
- * builds the system's own per-attacker form, the shape of the system's
- * Effect: Pointed Question: an effect on the ACTOR with a TokenMark bound
- * to the target's token (pre-bound, so TokenMarkRuleElement#preCreate
- * opens no prompt) and an EphemeralEffect of the Off-Guard condition on the
- * actor's attack rolls predicated on the mark; the effect's own
- * duration (on the actor) ends it. It is tagged like #946's marks so
- * removeMarksTargeting/cleanupAgentSelfEffects end it with the target or
- * the combat. The sense trait (visual/auditory) is whichever the target can
- * perceive. Nothing is spent when the target is out of range, can't
- * perceive the distraction, or the effect isn't created. */
-async function executeTargetEffectFeat(combat, combatant, item, descriptor, target) {
-  const actor = combatant.actor;
-  const { params } = descriptor;
-  const targetTokenUuid = target.token?.uuid;
-  if (!targetTokenUuid) return { performed: false };
-  if (typeof actor.getActiveTokens !== "function" || actor.getActiveTokens().length === 0) return { performed: false };
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  if (!(pf2eDistanceFeet(combatant.token, target.token, gridSize, gridDistanceFt) <= params.rangeFeet)) return { performed: false };
-  const sense = params.senseChoice ? senseTraitAgainst(target.actor) : null;
-  if (params.senseChoice && !sense) return { performed: false };
-
-  const markSlug = item.slug;
-  const effectTraits = CONFIG.PF2E?.effectTraits ?? {};
-  const traits = [...(item.system.traits?.value ?? []), ...(sense ? [sense] : [])].filter((t) => t in effectTraits);
-  const tokenUuid = combatant.token?.uuid ?? null;
-  const source = {
-    name: `Effect: ${item.name}`,
-    type: "effect",
-    img: item.img ?? "icons/svg/downgrade.svg",
-    system: {
-      slug: `effect-${item.slug}`,
-      description: { value: `<p>${target.name} is off-guard against ${actor.name}'s attacks (${item.name}).</p>` },
-      duration: targetEffectDuration(params.durationSeconds),
-      level: { value: actor.level ?? 0 },
-      rules: [
-        { key: "TokenMark", slug: markSlug, uuid: targetTokenUuid },
-        {
-          key: "EphemeralEffect",
-          affects: "target",
-          selectors: ["attack-roll"],
-          uuid: params.condition.uuid,
-          // The system tests an `affects: "target"` EphemeralEffect against
-          // the TARGET's contextual clone, where the origin's mark on it reads
-          // `self:mark:<slug>` (CheckContext#cloneActor, pf2e 8.5.0) --
-          // `target:mark:` never matches there (confirmed live: a marked
-          // creature's AC 16 stayed 16 with it and dropped to 14 with this;
-          // an unmarked creature's AC is untouched).
-          predicate: [`self:mark:${markSlug}`],
-        },
-      ],
-      tokenIcon: { show: true },
-      traits: { value: traits },
-      context: {
-        origin: { actor: actor.uuid, token: tokenUuid, item: item.uuid, spellcasting: null, rollOptions: [] },
-        target: { actor: actor.uuid, token: tokenUuid },
-        roll: null,
-      },
-    },
-    flags: {
-      [MODULE_ID]: { agentSelfEffect: true, markTargetTokenUuid: targetTokenUuid, targetedActionItemId: item.id },
-    },
-  };
-  let created;
-  try {
-    [created] = (await actor.createEmbeddedDocuments("Item", [source])) ?? [];
-  } catch (err) {
-    console.error(`#947: applying ${item.name}'s effect failed:`, err.message);
-    return { performed: false };
-  }
-  if (!created) return { performed: false };
-  await spendTargetedFeatUse(item);
-  return { performed: true, attacks: 0, text: "off-guard against its attacks", tone: "success" };
-}
-
 /** #1118: the step executors of a `sequence` feat, bound to the executors that
  * already exist: movement (stepToward, #932), the system's skill-action macros
  * (runManeuverCheck, #909), Strike-plus (executeTargetedStrikeFeat, #933),
@@ -23956,20 +21008,6 @@ function sequenceStepExecutors(combat, combatant, item, descriptor) {
   };
 }
 
-/** #1118: the deps restoreFromPlay needs: a marker's token by uuid, and the
- * removeFromPlay marker effects on an actor. */
-const removedFromPlayDeps = {
-  tokenOf: async (_subject, flag) => (flag?.tokenUuid ? await fromUuid(flag.tokenUuid) : null),
-  markers: (actor) =>
-    (actor?.itemTypes?.effect ?? [])
-      .filter((e) => e.flags?.[MODULE_ID]?.[REMOVED_FROM_PLAY_FLAG])
-      .map((e) => ({ id: e.id, flag: e.flags[MODULE_ID][REMOVED_FROM_PLAY_FLAG] })),
-  deleteMarkers: (actor, ids) => actor.deleteEmbeddedDocuments("Item", ids),
-  // #1855: a returning creature goes back to the space it occupied, or the nearest free one by footprint.
-  placeFree: (token, space) => placeReturningToken(token, space),
-  whisper: (text) => whisperGmContent(`<p>${foundry.utils?.escapeHTML?.(String(text)) ?? String(text)}</p>`),
-};
-
 /** #1855: an imprisoned creature's turn (Imprison Foe). Its turn is skipped:
  * the end-of-turn Will save runs for it at the DC stored on its removed-from-
  * play marker, one chat card reports it, the outcome shortens or ends the
@@ -24083,21 +21121,6 @@ async function executeSequenceFeat(combat, combatant, item, descriptor, target) 
     }
   }
   return result;
-}
-
-/**
- * #1859: whether Coordinated Charge's trigger fires: the sequence's own final
- * Strike hit (success or critical success) AND took hit points off an enemy
- * of `user`. A miss, a hit that dealt no damage, an ally target, and a
- * sequence whose Strike never resolved (the Stride failed) raise nothing.
- */
-export function coordinatedChargeTriggered(user, struck, result, combat = null) {
-  if (!user || !struck || user.isDefeated || !user.token || !struck.token) return false;
-  const outcome = Array.isArray(result?.strikeOutcomes) ? result.strikeOutcomes.at(-1) : null;
-  if (outcome !== "success" && outcome !== "criticalSuccess") return false;
-  if (result.strikeDamaged?.at(-1) !== true) return false;
-  // An enemy: hostile by the combat's own sides (forces), else by token disposition.
-  return combat ? combatantOpponents(combat, user).some((c) => c.id === struck.id) : struck.token.disposition !== user.token.disposition;
 }
 
 /**
@@ -24248,61 +21271,6 @@ async function runKineticJunctionStep(combat, combatant, item, descriptor) {
     console.error("#1120: the junction step failed:", err.message);
     return { applied: false };
   }
-}
-
-/** #1120: Channel Elements -- applies the system's own Effect: Kinetic Aura (the
- * effect the sheet's Channel Elements button applies through the action's
- * selfEffect), with the aura-size choice pre-answered (10 ft, always legal), posts
- * the action card and marks the round (once per round). The action's optional
- * "also use a 1-action Elemental Blast or stance impulse" is not run (a separate
- * candidate). A failed effect creation spends nothing. NEEDS LIVE VERIFICATION:
- * that the system accepts the pre-chosen auraRadius selection (same mechanism as
- * #991's choice effects) and that the Aura rule then registers the aura. */
-async function executeKineticAuraFeat(combat, combatant, candidate) {
-  const actor = combatant.actor;
-  const item = findFeatItem(actor, candidate.itemId);
-  const state = kineticState(actor, { round: combat.round });
-  if (!item || !state.isKineticist || state.auraActive) return { performed: false };
-  const effect = await fromUuid(item.system?.selfEffect?.uuid ?? KINETIC_SLUGS.auraEffectUuid);
-  if (typeof effect?.toObject !== "function") return { performed: false };
-  try {
-    await actor.createEmbeddedDocuments("Item", [auraEffectSource(agentSelfEffectSource(combatant, item, effect), 10)]);
-  } catch (err) {
-    console.error("#1120: applying the kinetic aura effect failed:", err.message);
-    return { performed: false };
-  }
-  try {
-    await item.toMessage?.();
-  } catch (err) {
-    console.warn("#1120: posting the Channel Elements card failed:", err.message);
-  }
-  await markAuraChannelled(actor, combat.round);
-  return { performed: true, attacks: 0, text: `Channel Elements: kinetic aura up (${state.elements.join("/")})`, tone: "success" };
-}
-
-/** #1857: Elemental Transformation -- creates the system's own Spell Effect: Elemental Form on the actor with its
- * ChoiceSet preset to the kinetic element and the heightened rank as the effect's level (the BattleForm brackets
- * read it). Everything is re-derived from the live actor; the candidate's element/rank must agree. The effect is
- * created first, so a failure spends nothing; the use is not recorded as a #1077 form. */
-async function executeElementalTransformationFeat(combat, combatant, candidate) {
-  const actor = combatant.actor;
-  const item = findFeatItem(actor, candidate.itemId);
-  const now = item ? elementalTransformationNow(actor, item) : null;
-  if (!now || now.element !== candidate.element || now.rank !== candidate.rank || !(item.system?.frequency?.value > 0)) return { performed: false };
-  const { effectUuid, choiceFlag } = now.descriptor.params;
-  const effect = await fromUuid(effectUuid);
-  if (typeof effect?.toObject !== "function") return { performed: false };
-  try {
-    const preset = presetChoices(agentSelfEffectSource(combatant, item, effect), { [choiceFlag]: now.element });
-    if (!preset) return { performed: false };
-    const source = foundry.utils.mergeObject(preset, { system: { level: { value: now.rank } } });
-    await actor.createEmbeddedDocuments("Item", [source]);
-  } catch (err) {
-    console.error("#1857: applying Elemental Form failed:", err.message);
-    return { performed: false };
-  }
-  await spendTargetedFeatUse(item);
-  return { performed: true, attacks: 0, text: `${item.name}: Elemental Form (${now.element}, rank ${now.rank})`, tone: "success" };
 }
 
 /** #1389: a Spellstrike's foes in the shape the Requirements predicates read
@@ -25366,26 +22334,6 @@ export async function rollNpcAbilitySaveDetailed(combatant, target, item, descri
   return { outcome: adjusted, ...(chosen ?? {}) };
 }
 
-/** #915: PF2e never stacks a valued condition -- "you take the higher
- * value" -- whereas actor.increaseCondition(slug, {value}) adds to an
- * existing one. Returns whether anything changed. */
-async function applyNpcAbilityCondition(actor, { slug, value, sourceFamily = null, sourceActorId = null }) {
-  const existing = actor.getCondition?.(slug) ?? null;
-  if (value == null) {
-    if (existing) return false;
-    const made = await actor.increaseCondition(slug);
-    await tagConditionSource(made, sourceFamily, sourceActorId);
-    return true;
-  }
-  const current = existing?.value ?? 0;
-  if (existing && current >= value) return false;
-  const made = await actor.increaseCondition(slug, { value: existing ? value - current : value });
-  // #1607: only a condition item this call created is tagged; one it merely
-  // raised (an existing, possibly spell-made Slowed) is never retro-tagged.
-  if (!existing) await tagConditionSource(made, sourceFamily, sourceActorId);
-  return true;
-}
-
 /** #1103: the collaborators afflictions.mjs needs, built from the module's
  * existing helpers: conditions through applyConditionWithReactions (the same
  * path an ability's own conditions take), removal as removeTrackedCondition
@@ -25921,29 +22869,11 @@ async function applySelfEffects(combatant, selfEffects) {
   return notes;
 }
 
-/** Removes the tracked expiries (and the conditions they track) of one
- * sustained ability, optionally for a single target. */
-async function endSustainedConditions(combat, sourceId, slug, targetId = null) {
-  const current = combat.getFlag?.(MODULE_ID, "npcAbilityExpiry") ?? [];
-  const removed = current.filter((e) => sustainTagMatches(e, sourceId, slug, targetId));
-  if (!removed.length) return;
-  await combat.setFlag(MODULE_ID, "npcAbilityExpiry", current.filter((e) => !removed.includes(e)));
-  for (const entry of removed) await removeTrackedCondition(combat, entry);
-}
-
 /** Drops combatant `targetId` from a sustained use (its conditions end too). */
 async function endSustainedOnTarget(combat, sourceActor, slug, entry, targetId) {
   await endSustainedConditions(combat, entry.sourceCombatantId, slug, targetId);
   const targets = (entry.targets ?? []).filter((t) => t.id !== targetId);
   await recordSustaining(sourceActor, slug, targets.length ? { ...entry, targets } : null);
-}
-
-function sustainTargetInArea(combat, source, target, entry) {
-  const shape = entry.shape ?? {};
-  if (!shape.areaType) return true;
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-  return pf2eDistanceFeet(source.token, target.token, gridSize, gridDistanceFt) <= (shape.distanceFeet ?? 0);
 }
 
 /** Moves one target's expiry to the source's next turn end (re-applying the
@@ -25975,20 +22905,6 @@ async function refreshSustainedTarget(combat, source, target, t, entry) {
   });
 }
 
-function sustainAlliesInView(combat, source, entry) {
-  const gridSize = combat.scene?.grid?.size ?? 100;
-  const trusted = new Set(entry.trustedAllies ?? []);
-  return combatantAllies(combat, source)
-    .filter((c) => hasLineOfSight(combat, source.token, c.token))
-    .map((c) => ({
-      tokenId: c.tokenId ?? c.token?.id ?? c.token?.document?.id ?? null,
-      name: c.name,
-      distance: chebyshevSquares(source.token, c.token, gridSize),
-      trusted: trusted.has(c.tokenId ?? c.token?.id),
-    }))
-    .filter((c) => c.tokenId);
-}
-
 function sustainDepsFor(combat, combatant) {
   return {
     combat,
@@ -26000,22 +22916,6 @@ function sustainDepsFor(combat, combatant) {
     nextUntil: () => endOfTargetsNextTurn(combat, combatant.id),
     alliesInView: (entry) => sustainAlliesInView(combat, combatant, entry).filter((c) => !c.trusted),
     extendMark: (target, t, entry, designated) => extendSustainedMark(combat, combatant, target, t, entry, designated),
-    whisper: whisperGmContent,
-  };
-}
-
-/** #1624 / #1625: the deps the GM's sustained-effects dialog needs for
- * `source`'s abilities: the AI's own mark removal / extension, with the
- * source's allies as a plain list (no line-of-sight requirement). */
-export function gmSustainedDeps(combat, source) {
-  const dismiss = dismissDepsFor(combat);
-  return {
-    ...dismiss,
-    extendMark: (target, t, entry, designated) => extendSustainedMark(combat, source, target, t, entry, designated),
-    alliesOf: (combatant = source) =>
-      combatantAllies(combat, combatant)
-        .map((c) => ({ tokenId: c.tokenId ?? c.token?.id ?? c.token?.document?.id ?? null, name: c.name }))
-        .filter((a) => a.tokenId),
     whisper: whisperGmContent,
   };
 }
@@ -26037,33 +22937,6 @@ function withSustainCandidates(list, combat, combatant, actionsRemaining, rawOpp
     return end < 0 ? [...list, ...extra] : [...list.slice(0, end), ...extra, ...list.slice(end)];
   } catch (err) {
     console.error(`${MODULE_ID} | #1102: building Sustain candidates failed:`, err?.message);
-    return list;
-  }
-}
-
-/** #1102: a compelled AI creature's candidates are narrowed to moving toward
- * the source (or doing nothing), the way #987's restriction narrows to its
- * escape save. */
-function withCompulsion(list, combat, combatant) {
-  try {
-    const compulsion = compulsionOf(combat, combatant.id);
-    if (!compulsion) return list;
-    const source = combatantById(combat, compulsion.sourceCombatantId);
-    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-    return compelledCandidates(list, combatant, {
-      compulsion,
-      isAgentControlled: (c) => c.getFlag?.(MODULE_ID, "agentControlled") === true,
-      isAdjacent: () =>
-        !!source && pf2eDistanceFeet(combatant.token, source.token, combat.scene?.grid?.size ?? 100, gridDistanceFt) <= gridDistanceFt,
-      report: (text) => {
-        const key = `${combat.id}:${combat.round}:${combatant.id}`;
-        if (compulsionReported.has(key)) return;
-        compulsionReported.add(key);
-        whisperGmContent(`<p>${text}</p>`).catch(() => {});
-      },
-    });
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1102: narrowing a compelled creature's candidates failed:`, err?.message);
     return list;
   }
 }
@@ -26153,103 +23026,6 @@ export async function handleAttackEndsCompulsion(message) {
     }
   } catch (err) {
     console.error(`${MODULE_ID} | #1102: ending a compulsion on attack failed:`, err?.message);
-  }
-}
-
-/** #925: logs the action `combatant` just took and refreshes its turn card.
- * `executionResult` is whatever the candidate's executor returned. */
-async function recordAgentAction(
-  combat,
-  combatant,
-  candidate,
-  executionResult,
-  rationale,
-  source = "model",
-  decisionInfo = null,
-) {
-  let display;
-  try {
-    display = describeAgentAction(candidate, executionResult, {
-      nameOf: (id) => agentDisplayName(combat, id),
-    });
-  } catch (err) {
-    console.error(`${MODULE_ID} | #925: describing the AI action failed:`, err?.message);
-    return;
-  }
-  const round = combat.round ?? 0;
-  // #1109: a Strategic Assessment reveal this Strike made (GM-only field).
-  let assessment = null;
-  try {
-    assessment = await takeAssessment(combatant.actor?.uuid);
-  } catch {
-    assessment = null;
-  }
-  const stored = await appendAgentActionRecord(combat, {
-    combatantId: combatant.id,
-    tokenId: combatant.token?.id ?? combatant.tokenId ?? null,
-    round,
-    turn: combat.turn ?? 0,
-    candidateId: candidate.id ?? null,
-    type: candidate.type ?? null,
-    kind: candidate.kind ?? null,
-    cost: candidate.cost ?? null,
-    summary: display.summary,
-    target: display.targetId ? { id: display.targetId, name: display.targetName } : null,
-    result: display.result,
-    gmNote: display.gmNote,
-    rationale: rationale || null,
-    source,
-    // #1188: a declined soul-ability record is GM-only (nothing was done).
-    visibility: combatant.token?.hidden === true || decisionInfo?.gmOnly === true ? "gm" : "all",
-    // #952: GM-only decision details (#950's visibleRecords never passes
-    // these to a non-GM).
-    ...decisionDetailFields(decisionInfo),
-    ...(assessment ? { assessment } : {}),
-    // #1120: kinetic aura/junction state and spellshape use (GM-only fields).
-    ...historyStateFields(candidate, executionResult, combatant, round),
-    // #1117: Mythic Points this action spent (GM-only fields).
-    ...(Number.isInteger(executionResult?.mythic?.spent)
-      ? { mythicSpent: executionResult.mythic.spent, mythicBefore: executionResult.mythic.before, mythicAfter: executionResult.mythic.after }
-      : {}),
-  });
-  if (stored) await renderAgentTurnCard(combat, combatant.id, round);
-}
-
-/**
- * #1117: appends a Mythic Point event that is not an agent decision (Rewrite
- * Fate on a roll, a gain trigger) to the AI history, so the GM sees what a
- * point was spent on or earned by. `event` = `{ kind, summary, text, spent,
- * before, after }` (`spent` negative for a gain). The row is public unless the
- * token is hidden; the point fields are GM-only (see ui/ai-action-log-view).
- * Never throws.
- */
-export async function recordMythicEvent(combat, combatant, event) {
-  try {
-    if (!combat || !combatant || !event) return;
-    const round = combat.round ?? 0;
-    const stored = await appendAgentActionRecord(combat, {
-      combatantId: combatant.id,
-      tokenId: combatant.token?.id ?? combatant.tokenId ?? null,
-      round,
-      turn: combat.turn ?? 0,
-      candidateId: null,
-      type: "mythic",
-      kind: event.kind ?? null,
-      cost: null,
-      summary: event.summary,
-      target: null,
-      result: { text: event.text, tone: "neutral" },
-      gmNote: null,
-      rationale: null,
-      source: "model",
-      visibility: combatant.token?.hidden === true ? "gm" : "all",
-      mythicSpent: event.spent,
-      mythicBefore: event.before,
-      mythicAfter: event.after,
-    });
-    if (stored) await renderAgentTurnCard(combat, combatant.id, round);
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1117: recording the Mythic Point event failed:`, err?.message ?? err);
   }
 }
 

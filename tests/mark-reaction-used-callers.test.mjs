@@ -23,8 +23,6 @@ CALLERS.push(
     ["executeTossMove"], // #2312 Beheaded Bison Toss
     ["executeEscapeMove"],
     ["executeCrumble"],
-    ["executeOverwhelmingLight"],
-    ["executeShieldBlock", '"reactionShieldBlock"'],
     ["executeIronCommand"],
     ["executeLiberatingStep"],
     ["executeFastSwallowReaction"],
@@ -33,12 +31,15 @@ CALLERS.push(
     ["executeDeathReaction"],
     ["executeOtherDeathReaction"],
     ["commitSaveRerollReaction"],
-    ["commitUnveilSecretReveal"],
     ["executeSaveReaction"],
     ["executeConditionReaction"],
     ["executeCoordinatedChargeReaction"],
     ["spellInterceptDeps"], // passes the function itself through `deps`
   ].map(([fn, sound = "none"]) => ({ file: "dungeon-combat.mjs", fn, sound })),
+  // #2388: moved to combat-leaves-2.mjs
+  { file: "combat-leaves-2.mjs", fn: "executeOverwhelmingLight", sound: "none" },
+  { file: "combat-leaves-2.mjs", fn: "executeShieldBlock", sound: '"reactionShieldBlock"' },
+  { file: "combat-leaves-2.mjs", fn: "commitUnveilSecretReveal", sound: "none" },
   { file: "check-roll-install.mjs", fn: "commitAcBonusReaction", sound: "none" },
   { file: "npc-skill-reaction-rolls.mjs", fn: "commitSkillBoost", sound: "none" }, // #1893
   { file: "npc-skill-reaction-rolls.mjs", fn: "commitSkillRerollRecord", sound: "none" }, // #1893
