@@ -80,9 +80,9 @@ describe("a table entry through the vocabulary builder", () => {
     expect(await offered(setup(item, { others: [mate("far", 30, 0)] }))).toEqual([]);
     expect(await offered(setup(item, { others: [mate("a", 3, 0)] }), 0)).toEqual([]);
   });
-  it("the per-round frequency is spent: not offered at value 0, offered with the pack's value-less frequency", async () => {
+  it("a per-round frequency is gated by the module's one-round recharge, not the counter pf2e never restores (#2725): offered at value 0 and value-less", async () => {
     const spent = real(WOH, "w1", { max: 1, per: "round", value: 0 });
-    expect(await offered(setup(spent, { others: [mate("a", 3, 0)] }))).toEqual([]);
+    expect(await offered(setup(spent, { others: [mate("a", 3, 0)] }))).toHaveLength(1);
     const fresh = real(WOH, "w2");
     expect(fresh.system.frequency).toEqual({ max: 1, per: "round" });
     expect(await offered(setup(fresh, { others: [mate("a", 3, 0)] }))).toHaveLength(1);
@@ -174,9 +174,9 @@ describe("the four Commands (one entry per ally and choice)", () => {
     expect(es.filter((e) => e.effect === "attack").map((e) => e.targetId)).toEqual(["engaged", "lone", "idle"]);
     expect(es.filter((e) => e.effect === "speed").map((e) => e.targetId)).toEqual(["also", "idle", "lone"]);
   });
-  it("a second use in the round is not a candidate (the per-round frequency is spent)", async () => {
+  it("a counter spent by an earlier round does not hide the Command (#2725: the recharge flag is the once-per-round gate; see ally-single-per-round-counter.test.mjs)", async () => {
     const item = real(BOSUN, "b1", { max: 1, per: "round", value: 0 });
-    expect(await offered(setup(item, { others: [mate("a", 3, 0)] }))).toEqual([]);
+    expect((await offered(setup(item, { others: [mate("a", 3, 0)] }))).length).toBeGreaterThan(0);
   });
   it("Plunderer's and Captain's Command offer the same choices through the Bosun's effect", async () => {
     for (const hash of ["11248ab70c9f10", "17ff48ea0bdbd2"]) {

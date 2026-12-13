@@ -133,10 +133,10 @@ describe("the entry in the shipped table", () => {
     setAllySingleTable(ALL_ENTRIES);
     expect(parseSelfAbility(phantasmItem())).toMatchObject({ family: "allyEffectSingle", cost: 0 });
   });
-  it("every other entry's descriptor is unchanged (a per-round Word keeps its counter and no recharge)", () => {
+  it("a per-round Word takes the one-round recharge and drops the never-restored counter too (#2725)", () => {
     const woh = ALL_ENTRIES.find((e) => e.name === "Word of Heroism");
     const d = descriptorFromSingleEntry(woh, { system: { frequency: { max: 1, per: "round", value: 1 } } });
-    expect(d).toMatchObject({ frequency: { max: 1, per: "round", value: 1 }, rechargeFormula: null });
+    expect(d).toMatchObject({ frequency: null, rechargeFormula: "1" });
     expect(d.params.replacesPrevious).toBeUndefined();
   });
   it("a changed text, or a Spotlight that is an action (not free), matches nothing; the passive Spotlight of the Handler and the Broker never matches", () => {
