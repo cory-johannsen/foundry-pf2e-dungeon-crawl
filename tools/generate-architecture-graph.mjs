@@ -230,6 +230,7 @@ const GROUPS = [
         "scripts/stolen-items.mjs",
         "scripts/go-dark-reveal.mjs",
         "scripts/cat-fall.mjs", // #2592
+        "scripts/carry-landing.mjs", // #2220
         "scripts/form-state.mjs",
         "scripts/form-strikes.mjs",
         "scripts/fire-sources.mjs",

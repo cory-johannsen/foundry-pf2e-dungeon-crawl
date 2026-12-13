@@ -263,6 +263,7 @@ import { readPacingSetting, walkTokenThroughSteps } from "./token-walk.mjs";
 import { createZone, findZones, removeZone, withZoneTargetToggle } from "./prose-zones.mjs";
 import { executeEntanglingRune, onRuneEvent, removeRune, freeRuneHeld, interactRemoveRune, handleRuneRemoveRequest, runeCardHtml, runeCardFlags, bindRuneCard, RUNE_MARKER } from "./trigger-rune.mjs"; // #1611
 import { setTriggerHandler } from "./trigger-region-behavior.mjs"; // #1611
+import { landOnCreature } from "./carry-landing.mjs"; // #2220
 import { catFallReduction } from "./cat-fall.mjs"; // #2592
 import { sizeRank as areaSizeRank, actorSizeOf as areaActorSizeOf, orbitToken, affectedSetInAura, chooseAreaMove, areaMoveSummary, planStraightLine, executeAreaMove, resolveForcedMoveHazards, executeSolidifyMist, escapeMistCandidates, executeEscapeMist, escapeRuneCandidates, executeEscapeRune, SOLIDIFY_MARKER } from "./area-move.mjs";
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
@@ -299,6 +300,7 @@ import {
   carrierHasImpaled,
   onGrabRecorded,
   setCarryFallApplier,
+  setCarryLandingApplier,
   GRAB_CONDITION_SLUGS,
   handleGrabConditionRemoved,
 } from "./dungeon-strike-riders.mjs";
@@ -5338,6 +5340,9 @@ export async function applyFallToCombatant(combat, target, fall) {
 /** #1868: registers the fall applier a carried creature's release uses (called once at `ready`). */
 export function registerCarryFallApplier() {
   setCarryFallApplier((combat, captive, fall) => applyFallToCombatant(combat, captive, fall));
+  // #2220: the creature a released carried creature lands on saves (DC 15 Reflex) and takes damage by degree.
+  setCarryLandingApplier((combat, faller, occupant, fall) =>
+    landOnCreature(combat, faller, occupant, fall, { rollSave: rollSaveWithReactions, applyDamage: applyFallToCombatant }));
 }
 
 function runeEventDeps() {

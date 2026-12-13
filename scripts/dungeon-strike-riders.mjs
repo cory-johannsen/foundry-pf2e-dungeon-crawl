@@ -49,6 +49,7 @@ import { conditionValueOf, clumsyToRemove } from "./npc-carry-rider.mjs";
 import { carryEntries } from "./npc-carry.mjs"; // #1863
 import { sizeRank, actorSizeOf, fallDamage, fallPhrase } from "./area-move.mjs"; // #1863, #1868, #2592
 import { catFallReduction } from "./cat-fall.mjs"; // #2592
+import { softLandingReduction, landingKinds, landingOccupant } from "./carry-landing.mjs"; // #2220
 
 const CRIT_SPEC_NOTE_TITLE = "PF2E.Actor.Creature.CriticalSpecialization";
 
@@ -552,25 +553,39 @@ export function setCarryFallApplier(fn) {
   carryFallApplier = typeof fn === "function" ? fn : null;
 }
 
-/** #1868: applies the base fall of a carried creature set down `feet` above where it lands. Landing on a
- * creature (DC 15 Reflex) and soft landings are #2220 and not modelled. Isolated: a failure is logged,
- * the GM is told to resolve it by hand, and the release is never undone. */
-async function applyCarryFall(combat, captive, feet) {
+let carryLandingApplier = null;
+
+/**
+ * #2220: registers the async `(combat, faller, occupant, fall) => void` that runs the DC 15 Reflex save and
+ * damage for a creature a released carried creature lands on (`null` clears it). Same registry pattern as
+ * `setCarryFallApplier`: this file does not import combat code. It throws when it cannot resolve the save.
+ */
+export function setCarryLandingApplier(fn) {
+  carryLandingApplier = typeof fn === "function" ? fn : null;
+}
+
+/** #1868: applies the base fall of a carried creature set down `feet` above where it lands, and returns the
+ * `fall` it computed (#2220 needs its damage). #2220: a water landing adds 20 ft to the reduction (pf2e Falling:
+ * "as though the fall were 20 feet shorter"). Isolated: a failure is logged, the GM is told to resolve it by
+ * hand, and the release is never undone. */
+async function applyCarryFall(combat, captive, feet, { soft = 0 } = {}) {
   // #2592: Cat Fall shortens the fall (or lands the faller on its feet); an unreadable actor falls normally.
-  const adjust = catFallReduction(captive?.actor);
+  const cat = catFallReduction(captive?.actor);
+  const adjust = soft ? { ...cat, reduction: (cat?.reduction ?? 0) + soft } : cat;
   const fall = fallDamage(feet, adjust);
-  const phrase = fallPhrase(feet, adjust);
   const name = captive?.name ?? "A creature";
+  const catPhrase = fallPhrase(feet, cat);
+  const phrase = soft ? `${catPhrase} (soft landing: water, fall reduced by ${soft} ft)` : catPhrase;
   if (!fall.damage) {
-    // A fall Cat Fall cancelled is told to the GM; a fall that never hurt stays silent as before.
-    if (phrase !== `falls ${feet} ft`) {
+    // A fall Cat Fall or water cancelled is told to the GM; a fall that never hurt stays silent as before.
+    if (soft || phrase !== `falls ${feet} ft`) {
       try {
         await whisperGm(`<p>${escapeHtml(name)} ${phrase}: no damage.</p>`);
       } catch (noteErr) {
         console.error(`${MODULE_ID} | #2592: posting the GM note failed:`, noteErr?.message ?? noteErr);
       }
     }
-    return;
+    return fall;
   }
   try {
     if (!carryFallApplier) throw new Error("no fall applier registered");
@@ -582,6 +597,27 @@ async function applyCarryFall(combat, captive, feet) {
       await whisperGm(`<p>${escapeHtml(name)} ${phrase} (${fall.damage} bludgeoning damage and Prone) -- resolve by hand.</p>`);
     } catch (noteErr) {
       console.error(`${MODULE_ID} | #1868: posting the GM note failed:`, noteErr?.message ?? noteErr);
+    }
+  }
+  return fall;
+}
+
+/** #2220: a creature on the landing square makes a DC 15 Reflex save and takes bludgeoning damage by degree
+ * of the faller's fall damage (pf2e Falling on a Creature). Isolated like the fall itself. */
+async function applyCarryLanding(combat, faller, carrierId, elevation, fall) {
+  if (!(fall?.damage > 0)) return;
+  const occupant = landingOccupant(combat, faller, carrierId, elevation);
+  if (!occupant) return;
+  const names = `${escapeHtml(occupant.name ?? "A creature")} is landed on by ${escapeHtml(faller?.name ?? "a creature")} (${fall.damage} fall damage)`;
+  try {
+    if (!carryLandingApplier) throw new Error("no landing applier registered");
+    await carryLandingApplier(combat, faller, occupant, fall);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2220: landing on ${occupant.name} failed:`, err?.message ?? err);
+    try {
+      await whisperGm(`<p>${names}: DC 15 Reflex save, bludgeoning damage by degree (critical success none, success a quarter, failure half, critical failure the full amount) -- resolve by hand.</p>`);
+    } catch (noteErr) {
+      console.error(`${MODULE_ID} | #2220: posting the GM note failed:`, noteErr?.message ?? noteErr);
     }
   }
 }
@@ -607,7 +643,13 @@ async function settleCarry(combat, grabberId, record, { restoreCaptive = true } 
     } catch (err) {
       console.error(`${MODULE_ID} | #1385: restoring the carried token's elevation failed:`, err?.message ?? err);
     }
-    if (feet > 0) await applyCarryFall(combat, captive, feet);
+    if (feet > 0) {
+      // #2220: water at the landing square (read at the restore elevation) shortens the fall, then a creature
+      // on the square is landed on with the faller's computed damage.
+      const soft = softLandingReduction(landingKinds(combat?.scene, captive?.token, carry.restoreElevation));
+      const fall = await applyCarryFall(combat, captive, feet, { soft });
+      await applyCarryLanding(combat, captive, grabberId, carry.restoreElevation, fall);
+    }
   }
   if (carry.encumberedApplied) {
     try {

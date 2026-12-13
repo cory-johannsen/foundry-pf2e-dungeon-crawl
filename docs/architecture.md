@@ -223,6 +223,12 @@ prepared Acrobatics rank and returns `{ reduction, landsOnFeet }`, the second ar
 sites pass it: `resolveForcedMoveHazards` through the `fallReduction` dep that `dungeon-combat.mjs`'s `forcedMoveHazardDeps` supplies, and
 `applyCarryFall` in `dungeon-strike-riders.mjs` by calling it directly. `area-move.mjs` stays pure and gains `fallPhrase` for the notes.
 
+#2220 adds `carry-landing.mjs` (imports `terrain.mjs`'s `terrainAt` and `placement.mjs`'s `footprint`/`overlaps`; imported by `dungeon-strike-riders.mjs` and
+`dungeon-combat.mjs`): the landing rules for a released carried creature. `softLandingReduction`/`landingKinds` give the 20 ft water reduction that
+`applyCarryFall` adds to Cat Fall's in the `fallDamage` adjustment; `landingOccupant` finds the creature on the landing square and `landOnCreature`
+runs its DC 15 Reflex save and damage by degree through the deps it is handed. `dungeon-strike-riders.mjs` gains the `setCarryLandingApplier`
+registry (so it still never imports combat code) and `dungeon-combat.mjs`'s `registerCarryFallApplier` registers it with `rollSaveWithReactions` and `applyFallToCombatant`.
+
 #2474 adds `sound-tags.mjs` (pure; imports only `sound-slots.mjs`'s `isAllowedSoundPath`): `validateTags`, `getSoundTags`
 (reads the world setting `soundTags`, registered by `module.mjs`), `tagsOfPath` and `taggedFilesForSlot`. `ui/sound-preview-app.mjs`
 imports it so a file tagged with a slot key joins that slot's candidate list (added after the name filter, once each, compared on
@@ -1250,6 +1256,7 @@ graph LR
     scripts_breath_hooks_mjs["breath-hooks.mjs"]
     scripts_breath_math_mjs["breath-math.mjs"]
     scripts_breath_multi_damage_mjs["breath-multi-damage.mjs"]
+    scripts_carry_landing_mjs["carry-landing.mjs"]
     scripts_cat_fall_mjs["cat-fall.mjs"]
     scripts_character_reaction_feats_mjs["character-reaction-feats.mjs"]
     scripts_character_reaction_overrides_mjs["character-reaction-overrides.mjs"]
@@ -1649,6 +1656,8 @@ graph LR
   scripts_bond_lifecycle_mjs --> scripts_pathfinding_mjs
   scripts_breath_hooks_mjs --> scripts_save_outcome_effects_mjs
   scripts_breath_hooks_mjs --> scripts_breath_math_mjs
+  scripts_carry_landing_mjs --> scripts_terrain_mjs
+  scripts_carry_landing_mjs --> scripts_placement_mjs
   scripts_cat_fall_mjs --> scripts_npc_prose_table_mjs
   scripts_character_reaction_feats_mjs --> scripts_npc_reaction_triggers_mjs
   scripts_character_reaction_feats_mjs --> scripts_marked_target_requirements_mjs
@@ -2226,6 +2235,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_prose_zones_mjs
   scripts_dungeon_combat_mjs --> scripts_trigger_rune_mjs
   scripts_dungeon_combat_mjs --> scripts_trigger_region_behavior_mjs
+  scripts_dungeon_combat_mjs --> scripts_carry_landing_mjs
   scripts_dungeon_combat_mjs --> scripts_cat_fall_mjs
   scripts_dungeon_combat_mjs --> scripts_area_move_mjs
   scripts_dungeon_combat_mjs --> scripts_treasure_mjs
@@ -2395,6 +2405,7 @@ graph LR
   scripts_dungeon_strike_riders_mjs --> scripts_npc_carry_mjs
   scripts_dungeon_strike_riders_mjs --> scripts_area_move_mjs
   scripts_dungeon_strike_riders_mjs --> scripts_cat_fall_mjs
+  scripts_dungeon_strike_riders_mjs --> scripts_carry_landing_mjs
   scripts_dungeon_stub_oracle_mjs --> scripts_dungeon_layout_mjs
   scripts_encounter_deck_mjs --> scripts_prng_mjs
   scripts_encounter_force_model_mjs --> scripts_force_budget_mjs
