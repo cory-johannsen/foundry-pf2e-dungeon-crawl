@@ -8,12 +8,12 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 
 | Fact | Plan table (2026-12-13) | This report (scripts/dungeon-combat.mjs) |
 |---|---|---|
-| file size (lines) | 33,050 | 16,211 |
+| file size (lines) | 33,050 | 16,214 |
 | top-level symbols | 1,236 | 311 |
 | exported symbols (declaration lines starting `export`) | 437 | 142 |
 | module-level state bindings | 48 | 11 |
-| strongly connected components | 1,180 (largest 49, next 7) | 250 (largest 64, next 7) |
-| layers | 23 (layer 0: 357) | 16 (layer 0: 18) |
+| strongly connected components | 1,180 (largest 49, next 7) | 251 (largest 64, next 7) |
+| layers | 23 (layer 0: 357) | 16 (layer 0: 19) |
 
 ## Findings for the owner
 
@@ -32,7 +32,7 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 
 | Layer | Symbols |
 |---|---|
-| 0 | 18 |
+| 0 | 19 |
 | 1 | 14 |
 | 2 | 11 |
 | 3 | 6 |
@@ -180,23 +180,24 @@ The setup-core band stays in `dungeon-combat.mjs`. Needs listed under "Upward ne
 
 | Binding | Kind | Home band | Lines | Referenced from bands |
 |---|---|---|---|---|
-| agentTimerGenerationSeq | let | damage-reactions | 2378 | damage-reactions |
-| inChampionReaction | let | self-entries | 4022 | self-entries |
-| kineticJunctionOverride | let | vocabulary-entries | 5412 | vocabulary-entries |
-| kineticJunctionRaw | let | vocabulary-entries | 5413 | vocabulary-entries |
-| ownEventDepsOverride | let | vocabulary-entries | 5941 | vocabulary-entries |
-| moduleSaveRollDepth | let | vocabulary-entries | 6009 | feat-executors, vocabulary-entries **(shared)** |
-| moduleConditionDepth | let | vocabulary-entries | 6010 | executors, vocabulary-entries **(shared)** |
-| coverFallbackLogged | let | vocabulary-entries | 6573 | vocabulary-entries |
-| spellshapeDeps | let | executors | 10391 | executors |
-| timedStrikeSeam | let | timed-self-effects | 11780 | timed-self-effects |
-| summonRemovalDepth | let | summoning-own-state | 13129 | summoning-own-state |
+| agentTimerGenerationSeq | let | damage-reactions | 2379 | damage-reactions |
+| inChampionReaction | let | self-entries | 4023 | self-entries |
+| kineticJunctionOverride | let | vocabulary-entries | 5413 | vocabulary-entries |
+| kineticJunctionRaw | let | vocabulary-entries | 5414 | vocabulary-entries |
+| ownEventDepsOverride | let | vocabulary-entries | 5942 | vocabulary-entries |
+| moduleSaveRollDepth | let | vocabulary-entries | 6010 | feat-executors, vocabulary-entries **(shared)** |
+| moduleConditionDepth | let | vocabulary-entries | 6011 | executors, vocabulary-entries **(shared)** |
+| coverFallbackLogged | let | vocabulary-entries | 6574 | vocabulary-entries |
+| spellshapeDeps | let | executors | 10392 | executors |
+| timedStrikeSeam | let | timed-self-effects | 11781 | timed-self-effects |
+| summonRemovalDepth | let | summoning-own-state | 13130 | summoning-own-state |
 
 ## Load-time statements (column-0 statements that are not declarations)
 
-- line 6679: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
+- line 6680: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
+- line 13767: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
 
 ## Size target
 
-The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1816-line import block, plus 20 percent: **under 2,200 lines** (from 16,211 now). The foundation's 238 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
+The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1817-line import block, plus 20 percent: **under 2,200 lines** (from 16,214 now). The foundation's 238 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
 
