@@ -17,7 +17,7 @@ Refs #2340, #1966, #1762, stays open as the tracker. Left out of #1966 (`docs/su
 ## Design
 
 1. **Two reviewed entries**, one per level, pinned by `descriptionHash`. Offered when Khismar is a combatant and a technological construct or hazard (the `technological` trait read from the actor) is within 100 feet. A free action, once per turn, so it never costs an action.
-2. **The choice.** The action carries a target pair: the construct or hazard and the creature to pick. The AI picks a construct or hazard hostile to Khismar and a creature on Khismar's side within reach of it.
+2. **The choice.** The action carries a target pair: the construct or hazard and the creature to pick. The AI picks a construct or hazard hostile to Khismar, and as the chosen creature an opponent of Khismar within its reach, which is one of the construct's own side, so it is made to attack a creature it would not normally attack and the -2 applies. (The first version of this spec paired it with a creature on Khismar's side, which the construct attacks anyway; corrected after the plan found it.)
 3. **A marker, not the pack effect.** The module records the pick as a marker on the construct or hazard actor: the chosen creature, the round and the source. The pack effect is not used.
 4. **Constructs.** On its next turn the construct's agent targets the chosen creature with its attacks and DC abilities, if it is in reach, in place of its own choice. When the chosen creature is one the construct would not have picked unprompted (the agent's own choice), or one its side treats as an ally, the construct takes -2 circumstance to attack rolls and DCs against that creature only. If the creature is out of reach or gone, the marker is dropped and nothing changes. A construct already hostile to the creature that would have chosen it anyway takes no penalty (owner-review point).
 5. **Hazards.** The pick holds for 1 round. The next time the hazard fires in that round, `triggerTrap` targets the chosen creature instead of the triggerer, with the same -2 when that is a different creature. A hazard that does not fire in that round behaves normally. Hazards still take no turns (#2664).
@@ -27,7 +27,7 @@ Refs #2340, #1966, #1762, stays open as the tracker. Left out of #1966 (`docs/su
 
 ## Owner-review points
 
-The AI pairing rule in point 2 and the "would not normally attack" test in point 4 are this spec's calls. Reading "no penalty when the construct would already have chosen that creature" is for the owner to confirm.
+The AI pairing rule in point 2 (corrected as above) and the "would not normally attack" test in point 4 are this spec's calls. The plan's proxy for that test is "the chosen creature is not among the construct's own opponents". Reading "no penalty when the construct would already have chosen that creature" is for the owner to confirm.
 
 ## Testing
 
