@@ -62,11 +62,11 @@ Type branches: 1, 2 and 3 actions; the frequency counter spent vs available vs m
 **Interfaces:**
 - Produces: the record functions above; `validateCostScaledTable(raw) => { entries, problems }`, `loadCostScaledTable()`, `getCostScaledTable()`, `setCostScaledTable(entries)`, `costScaledEntryFor(actor, table) => { entry, item } | null` (name, hash and `heldBy` match, as `swallowEntryFor`).
 
-- [ ] **Step 1: Write the failing tests:** the record round-trips, reads empty on another turn, round or combatant, ignores malformed flag data, and clears; the shipped table validates with the entry above and is rejected when `costs` lacks an action count, a formula is malformed, the DC is not positive or the save is unknown; `costScaledEntryFor` matches the army by name, hash and `heldBy` and returns null on a drifted hash; the schema file validates the shipped table (Ajv, as `tests/dungeon-setpieces-schema.test.mjs` does).
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/mandible-frenzy-record.test.mjs tests/npc-cost-scaled-area-save.test.mjs` FAIL.
-- [ ] **Step 3: Implement** (mirroring `scripts/npc-swallow.mjs`).
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2230): Mandible Frenzy table and the failures record`.
+- [x] **Step 1: Write the failing tests:** the record round-trips, reads empty on another turn, round or combatant, ignores malformed flag data, and clears; the shipped table validates with the entry above and is rejected when `costs` lacks an action count, a formula is malformed, the DC is not positive or the save is unknown; `costScaledEntryFor` matches the army by name, hash and `heldBy` and returns null on a drifted hash; the schema file validates the shipped table (Ajv, as `tests/dungeon-setpieces-schema.test.mjs` does).
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/mandible-frenzy-record.test.mjs tests/npc-cost-scaled-area-save.test.mjs` FAIL.
+- [x] **Step 3: Implement** (mirroring `scripts/npc-swallow.mjs`).
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2230): Mandible Frenzy table and the failures record`.
 
 ---
 
@@ -80,11 +80,11 @@ Type branches: 1, 2 and 3 actions; the frequency counter spent vs available vs m
 - Produces: `mandibleFrenzyCandidates(combat, combatant, actionsRemaining) => candidate[]` (one per affordable `costs[]` row, empty when the frequency is spent, the entry drifted or no enemy is in the emanation); `executeMandibleFrenzy(combat, combatant, candidate) => Promise<{ performed, attacks: 0, results, gmNote }>`.
 
 - [ ] **Step 1 (live gate, worker, read-only):** on the live world print the Giant Ant Army's Mandible Frenzy item `system.actions.value`, `system.frequency` (value, max, per), its description hash, and the army token's `width`/`height`; confirm `creaturesInEmanation` includes a creature adjacent to the Gargantuan edge. Record on the ticket.
-- [ ] **Step 2: Write the failing tests:** three candidates at 3 actions remaining (1d8, 2d8+6, 2d8+11), two at 2, one at 1; none with the frequency spent (and the executor's refusal card names the next-turn return), with no enemy in the emanation, or on a drifted text; allies, neutrals, defeated creatures and creatures outside the emanation are not saved or damaged; the damage is rolled once and applied by degree (none, half, full, double) through the basic-save path; each enemy is independent (one failing save roll becomes a "resolve by hand" line); the 1- and 2-action uses record the failure and critical-failure ids, the 3-action use records an empty list; the record clears at the end of the army's turn; the item card posts first and `spendUse` is called once; the Gargantuan footprint's adjacent creature is hit and one square beyond is not. Fixtures carry the live shapes above and the compendium shape.
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement,** then run `update-architecture-docs` (new files `mandible-frenzy-record.mjs`, `npc-cost-scaled-area-save.mjs` and their import edges go into `docs/architecture.md` in the same PR).
+- [x] **Step 2: Write the failing tests:** three candidates at 3 actions remaining (1d8, 2d8+6, 2d8+11), two at 2, one at 1; none with the frequency spent (and the executor's refusal card names the next-turn return), with no enemy in the emanation, or on a drifted text; allies, neutrals, defeated creatures and creatures outside the emanation are not saved or damaged; the damage is rolled once and applied by degree (none, half, full, double) through the basic-save path; each enemy is independent (one failing save roll becomes a "resolve by hand" line); the 1- and 2-action uses record the failure and critical-failure ids, the 3-action use records an empty list; the record clears at the end of the army's turn; the item card posts first and `spendUse` is called once; the Gargantuan footprint's adjacent creature is hit and one square beyond is not. Fixtures carry the live shapes above and the compendium shape.
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement,** then run `update-architecture-docs` (new files `mandible-frenzy-record.mjs`, `npc-cost-scaled-area-save.mjs` and their import edges go into `docs/architecture.md` in the same PR).
 - [ ] **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/mandible-frenzy-record.test.mjs tests/npc-cost-scaled-area-save.test.mjs tests/dungeon-combat-mandible-frenzy.test.mjs` plus the Swallow Whole and area-move tests (name the real files); PASS; one full suite on the branch before the PR.
-- [ ] **Step 6: Commit** `feat(#2230): Mandible Frenzy (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2230, stays open"); the ticket moves to `verification`.
+- [x] **Step 6: Commit** `feat(#2230): Mandible Frenzy (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2230, stays open"); the ticket moves to `verification`.
 
 ---
 

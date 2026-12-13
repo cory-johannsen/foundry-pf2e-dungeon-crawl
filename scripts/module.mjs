@@ -1,6 +1,7 @@
 import { handleMountainStanceEffectChange, handleMountainStanceCard } from "./mountain-stance.mjs"; // #2587
 import { handleMaelstromFlowEffectDeleted } from "./maelstrom-flow.mjs"; // #2242
 import { handleTroopPreUpdate, handleTroopUpdate, handleTroopDemoralizeMessage } from "./troop-segments.mjs";
+import { clearMandibleFrenzyOnTurnEnd } from "./mandible-frenzy.mjs"; // #2230
 import { onPcDeadSignal, onPcReviveSignal } from "./pc-corpses.mjs";
 import { handlePreUpdateItem as handleUnveilPreUpdate, handlePreDeleteItem as handleUnveilPreDelete, registerUnveilSecretSocket } from "./unveil-secret.mjs";
 import { handleCorpseLootChange, cancelPendingCorpseRechecks } from "./corpse-cleanup.mjs";
@@ -1389,6 +1390,8 @@ Hooks.on("updateCombat", async (combat, changes) => {
   await applyErosionAuraTurnStart(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #979: Erosion Aura failed:", err.message),
   );
+  // #2230: the army whose turn just ended loses its Mandible Frenzy failures record (#2229 reads it only on that turn).
+  await clearMandibleFrenzyOnTurnEnd(combat, changes);
   // #2145: the creature whose turn just ended attempts the saves of the auras it ended it in (before #1344 advances lastTurnCombatantId).
   await runAuraOwnSaves(combat, changes);
   // #1344: proximity reactions (previous combatant's end of turn, current

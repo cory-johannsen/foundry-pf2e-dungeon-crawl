@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import Ajv from "ajv";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import {
@@ -28,6 +28,18 @@ describe("the slice of real pf2e 8.7.2 items", () => {
     expect(slice.map((f) => f.actor)).toEqual(["Giant Ant Army", "Zecui Horde"]);
     for (const f of slice) expect(descriptionHash(f.item.system.description.value), f.actor).toBe(f.descriptionHash);
     expect(ANT.descriptionHash).not.toBe(ZECUI.descriptionHash);
+  });
+});
+
+describe("the live pack", () => {
+  it("every battlecry-bestiary item named Mandible Frenzy is in the slice with the same text, and only the Giant Ant Army's is reviewed", () => {
+    const dir = `${process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`}/battlecry-bestiary`;
+    const found = readdirSync(dir).filter((f) => f.endsWith(".json")).flatMap((f) => {
+      const actor = JSON.parse(readFileSync(`${dir}/${f}`, "utf8"));
+      return (actor.items ?? []).filter((i) => i.name === "Mandible Frenzy").map((i) => ({ actor: actor.name, hash: descriptionHash(i.system.description.value) }));
+    });
+    expect(found.sort((a, b) => a.actor.localeCompare(b.actor))).toEqual(slice.map((f) => ({ actor: f.actor, hash: f.descriptionHash })).sort((a, b) => a.actor.localeCompare(b.actor)));
+    expect(found.filter((f) => entries.some((e) => e.descriptionHash === f.hash)).map((f) => f.actor)).toEqual(["Giant Ant Army"]);
   });
 });
 

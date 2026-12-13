@@ -355,6 +355,12 @@ Athletics check, the condition changes, the heal and the kill, and Slurp Blood's
 (`drainCandidates`, one entry per legal victim: helpless, bleeding or the fangs-Strike target)
 and re-resolves it live in `executeNpcSelfCandidate`; `tools/npc-self-audit.mjs` reads the table
 for the `drain` handler.
+#2230 adds the cost-scaled area save table (the Giant Ant Army's Mandible Frenzy): `npc-cost-scaled-area-save.mjs` (reviewed
+table `data/npc-cost-scaled-area-saves.json`, schema `data/schema/npc-cost-scaled-area-saves.schema.json`, pinned by
+`descriptionHash` and the holder's name) holds the validator, loader and `costScaledEntryFor`; `mandible-frenzy.mjs` offers one
+vocabulary entry per affordable action count and executes it (damage rolled once, a basic save per enemy in the emanation,
+via a deps bag `dungeon-combat.mjs` builds, so it imports nothing from the core) and `mandible-frenzy-record.mjs` keeps the
+combat flag of creatures that failed, for #2229. `module.mjs` clears the record at the end of the army's turn.
 #2023 adds the grabbed-creature save abilities (Take Root, Crush Chitin, Suck Innards): `npc-grab-save.mjs`
 (reviewed table `data/npc-grab-save-abilities.json`, 5 entries pinned per item by `descriptionHash`, schema
 `data/schema/npc-grab-save-abilities.schema.json`; an entry also needs the item's own `@Check` DC and `@Damage` formula to
@@ -1241,6 +1247,8 @@ graph LR
     scripts_loot_to_stash_mjs["loot-to-stash.mjs"]
     scripts_maelstrom_flow_mjs["maelstrom-flow.mjs"]
     scripts_magical_darkness_mjs["magical-darkness.mjs"]
+    scripts_mandible_frenzy_record_mjs["mandible-frenzy-record.mjs"]
+    scripts_mandible_frenzy_mjs["mandible-frenzy.mjs"]
     scripts_maneuver_feat_modifiers_mjs["maneuver-feat-modifiers.mjs"]
     scripts_marked_target_requirements_mjs["marked-target-requirements.mjs"]
     scripts_marked_toggle_effects_mjs["marked-toggle-effects.mjs"]
@@ -1271,6 +1279,7 @@ graph LR
     scripts_npc_choose_one_mjs["npc-choose-one.mjs"]
     scripts_npc_corpse_table_mjs["npc-corpse-table.mjs"]
     scripts_npc_corpse_targeting_parse_mjs["npc-corpse-targeting-parse.mjs"]
+    scripts_npc_cost_scaled_area_save_mjs["npc-cost-scaled-area-save.mjs"]
     scripts_npc_dispel_mjs["npc-dispel.mjs"]
     scripts_npc_drain_apply_mjs["npc-drain-apply.mjs"]
     scripts_npc_drain_mjs["npc-drain.mjs"]
@@ -1756,6 +1765,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_drain_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_apply_mjs
+  scripts_dungeon_combat_mjs --> scripts_mandible_frenzy_mjs
   scripts_dungeon_combat_mjs --> scripts_iwr_adjustments_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ally_area_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_marked_target_mjs
@@ -2122,10 +2132,16 @@ graph LR
   scripts_loot_to_stash_mjs --> scripts_treasure_mjs
   scripts_maelstrom_flow_mjs --> scripts_spellstrike_mjs
   scripts_magical_darkness_mjs --> scripts_light_adapter_mjs
+  scripts_mandible_frenzy_mjs --> scripts_combat_primitives_mjs
+  scripts_mandible_frenzy_mjs --> scripts_npc_cost_scaled_area_save_mjs
+  scripts_mandible_frenzy_mjs --> scripts_npc_skill_reactions_mjs
+  scripts_mandible_frenzy_mjs --> scripts_mandible_frenzy_record_mjs
+  scripts_mandible_frenzy_mjs --> scripts_npc_trample_mjs
   scripts_marked_target_requirements_mjs --> scripts_npc_self_parse_mjs
   scripts_module_mjs --> scripts_mountain_stance_mjs
   scripts_module_mjs --> scripts_maelstrom_flow_mjs
   scripts_module_mjs --> scripts_troop_segments_mjs
+  scripts_module_mjs --> scripts_mandible_frenzy_mjs
   scripts_module_mjs --> scripts_pc_corpses_mjs
   scripts_module_mjs --> scripts_unveil_secret_mjs
   scripts_module_mjs --> scripts_corpse_cleanup_mjs
@@ -2258,6 +2274,7 @@ graph LR
   scripts_npc_choose_one_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_choose_one_mjs --> scripts_creature_events_mjs
   scripts_npc_corpse_table_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_cost_scaled_area_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_counteract_targets_mjs --> scripts_counteract_mjs
   scripts_npc_counteract_targets_mjs --> scripts_curse_mjs
   scripts_npc_dispel_mjs --> scripts_counteract_mjs
