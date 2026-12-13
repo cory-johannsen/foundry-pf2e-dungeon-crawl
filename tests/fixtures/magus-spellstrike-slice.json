@@ -546,6 +546,44 @@
      "value": "1 creature"
     }
    }
+  },
+  {
+   "name": "Magus's Analysis",
+   "slug": "maguss-analysis",
+   "type": "feat",
+   "pack": "pf2e.feats-srd",
+   "system": {
+    "description": {
+     "value": "<p>You make an assessment informed by your knowledge of how a creature fights. Attempt a check to @UUID[Compendium.pf2e.actionspf2e.Item.1OagaWtBpVXExToo]{Recall Knowledge} about a creature, then recharge your Spellstrike. You gain a +1 circumstance bonus to your check if you previously hit the creature with a Strike this turn. The subject of your check is temporarily immune to Magus's Analysis for 1 day.</p>"
+    },
+    "traits": {
+     "rarity": "common",
+     "value": [
+      "magus"
+     ]
+    },
+    "level": {
+     "value": 1
+    },
+    "category": "class",
+    "actionType": {
+     "value": "action"
+    },
+    "actions": {
+     "value": 1
+    },
+    "rules": [
+     {
+      "key": "FlatModifier",
+      "predicate": [
+       "maguss-analysis"
+      ],
+      "selector": "skill-check",
+      "type": "circumstance",
+      "value": 1
+     }
+    ]
+   }
   }
  ]
 }

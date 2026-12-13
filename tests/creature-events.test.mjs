@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import {
   buildEvent, appendEvent, rollTurn, snapshotHeld, emptyLog,
   lastActionWas, usedAbilityRecently, heldCreatureTookDamage,
-  getCreatureLog, setCreatureLog, clearCreatureEvents, sizeAtMost, predicateProblems,
+  getCreatureLog, setCreatureLog, clearCreatureEvents, sizeAtMost, predicateProblems, struckAndHitThisTurn,
 } from "../scripts/creature-events.mjs";
 import { lastActionSatisfies } from "../scripts/npc-strike-shapes.mjs";
 import { initAgentTurnState, recordLastAction, lastActionTypeOf } from "../scripts/agent-candidates.mjs";
@@ -356,5 +356,61 @@ describe("killed and target size (#1702)", () => {
     expect(predicateProblems({ type: "lastActionWas", kind: "strike", killed: false })).not.toEqual([]);
     expect(predicateProblems({ type: "lastActionWas", kind: "strike", targetSizeAtMost: "colossal" })).not.toEqual([]);
     expect(predicateProblems({ type: "lastActionWas", kind: "move", killed: true })).not.toEqual([]);
+  });
+});
+
+describe("struckAndHitThisTurn (#1874)", () => {
+  // Live shape: the log is the combat flag value for the combatant, { current, previous, heldHpAtTurnEnd }; a strike event's
+  // targetIds are COMBATANT ids (dungeon-combat.mjs recordCreatureEvent -> buildEvent from the strike records' targetId).
+  const hit = (target, outcome = "success", round = 1) => strikeEvent([strike("longsword", outcome, target)], { round });
+  it("true after a Strike that hit that creature this turn (success and critical success)", () => {
+    expect(struckAndHitThisTurn(logOf(hit("orc")), "orc")).toBe(true);
+    expect(struckAndHitThisTurn(logOf(hit("orc", "criticalSuccess")), "orc")).toBe(true);
+  });
+  it("false after a miss, a critical miss, a hit on another creature", () => {
+    expect(struckAndHitThisTurn(logOf(hit("orc", "failure")), "orc")).toBe(false);
+    expect(struckAndHitThisTurn(logOf(hit("orc", "criticalFailure")), "orc")).toBe(false);
+    expect(struckAndHitThisTurn(logOf(hit("goblin")), "orc")).toBe(false);
+  });
+  it("false for a hit only in the previous turn", () => {
+    expect(struckAndHitThisTurn(rollTurn(logOf(hit("orc"))), "orc")).toBe(false);
+  });
+  it("true when an earlier Strike hit and a later one missed the same creature", () => {
+    expect(struckAndHitThisTurn(logOf(hit("orc"), hit("orc", "failure")), "orc")).toBe(true);
+  });
+  it("a non-strike event that names the creature does not count", () => {
+    const cast = buildEvent({ type: "castAttack", targetId: "orc" }, { outcome: "success" }, meta());
+    expect(struckAndHitThisTurn(logOf(cast), "orc")).toBe(false);
+  });
+  it("false for an empty, missing or malformed log, or a missing id", () => {
+    expect(struckAndHitThisTurn(emptyLog(), "orc")).toBe(false);
+    for (const bad of [null, undefined, {}, "x", { current: "x" }, { current: [null, 3, { kind: "strike" }] }]) expect(struckAndHitThisTurn(bad, "orc")).toBe(false);
+    expect(struckAndHitThisTurn(logOf(hit("orc")), undefined)).toBe(false);
+  });
+  it("reads the stored combat-flag log (getCreatureLog) the way the funnel wrote it", async () => {
+    const combat = fakeCombat();
+    await setCreatureLog(combat, "mag", logOf(hit("orc")));
+    expect(struckAndHitThisTurn(getCreatureLog(combat, "mag"), "orc")).toBe(true);
+    expect(struckAndHitThisTurn(getCreatureLog(combat, "other"), "orc")).toBe(false);
+  });
+});
+
+describe("a Spellstrike's Strike is a strike event (#1874)", () => {
+  // executeSpellstrike returns strikeRecords and applyAgentDecision's funnel passes strikeRecordsOf(candidate, result); before #1874
+  // the candidate type "feat" made the event an "ability" with no outcome, so a Spellstrike hit never counted as "hit with a Strike".
+  const candidate = { type: "feat", kind: "spellstrike", name: "Spellstrike", targetId: "orc" };
+  it("a spellstrike feat candidate with a strike record is a strike event carrying the outcome and target", () => {
+    const event = buildEvent(candidate, { performed: true }, meta({ strikeRecords: [strike("longsword", "success", "orc")] }));
+    expect(event).toMatchObject({ kind: "strike", outcome: "success", targetIds: ["orc"], damagedIds: ["orc"] });
+    expect(struckAndHitThisTurn(logOf(event), "orc")).toBe(true);
+  });
+  it("a missed Spellstrike is a strike event that does not count as a hit", () => {
+    const event = buildEvent(candidate, { performed: true }, meta({ strikeRecords: [strike("longsword", "failure", "orc")] }));
+    expect(event.kind).toBe("strike");
+    expect(struckAndHitThisTurn(logOf(event), "orc")).toBe(false);
+  });
+  it("other feats (and the recharge kinds) stay ability events", () => {
+    expect(buildEvent({ type: "feat", kind: "spellstrikeRecharge", name: "Recharge Spellstrike" }, { performed: true }, meta()).kind).toBe("ability");
+    expect(buildEvent({ type: "feat", kind: "targetedAction", name: "X", targetId: "orc" }, { performed: true }, meta()).kind).toBe("ability");
   });
 });

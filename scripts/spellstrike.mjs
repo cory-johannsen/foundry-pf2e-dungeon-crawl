@@ -348,6 +348,23 @@ export const MAGUS_FEATS = new Map([
     },
   ],
   [
+    // #1874: the check is the system's own Recall Knowledge action (dungeon-combat.mjs runRecallKnowledge); the +1 circumstance
+    // bonus is the item's own FlatModifier, applied by the system under the roll option "maguss-analysis"; the recharge is
+    // recordSpellstrikeCharge; the 1-day immunity is the #1817 actor flag. Pins are four real 8.7.2 sentences (the action is
+    // an @UUID link, so the text is pinned either side of it).
+    "maguss-analysis",
+    {
+      kind: "magusAnalysis",
+      verifiedText: [
+        "Attempt a check to",
+        "about a creature, then recharge your Spellstrike.",
+        "+1 circumstance bonus to your check if you previously hit the creature with a Strike this turn.",
+        "is temporarily immune to Magus's Analysis for 1 day.",
+      ],
+      reviewer: "#1874 worker, read against pf2e 8.7.2 maguss-analysis",
+    },
+  ],
+  [
     "rapid-recharge",
     {
       kind: "rapidRecharge",
@@ -356,6 +373,43 @@ export const MAGUS_FEATS = new Map([
     },
   ],
 ]);
+
+/** #1874: the statistics of the system's own Recall Knowledge action (pf2e 8.7.2, RecallKnowledgeAction, pf2e.mjs 116796);
+ * a Lore is not among them, so a Lore is never used. */
+export const RECALL_KNOWLEDGE_SKILLS = ["arcana", "crafting", "medicine", "nature", "occultism", "religion", "society"];
+
+const finiteMod = (statistic) => {
+  const mod = statistic?.mod ?? statistic?.check?.mod;
+  return typeof mod === "number" && Number.isFinite(mod) ? mod : null;
+};
+
+/**
+ * #1874: the knowledge skill Magus's Analysis rolls: the highest modifier among the skills the target's identification
+ * DCs allow (intersected with the action's seven), else the highest of the seven. `target` is `{ actor }`.
+ * Live shapes (pf2e 8.7.2): `target.actor.identificationDCs` is an NPC-only getter returning `{ skills: Array<slug>, standard,
+ * lore }` (pf2e.mjs 37826, 37790; a Set is accepted too, a character has none); `actor.skills[slug]` is a Statistic whose `mod`
+ * is a getter (pf2e.mjs 14872). A skill whose modifier cannot be read counts as -Infinity but is still chosen when nothing
+ * is readable (an untrained skill rolls), so the result is a slug whenever the actor has a skills object; ties go to the
+ * action's own order. Null when the actor has no skills object.
+ */
+export function knowledgeSkillFor(actor, target) {
+  const skills = actor?.skills;
+  if (!skills || typeof skills !== "object") return null;
+  const listed = target?.actor?.identificationDCs?.skills;
+  const allowed = listed && typeof listed[Symbol.iterator] === "function" ? new Set(listed) : null;
+  let pool = allowed ? RECALL_KNOWLEDGE_SKILLS.filter((slug) => allowed.has(slug)) : [];
+  if (!pool.length) pool = RECALL_KNOWLEDGE_SKILLS;
+  let best = null;
+  let bestMod = -Infinity;
+  for (const slug of pool) {
+    const mod = finiteMod(skills[slug]);
+    if (best === null || (mod !== null && mod > bestMod)) {
+      best = slug;
+      bestMod = mod ?? -Infinity;
+    }
+  }
+  return best;
+}
 
 /** Entries already warned about, so a rejected or drifted entry logs once. */
 const warned = new WeakMap();

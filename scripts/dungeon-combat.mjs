@@ -205,7 +205,7 @@ import { rollOptionIsOn } from "./npc-prose-toggle.mjs"; // #1394
 import { getAbilityMemory, setAbilityMemory, clearAbilityMemory, clearAllAbilityMemory } from "./ability-memory.mjs";
 import {
   buildEvent, appendEvent, rollTurn, snapshotHeld, getCreatureLog, setCreatureLog, clearCreatureEvents,
-  lastActionWas, usedAbilityRecently, heldCreatureTookDamage,
+  lastActionWas, usedAbilityRecently, heldCreatureTookDamage, struckAndHitThisTurn,
 } from "./creature-events.mjs"; // #1688
 import { findBestiaryEntry } from "./linked-effect.mjs";
 import { applyHazardBuff, buffableHazardsInEmanation, opposingCanReach } from "./hazard-buffs.mjs";
@@ -316,7 +316,7 @@ import { featRequirementsHold } from "./feat-requirement-predicates.mjs";
 import { PISTOL_TWIRL_STEP, SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides.mjs";
 import { COVER_FIRE_ROUND_FLAG, coverFireDuckOption, coverFireSpent, duckAcBonus, duckAcEffectSource, gunslingerAttackBonus, rangedPenaltyEffectSource } from "./cover-fire.mjs"; // #1878
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
-import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
+import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, knowledgeSkillFor, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank } from "./spellstrike.mjs";
 import { leapDistanceFeet, leapReachFeet, pickLeapCell } from "./leap-move.mjs"; // #1880
 import { deflectingShotWeapon, twinShotPair, HEADSHOT_IMMUNITY_SECONDS, HEADSHOT_MEMORY_FLAG, damagedWithinMinute, headshotMemoryFromFlag, headshotMemoryToFlag, isHeadless, rememberDamage, ammoLoaded, blackPowderCount, blackPowderItems, findGunslingerFeat, findReloadAmmo, firearmFunctional, handsOf, isFlaggedBroken, markFirearmBroken, hasEmptyChamber, isJammed, isLoadable, isRangedFirearm, JAMMED_FLAG, loadedRounds, maxRangeFeet, misfireOutcome, misfireRulePinned, rangeIncrementFeet, reloadCost, reloadingStrikeSetups, scatterFeet, wieldedWeapons } from "./firearm-state.mjs";
 import { itemBreak, snapshotItem } from "./equipment-damage.mjs"; // #1876
@@ -11362,6 +11362,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
     const featureCtx = ctx?.featureCtx ?? null;
     if (!featureCtx) return []; // closed world: the charge is unknown
     const gridDistanceFt = ctx?.gridDistanceFt ?? 5;
+    const worldTime = Number.isFinite(ctx?.worldTime) ? ctx.worldTime : 0; // #1874: the immunity window is world time
     const charged = featureCtx?.spellstrikeCharged === true;
     const foes = opponents ?? [];
     const baseHolds = (p) => npcSelfRequirementHolds(p, actor, foes);
@@ -11479,6 +11480,18 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
           }
         }
         entries.push(...out.slice(0, SPELLSTRIKE_VOCABULARY_CAP));
+      } else if (magusFeat.kind === "magusAnalysis") {
+        // #1874: a Recall Knowledge check that recharges the Spellstrike, so only while it is spent; the analysed creature is
+        // immune to it for 1 day (the #1817 world-time flag on this actor, keyed by the creature's token UUID).
+        if (charged) continue;
+        for (const o of foes) {
+          if (o.hasLineOfSight === false) continue;
+          if (readActorImmunity(actor, immunitySourceKey(o.actor, o.token), MAGUS_ANALYSIS_SLUG) > worldTime) continue;
+          entries.push({
+            kind: "magusAnalysis", itemId: item.id, slug: base, baseSlug: base, name: item.name, cost, targetId: o.id,
+            summary: `${item.name}: Recall Knowledge about ${o.name ?? o.id} (+1 if you hit it with a Strike this turn), then recharge your Spellstrike (1 action; ${o.name ?? o.id} is then immune for 1 day)`,
+          });
+        }
       } else if (magusFeat.kind === "cascadingRay") {
         const last = featureCtx?.lastSpellstrike;
         const damaged = new Set(last?.targetIds ?? [featureCtx?.lastAction?.strike?.targetId].filter(Boolean));
@@ -15713,6 +15726,7 @@ async function buildPendingAgentTurn(combat, timer) {
       computeSpellstrikeVocabularyEntries(combatant.actor, featTargetOpponents, turnState.actionsRemaining, {
         featureCtx: featureContextFor(combat, combatant, turnState),
         gridDistanceFt,
+        worldTime: globalThis.game?.time?.worldTime ?? 0, // #1874
         adjacent: (a, b) => !!a?.token && !!b?.token && tokensAdjacent(a, b, gridSize),
       }),
     ),
@@ -29936,12 +29950,99 @@ export async function applyDevastatingEmanation(combat, combatant, target, { spe
   return { hits, gmLines };
 }
 
+/** #1874: the slug Magus's Analysis' immunity is recorded under on the Magus (the feat's own slug). */
+const MAGUS_ANALYSIS_SLUG = "maguss-analysis";
+/** #1874: "immune ... for 1 day": 86400 s of world time. */
+const MAGUS_ANALYSIS_IMMUNITY_SECONDS = 86400;
+
 const CASCADING_RAY_ENERGY = new Set(["acid", "cold", "electricity", "fire", "force", "sonic", "vitality", "void"]);
 
 /** #1389: a cantrip's rank is half the caster's level rounded up; any other
  * spell's rank is the one the Spellstrike recorded. */
 function spellstrikeRayRank(actor, spell, recorded) {
   return effectiveSpellRank(spell, Number(actor?.system?.details?.level?.value ?? actor?.level), recorded);
+}
+
+/**
+ * #1874: rolls the system's own Recall Knowledge action for `actor` about `target` (a combatant) with `statistic`.
+ * Read against pf2e 8.7.2 (pf2e.mjs): `game.pf2e.actions` is a Collection keyed by slug (118668), so `.get("recall-knowledge")`
+ * is the action (the legacy macro functions `runManeuverCheck` uses do not include it); its variant's `use(options)` (116781)
+ * needs `options.statistic`, fills a hidden `difficultyClass` from the target NPC's `identificationDCs` (only when `options.target`
+ * is an ActorPF2e or a TokenPF2e PLACEABLE, so a plain { actor, token } would silently fall back to the user's own targets), and
+ * resolves to an Array of the callback arguments `{ actor, message, outcome, roll }` (SingleCheckActionVariant.use, 114395-114412);
+ * `outcome` is the degree, null/undefined when the check had no DC. The roll options ride on `options.rollOptions`, which is how the
+ * Magus's Analysis item's own `maguss-analysis` FlatModifier applies its +1. Dialogs are suppressed (the AI cannot answer one) and
+ * the wait is bounded like a maneuver check. Never throws; `{ rolled: false, outcome: null }` when no check could be rolled.
+ */
+async function runRecallKnowledge(actor, target, { statistic, rollOptions = [] } = {}) {
+  const none = { rolled: false, outcome: null };
+  try {
+    const action = globalThis.game?.pf2e?.actions?.get?.("recall-knowledge");
+    if (!action?.use || !statistic) return none;
+    let timer;
+    const timeout = new Promise((resolve) => {
+      timer = setTimeout(() => resolve(null), MANEUVER_CHECK_TIMEOUT_MS);
+    });
+    try {
+      const returned = await withDialogsSuppressed(() => Promise.race([
+        action.use({ actors: [actor], statistic, target: target.token?.object ?? target.actor, rollOptions: [...rollOptions], event: null }),
+        timeout,
+      ]));
+      if (!Array.isArray(returned) || returned.length === 0) return none;
+      const outcome = returned.map((r) => r?.outcome).find((o) => typeof o === "string" && o) ?? null;
+      return { rolled: true, outcome };
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1874: Recall Knowledge failed:`, err?.message ?? err);
+    return none;
+  }
+}
+
+/**
+ * #1874: Magus's Analysis (1 action): a Recall Knowledge check about a visible creature, then the Spellstrike recharges whatever
+ * the degree; the creature is immune to Magus's Analysis for 1 day (86400 s of world time, the #1817 actor flag on the Magus keyed
+ * by the creature's token UUID, so it holds across combats). The +1 circumstance bonus is the item's own FlatModifier under the roll
+ * option `maguss-analysis`, passed only after a Strike hit this creature earlier this turn (the creature event log); the module adds
+ * no modifier and no DC (the system's hidden identification DC applies to an NPC; no DC means no degree, and the GM is told).
+ * Re-checks everything now and returns `performed: false`, spending nothing, when it no longer holds.
+ */
+async function executeMagusAnalysis(combat, combatant, candidate) {
+  const noop = { performed: false };
+  const actor = combatant.actor;
+  if (isSpellstrikeCharged(combat, combatant.id)) return noop; // nothing to recharge
+  const item = [...(actor.itemTypes?.feat ?? []), ...(actor.itemTypes?.action ?? [])].find((i) => i?.id === candidate.itemId);
+  if (!item || findMagusFeat(item)?.kind !== "magusAnalysis") return noop;
+  const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
+  if (!target || target.isDefeated || !hasLineOfSight(combat, combatant.token, target.token)) return noop;
+  const now = globalThis.game?.time?.worldTime ?? 0;
+  const sourceKey = immunitySourceKey(target.actor, target.token);
+  if (readActorImmunity(actor, sourceKey, MAGUS_ANALYSIS_SLUG) > now) return noop;
+
+  const name = target.name ?? target.id;
+  const hit = struckAndHitThisTurn(getCreatureLog(combat, combatant.id), target.id);
+  const statistic = knowledgeSkillFor(actor, target);
+  const { rolled, outcome } = await runRecallKnowledge(actor, target, { statistic, rollOptions: hit ? [MAGUS_ANALYSIS_SLUG] : [] });
+  await recordSpellstrikeCharge(combat, combatant.id, true);
+
+  const notes = [];
+  const label = `${item.name}: Recall Knowledge about ${name}${statistic ? ` (${statistic}${hit ? ", +1 circumstance: a Strike hit it this turn" : ""})` : ""}`;
+  if (outcome) notes.push(`${label}: ${outcome} -- the roll card is secret to the GM. Spellstrike recharged.`);
+  else if (rolled) notes.push(`${label}: rolled with no DC (the system has no identification DC for ${name} and ${statistic}) -- read the total off the card and judge the result by hand. Spellstrike recharged.`);
+  else notes.push(`${label}: no check result (the check could not be rolled) -- resolve the Recall Knowledge by hand. Spellstrike recharged.`);
+
+  if (!sourceKey) {
+    notes.push(`${item.name}: ${name} has no token or actor UUID to key the 1-day immunity on -- do not offer it again against ${name} by hand.`);
+  } else {
+    try {
+      await actor.setFlag(MODULE_ID, "npcAbilityImmunity", withImmunityEntry(actor.getFlag?.(MODULE_ID, "npcAbilityImmunity"), sourceKey, MAGUS_ANALYSIS_SLUG, now + MAGUS_ANALYSIS_IMMUNITY_SECONDS, now));
+    } catch (err) {
+      console.error(`${MODULE_ID} | #1874: recording the Magus's Analysis immunity failed:`, err?.message ?? err);
+      notes.push(`${item.name}: ${name} is immune to it for 1 day, but the record could not be written -- do not offer it again by hand.`);
+    }
+  }
+  return { performed: true, attacks: 0, text: `${item.name}: ${name} analysed, Spellstrike recharged`, tone: "success", gmNote: notes.join("\n") };
 }
 
 /**
@@ -29974,6 +30075,7 @@ export async function executeSpellstrikeSupport(combat, combatant, candidate) {
     await recordSpellstrikeCharge(combat, combatant.id, true);
     return { performed: true, attacks: 0, text: `${item.name}: Spellstrike recharged`, tone: "success" };
   }
+  if (candidate.kind === "magusAnalysis") return executeMagusAnalysis(combat, combatant, candidate);
   if (candidate.kind !== "cascadingRay") return noop;
 
   const featNow = spellstrikeFeatNow(combat, combatant, candidate);
@@ -30629,7 +30731,7 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "reload") return executeReload(combat, combatant, candidate); // #1390
   if (candidate.kind === "gunslinger") return executeGunslingerFeat(combat, combatant, candidate); // #1390
   if (candidate.kind === "spellstrike") return executeSpellstrike(combat, combatant, candidate); // #1389
-  if (candidate.kind === "spellstrikeRecharge" || candidate.kind === "cascadingRay") return executeSpellstrikeSupport(combat, combatant, candidate);
+  if (candidate.kind === "spellstrikeRecharge" || candidate.kind === "cascadingRay" || candidate.kind === "magusAnalysis") return executeSpellstrikeSupport(combat, combatant, candidate);
   if (candidate.kind !== "composite") return { performed: false };
   const target = resolveOpponentForTurn(combat, combatant, candidate.targetId);
   if (!target) return { performed: false };

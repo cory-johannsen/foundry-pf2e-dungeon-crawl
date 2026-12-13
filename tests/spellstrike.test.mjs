@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
-  DOUBLE_SPELLSTRIKE_MAX_RANK, MAGUS_FEATS, arcaneCascadeBonus, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, resistancesWithinLevel, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, isConfluxSpell, magusAuditRows, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach,
+  DOUBLE_SPELLSTRIKE_MAX_RANK, MAGUS_FEATS, arcaneCascadeBonus, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, resistancesWithinLevel, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, isConfluxSpell, magusAuditRows, rechargesSpellstrike, spellCanDealDamage, knowledgeSkillFor, RECALL_KNOWLEDGE_SKILLS, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach,
 } from "../scripts/spellstrike.mjs";
 
 // #1389: real item text from the pf2e 8.7.2 compendium packs (classfeatures, feats-srd, spells-srd).
@@ -70,7 +70,7 @@ describe("conflux spells and the recharge rule", () => {
 });
 
 describe("the reviewed Magus feat table", () => {
-  const SLICE_SLUGS = ["cascading-ray", "devastating-spellstrike", "distracting-spellstrike", "lunging-spellstrike", "overwhelming-spellstrike", "rapid-recharge", "spell-swipe"];
+  const SLICE_SLUGS = ["cascading-ray", "devastating-spellstrike", "distracting-spellstrike", "lunging-spellstrike", "maguss-analysis", "overwhelming-spellstrike", "rapid-recharge", "spell-swipe"];
   const SLUGS = [...SLICE_SLUGS, "double-spellstrike"].sort();
   it("holds exactly the first-slice feats, each pinned", () => {
     expect([...MAGUS_FEATS.keys()].sort()).toEqual(SLUGS);
@@ -90,7 +90,7 @@ describe("the reviewed Magus feat table", () => {
     expect(Object.fromEntries([...MAGUS_FEATS].map(([k, v]) => [k, v.kind]))).toEqual({
       "double-spellstrike": "doubleSpellstrike", "spell-swipe": "spellSwipe", "cascading-ray": "cascadingRay", "lunging-spellstrike": "lunging",
       "distracting-spellstrike": "distracting", "rapid-recharge": "rapidRecharge", "devastating-spellstrike": "devastating",
-      "overwhelming-spellstrike": "overwhelming",
+      "overwhelming-spellstrike": "overwhelming", "maguss-analysis": "magusAnalysis",
     });
   });
   it("a one-word change in the item's text disables the entry and warns once", () => {
@@ -518,5 +518,91 @@ describe("#1871: overwhelmingAvailable (spell and target together)", () => {
     const persistent = structuredClone(real("ray-of-frost"));
     persistent.system.damage[0].category = "persistent";
     expect(overwhelmingAvailable(persistent, ok, 12)).toBe(false);
+  });
+});
+
+// #1874: Magus's Analysis. The item is the real pf2e 8.7.2 compendium entry (feats/class/magus/level-1/maguss-analysis.json):
+// a `feat`, actionType "action", 1 action, trait magus, no frequency, and ONE rule: a FlatModifier (selector "skill-check",
+// type "circumstance", value 1) predicated on the roll option "maguss-analysis" -- the system applies the +1 only when that
+// option is present, so the module passes the option and adds no modifier of its own.
+describe("#1874: the Magus's Analysis entry", () => {
+  it("the real item is a 1-action feat whose only rule is the +1 circumstance FlatModifier on the maguss-analysis option", () => {
+    const item = real("maguss-analysis");
+    expect(item).toMatchObject({ type: "feat", system: { actionType: { value: "action" }, actions: { value: 1 }, traits: { value: ["magus"] } } });
+    expect(item.system.frequency).toBeUndefined();
+    expect(item.system.rules).toEqual([{ key: "FlatModifier", predicate: ["maguss-analysis"], selector: "skill-check", type: "circumstance", value: 1 }]);
+  });
+  it("findMagusFeat returns the magusAnalysis entry for the real item, with no warning", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const entry = findMagusFeat(real("maguss-analysis"));
+    expect(entry).toBe(MAGUS_FEATS.get("maguss-analysis"));
+    expect(entry.kind).toBe("magusAnalysis");
+    expect(entry.reviewer).toBeTruthy();
+    expect(warn).not.toHaveBeenCalled();
+  });
+  it("every pin is a substring of the item's plain text, and the four pins are the ones the plan names", () => {
+    expect(MAGUS_FEATS.get("maguss-analysis").verifiedText).toEqual([
+      "Attempt a check to",
+      "about a creature, then recharge your Spellstrike.",
+      "+1 circumstance bonus to your check if you previously hit the creature with a Strike this turn.",
+      "is temporarily immune to Magus's Analysis for 1 day.",
+    ]);
+  });
+  it("a drifted text (1 day to 1 hour) disables the entry and warns once", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const item = real("maguss-analysis");
+    item.system.description.value = item.system.description.value.replace("for 1 day", "for 1 hour");
+    expect(findMagusFeat(item)).toBeNull();
+    expect(findMagusFeat(item)).toBeNull();
+    expect(warn.mock.calls.filter((c) => String(c[0]).includes("maguss-analysis"))).toHaveLength(1);
+  });
+});
+
+describe("#1874: knowledgeSkillFor", () => {
+  // Live shape (pf2e 8.7.2): a character's `actor.skills[slug]` is a Statistic whose `mod` is a getter (pf2e.mjs 14872,
+  // `get mod() { return this.check.mod }`), and an NPC's `identificationDCs` is a getter returning
+  // `{ skills: Array<slug>, standard: { dc, ... }, lore: [...] }` (pf2e.mjs 37826, 37790). Neither is on-disk data.
+  class LiveStatistic {
+    constructor(mod) { this.check = { mod }; }
+    get mod() { return this.check.mod; }
+  }
+  const liveActor = (mods) => ({ skills: Object.fromEntries(Object.entries(mods).map(([k, v]) => [k, new LiveStatistic(v)])) });
+  const liveTarget = (skills) => ({ actor: { get identificationDCs() { return { skills: [...skills], standard: { dc: 20 }, lore: [{ dc: 18 }, { dc: 16 }] }; } } });
+
+  it("the action's seven statistics, no Lore", () => {
+    expect(RECALL_KNOWLEDGE_SKILLS).toEqual(["arcana", "crafting", "medicine", "nature", "occultism", "religion", "society"]);
+  });
+  it("the highest modifier among the skills the target's identificationDCs allows, not a higher skill outside that list", () => {
+    const actor = liveActor({ arcana: 12, occultism: 9, religion: 7, society: 15, nature: 3 });
+    expect(knowledgeSkillFor(actor, liveTarget(["occultism", "religion"]))).toBe("occultism");
+    expect(knowledgeSkillFor(actor, liveTarget(["nature"]))).toBe("nature");
+  });
+  it("a target with no identificationDCs (a character, or a plain data object) uses the seven", () => {
+    const actor = liveActor({ arcana: 12, society: 15, medicine: 4 });
+    expect(knowledgeSkillFor(actor, { actor: {} })).toBe("society");
+    expect(knowledgeSkillFor(actor, null)).toBe("society");
+  });
+  it("identificationDCs.skills may be an Array (live) or a Set", () => {
+    const actor = liveActor({ arcana: 12, occultism: 9 });
+    expect(knowledgeSkillFor(actor, { actor: { identificationDCs: { skills: new Set(["occultism"]) } } })).toBe("occultism");
+  });
+  it("a skill list that shares nothing with the seven (a Lore-only or empty list) falls back to the seven", () => {
+    const actor = liveActor({ arcana: 12, society: 3 });
+    expect(knowledgeSkillFor(actor, { actor: { identificationDCs: { skills: [] } } })).toBe("arcana");
+    expect(knowledgeSkillFor(actor, { actor: { identificationDCs: { skills: ["warfare-lore"] } } })).toBe("arcana");
+  });
+  it("an untrained magus still gets a slug, never undefined (a plain { mod } object works too)", () => {
+    const plain = { skills: Object.fromEntries(RECALL_KNOWLEDGE_SKILLS.map((s) => [s, { mod: 0 }])) };
+    expect(RECALL_KNOWLEDGE_SKILLS).toContain(knowledgeSkillFor(plain, { actor: {} }));
+    const missing = { skills: { arcana: { mod: 2 } } }; // the other six absent
+    expect(knowledgeSkillFor(missing, { actor: {} })).toBe("arcana");
+    expect(RECALL_KNOWLEDGE_SKILLS).toContain(knowledgeSkillFor({ skills: { arcana: {} } }, { actor: {} }));
+  });
+  it("ties go to the first in the action's own order", () => {
+    expect(knowledgeSkillFor(liveActor({ medicine: 5, nature: 5 }), { actor: {} })).toBe("medicine");
+  });
+  it("null with no skills object", () => {
+    expect(knowledgeSkillFor({}, { actor: {} })).toBeNull();
+    expect(knowledgeSkillFor(null, { actor: {} })).toBeNull();
   });
 });

@@ -1477,7 +1477,7 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
   // pick is unambiguous; `baseSlug` is the feat's own slug. Those that make a
   // Strike (all but the recharges) are never offered after a finisher.
   for (const entry of spellstrikeEntries) {
-    if (blocked(entry.traits) || (entry.kind !== 'spellstrikeRecharge' && turnState?.finisherUsed)) continue;
+    if (blocked(entry.traits) || (entry.kind !== 'spellstrikeRecharge' && entry.kind !== 'magusAnalysis' && turnState?.finisherUsed)) continue;
     vocabulary.push({
       type: 'feat', kind: entry.kind,
       itemId: entry.itemId, slug: entry.slug, baseSlug: entry.baseSlug, name: entry.name, cost: entry.cost,
@@ -1515,7 +1515,7 @@ const GUNSLINGER_STRIKE_KINDS = new Set(['reloadingStrike', 'phalanxBreaker', 'r
 
 /** #1389: what a Spellstrike entry carries to its candidate. */
 const SPELLSTRIKE_FIELDS = ['weaponSlug', 'spellId', 'entryId', 'spellRank', 'secondTargetId', 'secondSpellId', 'secondEntryId', 'secondSpellRank'];
-const SPELLSTRIKE_KINDS = new Set(['spellstrike', 'spellstrikeRecharge', 'cascadingRay']);
+const SPELLSTRIKE_KINDS = new Set(['spellstrike', 'spellstrikeRecharge', 'cascadingRay', 'magusAnalysis']);
 
 /**
  * #910: validates `picks` (the agent service's combined maneuver+feat
