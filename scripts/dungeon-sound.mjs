@@ -314,6 +314,11 @@ export function playCreatureDeathSound() {
   return playSlot("creatureDeath");
 }
 
+/** #2235: the sound for a condition slot (`condition.<slug>`); an unassigned slot plays nothing. */
+export function playConditionSound(slotKey) {
+  return playSlot(slotKey);
+}
+
 /** #2120: one healing sound per heal event, called only when healing landed. */
 export function playHealSound() {
   return playSlot("heal");
