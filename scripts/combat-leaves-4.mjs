@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { dispellablePlan } from "./dispelling-spellstrike.mjs"; // #2226
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { makeFoundryApi, SIZE_ORDER } from "./foundry-api.mjs";
 import { areHostile, forcesWriteValue, readForces } from "./force-hostility.mjs";
@@ -1696,6 +1697,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
     }
 
     const magusLevel = Number(actor.system?.details?.level?.value ?? actor.level);
+    const sideIds = Array.isArray(ctx?.sideIds) ? [actor.uuid, ...ctx.sideIds].filter(Boolean) : [actor.uuid].filter(Boolean); // #2226
     const reachable = (action, spell, magusFeat) => {
       const weapon = { reachFeet: actionReachSquares(action, gridDistanceFt) * gridDistanceFt, baseItem: action.item?.system?.baseItem, slug: action.item?.slug };
       return spellstrikeReach(weapon, spell, magusFeat?.kind) / gridDistanceFt;
@@ -1723,7 +1725,9 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
           seen.add(key);
           // #1871: Overwhelming Spellstrike only against a target whose every energy resistance is at or below the Magus's level.
           const inReach = inReachOf(reachable(weapon, spell, magusFeat));
-          const candidates = magusFeat?.kind === "overwhelming" ? inReach.filter((o) => overwhelmingAvailable(spell, o.actor, magusLevel)) : inReach;
+          const candidates = magusFeat?.kind === "overwhelming" ? inReach.filter((o) => overwhelmingAvailable(spell, o.actor, magusLevel))
+            : magusFeat?.kind === "dispelling" ? inReach.filter((o) => dispellablePlan(o.actor, sideIds)) // #2226: nothing to counteract, nothing offered
+            : inReach;
           for (const target of extra(candidates, spell, rank)) {
             out.push({
               kind: "spellstrike", itemId: item.id, slug: `${base}:${key}`, baseSlug: base, name: item.name, cost,
@@ -1793,7 +1797,7 @@ export function computeSpellstrikeVocabularyEntries(actor, opponents, actionsRem
           }
         }
         entries.push(...out.slice(0, SPELLSTRIKE_VOCABULARY_CAP));
-      } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting" || magusFeat.kind === "devastating" || magusFeat.kind === "overwhelming" || magusFeat.kind === "shattering") {
+      } else if (magusFeat.kind === "lunging" || magusFeat.kind === "distracting" || magusFeat.kind === "devastating" || magusFeat.kind === "overwhelming" || magusFeat.kind === "shattering" || magusFeat.kind === "dispelling") {
         if (!charged) continue;
         if (magusFeat.kind === "shattering" && inArcaneCascade(actor) !== true) continue; // #2227: the stance must be readable and on
         entries.push(...strikeEntries(base, item, cost, magusFeat, singles));

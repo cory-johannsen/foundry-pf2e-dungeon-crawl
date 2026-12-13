@@ -676,6 +676,8 @@ real item text with `descriptionHashes` (Retract Body, Shell Block, the archons)
 
 `arcane-shroud.mjs` (#2240) is the Magus feat Arcane Shroud: the pinned feat, the spells flagged on it (`arcaneShroudChoices`), the one-round effect builders (Invisibility is hand-built; Resist Energy has its choice answered), the aftereffect `executeSelfEffectFeat` applies on entering Arcane Cascade, and the hooks that end it with the stance or, for Invisibility, on a hostile action (`clearAntagonizeOnHostileAction`). It imports only `npc-prose-table.mjs`, `condition-uuid.mjs` and `sustaining-steel.mjs`; the effect-source builder and chat post are injected.
 
+`dispelling-spellstrike.mjs` (#2226) is the Magus feat Dispelling Spellstrike: the Magus's side (`sideActorUuids`, shared with `planDispelCast`), the dispellable-effect plan on a target (`npc-dispel.mjs`'s `chooseDispelTarget`/`effectCounteractDc`), the counteract modifier (the system's own `counteraction` statistic, falling back to the entry's check modifier) and the post-hit counteract through `dispelEffect` at rank half the level rounded up. `combat-leaves-4.mjs` filters the vocabulary with it and `executeSpellstrike` calls it after a hit.
+
 `player-reactions.mjs` (#1386, pure) is the player side of the same dispatcher: who may be
 prompted for a reaction an AI action triggered (`playerReactionOwners`: a connected non-GM owner
 of a non-AI party actor), the pending-prompt registry (open / answer / timeout / cancel, injected
@@ -1353,6 +1355,7 @@ graph LR
     scripts_defensive_advance_mjs["defensive-advance.mjs"]
     scripts_devoted_guardian_mjs["devoted-guardian.mjs"]
     scripts_diabolic_impalement_mjs["diabolic-impalement.mjs"]
+    scripts_dispelling_spellstrike_mjs["dispelling-spellstrike.mjs"]
     scripts_dropped_weapon_mjs["dropped-weapon.mjs"]
     scripts_dungeon_combat_mjs["dungeon-combat.mjs"]
     scripts_dungeon_critical_deck_mjs["dungeon-critical-deck.mjs"]
@@ -1923,6 +1926,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_offered_options_log_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_2_mjs
+  scripts_combat_leaves_4_mjs --> scripts_dispelling_spellstrike_mjs
   scripts_combat_leaves_4_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_leaves_4_mjs --> scripts_foundry_api_mjs
   scripts_combat_leaves_4_mjs --> scripts_force_hostility_mjs
@@ -2031,6 +2035,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_2_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_3_mjs
+  scripts_combat_leaves_mjs --> scripts_dispelling_spellstrike_mjs
   scripts_combat_leaves_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_leaves_mjs --> scripts_force_hostility_mjs
   scripts_combat_leaves_mjs --> scripts_dungeon_runner_mjs
@@ -2212,6 +2217,9 @@ graph LR
   scripts_diabolic_impalement_mjs --> scripts_npc_carry_mjs
   scripts_diabolic_impalement_mjs --> scripts_maneuver_feat_modifiers_mjs
   scripts_diabolic_impalement_mjs --> scripts_dungeon_strike_riders_mjs
+  scripts_dispelling_spellstrike_mjs --> scripts_npc_dispel_mjs
+  scripts_dispelling_spellstrike_mjs --> scripts_counteract_mjs
+  scripts_dispelling_spellstrike_mjs --> scripts_combat_primitives_mjs
   scripts_dropped_weapon_mjs --> scripts_firearm_state_mjs
   scripts_dropped_weapon_mjs --> scripts_module_actor_folder_mjs
   scripts_dropped_weapon_mjs --> scripts_scene_level_mjs
@@ -2299,6 +2307,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_surgical_wound_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_spell_riders_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_dispel_mjs
+  scripts_dungeon_combat_mjs --> scripts_dispelling_spellstrike_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_counteract_targets_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_innate_cast_mjs
   scripts_dungeon_combat_mjs --> scripts_strike_equipment_riders_mjs

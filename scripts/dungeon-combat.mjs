@@ -143,6 +143,7 @@ import { parseStrikePlusAbility, describeStrikePlus, lastActionSatisfies } from 
 import { hasOrgansAndMuscle, woundEffects, removeHealedWounds, parseDamageCard, woundFollowUp, precisionFormula, cardHasWoundDie, isRendCard, markRendDamage, REND_ROLL_OPTION } from "./surgical-wound.mjs";
 import { findSpellRider, cachedSpellRiderTable, loadSpellRiderTable, spellRangeFeet, ambushToggleRule, planAmbushDestination } from "./npc-spell-riders.mjs";
 import { chooseDispelTarget, dispelEffect, effectCounteractDc } from "./npc-dispel.mjs";
+import { applyDispellingSpellstrike, sideActorUuids } from "./dispelling-spellstrike.mjs"; // #2226
 import { recordedEffectsOn } from "./npc-counteract-targets.mjs";
 import { castInnateSpell, findInnateSpell } from "./npc-innate-cast.mjs";
 import {
@@ -7288,6 +7289,7 @@ async function buildPendingAgentTurn(combat, timer) {
         gridDistanceFt,
         worldTime: globalThis.game?.time?.worldTime ?? 0, // #1874
         adjacent: (a, b) => !!a?.token && !!b?.token && tokensAdjacent(a, b, gridSize),
+        sideIds: sideActorUuids(combat, combatant), // #2226: Dispelling Spellstrike never counteracts the Magus's own side's effects
       }),
     ),
     // #1120: Channel Elements, only when it unlocks an allowlisted impulse.
@@ -14303,7 +14305,7 @@ export async function executeSpellstrike(combat, combatant, candidate) {
   const featNow = spellstrikeFeatNow(combat, combatant, candidate);
   if (!featNow) return noop;
   const kind = featNow.magusFeat?.kind ?? null;
-  if (kind !== null && !["spellSwipe", "lunging", "distracting", "devastating", "overwhelming", "doubleSpellstrike", "whirlwind", "split", "shattering"].includes(kind)) return noop;
+  if (kind !== null && !["spellSwipe", "lunging", "distracting", "devastating", "overwhelming", "doubleSpellstrike", "whirlwind", "split", "shattering", "dispelling"].includes(kind)) return noop;
   const targetIds = kind === "spellSwipe" ? [candidate.targetId, candidate.secondTargetId]
     : kind === "split" ? [candidate.targetId, candidate.secondTargetId]
     : kind === "whirlwind" ? (Array.isArray(candidate.targetIds) ? candidate.targetIds.slice(0, WHIRLWIND_TARGET_CAP) : [])
@@ -14434,6 +14436,12 @@ export async function executeSpellstrike(combat, combatant, candidate) {
       });
       results.push({ targetId: targets[0].id, text: shattered.text, tone: shattered.broke ? "success" : "neutral" });
       gmLines.push(...shattered.gmLines);
+    }
+    // #2226: Dispelling Spellstrike: on a hit, one counteract on the target (the effect is re-chosen now).
+    if (kind === "dispelling") {
+      const dispelled = await applyDispellingSpellstrike(combat, combatant, targets[0], { entry, spell, outcomes });
+      if (dispelled.line) results.push({ targetId: targets[0].id, text: dispelled.line, tone: "neutral" });
+      gmLines.push(...dispelled.gmLines);
     }
     // #2246: twofold tine's extra benefit between the two Strikes is the GM's to apply.
     if (kind === "split" && inArcaneCascade(combatant.actor) === true) gmLines.push("Split Spellstrike: in Arcane Cascade, twofold tine's extra benefit may apply between the two Strikes (GM)");

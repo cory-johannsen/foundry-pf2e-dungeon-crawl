@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { sideActorUuids } from "./dispelling-spellstrike.mjs"; // #2226
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { areHostile, forcesWriteValue, isAlliedForceCombatant, readForces } from "./force-hostility.mjs";
 import { getRunState, ensureAiHistoryId } from "./dungeon-runner.mjs";
@@ -3147,10 +3148,7 @@ export async function runOnDamageRedirect(extras, roll, outcome) {
  */
 export function planDispelCast(combat, combatant, target, spellSlug) {
   if (!findInnateSpell(combatant.actor, spellSlug)) return null;
-  const sideIds = Array.from(combat?.combatants ?? [])
-    .filter((c) => c.token?.disposition === combatant.token?.disposition)
-    .map((c) => c.actor?.uuid)
-    .filter(Boolean);
+  const sideIds = sideActorUuids(combat, combatant); // #2226: shared with Dispelling Spellstrike
   const chosen = chooseDispelTarget(target?.actor, { sideIds });
   if (!chosen) return null;
   const dc = effectCounteractDc(chosen.effect);

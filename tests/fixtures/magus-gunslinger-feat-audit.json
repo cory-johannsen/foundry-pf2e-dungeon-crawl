@@ -2,9 +2,9 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "magus-gunslinger",
  "counts": {
-  "override": 34,
+  "override": 35,
   "partial": 21,
-  "unsupported": 33
+  "unsupported": 32
  },
  "entries": [
   {
@@ -554,6 +554,23 @@
    "outcome": "override",
    "shape": "gunslinger:vitalShot",
    "reason": null
+  },
+  {
+   "name": "Dispelling Spellstrike",
+   "slug": "dispelling-spellstrike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 3,
+   "traits": [
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>The spell you deliver tries to force out magic affecting your enemy. Make a Spellstrike. If it hits, you also attempt to counteract a single spell of your choice that is active on the target.</p>\n<p>The counteract rank is half your level rounded up, and the counteract check modifier is the standard modifier for counteracting with a spell (your Intelligence modifier plus your spellcasting proficiency bonus, plus any bonuses or penalties that specifically apply to counteract checks).</p>",
+   "outcome": "override",
+   "reason": null,
+   "shape": "spellstrike:dispelling"
   },
   {
    "name": "Final Shot",
@@ -1471,22 +1488,6 @@
    "description": "<p><strong>Frequency</strong> once per minute</p>\n<p><strong>Requirements</strong> You're wielding a loaded firearm or crossbow and are not @UUID[Compendium.pf2e.conditionitems.Item.HL2l2VRSaQHu9lUw]{Fatigued}.</p><hr /><p>Your steps echo with the thunderous retort of exploding black powder as you dance a dance of death. Take any of the following actions you choose in any order: Step, Strike against a target within your firearm's first range increment, and Interact to reload. If you attempted a Strike and it succeeded, you can repeat these three actions again in any order. If you attempted a Strike in the second set and succeeded, you can repeat the actions one last time.</p>\n<p>After using Dance of Thunder, you become fatigued for 1 minute.</p>",
    "outcome": "unsupported",
    "reason": "has a frequency"
-  },
-  {
-   "name": "Dispelling Spellstrike",
-   "slug": "dispelling-spellstrike",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 3,
-   "traits": [
-    "magus"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>The spell you deliver tries to force out magic affecting your enemy. Make a Spellstrike. If it hits, you also attempt to counteract a single spell of your choice that is active on the target.</p>\n<p>The counteract rank is half your level rounded up, and the counteract check modifier is the standard modifier for counteracting with a spell (your Intelligence modifier plus your spellcasting proficiency bonus, plus any bonuses or penalties that specifically apply to counteract checks).</p>",
-   "outcome": "unsupported",
-   "reason": "needs a counteract check against a spell of the target's choice; filed as #2226"
   },
   {
    "name": "Drifter's Wake",

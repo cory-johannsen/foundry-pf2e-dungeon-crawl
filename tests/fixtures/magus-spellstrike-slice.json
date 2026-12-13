@@ -697,6 +697,33 @@
      "per": "PT1H"
     }
    }
+  },
+  {
+   "name": "Dispelling Spellstrike",
+   "slug": "dispelling-spellstrike",
+   "type": "feat",
+   "pack": "pf2e.feats-srd",
+   "system": {
+    "description": {
+     "value": "<p><strong>Requirements</strong> Your Spellstrike is charged.</p><hr /><p>The spell you deliver tries to force out magic affecting your enemy. Make a Spellstrike. If it hits, you also attempt to counteract a single spell of your choice that is active on the target.</p>\n<p>The counteract rank is half your level rounded up, and the counteract check modifier is the standard modifier for counteracting with a spell (your Intelligence modifier plus your spellcasting proficiency bonus, plus any bonuses or penalties that specifically apply to counteract checks).</p>"
+    },
+    "traits": {
+     "rarity": "common",
+     "value": [
+      "magus"
+     ]
+    },
+    "level": {
+     "value": 16
+    },
+    "category": "class",
+    "actionType": {
+     "value": "action"
+    },
+    "actions": {
+     "value": 3
+    }
+   }
   }
  ]
 }
