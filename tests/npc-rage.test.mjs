@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  validateRageTable, rageEntryFor, rageMarkerRules, grantedTempHp, applyTempHp, tempHpAfterRage, rageEnds,
+  bleedingNearbyInCombat, validateRageTable, rageEntryFor, rageMarkerRules, grantedTempHp, applyTempHp, tempHpAfterRage, rageEnds,
   concentrateBanDrops, rageDismissible, setRageTable, getRageTable, bleedingCreatureWithinSense, describeRage,
 } from '../scripts/npc-rage.mjs';
 import { descriptionHash } from '../scripts/npc-prose-table.mjs';
@@ -247,6 +247,8 @@ describe('bleedingCreatureWithinSense (#2260)', () => {
     const effect = { slug: 'bleed', name: 'Bleed', type: 'effect', system: { rules: [{ key: 'DamageDice', category: 'persistent', damageType: 'bleed' }] } };
     expect(bleedingCreatureWithinSense(me, [creature('e', [effect], 5)], { sense: 'scent' })).toBeNull();
     expect(bleedingCreatureWithinSense(me, [creature('c', [{ slug: 'persistent-damage', system: {} }], 5)], { sense: 'scent' })).toBeNull();
+    // a different condition that merely carries bleed persistent data is not the persistent-damage condition
+    expect(bleedingCreatureWithinSense(me, [creature('o', [{ slug: 'frightened', system: { persistent: { damageType: 'bleed' } } }], 5)], { sense: 'scent' })).toBeNull();
   });
   it('no scent sense, range 0, a missing or non-numeric range and a different sense return null', () => {
     const bleeder = [creature('a', [persistent('bleed')], 0)];
@@ -292,6 +294,7 @@ describe('Scent of Blood table vocabulary (#2260)', () => {
     expect(valid({ ...scent(), requirements: [{ type: 'creatureBleedingNearby', sense: 'smell' }] }).problems.join()).toMatch(/requirements/);
     expect(valid({ ...scent(), requirements: [{ type: 'creatureBleedingNearby', sense: 'scent', slug: 'x' }] }).problems.join()).toMatch(/requirements/);
     expect(valid({ ...base(), requirements: [{ type: 'notHasCondition', sense: 'scent' }] }).problems.join()).toMatch(/requirements/);
+    expect(valid({ ...base(), requirements: [{ type: 'notHasCondition', slug: 'fatigued', sense: 'scent' }] }).problems.join()).toMatch(/requirements/);
   });
   it('rejects a grantsConditions that is not a list of off-guard', () => {
     expect(valid({ ...scent(), grantsConditions: ['blinded'] }).problems.join()).toMatch(/grantsConditions/);
@@ -311,5 +314,24 @@ describe('Scent of Blood table vocabulary (#2260)', () => {
     expect(text).toMatch(/off-guard/i);
     expect(text).toMatch(/10 temporary HP/);
     expect(text).toMatch(/then it is Fatigued/);
+  });
+});
+
+describe('bleedingNearbyInCombat (#2260)', () => {
+  const tok = (x) => ({ x, y: 0, width: 1, height: 1 });
+  const dist = (a, b, grid, ft) => Math.round((Math.abs(a.x - b.x) / grid) * ft);
+  const combatant = (id, x, conditions = []) => ({ id, name: id, token: tok(x), actor: { conditions }, isDefeated: false });
+  it('an unknown combatant id finds nothing (and does not throw)', () => {
+    const me = combatant('me', 0);
+    expect(bleedingNearbyInCombat({ combatants: [me], scene: { grid: { size: 100, distance: 5 } } }, 'nobody', actorWith(), 'scent', dist)).toBeNull();
+    expect(bleedingNearbyInCombat(undefined, 'me', actorWith(), 'scent', dist)).toBeNull();
+  });
+  it('measures from the actor\'s own token with the scene grid, defaulting to 100 px and 5 ft', () => {
+    const me = combatant('me', 0);
+    const near = combatant('near', 500, [persistent('bleed')]);
+    const far = combatant('far', 700, [persistent('bleed')]);
+    expect(bleedingNearbyInCombat({ combatants: [me, far], scene: { grid: { size: 100, distance: 5 } } }, 'me', actorWith(), 'scent', dist)).toBeNull();
+    expect(bleedingNearbyInCombat({ combatants: [me, near, far] }, 'me', actorWith(), 'scent', dist)?.id).toBe('near');
+    expect(bleedingNearbyInCombat({ combatants: collection([me, near]), scene: {} }, 'me', actorWith(), 'scent', dist)?.id).toBe('near');
   });
 });
