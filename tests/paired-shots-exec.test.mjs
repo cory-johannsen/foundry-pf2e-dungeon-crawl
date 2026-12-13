@@ -99,14 +99,14 @@ describe.each([["live damage instances (componentTotal a method)", true], ["plai
     expect(applied(s)[0].damage.instances.map((i) => [i.type, i.total])).toEqual([["piercing", 10]]);
   });
 
-  it("a first hit that alone is certain to defeat the target skips the second Strike: one attack, that hit applies, nothing combined", async () => {
+  it("a first hit that alone would defeat the target does not skip the second Strike (both shots are simultaneous): both roll, damage combines once", async () => {
     const s = psSetup({ live, foes: [{ id: "orc", gx: 2, hp: 5 }], damage: [{ normal: [PIERCE(6)] }, { normal: [PIERCE(6)] }] });
     const result = await run(s);
-    expect(result).toMatchObject({ performed: true, attacks: 1 });
-    expect(s.rolled).toHaveLength(1);
+    expect(result).toMatchObject({ performed: true, attacks: 2 });
+    expect(s.rolled).toHaveLength(2);
     expect(applied(s)).toHaveLength(1);
-    expect(applied(s)[0].damage.total).toBe(6);
-    expect(s.weapons[1].subitems[0].quantity).toBe(1); // the second pistol was never fired
+    expect(applied(s)[0].damage.total).toBe(12);
+    expect(s.weapons[1].subitems[0].quantity).toBe(0); // the second pistol fired
   });
 });
 

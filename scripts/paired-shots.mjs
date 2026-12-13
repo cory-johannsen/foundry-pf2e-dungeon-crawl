@@ -16,10 +16,11 @@
  *  - Each hit's damage is HELD (`extras.onDamage`, as Flurry of Blows and Triangle Shot do) and applied once: both hit -> one
  *    combined roll with one instance per type (resistances and weaknesses once, precision on one hit only); one hit -> that roll
  *    on its own as an ordinary Strike; no hit -> nothing.
- *  - A first hit that alone is certain to defeat the target skips the second Strike (as Flurry does), and nothing is combined.
+ *  - Both Strikes always roll, as written (they are simultaneous): damage is held until both are made, so a first hit that alone would
+ *    defeat the target does not skip the second Strike (owner decision on #2276).
  */
 import { twinShotPair, maxRangeFeet } from "./firearm-state.mjs";
-import { buildCombinedDamageRoll, choosePrecisionHit, wouldDefeatTarget } from "./flurry-of-blows-logic.mjs";
+import { buildCombinedDamageRoll, choosePrecisionHit } from "./flurry-of-blows-logic.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const PAIRED_SHOTS_KIND = "pairedShots";
@@ -71,7 +72,6 @@ export async function executePairedShots(combat, combatant, candidate, now, ctx,
   const results = [];
   for (let i = 0; i < 2; i++) {
     if (target.isDefeated || combatant.isDefeated) break;
-    if (i > 0 && held.length && wouldDefeatTarget(target.actor, held[0].roll)) break;
     const strike = pair.strikes[i];
     const extras = { strikeAction: strike, onDamage: async (roll, outcome) => { held.push({ roll, outcome }); heldBy.push(i); return true; } };
     // Both Strikes use the turn's current penalty: no `+ i`.
