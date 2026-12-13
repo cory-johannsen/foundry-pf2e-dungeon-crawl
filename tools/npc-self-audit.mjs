@@ -132,8 +132,8 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
     "Technology Control",
   ]) }),
   // #1747: Hunter's Precision, Imbue Righteousness, Monologue and Hobgoblin Phalanx are modeled (timedSelfState).
+  // #2272: Asp Stance (Irabel) is modeled (the gated self table: stance true); its abilityTickets echo stays in the golden.
   G: Object.freeze({ owner: 1747, abilities: Object.freeze([
-    "Asp Stance",
     "Close Ranks",
     "Commanding Shout",
     "Chant of Dominance",

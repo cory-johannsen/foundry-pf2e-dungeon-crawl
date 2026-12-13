@@ -20,7 +20,7 @@ import { rollBreachType, breachEffectSource, mergeExtraRules, describeBreachTabl
 import { describeDrainOffer } from "./npc-drain-apply.mjs";
 import { describeGrabSaveOffer } from "./npc-grab-save.mjs";
 import { markEffectsToRemove } from "./npc-marked-target.mjs";
-import { gateFactsFromItems, describeGate, roomTagsFromFlag } from "./npc-gated-self.mjs";
+import { gateFactsFromItems, describeGate, roomTagsFromFlag, ownEffectLive } from "./npc-gated-self.mjs";
 import { describeOption } from "./npc-cast-with-ability.mjs";
 import { describeCheckEntry } from "./npc-check-abilities.mjs";
 import { fireEntryFor, attunementMet, getFireTable } from "./npc-fire-abilities.mjs";
@@ -1966,6 +1966,7 @@ export function readGateFacts(combat, combatant, entry = null, item = null) {
     terrainKinds: squares === null ? null : terrainKindsAround(combat, combatant, squares),
     roomTags: roomTagsFromFlag(tokenDoc?.flags?.[MODULE_ID]?.terrain),
     immune: entry?.immunityMinutes && item ? hasAbilityImmunity(combatant?.actor, actionItemSlug(item)) : false,
+    stanceLive: entry?.stance === true && ownEffectLive(combatant?.actor?.itemTypes?.effect, entry), // #2272
   };
 }
 

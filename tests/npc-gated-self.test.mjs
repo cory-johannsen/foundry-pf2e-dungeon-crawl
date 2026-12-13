@@ -18,7 +18,10 @@ const plain = (f) => textOf(f).replace(/<[^>]+>/g, " ").replace(/@UUID\[[^\]]*?(
 const idOf = (uuid) => uuid.split(".").at(-1);
 const uuidOf = (id) => `Compendium.pf2e.bestiary-effects.Item.${id}`;
 const effectRules = (uuid) => slice.effects[idOf(uuid)]?.rules ?? null;
-const { entries, problems } = validateGatedTable(raw, { effectRules });
+const { entries: allEntries, problems } = validateGatedTable(raw, { effectRules });
+// #2272: Irabel's Asp Stance (a `stance` entry on a bestiary of its own) is pinned against the real items in npc-asp-stance.test.mjs; this file's
+// counts and `want` table are the five abilities of #1744's slice.
+const entries = allEntries.filter((e) => e.key !== "gated-self|asp-stance-irabel");
 const entryOfHash = (hash) => entries.find((e) => e.descriptionHash === hash);
 const fixtureOf = (name, actor) => slice.entries.find((f) => f.name === name && f.actors.includes(actor));
 const effectOf = (e) => slice.effects[idOf(e.effectUuid)];
@@ -48,7 +51,7 @@ describe("the shipped table", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
     expect(problems).toEqual([]);
-    expect(entries).toHaveLength(raw.entries.length);
+    expect(allEntries).toHaveLength(raw.entries.length);
   });
   it("has unique gated-self|<slug> keys, a reviewer and a matching fixture on each", () => {
     expect(new Set(entries.map((e) => e.key)).size).toBe(entries.length);

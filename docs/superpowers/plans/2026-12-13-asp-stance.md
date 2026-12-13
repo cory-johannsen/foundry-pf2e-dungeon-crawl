@@ -65,11 +65,11 @@ Type branches: stance live vs not; another stance live vs none; first vs second 
 - Produces: the `stance: true` entry field (validator: boolean `true` only); `deps.endOtherStance() => Promise<boolean>` called by `applyGatedSelf` for a `stance` entry before `createEffect`; the Asp Stance entry.
 
 - [ ] **Step 1 (live gate, worker, read-only):** on the live world print Irabel's `Fist` strike: `actor.system.actions` entry `slug`, its `damage({ getFormula: true })` string and its `item.system.damageRolls`; then (with the owner's agreement, scratch actor) the same after creating `Effect: Asp Stance (Irabel)`: expect the formula's type to read piercing; record on the ticket. If the formula still reads bludgeoning, report to the planner before changing code.
-- [ ] **Step 2: Write the failing tests:** the validator accepts `stance: true` and rejects other values; Asp Stance is offered to Irabel with no stance live, not while the Asp Stance effect is live, and offered while another stance is live (ending it first); the effect is created from the linked uuid with the gated flag; entering ends exactly the other stance effect and nothing else; the Monk feat's text (hash differs) is not matched; a changed hash disables the entry; other gated entries unchanged. Fixtures carry the live effect shape (`_stats.compendiumSource`, `system.traits.value`) beside the compendium shape.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-gated-self.test.mjs tests/npc-gated-self-apply.test.mjs tests/dungeon-combat-gated-self.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2272): Asp Stance gated entry with stance replacement`.
+- [x] **Step 2: Write the failing tests:** the validator accepts `stance: true` and rejects other values; Asp Stance is offered to Irabel with no stance live, not while the Asp Stance effect is live, and offered while another stance is live (ending it first); the effect is created from the linked uuid with the gated flag; entering ends exactly the other stance effect and nothing else; the Monk feat's text (hash differs) is not matched; a changed hash disables the entry; other gated entries unchanged. Fixtures carry the live effect shape (`_stats.compendiumSource`, `system.traits.value`) beside the compendium shape.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-gated-self.test.mjs tests/npc-gated-self-apply.test.mjs tests/dungeon-combat-gated-self.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2272): Asp Stance gated entry with stance replacement`.
 
 ---
 

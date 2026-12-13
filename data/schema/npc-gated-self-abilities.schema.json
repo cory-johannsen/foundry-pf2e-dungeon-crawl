@@ -241,6 +241,9 @@
           "type": "integer",
           "minimum": 1
         },
+        "stance": {
+          "const": true
+        },
         "heldBy": {
           "type": "array",
           "minItems": 1,

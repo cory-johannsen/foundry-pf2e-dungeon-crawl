@@ -17,7 +17,8 @@ import { evaluateGate, entryWired, describeGate, wallowAmounts, tempHpOfEffect }
  *  (`badgeTotal`: Wallow's rolled temp HP, written into the effect's badge); heal(formula) -> { performed, healed };
  *  rollTotal(formula) -> number | null (Wallow's dice); grantTempHp(amount) (larger-only, the module's own writer);
  *  recoverPersistent({ types, count, dcReduction }) -> { text } | null (the flat check to recover from one source of
- *  persistent damage); recordImmunity(seconds) (Jury-Rig's window, written once the ability was used).
+ *  persistent damage); recordImmunity(seconds) (Jury-Rig's window, written once the ability was used);
+ *  endOtherStance() -> boolean (#2272: a `stance` entry ends any other stance first; an entry that needs it and gets no such dep refuses).
  * Returns `{ performed, text?, tone?, healed?, gmNote? }`; `performed: false` means nothing was consumed.
  */
 export async function applyGatedSelf(ctx, deps) {
@@ -49,6 +50,8 @@ export async function applyGatedSelf(ctx, deps) {
     if (!Number.isFinite(rolled)) return { performed: false };
   }
 
+  if (entry.stance && typeof deps.endOtherStance !== "function") return { performed: false };
+
   const parts = [];
   const notes = [];
   if (entry.consumes) {
@@ -59,6 +62,7 @@ export async function applyGatedSelf(ctx, deps) {
   if (prepared) {
     let made = false;
     try {
+      if (entry.stance) await deps.endOtherStance(); // #2272: "entering a stance ends any stance you're already in"
       await deps.removeStale();
       made = await deps.createEffect(prepared, rolled !== null ? { badgeTotal: rolled } : {});
     } catch {
