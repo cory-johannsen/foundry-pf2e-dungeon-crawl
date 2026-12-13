@@ -62,8 +62,7 @@ describe("renderIndex / parseIndex", () => {
     expect(md).toContain("### Folder A");
     expect(md).toContain("### Folder B/Sub");
     expect(md).toContain("- alpha one.ogg — tags: doorOpen, hit");
-    expect(md).toContain("- beta two.ogg");
-    expect(md).not.toContain("- beta two.ogg —");
+    expect(md).toContain("- beta two.ogg — tags: \n");
     expect(md).toContain("- gamma three.ogg — tags: heal · override: heal");
   });
   it("round-trips tags and tolerates the override mark", () => {
@@ -73,24 +72,24 @@ describe("renderIndex / parseIndex", () => {
     expect(mergeTags({}, back)).toEqual(tags); // untagged files are listed with no tags
   });
   it("an edited bullet's tags replace the JSON's for that file only", () => {
-    const md = renderIndex({ packs, tags, overrides: {}, missing: {} }).replace("- alpha one.ogg — tags: doorOpen, hit", "- alpha one.ogg — tags: heal").replace("- beta two.ogg", "- beta two.ogg — tags: ambient");
+    const md = renderIndex({ packs, tags, overrides: {}, missing: {} }).replace("- alpha one.ogg — tags: doorOpen, hit", "- alpha one.ogg — tags: heal").replace("- beta two.ogg — tags: ", "- beta two.ogg — tags: ambient");
     const merged = mergeTags(tags, parseIndex(md).tags);
     expect(merged["fake-pack"]["Folder A/alpha one.ogg"]).toEqual(["heal"]);
     expect(merged["fake-pack"]["Folder A/beta two.ogg"]).toEqual(["ambient"]);
     expect(merged["fake-pack"]["Folder B/Sub/gamma three.ogg"]).toEqual(["heal"]);
   });
   it("deleting a bullet's tags clears them in the merge", () => {
-    const md = renderIndex({ packs, tags, overrides: {}, missing: {} }).replace("- alpha one.ogg — tags: doorOpen, hit", "- alpha one.ogg");
+    const md = renderIndex({ packs, tags, overrides: {}, missing: {} }).replace("- alpha one.ogg — tags: doorOpen, hit", "- alpha one.ogg — tags: ");
     const merged = mergeTags(tags, parseIndex(md).tags);
     expect(merged["fake-pack"]["Folder A/alpha one.ogg"]).toBeUndefined();
     expect(merged["fake-pack"]["Folder B/Sub/gamma three.ogg"]).toEqual(["heal"]);
   });
   it("a bullet that does not parse is reported with its 1-based line and kept under Unparsed lines on the next render", () => {
-    const md = renderIndex({ packs, tags, overrides: {}, missing: {} }).replace("- beta two.ogg", "- beta two.ogg — tag: oops");
+    const md = renderIndex({ packs, tags, overrides: {}, missing: {} }).replace("- beta two.ogg — tags: ", "- beta two.ogg — tag: oops");
     const lines = md.split("\n");
     const lineNo = lines.findIndex((l) => l.includes("tag: oops")) + 1;
     const { problems } = parseIndex(md);
-    expect(problems).toEqual([{ line: lineNo, text: "- beta two.ogg — tag: oops" }]);
+    expect(problems).toEqual([{ line: lineNo, text: "- beta two.ogg — tag: oops", hint: expect.stringContaining("tags:") }]);
     const again = renderIndex({ packs, tags, overrides: {}, missing: {}, unparsed: problems.map((p) => p.text) });
     expect(again).toContain("## Unparsed lines");
     expect(again).toContain("- beta two.ogg — tag: oops");

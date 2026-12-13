@@ -71,8 +71,8 @@ function overrideMarks(overrides) {
 const SOURCES = ["default", "shortlist", "pattern"];
 
 function bullet(name, fileTags, slots, derived) {
-  let line = `- ${name}`;
-  if (fileTags?.length) line += `${SEP}tags: ${fileTags.join(", ")}`;
+  // #2784: the tags slot is always written, empty when the file has no tags, so the owner sees where to type.
+  let line = `- ${name}${SEP}tags: ${(fileTags ?? []).join(", ")}`;
   if (slots?.length) line += ` · override: ${slots.join(", ")}`;
   for (const source of SOURCES) {
     const list = derived?.[source] ?? [];
@@ -84,7 +84,11 @@ function bullet(name, fileTags, slots, derived) {
 const HEADER = [
   "# Sound index",
   "",
-  "Edit the tags after `— tags:` (comma separated); the tool reads them back on the next run.",
+  "Type your tags after `— tags:` on each file's line (comma separated); the empty `— tags: ` after every file is where to type. The tool reads them back on the next run. For example:",
+  "",
+  "- example-file-01.ogg — tags: strikeMissSlashing",
+  "",
+  "The dash before `tags:` must be the long dash `—` (not a hyphen `-` or `–`): copy it from an entry. A tag never contains a colon. A line the tool cannot read is kept under `## Unparsed lines` with a hint; fix it and move it back.",
   "",
   "The marks after a file (`· override:`, `· default:`, `· shortlist:`, `· pattern:`) show what is already configured. They are derived on every run and never read back, so edit only the tags:",
   "`override`: the file is in your saved sound pool for that slot. To include your saved overrides, use the preview window's \"Export overrides\" and save the file as `local/sound-index/sound-overrides.json`, then run the tool again.",
@@ -124,19 +128,47 @@ export function renderIndex({ packs = {}, tags = {}, overrides = {}, missing = {
     }
   }
   if (unparsed.length) {
-    out.push(`## ${UNPARSED}`, "", "Fix these and move them back under their file's folder; they are kept until then.", "", ...unparsed, "");
+    out.push(`## ${UNPARSED}`, "", "Fix these and move them back under their file's folder; they are kept until then.", "");
+    // A hint is an indented prose line (never a `- ` bullet), so the next parse ignores it and the line is re-diagnosed: it never accumulates.
+    for (const u of unparsed) {
+      const { text, hint } = typeof u === "string" ? { text: u, hint: null } : u;
+      out.push(text);
+      if (hint) out.push(`  ↳ line ${out.length}: ${hint}`);
+    }
+    out.push("");
   }
   return out.join("\n");
 }
 
-/** One bullet line -> { name, tags } or null when it does not parse. */
-function parseBullet(line) {
-  const m = /^- (.+?)(?: — tags: ?(.*?))?(?: · (?:override|default|shortlist|pattern): .*)?$/.exec(line);
-  if (!m) return null;
-  const name = m[1];
-  if (name.includes(SEP) || SOURCES.some((source) => name.includes(` · ${source}:`)) || name.includes(" · override:")) return null;
-  return { name, tags: normalizeTags((m[2] ?? "").split(",")) };
+/** Typo detectors (#2784), tried in order on a bullet's text; each is a likely mis-typed tags field, never a file name. */
+const TYPOS = [
+  [/\s—\s*tag\s*:/, "the field is `— tags:` (plural)"],
+  [/\s[-–]\s*tags?\s*:/, "use the long dash `—` before `tags:` (not `-` or `–`); copy it from an entry"],
+  [/\s—\s*tags?(?![:\w])/, "`tags` needs a colon: `— tags: a, b`"],
+  [/\s—?\s*tags:/, "the dash is missing before `tags:`: `- <file> — tags: a, b`"],
+];
+
+/** A one-line hint when a bullet's captured file name is really a mis-typed tags field (or has a mark before the tags), else null. */
+function diagnoseName(name) {
+  for (const [re, hint] of TYPOS) if (re.test(name)) return hint;
+  if (SOURCES.some((source) => name.includes(` · ${source}:`)) || name.includes(" · override:")) return "put your tags before the `·` marks: `- <file> — tags: a, b · mark: ...`";
+  if (name.includes(SEP)) return "a file name here contains ` — `; the line should be `- <file> — tags: a, b`";
+  return null;
 }
+
+/** One bullet line -> { name, tags } or { hint } when it does not parse. */
+function parseBullet(line) {
+  const m = /^- (.+?)(?: — tags: ?(?!· (?:override|default|shortlist|pattern): )(.*?))?(?: · (?:override|default|shortlist|pattern): .*)?$/.exec(line);
+  if (!m) return { hint: GENERIC_HINT };
+  const typo = diagnoseName(m[1]);
+  if (typo) return { hint: typo };
+  const list = (m[2] ?? "").split(",");
+  // Real tags never contain a colon: one with a colon is a derived mark (`shortlist: x`) pasted into the list.
+  if (list.some((t) => t.includes(":"))) return { hint: "a tag contains `:`; marks like `shortlist: x` are derived and never read back: type only plain tags" };
+  return { name: m[1], tags: normalizeTags(list) };
+}
+
+const GENERIC_HINT = "the line should be `- <file> — tags: a, b`";
 
 /** Markdown -> { tags: { id: { rel: [tags] } }, problems: [{ line, text }] }; every listed file appears (possibly with no tags). */
 export function parseIndex(markdown) {
@@ -150,7 +182,7 @@ export function parseIndex(markdown) {
     const line = raw.replace(/\s+$/, "");
     if (!line.trim()) return;
     if (line.startsWith("### ")) {
-      if (mode === "unparsed") return void problems.push({ line: i + 1, text: line });
+      if (mode === "unparsed") return void problems.push({ line: i + 1, text: line, hint: null });
       folder = line.slice(4).trim();
       if (mode === "missing") id = folder;
       return;
@@ -170,10 +202,11 @@ export function parseIndex(markdown) {
     }
     if (line.startsWith("# ")) return;
     if (!line.startsWith("- ")) return; // prose / blank decoration
-    if (mode === "unparsed") return void problems.push({ line: i + 1, text: line });
+    if (HEADER.includes(line)) return; // the header's worked example, not an entry
+    if (mode === "unparsed") return void problems.push({ line: i + 1, text: line, hint: parseBullet(line).hint ?? "fix the line, then move it back under its file's folder" });
     const b = parseBullet(line);
     const placed = mode === "missing" ? id : mode === "module" && folder !== null ? id : null;
-    if (!b || placed === null) return void problems.push({ line: i + 1, text: line });
+    if (b.hint || placed === null) return void problems.push({ line: i + 1, text: line, hint: b.hint ?? "this entry is outside a module's `### folder`; move it under its folder" });
     const rel = mode === "missing" || folder === "." ? b.name : `${folder}/${b.name}`;
     (tags[placed] ??= {})[rel] = b.tags;
   });
