@@ -56,10 +56,10 @@ describe("the real turn builder offers Called Shot with a loaded ranged weapon a
     expect(await offered(csSetup({ foes: [{ id: "near", gx: 40 }] }))).toHaveLength(1); // 200 ft
     expect(await offered(csSetup({ foes: [{ id: "far", gx: 60 }] }))).toEqual([]); // 300 ft
   });
-  it("is not offered while the misfire rule is unpinned (the plan gates every Gunslinger firearm Strike on it)", async () => {
+  it("is offered whether or not the misfire rule is pinned (Called Shot's text has no misfire and none is applied)", async () => {
     expect(await offered(csSetup())).toHaveLength(1);
     setMisfireRule({ pinned: false });
-    expect(await offered(csSetup())).toEqual([]);
+    expect(await offered(csSetup())).toHaveLength(1);
   });
   it("is not offered with 1 action left, without the feat, or when the feat text drifted", async () => {
     expect(await offered(csSetup({ actions: 1 }))).toEqual([]);

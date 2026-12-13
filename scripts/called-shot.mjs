@@ -13,7 +13,7 @@
  * no wings) and the module's self-effect screen treats an unresolved ChoiceSet as unsafe. The effects are built by hand, mirroring
  * the pack's rule values (tests compare them).
  */
-import { ammoLoaded, calledShotParts, firearmFunctional, isHeadless, isRangedFirearm, maxRangeFeet, misfireRulePinned, scoreCalledShotPart, wieldedWeapons } from "./firearm-state.mjs";
+import { ammoLoaded, calledShotParts, firearmFunctional, isHeadless, isRangedFirearm, maxRangeFeet, scoreCalledShotPart, wieldedWeapons } from "./firearm-state.mjs";
 import { actorSpeedsOf } from "./form-strikes.mjs";
 import { conditionItemUuid } from "./condition-uuid.mjs";
 import { totalHitPoints } from "./stunning-blows.mjs";
@@ -26,10 +26,9 @@ export const CALLED_SHOT_KIND = "calledShot";
 const listOf = (v) => (Array.isArray(v) ? v : Array.from(v ?? []));
 const traitsOfItem = (item) => listOf(item?.system?.traits?.value ?? item?.traits);
 
-/** The wielded weapons Called Shot can be made with: a loaded, working firearm or crossbow. Empty while the owner-pinned misfire
- * rule is unpinned (the table's Gunslinger firearm Strikes are all gated on it, as Paired Shots is). */
+/** The wielded weapons Called Shot can be made with: a loaded, working firearm or crossbow. Not gated on the owner-pinned misfire
+ * rule: Called Shot's text has no misfire and none is applied (only the feats that apply a misfire are gated on it). */
 export function calledShotWeapons(actor) {
-  if (!misfireRulePinned()) return [];
   return wieldedWeapons(actor).filter((w) => isRangedFirearm(w) && firearmFunctional(w) && ammoLoaded(w));
 }
 
