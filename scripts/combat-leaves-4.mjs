@@ -12,6 +12,7 @@ import { applyHealing as applyNpcHealing } from "./npc-regeneration.mjs";
 import { dismissCandidates } from "./aura-linked-save.mjs";
 import { parseSaveAbility } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
+import { isBonusStridePlan, bonusStridePostures, planBonusStrideReposition } from "./reposition-bonus-strides.mjs"; // #2159
 import { clearDamageSources, presetChoices } from "./npc-trigger-abilities.mjs";
 import { loadEventTable, matchEventEntry } from "./npc-event-history.mjs";
 import { loadPossessionTable, matchPossessionEntry } from "./npc-fungal-possession.mjs";
@@ -3566,7 +3567,7 @@ export function planNpcMove(combat, combatant, descriptor, posture, target) {
     return walk.status === "ok" ? { ok: true, kind: "move", budget, walk } : { ok: false, reason: walk.status, terrainKind: walk.terrainKind };
   }
 
-  if (posture !== "approach" && !(posture === "hitAndRun" && plan.strike.timing === "any")) {
+  if (posture !== "approach" && !(posture === "hitAndRun" && plan.strike.timing === "any") && !(posture === "reposition" && isBonusStridePlan(plan))) {
     return { ok: false, reason: "posture" };
   }
   const actions = npcMoveStrikeActions(combatant.actor, plan.strike.limbs, gridDistanceFt);
@@ -3574,6 +3575,14 @@ export function planNpcMove(combat, combatant, descriptor, posture, target) {
   const start = tokenCell(combatant.token, gridSize);
   const atStart = npcMoveStrikeFrom(combat, combatant, target, start, actions, gridSize);
   if (posture === "approach" && atStart) return { ok: false, reason: "already-in-reach" };
+  // #2159: a bonus Stride-and-Strike already in reach takes a real first Stride to another square in reach.
+  if (posture === "reposition") {
+    return planBonusStrideReposition({
+      budget, start, atStart,
+      walk: () => planRepositionWalk(combat, combatant, target, budget.squares, { mode: budget.mode, inReach: (cell) => !!npcMoveStrikeFrom(combat, combatant, target, cell, actions, gridSize) }),
+      strikeAt: (cell) => npcMoveStrikeFrom(combat, combatant, target, cell, actions, gridSize),
+    });
+  }
   if (atStart) {
     return { ok: true, kind: "strike", budget, start, steps: [], action: atStart, retreatSquares: budget.squares };
   }
@@ -3797,7 +3806,7 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
       });
       continue;
     }
-    const postures = plan.strike.timing === "any" ? ["approach", "hitAndRun"] : ["approach"];
+    const postures = bonusStridePostures(plan); // #2159: a bonus entry also gets `reposition`
     const strikeOptions = [];
     const attacked = plan.notAttackedThisTurn ? attackedThisTurnIds(combat, combatant.id) : null; // #1980
     for (const target of targets) {

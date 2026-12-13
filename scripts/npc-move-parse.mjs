@@ -1045,12 +1045,15 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   let direction;
   if (posture === "retreat") direction = `away from ${who}`;
   else if (posture === "hitAndRun") direction = `to ${who}, Strike, then away`;
+  else if (posture === "reposition" && plan.strike) direction = `circles ${who} to another square still in reach`; // #2159
   else if (posture === "reposition") direction = `to another square still in reach (circles ${who}, then Strikes)`; // #1564
   else direction = `toward ${who}`;
   let text = `${parts.join(", ")} ${direction}`;
   if (plan.strike && posture !== "hitAndRun") {
     const limb = plan.strike.limbs?.length ? `${plan.strike.limbs.join(" or ")} ` : "";
     text += plan.strike.timing === "any" ? `, ${limb}Strike when in reach` : `, then ${limb}Strike`;
+    // #2159: the bonus the reposition is spent for, named on the Strike.
+    if (posture === "reposition" && plan.strikeDamageBonus) text += ` with +${plan.strikeDamageBonus.amount} ${plan.strikeDamageBonus.type} damage`;
   }
   text += plan.suppressReactions ? "; no reactions" : "; can trigger reactions";
   // #972: what the riders add, so the model can weigh them.
@@ -1071,7 +1074,7 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   if (plan.grabOnHit?.impaled) riders.push(`impales the target on a hit (it stays Grabbed and is carried along${plan.grabOnHit.escapeDc ? `; Escape DC ${plan.grabOnHit.escapeDc}` : ""}${plan.grabOnHit.criticalRestrainedRounds ? `; Restrained ${plan.grabOnHit.criticalRestrainedRounds} round on a critical hit` : ""})`);
   else if (plan.grabOnHit) riders.push(`grabs the target on a hit until its next turn (Escape DC ${plan.grabOnHit.escapeDc})`);
   if (plan.pushOnHit) riders.push(`pushes the target ${plan.pushOnHit.feet} ft on a hit`);
-  if (plan.strikeDamageBonus) riders.push(`+${plan.strikeDamageBonus.amount} damage on the Strike`);
+  if (plan.strikeDamageBonus && !(posture === "reposition" && plan.strike)) riders.push(`+${plan.strikeDamageBonus.amount} damage on the Strike`);
   // #1898: the multi-Strike bonus damage.
   if (multiStrikes?.bonusDamage) {
     const b = multiStrikes.bonusDamage;
