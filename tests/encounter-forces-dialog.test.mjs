@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { lootSectionHtml } from '../scripts/encounter-loot.mjs';
+import { readFileSync } from 'node:fs';
 import { savePreset, readLibrary } from '../scripts/force-presets.mjs';
+import { ENVIRONMENTS } from '../scripts/environments.mjs';
 import {
   defaultForce,
   equalShares,
@@ -16,6 +18,7 @@ import {
   normalizeSceneOptions,
   validateSceneChoice,
   encounterDialogWindow,
+  ENCOUNTER_DIALOG_WIDTH,
   fitDialogToViewport,
   forceTierSelectHtml,
   applyBudgetMode,
@@ -236,6 +239,53 @@ describe('validateSceneChoice (#1296)', () => {
   });
 });
 
+describe('environment checkboxes in two columns (#2206)', () => {
+  const live = Object.fromEntries(ENVIRONMENTS.map((e) => [e, `L:${e}`])); // live shape: plain Object of localized strings
+  const items = (html) => [...html.matchAll(/<label class="pf2edc-env-check"><input type="checkbox" name="([^"]*)" value="([^"]*)"([^>]*)\/> ([^<]*)<\/label>/g)];
+
+  it('wraps all 11 checkboxes in one div.pf2edc-env-checks in ENVIRONMENTS order', () => {
+    const html = environmentCheckboxesHtml({ name: 'n', selected: [], labels: live });
+    expect(html.startsWith('<div class="pf2edc-env-checks">')).toBe(true);
+    expect(html.endsWith('</div>')).toBe(true);
+    expect(html.match(/<div/g)).toHaveLength(1);
+    const found = items(html);
+    expect(found).toHaveLength(11);
+    expect(found.map((m) => m[2])).toEqual(ENVIRONMENTS);
+    expect(found.every((m) => m[1] === 'n')).toBe(true);
+    expect(found.map((m) => m[4])).toEqual(ENVIRONMENTS.map((e) => `L:${e}`));
+  });
+  it('checks only the selected Array entries; a Set-of-disabled disables only those', () => {
+    const html = environmentCheckboxesHtml({ name: 'n', selected: ['swamp'], labels: live, disabled: new Set(['cave']) });
+    for (const m of items(html)) {
+      expect(m[3].includes('checked')).toBe(m[2] === 'swamp');
+      expect(m[3].includes('disabled')).toBe(m[2] === 'cave');
+    }
+  });
+  it('falls back to ids for labels: {} and tolerates undefined selected/disabled', () => {
+    const html = environmentCheckboxesHtml({ name: 'n', selected: undefined, labels: {}, disabled: undefined });
+    expect(items(html).map((m) => m[4])).toEqual(ENVIRONMENTS);
+    expect(items(html).some((m) => m[3].includes('checked') || m[3].includes('disabled'))).toBe(false);
+  });
+  it('does not truncate a longer label override', () => {
+    const long = 'A very long custom environment label that is longer than any default';
+    expect(environmentCheckboxesHtml({ name: 'n', labels: { forest: long } })).toContain(` ${long}</label>`);
+  });
+  it('readEnvironmentChecks over a rendered-container stub still returns the checked values', () => {
+    const root = { querySelectorAll: (sel) => (sel === 'input[name="n"]:checked' ? [{ value: 'forest' }, { value: 'planar' }] : []) };
+    expect(readEnvironmentChecks(root, 'n')).toEqual(['forest', 'planar']);
+  });
+  it('the stylesheet lays the container out as two columns with non-wrapping labels', () => {
+    const css = readFileSync(new URL('../styles/dungeon.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
+    const grid = rules.find((r) => r.sel === '.pf2edc-env-checks');
+    expect(grid?.body).toMatch(/display:\s*grid/);
+    expect(grid?.body).toMatch(/grid-template-columns:\s*repeat\(2/);
+    expect(grid?.body).toMatch(/flex:\s*1/);
+    const check = rules.find((r) => r.sel === '.pf2edc-env-checks .pf2edc-env-check');
+    expect(check?.body).toMatch(/white-space:\s*nowrap/);
+  });
+});
+
 describe('encounterDialogWindow', () => {
   it('is resizable, so a tall dialog can be reshaped to reach its buttons', () => {
     const w = encounterDialogWindow('Generate Encounter');
@@ -244,7 +294,22 @@ describe('encounterDialogWindow', () => {
     // top-level: ApplicationV2 ignores `window.classes` (#1312)
     expect(w.classes).toContain('pf2edc-encounter-dialog');
     expect(w.window.classes).toBeUndefined();
-    expect(w.position.width).toBe(520);
+    expect(w.position.width).toBe(ENCOUNTER_DIALOG_WIDTH);
+  });
+  it('uses a width that clears the longest Environment label in two columns (#2206)', () => {
+    const en = JSON.parse(readFileSync(new URL('../lang/en.json', import.meta.url), 'utf8'));
+    const longest = Math.max(...ENVIRONMENTS.map((e) => en[`PF2EDC.Environment.${e}`].length));
+    expect(longest).toBe('Underground ruin'.length);
+    // Same estimate as the comment on ENCOUNTER_DIALOG_WIDTH: 8 px/char, 22 px checkbox+gap,
+    // 12 px column gap, label column assumed as wide as the field column (both flex: 1), 8 px
+    // form-group gap, 32 px content padding, 2 px border.
+    const column = longest * 8 + 22;
+    const field = 2 * column + 12;
+    const min = 2 * field + 8 + 32 + 2;
+    expect(ENCOUNTER_DIALOG_WIDTH).toBeGreaterThanOrEqual(min);
+    expect(ENCOUNTER_DIALOG_WIDTH).toBeGreaterThan(520);
+    expect(ENCOUNTER_DIALOG_WIDTH % 10).toBe(0);
+    expect(ENCOUNTER_DIALOG_WIDTH - 10).toBeLessThan(min); // smallest multiple of 10
   });
 });
 
