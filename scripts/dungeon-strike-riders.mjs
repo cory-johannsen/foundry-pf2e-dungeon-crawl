@@ -49,6 +49,7 @@ import { conditionValueOf, clumsyToRemove } from "./npc-carry-rider.mjs";
 import { carryEntries } from "./npc-carry.mjs"; // #1863
 import { sizeRank, actorSizeOf, fallDamage, fallPhrase } from "./area-move.mjs"; // #1863, #1868, #2592
 import { catFallReduction } from "./cat-fall.mjs"; // #2592
+import { drainBloodRiderHandled } from "./drain-blood-rider.mjs"; // #2369
 import { softLandingReduction, landingKinds, landingOccupant } from "./carry-landing.mjs"; // #2220
 
 const CRIT_SPEC_NOTE_TITLE = "PF2E.Actor.Creature.CriticalSpecialization";
@@ -160,7 +161,7 @@ async function whisperGm(content) {
  * defined below), `knockdown`/`improved-knockdown` (`KNOCKDOWN_RIDER_SLUGS`),
  * and `push`/`improved-push` (`PUSH_RIDER_SLUGS`): `resolveGrabRider`/
  * `resolveKnockdownRider`/dungeon-combat.mjs's own push resolution now
- * auto-resolve those and whisper their own real result immediately after
+ * auto-resolve those (and #2369's `resolveDrainBloodRider` the Anophilex's Drain Blood) and whisper their own real result immediately after
  * this call at both call sites -- leaving them in here would whisper a
  * stale "resolve this manually" reminder right next to the actual
  * automated outcome, telling the GM to do work that already happened.
@@ -174,7 +175,9 @@ export async function postStrikeRiderReminder(combatant, strike, outcome) {
     (rider) =>
       !GRAB_RIDER_SLUGS.has(rider.slug) &&
       !KNOCKDOWN_RIDER_SLUGS.has(rider.slug) &&
-      !PUSH_RIDER_SLUGS.has(rider.slug),
+      !PUSH_RIDER_SLUGS.has(rider.slug) &&
+      // #2369: the Anophilex's own Drain Blood is resolved by resolveDrainBloodRider right after this call.
+      !(rider.found && drainBloodRiderHandled({ name: rider.name, system: { description: { value: rider.description } } }, undefined, strike)),
   );
   if (riders.length === 0) return;
 

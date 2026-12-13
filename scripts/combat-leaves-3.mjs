@@ -2109,6 +2109,7 @@ export async function grabSaveCandidates(combat, combatant, item) {
       heldIds: (user) => currentGrabTargets(combat, user).map((g) => g.target.id),
       hasCondition: actorHasCondition,
       inReach: (user, target) => pf2eDistanceFeet(user.token, target.token, gridSize, gridDistanceFt) <= reachFeet,
+      adjacent: (user, target) => pf2eDistanceFeet(user.token, target.token, gridSize, gridDistanceFt) <= 5, // #2369: the Fulthrethu's "adjacent"
       isLiving: isLivingActor, // #2367
       alreadyDrained: alreadyDrainedBy, // #2367
       // #2368: the previous action, read fresh from the turn state at the moment of the check (never held across an await).

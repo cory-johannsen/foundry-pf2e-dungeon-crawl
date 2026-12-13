@@ -178,6 +178,9 @@ const GROUPS = [
         "scripts/npc-blood-drain-apply.mjs", // #2367
         "scripts/until-healed.mjs", // #2367
         "scripts/blood-target.mjs", // #2368
+        "scripts/npc-drain-variants.mjs", // #2369
+        "scripts/npc-drain-variants-apply.mjs", // #2369
+        "scripts/drain-blood-rider.mjs", // #2369
         "scripts/npc-glide.mjs", // #2316
         "scripts/npc-two-strike.mjs", // #2272
         "scripts/blindheim-light.mjs", // #2271

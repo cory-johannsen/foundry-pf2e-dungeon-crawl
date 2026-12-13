@@ -455,6 +455,15 @@ reads a target's traits and "living"; `until-healed.mjs` (imports `condition-uui
 `npc-strike-shapes.mjs`'s `lastActionSatisfies` only) answers "the Strike's target" (`lastStrikeTargetId`, from the turn state's `lastAction`)
 and "has blood" (`hasBlood`: not immune to bleed), and `grabSaveCandidates` passes both readers to `grabSaveTargets`;
 `npc-blood-drain-apply.mjs` gained the no-damage, `selfHeal` and plain-`condition` paths.
+#2369 adds the five other Drain Blood abilities to the same table (`ability`: `sabosanDrain`, `drainberryDrain`, `strangleDrain`,
+`fulthrethuDrain`, `anophilexDrain`, each with a `variant` object; new requirements `heldRestrained`,
+`adjacentRestrainedOrUnconscious`, `strikeRider`): `npc-drain-variants.mjs` (pure; imports `npc-prose-table.mjs` only) holds their
+validator, matcher (the item's own `@Check` DC, not basic, and `@Damage`), offer rule and offer text, and `npc-grab-save.mjs` delegates
+to it in one line each; `npc-drain-variants-apply.mjs` (pure, injected deps; imports `npc-drain.mjs`'s `drainStep` and the variants
+module) runs the Sabosan, Drainberry Bush, Strangleroot and Fulthrethu, called from `applyNpcGrabSave`. The Anophilex has no candidate:
+`drain-blood-rider.mjs` (imports `npc-grab-save.mjs`, `npc-drain-variants.mjs` and `hear-and-understand.mjs`) runs after its jaws
+Strike hits a bleeding creature, from the two rider call sites in `dungeon-combat.mjs`, and `dungeon-strike-riders.mjs` no longer posts
+the GM reminder for it.
 #1758 adds the NPC ally-area buffs and heals: `npc-ally-area-table.mjs` (reviewed table
 `data/npc-ally-area-effects.json`, pinned per item by `descriptionHash`, schema
 `data/schema/npc-ally-area-effects.schema.json`, plus `LEFT_OUT`) maps the reviewed items
@@ -1367,6 +1376,7 @@ graph LR
     scripts_devoted_guardian_mjs["devoted-guardian.mjs"]
     scripts_diabolic_impalement_mjs["diabolic-impalement.mjs"]
     scripts_dispelling_spellstrike_mjs["dispelling-spellstrike.mjs"]
+    scripts_drain_blood_rider_mjs["drain-blood-rider.mjs"]
     scripts_dropped_weapon_mjs["dropped-weapon.mjs"]
     scripts_dungeon_combat_mjs["dungeon-combat.mjs"]
     scripts_dungeon_critical_deck_mjs["dungeon-critical-deck.mjs"]
@@ -1461,6 +1471,8 @@ graph LR
     scripts_npc_cost_scaled_area_save_mjs["npc-cost-scaled-area-save.mjs"]
     scripts_npc_dispel_mjs["npc-dispel.mjs"]
     scripts_npc_drain_apply_mjs["npc-drain-apply.mjs"]
+    scripts_npc_drain_variants_apply_mjs["npc-drain-variants-apply.mjs"]
+    scripts_npc_drain_variants_mjs["npc-drain-variants.mjs"]
     scripts_npc_drain_mjs["npc-drain.mjs"]
     scripts_npc_dying_abilities_mjs["npc-dying-abilities.mjs"]
     scripts_npc_event_history_apply_mjs["npc-event-history-apply.mjs"]
@@ -2240,6 +2252,9 @@ graph LR
   scripts_dispelling_spellstrike_mjs --> scripts_npc_dispel_mjs
   scripts_dispelling_spellstrike_mjs --> scripts_counteract_mjs
   scripts_dispelling_spellstrike_mjs --> scripts_combat_primitives_mjs
+  scripts_drain_blood_rider_mjs --> scripts_npc_grab_save_mjs
+  scripts_drain_blood_rider_mjs --> scripts_npc_drain_variants_mjs
+  scripts_drain_blood_rider_mjs --> scripts_hear_and_understand_mjs
   scripts_dropped_weapon_mjs --> scripts_firearm_state_mjs
   scripts_dropped_weapon_mjs --> scripts_module_actor_folder_mjs
   scripts_dropped_weapon_mjs --> scripts_scene_level_mjs
@@ -2296,6 +2311,9 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_blood_drain_apply_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_drain_variants_apply_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_drain_variants_mjs
+  scripts_dungeon_combat_mjs --> scripts_drain_blood_rider_mjs
   scripts_dungeon_combat_mjs --> scripts_until_healed_mjs
   scripts_dungeon_combat_mjs --> scripts_mandible_frenzy_mjs
   scripts_dungeon_combat_mjs --> scripts_giant_ant_army_mjs
@@ -2573,6 +2591,7 @@ graph LR
   scripts_dungeon_strike_riders_mjs --> scripts_npc_carry_mjs
   scripts_dungeon_strike_riders_mjs --> scripts_area_move_mjs
   scripts_dungeon_strike_riders_mjs --> scripts_cat_fall_mjs
+  scripts_dungeon_strike_riders_mjs --> scripts_drain_blood_rider_mjs
   scripts_dungeon_strike_riders_mjs --> scripts_carry_landing_mjs
   scripts_dungeon_stub_oracle_mjs --> scripts_dungeon_layout_mjs
   scripts_encounter_deck_mjs --> scripts_prng_mjs
@@ -2941,6 +2960,9 @@ graph LR
   scripts_npc_counteract_targets_mjs --> scripts_curse_mjs
   scripts_npc_dispel_mjs --> scripts_counteract_mjs
   scripts_npc_drain_apply_mjs --> scripts_npc_drain_mjs
+  scripts_npc_drain_variants_apply_mjs --> scripts_npc_drain_mjs
+  scripts_npc_drain_variants_apply_mjs --> scripts_npc_drain_variants_mjs
+  scripts_npc_drain_variants_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_drain_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_event_history_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_event_history_mjs --> scripts_creature_events_mjs
@@ -2954,6 +2976,7 @@ graph LR
   scripts_npc_glide_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_npc_drain_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_grab_save_mjs --> scripts_npc_drain_variants_mjs
   scripts_npc_heal_records_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_initiative_actions_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_initiative_spells_mjs --> scripts_npc_prose_table_mjs

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { validateGrabSaveTable, grabSaveEntryFor } from "../scripts/npc-grab-save.mjs";
+import { VARIANT_ABILITIES } from "../scripts/npc-drain-variants.mjs"; // #2369
 
 // #2023: the reviewed grabbed-creature save table, pinned per item by descriptionHash, against the real
 // pf2e 8.7.2 items (tests/fixtures/npc-grab-save-slice.json, every carrier of Take Root, Crush Chitin, Suck Innards).
@@ -30,11 +31,11 @@ describe("the shipped table", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
     expect(problems).toEqual([]);
-    const older = entries.filter((e) => e.ability !== "bloodDrain"); // #2367: the eleven Blood Drain entries are pinned in npc-blood-drain-table.test.mjs
+    const older = entries.filter((e) => e.ability !== "bloodDrain" && !VARIANT_ABILITIES.includes(e.ability)); // #2369: the five Drain Blood variants are pinned in npc-drain-variants-table.test.mjs; #2367: the eleven Blood Drain entries are pinned in npc-blood-drain-table.test.mjs
     expect(older).toHaveLength(5);
-    expect(entries).toHaveLength(19); // #2368: +3 lastStrike entries
+    expect(entries).toHaveLength(24); // #2368: +3 lastStrike entries; #2369: +5 Drain Blood variants
     expect(older.map((e) => e.descriptionHash).sort()).toEqual(Object.values(SHIPPED).sort());
-    expect(new Set(entries.map((e) => e.key)).size).toBe(19);
+    expect(new Set(entries.map((e) => e.key)).size).toBe(24);
     for (const e of entries) expect(e.fixture).toEqual({ name: e.name, descriptionHash: e.descriptionHash });
   });
   it("Take Root: Drained for the sugi and the corpseroot, Enfeebled for the Blood-Pear Tree, kill at 5, heal on every failure", () => {

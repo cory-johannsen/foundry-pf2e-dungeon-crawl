@@ -1878,7 +1878,7 @@ export function weaponRiderEntry(combatant, item, { entry, breathName }) {
 /** #2023: the vocabulary entry for one offered grabbed-creature save target (family `grabSave`). */
 export function grabSaveVocabularyEntry(item, { entry, target }) {
   return {
-    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "grabSave", cost: 1, traits: featGatingTraits(item),
+    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "grabSave", cost: entry.variant?.cost ?? 1, traits: featGatingTraits(item),
     hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
     targetId: target.id, affectedIds: [target.id],
     summary: describeGrabSaveOffer(entry, target.name ?? target.actor?.name ?? target.id),
