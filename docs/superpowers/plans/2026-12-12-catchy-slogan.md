@@ -109,11 +109,11 @@ Type branches: a strike trap has `strikeActionCount === 1`; a basic-save trap ha
 - Modify: the audit fixture that lists the crowds' Catchy Slogan (`grep -ln "Catchy Slogan" tests/fixtures/*.json`) and its count constants; `module.json` (`version`, `download`)
 - Test: the audit tests those fixtures belong to, `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the four crowd rows to offered, with the basic-save limit in the note, and changes nothing else.
-- [ ] **Step 2: Update the count constants.**
-- [ ] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
-- [ ] **Step 4: Run the neighbours.** `npx vitest run tests/hazard-buffs.test.mjs tests/npc-prose-catchy-slogan.test.mjs tests/trap-combat-hazard-buff.test.mjs tests/npc-prose-table.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#1966): Catchy Slogan audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1966, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the four crowd rows to offered, with the basic-save limit in the note, and changes nothing else.
+- [x] **Step 2: Update the count constants.**
+- [x] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
+- [x] **Step 4: Run the neighbours.** `npx vitest run tests/hazard-buffs.test.mjs tests/npc-prose-catchy-slogan.test.mjs tests/trap-combat-hazard-buff.test.mjs tests/npc-prose-table.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
+- [x] **Step 5: Commit** `feat(#1966): Catchy Slogan audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1966, stays open"); the ticket moves to `verification`.
 
 ---
 
