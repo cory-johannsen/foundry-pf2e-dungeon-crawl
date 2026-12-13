@@ -135,8 +135,8 @@ Type branches: a record bonded or free; a host that is an NPC ally, a player cha
 - Modify: the audit fixtures that list the guardian rows (`grep -ln "Bond with Ward" tests/fixtures/*.json`) and their count constants; `docs/architecture.md`; `module.json` (`version`, `download`)
 - Test: the audit tests those fixtures belong to, `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the nine rows (six Bond/Peel Away/Fly Free, three Retaliate) to offered and changes nothing else; update the count constants.
-- [ ] **Step 2: Run `update-architecture-docs`** (new file `scripts/bond-lifecycle.mjs`, new hooks in `module.mjs`) and commit the refreshed `docs/architecture.md`.
+- [x] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the nine rows (six Bond/Peel Away/Fly Free, three Retaliate) to offered and changes nothing else; update the count constants.
+- [x] **Step 2: Run `update-architecture-docs`** (new file `scripts/bond-lifecycle.mjs`, new hooks in `module.mjs`) and commit the refreshed `docs/architecture.md`.
 - [ ] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
 - [ ] **Step 4: Run the neighbours.** `npx vitest run tests/bond-lifecycle-table.test.mjs tests/bond-lifecycle.test.mjs tests/bond-lifecycle-follow.test.mjs tests/bond-retaliate.test.mjs tests/module-manifests.test.mjs` plus the audit tests and the #1673 bond tests; one full suite on the branch before the PR.
 - [ ] **Step 5: Commit** `feat(#2011): guardian bond audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2011, stays open"); the ticket moves to `verification`.

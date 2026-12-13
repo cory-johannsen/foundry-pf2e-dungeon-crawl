@@ -444,6 +444,13 @@ GM-set `bond` flag (`{ hostTokenId, state }`), cleans an unreadable or stale rec
 backs the `bondedWithHost` and `bondedOrAdjacentToWard` requirement predicates and the
 `bond-target` filter of #1759's single-ally table (three Interpose entries). `dungeon-combat.mjs`
 imports it for those predicates and for the target resolution.
+#2011 adds the guardians' bond lifecycle: `bond-lifecycle.mjs` (imports `bond.mjs`, `combat-leaves.mjs`,
+`combat-primitives.mjs`, `placement.mjs`, `pathfinding.mjs`, `npc-prose-table.mjs`; nothing from the core) holds the
+reviewed Bond with Host or Ward / Peel Away / Fly Free table (`data/npc-bond-abilities.json`), their candidates and
+executors, the hook handlers that keep a bonded guardian's hidden token on its host's square and free it when the host is
+deleted or defeated (registered by `module.mjs`), and Retaliate's bond gate and riders. `dungeon-combat.mjs` imports it
+for the candidate and executor dispatch, the bonded-guardian candidate filter and hidden-target check, and the Retaliate
+gate and riders.
 #1762 adds NPC zone and area abilities: `zone-effect-region-behavior.mjs` (no imports; a third
 Region behavior beside the terrain and trigger ones, forwarding Foundry 14 token enter and exit
 events to a handler) is imported by `prose-zones.mjs` (the handler `onZoneEffectEvent`, which
@@ -1198,6 +1205,7 @@ graph LR
     scripts_battle_medicine_mjs["battle-medicine.mjs"]
     scripts_bleed_lock_mjs["bleed-lock.mjs"]
     scripts_blood_drinkers_mjs["blood-drinkers.mjs"]
+    scripts_bond_lifecycle_mjs["bond-lifecycle.mjs"]
     scripts_bond_mjs["bond.mjs"]
     scripts_breath_hooks_mjs["breath-hooks.mjs"]
     scripts_breath_math_mjs["breath-math.mjs"]
@@ -1570,6 +1578,12 @@ graph LR
   scripts_battle_medicine_mjs --> scripts_devoted_guardian_mjs
   scripts_bleed_lock_mjs --> scripts_light_adapter_mjs
   scripts_bleed_lock_mjs --> scripts_check_roll_intercept_mjs
+  scripts_bond_lifecycle_mjs --> scripts_npc_prose_table_mjs
+  scripts_bond_lifecycle_mjs --> scripts_bond_mjs
+  scripts_bond_lifecycle_mjs --> scripts_combat_leaves_mjs
+  scripts_bond_lifecycle_mjs --> scripts_combat_primitives_mjs
+  scripts_bond_lifecycle_mjs --> scripts_placement_mjs
+  scripts_bond_lifecycle_mjs --> scripts_pathfinding_mjs
   scripts_breath_hooks_mjs --> scripts_save_outcome_effects_mjs
   scripts_breath_hooks_mjs --> scripts_breath_math_mjs
   scripts_cat_fall_mjs --> scripts_npc_prose_table_mjs
@@ -1879,6 +1893,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_mandible_frenzy_mjs
   scripts_dungeon_combat_mjs --> scripts_giant_ant_army_mjs
+  scripts_dungeon_combat_mjs --> scripts_bond_lifecycle_mjs
   scripts_dungeon_combat_mjs --> scripts_iwr_adjustments_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ally_area_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_marked_target_mjs
@@ -2371,6 +2386,7 @@ graph LR
   scripts_module_mjs --> scripts_light_adapter_mjs
   scripts_module_mjs --> scripts_time_of_day_chip_mjs
   scripts_module_mjs --> scripts_mount_mjs
+  scripts_module_mjs --> scripts_bond_lifecycle_mjs
   scripts_module_mjs --> scripts_art_module_migration_mjs
   scripts_module_mjs --> scripts_warshard_weapon_mjs
   scripts_module_mjs --> scripts_npc_cast_with_ability_runtime_mjs

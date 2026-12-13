@@ -27,12 +27,17 @@ import { parseMovementAbility } from "../scripts/npc-move-parse.mjs";
 import { parseTrample } from "../scripts/npc-trample.mjs";
 import { parseStrikePlusAbility } from "../scripts/npc-strike-shapes.mjs";
 import { validateCarryTable, carryEntries } from "../scripts/npc-carry.mjs";
+import { validateBondTable, bondEntryFor } from "../scripts/bond-lifecycle.mjs";
 import { pf2eDataDirOrExit } from "./lib/pf2e-data-dir.mjs";
 
 // #1385: the reviewed carry table (data/npc-carry-abilities.json) models these abilities, so they are not prose-only.
 // #1906: swim entries are modeled too (the executors carry on Stride, Fly and Swim).
 const CARRY_TABLE = validateCarryTable(JSON.parse(readFileSync(new URL("../data/npc-carry-abilities.json", import.meta.url), "utf8"))).entries;
 const carryModeled = (item) => carryEntries({ items: [item] }, CARRY_TABLE).some((e) => [e.mode].flat().some((m) => m === "stride" || m === "fly" || m === "swim"));
+
+// #2011: the reviewed bond table (data/npc-bond-abilities.json) models Bond with Host or Ward, Peel Away and Fly Free, so they are not prose-only.
+const BOND_TABLE = validateBondTable(JSON.parse(readFileSync(new URL("../data/npc-bond-abilities.json", import.meta.url), "utf8"))).entries;
+const bondModeled = (item) => bondEntryFor(item, BOND_TABLE) !== null;
 
 const dir = pf2eDataDirOrExit();
 const packs = readdirSync(dir).filter((p) => /^pathfinder-(bestiary(-[23])?|monster-core(-2)?)$/.test(p));
@@ -42,6 +47,7 @@ const STRUCTURED_RULE_KEYS = new Set(["RollOption", "Aura", "GrantItem"]);
 // hands it each creature's own items (a pack item has no `actor`).
 const recognized = (item, siblings = []) =>
   carryModeled(item) ||
+  bondModeled(item) ||
   [parseSelfAbility, parseSummonAbility, parseSaveAbility, parseMovementAbility, parseTrample, parseStrikePlusAbility]
     .map((p) => (p === parseSaveAbility ? (i) => p(i, { siblings }) : p))
     .some((p) => {
