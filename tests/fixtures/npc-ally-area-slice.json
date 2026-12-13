@@ -1,5 +1,5 @@
 {
- "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of Dire Warning, No Quarter!, Battle Cry, Reminder of Doom, Call to Action, Call to Blood, Lantern of Hope, Recount Epic, Enraging Whistle, Inspired Recitation and Healing Pulse (#1758) and Scraping Clamor (#1762) across all packs (#1758); the left-out texts; the same-name items that are other abilities; the linked effects and the traits of the actors the entries were reviewed against",
+ "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): every distinct text of Dire Warning, No Quarter!, Battle Cry, Reminder of Doom, Call to Action, Call to Blood, Lantern of Hope, Recount Epic, Enraging Whistle, Inspired Recitation and Healing Pulse (#1758) and Scraping Clamor (#1762) across all packs (#1758); the left-out texts; the same-name items that are other abilities; the linked effects and the traits of the actors the entries were reviewed against Chaotic Spawning (#1967), with its linked effect, the Vescavor Queen and the two vescavor swarms (and their Ravenous Bites items) it reviews.",
  "entries": [
   {
    "pack": "strength-of-thousands-bestiary",
@@ -161,6 +161,35 @@
      "selfEffect": null,
      "description": {
       "value": "<p>Each caligni within 30 feet gains a +2 status bonus to attack rolls against @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] creatures. This bonus lasts for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Call to Blood]</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Chaotic Spawning",
+   "descriptionHash": "01a6e914d654d8",
+   "actors": [
+    "Vescavor Queen"
+   ],
+   "item": {
+    "type": "action",
+    "name": "Chaotic Spawning",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "selfEffect": null,
+     "description": {
+      "value": "<p>The vescavor queen strengthens her swarms. All vescavor swarms within @Template[emanation|distance:100]{100 feet} become Huge and @UUID[Compendium.pf2e.conditionitems.Item.Quickened] for 1 minute. Vescavor swarms can only use the extra action each round for the Ravenous Bites action.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Chaotic Spawning]</p>"
      }
     }
    }
@@ -943,6 +972,26 @@
      "value": 1
     }
    ]
+  },
+  "jhPkOUdLPSQ46vkU": {
+   "name": "Effect: Chaotic Spawning",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "CreatureSize",
+     "value": "huge"
+    },
+    {
+     "inMemoryOnly": true,
+     "key": "GrantItem",
+     "uuid": "Compendium.pf2e.conditionitems.Item.Quickened"
+    }
+   ]
   }
  },
  "actors": {
@@ -1170,6 +1219,92 @@
     "common"
    ],
    "level": 7
+  },
+  "Vescavor Queen (pathfinder-monster-core)": {
+   "traits": [
+    "fiend",
+    "unholy"
+   ],
+   "languages": [
+    "chthonian"
+   ],
+   "level": 9
+  },
+  "Vescavor Swarm (pathfinder-monster-core)": {
+   "traits": [
+    "fiend",
+    "swarm",
+    "unholy"
+   ],
+   "languages": [
+    "chthonian"
+   ],
+   "level": 5
+  },
+  "Damned Vescavor Swarm (pfs-season-6-bestiary)": {
+   "traits": [
+    "fiend",
+    "swarm",
+    "unholy"
+   ],
+   "languages": [
+    "chthonian"
+   ],
+   "level": 6
   }
- }
+ },
+ "ravenousBites": [
+  {
+   "pack": "pathfinder-monster-core",
+   "name": "Ravenous Bites",
+   "actors": [
+    "Vescavor Swarm"
+   ],
+   "descriptionHash": "12164d1dc2dfc3",
+   "item": {
+    "type": "action",
+    "name": "Ravenous Bites",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "description": {
+      "value": "<p>Each enemy in the swarm's space takes @Damage[3d6[piercing]] damage (@Check[fortitude|dc:20|basic] save). A creature that fails its save is also @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 1} for 1 round.</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pfs-season-6-bestiary",
+   "name": "Ravenous Bites",
+   "actors": [
+    "Damned Vescavor Swarm"
+   ],
+   "descriptionHash": "154fb790025a7b",
+   "item": {
+    "type": "action",
+    "name": "Ravenous Bites",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "description": {
+      "value": "<p>Each enemy in the swarm's space takes @Damage[(3d6+2)[piercing]] damage (@Check[fortitude|dc:22|basic] save). A creature that fails its save is also @UUID[Compendium.pf2e.conditionitems.Item.Stupefied]{Stupefied 1} for 1 round.</p>"
+     }
+    }
+   }
+  }
+ ]
 }

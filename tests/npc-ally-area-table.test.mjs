@@ -27,11 +27,11 @@ const plain = (f) => textOf(f).replace(/<[^>]+>/g, " ").replace(/@Template\[[^\]
 afterEach(() => setAllyAreaTable(null));
 
 describe("the slice of real pf2e items", () => {
-  it("holds the 12 built texts, the 3 same-name items that are other abilities and the 6 left-out texts", () => {
-    expect(slice.entries).toHaveLength(12);
+  it("holds the 13 built texts, the 3 same-name items that are other abilities and the 6 left-out texts", () => {
+    expect(slice.entries).toHaveLength(13);
     const counts = {};
     for (const f of slice.entries) counts[f.name] = (counts[f.name] ?? 0) + f.actors.length;
-    expect(counts).toEqual({ "Battle Cry": 4, "Call to Blood": 1, "Dire Warning": 1, "Enraging Whistle": 2, "Healing Pulse": 1, "Inspired Recitation": 1, "Lantern of Hope": 2, "Scraping Clamor": 1 });
+    expect(counts).toEqual({ "Battle Cry": 4, "Call to Blood": 1, "Chaotic Spawning": 1, "Dire Warning": 1, "Enraging Whistle": 2, "Healing Pulse": 1, "Inspired Recitation": 1, "Lantern of Hope": 2, "Scraping Clamor": 1 });
     expect(slice.unaffected.map((f) => f.name)).toEqual(["Battle Cry", "Battle Cry", "Battle Cry"]);
     expect(slice.unaffected.flatMap((f) => f.actors)).toHaveLength(4);
     const left = {};
@@ -95,6 +95,7 @@ describe("radius, subject and filters equal the item's own text", () => {
     "185fcfd754447a": { name: "Inspired Recitation", feet: 60, self: false, filters: [], effect: "MT5gxuuxBaN2RdYf", cost: 1 },
     "0a702217ccf699": { name: "Healing Pulse", feet: 10, self: true, filters: [{ type: "living" }], effect: undefined, cost: 3 },
     "05fe6386aebdc8": { name: "Scraping Clamor", feet: 30, self: true, filters: [{ type: "hears", understand: false }], effect: "wcNGbhwn3AuamtsX", cost: 1 },
+    "01a6e914d654d8": { name: "Chaotic Spawning", feet: 100, self: false, filters: [{ type: "nameMatches", value: ["Vescavor Swarm", "Damned Vescavor Swarm"] }], effect: "jhPkOUdLPSQ46vkU", cost: 3 },
   };
   it("each entry states the radius, subject, filters, effect and cost its own text names", () => {
     expect(Object.keys(want).sort()).toEqual(entries.map((e) => e.descriptionHash).sort());
@@ -120,7 +121,7 @@ describe("radius, subject and filters equal the item's own text", () => {
     for (const e of entries) {
       const t = plain(byHash(e.descriptionHash));
       if (named[e.descriptionHash]) expect(t, e.key).toMatch(named[e.descriptionHash]);
-      else expect(t, e.key).toMatch(/\b(?:All allies|Good allies|all allied animals)\b/);
+      else expect(t, e.key).toMatch(/\b(?:All allies|Good allies|all allied animals|All vescavor swarms)\b/);
       expect(e.includeSelf, e.key).toBe(Boolean(named[e.descriptionHash]));
     }
   });
@@ -207,9 +208,19 @@ describe("the linked effects carry every benefit the text names (the completenes
     expect(e.immunityWindow).toEqual({ seconds: 60, appliesTo: "self" });
     expect(e.filters).toEqual([{ type: "living" }]);
   });
+  it("Chaotic Spawning: Huge and Quickened for 1 minute, the effect's own rules, never typed by hand in the entry", () => {
+    const e = entryOfHash("01a6e914d654d8");
+    expect(plain(byHash(e.descriptionHash))).toMatch(/All vescavor swarms within 100 feet become Huge and @UUID\[[^\]]*Quickened\] for 1 minute\. Vescavor swarms can only use the extra action each round for the Ravenous Bites action/);
+    expect(eff(e).rules).toEqual([{ key: "CreatureSize", value: "huge" }, { inMemoryOnly: true, key: "GrantItem", uuid: "Compendium.pf2e.conditionitems.Item.Quickened" }]);
+    expect(eff(e).duration).toMatchObject({ unit: "minutes", value: 1 });
+    expect(e.restrictedExtra).toEqual({ restrictToActions: ["Ravenous Bites"] });
+    expect(slice.ravenousBites.map((f) => f.actors[0])).toEqual(["Vescavor Swarm", "Damned Vescavor Swarm"]);
+    for (const f of slice.ravenousBites) expect(f.item.system.actions.value, f.actors[0]).toBe(1);
+  });
   it("only Inspired Recitation and Healing Pulse carry extras", () => {
     expect(entries.filter((e) => e.immunityWindow).map((e) => e.name).sort()).toEqual(["Healing Pulse", "Inspired Recitation"]);
     expect(entries.filter((e) => e.heal).map((e) => e.name)).toEqual(["Healing Pulse"]);
+    expect(entries.filter((e) => e.restrictedExtra).map((e) => e.name)).toEqual(["Chaotic Spawning"]);
   });
 });
 

@@ -210,3 +210,53 @@ describe("allyMatchesBuffFilter: nameMatches (#1967)", () => {
     expect(allyMatchesBuffFilter({ type: "nameMatches", value: [] }, named("Vescavor Swarm"), actorOf())).toBe(false);
   });
 });
+
+// #1967: Chaotic Spawning is offered only while an unaffected vescavor swarm is within 100 ft. Live shape: a
+// world copy may carry a suffixed name with the prepared slug; the effect on it is an Item in itemTypes.effect
+// (an Array) with `slug` and `system.context.origin.item`.
+describe("Chaotic Spawning is offered (#1967)", () => {
+  const swarmOf = (id, gx, extra = {}) => mate(id, gx, 0, { traits: ["fiend", "swarm", "unholy"], ...extra });
+  const queen = () => real("01a6e914d654d8", "cs1", "chaotic-spawning");
+  const spawned = { slug: "effect-chaotic-spawning", system: { context: { origin: { item: "Actor.other.Item.zz" } } } };
+  it("offers the two vescavor swarms in 100 ft, never the queen, another swarm, one out of range or a foe", async () => {
+    const swarm = swarmOf("Vescavor Swarm", 3);
+    const damned = swarmOf("Damned Vescavor Swarm", 4);
+    const spider = swarmOf("Spider Swarm", 5);
+    const far = swarmOf("Vescavor Swarm far", 22);
+    far.actor.name = "Vescavor Swarm";
+    const foe = swarmOf("Vescavor Swarm foe", 6, { disposition: 1 });
+    foe.actor.name = "Vescavor Swarm";
+    const ctx = setup(queen(), { self: { name: "Vescavor Queen", traits: ["fiend", "unholy"] }, others: [swarm, damned, spider, far, foe] });
+    swarm.actor.name = "Vescavor Swarm";
+    damned.actor.name = "Damned Vescavor Swarm";
+    spider.actor.name = "Spider Swarm";
+    const list = await offered(ctx);
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ family: "allyEffectArea", affectedIds: ["Vescavor Swarm", "Damned Vescavor Swarm"], cost: 3 });
+  });
+  it("matches a suffixed world copy by its slug, and skips a swarm already carrying the effect", async () => {
+    const copy = swarmOf("copy", 3, { slug: "vescavor-swarm" });
+    copy.actor.name = "Vescavor Swarm 2";
+    copy.actor.slug = "vescavor-swarm";
+    const done = swarmOf("done", 4, { effects: [spawned] });
+    done.actor.name = "Vescavor Swarm";
+    const ctx = setup(queen(), { others: [copy, done] });
+    expect((await offered(ctx))[0].affectedIds).toEqual(["copy"]);
+  });
+  it("is not offered with no vescavor swarm in range or when every one in range is already affected", async () => {
+    const spider = swarmOf("spider", 3);
+    spider.actor.name = "Spider Swarm";
+    expect(await offered(setup(queen(), { others: [spider] }))).toEqual([]);
+    const done = swarmOf("done", 3, { effects: [spawned] });
+    done.actor.name = "Vescavor Swarm";
+    expect(await offered(setup(queen(), { others: [done] }))).toEqual([]);
+    expect(await offered(setup(queen(), { others: [] }))).toEqual([]);
+  });
+  it("a drifted text drops the entry and nothing is offered", async () => {
+    const item = queen();
+    item.system.description.value = item.system.description.value.replace("100 feet", "120 feet");
+    const swarm = swarmOf("s", 3);
+    swarm.actor.name = "Vescavor Swarm";
+    expect(await offered(setup(item, { others: [swarm] }))).toEqual([]);
+  });
+});

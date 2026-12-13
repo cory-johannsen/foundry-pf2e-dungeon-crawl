@@ -127,7 +127,7 @@ import {
   auraHardnessReduction,
 } from "./strike-equipment-riders.mjs";
 import { parseSelfAbility, describeNpcSelfAbility } from "./npc-self-parse.mjs";
-import { hearsAndUnderstands, parseTelepathyRangeFeet, isOgre, isEvil, restrictedQuickenedSource, bestMoveMode } from "./hear-and-understand.mjs";
+import { hearsAndUnderstands, parseTelepathyRangeFeet, isOgre, isEvil, restrictedQuickenedSource, bestMoveMode, withRestrictedExtra } from "./hear-and-understand.mjs";
 import { transformCombatant } from "./combatant-transform.mjs";
 import { standardArmorClass } from "./npc-corpse-targeting-parse.mjs";
 import { readBrainState, emptyBlisters, writeBrainState, syncBrainStupefied, clearHeldBrain, SECURE_BRAIN_SLUG } from "./npc-brain-collect.mjs";
@@ -25564,7 +25564,8 @@ async function applyNpcAllyEffect(combat, combatant, item, descriptor, candidate
   return applyAllyArea(
     { item, params, effectName: effect ? (effect.name ?? item.name) : null, targets, self: combatant },
     {
-      createEffect: (target) => target.actor.createEmbeddedDocuments("Item", [withChoice(agentSelfEffectSource(combatant, item, effect, target))]),
+      // #1967: Chaotic Spawning's effect carries the recurring named extra-action restriction.
+      createEffect: (target) => target.actor.createEmbeddedDocuments("Item", [withRestrictedExtra(withChoice(agentSelfEffectSource(combatant, item, effect, target)), params.restrictedExtra)]),
       writeTempHp: (target, amount) => writeLargerTempHp(target.actor, amount),
       onHealed: () => playHealSound(), // #2120
       rollHeal: async (formula) => {

@@ -93,11 +93,11 @@ Type branches: an extra action with `restrictTo` only (a kind list), with `restr
 - Consumes: Tasks 1 and 2.
 - Produces: entry `{ key: "ally-area|chaotic-spawning", name: "Chaotic Spawning", descriptionHash: "01a6e914d654d8", cost: 3, distanceFeet: 100, includeSelf: false, filters: [{ type: "nameMatches", value: ["Vescavor Swarm", "Damned Vescavor Swarm"] }], effectUuid: "Compendium.pf2e.bestiary-effects.Item.jhPkOUdLPSQ46vkU", restrictedExtra: { restrictToActions: ["Ravenous Bites"] }, reviewer, fixture: { name: "Chaotic Spawning", cost: 3, descriptionHash: "01a6e914d654d8" } }`; `applyNpcAllyEffect` merges `flags["pf2e-dungeon-crawl"].restrictedQuickened = { restrictTo: [], restrictToActions: [...], recurring: true }` into each created effect when the entry has `restrictedExtra` (other entries are untouched).
 
-- [ ] **Step 1: Write the failing tests.** The entry is offered with two vescavor swarms in 100 ft and creates one effect on each (and none on the queen, none on a `Spider Swarm` in range, none on a swarm at 110 ft); each created effect carries the `restrictedQuickened` flag with `recurring` and the named list; a swarm that already carries `Effect: Chaotic Spawning` is skipped, and the entry is not offered when every swarm in range has it; not offered with no swarm in range; a drifted text drops the entry; a failing creation on one swarm never stops the others. Live-shape cases: the swarm actors as world copies named `Vescavor Swarm 2`.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-ally-area-chaotic-spawning.test.mjs tests/npc-ally-area-apply.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1967): Chaotic Spawning entry`.
+- [x] **Step 1: Write the failing tests.** The entry is offered with two vescavor swarms in 100 ft and creates one effect on each (and none on the queen, none on a `Spider Swarm` in range, none on a swarm at 110 ft); each created effect carries the `restrictedQuickened` flag with `recurring` and the named list; a swarm that already carries `Effect: Chaotic Spawning` is skipped, and the entry is not offered when every swarm in range has it; not offered with no swarm in range; a drifted text drops the entry; a failing creation on one swarm never stops the others. Live-shape cases: the swarm actors as world copies named `Vescavor Swarm 2`.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-ally-area-chaotic-spawning.test.mjs tests/npc-ally-area-apply.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1967): Chaotic Spawning entry`.
 
 ---
 
