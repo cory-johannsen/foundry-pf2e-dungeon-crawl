@@ -69,12 +69,12 @@ Type branches: accept vs refuse vs timeout; player vs AI opponent; PC duelist vs
 **Interfaces:**
 - Produces: `FATED_DUEL_SLUG = "fated-duel"`, `FATED_DUEL_HASH = "14f255d7cc12af"`, `DUEL_RANGE_FEET = 30`, `WEEK_SECONDS = 604800`, `DOOM_INTERVAL_SECONDS = 60`; `weeklyAvailable(actor, now) => boolean`; `makeDuel({ a, b, now }) => record`; `duelOf(duels, combatantId) => record | null`; `otherOf(duel, combatantId) => id | null`; `damageAllowed({ duels, victimId, sourceId }) => boolean` (the rule above, `sourceId` null allowed); `moveAllowed({ distanceFeetAfter }) => boolean`; `doomedLevel(elapsedSeconds) => number` (0 below 60, else `1 + floor((elapsed-60)/60)`); `fatedDuelOption({ duelist, opponent }) => reactionOption`; `FATED_DUEL_ACCEPT_DEF`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print a mythic character's Fated Duel item (`system.actions.value`, `system.frequency`), `actor.system.resources.mythicPoints`, and one recent damage `ChatMessage`'s `flags.pf2e.context` and `speaker`; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** `weeklyAvailable` true with no flag, false at 604799 s, true at 604800 s; `damageAllowed` allows duelist A hitting duelist B, blocks a third party hitting A, blocks A hitting a third party, allows two non-duelists, allows a null source; `doomedLevel` 59 gives 0, 60 gives 1, 119 gives 1, 120 gives 2; `moveAllowed` at 30 ft true and 31 ft false; `makeDuel` and `duelOf`/`otherOf` over an Array record; the accept def is `decision: true`, `free: true` with a policy that never auto-accepts.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/fated-duel.test.mjs` FAIL.
-- [ ] **Step 4: Implement.** Pure, no Foundry globals.
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2175): fated duel rules`.
+- [x] **Step 1 (live gate, worker, read-only):** on the live world print a mythic character's Fated Duel item (`system.actions.value`, `system.frequency`), `actor.system.resources.mythicPoints`, and one recent damage `ChatMessage`'s `flags.pf2e.context` and `speaker`; record on the ticket.
+- [x] **Step 2: Write the failing tests:** `weeklyAvailable` true with no flag, false at 604799 s, true at 604800 s; `damageAllowed` allows duelist A hitting duelist B, blocks a third party hitting A, blocks A hitting a third party, allows two non-duelists, allows a null source; `doomedLevel` 59 gives 0, 60 gives 1, 119 gives 1, 120 gives 2; `moveAllowed` at 30 ft true and 31 ft false; `makeDuel` and `duelOf`/`otherOf` over an Array record; the accept def is `decision: true`, `free: true` with a policy that never auto-accepts.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/fated-duel.test.mjs` FAIL.
+- [x] **Step 4: Implement.** Pure, no Foundry globals.
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2175): fated duel rules`.
 
 ---
 
