@@ -62,12 +62,12 @@ Type branches: 0, 1, 2 and 3 live instances; an instance from another source wit
 **Interfaces:**
 - Produces: the `stacks: { max }` entry field (`validateGatedTable` accepts a positive-integer `max` with an `effectUuid`, rejects other shapes); `gatedSelfCandidate` returns null when the number of the actor's effects whose `linkedEffectSourceOf` equals the entry's `effectUuid` is `>= stacks.max`; `liveStacks(actor, effectUuid) => number` (pure, in `scripts/npc-gated-self.mjs`).
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print the Warden's item `system.frequency`, its `Tentacle` melee `system.traits.value`, and `actor.flags.system.bioluminescentMaelstrom`; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** the table accepts the new entry and `stacks`, rejects `stacks` without `effectUuid` and a non-positive `max`; `liveStacks` counts effects by source id (a same-named effect from another source does not count); the entry is offered at 0, 1 and 2 stacks and not at 3; a second use the same turn is refused by the recharge flag and offered the next turn; `per: "turn"` with `frequency.value` 0 is still offered when recharged; a changed description hash disables the entry; Swig, Wallow and Jury-Rig behave as before. Fixtures carry live-shaped effects (`_stats.compendiumSource`, `flags.core.sourceId`, `sourceId`) and the compendium shape.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-gated-self.test.mjs tests/dungeon-combat-gated-self.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2266): All Are One gated entry with a stack cap`.
+- [x] **Step 1 (live gate, worker, read-only):** on the live world print the Warden's item `system.frequency`, its `Tentacle` melee `system.traits.value`, and `actor.flags.system.bioluminescentMaelstrom`; record on the ticket.
+- [x] **Step 2: Write the failing tests:** the table accepts the new entry and `stacks`, rejects `stacks` without `effectUuid` and a non-positive `max`; `liveStacks` counts effects by source id (a same-named effect from another source does not count); the entry is offered at 0, 1 and 2 stacks and not at 3; a second use the same turn is refused by the recharge flag and offered the next turn; `per: "turn"` with `frequency.value` 0 is still offered when recharged; a changed description hash disables the entry; Swig, Wallow and Jury-Rig behave as before. Fixtures carry live-shaped effects (`_stats.compendiumSource`, `flags.core.sourceId`, `sourceId`) and the compendium shape.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-gated-self.test.mjs tests/dungeon-combat-gated-self.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2266): All Are One gated entry with a stack cap`.
 
 ---
 
@@ -81,11 +81,11 @@ Type branches: 0, 1, 2 and 3 live instances; an instance from another source wit
 - Produces: `applyGatedSelf` for a `stacks` entry creates one more effect without calling `removeStale`, and returns the text "All Are One: stack N of 3 (tentacle reach +<10N> ft, Bioluminescent Maelstrom radius +<10N> ft; the aura is not modelled yet)" where N is the live count after creation.
 
 - [ ] **Step 1 (live gate, worker, read-only, then one scratch use with the owner's agreement):** with the Warden in a scratch combat, use All Are One once and print the Tentacle's `system.traits.value` (expect `reach-40`), `actor.flags.system.bioluminescentMaelstrom.radius` (expect 40) and `npcMeleeReachFeet(actor)` (expect 40); then a second use (expect 50, 50); record on the ticket. If the ability's reach is not read, report it to the planner before changing code.
-- [ ] **Step 2: Write the failing tests:** a first use creates one effect and does not call `removeStale`; a second use adds a second effect and keeps the first; the card text states stack 1/2/3 with 10/20/30 ft; at 3 stacks `gatedSelfCandidate` offers nothing; Wallow's and Jury-Rig's apply still call `removeStale`; a failed effect creation spends nothing and returns the manual-note line.
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement.** Run `update-architecture-docs` (expected no change: no new file or import; confirm with `git diff --stat`).
+- [x] **Step 2: Write the failing tests:** a first use creates one effect and does not call `removeStale`; a second use adds a second effect and keeps the first; the card text states stack 1/2/3 with 10/20/30 ft; at 3 stacks `gatedSelfCandidate` offers nothing; Wallow's and Jury-Rig's apply still call `removeStale`; a failed effect creation spends nothing and returns the manual-note line.
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement.** Run `update-architecture-docs` (expected no change: no new file or import; confirm with `git diff --stat`).
 - [ ] **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/npc-gated-self.test.mjs tests/npc-gated-self-apply.test.mjs tests/dungeon-combat-gated-self.test.mjs tests/dungeon-combat-gated-terrain.test.mjs`; PASS; one full suite on the branch before the PR.
-- [ ] **Step 6: Commit** `feat(#2266): All Are One (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2266, stays open"); the ticket moves to `verification`.
+- [x] **Step 6: Commit** `feat(#2266): All Are One (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2266, stays open"); the ticket moves to `verification`.
 
 ---
 

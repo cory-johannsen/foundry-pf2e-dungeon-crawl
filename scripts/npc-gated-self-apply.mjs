@@ -8,6 +8,21 @@
  */
 import { evaluateGate, entryWired, describeGate, wallowAmounts, tempHpOfEffect } from "./npc-gated-self.mjs";
 
+/** #2266: the card text of a stacking use: the stack reached (counted live after the effect exists), the feet it adds and what they widen. */
+function stackText(entry, deps) {
+  let n = null;
+  try {
+    n = Number(deps.countStacks?.());
+  } catch {
+    n = null;
+  }
+  const { max, feetPerStack, widens, note } = entry.stacks;
+  const tail = note ? `; ${note}` : "";
+  return Number.isInteger(n) && n > 0
+    ? `gains its effect (stack ${n} of ${max}: +${n * feetPerStack} ft to ${widens}${tail})`
+    : `gains its effect (one more stack: +${feetPerStack} ft to ${widens}${tail})`;
+}
+
 /**
  * `ctx`: { item, entry }. `deps`:
  *  readFacts() -> facts, sync or async (fresh, the gate's own: `{ items, coinsSp, terrainKinds, roomTags }`);
@@ -18,6 +33,7 @@ import { evaluateGate, entryWired, describeGate, wallowAmounts, tempHpOfEffect }
  *  rollTotal(formula) -> number | null (Wallow's dice); grantTempHp(amount) (larger-only, the module's own writer);
  *  recoverPersistent({ types, count, dcReduction }) -> { text } | null (the flat check to recover from one source of
  *  persistent damage); recordImmunity(seconds) (Jury-Rig's window, written once the ability was used);
+ *  countStacks() -> number | null (#2266: a `stacks` entry's live effect count after creation, for the card; its `removeStale` is never called);
  *  endOtherStance() -> boolean (#2272: a `stance` entry ends any other stance first; an entry that needs it and gets no such dep refuses).
  * Returns `{ performed, text?, tone?, healed?, gmNote? }`; `performed: false` means nothing was consumed.
  */
@@ -63,12 +79,12 @@ export async function applyGatedSelf(ctx, deps) {
     let made = false;
     try {
       if (entry.stance) await deps.endOtherStance(); // #2272: "entering a stance ends any stance you're already in"
-      await deps.removeStale();
+      if (!entry.stacks) await deps.removeStale(); // #2266: a stacking entry adds one more effect and keeps the earlier ones
       made = await deps.createEffect(prepared, rolled !== null ? { badgeTotal: rolled } : {});
     } catch {
       made = false;
     }
-    if (made) parts.push("gains its effect");
+    if (made) parts.push(entry.stacks ? stackText(entry, deps) : "gains its effect");
     else notes.push(`${item.name}: could not apply its effect; add it manually.`);
     // Temporary HP: the effect's own TempHP rule grants and ends them; this larger-only write is the module's
     // belt-and-braces (temp HP never stack, the higher stays), written only once the effect exists.

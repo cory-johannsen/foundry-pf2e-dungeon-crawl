@@ -634,6 +634,29 @@
      "value": 1
     }
    ]
+  },
+  "Rs64h4dLbYVWvFJe": {
+   "pack": "bestiary-effects",
+   "name": "Effect: All Are One",
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "count": true,
+     "key": "RollOption",
+     "option": "all-are-one"
+    },
+    {
+     "key": "ActiveEffectLike",
+     "mode": "add",
+     "path": "flags.system.bioluminescentMaelstrom.radius",
+     "value": 10
+    }
+   ]
   }
  },
  "effectsByName": {
@@ -642,7 +665,8 @@
   "bestiary-effects|Effect: Wallow": "x95cRqu4JjgCO0xQ",
   "bestiary-effects|Effect: Jury-Rig": "WYJdjmvfm8J6sG6g",
   "bestiary-effects|Effect: Unbelievable Connection": "Q4LJQDtEYEYw5Sjo",
-  "bestiary-effects|Effect: Asp Stance (Irabel)": "7SFfnWTAUIjnbMfR"
+  "bestiary-effects|Effect: Asp Stance (Irabel)": "7SFfnWTAUIjnbMfR",
+  "bestiary-effects|Effect: All Are One": "Rs64h4dLbYVWvFJe"
  },
  "holdings": {
   "Ailuran": [

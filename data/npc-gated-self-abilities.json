@@ -183,6 +183,32 @@
         "cost": 1,
         "descriptionHash": "0077955b258c58"
       }
+    },
+    {
+      "key": "gated-self|all-are-one",
+      "name": "All Are One",
+      "abilitySlug": "all-are-one",
+      "descriptionHash": "00cdcc562b0e1c",
+      "cost": 1,
+      "gate": {
+        "kind": "none"
+      },
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.Rs64h4dLbYVWvFJe",
+      "stacks": {
+        "max": 3,
+        "feetPerStack": 10,
+        "widens": "tentacle reach and Bioluminescent Maelstrom radius",
+        "note": "the Bioluminescent Maelstrom aura is not modelled yet (#2545)"
+      },
+      "heldBy": [
+        "Warden of Oceans and Rivers"
+      ],
+      "reviewer": "#2266 worker, read against the real pf2e 8.7.2 item text (howl-of-the-wild-bestiary Warden of Oceans and Rivers, level 22): action, 1 action, frequency once per turn (max 1, per turn), no rules. 'The area of bioluminescent maelstrom and the reach of their tentacle Strike increase by 10 feet for 1 minute, to a maximum of an additional 30 feet.' The linked Effect: All Are One (bestiary-effects Rs64h4dLbYVWvFJe: 1 minute, expiry turn-start) carries a RollOption count:true 'all-are-one' and an ActiveEffectLike +10 on flags.system.bioluminescentMaelstrom.radius; the Tentacle melee item carries the ItemAlteration rules that add reach-30/40/50/60 from the counted option (all-are-one:1, :2, >= 3). So the SYSTEM widens the reach (npcMeleeReachFeet reads the prepared reach-N trait); the module adds only the cap and an add-not-replace apply. `stacks`: each use is its own effect with its own minute (the system's count:true model); the use is not offered at max live effects (3 = 30 feet at 10 feet per use, the text's maximum), and removeStale is skipped so earlier effects stay. OWNER-REVIEW: the spec described one effect refreshing to a minute on each use; this follows the system's one-effect-per-use model, so a stack drops off when its own minute ends. The aura itself is NOT modelled (#2545): the system writes the radius flag and nothing reads it; the card says so. per: turn is limited by the module's one-round recharge flag, not the use counter (as Wallow's per: round). Counting by the module's own gatedSelfEffect flag or the effect's compendium source: the effect the module makes from toObject() carries no compendium source.",
+      "fixture": {
+        "name": "All Are One",
+        "cost": 1,
+        "descriptionHash": "00cdcc562b0e1c"
+      }
     }
   ]
 }

@@ -118,7 +118,7 @@ import { withIwrAdjustments } from "./iwr-adjustments.mjs"; // #2023: Crush Chit
 import { applyAllyArea } from "./npc-ally-area-apply.mjs"; // #1758
 import { loadMarkedTable, getMarkedTable, markedEntryFor, legalFoes, allyAudience, markEffectsToRemove, MARKED_BY_FLAG, MARK_CASTER_FLAG } from "./npc-marked-target.mjs"; // #1760
 import { applyMarkedTarget } from "./npc-marked-target-apply.mjs"; // #1760
-import { loadGatedTable, getGatedTable, gatedEntryFor, entryWired, evaluateGate, gateFactsFromItems, consumptionPlan, describeGate, roomTagsFromFlag, GATED_SELF_FLAG } from "./npc-gated-self.mjs"; // #1744
+import { loadGatedTable, getGatedTable, gatedEntryFor, entryWired, evaluateGate, gateFactsFromItems, consumptionPlan, describeGate, roomTagsFromFlag, usesFlagRecharge, GATED_SELF_FLAG } from "./npc-gated-self.mjs"; // #1744
 import { applyGatedSelf } from "./npc-gated-self-apply.mjs"; // #1744
 import { loadCastTable, getCastTable, castEntryFor, describeOption } from "./npc-cast-with-ability.mjs"; // #1748
 import { castWithAbilityCandidates, applyNpcCastWithAbility } from "./npc-cast-with-ability-runtime.mjs"; // #1748
@@ -12726,7 +12726,7 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     const result = await applyNpcGatedSelf(combat, combatant, item, live);
     if (!result.performed) return result;
     await postNpcSelfUsage(item);
-    if (item.system?.frequency?.per === "round") await setAbilityRecharge(combat, combatant.id, actionItemSlug(item), "1"); // once per round: back next round
+    if (usesFlagRecharge(item.system?.frequency)) await setAbilityRecharge(combat, combatant.id, actionItemSlug(item), "1"); // once per round or turn: back next round
     return { ...result, attacks: 0 };
   }
   // #1761: a reviewed check-and-debuff ability (the foes, their range, hearing and immunity are re-resolved live;
