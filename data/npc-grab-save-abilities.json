@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#2023: reviewed grabbed-creature save-and-damage abilities (#2367 adds the Blood Drain family), pinned to each item's text by descriptionHash (a changed text drops its entry). Edit by hand only through a reviewed PR.",
+  "note": "#2023: reviewed grabbed-creature save-and-damage abilities (#2367 adds the Blood Drain family, #2369 the five Drain Blood variants), pinned to each item's text by descriptionHash (a changed text drops its entry). Edit by hand only through a reviewed PR.",
   "entries": [
     {
       "key": "grab-save|take-root-1d11a3",
@@ -547,6 +547,164 @@
       "fixture": {
         "name": "Blood Drain",
         "descriptionHash": "083bce9dc1bce0"
+      }
+    },
+    {
+      "key": "grab-save|drain-blood-17edea",
+      "ability": "sabosanDrain",
+      "name": "Drain Blood",
+      "descriptionHash": "17edea0b78f75a",
+      "requires": "heldGrabbedOrRestrained",
+      "save": "fortitude",
+      "dc": 22,
+      "variant": {
+        "onFail": {
+          "conditionSlug": "drained",
+          "value": 1
+        },
+        "tempHpFromHpLost": true
+      },
+      "limitations": [
+        "The Fortitude save is not a basic save: a success or critical success changes nothing; a failure or critical failure gives Drained 1 (the ordinary condition, raised to 1 and never lowering a higher value).",
+        "\"The number of Hit Points lost by the creature due to its drained condition\" is read from the target's HP before and after the Drained is applied, not recomputed; whether pf2e lowers the HP synchronously when the condition is applied is unverified live, so when no HP change is read the temporary Hit Points are 0 and the GM is told to give them by hand.",
+        "The requirement is read as a creature the sabosan holds (its own grab record) that is still Grabbed or Restrained."
+      ],
+      "reviewer": "#2369 worker, read against the real pf2e 8.7.2 item text: requires a creature Grabbed or Restrained; Fortitude DC 22 (not basic) or become Drained 1; the sabosan gains temporary Hit Points equal to the HP the creature lost to the drained condition. Carried by: Sabosan.",
+      "fixture": {
+        "name": "Drain Blood",
+        "descriptionHash": "17edea0b78f75a"
+      }
+    },
+    {
+      "key": "grab-save|drain-blood-1d1da8",
+      "ability": "drainberryDrain",
+      "name": "Drain Blood",
+      "descriptionHash": "1d1da8f4c97465",
+      "requires": "heldGrabbed",
+      "save": "fortitude",
+      "dc": 25,
+      "damage": {
+        "formula": "2d8+10",
+        "type": "piercing"
+      },
+      "livingTarget": true,
+      "variant": {
+        "scope": "allHeld",
+        "onFail": {
+          "conditionSlug": "drained",
+          "value": 1
+        },
+        "onCritFail": {
+          "conditionSlug": "drained",
+          "value": 2,
+          "damageMultiplier": 2
+        }
+      },
+      "limitations": [
+        "The Fortitude save is not a basic save: a success deals no damage; a failure deals the damage and gives Drained 1; a critical failure deals double damage and gives Drained 2 (the ordinary condition, never lowering a higher value).",
+        "Every creature the bush holds Grabbed rolls its own save at the resolution (the offer carries one candidate for them all; the executor re-reads the held creatures).",
+        "\"At least one living creature\" is the requirement: the offer needs a living held Grabbed creature (undead and constructs are not living, as in #2367).",
+        "\"For every creature damaged this way, a cluster of blood berries immediately grows\" is a GM note naming the count: the text gives the berries no rule."
+      ],
+      "reviewer": "#2369 worker, read against the real pf2e 8.7.2 item text: requires at least one living creature Grabbed with one of its vines; every creature it has grabbed rolls Fortitude DC 25: failure (2d8+10) piercing and Drained 1, critical failure double damage and Drained 2. Carried by: Drainberry Bush.",
+      "fixture": {
+        "name": "Drain Blood",
+        "descriptionHash": "1d1da8f4c97465"
+      }
+    },
+    {
+      "key": "grab-save|drain-blood-025b9e",
+      "ability": "strangleDrain",
+      "name": "Drain Blood",
+      "descriptionHash": "025b9ec18a45ea",
+      "requires": "heldRestrained",
+      "damage": {
+        "formula": "3d10",
+        "type": "bleed"
+      },
+      "variant": {
+        "cost": 2,
+        "firstDrain": {
+          "conditionSlug": "drained",
+          "start": 1,
+          "killAt": 5,
+          "healDealt": true
+        }
+      },
+      "limitations": [
+        "No save: the restrained creature takes the bleed damage and becomes Drained 1; the strangleroot regains HP equal to the bleed damage dealt (capped at its missing HP) only when the creature was not already drained.",
+        "An already-drained creature takes the damage, its Drained rises by 1 (the value 1 higher than its current) with no healing, and it dies when that reaches 5.",
+        "\"Becomes blood engorged\" is a GM note: the text gives it no rule. \"A creature's drained condition decreases by 1 per hour\" is a GM note: the module has no world-time rule for it (#2746).",
+        "The ability costs 2 actions."
+      ],
+      "reviewer": "#2369 worker, read against the real pf2e 8.7.2 item text: 2 actions; requires a creature Restrained; 3d10 bleed damage and Drained 1 with no save; regains HP equal to the bleed dealt unless the creature was already drained, whose Drained rises by 1 and who dies at Drained 5. Carried by: Strangleroot.",
+      "fixture": {
+        "name": "Drain Blood",
+        "descriptionHash": "025b9ec18a45ea"
+      }
+    },
+    {
+      "key": "grab-save|drain-blood-1e297d",
+      "ability": "fulthrethuDrain",
+      "name": "Drain Blood",
+      "descriptionHash": "1e297d16a0cbb3",
+      "requires": "adjacentRestrainedOrUnconscious",
+      "variant": {
+        "floor": {
+          "conditionSlug": "drained",
+          "value": 1
+        },
+        "tempHpRoll": "4d4"
+      },
+      "limitations": [
+        "No save. \"An adjacent, Restrained, or Unconscious creature\" is read as a creature that is adjacent (5 feet, footprint-aware) AND Restrained or Unconscious, held or not (dispatcher decision: the literal three-way list would make adjacent alone enough or allow drinking from afar).",
+        "\"The creature is Drained 1\" is read as a floor: Drained is set to 1 and never lowers a higher value.",
+        "The 1-minute duration of the temporary Hit Points is not tracked (the GM is told to remove them when it ends); a larger existing amount stays (the larger-of rule)."
+      ],
+      "reviewer": "#2369 worker, read against the real pf2e 8.7.2 item text: drink the blood of an adjacent Restrained or Unconscious creature; the creature is Drained 1 and the fulthrethu gains 4d4 temporary Hit Points that last for 1 minute. Carried by: Fulthrethu.",
+      "fixture": {
+        "name": "Drain Blood",
+        "descriptionHash": "1e297d16a0cbb3"
+      }
+    },
+    {
+      "key": "grab-save|drain-blood-051f09",
+      "ability": "anophilexDrain",
+      "name": "Drain Blood",
+      "descriptionHash": "051f09d7bd1bcf",
+      "requires": "strikeRider",
+      "save": "fortitude",
+      "dc": 30,
+      "variant": {
+        "attackEffect": "drain-blood",
+        "limb": "jaws",
+        "targetHasPersistent": "bleed",
+        "onFail": {
+          "conditionSlug": "enfeebled",
+          "value": 1
+        },
+        "onCritFail": {
+          "conditionSlug": "enfeebled",
+          "value": 2
+        },
+        "quickened": {
+          "restrictTo": [
+            "strike",
+            "stride"
+          ],
+          "round": "next"
+        }
+      },
+      "limitations": [
+        "A passive rider, never offered as a candidate: it runs after the anophilex's jaws Strike (the Strike carrying the drain-blood attack effect) HITS a creature taking persistent bleed damage (dispatcher decision: the text says \"uses a jaws strike\" with no \"hit\"; the module reads it as an attack effect, a hit only, so a miss does nothing).",
+        "The Fortitude save is not a basic save: Enfeebled 1 on a failure, Enfeebled 2 on a critical failure (the ordinary condition, never lowering a higher value), nothing on a success.",
+        "\"Becomes Quickened on the following round\" is read as the combat round after the Strike (round + 1, as Extract Bones does, #1772); the extra action is restricted to Stride or Strike. It is granted whatever the save's outcome (the creature was drunk from).",
+        "The old GM reminder for the drain-blood rider no longer posts for this ability."
+      ],
+      "reviewer": "#2369 worker, read against the real pf2e 8.7.2 item text: passive; when it uses a jaws Strike against a creature taking persistent bleed damage the creature rolls Fortitude DC 30 or becomes Enfeebled 1 (2 on a critical failure) and the anophilex is Quickened on the following round for Stride or Strike. Carried by: Anophilex.",
+      "fixture": {
+        "name": "Drain Blood",
+        "descriptionHash": "051f09d7bd1bcf"
       }
     }
   ]

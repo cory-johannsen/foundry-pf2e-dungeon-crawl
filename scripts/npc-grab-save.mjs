@@ -6,6 +6,7 @@
  * in dungeon-combat.mjs. Shaped like npc-drain.mjs (#1684), whose `drainStep` the executor reuses.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { VARIANT_ABILITIES, variantProblems, variantMatches, variantTargets, describeVariantOffer } from "./npc-drain-variants.mjs"; // #2369
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -31,6 +32,7 @@ const noExtra = (o, allowed, where, p) => {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
+  if (VARIANT_ABILITIES.includes(e.ability)) return variantProblems(e); // #2369
   noExtra(e, ["key", "ability", "name", "descriptionHash", "requires", "save", "dc", "damage", "onFail", "healOnFail", "healAtDamage", "bypass", "acPenaltyOnFail", "tempHp", "untilHealed", "livingTarget", "lastStrike", "bloodTarget", "selfHeal", "condition", "limitations", "reviewer", "fixture"], "entry", p);
   if (!/^grab-save\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be grab-save|<slug>");
   if (!ABILITIES.includes(e.ability)) p.push(`ability must be one of ${ABILITIES.join("/")}`);
@@ -218,6 +220,7 @@ export function grabSaveEntryFor(item, table = getGrabSaveTable()) {
   const hash = descriptionHash(html);
   const entry = table.find((e) => e.name === item.name && e.descriptionHash === hash);
   if (!entry) return null;
+  if (VARIANT_ABILITIES.includes(entry.ability)) return variantMatches(item, entry) ? entry : null; // #2369
   const dc = html.match(CHECK_RE);
   const dmg = html.match(DAMAGE_ENRICHER_RE);
   // #2368: a damage-free entry (Feed on Blood) must carry no damage enricher, and its self heal must be the item's own `@Damage[N[healing]]`.
@@ -248,6 +251,7 @@ const WIDE_CONDITIONS = Object.freeze(["grabbed", "paralyzed", "restrained", "un
  */
 export function grabSaveTargets({ combatant, entry, pool, deps }) {
   if (!entry || !combatant || !Array.isArray(pool)) return [];
+  if (VARIANT_ABILITIES.includes(entry.ability)) return variantTargets({ combatant, entry, pool, deps }); // #2369
   const heldRule = entry.requires === "heldGrabbedOrRestrained" || entry.requires === "heldGrabbed";
   // Per target, never "the" captive: a grabber may hold several creatures (#1865), so the set is every id this user holds.
   const held = new Set(heldRule ? (typeof deps.heldIds === "function" ? deps.heldIds(combatant) : null) ?? [] : []);
@@ -289,6 +293,7 @@ export function grabSaveTargets({ combatant, entry, pool, deps }) {
 
 /** The one-line summary the reasoning model sees for an offered grab-save ability. */
 export function describeGrabSaveOffer(entry, targetName) {
+  if (VARIANT_ABILITIES.includes(entry.ability)) return describeVariantOffer(entry, targetName); // #2369
   const dmg = entry.damage ? `${entry.damage.formula} ${entry.damage.type} damage${entry.dc !== undefined ? ` (basic Fortitude DC ${entry.dc})` : ""}` : "";
   switch (entry.ability) {
     case "bloodDrain": {

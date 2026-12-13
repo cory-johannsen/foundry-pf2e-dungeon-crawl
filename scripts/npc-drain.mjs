@@ -29,7 +29,7 @@ export const LEFT_OUT = Object.freeze([
   { name: "Drain Qi", reason: "the victim may spend a Focus Point if it casts qi (ki) spells, and no spell in the pf2e data carries a qi or ki trait to identify them" },
   { name: "Drain Thoughts", reason: "the user also views and may alter a memory, and drains Stupefied rather than Drained, which the module cannot model" },
   { name: "Blood Drain", reason: "a save-and-damage ability, not the drink shape; classified by the save-and-damage follow-up" },
-  { name: "Drain Blood", actors: ["Anophilex", "Blood Drain", "Drainberry Bush", "Fulthrethu", "Sabosan", "Strangleroot"], reason: "a save-and-damage or save-and-condition ability (or one with no Athletics check and a dice or damage-dependent heal), not the drink shape; classified by the save-and-damage follow-up" },
+  { name: "Drain Blood", actors: ["Blood Drain"], reason: "a save-and-damage or save-and-condition ability (or one with no Athletics check and a dice or damage-dependent heal), not the drink shape; classified by the save-and-damage follow-up. (#2369: the Anophilex, Drainberry Bush, Fulthrethu, Sabosan and Strangleroot Drain Blood are modeled in the grab-save table, npc-grab-save.mjs.)" },
 ]);
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);

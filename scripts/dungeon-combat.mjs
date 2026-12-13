@@ -112,6 +112,9 @@ import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
 import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
 import { applyBloodDrain, targetHasTrait } from "./npc-blood-drain-apply.mjs"; // #2367
+import { applyDrainVariant } from "./npc-drain-variants-apply.mjs"; // #2369
+import { VARIANT_ABILITIES } from "./npc-drain-variants.mjs"; // #2369
+import { resolveDrainBloodRider } from "./drain-blood-rider.mjs"; // #2369
 import { applyUntilHealed, untilHealedSource } from "./until-healed.mjs"; // #2367
 import { costScaledAreaSaveEntries, executeCostScaledAreaSave } from "./mandible-frenzy.mjs"; // #2230
 import { armyGrabEntries, executeArmyGrab, runOverwhelmTurnStart, ARMY_GRAB_FAMILY } from "./giant-ant-army.mjs"; // #2229
@@ -5074,8 +5077,9 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
         continue;
       }
       // #2023: a reviewed grabbed-creature save ability is offered per legal target and never falls through to the parser.
-      if (grabSaveEntryFor(item)) {
-        if (actionsRemaining >= 1) for (const found of await grabSaveCandidates(combat, combatant, item)) entries.push(grabSaveVocabularyEntry(item, found));
+      const grabSaveEntry = grabSaveEntryFor(item);
+      if (grabSaveEntry) {
+        if (actionsRemaining >= (grabSaveEntry.variant?.cost ?? 1)) for (const found of await grabSaveCandidates(combat, combatant, item)) entries.push(grabSaveVocabularyEntry(item, found));
         continue;
       }
       // #1760: a reviewed marked-target ability is offered per legal foe and never falls through to the parser.
@@ -6836,6 +6840,7 @@ async function rollAndApplyStrikeMarked(combat, combatant, target) {
       await ensureImpaleTable(combatant); // #1863: Tail Impalement
       await resolveTailImpalement(combatant, target, strike, outcome, combat, getCarryTable());
       await resolveKnockdownRider(combatant, target, strike, outcome);
+      await resolveDrainBloodRider(combat, combatant, target, strike, outcome, drainBloodRiderDeps(combat, combatant)); // #2369
       await resolveAthleticsRider(combatant, target, strike, outcome, {
         slugs: PUSH_RIDER_SLUGS,
         saveKey: "fortitude",
@@ -10341,6 +10346,7 @@ async function rollAndApplyStrikeAtVariantMarked(
       await ensureImpaleTable(combatant); // #1863: Tail Impalement
       await resolveTailImpalement(combatant, target, strike, outcome, combat, getCarryTable());
       await resolveKnockdownRider(combatant, target, strike, outcome);
+      await resolveDrainBloodRider(combat, combatant, target, strike, outcome, drainBloodRiderDeps(combat, combatant)); // #2369
       await resolveAthleticsRider(combatant, target, strike, outcome, {
         slugs: PUSH_RIDER_SLUGS,
         saveKey: "fortitude",
@@ -13245,8 +13251,27 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
     applyUntilHealed: (victim, value) => applyUntilHealed(victim, { source: untilHealedSource(combatant), value }), // #2367
     grantTempHp: (amount) => writeLargerTempHp(combatant.actor, amount), // #2367: the temp HP go to the user
     targetHasTrait, // #2367
+    // #2369: the Drain Blood variants (npc-drain-variants-apply.mjs): each held creature rolls its own save; the held list is read fresh at resolution.
+    rollSaveFor: async (victim, dc) => {
+      const outcome = await rollSaveWithReactions(combat, combatant, victim, "fortitude", dc);
+      return outcome ? { outcome } : null;
+    },
+    heldTargets: () => currentGrabTargets(combat, combatant).map((g) => g.target).filter((t) => actorHasCondition(t.actor, "grabbed")),
+    rollTotal: rollDiceTotal,
+    settle: () => new Promise((resolve) => setTimeout(resolve, 0)),
   };
+  if (VARIANT_ABILITIES.includes(entry.ability)) return applyDrainVariant({ combatant, item, entry, target }, deps); // #2369
   return (entry.ability === "bloodDrain" ? applyBloodDrain : applyGrabSave)({ combatant, item, entry, target }, deps); // #2367
+}
+
+/** #2369: the injected steps of the Anophilex's Drain Blood rider (drain-blood-rider.mjs), built where a Strike has just hit. */
+function drainBloodRiderDeps(combat, combatant) {
+  return {
+    rollSave: (target, dc) => rollSaveWithReactions(combat, combatant, target, "fortitude", dc),
+    applyCondition: (target, slug, value) => applyConditionWithReactions(combat, target, { slug, value }, { source: combatant }),
+    createEffect: (actor, source) => actor.createEmbeddedDocuments("Item", [source]),
+    whisper: whisperGmContent,
+  };
 }
 
 // --- #984: prose-table NPC abilities ----------------------------------------

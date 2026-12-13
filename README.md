@@ -285,6 +285,43 @@ it, and a creature whose immunities cannot be read is treated as having no blood
 (`BLEED_ROLL_OPTIONS` in `scripts/blood-target.mjs`). The Void Zombie texts have no blood requirement, so there is no blood test
 for them. The Void Zombie's Feed on Blood was already modelled (#1688, event history) and is not offered a second time here.
 
+### The five other Drain Blood abilities (#2369)
+
+Five creatures have a "Drain Blood" that is none of the drink shape (#1684), the Blood Drain family (#2367) or the last-action
+Blood Drains (#2368). Each is a reviewed entry of `data/npc-grab-save-abilities.json` pinned to its text by hash (the item's own
+`@Check` DC and `@Damage` must match too), so a changed text drops the entry. None of the five says "until healed": the Drained is
+the ordinary condition, raised to the value and never lowering a higher one.
+
+- **Sabosan** (1 action): needs a creature it holds Grabbed or Restrained. Fortitude DC 22 (not basic); on a failure or critical
+  failure the creature is Drained 1 and the sabosan gains temporary Hit Points equal to the HP the creature actually lost to the
+  Drained (read from its HP before and after the condition is applied). If no HP change can be read, the temporary Hit Points are 0
+  and the GM is told to give them by hand.
+- **Drainberry Bush** (1 action): needs a living creature it holds Grabbed. Every creature it holds Grabbed rolls its own Fortitude DC 25
+  (not basic): a failure takes 2d8+10 piercing and is Drained 1, a critical failure takes double and is Drained 2, a success is
+  unaffected. The cluster of blood berries per creature damaged is a GM note (the text gives it no rule).
+- **Strangleroot** (2 actions): needs a creature it holds Restrained. No save: 3d10 bleed and Drained 1, and it regains HP equal to the
+  bleed damage dealt (capped at its missing HP) when the creature was not already drained. An already-drained creature takes the
+  damage and its Drained rises by 1 instead, with no healing, and it dies at Drained 5. Being "blood engorged" and the hourly
+  decrease of Drained (#2746) are GM notes.
+- **Fulthrethu** (1 action): an adjacent (5 ft) creature that is Restrained or Unconscious, held or not. No save: Drained 1 and the
+  fulthrethu gains 4d4 temporary Hit Points (a larger existing amount stays). The 1-minute duration is not tracked (a GM note).
+- **Anophilex** (passive, no action of its own): when its jaws Strike hits a creature that is taking persistent bleed damage, the
+  creature rolls Fortitude DC 30 (not basic): Enfeebled 1 on a failure, Enfeebled 2 on a critical failure. The anophilex is Quickened
+  on the following round (the combat round after the Strike), its extra action only for Strike or Stride. The old GM reminder for the
+  drain-blood rider no longer posts for it.
+
+Readings decided by the dispatcher (record these on the ticket; changing either is a one-line data/code change):
+
+1. **Fulthrethu "an adjacent, Restrained, or Unconscious creature"** is read as adjacent AND (Restrained or Unconscious). The literal
+   three-way list would make "adjacent" alone enough, or allow drinking from a distance. "The creature is Drained 1" is a floor: it
+   sets Drained to 1 and never lowers a higher value.
+2. **Anophilex "uses a jaws strike"** (the text does not say "hit") is read as an attack effect: it runs on a HIT of the jaws Strike
+   only, only against a creature with persistent bleed damage; a miss does nothing.
+
+Not modelled: the AI does not prefer the jaws Strike against a bleeding target (no Strike-target scoring seam reads conditions; the rider
+still runs whenever it Strikes a bleeding creature with its jaws), the Drainberry's berries, the Strangleroot's engorged state and
+its hourly decrease, and the timed end of the Fulthrethu's temporary Hit Points.
+
 ### Irabel of Eiseth: Asp Stance and Flurry of Blows (#2272)
 
 An AI Irabel of Eiseth (The Dead God's Hand, level 3) can enter Asp Stance (1 action): she gains the compendium's own

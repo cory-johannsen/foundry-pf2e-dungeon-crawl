@@ -121,9 +121,7 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
     "Soul Lock",
     "Soak Cap",
   ]) }),
-  E2: Object.freeze({ owner: 1684, abilities: Object.freeze([
-    "Drain Blood",
-  ]) }),
+  // #2369: group E2 (Drain Blood, Fulthrethu's) is modeled (the grab-save table, fulthrethuDrain); its abilityTickets echo stays in the golden.
   // #1966: Catchy Slogan is modeled (the prose table's buffHazards op); its abilityTickets echo stays in the golden.
   // #1967: Chaotic Spawning is modeled (the ally-area table: nameMatches filter, restrictedExtra).
   // #1965: Sanguine Rain is modeled (the prose table: concealsWithin and bleedLock zone flags, the blood-drinker effect).

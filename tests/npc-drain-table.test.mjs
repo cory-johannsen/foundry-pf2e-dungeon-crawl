@@ -21,6 +21,8 @@ const entryFor = (f) => drainEntryFor(itemOf(f), entries);
 const DRINK = ["Drink Blood", "Drink Essence", "Slurp Blood"];
 const isBloodHag = (f) => f.name === "Drain Blood" && /Blood Hag|Alisendra Arudora/.test(f.actor) && /hag/.test(plain(f));
 const inScope = (f) => DRINK.includes(f.name) || isBloodHag(f);
+// #2369: these five Drain Blood abilities are modeled by the grab-save table (data/npc-grab-save-abilities.json), not this one.
+const grabSaveDrainBlood = (f) => f.name === "Drain Blood" && ["Anophilex", "Drainberry Bush", "Fulthrethu", "Sabosan", "Strangleroot"].includes(f.actor);
 const leftOutRow = (f) => LEFT_OUT.find((l) => l.name === f.name && (!l.actors || l.actors.includes(f.actor)));
 const fx = (actor, name) => slice.entries.find((f) => f.actor === actor && (!name || f.name === name));
 const entryOf = (actor, name) => entryFor(fx(actor, name));
@@ -64,7 +66,7 @@ describe("the shipped table", () => {
       const hits = entries.filter((e) => e.name === f.name && e.descriptionHash === hashOf(f));
       const row = leftOutRow(f);
       // #2023: Suck Innards is modeled by the grab-save table (data/npc-grab-save-abilities.json), not this one.
-      if (f.name === "Suck Innards") { expect(hits.length + (row ? 1 : 0), `${f.actor} / ${f.name}`).toBe(0); continue; }
+      if (f.name === "Suck Innards" || grabSaveDrainBlood(f)) { expect(hits.length + (row ? 1 : 0), `${f.actor} / ${f.name}`).toBe(0); continue; }
       expect(hits.length + (row ? 1 : 0), `${f.actor} / ${f.name}`).toBe(1);
       if (hits.length) expect(entryFor(f)).toBe(hits[0]);
       else { expect(entryFor(f)).toBeNull(); expect(row.reason.length).toBeGreaterThan(20); }
@@ -215,7 +217,7 @@ describe("the left-out abilities have no entry and say why", () => {
     for (const actor of ["Vikandian", "Zinogyvaz", "Lenore Toriasti", "Blood-Awakened Tree"]) { expect(entryOf(actor, "Drink Blood"), actor).toBeNull(); expect(leftOutRow(fx(actor, "Drink Blood")), actor).toBeDefined(); }
     expect(plain(fx("Vikandian"))).toMatch(/gaining panache/);
     for (const name of ["Drain Qi", "Drain Thoughts", "Blood Drain"]) for (const f of byName(name)) { expect(entryFor(f), `${f.actor} ${name}`).toBeNull(); expect(leftOutRow(f)).toBeDefined(); }
-    for (const f of byName("Suck Innards")) { expect(entryFor(f), f.actor).toBeNull(); expect(leftOutRow(f), f.actor).toBeUndefined(); }
-    for (const f of byName("Drain Blood").filter((x) => !isBloodHag(x))) { expect(entryFor(f), f.actor).toBeNull(); expect(leftOutRow(f), f.actor).toBeDefined(); }
+    for (const f of [...byName("Suck Innards"), ...byName("Drain Blood").filter(grabSaveDrainBlood)]) { expect(entryFor(f), f.actor).toBeNull(); expect(leftOutRow(f), f.actor).toBeUndefined(); }
+    for (const f of byName("Drain Blood").filter((x) => !isBloodHag(x) && !grabSaveDrainBlood(x))) { expect(entryFor(f), f.actor).toBeNull(); expect(leftOutRow(f), f.actor).toBeDefined(); }
   });
 });

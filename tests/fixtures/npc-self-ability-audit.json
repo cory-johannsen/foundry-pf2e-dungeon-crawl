@@ -23,14 +23,14 @@
   "shapeCounts": {
     "characterLinkedEffect": 7,
     "conditionalRider": 22,
-    "handledElsewhere": 195,
+    "handledElsewhere": 196,
     "multiStep": 6,
     "notSelfBuff": 97,
     "requirementPredicate": 46,
     "selfEffectOutsideGrammar": 6,
     "statefulResource": 1,
     "strikeRider": 45,
-    "unmodeledTarget": 72
+    "unmodeledTarget": 71
   },
   "remainder": {
     "ranked": [
@@ -7695,8 +7695,11 @@
       "ability": "Drain Blood",
       "family": null,
       "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "grabSave"
+      ]
     },
     {
       "creature": "Glormungost",
