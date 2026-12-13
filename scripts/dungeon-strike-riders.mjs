@@ -47,7 +47,8 @@
 import { forcesWriteValue } from "./force-hostility.mjs";
 import { conditionValueOf, clumsyToRemove } from "./npc-carry-rider.mjs";
 import { carryEntries } from "./npc-carry.mjs"; // #1863
-import { sizeRank, actorSizeOf, fallDamage } from "./area-move.mjs"; // #1863, #1868
+import { sizeRank, actorSizeOf, fallDamage, fallPhrase } from "./area-move.mjs"; // #1863, #1868, #2592
+import { catFallReduction } from "./cat-fall.mjs"; // #2592
 
 const CRIT_SPEC_NOTE_TITLE = "PF2E.Actor.Creature.CriticalSpecialization";
 
@@ -555,17 +556,30 @@ export function setCarryFallApplier(fn) {
  * creature (DC 15 Reflex) and soft landings are #2220 and not modelled. Isolated: a failure is logged,
  * the GM is told to resolve it by hand, and the release is never undone. */
 async function applyCarryFall(combat, captive, feet) {
-  const fall = fallDamage(feet);
-  if (!fall.damage) return;
+  // #2592: Cat Fall shortens the fall (or lands the faller on its feet); an unreadable actor falls normally.
+  const adjust = catFallReduction(captive?.actor);
+  const fall = fallDamage(feet, adjust);
+  const phrase = fallPhrase(feet, adjust);
   const name = captive?.name ?? "A creature";
+  if (!fall.damage) {
+    // A fall Cat Fall cancelled is told to the GM; a fall that never hurt stays silent as before.
+    if (phrase !== `falls ${feet} ft`) {
+      try {
+        await whisperGm(`<p>${escapeHtml(name)} ${phrase}: no damage.</p>`);
+      } catch (noteErr) {
+        console.error(`${MODULE_ID} | #2592: posting the GM note failed:`, noteErr?.message ?? noteErr);
+      }
+    }
+    return;
+  }
   try {
     if (!carryFallApplier) throw new Error("no fall applier registered");
     await carryFallApplier(combat, captive, fall, { feet });
-    await whisperGm(`<p>${escapeHtml(name)} falls ${feet} ft: ${fall.damage} bludgeoning damage and lands Prone.</p>`);
+    await whisperGm(`<p>${escapeHtml(name)} ${phrase}: ${fall.damage} bludgeoning damage and lands Prone.</p>`);
   } catch (err) {
     console.error(`${MODULE_ID} | #1868: applying ${name}'s fall failed:`, err?.message ?? err);
     try {
-      await whisperGm(`<p>${escapeHtml(name)} falls ${feet} ft (${fall.damage} bludgeoning damage and Prone) -- resolve by hand.</p>`);
+      await whisperGm(`<p>${escapeHtml(name)} ${phrase} (${fall.damage} bludgeoning damage and Prone) -- resolve by hand.</p>`);
     } catch (noteErr) {
       console.error(`${MODULE_ID} | #1868: posting the GM note failed:`, noteErr?.message ?? noteErr);
     }
