@@ -950,6 +950,8 @@ Gasp's effect is created and from `settleTimedSelfState`, and `module.mjs` runs 
 
 #1878 adds `cover-fire.mjs` (pure, zero imports; imported only by `dungeon-combat.mjs`): the Gunslinger Cover Fire feat's duck decision row (`COVER_FIRE_DUCK_DEF`, run through `resolveReactions` by `askCoverFireDuck` but free of the reaction economy, every fallback declines), the target's AC and ranged-penalty effect sources, the Gunslinger's +1 modifier and the once-per-round actor flag (`coverFireSpent`), used by `computeGunslingerVocabularyEntries` and the `coverFire` branch of `executeGunslingerFeat`.
 
+#1880 adds `leap-move.mjs` (pure, zero imports; imported only by `dungeon-combat.mjs`): the Leap's numbers (`leapReachFeet`: 10 ft from Speed 15, 15 ft from Speed 30, none below 15; `leapDistanceFeet`: PF2e's diagonal counting) and `pickLeapCell`, which chooses the legal cell farthest from, or nearest to, a creature. `dungeon-combat.mjs`'s `planLeapMove` / `walkLeapMove` supply the legal cells (walls, occupancy, forbidden zones) and the scripted placement for Hit the Dirt! (`executeAcBonusReaction`) and Nightwave Springing Reload (`executeGunslingerFeat`).
+
 #1719 adds a GM-only "Generate encounter" control to every journal sheet's header
 controls: `journal-encounter.mjs` (imported by `module.mjs`) sends the entry text to the
 agent service (`fetchEncounterSuggestion` in `agent-service-client.mjs`, route
@@ -1127,6 +1129,7 @@ graph LR
     scripts_iwr_adjustments_mjs["iwr-adjustments.mjs"]
     scripts_kinetic_requires_mjs["kinetic-requires.mjs"]
     scripts_kinetic_state_mjs["kinetic-state.mjs"]
+    scripts_leap_move_mjs["leap-move.mjs"]
     scripts_light_adapter_mjs["light-adapter.mjs"]
     scripts_light_model_mjs["light-model.mjs"]
     scripts_liquid_items_mjs["liquid-items.mjs"]
@@ -1588,6 +1591,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_cover_fire_mjs
   scripts_dungeon_combat_mjs --> scripts_feint_off_guard_effect_mjs
   scripts_dungeon_combat_mjs --> scripts_spellstrike_mjs
+  scripts_dungeon_combat_mjs --> scripts_leap_move_mjs
   scripts_dungeon_combat_mjs --> scripts_firearm_state_mjs
   scripts_dungeon_combat_mjs --> scripts_equipment_damage_mjs
   scripts_dungeon_combat_mjs --> scripts_condition_uuid_mjs
