@@ -113,7 +113,7 @@ export function mk({ id, x = 0, y = 0, disposition = 1, type = "npc", agent = tr
     attributes: {},
     skills: {},
     increaseCondition: vi.fn(async () => {}),
-    applyDamage: vi.fn(async (args) => { applyDamageCalls.push(args); }),
+    applyDamage: vi.fn(async (args) => { applyDamageCalls.push(args); const hp = actor.system.attributes.hp; hp.value = Math.max(0, hp.value - (Number(args?.damage?.total) || 1)); }),
     createEmbeddedDocuments: vi.fn(async () => []),
     deleteEmbeddedDocuments: vi.fn(async () => []),
     getFlag: (_m, k) => actorFlags[k],
