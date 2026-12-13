@@ -93,12 +93,12 @@ Type branches: a healer holding vs stowing the toolkit; a target with this heale
 **Interfaces:**
 - Produces: `chooseBattleMedicineTarget(adjacentAllies) => ally | null` (below half HP, not immune to this healer, most-hurt first by missing HP, then lowest id); `executeBattleMedicine(combat, combatant, target)`: rolls `rollSkillAgainstDc(actor, "medicine", dc)`, applies `healingFor(degree, bonus)` (healing through the actor's HP update clamped to max; a critical failure as 1d8 untyped damage to the target), then `applyImmunity`; the card names the healer, target, DC, degree, HP and the immunity; wounded is never touched.
 
-- [ ] **Step 1: Write the failing tests:** not offered with no toolkit, rank 0 Medicine, no adjacent ally, or only healthy or immune allies; the most-hurt adjacent ally below half HP is chosen; the DC is the highest the rank allows (15/20/30/40) and the dice by degree; healing is clamped to max HP; a critical failure deals 1d8 untyped to the target; wounded is unchanged in every case; the immunity is applied after every degree and a second use is refused; an enemy is never chosen. Fixtures use live shapes.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/battle-medicine-ai.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the candidate (cost from `featActionCost`; weight by missing HP share) and the executor.
-- [ ] **Step 4: Run to verify they pass,** then `npx vitest run tests/battle-medicine.test.mjs tests/battle-medicine-player.test.mjs tests/battle-medicine-ai.test.mjs tests/module-manifests.test.mjs` plus the neighbours of the composite-feat vocabulary (`ls tests | grep -i "composite\|feat-action"`). PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; refresh `docs/architecture.md` if the import graph changed.
-- [ ] **Step 6: Commit** `feat(#2588): Battle Medicine AI candidate (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2588, stays open").
+- [x] **Step 1: Write the failing tests:** not offered with no toolkit, rank 0 Medicine, no adjacent ally, or only healthy or immune allies; the most-hurt adjacent ally below half HP is chosen; the DC is the highest the rank allows (15/20/30/40) and the dice by degree; healing is clamped to max HP; a critical failure deals 1d8 untyped to the target; wounded is unchanged in every case; the immunity is applied after every degree and a second use is refused; an enemy is never chosen. Fixtures use live shapes.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/battle-medicine-ai.test.mjs` FAIL.
+- [x] **Step 3: Implement** the candidate (cost from `featActionCost`; weight by missing HP share) and the executor.
+- [x] **Step 4: Run to verify they pass,** then `npx vitest run tests/battle-medicine.test.mjs tests/battle-medicine-player.test.mjs tests/battle-medicine-ai.test.mjs tests/module-manifests.test.mjs` plus the neighbours of the composite-feat vocabulary (`ls tests | grep -i "composite\|feat-action"`). PASS; one full suite on the branch before the PR.
+- [x] (skipped: versions are assigned at merge, #2386; architecture refreshed) **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; refresh `docs/architecture.md` if the import graph changed.
+- [x] **Step 6: Commit** `feat(#2588): Battle Medicine AI candidate (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2588, stays open").
 
 ---
 

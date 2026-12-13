@@ -11,6 +11,10 @@
  * Never imports dungeon-combat.mjs (#2388): the AI wiring in the core is a thin call into this module.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
+import { featActionCost, rollSkillAgainstDc } from "./combat-primitives.mjs";
+import { areHostile } from "./force-hostility.mjs";
+import { isLivingTarget } from "./npc-own-state-apply.mjs";
+import { tokensAdjacentDocs } from "./devoted-guardian.mjs";
 
 export const MODULE_ID = "pf2e-dungeon-crawl";
 export const TAG = `${MODULE_ID} | #2588:`;
@@ -283,4 +287,127 @@ export function registerBattleMedicineSocket(socket = globalThis.game?.socket) {
   socket.on(SOCKET, (msg, senderId) => {
     if (msg?.type === RELAY_TYPE) handleBattleMedicineRelay(msg, senderId);
   });
+}
+
+// --- the AI character (#2588 Task 3) ----------------------------------------------------------------------------------------------------
+
+const hpOf = (actor) => ({ value: Number(actor?.system?.attributes?.hp?.value), max: Number(actor?.system?.attributes?.hp?.max) });
+
+/**
+ * The AI's patient among `candidates` (`{ id, ally, hp, max, immune }`): allies below half HP who are not immune to this healer, the most missing HP
+ * first, then the lowest id (stable); null for none.
+ */
+export function chooseBattleMedicineTarget(candidates) {
+  const eligible = (Array.isArray(candidates) ? candidates : []).filter(
+    (c) => c && c.ally === true && !c.immune && Number.isFinite(c.hp) && Number.isFinite(c.max) && c.max > 0 && c.hp * 2 < c.max,
+  );
+  if (!eligible.length) return null;
+  return [...eligible].sort((a, b) => (b.max - b.hp) - (a.max - a.hp) || String(a.id).localeCompare(String(b.id)))[0];
+}
+
+const combatantById = (combat, id) => combat?.combatants?.get?.(id) ?? Array.from(combat?.combatants ?? []).find((c) => c?.id === id) ?? null;
+const medicineRank = (actor) => Number(actor?.skills?.medicine?.rank ?? actor?.system?.skills?.medicine?.rank ?? 0);
+
+/** The adjacent living allies of `combatant` as chooseBattleMedicineTarget candidates. */
+function patientCandidates(combat, combatant) {
+  const gridSize = combat?.scene?.grid?.size ?? 100;
+  const healerId = combatant.actor?.id;
+  return Array.from(combat?.combatants ?? [])
+    .filter((c) => c && c.id !== combatant.id && !c.isDefeated && c.actor && c.token && !areHostile(combat, combatant, c) && isLivingTarget(c.actor) && tokensAdjacentDocs(combatant.token, c.token, gridSize))
+    .map((c) => ({ id: c.id, name: c.name ?? c.actor.name ?? c.id, ally: true, ...(({ value, max }) => ({ hp: value, max }))(hpOf(c.actor)), immune: isImmuneToHealer(c.actor, healerId) }));
+}
+
+/**
+ * Whether `combatant` can use Battle Medicine now: `{ ok, reason?, item?, cost?, dc?, bonus?, patientId?, patientName? }`. `reason`: no-feat, drifted,
+ * no-toolkit, untrained, actions, no-patient. `deps`: actionsRemaining, warnDrift(item).
+ */
+export function battleMedicineOffer(combat, combatant, deps = {}) {
+  const none = (reason) => ({ ok: false, reason });
+  const actor = combatant?.actor;
+  const item = featOf(actor);
+  if (!item) return none("no-feat");
+  if (!isBattleMedicine(item)) {
+    (deps.warnDrift ?? defaultWarnDrift)(item);
+    return none("drifted");
+  }
+  if (!hasHealersToolkit(actor)) return none("no-toolkit");
+  const rank = dcForRank(Math.min(medicineRank(actor), 4));
+  if (!rank) return none("untrained");
+  const cost = featActionCost(item);
+  if (cost === null || (deps.actionsRemaining !== undefined && cost > deps.actionsRemaining)) return none("actions");
+  const patient = chooseBattleMedicineTarget(patientCandidates(combat, combatant));
+  if (!patient) return none("no-patient");
+  return { ok: true, item, cost, ...rank, patientId: patient.id, patientName: patient.name };
+}
+
+/** The AI feat vocabulary entries (none, or one) for `combatant`: the feat patching up the most-hurt adjacent ally below half HP. Never throws. */
+export function battleMedicineEntries(combat, combatant, actionsRemaining, deps = {}) {
+  try {
+    const offer = battleMedicineOffer(combat, combatant, { actionsRemaining, ...deps });
+    if (!offer.ok) return [];
+    const item = offer.item;
+    return [{
+      itemId: item.id, slug: BATTLE_MEDICINE.slug, name: item.name, cost: offer.cost, traits: item.system?.traits?.value ?? [],
+      patientId: offer.patientId, dc: offer.dc,
+      summary: `patch up ${offer.patientName} (Medicine DC ${offer.dc}): 2d8 on a success, 4d8 on a critical success${offer.bonus ? `, plus ${offer.bonus}` : ""}`,
+    }];
+  } catch (err) {
+    console.warn(`${TAG} offering Battle Medicine failed:`, err?.message ?? err);
+    return [];
+  }
+}
+
+async function defaultRoll(formula, combatant) {
+  const roll = await new globalThis.Roll(formula).evaluate();
+  try {
+    await roll.toMessage?.({ speaker: globalThis.ChatMessage?.getSpeaker?.({ actor: combatant.actor, token: combatant.token }), flavor: `${BATTLE_MEDICINE.name}` });
+  } catch (err) {
+    console.warn(`${TAG} posting the Battle Medicine roll failed:`, err?.message ?? err);
+  }
+  return roll;
+}
+
+const DEGREE_TONE = { criticalSuccess: "success", success: "success", failure: "neutral", criticalFailure: "failure" };
+const DEGREE_LABEL = { criticalSuccess: "critical success", success: "success", failure: "failure", criticalFailure: "critical failure" };
+
+/**
+ * Runs the AI's Battle Medicine: everything is re-read now (a use that no longer holds is `{ performed: false }` and changes nothing), Medicine is
+ * rolled at the highest DC the rank allows, the degree decides the healing (never the wounded condition), and the immunity goes on the patient
+ * whatever the degree. `deps`: rollSkill(actor, "medicine", dc), roll(formula, combatant), post(html), fromUuid.
+ */
+export async function executeBattleMedicine(combat, combatant, candidate, deps = {}) {
+  const noop = { performed: false };
+  try {
+    const offer = battleMedicineOffer(combat, combatant);
+    if (!offer.ok || offer.item.id !== candidate?.itemId || offer.cost !== candidate.cost || offer.patientId !== candidate.patientId) return noop;
+    const patient = combatantById(combat, offer.patientId);
+    const healer = combatant.actor;
+    const rolled = await (deps.rollSkill ?? rollSkillAgainstDc)(healer, "medicine", offer.dc);
+    if (!rolled?.degree) return noop;
+    const { formula, kind } = healingFor(rolled.degree, offer.bonus);
+    let detail = "nothing happens";
+    let amount = 0;
+    if (formula) {
+      const roll = await (deps.roll ?? ((f) => defaultRoll(f, combatant)))(formula);
+      amount = Math.max(0, Number(roll?.total) || 0);
+      const before = hpOf(patient.actor);
+      if (kind === "heal") {
+        await patient.actor.applyDamage({ damage: -amount, token: patient.token });
+        const after = hpOf(patient.actor).value;
+        const healed = Number.isFinite(after) && after !== before.value ? Math.max(0, after - before.value) : Math.max(0, Math.min(amount, (Number.isFinite(before.max) ? before.max : Infinity) - before.value));
+        detail = `restores ${healed} HP`;
+      } else {
+        await patient.actor.applyDamage({ damage: amount, token: patient.token });
+        detail = `deals ${amount} damage`;
+      }
+    }
+    const immunity = await applyImmunity(patient.actor, healer, { fromUuid: deps.fromUuid });
+    const immune = immunity.applied || immunity.reason === "already-immune" ? ` ${patient.name} is now immune to ${combatant.name}'s Battle Medicine for 1 day.` : "";
+    const text = `${BATTLE_MEDICINE.name}: ${combatant.name} treats ${patient.name} (Medicine DC ${offer.dc}, ${DEGREE_LABEL[rolled.degree] ?? rolled.degree}): ${detail}.${immune}`;
+    (deps.post ?? ((html) => globalThis.ChatMessage?.create?.({ content: html })))(`<p>${esc(text)}</p>`);
+    return { performed: true, attacks: 0, tone: DEGREE_TONE[rolled.degree] ?? "neutral", text };
+  } catch (err) {
+    console.warn(`${TAG} Battle Medicine failed:`, err?.message ?? err);
+    return noop;
+  }
 }

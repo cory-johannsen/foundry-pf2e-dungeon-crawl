@@ -1395,7 +1395,7 @@ export function buildManeuverCandidates({ maneuverVocabulary = [], maneuverPicks
  * once this turn already spent a flourish/stance/finisher action, and after
  * a finisher no entry that makes a Strike is offered (#947).
  */
-export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], elementalTransformationEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], gunslingerEntries = [], devotedGuardianEntries = [], turnState = null }) {
+export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], elementalTransformationEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], gunslingerEntries = [], devotedGuardianEntries = [], battleMedicineEntries = [], turnState = null }) {
   const blocked = (traits = []) =>
     (turnState?.flourishUsed && traits.includes('flourish')) ||
     (turnState?.stanceUsed && traits.includes('stance')) ||
@@ -1534,6 +1534,15 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
       targetId: null, traits: entry.traits ?? [], effectSummary: entry.summary ?? null, wardId: entry.wardId,
     });
   }
+  // #2588: Battle Medicine -- patch up one adjacent hurt ally (the entry names the patient). Healing trait only, so a finisher does not bar it.
+  for (const entry of battleMedicineEntries) {
+    if (blocked(entry.traits)) continue;
+    vocabulary.push({
+      type: 'feat', kind: 'battleMedicine',
+      itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,
+      targetId: null, traits: entry.traits ?? [], effectSummary: entry.summary ?? null, patientId: entry.patientId,
+    });
+  }
   return vocabulary;
 }
 
@@ -1604,6 +1613,7 @@ export function buildFeatCandidates({ featVocabulary = [], picks = null, opponen
     }
     if (match.mythicSpend) candidate.mythicSpend = match.mythicSpend;
     if (match.kind === 'devotedGuardian') candidate.wardId = match.wardId; // #2586
+    if (match.kind === 'battleMedicine') candidate.patientId = match.patientId; // #2588
     if (match.kind === 'reload') { candidate.weaponId = match.weaponId; if (match.clearJam) candidate.clearJam = true; } // #1390, #1876
     if (match.kind === 'gunslinger') {
       for (const f of GUNSLINGER_FIELDS) if (match[f] !== undefined) candidate[f] = match[f];
