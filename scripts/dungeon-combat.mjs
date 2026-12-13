@@ -94,6 +94,8 @@ import {
 import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs"; // #1684
 import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
+import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
+import { withIwrAdjustments } from "./iwr-adjustments.mjs"; // #2023: Crush Chitin ignores the first 5 of a resistance
 import { applyAllyArea } from "./npc-ally-area-apply.mjs"; // #1758
 import { loadMarkedTable, getMarkedTable, markedEntryFor, legalFoes, allyAudience, markEffectsToRemove, MARKED_BY_FLAG, MARK_CASTER_FLAG } from "./npc-marked-target.mjs"; // #1760
 import { applyMarkedTarget } from "./npc-marked-target-apply.mjs"; // #1760
@@ -16980,8 +16982,9 @@ export async function drainCandidates(combat, combatant, item) {
 export async function grabSaveCandidates(combat, combatant, item) {
   const entry = grabSaveEntryFor(item, await loadGrabSaveTable());
   if (!entry) return [];
+  // Once per round is the recharge flag below (the use count is never restored for a per-round item, as in gatedSelfCandidate).
   const uses = item.system?.frequency?.value;
-  if (typeof uses === "number" && uses <= 0) return [];
+  if (typeof uses === "number" && uses <= 0 && item.system?.frequency?.per !== "round") return [];
   if (!isAbilityRecharged(combat, combatant.id, actionItemSlug(item))) return [];
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
@@ -27049,6 +27052,16 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     await postNpcSelfUsage(item);
     return { ...result, attacks: 0 };
   }
+  // #2023: a reviewed grabbed-creature save ability (the target and its grab state are re-resolved live).
+  if (candidate.family === "grabSave") {
+    const live = (await grabSaveCandidates(combat, combatant, item)).find((l) => l.target.id === candidate.targetId);
+    if (!live) return { performed: false };
+    const result = await applyNpcGrabSave(combat, combatant, item, live);
+    if (!result.performed) return result;
+    await postNpcSelfUsage(item);
+    if (item.system?.frequency?.per === "round") await setAbilityRecharge(combat, combatant.id, actionItemSlug(item), "1"); // once per round: back next round
+    return { ...result, attacks: 0 };
+  }
   const descriptor = parseSelfAbility(item);
   // #1062: Secure Brain is a synthetic entry built from the Collect Brain item.
   if (candidate.family === "brainSecure") {
@@ -27877,6 +27890,62 @@ async function applyNpcDrain(combat, combatant, item, { entry, target, grabbed, 
     grantTempHp: writeLargerTempHp,
   };
   return applyDrain({ combatant, item, entry, target, grabbed, dc }, deps);
+}
+
+/** #2023: applies a reviewed grabbed-creature save ability (npc-grab-save-apply.mjs holds the logic; this builds its deps from the module's helpers). */
+async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
+  const hpTotal = (actor) => {
+    const hp = actor?.system?.attributes?.hp;
+    return (Number(hp?.value) || 0) + (Number.isFinite(hp?.temp) ? hp.temp : 0);
+  };
+  const deps = {
+    rollSave: async (dc) => {
+      const outcome = await rollSaveWithReactions(combat, combatant, target, "fortitude", dc);
+      return outcome ? { outcome } : null;
+    },
+    conditionValue: (actor, slug) => Number(actor?.getCondition?.(slug)?.value ?? 0) || 0,
+    applyCondition: (victim, slug, value) => applyConditionWithReactions(combat, victim, { slug, value }, { source: combatant }),
+    kill: killCombatant,
+    rollDamage: async (formula, damageType) => {
+      const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+      const roll = new DamageRollClass(`(${formula})[${damageType}]`);
+      await roll.evaluate();
+      return roll;
+    },
+    // The basic-save multiplier scales the roll (alter returns a new roll); `bypassResistance` reduces each applicable
+    // resistance by up to that much for this application only (iwr-adjustments' view), never raising damage. `dealt` is
+    // the HP actually lost; a hit that took the target to 0 counts its full rolled damage (overkill is still damage taken).
+    applyDamage: async (roll, victim, { multiplier = 1, bypassResistance = 0 } = {}) => {
+      const scaled = multiplier === 1 ? roll : await roll.alter(multiplier, 0);
+      await scaled.toMessage?.({ flavor: `${item.name}: ${victim.name ?? victim.actor?.name ?? victim.id} takes damage` });
+      const before = hpTotal(victim.actor);
+      const args = { damage: scaled, token: victim.token };
+      if (bypassResistance > 0) {
+        const adjustments = [{ source: item.name, stackKey: item.name, kind: "resistanceReduction", amount: bypassResistance, types: ["physical", entry.damage.type], appliesTo: "creatures" }];
+        await withIwrAdjustments(victim.actor, args, (a) => victim.actor.applyDamage(a), { adjustments });
+      } else {
+        await victim.actor.applyDamage(args);
+      }
+      await applyDefeatIfReducedToZero(victim);
+      const after = hpTotal(victim.actor);
+      let dealt = Math.max(0, before - after);
+      if (after === 0 && Number.isFinite(scaled?.total)) dealt = Math.max(dealt, scaled.total);
+      return { dealt };
+    },
+    heal: (amount) => applyNpcSelfHeal(combatant, item, { params: { formula: String(amount) } }),
+    applyEffect: async (victim, uuid) => {
+      try {
+        const effect = await fromUuid(uuid);
+        if (typeof effect?.toObject !== "function") return false;
+        await victim.actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect, victim)]);
+        return true;
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2023: applying ${item.name}'s effect failed:`, err?.message);
+        return false;
+      }
+    },
+  };
+  return applyGrabSave({ combatant, item, entry, target }, deps);
 }
 
 // --- #984: prose-table NPC abilities ----------------------------------------

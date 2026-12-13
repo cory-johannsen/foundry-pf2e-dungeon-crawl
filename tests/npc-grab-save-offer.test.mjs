@@ -71,9 +71,17 @@ describe("Take Root (#2023)", () => {
     ];
     for (const c of cases) expect(grabSaves(await offered(root(), c)), JSON.stringify(Object.keys(c.grabs))).toEqual([]);
   });
-  it("is offered once per round: not while its frequency is spent", async () => {
-    const actor = npc([realItem("Take Root", "Corpseroot", { frequency: { max: 1, per: "round", value: 0 } })]);
-    expect(grabSaves(await offered(actor, { others: [at("v1", 1, victim([cond("grabbed")]))], grabs: { v1: "c1" } }))).toEqual([]);
+  it("is offered once per round: not while its recharge is running, back the next round", async () => {
+    const actor = root();
+    const { combat, combatant } = setup(actor, { others: [at("v1", 1, victim([cond("grabbed")]))], grabs: { v1: "c1" }, round: 2 });
+    const base = combat.getFlag;
+    const slug = "take-root";
+    combat.getFlag = (m, key) => (key === "abilityRecharge" ? { c1: { [slug]: { availableAtRound: 3 } } } : base(m, key));
+    // the use count of a per-round item is never restored: a spent count must not hide it
+    actor.itemTypes.action[0].system.frequency = { max: 1, per: "round", value: 0 };
+    expect(grabSaves(await computeNpcSelfEntries(combat, combatant, 3))).toEqual([]);
+    combat.round = 3;
+    expect(grabSaves(await computeNpcSelfEntries(combat, combatant, 3))).toHaveLength(0 + 1);
   });
   it("needs an action", async () => {
     expect(grabSaves(await offered(root(), { others: [at("v1", 1, victim([cond("grabbed")]))], grabs: { v1: "c1" } }, 0))).toEqual([]);
