@@ -345,6 +345,7 @@ import { PISTOL_TWIRL_STEP, SCOUTS_CHARGE_PARAMS } from "./feat-action-overrides
 import { COVER_FIRE_ROUND_FLAG, coverFireDuckOption, coverFireSpent, duckAcBonus, duckAcEffectSource, gunslingerAttackBonus, rangedPenaltyEffectSource } from "./cover-fire.mjs"; // #1878
 import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.mjs";
 import { inArcaneCascade, persistentConditions, sustainingSteelPlan, isSlotCast } from "./sustaining-steel.mjs"; // #1872
+import { placeSpellRegion } from "./spell-region.mjs"; // #2115
 import { devotedGuardianEntries, executeDevotedGuardian } from "./devoted-guardian.mjs"; // #2586
 import { battleMedicineEntries, executeBattleMedicine } from "./battle-medicine.mjs"; // #2588
 import { noCauseForAlarmEntries, executeNoCauseForAlarm } from "./no-cause-for-alarm.mjs"; // #2589
@@ -10635,6 +10636,7 @@ async function castAreaSpellAndApplySavesMarked(
   });
   try {
     await castSpellEntry(combatant, entry, spell, { createMessage: true });
+    await placeSpellRegion(combatant.combat?.scene, combatant, spell, areaCtx); // #2115
     const dc = entry.statistic?.dc?.value ?? 10;
     const intercepted = await interceptSpellCasting(combatant.combat, combatant, targets, spell, dc, { autoRedirect: true, tradition: entry.tradition }); // #1021
     const outcomes = [];
@@ -10706,6 +10708,7 @@ async function castTierScalingAreaSpellAndApplySavesMarked(
   });
   try {
     await castSpellEntry(combatant, entry, spell, { createMessage: true });
+    await placeSpellRegion(combatant.combat?.scene, combatant, spell, areaCtx, { radiusFeet: tier.radiusFeet }); // #2115
     const dc = entry.statistic?.dc?.value ?? 10;
     const intercepted = await interceptSpellCasting(combatant.combat, combatant, targets, spell, dc, { tradition: entry.tradition }); // #1021
     const DamageRollClass = CONFIG.Dice.rolls.find(

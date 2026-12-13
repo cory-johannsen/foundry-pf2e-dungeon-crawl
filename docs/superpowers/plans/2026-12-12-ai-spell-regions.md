@@ -63,12 +63,12 @@ Type branches: area types burst, cylinder (circle at the centre), emanation (cir
 **Interfaces:**
 - Produces: `parseSpellDurationSeconds(duration) => number | null` (string forms above; `null` for instantaneous or unreadable); `spellRegionShape(spell, { centerPx, casterPx, tokenRadiusPx, gridSize, gridDistance }) => { type: "circle", x, y, radius } | null` (burst and cylinder at `centerPx`, emanation at `casterPx` with `tokenRadiusPx` added, others null); `qualifiesForSpellRegion(spell) => boolean` (area present, duration seconds > 0, traits include `fire` or `darkness`); `castKeyOf({ sceneId, combatantId, spellId, round, turn })`; `buildSpellRegionData({ spell, name, centerPx, casterPx, tokenRadiusPx, gridSize, gridDistance, worldTime, castKey }) => region data | null` with the origin flags and module flag from Global Constraints (`endsWithCombat` true when the duration is 60 s or less).
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print, for a player-placed area spell Region and for an AI NPC's lasting fire or darkness spell item: the Region's full `flags.pf2e`, whether any expiry field exists on the Region document, the spell's `system.area`, `system.duration`, `system.traits.value` and `getOriginData()`. Record on the ticket anything that differs from the table above (and whether an instantaneous area spell leaves no Region). Read only; no casting.
-- [ ] **Step 2: Write the failing tests:** `parseSpellDurationSeconds("1 minute")` is 60, `"1 round"` 6, `"1 hour"` 3600, `""`, `"instant"` and `"until the end of the target's next turn"` null; `qualifiesForSpellRegion` true for Darkness (burst 20, 1 minute, darkness) and Incendiary Aura-shaped (emanation 10, fire), false for an instant area fire spell, a lasting non-fire area spell, a lasting fire single-target spell, and a spell whose traits are a Set vs an Array (both qualify); `spellRegionShape` gives radius 100 for burst 20 on a 50-px grid at `centerPx`, adds the token radius for an emanation at `casterPx`, null for a cone and a square; `buildSpellRegionData` carries `flags.pf2e.origin` with `type: "spell"`, copied traits, `castRank`, actor and spell uuid strings, `areaShape`, and the module flag with `expiresAtWorldTime = worldTime + 60` and `endsWithCombat: true` (1 hour: false); a fixture shaped like the live Region round-trips through `spellFireRegionSources` (fire) and `findMagicalDarknessAreasAt` (darkness) with the rank and DC resolved, using a compendium-shaped and a live-shaped fixture; a spell with no `getOriginData` returns null.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/spell-region.test.mjs` FAIL.
-- [ ] **Step 4: Implement** the functions above.
-- [ ] **Step 5: Run to verify they pass,** plus `tests/fire-sources.test.mjs` and `tests/magical-darkness.test.mjs` (`ls tests | grep -i "fire-source\|magical-dark"`, name them). PASS.
-- [ ] **Step 6: Commit** `feat(#2115): spell Region data`.
+- [x] **Step 1 (live gate, worker, read-only):** on the live world print, for a player-placed area spell Region and for an AI NPC's lasting fire or darkness spell item: the Region's full `flags.pf2e`, whether any expiry field exists on the Region document, the spell's `system.area`, `system.duration`, `system.traits.value` and `getOriginData()`. Record on the ticket anything that differs from the table above (and whether an instantaneous area spell leaves no Region). Read only; no casting.
+- [x] **Step 2: Write the failing tests:** `parseSpellDurationSeconds("1 minute")` is 60, `"1 round"` 6, `"1 hour"` 3600, `""`, `"instant"` and `"until the end of the target's next turn"` null; `qualifiesForSpellRegion` true for Darkness (burst 20, 1 minute, darkness) and Incendiary Aura-shaped (emanation 10, fire), false for an instant area fire spell, a lasting non-fire area spell, a lasting fire single-target spell, and a spell whose traits are a Set vs an Array (both qualify); `spellRegionShape` gives radius 100 for burst 20 on a 50-px grid at `centerPx`, adds the token radius for an emanation at `casterPx`, null for a cone and a square; `buildSpellRegionData` carries `flags.pf2e.origin` with `type: "spell"`, copied traits, `castRank`, actor and spell uuid strings, `areaShape`, and the module flag with `expiresAtWorldTime = worldTime + 60` and `endsWithCombat: true` (1 hour: false); a fixture shaped like the live Region round-trips through `spellFireRegionSources` (fire) and `findMagicalDarknessAreasAt` (darkness) with the rank and DC resolved, using a compendium-shaped and a live-shaped fixture; a spell with no `getOriginData` returns null.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/spell-region.test.mjs` FAIL.
+- [x] **Step 4: Implement** the functions above.
+- [x] **Step 5: Run to verify they pass,** plus `tests/fire-sources.test.mjs` and `tests/magical-darkness.test.mjs` (`ls tests | grep -i "fire-source\|magical-dark"`, name them). PASS.
+- [x] **Step 6: Commit** `feat(#2115): spell Region data`.
 
 ---
 
@@ -81,11 +81,11 @@ Type branches: area types burst, cylinder (circle at the centre), emanation (cir
 **Interfaces:**
 - Produces: `placeSpellRegion(scene, combatant, spell, areaCtx, deps = {}) => Promise<{ placed: boolean, reason?: string, regionId?: string }>`: returns `{ placed: false }` when not the active GM, when `qualifiesForSpellRegion` is false, when the shape is null (logs "unplaced"), or when `scene.regions` already holds a Region whose module flag has the same `castKey`; otherwise `scene.createEmbeddedDocuments("Region", [data])`. Never throws; a failure is `console.warn`ed with the ticket number and returns `{ placed: false, reason }`.
 
-- [ ] **Step 1: Write the failing tests:** a qualifying cast creates exactly one Region with the built data; the same cast key again creates none; an instant, non-fire and cone cast create none and make no `createEmbeddedDocuments` call; a `createEmbeddedDocuments` that rejects resolves `{ placed: false }`, warns once, and **the executor still returns its outcomes with the damage applied** (executor test with fakes); a non-GM client places nothing; both executors call it once after the cast and before the saves.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement** `placeSpellRegion` and the two one-line calls (the cast key uses the combat's `round` and `turn`).
-- [ ] **Step 4: Run to verify they pass,** plus the neighbours that test the two executors (`grep -ln "castAreaSpellAndApplySaves\|castTierScalingAreaSpellAndApplySaves" tests`, name them). PASS.
-- [ ] **Step 5: Commit** `feat(#2115): AI area spells place Regions`.
+- [x] **Step 1: Write the failing tests:** a qualifying cast creates exactly one Region with the built data; the same cast key again creates none; an instant, non-fire and cone cast create none and make no `createEmbeddedDocuments` call; a `createEmbeddedDocuments` that rejects resolves `{ placed: false }`, warns once, and **the executor still returns its outcomes with the damage applied** (executor test with fakes); a non-GM client places nothing; both executors call it once after the cast and before the saves.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement** `placeSpellRegion` and the two one-line calls (the cast key uses the combat's `round` and `turn`).
+- [x] **Step 4: Run to verify they pass,** plus the neighbours that test the two executors (`grep -ln "castAreaSpellAndApplySaves\|castTierScalingAreaSpellAndApplySaves" tests`, name them). PASS.
+- [x] **Step 5: Commit** `feat(#2115): AI area spells place Regions`.
 
 ---
 
@@ -98,11 +98,11 @@ Type branches: area types burst, cylinder (circle at the centre), emanation (cir
 **Interfaces:**
 - Produces: `sweepExpiredSpellRegions(scene, worldTime)` removes Regions whose module flag `expiresAtWorldTime <= worldTime`; `removeCombatSpellRegions(scene)` removes those with `endsWithCombat`; `registerSpellRegionHooks(Hooks, isActiveGM)` on `updateCombat`, `updateWorldTime` and `deleteCombat`. Each acts only on Regions with the module flag and logs-and-continues on failure.
 
-- [ ] **Step 1: Write the failing tests:** an expired Region is removed and a not-yet-expired one stays; `deleteCombat` removes the 1-minute Region and keeps the 1-hour one; a Region with no module flag (player-placed, prose zone) is never touched by either; the hooks do nothing on a non-GM client; a removal that rejects does not stop the rest; `extinguish(scene, regionSource)` from `scripts/fire-sources.mjs` deletes a Region built by `buildSpellRegionData` by id (the Drench path, using the `region:` source id `spellFireRegionSources` makes).
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass,** plus `tests/prose-zones.test.mjs` (unchanged). PASS.
-- [ ] **Step 5: Commit** `feat(#2115): spell Regions expire`.
+- [x] **Step 1: Write the failing tests:** an expired Region is removed and a not-yet-expired one stays; `deleteCombat` removes the 1-minute Region and keeps the 1-hour one; a Region with no module flag (player-placed, prose zone) is never touched by either; the hooks do nothing on a non-GM client; a removal that rejects does not stop the rest; `extinguish(scene, regionSource)` from `scripts/fire-sources.mjs` deletes a Region built by `buildSpellRegionData` by id (the Drench path, using the `region:` source id `spellFireRegionSources` makes).
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass,** plus `tests/prose-zones.test.mjs` (unchanged). PASS.
+- [x] **Step 5: Commit** `feat(#2115): spell Regions expire`.
 
 ---
 
@@ -112,8 +112,8 @@ Type branches: area types burst, cylinder (circle at the centre), emanation (cir
 - Modify: `docs/architecture.md`, `module.json` (`version`, `download`)
 - Test: `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Run `update-architecture-docs`** (the new file `scripts/spell-region.mjs` with its imports and its import from `dungeon-combat.mjs`) and commit the refreshed `docs/architecture.md`.
-- [ ] **Step 2: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/spell-region.test.mjs tests/dungeon-combat-spell-region.test.mjs`; PASS; one full suite on the branch before the PR.
+- [x] **Step 1: Run `update-architecture-docs`** (the new file `scripts/spell-region.mjs` with its imports and its import from `dungeon-combat.mjs`) and commit the refreshed `docs/architecture.md`.
+- [ ] **Step 2 (skipped, #2386: the assign-version job bumps at merge; no hand bump; full suite is CI's): Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/spell-region.test.mjs tests/dungeon-combat-spell-region.test.mjs`; PASS; one full suite on the branch before the PR.
 - [ ] **Step 3: Commit** `feat(#2115): AI spell Regions (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2115, stays open"); the ticket moves to `verification`.
 
 ---
