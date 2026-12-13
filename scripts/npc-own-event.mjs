@@ -18,6 +18,7 @@ import { withDamager } from "./corpses.mjs"; // #2088
 import { frenzyEntryFor } from "./npc-rage-execute.mjs"; // #1669
 import { describeFrenzy } from "./npc-rage.mjs"; // #1669
 import { divineWeaponEntryFor, getRiderTable } from "./npc-spell-weapon-riders.mjs"; // #1700
+import { sustainingSteelPlan } from "./sustaining-steel.mjs"; // #1872
 import { getChooseOneTable, matchChooseOneEntry, expandOptions, describeChooseOne, debilitationUseful } from "./npc-choose-one.mjs"; // #1701
 import { normLimb } from "./creature-events.mjs"; // #1701
 
@@ -183,6 +184,11 @@ export function collectOwnEventOptions(combat, reactor, trigger, ctx = {}) {
     if (def.kind === "divineWeapon") { // #1700: a reviewed rider-table entry, gated by the cast and the turn
       const rider = divineWeaponEntryFor(item, ctx, { table: getRiderTable(), ownTurn: combat?.combatant?.id === reactor.id, actor: reactor.actor });
       if (rider) options.push({ reactor, def, ctx: { ...ctx, trigger, item, entry: rider } });
+      continue;
+    }
+    if (def.kind === "sustainingSteel") { // #1872: a pinned text, offered when the cast used a slot and there is something to do
+      const plan = sustainingSteelPlan({ actor: reactor.actor, item, spell: ctx.spell, rank: ctx.spellRank, slotCast: ctx.slotCast === true });
+      if (plan) options.push({ reactor, def, ctx: { ...ctx, trigger, item, plan } });
       continue;
     }
     const entry = matchTriggerEntry(table, item);
