@@ -58,12 +58,12 @@ Type branches: a strike trap has `strikeActionCount === 1`; a basic-save trap ha
 - Consumes: `classifyTrap` and `footprintDistanceFeet` (trap-combat / trap-mechanics).
 - Produces: `buffableHazardsInEmanation(scene, sourceToken, feet, { gridDistance = scene.grid.distance, gridSize = scene.grid.size } = {}) => [{ token, actor }]` (hazard tokens within `feet` of the source token's footprint, unfired and enabled, with exactly one ready Strike); `hazardBuffSource(effectSource, { worldTime, seconds = 6, sourceActorUuid }) => object` (the pack effect's data with `system.duration = { value: seconds, unit: "seconds", expiry: null, sustained: false }`, `system.start.value = worldTime`, and `flags["pf2e-dungeon-crawl"].hazardBuff = { expiresAtWorldTime: worldTime + seconds }`, `_id` removed); `applyHazardBuff(hazard, source, { replaceExisting = true })` creates it, removing an existing `hazardBuff` effect of the same name first.
 
-- [ ] **Step 1 (live check, worker):** read-only: on a live hazard actor print `system.actions[0]` keys and whether an effect with `FlatModifier attack +1` changes `system.actions[0].variants[0]`'s modifiers (create a throwaway effect on a scratch hazard only with the owner's confirmation; otherwise read a hazard that already carries a modifier); record on the ticket. If the Strike statistic does not show the modifier, the entry stays off and the audit says why (the spec's rule).
-- [ ] **Step 2: Write the failing tests.** Hazards: a strike trap 25 ft away is returned, one at 35 ft is not, one with `trapTriggered` is not, one with `trapDisabled` is not, a basic-save trap (no Strike) is not, a non-hazard token is not; flags read through `getFlag` and through `flags` both work; `scene.tokens` as a collection and as an Array both work. `hazardBuffSource` sets the seconds duration, the start and the flag from a fixture of the real pack effect (`wFpKEx9KSjoVg9xq`'s rules unchanged); `applyHazardBuff` removes a prior `hazardBuff` effect before creating (one effect after two uses).
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/hazard-buffs.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#1966): find and buff hazards in an emanation`.
+- [x] **Step 1 (live check, worker):** read-only: on a live hazard actor print `system.actions[0]` keys and whether an effect with `FlatModifier attack +1` changes `system.actions[0].variants[0]`'s modifiers (create a throwaway effect on a scratch hazard only with the owner's confirmation; otherwise read a hazard that already carries a modifier); record on the ticket. If the Strike statistic does not show the modifier, the entry stays off and the audit says why (the spec's rule).
+- [x] **Step 2: Write the failing tests.** Hazards: a strike trap 25 ft away is returned, one at 35 ft is not, one with `trapTriggered` is not, one with `trapDisabled` is not, a basic-save trap (no Strike) is not, a non-hazard token is not; flags read through `getFlag` and through `flags` both work; `scene.tokens` as a collection and as an Array both work. `hazardBuffSource` sets the seconds duration, the start and the flag from a fixture of the real pack effect (`wFpKEx9KSjoVg9xq`'s rules unchanged); `applyHazardBuff` removes a prior `hazardBuff` effect before creating (one effect after two uses).
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/hazard-buffs.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#1966): find and buff hazards in an emanation`.
 
 ---
 
