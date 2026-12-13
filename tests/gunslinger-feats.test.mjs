@@ -22,11 +22,11 @@ const real = (slug, over = {}) => {
 beforeEach(() => installGlobals());
 afterEach(() => vi.restoreAllMocks());
 
-const SLUGS = ["reloading-strike", "running-reload", "phalanx-breaker", "warning-shot", "risky-reload", "final-shot", "scatter-blast", "pistol-twirl", "cover-fire", "snipers-aim", "vital-shot", "headshot", "twin-shot-knockdown"]; // #1876 adds three, #1877 one, #1878 one, #1879 four
+const SLUGS = ["reloading-strike", "running-reload", "phalanx-breaker", "warning-shot", "risky-reload", "final-shot", "scatter-blast", "pistol-twirl", "cover-fire", "snipers-aim", "vital-shot", "headshot", "twin-shot-knockdown", "nightwave-springing-reload"]; // #1876 adds three, #1877 one, #1878 one, #1879 four, #1880 one
 const PISTOL_ROUNDS = "rounds-flintlock-pistol";
 
 describe("GUNSLINGER_FEATS table and findGunslingerFeat", () => {
-  it("pins the thirteen reviewed feats, each to its own kind", () => {
+  it("pins the fourteen reviewed feats, each to its own kind", () => {
     expect([...GUNSLINGER_FEATS.keys()].sort()).toEqual([...SLUGS].sort());
     expect(GUNSLINGER_FEATS.get("reloading-strike").kind).toBe("reloadingStrike");
     expect(GUNSLINGER_FEATS.get("running-reload").kind).toBe("runningReload");
@@ -41,12 +41,13 @@ describe("GUNSLINGER_FEATS table and findGunslingerFeat", () => {
     expect(GUNSLINGER_FEATS.get("vital-shot").kind).toBe("vitalShot");
     expect(GUNSLINGER_FEATS.get("headshot").kind).toBe("headshot");
     expect(GUNSLINGER_FEATS.get("twin-shot-knockdown").kind).toBe("twinShotKnockdown");
+    expect(GUNSLINGER_FEATS.get("nightwave-springing-reload").kind).toBe("nightwaveSpringingReload"); // #1880
   });
   it.each(SLUGS)("%s matches its real pf2e 8.7.2 item text", (slug) => {
     const entry = findGunslingerFeat(real(slug));
     expect(entry).toBe(GUNSLINGER_FEATS.get(slug));
     expect(entry.verifiedText.length).toBeGreaterThan(0);
-    expect(entry.reviewer).toMatch(/#1390|#1876|#1877|#1878|#1879/);
+    expect(entry.reviewer).toMatch(/#1390|#1876|#1877|#1878|#1879|#1880/);
   });
   it("a one-word text change disables the entry and warns once, naming the feat", () => {
     const item = real("phalanx-breaker");

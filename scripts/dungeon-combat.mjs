@@ -11177,6 +11177,22 @@ export function computeGunslingerVocabularyEntries(actor, opponents, actionsRema
               `${item.name} (1 action): Stride toward ${label(o)}, then reload your ${weapon.name}`));
           }
         }
+      } else if (feat.kind === "nightwaveSpringingReload") {
+        // #1880: a Leap (Speed 15+) toward a foe out of melee reach, and one Interact to reload, in either order.
+        // The executor plans the Leap cell; here the reach and the reload gate the offer.
+        if (leapReachFeet(actor.system?.movement?.speeds?.land?.value ?? actor.system?.attributes?.speed?.value) <= 0) continue;
+        const targets = foes.filter((o) => o.distanceSquares > MELEE_REACH_SQUARES + REACH_EPSILON).sort((a, b) => a.distanceSquares - b.distanceSquares);
+        for (const weapon of wieldedWeapons(actor)) {
+          if (!isRangedFirearm(weapon) || !reloadsWithOneInteract(actor, weapon)) continue;
+          for (const order of ["leap-first", "reload-first"]) {
+            const slug = slugFor(`${baseSlug}:${weaponSlugOf(weapon)}:${order}`, weapon);
+            for (const o of targets) {
+              entries.push(make("nightwaveSpringingReload", slug, weapon, order, o, order === "leap-first"
+                ? `${item.name} (1 action): Leap toward ${label(o)}, then reload your ${weapon.name}`
+                : `${item.name} (1 action): reload your ${weapon.name}, then Leap toward ${label(o)}`));
+            }
+          }
+        }
       } else if (feat.kind === "phalanxBreaker") {
         for (const weapon of wieldedWeapons(actor)) {
           if (!isRangedFirearm(weapon) || handsOf(weapon) !== 2 || !ammoLoaded(weapon)) continue;
@@ -30138,6 +30154,40 @@ export async function executeGunslingerFeat(combat, combatant, candidate) {
       text: `${now.item.name}: strides toward ${target.name}${reloaded ? `, reloaded the ${reloaded.name}` : moved === "disrupted" ? "; movement disrupted, no reload" : ", could not reload"}`,
       tone: reloaded ? "success" : "failure",
       gmNote: reloaded || moved === "disrupted" ? null : `${now.item.name}: the ${weapon.name} could not be reloaded after the Stride -- reload it by hand if that is wrong`,
+    };
+  }
+
+  if (kind === "nightwaveSpringingReload") {
+    // #1880: the order rides in the candidate's `weaponSlug` ("leap-first" / "reload-first"); everything is re-read now.
+    const weapon = wieldedWeapons(actor).find((w) => w.id === candidate.weaponId);
+    if (!weapon || !isRangedFirearm(weapon) || !reloadsWithOneInteract(actor, weapon)) return noop;
+    if (squares <= MELEE_REACH_SQUARES + REACH_EPSILON) return noop;
+    const reloadFirst = candidate.weaponSlug === "reload-first";
+    const reach = leapReachFeet(actor.system?.movement?.speeds?.land?.value ?? actor.system?.attributes?.speed?.value);
+    const plan = planLeapMove(combat, combatant, { toward: target, maxFeet: reach });
+    if (!plan) return noop; // nothing is spent when the Leap cannot be made
+    let reloaded = null;
+    let leapt = false;
+    if (reloadFirst) {
+      reloaded = await reloadOneInteract(actor, candidate.weaponId);
+      if (!reloaded) return noop;
+      leapt = await walkLeapMove(combat, combatant, plan);
+    } else {
+      leapt = await walkLeapMove(combat, combatant, plan);
+      if (!leapt) return noop;
+      await offerReactiveStrikesAgainst(combat, combatant, { trigger: "strideEnd", allowPlayers: true });
+      reloaded = combatant.isDefeated ? null : await reloadOneInteract(actor, candidate.weaponId);
+    }
+    const parts = reloadFirst
+      ? [reloaded ? `reloaded the ${reloaded.name}` : "could not reload", leapt ? `leapt toward ${target.name}` : "could not leap"]
+      : [`leapt toward ${target.name}`, reloaded ? `reloaded the ${reloaded.name}` : "could not reload"];
+    return {
+      performed: true,
+      attacks: 0,
+      results: [],
+      text: `${now.item.name}: ${parts.join(", then ")}`,
+      tone: reloaded && leapt ? "success" : "failure",
+      gmNote: reloaded ? null : `${now.item.name}: the ${weapon.name} could not be reloaded after the Leap -- reload it by hand if that is wrong`,
     };
   }
 

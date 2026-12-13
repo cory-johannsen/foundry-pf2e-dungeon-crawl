@@ -2,17 +2,18 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 21, partial: 26, unsupported: 40, noMechanicalOutcome: 1
+Counts: override: 22, partial: 26, unsupported: 39, noMechanicalOutcome: 1
 
 Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## override (21)
+## override (22)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
 | Rapid Recharge | rapid-recharge | free |  | shape: spellstrike:rapidRecharge |
 | Cascading Ray | cascading-ray | 1 |  | shape: spellstrike:cascadingRay |
 | Cover Fire | cover-fire | 1 |  | shape: gunslinger:coverFire |
+| Nightwave Springing Reload | nightwave-springing-reload | 1 |  | shape: gunslinger:nightwaveSpringingReload |
 | Pistol Twirl | pistol-twirl | 1 |  | shape: gunslinger:pistolTwirl |
 | Reloading Strike | reloading-strike | 1 |  | shape: gunslinger:reloadingStrike |
 | Risky Reload | risky-reload | 1 |  | shape: gunslinger:riskyReload |
@@ -63,7 +64,7 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Spinning Crush | spinning-crush | 3 |  | requirement outside the closed set |
 | Whirlwind Spell | whirlwind-spell | 3 |  | requirement outside the closed set |
 
-## unsupported (40)
+## unsupported (39)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -83,7 +84,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Flesh Wound | flesh-wound | 1 |  | no plain 'Make a Strike.' sentence |
 | Ghost Shot | ghost-shot | 1 |  | no plain 'Make a Strike.' sentence |
 | Magus's Analysis | maguss-analysis | 1 |  | no plain 'Make a Strike.' sentence |
-| Nightwave Springing Reload | nightwave-springing-reload | 1 |  | no 'Choose a target within N feet.' sentence |
 | Pistolero's Challenge | pistoleros-challenge | 1 |  | no 'Choose a target within N feet.' sentence |
 | Quick Draw | quick-draw | 1 |  | no plain 'Make a Strike.' sentence |
 | Raconteur's Reload | raconteurs-reload | 1 |  | no 'Choose a target within N feet.' sentence |

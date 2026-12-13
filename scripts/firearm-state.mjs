@@ -259,6 +259,14 @@ export const GUNSLINGER_FEATS = new Map([
     },
   ],
   [
+    "nightwave-springing-reload",
+    {
+      kind: "nightwaveSpringingReload",
+      verifiedText: ["You Leap and then Interact to reload, or Interact to reload and then Leap."],
+      reviewer: "#1880 worker, read against pf2e 8.7.2 nightwave-springing-reload (the 2-action High/Long Jump variant is out of scope)",
+    },
+  ],
+  [
     "phalanx-breaker",
     {
       kind: "phalanxBreaker",
