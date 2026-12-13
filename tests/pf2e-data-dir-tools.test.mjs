@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, readdirSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { pf2eDataDirOrExit } from "../tools/lib/pf2e-data-dir.mjs";
 
 // #1909: the audit tools resolve and version-check the pf2e data directory
@@ -111,5 +111,87 @@ describe("pf2eDataDirOrExit", () => {
     pf2eDataDirOrExit({ env: { PF2E_DATA_PACKS_DIR: "/d/packs/pf2e" }, home: "/h", fs: fs("7.11.3"), log: (m) => logs.push(m), exit: (c) => { code = c; } });
     expect(code).toBe(1);
     expect(logs.join("\n")).toContain("is pf2e 7.11.3, expected 8.7.2");
+  });
+});
+
+// #1922: a future file that reads the pf2e data directory must go through the
+// shared helper. The scan finds every file under tools/ and tests/ that names
+// the data directory or its environment variables; each must import the helper,
+// or sit on this allowlist of single-file lookups that still resolve the
+// directory themselves with `process.env.PF2E_DATA_PACKS_DIR ?? ~/pf2e-data/...`
+// and read one file or pack slice (no version check yet; the allowlist only
+// shrinks: moving a file onto the helper requires removing it here).
+const REPO = new URL("..", import.meta.url).pathname;
+const UNVERSIONED_SINGLE_FILE_READERS = new Set([
+  "tests/bond-lifecycle-table.test.mjs",
+  "tests/bond-retaliate.test.mjs",
+  "tests/build-creature-art-pack.test.mjs",
+  "tests/cat-fall-callers.test.mjs",
+  "tests/cat-fall.test.mjs",
+  "tests/dungeon-combat.catchy-slogan-wiring.test.mjs",
+  "tests/dungeon-combat.claim-wealth-wiring.test.mjs",
+  "tests/dungeon-combat.manipulate-flames-wiring.test.mjs",
+  "tests/dungeon-combat-rocketing-strafe-pistol.test.mjs",
+  "tests/dungeon-combat-skill-boost.test.mjs",
+  "tests/dungeon-combat-targeted-action.test.mjs",
+  "tests/dungeon-combat-troop-immunity.test.mjs",
+  "tests/effect-start-stamp.test.mjs",
+  "tests/feat-action-allowlist.test.mjs",
+  "tests/feat-action-shapes.test.mjs",
+  "tests/helpers/hazard-pack.mjs",
+  "tests/kinetic-elemental-transformation.test.mjs",
+  "tests/npc-ally-area-apply.test.mjs",
+  "tests/npc-army-grab-table.test.mjs",
+  "tests/npc-corpse-table.test.mjs",
+  "tests/npc-cost-scaled-area-save.test.mjs",
+  "tests/npc-glide-fall.test.mjs",
+  "tests/npc-nearby-creature-table.test.mjs",
+  "tests/npc-own-state-scene-heals.test.mjs",
+  "tests/npc-prose-arcane-consumption.test.mjs",
+  "tests/npc-prose-direct-halo-effect.test.mjs",
+  "tests/npc-prose-drain-light.test.mjs",
+  "tests/npc-prose-inhale-light.test.mjs",
+  "tests/npc-prose-manipulate-flames.test.mjs",
+  "tests/npc-rage-table.test.mjs",
+  "tests/npc-self-vocabulary-pipeline.test.mjs",
+  "tests/npc-skill-reactions.test.mjs",
+  "tests/npc-trigger-abilities-bloodletting.test.mjs",
+  "tests/surgical-wound.test.mjs",
+  "tests/trap-mechanics-basic-save.test.mjs",
+  "tests/troop-segments.test.mjs",
+  "tools/lib/pf2e-pack-docs.mjs",
+]);
+const MENTIONS_DATA_DIR = /PF2E_DATA_PACKS_DIR|PF2E_SYSTEM_PACKS_DIR|pf2e-data/;
+const HELPER = "lib/pf2e-data-dir.mjs";
+function filesUnder(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    if (name === "node_modules" || name === "fixtures" || name.startsWith(".")) continue;
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) filesUnder(p, out);
+    else if (/\.(mjs|js)$/.test(name)) out.push(p);
+  }
+  return out;
+}
+const mentioning = [...filesUnder(join(REPO, "tools")), ...filesUnder(join(REPO, "tests"))]
+  .map((f) => relative(REPO, f))
+  .filter((f) => f !== "tools/lib/pf2e-data-dir.mjs" && MENTIONS_DATA_DIR.test(readFileSync(join(REPO, f), "utf8")));
+
+describe("every pf2e data reader is version-checked or listed (#1922)", () => {
+  it("each file naming the data directory imports the helper or is on the allowlist", () => {
+    const unlisted = mentioning.filter((f) => !readFileSync(join(REPO, f), "utf8").includes(HELPER) && !UNVERSIONED_SINGLE_FILE_READERS.has(f));
+    expect(unlisted).toEqual([]);
+  });
+  it("the allowlist holds no file that was migrated or deleted", () => {
+    const stale = [...UNVERSIONED_SINGLE_FILE_READERS].filter((f) => !mentioning.includes(f) || readFileSync(join(REPO, f), "utf8").includes(HELPER));
+    expect(stale).toEqual([]);
+  });
+  it("the seven files of #1922 and the scouts-charge test use the helper", () => {
+    for (const f of [
+      "tools/audit-archetype-feats.mjs", "tools/audit-character-reactions.mjs", "tools/audit-creature-environments.mjs",
+      "tools/audit-toggle-marked-effects.mjs", "tools/build-creature-art-pack.mjs",
+      "tests/feat-audit-report.test.mjs", "tests/character-reaction-coverage.test.mjs", "tests/scouts-charge-feint-text.test.mjs",
+    ]) {
+      expect(readFileSync(join(REPO, f), "utf8"), f).toContain(HELPER);
+    }
   });
 });
