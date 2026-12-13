@@ -351,3 +351,71 @@ describe("bonusDamage riders (#1898)", () => {
     expect(computeNpcMoveEntries(combat, mover, [combat.combatants[1]], 3)).toEqual([]);
   });
 });
+
+// #1898: Darting Flurry (the Rabbit Prince) through the real parser and executor. The Rabbit Prince's real Strike
+// items are "Blade of the Rabbit Prince" (melee, agile finesse) and "Harrow Card" (melee, thrown-20); a Strike
+// action's slug is the item slug and its label the display name (the match is by name, case-insensitive).
+describe("Darting Flurry named Strikes (#1898)", () => {
+  const flurry = () => {
+    const entry = FIXTURE.entries.find((e) => e.actor === "The Rabbit Prince" && e.name === "Darting Flurry");
+    return Object.assign(JSON.parse(JSON.stringify(entry.item)), { id: "ab1", slug: null, update: vi.fn(async () => {}), toMessage: vi.fn(async () => {}) });
+  };
+  const blade = (outcome) => strikeWithOutcome("blade-of-the-rabbit-prince", outcome, "Blade of the Rabbit Prince");
+  const card = (outcome) => strikeWithOutcome("harrow-card", outcome, "Harrow Card");
+  const run = (strikes, opponents, targetId) => setup({ item: flurry(), opponents, strikes, speeds: { land: { value: 30 } }, targetId });
+
+  it("two creatures in reach: the blade Strike at one and the harrow card Strike at the other, both at the turn's MAP, which rises after both", async () => {
+    const [b, c] = [blade(), card()];
+    const { combat } = run([b, c], [foe("a", 3, 0), foe("z", 6, 2)], "z");
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:z", "r");
+    expect(rolls(b)).toEqual([1, 0, 0]);
+    expect(rolls(c)).toEqual([1, 0, 0]);
+    expect(lastText(combat)).toContain("2 Strikes at a, z");
+    expect(turnState(combat).mapIncrement).toBe(2);
+  });
+
+  it("one creature in reach: only the first named Strike (the blade)", async () => {
+    const [b, c] = [blade(), card()];
+    const { combat } = run([b, c], [foe("a", 4)], "a");
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:a", "r");
+    expect(rolls(b)).toEqual([1, 0, 0]);
+    expect(rolls(c)).toEqual([0, 0, 0]);
+    expect(turnState(combat).mapIncrement).toBe(1);
+  });
+
+  it("starting MAP carries over: both Strikes roll at the pre-ability variant", async () => {
+    const [b, c] = [blade(), card()];
+    const { combat } = setup({ item: flurry(), opponents: [foe("a", 3, 0), foe("z", 6, 2)], strikes: [b, c], mapIncrement: 1, targetId: "z" });
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:z", "r");
+    expect(rolls(b)).toEqual([0, 1, 0]);
+    expect(rolls(c)).toEqual([0, 1, 0]);
+    expect(turnState(combat).mapIncrement).toBe(3);
+  });
+
+  it("matches the names case-insensitively and by label, not the item slug", async () => {
+    const [b, c] = [blade(), card()];
+    b.label = "BLADE OF THE RABBIT PRINCE";
+    const { combat } = run([b, c], [foe("a", 3, 0), foe("z", 6, 2)], "z");
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:z", "r");
+    expect(rolls(b)[0] + rolls(c)[0]).toBe(2);
+  });
+
+  it("a creature lacking the harrow card Strike (or the blade) is not offered it", () => {
+    for (const strikes of [[blade()], [card()], [strikeWithOutcome("claw", "success", "Claw")]]) {
+      const { combat, mover } = run(strikes, [foe("a", 5)], "a");
+      expect(computeNpcMoveEntries(combat, mover, [combat.combatants[1]], 3)).toEqual([]);
+    }
+  });
+
+  it("with both Strikes it is offered", () => {
+    const { combat, mover } = run([blade(), card()], [foe("a", 5)], "a");
+    expect(computeNpcMoveEntries(combat, mover, [combat.combatants[1]], 3).map((e) => e.name)).toEqual(["Darting Flurry"]);
+  });
+
+  it("a changed text is not offered", () => {
+    const item = flurry();
+    item.system.description.value = item.system.description.value.replace("increases only after both attacks", "increases after each attack");
+    const { combat, mover } = setup({ item, opponents: [foe("a", 5)], strikes: [blade(), card()], targetId: "a" });
+    expect(computeNpcMoveEntries(combat, mover, [combat.combatants[1]], 3)).toEqual([]);
+  });
+});

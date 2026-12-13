@@ -620,7 +620,6 @@ describe('move with up to N Strikes (#1408)', () => {
     ['Spite-Screamer', 'Cleaving Rush', 'no different-target requirement, no MAP sentence'],
     ['Taljjae (The Wanderer)', 'Circling the Kingdom', 'no different-target requirement'],
     ['Grogrisant', 'Dual Pounce', 'two Strikes at the same creature at the end of the movement'],
-    ['The Rabbit Prince', 'Darting Flurry', '#1898 rider variant'],
     ['Daemonic Rumormonger', 'Opportune Dodge', 'a reaction'],
     ['Barrage Archdragon', 'Unstoppable Onslaught', 'extra damage and resistance riders'],
     ['Troll King', 'Unstoppable Charge', 'a Strike at the end as well'],
@@ -630,13 +629,13 @@ describe('move with up to N Strikes (#1408)', () => {
     expect(parseMovementAbility(real(actor, name))).toBeNull();
   });
 
-  it('every distinct plain-shape sentence set is offered: 14 abilities on 33 creatures (#1898: Heads Will Roll! on its 6, Flying Leap, Rocketing Strafe)', () => {
+  it('every distinct plain-shape sentence set is offered: 15 abilities on 34 creatures (#1898: Heads Will Roll! on its 6, Flying Leap, Rocketing Strafe, Darting Flurry)', () => {
     const offered = realEntries.filter((e) => parseMovementAbility(e.item)?.plan?.strideStrikes && !parseMovementAbility(e.item).plan.strideStrikes.perStride);
     expect([...new Set(offered.map((e) => e.name))].sort()).toEqual([
-      'Aerial Attack', 'Flying Fists', 'Flying Leap', 'Flying Strafe', 'Heads Will Roll!', 'Lumbering Swings', 'Mauling Rush', 'Rampaging Strikes',
+      'Aerial Attack', 'Darting Flurry', 'Flying Fists', 'Flying Leap', 'Flying Strafe', 'Heads Will Roll!', 'Lumbering Swings', 'Mauling Rush', 'Rampaging Strikes',
       'Reap the Treacherous', 'Rocketing Strafe', 'Rolling Assault', 'Slashing Surge', 'Tear Them Down!', 'Whirling Slashes',
     ]);
-    expect(new Set(offered.map((e) => e.actor)).size).toBe(33);
+    expect(new Set(offered.map((e) => e.actor)).size).toBe(34);
   });
 
   describe('all-or-nothing (#972)', () => {
@@ -810,6 +809,41 @@ describe('move-plus-multi-Strike riders (#1898)', () => {
       expect(describeNpcMove(leap, { mode: 'fly', feet: 30, posture: 'approach', targetName: 'Rogue' })).toContain('+2d6 precision damage when above the target');
       const strafe = parseMovementAbility(real('Rocketeer', 'Rocketing Strafe')).plan;
       expect(describeNpcMove(strafe, { mode: 'fly', feet: 30, posture: 'approach', targetName: 'Rogue' })).toContain('+2d6 damage on each Strike');
+    });
+  });
+
+  describe('Darting Flurry: two named Strikes', () => {
+    it("the Rabbit Prince's item is a Stride with a blade of the Rabbit Prince Strike and a harrow card Strike, MAP rising only after both", () => {
+      const d = parseMovementAbility(real('The Rabbit Prince', 'Darting Flurry'));
+      expect(d, 'Darting Flurry should parse').not.toBeNull();
+      expect(d.cost).toBe(2);
+      expect(d.plan).toMatchObject({
+        kind: 'move', modes: ['land'], repeat: 1, strike: null, pounceHidden: false,
+        strideStrikes: { strikes: ['blade of the Rabbit Prince', 'harrow card'], maxStrikes: 2, mapRule: 'deferredIncrease', perStride: false, endsOnCritFailure: false },
+      });
+      expect(d.plan.strideStrikes.limb ?? null).toBeNull();
+      expect(d.plan.strideStrikes.allowRepeatTarget).toBeUndefined();
+    });
+    it.each([
+      ['harrow card</em> Strike', 'harrow card</em> Strike and a third <em>card</em> Strike'],
+      ['increases only after both attacks', 'increases after each attack'],
+      ['at any point during the Stride', 'at the end of the Stride'],
+      ['Strides', 'Flies'],
+    ])('a changed text (%s -> %s) turns it off', (from, to) => {
+      expect(parseMovementAbility(real('The Rabbit Prince', 'Darting Flurry'))).not.toBeNull();
+      const changed = reword('The Rabbit Prince', 'Darting Flurry', (h) => h.replace(from, to));
+      expect(changed.system.description.value).not.toBe(real('The Rabbit Prince', 'Darting Flurry').system.description.value);
+      expect(parseMovementAbility(changed)).toBeNull();
+    });
+    it('names a plain Stride-and-Strike text that is not the reviewed one: not parsed (a hash-gated step)', () => {
+      const other = reword('The Rabbit Prince', 'Darting Flurry', (h) => h.replace('The Rabbit Prince Strides', 'The Rabbit Prince quickly Strides'));
+      expect(parseMovementAbility(other)).toBeNull();
+    });
+    it('describeNpcMove names both Strikes', () => {
+      const plan = parseMovementAbility(real('The Rabbit Prince', 'Darting Flurry')).plan;
+      const text = describeNpcMove(plan, { mode: 'land', feet: 25, posture: 'approach', targetName: 'Rogue' });
+      expect(text).toContain('Strike up to 2 targets with blade of the Rabbit Prince, then harrow card');
+      expect(text).toContain('MAP rises after all of them');
     });
   });
 });

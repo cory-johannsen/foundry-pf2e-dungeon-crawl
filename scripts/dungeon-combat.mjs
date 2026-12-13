@@ -111,7 +111,7 @@ import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDama
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { riderDegreeBlock, riderDamageFormula, conditionValueOf as riderConditionValueOf } from "./npc-carry-rider.mjs";
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
-import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain, withMoveBonusDamage } from "./npc-move-trailing.mjs";
+import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain, withMoveBonusDamage, requireAllNamedStrikes } from "./npc-move-trailing.mjs";
 import { makeTerrainContext, terrainAt } from "./terrain.mjs";
 import { isAtopRockOrEarth } from "./rock-earth-terrain.mjs";
 import { findMagicalDarknessAreasAt } from "./magical-darkness.mjs";
@@ -19610,7 +19610,13 @@ function npcMoveStrikeActions(actor, limbs, gridDistanceFt) {
 /** #1408: the limb(s) a plan.strideStrikes Strike uses; none named
  * (Rampaging Strikes: "melee Strikes") means any ready melee Strike. */
 function strideStrikeLimbs(spec) {
+  if (spec?.strikes) return spec.strikes; // #1898: Darting Flurry's named Strikes
   return spec?.limb ? [spec.limb] : [];
+}
+
+/** #1898: the ready Strikes of a plan.strideStrikes; named Strikes (Darting Flurry) need every one of them. */
+function strideStrikeActions(actor, spec, gridDistanceFt) {
+  return requireAllNamedStrikes(spec, npcMoveStrikeActions(actor, strideStrikeLimbs(spec), gridDistanceFt));
 }
 
 /** The first of `actions` that can hit `target` with `mover` standing on
@@ -19627,7 +19633,7 @@ function npcMoveStrikeFrom(combat, mover, target, cell, actions, gridSize) {
 /** #1564: planNpcMove's `reposition` for a Stride-and-Strike chain plan: the target must already be in reach, and
  * a real first Stride must keep it there. Returns planNpcMove's move result, flagged `reposition`. */
 function planChainReposition(combat, combatant, plan, target, budget, gridSize, gridDistanceFt) {
-  const actions = npcMoveStrikeActions(combatant.actor, plan.strideStrikeChain ? [] : strideStrikeLimbs(plan.strideStrikes), gridDistanceFt);
+  const actions = plan.strideStrikeChain ? npcMoveStrikeActions(combatant.actor, [], gridDistanceFt) : strideStrikeActions(combatant.actor, plan.strideStrikes, gridDistanceFt);
   if (!actions.length) return { ok: false, reason: "no-ready-strike" };
   if (!npcMoveStrikeFrom(combat, combatant, target, tokenCell(combatant.token, gridSize), actions, gridSize)) return { ok: false, reason: "not-in-reach" };
   const walk = planRepositionWalk(combat, combatant, target, budget.squares, { mode: budget.mode, inReach: (cell) => !!npcMoveStrikeFrom(combat, combatant, target, cell, actions, gridSize) });
@@ -19787,7 +19793,7 @@ export function planNpcMove(combat, combatant, descriptor, posture, target) {
     // #1038: Skittering Assault Strides toward the target, Striking on the way.
     if (plan.strideStrikes) {
       if (posture !== "approach") return { ok: false, reason: "posture" };
-      if (!npcMoveStrikeActions(combatant.actor, strideStrikeLimbs(plan.strideStrikes), gridDistanceFt).length) return { ok: false, reason: "no-ready-strike" };
+      if (!strideStrikeActions(combatant.actor, plan.strideStrikes, gridDistanceFt).length) return { ok: false, reason: "no-ready-strike" };
     }
     // #1388: Dance of Burning War -- the first Stride-and-Strike must be feasible.
     if (plan.strideStrikeChain) {
@@ -20821,7 +20827,7 @@ async function applyTeleportExtras(combat, combatant, item, plan, candidate) {
  * npc-move-trailing.mjs's runStrideStrikes. */
 async function executeStrideStrikes(combat, combatant, planned, plan, result, target, { gridSize, gridDistanceFt, suppressReactions }) {
   const spec = plan.strideStrikes;
-  const actions = npcMoveStrikeActions(combatant.actor, strideStrikeLimbs(spec), gridDistanceFt);
+  const actions = strideStrikeActions(combatant.actor, spec, gridDistanceFt);
   const { mapIncrement } = getAgentTurnState(combat, combatant.id);
   // #1898: a plan's `bonusDamage` follows each Strike (npc-move-trailing.mjs's withMoveBonusDamage).
   const bonusSink = { notes: [], gm: [] };
@@ -20833,7 +20839,8 @@ async function executeStrideStrikes(combat, combatant, planned, plan, result, ta
   }, bonusSink);
   const opponents = [target, ...detectableOpponents(combat, combatant).filter((c) => c.id !== target.id)];
   const deps = {
-    canStrikeFrom: (cell, opponent) => npcMoveStrikeFrom(combat, combatant, opponent, cell, actions, gridSize),
+    // #1898: named Strikes (Darting Flurry) are made in order: the Nth Strike uses the Nth named action.
+    canStrikeFrom: (cell, opponent, made = 0) => npcMoveStrikeFrom(combat, combatant, opponent, cell, spec.strikes ? actions.slice(made, made + 1) : actions, gridSize),
     walk: async (from, steps) => {
       const walked = await walkNpcMoveSteps(combat, combatant, from, steps, gridSize, { suppressReactions });
       return { disrupted: walked.disrupted, cell: tokenCell(combatant.token, gridSize) };

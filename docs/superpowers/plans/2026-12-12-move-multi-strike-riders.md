@@ -82,11 +82,11 @@
 **Interfaces:**
 - Produces: `plan.strideStrikes.strikes?: string[]` (the item names the text lists, here `["blade of the Rabbit Prince", "harrow card"]`, each matched against the actor's Strike items by name, case-insensitively), replacing `limb`; `maxStrikes` is the list's length; MAP deferred (the text: "increases only after both attacks"); the entry is off when either named Strike is missing from the actor.
 
-- [ ] **Step 1: Write the failing tests.** The real item parses to the two names with deferred MAP and cost 2; the executor makes exactly those two Strikes, each at a different creature when two are in reach, one creature giving one Strike (the first named), no creature giving the move alone; a actor lacking "harrow card" is not offered; a changed text does not parse.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-move-parse.test.mjs tests/dungeon-combat-move-multi-strike.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the grammar step and `strideStrikeLimbs` handling of `strikes`.
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1898): Darting Flurry's two named Strikes`.
+- [x] **Step 1: Write the failing tests.** The real item parses to the two names with deferred MAP and cost 2; the executor makes exactly those two Strikes, each at a different creature when two are in reach, one creature giving one Strike (the first named), no creature giving the move alone; a actor lacking "harrow card" is not offered; a changed text does not parse.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-move-parse.test.mjs tests/dungeon-combat-move-multi-strike.test.mjs` FAIL.
+- [x] **Step 3: Implement** the grammar step and `strideStrikeLimbs` handling of `strikes`.
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1898): Darting Flurry's two named Strikes`.
 
 ---
 

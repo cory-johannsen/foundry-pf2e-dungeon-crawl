@@ -58,6 +58,8 @@ export const REVIEWED_RIDER_HASHES = Object.freeze({
   "1af2132d3efdf2": Object.freeze({ id: "flying-leap", cost: 1, perRound: true }),
   // Rocketeer's Rocketing Strafe (the melee option only; the slide-pistol option is #2317).
   "0087e3f9ef1c19": Object.freeze({ id: "rocketing-strafe", cost: 2 }),
+  // The Rabbit Prince's Darting Flurry.
+  "05ff4cff184d9a": Object.freeze({ id: "darting-flurry", cost: 2 }),
 });
 
 const PRON = "(?:its|their|his|her)";
@@ -166,6 +168,12 @@ const MOVE_STRIKES_UNNAMED_OPENING = new RegExp(
   `^(?<head>.+?)\\s+and\\s+makes\\s+(?<count>two)\\s+Strikes\\s+against\\s+different\\s+targets\\s+at any point during (?:this|that) movement\\.?$`,
 );
 
+/** #1898 (reviewed text only): "The Rabbit Prince Strides and makes a blade of the Rabbit Prince Strike and a
+ * harrow card Strike at any point during the Stride." The two named Strikes, in order. */
+const MOVE_STRIKES_NAMED_OPENING = new RegExp(
+  `^(?<head>.+?)\\s+and\\s+makes\\s+an?\\s+(?<first>[\\w'’ -]+?)\\s+Strike\\s+and\\s+an?\\s+(?<second>[\\w'’ -]+?)\\s+Strike\\s+at any point during the Stride\\.?$`,
+);
+
 /** The Strikes sentence after a plain movement sentence ("It can make up to
  * four claw Strikes at any point during this movement, each against a
  * different target."). */
@@ -188,7 +196,8 @@ function strikeLimbOf(text) {
 function parseMoveStrikesOpening(sentence, reviewed = null) {
   const semi = reviewed?.id === "heads-will-roll" ? MOVE_STRIKES_SEMI_OPENING.exec(sentence) : null;
   const unnamed = reviewed?.id === "flying-leap" ? MOVE_STRIKES_UNNAMED_OPENING.exec(sentence) : null;
-  const m = semi ?? unnamed ?? MOVE_STRIKES_OPENING.exec(sentence);
+  const named = reviewed?.id === "darting-flurry" ? MOVE_STRIKES_NAMED_OPENING.exec(sentence) : null;
+  const m = semi ?? unnamed ?? named ?? MOVE_STRIKES_OPENING.exec(sentence);
   if (!m) return null;
   const g = m.groups;
   const move = parseMoveSentence(g.head);
@@ -196,13 +205,14 @@ function parseMoveStrikesOpening(sentence, reviewed = null) {
   return {
     move,
     strideStrikes: {
-      limb: unnamed ? null : strikeLimbOf(g.limb ?? g.limb2),
-      maxStrikes: g.twice ? 2 : STRIKE_COUNTS[g.count],
+      limb: unnamed || named ? null : strikeLimbOf(g.limb ?? g.limb2),
+      ...(named ? { strikes: [g.first, g.second] } : {}),
+      maxStrikes: named ? 2 : g.twice ? 2 : STRIKE_COUNTS[g.count],
       mapRule: null,
       perStride: false,
       endsOnCritFailure: false,
     },
-    distinct: !!semi || !!unnamed || !!(g.diffA || g.diffB),
+    distinct: !!semi || !!unnamed || !!named || !!(g.diffA || g.diffB),
   };
 }
 
@@ -409,6 +419,16 @@ const RIDER_TABLE = Object.freeze([
     },
   },
   {
+    // #1898 (Darting Flurry): "His multiple attack penalty increases only after both attacks."
+    id: "move-map-increases-after-both",
+    reviewedIds: ["darting-flurry"],
+    re: /^(?:His|Her|Its|Their) multiple attack penalty increases only after both attacks\.?$/,
+    apply: (plan, match, ctx) => {
+      plan.strideStrikes.mapRule = "deferredIncrease";
+      ctx.mapBoth = true;
+    },
+  },
+  {
     // #1408: Slashing Surge's "The multiple attack penalty doesn't increase
     // until after both attacks." (only meaningful for exactly two Strikes).
     id: "move-map-deferred-both",
@@ -448,7 +468,7 @@ const RIDER_TABLE = Object.freeze([
 
 const STRIDE_RIDERS = new Set(["stride-strike-crit-fail-ends", "move-strikes-different-target"]);
 // #1408: the multiple-attack-penalty sentences fold into an existing Strikes plan, once.
-const MAP_RIDERS = new Set(["move-map-deferred", "move-map-deferred-all-strikes", "move-map-deferred-both-strikes", "move-bonus-damage-normal-map", "move-map-deferred-both", "move-map-normal", "move-map-applies-as-usual"]);
+const MAP_RIDERS = new Set(["move-map-deferred", "move-map-deferred-all-strikes", "move-map-deferred-both-strikes", "move-map-increases-after-both", "move-bonus-damage-normal-map", "move-map-deferred-both", "move-map-normal", "move-map-applies-as-usual"]);
 const STRIKE_RIDERS = new Set(["charge", "charge-extra-damage", "push-on-hit", "pounce-hidden", "grab-on-hit", "post-hit-save"]);
 
 // #1037: path-damage movement. Grounded against the compendium text:
@@ -1015,7 +1035,7 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
   // #1385: a carry action is "Stride carrying <name>"; any other move of a carrier gets a trailing rider.
   // #1408: a whole-movement Strikes plan names its Strike count and limb up front.
   const multiStrikes = plan.strideStrikes && !plan.strideStrikes.perStride ? plan.strideStrikes : null;
-  const strikesText = multiStrikes ? ` and Strike up to ${multiStrikes.maxStrikes} targets with ${multiStrikes.limb ?? "melee"}` : "";
+  const strikesText = multiStrikes ? ` and Strike up to ${multiStrikes.maxStrikes} targets with ${multiStrikes.strikes ? multiStrikes.strikes.join(", then ") : multiStrikes.limb ?? "melee"}` : "";
   const parts = [`${verb}${times}${strikesText}${carrying && carryAction ? ` carrying ${carrying}` : ""}`];
   if (feet != null) parts.push(`${feet} ft in all`);
   if (plan.straightLine) parts.push("straight line");

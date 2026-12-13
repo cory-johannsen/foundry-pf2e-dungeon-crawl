@@ -1,6 +1,6 @@
 // tests/npc-move-trailing.test.mjs
 import { describe, it, expect, vi } from 'vitest';
-import { applyGrabOnHit, applyChargeExtraDamage, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain, applyPostHitSave, applyStrikeDamageBonus, doubleOnCrit, bonusDamageApplies, applyMoveBonusDamage } from '../scripts/npc-move-trailing.mjs';
+import { applyGrabOnHit, applyChargeExtraDamage, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain, applyPostHitSave, applyStrikeDamageBonus, doubleOnCrit, bonusDamageApplies, applyMoveBonusDamage, requireAllNamedStrikes } from '../scripts/npc-move-trailing.mjs';
 
 // #1038: Impaling Charge's grab and extra damage (real compendium text,
 // Narwhal), plus the grab's expiry at the start of the grabber's turn.
@@ -677,5 +677,36 @@ describe('applyMoveBonusDamage (#1898)', () => {
   });
   it('no bonus means nothing', async () => {
     expect(await applyMoveBonusDamage(null, { target: mk(0), mover: mover(10), outcome: 'success' }, {})).toEqual({ note: null, gmNote: null });
+  });
+});
+
+// #1898: Darting Flurry's named Strikes pick the action for each Strike by its position.
+describe('runMoveStrikes with named Strikes (#1898)', () => {
+  const opp = (id) => ({ id, isDefeated: false });
+  it('passes the number of Strikes already made to canStrikeFrom, so each Strike can use its own action', async () => {
+    const asked = [];
+    const run = await runMoveStrikes(
+      { steps: [{ gx: 1, gy: 0 }, { gx: 2, gy: 0 }], start: { gx: 0, gy: 0 }, opponents: [opp('a'), opp('b')], maxStrikes: 2 },
+      {
+        canStrikeFrom: (_cell, opponent, made) => { asked.push([opponent.id, made]); return { slug: made === 0 ? 'blade' : 'card' }; },
+        walk: async (_from, steps) => ({ disrupted: false, cell: steps.at(-1) }),
+        strike: async (_opponent, _action, made) => (made === 0 ? 'success' : 'failure'),
+        isDown: () => false,
+      },
+    );
+    expect(run.strikeRecords.map((r) => [r.slug, r.targetId])).toEqual([['blade', 'a'], ['card', 'b']]);
+    expect(asked.some(([, made]) => made === 1)).toBe(true);
+  });
+});
+
+describe('requireAllNamedStrikes (#1898)', () => {
+  const blade = { slug: 'blade' };
+  const card = { slug: 'card' };
+  it('a plan with named Strikes needs every one of them ready, in order; anything else passes through', () => {
+    expect(requireAllNamedStrikes({ strikes: ['blade', 'card'] }, [blade, card])).toEqual([blade, card]);
+    expect(requireAllNamedStrikes({ strikes: ['blade', 'card'] }, [blade])).toEqual([]);
+    expect(requireAllNamedStrikes({ strikes: ['blade', 'card'] }, [])).toEqual([]);
+    expect(requireAllNamedStrikes({ limb: 'fist' }, [blade])).toEqual([blade]);
+    expect(requireAllNamedStrikes(null, [blade])).toEqual([blade]);
   });
 });
