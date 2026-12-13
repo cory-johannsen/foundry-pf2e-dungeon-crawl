@@ -2,11 +2,11 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 31, partial: 23, unsupported: 34
+Counts: override: 32, partial: 23, unsupported: 33
 
 Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## override (31)
+## override (32)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -22,6 +22,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Running Reload | running-reload | 1 |  | shape: gunslinger:runningReload |
 | Warning Shot | warning-shot | 1 |  | shape: gunslinger:warningShot |
 | Alchemical Shot | alchemical-shot | 2 |  | shape: gunslinger:alchemicalShot |
+| Called Shot | called-shot | 2 |  | shape: gunslinger:calledShot |
 | Devastating Spellstrike | devastating-spellstrike | 2 |  | shape: spellstrike:devastating |
 | Distracting Spellstrike | distracting-spellstrike | 2 |  | shape: spellstrike:distracting |
 | Double Spellstrike | double-spellstrike | 2 |  | shape: spellstrike:doubleSpellstrike |
@@ -70,7 +71,7 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Unsheathing the Sword-Light | unsheathing-the-sword-light | 2 |  | requirement outside the closed set |
 | Spinning Crush | spinning-crush | 3 |  | requirement outside the closed set |
 
-## unsupported (34)
+## unsupported (33)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -98,7 +99,6 @@ Regenerate: `PF2E_DATA_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-
 | Whirlpool's Pull | whirlpools-pull | 1 |  | no 'Choose a target within N feet.' sentence |
 | Blast Tackle | blast-tackle | 2 |  | needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284 |
 | Break Them Down | break-them-down | 2 |  | no plain 'Make a Strike.' sentence |
-| Called Shot | called-shot | 2 |  | needs declared body parts and their effects; filed as #2281 |
 | Halyard Strike | halyard-strike | 2 |  | has a Special/other labelled block |
 | Meteoric Spellstrike | meteoric-spellstrike | 2 |  | needs a ranged Spellstrike and damage to every creature along a line; filed as #2225 |
 | Siegebreaker | siegebreaker | 2 |  | needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284 |

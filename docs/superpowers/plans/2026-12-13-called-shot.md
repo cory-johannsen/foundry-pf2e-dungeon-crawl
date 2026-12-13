@@ -65,12 +65,12 @@ Type branches: caster vs melee vs ranged vs flying targets; headless; speeds wit
 **Interfaces:**
 - Produces: `scoreCalledShotPart({ flying, caster, headless, meleeBest }) => "wings" | "head" | "arms" | "legs"` (pure); `calledShotParts(target) => ["arms", "head"?, "legs", "wings"?]` (the parts legal for the target); vocabulary entries `gunslinger:called-shot:<weapon>:<targetId>:<part>`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print a flying creature's `system.attributes.speed.otherSpeeds` and token `elevation`, a caster's `actor.spellcasting` size, and a Gunslinger's loaded pistol facts; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** the table has the entry with the eight pins and a drifted text disables it; `scoreCalledShotPart` returns wings for a flier, head for a caster (not headless), arms for a melee-best creature, legs otherwise, and the tie order; `calledShotParts` drops head for a headless target and wings for a non-flier; the entry is offered at cost 2 (from the item) with a loaded ranged weapon and a foe in range, one per foe with its scored part, not without a loaded weapon, not out of range, not with an unpinned misfire rule; two flourishes in one turn are refused; other kinds unchanged. Fixtures carry live-shaped actors (`otherSpeeds` Array, token elevation) beside plain values.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/firearm-state.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2281): Called Shot entry, part scoring and offering`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** on the live world print a flying creature's `system.attributes.speed.otherSpeeds` and token `elevation`, a caster's `actor.spellcasting` size, and a Gunslinger's loaded pistol facts; record on the ticket.
+- [x] **Step 2: Write the failing tests:** the table has the entry with the eight pins and a drifted text disables it; `scoreCalledShotPart` returns wings for a flier, head for a caster (not headless), arms for a melee-best creature, legs otherwise, and the tie order; `calledShotParts` drops head for a headless target and wings for a non-flier; the entry is offered at cost 2 (from the item) with a loaded ranged weapon and a foe in range, one per foe with its scored part, not without a loaded weapon, not out of range, not with an unpinned misfire rule; two flourishes in one turn are refused; other kinds unchanged. Fixtures carry live-shaped actors (`otherSpeeds` Array, token elevation) beside plain values.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/firearm-state.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2281): Called Shot entry, part scoring and offering`.
 
 ---
 

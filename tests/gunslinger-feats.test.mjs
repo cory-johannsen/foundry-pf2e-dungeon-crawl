@@ -22,11 +22,11 @@ const real = (slug, over = {}) => {
 beforeEach(() => installGlobals());
 afterEach(() => vi.restoreAllMocks());
 
-const SLUGS = ["reloading-strike", "running-reload", "phalanx-breaker", "warning-shot", "risky-reload", "final-shot", "scatter-blast", "pistol-twirl", "cover-fire", "snipers-aim", "vital-shot", "headshot", "twin-shot-knockdown", "nightwave-springing-reload", "smoke-curtain", "alchemical-shot", "penetrating-fire", "paired-shots"]; // #1876 adds three, #1877 one, #1878 one, #1879 four, #1880 one, #2285 two, #2283 one, #2276 one
+const SLUGS = ["reloading-strike", "running-reload", "phalanx-breaker", "warning-shot", "risky-reload", "final-shot", "scatter-blast", "pistol-twirl", "cover-fire", "snipers-aim", "vital-shot", "headshot", "twin-shot-knockdown", "nightwave-springing-reload", "smoke-curtain", "alchemical-shot", "penetrating-fire", "paired-shots", "called-shot"]; // #1876 adds three, #1877 one, #1878 one, #1879 four, #1880 one, #2285 two, #2283 one, #2276 one, #2281 one
 const PISTOL_ROUNDS = "rounds-flintlock-pistol";
 
 describe("GUNSLINGER_FEATS table and findGunslingerFeat", () => {
-  it("pins the eighteen reviewed feats, each to its own kind", () => {
+  it("pins the nineteen reviewed feats, each to its own kind", () => {
     expect([...GUNSLINGER_FEATS.keys()].sort()).toEqual([...SLUGS].sort());
     expect(GUNSLINGER_FEATS.get("reloading-strike").kind).toBe("reloadingStrike");
     expect(GUNSLINGER_FEATS.get("running-reload").kind).toBe("runningReload");
@@ -47,7 +47,7 @@ describe("GUNSLINGER_FEATS table and findGunslingerFeat", () => {
     const entry = findGunslingerFeat(real(slug));
     expect(entry).toBe(GUNSLINGER_FEATS.get(slug));
     expect(entry.verifiedText.length).toBeGreaterThan(0);
-    expect(entry.reviewer).toMatch(/#1390|#1876|#1877|#1878|#1879|#1880|#2285|#2283|#2276/);
+    expect(entry.reviewer).toMatch(/#1390|#1876|#1877|#1878|#1879|#1880|#2285|#2283|#2276|#2281/);
   });
   it("a one-word text change disables the entry and warns once, naming the feat", () => {
     const item = real("phalanx-breaker");
@@ -68,7 +68,8 @@ describe("GUNSLINGER_FEATS table and findGunslingerFeat", () => {
     const rows = gunslingerAuditRows();
     expect(rows.map((r) => r.slug)).toEqual([...SLUGS].sort());
     expect(rows[0]).toMatchObject({ slug: "alchemical-shot", kind: "alchemicalShot" }); // #2285: sorts before cover-fire
-    expect(rows[1]).toMatchObject({ slug: "cover-fire", kind: "coverFire" });
+    expect(rows[1]).toMatchObject({ slug: "called-shot", kind: "calledShot" }); // #2281: sorts before cover-fire
+    expect(rows[2]).toMatchObject({ slug: "cover-fire", kind: "coverFire" });
     expect(rows.find((r) => r.slug === "phalanx-breaker")).toMatchObject({ kind: "phalanxBreaker" });
     expect(rows.every((r) => r.verifiedTextCount > 0 && r.reviewer)).toBe(true);
   });
@@ -348,8 +349,11 @@ describe("the Gunslinger audit golden (#1879)", () => {
   it("lists Paired Shots as an override with its gunslinger shape (#2276)", () => {
     expect(AUDIT.find((e) => e.slug === "paired-shots")).toMatchObject({ outcome: "override", shape: "gunslinger:pairedShots", reason: null });
   });
-  it("annotates the three still left-out feats with the ticket that tracks each", () => {
-    for (const [slug, ticket] of [["called-shot", "#2281"], ["siegebreaker", "#2284"], ["blast-tackle", "#2284"]]) {
+  it("lists Called Shot as an override with its gunslinger shape (#2281)", () => {
+    expect(AUDIT.find((e) => e.slug === "called-shot")).toMatchObject({ outcome: "override", shape: "gunslinger:calledShot", reason: null });
+  });
+  it("annotates the two still left-out feats with the ticket that tracks each", () => {
+    for (const [slug, ticket] of [["siegebreaker", "#2284"], ["blast-tackle", "#2284"]]) {
       const row = AUDIT.find((e) => e.slug === slug);
       expect(row.outcome).toBe("unsupported");
       expect(row.reason).toContain(ticket);
