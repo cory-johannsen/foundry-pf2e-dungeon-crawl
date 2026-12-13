@@ -208,3 +208,78 @@ describe("the real decision path executes the pick", () => {
     }
   });
 });
+
+// #2251 live finding (0.134.235): `game.messages.contents` is a cached array that Foundry REPLACES on every change, so an array held across
+// the Strike's await never grows. Both shapes run through the real decision path.
+describe.each([["plain (one array mutated in place)", false], ["live (a Collection whose contents array is replaced on each add)", true]])("the Strike's chat message is read fresh after the roll: %s", (_name, liveMessages) => {
+  async function decide(s) {
+    const [entry] = await offered(s);
+    turnState(s.combat).maneuverPicks = [{ type: "feat", slug: entry.slug, targetId: entry.targetId, rationale: "r" }];
+    const candidate = (await getPendingAgentTurn(s.combat)).candidates.find((c) => c.gunslingerKind === "trickShot");
+    return applyAgentDecision(s.combat, "gs", candidate.id, "r");
+  }
+  const foes = [{ id: "orc", gx: 5, outcome: "failure" }, { id: "far", gx: 12, outcome: "failure" }];
+  const whispers = () => JSON.stringify(globalThis.ChatMessage.create.mock.calls);
+  it("a hit destroys the barrel and rolls the burst on the creatures within 20 ft", async () => {
+    const s = tsSetup({ liveMessages, foes });
+    await decide(s);
+    expect(s.covers[0].delete).toHaveBeenCalledTimes(1);
+    expect(formulas).toEqual(["(6d6)[fire]"]);
+    expect(s.foes[0].actor.saves.reflex.roll).toHaveBeenCalledTimes(1);
+    expect(s.foes[1].actor.saves.reflex.roll).not.toHaveBeenCalled();
+    expect(turnState(s.combat).actionsRemaining).toBe(1);
+    expect(whispers()).not.toMatch(/could not be used/);
+  });
+  it("a miss destroys nothing and bursts nothing, but the Strike was rolled and the round spent", async () => {
+    const s = tsSetup({ liveMessages, outcomes: ["failure"], foes });
+    await decide(s);
+    expect(s.rolled).toHaveLength(1);
+    expect(s.covers[0].delete).not.toHaveBeenCalled();
+    expect(formulas).toEqual([]);
+    expect(turnState(s.combat).actionsRemaining).toBe(1);
+  });
+  it("a refused roll (null) spends nothing: no destruction, no burst, the actions stay", async () => {
+    const s = tsSetup({ liveMessages, refuse: "null", foes });
+    await decide(s);
+    expect(s.covers[0].delete).not.toHaveBeenCalled();
+    expect(formulas).toEqual([]);
+    expect(turnState(s.combat).actionsRemaining).toBe(3);
+    expect(whispers()).toMatch(/could not be used -- no action spent/);
+  });
+  it("a roll that posted no message is treated as refused: nothing is destroyed or burst, the actions stay", async () => {
+    const s = tsSetup({ liveMessages, refuse: "silent", foes });
+    await decide(s);
+    expect(s.covers[0].delete).not.toHaveBeenCalled();
+    expect(formulas).toEqual([]);
+    expect(turnState(s.combat).actionsRemaining).toBe(3);
+    expect(whispers()).toMatch(/could not be used -- no action spent/);
+  });
+  it("earlier chat history does not count as the roll's message: a roll that posted nothing is refused even with a full log", async () => {
+    const s = tsSetup({ liveMessages, refuse: "silent", priorMessages: 5, foes });
+    await decide(s);
+    expect(s.covers[0].delete).not.toHaveBeenCalled();
+    expect(formulas).toEqual([]);
+    expect(turnState(s.combat).actionsRemaining).toBe(3);
+  });
+  it("a roll that reports a refusal (null) is refused even if a message appeared", async () => {
+    const s = tsSetup({ liveMessages, refuse: "nullPosted", foes });
+    await decide(s);
+    expect(s.covers[0].delete).not.toHaveBeenCalled();
+    expect(formulas).toEqual([]);
+    expect(turnState(s.combat).actionsRemaining).toBe(3);
+  });
+  it("another message landing after the Strike's card does not hide the Strike's degree", async () => {
+    const s = tsSetup({ liveMessages, foreignAfter: true, priorMessages: 3, foes });
+    await decide(s);
+    expect(s.covers[0].delete).toHaveBeenCalledTimes(1);
+    expect(formulas).toEqual(["(6d6)[fire]"]);
+  });
+  it("an unreadable degree destroys nothing and bursts nothing, and tells the GM to resolve it by hand", async () => {
+    const s = tsSetup({ liveMessages, outcomes: [undefined], foes });
+    await decide(s);
+    expect(s.covers[0].delete).not.toHaveBeenCalled();
+    expect(formulas).toEqual([]);
+    expect(whispers()).toMatch(/degree could not be read/);
+    expect(whispers()).not.toMatch(/could not be used/);
+  });
+});

@@ -148,6 +148,11 @@ async function destroyObject(object) {
   }
 }
 
+/** The chat log as it is right now. Never hold the result across an await: the live Collection swaps in a new array on each change. */
+function chatMessagesNow() {
+  return globalThis.game?.messages?.contents ?? [];
+}
+
 const HIT = new Set(["success", "criticalSuccess"]);
 
 /**
@@ -173,8 +178,7 @@ export async function executeTrickShot(combat, combatant, candidate, now, core) 
   const dc = easyDcForLevel(level);
   const { mapIncrement } = core.getAgentTurnState(combat, combatant.id);
   const variant = strike.variants[Math.min(mapIncrement, strike.variants.length - 1)];
-  const messages = globalThis.game?.messages?.contents ?? [];
-  const before = messages.length;
+  const before = chatMessagesNow().length;
   let rolled;
   try {
     rolled = await core.withDialogsSuppressed(() => variant.roll({ createMessage: true, dc: { value: dc }, ...(object.kind === "cover" ? { target: { document: object.token } } : {}) }));
@@ -182,8 +186,11 @@ export async function executeTrickShot(combat, combatant, candidate, now, core) 
     console.error(`${MODULE_ID} | #2251: the Trick Shot Strike failed:`, err?.message ?? err);
     return noop;
   }
-  if (rolled === null || messages.length <= before) return noop; // the system refused the roll (no ammunition, out of range): nothing was spent
-  const outcome = messages.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
+  // #2251: a fresh read; Foundry's Collection replaces its `contents` array on every change, so one held across the roll never grows.
+  const posted = chatMessagesNow().slice(before);
+  if (rolled === null || posted.length === 0) return noop; // the system refused the roll (no ammunition, out of range): nothing was spent
+  // The Strike's card is the last NEW message carrying a degree (another client's plain message in the same window has none).
+  const outcome = posted.findLast((m) => m?.flags?.pf2e?.context?.outcome)?.flags.pf2e.context.outcome ?? null;
   const notes = [];
   const results = [];
   const text = [`${weapon.name} at the ${object.name} (DC ${dc}): ${outcome ?? "no result"}`];
