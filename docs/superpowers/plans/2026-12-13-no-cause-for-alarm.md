@@ -79,7 +79,7 @@ Type branches: Frightened 1 vs 2 vs 3 against each degree; a creature already im
 - [x] **Step 3: Implement** the hooks and the candidate.
 - [x] **Step 4: Run to verify they pass,** then `npx vitest run tests/no-cause-for-alarm.test.mjs tests/no-cause-for-alarm-offer.test.mjs tests/module-manifests.test.mjs` plus the neighbours of the composite-feat vocabulary (`ls tests | grep -i "composite\|feat-action\|defensive-advance"`). PASS; one full suite on the branch before the PR.
 - [x] (skipped: versions are assigned at merge, #2386; architecture refreshed) **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; refresh `docs/architecture.md` if the import graph changed.
-- [ ] **Step 6: Commit** `feat(#2589): offer No Cause for Alarm to players and the AI (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2589, stays open").
+- [x] **Step 6: Commit** `feat(#2589): offer No Cause for Alarm to players and the AI (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2589, stays open").
 
 ---
 
