@@ -59,11 +59,11 @@ Type branches: save order (`dc` first, `basic` first), one or two or three damag
 **Interfaces:**
 - Produces: `parseBreathWeaponEffect(html) => { damageFormula, damageType, damage: [{ formula, type }], areaType, distanceFeet, save, dc, rechargeFormula } | null`; the existing `toEqual` expectations in `tests/agent-candidates.test.mjs` gain `damage: [{ formula: '13d6', type: 'poison' }]`.
 
-- [ ] **Step 1: Write the failing tests:** the four Magma description strings from the pack (Young `5d6[fire],3d12[bludgeoning]`, cone 30, DC 28; Adult `7d6`/`4d12`, 40, 33; Ancient `10d6`/`5d12`, 60, 40; Archdragon `11d6`/`6d12`, 60, 44) parse with `damage` of two entries, `save: "reflex"`, `rechargeFormula: "1d4"`; the existing Poison Breath-shaped and no-recharge cases still pass with `damage` of one entry; a three-term `@Damage[1d6[fire],1d6[cold],1d6[acid]]` gives three entries; a non-basic save and a missing `@Check` return null; the audit test (skipped without `~/pf2e-data`, as the other pack tests) walks every actor item in the 8.7.2 bestiary pack whose `system.traits.value` or description marks a breath, runs `parseBreathWeaponEffect`, and asserts against an inline expected set: the four Magma items now parse, and every item that parsed before this change (computed by the pre-change regex copied into the test as `legacyParses`) still parses to an identical first-term result.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/agent-candidates.test.mjs tests/breath-weapon-pack-audit.test.mjs` FAIL.
-- [ ] **Step 3: Implement** in `parseBreathWeaponEffect`: accept both check orders, collect the terms of the first `@Damage[...]` enricher (split on commas outside brackets, each `NdM[type]`), widen the recharge pattern to ` ?#Recharge`.
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `fix(#2096): parse Pyroclastic Breath`.
+- [x] **Step 1: Write the failing tests:** the four Magma description strings from the pack (Young `5d6[fire],3d12[bludgeoning]`, cone 30, DC 28; Adult `7d6`/`4d12`, 40, 33; Ancient `10d6`/`5d12`, 60, 40; Archdragon `11d6`/`6d12`, 60, 44) parse with `damage` of two entries, `save: "reflex"`, `rechargeFormula: "1d4"`; the existing Poison Breath-shaped and no-recharge cases still pass with `damage` of one entry; a three-term `@Damage[1d6[fire],1d6[cold],1d6[acid]]` gives three entries; a non-basic save and a missing `@Check` return null; the audit test (skipped without `~/pf2e-data`, as the other pack tests) walks every actor item in the 8.7.2 bestiary pack whose `system.traits.value` or description marks a breath, runs `parseBreathWeaponEffect`, and asserts against an inline expected set: the four Magma items now parse, and every item that parsed before this change (computed by the pre-change regex copied into the test as `legacyParses`) still parses to an identical first-term result.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/agent-candidates.test.mjs tests/breath-weapon-pack-audit.test.mjs` FAIL.
+- [x] **Step 3: Implement** in `parseBreathWeaponEffect`: accept both check orders, collect the terms of the first `@Damage[...]` enricher (split on commas outside brackets, each `NdM[type]`), widen the recharge pattern to ` ?#Recharge`.
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `fix(#2096): parse Pyroclastic Breath`.
 
 ---
 
@@ -77,12 +77,12 @@ Type branches: save order (`dc` first, `basic` first), one or two or three damag
 - Consumes: `parseBreathWeaponEffect` from Task 1.
 - Produces: `buildBreathWeaponCandidates` copies `ability.damage` onto the candidate as `damage`; `castBreathWeaponAndApplyDamage(combat, combatant, targets, itemId, damageFormula, damageType, save, dc, rechargeFormula, areaCtx, damage = null)`: when `damage` has more than one entry the roll formula is `damage.map(({ formula, type }) => \`(${formula})[${type}]\`).join(",")`, else the existing `(${damageFormula})[${damageType}]`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world, with an actor that can build a `DamageRoll` (any), evaluate `(10d6)[fire],(5d12)[bludgeoning]` (no chat message, nothing applied) and print `roll.instances.map(i => [i.type, i.total])`, then `(await roll.alter(0.5, 0)).instances` and the `+`-joined form for contrast; record on the ticket that two typed instances survive `alter`.
-- [ ] **Step 2: Write the failing tests:** the candidate carries `damage`; the executor with two terms builds one roll whose formula is the comma-joined string (fake `DamageRoll` records the formula) and applies it once per target, with `.alter(0.5, 0)` on a success, `.alter(2, 0)` on a critical failure and no roll on a critical success; a one-term call builds exactly `(4d6)[fire]` as today (the existing save-cover test unchanged); a `damage` of two entries with the same type and one of three entries do not throw; a roll fixture carries a live-shaped `instances` Array and a compendium-shaped single-instance one; `purgeBreathOffer` for a Magma-shaped item with a creature in the cone returns an offer (it returned null before).
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement** the three edits above.
-- [ ] **Step 5: Run to verify they pass,** plus `tests/dungeon-combat-save-cover.test.mjs`, `tests/dungeon-combat-npc-event-history-vocabulary.test.mjs` and the Volcanic Purge tests. PASS.
-- [ ] **Step 6: Commit** `fix(#2096): breath weapons roll every damage type`.
+- [x] **Step 1 (live gate, worker, read-only):** on the live world, with an actor that can build a `DamageRoll` (any), evaluate `(10d6)[fire],(5d12)[bludgeoning]` (no chat message, nothing applied) and print `roll.instances.map(i => [i.type, i.total])`, then `(await roll.alter(0.5, 0)).instances` and the `+`-joined form for contrast; record on the ticket that two typed instances survive `alter`.
+- [x] **Step 2: Write the failing tests:** the candidate carries `damage`; the executor with two terms builds one roll whose formula is the comma-joined string (fake `DamageRoll` records the formula) and applies it once per target, with `.alter(0.5, 0)` on a success, `.alter(2, 0)` on a critical failure and no roll on a critical success; a one-term call builds exactly `(4d6)[fire]` as today (the existing save-cover test unchanged); a `damage` of two entries with the same type and one of three entries do not throw; a roll fixture carries a live-shaped `instances` Array and a compendium-shaped single-instance one; `purgeBreathOffer` for a Magma-shaped item with a creature in the cone returns an offer (it returned null before).
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement** the three edits above.
+- [x] **Step 5: Run to verify they pass,** plus `tests/dungeon-combat-save-cover.test.mjs`, `tests/dungeon-combat-npc-event-history-vocabulary.test.mjs` and the Volcanic Purge tests. PASS.
+- [x] **Step 6: Commit** `fix(#2096): breath weapons roll every damage type`.
 
 ---
 

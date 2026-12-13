@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // tests/agent-candidates.test.mjs
 import { describe, it, expect } from 'vitest';
 import {
@@ -788,7 +789,7 @@ describe('parseBreathWeaponEffect', () => {
   it('parses a real basic-save breath weapon description (Poison Breath-shaped)', () => {
     const description = 'The dragon breathes a toxic cloud that deals @Damage[13d6[poison]|options:area-damage] damage in a @Template[cone|distance:50] (@Check[fortitude|dc:31|basic|options:area-effect] save). They can\'t use Poison Breath again for [[/gmr 1d4 #Recharge Poison Breath]]{1d4 rounds}.';
     expect(parseBreathWeaponEffect(description)).toEqual({
-      damageFormula: '13d6', damageType: 'poison', areaType: 'cone', distanceFeet: 50,
+      damageFormula: '13d6', damageType: 'poison', damage: [{ formula: '13d6', type: 'poison' }], areaType: 'cone', distanceFeet: 50,
       save: 'fortitude', dc: 31, rechargeFormula: '1d4'
     });
   });
@@ -796,9 +797,43 @@ describe('parseBreathWeaponEffect', () => {
   it('returns a null rechargeFormula when there is no recharge text', () => {
     const description = 'Deals @Damage[13d6[poison]] damage in a @Template[cone|distance:50] (@Check[fortitude|dc:31|basic] save).';
     expect(parseBreathWeaponEffect(description)).toEqual({
-      damageFormula: '13d6', damageType: 'poison', areaType: 'cone', distanceFeet: 50,
+      damageFormula: '13d6', damageType: 'poison', damage: [{ formula: '13d6', type: 'poison' }], areaType: 'cone', distanceFeet: 50,
       save: 'fortitude', dc: 31, rechargeFormula: null
     });
+  });
+
+  // #2096: the Magma Dragons' Pyroclastic Breath, verbatim from the pf2e 8.7.2 pack (tests/fixtures/pyroclastic-breath-real.json).
+  const real = JSON.parse(readFileSync(new URL('./fixtures/pyroclastic-breath-real.json', import.meta.url), 'utf8')).items;
+  const textOf = (actor) => real.find((r) => r.actor === actor).item.system.description.value;
+  it.each([
+    ['Magma Dragon (Young)', ['5d6', '3d12'], 30, 28],
+    ['Magma Dragon (Adult)', ['7d6', '4d12'], 40, 33],
+    ['Magma Dragon (Ancient)', ['10d6', '5d12'], 60, 40],
+    ['Magma Archdragon', ['11d6', '6d12'], 60, 44],
+  ])('parses the real %s Pyroclastic Breath: save written basic-first, two damage types, recharge with no space before #', (actor, [fire, bludgeoning], distance, dc) => {
+    expect(parseBreathWeaponEffect(textOf(actor))).toEqual({
+      damageFormula: fire, damageType: 'fire', damage: [{ formula: fire, type: 'fire' }, { formula: bludgeoning, type: 'bludgeoning' }],
+      areaType: 'cone', distanceFeet: distance, save: 'reflex', dc, rechargeFormula: '1d4'
+    });
+  });
+
+  it('the real Tor Linnorm Pyroclastic Breath keeps its first blast only (the smoke rider is #2418)', () => {
+    expect(parseBreathWeaponEffect(textOf('Tor Linnorm'))).toEqual({
+      damageFormula: '20d6', damageType: 'fire', damage: [{ formula: '20d6', type: 'fire' }],
+      areaType: 'cone', distanceFeet: 60, save: 'reflex', dc: 46, rechargeFormula: '1d4'
+    });
+  });
+
+  it('reads every term of the damage enricher (three types)', () => {
+    const description = '@Damage[1d6[fire],2d6[cold],3d6[acid]|options:area-damage] in a @Template[cone|distance:30] (@Check[reflex|basic|dc:20])';
+    expect(parseBreathWeaponEffect(description).damage).toEqual([
+      { formula: '1d6', type: 'fire' }, { formula: '2d6', type: 'cold' }, { formula: '3d6', type: 'acid' }
+    ]);
+  });
+
+  it('returns null for a non-basic save in either order', () => {
+    expect(parseBreathWeaponEffect('@Damage[2d6[fire]] @Template[cone|distance:30] @Check[reflex|dc:20|options:area-effect]')).toBeNull();
+    expect(parseBreathWeaponEffect('@Damage[2d6[fire]] @Template[cone|distance:30] @Check[reflex|dc:20|basicish]')).toBeNull();
   });
 
   it('returns null for a non-basic save (out of scope - v1 only supports basic saves)', () => {
@@ -824,7 +859,7 @@ describe('buildBreathWeaponCandidates', () => {
 
   const poisonBreath = {
     itemId: 'item1', slug: 'poison-breath', label: 'Poison Breath', cost: 2,
-    damageFormula: '13d6', damageType: 'poison', save: 'fortitude', dc: 31, rechargeFormula: '1d4',
+    damageFormula: '13d6', damageType: 'poison', damage: [{ formula: '13d6', type: 'poison' }], save: 'fortitude', dc: 31, rechargeFormula: '1d4',
     placements: [
       { centerType: 'opponent', centerId: 'opp1', affected: [opp1, opp2] },
       { centerType: 'opponent', centerId: 'opp3', affected: [opp3] }
@@ -836,7 +871,7 @@ describe('buildBreathWeaponCandidates', () => {
     expect(candidates).toEqual([
       {
         id: 'breathWeapon:poison-breath:opponent:opp1', type: 'breathWeapon',
-        itemId: 'item1', cost: 2, damageFormula: '13d6', damageType: 'poison', save: 'fortitude', dc: 31, rechargeFormula: '1d4',
+        itemId: 'item1', cost: 2, damageFormula: '13d6', damageType: 'poison', damage: [{ formula: '13d6', type: 'poison' }], save: 'fortitude', dc: 31, rechargeFormula: '1d4',
         centerType: 'opponent', centerId: 'opp1', affectedIds: ['opp1', 'opp2'],
         summary: 'Poison Breath (hits Fighter, Cleric)'
       }

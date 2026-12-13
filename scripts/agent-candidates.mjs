@@ -804,18 +804,37 @@ export function hasSpellSlotRemaining(spell, entry) {
 export function parseBreathWeaponEffect(descriptionHtml) {
   const damageMatch = /@Damage\[(\d+d\d+)\[(\w+)\]/.exec(descriptionHtml);
   const templateMatch = /@Template\[(\w+)\|distance:(\d+)\]/.exec(descriptionHtml);
-  const checkMatch = /@Check\[(\w+)\|dc:(\d+)\|basic\b/.exec(descriptionHtml);
+  // #2096: the save is written `dc:N|basic` or `basic|dc:N` (the Magma Dragons).
+  const checkMatch = /@Check\[(\w+)\|dc:(\d+)\|basic\b/.exec(descriptionHtml) ?? /@Check\[(\w+)\|basic\|dc:(\d+)\b/.exec(descriptionHtml);
   if (!damageMatch || !templateMatch || !checkMatch) return null;
-  const rechargeMatch = /\[\[\/gmr (\d+d\d+) #Recharge/.exec(descriptionHtml);
+  const rechargeMatch = /\[\[\/gmr (\d+d\d+) ?#Recharge/.exec(descriptionHtml);
   return {
     damageFormula: damageMatch[1],
     damageType: damageMatch[2],
+    damage: breathDamageTerms(descriptionHtml.slice(damageMatch.index)),
     areaType: templateMatch[1],
     distanceFeet: Number(templateMatch[2]),
     save: checkMatch[1],
     dc: Number(checkMatch[2]),
     rechargeFormula: rechargeMatch ? rechargeMatch[1] : null,
   };
+}
+
+/**
+ * #2096: every `NdM[type]` term of the first `@Damage[...]` enricher, in order
+ * (`@Damage[10d6[fire],5d12[bludgeoning]|options:area-damage]` -> fire and
+ * bludgeoning). Terms are split on the commas outside brackets; the enricher's
+ * `|options` tail is ignored. The first term always matches (the caller has
+ * already matched it); a later term that is not plain `NdM[type]` is dropped.
+ */
+function breathDamageTerms(fromDamageEnricher) {
+  const enricher = /@Damage\[((?:[^\[\]]|\[[^\]]*\])*)\]/.exec(fromDamageEnricher);
+  const terms = [];
+  for (const part of (enricher?.[1] ?? '').split('|')[0].split(/,(?![^\[]*\])/)) {
+    const m = /^\s*(\d+d\d+)\[(\w+)\]\s*$/.exec(part);
+    if (m) terms.push({ formula: m[1], type: m[2] });
+  }
+  return terms;
 }
 
 /**
@@ -838,7 +857,7 @@ export function buildBreathWeaponCandidates({ readyBreathWeapons, actionsRemaini
     candidates.push({
       id: `breathWeapon:${ability.slug}:${best.centerType}${idSuffix}`, type: 'breathWeapon',
       itemId: ability.itemId, cost: ability.cost,
-      damageFormula: ability.damageFormula, damageType: ability.damageType,
+      damageFormula: ability.damageFormula, damageType: ability.damageType, damage: ability.damage ?? null,
       save: ability.save, dc: ability.dc, rechargeFormula: ability.rechargeFormula ?? null,
       centerType: best.centerType, centerId: best.centerId,
       affectedIds: best.affected.map((o) => o.id),
