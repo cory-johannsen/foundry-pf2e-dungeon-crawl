@@ -67,11 +67,11 @@ Type branches: inside the Region vs adjacent vs two squares away vs no Region; c
 **Interfaces:**
 - Produces: validated `entry.hoardDive = { save, dc, pushFeet, criticalPushFeet }` and `entry.requires` containing the `inMarker` hoard clause.
 
-- [ ] **Step 1: Write the failing tests:** the shipped table validates with five Treasure Dive rows whose hashes are the five above, whose `heldBy` names cover all nine stat blocks, each with `requires` holding `{ type: "inMarker", slug: "hoard", adjacent: true }`; a `hoardDive` on a passive row is rejected; a `hoardDive` with a missing or non-integer `dc`, `pushFeet` or `criticalPushFeet`, or a save outside reflex/fortitude/will, is rejected; a row with both `hoardDive` and `pathDamage` is rejected; existing rows still validate. A test reads each pack item's DC from `@Check[reflex|dc:N]` (skipped when `~/pf2e-data` is absent) and asserts it equals its row's `hoardDive.dc`.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-carry.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the validation and the five rows (compute the hashes with `descriptionHash`; read each DC from the pack text).
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2217): Treasure Dive rows and hoardDive validation`.
+- [x] **Step 1: Write the failing tests:** the shipped table validates with five Treasure Dive rows whose hashes are the five above, whose `heldBy` names cover all nine stat blocks, each with `requires` holding `{ type: "inMarker", slug: "hoard", adjacent: true }`; a `hoardDive` on a passive row is rejected; a `hoardDive` with a missing or non-integer `dc`, `pushFeet` or `criticalPushFeet`, or a save outside reflex/fortitude/will, is rejected; a row with both `hoardDive` and `pathDamage` is rejected; existing rows still validate. A test reads each pack item's DC from `@Check[reflex|dc:N]` (skipped when `~/pf2e-data` is absent) and asserts it equals its row's `hoardDive.dc`.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-carry.test.mjs` FAIL.
+- [x] **Step 3: Implement** the validation and the five rows (compute the hashes with `descriptionHash`; read each DC from the pack text).
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2217): Treasure Dive rows and hoardDive validation`.
 
 ---
 

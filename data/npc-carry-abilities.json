@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#1385: reviewed NPC abilities that carry a grabbed creature along with a move. An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item; changed text disables it. Authored from the real pf2e 8.7.2 text in tests/fixtures/npc-carry-ability-slice.json (heldBy lists the actors with that exact text). mode is a move kind or a list of them; speedFraction is the share of the Speed the move may use; fullSpeedMaxSize raises it to 1 for captives at or under that size; maxSize is the largest captive carried; encumberedAtSize applies Encumbered to the carrier for captives at or over that size. #1863: an entry's impale block (trigger action or strikeHit, optional fixed escapeDC, criticalRestrainedRounds, strikeLimb, immuneAtSizeOrLarger) marks an Impaling Charge or Tail Impalement that grabs on a hit and carries the creature with the grab kept without the carrier's actions. Abilities that need a save/check to carry (other than Shoving Shield Wall's path-damage save), or impale with damage (Diabolic Impalement, Electrifying Pierce), are excluded (see the fixture's excluded list). #1862: an action entry may carry a dragRider (damage dice and type, a basic save and DC, and the Clumsy a failure or critical failure applies until the creature Escapes) that resolves once for the carried creature after the move; #1865: a grabber may hold several creatures; a carry brings every held creature the entry permits, each set down in its own square, and the giant ant army's Haul Away (Restrained creatures only, Encumbered for a Gargantuan one) is modelled. #1864: an action entry may carry requires (event-log predicates, the #1688 vocabulary; Punishing Momentum needs Powerful Dive this turn), dropAtEnd (a Fly carry ends at the movement's end and the creature lands there; no fall damage until #1868), strikeOption (an alternative Strike at a circumstance bonus: the stinger) and pathDamage (a shared damage roll and one basic save per enemy the Stride passes through; carryOnFailure tows a creature that fails the save for the rest of the Stride; needs no grab, so conditions may be omitted). Treasure Dive is #2217.",
+  "note": "#1385: reviewed NPC abilities that carry a grabbed creature along with a move. An entry applies only while descriptionHash (npc-prose-table.mjs descriptionHash of the item description) still matches the actor's item; changed text disables it. Authored from the real pf2e 8.7.2 text in tests/fixtures/npc-carry-ability-slice.json (heldBy lists the actors with that exact text). mode is a move kind or a list of them; speedFraction is the share of the Speed the move may use; fullSpeedMaxSize raises it to 1 for captives at or under that size; maxSize is the largest captive carried; encumberedAtSize applies Encumbered to the carrier for captives at or over that size. #1863: an entry's impale block (trigger action or strikeHit, optional fixed escapeDC, criticalRestrainedRounds, strikeLimb, immuneAtSizeOrLarger) marks an Impaling Charge or Tail Impalement that grabs on a hit and carries the creature with the grab kept without the carrier's actions. Abilities that need a save/check to carry (other than Shoving Shield Wall's path-damage save), or impale with damage (Diabolic Impalement, Electrifying Pierce), are excluded (see the fixture's excluded list). #1862: an action entry may carry a dragRider (damage dice and type, a basic save and DC, and the Clumsy a failure or critical failure applies until the creature Escapes) that resolves once for the carried creature after the move; #1865: a grabber may hold several creatures; a carry brings every held creature the entry permits, each set down in its own square, and the giant ant army's Haul Away (Restrained creatures only, Encumbered for a Gargantuan one) is modelled. #1864: an action entry may carry requires (event-log predicates, the #1688 vocabulary; Punishing Momentum needs Powerful Dive this turn), dropAtEnd (a Fly carry ends at the movement's end and the creature lands there; no fall damage until #1868), strikeOption (an alternative Strike at a circumstance bonus: the stinger) and pathDamage (a shared damage roll and one basic save per enemy the Stride passes through; carryOnFailure tows a creature that fails the save for the rest of the Stride; needs no grab, so conditions may be omitted). #2217: an action entry may carry hoardDive (Treasure Dive: a Stride through creatures from a `hoard` Scene marker Region; each creature on the path makes the row's Reflex save, a failure pushes it pushFeet and a critical failure criticalPushFeet and knocks it Prone; the dragon regains one spontaneous slot and is covered in riches for the rest of the combat); it moves no captive, so conditions may be omitted.",
   "entries": [
     {
       "name": "Snatch",
@@ -921,6 +921,125 @@
         "limbPattern": "claw"
       },
       "heldBy": ["Diabolic Archdragon", "Diabolic Archdragon (Spellcaster)"]
+    },
+    {
+      "name": "Treasure Dive",
+      "descriptionHash": "135e2c536c9600",
+      "mode": "stride",
+      "kind": "action",
+      "speedFraction": 1,
+      "requires": [
+        {
+          "type": "inMarker",
+          "slug": "hoard",
+          "adjacent": true
+        }
+      ],
+      "hoardDive": {
+        "save": "reflex",
+        "dc": 24,
+        "pushFeet": 10,
+        "criticalPushFeet": 20
+      },
+      "heldBy": [
+        "Distracted Zaluraak"
+      ]
+    },
+    {
+      "name": "Treasure Dive",
+      "descriptionHash": "19ab46efe817bf",
+      "mode": "stride",
+      "kind": "action",
+      "speedFraction": 1,
+      "requires": [
+        {
+          "type": "inMarker",
+          "slug": "hoard",
+          "adjacent": true
+        }
+      ],
+      "hoardDive": {
+        "save": "reflex",
+        "dc": 27,
+        "pushFeet": 10,
+        "criticalPushFeet": 20
+      },
+      "heldBy": [
+        "Fortune Dragon (Young)",
+        "Fortune Dragon (Young, Spellcaster)"
+      ]
+    },
+    {
+      "name": "Treasure Dive",
+      "descriptionHash": "051b342e047560",
+      "mode": "stride",
+      "kind": "action",
+      "speedFraction": 1,
+      "requires": [
+        {
+          "type": "inMarker",
+          "slug": "hoard",
+          "adjacent": true
+        }
+      ],
+      "hoardDive": {
+        "save": "reflex",
+        "dc": 33,
+        "pushFeet": 10,
+        "criticalPushFeet": 20
+      },
+      "heldBy": [
+        "Fortune Dragon (Adult)",
+        "Fortune Dragon (Adult, Spellcaster)"
+      ]
+    },
+    {
+      "name": "Treasure Dive",
+      "descriptionHash": "1920ee5359d0dd",
+      "mode": "stride",
+      "kind": "action",
+      "speedFraction": 1,
+      "requires": [
+        {
+          "type": "inMarker",
+          "slug": "hoard",
+          "adjacent": true
+        }
+      ],
+      "hoardDive": {
+        "save": "reflex",
+        "dc": 38,
+        "pushFeet": 10,
+        "criticalPushFeet": 20
+      },
+      "heldBy": [
+        "Fortune Dragon (Ancient)",
+        "Fortune Dragon (Ancient, Spellcaster)"
+      ]
+    },
+    {
+      "name": "Treasure Dive",
+      "descriptionHash": "0884d17751964d",
+      "mode": "stride",
+      "kind": "action",
+      "speedFraction": 1,
+      "requires": [
+        {
+          "type": "inMarker",
+          "slug": "hoard",
+          "adjacent": true
+        }
+      ],
+      "hoardDive": {
+        "save": "reflex",
+        "dc": 43,
+        "pushFeet": 10,
+        "criticalPushFeet": 20
+      },
+      "heldBy": [
+        "Fortune Archdragon",
+        "Fortune Archdragon (Spellcaster)"
+      ]
     }
   ]
 }

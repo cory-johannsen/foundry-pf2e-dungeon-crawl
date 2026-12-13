@@ -42,6 +42,7 @@
         "dropAtEnd": { "type": "boolean" },
         "strikeOption": { "$ref": "#/definitions/strikeOption" },
         "pathDamage": { "$ref": "#/definitions/pathDamage" },
+        "hoardDive": { "$ref": "#/definitions/hoardDive" },
         "impale": { "$ref": "#/definitions/impale" },
         "heldBy": { "type": "array", "items": { "type": "string" } }
       }
@@ -65,6 +66,17 @@
         "save": { "enum": ["fortitude", "reflex", "will"] },
         "dc": { "type": "integer", "minimum": 1 },
         "carryOnFailure": { "type": "boolean" }
+      }
+    },
+    "hoardDive": {
+      "type": "object",
+      "required": ["save", "dc", "pushFeet", "criticalPushFeet"],
+      "additionalProperties": false,
+      "properties": {
+        "save": { "enum": ["fortitude", "reflex", "will"] },
+        "dc": { "type": "integer", "minimum": 1 },
+        "pushFeet": { "type": "integer", "minimum": 1 },
+        "criticalPushFeet": { "type": "integer", "minimum": 1 }
       }
     },
     "impale": {
