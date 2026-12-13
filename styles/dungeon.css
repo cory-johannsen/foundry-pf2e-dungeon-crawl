@@ -142,6 +142,9 @@
 /* #1302: Generate Encounter dialog stays within the viewport and scrolls. */
 .application.pf2edc-encounter-dialog { max-height: calc(100vh - 20px); } /* #1312: JS (fitDialogToViewport) tightens this + top so the bottom edge stays on screen */
 .application.pf2edc-encounter-dialog .window-content { overflow-y: auto; }
+/* #2206: Environment checkboxes in two columns, labels never wrap */
+.pf2edc-env-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; flex: 1; }
+.pf2edc-env-checks .pf2edc-env-check { white-space: nowrap; }
 .application.pf2edc-encounter-dialog .form-footer { position: sticky; bottom: 0; padding: 6px 0; z-index: 5; background: var(--color-cool-5, #222); }
 
 /* #1313: collapsible force sections */

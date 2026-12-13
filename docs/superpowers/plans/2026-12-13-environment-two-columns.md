@@ -57,11 +57,11 @@ Type branches: `disabled` Set vs undefined; `selected` Array vs undefined; `labe
 **Interfaces:**
 - Produces: `environmentCheckboxesHtml` returns `<div class="pf2edc-env-checks">...</div>` (same signature).
 
-- [ ] **Step 1: Write the failing tests:** the output starts with `<div class="pf2edc-env-checks">` and ends with `</div>`; it contains 11 `<label class="pf2edc-env-check">` items in `ENVIRONMENTS` order with the same `name` and `value`; `selected: ["swamp"]` checks only swamp; `disabled: new Set(["swamp"])` disables only swamp (the existing assertions still pass); `labels: {}` falls back to the ids; `selected: undefined` and `disabled: undefined` do not throw; a test reads `styles/dungeon.css` and asserts the `.pf2edc-env-checks` rule has `grid-template-columns: repeat(2` and that `.pf2edc-env-check` has `white-space: nowrap`; `readEnvironmentChecks` over a stub root is unchanged. Fixtures include the live shape (an Object of localized strings and a `Set`) as well as bare ids.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/encounter-forces-dialog.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the wrapper and the CSS rules from Global Constraints.
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2206): environment checkboxes in two columns`.
+- [x] **Step 1: Write the failing tests:** the output starts with `<div class="pf2edc-env-checks">` and ends with `</div>`; it contains 11 `<label class="pf2edc-env-check">` items in `ENVIRONMENTS` order with the same `name` and `value`; `selected: ["swamp"]` checks only swamp; `disabled: new Set(["swamp"])` disables only swamp (the existing assertions still pass); `labels: {}` falls back to the ids; `selected: undefined` and `disabled: undefined` do not throw; a test reads `styles/dungeon.css` and asserts the `.pf2edc-env-checks` rule has `grid-template-columns: repeat(2` and that `.pf2edc-env-check` has `white-space: nowrap`; `readEnvironmentChecks` over a stub root is unchanged. Fixtures include the live shape (an Object of localized strings and a `Set`) as well as bare ids.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/encounter-forces-dialog.test.mjs` FAIL.
+- [x] **Step 3: Implement** the wrapper and the CSS rules from Global Constraints.
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2206): environment checkboxes in two columns`.
 
 ---
 

@@ -50,15 +50,17 @@ function options(values, selected, labels = {}) {
 }
 
 /**
- * One checkbox per Environment in ENVIRONMENTS order (#1296). `disabled` is a
+ * One checkbox per Environment in ENVIRONMENTS order (#1296), in a two-column
+ * grid container (#2206). `disabled` is a
  * Set of environments that cannot be ticked.
  */
 export function environmentCheckboxesHtml({ name, selected = [], labels = {}, disabled = new Set() } = {}) {
   const sel = new Set(selected ?? []);
-  return ENVIRONMENTS.map(
+  const items = ENVIRONMENTS.map(
     (e) =>
       `<label class="pf2edc-env-check"><input type="checkbox" name="${name}" value="${e}"${sel.has(e) ? " checked" : ""}${disabled?.has(e) ? " disabled" : ""} /> ${labels[e] ?? e}</label>`,
   ).join("");
+  return `<div class="pf2edc-env-checks">${items}</div>`;
 }
 
 /** The ticked Environments of the checkbox group `name`, validated. */
