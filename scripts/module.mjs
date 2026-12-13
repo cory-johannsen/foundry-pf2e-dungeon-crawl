@@ -276,6 +276,7 @@ import { registerCoverIndicator } from "./cover-indicator.mjs";
 import { registerAiActionDetail } from "./ui/ai-action-detail.mjs";
 import { safeRegister } from "./safe-register.mjs";
 import { registerHumanCombatSounds } from "./human-combat-sound-hook.mjs"; // #2543
+import { registerEffectStartStamp } from "./effect-start-stamp.mjs"; // #1762
 import { registerStrategicAssessment } from "./strategic-assessment.mjs";
 import { promptTrapDisable } from "./ui/trap-disable-dialog.mjs";
 import { promptPuzzleStage } from "./ui/puzzle-stage-dialog.mjs";
@@ -1591,6 +1592,8 @@ Hooks.on("moveToken", (tokenDoc, movement) => handleTokenMoveForReactions(tokenD
 Hooks.on("createChatMessage", handleManualStrikeDamage);
 // #2543: combat sounds for a player's own sheet rolls in a module combat, and the marker that keeps module-rolled messages from playing twice (active GM only).
 safeRegister("registerHumanCombatSounds", () => registerHumanCombatSounds(Hooks, { isModuleCombat }));
+// #1762: a module-made effect keeps the initiative its data carries (pf2e's _preCreate overwrites it from game.combat, null on a client viewing another scene).
+safeRegister("registerEffectStartStamp", () => registerEffectStartStamp(Hooks));
 // #2088: a persistent bleed tick next to Father Skinsaw gives him Bloodletting (active GM only).
 Hooks.on("createChatMessage", handlePersistentBleedForBloodletting);
 // #1763: a wounded creature (Surgical Rend) takes +1d6 precision from any Strike that hits it.

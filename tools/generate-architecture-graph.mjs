@@ -262,6 +262,7 @@ const GROUPS = [
         "scripts/feat-action-sequences.mjs",
         "scripts/feint-off-guard-effect.mjs",
         "scripts/cover-fire.mjs",
+        "scripts/effect-start-stamp.mjs", // #1762
         "scripts/leap-move.mjs",
         "scripts/imprison-turn.mjs",
         "scripts/feat-action-allowlist.mjs",
