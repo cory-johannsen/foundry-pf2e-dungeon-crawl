@@ -402,3 +402,143 @@ describe("#2414 batch 3: corner and edge tree trunk cores are walls, small, and 
     }
   });
 });
+
+// #2414 batch 4: haunted-bog, farmyard, coastal-cliff-road, crossroads-wagon.
+describe("#2414 batch 4: the four maps ship at least one forbidden zone", () => {
+  const json = load("data/encounter-maps.json");
+  const { maps, problems } = parseCatalogueWithProblems(json.maps);
+  it("every batch-4 map has zones that load with no problems and a note each", () => {
+    expect(problems).toEqual([]);
+    for (const id of ["haunted-bog", "farmyard", "coastal-cliff-road", "crossroads-wagon"]) {
+      const raw = json.maps.find((m) => m.id === id);
+      const map = maps.find((m) => m.id === id);
+      expect(raw.forbiddenZones?.length ?? 0, id).toBeGreaterThan(0);
+      expect(map.forbiddenZones, id).toHaveLength(raw.forbiddenZones.length);
+      for (const z of map.forbiddenZones) expect(typeof z.note === "string" && z.note.length > 0, `${id} zone note`).toBe(true);
+    }
+  });
+});
+
+describe("#2414 batch 4: roads, gates and floors stay open and solid props are walled", () => {
+  const json = load("data/encounter-maps.json");
+  const { maps } = parseCatalogueWithProblems(json.maps);
+  const zonePoly = (z) => (z.kind === "polygon" ? z.points : [[z.x, z.y], [z.x + z.w, z.y], [z.x + z.w, z.y + z.h], [z.x, z.y + z.h]]);
+  const inside = (pt, poly) => {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if (yi > pt[1] !== yj > pt[1] && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+  const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const segsCross = (p1, p2, p3, p4) => {
+    const d1 = cross(p3, p4, p1), d2 = cross(p3, p4, p2), d3 = cross(p1, p2, p3), d4 = cross(p1, p2, p4);
+    return d1 * d2 < 0 && d3 * d4 < 0;
+  };
+  const MAP = (id) => maps.find((m) => m.id === id);
+  // A point is held by a zone of any kind (wall or Region-only), so an open road is open for walls and for the AI.
+  const heldByAny = (map, pt) => map.forbiddenZones.some((z) => inside(pt, zonePoly(z)));
+  const heldByWall = (map, pt) => map.forbiddenZones.filter((z) => z.walls !== false).some((z) => inside(pt, zonePoly(z)));
+  // Each open run is a probe polyline [name, p0, p1, ...]: no point along it is inside any zone, no zone edge crosses it,
+  // and no wall segment buildZoneWallData emits crosses it.
+  const expectOpen = (id, runs) => {
+    const map = MAP(id);
+    const walls = buildZoneWallData(map).map((w) => [[w.c[0] / 64, w.c[1] / 64], [w.c[2] / 64, w.c[3] / 64]]);
+    const edges = map.forbiddenZones.flatMap((z) => { const p = zonePoly(z); return p.map((q, i) => [q, p[(i + 1) % p.length]]); });
+    for (const [name, ...pts] of runs) {
+      for (let s = 0; s + 1 < pts.length; s++) {
+        const a = pts[s], b = pts[s + 1];
+        for (let t = 0; t <= 20; t++) {
+          const pt = [a[0] + ((b[0] - a[0]) * t) / 20, a[1] + ((b[1] - a[1]) * t) / 20];
+          expect(heldByAny(map, pt), `${id} ${name} ${pt.map((n) => n.toFixed(2))}`).toBe(false);
+        }
+        expect(walls.filter(([p, q]) => segsCross(a, b, p, q)), `${id} ${name} wall`).toEqual([]);
+        expect(edges.filter(([p, q]) => segsCross(a, b, p, q)), `${id} ${name} zone edge`).toEqual([]);
+      }
+    }
+  };
+  const expectWalled = (id, pts) => {
+    const map = MAP(id);
+    for (const pt of pts) expect(heldByWall(map, pt), `${id} ${JSON.stringify(pt)}`).toBe(true);
+  };
+
+  it("haunted-bog: the mud path across the middle is open and the logs are walled", () => {
+    expectOpen("haunted-bog", [
+      ["mud path, upper edge", [0.1, 7.6], [29.9, 7.6]],
+      ["mud path, middle", [0.1, 8.1], [29.9, 8.1]],
+    ]);
+    expectWalled("haunted-bog", [[9.6, 0.9], [16.5, 1.2], [10.5, 14.7], [20.9, 12.7]]);
+  });
+  it("farmyard: both road gates, the west gate, the yard and the west path are open; buildings and props are walled", () => {
+    expectOpen("farmyard", [
+      ["north gate, across the opening", [13.95, 1.9], [16.45, 1.9]],
+      ["north road", [15.1, 0.1], [15.1, 6.0]],
+      ["south gate, across the opening", [14.1, 13.45], [16.45, 13.45]],
+      ["south road", [15.3, 9.0], [15.3, 15.9]],
+      ["west gate, across the opening", [8.0, 12.1], [9.2, 11.0]],
+      ["west path", [0.1, 11.8], [7.5, 12.0]],
+      ["yard", [12.0, 6.0], [20.0, 9.0]],
+    ]);
+    expectWalled("farmyard", [[8.0, 4.6], [23.5, 6.5], [18.05, 11.4], [17.3, 2.6], [19.3, 2.85], [18.8, 4.3], [11.15, 2.55], [23.5, 13.2], [20.3, 12.9]]);
+  });
+  it("coastal-cliff-road: the road is open along its whole length and the scree breaks in the north cliff; the cliff, stone walls and boulders are walled", () => {
+    expectOpen("coastal-cliff-road", [
+      ["road, upper lane", [0.1, 5.5], [29.9, 5.5]],
+      ["road, lower lane", [0.1, 6.3], [29.9, 6.3]],
+      ["west end of the road", [0.1, 4.6], [0.1, 6.5]],
+      ["east end of the road", [29.9, 4.8], [29.9, 6.8]],
+      ["scree break north of the road, west", [19.3, 0.1], [19.3, 3.5]],
+      ["scree break north of the road, east", [25.0, 0.1], [25.0, 2.8]],
+    ]);
+    expectWalled("coastal-cliff-road", [[8.0, 1.0], [15.5, 1.0], [12.0, 2.0], [13.2, 3.8], [29.0, 1.2], [2.55, 2.45], [3.8, 7.1], [21.3, 4.4], [25.1, 3.5], [7.0, 7.3], [13.6, 10.0], [22.0, 8.9], [28.5, 7.7]]);
+  });
+  it("crossroads-wagon: all four dirt roads and the crossing are open; the wagon, the shrine and the boulders are walled", () => {
+    expectOpen("crossroads-wagon", [
+      ["north-west road", [1.0, 0.5], [5.0, 3.3], [10.0, 5.2], [14.5, 8.3]],
+      ["north-east road", [14.6, 8.2], [17.5, 6.4], [20.0, 4.6], [25.0, 2.4], [28.0, 0.8]],
+      ["south-west road", [13.5, 8.8], [12.0, 9.3], [10.0, 10.3], [7.5, 11.7], [5.0, 13.0], [2.5, 14.1], [0.3, 15.2]],
+      ["south-east road", [16.0, 9.9], [20.0, 11.9], [24.0, 13.2], [28.0, 14.9]],
+      ["the crossing", [13.5, 8.0], [16.0, 9.0]],
+    ]);
+    expectWalled("crossroads-wagon", [[21.2, 7.0], [16.3, 5.4], [16.3, 4.4], [19.4, 1.8], [29.0, 4.1], [26.7, 9.6], [10.2, 14.6], [2.0, 5.9]]);
+  });
+});
+
+// #2414 owner ruling: every tree (corner, edge or interior, dead ones too) has a small trunk-core wall at its crown centre or
+// branch fork; the canopy stays open (ticket #2740). Oblique trees whose trunk shows are anchored at the visible trunk.
+describe("#2414 batch 4: every tree has a walled trunk core, about 1.3 cells across", () => {
+  const json = load("data/encounter-maps.json");
+  const { maps } = parseCatalogueWithProblems(json.maps);
+  const poly = (z) => (z.kind === "polygon" ? z.points : [[z.x, z.y], [z.x + z.w, z.y], [z.x + z.w, z.y + z.h], [z.x, z.y + z.h]]);
+  const inside = (pt, pg) => {
+    let c = false;
+    for (let i = 0, j = pg.length - 1; i < pg.length; j = i++) {
+      const [xi, yi] = pg[i], [xj, yj] = pg[j];
+      if (yi > pt[1] !== yj > pt[1] && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+  const cases = [
+    ["haunted-bog", [["NW dead tree", 3.35, 2.7], ["NE dead tree", 27.4, 2.3], ["SW dead tree", 3.3, 13.3], ["SE dead tree", 27.6, 13.8], ["west-centre dead tree", 11.15, 6.2], ["north-centre dead tree", 18.6, 2.4], ["south-centre dead tree", 13.4, 10.6], ["south-east tussock dead tree", 17.7, 11.6]]],
+    ["farmyard", [["north tree", 19.6, 0.6], ["north-east corner tree", 29.0, 0.9], ["east tree", 29.3, 6.6], ["south-west tree", 1.5, 14.6], ["south tree", 12.0, 15.4], ["south-east tree", 28.6, 14.6], ["south-east lower tree", 26.4, 15.3]]],
+    ["crossroads-wagon", [["north-west tree", 0.65, 4.6], ["west tree", 0.65, 12.2], ["north-west-of-centre tree", 6.8, 0.65], ["north tree", 9.55, 1.45]]],
+  ];
+  for (const [id, expected] of cases) {
+    it(`${id}: ${expected.length} trunk-core zones exist, are walled, at most 1.5 cells across, and hold their tree centre`, () => {
+      const zs = maps.find((m) => m.id === id).forbiddenZones.filter((z) => /trunk core/.test(z.note));
+      expect(zs.length, `${id} trunk-core zone count`).toBe(expected.length);
+      for (const [label, cx, cy] of expected) {
+        const hit = zs.filter((z) => inside([cx, cy], poly(z)));
+        expect(hit, `${id} ${label} at ${cx},${cy}`).toHaveLength(1);
+        expect(hit[0].walls !== false, `${id} ${hit[0].note} walled`).toBe(true);
+        const xs = poly(hit[0]).map((p) => p[0]), ys = poly(hit[0]).map((p) => p[1]);
+        expect(Math.max(...xs) - Math.min(...xs), `${hit[0].note} width`).toBeLessThanOrEqual(1.5 + 1e-9);
+        expect(Math.max(...ys) - Math.min(...ys), `${hit[0].note} height`).toBeLessThanOrEqual(1.5 + 1e-9);
+      }
+    });
+  }
+  it("coastal-cliff-road has no tree, so no trunk-core zone", () => {
+    expect(maps.find((m) => m.id === "coastal-cliff-road").forbiddenZones.filter((z) => /trunk core/.test(z.note))).toEqual([]);
+  });
+});
