@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-grab-save-abilities.json (#2023)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "posInt": { "type": "integer", "minimum": 1 },
+    "entry": {
+      "type": "object",
+      "required": ["key", "ability", "name", "descriptionHash", "requires", "save", "dc", "damage", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^grab-save\\|[a-z0-9-]+$" },
+        "ability": { "enum": ["takeRoot", "crushChitin", "suckInnards"] },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "requires": { "enum": ["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling"] },
+        "save": { "const": "fortitude" },
+        "dc": { "$ref": "#/definitions/posInt" },
+        "damage": {
+          "type": "object",
+          "required": ["formula", "type"],
+          "additionalProperties": false,
+          "properties": { "formula": { "type": "string", "pattern": "^\\d+d\\d+(\\+\\d+)?$" }, "type": { "type": "string", "minLength": 1 } }
+        },
+        "onFail": {
+          "type": "object",
+          "required": ["conditionSlug", "start", "killAt"],
+          "additionalProperties": false,
+          "properties": { "conditionSlug": { "enum": ["drained", "enfeebled"] }, "start": { "$ref": "#/definitions/posInt" }, "killAt": { "$ref": "#/definitions/posInt" } }
+        },
+        "healOnFail": { "$ref": "#/definitions/posInt" },
+        "healAtDamage": {
+          "type": "object",
+          "required": ["threshold", "amount"],
+          "additionalProperties": false,
+          "properties": { "threshold": { "$ref": "#/definitions/posInt" }, "amount": { "$ref": "#/definitions/posInt" } }
+        },
+        "bypass": {
+          "type": "object",
+          "required": ["amount"],
+          "additionalProperties": false,
+          "properties": { "amount": { "$ref": "#/definitions/posInt" } }
+        },
+        "acPenaltyOnFail": {
+          "type": "object",
+          "required": ["value", "rounds", "effectUuid"],
+          "additionalProperties": false,
+          "properties": { "value": { "type": "integer", "maximum": -1 }, "rounds": { "$ref": "#/definitions/posInt" }, "effectUuid": { "type": "string", "pattern": "^Compendium\\.[\\w.-]+\\.Item\\.[A-Za-z0-9]+$" } }
+        },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "descriptionHash"],
+          "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" } }
+        }
+      }
+    }
+  }
+}

@@ -63,6 +63,8 @@ describe("the shipped table", () => {
     for (const f of slice.entries) {
       const hits = entries.filter((e) => e.name === f.name && e.descriptionHash === hashOf(f));
       const row = leftOutRow(f);
+      // #2023: Suck Innards is modeled by the grab-save table (data/npc-grab-save-abilities.json), not this one.
+      if (f.name === "Suck Innards") { expect(hits.length + (row ? 1 : 0), `${f.actor} / ${f.name}`).toBe(0); continue; }
       expect(hits.length + (row ? 1 : 0), `${f.actor} / ${f.name}`).toBe(1);
       if (hits.length) expect(entryFor(f)).toBe(hits[0]);
       else { expect(entryFor(f)).toBeNull(); expect(row.reason.length).toBeGreaterThan(20); }
@@ -209,10 +211,11 @@ describe("the entries with their own rules", () => {
 });
 
 describe("the left-out abilities have no entry and say why", () => {
-  it("Vikandian, Drain Qi, Drain Thoughts, Suck Innards, Drain Blood and Blood Drain rows", () => {
+  it("Vikandian, Drain Qi, Drain Thoughts, Drain Blood and Blood Drain rows (Suck Innards is modeled by the #2023 grab-save table, so it is no longer left out here)", () => {
     for (const actor of ["Vikandian", "Zinogyvaz", "Lenore Toriasti", "Blood-Awakened Tree"]) { expect(entryOf(actor, "Drink Blood"), actor).toBeNull(); expect(leftOutRow(fx(actor, "Drink Blood")), actor).toBeDefined(); }
     expect(plain(fx("Vikandian"))).toMatch(/gaining panache/);
-    for (const name of ["Drain Qi", "Drain Thoughts", "Suck Innards", "Blood Drain"]) for (const f of byName(name)) { expect(entryFor(f), `${f.actor} ${name}`).toBeNull(); expect(leftOutRow(f)).toBeDefined(); }
+    for (const name of ["Drain Qi", "Drain Thoughts", "Blood Drain"]) for (const f of byName(name)) { expect(entryFor(f), `${f.actor} ${name}`).toBeNull(); expect(leftOutRow(f)).toBeDefined(); }
+    for (const f of byName("Suck Innards")) { expect(entryFor(f), f.actor).toBeNull(); expect(leftOutRow(f), f.actor).toBeUndefined(); }
     for (const f of byName("Drain Blood").filter((x) => !isBloodHag(x))) { expect(entryFor(f), f.actor).toBeNull(); expect(leftOutRow(f), f.actor).toBeDefined(); }
   });
 });

@@ -18,7 +18,8 @@ export const DRAIN_CONDITIONS = Object.freeze(["drained", "stupefied"]);
 /**
  * Items deliberately never offered, with why (the completeness rule). `name` is
  * the item's name; `actors` (when present) limits the row to those creatures'
- * items, otherwise it covers every item of that name that has no table entry.
+ * items, otherwise it covers every item of that name that has no table entry. (#2023: Suck Innards left this list; the
+ * grabbed-creature save table, npc-grab-save.mjs, models it.)
  */
 export const LEFT_OUT = Object.freeze([
   { name: "Drink Blood", actors: ["Vikandian"], reason: "the user also gains panache, a benefit the module does not model" },
@@ -27,7 +28,6 @@ export const LEFT_OUT = Object.freeze([
   { name: "Drink Blood", actors: ["Blood-Awakened Tree"], reason: "a roots Strike rider that adds piercing damage and heals half of it, not a drain of Drained" },
   { name: "Drain Qi", reason: "the victim may spend a Focus Point if it casts qi (ki) spells, and no spell in the pf2e data carries a qi or ki trait to identify them" },
   { name: "Drain Thoughts", reason: "the user also views and may alter a memory, and drains Stupefied rather than Drained, which the module cannot model" },
-  { name: "Suck Innards", reason: "a save-and-damage ability with a damage-threshold heal, not the drink shape; classified by the save-and-damage follow-up" },
   { name: "Blood Drain", reason: "a save-and-damage ability, not the drink shape; classified by the save-and-damage follow-up" },
   { name: "Drain Blood", actors: ["Anophilex", "Blood Drain", "Drainberry Bush", "Fulthrethu", "Sabosan", "Strangleroot"], reason: "a save-and-damage or save-and-condition ability (or one with no Athletics check and a dice or damage-dependent heal), not the drink shape; classified by the save-and-damage follow-up" },
 ]);

@@ -93,6 +93,9 @@ import {
 } from "./npc-spell-weapon-riders.mjs"; // #1700
 import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs"; // #1684
 import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
+import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
+import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
+import { withIwrAdjustments } from "./iwr-adjustments.mjs"; // #2023: Crush Chitin ignores the first 5 of a resistance
 import { applyAllyArea } from "./npc-ally-area-apply.mjs"; // #1758
 import { loadMarkedTable, getMarkedTable, markedEntryFor, legalFoes, allyAudience, markEffectsToRemove, MARKED_BY_FLAG, MARK_CASTER_FLAG } from "./npc-marked-target.mjs"; // #1760
 import { applyMarkedTarget } from "./npc-marked-target-apply.mjs"; // #1760
@@ -9544,6 +9547,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadAllySingleTable(); // #1759: ... and the single-ally table
   await loadRiderTable(); // #1700: ... and the spell weapon rider table
   await loadDrainTable(); // #1684: drainCandidates matches items against the reviewed table
+  await loadGrabSaveTable(); // #2023: grabSaveCandidates matches items against the reviewed table
   await loadMarkedTable(); // #1760: markedTargetCandidates matches items against the reviewed table
   await loadCheckTable(); // #1761: checkAbilityCandidates matches items against the reviewed table
   await loadPossessionTable(); // #1702: possessionCandidate matches items against the reviewed table
@@ -9670,6 +9674,11 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       // #1684: a reviewed drain ability is offered per legal victim and never falls through to the parser.
       if (drainEntryFor(item)) {
         if (actionsRemaining >= 1) for (const found of await drainCandidates(combat, combatant, item)) entries.push(drainVocabularyEntry(item, found));
+        continue;
+      }
+      // #2023: a reviewed grabbed-creature save ability is offered per legal target and never falls through to the parser.
+      if (grabSaveEntryFor(item)) {
+        if (actionsRemaining >= 1) for (const found of await grabSaveCandidates(combat, combatant, item)) entries.push(grabSaveVocabularyEntry(item, found));
         continue;
       }
       // #1760: a reviewed marked-target ability is offered per legal foe and never falls through to the parser.
@@ -16960,6 +16969,45 @@ export async function drainCandidates(combat, combatant, item) {
   return found
     .sort((a, b) => a.fraction - b.fraction || String(a.target.id).localeCompare(String(b.target.id)))
     .map(({ fraction, ...rest }) => rest);
+}
+
+/**
+ * #2023: the creatures `combatant` can use the reviewed grabbed-creature save ability `item` (Take Root, Crush Chitin,
+ * Suck Innards) on right now: `[{ entry, target, dc }]` (empty when the item has no table entry, its frequency is spent
+ * or nothing qualifies). Opponents within the user's footprint-aware melee reach; "held by this user" reads the live
+ * grab record through `currentGrabTargets` (record plus a still-present Grabbed or Restrained condition), so an
+ * unreadable holder is never offered. A willing or allied creature is never an opponent, so never targeted (as in
+ * #1684). Re-resolved live by the executor.
+ */
+export async function grabSaveCandidates(combat, combatant, item) {
+  const entry = grabSaveEntryFor(item, await loadGrabSaveTable());
+  if (!entry) return [];
+  // Once per round is the recharge flag below (the use count is never restored for a per-round item, as in gatedSelfCandidate).
+  const uses = item.system?.frequency?.value;
+  if (typeof uses === "number" && uses <= 0 && item.system?.frequency?.per !== "round") return [];
+  if (!isAbilityRecharged(combat, combatant.id, actionItemSlug(item))) return [];
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const reachFeet = npcMeleeReachFeet(combatant.actor);
+  const pool = combatantOpponents(combat, combatant).filter((c) => c.actor && !c.isDefeated);
+  return grabSaveTargets({
+    combatant, entry, pool,
+    deps: {
+      heldIds: (user) => currentGrabTargets(combat, user).map((g) => g.target.id),
+      hasCondition: actorHasCondition,
+      inReach: (user, target) => pf2eDistanceFeet(user.token, target.token, gridSize, gridDistanceFt) <= reachFeet,
+    },
+  }).map((target) => ({ entry, target, dc: entry.dc }));
+}
+
+/** #2023: the vocabulary entry for one offered grabbed-creature save target (family `grabSave`). */
+function grabSaveVocabularyEntry(item, { entry, target }) {
+  return {
+    itemId: item.id, slug: actionItemSlug(item), name: item.name, family: "grabSave", cost: 1, traits: featGatingTraits(item),
+    hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: selfEffectFrequencyLabel(item.system?.frequency),
+    targetId: target.id, affectedIds: [target.id],
+    summary: describeGrabSaveOffer(entry, target.name ?? target.actor?.name ?? target.id),
+  };
 }
 
 /** #1684: the vocabulary entry for one offered drain victim (family `drain`). */
@@ -27004,6 +27052,16 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     await postNpcSelfUsage(item);
     return { ...result, attacks: 0 };
   }
+  // #2023: a reviewed grabbed-creature save ability (the target and its grab state are re-resolved live).
+  if (candidate.family === "grabSave") {
+    const live = (await grabSaveCandidates(combat, combatant, item)).find((l) => l.target.id === candidate.targetId);
+    if (!live) return { performed: false };
+    const result = await applyNpcGrabSave(combat, combatant, item, live);
+    if (!result.performed) return result;
+    await postNpcSelfUsage(item);
+    if (item.system?.frequency?.per === "round") await setAbilityRecharge(combat, combatant.id, actionItemSlug(item), "1"); // once per round: back next round
+    return { ...result, attacks: 0 };
+  }
   const descriptor = parseSelfAbility(item);
   // #1062: Secure Brain is a synthetic entry built from the Collect Brain item.
   if (candidate.family === "brainSecure") {
@@ -27832,6 +27890,62 @@ async function applyNpcDrain(combat, combatant, item, { entry, target, grabbed, 
     grantTempHp: writeLargerTempHp,
   };
   return applyDrain({ combatant, item, entry, target, grabbed, dc }, deps);
+}
+
+/** #2023: applies a reviewed grabbed-creature save ability (npc-grab-save-apply.mjs holds the logic; this builds its deps from the module's helpers). */
+async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
+  const hpTotal = (actor) => {
+    const hp = actor?.system?.attributes?.hp;
+    return (Number(hp?.value) || 0) + (Number.isFinite(hp?.temp) ? hp.temp : 0);
+  };
+  const deps = {
+    rollSave: async (dc) => {
+      const outcome = await rollSaveWithReactions(combat, combatant, target, "fortitude", dc);
+      return outcome ? { outcome } : null;
+    },
+    conditionValue: (actor, slug) => Number(actor?.getCondition?.(slug)?.value ?? 0) || 0,
+    applyCondition: (victim, slug, value) => applyConditionWithReactions(combat, victim, { slug, value }, { source: combatant }),
+    kill: killCombatant,
+    rollDamage: async (formula, damageType) => {
+      const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+      const roll = new DamageRollClass(`(${formula})[${damageType}]`);
+      await roll.evaluate();
+      return roll;
+    },
+    // The basic-save multiplier scales the roll (alter returns a new roll); `bypassResistance` reduces each applicable
+    // resistance by up to that much for this application only (iwr-adjustments' view), never raising damage. `dealt` is
+    // the HP actually lost; a hit that took the target to 0 counts its full rolled damage (overkill is still damage taken).
+    applyDamage: async (roll, victim, { multiplier = 1, bypassResistance = 0 } = {}) => {
+      const scaled = multiplier === 1 ? roll : await roll.alter(multiplier, 0);
+      await scaled.toMessage?.({ flavor: `${item.name}: ${victim.name ?? victim.actor?.name ?? victim.id} takes damage` });
+      const before = hpTotal(victim.actor);
+      const args = { damage: scaled, token: victim.token };
+      if (bypassResistance > 0) {
+        const adjustments = [{ source: item.name, stackKey: item.name, kind: "resistanceReduction", amount: bypassResistance, types: ["physical", entry.damage.type], appliesTo: "creatures" }];
+        await withIwrAdjustments(victim.actor, args, (a) => victim.actor.applyDamage(a), { adjustments });
+      } else {
+        await victim.actor.applyDamage(args);
+      }
+      await applyDefeatIfReducedToZero(victim);
+      const after = hpTotal(victim.actor);
+      let dealt = Math.max(0, before - after);
+      if (after === 0 && Number.isFinite(scaled?.total)) dealt = Math.max(dealt, scaled.total);
+      return { dealt };
+    },
+    heal: (amount) => applyNpcSelfHeal(combatant, item, { params: { formula: String(amount) } }),
+    applyEffect: async (victim, uuid) => {
+      try {
+        const effect = await fromUuid(uuid);
+        if (typeof effect?.toObject !== "function") return false;
+        await victim.actor.createEmbeddedDocuments("Item", [agentSelfEffectSource(combatant, item, effect, victim)]);
+        return true;
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2023: applying ${item.name}'s effect failed:`, err?.message);
+        return false;
+      }
+    },
+  };
+  return applyGrabSave({ combatant, item, entry, target }, deps);
 }
 
 // --- #984: prose-table NPC abilities ----------------------------------------
