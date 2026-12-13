@@ -112,6 +112,11 @@ describe("plain candidate Strike (rollAndApplyStrike)", () => {
     expect(hero.actor.increaseCondition).toHaveBeenCalledWith("enfeebled", { value: 1 });
     expect(anop.created).toHaveLength(1);
     expect(anop.created[0].flags[MODULE]).toMatchObject({ agentSelfEffect: true, restrictedQuickened: { restrictTo: ["strike", "stride"], round: 4 } });
+    // the GM sees one whisper that names the result (and no stale "resolve this manually" rider reminder)
+    const notes = ChatMessage.calls.filter((c) => /Drain Blood/.test(c.content ?? "") && Array.isArray(c.whisper));
+    expect(notes).toHaveLength(1);
+    expect(notes[0].content).toMatch(/Enfeebled 1/);
+    expect(notes[0].content).toMatch(/Quickened/);
   });
   it("a critical failure gives Enfeebled 2", async () => {
     saveOutcome = "criticalFailure";

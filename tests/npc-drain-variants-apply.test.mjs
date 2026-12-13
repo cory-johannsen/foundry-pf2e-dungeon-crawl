@@ -228,6 +228,14 @@ describe("Strangleroot", () => {
     expect(d.calls.conditions).toEqual([["v", "drained", 1]]);
     expect(d.calls.heals).toEqual([]);
   });
+  it("zero damage dealt and an unreadable user HP: no healing and no HP-of-healing note", async () => {
+    const d = makeDeps({ dealt: 0 });
+    const user = mkCombatant("st", { hp: 10, max: 50 });
+    user.actor.system.attributes.hp = {};
+    const r = await go("strangleDrain", user, mkCombatant("v", { hp: 60, max: 60 }), d);
+    expect(d.calls.heals).toEqual([]);
+    expect(JSON.stringify(r)).not.toMatch(/HP of healing/);
+  });
   it("damage that could not be read: Drained 1, no guessed heal, a GM note", async () => {
     const d = makeDeps({ dealt: null });
     const r = await go("strangleDrain", mkCombatant("st", { hp: 10, max: 50 }), mkCombatant("v", { hp: 60, max: 60 }), d);

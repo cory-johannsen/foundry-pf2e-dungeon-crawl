@@ -179,7 +179,13 @@ describe("validation: a bad entry is dropped with a problem and the rest still l
     const e1 = good("drainberryDrain"); e1.variant.surprise = 1;
     const e2 = good("fulthrethuDrain"); e2.variant.floor.value = 9;
     const e3 = good("anophilexDrain"); e3.requires = "bogus";
-    for (const e of [e1, e2, e3]) expect(validate({ version: 1, entries: [e] }), JSON.stringify(e.key)).toBe(false);
+    const e4 = good("sabosanDrain"); delete e4.variant; // a variant ability needs its variant object
+    const e5 = structuredClone(raw.entries.find((x) => x.ability === "takeRoot")); e5.variant = good("sabosanDrain").variant; // the older abilities carry none
+    const e6 = structuredClone(raw.entries.find((x) => x.ability === "bloodDrain")); e6.variant = good("sabosanDrain").variant;
+    const e7 = good("anophilexDrain"); e7.variant.onFail.value = 9;
+    const e8 = good("anophilexDrain"); e8.variant.quickened.restrictTo = ["strike", "cast"]; // only Strike and Stride
+    const e9 = good("fulthrethuDrain"); e9.variant.tempHpRoll = "lots"; // a dice formula only
+    for (const e of [e1, e2, e3, e4, e5, e6, e7, e8, e9]) expect(validate({ version: 1, entries: [e] }), JSON.stringify(e.key)).toBe(false);
   });
 });
 

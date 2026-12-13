@@ -10,8 +10,6 @@
 import { descriptionHash } from "./npc-prose-table.mjs";
 
 export const VARIANT_ABILITIES = Object.freeze(["sabosanDrain", "drainberryDrain", "strangleDrain", "fulthrethuDrain", "anophilexDrain"]);
-/** The requirements the variants add to the grab-save table's own (`heldGrabbedOrRestrained`, `heldGrabbed`). */
-export const VARIANT_REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "heldGrabbed", "heldRestrained", "adjacentRestrainedOrUnconscious", "strikeRider"]);
 
 /** Per ability: the requirement it has, whether it rolls a save, whether it deals damage, whether it needs a living target. */
 const SPEC = Object.freeze({

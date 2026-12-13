@@ -6,12 +6,12 @@
  * in dungeon-combat.mjs. Shaped like npc-drain.mjs (#1684), whose `drainStep` the executor reuses.
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
-import { VARIANT_ABILITIES, VARIANT_REQUIRES, variantProblems, variantMatches, variantTargets, describeVariantOffer } from "./npc-drain-variants.mjs"; // #2369
+import { VARIANT_ABILITIES, variantProblems, variantMatches, variantTargets, describeVariantOffer } from "./npc-drain-variants.mjs"; // #2369
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const ABILITIES = Object.freeze(["takeRoot", "crushChitin", "suckInnards", "bloodDrain", ...VARIANT_ABILITIES]);
-export const REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling", "heldGrabbed", "lastStrike", ...VARIANT_REQUIRES.filter((r) => r !== "heldGrabbedOrRestrained" && r !== "heldGrabbed")]);
+export const ABILITIES = Object.freeze(["takeRoot", "crushChitin", "suckInnards", "bloodDrain"]);
+export const REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling", "heldGrabbed", "lastStrike"]);
 export const FAIL_CONDITIONS = Object.freeze(["drained", "enfeebled"]);
 /** #2367: how a Blood Drain entry gives the user temporary Hit Points. */
 export const TEMP_HP_WHEN = Object.freeze(["always", "targetTraits", "healExcess"]);
