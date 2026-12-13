@@ -74,7 +74,7 @@ describe("generalized feat-population audit (#999)", () => {
   it("marks the reviewed Magus feats (MAGUS_FEATS, #1389) and Gunslinger feats (GUNSLINGER_FEATS, #1390) as modeled and nothing else in the group", () => {
     const rows = FIXTURES["magus-gunslinger"].entries;
     const modeled = rows.filter((r) => r.outcome === "override").map((r) => r.slug).sort();
-    const reviewed = ["cascading-ray", "devastating-spellstrike", "distracting-spellstrike", "double-spellstrike", "lunging-spellstrike", "maguss-analysis", "overwhelming-spellstrike", "rapid-recharge", "spell-swipe", "split-spellstrike", "whirlwind-spell", ...GUNSLINGER_FEATS.keys()];
+    const reviewed = ["cascading-ray", "devastating-spellstrike", "distracting-spellstrike", "double-spellstrike", "lunging-spellstrike", "maguss-analysis", "overwhelming-spellstrike", "rapid-recharge", "shattering-spellstrike", "spell-swipe", "split-spellstrike", "whirlwind-spell", ...GUNSLINGER_FEATS.keys()];
     expect(modeled).toEqual(reviewed.filter((slug) => rows.some((r) => r.slug === slug)).sort());
     expect(modeled.length).toBeGreaterThanOrEqual(8);
     expect(rows.find((r) => r.slug === "spell-swipe")).toMatchObject({ outcome: "override", shape: "spellstrike:spellSwipe", reason: null });

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
-  DOUBLE_SPELLSTRIKE_MAX_RANK, MAGUS_FEATS, arcaneCascadeBonus, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, resistancesWithinLevel, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, isConfluxSpell, magusAuditRows, rechargesSpellstrike, spellMaxTargets, splitAssignments, spellCanDealDamage, knowledgeSkillFor, RECALL_KNOWLEDGE_SKILLS, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach,
+  DOUBLE_SPELLSTRIKE_MAX_RANK, MAGUS_FEATS, arcaneCascadeBonus, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, resistancesWithinLevel, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, isConfluxSpell, magusAuditRows, rechargesSpellstrike, spellMaxTargets, splitAssignments, isImprovisedWeapon, isUnbreakableWeapon, shatterOutcome, shatterExtraDice, applyShatteringSpellstrike, spellCanDealDamage, knowledgeSkillFor, RECALL_KNOWLEDGE_SKILLS, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach,
 } from "../scripts/spellstrike.mjs";
 
 // #1389: real item text from the pf2e 8.7.2 compendium packs (classfeatures, feats-srd, spells-srd).
@@ -70,7 +70,7 @@ describe("conflux spells and the recharge rule", () => {
 });
 
 describe("the reviewed Magus feat table", () => {
-  const SLICE_SLUGS = ["cascading-ray", "devastating-spellstrike", "distracting-spellstrike", "lunging-spellstrike", "maguss-analysis", "overwhelming-spellstrike", "rapid-recharge", "spell-swipe", "split-spellstrike", "whirlwind-spell"];
+  const SLICE_SLUGS = ["cascading-ray", "devastating-spellstrike", "distracting-spellstrike", "lunging-spellstrike", "maguss-analysis", "overwhelming-spellstrike", "rapid-recharge", "spell-swipe", "shattering-spellstrike", "split-spellstrike", "whirlwind-spell"];
   const SLUGS = [...SLICE_SLUGS, "double-spellstrike"].sort();
   it("holds exactly the first-slice feats, each pinned", () => {
     expect([...MAGUS_FEATS.keys()].sort()).toEqual(SLUGS);
@@ -90,7 +90,7 @@ describe("the reviewed Magus feat table", () => {
     expect(Object.fromEntries([...MAGUS_FEATS].map(([k, v]) => [k, v.kind]))).toEqual({
       "double-spellstrike": "doubleSpellstrike", "spell-swipe": "spellSwipe", "cascading-ray": "cascadingRay", "lunging-spellstrike": "lunging",
       "distracting-spellstrike": "distracting", "rapid-recharge": "rapidRecharge", "devastating-spellstrike": "devastating",
-      "overwhelming-spellstrike": "overwhelming", "maguss-analysis": "magusAnalysis", "whirlwind-spell": "whirlwind", "split-spellstrike": "split",
+      "overwhelming-spellstrike": "overwhelming", "maguss-analysis": "magusAnalysis", "whirlwind-spell": "whirlwind", "split-spellstrike": "split", "shattering-spellstrike": "shattering",
     });
   });
   it("a one-word change in the item's text disables the entry and warns once", () => {
@@ -162,6 +162,78 @@ describe("#2241 Whirlwind Spell", () => {
     item.system.description.value = item.system.description.value.replace("up to the spell's normal maximum targets", "up to two targets");
     expect(findMagusFeat(item)).toBeNull();
     expect(warn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("#2227 Shattering Spellstrike", () => {
+  it("is pinned to the real 2-action level 4 feat and a drifted text disables it", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const item = real("shattering-spellstrike");
+    expect(item.system.actions.value).toBe(2);
+    expect(findMagusFeat(item)).toBe(MAGUS_FEATS.get("shattering-spellstrike"));
+    item.system.description.value = item.system.description.value.replace("Hardness greater than your level", "Hardness greater than half your level");
+    expect(findMagusFeat(item)).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+  it("the flag readers accept the live nested flags and a getFlag stub, and reject anything but true", () => {
+    expect(isImprovisedWeapon({ flags: { "pf2e-dungeon-crawl": { improvised: true } } })).toBe(true);
+    expect(isImprovisedWeapon({ getFlag: (scope, key) => (scope === "pf2e-dungeon-crawl" && key === "improvised" ? true : undefined) })).toBe(true);
+    for (const bad of [{}, null, undefined, { flags: {} }, { flags: { "pf2e-dungeon-crawl": { improvised: "yes" } } }, { flags: { "pf2e-dungeon-crawl": { improvised: false } } }, { getFlag: () => { throw new Error("no scope"); } }]) {
+      expect(isImprovisedWeapon(bad)).toBe(false);
+    }
+    expect(isUnbreakableWeapon({ flags: { "pf2e-dungeon-crawl": { unbreakable: true } } })).toBe(true);
+    expect(isUnbreakableWeapon({ flags: { "pf2e-dungeon-crawl": { improvised: true } } })).toBe(false);
+  });
+  it("shatterOutcome: breaks at or below the Magus's level; not above it, not when unbreakable", () => {
+    expect(shatterOutcome({ hardness: 0, level: 4, unbreakable: false })).toEqual({ breaks: true, reason: null });
+    expect(shatterOutcome({ hardness: 4, level: 4 })).toEqual({ breaks: true, reason: null });
+    expect(shatterOutcome({ hardness: 5, level: 4 })).toEqual({ breaks: false, reason: "Hardness 5 exceeds level 4" });
+    expect(shatterOutcome({ level: 4 }).breaks).toBe(true); // a missing hardness counts as 0
+    expect(shatterOutcome({ hardness: "n/a", level: 4 }).breaks).toBe(true);
+    expect(shatterOutcome({ hardness: 0, level: 4, unbreakable: true })).toEqual({ breaks: false, reason: "marked unbreakable" });
+  });
+  it("shatterExtraDice: 2d6 plus the rank unless the spell is a cantrip or a focus spell", () => {
+    const sp = (traits) => ({ system: { traits: { value: traits } } });
+    expect(shatterExtraDice(sp(["attack"]), 3).formula).toBe("2d6+3");
+    expect(shatterExtraDice(sp(["attack", "cantrip"]), 1).formula).toBe("2d6");
+    expect(shatterExtraDice(sp(["focus", "magus"]), 2).formula).toBe("2d6");
+    expect(shatterExtraDice(real("ray-of-frost"), 1).formula).toBe("2d6"); // a real cantrip
+  });
+  describe("applyShatteringSpellstrike", () => {
+    const run = async (over = {}) => {
+      const calls = [];
+      const weapon = { name: "Table Leg", system: { hardness: 0 }, delete: async () => calls.push("delete") };
+      const r = await applyShatteringSpellstrike({
+        weapon, target: { id: "orc", name: "Orc" }, spell: real("ray-of-frost"), rank: 2, level: 4, unbreakable: false,
+        rollForce: async (f) => { calls.push(`roll ${f}`); return { total: 9 }; },
+        applyDamage: async () => calls.push("damage"), applyDefeat: async () => calls.push("defeat"),
+        ...over,
+      });
+      return { r, calls, weapon };
+    };
+    it("rolls, applies, then deletes the weapon", async () => {
+      const { r, calls } = await run({ spell: { system: { traits: { value: ["attack"] } } } });
+      expect(calls).toEqual(["roll 2d6+2", "damage", "defeat", "delete"]);
+      expect(r).toMatchObject({ broke: true, damage: 9 });
+      expect(r.text).toContain("Table Leg");
+    });
+    it("a weapon that does not break deals nothing and says why", async () => {
+      const { r, calls } = await run({ weapon: { name: "Anvil", system: { hardness: 9 }, delete: async () => {} } });
+      expect(calls).toEqual([]);
+      expect(r).toMatchObject({ broke: false, damage: null });
+      expect(r.text).toContain("Hardness 9 exceeds level 4");
+      const flagged = await run({ unbreakable: true });
+      expect(flagged.calls).toEqual([]);
+      expect(flagged.r.text).toContain("unbreakable");
+    });
+    it("a failing damage or delete is a GM line, not a throw; the weapon still breaks when only the damage failed", async () => {
+      const dmg = await run({ applyDamage: async () => { throw new Error("boom"); } });
+      expect(dmg.r.broke).toBe(true);
+      expect(dmg.calls).toContain("delete");
+      expect(dmg.r.gmLines.join(" ")).toContain("apply");
+      const del = await run({ weapon: { name: "Table Leg", system: { hardness: 0 }, delete: async () => { throw new Error("nope"); } } });
+      expect(del.r.gmLines.join(" ")).toContain("delete");
+    });
   });
 });
 
@@ -286,13 +358,14 @@ describe("#1871: the magus-gunslinger audit fixture", () => {
   it("Overwhelming Spellstrike is an override of kind overwhelming", () => {
     expect(row("overwhelming-spellstrike")).toMatchObject({ outcome: "override", shape: "spellstrike:overwhelming", reason: null });
   });
-  it("Meteoric, Dispelling and Shattering Spellstrike are unsupported, with the filed ticket in the reason", () => {
+  it("Meteoric and Dispelling Spellstrike are unsupported, with the filed ticket in the reason", () => {
     expect(row("meteoric-spellstrike")).toMatchObject({ outcome: "unsupported" });
     expect(row("meteoric-spellstrike").reason).toContain("#2225");
     expect(row("dispelling-spellstrike")).toMatchObject({ outcome: "unsupported" });
     expect(row("dispelling-spellstrike").reason).toContain("#2226");
-    expect(row("shattering-spellstrike")).toMatchObject({ outcome: "unsupported" });
-    expect(row("shattering-spellstrike").reason).toContain("#2227");
+  });
+  it("#2227: Shattering Spellstrike is modeled", () => {
+    expect(row("shattering-spellstrike")).toMatchObject({ outcome: "override", shape: "spellstrike:shattering", reason: null });
   });
 });
 

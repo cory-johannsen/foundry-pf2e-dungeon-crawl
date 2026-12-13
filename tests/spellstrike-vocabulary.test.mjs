@@ -668,3 +668,54 @@ describe("#2246 Split Spellstrike", () => {
     expect(cand).toMatchObject({ kind: "spellstrike", slug: BASE, targetId: "a", secondTargetId: "b", weaponSlug: "rapier", secondWeaponSlug: "dagger" });
   });
 });
+
+describe("#2227 Shattering Spellstrike", () => {
+  const BASE = "spellstrike:shattering-spellstrike";
+  const bySlug = (entries, base) => entries.filter((e) => e.baseSlug === base);
+  // Live shapes: the module flag lives in item.flags["pf2e-dungeon-crawl"]; the stance effect has no system.slug, its derived slug is stance-arcane-cascade.
+  const improvised = (slug, { flagged = true } = {}) => {
+    const s = strike(slug);
+    s.item.flags = flagged ? { "pf2e-dungeon-crawl": { improvised: true } } : {};
+    return s;
+  };
+  const liveStance = () => ({ type: "effect", name: "Stance: Arcane Cascade", slug: "stance-arcane-cascade", system: { slug: null } });
+  const packStance = () => ({ type: "effect", name: "Stance: Arcane Cascade", system: {} }); // compendium shape: no slug at all
+  const actor = ({ effects = [liveStance()], strikes = [improvised("table-leg")], ...over } = {}) => {
+    const a = magus({ feats: [real("shattering-spellstrike")], spells: [real("ray-of-frost")], strikes, ...over });
+    a.itemTypes.effect = effects;
+    return a;
+  };
+  const shatter = (a, foes = [foe("orc")], actions = 2, ctx = ctxOf()) => bySlug(run(a, foes, actions, ctx), BASE);
+
+  it("offers a Spellstrike with the improvised weapon, in the stance, at cost 2; both stance shapes read", () => {
+    for (const effects of [[liveStance()], [packStance()]]) {
+      const out = shatter(actor({ effects }));
+      expect(out).toHaveLength(1);
+      expect(out[0]).toMatchObject({ kind: "spellstrike", cost: 2, itemId: "id-shattering-spellstrike", weaponSlug: "table-leg", targetId: "orc", spellId: "id-ray-of-frost" });
+    }
+  });
+
+  it("only the flagged weapon is offered", () => {
+    const out = shatter(actor({ strikes: [improvised("table-leg"), improvised("longsword", { flagged: false })] }));
+    expect(out.map((e) => e.weaponSlug)).toEqual(["table-leg"]);
+    expect(shatter(actor({ strikes: [improvised("longsword", { flagged: false })] }))).toEqual([]);
+  });
+
+  it("not offered out of the stance, with an unreadable effect list, uncharged, out of reach, or with 1 action", () => {
+    expect(shatter(actor({ effects: [] }))).toEqual([]);
+    const unreadable = actor();
+    unreadable.itemTypes.effect = undefined;
+    expect(shatter(unreadable)).toEqual([]);
+    expect(shatter(actor(), [foe("orc")], 2, ctxOf({ featureCtx: { spellstrikeCharged: false } }))).toEqual([]);
+    expect(shatter(actor(), [foe("far", { distanceSquares: 3 })])).toEqual([]);
+    expect(shatter(actor(), [foe("orc")], 1)).toEqual([]);
+  });
+
+  it("a drifted text is not offered; the plain Spellstrike is unaffected by the flag", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const drifted = real("shattering-spellstrike");
+    drifted.system.description.value = drifted.system.description.value.replace("an improvised weapon", "a mundane weapon");
+    expect(shatter(actor({ feats: [drifted] }))).toEqual([]);
+    expect(bySlug(run(actor()), "spellstrike").length).toBeGreaterThan(0);
+  });
+});

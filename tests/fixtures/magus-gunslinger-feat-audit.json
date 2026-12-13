@@ -2,9 +2,9 @@
  "source": "pf2e system compendia (feats, actions): action/free-action feats in the \"magus-gunslinger\" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)",
  "group": "magus-gunslinger",
  "counts": {
-  "override": 25,
+  "override": 26,
   "partial": 24,
-  "unsupported": 38,
+  "unsupported": 37,
   "noMechanicalOutcome": 1
  },
  "entries": [
@@ -328,6 +328,24 @@
    "outcome": "override",
    "shape": "gunslinger:scatterBlast",
    "reason": null
+  },
+  {
+   "name": "Shattering Spellstrike",
+   "slug": "shattering-spellstrike",
+   "pack": "pf2e.feats-srd",
+   "type": "feat",
+   "actionType": "action",
+   "actions": 2,
+   "traits": [
+    "force",
+    "magus"
+   ],
+   "frequency": null,
+   "selfEffect": null,
+   "description": "<p><strong>Requirements</strong> You're in Arcane Cascade stance and wielding an improvised weapon.</p><hr /><p>You intentionally channel a rampaging cascade of magic through your weapon, breaking it to deal more damage. Make a Spellstrike against a target with your improvised weapon. If the attack hits, it deals an additional @Damage[2d6[force]] damage as your improvised weapon breaks. If the spell used with the Spellstrike wasn't a cantrip or focus spell, increase this additional damage by the spell's rank.</p>\n<p>If the item has a Hardness greater than your level, or if it's an artifact, cursed item, or other item that's difficult to break or destroy, it doesn't break and you don't deal additional damage.</p>",
+   "outcome": "override",
+   "reason": null,
+   "shape": "spellstrike:shattering"
   },
   {
    "name": "Sniper's Aim",
@@ -1343,23 +1361,6 @@
    "description": "<p><strong>Requirements</strong> You're wielding a loaded firearm or crossbow.</p><hr /><p>You blast a bullet through one foe and into another. Choose two targets, one of which would give the other lesser cover against your ranged attacks. Make a single ranged Strike with the required weapon against both targets. This attack ignores any lesser cover the nearer target provides the other. Roll damage only once and apply it to each creature you hit. Penetrating Fire counts as two attacks for your multiple attack penalty.</p>",
    "outcome": "unsupported",
    "reason": "needs one Strike roll against two targets with damage rolled once and counted as two attacks; filed as #2283"
-  },
-  {
-   "name": "Shattering Spellstrike",
-   "slug": "shattering-spellstrike",
-   "pack": "pf2e.feats-srd",
-   "type": "feat",
-   "actionType": "action",
-   "actions": 2,
-   "traits": [
-    "force",
-    "magus"
-   ],
-   "frequency": null,
-   "selfEffect": null,
-   "description": "<p><strong>Requirements</strong> You're in Arcane Cascade stance and wielding an improvised weapon.</p><hr /><p>You intentionally channel a rampaging cascade of magic through your weapon, breaking it to deal more damage. Make a Spellstrike against a target with your improvised weapon. If the attack hits, it deals an additional @Damage[2d6[force]] damage as your improvised weapon breaks. If the spell used with the Spellstrike wasn't a cantrip or focus spell, increase this additional damage by the spell's rank.</p>\n<p>If the item has a Hardness greater than your level, or if it's an artifact, cursed item, or other item that's difficult to break or destroy, it doesn't break and you don't deal additional damage.</p>",
-   "outcome": "unsupported",
-   "reason": "needs an improvised weapon and breaking it; filed as #2227"
   },
   {
    "name": "Siegebreaker",

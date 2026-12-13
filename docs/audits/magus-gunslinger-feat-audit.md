@@ -2,11 +2,11 @@
 
 Source: pf2e system compendia (feats, actions): action/free-action feats in the "magus-gunslinger" group with no selfEffect, classified by tools/audit-archetype-feats.mjs against #947's shapes (#999)
 
-Counts: override: 25, partial: 24, unsupported: 38, noMechanicalOutcome: 1
+Counts: override: 26, partial: 24, unsupported: 37, noMechanicalOutcome: 1
 
 Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magus-gunslinger`
 
-## override (25)
+## override (26)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -28,6 +28,7 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Overwhelming Spellstrike | overwhelming-spellstrike | 2 |  | shape: spellstrike:overwhelming |
 | Phalanx Breaker | phalanx-breaker | 2 |  | shape: gunslinger:phalanxBreaker |
 | Scatter Blast | scatter-blast | 2 |  | shape: gunslinger:scatterBlast |
+| Shattering Spellstrike | shattering-spellstrike | 2 |  | shape: spellstrike:shattering |
 | Sniper's Aim | snipers-aim | 2 |  | shape: gunslinger:snipersAim |
 | Split Spellstrike | split-spellstrike | 2 |  | shape: spellstrike:split |
 | Twin Shot Knockdown | twin-shot-knockdown | 2 |  | shape: gunslinger:twinShotKnockdown |
@@ -65,7 +66,7 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Unsheathing the Sword-Light | unsheathing-the-sword-light | 2 |  | requirement outside the closed set |
 | Spinning Crush | spinning-crush | 3 |  | requirement outside the closed set |
 
-## unsupported (38)
+## unsupported (37)
 
 | Feat | Slug | Cost | Mythic Points | Detail |
 | --- | --- | --- | --- | --- |
@@ -98,7 +99,6 @@ Regenerate: `PF2E_SYSTEM_PACKS_DIR=... node tools/audit-archetype-feats.mjs magu
 | Halyard Strike | halyard-strike | 2 |  | has a Special/other labelled block |
 | Meteoric Spellstrike | meteoric-spellstrike | 2 |  | needs a ranged Spellstrike and damage to every creature along a line; filed as #2225 |
 | Penetrating Fire | penetrating-fire | 2 |  | needs one Strike roll against two targets with damage rolled once and counted as two attacks; filed as #2283 |
-| Shattering Spellstrike | shattering-spellstrike | 2 |  | needs an improvised weapon and breaking it; filed as #2227 |
 | Siegebreaker | siegebreaker | 2 |  | needs a Leap, Stride or Grapple, then a Strike with extra damage and a stance afterwards; filed as #2284 |
 | Smoke Curtain | smoke-curtain | 2 |  | needs an emanation of concealment and a misfire on a failure; filed as #2285 |
 | Spellstrike | spellstrike | 2 |  | has a frequency |
