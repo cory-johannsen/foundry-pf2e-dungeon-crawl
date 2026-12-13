@@ -472,3 +472,38 @@ describe("reaction sound slots (#2236)", () => {
     expect(await resolveSlot("reactionUsed", { overrides: {}, exists })).toBe(`${OWN}/strike-miss.ogg`);
   });
 });
+
+describe("trap trigger slot (#2234)", () => {
+  it("has the bundled door-lock click as default and fallback, so it is not in SLOTS_WITHOUT_BUNDLED", () => {
+    expect(SLOT_DEFAULTS.trapTrigger).toEqual([`${OWN}/door-lock.ogg`]);
+    expect(BUNDLED_FALLBACK.trapTrigger).toBe(`${OWN}/door-lock.ogg`);
+    expect(SLOTS_WITHOUT_BUNDLED.has("trapTrigger")).toBe(false);
+  });
+  it("the shortlist is the five bundle folder names (spaces accepted); PSFX has no trap folder", () => {
+    expect(SHORTLIST.trapTrigger).toEqual([
+      "modules/gAudioBundle-3/src/Mechanism",
+      "modules/gAudioBundle-4/src/Ui Mechanical",
+      "modules/gAudioBundle-2/src/Electro Mechanics Toolkit",
+      "modules/gAudioBundle-2/src/Elements Gears",
+      "modules/gAudioBundle-1/src/Alarms",
+    ]);
+    for (const f of SHORTLIST.trapTrigger) {
+      expect(isAllowedSoundFolder(f)).toBe(true);
+      expect(f.startsWith("modules/psfx/library/creature/")).toBe(false);
+    }
+  });
+  it("bundle candidates pass only through the slot's name pattern", () => {
+    expect(SHORTLIST_NAME_PATTERNS.trapTrigger).toBeInstanceOf(RegExp);
+    expect(shortlistFileMatches("trapTrigger", "modules/gAudioBundle-3/src/Mechanism/Mechanism-Windup_003.ogg")).toBe(true);
+    expect(shortlistFileMatches("trapTrigger", "modules/gAudioBundle-4/src/Ui Mechanical/Ui_Mechanical_Move_40.ogg")).toBe(true);
+    expect(shortlistFileMatches("trapTrigger", "modules/gAudioBundle-2/src/Elements Gears/Large_Gear_03_Metal_Slow_8040.ogg")).toBe(true);
+    expect(shortlistFileMatches("trapTrigger", "modules/gAudioBundle-1/src/Alarms/Sw011_Alarms_Siren.ogg")).toBe(true);
+    expect(shortlistFileMatches("trapTrigger", "modules/gAudioBundle-2/src/Elements Gears/Whoosh_Thing.ogg")).toBe(false);
+  });
+  it("an override validates; an absent pack falls back to the bundled path", async () => {
+    const ov = { trapTrigger: ["modules/gAudioBundle-3/src/Mechanism/a.ogg"] };
+    expect(validateOverrides(ov).overrides).toEqual(ov);
+    expect(await resolveSlot("trapTrigger", { overrides: ov, exists: async () => true, rng: () => 0 })).toBe(ov.trapTrigger[0]);
+    expect(await resolveSlot("trapTrigger", { overrides: ov, exists: async () => false, log: () => {} })).toBe(`${OWN}/door-lock.ogg`);
+  });
+});

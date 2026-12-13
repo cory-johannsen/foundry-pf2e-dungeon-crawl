@@ -64,6 +64,7 @@ const BUNDLED_FILES = {
   spellHit: "card-arcane.ogg",
   spellMiss: "card-query.ogg",
   heal: "card-restore.ogg",
+  trapTrigger: "door-lock.ogg", // #2234: reuses the bundled mechanical click; no new asset
   reactionUsed: "strike-miss.ogg", // #2236: the generic reaction sound reuses the light whoosh; no new asset
 };
 
@@ -191,6 +192,7 @@ export const SHORTLIST_NAME_PATTERNS = {
   spellHit: /\b(spell|sorcery|cast|surge|blast|arcane|barrier|force field)\b/i,
   spellMiss: /\bwhoosh\b/i,
   strikeSneakAttack: /\b(whoosh|swipes?|swoosh)\b/i, // #2233: both bundle folders name their files "Whoosh ..." / "Swipes And Whooshes ..."
+  trapTrigger: /\b(mechanism|mechanical|gears?|machine|alarms?)\b/i, // #2234: generic words of the five mechanism/gear/alarm folders
   reactionUsed: /\bwhoosh\b/i, // #2236: the Airy Whooshes folder names its files "Whoosh ..."
   doorOpen: /^(?!.*\b(close|lock|knob|microwave|fridge|impact|trailer)\b).*\b(doors?)\b.*\b(open|creaks?|creaking|squeaks?)\b/i,
   doorLock: /\b(lock\w*|latch\w*|bolt|keys?)\b/i,
@@ -237,6 +239,7 @@ const BUNDLE_FOLDERS = (() => {
     spellMiss: ["3/src/Power Accents", "1/src/Airy Whooshes"],
     reactionUsed: ["1/src/Airy Whooshes"], // #2236
     strikeSneakAttack: ["1/src/Airy Whooshes", "4/src/Whooshes"], // #2233
+    trapTrigger: ["3/src/Mechanism", "4/src/Ui Mechanical", "2/src/Electro Mechanics Toolkit", "2/src/Elements Gears", "1/src/Alarms"], // #2234
     doorOpen: ["2/src/Doors", "2/src/Creepy Door", "4/src/Squeaks And Creaks"],
     doorLock: ["2/src/Doors", "3/src/Locks And Keys", "3/src/Latchlocker", "4/src/Tools And Wood"],
     doorUnlock: ["3/src/Locks And Keys", "3/src/Latchlocker", "2/src/Doors"],

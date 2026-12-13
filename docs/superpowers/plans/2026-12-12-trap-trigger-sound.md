@@ -54,11 +54,11 @@ No actor, item or spell fields are read beyond what the trap code already reads.
 **Interfaces:**
 - Produces: slot key `trapTrigger` (default pool `[<bundled door-lock.ogg path>]`, same fallback); `playTrapTriggerSound(): void` calling `playSlot("trapTrigger")`; the corrected header comment.
 
-- [ ] **Step 1: Write the failing tests:** the slot table has `trapTrigger` and `BUNDLED_FALLBACK`/`SLOT_DEFAULTS` agree (count assertion updated to the table's real size); the shortlist for `trapTrigger` is exactly the five folders above, each passing `isAllowedSoundFolder` (spaces included), none under PSFX's `creature/`; an override validates and plays; an absent pack falls back to the bundled path; `playTrapTriggerSound()` plays the slot once through the injected sound hook the other play wrappers use (see `setSoundTestHooks`).
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/sound-slots.test.mjs tests/sound-shortlist-layout.test.mjs tests/dungeon-sound-slots.test.mjs` FAIL.
-- [ ] **Step 3: Implement,** including replacing the "Trap triggers have no sound" bullet in the header with a note that traps are automatic since #755/#839 and the sound lives in `trap-combat.mjs`. Check the sound preview app lists the slot (`tests/sound-preview-app.test.mjs`).
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2234): trap trigger sound slot`.
+- [x] **Step 1: Write the failing tests:** the slot table has `trapTrigger` and `BUNDLED_FALLBACK`/`SLOT_DEFAULTS` agree (count assertion updated to the table's real size); the shortlist for `trapTrigger` is exactly the five folders above, each passing `isAllowedSoundFolder` (spaces included), none under PSFX's `creature/`; an override validates and plays; an absent pack falls back to the bundled path; `playTrapTriggerSound()` plays the slot once through the injected sound hook the other play wrappers use (see `setSoundTestHooks`).
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/sound-slots.test.mjs tests/sound-shortlist-layout.test.mjs tests/dungeon-sound-slots.test.mjs` FAIL.
+- [x] **Step 3: Implement,** including replacing the "Trap triggers have no sound" bullet in the header with a note that traps are automatic since #755/#839 and the sound lives in `trap-combat.mjs`. Check the sound preview app lists the slot (`tests/sound-preview-app.test.mjs`).
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2234): trap trigger sound slot`.
 
 ---
 
