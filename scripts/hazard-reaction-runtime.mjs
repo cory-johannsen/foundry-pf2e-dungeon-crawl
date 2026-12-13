@@ -16,6 +16,8 @@ import {
   chooseBetterSave,
   crashRect,
   shelfChain,
+  parseDegreeSaveAction,
+  resolveDegreeSave,
 } from "./hazard-reactions.mjs";
 import {
   triggerTrap,
@@ -25,12 +27,17 @@ import {
   markTrapSpent,
   setHazardReactionHooks,
   isAffectableCreature,
+  isPartyActor,
   withDialogsSuppressed,
+  rollHazardDamage,
   DEGREE_OUTCOMES,
 } from "./trap-combat.mjs";
 import { parseBasicSaveAction, classifyTrapMove } from "./trap-mechanics.mjs";
-import { footprint } from "./placement.mjs";
+import { footprint, isPositionChange } from "./placement.mjs";
 import { createZone } from "./prose-zones.mjs";
+import { getRunState } from "./dungeon-runner.mjs";
+import { roomRect } from "./dungeon-layout.mjs";
+import { avoidingNoticeActorIds } from "./stealth-detection.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const KEY = "PF2EDC.Dungeon.Trap.Reaction.";
@@ -308,6 +315,107 @@ export async function handleHazardHpChange(actor, changes, deps = {}) {
   }
 }
 
+// ---- Spew Toxins: a visible living creature enters the furnace's room ----
+
+/** A vent's Strike at the entering creature through triggerTrap's strike branch (a complex hazard is called directly). */
+async function fireStrike(entry, { hazardToken, hazardActor, scene, mover }, svc) {
+  await announceFired(entry, hazardActor, mover.name ?? mover.actor.name, svc);
+  await postNotes(entry, hazardActor, mover.name ?? mover.actor.name, svc);
+  await svc.trigger(hazardActor, { actor: mover.actor, token: mover.object ?? mover }, { hazardToken, scene });
+  // No code adds a hazard to a combat, so the "rolls initiative" line is a GM note, posted once per hazard.
+  await latched(hazardActor, `${entry.key}|initiative`, true, () => svc.whisper(`${KEY}InitiativeNote`, { trap: hazardActor.name }));
+}
+
+/** Whether the creature is Avoiding Notice (its Stealth, not its visibility, decides what the furnace senses). */
+function isAvoidingNotice(actor) {
+  return (
+    avoidingNoticeActorIds([{ id: actor.id, exploration: actor.system?.exploration ?? [], items: Array.from(actor.items ?? []).map((i) => ({ id: i.id, slug: i.slug })) }]).length > 0
+  );
+}
+
+/** `updateToken`: a living, visible party creature stepping into the room of an entersRoom hazard (hazard token flagged with that room's `dungeonSlot`). */
+export async function handleHazardRoomEntry(tokenDoc, changes, deps = {}) {
+  try {
+    if (!isPositionChange(changes ?? {})) return;
+    if (!isGM(deps)) return;
+    const actor = tokenDoc?.actor;
+    if (!(deps.isPartyActor ?? isPartyActor)(actor)) return;
+    const scene = tokenDoc.parent;
+    if (!scene || actor.modeOfBeing !== "living" || !isAffectableCreature(actor)) return;
+    const state = (deps.getRunState ?? getRunState)(scene.id);
+    if (!state) return;
+    const svc = services(deps);
+    const size = scene.grid?.size ?? 100;
+    const moverFp = footprint(tokenDoc, size);
+    for (const hazardToken of Array.from(scene.tokens)) {
+      const hazardActor = hazardToken.actor;
+      const roomId = hazardToken.getFlag?.(MODULE_ID, "dungeonSlot");
+      if (!isHazardToken(hazardToken) || !roomId || hazardActor.getFlag?.(MODULE_ID, "trapDisabled")) continue;
+      const entries = entriesFor(hazardActor, "entersRoom", deps, svc);
+      const position = state.layoutPositionByRoomId?.[roomId];
+      if (!entries.length || !position) continue;
+      const rect = (deps.roomRect ?? roomRect)(state.seed, roomId, position.rank, position.col);
+      if (!overlapsRect(rect, moverFp)) continue;
+      for (const entry of entries) {
+        await latched(hazardActor, `${entry.key}|enters|${actor.id}`, true, async () => {
+          if (isAvoidingNotice(actor)) return await svc.whisper(`${KEY}SneakingChat`, { trap: hazardActor.name, name: actor.name });
+          await fireStrike(entry, { hazardToken, hazardActor, scene, mover: tokenDoc }, svc);
+        });
+      }
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2311: hazard room-entry reaction failed:`, err?.message ?? err);
+  }
+}
+
+// ---- Toss: a skill check to disable the hazard; the degrees come from the item's own text ----
+
+/** The persistent-damage condition pf2e itself builds when a persistent formula is dropped on an actor (formula, type, DC 15). */
+async function addPersistent(actor, { formula, type }, hazardActor, svc) {
+  const base = globalThis.game?.pf2e?.ConditionManager?.getCondition?.("persistent-damage")?.toObject?.();
+  if (!base) return await svc.whisper("PF2EDC.Dungeon.Trap.RiderChat", { trap: hazardActor.name, text: `${actor.name} takes ${formula} persistent ${type} damage.` });
+  await actor.createEmbeddedDocuments("Item", [{ ...base, system: { ...base.system, persistent: { ...base.system?.persistent, formula, damageType: type, dc: 15 } } }]);
+}
+
+async function fireDegreeSave(entry, { hazardToken, hazardActor, scene, mover }, svc) {
+  const item = itemFor(hazardActor, entry);
+  const spec = parseDegreeSaveAction(item?.system?.description?.value);
+  const actor = mover.actor;
+  const stat = spec && actor.saves?.[spec.save];
+  if (!spec || !stat?.roll) {
+    await svc.whisper("PF2EDC.Dungeon.Trap.SaveUnavailableChat", { trap: hazardActor.name, name: actor.name, save: spec?.save ?? "?" });
+    return;
+  }
+  await announceFired(entry, hazardActor, actor.name, svc);
+  await postNotes(entry, hazardActor, actor.name, svc);
+  const token = mover.object ?? mover;
+  const roll = await svc.suppress(() => stat.roll({ dc: { value: spec.dc }, origin: hazardActor, item, token, extraRollOptions: ["damaging-effect"], createMessage: true }));
+  const outcome = DEGREE_OUTCOMES[roll?.degreeOfSuccess] ?? null;
+  if (!outcome) {
+    await svc.whisper("PF2EDC.Dungeon.Trap.SaveUnavailableChat", { trap: hazardActor.name, name: actor.name, save: spec.save });
+    return;
+  }
+  const degree = resolveDegreeSave(outcome, spec);
+  if (degree.multiplier > 0) {
+    const damage = await rollHazardDamage(hazardActor, spec, { hazardToken });
+    await actor.applyDamage({ damage: degree.multiplier === 1 ? damage : damage.alter(degree.multiplier, 0), token, item, rollOptions: [] });
+  }
+  if (degree.prone) await actor.increaseCondition?.("prone");
+  if (degree.persistent) await addPersistent(actor, degree.persistent, hazardActor, svc);
+  await latched(hazardActor, `${entry.key}|initiative`, true, () => svc.whisper(`${KEY}InitiativeNote`, { trap: hazardActor.name }));
+}
+
+/** trap-combat hook: a skill check to disable the hazard, before the check resolves (any result, success included). */
+export async function onDisableAttempt({ hazardToken, hazardActor, actor, scene }, deps = {}) {
+  if (hazardActor.getFlag?.(MODULE_ID, "trapDisabled")) return;
+  const svc = services(deps);
+  const mover = Array.from(scene?.tokens ?? []).find((t) => t.actor?.id === actor?.id);
+  if (!mover) return;
+  for (const entry of entriesFor(hazardActor, "disableAttempt", deps, svc)) {
+    await fireDegreeSave(entry, { hazardToken, hazardActor, scene, mover }, svc);
+  }
+}
+
 /** Registers the trap-combat hooks (kindsFor and the three events trap-combat.mjs owns). Called once from module.mjs. */
 export function installHazardReactions(deps = {}) {
   setHazardReactionHooks({
@@ -317,5 +425,6 @@ export function installHazardReactions(deps = {}) {
       }),
     onDetectionFailed: (payload) => onDetectionFailed(payload, deps),
     onTripWire: (payload) => onTripWire(payload, deps),
+    onDisableAttempt: (payload) => onDisableAttempt(payload, deps),
   });
 }

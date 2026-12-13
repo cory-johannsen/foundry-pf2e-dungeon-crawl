@@ -265,6 +265,7 @@ import {
   handleHazardSkillCheck,
   handleHazardAttack,
   handleHazardHpChange,
+  handleHazardRoomEntry,
 } from "./hazard-reaction-runtime.mjs"; // #2311
 import { registerFlankedIndicator } from "./flanking-indicator.mjs";
 import { registerAuraOverlay } from "./aura-overlay.mjs";
@@ -1506,6 +1507,7 @@ Hooks.on("updateToken", resnapDriftedTokens);
 /** #753: detect/trigger a trap when a party token approaches or steps
  * onto its footprint. */
 Hooks.on("updateToken", (tokenDoc, changes) => handleTrapTokenMove(tokenDoc, changes));
+Hooks.on("updateToken", (tokenDoc, changes) => handleHazardRoomEntry(tokenDoc, changes)); // #2311: Spew Toxins (a creature enters the room)
 
 /** #1626: Hypnosis compels once its source actually moved -- remembered by
  * event on the sustaining record. preUpdateToken only captures the old cell. */
