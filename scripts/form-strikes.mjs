@@ -39,10 +39,23 @@ export function strikeReplaced(record, actor, action) {
   return slug !== "" && replaces.some((s) => String(s).toLowerCase() === slug);
 }
 
-/** The actor's current Speeds as `{ land, fly?, ... }` from `system.attributes.speed` (`value` is land, `otherSpeeds` the rest). */
+/**
+ * The actor's own (base) Speeds as `{ land, fly?, ... }`. Live, pf2e 8.7.2 deletes the derived `system.attributes.speed` and keeps the
+ * Speeds at `system.movement.speeds[type].base` (`value` already includes any effect, so a form's own deltas would be read back as the
+ * creature's Speeds); the source is `_source.system.attributes.speed` (`value` is land, `otherSpeeds` the rest), which is also the
+ * compendium shape. #1931: reading only `attributes.speed` found nothing live, so no Speed was ever dropped.
+ */
 export function actorSpeedsOf(actor) {
-  const speed = actor?.system?.attributes?.speed;
   const out = {};
+  const moved = actor?.system?.movement?.speeds;
+  if (moved && typeof moved === "object") {
+    for (const type of SPEED_TYPES) {
+      const base = Number(moved[type]?.base);
+      if (Number.isFinite(base) && base > 0) out[type] = base;
+    }
+    if (Object.keys(out).length) return out;
+  }
+  const speed = actor?._source?.system?.attributes?.speed ?? actor?.system?.attributes?.speed;
   const land = Number(speed?.value);
   if (Number.isFinite(land) && land > 0) out.land = land;
   for (const other of Array.isArray(speed?.otherSpeeds) ? speed.otherSpeeds : []) {
