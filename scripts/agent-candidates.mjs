@@ -52,6 +52,22 @@ export function initAgentTurnState() {
   return { actionsRemaining: MAX_ACTIONS_PER_TURN, mapIncrement: 0, maneuverPicks: null, flourishUsed: false, stanceUsed: false, finisherUsed: false, lastAction: null, extraActions: [], commanded: [], divineSlotCastThisTurn: false, excludedCandidates: [], pendingConfirm: null, pendingSpellshape: null, usedOnTargets: {}, attackActionUsed: false };
 }
 
+/**
+ * #2332: the keys (`type`, `slug`, `targetId`, the grain the model's picks match at) of every entry in a turn's
+ * vocabularies. The turn's picks are fetched once; the keys recorded with them say what the model was shown, so an
+ * entry that becomes eligible later (Haul Away once a grab is recorded) is recognised as new and the picks are fetched
+ * again. `lists` is an array of vocabulary arrays; junk entries are skipped.
+ */
+export function vocabularyKeys(lists) {
+  const keys = new Set();
+  for (const list of lists ?? []) {
+    for (const v of Array.isArray(list) ? list : []) {
+      if (v && typeof v === 'object' && v.slug) keys.add(`${v.type}\u0000${v.slug}\u0000${v.targetId ?? ''}`);
+    }
+  }
+  return [...keys].sort();
+}
+
 const HIT_OUTCOMES = new Set(['success', 'criticalSuccess']);
 
 /** #978: the damage types a Strike action deals, from the Strike's own
