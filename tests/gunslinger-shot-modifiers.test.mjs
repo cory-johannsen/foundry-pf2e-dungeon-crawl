@@ -13,8 +13,9 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 vi.mock("../scripts/light-adapter.mjs", async (orig) => ({ ...(await orig()), visibilityBetween: vi.fn(() => "clear") }));
 
 import { visibilityBetween } from "../scripts/light-adapter.mjs";
-import { computeGunslingerVocabularyEntries, executeGunslingerFeat, lightFlatCheckMisses } from "../scripts/dungeon-combat.mjs";
-import { findGunslingerFeat, firearmFacts } from "../scripts/firearm-state.mjs";
+import { applyAgentDecision, computeGunslingerVocabularyEntries, executeGunslingerFeat, lightFlatCheckMisses, rememberHeadshotDamage } from "../scripts/dungeon-combat.mjs";
+import { findGunslingerFeat, firearmFacts, headshotMemoryFromFlag, headshotMemoryToFlag } from "../scripts/firearm-state.mjs";
+import { readActorImmunity } from "../scripts/npc-ability-immunity-record.mjs";
 import { buildFeatVocabulary } from "../scripts/agent-candidates.mjs";
 import { makeCombatant } from "./helpers/feat-execution-fixture.mjs";
 import { ammoItem, firearmStrike, gunslingerSetup, installGlobals, liveWeapon, turnState } from "./helpers/firearm-fixture.mjs";
@@ -62,7 +63,7 @@ function foeAt(id, gx, { initiative = 8, conditions = [] } = {}) {
   c.actor.conditions = conditions;
   return c;
 }
-const asFoe = (c) => ({ id: c.id, name: c.id, hasLineOfSight: true, distanceSquares: Math.abs(c.token.x / 100), distanceFeet: Math.abs(c.token.x / 100) * 5, token: c.token, actor: c.actor });
+const asFoe = (c) => ({ id: c.id, name: c.id, tokenUuid: c.token.uuid, hasLineOfSight: true, distanceSquares: Math.abs(c.token.x / 100), distanceFeet: Math.abs(c.token.x / 100) * 5, token: c.token, actor: c.actor });
 
 /** A flat check rolls this total (`flat.total`); the d20 is the only Roll the module makes in these tests. */
 let flatTotal = 20;
@@ -82,7 +83,7 @@ function installFlatRoll() {
  */
 export function setup({
   featSlug, weapon = liveWeapon("flintlock-pistol", { handsHeld: 1, rounds: 1 }), foes = [foeAt("orc", 2)], actions = 3,
-  outcome = "success", extraFeats = [], level = 6,
+  outcome = "success", extraFeats = [], level = 6, memory = null, save = "failure", immunityUntil = null, classDc = 24,
 } = {}) {
   const outcomes = Array.isArray(outcome) ? [...outcome] : null;
   const strike = firearmStrike(weapon);
@@ -115,12 +116,26 @@ export function setup({
     return true;
   });
   const flags = {};
+  // LIVE shapes: the class DC is `actor.classDC.dc.value` (Statistic); the Gunslinger's Headshot memory is an array flag.
+  actor.classDC = classDc === null ? null : { slug: "gunslinger", dc: { value: classDc } };
+  actor.classDCs = actor.classDC ? [actor.classDC] : [];
+  if (memory) flags.headshotMemory = headshotMemoryToFlag(memory);
+  for (const foe of foes) {
+    foe.actor.saves = { fortitude: { roll: vi.fn(async () => ({ degreeOfSuccess: ["criticalFailure", "failure", "success", "criticalSuccess"].indexOf(save) })) } };
+    foe.actor.update = vi.fn(async (changes) => { if ("system.attributes.hp.value" in changes) foe.actor.system.attributes.hp.value = changes["system.attributes.hp.value"]; });
+    foe.toggleDefeated = vi.fn(async () => { foe.isDefeated = true; });
+    foe.actor.traits = new Set(foe.actor.traits ?? []);
+  }
   actor.getFlag = vi.fn((_m, k) => flags[k]);
   actor.setFlag = vi.fn(async (_m, k, v) => { flags[k] = v; });
   combat.round = 1;
   combat.turns = [gunslinger, ...foes];
   combat.combatants = Object.assign([gunslinger, ...foes], { get: (id) => [gunslinger, ...foes].find((c) => c.id === id) });
   gunslinger.initiative = 15;
+  if (immunityUntil !== null) {
+    // the live record shape (#1817): `{ "<source key, dots as underscores>": { "<slug>": <worldTime expiry> } }`
+    flags.npcAbilityImmunity = { [foes[0].token.uuid.replace(/\./g, "_")]: { headshot: immunityUntil } };
+  }
   const entries = (extra = {}) => computeGunslingerVocabularyEntries(actor, foes.map(asFoe), actions, { featureCtx: { firearms: firearmFacts(actor) }, gridDistanceFt: 5, ...extra });
   const entry = entries()[0];
   if (entry) turnState(combat).maneuverPicks = [{ type: "feat", slug: entry.slug, targetId: entry.targetId, rationale: "r" }];
@@ -336,5 +351,183 @@ describe("Vital Shot: execution", () => {
     s.actor.toggleRollOption = vi.fn(async () => { throw new Error("no such toggle"); });
     expect(await run(s)).toEqual({ performed: false });
     expect(s.rolled).toHaveLength(0);
+  });
+});
+
+const BASE_MEMORY = { orc: { "flintlock-pistol": 990 } }; // damaged ten seconds ago with the same weapon (worldTime 1000)
+
+describe("Headshot: vocabulary", () => {
+  it("is offered after the Gunslinger damaged the target with the same weapon within a minute, 2 actions", () => {
+    const s = setup({ featSlug: "headshot", memory: BASE_MEMORY });
+    expect(s.entries()).toHaveLength(1);
+    expect(s.entry).toMatchObject({ gunslingerKind: "headshot", cost: 2, targetId: "orc" });
+    expect(s.entry.summary).toMatch(/Fortitude/);
+  });
+  it("is offered for a crossbow too (it is a crossbow or firearm Strike)", () => {
+    expect(setup({ featSlug: "headshot", weapon: liveWeapon("hand-crossbow", { handsHeld: 1, rounds: 1 }), memory: { orc: { "hand-crossbow": 990 } } }).entries()).toHaveLength(1);
+  });
+  it("the minute is 60 s of world time: a hit 60 s ago counts, 61 s ago does not", () => {
+    globalThis.game.time.worldTime = 1050;
+    expect(setup({ featSlug: "headshot", memory: BASE_MEMORY }).entries()).toHaveLength(1); // 60 s
+    globalThis.game.time.worldTime = 1051;
+    expect(setup({ featSlug: "headshot", memory: BASE_MEMORY }).entries()).toEqual([]); // 61 s
+  });
+  it("is not offered with no memory, a malformed memory, another weapon's hit or another target's", () => {
+    expect(setup({ featSlug: "headshot" }).entries()).toEqual([]);
+    expect(setup({ featSlug: "headshot", memory: { orc: { "hand-crossbow": 990 } } }).entries()).toEqual([]);
+    expect(setup({ featSlug: "headshot", memory: { goblin: { "flintlock-pistol": 990 } } }).entries()).toEqual([]);
+    const bad = setup({ featSlug: "headshot" });
+    bad.flags.headshotMemory = "not an array";
+    expect(bad.entries()).toEqual([]);
+  });
+  it("is not offered at a headless target (an ooze, a dullahan), whichever live trait shape says so", () => {
+    const ooze = foeAt("orc", 2);
+    ooze.actor.system.traits.value = ["ooze"]; // the live Array shape
+    expect(setup({ featSlug: "headshot", foes: [ooze], memory: BASE_MEMORY }).entries()).toEqual([]);
+    const gel = foeAt("orc", 2);
+    gel.actor.traits = new Set(["ooze"]); // the live Set shape
+    const s = setup({ featSlug: "headshot", foes: [gel], memory: BASE_MEMORY });
+    s.foes[0].actor.traits = new Set(["ooze"]);
+    expect(s.entries()).toEqual([]);
+    const dullahan = foeAt("orc", 2);
+    dullahan.actor.name = "Dullahan";
+    expect(setup({ featSlug: "headshot", foes: [dullahan], memory: BASE_MEMORY }).entries()).toEqual([]);
+  });
+  it("is not offered while the target holds a live 1-day immunity on the Gunslinger's record; it is once that expires", () => {
+    expect(setup({ featSlug: "headshot", memory: BASE_MEMORY, immunityUntil: 1000 + 86400 }).entries()).toEqual([]);
+    expect(setup({ featSlug: "headshot", memory: BASE_MEMORY, immunityUntil: 1000 }).entries()).toHaveLength(1); // expired this second
+    expect(setup({ featSlug: "headshot", memory: BASE_MEMORY, immunityUntil: 500 }).entries()).toHaveLength(1);
+  });
+  it("is not offered without a class DC, with an empty weapon, a melee weapon, nothing wielded or one action", () => {
+    expect(setup({ featSlug: "headshot", memory: BASE_MEMORY, classDc: null }).entries()).toEqual([]);
+    expect(setup({ featSlug: "headshot", memory: BASE_MEMORY, weapon: liveWeapon("flintlock-pistol", { handsHeld: 1, rounds: 0 }) }).entries()).toEqual([]);
+    expect(setup({ featSlug: "headshot", memory: BASE_MEMORY, weapon: liveWeapon("longsword", { handsHeld: 1 }) }).entries()).toEqual([]);
+    expect(setup({ featSlug: "headshot", memory: BASE_MEMORY, weapon: liveWeapon("flintlock-pistol", { handsHeld: 0, rounds: 1 }) }).entries()).toEqual([]);
+    expect(setup({ featSlug: "headshot", memory: BASE_MEMORY, actions: 1 }).entries()).toEqual([]);
+  });
+});
+
+describe("Headshot: execution", () => {
+  const saveCalls = (s) => s.foes[0].actor.saves.fortitude.roll.mock.calls;
+  it("a critical success rolls the target's Fortitude save against the class DC with the death and incapacitation traits", async () => {
+    installFlatRoll();
+    const s = setup({ featSlug: "headshot", memory: BASE_MEMORY, outcome: "criticalSuccess", save: "success" });
+    await run(s);
+    expect(saveCalls(s)).toHaveLength(1);
+    expect(saveCalls(s)[0][0]).toMatchObject({ dc: { value: 24 } });
+    expect(saveCalls(s)[0][0].extraRollOptions).toEqual(expect.arrayContaining(["death", "incapacitation"]));
+  });
+  it("a failed save kills the target and writes no immunity", async () => {
+    installFlatRoll();
+    const s = setup({ featSlug: "headshot", memory: BASE_MEMORY, outcome: "criticalSuccess", save: "failure" });
+    const result = await run(s);
+    expect(s.foes[0].actor.update).toHaveBeenCalledWith({ "system.attributes.hp.value": 0 });
+    expect(s.foes[0].toggleDefeated).toHaveBeenCalled();
+    expect(result.results.map((r) => r.text).join("\n")).toMatch(/dies/);
+    expect(s.flags.npcAbilityImmunity).toBeUndefined();
+  });
+  it("a critical failure kills too", async () => {
+    installFlatRoll();
+    const s = setup({ featSlug: "headshot", memory: BASE_MEMORY, outcome: "criticalSuccess", save: "criticalFailure" });
+    await run(s);
+    expect(s.foes[0].toggleDefeated).toHaveBeenCalled();
+  });
+  it("a passed save leaves the target alive and immune for a day, keyed by the target on the Gunslinger; Headshot is then not offered", async () => {
+    installFlatRoll();
+    for (const save of ["success", "criticalSuccess"]) {
+      const s = setup({ featSlug: "headshot", memory: BASE_MEMORY, outcome: "criticalSuccess", save });
+      await run(s);
+      expect(s.foes[0].toggleDefeated).not.toHaveBeenCalled();
+      expect(readActorImmunity(s.actor, "Scene.s.Token.orc", "headshot")).toBe(1000 + 86400);
+      expect(s.entries()).toEqual([]); // the live flag now carries the immunity
+    }
+  });
+  it("a hit that is not a critical success forces no save", async () => {
+    installFlatRoll();
+    for (const outcome of ["success", "failure", "criticalFailure"]) {
+      const s = setup({ featSlug: "headshot", memory: BASE_MEMORY, outcome });
+      expect(await run(s)).toMatchObject({ performed: true, attacks: 1 });
+      expect(saveCalls(s)).toHaveLength(0);
+      expect(s.foes[0].toggleDefeated).not.toHaveBeenCalled();
+    }
+  });
+  it("a critical success that already defeated the target rolls no save", async () => {
+    installFlatRoll();
+    const s = setup({ featSlug: "headshot", memory: BASE_MEMORY, outcome: "criticalSuccess" });
+    s.strike.critical = vi.fn(async () => { s.foes[0].isDefeated = true; return { total: 14, alter: async () => ({ total: 14 }) }; }); // a critical hit rolls the critical damage
+    await run(s);
+    expect(saveCalls(s)).toHaveLength(0);
+  });
+  it("is re-read now: a minute that has passed, a headless target, a live immunity, no class DC or an unloaded weapon spends nothing and rolls nothing", async () => {
+    installFlatRoll();
+    const stale = setup({ featSlug: "headshot", memory: BASE_MEMORY, outcome: "criticalSuccess" });
+    globalThis.game.time.worldTime = 1100; // the offer was made at 1000; the pick runs later
+    expect(await run(stale)).toEqual({ performed: false });
+    globalThis.game.time.worldTime = 1000;
+    const headless = setup({ featSlug: "headshot", memory: BASE_MEMORY });
+    headless.foes[0].actor.system.traits.value = ["ooze"];
+    expect(await run(headless)).toEqual({ performed: false });
+    const immune = setup({ featSlug: "headshot", memory: BASE_MEMORY });
+    immune.flags.npcAbilityImmunity = { Scene_s_Token_orc: { headshot: 90000 } };
+    expect(await run(immune)).toEqual({ performed: false });
+    const noDc = setup({ featSlug: "headshot", memory: BASE_MEMORY });
+    noDc.actor.classDC = null;
+    noDc.actor.classDCs = [];
+    expect(await run(noDc)).toEqual({ performed: false });
+    const unloaded = setup({ featSlug: "headshot", memory: BASE_MEMORY });
+    unloaded.weapon.subitems = [];
+    expect(await run(unloaded)).toEqual({ performed: false });
+    for (const s of [stale, headless, immune, noDc, unloaded]) expect(s.rolled).toHaveLength(0);
+  });
+  it("an unanswered save is reported to the GM and the target is neither killed nor marked immune", async () => {
+    installFlatRoll();
+    const s = setup({ featSlug: "headshot", memory: BASE_MEMORY, outcome: "criticalSuccess" });
+    s.foes[0].actor.saves.fortitude.roll = vi.fn(async () => undefined); // pf2e returned no roll (cancelled or timed out)
+    const result = await run(s);
+    expect(result.gmNote).toMatch(/resolve it by hand/);
+    expect(s.foes[0].toggleDefeated).not.toHaveBeenCalled();
+    expect(s.flags.npcAbilityImmunity).toBeUndefined();
+  });
+});
+
+describe("Headshot: the memory the funnel writes (#1879)", () => {
+  const record = (over = {}) => ({ slug: "flintlock-pistol", targetId: "orc", outcome: "success", ...over });
+  it("records a damaging hit per target and weapon on a Gunslinger who owns Headshot, as a stored array", async () => {
+    const s = setup({ featSlug: "headshot" });
+    await rememberHeadshotDamage(s.gunslinger, [record()]);
+    expect(s.flags.headshotMemory).toEqual([{ targetId: "orc", weaponKey: "flintlock-pistol", at: 1000 }]);
+    expect(headshotMemoryFromFlag(s.flags.headshotMemory)).toEqual({ orc: { "flintlock-pistol": 1000 } });
+  });
+  it("records a critical success and every Strike of a multi-Strike action", async () => {
+    const s = setup({ featSlug: "headshot" });
+    await rememberHeadshotDamage(s.gunslinger, [record({ outcome: "criticalSuccess" }), record({ slug: "hand-crossbow", targetId: "goblin" })]);
+    expect(headshotMemoryFromFlag(s.flags.headshotMemory)).toEqual({ orc: { "flintlock-pistol": 1000 }, goblin: { "hand-crossbow": 1000 } });
+  });
+  it("a miss, a hit marked as dealing no damage and a record with no weapon or target are not remembered", async () => {
+    const s = setup({ featSlug: "headshot" });
+    await rememberHeadshotDamage(s.gunslinger, [record({ outcome: "failure" }), record({ outcome: "criticalFailure" }), record({ damaged: false }), record({ slug: null }), record({ targetId: null })]);
+    expect(s.actor.setFlag).not.toHaveBeenCalled();
+  });
+  it("prunes what is older than a minute and keeps the newer write (a replaced array, not a merged object)", async () => {
+    const s = setup({ featSlug: "headshot", memory: { old: { "flintlock-pistol": 100 }, orc: { "flintlock-pistol": 990 } } });
+    await rememberHeadshotDamage(s.gunslinger, [record({ slug: "hand-crossbow" })]);
+    expect(headshotMemoryFromFlag(s.flags.headshotMemory)).toEqual({ orc: { "flintlock-pistol": 990, "hand-crossbow": 1000 } });
+  });
+  it("writes nothing for an actor that does not own Headshot, and never throws when the write fails", async () => {
+    const plain = setup({ featSlug: "snipers-aim" });
+    await rememberHeadshotDamage(plain.gunslinger, [record()]);
+    expect(plain.actor.setFlag).not.toHaveBeenCalled();
+    const s = setup({ featSlug: "headshot" });
+    s.actor.setFlag = vi.fn(async () => { throw new Error("flag write failed"); });
+    await expect(rememberHeadshotDamage(s.gunslinger, [record()])).resolves.toBeUndefined();
+  });
+  it("is written by the real turn funnel: a Sniper's Aim hit made through applyAgentDecision is remembered for the next Headshot", async () => {
+    installFlatRoll();
+    const s = setup({ featSlug: "snipers-aim", extraFeats: [shotItem("headshot")], weapon: liveWeapon("flintlock-pistol", { handsHeld: 1, rounds: 2 }), outcome: "success" });
+    expect(s.entries().map((e) => e.gunslingerKind)).toEqual(["snipersAim"]); // no memory yet: no Headshot offer
+    await applyAgentDecision(s.combat, "gs", `feat:${s.entry.itemId}:${s.entry.targetId}:${s.entry.slug}`);
+    expect(s.rolled).toHaveLength(1);
+    expect(headshotMemoryFromFlag(s.flags.headshotMemory)).toEqual({ orc: { [s.entry.weaponSlug]: 1000 } });
+    expect(s.entries().map((e) => e.gunslingerKind).sort()).toEqual(["headshot", "snipersAim"]); // now it is offered
   });
 });
