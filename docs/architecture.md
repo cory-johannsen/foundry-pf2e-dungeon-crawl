@@ -171,6 +171,8 @@ Away cell scoring, plus the idempotent transition and the `preUpdateActor`/
 `updateActor` damage detector that `dungeon-combat.mjs` wires (via `module.mjs`'s
 hooks, ahead of the defeat work) and that emits the `chariotDestroyed` trigger
 for the self-subject Scuttle Away row.
+#2290 adds Instant Backup (Gunslinger class feat, reaction). `instant-backup.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; imports `npc-reactions.mjs`'s `reactionItemsFor` and `firearm-state.mjs`'s `chooseBackupWeapon`, `handsHeldOf` and `handsOf`) holds `swapWeapons` (release the jammed firearm to the inventory, draw the backup) and `offerInstantBackup`. `combat-leaves.mjs`'s `applyMisfire` calls the offer after it sets the jam flag, so every misfire caller gets the reaction; because that leaf cannot import `resolveReactions` (`combat-leaves-3.mjs`), `dungeon-combat.mjs` hands the module `getReactionUsed`, `markReactionUsed` and `resolveReactions` once through `installInstantBackup`. `npc-reactions.mjs` gains the pinned `instant-backup` row (`misfired` trigger, `weaponSwap` kind, `characterDerived`).
+
 #2317 adds `rocketing-strafe-pistol.mjs` (#2388: a combat module that never imports `dungeon-combat.mjs`; the core hands it its collaborators in the frozen `PISTOL_CORE`; it imports `firearm-state.mjs`), the Rocketeer's Rocketing Strafe slide-pistol option. `npc-move-parse.mjs` leaves it on the same plan as `strideStrikes.pistolOption`; `computeNpcMoveEntries` appends `pistolMoveEntries` (a second move entry, `variant: "pistol"`, offered only with a loaded, working slide pistol and when the melee option cannot Strike two different creatures), `executeNpcMoveCandidate` runs it through `descriptorForCandidate` and `executeStrideStrikes` through the existing loop with `combat-leaves-2.mjs`'s `npcMoveStrikeActions(..., { ranged: true })`; `pistolStrafe` spends the one round when the roll does not.
 #2231 adds `troop-segments.mjs` (Foundry-free rules plus hook handlers that take their dependencies as arguments; imports `npc-prose-table.mjs`'s `descriptionHash` for the pinned Troop Defenses fallback). It reads the pf2e system's own derived `hp.thresholds` for a `troop` NPC: `troopSegments`, a per-actor `troopHpCap` flag that holds healing at the threshold a troop dropped to (`preUpdateActor`), a GM note at 0 HP (`updateActor`), a GM note when a player Demoralizes a troop (`createChatMessage`), and `dropTroopImmune`, which `dungeon-combat.mjs`'s `buildPendingAgentTurn` applies to the AI's assembled candidate list so Demoralize and single-target non-damaging spells are never offered against a troop. `module.mjs` registers the three hooks.
 #1965 adds Sanguine Rain: `blood-drinkers.mjs` (pure, no imports; imported by `prose-zones.mjs`) holds `benefitsFromBlood`, the audience of the zone effect's new `who` value (the vampire trait, or a Drink Blood, Blood Drain or Suck Blood action). `prose-zones.mjs` gains the zone flags `concealsWithin` and `bleedLock` (a flag-only zone has no terrain behavior; `npc-prose-table.mjs`, `npc-prose-execute.mjs` and the table schema carry them). `obscuring-zones.mjs` gains `concealingZonesAt`, `light-model.mjs` gains `mutualConcealment`, and `light-adapter.mjs`'s `visibilityBetween` folds it in through `worseVisibility` beside the #1774 clouds. `bleed-lock.mjs` (read-only; imports `light-adapter.mjs`'s `tokenPoint` and `check-roll-intercept.mjs`'s cancel marker) cancels the system's persistent-bleed recovery flat check: `check-roll-install.mjs` installs `bleedLockIntercept` on every client (previously the non-GM intercept was empty) and runs it first on a GM client, and `dungeon-combat.mjs`'s `recoverFromPersistent` (Wallow) asks `bleedLockedRecovery` before rolling.
@@ -1282,6 +1284,7 @@ graph LR
     scripts_immunity_effect_mjs["immunity-effect.mjs"]
     scripts_imprison_turn_mjs["imprison-turn.mjs"]
     scripts_inhabit_body_mjs["inhabit-body.mjs"]
+    scripts_instant_backup_mjs["instant-backup.mjs"]
     scripts_item_destruction_dialog_mjs["item-destruction-dialog.mjs"]
     scripts_iwr_adjustments_mjs["iwr-adjustments.mjs"]
     scripts_kinetic_requires_mjs["kinetic-requires.mjs"]
@@ -1941,6 +1944,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_mythic_points_mjs
   scripts_combat_leaves_mjs --> scripts_feat_action_sequences_mjs
   scripts_combat_leaves_mjs --> scripts_antagonize_mjs
+  scripts_combat_leaves_mjs --> scripts_instant_backup_mjs
   scripts_combat_leaves_mjs --> scripts_npc_reactions_mjs
   scripts_combat_leaves_mjs --> scripts_npc_reactions_death_mjs
   scripts_combat_leaves_mjs --> scripts_npc_reactions_ally_mjs
@@ -2240,6 +2244,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_combat_three_ranged_strikes_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_glide_mjs
   scripts_dungeon_combat_mjs --> scripts_rocketing_strafe_pistol_mjs
+  scripts_dungeon_combat_mjs --> scripts_instant_backup_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_glide_mjs
   scripts_dungeon_combat_mjs --> scripts_enemy_choice_mjs
   scripts_dungeon_combat_mjs --> scripts_condition_timers_mjs
@@ -2456,6 +2461,8 @@ graph LR
   scripts_immunity_effect_mjs --> scripts_npc_ability_immunity_record_mjs
   scripts_inhabit_body_mjs --> scripts_npc_prose_table_mjs
   scripts_inhabit_body_mjs --> scripts_corpses_mjs
+  scripts_instant_backup_mjs --> scripts_npc_reactions_mjs
+  scripts_instant_backup_mjs --> scripts_firearm_state_mjs
   scripts_item_destruction_dialog_mjs --> scripts_agent_seat_mjs
   scripts_journal_encounter_block_mjs --> scripts_journal_suggestion_map_mjs
   scripts_journal_encounter_block_mjs --> scripts_encounter_pins_mjs

@@ -76,6 +76,7 @@ import { elementalTransformationPlan, kineticState } from "./kinetic-state.mjs";
 import { canSpendMythic, gainMythic, spendMythic } from "./mythic-points.mjs";
 import { REMOVED_FROM_PLAY_FLAG } from "./feat-action-sequences.mjs";
 import { readAntagonizeMap } from "./antagonize.mjs";
+import { offerInstantBackup } from "./instant-backup.mjs"; // #2290
 import { REACTION_DECISION_TIMEOUT_MS, isGmLessRunState, isMeleeAttackOptions } from "./npc-reactions.mjs";
 import { squareRect } from "./npc-reactions-death.mjs";
 import { allyResistanceEffectSource } from "./npc-reactions-ally.mjs";
@@ -4219,7 +4220,8 @@ export async function applyMisfire(combat, combatant, weapon) {
   const outcome = misfireOutcome();
   if (!outcome) return null;
   await weapon.setFlag(MODULE_ID, JAMMED_FLAG, true);
-  return { text: outcome.text };
+  const backup = await offerInstantBackup(combat, combatant, weapon); // #2290: never throws
+  return { text: backup ? `${outcome.text}; ${backup}` : outcome.text };
 }
 
 /** #1876: Final Shot's aftermath, "Regardless of your roll, after the attack you're Off-Guard until the start of

@@ -1,0 +1,28 @@
+{
+  "source": "pf2e 8.7.2 packs/pf2e/feats/class/gunslinger/level-4/instant-backup.json",
+  "feat": {
+    "_id": "dC14a0DZqDBA9B8g",
+    "name": "Instant Backup",
+    "type": "feat",
+    "system": {
+      "level": {
+        "value": 4
+      },
+      "actionType": {
+        "value": "reaction"
+      },
+      "actions": {
+        "value": null
+      },
+      "traits": {
+        "rarity": "common",
+        "value": [
+          "gunslinger"
+        ]
+      },
+      "description": {
+        "value": "<p><strong>Trigger</strong> Your attack with a firearm misfires.</p><hr /><p>Even as your firearm misfires, you quickly draw a backup. Release the misfired weapon and Interact to draw a different weapon that requires the same number of hands or fewer.</p>"
+      }
+    }
+  }
+}
