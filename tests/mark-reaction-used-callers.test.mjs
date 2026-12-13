@@ -83,6 +83,7 @@ function scan() {
       const t = line.trim();
       if (!/markReactionUsed\s*[(,]/.test(line)) continue;
       if (/^(\*|\/\/|\/\*|import\b)/.test(t) || /function\s+markReactionUsed\b/.test(line)) continue;
+      if (fn === null && /^markReactionUsed,?$/.test(t)) continue; // a name in a top-level import or re-export list (#2388), not a use
       const args = callArgs(line);
       found.push({ file, fn, sound: args ? (args[3] ?? "none") : "none", passThrough: !args });
     }
