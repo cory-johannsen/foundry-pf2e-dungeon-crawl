@@ -66,4 +66,25 @@ describe("module.mjs troop hooks (#2231)", () => {
     expect(create.mock.calls[0][0].whisper).toEqual(["gm1"]);
     expect(create.mock.calls[0][0].content).toContain("disperses");
   }, 60_000);
+
+  it("the registered preUpdate handler sets the cap only when the HP drops BELOW a threshold (#2735): 80 none, 79 caps at 80, 40 stays at 80, 39 caps at 40", async () => {
+    vi.resetModules();
+    const hooks = stubFoundry();
+    await import("../scripts/module.mjs");
+    const pre = hooks.on.preUpdateActor.find((fn) => fn.name === "handleTroopPreUpdate");
+    const thresholds = [{ hp: 120, segments: 4 }, { hp: 80, segments: 3 }, { hp: 40, segments: 2 }];
+    const capFor = (from, to) => {
+      const actor = {
+        type: "npc", name: "Giant Ant Army", items: [], getFlag: () => undefined,
+        system: { traits: { value: ["animal", "troop"] }, attributes: { hp: { value: from, max: 120, thresholds } } },
+      };
+      const changes = { system: { attributes: { hp: { value: to } } } };
+      pre(actor, changes, {});
+      return changes.flags?.["pf2e-dungeon-crawl"]?.troopHpCap ?? null;
+    };
+    expect(capFor(120, 80)).toBe(null);
+    expect(capFor(120, 79)).toBe(80);
+    expect(capFor(100, 40)).toBe(80);
+    expect(capFor(100, 39)).toBe(40);
+  }, 60_000);
 });

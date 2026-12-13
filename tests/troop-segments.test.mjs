@@ -138,10 +138,10 @@ describe("troopThresholds", () => {
 
 describe("troopSegments", () => {
   const at = (value) => troopSegments(liveTroop({ value }));
-  it("counts the segment of the last threshold at or above the HP (the system's own comparison)", () => {
-    expect([120, 119, 81].map(at)).toEqual([4, 4, 4]);
-    expect([80, 79, 41].map(at)).toEqual([3, 3, 3]);
-    expect([40, 39, 1].map(at)).toEqual([2, 2, 2]);
+  it("loses a segment only when the HP drops BELOW a threshold (rules as written; the system's own display is 1 HP earlier, #2735)", () => {
+    expect([120, 119, 81, 80].map(at)).toEqual([4, 4, 4, 4]); // exactly 80 is not below 80
+    expect([79, 41, 40].map(at)).toEqual([3, 3, 3]); // 79 is below 80; exactly 40 is not below 40
+    expect([39, 1].map(at)).toEqual([2, 2]);
   });
   it("gives 2 at 0 and below (the caller checks 0 HP)", () => {
     expect(at(0)).toBe(2);
@@ -160,9 +160,10 @@ describe("troopSegments", () => {
     expect(troopSegments(null)).toBe(null);
   });
   it("reads the compendium shape through the pinned fallback", () => {
-    expect(troopSegments(packTroop({ value: 80 }))).toBe(3);
-    expect(troopSegments(packTroop({ value: 81 }))).toBe(4);
-    expect(troopSegments(packTroop({ value: 40 }))).toBe(2);
+    expect(troopSegments(packTroop({ value: 80 }))).toBe(4);
+    expect(troopSegments(packTroop({ value: 79 }))).toBe(3);
+    expect(troopSegments(packTroop({ value: 40 }))).toBe(3);
+    expect(troopSegments(packTroop({ value: 39 }))).toBe(2);
   });
   it("is null for a troop whose thresholds are null and whose text is unreadable", () => {
     expect(troopSegments(packTroop({ html: "<p>@Localize[PF2E.NPC.Abilities.Glossary.TroopDefenses]</p>" }))).toBe(null);
@@ -229,8 +230,11 @@ describe("troopCapAfterDamage", () => {
   const cap = (before, after, currentCap = null) => troopCapAfterDamage({ thresholds: T, before, after, currentCap });
   it("sets the cap to the threshold the troop dropped to", () => {
     expect(cap(120, 79)).toBe(80);
-    expect(cap(120, 80)).toBe(80); // 3 segments at exactly 80, the system's own count
+    expect(cap(120, 80)).toBe(null); // exactly at the threshold is not below it: no cap yet
+    expect(cap(120, 81)).toBe(null);
     expect(cap(100, 39)).toBe(40);
+    expect(cap(100, 40)).toBe(80); // exactly 40 is still in the 3-segment tier, capped at 80
+    expect(cap(79, 40, 80)).toBe(80);
   });
   it("sets none while the troop stays in its top tier", () => {
     expect(cap(120, 100)).toBe(null);
