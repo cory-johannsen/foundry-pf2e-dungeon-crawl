@@ -1,11 +1,11 @@
 {
-  "autoCount": 106,
-  "reportOnlyCount": 94,
+  "autoCount": 110,
+  "reportOnlyCount": 90,
   "notOfferedCount": 169,
   "familyCounts": {
     "blocks": 26,
     "inline": 29,
-    "override": 26,
+    "override": 30,
     "auraLinked": 14,
     "areaMove": 7
   },
@@ -169,6 +169,20 @@
       "notes": [
         "Fell off the ice entirely: move the creature off the ice by hand (forced movement of unspecified distance is not modeled)."
       ]
+    },
+    {
+      "creature": "Giant Skunk",
+      "ability": "Spray Blinding Musk",
+      "notes": [
+        "The odor lasts 24 hours or until the musk is removed or neutralized (10 minutes of thorough scrubbing with soap): end the -2 Stealth penalty by hand if that happens sooner."
+      ]
+    },
+    {
+      "creature": "Skunk",
+      "ability": "Spray Musk",
+      "notes": [
+        "The odor lasts 24 hours or until the musk is removed or neutralized (10 minutes of thorough scrubbing with soap): end the -2 Stealth penalty by hand if that happens sooner."
+      ]
     }
   ],
   "effectKindCounts": {
@@ -191,22 +205,21 @@
     "wasteActions": 1
   },
   "reasonCounts": {
-    "inlineRoll": 18,
+    "inlineRoll": 17,
     "multipleChecks": 6,
     "openEndedEffect": 3,
-    "targetFilter": 3,
-    "unparsedBlock": 44,
+    "targetFilter": 2,
+    "unparsedBlock": 42,
     "unparsedInline": 45
   },
   "remainder": {
     "shapeCounts": {
-      "blockUnparsed": 44,
-      "inlineRoll": 1,
+      "blockUnparsed": 42,
       "inlineUnparsed": 45,
-      "notOffered": 167,
+      "notOffered": 168,
       "openEndedEffect": 2,
       "randomTable": 1,
-      "targetFilter": 3
+      "targetFilter": 1
     },
     "ranked": [
       {
@@ -274,12 +287,6 @@
         "creatureCount": 2,
         "shape": "blockUnparsed",
         "blockedBy": "outcome text outside the #935/#987 grammars"
-      },
-      {
-        "ability": "Stunning Screech",
-        "creatureCount": 2,
-        "shape": "targetFilter",
-        "blockedBy": "targetFilter"
       },
       {
         "ability": "Thought Whispers",
@@ -966,12 +973,6 @@
         "blockedBy": "no recognizable outcome text"
       },
       {
-        "ability": "Menacing Growl",
-        "creatureCount": 1,
-        "shape": "inlineRoll",
-        "blockedBy": "inlineRoll"
-      },
-      {
         "ability": "Mesmerizing Melody",
         "creatureCount": 1,
         "shape": "blockUnparsed",
@@ -1188,18 +1189,6 @@
         "blockedBy": "outcome text outside the #935/#987 grammars"
       },
       {
-        "ability": "Spray Blinding Musk",
-        "creatureCount": 1,
-        "shape": "blockUnparsed",
-        "blockedBy": "outcome text outside the #935/#987 grammars"
-      },
-      {
-        "ability": "Spray Musk",
-        "creatureCount": 1,
-        "shape": "blockUnparsed",
-        "blockedBy": "outcome text outside the #935/#987 grammars"
-      },
-      {
         "ability": "Spray Perfume",
         "creatureCount": 1,
         "shape": "inlineUnparsed",
@@ -1225,6 +1214,12 @@
       },
       {
         "ability": "Stunning Flurry",
+        "creatureCount": 1,
+        "shape": "notOffered",
+        "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
+      },
+      {
+        "ability": "Stunning Screech",
         "creatureCount": 1,
         "shape": "notOffered",
         "blockedBy": "outside the offered shapes (touch/burst range, requirements, basic save, target counts)"
@@ -2699,12 +2694,10 @@
     {
       "creature": "Hellcat",
       "ability": "Menacing Growl",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 25, 15-ft burst (non-fiend only); outcome resolved by the GM",
-      "reasons": [
-        "inlineRoll"
-      ]
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 25, 15-ft burst (non-fiend only); success: frightened 1; failure: frightened 2; critical failure: frightened 4",
+      "reasons": []
     },
     {
       "creature": "Hesperid Queen",
@@ -3191,12 +3184,10 @@
     {
       "creature": "Terror Shrike",
       "ability": "Stunning Screech",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "will DC 19, 30-ft emanation; outcome resolved by the GM",
-      "reasons": [
-        "targetFilter"
-      ]
+      "mode": "auto",
+      "family": "override",
+      "summary": "will DC 19, 30-ft emanation (non-terror bird only); success: no effect; failure: stunned 1; critical failure: stunned 2",
+      "reasons": []
     },
     {
       "creature": "Thanadaemon",
@@ -4468,11 +4459,12 @@
     {
       "creature": "Giant Skunk",
       "ability": "Spray Blinding Musk",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "fortitude DC 17, 15-ft cone; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
+      "mode": "auto",
+      "family": "override",
+      "summary": "fortitude DC 17, 15-ft cone; success: sickened 1; failure: sickened 3; critical failure: blinded (1 round), sickened 3, -2 untyped penalty to stealth (1 day)",
+      "reasons": [],
+      "gmNotes": [
+        "The odor lasts 24 hours or until the musk is removed or neutralized (10 minutes of thorough scrubbing with soap): end the -2 Stealth penalty by hand if that happens sooner."
       ]
     },
     {
@@ -4666,11 +4658,12 @@
     {
       "creature": "Skunk",
       "ability": "Spray Musk",
-      "mode": "reportOnly",
-      "family": "reportOnly",
-      "summary": "fortitude DC 16, 10-ft line; outcome resolved by the GM",
-      "reasons": [
-        "unparsedBlock"
+      "mode": "auto",
+      "family": "override",
+      "summary": "fortitude DC 16, 10-ft line; success: sickened 1; failure: sickened 2; critical failure: sickened 2, -2 untyped penalty to stealth (1 day)",
+      "reasons": [],
+      "gmNotes": [
+        "The odor lasts 24 hours or until the musk is removed or neutralized (10 minutes of thorough scrubbing with soap): end the -2 Stealth penalty by hand if that happens sooner."
       ]
     },
     {

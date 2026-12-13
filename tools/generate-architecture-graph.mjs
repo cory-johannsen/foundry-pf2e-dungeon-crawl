@@ -100,6 +100,7 @@ const GROUPS = [
         "scripts/maneuver-feat-modifiers.mjs",
         "scripts/npc-ability-parse.mjs",
         "scripts/npc-ability-overrides.mjs",
+        "scripts/npc-save-overrides-table.mjs",
         "scripts/npc-aura-linked-abilities.mjs",
         "scripts/area-move.mjs",
         "scripts/npc-area-move-abilities.mjs",

@@ -48,7 +48,10 @@ import { allyAreaEntryFor, descriptorFromEntry as descriptorFromAllyAreaEntry } 
 import { allySingleEntryFor, descriptorFromSingleEntry, describeAllySingle } from "./npc-ally-single-table.mjs"; // #1759
 import { recognizeDyingAbility, describeDyingAbility } from "./npc-dying-abilities.mjs";
 
-const CONDITION_SET = new Set(KNOWN_CONDITION_SLUGS);
+// #1613: built on first use, not at load: npc-ability-parse -> npc-ability-overrides -> npc-save-overrides-table ->
+// npc-prose-table -> this file is an import cycle, and KNOWN_CONDITION_SLUGS is not initialised yet when npc-ability-parse loads first.
+let conditionSetCache = null;
+const CONDITION_SET = { has: (slug) => (conditionSetCache ??= new Set(KNOWN_CONDITION_SLUGS)).has(slug) };
 
 /** Effect-item compendia a prose link may point at for linkedEffectSelf. */
 const EFFECT_PACK_RE = /^Compendium\.pf2e\.(?:bestiary-effects|other-effects|spell-effects|feat-effects|equipment-effects|campaign-effects)\.Item\./;

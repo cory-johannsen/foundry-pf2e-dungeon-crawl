@@ -1,0 +1,332 @@
+{
+ "version": 1,
+ "source": "docs/superpowers/specs/2026-12-12-save-remainder-umbrella-design.md, Appendix: first-pass classification, with the batch 1 plan's re-screen of class A applied (docs/superpowers/plans/2026-12-12-save-remainder-batch-1.md)",
+ "classes": {
+  "A": [
+   "Blinding Mane",
+   "Derghodaemon's Stare",
+   "Funereal Dirge",
+   "Light Pulse",
+   "Menacing Growl",
+   "Mesmerizing Melody",
+   "Otherworldly Laugh",
+   "Sleep Gas",
+   "Spray Blinding Musk",
+   "Spray Musk",
+   "Stunning Screech",
+   "Torturous Buzz"
+  ],
+  "B": [
+   "Aging Strikes",
+   "Calculated Blow",
+   "Concussive Blow",
+   "Create Boulder",
+   "Daeodon Charge",
+   "Exquisite Pain",
+   "Frightful Strike",
+   "Hat Toss",
+   "Isolating Lash",
+   "Ramming Speed",
+   "Shadow Chain",
+   "Shadowed Blade",
+   "Spectral Corruption",
+   "Stunning Flurry",
+   "Stunning Strike",
+   "Thundering Charge"
+  ],
+  "C": [
+   "Awful Approach",
+   "Burning Rush",
+   "Captivating Dance",
+   "Choking Swoop",
+   "Devour All",
+   "Flying Wheel",
+   "Heavy Stride",
+   "Keelhaul",
+   "Rainbow Flight",
+   "Ravenous Void",
+   "Wailing Dive",
+   "Whilring Slice",
+   "Intimidating Display"
+  ],
+  "D": [
+   "Crew's Call",
+   "Desert Wind",
+   "Despairing Weep",
+   "Dominate",
+   "Draxie Dust",
+   "Furious Possession",
+   "Ghaele's Gaze",
+   "Light of Truth",
+   "Mass Laughter",
+   "Resize Plant",
+   "Specious Suggestion",
+   "Swear",
+   "Tormenting Dreams"
+  ],
+  "E": [
+   "All Becomes Flame",
+   "Beckoning Call",
+   "Bore into Brain",
+   "Braincloud",
+   "Brand of the Impenitent",
+   "Compel Condemned",
+   "Dancer's Curse",
+   "Death Grip",
+   "Devour Life",
+   "Dreadful Prediction",
+   "False Foe",
+   "Fiddle",
+   "Generate Sphere",
+   "Hurtful Critique",
+   "Isolating Words",
+   "Lamia's Caress",
+   "Luring Cry",
+   "Matriarch's Caress",
+   "Spray Pollen",
+   "Suspend Soul",
+   "Vanth's Curse",
+   "Worm Trill",
+   "Wrath of Fate",
+   "Paralyzing Display"
+  ],
+  "F": [
+   "Amber Strikes",
+   "Cone of Chalk",
+   "Hair Snare",
+   "Hydraulic Asphyxiation",
+   "Ravenous Earthunholy",
+   "Rootbound",
+   "Smother",
+   "Stick a Fork in It",
+   "Viscous Choke",
+   "Web Burst"
+  ],
+  "G": [
+   "Captivating Pollen",
+   "Fume",
+   "Glowing Mucus",
+   "Hallucinogenic Cloud",
+   "Heliotrope",
+   "Redirect River",
+   "Scrabbling Swarm",
+   "Spotlight"
+  ],
+  "H": [
+   "Enormous Inhalation",
+   "Forceful Winds",
+   "Hungry Winds",
+   "Treasure Dive"
+  ],
+  "I": [
+   "Bay",
+   "Blackaxe - Owner's Authority",
+   "Change Size",
+   "Collect Prayer",
+   "Consume Soul",
+   "Deadly Throw",
+   "Devour Soul",
+   "Drain Soul",
+   "Extract Memory",
+   "Fling",
+   "Gnaw",
+   "Howl",
+   "Incite Violence",
+   "Inexorable March",
+   "Infrasonic Moan",
+   "Invigorating Feast",
+   "Invigorating Passion",
+   "Isolate Foes",
+   "Landslide",
+   "Manipulate Luck",
+   "Mimic Shadow",
+   "Ominous Dreams",
+   "Painful Exhalations",
+   "Pose a Riddle",
+   "Reclaim Life",
+   "Sap Mind",
+   "Shape Flesh",
+   "Steal Memories",
+   "Temper thy Words",
+   "Temporal Strike",
+   "Thought Whispers",
+   "Transpose",
+   "Trap Soul",
+   "Whip Drain",
+   "Wicked Bite",
+   "Wrench Spirit",
+   "Confusing Display",
+   "Soul Reflection",
+   "Shameful Touch",
+   "Am I Pretty?",
+   "Even Now?",
+   "Cruel Majesty",
+   "Dab",
+   "Drink Flesh",
+   "Light Flash"
+  ],
+  "J": [
+   "Briar's Hold",
+   "Diplomatic Solution",
+   "Drain Blood",
+   "Light of Avarice"
+  ],
+  "U": [
+   "Baffling Bluff",
+   "Baleful Shriek",
+   "Behold!",
+   "Bittersweet Dreams",
+   "Breath Weapon",
+   "Calcifying Cloud",
+   "Captivating Lure",
+   "Cytillesh Stare",
+   "Dance of Death",
+   "Dazzling Brilliance",
+   "Disturbing Vision",
+   "Draining Gaze",
+   "Dread Gaze",
+   "Drowning Touch",
+   "Eternal Fear",
+   "Euphoric Breath",
+   "Flashing Runes",
+   "Focused Gaze",
+   "Frightening Rant",
+   "Godslayer",
+   "Grizzly Arrival",
+   "Inflict Misery",
+   "Inflict Warpwave",
+   "Label Memories",
+   "Maddening Gibbers",
+   "Paralytic Fear",
+   "Pluck Dream",
+   "Project Terror",
+   "Shriek",
+   "Song of the Swamp",
+   "Soul Lock",
+   "Spore Domination",
+   "Spray Perfume",
+   "Warbling Song",
+   "Weep",
+   "Whip Tail",
+   "Whisper Earworm",
+   "Window to the Soul"
+  ],
+  "K": [
+   "Piercing Shriek",
+   "Regal Shriek",
+   "Sickening Display",
+   "Trumpet Blast",
+   "Frighten",
+   "Fascinating Display",
+   "Radiant Wings"
+  ]
+ },
+ "reclassified": {
+  "Piercing Shriek": {
+   "from": "A",
+   "to": "K",
+   "reason": "a condition that lasts only as long as another condition, a delayed condition or a trait-conditional extra (coupled conditions)"
+  },
+  "Regal Shriek": {
+   "from": "A",
+   "to": "K",
+   "reason": "a condition that lasts only as long as another condition, a delayed condition or a trait-conditional extra (coupled conditions)"
+  },
+  "Sickening Display": {
+   "from": "A",
+   "to": "K",
+   "reason": "a condition that lasts only as long as another condition, a delayed condition or a trait-conditional extra (coupled conditions)"
+  },
+  "Trumpet Blast": {
+   "from": "A",
+   "to": "K",
+   "reason": "a condition that lasts only as long as another condition, a delayed condition or a trait-conditional extra (coupled conditions) (the trumpet archon's text; the oppali's Trumpet Blast is basic damage plus a rider)"
+  },
+  "Frighten": {
+   "from": "A",
+   "to": "K",
+   "reason": "a condition that lasts only as long as another condition, a delayed condition or a trait-conditional extra (coupled conditions)"
+  },
+  "Fascinating Display": {
+   "from": "A",
+   "to": "K",
+   "reason": "a condition that lasts only as long as another condition, a delayed condition or a trait-conditional extra (coupled conditions)"
+  },
+  "Radiant Wings": {
+   "from": "A",
+   "to": "K",
+   "reason": "a condition that lasts only as long as another condition, a delayed condition or a trait-conditional extra (coupled conditions)"
+  },
+  "Paralyzing Display": {
+   "from": "A",
+   "to": "E",
+   "reason": "repeat save each turn (#2381)"
+  },
+  "Confusing Display": {
+   "from": "A",
+   "to": "I",
+   "reason": "crit failure adds a rule about flat checks to recover while confused"
+  },
+  "Soul Reflection": {
+   "from": "A",
+   "to": "I",
+   "reason": "holy or morally upstanding creatures use a better degree, as determined by the GM"
+  },
+  "Shameful Touch": {
+   "from": "A",
+   "to": "I",
+   "reason": "crit failure forces a Strike against itself"
+  },
+  "Am I Pretty?": {
+   "from": "A",
+   "to": "I",
+   "reason": "a spoken question that branches the ability"
+  },
+  "Even Now?": {
+   "from": "A",
+   "to": "I",
+   "reason": "a spoken question that branches the ability"
+  },
+  "Cruel Majesty": {
+   "from": "A",
+   "to": "I",
+   "reason": "requires the rakshasa to Change Shape into its true form"
+  },
+  "Dab": {
+   "from": "A",
+   "to": "I",
+   "reason": "an open-ended Fascinated tied to the rakshasa's presence and a bleed requirement"
+  },
+  "Drink Flesh": {
+   "from": "A",
+   "to": "I",
+   "reason": "requires two claw Strikes against the same creature this turn"
+  },
+  "Intimidating Display": {
+   "from": "A",
+   "to": "C",
+   "reason": "starts with a Stride (#2380)"
+  },
+  "Light Flash": {
+   "from": "A",
+   "to": "I",
+   "reason": "targets its luminescent aura, an aura shape the override cannot name"
+  }
+ },
+ "ownedBy": {
+  "Briar's Hold": "#1980",
+  "Diplomatic Solution": "#1903",
+  "Drain Blood": "#2369",
+  "Light of Avarice": "#2353"
+ },
+ "shipped": {
+  "batch 1 (#1613)": [
+   "Menacing Growl",
+   "Spray Blinding Musk",
+   "Spray Musk"
+  ]
+ },
+ "partlyShipped": {
+  "Stunning Screech": "batch 1 ships the terror shrike's text; the vrock's (a burst with no stated range) is deferred, so the name stays in the audit's remainder"
+ }
+}

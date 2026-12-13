@@ -1,0 +1,156 @@
+/**
+ * #1613: the reviewed JSON table of NPC save-ability outcomes (data/npc-save-overrides.json). Each entry pins one
+ * ability text by `descriptionHash` and supplies only the outcome fields of the descriptor (`degrees`, `shape`,
+ * `targetFilter`, `immuneSeconds`, `rechargeFormula`), exactly like an entry of the in-file table in
+ * npc-ability-overrides.mjs; the save, DC, traits, action cost and frequency still come from the item's own enrichers,
+ * so one entry serves every creature that carries the same text. Any change to the text disables its entry.
+ *
+ * Pure apart from the shipped-table fetch. The hash is taken from the plain text the parser already renders, so this
+ * file imports only the leaf `text-hash.mjs` and the condition list (read lazily: npc-ability-parse imports the
+ * override matcher, which imports this file).
+ */
+import { descriptionHash } from "./npc-prose-table.mjs";
+import { KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
+
+const MODULE_ID = "pf2e-dungeon-crawl";
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const nonEmpty = (v) => typeof v === "string" && v.length > 0;
+const DEGREE_KEYS = ["criticalSuccess", "success", "failure", "criticalFailure"];
+const SAVES = ["fortitude", "reflex", "will"];
+const DESCRIPTOR_KEYS = ["degrees", "shape", "targetFilter", "immuneSeconds", "rechargeFormula"];
+const FILTER_KEYS = ["excludeTraits", "excludeNames", "livingOnly"];
+const AREA_TYPES = ["burst", "cone", "emanation", "line"];
+const HASH_RE = /^[0-9a-f]{14}$/;
+const secondsOk = (v) => v === null || (Number.isInteger(v) && v > 0);
+
+function degreeProblems(d, where) {
+  const p = [];
+  if (!isObj(d)) return [`${where} must be an object`];
+  if (typeof d.none !== "boolean") p.push(`${where}.none must be a boolean`);
+  if (!Array.isArray(d.conditions)) p.push(`${where}.conditions must be an array`);
+  else {
+    d.conditions.forEach((c, i) => {
+      if (!isObj(c) || !KNOWN_CONDITION_SLUGS.includes(c.slug)) p.push(`${where}.conditions[${i}]: unknown condition slug`);
+      else {
+        if (!(c.value === null || (Number.isInteger(c.value) && c.value > 0))) p.push(`${where}.conditions[${i}]: value must be null or a positive integer`);
+        if (!secondsOk(c.durationSeconds)) p.push(`${where}.conditions[${i}]: duration must be null or a positive whole number of seconds (rolled and start-of-turn durations are not supported by this table)`);
+      }
+    });
+  }
+  if (!Array.isArray(d.penalties)) p.push(`${where}.penalties must be an array`);
+  else {
+    d.penalties.forEach((x, i) => {
+      const ok = isObj(x) && ["status", "circumstance", "item", "untyped"].includes(x.type) && Number.isInteger(x.value) && x.value !== 0
+        && Array.isArray(x.selectors) && x.selectors.length > 0 && x.selectors.every(nonEmpty) && secondsOk(x.durationSeconds);
+      if (!ok) p.push(`${where}.penalties[${i}]: needs type, a non-zero integer value, selectors and a duration`);
+    });
+  }
+  if (!(d.immuneSeconds === null || (Number.isInteger(d.immuneSeconds) && d.immuneSeconds > 0))) p.push(`${where}.immuneSeconds must be null or a positive integer`);
+  if (d.gmNote !== undefined && !nonEmpty(d.gmNote)) p.push(`${where}.gmNote must be a non-empty string`);
+  for (const k of Object.keys(d)) if (!["none", "conditions", "penalties", "immuneSeconds", "gmNote"].includes(k)) p.push(`${where}: unknown degree field ${k}`);
+  return p;
+}
+
+function descriptorProblems(desc) {
+  const p = [];
+  if (!isObj(desc)) return ["descriptor must be an object"];
+  for (const k of Object.keys(desc)) if (!DESCRIPTOR_KEYS.includes(k)) p.push(`unknown descriptor field ${k}`);
+  if (!isObj(desc.degrees)) return [...p, "descriptor.degrees must be an object"];
+  for (const k of Object.keys(desc.degrees)) if (!DEGREE_KEYS.includes(k)) p.push(`unknown degree ${k}`);
+  for (const k of DEGREE_KEYS) {
+    if (!(k in desc.degrees)) p.push(`missing degree ${k}`);
+    else p.push(...degreeProblems(desc.degrees[k], `degree ${k}`));
+  }
+  if (desc.shape !== undefined) {
+    const s = desc.shape;
+    const ok = isObj(s) && AREA_TYPES.includes(s.areaType) && Number.isInteger(s.distanceFeet) && s.distanceFeet > 0 && (s.rangeFeet === undefined || (Number.isInteger(s.rangeFeet) && s.rangeFeet > 0));
+    if (!ok) p.push("shape must be { areaType, distanceFeet, rangeFeet? }");
+  }
+  if (desc.targetFilter !== undefined) {
+    const f = desc.targetFilter;
+    const ok = isObj(f) && Object.keys(f).every((k) => FILTER_KEYS.includes(k)) && Array.isArray(f.excludeTraits) && f.excludeTraits.every(nonEmpty)
+      && Array.isArray(f.excludeNames) && f.excludeNames.every(nonEmpty) && typeof f.livingOnly === "boolean";
+    if (!ok) p.push(`targetFilter must be exactly { excludeTraits, excludeNames, livingOnly } (the forms the module can test)`);
+  }
+  if (desc.immuneSeconds !== undefined && !(Number.isInteger(desc.immuneSeconds) && desc.immuneSeconds > 0)) p.push("immuneSeconds must be a positive integer");
+  if (desc.rechargeFormula !== undefined && !/^\d+d\d+$/.test(String(desc.rechargeFormula))) p.push("rechargeFormula must look like 1d4");
+  return p;
+}
+
+function entryProblems(e) {
+  const p = [];
+  if (!isObj(e)) return ["entry must be an object"];
+  if (!nonEmpty(e.key)) p.push("key required");
+  if (!nonEmpty(e.name)) p.push("name required");
+  if (!SAVES.includes(e.save)) p.push(`save must be one of ${SAVES.join("/")}`);
+  if (!HASH_RE.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
+  if (!nonEmpty(e.reviewer)) p.push("reviewer required");
+  if (!nonEmpty(e.approvedBy)) p.push("approvedBy required (the owner's approval comment)");
+  const f = e.fixture;
+  if (!isObj(f) || f.name !== e.name || f.descriptionHash !== e.descriptionHash) p.push("fixture must be { name, descriptionHash } equal to the entry's own");
+  p.push(...descriptorProblems(e.descriptor));
+  return p;
+}
+
+/** Validates the table: `{ entries, problems }`. A bad or duplicate entry is dropped with a problem and the rest
+ * load. Mirrors data/schema/npc-save-overrides.schema.json (Ajv is not available in the browser). */
+export function validateSaveOverridesTable(raw) {
+  const entries = [];
+  const problems = [];
+  if (!isObj(raw) || !Array.isArray(raw.entries)) return { entries, problems: ["table must be an object with an entries array"] };
+  const seen = new Set();
+  raw.entries.forEach((e, i) => {
+    const where = `entries[${i}]${isObj(e) && e.name ? ` (${e.name})` : ""}`;
+    const bad = entryProblems(e);
+    if (bad.length) return problems.push(...bad.map((m) => `${where}: ${m}`));
+    const pin = `${e.name}|${e.save}|${e.descriptionHash}`;
+    if (seen.has(pin)) return problems.push(`${where}: duplicate name, save and descriptionHash`);
+    seen.add(pin);
+    entries.push(e);
+  });
+  return { entries, problems };
+}
+
+let TABLE_CACHE = [];
+let LOADED = false;
+
+/** The validated shipped table. Never rejects: a failure logs and leaves the table empty (every ability falls back
+ * to the grammar); a failed load is retried on the next call. */
+export async function loadSaveOverridesTable() {
+  if (LOADED) return TABLE_CACHE;
+  try {
+    const res = await fetch(`modules/${MODULE_ID}/data/npc-save-overrides.json`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const { entries, problems } = validateSaveOverridesTable(await res.json());
+    for (const problem of problems) console.error(`${MODULE_ID} | #1613: skipping save-override ${problem}`);
+    TABLE_CACHE = entries;
+    LOADED = true;
+    return entries;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1613: save override table unavailable:`, err?.message ?? err);
+    return TABLE_CACHE;
+  }
+}
+
+/** The loaded table, or [] before `loadSaveOverridesTable` has resolved. */
+export function getSaveOverridesTable() {
+  return TABLE_CACHE;
+}
+
+/** Test seam: replaces the table (null clears it). */
+export function setSaveOverridesTable(entries) {
+  TABLE_CACHE = Array.isArray(entries) ? entries : [];
+  LOADED = Array.isArray(entries) && entries.length > 0;
+}
+
+/** The reviewed descriptor for `item`: a fresh clone when an entry matches the item's name, the save type and the
+ * hash of its plain text (`plainText` is the item's description rendered as plain text); else null. */
+export function saveOverrideFor(item, plainText, saveType, table = TABLE_CACHE) {
+  const name = item?.name;
+  if (!name || !Array.isArray(table) || !table.length) return null;
+  const candidates = table.filter((e) => e.name === name && e.save === saveType);
+  if (!candidates.length) return null;
+  const hash = descriptionHash(item?.system?.description?.value);
+  const entry = candidates.find((e) => e.descriptionHash === hash);
+  return entry ? structuredClone(entry.descriptor) : null;
+}
