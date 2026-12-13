@@ -1554,5 +1554,32 @@
       "cost": 1,
       "descriptionHash": "1d8aaefa754361"
     }
+  },
+  {
+    "key": "manipulate-flames|red-dragon-ancient",
+    "name": "Manipulate Flames",
+    "source": "pathfinder-bestiary",
+    "cost": 1,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "counteractFire",
+        "radiusFeet": 100
+      }
+    ],
+    "limitations": [
+      "A fire it takes control of has no per-turn behaviour: nothing models what the dragon does with it (#2346)",
+      "An enemy's fire is ended; a fire with no recorded caster is taken under control; the text lets the dragon choose either on every success, so the choice is the table's, not the AI's",
+      "Only a lit magical fire in the scene fire registry (scripts/fire-sources.mjs) with a recorded caster DC and spell rank is offered; any other magical fire or spell stays counteract-by-hand",
+      "A fire's caster is known only where PF2e (a placed spell area's origin) or the GM (a tagged token or tile, a registered spell fire) recorded it; an unrecorded one reads as unowned and is taken under control",
+      "Whether the dragon counts as having Sustained the Spell is not modeled (a GM note says so)"
+    ],
+    "summary": "Manipulate Flames: counteract a magical fire or fire spell within 100 feet (rank 10, +32); on a success an enemy's fire is ended and an unowned one is taken under the dragon's control",
+    "reviewer": "Text read against the real Red Dragon (Ancient) and (Ancient, Spellcaster) items (pf2e 8.7.2 pathfinder-bestiary/red-dragon-ancient.json and red-dragon-ancient-spellcaster.json, one shared text, hash 1ab8752a6e971f): 1 action, arcane concentrate; a magical fire or fire spell within 100 feet; on a successful counteract check (counteract rank 10, counteract modifier +32, both read from the item's own text at execution) the original caster loses control, control passes to the dragon, which counts as having Sustained the Spell, or the dragon may end the spell instead. A failed counteract changes nothing. The target's DC and rank come from the fire's registry record. The Ravener's Manipulate Flames (hash 10f62a0360895e) is a different ability and is served by data/npc-fire-abilities.json.",
+    "fixture": {
+      "name": "Manipulate Flames",
+      "cost": 1,
+      "descriptionHash": "1ab8752a6e971f"
+    }
   }
 ]

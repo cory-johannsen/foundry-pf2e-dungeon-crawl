@@ -214,7 +214,7 @@ import { loadAllyAreaTable } from "./npc-ally-area-table.mjs"; // #1758
 import { loadAllySingleTable } from "./npc-ally-single-table.mjs"; // #1759
 import { rageEntries, applyRage, startRage, frenzyEntryFor, dismissRage, endRage, checkRageEnds as checkRageEndsWith, onRageEffectDeleted, endRages, dropRageRestricted, rageExecutionRefusal, rageNote } from "./npc-rage-execute.mjs"; // #1668
 import { auraCenterPoint, candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
-import { extinguish as extinguishFireSource, fireSourcesInEmanation, fireSourcesInSquare, fireSquaresNear, fireSourcesOnScene } from "./fire-sources.mjs";
+import { extinguish as extinguishFireSource, fireControllerOf, fireSourcesInEmanation, fireSourcesInSquare, fireSquaresNear, fireSourcesOnScene, setFireController } from "./fire-sources.mjs";
 import {
   spawnSummonCreature,
   stripSummonLoot,
@@ -27227,6 +27227,11 @@ async function proseDeps() {
       const scene = game.scenes?.get?.(source.sceneId) ?? canvas?.scene;
       return extinguishFireSource(scene, source);
     },
+    // #1978: Manipulate Flames -- the dragon's side, who controls a fire (the scene flag), recording control, and the GM note.
+    alliesOf: combatantAllies,
+    fireControllerOf: (combat, source) => fireControllerOf(combat?.scene, source.id),
+    setFireController,
+    whisperGm: (text) => whisperGmContent(`<p>${foundry.utils.escapeHTML(text)}</p>`),
     // #1956: Arcane Consumption -- the recorded effects next to the creature, and ending one (a failed delete is a note).
     adjacentRecordedEffects,
     endRecordedEffect: async (effect) => {

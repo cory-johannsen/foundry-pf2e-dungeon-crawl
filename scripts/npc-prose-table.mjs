@@ -14,7 +14,7 @@ export { hashText };
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource", "selfEffect", "heal", "endEffect", "counteractLight", "drainLight", "consumeMagic"]);
+export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource", "selfEffect", "heal", "endEffect", "counteractLight", "drainLight", "consumeMagic", "counteractFire"]);
 /** #1077: BaseSpeed/CreatureSize/ActorTraits/Weakness let a form effect change
  * speed, size, traits and weaknesses; the set stays closed (BattleForm, which
  * replaces the whole stat block, is never allowed). */
@@ -289,6 +289,9 @@ function validateStep(step, where, problems) {
     case "consumeMagic": // #1956: Arcane Consumption -- counteract an adjacent recorded magical effect, heal on a success
       if (!Number.isInteger(step.modifier)) problems.push(`${where}: modifier must be an integer`);
       if (!HEAL_FORMULA_RE.test(String(step.heal ?? ""))) problems.push(`${where}: heal must be a dice formula like 2d8`);
+      break;
+    case "counteractFire": // #1978: Manipulate Flames -- the counteract rank and modifier are read from the item's own text
+      if (!(isNum(step.radiusFeet) && step.radiusFeet > 0)) problems.push(`${where}: radiusFeet must be a positive number`);
       break;
     default:
   }

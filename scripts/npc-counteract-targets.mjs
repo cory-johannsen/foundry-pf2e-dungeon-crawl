@@ -19,6 +19,32 @@ export function resolvableFire(source) {
   return !!source && source.lit === true && source.magical === true && Number.isFinite(source.casterDc) && Number.isFinite(source.spellRank);
 }
 
+/**
+ * #1978: the side an ability counts as "its own" when it decides whose fire to leave alone: the creature's own
+ * actor uuid plus its allies' (`allies` is an Array or a Foundry Collection of combatants), and its token id.
+ */
+export function fireSideOf(combatant, allies) {
+  return {
+    sideActorUuids: [combatant?.actor?.uuid, ...listOf(allies).map((c) => c?.actor?.uuid)].filter(Boolean),
+    tokenId: combatant?.token?.id ?? null,
+  };
+}
+
+/**
+ * #1978: what Manipulate Flames may do with a fire: "end" a fire an enemy owns, "control" one nobody owns, or
+ * null (not a resolvable fire, one this creature already controls, or one its own side owns). The owner is the
+ * recorded controller if there is one (control moves the spell), else the recorded caster (the sources the
+ * registry builds carry `casterActorUuid` only where PF2e or the GM recorded it, so none means unowned).
+ * `controller` is the scene's `fireControllers` record for the source, or null.
+ */
+export function fireOutcomeFor(source, controller, { sideActorUuids = [], tokenId = null } = {}) {
+  if (!resolvableFire(source)) return null;
+  if (controller && tokenId && controller.controllerTokenId === tokenId) return null;
+  const owner = controller?.controllerActorUuid ?? source.casterActorUuid ?? null;
+  if (!owner) return "control";
+  return sideActorUuids.includes(owner) ? null : "end";
+}
+
 /** The #1105 marker record of an effect: a plain `flags` object, else `getFlag` (a live Item has both). */
 function markerOf(effect) {
   return effect?.flags?.[MODULE_ID]?.saveOutcome ?? effect?.getFlag?.(MODULE_ID, "saveOutcome") ?? null;

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import {
-  validateProseEntry, validateProseTable, matchProseEntry, descriptionHash, hashText, PROSE_IMMUNITY_TYPES, FORM_RESTRICTS,
+  validateProseEntry, validateProseTable, matchProseEntry, descriptionHash, hashText, PROSE_IMMUNITY_TYPES, FORM_RESTRICTS, PROSE_OPS,
 } from "../scripts/npc-prose-table.mjs";
 import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 
@@ -489,5 +489,42 @@ describe("consumeMagic op (#1956)", () => {
   }
   it("rejects an extra field under the schema", () => {
     expect(both(withStep(step({ extra: 1 }))).schema).toBe(false);
+  });
+});
+
+// #1978: the counteractFire step (Manipulate Flames), under both validators.
+describe("counteractFire op (#1978)", () => {
+  const both = (entry) => ({ hand: validateProseEntry(entry), schema: ajvValidate([entry]) });
+  const plain = () => {
+    const e = base();
+    delete e.toggleVia;
+    delete e.offSummary;
+    return e;
+  };
+  const step = (over = {}) => ({ op: "counteractFire", radiusFeet: 100, ...over });
+  const withStep = (s) => ({ ...plain(), steps: [s] });
+  it("is a known op", () => {
+    expect(PROSE_OPS).toContain("counteractFire");
+  });
+  it("accepts the shipped shape", () => {
+    const r = both(withStep(step()));
+    expect(r.hand).toEqual([]);
+    expect(r.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
+  });
+  for (const [label, over, re] of [
+    ["a zero radius", { radiusFeet: 0 }, /radiusFeet/],
+    ["a negative radius", { radiusFeet: -5 }, /radiusFeet/],
+    ["a non-number radius", { radiusFeet: "100" }, /radiusFeet/],
+    ["a missing radius", { radiusFeet: undefined }, /radiusFeet/],
+  ]) {
+    it(`rejects ${label}`, () => {
+      const r = both(withStep(step(over)));
+      expect(r.hand.join()).toMatch(re);
+      expect(r.schema).toBe(false);
+    });
+  }
+  it("rejects an extra field (a typed-in rank or modifier) under the schema", () => {
+    expect(both(withStep(step({ rank: 10 }))).schema).toBe(false);
+    expect(both(withStep(step({ modifier: 32 }))).schema).toBe(false);
   });
 });
