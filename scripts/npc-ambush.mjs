@@ -319,10 +319,10 @@ export async function executeWarningHowl(howler, deps) {
  * rolled initiative, recorded on the combat so Quickened can be decided once
  * the order is final. Never throws; with no eligible reactor it does nothing.
  *
- * deps: { rollStealth(actor) -> roll, howlDeps(howler) }
+ * deps: { rollStealth(actor) -> roll, howlDeps(howler), initiativeSpell?(combatant) -> { cast } }
  */
 export async function applyInitiativeReactions(combat, combatants, deps) {
-  const result = { howlers: [], anchorites: [], attunements: [] };
+  const result = { howlers: [], anchorites: [], attunements: [], diplomats: [] };
   try {
     for (const howler of deps.stealthNpcs ?? []) {
       try {
@@ -345,6 +345,15 @@ export async function applyInitiativeReactions(combat, combatants, deps) {
         if ((await deps.attunement(combatant))?.switched) result.attunements.push(combatant.id);
       } catch (err) {
         console.error(`${MODULE_ID} | #1980: attunement at initiative failed for ${combatant?.id}:`, err?.message ?? err);
+      }
+    }
+    // #1903: an ability that casts a spell when its creature rolls initiative (Diplomatic Solution).
+    for (const combatant of deps.initiativeSpell ? combatants : []) {
+      if (deps.partyIds?.has?.(combatant.actor?.id)) continue;
+      try {
+        if ((await deps.initiativeSpell(combatant))?.cast) result.diplomats.push(combatant.id);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1903: initiative spell failed for ${combatant?.id}:`, err?.message ?? err);
       }
     }
     for (const combatant of combatants) {

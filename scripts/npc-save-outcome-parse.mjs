@@ -393,7 +393,9 @@ export function describeOutcomeEffect(effect) {
     case "expose": return `exposed to ${effect.affliction}`;
     // #1097: aura-linked save abilities.
     case "auraMarker": return "affected by its nymph's beauty aura";
-    case "hostileActionBlock": return "can't use hostile actions against the source (1 hour)";
+    case "hostileActionBlock": return effect.scope === "all" ? "can't use hostile actions" : "can't use hostile actions against the source (1 hour)";
+    // #1903: a Compendium effect applied as a spell degree's outcome (Calm's -1 attack penalty).
+    case "linkedEffect": return "takes the linked spell effect";
     case "untilVisionRestored": return "blinded until its vision is restored";
     default: return effect.kind;
   }

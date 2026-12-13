@@ -47,11 +47,11 @@
 **Interfaces:**
 - Produces: equivalent entries may carry `success` and `criticalFailure` blocks of the same shape as `failure`; `applySpellEffects({ ..., degree })` uses the block for `degree` (`success`, `failure`, `criticalFailure`; a degree the entry has no block for, including `criticalSuccess`, returns `{ applied: false, via: "none", items: [], reason }`); effect kind `linkedEffect` `{ kind: "linkedEffect", uuid, durationSeconds }` (the effect created on the target through `createTimedEffectFromRules`' effect path with the Compendium effect's rules and its own name); the `calm` row: slug `calm`, `baseRank` 2, `textHash` of the pack text (computed with `spellReviewHash`), `reviewedText` the pack text, `success` `{ durationSeconds: 60, conditions: [], effects: [{ kind: "linkedEffect", uuid: "Compendium.pf2e.spell-effects.Item.Qr5rgoZvI4KmFY0N", durationSeconds: 60 }] }`, `failure` `{ durationSeconds: 60, conditions: [], effects: [{ kind: "hostileActionBlock", durationSeconds: 60, endsOn: "hostileActionBySource", scope: "all", note: "can't use hostile actions; emotion effects suppressed (not modelled); hostility from another creature ending it is not modelled" }] }`, `criticalFailure` the same marker as `failure` (the dragon's own hostile action still breaks it, as the ability text says), differing only in its note, which says hostility from others does not end it; `heightened: []`.
 
-- [ ] **Step 1: Write the failing tests.** Validator: an entry with `success`/`criticalFailure` blocks validates; a `linkedEffect` without a uuid, a bad uuid and a `success` block with a non-positive duration are problems; Charm and Sleep still validate unchanged. Resolution: `applySpellEffects` with `degree: "success"` creates the -1 effect for 60 seconds on the target (stubbed creators), `failure` and `criticalFailure` create the marker, `criticalSuccess` creates nothing and says so; the marker carries `spell: "calm"`, the source token and `scope: "all"`; Charm's failure path is byte-for-byte unchanged (existing tests).
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-spell-outcome.test.mjs tests/save-outcome-effects.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the validator change, the `linkedEffect` kind, the per-degree block choice and the `calm` row.
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1903): Calm as a reviewed spell equivalent with three degrees`.
+- [x] **Step 1: Write the failing tests.** Validator: an entry with `success`/`criticalFailure` blocks validates; a `linkedEffect` without a uuid, a bad uuid and a `success` block with a non-positive duration are problems; Charm and Sleep still validate unchanged. Resolution: `applySpellEffects` with `degree: "success"` creates the -1 effect for 60 seconds on the target (stubbed creators), `failure` and `criticalFailure` create the marker, `criticalSuccess` creates nothing and says so; the marker carries `spell: "calm"`, the source token and `scope: "all"`; Charm's failure path is byte-for-byte unchanged (existing tests).
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-spell-outcome.test.mjs tests/save-outcome-effects.test.mjs` FAIL.
+- [x] **Step 3: Implement** the validator change, the `linkedEffect` kind, the per-degree block choice and the `calm` row.
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1903): Calm as a reviewed spell equivalent with three degrees`.
 
 ---
 
@@ -64,11 +64,11 @@
 **Interfaces:**
 - Produces: `calmMarkersOf(actor)` (the `hostileActionBlock` markers with `spell === "calm"`) and `calmEffectsOf(actor)` (those plus the linked -1 effects stamped `saveOutcome.spell === "calm"`); the extension of `endCharmOnHostileAction`: when the hostile action's speaker is the source of a Calm effect on the victim (same source token or actor uuid as Charm's `fromCharmer`), every Calm marker and linked effect that source applied, on any creature `deps.allActors()` returns, is removed through `removeMarkers`, with one announcement naming the dragon ("Calm ends: <dragon> took a hostile action"); Charm's own removal is unchanged; `runSpellOutcomeMessage` passes `allActors: () => Array.from(game.combat?.combatants ?? []).map((c) => c.actor).filter(Boolean)`.
 
-- [ ] **Step 1: Write the failing tests.** The dragon's attack roll against a Calm-affected creature removes the markers and the -1 effects on all affected creatures, once (the `handledMessages` guard); its damaging save against an affected creature does the same; its attack against an unaffected creature and a non-hostile message remove nothing; another creature's attack on an affected one removes nothing (hostility from others is not modelled); a Charm marker from the same dragon is handled exactly as before.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/dungeon-combat-calm-break.test.mjs` plus the Charm test file FAIL.
-- [ ] **Step 3: Implement** the readers and the break.
-- [ ] **Step 4: Run to verify they pass.** PASS, Charm tests included.
-- [ ] **Step 5: Commit** `feat(#1903): the dragon's hostile action ends every Calm it applied`.
+- [x] **Step 1: Write the failing tests.** The dragon's attack roll against a Calm-affected creature removes the markers and the -1 effects on all affected creatures, once (the `handledMessages` guard); its damaging save against an affected creature does the same; its attack against an unaffected creature and a non-hostile message remove nothing; another creature's attack on an affected one removes nothing (hostility from others is not modelled); a Charm marker from the same dragon is handled exactly as before.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/dungeon-combat-calm-break.test.mjs` plus the Charm test file FAIL.
+- [x] **Step 3: Implement** the readers and the break.
+- [x] **Step 4: Run to verify they pass.** PASS, Charm tests included.
+- [x] **Step 5: Commit** `feat(#1903): the dragon's hostile action ends every Calm it applied`.
 
 ---
 
@@ -83,12 +83,12 @@
 - Consumes: Tasks 1 and 2.
 - Produces: table rows `{ key: "initiative-spell|<slug>", name: "Diplomatic Solution", descriptionHash, spell: "calm", dc, rangeFeet: 60, rankRule: "halfLevelUp", reviewer, fixture: { name, descriptionHash } }` for the four hashes with DCs 23, 28, 35, 42; `loadInitiativeSpellTable()`, `getInitiativeSpellTable()`, `setInitiativeSpellTable(rows)`, `initiativeSpellFor(item)`; `executeInitiativeSpell(dragon, row, item, deps)` in `npc-ambush.mjs`: for each enemy of the dragon that is not defeated, within `rangeFeet` and seen (`deps.canSee(dragon, enemy)`), `deps.rollWill(enemy, row.dc)` then `deps.applyCalm(enemy, outcome, rank)` (the `applySpellEffects` call with the degree); `rank = Math.ceil(dragon level / 2)`; one chat line listing who was calmed and by what degree; a player-character target carries the marker with a GM whisper "Calm is not enforced for player characters; remind <name>"; `calmCandidates(candidates, actor, combat)` removing every hostile candidate (not `NON_HOSTILE_TYPES`) for an actor with a Calm marker, keeping `endTurn`.
 
-- [ ] **Step 1 (gate): the initiative step.** Read `applyInitiativeReactions` and its caller and confirm it runs after every combatant has an initiative, for NPCs the module controls, and that a dragon with the item is findable from `combatants`; record the call site in the test header. If the step cannot see the party's positions yet (tokens not placed), the entry is off with that reason and the audit says so.
-- [ ] **Step 2: Write the failing tests.** Table: four rows validate, each hash equals a real item's (from the fixture slice `tests/fixtures/npc-diplomatic-solution-slice.json`, built from the pack by the scratchpad scan), `initiativeSpellFor` returns each row for its own item and null for a drifted text. Execution (stubs): the targets are the visible enemies within 60 feet; each degree calls the right outcome; the rank is 4, 6, 8 and 10 for levels 7, 11, 16 and 20; a combat with no Whisper Dragon does nothing; one failing target never stops the others. Enforcement: an AI creature with a Calm marker has no hostile candidate, still has `stride` and `endTurn`; one without it is unchanged.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-initiative-spells.test.mjs tests/npc-ambush-initiative-spells.test.mjs tests/npc-spell-outcome-calm-candidates.test.mjs` FAIL.
-- [ ] **Step 4: Implement** the table, the loader, the executor, the trigger row, the live deps and `calmCandidates`.
-- [ ] **Step 5: Run to verify they pass,** then `npx vitest run tests/npc-ambush.test.mjs tests/npc-reactions.test.mjs` (`ls tests | grep -i "ambush\|initiative"` for the real names). PASS.
-- [ ] **Step 6: Commit** `feat(#1903): Diplomatic Solution casts Calm when the dragon rolls initiative`.
+- [x] **Step 1 (gate): the initiative step.** Read `applyInitiativeReactions` and its caller and confirm it runs after every combatant has an initiative, for NPCs the module controls, and that a dragon with the item is findable from `combatants`; record the call site in the test header. If the step cannot see the party's positions yet (tokens not placed), the entry is off with that reason and the audit says so.
+- [x] **Step 2: Write the failing tests.** Table: four rows validate, each hash equals a real item's (from the fixture slice `tests/fixtures/npc-diplomatic-solution-slice.json`, built from the pack by the scratchpad scan), `initiativeSpellFor` returns each row for its own item and null for a drifted text. Execution (stubs): the targets are the visible enemies within 60 feet; each degree calls the right outcome; the rank is 4, 6, 8 and 10 for levels 7, 11, 16 and 20; a combat with no Whisper Dragon does nothing; one failing target never stops the others. Enforcement: an AI creature with a Calm marker has no hostile candidate, still has `stride` and `endTurn`; one without it is unchanged.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-initiative-spells.test.mjs tests/npc-ambush-initiative-spells.test.mjs tests/npc-spell-outcome-calm-candidates.test.mjs` FAIL.
+- [x] **Step 4: Implement** the table, the loader, the executor, the trigger row, the live deps and `calmCandidates`.
+- [x] **Step 5: Run to verify they pass,** then `npx vitest run tests/npc-ambush.test.mjs tests/npc-reactions.test.mjs` (`ls tests | grep -i "ambush\|initiative"` for the real names). PASS.
+- [x] **Step 6: Commit** `feat(#1903): Diplomatic Solution casts Calm when the dragon rolls initiative`.
 
 ---
 
@@ -98,11 +98,11 @@
 - Modify: `tests/fixtures/npc-save-ability-audit.json` (regenerated; the Diplomatic Solution rows are in it) and any other audit that lists them (`grep -ln "Diplomatic Solution" tests/fixtures/*.json`), with their count constants; `module.json` (`version`, `download`)
 - Test: the audit tests those fixtures belong to, `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers. Confirm the diff moves every Diplomatic Solution row (the eight stat blocks, four hashes) to offered with a note that hostility from another creature and emotion-effect suppression are not modelled, and changes nothing else.
-- [ ] **Step 2: Update the count constants** to the regenerated values.
-- [ ] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
-- [ ] **Step 4: Run the neighbours.** `npx vitest run tests/npc-spell-outcome.test.mjs tests/save-outcome-effects.test.mjs tests/dungeon-combat-calm-break.test.mjs tests/npc-initiative-spells.test.mjs tests/npc-ambush-initiative-spells.test.mjs tests/npc-spell-outcome-calm-candidates.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#1903): Diplomatic Solution audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1903, stays open"); the ticket moves to `verification` for the live check.
+- [x] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers. Confirm the diff moves every Diplomatic Solution row (the eight stat blocks, four hashes) to offered with a note that hostility from another creature and emotion-effect suppression are not modelled, and changes nothing else.
+- [x] **Step 2: Update the count constants** to the regenerated values.
+- [x] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
+- [x] **Step 4: Run the neighbours.** `npx vitest run tests/npc-spell-outcome.test.mjs tests/save-outcome-effects.test.mjs tests/dungeon-combat-calm-break.test.mjs tests/npc-initiative-spells.test.mjs tests/npc-ambush-initiative-spells.test.mjs tests/npc-spell-outcome-calm-candidates.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
+- [x] **Step 5: Commit** `feat(#1903): Diplomatic Solution audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1903, stays open"); the ticket moves to `verification` for the live check.
 
 ---
 

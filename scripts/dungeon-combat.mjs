@@ -76,6 +76,7 @@ import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp
 import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
+import { initiativeSpellItemFor, executeInitiativeSpell, loadInitiativeSpellTable, INITIATIVE_SPELL_UUIDS, INITIATIVE_SPELL_NAME } from "./npc-initiative-spells.mjs"; // #1903
 import { loadTriggerTable, getTriggerTable, matchTriggerEntry, persistentBleedFrom, takeDamageSource, clearDamageSources, neverFallOffer, useNeverFall, splitFreeOptions, executeTriggerAbility, presetChoices } from "./npc-trigger-abilities.mjs"; // #1699, #1759
 import { emitOwnEvent, chooseOneStrikeGatesPass, beginOwnDamage, applyTrackedDamage, finishOwnDamage, withOwnDamage, hasOffGuard, damageTypesOfRoll, attackSawOffGuard, attackIsSneakAttack, noteStrikeOffGuard, annotateStrikeRecords } from "./npc-own-event.mjs"; // #1699, #1701
 import { loadEventTable, getEventTable, matchEventEntry } from "./npc-event-history.mjs"; // #1688
@@ -143,7 +144,7 @@ import { loadTimedTable, getTimedTable, timedEntryFor, durationSpec, durationFro
 import { suspendMatchingEffects, suspensionNotes, restoreSuspended } from "./npc-suspended-effects.mjs"; // #1932
 import { isInhabiting, loadInhabitTable, inhabitEntryFor, inhabitEntries, performInhabit, performAbandon, reconcileInhabit, dropInhabitRestricted, inhabitExecutionRefusal } from "./inhabit-body.mjs"; // #1674
 import { corpseDisplayName, writeCorpseRecord, readCorpseRecord, corpsesNear, isConsumedBy, markConsumed, describeCorpseAge } from "./corpses.mjs";
-import { charmCandidates, endCharmOnHostileAction, counteractSpellMarkers } from "./npc-spell-outcome.mjs";
+import { charmCandidates, calmCandidates, endCharmOnHostileAction, counteractSpellMarkers, applySpellEffects } from "./npc-spell-outcome.mjs";
 import { handleBreathMessage, bindSuffocationCard, registerAirActions, markModuleDeletion, restoreAir } from "./breath-hooks.mjs";
 import { registerSubmergedHooks } from "./submerged-regions.mjs"; // #1201
 import { isUnlimitedCurse, restoreCursesOf, postCurseCard, bindCurseCard, handleCounteractMessage, isCounteractMessage, classifyCounteractMessage, counteractBeatsCurse, refreshTokenFilter, registerCurseItemIcons } from "./curse.mjs";
@@ -846,6 +847,33 @@ async function resolveAmbushAtStart(combat, partyIds) {
 const ambushEscape = (v) => foundry.utils?.escapeHTML?.(String(v)) ?? String(v);
 const ambushChatDeps = () => ({ esc: ambushEscape, chat: (content) => ChatMessage.create({ content }) });
 
+/** #1903: Diplomatic Solution (the Whisper Dragon family) casts Calm on every enemy it can see within 60 feet when
+ * it rolls initiative. Run from applyInitiativeReactions once every initiative exists. Wall line of sight only: the
+ * detection matrix is built after this step, so concealment, darkness and invisibility are not consulted. Never throws. */
+export async function castInitiativeSpell(combat, dragon, partyIds = new Set()) {
+  if (!Array.from(dragon?.actor?.items ?? []).some((i) => INITIATIVE_SPELL_NAME.test(i?.name ?? ""))) return { cast: false, targets: [] };
+  await loadInitiativeSpellTable();
+  const found = initiativeSpellItemFor(dragon.actor);
+  if (!found) return { cast: false, targets: [] };
+  const { item, row } = found;
+  const gridSize = combat.scene?.grid?.size ?? 100;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  return executeInitiativeSpell(dragon, row, item, {
+    ...ambushChatDeps(),
+    enemies: (c) => combatantOpponents(combat, c),
+    distanceFeet: (a, b) => pf2eDistanceFeet(a.token, b.token, gridSize, gridDistanceFt),
+    canSee: (a, b) => hasLineOfSight(combat, a.token, b.token),
+    rollWill: (enemy, dc) => rollNpcAbilitySave(dragon, enemy, item, { save: "will", dc, traits: item.system?.traits?.value ?? [], rollOptions: [] }),
+    applyCalm: (enemy, degree, rank) =>
+      applySpellEffects(
+        { ctx: { combatant: dragon, item, target: enemy, dc: row.dc, whisper: (html) => whisperGmContent(html).catch(() => {}) }, spellSlug: row.spell, spellUuid: INITIATIVE_SPELL_UUIDS[row.spell], abilityDC: row.dc, rank, degree },
+        { applyOutcomeEffects, createTimedEffectFromRules },
+      ),
+    isPlayerCharacter: (enemy) => partyIds.has?.(enemy.actor?.id) === true,
+    whisper: (html) => whisperGmContent(html).catch(() => {}),
+  });
+}
+
 /** #1026: executor deps for applyInitiativeReactions -- Warning Howl's save
  * and Frightened reuse #915's own NPC-ability helpers. */
 function initiativeReactionDeps(combat, d, partyIds, stealthNpcs) {
@@ -862,6 +890,7 @@ function initiativeReactionDeps(combat, d, partyIds, stealthNpcs) {
       if (result.note) await whisperGmContent(result.note).catch(() => {});
       return result;
     },
+    initiativeSpell: (combatant) => castInitiativeSpell(combat, combatant, partyIds), // #1903
     howlDeps: (howler) => {
       const item = Array.from(howler.actor?.items ?? []).find((i) => /^Warning Howl\b/i.test(i.name ?? ""));
       return {
@@ -16534,7 +16563,7 @@ async function buildPendingAgentTurn(combat, timer) {
   const lightFacts = movementLightFacts(combat, combatant, rawOpponents);
   // #1102: Sustain / Dismiss join the list; a compelled creature is narrowed to moving toward its source.
   const withSustained = (list) => withCompulsion(withSustainCandidates(list, combat, combatant, turnState.actionsRemaining, rawOpponents, rawAllies), combat, combatant);
-  const candidates = withLightFacts(dropRageRestricted(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
+  const candidates = withLightFacts(dropRageRestricted(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(calmCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
     seekTargets,
     opponents,
     readyActions,
@@ -16569,7 +16598,7 @@ async function buildPendingAgentTurn(combat, timer) {
     ),
     hasRangedOrReach,
     carrying: carriedNameFor(combat, combatant, "land"), // #1385
-  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), lightFacts); // #1668: the rage wraps the speech restriction
+  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), lightFacts); // #1668: the rage wraps the speech restriction
   return {
     combatId: combat.id,
     combatantId: combatant.id,
@@ -24250,7 +24279,9 @@ export async function runSpellOutcomeMessage(message) {
       return doc?.actor ?? doc ?? null;
     };
     const markDeletion = (ids) => markModuleDeletion(ids);
-    await endCharmOnHostileAction(message, { isActiveGm: isActiveGmClient, resolveActor, resolveSpeakerActor: speakerActor, announce, markDeletion });
+    // #1903: Calm's break reaches every creature the caster calmed, not only the one attacked.
+    const allActors = () => Array.from(game.combat?.combatants ?? []).map((c) => c.actor).filter(Boolean);
+    await endCharmOnHostileAction(message, { isActiveGm: isActiveGmClient, resolveActor, resolveSpeakerActor: speakerActor, announce, markDeletion, allActors });
     if (isCounteractMessage(message)) {
       const targetActors = async (msg, result) => {
         if (result.targetActorUuid) {

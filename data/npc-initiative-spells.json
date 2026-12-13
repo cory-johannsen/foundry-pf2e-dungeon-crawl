@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "note": "#1903: reviewed initiative-timing spell casts (Diplomatic Solution, the Whisper Dragon family), pinned to the pf2e 8.7.2 item text by descriptionHash. Each DC is the item's own; the spell rank is half the creature's level rounded up (rankRule halfLevelUp). Run from applyInitiativeReactions (npc-ambush.mjs) once every initiative is rolled.",
+  "entries": [
+    {
+      "key": "initiative-spell|whisper-dragon-young",
+      "name": "Diplomatic Solution",
+      "descriptionHash": "1449b35fe1d3cd",
+      "spell": "calm",
+      "dc": 23,
+      "rangeFeet": 60,
+      "rankRule": "halfLevelUp",
+      "reviewer": "Checked against the pf2e 8.7.2 text (Whisper Dragon (Young), pathfinder-monster-core-2; the same text on its Spellcaster variant, level 7): free action, trigger 'The dragon rolls initiative', effect: the dragon targets all enemies it can see within 60 feet with Calm heightened to a rank equal to half the dragon's level rounded up (Will DC 23); it need not Sustain it, and if the dragon takes any hostile action against those affected it breaks the effect for all creatures. Calm (spells/rank-2/calm) is the reviewed three-degree equivalent in npc-spell-equivalents.json. Not modelled: hostility from another creature ending Calm on a failure, and suppression of emotion effects.",
+      "fixture": {
+        "name": "Diplomatic Solution",
+        "descriptionHash": "1449b35fe1d3cd"
+      }
+    },
+    {
+      "key": "initiative-spell|whisper-dragon-adult",
+      "name": "Diplomatic Solution",
+      "descriptionHash": "016176bfed012a",
+      "spell": "calm",
+      "dc": 28,
+      "rangeFeet": 60,
+      "rankRule": "halfLevelUp",
+      "reviewer": "Checked against the pf2e 8.7.2 text (Whisper Dragon (Adult), pathfinder-monster-core-2; the same text on its Spellcaster variant, level 11): free action, trigger 'The dragon rolls initiative', effect: the dragon targets all enemies it can see within 60 feet with Calm heightened to a rank equal to half the dragon's level rounded up (Will DC 28); it need not Sustain it, and if the dragon takes any hostile action against those affected it breaks the effect for all creatures. Calm (spells/rank-2/calm) is the reviewed three-degree equivalent in npc-spell-equivalents.json. Not modelled: hostility from another creature ending Calm on a failure, and suppression of emotion effects.",
+      "fixture": {
+        "name": "Diplomatic Solution",
+        "descriptionHash": "016176bfed012a"
+      }
+    },
+    {
+      "key": "initiative-spell|whisper-dragon-ancient",
+      "name": "Diplomatic Solution",
+      "descriptionHash": "068cca3eeff84b",
+      "spell": "calm",
+      "dc": 35,
+      "rangeFeet": 60,
+      "rankRule": "halfLevelUp",
+      "reviewer": "Checked against the pf2e 8.7.2 text (Whisper Dragon (Ancient), pathfinder-monster-core-2; the same text on its Spellcaster variant, level 16): free action, trigger 'The dragon rolls initiative', effect: the dragon targets all enemies it can see within 60 feet with Calm heightened to a rank equal to half the dragon's level rounded up (Will DC 35); it need not Sustain it, and if the dragon takes any hostile action against those affected it breaks the effect for all creatures. Calm (spells/rank-2/calm) is the reviewed three-degree equivalent in npc-spell-equivalents.json. Not modelled: hostility from another creature ending Calm on a failure, and suppression of emotion effects.",
+      "fixture": {
+        "name": "Diplomatic Solution",
+        "descriptionHash": "068cca3eeff84b"
+      }
+    },
+    {
+      "key": "initiative-spell|whisper-archdragon",
+      "name": "Diplomatic Solution",
+      "descriptionHash": "1c7e6845a0de5e",
+      "spell": "calm",
+      "dc": 42,
+      "rangeFeet": 60,
+      "rankRule": "halfLevelUp",
+      "reviewer": "Checked against the pf2e 8.7.2 text (Whisper Archdragon, lost-omens-bestiary/draconic-codex/whisper; the same text on its Spellcaster variant, level 20): free action, trigger 'The dragon rolls initiative', effect: the dragon affects all enemies it can see within 60 feet with Calm heightened to a rank equal to half the dragon's level rounded up (Will DC 42); it need not Sustain it, and if the dragon takes any hostile action against those affected it breaks the effect for all creatures. Calm (spells/rank-2/calm) is the reviewed three-degree equivalent in npc-spell-equivalents.json. Not modelled: hostility from another creature ending Calm on a failure, and suppression of emotion effects.",
+      "fixture": {
+        "name": "Diplomatic Solution",
+        "descriptionHash": "1c7e6845a0de5e"
+      }
+    }
+  ]
+}

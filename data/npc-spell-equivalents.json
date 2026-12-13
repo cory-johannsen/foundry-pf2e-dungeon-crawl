@@ -59,6 +59,53 @@
           "gmNote": "the creature also falls Prone, releases what it holds, cannot attempt Perception checks to wake up, and is sleeping normally when the duration ends (apply by hand)"
         }
       ]
+    },
+    {
+      "slug": "calm",
+      "name": "Calm",
+      "book": "Pathfinder Player Core (pf2e 8.7.2, spells-srd)",
+      "baseRank": 2,
+      "textHash": "0ac560774cf189",
+      "degreesHash": "04011b3b8505f6",
+      "reviewedText": "Critical Success: The creature is unaffected. Success: Calming urges impose a -1 status penalty to the creature's attack rolls. Failure: Any emotion effects that would affect the creature are suppressed and the creature can't use hostile actions. If the target is subject to hostility from any other creature, it ceases to be affected by calm . Critical Failure: As failure, but hostility doesn't end the effect.",
+      "success": {
+        "durationSeconds": 60,
+        "conditions": [],
+        "effects": [
+          {
+            "kind": "linkedEffect",
+            "uuid": "Compendium.pf2e.spell-effects.Item.Qr5rgoZvI4KmFY0N",
+            "durationSeconds": 60
+          }
+        ]
+      },
+      "failure": {
+        "durationSeconds": 60,
+        "conditions": [],
+        "effects": [
+          {
+            "kind": "hostileActionBlock",
+            "durationSeconds": 60,
+            "endsOn": "hostileActionBySource",
+            "scope": "all",
+            "note": "Can't use hostile actions. Emotion effects that would affect it are suppressed (not modelled). Hostility from another creature ending Calm is not modelled: the GM ends it by hand."
+          }
+        ]
+      },
+      "criticalFailure": {
+        "durationSeconds": 60,
+        "conditions": [],
+        "effects": [
+          {
+            "kind": "hostileActionBlock",
+            "durationSeconds": 60,
+            "endsOn": "hostileActionBySource",
+            "scope": "all",
+            "note": "Can't use hostile actions. Emotion effects that would affect it are suppressed (not modelled). Hostility from another creature does not end it."
+          }
+        ]
+      },
+      "heightened": []
     }
   ]
 }

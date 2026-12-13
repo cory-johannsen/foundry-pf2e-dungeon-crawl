@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-initiative-spells.json (#1903)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "entry": {
+      "type": "object",
+      "required": ["key", "name", "descriptionHash", "spell", "dc", "rangeFeet", "rankRule", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^initiative-spell\\|[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "spell": { "enum": ["calm"] },
+        "dc": { "type": "integer", "minimum": 1 },
+        "rangeFeet": { "type": "integer", "minimum": 1 },
+        "rankRule": { "enum": ["halfLevelUp"] },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "descriptionHash"],
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" }
+          }
+        }
+      }
+    }
+  }
+}

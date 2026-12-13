@@ -19,7 +19,10 @@ import { conditionItemUuid } from "./condition-uuid.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const SPELL_PACK = "pf2e.spells-srd";
-export const SPELL_EQUIVALENT_EFFECT_KINDS = Object.freeze(["hostileActionBlock", "noteMarker"]);
+export const SPELL_EQUIVALENT_EFFECT_KINDS = Object.freeze(["hostileActionBlock", "noteMarker", "linkedEffect"]);
+/** #1903: the degree blocks an equivalent may carry (`failure` is required). */
+export const SPELL_EQUIVALENT_DEGREES = Object.freeze(["success", "failure", "criticalFailure"]);
+const LINKED_UUID_RE = /^Compendium\.pf2e\.[a-z0-9-]+\.Item\.[A-Za-z0-9]{16}$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
 const CONDITION_SLUG_RE = /^[a-z][a-z-]*$/;
 const HASH_RE = /^[0-9a-f]{14}$/;
@@ -42,11 +45,23 @@ function plain(html) {
 
 const descriptionOf = (spell) => String(spell?.system?.description?.value ?? "");
 
+/** One degree paragraph of a spell's description ("Success", "Failure", "Critical Failure"), as plain text ("" when it has none). */
+function degreeText(spell, label) {
+  const html = descriptionOf(spell);
+  const m = new RegExp(`<strong>\\s*${label}\\s*</strong>([\\s\\S]*?)(?=<strong>\\s*(?:Critical\\s+(?:Success|Failure)|Success|Failure|Heightened)|<hr|$)`, "i").exec(html);
+  return m ? plain(m[1]) : "";
+}
+
 /** The failure-degree paragraph of a spell's description, as plain text ("" when it has none). */
 export function failureDegreeText(spell) {
   const html = descriptionOf(spell);
   const m = /<strong>\s*Failure\s*<\/strong>([\s\S]*?)(?=<strong>\s*(?:Critical\s+(?:Success|Failure)|Success|Heightened)|<hr|$)/i.exec(html);
   return m ? plain(m[1]) : "";
+}
+
+/** #1903: the hash a multi-degree equivalent's success and critical-failure blocks were reviewed against. */
+export function spellDegreesHash(spell) {
+  return hashText([`success: ${degreeText(spell, "Success")}`, `critical failure: ${degreeText(spell, "Critical\\s+Failure")}`].join("\n").toLowerCase());
 }
 
 /** `[{ rank, text }]` for each fixed "Heightened (4th)" block. */
@@ -83,6 +98,24 @@ const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v.length > 0;
 const isPosNum = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
 
+/** Problems with one degree block of an equivalent (`failure` today; #1903 adds `success` and `criticalFailure`). */
+function validateDegreeBlock(f, where, name) {
+  const problems = [];
+  if (!isPosNum(f.durationSeconds)) problems.push(`${where}: ${name}.durationSeconds must be positive`);
+  if (!Array.isArray(f.conditions) || !f.conditions.every((c) => isObj(c) && CONDITION_SLUG_RE.test(String(c.slug)) && (c.value === undefined || (Number.isInteger(c.value) && c.value >= 1)))) {
+    problems.push(`${where}: ${name}.conditions must be a list of { slug, value? }`);
+  }
+  if (!Array.isArray(f.effects) || !f.effects.every((e) => isObj(e) && SPELL_EQUIVALENT_EFFECT_KINDS.includes(e.kind))) {
+    problems.push(`${where}: ${name}.effects kinds must be one of ${SPELL_EQUIVALENT_EFFECT_KINDS.join("/")}`);
+  } else {
+    for (const e of f.effects) {
+      if (e.kind === "linkedEffect" && !LINKED_UUID_RE.test(String(e.uuid))) problems.push(`${where}: ${name}.effects linkedEffect needs a Compendium uuid (Compendium.<pack>.Item.<id>)`);
+    }
+  }
+  if (f.wakesOnDamage !== undefined && typeof f.wakesOnDamage !== "boolean") problems.push(`${where}: ${name}.wakesOnDamage must be boolean`);
+  return problems;
+}
+
 /** Problems with one equivalent entry (empty when valid). */
 export function validateSpellEquivalentEntry(entry) {
   const where = `entry ${isStr(entry?.slug) ? entry.slug : "?"}`;
@@ -93,18 +126,14 @@ export function validateSpellEquivalentEntry(entry) {
   if (!isStr(entry.book)) problems.push(`${where}: book required`);
   if (!HASH_RE.test(String(entry.textHash))) problems.push(`${where}: textHash must be 14 hex digits`);
   if (!isStr(entry.reviewedText)) problems.push(`${where}: reviewedText required`);
-  const f = entry.failure;
-  if (!isObj(f)) {
-    problems.push(`${where}: failure block required`);
-  } else {
-    if (!isPosNum(f.durationSeconds)) problems.push(`${where}: failure.durationSeconds must be positive`);
-    if (!Array.isArray(f.conditions) || !f.conditions.every((c) => isObj(c) && CONDITION_SLUG_RE.test(String(c.slug)) && (c.value === undefined || (Number.isInteger(c.value) && c.value >= 1)))) {
-      problems.push(`${where}: failure.conditions must be a list of { slug, value? }`);
-    }
-    if (!Array.isArray(f.effects) || !f.effects.every((e) => isObj(e) && SPELL_EQUIVALENT_EFFECT_KINDS.includes(e.kind))) {
-      problems.push(`${where}: failure.effects kinds must be one of ${SPELL_EQUIVALENT_EFFECT_KINDS.join("/")}`);
-    }
-    if (f.wakesOnDamage !== undefined && typeof f.wakesOnDamage !== "boolean") problems.push(`${where}: failure.wakesOnDamage must be boolean`);
+  if (!isObj(entry.failure)) problems.push(`${where}: failure block required`);
+  for (const degree of SPELL_EQUIVALENT_DEGREES) {
+    if (isObj(entry[degree])) problems.push(...validateDegreeBlock(entry[degree], where, degree));
+    else if (degree !== "failure" && entry[degree] !== undefined) problems.push(`${where}: ${degree} must be an object`);
+  }
+  // #1903: a multi-degree entry also pins the success and critical-failure paragraphs.
+  if ((entry.success !== undefined || entry.criticalFailure !== undefined) && !HASH_RE.test(String(entry.degreesHash))) {
+    problems.push(`${where}: degreesHash must be 14 hex digits when success or criticalFailure is given`);
   }
   if (!Array.isArray(entry.heightened)) {
     problems.push(`${where}: heightened list required`);
@@ -169,8 +198,9 @@ function usableGrammarBlock(block) {
 /** The equivalent's failure block scaled to `rank`: the highest applicable
  * understood heightening sets the duration; one the table does not model, or
  * an understood one carrying a gmNote, is reported as a GM note. */
-function equivalentBlock(equivalent, rank) {
-  const f = equivalent.failure;
+function equivalentBlock(equivalent, rank, degree = "failure") {
+  const f = equivalent[degree];
+  if (!f) return null;
   const block = {
     durationSeconds: f.durationSeconds,
     conditions: f.conditions.map((c) => ({ ...c })),
@@ -178,7 +208,8 @@ function equivalentBlock(equivalent, rank) {
     ...(f.wakesOnDamage !== undefined ? { wakesOnDamage: f.wakesOnDamage } : {}),
   };
   const notes = [];
-  for (const h of [...equivalent.heightened].sort((a, b) => a.fromRank - b.fromRank)) {
+  // The heightenings are the failure degree's (their durations rescale it); #1903's other degrees are not heightened.
+  for (const h of degree === "failure" ? [...equivalent.heightened].sort((a, b) => a.fromRank - b.fromRank) : []) {
     if (!(rank >= h.fromRank)) continue;
     if (h.understood) {
       block.durationSeconds = h.durationSeconds;
@@ -191,13 +222,16 @@ function equivalentBlock(equivalent, rank) {
 }
 
 /**
- * Resolves what the spell's failure degree does, WITHOUT applying it.
+ * Resolves what the spell's `degree` (default failure) does, WITHOUT applying it.
+ * #1903: a reviewed equivalent with `success` / `criticalFailure` blocks (Calm) is
+ * authoritative for every degree, the grammar is not consulted, and it is disabled
+ * as a whole when either its failure text hash or its degreesHash no longer matches.
  * `{ via: "spell" | "reviewed" | "none", block?, spell?, notes?, reason? }`.
  * `block` is `{ durationSeconds, conditions: [{ slug, value?, durationSeconds? }],
  * effects, wakesOnDamage? }`. `getDocument(spellUuid, slug)` returns the spell
  * item or null; `parse(failureText)` the grammar's degree block or null.
  */
-export async function resolveSpellOutcome({ spellUuid, slug, getDocument, equivalents = [], parse = null, rank = null }) {
+export async function resolveSpellOutcome({ spellUuid, slug, getDocument, equivalents = [], parse = null, rank = null, degree = "failure" }) {
   let doc;
   try {
     doc = await getDocument(spellUuid, slug);
@@ -211,9 +245,11 @@ export async function resolveSpellOutcome({ spellUuid, slug, getDocument, equiva
   const effectiveRank = Number.isInteger(rank) ? rank : spell.level;
   const heightened = heightenedBlocks(doc).filter((b) => b.rank <= effectiveRank);
 
+  const equivalent = equivalents.find((e) => e.slug === slug);
+  const multiDegree = Boolean(equivalent && (equivalent.success || equivalent.criticalFailure));
   let grammar = null;
   try {
-    grammar = usableGrammarBlock(parse ? parse(failure) : null);
+    grammar = degree === "failure" && !multiDegree ? usableGrammarBlock(parse ? parse(failure) : null) : null;
   } catch (err) {
     console.error(`${MODULE_ID} | #1105: grammar over ${slug} threw:`, err?.message);
   }
@@ -222,11 +258,13 @@ export async function resolveSpellOutcome({ spellUuid, slug, getDocument, equiva
     return { via: "spell", block: grammar, spell, notes };
   }
 
-  const equivalent = equivalents.find((e) => e.slug === slug);
   if (!equivalent) return none(`the grammar cannot read ${slug}'s failure text and there is no reviewed equivalent`, spell);
-  if (equivalent.textHash !== spellReviewHash(doc)) return none(`the text of ${slug} changed since it was reviewed (stale equivalent disabled)`, spell);
-  const { block, notes } = equivalentBlock(equivalent, effectiveRank);
-  return { via: "reviewed", block, spell, notes };
+  if (equivalent.textHash !== spellReviewHash(doc) || (multiDegree && equivalent.degreesHash !== spellDegreesHash(doc))) {
+    return none(`the text of ${slug} changed since it was reviewed (stale equivalent disabled)`, spell);
+  }
+  const built = equivalentBlock(equivalent, effectiveRank, degree);
+  if (!built) return none(`${slug} has no reviewed ${degree}-degree outcome`, spell);
+  return { via: "reviewed", block: built.block, spell, notes: built.notes };
 }
 
 // --- the compendium read, the grammar and the offering cache ------------------
@@ -257,11 +295,12 @@ export async function getSpellDocument(spellUuid, slug) {
 }
 
 /** The resolution for `slug` using the configured seams, never rejecting. */
-export function resolveConfigured({ spellUuid, slug, rank = null }, deps = {}) {
+export function resolveConfigured({ spellUuid, slug, rank = null, degree = "failure" }, deps = {}) {
   return resolveSpellOutcome({
     spellUuid,
     slug,
     rank,
+    degree,
     getDocument: deps.getDocument ?? config.getDocument ?? getSpellDocument,
     equivalents: deps.equivalents ?? config.equivalents,
     parse: deps.parse ?? config.parse,
@@ -309,14 +348,14 @@ const conditionLabel = (c) => `${String(c.slug).split("-").map((p) => p.charAt(0
  * -> { applied, via: "spell" | "reviewed" | "none", items, reason?, notes? }
  */
 export async function applySpellEffects({ ctx, spellSlug, spellUuid, abilityDC = null, rank = null, degree = "failure" }, deps = {}) {
-  if (degree !== "failure") return { applied: false, via: "none", items: [], reason: `only the failure degree is applied (got ${degree})` };
-  let resolved = await resolveConfigured({ spellUuid, slug: spellSlug, rank }, deps);
+  if (!SPELL_EQUIVALENT_DEGREES.includes(degree)) return { applied: false, via: "none", items: [], reason: `the ${degree} degree has no spell outcome to apply` };
+  let resolved = await resolveConfigured({ spellUuid, slug: spellSlug, rank, degree }, deps);
   if (resolved.via === "none") return { applied: false, via: "none", items: [], reason: resolved.reason };
   let effectiveRank = rank;
   if (!Number.isInteger(effectiveRank)) {
     effectiveRank = spellRankFor({ creatureLevel: ctx.combatant?.actor?.level ?? 1, spell: resolved.spell.level });
     if (effectiveRank > resolved.spell.level) {
-      const again = await resolveConfigured({ spellUuid, slug: spellSlug, rank: effectiveRank }, deps);
+      const again = await resolveConfigured({ spellUuid, slug: spellSlug, rank: effectiveRank, degree }, deps);
       if (again.via !== "none") resolved = again;
     }
   }
@@ -401,6 +440,16 @@ export function charmMarkersOf(actor) {
   return effectsOf(actor).filter((e) => outcomeOf(e).kind === "hostileActionBlock" && outcomeOf(e).spell === "charm");
 }
 
+/** #1903: the Calm markers on `actor` (a spell-created hostileActionBlock with `spell === "calm"`). */
+export function calmMarkersOf(actor) {
+  return effectsOf(actor).filter((e) => outcomeOf(e).kind === "hostileActionBlock" && outcomeOf(e).spell === "calm");
+}
+
+/** #1903: every effect Calm left on `actor`: the markers plus the linked -1 attack effects (`linkedEffect`, `spell === "calm"`). */
+export function calmEffectsOf(actor) {
+  return effectsOf(actor).filter((e) => outcomeOf(e).spell === "calm" && ["hostileActionBlock", "linkedEffect"].includes(outcomeOf(e).kind));
+}
+
 /** Candidate types that cannot be a hostile action against a creature: moving,
  * seeking, ending the turn, helping allies, self-only abilities. */
 const NON_HOSTILE_TYPES = new Set(["stride", "seek", "endTurn", "castHeal", "castBuff", "castDualHeal", "npcSelf"]);
@@ -432,6 +481,24 @@ export function charmCandidates(candidates, actor, combat) {
   }
 }
 
+/**
+ * #1903: Calm's failure text is "the creature can't use hostile actions" (all of
+ * them, not only against the caster as Charm's is). Removes every hostile
+ * candidate from an actor carrying a Calm marker; moving, seeking, helping
+ * allies, self-only abilities and `endTurn` stay. The list is returned
+ * unchanged when `actor` has no Calm marker (the -1 attack effect of a success
+ * blocks nothing).
+ */
+export function calmCandidates(candidates, actor) {
+  try {
+    if (!calmMarkersOf(actor).length) return candidates;
+    return candidates.filter((c) => NON_HOSTILE_TYPES.has(c.type));
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1903: filtering Calm candidates failed:`, err?.message);
+    return candidates;
+  }
+}
+
 /** The turn-start reminder for a human-driven charmed creature, or null. */
 export function charmReminder(actor) {
   const markers = charmMarkersOf(actor);
@@ -453,6 +520,33 @@ async function removeMarkers(actor, markers, deps, reason) {
 const handledMessages = new Set();
 /** Test seam. */
 export const resetSpellMessages = () => handledMessages.clear();
+
+/**
+ * #1903: "if the dragon takes any hostile action against those affected, it
+ * breaks the effect for all creatures". `victim` is the target of the hostile
+ * action; when it carries Calm from the acting creature (`fromSource`), every
+ * Calm marker and linked effect that creature applied, on any creature
+ * `deps.allActors()` returns (else the victim alone), is removed, with one
+ * announcement. A hostile action against a creature Calm did not affect ends nothing.
+ */
+async function endCalmOnHostileAction(victim, message, fromSource, deps) {
+  if (!calmEffectsOf(victim).some((e) => fromSource(outcomeOf(e)))) return false;
+  const seen = new Set();
+  const actors = [victim, ...(deps.allActors?.() ?? [])].filter((a) => {
+    const key = a?.uuid ?? a?.id;
+    if (!a || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const quiet = { ...deps, announce: undefined };
+  let ended = false;
+  for (const actor of actors) {
+    const affected = calmEffectsOf(actor).filter((e) => fromSource(outcomeOf(e)));
+    if (affected.length) ended = (await removeMarkers(actor, affected, quiet, "Calm")) || ended;
+  }
+  if (ended) await deps.announce?.(`<p>Calm ends: ${esc(message.speaker?.alias ?? "the caster")} took a hostile action.</p>`);
+  return ended;
+}
 
 /**
  * createChatMessage body (active GM only): Charm ends when the CHARMER uses a
@@ -489,7 +583,9 @@ export async function endCharmOnHostileAction(message, deps) {
     }
     if (!victim) return false;
     const ending = charmMarkersOf(victim).filter((m) => fromCharmer(outcomeOf(m)));
-    return await removeMarkers(victim, ending, deps, "the charmer used a hostile action against it");
+    const charmEnded = await removeMarkers(victim, ending, deps, "the charmer used a hostile action against it");
+    const calmEnded = await endCalmOnHostileAction(victim, message, fromCharmer, deps);
+    return charmEnded || calmEnded;
   } catch (err) {
     console.error(`${MODULE_ID} | #1105: ending Charm on a hostile action failed:`, err?.message);
     return false;
