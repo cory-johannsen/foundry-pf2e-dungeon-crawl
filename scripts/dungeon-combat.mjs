@@ -500,6 +500,8 @@ import { splitmix32, seedFromString } from "./prng.mjs";
 import { pickUnarmedStrike, isUnarmedMeleeStrike, buildCombinedDamageRoll, wouldDefeatTarget } from "./flurry-of-blows-logic.mjs"; // #1718
 import { resolveStunningBlows, totalHitPoints } from "./stunning-blows.mjs"; // #1751
 import { executeThreeRangedStrikes, threeRangedStrikesOffered } from "./combat-three-ranged-strikes.mjs"; // #1754
+import { glideEntries, executeGlide, glideFallAtEndOfTurn } from "./combat-glide.mjs"; // #2316
+import { loadGlideTable, glideEntryFor, getGlideTable } from "./npc-glide.mjs"; // #2316
 import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
 import { runAuraEndTurnSaves, loadAuraSaveTable } from "./npc-aura-save.mjs"; // #2145
@@ -8908,6 +8910,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadCheckTable(); // #1761: checkAbilityCandidates matches items against the reviewed table
   await loadPossessionTable(); // #1702: possessionCandidate matches items against the reviewed table
   await loadGatedTable(); // #1744: gatedSelfCandidate matches items against the reviewed table
+  await loadGlideTable(); // #2316: the Desmohund's Glide and Flying Leap
   await loadFireTable(); // #1591: fireAreaCandidate matches items against the reviewed table
   await loadCastTable(); // #1748: castWithAbilityCandidates matches items against the reviewed table
   const inhabitTable = await loadInhabitTable(); // #1674
@@ -9050,6 +9053,11 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       // #1748: a reviewed cast-with-ability ability (Don Mask, Telepathic Ballad) is offered per usable option and never falls through.
       if (castEntryFor(actor, item, getCastTable())) {
         for (const found of await castWithAbilityCandidates(actor, item, castAbilityHost(combat, combatant))) if (found.entry.cost <= actionsRemaining) entries.push(castWithAbilityEntry(item, found));
+        continue;
+      }
+      // #2316: the Desmohund's reviewed Glide and Flying Leap (offered by their own rule, never the parser).
+      if (glideEntryFor(item, getGlideTable())) {
+        entries.push(...glideEntries(combat, combatant, item, actionsRemaining, GLIDE_CORE));
         continue;
       }
       // #1744: a reviewed gated self ability (an item, coins or the scene) is offered only while its gate holds and never falls through.
@@ -24983,6 +24991,11 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     await postNpcSelfUsage(item);
     return { ...result, attacks: 0 };
   }
+  // #2316: Glide and Flying Leap (re-resolved live inside combat-glide.mjs).
+  if (candidate.family === "glide" || candidate.family === "flyingLeap") {
+    await loadGlideTable();
+    return executeGlide(combat, combatant, item, candidate, GLIDE_CORE);
+  }
   // #1421: Swallow Whole (a table family; re-resolved live inside the executor).
   if (candidate.family === "swallowWhole") {
     const live = await swallowCandidate(combat, combatant, item);
@@ -27194,6 +27207,18 @@ const THREE_RANGED_CORE = Object.freeze({
   rollAndApplyStrikeAtVariant, resolveShieldBlockForHit, resolveAllyProtection, applyDamageWithProtection,
   applyDefeatIfReducedToZero, strikeResultText, strikeTone,
 });
+
+/** #2316: the core collaborators combat-glide.mjs gets (it never imports this file, #2388). */
+const GLIDE_CORE = Object.freeze({
+  detectableOpponents, chebyshevSquares, pf2eDistanceFeet, planStrideToward, stepToward, postNpcSelfUsage,
+  applyFallToCombatant, postNote: (text) => whisperGmContent(`<p>${text}</p>`),
+});
+
+/** #2316: the end of `combatant`'s turn (module.mjs's `pf2e.endTurn` hook, active GM only): a Desmohund aloft that did not Glide falls. Never throws. */
+export async function runGlideFallAtEndOfTurn(combatant, combat = combatant?.combat) {
+  await loadGlideTable(); // the turn may end before any offer loaded the reviewed table
+  return glideFallAtEndOfTurn(combatant, combat, GLIDE_CORE);
+}
 
 /** #947: the system effect duration for a targetEffect's own duration on
  * the ACTOR (the effect is the actor's): "until the end/start of your next

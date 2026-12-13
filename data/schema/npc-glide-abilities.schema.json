@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-glide-abilities.json (#2316)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "posInt": { "type": "integer", "minimum": 1 },
+    "entry": {
+      "type": "object",
+      "required": ["key", "ability", "name", "descriptionHash", "cost", "glideFeet", "descendFeet", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^glide\\|[a-z0-9-]+$" },
+        "ability": { "enum": ["glide", "flyingLeap"] },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "cost": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "glideFeet": { "$ref": "#/definitions/posInt" },
+        "descendFeet": { "$ref": "#/definitions/posInt" },
+        "leapUpFeet": { "$ref": "#/definitions/posInt" },
+        "fallReductionFeet": { "$ref": "#/definitions/posInt" },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "descriptionHash"],
+          "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "descriptionHash": { "type": "string" } }
+        }
+      }
+    }
+  }
+}
