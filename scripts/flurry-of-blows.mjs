@@ -34,7 +34,7 @@ import { degreeToOutcome, TRACKER_NAMESPACE } from "./defensive-advance-logic.mj
 import { defaultDeps as defensiveAdvanceDeps, waitForTrackerLog } from "./defensive-advance.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 import {
-  isFlurryMessage, validateFlurryTarget, pickUnarmedStrike, flurryVariants, flourishAlreadyUsed,
+  isFlurryMessage, eligibleFlurryTargets, defaultFlurryPicks, pickUnarmedStrike, flurryVariants, flourishAlreadyUsed,
   logHasMessage, isUnarmedMeleeStrike, buildCombinedDamageRoll, wouldDefeatTarget,
 } from "./flurry-of-blows-logic.mjs";
 
@@ -43,11 +43,6 @@ import { resolveStunningBlows, stunningBlowsActive, totalHitPoints } from "./stu
 const MODULE_ID = "pf2e-dungeon-crawl";
 const LANG = "PF2EDC.Dungeon.Combat.Flurry";
 const TAG = `${MODULE_ID} | #1718:`;
-
-const REASON_KEY = {
-  none: "NoTarget", multiple: "MultipleTargets", self: "NotHostile",
-  notHostile: "NotHostile", notInCombat: "NotHostile", defeated: "NotHostile",
-};
 
 function isFlourishMessage(id) {
   const m = globalThis.game?.messages?.get?.(id);
@@ -97,6 +92,42 @@ export async function postFlurryDamage({ strike, mover, target, hits }) {
   }, { create: true });
 }
 
+const escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+/**
+ * #1720: asks the player which creature gets the first and which the second
+ * Strike. `eligible` is `[{ token, combatant }]`, `defaults` `{ first, second }`.
+ * Resolves `{ first, second }` (entries of `eligible`), or null when the
+ * dialog is cancelled or closed. Never rejects.
+ */
+export async function pickFlurryTargets(eligible, defaults) {
+  const g = globalThis;
+  try {
+    const loc = (k) => g.game.i18n.localize(`${LANG}.${k}`);
+    const select = (name, picked) =>
+      `<div class="form-group"><label>${escapeHtml(loc(name === "first" ? "PickFirst" : "PickSecond"))}</label><select name="${name}">` +
+      eligible.map((e) => `<option value="${escapeHtml(e.combatant.id)}"${e.combatant.id === picked?.combatant?.id ? " selected" : ""}>${escapeHtml(e.combatant.name ?? e.token?.name)}</option>`).join("") +
+      "</select></div>";
+    const result = await g.foundry.applications.api.DialogV2.prompt({
+      window: { title: loc("PickerTitle") },
+      content: select("first", defaults.first) + select("second", defaults.second),
+      ok: {
+        label: loc("PickerOk"),
+        callback: (_event, button) => {
+          const byId = (id) => eligible.find((e) => e.combatant.id === id) ?? null;
+          const first = byId(button.form.elements.first.value);
+          const second = byId(button.form.elements.second.value);
+          return first && second ? { first, second } : null;
+        },
+      },
+      rejectClose: false,
+    });
+    return result?.first && result?.second ? result : null;
+  } catch {
+    return null;
+  }
+}
+
 export function defaultDeps() {
   return {
     ...defensiveAdvanceDeps(),
@@ -105,6 +136,7 @@ export function defaultDeps() {
     postDamage: postFlurryDamage,
     wouldDefeat: wouldDefeatTarget,
     isFlourish: isFlourishMessage,
+    pickTargets: pickFlurryTargets,
   };
 }
 
@@ -139,22 +171,27 @@ export async function onFlurryCard(message, deps = {}) {
       return debug("a flourish was already used this turn");
     }
 
-    const checked = validateFlurryTarget({
-      targets: d.game.user?.targets, actorTokenId: mover.tokenId, combat, hostile: true,
-    });
-    if (!checked.ok) {
-      d.notify(`${LANG}.${REASON_KEY[checked.reason] ?? "NotHostile"}`);
-      return debug(`target rejected (${checked.reason})`);
-    }
-    const target = checked.combatant;
-    if (!d.areHostile(combat, mover, target)) {
-      d.notify(`${LANG}.NotHostile`);
-      return debug("target is not hostile");
-    }
-
     const gridSize = combat.scene?.grid?.size ?? 100;
     const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
-    const distance = d.chebyshevSquares(mover.token, target.token, gridSize);
+    const distanceOf = (entry) => d.chebyshevSquares(mover.token, entry.combatant.token, gridSize);
+    const eligible = eligibleFlurryTargets({
+      targets: d.game.user?.targets, actorTokenId: mover.tokenId, combat,
+      isHostile: (c) => d.areHostile(combat, mover, c),
+    });
+    if (!eligible.length) {
+      d.notify(`${LANG}.NoTarget`);
+      return debug("no eligible target");
+    }
+    let picks = defaultFlurryPicks(eligible, distanceOf);
+    if (eligible.length > 1) {
+      picks = await d.pickTargets(eligible, picks);
+      if (!picks) {
+        d.notify(`${LANG}.Cancelled`);
+        return debug("target picker cancelled");
+      }
+    }
+    const target = picks.first.combatant;
+    const distance = distanceOf(picks.first);
     const strike = pickUnarmedStrike(mover.actor?.system?.actions, distance, {
       reachOf: (a) => d.actionReachSquares(a, gridDistanceFt),
       isUnarmedMelee: isUnarmedMeleeStrike,

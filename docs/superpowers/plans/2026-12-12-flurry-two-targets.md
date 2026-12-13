@@ -80,12 +80,12 @@ Type branches: eligible 0, 1, 2 and 3 targets; same target picked twice versus t
 - Consumes: Task 1.
 - Produces: `pickFlurryTargets(eligible, defaults) => Promise<{ first, second } | null>` using `foundry.applications.api.DialogV2.prompt` with two `<select name="first">` and `<select name="second">` (options are the eligible tokens by name, defaults selected, titles from the lang keys below, `rejectClose: false`), resolving the chosen entries or `null` on cancel or close; a dep `d.pickTargets` (default this function) so tests inject it. `onFlurryCard` now: `eligible = eligibleFlurryTargets(...)` with `isHostile` using `d.areHostile(combat, mover, combatant)`; none: `NoTarget`; one: no picker; two or more: the picker, `null` posts `Cancelled` and returns. Lang: reword `NoTarget` ("target at least one enemy to Strike"), remove `MultipleTargets`, add `PickerTitle`, `PickFirst` ("First Strike at"), `PickSecond` ("Second Strike at"), `Cancelled`, `Targets` ("{first} and {second}").
 
-- [ ] **Step 1 (live gate, worker):** confirm in the installed system source what `DialogV2.prompt` returns from `ok.callback` and with `rejectClose: false` on close (a read of `foundry.applications.api.DialogV2` in the installed Foundry, or a read-only console check): the plan assumes the callback value and `null`.
-- [ ] **Step 2: Write the failing tests:** no eligible target notifies `NoTarget` and rolls nothing; one eligible never calls `pickTargets` (today's behavior, Strikes at it); two eligible call the picker once with the nearest two as defaults; three eligible list all three; a `null` pick posts `Cancelled`, rolls nothing and does not throw; the lang file has every new key and no `MultipleTargets`; fixtures in plain-Set and live-Token shapes.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/flurry-of-blows.test.mjs` FAIL.
-- [ ] **Step 4: Implement,** replacing the `validateFlurryTarget` call and `REASON_KEY` entries; the picker runs before `withDialogsSuppressed`.
-- [ ] **Step 5: Run to verify they pass,** plus the picker cases removed from the old "two targets notifies" test (it now exercises the picker). PASS.
-- [ ] **Step 6: Commit** `feat(#1720): Flurry target picker`.
+- [x] (skipped live; read from repo+pf2e source, Foundry core not installed) **Step 1 (live gate, worker):** confirm in the installed system source what `DialogV2.prompt` returns from `ok.callback` and with `rejectClose: false` on close (a read of `foundry.applications.api.DialogV2` in the installed Foundry, or a read-only console check): the plan assumes the callback value and `null`.
+- [x] **Step 2: Write the failing tests:** no eligible target notifies `NoTarget` and rolls nothing; one eligible never calls `pickTargets` (today's behavior, Strikes at it); two eligible call the picker once with the nearest two as defaults; three eligible list all three; a `null` pick posts `Cancelled`, rolls nothing and does not throw; the lang file has every new key and no `MultipleTargets`; fixtures in plain-Set and live-Token shapes.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/flurry-of-blows.test.mjs` FAIL.
+- [x] **Step 4: Implement,** replacing the `validateFlurryTarget` call and `REASON_KEY` entries; the picker runs before `withDialogsSuppressed`.
+- [x] **Step 5: Run to verify they pass,** plus the picker cases removed from the old "two targets notifies" test (it now exercises the picker). PASS.
+- [x] **Step 6: Commit** `feat(#1720): Flurry target picker`.
 
 ---
 
