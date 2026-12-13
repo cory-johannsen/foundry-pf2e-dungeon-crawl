@@ -30,6 +30,8 @@ const ABILITY_TYPES = new Set(["npcAbility", "breathWeapon", "npcSelf", "feat", 
 function kindOf(candidate) {
   const type = candidate?.type;
   if (STRIKE_TYPES.has(type) || (type === "npcMove" && candidate.kind === "strike")) return "strike";
+  // #1874: a Spellstrike is a Strike ("hit the creature with a Strike this turn"); its executor reports strike records like a Strike.
+  if (type === "feat" && candidate.kind === "spellstrike") return "strike";
   if (type === "stride" || type === "npcMove") return "move";
   if (String(type ?? "").startsWith("cast")) return "cast";
   if (ABILITY_TYPES.has(type)) return "ability";
@@ -94,6 +96,14 @@ export function buildEvent(candidate, executionResult, { round = 0, index = 0, w
     event.rank = spell.rank;
   }
   return event;
+}
+
+/** #1874: did this creature hit `targetId` with a Strike earlier this turn? `log.current` holds a `strike` event
+ * (a Strike, or a Spellstrike's) whose `targetIds` include the id and whose outcome is a hit. The ids are combatant ids.
+ * Closed world: a missing or malformed log, or a malformed event, is false. */
+export function struckAndHitThisTurn(log, targetId) {
+  if (targetId == null || !Array.isArray(log?.current)) return false;
+  return log.current.some((e) => e && e.kind === "strike" && HIT.has(e.outcome) && Array.isArray(e.targetIds) && e.targetIds.includes(targetId));
 }
 
 export const appendEvent = (log, event) => ({ ...normalize(log), current: [...normalize(log).current, event] });

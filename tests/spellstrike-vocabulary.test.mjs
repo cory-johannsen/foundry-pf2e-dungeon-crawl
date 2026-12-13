@@ -461,3 +461,74 @@ describe("#1873 Double Spellstrike pairs", () => {
     expect(plain(actorOf({ spells: spells() }))).toEqual(plain(actorOf({ spells: spells(), action: null })));
   });
 });
+
+describe("#1874 Magus's Analysis", () => {
+  const spent = (over = {}) => ctxOf({ featureCtx: { spellstrikeCharged: false }, worldTime: 1000, ...over });
+  const analysis = () => real("maguss-analysis");
+  // Live shapes: a token document's uuid is "Scene.<id>.Token.<id>"; the immunity record is the actor flag
+  // npcAbilityImmunity { "<uuid with dots as _>": { "<slug>": <world-time expiry> } } (npc-ability-immunity-record.mjs).
+  const tokened = (id) => foe(id, { token: { id, uuid: `Scene.s1.Token.${id}` } });
+  const withRecord = (actor, record) => {
+    actor.getFlag = (_m, key) => (key === "npcAbilityImmunity" ? record : undefined);
+    return actor;
+  };
+  const mine = (opts = {}) => magus({ feats: [analysis()], ...opts });
+  const offers = (entries) => entries.filter((e) => e.baseSlug === "spellstrike:maguss-analysis");
+
+  it("with the Spellstrike spent, one 1-action entry per visible foe, with the data the executor needs", () => {
+    const out = offers(run(mine(), [tokened("orc"), tokened("goblin")], 3, spent()));
+    expect(out.map((e) => e.targetId).sort()).toEqual(["goblin", "orc"]);
+    expect(out[0]).toMatchObject({
+      kind: "magusAnalysis", itemId: "id-maguss-analysis", slug: "spellstrike:maguss-analysis", baseSlug: "spellstrike:maguss-analysis", name: "Magus's Analysis", cost: 1,
+    });
+    expect(out[0].summary).toContain("Recall Knowledge");
+  });
+  it("none with the Spellstrike charged (nothing to recharge)", () => {
+    expect(offers(run(mine(), [tokened("orc")], 3, ctxOf({ worldTime: 1000 })))).toEqual([]);
+  });
+  it("none with no actions left", () => {
+    expect(offers(run(mine(), [tokened("orc")], 0, spent()))).toEqual([]);
+  });
+  it("none for a foe without line of sight; the other foe is still offered", () => {
+    const out = offers(run(mine(), [tokened("orc"), foe("goblin", { hasLineOfSight: false, token: { id: "goblin", uuid: "Scene.s1.Token.goblin" } })], 3, spent()));
+    expect(out.map((e) => e.targetId)).toEqual(["orc"]);
+  });
+  it("none for a foe within its immunity window, the other foe still offered, offered again once the expiry has passed", () => {
+    // The record is keyed by the encoded token uuid, the way the flag is stored (dots replaced).
+    const actor = withRecord(mine(), { Scene_s1_Token_orc: { "maguss-analysis": 1000 + 86400 } });
+    expect(offers(run(actor, [tokened("orc"), tokened("goblin")], 3, spent())).map((e) => e.targetId)).toEqual(["goblin"]);
+    expect(offers(run(actor, [tokened("orc")], 3, spent({ worldTime: 1000 + 86399 })))).toEqual([]);
+    expect(offers(run(actor, [tokened("orc")], 3, spent({ worldTime: 1000 + 86400 }))).map((e) => e.targetId)).toEqual(["orc"]);
+    expect(offers(run(actor, [tokened("orc")], 3, spent({ worldTime: 1000 + 86401 }))).map((e) => e.targetId)).toEqual(["orc"]);
+  });
+  it("another ability's immunity on the same creature does not block it (keyed by the slug)", () => {
+    const actor = withRecord(mine(), { Scene_s1_Token_orc: { headshot: 999999 } });
+    expect(offers(run(actor, [tokened("orc")], 3, spent()))).toHaveLength(1);
+  });
+  it("the first release's nested flag shape is read too", () => {
+    const actor = withRecord(mine(), { Scene: { s1: { Token: { orc: { "maguss-analysis": 999999 } } } } });
+    expect(offers(run(actor, [tokened("orc")], 3, spent()))).toEqual([]);
+  });
+  it("a drifted item text offers nothing", () => {
+    const item = analysis();
+    item.system.description.value = item.system.description.value.replace("for 1 day", "for 1 hour");
+    expect(offers(run(magus({ feats: [item] }), [tokened("orc")], 3, spent()))).toEqual([]);
+  });
+  it("the other Spellstrike entries are unchanged: Recharge Spellstrike is still offered alongside", () => {
+    const entries = run(mine(), [tokened("orc")], 3, spent());
+    expect(entries.filter((e) => e.baseSlug === "recharge-spellstrike")).toHaveLength(1);
+    expect(entries.filter((e) => e.baseSlug === "spellstrike")).toEqual([]); // spent: no Spellstrike Strike
+  });
+  it("through buildFeatVocabulary/buildFeatCandidates it becomes a magusAnalysis candidate per foe, and a finisher this turn does not bar it", () => {
+    const entries = run(mine(), [tokened("orc"), tokened("goblin")], 3, spent());
+    const vocabulary = buildFeatVocabulary({ spellstrikeEntries: entries, turnState: { finisherUsed: true } });
+    const mineV = vocabulary.filter((v) => v.kind === "magusAnalysis");
+    expect(mineV).toHaveLength(2); // a finisher makes no Strike here, so it is not barred
+    const picks = mineV.map((v) => ({ type: "feat", slug: v.slug, targetId: v.targetId }));
+    const candidates = buildFeatCandidates({ featVocabulary: vocabulary, picks, opponents: [{ id: "orc", name: "ORC" }, { id: "goblin", name: "GOBLIN" }] });
+    expect(candidates).toHaveLength(2);
+    expect(new Set(candidates.map((c) => c.id)).size).toBe(2);
+    expect(candidates[0]).toMatchObject({ type: "feat", kind: "magusAnalysis", slug: "spellstrike:maguss-analysis", cost: 1 });
+    expect(lastActionTypeOf(candidates[0])).toBe("other");
+  });
+});
