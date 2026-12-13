@@ -142,7 +142,21 @@ export function fatedDuelOption({ duelist, opponent } = {}) {
     reactor: opponent,
     def: FATED_DUEL_ACCEPT_DEF,
     ctx: {
+      promptText: "Neither of you can move more than 30 feet from the other, neither can be harmed by anyone but the other, and neither can harm anyone but the other. If neither has defeated the other after 1 minute you both become Doomed 1, rising by 1 each further minute until one or both of you die. If you refuse, the challenger regains the Mythic Point and attempts an Intimidation check at mythic proficiency to Demoralize you.",
       summary: `Accept the Fated Duel: ${who} challenges you. If you accept, neither of you can move more than 30 feet from the other, neither can be harmed by anyone but the other, neither can harm anyone but the other, and if neither has defeated the other after 1 minute you both become Doomed 1 (+1 each further minute) until one or both of you die. If you refuse, ${who} regains the Mythic Point and attempts an Intimidation check at mythic proficiency to Demoralize you.`,
     },
   };
+}
+
+const isRecord = (d) => !!d && typeof d === "object" && typeof d.id === "string" && typeof d.aId === "string" && typeof d.bId === "string";
+
+/** The duel records on `combat` (a plain Array under the combat flag); anything malformed is dropped. A deleted flag means no duel (the GM ends a duel that way). */
+export function readDuels(combat) {
+  const flag = combat?.getFlag?.(MODULE_ID, DUELS_FLAG);
+  return Array.isArray(flag) ? flag.filter(isRecord) : [];
+}
+
+/** Writes the whole Array (Foundry merges objects but replaces arrays, so a read-modify-write of the full list is the one safe write). */
+export function writeDuels(combat, duels) {
+  return combat.setFlag(MODULE_ID, DUELS_FLAG, duels);
 }

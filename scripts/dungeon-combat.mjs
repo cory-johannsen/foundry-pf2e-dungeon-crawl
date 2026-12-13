@@ -344,6 +344,7 @@ import { inArcaneCascade, persistentConditions, sustainingSteelPlan, isSlotCast 
 import { devotedGuardianEntries, executeDevotedGuardian } from "./devoted-guardian.mjs"; // #2586
 import { battleMedicineEntries, executeBattleMedicine } from "./battle-medicine.mjs"; // #2588
 import { noCauseForAlarmEntries, executeNoCauseForAlarm } from "./no-cause-for-alarm.mjs"; // #2589
+import { fatedDuelEntries, executeFatedDuel } from "./fated-duel-feat.mjs"; // #2175
 import { resolveMonsterHunter } from "./monster-hunter.mjs"; // #2593
 import { isMountainStance, mountainStanceNote, mountainStanceRequirement, tokenDocOf } from "./mountain-stance.mjs"; // #2587
 import { pickTossCell, tossCellsInReach } from "./toss-move.mjs"; // #2312
@@ -7195,6 +7196,7 @@ async function buildPendingAgentTurn(combat, timer) {
     devotedGuardianEntries: devotedGuardianEntries(combat, combatant, turnState.actionsRemaining), // #2586
     battleMedicineEntries: battleMedicineEntries(combat, combatant, turnState.actionsRemaining), // #2588
     noCauseForAlarmEntries: noCauseForAlarmEntries(combat, combatant, turnState.actionsRemaining), // #2589
+    fatedDuelEntries: fatedDuelEntries(combat, combatant, turnState.actionsRemaining, fatedDuelDeps()), // #2175
     // #1120: allowlisted spellshape feats (set the pending record).
     spellshapeEntries: computeSpellshapeEntries(combatant.actor, turnState),
     // #1857: Elemental Transformation (the gate is deactivated: become an Elemental Form).
@@ -8020,6 +8022,22 @@ async function applyNpcChooseOne(combat, combatant, item, entry, option, target)
 /** #2230: the module's combat helpers mandible-frenzy.mjs takes through its deps bag (it imports nothing from this file). */
 function costScaledDeps() {
   return { opponents: combatantOpponents, lineOfSight: hasLineOfSight, rollSave: rollNpcAbilitySave, applyBasicSaveDamage, areaOriginFor };
+}
+
+/** #2175: the module's combat helpers fated-duel-feat.mjs takes through its deps bag (it imports nothing from this file). */
+function fatedDuelDeps() {
+  return {
+    opponents: combatantTargets,
+    resolveOpponent: resolveOpponentForTurn,
+    pwol: () => globalThis.game?.pf2e?.settings?.variants?.pwol?.enabled === true,
+    makeModifier: globalThis.game?.pf2e?.Modifier ? (o) => new game.pf2e.Modifier(o) : undefined,
+    demoralize: async (combat, duelist, opponent, { modifiers }) => {
+      if (immuneToDemoralize(opponent.actor) || (game.time?.worldTime ?? 0) < getDemoralizeImmunityUntil(combat, duelist.id, opponent.id)) return { status: "immune" };
+      const outcome = await withDialogsSuppressed(() => runManeuverCheck("demoralize", duelist, opponent, { modifiers }));
+      if (!outcome) return { status: "noResult" };
+      return { status: "rolled", outcome, text: await applyManeuverOutcome("demoralize", combat, duelist, opponent, outcome, MANEUVER_DEFS.demoralize?.skill) };
+    },
+  };
 }
 
 /** #2229: the module's combat helpers giant-ant-army.mjs takes through its deps bag (it imports nothing from this file). */
@@ -14938,6 +14956,7 @@ async function executeFeatCandidate(combat, combatant, candidate) {
   if (candidate.kind === "devotedGuardian") return executeDevotedGuardian(combat, combatant, candidate); // #2586
   if (candidate.kind === "battleMedicine") return executeBattleMedicine(combat, combatant, candidate); // #2588
   if (candidate.kind === "noCauseForAlarm") return executeNoCauseForAlarm(combat, combatant, candidate); // #2589
+  if (candidate.kind === "fatedDuel") return executeFatedDuel(combat, combatant, candidate, fatedDuelDeps()); // #2175
   if (candidate.kind === "spellstrike") return executeSpellstrike(combat, combatant, candidate); // #1389
   if (candidate.kind === "spellstrikeRecharge" || candidate.kind === "cascadingRay" || candidate.kind === "magusAnalysis" || candidate.kind === "maelstromFlow") return executeSpellstrikeSupport(combat, combatant, candidate);
   if (candidate.kind !== "composite") return { performed: false };
