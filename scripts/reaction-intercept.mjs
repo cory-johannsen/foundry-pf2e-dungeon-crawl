@@ -304,6 +304,7 @@ export async function commitInterceptedAttack(message) {
           natural: c.natural,
           outcome: c.original,
           isPhysicalRanged: (message.flags?.pf2e?.context?.options ?? []).includes("ranged"),
+          isMelee: attackReactionContext(message, c.original).isMelee, // #1887
           isStrike: attackReactionContext(message, c.original).isStrike, // #1880
         };
         const chosen = collectDefensiveReactionOptions(combat, reactor, attacker, "targetedByAttack", ctx).find(
@@ -708,7 +709,7 @@ export async function interceptDamage(actor, args) {
       adjusted = { ...args, shieldBlockRequest: true };
     }
     // #962: a champion's Retributive Strike / Flash of Grandeur for the damaged ally.
-    const protection = await resolveAllyProtection(combat, attacker, target, { incomingDamage: total });
+    const protection = await resolveAllyProtection(combat, attacker, target, { incomingDamage: total, allowNpc: true }); // #1887: #1392 (a)(b)(c) identify the attacker, and the resistance lands before the damage
     if (protection.resistance || protection.negate || protection.after) {
       adjusted = { ...(adjusted ?? args), __allyProtection: protection };
     }

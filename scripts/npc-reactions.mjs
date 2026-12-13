@@ -33,6 +33,7 @@
 
 import { buildDerivedReactionDefs } from "./npc-reaction-triggers.mjs";
 import { stripHtml } from "./npc-reaction-text.mjs";
+import { descriptionHash } from "./npc-prose-table.mjs"; // #1887: per-row text pin
 import { attunementMet, getFireTable, reactionGateFor } from "./npc-fire-abilities.mjs"; // #1980
 import { buildCharacterDerivedReactionDefs, enabledCharacterReactionGroups } from "./character-reaction-feats.mjs";
 
@@ -224,6 +225,34 @@ export const REACTION_DEFS = Object.freeze([
     priority: 9,
     policy: (ctx) => acBonusTurnsHitToMiss(ctx, 2),
   }),
+  // #1887: hit-pinned AC-bonus rows. `descriptionHashes` pins a row to the real item texts (a same-named item with
+  // another text, or a drifted one, never matches); `afterHit` rows trigger on being hit, so they are never spent before
+  // the roll; `requiresAdjacentMelee` is Shell Block's trigger (an adjacent creature's melee attack).
+  Object.freeze({
+    id: "retract-body",
+    label: "Retract Body",
+    match: /^Retract Body\b/i,
+    descriptionHashes: ["1f4682f9e570b5", "034ffd766c9b11"], // Conspirator Dragon / Archdragon (8 items), Vatumledor
+    triggers: ["targetedByAttack"],
+    kind: "acBonus",
+    acBonus: 2,
+    afterHit: true,
+    priority: 9,
+    policy: (ctx) => acBonusTurnsHitToMiss(ctx, 2),
+  }),
+  Object.freeze({
+    id: "shell-block",
+    label: "Shell Block",
+    match: /^Shell Block\b/i,
+    // The Dragon Turtle's only: the Graveshell's (damage reduced by Hardness) and the Ledalusca's (resistance 5) share the name.
+    descriptionHashes: ["01b33765f6e3a2"],
+    triggers: ["targetedByAttack"],
+    kind: "acBonus",
+    acBonus: 2,
+    requiresAdjacentMelee: true,
+    priority: 9,
+    policy: (ctx) => acBonusTurnsHitToMiss(ctx, 2),
+  }),
   // #962: champion ally protection -- the ally gets 2 + level resistance to
   // the triggering damage (applied at the damage seam); Retributive Strike
   // also Strikes the enemy when it is in reach, Flash of Grandeur dazzles it
@@ -246,6 +275,59 @@ export const REACTION_DEFS = Object.freeze([
     kind: "allyProtect",
     revealingLight: true,
     priority: 5,
+    policy: always,
+  }),
+  // #1887: Archon's Protection (nine archons, resistance 3 to 20 -- each item's own number, read from its text by
+  // `readTextResistance`). "An enemy damages the archon's ally and both are within 15 feet of the archon": the champion
+  // path widened to an NPC reactor for the rows that opt in (`npcReactor`), with the ally AND the enemy within
+  // `bothWithinFeet` of the reactor. The Strike on the enemy is the ready melee Strike in reach (`counterStrike`).
+  Object.freeze({
+    id: "archons-protection",
+    label: "Archon's Protection",
+    match: /^Archon's Protection\b/i,
+    // Aesra, Giylea, Qarna, Rekhep, Zoaem, Exscinder and Okenevem, Gnokesh, Kadamel
+    descriptionHashes: ["0a7f2159f116a8", "0c7503b507ecef", "13efdb97b9594c", "197da51f94f0c0", "1470cdd47022bd", "14a6b204264120", "00cc8751c98354", "006806b0c418ca"],
+    triggers: ["enemyDamagesAlly"],
+    kind: "allyProtect",
+    npcReactor: true,
+    bothWithinFeet: 15,
+    resistanceFromText: true,
+    counterStrike: true,
+    priority: 6,
+    policy: always,
+  }),
+  // #1887: Archon's Aegis (Archon Bastion): the same trigger as Archon's Protection, resistance 20 from the text, and
+  // the enemy takes 1d8+4 piercing damage (basic Reflex save DC 34), read from the item (`aegis`, readAegisRider).
+  Object.freeze({
+    id: "archons-aegis",
+    label: "Archon's Aegis",
+    match: /^Archon's Aegis\b/i,
+    descriptionHashes: ["1d2d8cf268d237"],
+    triggers: ["enemyDamagesAlly"],
+    kind: "allyProtect",
+    npcReactor: true,
+    bothWithinFeet: 15,
+    resistanceFromText: true,
+    aegis: true,
+    priority: 6,
+    policy: always,
+  }),
+  // #1887: the Shabti Redeemer's Glimpse of Redemption: the champion's enemy choice (unharmed, or resistance and then
+  // Enfeebled until the end of its next turn) with the item's own numbers (`glimpseFromText`, readGlimpseNumbers).
+  // The Aasimar Redeemer's and Jahsi's texts have the same shape but are not reviewed rows (owner-review point).
+  Object.freeze({
+    id: "glimpse-of-redemption-npc",
+    label: "Glimpse of Redemption",
+    match: /^Glimpse of Redemption\b/i,
+    descriptionHashes: ["06851ab732c7dd"],
+    triggers: ["enemyDamagesAlly"],
+    kind: "allyProtectChoice",
+    enemyChoice: "glimpse",
+    npcReactor: true,
+    bothWithinFeet: 15,
+    resistanceFromText: true,
+    glimpseFromText: true,
+    priority: 7,
     policy: always,
   }),
   // #1030: champion reactions that hand the damaging enemy a choice, or free
@@ -899,6 +981,31 @@ function reactionGateMet(actor) {
   };
 }
 
+/** #1887: whether `item`'s text is one the row is pinned to (`descriptionHashes`, `descriptionHash` of the plain text);
+ * a row without the field accepts any item its name matches, exactly as before. */
+function hashPinned(def, item) {
+  if (!def.descriptionHashes) return true;
+  return def.descriptionHashes.includes(descriptionHash(item?.system?.description?.value));
+}
+
+/** #1887: whether an attack roll's options mark a MELEE attack: `item:melee` (WeaponPF2e/MeleePF2e/SpellPF2e
+ * `getRollOptions("item")`) or plain `melee`, and neither `item:ranged` nor `ranged` (a thrown melee weapon is a ranged
+ * attack). No marker at all fails closed. */
+export function isMeleeAttackOptions(options) {
+  const list = Array.from(options ?? []);
+  if (list.includes("item:ranged") || list.includes("ranged")) return false;
+  return list.includes("item:melee") || list.includes("melee");
+}
+
+/** #1887: whether an AC-bonus reaction triggers on being HIT, so it must not be spent before the roll: a row flagged
+ * `afterHit`, or an item whose own Trigger line reads "is hit" / "hit or critically hit" (the Drow Rogue's Nimble Dodge). */
+export function acBonusAfterHit(def, item) {
+  if (def?.afterHit) return true;
+  const text = stripHtml(item?.system?.description?.value ?? "");
+  const trigger = /Trigger\s+(.*?)(?:Requirements|Effect|$)/is.exec(text)?.[1] ?? "";
+  return /\b(?:is|are) hit\b|\bhit or critically hit\b/i.test(trigger);
+}
+
 /** Every registry reaction `actor` has, as `[{ def, item }]` (first
  * matching item per definition), plus #961's actor-derived defs. Unknown
  * reactions are never offered. */
@@ -912,7 +1019,7 @@ export function reactionItemsFor(actor) {
   const found = [];
   const gated = reactionGateMet(actor);
   for (const def of REACTION_DEFS) {
-    const item = (def.featItem ? freeFeatItems : def.free ? freeItems : items).find((i) => def.match.test(i.name ?? "") && gated(i));
+    const item = (def.featItem ? freeFeatItems : def.free ? freeItems : items).find((i) => def.match.test(i.name ?? "") && hashPinned(def, i) && gated(i));
     if (item) found.push({ def, item });
   }
   // #961: per-actor derived defs (attack-triggered counter-Strikes parsed from

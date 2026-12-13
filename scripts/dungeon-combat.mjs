@@ -386,6 +386,7 @@ import {
   parseCrumbleDepthFeet,
   isActionSkillCheck,
   hasAttackTraitOption,
+  isMeleeAttackOptions, // #1887
   SKILL_REACTION_HANDLED_OPTION,
   COORDINATED_CHARGE_REACTION_DEF,
 } from "./npc-reactions.mjs";
@@ -413,7 +414,11 @@ import {
   championAuraFeet,
   isEncumbered,
   allyResistanceEffectSource,
-} from "./npc-reactions-ally.mjs"; // #962
+  readTextResistance,
+  readAegisRider,
+  readGlimpseNumbers,
+  runAegisRider,
+} from "./npc-reactions-ally.mjs"; // #962, #1887
 import { isMagicalSave, saveBonusOutcome } from "./character-reaction-feats.mjs";
 import { saveReactionApplies, runSaveReaction, saveTraits, isHarmfulCondition } from "./npc-reactions-saves.mjs";
 import { interceptAiCastSpell, collectSpellCastReactionOptions, NO_INTERCEPTION } from "./spell-intercept.mjs"; // #1021
@@ -5375,6 +5380,8 @@ export function collectDefensiveReactionOptions(combat, reactor, attacker, trigg
     if (!def.triggers.includes(trigger)) continue;
     if (def.requiresPhysicalRanged && !ctxBase.isPhysicalRanged) continue;
     if (def.requiresStrike && !ctxBase.isStrike) continue; // #1880: Hit the Dirt! answers a Strike, not a spell attack
+    // #1887: Shell Block -- "a creature adjacent to [it] targets it with a melee attack".
+    if (def.requiresAdjacentMelee && !(ctxBase.isMelee === true && attacker?.token && reactor.token && tokensAdjacent(reactor, attacker, combat.scene?.grid?.size ?? 100))) continue;
     // #962: Nimble Dodge's requirement -- "you are not encumbered".
     if (def.requiresNotEncumbered && isEncumbered(reactor.actor)) continue;
     const ctx = { ...ctxBase, item };
@@ -5447,6 +5454,7 @@ export function attackReactionContext(attackMessage, outcome) {
     natural: naturalD20(roll),
     outcome,
     isPhysicalRanged: (context.options ?? []).includes("ranged"),
+    isMelee: isMeleeAttackOptions(context.options), // #1887: Shell Block answers a melee attack
     isStrike: isStrikeAttackContext(context),
   };
 }
@@ -6361,10 +6369,11 @@ export async function executeShieldBlock(combat, chosen, attacker, decision) {
  * `ctx.actionSlug` (absent when the enemy is out of reach -- the resistance
  * still applies).
  */
-export function collectAllyProtectionOptions(combat, attacker, target, { allowPlayers = false } = {}) {
+export function collectAllyProtectionOptions(combat, attacker, target, { allowPlayers = false, allowNpc = false } = {}) {
   // #1030: the damaged target itself is a candidate for the self-trigger rows
   // (Iron Command) only; every other reactor for the ally rows.
-  return collectChampionOptions(combat, attacker, target, { allowPlayers, trigger: "enemyDamagesAlly", includeSelf: true });
+  // #1887: `allowNpc` admits an NPC reactor for the rows that opt in (`npcReactor`); each damage seam sets it.
+  return collectChampionOptions(combat, attacker, target, { allowPlayers, allowNpc, trigger: "enemyDamagesAlly", includeSelf: true });
 }
 
 /** #1030: the conditions that leave an ally something for Liberating Step to
@@ -6400,7 +6409,7 @@ export function collectAllyGrabOptions(combat, grabber, target, { allowPlayers =
  * (Iron Command), where the *enemy* -- not an ally -- must be in the
  * champion's aura. Rows are filtered per case.
  */
-function collectChampionOptions(combat, attacker, target, { allowPlayers = false, trigger = "enemyDamagesAlly", includeSelf = false } = {}) {
+function collectChampionOptions(combat, attacker, target, { allowPlayers = false, allowNpc = false, trigger = "enemyDamagesAlly", includeSelf = false } = {}) {
   if (!attacker?.token || !target?.token || attacker.id === target.id) return [];
   const gridSize = combat.scene?.grid?.size ?? 100;
   const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
@@ -6411,22 +6420,35 @@ function collectChampionOptions(combat, attacker, target, { allowPlayers = false
   if (includeSelf) candidates.push({ reactor: target, self: true });
   for (const { reactor, self } of candidates) {
     if (reactor.id === attacker.id || reactor.isDefeated || !reactor.actor || !reactor.token) continue;
-    // #962 scope: AI-controlled party CHARACTERS only (an NPC champion's own
-    // ally protection is not wired).
-    if (reactor.actor.type !== "character") continue;
-    if (isDownedCharacter(reactor)) continue;
+    // #962 scope: AI-controlled party CHARACTERS only. #1887: an NPC reactor only where the seam allows it
+    // (`allowNpc`) and only for the rows that opt in (`npcReactor`: Archon's Protection and its kin).
+    const npcReactor = reactor.actor.type === "npc";
+    if (reactor.actor.type !== "character" && !(npcReactor && allowNpc)) continue;
+    if (!npcReactor && isDownedCharacter(reactor)) continue;
     if (!isReactionActor(reactor, { allowPlayers, sourceIsAi: isAiSource(attacker) })) continue;
     if (getReactionUsed(combat, reactor.id, combat.round)) continue;
     if (!canTargetState(stateFor(matrix, attacker.id, reactor.id))) continue;
     const wanted = self ? "enemyDamagesSelf" : trigger;
-    const rows = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes(wanted));
+    const rows = reactionItemsFor(reactor.actor).filter(({ def }) => def.triggers.includes(wanted) && (!npcReactor || def.npcReactor));
     if (!rows.length) continue;
     // Ally cases: the damaged/grabbed ally must be in the champion's aura.
     // Self case (Iron Command): the damaging ENEMY must be.
     const feet = pf2eDistanceFeet(reactor.token, (self ? attacker : target).token, gridSize, gridDistanceFt);
-    if (!allyInChampionAura(feet, championAuraFeet(reactor.actor))) continue;
+    const enemyFeet = pf2eDistanceFeet(reactor.token, attacker.token, gridSize, gridDistanceFt);
+    const hostile = npcReactor ? combatantOpponents(combat, reactor).some((c) => c.id === attacker.id) : true;
     for (const { def, item } of rows) {
+      if (def.bothWithinFeet) {
+        // #1887: "both are within N feet of the reactor" (not the champion's aura); never the reactor itself as the ally.
+        if (self || !hostile || !allyInChampionAura(feet, def.bothWithinFeet) || !allyInChampionAura(enemyFeet, def.bothWithinFeet)) continue;
+      } else if (!allyInChampionAura(feet, championAuraFeet(reactor.actor))) continue;
       const ctx = { item, actionSlug: null, allyFreeable: self ? false : allyFreeable, trigger: trigger === "enemyGrabsAlly" ? "grab" : "damage" };
+      if (def.resistanceFromText) {
+        // #1887: the item's own resistance; an unreadable or ambiguous text is never offered.
+        ctx.resistance = readTextResistance(item);
+        if (ctx.resistance == null) continue;
+      }
+      if (def.aegis && !(ctx.aegis = readAegisRider(item))) continue; // #1887: Archon's Aegis's save and damage
+      if (def.glimpseFromText && !(ctx.glimpse = readGlimpseNumbers(item))) continue; // #1887: the Shabti's own numbers
       if (def.counterStrike && hasLineOfSight(combat, reactor.token, attacker.token)) {
         const matched = strikeReactionAt(reactor, null, attacker.token, gridSize, gridDistanceFt);
         if (matched) ctx.actionSlug = matched.slug;
@@ -6954,7 +6976,7 @@ async function executeAllyProtectionBody(combat, chosen, attacker, target, decis
   await markReactionUsed(combat, reactor.id, combat.round);
   const level = reactor.actor?.system?.details?.level?.value ?? reactor.actor?.level;
   if (def.kind === "selfChoice") return executeIronCommand(combat, chosen, attacker, decision, level);
-  let resistance = championAllyResistance(level);
+  let resistance = ctx.resistance ?? championAllyResistance(level); // #1887: an NPC protector's own number
   let negate = false;
   let after = null;
   const notes = [`${target.name} resists ${resistance} against the triggering damage.`];
@@ -6970,9 +6992,10 @@ async function executeAllyProtectionBody(combat, chosen, attacker, target, decis
     // what the ally could actually lose. `incomingDamage` is 0 on a seam that
     // cannot supply the damage total, which the policy treats as Repent.
     const forfeitedDamage = Number.isFinite(allyHp) ? Math.min(incoming, allyHp + (Number(hp?.temp) || 0)) : incoming;
+    const enfeebled = ctx.glimpse?.enfeebled ?? 2; // #1887: the item's own Enfeebled value (the champion's is 2)
     const choiceOutcome = await chooseEnemyOutcome({
       combat,
-      reaction: def.id,
+      reaction: def.enemyChoice === "glimpse" ? "glimpse-of-redemption" : def.id, // #1887: the NPC row shares the policy
       reactor,
       enemy: attacker,
       ally: target,
@@ -6990,10 +7013,10 @@ async function executeAllyProtectionBody(combat, chosen, attacker, target, decis
     } else {
       notes.length = 0;
       notes.push(
-        `${attacker.name} refuses (${choiceOutcome.source}): ${target.name} resists ${resistance} against the triggering damage; ${attacker.name} becomes Enfeebled 2 until the end of its next turn.`,
+        `${attacker.name} refuses (${choiceOutcome.source}): ${target.name} resists ${resistance} against the triggering damage; ${attacker.name} becomes Enfeebled ${enfeebled} until the end of its next turn.`,
       );
       after = async () => {
-        const applied = await applyNpcAbilityCondition(attacker.actor, { slug: "enfeebled", value: 2 });
+        const applied = await applyNpcAbilityCondition(attacker.actor, { slug: "enfeebled", value: enfeebled });
         // Only a condition this reaction raised is scheduled for removal; an
         // already-higher Enfeebled is left alone.
         if (applied) {
@@ -7008,6 +7031,7 @@ async function executeAllyProtectionBody(combat, chosen, attacker, target, decis
       };
     }
   }
+  if (def.aegis && ctx.aegis) after = aegisAfterStep(combat, reactor, attacker, ctx, def); // #1887
   if (def.counterStrike && ctx.actionSlug) {
     try {
       const variant = combat.combatant?.id === reactor.id ? getAgentTurnState(combat, reactor.id).mapIncrement : 0;
@@ -7032,6 +7056,32 @@ async function executeAllyProtectionBody(combat, chosen, attacker, target, decis
 }
 
 /**
+ * #1887: Archon's Aegis's post-damage step -- "the enemy takes 1d8+4 piercing damage (basic Reflex save)". The save is the
+ * enemy's own, the damage a PF2e damage roll scaled by the basic-save degree, applied through the module's damage funnel
+ * (the enemy's own allies' protection, then `applyDamage`); the logic is `runAegisRider` (npc-reactions-ally.mjs).
+ */
+function aegisAfterStep(combat, reactor, attacker, ctx, def) {
+  return async () => {
+    const item = ctx.item;
+    const result = await runAegisRider({
+      rider: ctx.aegis,
+      rollSave: ({ save, dc }) => rollNpcAbilitySaveDetailed(reactor, attacker, item, { save, dc, traits: [...(item?.system?.traits?.value ?? [])], rollOptions: [], area: false }),
+      rollDamage: async (formula, multiplier) => {
+        const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+        const base = await new DamageRollClass(formula).evaluate();
+        return multiplier === 1 ? base : await base.alter(multiplier, 0);
+      },
+      applyDamage: async (roll, outcome) => {
+        const protection = await resolveAllyProtection(combat, reactor, attacker, { incomingDamage: Number(roll?.total) || 0 });
+        await applyDamageWithProtection(attacker.actor, { damage: roll, token: attacker.token, outcome }, protection);
+        await applyDefeatIfReducedToZero(attacker);
+      },
+    });
+    await postReactionChat(reactor, attacker, def, `${attacker.name}: ${result.note}`);
+  };
+}
+
+/**
  * #962: resolves ally protection for damage `attacker` is about to deal to
  * `target`. Resistances to the same damage do not stack, so only the first
  * reaction that runs counts (the reactor's reaction is spent either way, but
@@ -7043,11 +7093,12 @@ async function executeAllyProtectionBody(combat, chosen, attacker, target, decis
  * `incomingDamage` is the damage total, for the enemy-choice policy (0 when a
  * seam cannot supply it). Never throws.
  */
-export async function resolveAllyProtection(combat, attacker, target, { allowPlayers = false, incomingDamage = 0 } = {}) {
+export async function resolveAllyProtection(combat, attacker, target, { allowPlayers = false, incomingDamage = 0, allowNpc = false } = {}) {
   const none = () => ({ resistance: 0, negate: false, after: null });
   try {
     if (!isModuleCombat(combat)) return none();
-    const all = collectAllyProtectionOptions(combat, attacker, target, { allowPlayers }).map((o) => ({
+    // #1887: `allowNpc` is passed only by the damage seams whose resistance lands before the damage (tests/npc-ally-protection.test.mjs).
+    const all = collectAllyProtectionOptions(combat, attacker, target, { allowPlayers, allowNpc }).map((o) => ({
       ...o,
       ctx: { ...o.ctx, incomingDamage },
     }));
@@ -7450,7 +7501,7 @@ async function applyManualStrikeDamage(combat, message, attacker, target, { shie
   const context = message.flags?.pf2e?.context ?? {};
   const damageRoll = message.rolls?.[0];
   if (!damageRoll || !target?.actor) return;
-  const protection = await resolveAllyProtection(combat, attacker, target, { incomingDamage: Number(damageRoll.total) || 0 }); // #962/#1030
+  const protection = await resolveAllyProtection(combat, attacker, target, { incomingDamage: Number(damageRoll.total) || 0, allowNpc: true }); // #962/#1030, #1887
   await applyDamageWithProtection(target.actor, {
     damage: damageRoll,
     token: target.token,
@@ -15839,7 +15890,7 @@ export async function rollAndApplyStrike(combat, combatant, target) {
           // #931: Shield Block -- the system applies Hardness itself.
           const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
           shieldBlocked = !!shieldBlock;
-          const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0 }); // #962/#1386/#1030 (AI attacker, awaitable)
+          const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0, allowNpc: true }); // #962/#1386/#1030, #1887 (AI attacker, awaitable)
           const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage, limb: strike.slug }); // #1699, #1701
           await withOwnDamage(tracked, async () => { // #1699: a throw drops the damage-source note
             await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, {
@@ -23001,7 +23052,7 @@ async function rollAndApplyStrikeAtVariant(
             // #931: Shield Block -- the system applies Hardness itself.
             const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
             shieldBlocked = !!shieldBlock;
-            const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0 }); // #962/#1386/#1030 (AI attacker, awaitable)
+            const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0, allowNpc: true }); // #962/#1386/#1030, #1887 (AI attacker, awaitable)
             const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage, limb: strike.slug }); // #1699, #1701
             await withOwnDamage(tracked, async () => { // #1699: a throw drops the damage-source note
               await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, {
@@ -29674,7 +29725,7 @@ async function executeTwoUnarmedStrikes(combat, combatant, item, descriptor, tar
       });
       const outcome = held.some((h) => h.outcome === "criticalSuccess") ? "criticalSuccess" : "success";
       const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, combined);
-      const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(combined.total) || 0 });
+      const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(combined.total) || 0, allowNpc: true }); // #1887
       await applyDamageWithProtection(target.actor, {
         damage: combined,
         token: target.token,

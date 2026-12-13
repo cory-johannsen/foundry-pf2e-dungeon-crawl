@@ -217,3 +217,59 @@ describe("#1893 skill-check reactions in the audit", () => {
     expect(rows.filter((r) => r.status === "on")).toHaveLength(5);
   });
 });
+
+// #1887: the reactions that act before the hit or damage lands. The derived rows above never claimed them (the parser has
+// no pre-resolution point); this section records, per real pf2e 8.7.2 item, which registry row handles it by description
+// hash, and why every other same-named item stays off. tools/audit-before-hit-reactions.mjs regenerates it from the packs.
+describe("#1887 before-the-hit reactions over real 8.7.2 text", () => {
+  const section = audit.beforeHitReactions;
+  const items = JSON.parse(readFileSync(new URL("./fixtures/npc-before-hit-items.json", import.meta.url), "utf8"));
+  const verdicts = (name) => Object.fromEntries(Object.entries(section.rows.filter((r) => r.reaction === name).reduce((acc, r) => ({ ...acc, [r.defId ?? "off"]: (acc[r.defId ?? "off"] ?? 0) + 1 }), {})));
+
+  it("one row per real item, each row's verdict is what the real registry answers for that item", () => {
+    expect(section.rows).toHaveLength(items.length);
+    expect(section.offered).toBe(section.rows.filter((r) => r.offered).length);
+    items.forEach((item, i) => {
+      const row = section.rows[i];
+      expect([row.creature, row.reaction, row.pack]).toEqual([item.creature, item.name, item.pack]);
+      const actor = { type: "npc", items: [{ id: "x", name: item.name, type: "action", system: item.system }] };
+      const ids = reactionItemsFor(actor).map((f) => f.def.id);
+      if (row.defId) expect(ids, `${row.creature}: ${row.reaction}`).toContain(row.defId);
+      else expect(typeof row.reason === "string" && row.reason.length > 20, `${row.creature}: ${row.reaction} reason`).toBe(true);
+    });
+  });
+
+  it("Retract Body (all 9 creatures), the Dragon Turtle's Shell Block (3) and every Nimble Dodge are handled; the other Shell Blocks are off with a reason", () => {
+    expect(verdicts("Retract Body")).toEqual({ "retract-body": 9 });
+    expect(verdicts("Shell Block")).toEqual({ "shell-block": 3, off: 2 });
+    expect(verdicts("Nimble Dodge")).toEqual({ "nimble-dodge": 61 });
+    expect(section.rows.filter((r) => r.reaction === "Shell Block" && !r.defId).map((r) => r.creature).sort()).toEqual(["Graveshell", "Ledalusca"]);
+  });
+
+  it("Archon's Protection: all nine creatures are handled by archons-protection", () => {
+    expect(verdicts("Archon's Protection")).toEqual({ "archons-protection": 9 });
+  });
+
+  it("the seam record names every attacker kind an NPC protector is off for, with a reason, on each ally-protection row", () => {
+    const off = section.seamLimits.filter((l) => !l.protected);
+    expect(off.map((l) => l.attackerKind.split(" (")[0])).toEqual([
+      "an NPC reaction's save damage",
+      "Archon's Aegis's own damage to the enemy",
+      "persistent damage ticks",
+      "trap and hazard damage",
+      "HP-bar edits, the module's own applyDamage calls and cards with no origin item",
+    ]);
+    for (const l of section.seamLimits) expect(l.reason.length, l.attackerKind).toBeGreaterThan(20);
+    const protectors = section.rows.filter((r) => ["archons-protection", "archons-aegis", "glimpse-of-redemption-npc"].includes(r.defId));
+    expect(protectors).toHaveLength(11);
+    for (const r of protectors) expect(r.unsupportedAttackerKinds, `${r.creature}: ${r.reaction}`).toEqual(off.map((l) => l.attackerKind));
+    for (const r of section.rows.filter((x) => !protectors.includes(x))) expect(r.unsupportedAttackerKinds, r.creature).toBeUndefined();
+  });
+
+  it("Archon's Aegis and the Shabti's Glimpse of Redemption are handled; the Aasimar Redeemer's and Jahsi's stay off with a reason", () => {
+    expect(verdicts("Archon's Aegis")).toEqual({ "archons-aegis": 1 });
+    expect(verdicts("Glimpse of Redemption")).toEqual({ "glimpse-of-redemption-npc": 1, off: 2 });
+    expect(section.rows.filter((r) => r.reaction === "Glimpse of Redemption" && !r.defId).map((r) => r.creature).sort()).toEqual(["Aasimar Redeemer", "Jahsi"]);
+    expect(section.rows.find((r) => r.creature === "Shabti Redeemer").defId).toBe("glimpse-of-redemption-npc");
+  });
+});

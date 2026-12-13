@@ -321,7 +321,7 @@ describe("interceptDamage and the applyDamage wrapper (#963)", () => {
     });
     it("hands the damage total to the protection seam", async () => {
       await wrapAndRun({ resistance: 0, negate: false, after: null });
-      expect(mocks.allyProtection).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.anything(), { incomingDamage: 10 });
+      expect(mocks.allyProtection).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.anything(), { incomingDamage: 10, allowNpc: true });
     });
   });
   it("does not install without applyDamage", () => {

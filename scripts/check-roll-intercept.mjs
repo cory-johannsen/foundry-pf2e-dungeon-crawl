@@ -9,7 +9,7 @@
 import { REROLL_DEF_IDS, better, degreeFor, saveReactionApplies, saveTraits, worse } from "./npc-reactions-saves.mjs";
 import { rollContextFromCheck } from "./mythic-points.mjs";
 import { UNVEIL_SECRET_FLAG, markerOf } from "./unveil-secret.mjs";
-import { SKILL_REACTION_HANDLED_OPTION } from "./npc-reactions.mjs";
+import { SKILL_REACTION_HANDLED_OPTION, acBonusAfterHit, isMeleeAttackOptions } from "./npc-reactions.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -250,8 +250,9 @@ export function acBonusIntercept({ getCombat, collectOptions, commit }) {
     const rollOptions = context.options ? Array.from(context.options) : [];
     const options = collectOptions(combat, target, attacker, {
       isPhysicalRanged: rollOptions.includes("ranged"),
+      isMelee: isMeleeAttackOptions(rollOptions), // #1887
       isStrike: context.action === "strike" || rollOptions.includes("action:strike") || rollOptions.includes("self:action:slug:strike"),
-    }).filter((o) => o.def.kind === "acBonus" && !o.def.leapProne); // #1880: Hit the Dirt! Leaps, so it is chosen only after the roll (its policy needs the result)
+    }).filter((o) => o.def.kind === "acBonus" && !o.def.leapProne && !acBonusAfterHit(o.def, o.ctx?.item)); // #1880: Hit the Dirt! Leaps, so it is chosen only after the roll (its policy needs the result); #1887: so does a reaction that triggers on being hit (Retract Body)
     if (!options.length) return null;
     const chosen = options.reduce((a, b) => (b.def.acBonus > a.def.acBonus ? b : a));
     await commit(combat, chosen, attacker);

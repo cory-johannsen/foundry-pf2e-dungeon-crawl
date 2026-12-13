@@ -510,6 +510,14 @@ enemy instead gets a whispered two-button card through #1386's prompt registry.
 Liberating Step's grab trigger hooks `recordGrab` through the small `onGrabRecorded`
 observer registry in `dungeon-strike-riders.mjs`, which `dungeon-combat.mjs`
 registers into at `ready` (no import edge from strike-riders back to the combat code).
+#1887 widens the same collector to NPC protectors for the rows that opt in (`npcReactor`: Archon's
+Protection, Archon's Aegis, the Shabti Redeemer's Glimpse of Redemption), only at the damage
+seams that pass `allowNpc` (AI Strikes, manual Strike damage, `interceptDamage`); the resistance,
+the Aegis save-and-damage rider and the Glimpse numbers are read from each item's own text in
+`npc-reactions-ally.mjs` (`readTextResistance`, `readAegisRider`, `readGlimpseNumbers`,
+`runAegisRider`, all with injected Foundry calls). `npc-reactions.mjs` pins registry rows to the
+real item text with `descriptionHashes` (Retract Body, Shell Block, the archons) via
+`npc-prose-table.mjs`'s `descriptionHash`.
 `player-reactions.mjs` (#1386, pure) is the player side of the same dispatcher: who may be
 prompted for a reaction an AI action triggered (`playerReactionOwners`: a connected non-GM owner
 of a non-AI party actor), the pending-prompt registry (open / answer / timeout / cancel, injected
@@ -2119,6 +2127,7 @@ graph LR
   scripts_npc_reaction_overrides_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_reaction_triggers_mjs --> scripts_npc_reaction_overrides_mjs
   scripts_npc_reaction_triggers_mjs --> scripts_npc_reaction_text_mjs
+  scripts_npc_reactions_ally_mjs --> scripts_npc_reaction_text_mjs
   scripts_npc_reactions_other_death_mjs --> scripts_npc_reactions_death_mjs
   scripts_npc_reactions_saves_mjs --> scripts_npc_reactions_mjs
   scripts_npc_reactions_saves_mjs --> scripts_npc_reactions_spells_mjs
@@ -2127,6 +2136,7 @@ graph LR
   scripts_npc_reactions_spells_mjs --> scripts_agent_candidates_mjs
   scripts_npc_reactions_mjs --> scripts_npc_reaction_triggers_mjs
   scripts_npc_reactions_mjs --> scripts_npc_reaction_text_mjs
+  scripts_npc_reactions_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_reactions_mjs --> scripts_npc_fire_abilities_mjs
   scripts_npc_reactions_mjs --> scripts_character_reaction_feats_mjs
   scripts_npc_save_overrides_table_mjs --> scripts_npc_prose_table_mjs
@@ -2145,6 +2155,7 @@ graph LR
   scripts_npc_self_parse_mjs --> scripts_npc_ally_area_table_mjs
   scripts_npc_self_parse_mjs --> scripts_npc_ally_single_table_mjs
   scripts_npc_self_parse_mjs --> scripts_npc_dying_abilities_mjs
+  scripts_npc_skill_reaction_rolls_mjs --> scripts_dungeon_combat_mjs
   scripts_npc_skill_reaction_rolls_mjs --> scripts_dungeon_combat_mjs
   scripts_npc_skill_reaction_rolls_mjs --> scripts_npc_skill_reactions_mjs
   scripts_npc_skill_reaction_rolls_mjs --> scripts_reaction_intercept_mjs
