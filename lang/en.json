@@ -218,7 +218,7 @@
   "PF2EDC.AiControl.Refused.not-gm": "Only the GM can mark a character AI-controlled.",
   "PF2EDC.AiControl.Refused.not-party": "Only a party member can be marked AI-controlled.",
   "PF2EDC.AiControl.Refused.gm-less": "A GM-less run controls its AI characters itself; this control is not available.",
-  "PF2EDC.AiControl.Refused.no-run": "There is no dungeon run on this scene.",
+  "PF2EDC.AiControl.Refused.no-combat": "There is no combat on this scene to mark this character in.",
   "PF2EDC.Dungeon.Combat.ToggleAgentControlLabel": "Toggle Agent Control",
   "PF2EDC.Dungeon.Combat.ForceHostility.Title": "Force hostility",
   "PF2EDC.Dungeon.Combat.ForceHostility.Entry": "Force hostility...",

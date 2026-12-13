@@ -3,15 +3,21 @@ import { describe, it, expect } from "vitest";
 import { aiControlGuard, ownerUserIds } from "../scripts/gm-ai-control.mjs";
 
 describe("aiControlGuard (#2321)", () => {
-  const ok = { isGm: true, isParty: true, isGmLessRun: false, hasRun: true };
+  const ok = { isGm: true, isParty: true, isGmLessRun: false, hasRun: true, hasCombatant: false };
   it("passes a GM marking a party member in a normal run", () => {
     expect(aiControlGuard(ok)).toEqual({ ok: true, reason: null });
   });
   it("refuses with the first failing reason, in order", () => {
-    expect(aiControlGuard({ ...ok, isGm: false, isParty: false, isGmLessRun: true, hasRun: false }).reason).toBe("not-gm");
-    expect(aiControlGuard({ ...ok, isParty: false, isGmLessRun: true, hasRun: false }).reason).toBe("not-party");
-    expect(aiControlGuard({ ...ok, isGmLessRun: true, hasRun: false }).reason).toBe("gm-less");
-    expect(aiControlGuard({ ...ok, hasRun: false })).toEqual({ ok: false, reason: "no-run" });
+    const none = { hasRun: false, hasCombatant: false };
+    expect(aiControlGuard({ ...ok, ...none, isGm: false, isParty: false, isGmLessRun: true }).reason).toBe("not-gm");
+    expect(aiControlGuard({ ...ok, ...none, isParty: false, isGmLessRun: true }).reason).toBe("not-party");
+    expect(aiControlGuard({ ...ok, ...none, isGmLessRun: true }).reason).toBe("gm-less");
+    expect(aiControlGuard({ ...ok, ...none })).toEqual({ ok: false, reason: "no-combat" });
+  });
+  it("passes with a run, or with no run but a combatant (#2778); refuses only with neither", () => {
+    expect(aiControlGuard({ ...ok, hasRun: true, hasCombatant: false }).ok).toBe(true);
+    expect(aiControlGuard({ ...ok, hasRun: false, hasCombatant: true })).toEqual({ ok: true, reason: null });
+    expect(aiControlGuard({ ...ok, hasRun: false, hasCombatant: false }).ok).toBe(false);
   });
 });
 

@@ -95,11 +95,11 @@ describe("refusals write nothing (#2321)", () => {
     expect(await setPartyMemberAiControlled(stranger, true, { sceneId: SCENE })).toEqual({ ok: false, reason: "not-party" });
     expect(getRunState(SCENE).aiControlledActorIds).toEqual([]);
   });
-  it("a GM-less run and a scene with no run", async () => {
+  it("a GM-less run and a scene with no run and no combat", async () => {
     await seedRun({ hostUserId: "u-a" });
     expect(await setPartyMemberAiControlled(world.actors.a, true, { sceneId: SCENE })).toEqual({ ok: false, reason: "gm-less" });
     expect(getRunState(SCENE).aiControlledActorIds).toEqual([]);
-    expect(await setPartyMemberAiControlled(world.actors.a, true, { sceneId: "nope" })).toEqual({ ok: false, reason: "no-run" });
+    expect(await setPartyMemberAiControlled(world.actors.a, true, { sceneId: "nope" })).toEqual({ ok: false, reason: "no-combat" });
     expect(world.notes.length).toBe(2);
     expect(world.sent).toEqual([]);
   });
@@ -265,7 +265,7 @@ describe("module wiring and text (#2321)", () => {
   it("every lang key the control uses exists", () => {
     const lang = JSON.parse(read("lang/en.json"));
     const used = [...read("scripts/gm-ai-control.mjs").matchAll(/"(PF2EDC\.AiControl\.[A-Za-z.]+)"/g)].map((m) => m[1]);
-    const keys = new Set([...used, ...["not-gm", "not-party", "gm-less", "no-run"].map((r) => `PF2EDC.AiControl.Refused.${r}`)]);
+    const keys = new Set([...used, ...["not-gm", "not-party", "gm-less", "no-combat"].map((r) => `PF2EDC.AiControl.Refused.${r}`)]);
     for (const k of keys) expect(lang[k], k).toBeTruthy();
   });
 });
