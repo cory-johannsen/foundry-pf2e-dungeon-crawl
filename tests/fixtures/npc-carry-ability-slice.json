@@ -1180,6 +1180,100 @@
      }
     }
    }
+  },
+  {
+   "pack": "pfs-season-7-bestiary",
+   "actors": [
+    "Distracted Zaluraak"
+   ],
+   "name": "Treasure Dive",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The dragon's body isn't covered in riches and the dragon is adjacent to their hoard</p><hr /><p><strong>Effect</strong> The dragon Strides or Burrows through their hoard using their land Speed. They coat themself in coins, magic items, and other treasures. This contact with magical items revitalizes the dragon, causing them to regain one expended spontaneous spell slot.</p>\n<p>The dragon can move through other creatures while moving in this way. Creatures in the dragon's path, or above it if the dragon Burrows, must succeed at a @Check[reflex|dc:24] save or be pushed 10 feet (or pushed 20 feet and knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone] on a critical failure).</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "actors": [
+    "Fortune Dragon (Young)",
+    "Fortune Dragon (Young, Spellcaster)"
+   ],
+   "name": "Treasure Dive",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The dragon's body isn't covered in riches and the dragon is adjacent to their hoard</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strides or Burrows through their hoard using their land Speed. They coat themself in coins, magic items, and other treasures. This contact with magical items revitalizes the dragon, causing them to regain one expended spontaneous spell slot.</p>\n<p>The dragon can move through other creatures while moving in this way. Creatures in the dragon's path, or above it if the dragon Burrows, must succeed at a @Check[reflex|dc:27] save or be pushed 10 feet (or pushed 20 feet and knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone] on a critical failure).</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "actors": [
+    "Fortune Dragon (Adult)",
+    "Fortune Dragon (Adult, Spellcaster)"
+   ],
+   "name": "Treasure Dive",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The dragon's body isn't covered in riches and the dragon is adjacent to their hoard</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strides or Burrows through their hoard using their land Speed. They coat themself in coins, magic items, and other treasures. This contact with magical items revitalizes the dragon, causing them to regain one expended spontaneous spell slot.</p>\n<p>The dragon can move through other creatures while moving in this way. Creatures in the dragon's path, or above it if the dragon Burrows, must succeed at a @Check[reflex|dc:33] save or be pushed 10 feet (or pushed 20 feet and knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone] on a critical failure).</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core",
+   "actors": [
+    "Fortune Dragon (Ancient)",
+    "Fortune Dragon (Ancient, Spellcaster)"
+   ],
+   "name": "Treasure Dive",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The dragon's body isn't covered in riches and the dragon is adjacent to their hoard</p>\n<hr />\n<p><strong>Effect</strong> The dragon Strides or Burrows through their hoard using their land Speed. They coat themself in coins, magic items, and other treasures. This contact with magical items revitalizes the dragon, causing them to regain one expended spontaneous spell slot.</p>\n<p>The dragon can move through other creatures while moving in this way. Creatures in the dragon's path, or above it if the dragon Burrows, must succeed at a @Check[reflex|dc:38] save or be pushed 10 feet (or pushed 20 feet and knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone] on a critical failure).</p>"
+     }
+    }
+   }
+  },
+  {
+   "pack": "lost-omens-bestiary",
+   "actors": [
+    "Fortune Archdragon",
+    "Fortune Archdragon (Spellcaster)"
+   ],
+   "name": "Treasure Dive",
+   "item": {
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The dragon's body isn't covered in riches and the dragon is adjacent to their hoard</p><hr /><p><strong>Effect</strong> The dragon Strides or Burrows through their hoard using their land Speed. They coat themself in coins, magic items, and other treasures. This contact with magical items revitalizes the dragon, causing them to regain one expended spontaneous spell slot.</p>\n<p>The dragon can move through other creatures while moving in this way. Creatures in the dragon's path, or above it if the dragon Burrows, must succeed at a @Check[reflex|dc:43] save or be pushed 10 feet (or pushed 20 feet and knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone] on a critical failure).</p>"
+     }
+    }
+   }
   }
  ]
 }

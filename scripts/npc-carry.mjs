@@ -40,7 +40,8 @@ function entryProblems(e) {
   if (e.flyOnlyIfCarriedCanFly !== undefined && typeof e.flyOnlyIfCarriedCanFly !== "boolean") p.push("flyOnlyIfCarriedCanFly must be a boolean");
   // #1864: a path-damage row that carries on failure (Shoving Shield Wall) carries creatures with no grab condition.
   // (A malformed pathDamage is reported by its own problem, not as a missing conditions list.)
-  const grabless = e.pathDamage !== undefined && e.conditions === undefined && !(isObj(e.pathDamage) && e.pathDamage.carryOnFailure === false);
+  const grabless = (e.hoardDive !== undefined && e.conditions === undefined) // #2217: Treasure Dive moves no captive
+    || (e.pathDamage !== undefined && e.conditions === undefined && !(isObj(e.pathDamage) && e.pathDamage.carryOnFailure === false));
   if (!grabless && (!Array.isArray(e.conditions) || !e.conditions.length || !e.conditions.every((c) => CARRY_CONDITIONS.includes(c)))) {
     p.push(`conditions must be a non-empty list of ${CARRY_CONDITIONS.join("/")}`);
   }
@@ -51,6 +52,7 @@ function entryProblems(e) {
   }
   if (e.strikeOption !== undefined) p.push(...strikeOptionProblems(e));
   if (e.pathDamage !== undefined) p.push(...pathDamageProblems(e));
+  if (e.hoardDive !== undefined) p.push(...hoardDiveProblems(e)); // #2217
   if (e.dragRider !== undefined) p.push(...dragRiderProblems(e.dragRider, e.kind));
   if (e.impale !== undefined) p.push(...impaleProblems(e));
   return p;
@@ -60,7 +62,16 @@ function entryProblems(e) {
 function requiresProblems(e) {
   if (e.kind !== "action") return ["requires is only valid on an action entry"];
   if (!Array.isArray(e.requires) || !e.requires.length) return ["requires must be a non-empty list of predicates"];
-  return e.requires.flatMap((pred, i) => predicateProblems(pred).map((m) => `requires[${i}]: ${m}`));
+  return e.requires.flatMap((pred, i) => (pred?.type === "inMarker" ? inMarkerProblems(pred) : predicateProblems(pred)).map((m) => `requires[${i}]: ${m}`));
+}
+
+/** #2217: the own-state `inMarker` predicate (npc-own-state.mjs; evaluated by the carry gate): a kebab-case Scene marker slug, optionally `adjacent`. */
+function inMarkerProblems(r) {
+  const p = [];
+  for (const k of Object.keys(r)) if (!["type", "slug", "adjacent"].includes(k)) p.push(`inMarker: unknown field ${JSON.stringify(k)}`);
+  if (typeof r.slug !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(r.slug)) p.push("inMarker: slug must be kebab-case");
+  if (r.adjacent !== undefined && typeof r.adjacent !== "boolean") p.push("inMarker: adjacent must be a boolean");
+  return p;
 }
 
 /** #1864: validates an action entry's alternative Strike (Punishing Momentum's stinger, +2 circumstance). */
@@ -99,6 +110,21 @@ function diceTypeProblems(label, v) {
   if (typeof v.type !== "string" || !v.type) p.push(`${label}.type required`);
   return p;
 }
+
+/** #2217: validates an action entry's `hoardDive` (Treasure Dive: a Stride through creatures, a save each, a push, a spell slot back). */
+function hoardDiveProblems(e) {
+  const o = e.hoardDive;
+  if (e.kind !== "action") return ["hoardDive is only valid on an action entry"];
+  if (!isObj(o)) return ["hoardDive must be an object"];
+  const p = [];
+  if (e.pathDamage !== undefined || e.impale !== undefined) p.push("hoardDive cannot be combined with pathDamage or impale");
+  if (!RIDER_SAVES.includes(o.save)) p.push(`hoardDive.save must be ${RIDER_SAVES.join("/")}`);
+  for (const key of ["dc", "pushFeet", "criticalPushFeet"]) {
+    if (!(Number.isInteger(o[key]) && o[key] > 0)) p.push(`hoardDive.${key} must be a positive integer`);
+  }
+  return p;
+}
+
 
 /** #1863: validates an entry's `impale` block (Impaling Charge, Tail Impalement). */
 function impaleProblems(e) {

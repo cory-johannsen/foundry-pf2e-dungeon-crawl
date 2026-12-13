@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import Ajv from "ajv";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { validateCarryTable, carryEntries, carryAllowance, carryDestination, IMPALE_TRIGGERS } from "../scripts/npc-carry.mjs";
@@ -521,7 +522,7 @@ describe("requires, dropAtEnd, strikeOption and pathDamage rows (#1864)", () => 
   });
 
   it("only these rows use the new fields", () => {
-    expect(TABLE.filter((e) => e.requires || e.dropAtEnd || e.strikeOption).every((e) => e.name === "Punishing Momentum")).toBe(true);
+    expect(TABLE.filter((e) => e.requires || e.dropAtEnd || e.strikeOption).every((e) => e.name === "Punishing Momentum" || e.name === "Treasure Dive")).toBe(true);
     expect(TABLE.filter((e) => e.pathDamage).map((e) => e.name)).toEqual(["Shoving Shield Wall"]);
   });
 
@@ -684,5 +685,127 @@ describe("the Diabolic Impalement row and the athleticsCheck trigger (#2213)", (
     const bad = structuredClone(raw);
     bad.entries.find((e) => e.name === "Diabolic Impalement").impale.surprise = 1;
     expect(validateSchema(bad)).toBe(false);
+  });
+});
+
+// #2217: Treasure Dive (Distracted Zaluraak and the Fortune Dragons): five reviewed rows with a `hoardDive` block.
+describe("Treasure Dive rows and hoardDive validation (#2217)", () => {
+  const dive = () => TABLE.filter((e) => e.name === "Treasure Dive");
+  const HOARD = { type: "inMarker", slug: "hoard", adjacent: true };
+  const HASHES = { "135e2c536c9600": 24, "19ab46efe817bf": 27, "051b342e047560": 33, "1920ee5359d0dd": 38, "0884d17751964d": 43 };
+  const NAMES = [
+    "Distracted Zaluraak",
+    "Fortune Dragon (Young)", "Fortune Dragon (Young, Spellcaster)",
+    "Fortune Dragon (Adult)", "Fortune Dragon (Adult, Spellcaster)",
+    "Fortune Dragon (Ancient)", "Fortune Dragon (Ancient, Spellcaster)",
+    "Fortune Archdragon", "Fortune Archdragon (Spellcaster)",
+  ];
+  const withRow = (row) => ({ ...raw, entries: [...raw.entries, { ...structuredClone(row), name: "Test Row" }] });
+  const rejects = (row, field) => {
+    const { entries, problems: probs } = validateCarryTable(withRow(row));
+    expect(probs, JSON.stringify(row)).toHaveLength(1);
+    expect(probs[0]).toContain(field);
+    expect(entries).toHaveLength(TABLE.length);
+  };
+
+  it("the shipped table validates (runtime and schema) with five Treasure Dive rows, one per text, covering all nine stat blocks", () => {
+    expect(problems).toEqual([]);
+    expect(validateSchema(raw), JSON.stringify(validateSchema.errors)).toBe(true);
+    expect(dive().map((e) => e.descriptionHash).sort()).toEqual(Object.keys(HASHES).sort());
+    expect(dive().flatMap((e) => e.heldBy).sort()).toEqual([...NAMES].sort());
+  });
+
+  it("each row is a 2-action-shaped Stride action gated on the hoard marker, with its own Reflex DC and 10 / 20 ft pushes", () => {
+    for (const row of dive()) {
+      expect(row).toMatchObject({
+        kind: "action", mode: "stride", speedFraction: 1, requires: [HOARD],
+        hoardDive: { save: "reflex", dc: HASHES[row.descriptionHash], pushFeet: 10, criticalPushFeet: 20 },
+      });
+      expect(row.conditions).toBeUndefined();
+    }
+  });
+
+  it("every row is backed by a fixture item whose text carries the row's own Reflex DC", () => {
+    for (const row of dive()) {
+      const f = fixture.entries.find((x) => x.name === "Treasure Dive" && descriptionHash(x.item.system.description.value) === row.descriptionHash);
+      expect(f, row.descriptionHash).toBeTruthy();
+      expect([...f.actors].sort()).toEqual([...row.heldBy].sort());
+      const dcs = [...f.item.system.description.value.matchAll(/@Check\[reflex\|dc:(\d+)\]/g)].map((m) => Number(m[1]));
+      expect(dcs).toEqual([row.hoardDive.dc]);
+    }
+  });
+
+  const data = checkPf2eDataDir();
+  const FILES = {
+    "Distracted Zaluraak": "pfs-season-7-bestiary/7-07/distracted-zaluraak.json",
+    "Fortune Dragon (Young)": "pathfinder-monster-core/fortune-dragon-young.json",
+    "Fortune Dragon (Young, Spellcaster)": "pathfinder-monster-core/fortune-dragon-young-spellcaster.json",
+    "Fortune Dragon (Adult)": "pathfinder-monster-core/fortune-dragon-adult.json",
+    "Fortune Dragon (Adult, Spellcaster)": "pathfinder-monster-core/fortune-dragon-adult-spellcaster.json",
+    "Fortune Dragon (Ancient)": "pathfinder-monster-core/fortune-dragon-ancient.json",
+    "Fortune Dragon (Ancient, Spellcaster)": "pathfinder-monster-core/fortune-dragon-ancient-spellcaster.json",
+    "Fortune Archdragon": "lost-omens-bestiary/draconic-codex/fortune/fortune-archdragon.json",
+    "Fortune Archdragon (Spellcaster)": "lost-omens-bestiary/draconic-codex/fortune/fortune-archdragon-spellcaster.json",
+  };
+  it.skipIf(data.missing)("the real pack item of each of the nine stat blocks hashes to its row and its @Check DC equals the row's", () => {
+    expect(data.ok, data.reason).toBe(true);
+    for (const name of NAMES) {
+      const actor = JSON.parse(readFileSync(join(data.packsDir, FILES[name]), "utf8"));
+      expect(actor.name).toBe(name);
+      const item = actor.items.find((i) => i.name === "Treasure Dive");
+      const hash = descriptionHash(item.system.description.value);
+      const row = dive().find((e) => e.descriptionHash === hash);
+      expect(row, name).toBeTruthy();
+      expect(row.heldBy, name).toContain(name);
+      expect([...item.system.description.value.matchAll(/@Check\[reflex\|dc:(\d+)\]/g)].map((m) => Number(m[1])), name).toEqual([row.hoardDive.dc]);
+    }
+  });
+
+  it("a hoardDive row is ignored by carryAllowance (no grab, gated by requires)", () => {
+    const f = fixture.entries.find((x) => x.name === "Treasure Dive");
+    const out = carryAllowance({ actor: actorHolding(itemOf(f)), grabRecord: record, targetActor: targetOf("medium"), mode: "stride", table: TABLE });
+    expect(out.carry).toBe(false);
+  });
+
+  const ROW = () => dive()[0];
+  it.each([
+    ["hoardDive.save", { save: "luck" }],
+    ["hoardDive.save", { save: undefined }],
+    ["hoardDive.dc", { dc: "x" }],
+    ["hoardDive.dc", { dc: 0 }],
+    ["hoardDive.dc", { dc: 24.5 }],
+    ["hoardDive.pushFeet", { pushFeet: 0 }],
+    ["hoardDive.pushFeet", { pushFeet: "10" }],
+    ["hoardDive.criticalPushFeet", { criticalPushFeet: -20 }],
+    ["hoardDive.criticalPushFeet", { criticalPushFeet: undefined }],
+  ])("rejects a malformed %s", (field, patch) => {
+    rejects({ ...ROW(), hoardDive: { ...ROW().hoardDive, ...patch } }, field);
+  });
+
+  it("rejects hoardDive that is not an object, on a passive row, or together with pathDamage or impale", () => {
+    rejects({ ...ROW(), hoardDive: "10" }, "hoardDive");
+    rejects({ ...ROW(), kind: "passive", requires: undefined }, "hoardDive");
+    rejects({ ...ROW(), pathDamage: { formula: "5d6", type: "bludgeoning", save: "fortitude", dc: 25, carryOnFailure: true } }, "hoardDive");
+    rejects({ ...ROW(), conditions: ["grabbed"], impale: { trigger: "action", escapeDC: null, criticalRestrainedRounds: null } }, "hoardDive");
+  });
+
+  it("accepts the inMarker predicate in requires (the own-state vocabulary the carry gate evaluates) and rejects a malformed one", () => {
+    expect(validateCarryTable(withRow(ROW())).problems).toEqual([]);
+    for (const bad of [{ type: "inMarker" }, { type: "inMarker", slug: "Hoard Pile" }, { type: "inMarker", slug: "hoard", adjacent: "yes" }, { type: "inMarker", slug: "hoard", nearby: true }]) {
+      const { problems: probs } = validateCarryTable(withRow({ ...ROW(), requires: [bad] }));
+      expect(probs, JSON.stringify(bad)).toHaveLength(1);
+      expect(probs[0]).toMatch(/requires\[0\].*inMarker/);
+      expect(probs[0]).not.toContain("unknown predicate type");
+    }
+  });
+
+  it("a row without a hoardDive block still needs its conditions (the grabless allowance is for hoardDive rows only)", () => {
+    const { hoardDive, ...plain } = ROW();
+    rejects(plain, "conditions");
+  });
+
+  it("existing rows still validate unchanged", () => {
+    expect(TABLE.filter((e) => e.name !== "Treasure Dive")).toHaveLength(TABLE.length - 5);
+    expect(TABLE.find((e) => e.name === "Shoving Shield Wall").pathDamage.dc).toBe(25);
   });
 });

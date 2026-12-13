@@ -67,11 +67,11 @@ Type branches: inside the Region vs adjacent vs two squares away vs no Region; c
 **Interfaces:**
 - Produces: validated `entry.hoardDive = { save, dc, pushFeet, criticalPushFeet }` and `entry.requires` containing the `inMarker` hoard clause.
 
-- [ ] **Step 1: Write the failing tests:** the shipped table validates with five Treasure Dive rows whose hashes are the five above, whose `heldBy` names cover all nine stat blocks, each with `requires` holding `{ type: "inMarker", slug: "hoard", adjacent: true }`; a `hoardDive` on a passive row is rejected; a `hoardDive` with a missing or non-integer `dc`, `pushFeet` or `criticalPushFeet`, or a save outside reflex/fortitude/will, is rejected; a row with both `hoardDive` and `pathDamage` is rejected; existing rows still validate. A test reads each pack item's DC from `@Check[reflex|dc:N]` (skipped when `~/pf2e-data` is absent) and asserts it equals its row's `hoardDive.dc`.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-carry.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the validation and the five rows (compute the hashes with `descriptionHash`; read each DC from the pack text).
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2217): Treasure Dive rows and hoardDive validation`.
+- [x] **Step 1: Write the failing tests:** the shipped table validates with five Treasure Dive rows whose hashes are the five above, whose `heldBy` names cover all nine stat blocks, each with `requires` holding `{ type: "inMarker", slug: "hoard", adjacent: true }`; a `hoardDive` on a passive row is rejected; a `hoardDive` with a missing or non-integer `dc`, `pushFeet` or `criticalPushFeet`, or a save outside reflex/fortitude/will, is rejected; a row with both `hoardDive` and `pathDamage` is rejected; existing rows still validate. A test reads each pack item's DC from `@Check[reflex|dc:N]` (skipped when `~/pf2e-data` is absent) and asserts it equals its row's `hoardDive.dc`.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-carry.test.mjs` FAIL.
+- [x] **Step 3: Implement** the validation and the five rows (compute the hashes with `descriptionHash`; read each DC from the pack text).
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2217): Treasure Dive rows and hoardDive validation`.
 
 ---
 
@@ -84,11 +84,11 @@ Type branches: inside the Region vs adjacent vs two squares away vs no Region; c
 **Interfaces:**
 - Produces: `hoardDiveEntry(combatant, item)`, `hoardDiveDescriptor(combat, combatant, item)` (null for a non-action item, a drifted text, a covered dragon, or a failed `requires`); the plan `{ kind: "move", modes: ["land"], speedFactor: 1, ..., hoardDive: {...}, passThroughCreatures: true }`.
 
-- [ ] **Step 1: Write the failing tests:** offered with a `hoard` Region the token is inside, adjacent to, or standing in; not offered two squares away, with no Region on the scene, with a Region labelled otherwise, or when covered (flag true); cost comes from `system.actions.value` (2); a drifted text is not offered; the descriptor's plan has `modes: ["land"]`, `hoardDive` set and passes through allies and enemies; `carryActionDescriptor` does not also claim the row. Fixtures: a Region with `behaviors` as a Collection-shaped `{ contents }` and as an Array, `region.testPoint` stub, a token with `width`/`height` 1 and 2, the covered flag via `getFlag`.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement** beside `shieldWallDescriptor`; thread `passThroughCreatures` through the walk planning the way `passThroughEnemies` is.
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#2217): Treasure Dive descriptor and hoard gate`.
+- [x] **Step 1: Write the failing tests:** offered with a `hoard` Region the token is inside, adjacent to, or standing in; not offered two squares away, with no Region on the scene, with a Region labelled otherwise, or when covered (flag true); cost comes from `system.actions.value` (2); a drifted text is not offered; the descriptor's plan has `modes: ["land"]`, `hoardDive` set and passes through allies and enemies; `carryActionDescriptor` does not also claim the row. Fixtures: a Region with `behaviors` as a Collection-shaped `{ contents }` and as an Array, `region.testPoint` stub, a token with `width`/`height` 1 and 2, the covered flag via `getFlag`.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement** beside `shieldWallDescriptor`; thread `passThroughCreatures` through the walk planning the way `passThroughEnemies` is.
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#2217): Treasure Dive descriptor and hoard gate`.
 
 ---
 
@@ -101,12 +101,12 @@ Type branches: inside the Region vs adjacent vs two squares away vs no Region; c
 **Interfaces:**
 - Produces: `applyHoardDive(combat, mover, plan, path) => Promise<{ results: [{ targetId, outcome, text }], lines: string[], pushed: string[], slot: boolean }>` (never throws; a failure is a `lines` entry).
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world confirm (a) one Fortune Dragon's `system.attributes.speed` (land Speed, any burrow entry), (b) a drawn `hoard` Region's `behaviors` shape and that `inMarkerHolds` returns true adjacent to it, (c) `pushTokenStraight`'s `{ movedFeet, steps, stoppedBy }` on a real token, (d) `actor.spellcasting.contents` entries with `system.prepared.value === "spontaneous"` and `system.slots.slotN`. Record on the ticket.
-- [ ] **Step 2: Write the failing tests:** each creature on the path (allies included) rolls Reflex at the row's DC; success: unmoved; failure: `pushTokenStraight` 10 ft; critical failure: 20 ft and Prone; a wall stops the push (`stoppedBy`), reported on the card; no creature on the path: "no creature along the path" and still a slot and the flag; a spent slot is regained once (the highest short rank), none expended notes "no slot expended" and still sets the flag; a disrupted Stride before moving does neither; the flag survives for the combat (second offer is refused) and a new combat's combatant is unflagged; `rollSaveWithReactions` returning null becomes a "resolve by hand" line; a throwing push is isolated and logged.
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement,** then run `update-architecture-docs` (expected no change: no new file or import; confirm with `git diff --stat`).
-- [ ] **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/npc-carry.test.mjs tests/dungeon-combat-treasure-dive.test.mjs` and the Shoving Shield Wall tests (name the real file); PASS; one full suite on the branch before the PR.
-- [ ] **Step 6: Commit** `feat(#2217): Treasure Dive (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2217, stays open"); the ticket moves to `verification`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** on the live world confirm (a) one Fortune Dragon's `system.attributes.speed` (land Speed, any burrow entry), (b) a drawn `hoard` Region's `behaviors` shape and that `inMarkerHolds` returns true adjacent to it, (c) `pushTokenStraight`'s `{ movedFeet, steps, stoppedBy }` on a real token, (d) `actor.spellcasting.contents` entries with `system.prepared.value === "spontaneous"` and `system.slots.slotN`. Record on the ticket.
+- [x] **Step 2: Write the failing tests:** each creature on the path (allies included) rolls Reflex at the row's DC; success: unmoved; failure: `pushTokenStraight` 10 ft; critical failure: 20 ft and Prone; a wall stops the push (`stoppedBy`), reported on the card; no creature on the path: "no creature along the path" and still a slot and the flag; a spent slot is regained once (the highest short rank), none expended notes "no slot expended" and still sets the flag; a disrupted Stride before moving does neither; the flag survives for the combat (second offer is refused) and a new combat's combatant is unflagged; `rollSaveWithReactions` returning null becomes a "resolve by hand" line; a throwing push is isolated and logged.
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement,** then run `update-architecture-docs` (expected no change: no new file or import; confirm with `git diff --stat`).
+- [x] (skipped: versions are assigned at merge) **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/npc-carry.test.mjs tests/dungeon-combat-treasure-dive.test.mjs` and the Shoving Shield Wall tests (name the real file); PASS; one full suite on the branch before the PR.
+- [x] **Step 6: Commit** `feat(#2217): Treasure Dive (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2217, stays open"); the ticket moves to `verification`.
 
 ---
 

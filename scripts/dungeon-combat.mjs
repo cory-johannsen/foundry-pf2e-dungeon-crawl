@@ -536,6 +536,7 @@ import { executeCalledShot } from "./called-shot.mjs"; // #2281
 import { executeTrickShot, trickShotObjectsOf } from "./trick-shot.mjs"; // #2251
 import { executeOstentatiousReload } from "./ostentatious-reload.mjs"; // #2277
 import { diabolicImpalementEntries, executeDiabolicImpalement, applyImpaleTurnEnd, DIABOLIC_IMPALEMENT_FAMILY } from "./diabolic-impalement.mjs"; // #2213
+import { finishHoardDive } from "./treasure-dive.mjs"; // #2217
 import { executePickUpDroppedWeapon, pickUpEntries } from "./dropped-weapon.mjs"; // #2277
 import { installInstantBackup } from "./instant-backup.mjs"; // #2290
 import { applyAllyAssistReactions, installAllyReactions, preAttackAssist, recordFakeOutDamage } from "./gunslinger-ally-reactions.mjs"; // #2288
@@ -8931,6 +8932,7 @@ export async function executeNpcMoveCandidate(combat, combatant, candidate) {
         if (tow.notes.length) result.gmNote = [result.gmNote, ...tow.notes].filter(Boolean).join("\n");
       }
     }
+    if (plan.hoardDive) await finishHoardDive(combat, combatant, item, plan, planned, walk, result, { gridSize, gridDistanceFt }, HOARD_DIVE_CORE); // #2217
     // #972: Intimidating Display-style save for creatures the move ends beside.
     if (plan.postMoveSave && !walk.disrupted && !combatant.isDefeated) {
       const saves = await executePostMoveSave(combat, combatant, item, plan.postMoveSave);
@@ -13890,6 +13892,9 @@ const TRICK_SHOT_CORE = Object.freeze({ getAgentTurnState, strikeUsable, withDia
 
 /** #2213: the core collaborators diabolic-impalement.mjs gets (it never imports this file, #2388). */
 const DIABOLIC_IMPALEMENT_CORE = Object.freeze({ actionItemSlug, featGatingTraits, rollSkillAgainstDc, getAgentTurnState, applyBasicSaveDamage, whisperGmContent });
+
+/** #2217: the core collaborators treasure-dive.mjs gets (it never imports this file, #2388). */
+const HOARD_DIVE_CORE = Object.freeze({ rollSaveWithReactions, pushTokenStraight });
 
 /** #2277: the core collaborators ostentatious-reload.mjs gets (it never imports this file, #2388). */
 const OSTENTATIOUS_RELOAD_CORE = Object.freeze({ reloadOneInteract });
