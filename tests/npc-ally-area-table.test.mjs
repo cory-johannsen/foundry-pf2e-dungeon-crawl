@@ -324,6 +324,41 @@ describe("validateAllyAreaTable", () => {
   });
 });
 
+describe("nameMatches and restrictedExtra validation (#1967)", () => {
+  const good = raw.entries.find((e) => e.name === "Dire Warning");
+  const run = (...es) => validateAllyAreaTable({ version: 1, entries: es });
+  const names = { type: "nameMatches", value: ["Vescavor Swarm", "Damned Vescavor Swarm"] };
+  it("accepts a nameMatches filter with a non-empty list of names and a restrictedExtra with a non-empty action list", () => {
+    expect(run({ ...good, filters: [names] })).toMatchObject({ problems: [], entries: [{ filters: [names] }] });
+    expect(run({ ...good, restrictedExtra: { restrictToActions: ["Ravenous Bites"] } })).toMatchObject({ problems: [] });
+  });
+  it("rejects an empty list, a non-string or empty-string member, an extra key and a non-array value", () => {
+    for (const filter of [
+      { type: "nameMatches", value: [] }, { type: "nameMatches", value: [3] }, { type: "nameMatches", value: [""] },
+      { type: "nameMatches", value: "Vescavor Swarm" }, { type: "nameMatches" }, { ...names, understand: true },
+    ]) expect(run({ ...good, filters: [filter] }).entries, JSON.stringify(filter)).toHaveLength(0);
+    for (const restrictedExtra of [
+      { restrictToActions: [] }, { restrictToActions: [""] }, { restrictToActions: [4] }, { restrictToActions: "Ravenous Bites" },
+      {}, { restrictToActions: ["Ravenous Bites"], recurring: false }, "Ravenous Bites", null,
+    ]) expect(run({ ...good, restrictedExtra }).entries, JSON.stringify(restrictedExtra)).toHaveLength(0);
+  });
+  it("the JSON schema accepts and rejects the same shapes", () => {
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+    const ok = (e) => validate({ version: 1, entries: [e] });
+    expect(ok({ ...good, filters: [names], restrictedExtra: { restrictToActions: ["Ravenous Bites"] } })).toBe(true);
+    expect(ok({ ...good, filters: [{ type: "nameMatches", value: [] }] })).toBe(false);
+    expect(ok({ ...good, restrictedExtra: { restrictToActions: [] } })).toBe(false);
+    expect(ok({ ...good, restrictedExtra: { restrictToActions: ["x"], extra: 1 } })).toBe(false);
+  });
+  it("descriptorFromEntry carries restrictedExtra into the params, copied", () => {
+    const entry = { ...good, restrictedExtra: { restrictToActions: ["Ravenous Bites"] } };
+    const d = descriptorFromEntry(entry);
+    expect(d.params.restrictedExtra).toEqual({ restrictToActions: ["Ravenous Bites"] });
+    expect(d.params.restrictedExtra).not.toBe(entry.restrictedExtra);
+    expect(descriptorFromEntry(good).params).not.toHaveProperty("restrictedExtra");
+  });
+});
+
 describe("descriptorFromEntry", () => {
   const f = slice.entries.find((x) => x.actors.includes("Orc Commander") && x.descriptionHash === "0da4462a93a0c2");
   it("equals the regex parser's allyEffectArea descriptor for an entry that mirrors the same ability", () => {

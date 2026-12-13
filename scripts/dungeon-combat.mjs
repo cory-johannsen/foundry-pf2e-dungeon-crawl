@@ -212,7 +212,7 @@ import { findBestiaryEntry } from "./linked-effect.mjs";
 import { applyHazardBuff, buffableHazardsInEmanation, opposingCanReach } from "./hazard-buffs.mjs";
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted, onFormConditionCreated } from "./npc-prose-execute.mjs";
 import { loadRageTable } from "./npc-rage.mjs"; // #1668
-import { loadAllyAreaTable } from "./npc-ally-area-table.mjs"; // #1758
+import { loadAllyAreaTable, actorMatchesNames } from "./npc-ally-area-table.mjs"; // #1758, #1967
 import { loadAllySingleTable } from "./npc-ally-single-table.mjs"; // #1759
 import { rageEntries, applyRage, startRage, frenzyEntryFor, dismissRage, endRage, checkRageEnds as checkRageEndsWith, onRageEffectDeleted, endRages, dropRageRestricted, rageExecutionRefusal, rageNote } from "./npc-rage-execute.mjs"; // #1668
 import { auraCenterPoint, candidateHaloSquares, haloSquareLegal } from "./aura-source.mjs";
@@ -8714,6 +8714,7 @@ export function allyMatchesBuffFilter(filter, allyActor, actor, ctx = null) {
       allyLanguages: allyActor?.system?.details?.languages?.value ?? null,
     });
   }
+  if (filter?.type === "nameMatches") return actorMatchesNames(allyActor, filter.value); // #1967
   if (filter?.type === "alignmentTrait") return actorTraitSet(allyActor)?.has(filter.value) ?? false;
   if (filter?.type === "traitGroup") {
     const traits = actorTraitSet(allyActor);

@@ -180,3 +180,33 @@ describe("the offered abilities with the real table (#1758)", () => {
     expect(await offered(setup(item, { others: [mate("orc1", 3, 0, { traits: ["orc"] })] }))).toEqual([]);
   });
 });
+
+// #1967: the nameMatches filter (Chaotic Spawning's "vescavor swarms"): both swarms share the generic swarm trait
+// with non-vescavor swarms, so only the reviewed names can say it. Live shape: a world actor's `name`, its prepared
+// `slug` (a string getter, null when none is set) and `_stats.compendiumSource` (a string uuid, id form
+// `Compendium.<pack>.Actor.<id>` or name form `...Actor.<Name>`); the compendium fixture has only the bare name.
+describe("allyMatchesBuffFilter: nameMatches (#1967)", () => {
+  const filter = { type: "nameMatches", value: ["Vescavor Swarm", "Damned Vescavor Swarm"] };
+  const named = (name, extra = {}) => ({ ...actorOf({ name, traits: ["fiend", "swarm", "unholy"] }), ...extra });
+  it("matches the compendium-shaped actors by name", () => {
+    expect(allyMatchesBuffFilter(filter, named("Vescavor Swarm"), actorOf())).toBe(true);
+    expect(allyMatchesBuffFilter(filter, named("Damned Vescavor Swarm"), actorOf())).toBe(true);
+  });
+  it("matches a renamed world copy by its prepared slug or its slugified name", () => {
+    expect(allyMatchesBuffFilter(filter, named("Vescavor Swarm 2", { slug: "vescavor-swarm" }), actorOf())).toBe(true);
+    expect(allyMatchesBuffFilter(filter, named("Vescavor Swarm 2", { system: { slug: "damned-vescavor-swarm", traits: { value: ["swarm"] } } }), actorOf())).toBe(true);
+    expect(allyMatchesBuffFilter(filter, named("vescavor-swarm"), actorOf())).toBe(true);
+  });
+  it("matches a copy whose compendium source ends in the swarm's name, not an id-form source of another creature", () => {
+    expect(allyMatchesBuffFilter(filter, named("Gnawing Thing", { _stats: { compendiumSource: "Compendium.pf2e.pathfinder-monster-core.Actor.Vescavor Swarm" } }), actorOf())).toBe(true);
+    expect(allyMatchesBuffFilter(filter, named("Gnawing Thing", { _stats: { compendiumSource: "Compendium.pf2e.pathfinder-monster-core.Actor.ksJuhQGIyTejZYWS" } }), actorOf())).toBe(false);
+  });
+  it("rejects another swarm, the queen and an unreadable actor", () => {
+    expect(allyMatchesBuffFilter(filter, named("Spider Swarm"), actorOf())).toBe(false);
+    expect(allyMatchesBuffFilter(filter, named("Vescavor Queen"), actorOf())).toBe(false);
+    expect(allyMatchesBuffFilter(filter, named("Vescavor Swarmling"), actorOf())).toBe(false);
+    expect(allyMatchesBuffFilter(filter, {}, actorOf())).toBe(false);
+    expect(allyMatchesBuffFilter(filter, null, actorOf())).toBe(false);
+    expect(allyMatchesBuffFilter({ type: "nameMatches", value: [] }, named("Vescavor Swarm"), actorOf())).toBe(false);
+  });
+});

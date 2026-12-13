@@ -63,15 +63,19 @@ function filterProblems(f) {
     case "living":
       noExtra(f, ["type"], "filter living", p);
       return p;
+    case "nameMatches":
+      noExtra(f, ["type", "value"], "filter nameMatches", p);
+      if (!Array.isArray(f.value) || !f.value.length || !f.value.every(isStr)) p.push("filter nameMatches: value must be a non-empty list of creature names");
+      return p;
     default:
-      return [`filter type ${JSON.stringify(f.type)} is not one of ancestryOrTrait/levelAtMost/hears/alignmentTrait/traitGroup/living`];
+      return [`filter type ${JSON.stringify(f.type)} is not one of ancestryOrTrait/levelAtMost/hears/alignmentTrait/traitGroup/living/nameMatches`];
   }
 }
 
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "distanceFeet", "includeSelf", "audience", "filters", "effectUuid", "immunityWindow", "heal", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "distanceFeet", "includeSelf", "audience", "filters", "effectUuid", "immunityWindow", "heal", "restrictedExtra", "reviewer", "fixture"], "entry", p);
   if (!/^ally-area\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be ally-area|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -100,6 +104,14 @@ function entryProblems(e) {
       if (!HEAL_RE.test(String(h.formula))) p.push("heal: formula must be a number or dice formula");
       if (typeof h.includeSelf !== "boolean") p.push("heal: includeSelf must be a boolean");
       if (h.ignoreImmunity !== true) p.push("heal: ignoreImmunity must be true (the only reviewed shape)");
+    }
+  }
+  if (e.restrictedExtra !== undefined) {
+    const r = e.restrictedExtra;
+    if (!isObj(r)) p.push("restrictedExtra must be an object");
+    else {
+      noExtra(r, ["restrictToActions"], "restrictedExtra", p);
+      if (!Array.isArray(r.restrictToActions) || !r.restrictToActions.length || !r.restrictToActions.every(isStr)) p.push("restrictedExtra: restrictToActions must be a non-empty list of ability names");
     }
   }
   if (!isStr(e.reviewer)) p.push("reviewer required");
@@ -159,6 +171,20 @@ export function setAllyAreaTable(entries) {
   TABLE_CACHE = entries;
 }
 
+const slugOf = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+/** #1967: whether an actor is one of the reviewed creature `names` (the `nameMatches` filter). Reads, as a world
+ * actor carries them, the actor's `name`, its prepared `slug` (or `system.slug`) and the last path segment of its
+ * `_stats.compendiumSource` (a name-form uuid; an id-form uuid ends in a 16-char id and matches nothing). A read
+ * matches when it equals a reviewed name or that name's slug, or its own slug does. Unreadable -> false. */
+export function actorMatchesNames(actor, names) {
+  if (!actor || !Array.isArray(names) || !names.length) return false;
+  const wanted = new Set(names.flatMap((n) => [String(n), slugOf(n)]));
+  const source = String(actor._stats?.compendiumSource ?? "").split(".").at(-1);
+  const reads = [actor.name, actor.slug, actor.system?.slug, source].filter((v) => typeof v === "string" && v.length);
+  return reads.some((r) => wanted.has(r) || wanted.has(slugOf(r)));
+}
+
 /** The entry whose name and description hash both match `item`, or null. */
 export function allyAreaEntryFor(item, table = getAllyAreaTable()) {
   if (!item || !Array.isArray(table) || !table.length) return null;
@@ -177,6 +203,8 @@ export function descriptorFromEntry(entry, item = null) {
   if (entry.effectUuid) params.effectUuid = entry.effectUuid;
   if (entry.immunityWindow) params.immunityWindow = { ...entry.immunityWindow };
   if (entry.heal) params.heal = { ...entry.heal };
+  // #1967: Chaotic Spawning's extra action can only be spent on the named abilities.
+  if (entry.restrictedExtra) params.restrictedExtra = { restrictToActions: [...entry.restrictedExtra.restrictToActions] };
   return {
     family: "allyEffectArea",
     cost: entry.cost,

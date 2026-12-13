@@ -58,11 +58,11 @@ Type branches: an extra action with `restrictTo` only (a kind list), with `restr
 **Interfaces:**
 - Produces: filter `{ type: "nameMatches", value: ["Vescavor Swarm", "Damned Vescavor Swarm"] }` (a non-empty list of non-empty strings; a match is exact on the name, or on the slugified name, against any of `actor.name`, `actor.slug`, and the last path segment of `actor._stats?.compendiumSource`); entry field `restrictedExtra: { restrictToActions: [string, ...] }` (non-empty list; each a non-empty string); the schema mirrors both.
 
-- [ ] **Step 1: Write the failing tests.** Table: a `nameMatches` filter with a good list validates; an empty list, a non-string member or an unknown extra key is rejected; `restrictedExtra` validates and rejects an empty list; existing entries are unchanged. Filter: `allyMatchesBuffFilter` matches an actor named `Vescavor Swarm`, one named `Damned Vescavor Swarm`, one whose `slug` is `vescavor-swarm` but whose name is `Vescavor Swarm 2`, one whose compendium source ends in `.vescavor-swarm`; it rejects a `Spider Swarm` (trait `swarm`) and a plain `Vescavor Queen`.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-ally-area-table.test.mjs tests/npc-ally-area-filters.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1967): nameMatches filter and restrictedExtra field`.
+- [x] **Step 1: Write the failing tests.** Table: a `nameMatches` filter with a good list validates; an empty list, a non-string member or an unknown extra key is rejected; `restrictedExtra` validates and rejects an empty list; existing entries are unchanged. Filter: `allyMatchesBuffFilter` matches an actor named `Vescavor Swarm`, one named `Damned Vescavor Swarm`, one whose `slug` is `vescavor-swarm` but whose name is `Vescavor Swarm 2`, one whose compendium source ends in `.vescavor-swarm`; it rejects a `Spider Swarm` (trait `swarm`) and a plain `Vescavor Queen`.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-ally-area-table.test.mjs tests/npc-ally-area-filters.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1967): nameMatches filter and restrictedExtra field`.
 
 ---
 
