@@ -27,7 +27,8 @@ export const SHOT_FEAT_KINDS = new Set(["smokeCurtain", "alchemicalShot"]);
 export function shotFeatRequirements(feat, parsed) {
   // #2276: Paired Shots' "two weapons, each of which ..." is outside the closed set too; paired-shots.mjs checks it.
   // #2277: Ostentatious Reload's "wielding two one-handed firearms" parses to a `wielding` predicate nothing can evaluate; ostentatiousPair checks it.
-  return SHOT_FEAT_KINDS.has(feat?.kind) || feat?.kind === "pairedShots" || feat?.kind === "ostentatiousReload" ? [] : parsed;
+  // #2251: Trick Shot's "wielding a loaded crossbow or firearm" parses to a `wielding` predicate nothing can evaluate; trickShotWeapons checks it.
+  return SHOT_FEAT_KINDS.has(feat?.kind) || feat?.kind === "pairedShots" || feat?.kind === "ostentatiousReload" || feat?.kind === "trickShot" ? [] : parsed;
 }
 
 /**

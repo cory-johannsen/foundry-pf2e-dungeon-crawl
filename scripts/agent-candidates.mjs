@@ -1593,8 +1593,8 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
 }
 
 /** #1390: what a Gunslinger entry carries to its candidate; the kinds that make a Strike. */
-const GUNSLINGER_FIELDS = ['gunslingerKind', 'weaponId', 'weaponSlug', 'secondTargetId', 'secondWeaponId', 'calledShotPart']; // #2283: Penetrating Fire's far target; #2276: Paired Shots' second weapon; #2281: Called Shot's declared part
-const GUNSLINGER_STRIKE_KINDS = new Set(['reloadingStrike', 'phalanxBreaker', 'riskyReload', 'finalShot', 'scatterBlast', 'coverFire', 'snipersAim', 'vitalShot', 'headshot', 'twinShotKnockdown', 'smokeCurtain', 'alchemicalShot', 'penetratingFire', 'pairedShots', 'calledShot']); // #1876, #1878, #1879, #2285, #2283, #2276, #2281
+const GUNSLINGER_FIELDS = ['gunslingerKind', 'weaponId', 'weaponSlug', 'secondTargetId', 'secondWeaponId', 'calledShotPart', 'trickShotObject']; // #2283: Penetrating Fire's far target; #2276: Paired Shots' second weapon; #2281: Called Shot's declared part; #2251: Trick Shot's object
+const GUNSLINGER_STRIKE_KINDS = new Set(['reloadingStrike', 'phalanxBreaker', 'riskyReload', 'finalShot', 'scatterBlast', 'coverFire', 'snipersAim', 'vitalShot', 'headshot', 'twinShotKnockdown', 'smokeCurtain', 'alchemicalShot', 'penetratingFire', 'pairedShots', 'calledShot', 'trickShot']); // #1876, #1878, #1879, #2285, #2283, #2276, #2281, #2251
 
 /** #1389: what a Spellstrike entry carries to its candidate. */
 const SPELLSTRIKE_FIELDS = ['weaponSlug', 'spellId', 'entryId', 'spellRank', 'secondTargetId', 'secondWeaponSlug', 'targetIds', 'secondSpellId', 'secondEntryId', 'secondSpellRank', 'weaponId', 'rune'];

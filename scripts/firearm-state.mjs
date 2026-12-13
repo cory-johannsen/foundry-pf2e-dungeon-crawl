@@ -560,6 +560,26 @@ export const GUNSLINGER_FEATS = new Map([
       reviewer: "#2277 planner, read against pf2e 8.7.2 ostentatious-reload",
     },
   ],
+  // #2251: Trick Shot. A Strike at an object, against an easy DC for the Gunslinger's level; on a success the object (a barrel cover
+  // item or an `explosive` Scene Marker Region) explodes in a 20-foot burst (trick-shot.mjs). Dislodge Object has no trackable
+  // result and is not offered. The text has no misfire, so the entry is not gated on the owner-pinned misfire rule. The reviewer
+  // note records the sha256 prefix of the pack's description (tests compare it with the pack).
+  [
+    "trick-shot",
+    {
+      kind: "trickShot",
+      verifiedText: [
+        "You're wielding a loaded crossbow or firearm.",
+        "Make a Strike with your firearm against an AC equal to an easy DC for your level.",
+        "On a success, instead of hitting your foe, your attack hits an object behind or to the side of your target",
+        "Explosive Barrel",
+        "The object explodes in a",
+        "creatures in the area take",
+        "damage type is chosen by the GM",
+      ],
+      reviewer: "#2251 planner, read against pf2e 8.7.2 trick-shot (description sha256:e216a38eca02c6)",
+    },
+  ],
 ]);
 
 /** Entries already warned about, so a rejected or drifted entry logs once. */
