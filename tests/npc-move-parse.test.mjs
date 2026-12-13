@@ -1,6 +1,7 @@
 // tests/npc-move-parse.test.mjs
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
+import { descriptionHash } from '../scripts/npc-prose-table.mjs';
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, parsePathDamage, affectedCreaturesAlongPath, scorePathHits } from '../scripts/npc-move-parse.mjs';
 
 // #932: every description below is real, unedited compendium text (pf2e
@@ -771,7 +772,7 @@ describe('move-plus-multi-Strike riders (#1898)', () => {
       });
       expect(d.plan.strideStrikes.allowRepeatTarget).toBeUndefined();
     });
-    it("the Rocketeer's Rocketing Strafe: two melee Strikes at different creatures, +2d6 on each, the normal MAP; the pistol option is not modeled", () => {
+    it("the Rocketeer's Rocketing Strafe: two melee Strikes at different creatures, +2d6 on each, the normal MAP; the slide-pistol alternative rides along as `pistolOption` (#2317)", () => {
       const d = parseMovementAbility(real('Rocketeer', 'Rocketing Strafe'));
       expect(d, 'Rocketing Strafe should parse').not.toBeNull();
       expect(d.cost).toBe(2);
@@ -780,6 +781,19 @@ describe('move-plus-multi-Strike riders (#1898)', () => {
         strideStrikes: { limb: null, maxStrikes: 2, mapRule: 'normal', perStride: false, bonusDamage: { dice: '2d6', precision: false, whenAbove: false } },
       });
       expect(d.plan.strideStrikes.allowRepeatTarget).toBeUndefined();
+    });
+    it("#2317: the Rocketeer's text also yields the slide-pistol option: one ranged Strike, +2d6, the normal MAP", () => {
+      const raw = real('Rocketeer', 'Rocketing Strafe');
+      expect(descriptionHash(raw.system.description.value)).toBe('0087e3f9ef1c19');
+      const ss = parseMovementAbility(raw).plan.strideStrikes;
+      expect(ss.pistolOption).toEqual({ limb: 'slide pistol', maxStrikes: 1, mapRule: 'normal', bonusDamage: { dice: '2d6', precision: false, whenAbove: false }, ranged: true });
+    });
+    it("#2317: only Rocketing Strafe carries a pistolOption; a changed pistol sentence turns the entry off", () => {
+      for (const [actor, name] of [['Wereant Disciple', 'Flying Leap'], ['The Rabbit Prince', 'Darting Flurry']]) {
+        expect(parseMovementAbility(real(actor, name)).plan.strideStrikes.pistolOption).toBeUndefined();
+      }
+      const changed = reword('Rocketeer', 'Rocketing Strafe', (h) => h.replace('make one slide pistol Strike', 'make two slide pistol Strikes'));
+      expect(parseMovementAbility(changed)).toBeNull();
     });
     it("the Desmohund's Flying Leap (a different ability with the same name) never parses", () => {
       expect(parseMovementAbility(real('Desmohund', 'Flying Leap'))).toBeNull();
@@ -803,6 +817,14 @@ describe('move-plus-multi-Strike riders (#1898)', () => {
     it("the hidden clause with 'Strikes' (plural) on an unreviewed text is not accepted", () => {
       const roc = reword('Roc', 'Flying Strafe', (h) => h.replace(/<\/p>/, ' If the roc began this action Hidden, it remains hidden until after this ability\'s Strikes.</p>'));
       expect(parseMovementAbility(roc)).toBeNull();
+    });
+    it("#2317: describeNpcMove names the pistol option as one Strike with the slide pistol", () => {
+      const roc = parseMovementAbility(real('Rocketeer', 'Rocketing Strafe'));
+      const pistol = { ...roc.plan, strideStrikes: { ...roc.plan.strideStrikes, ...roc.plan.strideStrikes.pistolOption, perStride: false, endsOnCritFailure: false } };
+      const text = describeNpcMove(pistol, { mode: 'fly', feet: 30, posture: 'approach', targetName: 'Rogue', variant: 'pistol' });
+      expect(text).toContain('one slide pistol Strike');
+      expect(text).not.toContain('up to 1');
+      expect(text).toContain('+2d6 damage on each Strike');
     });
     it('describeNpcMove says what the bonus is', () => {
       const leap = parseMovementAbility(real('Wereant Disciple', 'Flying Leap')).plan;
