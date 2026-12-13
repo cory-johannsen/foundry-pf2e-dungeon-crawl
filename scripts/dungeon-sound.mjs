@@ -30,6 +30,8 @@ import {
   makeExistsCache,
   spellSlotKey,
   fallbackSlotFor,
+  CONDITION_SLUGS,
+  conditionSlotKey,
 } from "./sound-slots.mjs"; // #2120
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -73,10 +75,30 @@ export function soundPreviewEntries() {
   const base = baseSoundPreviewEntries();
   const seen = new Set(base.map((r) => r.key));
   // #2120: the per-damage-type spell slots and heal, each at its default path.
+  const condKeys = new Set(CONDITION_SLUGS.map(conditionSlotKey));
   const added = Object.keys(SLOT_DEFAULTS)
-    .filter((key) => !seen.has(key))
+    .filter((key) => !seen.has(key) && !condKeys.has(key))
     .map((key) => ({ key, label: humanizeSoundKey(key), path: SLOT_DEFAULTS[key][0] }));
-  return [...base, ...added];
+  // #2235: one row per condition slot, in their own group; an unassigned slot has no default path.
+  const conditions = CONDITION_SLUGS.map((slug) => ({
+    key: conditionSlotKey(slug),
+    label: conditionLabel(slug),
+    path: SLOT_DEFAULTS[conditionSlotKey(slug)][0],
+    group: "conditions",
+  }));
+  return [...base, ...added, ...conditions];
+}
+
+/** #2235: the system's localized condition name (CONFIG.PF2E.conditionTypes[slug] is a lang key), else the humanized slug. */
+function conditionLabel(slug) {
+  try {
+    const key = globalThis.CONFIG?.PF2E?.conditionTypes?.[slug];
+    const name = typeof key === "string" ? globalThis.game?.i18n?.localize?.(key) : null;
+    if (name && name !== key) return name;
+  } catch {
+    /* fall back to the slug */
+  }
+  return slug.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
 }
 
 function baseSoundPreviewEntries() {
@@ -312,6 +334,11 @@ export function playAttackSpellSound(outcome, context) {
 
 export function playCreatureDeathSound() {
   return playSlot("creatureDeath");
+}
+
+/** #2235: the sound for a condition slot (`condition.<slug>`); an unassigned slot plays nothing. */
+export function playConditionSound(slotKey) {
+  return playSlot(slotKey);
 }
 
 /** #2120: one healing sound per heal event, called only when healing landed. */

@@ -30,6 +30,7 @@ import {
 import { SOUL_MODE_SETTING, SOUL_TIMEOUT_SETTING } from "./npc-dying-abilities.mjs"; // #1188
 import { bindSoulConfirmCard } from "./soul-confirm.mjs"; // #1188
 import { doorSoundForWallTransition, playDoorSound } from "./dungeon-sound.mjs";
+import { handleConditionCreatedSound } from "./condition-sounds.mjs"; // #2235
 import { SoundPreviewApp } from "./ui/sound-preview-app.mjs";
 import { findTokenControl, marchingOrderSceneTool, refreshMarchingOrderWindow } from "./ui/marching-order-app.mjs";
 import { cursePanelSceneTool, registerCursePanelRefresh } from "./ui/curse-panel-app.mjs"; // #1209
@@ -1244,6 +1245,9 @@ Hooks.on("createItem", async (item) => {
 });
 /** #960: Slough Skin negation of a harmful condition the system applied. */
 Hooks.on("createItem", handleConditionCreatedForReactions);
+/** #2235: a sound when a condition is first applied (active GM client, token on the viewed scene). */
+// Wrapped: the hook's second argument is the create options, not the handler's test deps.
+Hooks.on("createItem", (item) => handleConditionCreatedSound(item));
 Hooks.on("updateCombatant", async (combatant, changes) =>
   onCombatAutoResolved(
     await maybeResolveCombatForCombatant(combatant, changes),

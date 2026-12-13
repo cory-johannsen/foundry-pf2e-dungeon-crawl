@@ -13,6 +13,9 @@ import {
   resolveSlot,
   fallbackSlotFor,
   SLOT_FALLBACK,
+  SLOTS_WITHOUT_BUNDLED,
+  CONDITION_SLUGS,
+  conditionSlotKey,
   makeExistsCache,
   spellDamageType,
   spellSlotKey,
@@ -32,14 +35,15 @@ describe("slot table", () => {
       expect(keys).toContain(`spellHit${t}`);
       expect(keys).toContain(`spellMiss${t}`);
     }
-    // #2236: computed from the tables (other tickets add slots); every slot has a bundled fallback except the named reaction slots.
-    expect(keys).toHaveLength(Object.keys(BUNDLED_FALLBACK).length + NAMED_REACTION_SLOTS.length);
-    expect(Object.keys(BUNDLED_FALLBACK).sort()).toEqual(keys.filter((k) => !NAMED_REACTION_SLOTS.includes(k)).sort());
+    // #2236/#2235: computed from the tables (other tickets add slots); every slot has a bundled fallback except SLOTS_WITHOUT_BUNDLED.
+    expect(keys).toHaveLength(Object.keys(BUNDLED_FALLBACK).length + SLOTS_WITHOUT_BUNDLED.size);
+    expect(Object.keys(BUNDLED_FALLBACK).sort()).toEqual(keys.filter((k) => !SLOTS_WITHOUT_BUNDLED.has(k)).sort());
+    for (const k of SLOTS_WITHOUT_BUNDLED) expect(keys).toContain(k);
   });
 
   it("every default path is an allowed string; pre-existing slots equal today's soundPath", () => {
     for (const [slot, pool] of Object.entries(SLOT_DEFAULTS)) {
-      if (NAMED_REACTION_SLOTS.includes(slot)) continue; // empty pool, covered below
+      if (SLOTS_WITHOUT_BUNDLED.has(slot)) continue; // empty pool, covered below and in the condition audit
       expect(pool.length).toBeGreaterThan(0);
       for (const p of pool) {
         expect(typeof p).toBe("string");
@@ -368,6 +372,20 @@ describe("crossbow and thrown shortlists (#2237)", () => {
         expect(f).not.toContain("Amc Javelin");
       }
     }
+  });
+});
+
+describe("slots without a bundled file (#2235)", () => {
+  it("SLOTS_WITHOUT_BUNDLED is the two named reaction slots plus every condition slot", () => {
+    expect(SLOTS_WITHOUT_BUNDLED instanceof Set).toBe(true);
+    const expected = [...NAMED_REACTION_SLOTS, ...CONDITION_SLUGS.map(conditionSlotKey)].sort();
+    expect([...SLOTS_WITHOUT_BUNDLED].sort()).toEqual(expected);
+  });
+  it("an override of missing pack paths on a no-bundled slot logs nothing about a bundled fallback and plays nothing", async () => {
+    const log = vi.fn();
+    const r = await resolveSlot("condition.prone", { overrides: { "condition.prone": [`modules/psfx/library/conditions/boon/x.ogg`] }, exists: async () => false, log });
+    expect(r).toBeFalsy();
+    for (const [m] of log.mock.calls) expect(m).not.toMatch(/bundled fallback/);
   });
 });
 

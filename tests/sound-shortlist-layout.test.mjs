@@ -23,6 +23,11 @@ describe.skipIf(!existsSync(`${ROOT}/modules/psfx`))("shortlist against the inst
     expect(folders.length).toBe(new Set(Object.values(SHORTLIST).flat().filter((f) => f.startsWith("modules/psfx/"))).size);
     expect(folders.length).toBeGreaterThanOrEqual(29);
   });
+  it("#2235: the condition slots' PSFX folders are in the audited set (computed from the table)", () => {
+    const cond = Object.entries(SHORTLIST).filter(([k]) => k.startsWith("condition.")).flatMap(([, fs]) => fs);
+    expect(cond.length).toBeGreaterThan(0);
+    for (const f of cond) expect(folders).toContain(f);
+  });
   it.each(folders)("%s is a directory holding an audio file name", async (folder) => {
     const dir = `${ROOT}/${folder}`;
     expect((await stat(dir)).isDirectory()).toBe(true);

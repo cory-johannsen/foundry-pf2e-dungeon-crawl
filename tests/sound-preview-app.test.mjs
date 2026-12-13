@@ -14,7 +14,7 @@ globalThis.foundry = {
 const { SoundPreviewApp, setBrowseForTests } = await import("../scripts/ui/sound-preview-app.mjs");
 const { playSound } = await import("../scripts/audio.mjs");
 const { soundPreviewEntries } = await import("../scripts/dungeon-sound.mjs");
-const { SHORTLIST, SLOT_DEFAULTS } = await import("../scripts/sound-slots.mjs");
+const { SHORTLIST, SLOT_DEFAULTS, CONDITION_SLUGS, conditionSlotKey, validateOverrides } = await import("../scripts/sound-slots.mjs");
 
 const priorGame = globalThis.game;
 afterAll(() => {
@@ -64,6 +64,54 @@ describe("reaction slots in the preview (#2236)", () => {
     expect(named.poolRows).toEqual([]);
     expect(named.overridden).toBe(false);
     expect(ctx.sounds.find((r) => r.key === "reactionUsed").pool).toHaveLength(1);
+  });
+});
+
+describe("condition slots in the preview (#2235)", () => {
+  const ctxOf = async () => {
+    setup();
+    setBrowseForTests(async () => ({ files: [], dirs: [] }));
+    return new SoundPreviewApp()._prepareContext();
+  };
+  it("has two groups: the existing rows unchanged, then one Conditions row per condition slot (count computed)", async () => {
+    const ctx = await ctxOf();
+    expect(ctx.groups).toHaveLength(2);
+    const [main, conds] = ctx.groups;
+    expect(main.label).toBe("");
+    expect(conds.rows).toHaveLength(CONDITION_SLUGS.length);
+    expect(conds.rows.map((r) => r.key)).toEqual(CONDITION_SLUGS.map(conditionSlotKey));
+    expect(main.rows.some((r) => r.key.startsWith("condition."))).toBe(false);
+    expect(main.rows.length + conds.rows.length).toBe(ctx.sounds.length);
+    expect(main.rows.map((r) => r.key)).toEqual(soundPreviewEntries().filter((r) => r.group !== "conditions").map((r) => r.key));
+  });
+  it("a condition row has no path (no Play button) and no pool; other rows keep theirs", async () => {
+    const ctx = await ctxOf();
+    const prone = ctx.sounds.find((r) => r.key === "condition.prone");
+    expect(prone.path).toBeUndefined();
+    expect(prone.poolRows).toEqual([]);
+    expect(prone.overridden).toBe(false);
+    expect(ctx.sounds.find((r) => r.key === "heal").path).toBeTruthy();
+  });
+  it("candidates exist only for the shortlisted conditions", async () => {
+    setup();
+    setBrowseForTests(async (f) => ({ files: [`${f}/a.ogg`], dirs: [] }));
+    const ctx = await new SoundPreviewApp()._prepareContext();
+    expect(ctx.sounds.find((r) => r.key === "condition.prone").candidates).toEqual([]);
+    expect(ctx.sounds.find((r) => r.key === "condition.quickened").candidates).toHaveLength(1);
+    expect(ctx.sounds.find((r) => r.key === "condition.blinded").candidates).toHaveLength(1);
+  });
+  it("useThis and addToPool on condition.prone store the override and keep the dotted key through validateOverrides", async () => {
+    setup();
+    const C = "modules/psfx/library/conditions/boon/a.ogg";
+    const D = "modules/psfx/library/conditions/boon/b.ogg";
+    await act("useThis", new SoundPreviewApp(), { slot: "condition.prone", soundPath: C });
+    expect(stored).toEqual({ "condition.prone": [C] });
+    await act("addToPool", new SoundPreviewApp(), { slot: "condition.prone", soundPath: D });
+    expect(stored).toEqual({ "condition.prone": [C, D] });
+    expect(validateOverrides(JSON.parse(JSON.stringify(stored))).overrides).toEqual({ "condition.prone": [C, D] });
+    const row = (await new SoundPreviewApp()._prepareContext()).sounds.find((r) => r.key === "condition.prone");
+    expect(row.overridden).toBe(true);
+    expect(row.poolRows.map((r) => r.path)).toEqual([C, D]);
   });
 });
 

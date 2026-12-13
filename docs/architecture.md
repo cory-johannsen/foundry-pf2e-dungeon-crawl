@@ -169,6 +169,14 @@ Away cell scoring, plus the idempotent transition and the `preUpdateActor`/
 `updateActor` damage detector that `dungeon-combat.mjs` wires (via `module.mjs`'s
 hooks, ahead of the defeat work) and that emits the `chariotDestroyed` trigger
 for the self-subject Scuttle Away row.
+#2235 adds `condition-sounds.mjs` (imported by `module.mjs`; imports `sound-slots.mjs` and `dungeon-sound.mjs`): the
+`createItem` handler that plays a condition's sound slot. `sound-slots.mjs` gains `CONDITION_SLUGS` (one slot,
+`condition.<slug>`, per pf2e conditions-pack condition, audited against the pack), an empty default pool for each and the
+exported `SLOTS_WITHOUT_BUNDLED` set (those slots plus #2236's two named reaction slots: no bundled file, so an unassigned
+slot is silent). `dungeon-sound.mjs` adds `playConditionSound` and puts the condition rows in their own preview group.
+The handler plays only on the active GM client, on first creation, for an actor with a token on the viewed scene, after
+`game.ready`, and at most once per condition per 500 ms.
+
 #2088 adds Blood Soak and Bloodletting. `npc-own-event.mjs` imports `corpses.mjs` (`withDamager`) and, in
 `applyTrackedDamage`, records each attacker that removed HP in the combat's `damagers` flag (combatant ids only,
 never a dotted key); `corpses.mjs` copies the target's list into its corpse record as `helpedKillBy`, which the new
@@ -1312,6 +1320,7 @@ graph LR
   end
   subgraph "Foundry scene building"
     scripts_audio_mjs["audio.mjs"]
+    scripts_condition_sounds_mjs["condition-sounds.mjs"]
     scripts_data_loader_mjs["data-loader.mjs"]
     scripts_dungeon_scene_mjs["dungeon-scene.mjs"]
     scripts_dungeon_sound_mjs["dungeon-sound.mjs"]
@@ -1405,6 +1414,8 @@ graph LR
   scripts_check_roll_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_choice_prompts_mjs --> scripts_agent_seat_mjs
   scripts_combat_rewards_mjs --> scripts_encounter_roster_mjs
+  scripts_condition_sounds_mjs --> scripts_sound_slots_mjs
+  scripts_condition_sounds_mjs --> scripts_dungeon_sound_mjs
   scripts_corpse_cleanup_mjs --> scripts_corpses_mjs
   scripts_corpse_cleanup_mjs --> scripts_treasure_mjs
   scripts_corpse_cleanup_mjs --> scripts_npc_self_parse_mjs
@@ -1822,6 +1833,7 @@ graph LR
   scripts_module_mjs --> scripts_npc_dying_abilities_mjs
   scripts_module_mjs --> scripts_soul_confirm_mjs
   scripts_module_mjs --> scripts_dungeon_sound_mjs
+  scripts_module_mjs --> scripts_condition_sounds_mjs
   scripts_module_mjs --> scripts_ui_sound_preview_app_mjs
   scripts_module_mjs --> scripts_ui_marching_order_app_mjs
   scripts_module_mjs --> scripts_ui_curse_panel_app_mjs

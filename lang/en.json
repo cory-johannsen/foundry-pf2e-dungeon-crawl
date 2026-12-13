@@ -622,6 +622,7 @@
   "PF2EDC.SoundPreview.Title": "Sound Preview",
   "PF2EDC.SoundPreview.AddToPool": "Add to pool",
   "PF2EDC.SoundPreview.Candidates": "Candidates from the installed packs",
+  "PF2EDC.SoundPreview.ConditionsGroup": "Conditions",
   "PF2EDC.SoundPreview.ClearAll": "Clear all overrides",
   "PF2EDC.SoundPreview.Overridden": "overridden",
   "PF2EDC.SoundPreview.PackNotInstalled": "No sounds found at the shortlisted folders; the bundled sound plays.",
