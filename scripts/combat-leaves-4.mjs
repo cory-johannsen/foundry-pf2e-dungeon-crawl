@@ -54,6 +54,7 @@ import { effectiveMoveMode, isRangedStrike } from "./form-state.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { getAbilityMemory, clearAllAbilityMemory } from "./ability-memory.mjs";
 import { getCreatureLog, clearCreatureEvents, struckAndHitThisTurn } from "./creature-events.mjs";
+import { strikeThenSaveTargets } from "./npc-strike-save-execute.mjs"; // #2379
 import { findBestiaryEntry } from "./linked-effect.mjs";
 import { applyHazardBuff, buffableHazardsInEmanation, opposingCanReach } from "./hazard-buffs.mjs";
 import { claimItems, collectFlaggedItems, readReachFeet } from "./stolen-items.mjs";
@@ -4132,6 +4133,8 @@ export function npcStrikeOptions(combat, combatant, item, descriptor, targets) {
     // catches the same creatures: no per-target ranking to do.
     return live.filter((t) => inStrikeReach(combat, combatant, t, action.reachSquares, gridSize)).map((t) => ({ targetIds: [t.id] }));
   }
+
+  if (shape === "strikeThenSave") return strikeThenSaveTargets(combat, combatant, params.entry, live, { npcStrikeActions, inStrikeReach, creatureLog: (c, who) => getCreatureLog(c, who.id) }); // #2379
 
   if (shape === "strikePlusSelfBuff") {
     const [action] = npcStrikeActions(actor, params.limb, gridDistanceFt);

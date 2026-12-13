@@ -109,6 +109,8 @@ import {
 } from "./npc-spell-weapon-riders.mjs"; // #1700
 import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs"; // #1684
 import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
+import { loadStrikeSaveTable } from "./npc-strike-save.mjs"; // #2379
+import { executeStrikeThenSave } from "./npc-strike-save-execute.mjs"; // #2379
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
 import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
 import { smotheringGraspDeps } from "./smothering-grasp-live.mjs"; // #2371
@@ -7356,6 +7358,7 @@ async function buildPendingAgentTurn(combat, timer) {
   // #1047: the reviewed spell-rider table (Dimensional Ambush, Drain Magic) is read
   // synchronously by parseStrikePlusAbility; load it (cached) before the vocabulary.
   await loadSpellRiderTable();
+  await loadStrikeSaveTable(); // #2379: parseStrikePlusAbility reads the reviewed Strike-with-a-save table synchronously
   const npcStrikeVocabulary = buildNpcStrikeVocabulary({
     npcStrikeEntries: timer.time("npcStrike", () =>
       computeNpcStrikeEntries(combat, combatant, rawOpponents, turnState.actionsRemaining),
@@ -10124,7 +10127,29 @@ async function executeStrikeWithBleedOnDamage(combat, combatant, item, descripto
   };
 }
 
+/** #2379: what npc-strike-save-execute.mjs takes from this file (it imports nothing from the combat modules). */
+async function npcFlyAfterStrike(combat, combatant, target, fraction) {
+  const fly = moverSpeedsOf(combatant.actor).fly ?? 0;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const squares = Math.floor((fly * fraction) / gridDistanceFt);
+  if (!(squares >= 1) || !target?.token) return null;
+  const away = planPostureWalk(combat, combatant, "retreat", target, squares, { mode: "fly" });
+  if (away.status !== "ok") return null;
+  const walk = await walkNpcMoveSteps(combat, combatant, away.start, away.waypoint.steps, combat.scene?.grid?.size ?? 100, { suppressReactions: false });
+  return walk.disrupted ? "Fly disrupted" : `Flies ${away.waypoint.steps.length * gridDistanceFt} ft`;
+}
+function strikeSaveCore() {
+  return {
+    npcStrikeActions, inStrikeReach, npcStrikeSeries, isHitOutcome, strikeResultText, strikeTone, getAgentTurnState,
+    rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, getImmunityUntil: getNpcAbilityImmunityUntil,
+    setImmunityUntil: setNpcAbilityImmunityUntil, worldTime: globalThis.game?.time?.worldTime ?? 0, doubleOnCrit,
+    DamageRoll: CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll") ?? CONFIG.Dice.rolls[0], applyDefeat: applyDefeatIfReducedToZero,
+    flyAfter: npcFlyAfterStrike, creatureLog: (c, who) => getCreatureLog(c, who.id),
+  };
+}
+
 const NPC_STRIKE_EXECUTORS = Object.freeze({
+  strikeThenSave: (combat, combatant, item, descriptor, target) => executeStrikeThenSave(combat, combatant, item, descriptor, target, strikeSaveCore()), // #2379
   strikeAgainstGrabbed: executeStrikeAgainstGrabbed,
   equipmentStrike: executeEquipmentStrike,
   constrictLike: executeConstrictLike,
@@ -10157,6 +10182,7 @@ const NPC_STRIKE_EXECUTORS = Object.freeze({
 async function executeNpcStrikeCandidate(combat, combatant, candidate) {
   const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
   await loadFireTable(); // #1980
+  await loadStrikeSaveTable(); // #2379
   const descriptor = item ? strikeDescriptorFor(combatant, item) : null;
   if (!descriptor || descriptor.shape !== candidate.shape) return { performed: false };
   const targets = (candidate.targetIds ?? []).map((id) => resolveOpponentForTurn(combat, combatant, id));
