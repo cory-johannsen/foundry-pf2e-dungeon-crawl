@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "note": "#2316: the Desmohund's Glide and Flying Leap, pinned to each item's text by descriptionHash (a changed text drops its entry; the Wereant Disciple's different Flying Leap matches neither). Edit by hand only through a reviewed PR.",
+  "entries": [
+    {
+      "key": "glide|196c8f",
+      "ability": "glide",
+      "name": "Glide",
+      "descriptionHash": "196c8f5db5a065",
+      "cost": 1,
+      "glideFeet": 30,
+      "descendFeet": 5,
+      "fallReductionFeet": 20,
+      "reviewer": "#2316 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-glide-slice.json): 1 action, move trait; moves 5 feet toward the ground and up to 30 feet forward; a Glide each round keeps the desmohund aloft at the end of each turn; falls count as 20 feet shorter. Carried by: Desmohund.",
+      "fixture": {
+        "name": "Glide",
+        "descriptionHash": "196c8f5db5a065"
+      }
+    },
+    {
+      "key": "glide|flying-leap-desmohund-0e3d82",
+      "ability": "flyingLeap",
+      "name": "Flying Leap",
+      "descriptionHash": "0e3d82b123f24a",
+      "cost": 2,
+      "glideFeet": 30,
+      "descendFeet": 5,
+      "leapUpFeet": 10,
+      "reviewer": "#2316 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-glide-slice.json): 2 actions; Leaps 10 feet into the air and then Glides. Not the Wereant Disciple's Flying Leap (hash 1af2132d3efdf2, a different ability). Carried by: Desmohund.",
+      "fixture": {
+        "name": "Flying Leap",
+        "descriptionHash": "0e3d82b123f24a"
+      }
+    }
+  ]
+}

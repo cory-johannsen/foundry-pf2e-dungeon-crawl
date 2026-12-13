@@ -59,12 +59,12 @@ Type branches: a flier with and without a glide this turn; elevation 0, 5, 10, 1
 **Interfaces:**
 - Produces: `glideEntryFor(item) => entry | null` (name plus hash); `glideElevation(elevation, descend = 5) => number` (never below 0); `executeGlide(combat, combatant, candidate)` moves up to 30 ft forward toward the nearest enemy, lowers elevation, writes `glidedTurn`; `executeFlyingLeap` raises 10 ft then runs the same Glide step.
 
-- [ ] **Step 1 (live gate, worker, read-only):** re-print both hashes from the live Desmohund; print its token `elevation`; confirm a token update with `elevation` and `{ teleport: true }` works and that line of sight and cover read the new elevation as expected (the owner-review points); record on the ticket.
-- [ ] **Step 2: Write the failing tests:** the table validates and each live item matches by name and hash; the Wereant Disciple's item matches neither; `glideElevation` from 10, 5, 3 and 0; `executeGlide` moves up to 30 ft toward the nearest enemy and stops short of a blocked cell, lowers elevation by 5, writes the flag; `executeFlyingLeap` ends at peak 10 minus 5 = 5; neither is offered while Immobilized or with no forward cell; each costs what `system.actions.value` says. Fixtures carry live shapes beside the pack shape.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-glide.test.mjs tests/dungeon-combat-glide.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2316): Desmohund Glide and Flying Leap`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** re-print both hashes from the live Desmohund; print its token `elevation`; confirm a token update with `elevation` and `{ teleport: true }` works and that line of sight and cover read the new elevation as expected (the owner-review points); record on the ticket.
+- [x] **Step 2: Write the failing tests:** the table validates and each live item matches by name and hash; the Wereant Disciple's item matches neither; `glideElevation` from 10, 5, 3 and 0; `executeGlide` moves up to 30 ft toward the nearest enemy and stops short of a blocked cell, lowers elevation by 5, writes the flag; `executeFlyingLeap` ends at peak 10 minus 5 = 5; neither is offered while Immobilized or with no forward cell; each costs what `system.actions.value` says. Fixtures carry live shapes beside the pack shape.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-glide.test.mjs tests/dungeon-combat-glide.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2316): Desmohund Glide and Flying Leap`.
 
 ---
 
