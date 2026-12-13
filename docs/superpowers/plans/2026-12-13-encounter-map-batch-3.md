@@ -14,3 +14,5 @@ Maps: swamp-stilt-village, forest-glade, flooded-temple-ruins, swamp-plank-cross
 - [x] Owner ruling (corner/edge tree trunks are walls): red test first (`red-2414-b3-trunks.txt`), forest-glade 4 corner trunks, temple 2, plank-crossing 4, stilt-village none missing
 - [x] Trunk-core overlays re-rendered, two passes per changed map; trunk tests mutation-checked
 
+- [x] Owner ruling (wall the conifers; interior plank-crossing dead trees): red test first (`red-2414-b3-conifers.txt`), forest-glade +5 (4 conifers/edge trees + E conifer), swamp-plank-crossing +2 interior dead-tree cores
+- [x] Overlays re-rendered (forest-glade, swamp-plank-crossing), two passes each; new zones mutation-checked (remove, move onto path/bridge)

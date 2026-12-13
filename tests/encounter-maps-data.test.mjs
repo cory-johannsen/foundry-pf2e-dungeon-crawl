@@ -358,9 +358,9 @@ describe("#2414 batch 3: corner and edge tree trunk cores are walls, small, and 
   const trunks = (id, re) => maps.find((m) => m.id === id).forbiddenZones.filter((z) => re.test(z.note));
   // [id, note pattern, how many, [[cx, cy] inside each, in order of the zones], max across in cells]
   const cases = [
-    ["forest-glade", /corner tree trunk/, [["NW", 1.7, 1.1], ["NE", 24.4, 2.3], ["SW", 5.0, 11.2], ["SE", 25.9, 11.0]]],
+    ["forest-glade", /corner tree trunk|conifer trunk|edge tree trunk/, [["NW", 1.7, 1.1], ["NE", 24.4, 2.3], ["SW", 5.0, 11.2], ["SE", 25.9, 11.0], ["NE conifer", 29.1, 1.4], ["E conifer", 29.1, 4.9], ["SE conifer", 29.1, 10.2], ["W conifer", 0.9, 4.8], ["W broadleaf", 1.5, 14.8]]],
     ["flooded-temple-ruins", /[Ss]outh-(west|east) tree trunk/, [["SW", 1.6, 14.6], ["SE", 29.2, 15.2]]],
-    ["swamp-plank-crossing", /dead tree trunk/, [["NW", 0.9, 1.2], ["NE", 21.0, 1.0], ["S", 19.0, 14.9], ["SE", 29.3, 15.2]]],
+    ["swamp-plank-crossing", /dead tree trunk/, [["NW", 0.9, 1.2], ["NE", 21.0, 1.0], ["S", 19.0, 14.9], ["SE", 29.3, 15.2], ["W interior", 7.5, 10.0], ["E interior", 22.4, 9.4]]],
   ];
   for (const [id, re, expected] of cases) {
     it(`${id}: ${expected.length} trunk-core zones exist, are walled, about 1.5 cells across at most, and hold their tree centre`, () => {
@@ -376,13 +376,13 @@ describe("#2414 batch 3: corner and edge tree trunk cores are walls, small, and 
       }
     });
   }
-  it("forest-glade: no corner trunk touches a path's centreline or either edge", () => {
+  it("forest-glade: no corner or conifer trunk touches a path's centreline or either edge", () => {
     const paths = [];
     for (const d of [-0.8, 0, 0.8]) {
       paths.push(["west path", [0, 8.2 + d], [7.5, 8.2 + d]], ["east path", [22.5, 8.2 + d], [30, 8.2 + d]]);
       paths.push(["north path", [14.7 + d, 0], [14.7 + d, 3.0]], ["south path", [14.7 + d, 16], [14.7 + d, 13.5]]);
     }
-    for (const z of trunks("forest-glade", /corner tree trunk/)) {
+    for (const z of trunks("forest-glade", /corner tree trunk|conifer trunk|edge tree trunk/)) {
       const pg = poly(z);
       for (const [name, a, b] of paths) {
         for (let t = 0; t <= 20; t++) {
@@ -395,7 +395,7 @@ describe("#2414 batch 3: corner and edge tree trunk cores are walls, small, and 
   });
   it("the plank-crossing trunks stay clear of both plank bridges' ends and the temple trunks of the paving", () => {
     for (const z of trunks("swamp-plank-crossing", /dead tree trunk/)) {
-      for (const pt of [[15.4, 2.0], [15.0, 5.5], [15.2, 10.3], [15.1, 13.9], [3.6, 7.7], [6.8, 7.7], [17.8, 8.0], [20.5, 8.0]]) expect(inside(pt, poly(z)), z.note).toBe(false);
+      for (const pt of [[15.4, 2.0], [15.0, 5.5], [15.2, 10.3], [15.1, 13.9], [3.6, 7.7], [6.8, 7.7], [7.5, 8.0], [8.5, 8.0], [9.5, 8.0], [10.0, 8.0], [17.8, 8.0], [20.5, 8.0], [21.5, 8.0], [22.4, 8.0], [23.5, 8.0], [14.0, 8.5], [15.0, 8.5], [16.0, 8.8]]) expect(inside(pt, poly(z)), z.note).toBe(false);
     }
     for (const z of trunks("flooded-temple-ruins", /[Ss]outh-(west|east) tree trunk/)) {
       for (const pt of [[8.5, 7.5], [11.0, 8.5], [13.0, 13.0], [16.0, 14.5]]) expect(inside(pt, poly(z)), z.note).toBe(false);
