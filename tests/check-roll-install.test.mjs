@@ -8,6 +8,10 @@ const mocks = vi.hoisted(() => ({
   recordEvent: vi.fn(async () => {}),
   skillCollect: vi.fn(() => []),
   skillCommit: vi.fn(async () => ({ penalty: null, cancel: false })),
+  luckCollect: vi.fn(() => []), // #1893
+}));
+vi.mock("../scripts/npc-skill-reaction-rolls.mjs", () => ({
+  collectSkillRerollOptions: mocks.luckCollect,
 }));
 vi.mock("../scripts/dungeon-combat.mjs", () => ({
   collectDefensiveReactionOptions: vi.fn(() => []),
@@ -42,6 +46,7 @@ beforeEach(() => {
   mocks.moduleCombat.mockReturnValue(true);
   mocks.rolling.mockReturnValue(false);
   mocks.holdMs.mockReturnValue(3000);
+  mocks.luckCollect.mockReturnValue([]);
   original = vi.fn(async (_c, ctx, _e, cb) => {
     const message = { toObject: () => ({ n: ctx.isReroll ? 2 : 1 }), updateSource: vi.fn(), flavor: "" };
     const roll = { total: ctx.isReroll ? 25 : 8, degreeOfSuccess: ctx.isReroll ? 2 : 1, dice: [] };
@@ -92,6 +97,40 @@ describe("installCheckRollInterception (#1035)", () => {
     installCheckRollInterception();
     await game.pf2e.Check.roll({ slug: "reflex" }, { type: "saving-throw", token: { id: "t-cat" }, domains: ["reflex"], createMessage: true });
     expect(original).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("installCheckRollInterception: the luck rerolls (#1893)", () => {
+  const luckOption = { reactor: { id: "cat", name: "Thiarvo" }, row: { key: "skill-reaction|halfling-luck-thiarvo", name: "Halfling Luck", kind: "ownReroll" }, item: { id: "it1" } };
+  const skillCtx = (over = {}) => ({ type: "skill-check", token: { id: "t-cat" }, dc: { value: 20 }, domains: ["athletics"], createMessage: true, ...over });
+
+  it("a failed skill check with a luck option is held, rerolled once and posted as the one card, with the commit flag", async () => {
+    mocks.luckCollect.mockReturnValue([luckOption]);
+    installCheckRollInterception();
+    await game.pf2e.Check.roll({ slug: "athletics" }, skillCtx());
+    expect(mocks.luckCollect).toHaveBeenCalledTimes(1);
+    expect(mocks.luckCollect.mock.calls[0][2]).toMatchObject({ type: "skill-check", slug: "athletics", dc: 20 });
+    expect(original).toHaveBeenCalledTimes(2);
+    expect(ChatMessage.create).toHaveBeenCalledTimes(1);
+    expect(ChatMessage.create.mock.calls[0][0]).toEqual({ n: 2 });
+  });
+
+  it("also holds a save a MODULE roll is making (no registry row owns these items), unlike Cat's Luck", async () => {
+    mocks.luckCollect.mockReturnValue([luckOption]);
+    mocks.rolling.mockReturnValue(true);
+    installCheckRollInterception();
+    await game.pf2e.Check.roll({ slug: "reflex" }, skillCtx({ type: "saving-throw", domains: ["reflex"] }));
+    expect(original).toHaveBeenCalledTimes(2);
+  });
+
+  it("with no luck option it is one plain roll; with a zero hold timeout nothing is asked", async () => {
+    installCheckRollInterception();
+    await game.pf2e.Check.roll({ slug: "athletics" }, skillCtx());
+    expect(original).toHaveBeenCalledTimes(1);
+    mocks.luckCollect.mockClear();
+    mocks.holdMs.mockReturnValue(0);
+    await game.pf2e.Check.roll({ slug: "athletics" }, skillCtx());
+    expect(mocks.luckCollect).not.toHaveBeenCalled();
   });
 });
 

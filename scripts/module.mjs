@@ -54,6 +54,7 @@ import { reactionConfirmActionFor } from "./npc-reactions.mjs";
 import { loadFireTable } from "./npc-fire-abilities.mjs"; // #1980
 import { loadSaveOverridesTable } from "./npc-save-overrides-table.mjs"; // #1613
 import { loadSkillReactionTable } from "./npc-skill-reactions.mjs"; // #1893
+import { commitSkillReroll } from "./npc-skill-reaction-rolls.mjs"; // #1893
 import { bindReactionPromptCard } from "./player-reactions.mjs"; // #1386
 import {
   abandonRun,
@@ -1507,6 +1508,8 @@ Hooks.on("createChatMessage", handleAttackRollForOtherReactions);
 Hooks.on("createChatMessage", handleSkillCheckForReactions);
 // #1893: Savage and Tear Flesh strike a creature they hold that critically fails an Escape.
 Hooks.on("createChatMessage", handleEscapeCritFail);
+// #1893: the active GM commits a luck reroll (Halfling Luck, Fate's Threads) that shaped a check's one card.
+Hooks.on("createChatMessage", commitSkillReroll);
 
 /** #959: an adjacent creature's successful Disable a Device check cancels a
  * pending Self-Destruct. */

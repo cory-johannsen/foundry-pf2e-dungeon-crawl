@@ -19,6 +19,7 @@ import { acBonusIntercept, installCheckRollWrapperIfVerified, rerollDeciderFor, 
 import { aiRevealPolicy, askUnveilReveal } from "./unveil-secret.mjs";
 import { applyMythicProficiency, commitRewriteFate, decideRewriteFate, refundRewriteFate } from "./mythic-points.mjs";
 import { collectActionInReachSkillOptions, collectDefensiveReactionOptions, commitSkillCheckReaction, isModuleCombat, isModuleRollingSave, markReactionUsed, recordMythicEvent } from "./dungeon-combat.mjs";
+import { collectSkillRerollOptions } from "./npc-skill-reaction-rolls.mjs"; // #1893
 import {
   collectSaveRerollOptions,
   reactionInterceptionSettingOn,
@@ -108,6 +109,9 @@ function liveRerollDecider(check, context) {
       randomId: () => foundry.utils.randomID(),
       rewriteFate: liveRewriteFate(),
       unveilSecret: liveUnveilSecret(),
+      // #1893: Halfling Luck / Fate's Threads. Held even for a module-rolled save: no registry row answers these
+      // items, so applySaveReactions never offers them, and the held roll hands the caller the winning roll.
+      skillReroll: { collectOptions: collectSkillRerollOptions, reserve: reserveSaveRerollReactor },
     })(check, context);
   } catch (err) {
     recordSaveRerollError(err);

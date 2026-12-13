@@ -85,11 +85,11 @@
 - Consumes: Task 2's table, `usesLeft`, `spendUse`.
 - Produces: `collectSkillRerollOptions(combat, roller, { type, slug, dc, options })` returning `[{ reactor, row, item }]` for each opposing or allied, agent-controlled, not-defeated reactor (by the row's `kind`) with an unused reaction, an `on` row, `usesLeft(item) > 0`, the range and line-of-sight the text names (Fate's Threads: an ally it can see within 30 feet; Rewind Fate: within 120 feet; Halfling Luck: the roller is the reactor); a decider row in `existingRerollDecider` that returns `{ reroll: true, pick, shouldReroll, onReroll, flags, describe }` with `pick` = the new result (Halfling Luck, Fate's Threads) or the worse of the two (Rewind Fate), `shouldReroll` = the real first roll failed (Halfling Luck), any (Fate's Threads) or would succeed (Rewind Fate), `onReroll` spending the reaction and one use, and a `flags.<module>.skillReroll` commit the active GM executes once (idempotent on `commitId`, as `saveRerollReaction` is).
 
-- [ ] **Step 1: Write the failing tests.** For each `on` row: the right reactor is chosen; the first roll judged by `shouldReroll` (a success does not reroll for Halfling Luck, a failure does not for Rewind Fate); the pick is the new result or the worse; one reaction and one use are spent; a spent entry, a defeated reactor, an out-of-range or unseen roller and a reactor without the item offer nothing; the commit is idempotent; a quiet roll is never held; the kill switch off changes nothing. For each `off` row a test asserts nothing is offered.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/check-roll-intercept-skill-reroll.test.mjs tests/dungeon-combat-skill-reroll.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the collector, the decider rows and the commit.
-- [ ] **Step 4: Run to verify they pass,** then `npx vitest run tests/check-roll-intercept.test.mjs tests/check-roll-install.test.mjs` (`ls tests | grep check-roll`) PASS.
-- [ ] **Step 5: Commit** `feat(#1893): luck rerolls on skill checks and saves`.
+- [x] **Step 1: Write the failing tests.** For each `on` row: the right reactor is chosen; the first roll judged by `shouldReroll` (a success does not reroll for Halfling Luck, a failure does not for Rewind Fate); the pick is the new result or the worse; one reaction and one use are spent; a spent entry, a defeated reactor, an out-of-range or unseen roller and a reactor without the item offer nothing; the commit is idempotent; a quiet roll is never held; the kill switch off changes nothing. For each `off` row a test asserts nothing is offered.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/check-roll-intercept-skill-reroll.test.mjs tests/dungeon-combat-skill-reroll.test.mjs` FAIL.
+- [x] **Step 3: Implement** the collector, the decider rows and the commit.
+- [x] **Step 4: Run to verify they pass,** then `npx vitest run tests/check-roll-intercept.test.mjs tests/check-roll-install.test.mjs` (`ls tests | grep check-roll`) PASS.
+- [x] **Step 5: Commit** `feat(#1893): luck rerolls on skill checks and saves`.
 
 ---
 
