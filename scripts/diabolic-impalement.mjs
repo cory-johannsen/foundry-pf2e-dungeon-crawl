@@ -21,6 +21,7 @@
  *    turn just ended, stamped on the combat flag `impaleTurnEnd` (the Erosion Aura pattern) so a second call cannot double it.
  */
 import { carryEntries, loadCarryTable, getCarryTable } from "./npc-carry.mjs";
+import { maneuverMapPenalty } from "./maneuver-feat-modifiers.mjs";
 import { currentGrabTargets, carrierHasImpaled, convertToImpaled } from "./dungeon-strike-riders.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -86,7 +87,7 @@ export async function diabolicImpalementEntries(combat, combatant, item, actions
     const { damage, endOfTurn } = entry.impale;
     const targetName = nameOf(target);
     return {
-      itemId: item.id, slug: core.actionItemSlug(item), name: item.name, family: DIABOLIC_IMPALEMENT_FAMILY, cost, traits: core.featGatingTraits(item),
+      itemId: item.id, slug: core.actionItemSlug(item), name: item.name, family: DIABOLIC_IMPALEMENT_FAMILY, cost, traits: core.featGatingTraits(item), attacks: 1, // the attack trait: it counts toward later MAP
       hpFraction: null, tier: 2, effectSummary: null, durationLabel: null, frequencyLabel: null,
       targetId: target.id, affectedIds: [target.id],
       summary: `${item.name}: Athletics check against ${targetName}'s Fortitude DC ${dc}; on a success ${damage.dice} ${damage.type} damage (doubled on a critical success) and ${targetName} stays Grabbed, impaled on the dragon and carried along, taking ${endOfTurn.dice} ${endOfTurn.type} damage at the end of each of its turns, and the claw is free`,
@@ -104,10 +105,22 @@ async function damageRoll(spec) {
 /** Whether `target` is still on the board after the damage: not defeated and above 0 Hit Points. */
 const standing = (target) => !target.isDefeated && (target.actor?.system?.attributes?.hp?.value ?? 1) > 0;
 
+/** The multiple attack penalty (the attack trait) as a pf2e Modifier list for the Athletics check; an Athletics check is never agile. */
+function impalementMapModifiers(mapIncrement) {
+  const value = maneuverMapPenalty({ attackNumber: (Number(mapIncrement) || 0) + 1, weaponIsAgile: false });
+  const Modifier = globalThis.game?.pf2e?.Modifier;
+  if (!value) return [];
+  if (typeof Modifier !== "function") {
+    console.warn(`${MODULE_ID} | #2213: game.pf2e.Modifier unavailable -- Diabolic Impalement rolled without MAP`);
+    return [];
+  }
+  return [new Modifier({ slug: "multiple-attack-penalty", label: "PF2E.MultipleAttackPenalty", modifier: value, type: "untyped" })];
+}
+
 /**
  * Executes the chosen option: re-resolves the candidate live (a stale option performs nothing), posts the usage card, rolls the
- * Athletics check and applies the degree. `core` supplies `rollSkillAgainstDc` and `applyBasicSaveDamage`. Never throws.
- * Returns `{ performed, attacks: 0, degree, tone, target, text, gmNote? }`.
+ * Athletics check and applies the degree. `core` supplies `rollSkillAgainstDc`, `getAgentTurnState` and `applyBasicSaveDamage`. Never throws.
+ * Returns `{ performed, attacks: 1, degree, tone, target, text, gmNote? }`.
  */
 export async function executeDiabolicImpalement(combat, combatant, item, candidate, core) {
   try {
@@ -120,9 +133,11 @@ export async function executeDiabolicImpalement(combat, combatant, item, candida
     } catch (err) {
       console.warn(`#2213: posting ${item.name}'s usage card failed:`, err.message);
     }
-    const rolled = await core.rollSkillAgainstDc(combatant.actor, "athletics", dc);
+    const modifiers = impalementMapModifiers(core.getAgentTurnState(combat, combatant.id)?.mapIncrement);
+    const rolled = await core.rollSkillAgainstDc(combatant.actor, "athletics", dc, { modifiers });
     if (!rolled) return { performed: false };
-    const base = { performed: true, attacks: 0, degree: rolled.degree, target: { id: target.id, name: targetName } };
+    const base = { performed: true, attacks: 1, // the attack trait: counted toward later MAP by the funnel (applied = { ...candidate, attacks })
+       degree: rolled.degree, target: { id: target.id, name: targetName } };
     if (rolled.degree === "criticalFailure") {
       return { ...base, tone: "failure", text: `fails to impale ${targetName}`, gmNote: `${item.name}: ${nameOf(combatant)} critically failed the Athletics check against ${targetName}; the text names no further effect, so nothing changes and ${targetName} stays held.` };
     }

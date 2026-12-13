@@ -13889,7 +13889,7 @@ const CALLED_SHOT_CORE = Object.freeze({ rollAndApplyStrikeAtVariant, getAgentTu
 const TRICK_SHOT_CORE = Object.freeze({ getAgentTurnState, strikeUsable, withDialogsSuppressed, rollSharedDamageAndSaves, classDcOf, coverItemTokensForCombat, hasLineOfSight, pf2eDistanceFeet, REACH_EPSILON });
 
 /** #2213: the core collaborators diabolic-impalement.mjs gets (it never imports this file, #2388). */
-const DIABOLIC_IMPALEMENT_CORE = Object.freeze({ actionItemSlug, featGatingTraits, rollSkillAgainstDc, applyBasicSaveDamage, whisperGmContent });
+const DIABOLIC_IMPALEMENT_CORE = Object.freeze({ actionItemSlug, featGatingTraits, rollSkillAgainstDc, getAgentTurnState, applyBasicSaveDamage, whisperGmContent });
 
 /** #2277: the core collaborators ostentatious-reload.mjs gets (it never imports this file, #2388). */
 const OSTENTATIOUS_RELOAD_CORE = Object.freeze({ reloadOneInteract });

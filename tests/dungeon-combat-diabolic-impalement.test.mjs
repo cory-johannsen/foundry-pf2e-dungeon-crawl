@@ -173,7 +173,7 @@ describe.each(SHAPES)("the dispatch (executeNpcSelfCandidate): $name", ({ live, 
   it("success: the usage card posts first, an Athletics check against the Fortitude DC, 7d10 piercing once, then the record converts in place", async () => {
     const board = await w({ victims: [{ id: "pc", limb: "claws", fortDc: 33 }] });
     const result = await run(board);
-    expect(result).toMatchObject({ performed: true, attacks: 0, degree: "success", tone: "success", target: { id: "pc" } });
+    expect(result).toMatchObject({ performed: true, attacks: 1, degree: "success", tone: "success", target: { id: "pc" } });
     expect(board.item.toMessage.mock.invocationCallOrder[0]).toBeLessThan(board.dragon.actor.skills.athletics.roll.mock.invocationCallOrder[0]);
     expect(board.dragon.actor.skills.athletics.roll).toHaveBeenCalledWith(expect.objectContaining({ dc: { value: 33 } }));
     const pc = board.who("pc");
@@ -217,7 +217,7 @@ describe.each(SHAPES)("the dispatch (executeNpcSelfCandidate): $name", ({ live, 
     const board = await w();
     const before = structuredClone(grabEntriesOf(board.combat, "dragon"));
     const result = await run(board);
-    expect(result).toMatchObject({ performed: true, attacks: 0, degree: "failure", tone: "failure" });
+    expect(result).toMatchObject({ performed: true, attacks: 1, degree: "failure", tone: "failure" });
     expect(board.who("pc").actor.applyDamage).not.toHaveBeenCalled();
     expect(grabEntriesOf(board.combat, "dragon")).toEqual(before);
     expect(carrierHasImpaled(board.combat, "dragon")).toBe(false);
@@ -229,7 +229,7 @@ describe.each(SHAPES)("the dispatch (executeNpcSelfCandidate): $name", ({ live, 
     const board = await w();
     const before = structuredClone(grabEntriesOf(board.combat, "dragon"));
     const result = await run(board);
-    expect(result).toMatchObject({ performed: true, attacks: 0, degree: "criticalFailure", tone: "failure" });
+    expect(result).toMatchObject({ performed: true, attacks: 1, degree: "criticalFailure", tone: "failure" });
     expect(result.gmNote).toMatch(/Diabolic Impalement/);
     expect(result.gmNote).toMatch(/pc/);
     expect(board.who("pc").actor.applyDamage).not.toHaveBeenCalled();
