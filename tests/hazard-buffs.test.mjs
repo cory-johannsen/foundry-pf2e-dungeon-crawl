@@ -33,6 +33,15 @@ describe("buffableHazardsInEmanation (#1966)", () => {
     expect(got[0].actor).toBe(near.actor);
   });
 
+  it("#1966: the source's own token is never counted (an emanation does not include its source)", () => {
+    const self = hazardToken({ id: "crowd", gx: 0 });
+    const trap = hazardToken({ id: "trap", gx: 1 });
+    expect(ids(buffableHazardsInEmanation(scene([self, trap]), source(0), 30))).toEqual(["trap"]);
+    // the TokenDocument shape (a `.document`) and a source with no id behave the same
+    expect(ids(buffableHazardsInEmanation(scene([self, trap]), { ...source(0), document: undefined }, 30))).toEqual(["trap"]);
+    expect(ids(buffableHazardsInEmanation(scene([trap]), { x: 0, y: 0, width: 1, height: 1 }, 30))).toEqual(["trap"]);
+  });
+
   it("skips fired, disabled, basic-save (no Strike), not-ready and non-hazard tokens", () => {
     const tokens = [
       hazardToken({ id: "ok", gx: 1 }),
@@ -99,11 +108,25 @@ describe("hazardBuffSource (#1966)", () => {
   it("builds a 6-second world-time effect from the pack effect, rules unchanged", () => {
     const out = hazardBuffSource(EFFECT_FIXTURE, { worldTime: 1000, sourceActorUuid: "Actor.crowd" });
     expect(out.system.rules).toEqual(EFFECT_FIXTURE.system.rules);
-    expect(out.system.duration).toEqual({ value: 6, unit: "seconds", expiry: null, sustained: false });
+    expect(out.system.duration).toEqual({ value: 1, unit: "rounds", expiry: null, sustained: false });
     expect(out.system.start.value).toBe(1000);
     expect(out.flags[MODULE_ID][HAZARD_BUFF_FLAG]).toMatchObject({ expiresAtWorldTime: 1006, sourceActorUuid: "Actor.crowd" });
     expect(out._id).toBeUndefined();
     expect(out.name).toBe("Effect: Catchy Slogan");
+  });
+
+  // #1966 (live failure on 0.134.150): the effect's duration unit must be one pf2e's effect schema accepts, or Foundry
+  // refuses to create it and Catchy Slogan "could not be used". Read live from CONFIG.Item.dataModels.effect (v14, pf2e 8.7.2).
+  const PF2E_DURATION_UNITS = ["rounds", "minutes", "hours", "days", "unlimited", "encounter"];
+  const PF2E_DURATION_EXPIRY = [null, "turn-start", "turn-end", "round-end"];
+  it("uses a duration unit and expiry the pf2e effect schema accepts, for any length", () => {
+    for (const seconds of [6, 12, 30]) {
+      const { duration } = hazardBuffSource(EFFECT_FIXTURE, { worldTime: 0, seconds }).system;
+      expect(PF2E_DURATION_UNITS, `${seconds}s`).toContain(duration.unit);
+      expect(PF2E_DURATION_EXPIRY).toContain(duration.expiry);
+      expect(Number.isInteger(duration.value) && duration.value >= 1).toBe(true);
+    }
+    expect(hazardBuffSource(EFFECT_FIXTURE, { worldTime: 0, seconds: 12 }).system.duration.value).toBe(2);
   });
 
   it("does not mutate its input and honours a custom length", () => {

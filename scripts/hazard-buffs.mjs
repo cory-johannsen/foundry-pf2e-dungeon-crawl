@@ -30,6 +30,8 @@ export function buffableHazardsInEmanation(scene, sourceToken, feet, { gridDista
   const found = [];
   for (const token of asArray(scene?.tokens)) {
     try {
+      // An emanation does not include its source: a crowd is itself a hazard token with a Strike, and is never counted or buffed.
+      if (sourceToken?.id && token?.id === sourceToken.id) continue;
       const actor = token?.actor;
       if (actor?.type !== "hazard") continue;
       if (readFlag(actor, "trapTriggered") || readFlag(actor, "trapDisabled") || readFlag(token, "trapSpent")) continue;
@@ -43,11 +45,16 @@ export function buffableHazardsInEmanation(scene, sourceToken, feet, { gridDista
   return found;
 }
 
-/** The effect data to create on a hazard: the pack effect's own rules, lasting `seconds` of world time from `worldTime`. */
+/**
+ * The effect data to create on a hazard: the pack effect's own rules, lasting `seconds` of world time from `worldTime`.
+ * The module's own sweep ends it by the `expiresAtWorldTime` flag; the effect's `duration` only has to be one pf2e's schema
+ * accepts (units rounds, minutes, hours, days, unlimited, encounter: "seconds" is rejected and Foundry refuses to create the
+ * item, #1966), so it is the same time in whole rounds (6 seconds each) with no turn-based expiry, which a hazard has none of.
+ */
 export function hazardBuffSource(effectSource, { worldTime, seconds = 6, sourceActorUuid = null }) {
   const out = structuredClone(effectSource);
   delete out._id;
-  out.system = { ...out.system, duration: { value: seconds, unit: "seconds", expiry: null, sustained: false }, start: { ...(out.system?.start ?? {}), value: worldTime } };
+  out.system = { ...out.system, duration: { value: Math.max(1, Math.ceil(seconds / 6)), unit: "rounds", expiry: null, sustained: false }, start: { ...(out.system?.start ?? {}), value: worldTime } };
   out.flags = { ...(out.flags ?? {}), [MODULE_ID]: { ...(out.flags?.[MODULE_ID] ?? {}), [HAZARD_BUFF_FLAG]: { expiresAtWorldTime: worldTime + seconds, sourceActorUuid } } };
   return out;
 }
