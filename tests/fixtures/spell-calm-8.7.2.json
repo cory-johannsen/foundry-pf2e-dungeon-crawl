@@ -1,0 +1,47 @@
+{
+ "source": "pf2e 8.7.2 packs (pf2e-data tag pf2e-8.7.2): spells/spells/rank-2/calm.json and spell-effects/spell-effect-calm.json",
+ "spells": {
+  "calm": {
+   "_id": "b515AZlB0sridKSq",
+   "name": "Calm",
+   "type": "spell",
+   "system": {
+    "level": {
+     "value": 2
+    },
+    "duration": {
+     "sustained": true,
+     "value": "1 minute"
+    },
+    "description": {
+     "value": "<p>You forcibly calm creatures in the area, soothing them into a nonviolent state; each creature must attempt a Will save.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> Calming urges impose a -1 status penalty to the creature's attack rolls.</p>\n<p><strong>Failure</strong> Any emotion effects that would affect the creature are suppressed and the creature can't use hostile actions. If the target is subject to hostility from any other creature, it ceases to be affected by <em>calm</em>.</p>\n<p><strong>Critical Failure</strong> As failure, but hostility doesn't end the effect.</p>\n<p>@UUID[Compendium.pf2e.spell-effects.Item.Spell Effect: Calm]</p>"
+    }
+   }
+  }
+ },
+ "effect": {
+  "_id": "Qr5rgoZvI4KmFY0N",
+  "name": "Spell Effect: Calm",
+  "type": "effect",
+  "system": {
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": "attack",
+     "type": "status",
+     "value": -1
+    }
+   ],
+   "description": {
+    "value": "<p>Granted by @UUID[Compendium.pf2e.spells-srd.Item.Calm]</p>\n<p>You take a -1 status penalty to your attack rolls.</p>"
+   }
+  }
+ },
+ "note": "system.slug is absent in the pack source: pf2e derives it at prepare time, so the resolver falls back to spellSlugOf(name)."
+}

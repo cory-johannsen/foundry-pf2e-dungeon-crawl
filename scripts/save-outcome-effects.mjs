@@ -386,6 +386,8 @@ async function applyGrantEffect(ctx, effect) {
     if (!preset) throw new Error(`${effect.name ?? effect.uuid}: ${effect.preset.flag} ${effect.preset.value} is not one of its ChoiceSet options`);
     source = { ...preset, flags: { ...preset.flags, system: { ...preset.flags?.system, rulesSelections: { ...preset.flags?.system?.rulesSelections, [effect.preset.flag]: effect.preset.value } } } };
   }
+  // #1903: a linkedEffect states its own duration; a plain grantEffect keeps the pack item's.
+  if (ctx.effectDurationSeconds != null) source.system = { ...source.system, duration: timedEffectDuration(ctx.effectDurationSeconds) };
   source.flags = {
     ...source.flags,
     [MODULE_ID]: { ...source.flags?.[MODULE_ID], agentSelfEffect: true, saveOutcome: { kind: "grantEffect" }, ...(ctx.effectFlags ?? {}) },
@@ -545,6 +547,28 @@ async function applyOne(ctx, effect) {
     case "flashWeb":
       await applyFlashWeb(ctx, effect, { createEffect: createTimedEffectFromRules });
       return describeOutcomeEffect(effect);
+    case "linkedEffect": {
+      // #1903: a Compendium effect applied as a spell degree's outcome (Calm's
+      // -1 attack penalty), through the grantEffect path, stamped with the
+      // source and the spell so the break rule can find it again.
+      const spell = effect.spell ?? null;
+      return applyGrantEffect(
+        {
+          ...ctx,
+          effectDurationSeconds: effect.durationSeconds ?? null,
+          effectFlags: {
+            saveOutcome: {
+              kind: "linkedEffect",
+              sourceActorUuid: ctx.combatant?.actor?.uuid ?? null,
+              sourceTokenId: ctx.combatant?.token?.id ?? null,
+              sourceTokenUuid: ctx.combatant?.token?.uuid ?? null,
+              ...(spell ? { spell: spell.spell, via: spell.via, rank: spell.rank, counteractDC: spell.counteractDC, counteractRank: spell.counteractRank, counteractLevel: spell.counteractLevel } : {}),
+            },
+          },
+        },
+        effect,
+      );
+    }
     case "hostileActionBlock": {
       // Enforcement is the GM's for the aura-linked kind. #1105: a Charm marker
       // (effect.spell) also carries the source token, how it ends and the
@@ -552,8 +576,10 @@ async function applyOne(ctx, effect) {
       const sourceName = ctx.combatant?.name ?? "the source";
       const spell = effect.spell ?? null;
       const created = await createTimedEffectFromRules(ctx.combatant, ctx.item, ctx.target, [], effect.durationSeconds ?? null, {
-        name: spell ? `${spell.name}: no hostile actions against ${sourceName}` : `${ctx.item?.name ?? "NPC ability"}: no hostile actions against ${sourceName}`,
-        description: spell
+        name: spell ? `${spell.name}: ${effect.scope === "all" ? "no hostile actions" : `no hostile actions against ${sourceName}`}` : `${ctx.item?.name ?? "NPC ability"}: no hostile actions against ${sourceName}`,
+        description: spell && effect.scope === "all"
+          ? `<p>${esc(effect.note ?? "Can't use hostile actions.")} (${esc(spell.name)}, from ${esc(ctx.item?.name ?? "an NPC ability")}).</p>`
+          : spell
           ? `<p>${esc(effect.note ?? `Can't use hostile actions against ${sourceName}.`)} Can't use hostile actions against ${esc(sourceName)} (${esc(spell.name)}, from ${esc(ctx.item?.name ?? "an NPC ability")}).</p>`
           : `<p>Can't use hostile actions against ${esc(sourceName)} (not enforced by the module), from ${esc(ctx.item?.name ?? "an NPC ability")}.</p>`,
         flags: hasAgentFlags({
@@ -563,6 +589,7 @@ async function applyOne(ctx, effect) {
             sourceTokenId: ctx.combatant?.token?.id ?? null,
             sourceTokenUuid: ctx.combatant?.token?.uuid ?? null,
             ...(effect.endsOn ? { endsOn: effect.endsOn } : {}),
+            ...(effect.scope ? { scope: effect.scope } : {}),
             ...(spell ? { spell: spell.spell, via: spell.via, rank: spell.rank, counteractDC: spell.counteractDC, counteractRank: spell.counteractRank, counteractLevel: spell.counteractLevel } : {}),
           },
         }),

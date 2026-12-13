@@ -26,10 +26,25 @@
       "type": "object",
       "required": ["kind"],
       "properties": {
-        "kind": { "enum": ["hostileActionBlock", "noteMarker"] },
+        "kind": { "enum": ["hostileActionBlock", "noteMarker", "linkedEffect"] },
         "durationSeconds": { "type": "number", "exclusiveMinimum": 0 },
         "endsOn": { "enum": ["hostileActionBySource"] },
+        "scope": { "enum": ["all"] },
+        "uuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.[a-z0-9-]+\\.Item\\.[A-Za-z0-9]{16}$" },
         "note": { "type": "string", "minLength": 1 }
+      },
+      "if": { "properties": { "kind": { "const": "linkedEffect" } } },
+      "then": { "required": ["uuid"] }
+    },
+    "block": {
+      "type": "object",
+      "required": ["durationSeconds", "conditions", "effects"],
+      "additionalProperties": false,
+      "properties": {
+        "durationSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "conditions": { "type": "array", "items": { "$ref": "#/definitions/condition" } },
+        "effects": { "type": "array", "items": { "$ref": "#/definitions/effect" } },
+        "wakesOnDamage": { "type": "boolean" }
       }
     },
     "heightened": {
@@ -51,6 +66,7 @@
       "type": "object",
       "required": ["slug", "name", "book", "textHash", "reviewedText", "failure", "heightened"],
       "additionalProperties": false,
+      "dependencies": { "success": ["degreesHash"], "criticalFailure": ["degreesHash"] },
       "properties": {
         "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
         "name": { "type": "string", "minLength": 1 },
@@ -58,17 +74,10 @@
         "baseRank": { "type": "integer", "minimum": 1, "maximum": 10 },
         "textHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
         "reviewedText": { "type": "string", "minLength": 1 },
-        "failure": {
-          "type": "object",
-          "required": ["durationSeconds", "conditions", "effects"],
-          "additionalProperties": false,
-          "properties": {
-            "durationSeconds": { "type": "number", "exclusiveMinimum": 0 },
-            "conditions": { "type": "array", "items": { "$ref": "#/definitions/condition" } },
-            "effects": { "type": "array", "items": { "$ref": "#/definitions/effect" } },
-            "wakesOnDamage": { "type": "boolean" }
-          }
-        },
+        "failure": { "$ref": "#/definitions/block" },
+        "success": { "$ref": "#/definitions/block" },
+        "criticalFailure": { "$ref": "#/definitions/block" },
+        "degreesHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
         "heightened": { "type": "array", "items": { "$ref": "#/definitions/heightened" } }
       }
     }
