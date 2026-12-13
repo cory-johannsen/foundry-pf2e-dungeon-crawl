@@ -22,6 +22,8 @@ import { panicAfterAiSave } from "./panic-the-dead-hooks.mjs"; // #2590
 import { gritRerollArgs } from "./grit-and-tenacity.mjs"; // #2289
 import { logNotOffered } from "./offered-options-log.mjs"; // #2143
 import { applyNpcClaimCorpse, claimOffered, collapseMergedCorpselight } from "./corpselight-hooks.mjs"; // #2301
+import { isMistEscapeActive, mistEscapeCandidates, hasArrived, mistEscapeExpired, mistEscapeRecord } from "./mist-escape.mjs"; // #2127
+import { useMistEscape, endMistEscape } from "./mist-escape-runtime.mjs"; // #2127
 import { dropWispRestricted } from "./corpselight.mjs"; // #2301
 import { isWarshardWeapon } from "./warshard-weapon.mjs"; // #1858
 import { makeFoundryApi, SIZE_ORDER } from "./foundry-api.mjs";
@@ -217,7 +219,7 @@ import {
   onMountDestroyed,
   riderOfMount,
 } from "./mount.mjs";
-import { loadProseAbilityTable, descriptionHash } from "./npc-prose-table.mjs";
+import { loadProseAbilityTable, descriptionHash, matchProseEntry } from "./npc-prose-table.mjs";
 import { loadAfflictionTableCached, cleanupPendingExposures, findAfflictions, onAfflictionTurn, handleAfflictionMessage, classifyTreatMessage } from "./afflictions.mjs";
 import { runGiggles } from "./form-giggles.mjs";
 import { currentForm, dropFormRestricted, effectiveMoveMode, effectiveMoveModes, formExecutionRefusal, formNote, formSharesSpaces, formRestrictsStrike, isRangedStrike } from "./form-state.mjs";
@@ -231,7 +233,7 @@ import {
 import { findBestiaryEntry } from "./linked-effect.mjs";
 import { applyHazardBuff, buffableHazardsInEmanation, opposingCanReach } from "./hazard-buffs.mjs";
 import { claimItems, collectFlaggedItems, readReachFeet, releaseStolenItems } from "./stolen-items.mjs"; // #1979
-import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted, onFormConditionCreated } from "./npc-prose-execute.mjs";
+import { executeNpcProseCandidate, endForm, endProseToggles, endForms, onFormEffectDeleted, onFormConditionCreated } from "./npc-prose-execute.mjs";
 import { loadRageTable } from "./npc-rage.mjs"; // #1668
 import { loadAllyAreaTable, actorMatchesNames } from "./npc-ally-area-table.mjs"; // #1758, #1967
 import { loadAllySingleTable } from "./npc-ally-single-table.mjs"; // #1759
@@ -5740,6 +5742,7 @@ export async function applyDefeatIfReducedToZero(target) {
   if ((target.actor?.system?.attributes?.hp?.value ?? 1) > 0) return;
   await endDuelsAtDefeat(target); // #2175: a duelist at 0 HP ends its Fated Duel
   if (await collapseMergedCorpselight(target)) return; // #2301: a merged corpselight collapses to 1 HP instead
+  if (isMistEscapeActive(target.actor)) return; // #2127: in mist form at 0 HP, unaffected by further damage
   // #1156: a chariot destroyed by this same hit lands its transition (marker,
   // stat changes) before the defeat; resolves at once when none is running.
   if (target.actor?.id) await awaitChariotTransition(target.actor.id);
@@ -6425,6 +6428,24 @@ async function runDeathReactions(combat, reactor, { allowDefeated = false } = {}
   }
 }
 
+/** #2127: what mist-escape-runtime.mjs takes by injection: Turn to Mist through the prose executor, the form end, the defeat, the clock. */
+export function mistEscapeDeps() {
+  return {
+    turnToMist: async (combat, combatant) => {
+      const deps = await proseDeps();
+      const item = deps.actorActionItems(combatant.actor).find((i) => /^Turn to Mist\b/i.test(i.name ?? ""));
+      const entry = item ? matchProseEntry(deps.table, item).entry : null;
+      if (!entry) return false;
+      const out = await executeNpcProseCandidate(combat, combatant, { family: "prose", itemId: item.id, entryKey: entry.key, mode: "on" }, deps);
+      return out?.performed === true;
+    },
+    endForm: async (actor, reason) => endForm(actor, await proseDeps(), { reason }),
+    defeat: (combatant) => applyDefeatIfReducedToZero(combatant),
+    now: () => game.time?.worldTime ?? 0,
+    announce: (html) => ChatMessage.create({ content: `<p>${foundry.utils.escapeHTML?.(html) ?? html}</p>` }),
+  };
+}
+
 /** #959: the damage seam's death-reaction step. Returns true when the
  * defeat was cancelled. A second concurrent caller waits for the first
  * (never defeating the creature mid-reaction) and reports cancelled. */
@@ -6437,7 +6458,9 @@ async function applyDeathReactionsAtSeam(combat, target) {
   let release;
   deathReactionsInFlight.set(key, new Promise((resolve) => (release = resolve)));
   try {
-    if ((await runFreeDeathCancels(combat, target)).cancelled) return true;
+    const free = await runFreeDeathCancels(combat, target);
+    if (free.cancelled) return true;
+    if (free.mistEscape && (await useMistEscape(combat, target, free.mistEscape, mistEscapeDeps()))) return true; // #2127
     return (await runDeathReactions(combat, target)).cancelled;
   } finally {
     deathReactionsInFlight.delete(key);
@@ -6451,6 +6474,8 @@ async function applyDeathReactionsAtSeam(combat, target) {
  * (which re-applies defeat unless Ferocity cancels it). */
 async function maybeRunDeathReactionAfterSystemDefeat(combat, combatant) {
   if (!combatant.isDefeated || combatant.actor?.type === "character") return;
+  // #2127: damage outside the seam while in mist form: the system's defeat is undone, nothing else runs.
+  if (isMistEscapeActive(combatant.actor)) return void (await combatant.toggleDefeated({ to: false }));
   if (!(await freeDeathCancelOffer(combatant, { allowDefeated: true }))) {
     if (deathHandledRounds(combat, combatant.id).has(combat.round)) return;
     if (!collectDeathReactionOptions(combat, combatant, { allowDefeated: true }).length) return;
@@ -7924,7 +7949,7 @@ async function buildPendingAgentTurn(combat, timer) {
   const lightFacts = movementLightFacts(combat, combatant, rawOpponents);
   // #1102: Sustain / Dismiss join the list; a compelled creature is narrowed to moving toward its source.
   const withSustained = (list) => withCompulsion(withSustainCandidates(list, combat, combatant, turnState.actionsRemaining, rawOpponents, rawAllies), combat, combatant);
-  const candidates = dropWispRestricted(bondedCandidateFilter(withLightFacts(dropTroopImmune(dropRageRestricted(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(calmCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
+  const candidates = mistEscapeCandidates(dropWispRestricted(bondedCandidateFilter(withLightFacts(dropTroopImmune(dropRageRestricted(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(calmCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
     seekTargets,
     opponents,
     readyActions,
@@ -7959,7 +7984,7 @@ async function buildPendingAgentTurn(combat, timer) {
     ),
     hasRangedOrReach,
     carrying: carriedNameFor(combat, combatant, "land"), // #1385
-  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combat), lightFacts), combatant.actor, combat.scene), combatant.actor); // #1668: the rage wraps the speech restriction; #2011: a bonded guardian keeps only its release and End Turn; #2301: a wisp-form corpselight keeps only Claim Corpse, a move and End Turn
+  }), stratagemRestriction(combatant.getFlag?.(MODULE_ID, "stratagemNoStrike"), combat)))), combatant.actor, combat), combatant.actor), combatant.actor, turnState.actionsRemaining), combatant.actor), combatant.actor), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combatant.actor, (id) => (id ? combatant.actor?.items?.get?.(id) ?? null : null)), combat), lightFacts), combatant.actor, combat.scene), combatant.actor), combat, combatant); // #2127: a creature in its Mist Escape keeps only a Stride toward its coffin and End Turn; #1668: the rage wraps the speech restriction; #2011: a bonded guardian keeps only its release and End Turn; #2301: a wisp-form corpselight keeps only Claim Corpse, a move and End Turn
   return {
     combatId: combat.id,
     combatantId: combatant.id,
@@ -15788,8 +15813,17 @@ export async function applyAgentDecision(
       );
       target = hazard ? { token: { x: hazard.x, y: hazard.y } } : null;
     }
+    // #2127: the mist's only Stride heads for its coffin (re-resolved now; a coffin that is gone leaves End Turn).
+    if (candidate.mistEscape && mistEscapeExpired(mistEscapeRecord(combatant.actor), game.time?.worldTime ?? 0)) {
+      await endMistEscape(combat, combatant, "expired", mistEscapeDeps());
+      target = null;
+    } else if (candidate.mistEscape) {
+      const coffin = Array.from(combat.scene?.tokens?.contents ?? []).find((t) => t.id === mistEscapeRecord(combatant.actor)?.coffinTokenId);
+      target = coffin ? { token: coffin } : null;
+    }
     const strideFrom = { x: combatant.token.x, y: combatant.token.y };
     executionResult = await strideByPosture(combat, combatant, candidate.posture, target);
+    if (candidate.mistEscape && target && hasArrived(combatant.token, target.token, combat.scene?.grid?.size ?? 100)) await endMistEscape(combat, combatant, "arrived", mistEscapeDeps());
     // #1688: the log records how far the Stride went (straight-line squares between start and end).
     const gridFt = combat.scene?.grid?.distance ?? 5;
     strideMove = { mode: effectiveMoveMode(combatant.actor, "land"), feet: chebyshevSquares(strideFrom, { x: combatant.token.x, y: combatant.token.y }, combat.scene?.grid?.size ?? 100) * gridFt };

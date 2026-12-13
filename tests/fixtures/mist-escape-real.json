@@ -1,0 +1,120 @@
+{
+  "actor": {
+    "name": "The Count of Petals",
+    "hp": 65,
+    "size": "med",
+    "type": "npc"
+  },
+  "items": {
+    "Coffin Restoration": {
+      "_id": "FpUjUzDdnvcvavxp",
+      "name": "Coffin Restoration",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "actions": {
+          "value": null
+        },
+        "description": {
+          "value": "<p>Unlike other undead, a vampire isn't destroyed at 0 HP. Instead, it falls @UUID[Compendium.pf2e.conditionitems.Item.Unconscious]. If its body rests in its coffin for 1 hour, the vampire gains 1 HP, after which its fast healing begins to function normally.</p>"
+        },
+        "traits": {
+          "value": [
+            "divine",
+            "void"
+          ]
+        },
+        "slug": "vampire-basic-coffin-restoration"
+      }
+    },
+    "Mist Escape": {
+      "_id": "ogFqvWLekVoyVdML",
+      "name": "Mist Escape",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "free"
+        },
+        "actions": {
+          "value": null
+        },
+        "description": {
+          "value": "<p><strong>Trigger</strong> The Count of Petals is reduced to 0 HP</p><hr /><p><strong>Effect</strong> The Count of Petals uses Turn to Mist. He can take move actions to move toward his coffin even though he's at 0 HP. While at 0 HP in this form, the Count is unaffected by further damage. He automatically returns to his corporeal form, @UUID[Compendium.pf2e.conditionitems.Item.Unconscious], if he reaches his coffin or after 2 hours, whichever comes first.</p>"
+        },
+        "traits": {
+          "value": []
+        },
+        "slug": "vampire-true-mist-escape"
+      }
+    },
+    "Turn to Mist": {
+      "_id": "6onJO2akoUf3qdby",
+      "name": "Turn to Mist",
+      "type": "action",
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "actions": {
+          "value": 1
+        },
+        "description": {
+          "value": "<p>The Count of Petals turns into a cloud of vapor, as the @UUID[Compendium.pf2e.spells-srd.Item.Vapor Form] spell, or back to his normal form. He loses fast healing while turned to mist. The count can remain in this form indefinitely.</p>"
+        },
+        "traits": {
+          "value": [
+            "air",
+            "concentrate",
+            "divine",
+            "polymorph"
+          ]
+        },
+        "slug": "vampire-true-turn-to-mist"
+      }
+    }
+  },
+  "vaporForm": {
+    "_id": "sILRkGTwoBywy0BU",
+    "name": "Spell Effect: Vapor Form",
+    "type": "effect",
+    "img": "systems/pf2e/icons/spells/gaseous-form.webp",
+    "system": {
+      "rules": [
+        {
+          "key": "Resistance",
+          "type": "physical",
+          "value": 8
+        },
+        {
+          "key": "Immunity",
+          "type": "precision"
+        },
+        {
+          "key": "BaseSpeed",
+          "selector": "fly",
+          "slug": "vapor-form-fly-speed",
+          "value": 10
+        },
+        {
+          "key": "AdjustModifier",
+          "predicate": [
+            "bonus:type:item"
+          ],
+          "selector": "ac",
+          "suppress": true
+        }
+      ],
+      "duration": {
+        "expiry": "turn-start",
+        "sustained": false,
+        "unit": "minutes",
+        "value": 5
+      },
+      "description": {
+        "value": "<p>Granted by @UUID[Compendium.pf2e.spells-srd.Item.Vapor Form]</p>\n<p>You lose any item bonus to your AC, gain resistance 8 to physical damage, immunity to precision damage, and a fly Speed of 10 feet.</p>"
+      }
+    }
+  }
+}
