@@ -1884,6 +1884,12 @@ export function buildNpcStrikeCandidates({ npcStrikeVocabulary = [], picks = nul
  * reasoning model per turn. */
 export const NPC_SELF_VOCABULARY_CAP = 8;
 
+/** #1956: the per-target fields the prose executors match their live target on (Arcane Consumption's effect and its
+ * holder, the light/fire abilities' fire). buildNpcSelfVocabulary projects them onto the served entry and
+ * buildNpcSelfCandidates copies them onto the candidate, both from this one list, so the two cannot disagree. */
+export const NPC_SELF_TARGET_FIELDS = Object.freeze(['effectId', 'holderId', 'fireId']);
+const pickTargetFields = (source) => Object.fromEntries(NPC_SELF_TARGET_FIELDS.filter((k) => source[k]).map((k) => [k, source[k]]));
+
 /**
  * #934: the NPC self-buff/self-heal vocabulary (Form a Phalanx, Reef Armor,
  * Thesis Shield, Feed on Fear, Self-Repair, ...), built from
@@ -1930,6 +1936,8 @@ export function buildNpcSelfVocabulary({ npcSelfEntries = [], turnState = null }
         ...(entry.point ? { point: entry.point } : {}),
         // #1931: one entry per form of a Change Shape style ability.
         ...(entry.formSlug ? { formSlug: entry.formSlug } : {}),
+        // #1956: the effect/holder/fire the prose executors re-find their target by.
+        ...pickTargetFields(entry),
       },
       affected: entry.affectedIds?.length ?? 0,
     }))
@@ -1969,9 +1977,7 @@ export function buildNpcSelfCandidates({ npcSelfVocabulary = [], picks = null })
         ...(match.point ? { point: match.point } : {}),
         ...(match.formSlug ? { formSlug: match.formSlug } : {}),
         // #1956: the per-target fields the prose executors match on (Arcane Consumption's effect and holder, the light abilities' fire)
-        ...(match.effectId ? { effectId: match.effectId } : {}),
-        ...(match.holderId ? { holderId: match.holderId } : {}),
-        ...(match.fireId ? { fireId: match.fireId } : {}),
+        ...pickTargetFields(match),
         ...(match.needsConfirm ? { needsConfirm: true } : {}),
         summary: pick.rationale ? `${label} — ${pick.rationale}` : label,
       });
