@@ -1,4 +1,5 @@
 import { onLashStrikeMessage, sweepLashFloors } from "./remorseless-lash-hooks.mjs"; // #2591
+import { aiControlMenuItems, handleAiControlHud, onAiControlTurnEnd } from "./gm-ai-control.mjs"; // #2321
 import { onPanicSaveMessage } from "./panic-the-dead-hooks.mjs"; // #2590
 import { markWispTurnStart, wispEndOfTurn } from "./corpselight-hooks.mjs"; // #2301
 import { handleMountainStanceEffectChange, handleMountainStanceCard } from "./mountain-stance.mjs"; // #2587
@@ -1257,6 +1258,7 @@ Hooks.on("renderTokenHUD", (app, element) => handleChariotRebuildHud(app, elemen
 Hooks.on("renderTokenHUD", (app, element) => handleWarshardHud(app, element)); // #1858
 // #1421: GM-only "Cut free" action on a dead swallower that still holds a creature.
 Hooks.on("renderTokenHUD", (app, element) => handleSwallowCorpseHud(app, element));
+Hooks.on("renderTokenHUD", (app, element) => handleAiControlHud(app, element, { autoPlay: autoPlayCombatantTurnIfDue })); // #2321
 Hooks.on("updateActor", async (actor, changes, options) => {
   // #1156: a destroyed bone chariot lands its transition before the defeat.
   await handleOstoviteActorUpdate(actor, changes, options);
@@ -1732,6 +1734,8 @@ Hooks.on("pf2e.endTurn", (combatant, encounter) => {
   runGlideFallAtEndOfTurn(combatant, encounter ?? combatant?.combat);
   // #987: air tracking and suffocation checks (save-outcome-hooks.mjs).
   runSaveOutcomeTurnEnd(combatant);
+  // #2321: a party member returned to its player during its own turn is released now that the turn is over.
+  onAiControlTurnEnd(combatant);
   // #2301: a corpselight that started its turn in wisp form checks flat DC 16 or loses 1 HP (corpselight-hooks.mjs).
   wispEndOfTurn(encounter ?? combatant?.combat, combatant, { applyDefeat: applyDefeatIfReducedToZero });
 });
@@ -1905,6 +1909,7 @@ function combatantContextEntries() {
       if (combatant && game.user?.isGM) toggleAgentControlled(combatant);
     },
   });
+  items.push(...aiControlMenuItems({ autoPlay: autoPlayCombatantTurnIfDue })); // #2321: Mark AI-controlled / Return to player for a party member
   items.push(forceHostilityMenuItem({ onResolved: onCombatAutoResolved })); // #1224
   items.push(sustainedEffectsMenuItem({ getDeps: (combatant) => gmSustainedDeps(game.combat, combatant) })); // #1624 #1625
   items.push({

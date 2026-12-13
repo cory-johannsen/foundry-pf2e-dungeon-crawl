@@ -598,6 +598,8 @@ the Aegis save-and-damage rider and the Glimpse numbers are read from each item'
 `runAegisRider`, all with injected Foundry calls). `npc-reactions.mjs` pins registry rows to the
 real item text with `descriptionHashes` (Retract Body, Shell Block, the archons) via
 `npc-prose-table.mjs`'s `descriptionHash`.
+`gm-ai-control.mjs` (#2321) is the GM control that marks a party member AI-controlled for the run and back: pure guards (`aiControlGuard`, `ownerUserIds`) and the Foundry-facing `setPartyMemberAiControlled`, which writes the run list through `dungeon-runner.mjs`'s `setActorAiControlled` (the list `isAgentEligible`, `playerReactionOwners` and `effectiveMarchingOrder` already read), sets or releases the `agentControlled` flag on the actor's combatants (a release during the character's own turn waits for `pf2e.endTurn`), and whispers the owning players. It imports `combat-primitives.mjs`, `combat-leaves.mjs` and `npc-reactions.mjs`, never the core; `module.mjs` registers its tracker entries, token HUD button and the end-of-turn release, passing the core's `autoPlayCombatantTurnIfDue` in.
+
 `player-reactions.mjs` (#1386, pure) is the player side of the same dispatcher: who may be
 prompted for a reaction an AI action triggered (`playerReactionOwners`: a connected non-GM owner
 of a non-AI party actor), the pending-prompt registry (open / answer / timeout / cancel, injected
@@ -1293,6 +1295,7 @@ graph LR
     scripts_form_strikes_mjs["form-strikes.mjs"]
     scripts_frequency_refill_mjs["frequency-refill.mjs"]
     scripts_giant_ant_army_mjs["giant-ant-army.mjs"]
+    scripts_gm_ai_control_mjs["gm-ai-control.mjs"]
     scripts_go_dark_reveal_mjs["go-dark-reveal.mjs"]
     scripts_grit_and_tenacity_mjs["grit-and-tenacity.mjs"]
     scripts_hear_and_understand_mjs["hear-and-understand.mjs"]
@@ -2470,6 +2473,10 @@ graph LR
   scripts_giant_ant_army_mjs --> scripts_combat_primitives_mjs
   scripts_giant_ant_army_mjs --> scripts_dungeon_critical_deck_mjs
   scripts_giant_ant_army_mjs --> scripts_trap_combat_mjs
+  scripts_gm_ai_control_mjs --> scripts_dungeon_runner_mjs
+  scripts_gm_ai_control_mjs --> scripts_combat_primitives_mjs
+  scripts_gm_ai_control_mjs --> scripts_combat_leaves_mjs
+  scripts_gm_ai_control_mjs --> scripts_npc_reactions_mjs
   scripts_go_dark_reveal_mjs --> scripts_npc_prose_table_mjs
   scripts_go_dark_reveal_mjs --> scripts_npc_prose_toggle_mjs
   scripts_hazard_buffs_mjs --> scripts_trap_combat_mjs
@@ -2528,6 +2535,7 @@ graph LR
   scripts_mandible_frenzy_mjs --> scripts_npc_trample_mjs
   scripts_marked_target_requirements_mjs --> scripts_npc_self_parse_mjs
   scripts_module_mjs --> scripts_remorseless_lash_hooks_mjs
+  scripts_module_mjs --> scripts_gm_ai_control_mjs
   scripts_module_mjs --> scripts_panic_the_dead_hooks_mjs
   scripts_module_mjs --> scripts_corpselight_hooks_mjs
   scripts_module_mjs --> scripts_mountain_stance_mjs
