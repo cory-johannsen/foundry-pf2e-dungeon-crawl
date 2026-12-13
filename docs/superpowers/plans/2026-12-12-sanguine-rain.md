@@ -61,11 +61,11 @@ Type branches: a zone flag may carry `concealsWithin` or not; an actor's `traits
 **Interfaces:**
 - Produces: `concealingZonesAt(scene, point) => [{ regionId }]` for every zone Region containing `point` whose zone flag has `concealsWithin === true` (no terrain test; unreadable Regions skipped; never throws); `mutualConcealment({ observerPreciseNonVisual = false, observerZones = [], targetZones = [] } = {}) => "concealed" | null`: `null` for a precise non-visual observer; `"concealed"` when some zone id is in both lists; otherwise `null`. `visibilityBetween` folds it in: `worseVisibility(worseVisibility(light, cloud), mutual)`.
 
-- [ ] **Step 1: Write the failing tests.** `mutualConcealment`: both inside the same zone gives `"concealed"`; observer outside, target inside gives `null`; observer inside, target outside gives `null` (the spec says only same-zone pairs); different zones give `null`; a precise non-visual observer gives `null`. `concealingZonesAt`: a Region whose zone flag has `concealsWithin` and `testPoint` true is returned; one without the flag, or with `testPoint` false, is not; the flag read through `getFlag` and through `flags` both work; a throwing Region is skipped. `visibilityBetween` with a stub scene: two tokens in one zone read `"concealed"`; light that already reads `"hidden"` stays `"hidden"`.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/light-model.test.mjs tests/obscuring-zones.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass,** plus `npx vitest run tests/light-adapter.test.mjs` (`ls tests | grep light-adapter`). PASS.
-- [ ] **Step 5: Commit** `feat(#1965): mutual concealment inside a zone`.
+- [x] **Step 1: Write the failing tests.** `mutualConcealment`: both inside the same zone gives `"concealed"`; observer outside, target inside gives `null`; observer inside, target outside gives `null` (the spec says only same-zone pairs); different zones give `null`; a precise non-visual observer gives `null`. `concealingZonesAt`: a Region whose zone flag has `concealsWithin` and `testPoint` true is returned; one without the flag, or with `testPoint` false, is not; the flag read through `getFlag` and through `flags` both work; a throwing Region is skipped. `visibilityBetween` with a stub scene: two tokens in one zone read `"concealed"`; light that already reads `"hidden"` stays `"hidden"`.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/light-model.test.mjs tests/obscuring-zones.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass,** plus `npx vitest run tests/light-adapter.test.mjs` (`ls tests | grep light-adapter`). PASS.
+- [x] **Step 5: Commit** `feat(#1965): mutual concealment inside a zone`.
 
 ---
 

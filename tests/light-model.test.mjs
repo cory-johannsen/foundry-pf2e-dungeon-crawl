@@ -7,6 +7,7 @@ import {
   baselineLevel,
   BASELINE_THRESHOLDS,
   obscuringVisibility,
+  mutualConcealment,
   worseVisibility,
 } from "../scripts/light-model.mjs";
 
@@ -256,5 +257,31 @@ describe("worseVisibility (#1774)", () => {
     expect(worseVisibility("hidden", "concealed")).toBe("hidden");
     expect(worseVisibility("concealed", "clear")).toBe("concealed");
     expect(worseVisibility("clear", null)).toBe("clear");
+  });
+});
+
+describe("mutualConcealment (#1965)", () => {
+  const z = (regionId) => ({ regionId });
+  const run = (over) => mutualConcealment({ observerPreciseNonVisual: false, observerZones: [], targetZones: [], ...over });
+
+  it("observer and target in the same zone read concealed", () => {
+    expect(run({ observerZones: [z("r")], targetZones: [z("r")] })).toBe("concealed");
+  });
+  it("only same-zone pairs: observer outside or target outside reads null", () => {
+    expect(run({ targetZones: [z("r")] })).toBeNull();
+    expect(run({ observerZones: [z("r")] })).toBeNull();
+  });
+  it("different zones read null", () => {
+    expect(run({ observerZones: [z("a")], targetZones: [z("b")] })).toBeNull();
+  });
+  it("overlapping zones with one shared id read concealed", () => {
+    expect(run({ observerZones: [z("a"), z("b")], targetZones: [z("b"), z("c")] })).toBe("concealed");
+  });
+  it("a precise non-visual observer is unaffected", () => {
+    expect(run({ observerPreciseNonVisual: true, observerZones: [z("r")], targetZones: [z("r")] })).toBeNull();
+  });
+  it("missing inputs read as null", () => {
+    expect(mutualConcealment()).toBeNull();
+    expect(mutualConcealment({})).toBeNull();
   });
 });

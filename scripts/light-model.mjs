@@ -187,6 +187,20 @@ export function obscuringVisibility({ observerPreciseNonVisual = false, observer
   return targetClouds.some((c) => shared.has(c.regionId)) ? null : "hidden";
 }
 
+/**
+ * #1965: mutual concealment (Sanguine Rain: "all creatures in the area are
+ * Concealed from one another"). `observerZones` / `targetZones` are
+ * `[{ regionId }]` from `concealingZonesAt`. "concealed" when observer and
+ * target share a zone; a creature outside sees inside normally, so only
+ * same-zone pairs count. An observer with a precise non-visual sense is
+ * unaffected.
+ */
+export function mutualConcealment({ observerPreciseNonVisual = false, observerZones = [], targetZones = [] } = {}) {
+  if (observerPreciseNonVisual) return null;
+  const shared = new Set(observerZones.map((z) => z.regionId));
+  return targetZones.some((z) => shared.has(z.regionId)) ? "concealed" : null;
+}
+
 const darkvisionDefeatedBy = (light) =>
   Boolean(light?.magical) && Number.isFinite(light.rank) && light.rank >= DARKVISION_DEFEATED_RANK;
 

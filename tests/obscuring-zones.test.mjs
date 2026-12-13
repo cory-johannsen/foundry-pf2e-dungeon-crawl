@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { obscuringCloudsAt } from "../scripts/obscuring-zones.mjs";
+import { obscuringCloudsAt, concealingZonesAt } from "../scripts/obscuring-zones.mjs";
 import { TERRAIN_BEHAVIOR_TYPE } from "../scripts/terrain.mjs";
 
 // #1774: which Ink Cloud Regions cover a point (water only).
@@ -43,5 +43,43 @@ describe("obscuringCloudsAt", () => {
     expect(obscuringCloudsAt(null, P(0, 0))).toEqual([]);
     expect(obscuringCloudsAt(sceneOf(cloud("c1", 0, 0, 100)), P(0, 0), { terrainAt: () => { throw new Error("x"); } })).toEqual([]);
     expect(obscuringCloudsAt({ get regions() { throw new Error("x"); } }, P(0, 0))).toEqual([]);
+  });
+});
+
+// #1965: concealing zones (Sanguine Rain), no terrain test.
+describe("concealingZonesAt (#1965)", () => {
+  const rain = (id, cx, cy, r, extra = {}) => ({
+    id, behaviors: [], testPoint: circle(cx, cy, r),
+    flags: { [FLAGS]: { zone: { concealsWithin: true } } },
+    getFlag: (ns, key) => ({ [FLAGS]: { zone: { concealsWithin: true } } })[ns]?.[key],
+    ...extra,
+  });
+  it("a Region flagged concealsWithin containing the point is returned, with no water needed", () => {
+    expect(concealingZonesAt(sceneOf(rain("r1", 0, 0, 100)), P(10, 10))).toEqual([{ regionId: "r1" }]);
+  });
+  it("a Region without the flag, or one not containing the point, is not returned", () => {
+    const plain = { id: "p", behaviors: [], testPoint: () => true, flags: { [FLAGS]: { zone: { obscuring: { blocksSight: false } } } }, getFlag: () => ({ obscuring: {} }) };
+    expect(concealingZonesAt(sceneOf(plain, rain("r1", 0, 0, 100)), P(500, 0))).toEqual([]);
+    expect(concealingZonesAt(sceneOf(plain), P(0, 0))).toEqual([]);
+  });
+  it("concealsWithin must be exactly true", () => {
+    const odd = rain("o", 0, 0, 100, { flags: { [FLAGS]: { zone: { concealsWithin: "yes" } } }, getFlag: () => ({ concealsWithin: "yes" }) });
+    expect(concealingZonesAt(sceneOf(odd), P(0, 0))).toEqual([]);
+  });
+  it("reads the flag through getFlag alone and through flags alone", () => {
+    const viaGet = rain("g", 0, 0, 100, { flags: {} });
+    const viaFlags = rain("f", 0, 0, 100, { getFlag: undefined });
+    expect(concealingZonesAt(sceneOf(viaGet, viaFlags), P(0, 0))).toEqual([{ regionId: "g" }, { regionId: "f" }]);
+  });
+  it("accepts a plain array and an EmbeddedCollection-shaped scene.regions (.contents)", () => {
+    const r = rain("r1", 0, 0, 100);
+    expect(concealingZonesAt({ regions: [r] }, P(0, 0))).toEqual([{ regionId: "r1" }]);
+    expect(concealingZonesAt({ regions: { contents: [r], size: 1 } }, P(0, 0))).toEqual([{ regionId: "r1" }]);
+  });
+  it("skips a Region whose testPoint throws and never throws on an unreadable scene", () => {
+    const broken = rain("b", 0, 0, 100, { testPoint: () => { throw new Error("boom"); } });
+    expect(concealingZonesAt(sceneOf(broken, rain("ok", 0, 0, 100)), P(0, 0))).toEqual([{ regionId: "ok" }]);
+    expect(concealingZonesAt(null, P(0, 0))).toEqual([]);
+    expect(concealingZonesAt({ get regions() { throw new Error("x"); } }, P(0, 0))).toEqual([]);
   });
 });
