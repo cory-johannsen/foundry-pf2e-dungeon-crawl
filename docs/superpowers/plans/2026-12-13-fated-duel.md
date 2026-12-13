@@ -106,12 +106,12 @@ Type branches: accept vs refuse vs timeout; player vs AI opponent; PC duelist vs
 **Interfaces:**
 - Produces: `handleDuelTokenUpdate(tokenDoc, changes) => false | undefined` (GM and non-GM clients both evaluate the same rule for the local update; the chat note is posted by the active GM only); `stashDuelHp(actor, changes, options)`; `handleDuelHpChange({ actor, changes, options, deps })` (active GM only; reverts the HP and posts a note); `filterDuelOpponents(combat, combatant, opponents) => opponents`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** with a scratch duel record on a scratch combat, confirm `preUpdateToken` fires with numeric `changes.x/y` for a `token.move` with `action: "displace"` and for a drag, and that returning `false` cancels it; record on the ticket. Name the candidate-builder opponent seam (the function that supplies `opponents` to `buildAgentCandidates`).
-- [ ] **Step 2: Write the failing tests:** a move ending 25 ft from the opponent is allowed, one ending 35 ft is cancelled with a note, a teleport to 100 ft away is cancelled, a non-duelist's move is untouched; damage from the opponent is kept, damage from a third party (noted source) is reverted to the stashed HP with a note, damage dealt by the duelist to a third party (attributed by the recent damage message's speaker) is reverted on the third party, damage with no attributable source is kept; an HP increase is never touched; `filterDuelOpponents` returns only the other duelist for a duelist and the full list for anyone else; a duel whose record was deleted stops guarding; non-GM clients do not post notes or revert.
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass,** plus `tests/ostovite-chariot*.test.mjs` (name the real files) to confirm the shared hooks still pass. PASS.
-- [ ] **Step 6: Commit** `feat(#2175): fated duel movement and damage guards`.
+- [ ] **Step 1 (live gate, worker, read-only):** with a scratch duel record on a scratch combat, confirm `preUpdateToken` fires with numeric `changes.x/y` for a `token.move` with `action: "displace"` and for a drag, and that returning `false` cancels it; record on the ticket. Name the candidate-builder opponent seam (the function that supplies `opponents` to `buildAgentCandidates`). (NOT performed by the worker: needs a write on the live world; the owner checks it live. The Task 3 candidate-builder opponent seam is `buildPendingAgentTurn`'s `combatantTargets` call.)
+- [x] **Step 2: Write the failing tests:** a move ending 25 ft from the opponent is allowed, one ending 35 ft is cancelled with a note, a teleport to 100 ft away is cancelled, a non-duelist's move is untouched; damage from the opponent is kept, damage from a third party (noted source) is reverted to the stashed HP with a note, damage dealt by the duelist to a third party (attributed by the recent damage message's speaker) is reverted on the third party, damage with no attributable source is kept; an HP increase is never touched; `filterDuelOpponents` returns only the other duelist for a duelist and the full list for anyone else; a duel whose record was deleted stops guarding; non-GM clients do not post notes or revert.
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass,** plus `tests/ostovite-chariot*.test.mjs` (name the real files) to confirm the shared hooks still pass. PASS.
+- [x] **Step 6: Commit** `feat(#2175): fated duel movement and damage guards`.
 
 ---
 

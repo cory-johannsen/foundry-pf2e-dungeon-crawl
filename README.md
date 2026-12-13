@@ -204,6 +204,29 @@ A guardian that has any bond record (bonded, or free after Peel Away or Fly Free
 deleted frees its bonded guardian. Not modelled: the Share Life effect (#2359), the higher AC or saving throw of guardian
 and host and area effects on both (#2360), and the Chakanaj's Impersonating (the Retaliate card carries a note).
 
+### Fated Duel (#2175)
+
+An AI character with the Fated Duel feat (Prophesied Monarch, level 18) spends a Mythic Point and challenges one opponent
+within 30 feet; the AI offers it once per week of world time (the use is spent even when the duel is refused). The opponent
+decides first: an AI opponent by the same decision as Cover Fire's duck, a player character by a Use/Decline card on the
+owner's client (a timeout, no connected owner or a closed card is a refusal). A refusal returns the Mythic Point and the
+duelist attempts an Intimidation check to Demoralize at mythic proficiency (10 + level).
+
+An accepted duel is a record on the combat (flag `pf2e-dungeon-crawl.fatedDuels`, an Array). While it lasts the module
+cancels any move (including a push or teleport) that would leave either duelist more than 30 feet from the other, undoes
+damage a third party deals to a duelist or a duelist deals to a third party (the HP is put back; it needs the damage's
+source to be attributable, so persistent damage, hazards and falling are not blocked), and gives both duelists Doomed 1
+once a minute of world time passes with no winner, +1 per further minute. The duel ends when either duelist reaches 0 HP
+or is defeated, and with the combat. These guards also hold against GM-run effects: to end a duel by hand, clear the
+record from the console on the active combat:
+
+```js
+await game.combat.unsetFlag("pf2e-dungeon-crawl", "fatedDuels");
+```
+
+Not modelled: duels between more than two creatures, a prompt for a player character to challenge (a player's attacks
+and moves are still guarded), and elevation in the 30-foot distance.
+
 ### Battle-map scenes for encounters
 
 Generate Encounter has a **Use custom scene for combat** option. The

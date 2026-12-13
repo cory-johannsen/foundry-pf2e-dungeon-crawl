@@ -287,6 +287,10 @@ const GROUPS = [
         "scripts/devoted-guardian.mjs", // #2586
         "scripts/battle-medicine.mjs", // #2588
         "scripts/no-cause-for-alarm.mjs", // #2589
+        "scripts/fated-duel.mjs", // #2175
+        "scripts/fated-duel-feat.mjs", // #2175
+        "scripts/fated-duel-guards.mjs", // #2175
+        "scripts/fated-duel-hooks.mjs", // #2175
         "scripts/monster-hunter.mjs", // #2593
         "scripts/vicious-swing-logic.mjs",
         "scripts/vicious-swing.mjs",
