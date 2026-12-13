@@ -482,7 +482,38 @@ export async function executeNearbyBleedEffect(args, deps) {
   return finish(args, deps, { text: `gains ${entry.tempHp} temporary HP for 1 minute as ${nameOf(target)} bleeds` });
 }
 
+/**
+ * #2379: Frightful Strike and Exquisite Pain: the struck creature rolls the entry's save and takes the degree's conditions. The
+ * 24-hour immunity is the entry's per degree (Frightful Strike every degree, Exquisite Pain a critical success only) and is recorded by
+ * `applyDegree` (applyNpcAbilityDegree reads `immuneSeconds`); a creature
+ * inside its window, or one the system says is immune, makes no save and the use is not spent. Deps beyond the usual: `applyDegree`,
+ * `getImmunityUntil`, `worldTime`.
+ */
+export async function executeStrikeSaveRider(args, deps) {
+  const { combat, reactor, target, item, entry } = args;
+  if (!live(reactor) || !live(target) || !entry?.save || !entry.degrees) return NOT_PERFORMED;
+  if (target.actor?.isImmuneTo?.(item) === true || deps.worldTime < deps.getImmunityUntil(combat, item.id, target.id)) return NOT_PERFORMED;
+  const degree = await deps.rollSave(reactor, target, item, { save: entry.save.type, dc: entry.save.dc, traits: [...new Set([...(entry.save.traits ?? []), ...(item.system?.traits?.value ?? [])])], rollOptions: [] });
+  if (!degree) return NOT_PERFORMED;
+  const spec = entry.degrees[degree];
+  const notes = [];
+  let applied = "no effect";
+  try {
+    applied = (await deps.applyDegree(combat, reactor, item, target, spec)) || "no effect";
+  } catch (err) {
+    console.error(`${MOD} | #2379: applying ${item.name}'s ${degree} failed:`, err?.message ?? err);
+    notes.push(`${item.name}: could not apply its ${degree} result to ${nameOf(target)}; apply it by hand.`);
+  }
+  const label = { criticalSuccess: "critically succeeds", success: "succeeds", failure: "fails", criticalFailure: "critically fails" }[degree];
+  return finish(args, deps, {
+    text: `${nameOf(target)} ${label} the ${entry.save.type} save (DC ${entry.save.dc})${applied !== "no effect" ? `: ${applied}` : ""}`,
+    target,
+    ...(notes.length ? { gmNote: notes.join("\n") } : {}),
+  });
+}
+
 const EXECUTORS = {
+  strikeSaveRider: executeStrikeSaveRider,
   nearbyBleedEffect: executeNearbyBleedEffect,
   healOnKill: executeHealOnKill,
   killAura: executeKillAura,

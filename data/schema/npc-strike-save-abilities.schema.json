@@ -41,6 +41,7 @@
         "family": { "enum": ["strike", "trigger"] },
         "trigger": { "const": "ownStrikeHit" },
         "limb": { "type": "string", "pattern": "^[a-z-]+$" },
+        "meleeOnly": { "const": true },
         "requiresEarlierHit": { "const": true },
         "bonusDamage": {
           "type": "object",

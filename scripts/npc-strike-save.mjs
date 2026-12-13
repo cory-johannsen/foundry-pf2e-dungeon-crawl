@@ -44,7 +44,7 @@ function degreeProblems(d, where) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "family", "trigger", "limb", "requiresEarlierHit", "bonusDamage", "trailingFly", "save", "degrees", "reviewer", "fixture", "limitations"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "family", "trigger", "limb", "meleeOnly", "requiresEarlierHit", "bonusDamage", "trailingFly", "save", "degrees", "reviewer", "fixture", "limitations"], "entry", p);
   if (!/^strike-save\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be strike-save|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -52,6 +52,8 @@ function entryProblems(e) {
   if (e.family === "trigger" && e.trigger !== "ownStrikeHit") p.push("a trigger entry needs trigger ownStrikeHit");
   if (e.family === "strike" && e.trigger !== undefined) p.push("trigger is only for a trigger entry");
   if (e.limb !== undefined && !SLUG.test(String(e.limb))) p.push("limb must be a slug");
+  if (e.meleeOnly !== undefined && e.meleeOnly !== true) p.push("meleeOnly must be true when present");
+  if (e.meleeOnly && e.family !== "trigger") p.push("meleeOnly is only for a trigger entry");
   if (e.requiresEarlierHit !== undefined && e.requiresEarlierHit !== true) p.push("requiresEarlierHit must be true when present");
   if (e.requiresEarlierHit && e.family !== "strike") p.push("requiresEarlierHit is only for a strike entry");
   if (e.bonusDamage !== undefined) {

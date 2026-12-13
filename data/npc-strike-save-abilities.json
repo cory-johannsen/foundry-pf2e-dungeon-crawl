@@ -368,6 +368,7 @@
       "descriptionHash": "0d64d0aa03b62d",
       "family": "trigger",
       "trigger": "ownStrikeHit",
+      "meleeOnly": true,
       "save": {
         "type": "fortitude",
         "dc": 40,

@@ -4,7 +4,7 @@
  * nothing from the combat modules.
  *
  * `core`: { npcStrikeActions, inStrikeReach, npcStrikeSeries, isHitOutcome, strikeResultText, strikeTone, getAgentTurnState,
- * rollSave, applyDegree, getImmunityUntil, setImmunityUntil, worldTime, doubleOnCrit, DamageRoll, applyDefeat, flyAfter,
+ * rollSave, applyDegree, getImmunityUntil, worldTime, doubleOnCrit, DamageRoll, applyDefeat, flyAfter,
  * creatureLog }.
  */
 import { earlierHitOk } from "./npc-strike-save.mjs";
@@ -71,9 +71,7 @@ export async function executeStrikeThenSave(combat, combatant, item, descriptor,
           text.push(`${entry.save.type} DC ${entry.save.dc}: no save result`);
           gmLines.push(`${target.name ?? target.id}: ${entry.save.type} DC ${entry.save.dc}: no save result -- resolve by hand`);
         } else {
-          const degree = entry.degrees[outcome];
-          if (degree?.immuneSeconds) await core.setImmunityUntil(combat, item.id, target.id, core.worldTime + degree.immuneSeconds);
-          const applied = await core.applyDegree(combat, combatant, item, target, degree);
+          const applied = await core.applyDegree(combat, combatant, item, target, entry.degrees[outcome]); // records any immuneSeconds itself
           text.push(`${entry.save.type} DC ${entry.save.dc}: ${outcome}${applied && applied !== "no effect" ? ` (${applied})` : ""}`);
         }
       }

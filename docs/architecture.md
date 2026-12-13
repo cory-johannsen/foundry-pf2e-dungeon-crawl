@@ -1749,6 +1749,8 @@ graph LR
     scripts_npc_initiative_actions_mjs["npc-initiative-actions.mjs"]
     scripts_npc_initiative_spells_mjs["npc-initiative-spells.mjs"]
     scripts_npc_opportune_dodge_mjs["npc-opportune-dodge.mjs"]
+    scripts_npc_strike_save_execute_mjs["npc-strike-save-execute.mjs"]
+    scripts_npc_strike_save_mjs["npc-strike-save.mjs"]
     scripts_pathfinding_mjs["pathfinding.mjs"]
   end
   scripts_action_restriction_install_mjs --> scripts_action_restriction_mjs
@@ -2039,6 +2041,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_npc_prose_abilities_mjs
   scripts_combat_leaves_4_mjs --> scripts_ability_memory_mjs
   scripts_combat_leaves_4_mjs --> scripts_creature_events_mjs
+  scripts_combat_leaves_4_mjs --> scripts_npc_strike_save_execute_mjs
   scripts_combat_leaves_4_mjs --> scripts_linked_effect_mjs
   scripts_combat_leaves_4_mjs --> scripts_hazard_buffs_mjs
   scripts_combat_leaves_4_mjs --> scripts_stolen_items_mjs
@@ -2341,6 +2344,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_spell_weapon_riders_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_drain_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_drain_apply_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_strike_save_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_strike_save_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_smothering_grasp_live_mjs
@@ -3044,6 +3049,7 @@ graph LR
   scripts_npc_own_event_mjs --> scripts_sustaining_steel_mjs
   scripts_npc_own_event_mjs --> scripts_npc_choose_one_mjs
   scripts_npc_own_event_mjs --> scripts_creature_events_mjs
+  scripts_npc_own_event_mjs --> scripts_npc_strike_save_mjs
   scripts_npc_own_event_mjs --> scripts_turn_start_feat_trigger_mjs
   scripts_npc_own_event_mjs --> scripts_icy_protection_mjs
   scripts_npc_own_state_apply_mjs --> scripts_npc_own_state_mjs
@@ -3124,8 +3130,12 @@ graph LR
   scripts_npc_spell_weapon_riders_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_spell_weapon_riders_mjs --> scripts_creature_events_mjs
   scripts_npc_spell_weapon_riders_mjs --> scripts_prng_mjs
+  scripts_npc_strike_save_execute_mjs --> scripts_npc_strike_save_mjs
+  scripts_npc_strike_save_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_strike_save_mjs --> scripts_creature_events_mjs
   scripts_npc_strike_shapes_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_strike_shapes_mjs --> scripts_npc_spell_riders_mjs
+  scripts_npc_strike_shapes_mjs --> scripts_npc_strike_save_mjs
   scripts_npc_summon_parse_mjs --> scripts_npc_self_parse_mjs
   scripts_npc_summon_parse_mjs --> scripts_summon_derive_mjs
   scripts_npc_summon_mjs --> scripts_treasure_mjs

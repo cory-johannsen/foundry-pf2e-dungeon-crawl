@@ -21,6 +21,7 @@ import { divineWeaponEntryFor, getRiderTable } from "./npc-spell-weapon-riders.m
 import { sustainingSteelPlan } from "./sustaining-steel.mjs"; // #1872
 import { getChooseOneTable, matchChooseOneEntry, expandOptions, describeChooseOne, debilitationUseful } from "./npc-choose-one.mjs"; // #1701
 import { normLimb } from "./creature-events.mjs"; // #1701
+import { strikeSaveEntryFor } from "./npc-strike-save.mjs"; // #2379
 import { imperiousAuraOptions, effortlessImpulseOptions } from "./turn-start-feat-trigger.mjs"; // #2166
 import { icyProtectionOptions } from "./icy-protection.mjs"; // #2149
 
@@ -187,6 +188,11 @@ export function collectOwnEventOptions(combat, reactor, trigger, ctx = {}) {
       if (frenzy) options.push({ reactor, def, ctx: { ...ctx, trigger, item, entry: frenzy, summary: `Use ${describeFrenzy(frenzy)}` } });
       continue;
     }
+    if (def.kind === "strikeSaveRider") { // #2379: a reviewed Strike-with-a-save trigger (Frightful Strike, Exquisite Pain)
+      const rider = strikeSaveRiderEntry(item, ctx);
+      if (rider) options.push({ reactor, def, ctx: { ...ctx, trigger, item, entry: rider } });
+      continue;
+    }
     if (def.kind === "debilitate" || def.kind === "chooseOneStrike") { // #1701: one option per debilitation or drain
       options.push(...chooseOneStrikeOptions(combat, reactor, def, item, trigger, ctx));
       continue;
@@ -219,6 +225,20 @@ export function collectOwnEventOptions(combat, reactor, trigger, ctx = {}) {
     options.push({ reactor, def, ctx: { ...ctx, trigger, item, entry } });
   }
   return options;
+}
+
+/**
+ * #2379: the reviewed Strike-save trigger entry the hit `ctx` satisfies, or null: a hit that dealt damage to a creature still
+ * standing, by the entry's limb (Frightful Strike: a barb Strike) or, for a `meleeOnly` entry, by any melee Strike. A hit that dealt
+ * no damage never reaches here: the ownStrikeHit event needs damage dealt, though both texts say "hit" (a known limit).
+ */
+export function strikeSaveRiderEntry(item, ctx) {
+  const entry = strikeSaveEntryFor(item);
+  if (!entry || entry.family !== "trigger" || entry.trigger !== "ownStrikeHit") return null;
+  if (!isHit(ctx?.outcome) || !(ctx?.damaged > 0) || !ctx.target?.actor || ctx.target.isDefeated) return null;
+  if (entry.limb && !(ctx.limb != null && normLimb(ctx.limb) === normLimb(entry.limb))) return null;
+  if (entry.meleeOnly && ctx.melee !== true) return null;
+  return entry;
 }
 
 /** Whether `reactor` has any free row for `trigger` (so the table is worth loading). */
@@ -269,8 +289,8 @@ export async function emitOwnEvent(combat, reactor, trigger, ctx, deps) {
  * the attack roll and its riders); otherwise it is read now. `attackMessage`'s
  * own roll options may add that the attack saw the target Off-Guard.
  */
-export function beginOwnDamage(attacker, target, { damageTypes = [], kind = "save", offGuardBefore = null, attackMessage = null, limb = null } = {}) {
-  const t = { attacker, target, damageTypes, kind, noted: false, hpBefore: null, damaged: 0, offGuardBefore: false, limb }; // #1701: the Strike's slug
+export function beginOwnDamage(attacker, target, { damageTypes = [], kind = "save", offGuardBefore = null, attackMessage = null, limb = null, melee = null } = {}) {
+  const t = { attacker, target, damageTypes, kind, noted: false, hpBefore: null, damaged: 0, offGuardBefore: false, limb, melee }; // #1701: the Strike's slug
   try {
     t.offGuardBefore = (offGuardBefore ?? hasOffGuard(target?.actor)) || attackSawOffGuard(attackMessage);
     t.hpBefore = hpPool(target?.actor);
@@ -352,7 +372,7 @@ export async function finishOwnDamage(combat, t, outcome, deps) {
   try {
     abortOwnDamage(t);
     if (!(t.damaged > 0) || !t.attacker) return;
-    const ctx = { target: t.target, damageTypes: t.damageTypes, offGuardBefore: t.offGuardBefore, damaged: t.damaged, outcome, ...(t.limb ? { limb: t.limb } : {}) };
+    const ctx = { target: t.target, damageTypes: t.damageTypes, offGuardBefore: t.offGuardBefore, damaged: t.damaged, outcome, ...(t.limb ? { limb: t.limb } : {}), ...(t.melee !== null ? { melee: t.melee } : {}) };
     if (t.kind === "strike") await emitOwnEvent(combat, t.attacker, "ownStrikeHit", ctx, deps);
     await emitOwnEvent(combat, t.attacker, "ownDamageDealt", ctx, deps);
   } catch (err) {

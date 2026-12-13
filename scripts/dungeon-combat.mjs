@@ -5963,6 +5963,9 @@ function triggerAbilityDeps() {
     effectSource: agentSelfEffectSource,
     createEffectItem: (actor, source) => actor.createEmbeddedDocuments("Item", [source]),
     grantTempHp: writeLargerTempHp,
+    applyDegree: applyNpcAbilityDegree, // #2379
+    getImmunityUntil: getNpcAbilityImmunityUntil,
+    get worldTime() { return globalThis.game?.time?.worldTime ?? 0; },
     postUsage: postNpcSelfUsage,
     emanation: resolveAreaHealRecipients,
     distanceFeet: (combat, a, b) => pf2eDistanceFeet(a.token, b.token, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5),
@@ -6016,7 +6019,7 @@ export function setOwnEventDeps(overrides) {
 const ownEventDeps = () => ({
   resolveReactions,
   execute: executeOwnEventReaction,
-  loadTriggerTable: async () => { await loadTriggerTable(); await loadRageTable(); await loadRiderTable(); await loadChooseOneTable(); }, // #1669: the frenzy rows read the rage table; #1700: Divine Weapon the rider table; #1701: the choose-one table
+  loadTriggerTable: async () => { await loadTriggerTable(); await loadRageTable(); await loadRiderTable(); await loadChooseOneTable(); await loadStrikeSaveTable(); }, // #2379, #1669: the frenzy rows read the rage table; #1700: Divine Weapon the rider table; #1701: the choose-one table
   distanceFeet: (combat, a, b) => pf2eDistanceFeet(a.token, b.token, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5),
   logNotOffered: (combat, reactor, trigger, labels) => logNotOffered({ combat, reactor, trigger, labels }, { append: appendAgentActionRecord, render: renderAgentTurnCard }), // #2143
   ...(ownEventDepsOverride ?? {}),
@@ -6898,7 +6901,7 @@ async function rollAndApplyStrikeMarked(combat, combatant, target) {
           const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
           shieldBlocked = !!shieldBlock;
           const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0, allowNpc: true }); // #962/#1386/#1030, #1887 (AI attacker, awaitable)
-          const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage, limb: strike.slug }); // #1699, #1701
+          const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage, limb: strike.slug, melee: isMeleeStrikeAction(strike) }); // #1699, #1701, #2379
           await withOwnDamage(tracked, async () => { // #1699: a throw drops the damage-source note
             await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, {
               damage: finalRoll,
@@ -10142,7 +10145,7 @@ function strikeSaveCore() {
   return {
     npcStrikeActions, inStrikeReach, npcStrikeSeries, isHitOutcome, strikeResultText, strikeTone, getAgentTurnState,
     rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, getImmunityUntil: getNpcAbilityImmunityUntil,
-    setImmunityUntil: setNpcAbilityImmunityUntil, worldTime: globalThis.game?.time?.worldTime ?? 0, doubleOnCrit,
+    worldTime: globalThis.game?.time?.worldTime ?? 0, doubleOnCrit,
     DamageRoll: CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll") ?? CONFIG.Dice.rolls[0], applyDefeat: applyDefeatIfReducedToZero,
     flyAfter: npcFlyAfterStrike, creatureLog: (c, who) => getCreatureLog(c, who.id),
   };
@@ -10433,7 +10436,7 @@ async function rollAndApplyStrikeAtVariantMarked(
             const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
             shieldBlocked = !!shieldBlock;
             const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0, allowNpc: true }); // #962/#1386/#1030, #1887 (AI attacker, awaitable)
-            const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage, limb: strike.slug }); // #1699, #1701
+            const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage, limb: strike.slug, melee: isMeleeStrikeAction(strike) }); // #1699, #1701, #2379
             await withOwnDamage(tracked, async () => { // #1699: a throw drops the damage-source note
               await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, {
                 damage: finalRoll,
