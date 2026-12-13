@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import {
-  validateFireTable, fireEntryFor, foesInFireRange, attunementMet, damageTypeOverride, breathDamageType,
+  validateFireTable, fireEntryFor, foesInFireRange, attunementMet, damageTypeOverride, breathDamageType, reactionGateFor,
 } from "../scripts/npc-fire-abilities.mjs";
 
 // #1591: the pure half of the NPC fire abilities (the ravener's Manipulate Flames, the Totum Font's
@@ -16,7 +16,7 @@ const { entries: table, problems } = validateFireTable(shipped);
 describe("validateFireTable", () => {
   it("accepts the shipped table without problems", () => {
     expect(problems).toEqual([]);
-    expect(table.map((e) => e.name).sort()).toEqual(["Brilliance of Flame", "Manipulate Flames"]);
+    expect(table.map((e) => e.name).sort()).toEqual(["Brilliance of Flame", "Manipulate Flames", "Reactive Strike", "Shield Block"]);
   });
   const base = () => structuredClone(shipped);
   it("rejects an unknown family, a missing hash and a non-positive range, keeping the rest", () => {
@@ -25,7 +25,7 @@ describe("validateFireTable", () => {
     raw.entries.push({ ...raw.entries[0], name: "Y", descriptionHash: "nope" });
     raw.entries.push({ ...raw.entries.find((e) => e.family === "foeAreaDamage"), name: "Z", descriptionHash: "0123456789abcd", rangeFeet: 0 });
     const out = validateFireTable(raw);
-    expect(out.entries).toHaveLength(2);
+    expect(out.entries).toHaveLength(4);
     expect(out.problems.join("\n")).toMatch(/family/);
     expect(out.problems.join("\n")).toMatch(/descriptionHash/);
     expect(out.problems.join("\n")).toMatch(/rangeFeet/);
@@ -121,5 +121,64 @@ describe("damageTypeOverride and breathDamageType", () => {
     expect(breathDamageType(eruption(), {}, "bludgeoning")).toBe("bludgeoning");
     expect(breathDamageType(eruption(), { getRollOptions: () => { throw new Error("x"); } }, "bludgeoning")).toBe("bludgeoning");
     expect(breathDamageType({ system: { rules: [] } }, actor(["elemental-attunement:fire"]), "fire")).toBe("fire");
+  });
+});
+
+describe("any-of attunement gate (#1980)", () => {
+  const AIR_FIRE_WATER = ["elemental-attunement:air", "elemental-attunement:fire", "elemental-attunement:water"];
+  it("a list is met when any listed option is held", () => {
+    expect(attunementMet(["elemental-attunement:fire"], AIR_FIRE_WATER)).toBe(true);
+    expect(attunementMet(["elemental-attunement:water", "other"], AIR_FIRE_WATER)).toBe(true);
+    expect(attunementMet(["elemental-attunement:metal"], AIR_FIRE_WATER)).toBe(false);
+    expect(attunementMet([], AIR_FIRE_WATER)).toBe(false);
+  });
+  it("an unreadable roll-option list, an empty list or a non-string never meets a gate", () => {
+    expect(attunementMet(null, AIR_FIRE_WATER)).toBe(false);
+    expect(attunementMet(undefined, AIR_FIRE_WATER)).toBe(false);
+    expect(attunementMet(["elemental-attunement:fire"], [])).toBe(false);
+    expect(attunementMet(["elemental-attunement:fire"], null)).toBe(false);
+    expect(attunementMet(["elemental-attunement:fire"], undefined)).toBe(false);
+  });
+  it("a moveThenUse entry accepts requiresRollOption as a string or a non-empty list, and rejects an empty list", () => {
+    const withGate = (gate) => {
+      const raw = structuredClone(shipped);
+      raw.entries.find((e) => e.family === "moveThenUse").requiresRollOption = gate;
+      return validateFireTable(raw);
+    };
+    expect(withGate("elemental-attunement:fire").problems).toEqual([]);
+    expect(withGate(["elemental-attunement:fire", "elemental-attunement:air"]).problems).toEqual([]);
+    expect(withGate([]).problems.join("\n")).toMatch(/requiresRollOption must be a non-empty string or a non-empty list/);
+    expect(withGate([""]).problems.join("\n")).toMatch(/requiresRollOption must be a non-empty string or a non-empty list/);
+    expect(withGate([1]).problems.join("\n")).toMatch(/requiresRollOption must be a non-empty string or a non-empty list/);
+  });
+});
+
+describe("reactionGate entries (#1980)", () => {
+  const gate = () => structuredClone(shipped.entries.find((e) => e.family === "reactionGate" && e.name === "Reactive Strike"));
+  const run = (mutate) => {
+    const raw = structuredClone(shipped);
+    const e = raw.entries.find((x) => x.family === "reactionGate" && x.name === "Reactive Strike");
+    mutate(e);
+    return validateFireTable(raw);
+  };
+  it("the shipped table carries both, each with its element list", () => {
+    expect(gate()).toMatchObject({ family: "reactionGate", name: "Reactive Strike", requiresAnyRollOption: ["elemental-attunement:air", "elemental-attunement:fire", "elemental-attunement:water"] });
+    expect(shipped.entries.find((e) => e.family === "reactionGate" && e.name === "Shield Block").requiresAnyRollOption).toEqual(["elemental-attunement:earth", "elemental-attunement:metal", "elemental-attunement:wood"]);
+  });
+  it("rejects an empty, missing or non-string list", () => {
+    expect(run((e) => { e.requiresAnyRollOption = []; }).problems.join("\n")).toMatch(/requiresAnyRollOption must be a non-empty list of non-empty strings/);
+    expect(run((e) => { delete e.requiresAnyRollOption; }).problems.join("\n")).toMatch(/requiresAnyRollOption must be a non-empty list of non-empty strings/);
+    expect(run((e) => { e.requiresAnyRollOption = "elemental-attunement:air"; }).problems.join("\n")).toMatch(/requiresAnyRollOption must be a non-empty list of non-empty strings/);
+    expect(run((e) => { e.requiresAnyRollOption = [""]; }).problems.join("\n")).toMatch(/requiresAnyRollOption must be a non-empty list of non-empty strings/);
+  });
+  it("reactionGateFor returns the list for the matching item and null for any other item, hash or table", () => {
+    expect(reactionGateFor(itemOf("Reactive Strike"), table)).toEqual(["elemental-attunement:air", "elemental-attunement:fire", "elemental-attunement:water"]);
+    expect(reactionGateFor(itemOf("Shield Block"), table)).toEqual(["elemental-attunement:earth", "elemental-attunement:metal", "elemental-attunement:wood"]);
+    const other = itemOf("Reactive Strike");
+    other.system.description.value = "<p>@Localize[PF2E.NPC.Abilities.Glossary.ReactiveStrike]</p>";
+    expect(reactionGateFor(other, table)).toBeNull();
+    expect(reactionGateFor(itemOf("Brilliance of Flame"), table)).toBeNull();
+    expect(reactionGateFor(itemOf("Reactive Strike"), [])).toBeNull();
+    expect(reactionGateFor(null, table)).toBeNull();
   });
 });

@@ -33,6 +33,7 @@
 
 import { buildDerivedReactionDefs } from "./npc-reaction-triggers.mjs";
 import { stripHtml } from "./npc-reaction-text.mjs";
+import { attunementMet, getFireTable, reactionGateFor } from "./npc-fire-abilities.mjs"; // #1980
 import { buildCharacterDerivedReactionDefs, enabledCharacterReactionGroups } from "./character-reaction-feats.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -815,6 +816,25 @@ export function isFreeActionItem(item) {
   return item?.type === "action" && (type === "free" || type === "reaction");
 }
 
+/** #1980: `(item) => boolean` for `actor`: an item with a reviewed `reactionGate` entry (the Totum Font's Reactive
+ * Strike and Shield Block) counts only while the actor's roll options hold one of the entry's attunements; an
+ * unreadable list never meets it. Any other item passes. Reads the actor's roll options once, lazily. */
+function reactionGateMet(actor) {
+  let options;
+  return (item) => {
+    const gate = reactionGateFor(item, getFireTable());
+    if (!gate) return true;
+    if (options === undefined) {
+      try {
+        options = actor?.getRollOptions?.() ?? null;
+      } catch {
+        options = null;
+      }
+    }
+    return attunementMet(options, gate);
+  };
+}
+
 /** Every registry reaction `actor` has, as `[{ def, item }]` (first
  * matching item per definition), plus #961's actor-derived defs. Unknown
  * reactions are never offered. */
@@ -824,8 +844,9 @@ export function reactionItemsFor(actor) {
   // only such rows look past `reaction` items, so no other row changes.
   const freeItems = Array.from(actor?.items ?? []).filter(isFreeActionItem);
   const found = [];
+  const gated = reactionGateMet(actor);
   for (const def of REACTION_DEFS) {
-    const item = (def.free ? freeItems : items).find((i) => def.match.test(i.name ?? ""));
+    const item = (def.free ? freeItems : items).find((i) => def.match.test(i.name ?? "") && gated(i));
     if (item) found.push({ def, item });
   }
   // #961: per-actor derived defs (attack-triggered counter-Strikes parsed from

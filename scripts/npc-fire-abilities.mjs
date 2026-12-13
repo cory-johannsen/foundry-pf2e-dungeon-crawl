@@ -12,9 +12,12 @@ import { actorHasPersistentDamage } from "./npc-ability-parse.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-const FAMILIES = Object.freeze(["foeAreaDamage", "moveThenUse"]);
+const FAMILIES = Object.freeze(["foeAreaDamage", "moveThenUse", "reactionGate"]);
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const nonEmpty = (v) => typeof v === "string" && v.length > 0;
+const nonEmptyList = (v) => Array.isArray(v) && v.length > 0 && v.every(nonEmpty);
+/** #1980: a roll-option gate is one option or a non-empty list of them ("any of"). */
+const validGate = (v) => nonEmpty(v) || nonEmptyList(v);
 
 function entryProblems(e) {
   const p = [];
@@ -28,9 +31,11 @@ function entryProblems(e) {
     if (!nonEmpty(e.damage)) p.push("damage required");
     if (!nonEmpty(e.damageType)) p.push("damageType required");
   } else if (e.family === "moveThenUse") {
-    if (!nonEmpty(e.requiresRollOption)) p.push("requiresRollOption required");
+    if (!validGate(e.requiresRollOption)) p.push("requiresRollOption must be a non-empty string or a non-empty list of non-empty strings");
     if (!(isObj(e.move) && e.move.mode === "fly" && Number.isInteger(e.move.feet) && e.move.feet > 0)) p.push("move must be { mode: \"fly\", feet: a positive integer }");
     if (!(isObj(e.then) && nonEmpty(e.then.itemSlug) && Number.isInteger(e.then.cost) && e.then.cost >= 0)) p.push("then must be { itemSlug, cost: an integer of at least 0 }");
+  } else if (e.family === "reactionGate") {
+    if (!nonEmptyList(e.requiresAnyRollOption)) p.push("requiresAnyRollOption must be a non-empty list of non-empty strings");
   }
   return p;
 }
@@ -99,9 +104,19 @@ export function foesInFireRange({ foes = [], distanceFeetOf, rangeFeet, persiste
   });
 }
 
-/** Whether `rollOptions` (an array of the actor's roll options; null when unreadable) holds `option`. */
+/** Whether `rollOptions` (an array of the actor's roll options; null when unreadable) holds `option`, or, when
+ * `option` is a list (#1980: "attuned to air, fire or water"), any of its options. An empty or missing gate is never met. */
 export function attunementMet(rollOptions, option) {
-  return Array.isArray(rollOptions) && rollOptions.includes(option);
+  if (!Array.isArray(rollOptions)) return false;
+  if (Array.isArray(option)) return option.some((o) => typeof o === "string" && rollOptions.includes(o));
+  return typeof option === "string" && rollOptions.includes(option);
+}
+
+/** #1980: the any-of attunement list gating the reaction `item` (the Totum Font's Reactive Strike or Shield Block,
+ * matched by name and description hash), or null when `item` has no `reactionGate` entry. */
+export function reactionGateFor(item, table) {
+  const entry = fireEntryFor(item, table);
+  return entry?.family === "reactionGate" ? entry.requiresAnyRollOption : null;
 }
 
 /** The `value` of the first `DamageAlteration` rule of `item` that overrides the damage type and whose whole

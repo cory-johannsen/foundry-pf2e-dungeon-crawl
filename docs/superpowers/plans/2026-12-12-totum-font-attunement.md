@@ -65,12 +65,12 @@ Type branches: gates as a string or as a list (any-of); a roll option list prese
 **Interfaces:**
 - Produces: `attunementMet(rollOptions, option | option[])` true when any listed option is held; `requiresRollOption` may be a string or a non-empty list; family `reactionGate` `{ family: "reactionGate", name, descriptionHash, requiresAnyRollOption: string[] }` (non-empty list, each `elemental-attunement:<element>`); `reactionGateFor(item, table) => string[] | null`; `reactionItemsFor(actor)` drops an item whose gate is set and not met (`actor.getRollOptions()` an Array; unreadable is not met).
 
-- [ ] **Step 1 (live check, worker):** read-only on a live Totum Font: print `actor.getRollOptions().filter((o) => o.startsWith("elemental-attunement"))` and the Elemental Attunement item's `system.rules[0]`; confirm the option and the `selection` shape; record on the ticket.
-- [ ] **Step 2: Write the failing tests.** `attunementMet` with a list; validation accepts a string or a non-empty list and rejects an empty list; a `reactionGate` entry validates and rejects an empty list. Reactions: a font attuned to water keeps Reactive Strike and loses Shield Block; attuned to metal the reverse; with a null roll-option list neither; a different creature's Reactive Strike (another hash) is unaffected; an item without an entry is unaffected. Fixtures: roll options as the live Array and the compendium rule shape.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-fire-abilities.test.mjs tests/npc-reactions-gate.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass,** plus the existing reaction tests (`ls tests | grep npc-reactions`, name them). PASS.
-- [ ] **Step 6: Commit** `feat(#1980): any-of attunement gate and reaction gate`.
+- [x] **Step 1 (live check, worker):** read-only on a live Totum Font: print `actor.getRollOptions().filter((o) => o.startsWith("elemental-attunement"))` and the Elemental Attunement item's `system.rules[0]`; confirm the option and the `selection` shape; record on the ticket.
+- [x] **Step 2: Write the failing tests.** `attunementMet` with a list; validation accepts a string or a non-empty list and rejects an empty list; a `reactionGate` entry validates and rejects an empty list. Reactions: a font attuned to water keeps Reactive Strike and loses Shield Block; attuned to metal the reverse; with a null roll-option list neither; a different creature's Reactive Strike (another hash) is unaffected; an item without an entry is unaffected. Fixtures: roll options as the live Array and the compendium rule shape.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-fire-abilities.test.mjs tests/npc-reactions-gate.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass,** plus the existing reaction tests (`ls tests | grep npc-reactions`, name them). PASS.
+- [x] **Step 6: Commit** `feat(#1980): any-of attunement gate and reaction gate`.
 
 ---
 

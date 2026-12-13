@@ -34,4 +34,28 @@ describe("fire abilities audit", () => {
     bad.entries[0].family = "mystery";
     expect(validate(bad)).toBe(false);
   });
+  describe("#1980 variants", () => {
+    const validator = () => new Ajv({ allErrors: true, strict: false }).compile(load("data/schema/npc-fire-abilities.schema.json"));
+    const withEntry = (fn) => {
+      const raw = structuredClone(shipped);
+      fn(raw.entries);
+      return raw;
+    };
+    const gate = (raw, name = "Reactive Strike") => raw.find((e) => e.family === "reactionGate" && e.name === name);
+    it("a reactionGate entry is valid, and the schema rejects an empty list, a non-string list and an extra field", () => {
+      const v = validator();
+      expect(v(shipped), JSON.stringify(v.errors)).toBe(true);
+      expect(v(withEntry((es) => { gate(es).requiresAnyRollOption = []; }))).toBe(false);
+      expect(v(withEntry((es) => { gate(es).requiresAnyRollOption = [1]; }))).toBe(false);
+      expect(v(withEntry((es) => { gate(es).requiresAnyRollOption = "elemental-attunement:air"; }))).toBe(false);
+      expect(v(withEntry((es) => { gate(es).extra = true; }))).toBe(false);
+      expect(v(withEntry((es) => { delete gate(es).requiresAnyRollOption; }))).toBe(false);
+    });
+    it("a moveThenUse entry's requiresRollOption may be a string or a non-empty list, not an empty one", () => {
+      const v = validator();
+      const move = (es) => es.find((e) => e.family === "moveThenUse");
+      expect(v(withEntry((es) => { move(es).requiresRollOption = ["elemental-attunement:fire", "elemental-attunement:air"]; })), JSON.stringify(v.errors)).toBe(true);
+      expect(v(withEntry((es) => { move(es).requiresRollOption = []; }))).toBe(false);
+    });
+  });
 });

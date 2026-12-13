@@ -1,5 +1,5 @@
 {
- "source": "pf2e 8.7.2 pathfinder-monster-core-2: the ravener's Manipulate Flames and the Totum Font's Brilliance of Flame and Elemental Eruption (#1591).",
+ "source": "pf2e 8.7.2 pathfinder-monster-core-2: the ravener's Manipulate Flames and the Totum Font's Brilliance of Flame and Elemental Eruption (#1591); the Totum Font's attunement family and Elemental Attunement (#1980).",
  "entries": [
   {
    "pack": "pathfinder-monster-core-2",
@@ -137,6 +137,309 @@
         "{item|id}-inline-damage"
        ],
        "value": "piercing"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Tempest Charge",
+   "descriptionHash": "16fdaf3a315a8c",
+   "actors": [
+    "Totum Font"
+   ],
+   "item": {
+    "name": "Tempest Charge",
+    "type": "action",
+    "system": {
+     "slug": null,
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "air"
+      ]
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The font is attuned to air</p><hr /><p><strong>Effect</strong> The font Flies 60 feet and makes a tendril Strike against a creature it hasn't attacked this turn.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Overflowing Tide",
+   "descriptionHash": "1d599948ce9e5b",
+   "actors": [
+    "Totum Font"
+   ],
+   "item": {
+    "name": "Overflowing Tide",
+    "type": "action",
+    "system": {
+     "slug": null,
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "primal",
+       "water"
+      ]
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The font is attuned to water</p><hr /><p><strong>Effect</strong> Elemental waves surge around the font, creating a torrential Elemental Eruption and pushing creatures in the area 20 feet (or 10 feet on a successful saving throw).</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Serrated Flurry",
+   "descriptionHash": "0b7ecb8f7096ab",
+   "actors": [
+    "Totum Font"
+   ],
+   "item": {
+    "name": "Serrated Flurry",
+    "type": "action",
+    "system": {
+     "slug": null,
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "metal"
+      ]
+     },
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<p><strong>Requirements</strong> The font is attuned to metal</p><hr /><p><strong>Effect</strong> The font lashes out with two tendril Strikes, each targeting a different creature within their reach. These Strikes deal slashing damage.</p>"
+     },
+     "rules": [
+      {
+       "key": "RollOption",
+       "option": "serrated-flurry",
+       "toggleable": true
+      },
+      {
+       "key": "DamageAlteration",
+       "mode": "override",
+       "predicate": [
+        "serrated-flurry"
+       ],
+       "property": "damage-type",
+       "selectors": [
+        "strike-damage"
+       ],
+       "value": "slashing"
+      }
+     ],
+     "frequency": {
+      "max": 1,
+      "per": "round"
+     }
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Entomb",
+   "descriptionHash": "14c93b0d179551",
+   "actors": [
+    "Totum Font"
+   ],
+   "item": {
+    "name": "Entomb",
+    "type": "action",
+    "system": {
+     "slug": null,
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": [
+       "earth"
+      ]
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The font is attuned to earth, and its last action was a successful tendril Strike</p><hr /><p><strong>Effect</strong> The font attempts an Athletics check to @UUID[Compendium.pf2e.actionspf2e.Item.Grapple] the target of the Strike.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Briar's Hold",
+   "descriptionHash": "12f799ed96c395",
+   "actors": [
+    "Totum Font"
+   ],
+   "item": {
+    "name": "Briar's Hold",
+    "type": "action",
+    "system": {
+     "slug": null,
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "concentrate",
+       "incapacitation",
+       "primal",
+       "wood"
+      ]
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The font is attuned to wood</p><hr /><p><strong>Effect</strong> Each creature within 20 feet must succeed at a @Check[fortitude|dc:36] save or become @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 minute. When a creature already slowed by Briar's Hold fails its Fortitude save, it becomes @UUID[Compendium.pf2e.conditionitems.Item.Petrified] for 1 minute but is turned to wood instead of stone.</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Reactive Strike",
+   "descriptionHash": "1f0dd3e0002df4",
+   "actors": [
+    "Totum Font"
+   ],
+   "item": {
+    "name": "Reactive Strike",
+    "type": "action",
+    "system": {
+     "slug": "reactive-strike",
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The font is attuned to air, fire, or water.</p>\n<p>@Localize[PF2E.NPC.Abilities.Glossary.ReactiveStrike]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Shield Block",
+   "descriptionHash": "00b60131d15269",
+   "actors": [
+    "Totum Font"
+   ],
+   "item": {
+    "name": "Shield Block",
+    "type": "action",
+    "system": {
+     "slug": "shield-block",
+     "actionType": {
+      "value": "reaction"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "description": {
+      "value": "<p><strong>Requirements</strong> The font is attuned to earth, metal, or wood.</p>\n<p>@Localize[PF2E.NPC.Abilities.Glossary.ShieldBlock]</p>"
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "pack": "pathfinder-monster-core-2",
+   "name": "Elemental Attunement",
+   "descriptionHash": "13458acd38e4da",
+   "actors": [
+    "Totum Font"
+   ],
+   "item": {
+    "name": "Elemental Attunement",
+    "type": "action",
+    "system": {
+     "slug": null,
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "value": []
+     },
+     "description": {
+      "value": "<p>A totum font is always attuned to a single element (air, earth, fire, metal, water, or wood), represented by which of their faces points forward. They can change this attunement to the element of their choice as a single action, or as a free action when they roll initiative.</p>"
+     },
+     "rules": [
+      {
+       "alwaysActive": true,
+       "key": "RollOption",
+       "option": "elemental-attunement",
+       "suboptions": [
+        {
+         "label": "PF2E.TraitAir",
+         "value": "air"
+        },
+        {
+         "label": "PF2E.TraitEarth",
+         "value": "earth"
+        },
+        {
+         "label": "PF2E.TraitFire",
+         "value": "fire"
+        },
+        {
+         "label": "PF2E.TraitMetal",
+         "value": "metal"
+        },
+        {
+         "label": "PF2E.TraitWater",
+         "value": "water"
+        },
+        {
+         "label": "PF2E.TraitWood",
+         "value": "wood"
+        }
+       ],
+       "toggleable": true
+      },
+      {
+       "itemType": "action",
+       "key": "ItemAlteration",
+       "mode": "add",
+       "predicate": [
+        "item:slug:elemental-eruption"
+       ],
+       "property": "traits",
+       "value": "{item|flags.system.rulesSelections.elementalAttunement}"
       }
      ]
     }

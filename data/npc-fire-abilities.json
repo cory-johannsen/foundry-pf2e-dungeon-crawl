@@ -18,6 +18,18 @@
       "requiresRollOption": "elemental-attunement:fire",
       "move": { "mode": "fly", "feet": 30 },
       "then": { "itemSlug": "elemental-eruption", "cost": 0 }
+    },
+    {
+      "family": "reactionGate",
+      "name": "Reactive Strike",
+      "descriptionHash": "1f0dd3e0002df4",
+      "requiresAnyRollOption": ["elemental-attunement:air", "elemental-attunement:fire", "elemental-attunement:water"]
+    },
+    {
+      "family": "reactionGate",
+      "name": "Shield Block",
+      "descriptionHash": "00b60131d15269",
+      "requiresAnyRollOption": ["elemental-attunement:earth", "elemental-attunement:metal", "elemental-attunement:wood"]
     }
   ]
 }

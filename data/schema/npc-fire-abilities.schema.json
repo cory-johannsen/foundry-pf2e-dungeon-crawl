@@ -7,10 +7,22 @@
   "properties": {
     "version": { "type": "integer", "minimum": 1 },
     "note": { "type": "string" },
-    "entries": { "type": "array", "items": { "oneOf": [{ "$ref": "#/definitions/foeAreaDamage" }, { "$ref": "#/definitions/moveThenUse" }] } }
+    "entries": { "type": "array", "items": { "oneOf": [{ "$ref": "#/definitions/foeAreaDamage" }, { "$ref": "#/definitions/moveThenUse" }, { "$ref": "#/definitions/reactionGate" }] } }
   },
   "definitions": {
     "hash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+    "rollOptionList": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "reactionGate": {
+      "type": "object",
+      "required": ["family", "name", "descriptionHash", "requiresAnyRollOption"],
+      "additionalProperties": false,
+      "properties": {
+        "family": { "const": "reactionGate" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "$ref": "#/definitions/hash" },
+        "requiresAnyRollOption": { "$ref": "#/definitions/rollOptionList" }
+      }
+    },
     "foeAreaDamage": {
       "type": "object",
       "required": ["family", "name", "descriptionHash", "rangeFeet", "persistentType", "damage", "damageType"],
@@ -33,7 +45,7 @@
         "family": { "const": "moveThenUse" },
         "name": { "type": "string", "minLength": 1 },
         "descriptionHash": { "$ref": "#/definitions/hash" },
-        "requiresRollOption": { "type": "string", "minLength": 1 },
+        "requiresRollOption": { "oneOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/definitions/rollOptionList" }] },
         "move": {
           "type": "object",
           "required": ["mode", "feet"],
