@@ -1,3 +1,4 @@
+import { onLashStrikeMessage, sweepLashFloors } from "./remorseless-lash-hooks.mjs"; // #2591
 import { handleMountainStanceEffectChange, handleMountainStanceCard } from "./mountain-stance.mjs"; // #2587
 import { handleMaelstromFlowEffectDeleted } from "./maelstrom-flow.mjs"; // #2242
 import { handleTroopPreUpdate, handleTroopUpdate, handleTroopDemoralizeMessage } from "./troop-segments.mjs";
@@ -1362,6 +1363,10 @@ Hooks.on("updateCombat", async (combat, changes) => {
   await sweepAntagonizeFloors(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #920: Antagonize sweep failed:", err.message),
   );
+  // #2591: Remorseless Lash floors end at the start of the Lash user's next turn.
+  await sweepLashFloors(combat).catch((err) =>
+    console.error("pf2e-dungeon-crawl | #2591: Remorseless Lash sweep failed:", err.message),
+  );
   // #959: a pending Self-Destruct detonates at the start of what would have
   // been its creature's next turn; the fight may be decided by it.
   if (await detonateDuePendingBlasts(combat).catch((err) => {
@@ -1728,6 +1733,8 @@ safeRegister("registerCurseItemIcons", () => registerCurseItemIcons()); // #1208
  * Active GM only, handled inside. */
 Hooks.on("createChatMessage", handleDemoralizeForAntagonize);
 Hooks.on("createChatMessage", handleAntagonizeHostileMessage);
+/** #2591: Remorseless Lash -- a melee hit on a Frightened enemy by an actor with the feat holds its Frightened at 1 until the start of the Lash user's next turn. Active GM only, handled inside. */
+Hooks.on("createChatMessage", (message) => onLashStrikeMessage(message));
 /** #1176: a successful Repair clears a Tinker target's once-until-Repaired limit. */
 Hooks.on("createChatMessage", (message) => handleRepairForTinker(message, { isActiveGm: game.users?.activeGM?.isSelf ?? game.user?.isGM ?? false, fromUuid }));
 /** #1663: a player's successful Escape frees them from a Flash Web (active GM only). */
