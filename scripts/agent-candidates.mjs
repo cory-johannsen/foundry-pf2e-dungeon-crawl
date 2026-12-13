@@ -1395,7 +1395,7 @@ export function buildManeuverCandidates({ maneuverVocabulary = [], maneuverPicks
  * once this turn already spent a flourish/stance/finisher action, and after
  * a finisher no entry that makes a Strike is offered (#947).
  */
-export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], elementalTransformationEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], gunslingerEntries = [], devotedGuardianEntries = [], battleMedicineEntries = [], turnState = null }) {
+export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries = [], targetedSelfEffectEntries = [], targetedActionEntries = [], kineticAuraEntries = [], elementalTransformationEntries = [], spellshapeEntries = [], spellstrikeEntries = [], reloadEntries = [], gunslingerEntries = [], devotedGuardianEntries = [], battleMedicineEntries = [], noCauseForAlarmEntries = [], turnState = null }) {
   const blocked = (traits = []) =>
     (turnState?.flourishUsed && traits.includes('flourish')) ||
     (turnState?.stanceUsed && traits.includes('stance')) ||
@@ -1541,6 +1541,15 @@ export function buildFeatVocabulary({ selfEffectEntries = [], compositeEntries =
       type: 'feat', kind: 'battleMedicine',
       itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,
       targetId: null, traits: entry.traits ?? [], effectSummary: entry.summary ?? null, patientId: entry.patientId,
+    });
+  }
+  // #2589: No Cause for Alarm -- one Diplomacy check against every Frightened creature within 10 feet (the entry is offered only when it helps more allies than enemies).
+  for (const entry of noCauseForAlarmEntries) {
+    if (blocked(entry.traits)) continue;
+    vocabulary.push({
+      type: 'feat', kind: 'noCauseForAlarm',
+      itemId: entry.itemId, slug: entry.slug, name: entry.name, cost: entry.cost,
+      targetId: null, traits: entry.traits ?? [], effectSummary: entry.summary ?? null,
     });
   }
   return vocabulary;

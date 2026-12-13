@@ -55,12 +55,12 @@ Type branches: Frightened 1 vs 2 vs 3 against each degree; a creature already im
 **Interfaces:**
 - Produces: `NO_CAUSE_FOR_ALARM = { name: "No Cause for Alarm", descriptionHash: "0d82cf4254354f" }`; `isNoCauseForAlarm(item)`; `frightenedAfter(value, degree) => number` (critical success -2, success -1, else unchanged, never below 0); `emanationTargets(combat, actorCombatant, { feet: 10 }) => [combatant]` (Frightened, not immune, not the actor, within the emanation); `resolveNoCauseForAlarm(combat, combatant, deps?) => { total, results: [{ targetId, dc, degree, from, to }] }` (one roll, per-target degree, condition change, immunity on every compared target).
 
-- [ ] **Step 1 (live gate, worker, read-only):** re-print the hash; print Herman Brightshield's feat item and a Frightened actor's condition item and `saves.will.dc.value`; check the roll object exposes the natural die; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** `isNoCauseForAlarm` true for the real text, false for a one-word change; `frightenedAfter` for each degree and values 1-4 (never below 0); `emanationTargets` includes a Frightened ally and enemy at 10 ft, excludes a creature at 15 ft, a non-frightened one, an already-immune one and the actor; `resolveNoCauseForAlarm` with one total against two different Will DCs (a critical success and a failure), frightened 2 reduced to 0 is removed, every compared creature (including the failure) gets the immunity once, and a second use skips them. Fixtures use live shapes (prepared actors, condition items) beside the pack shape.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/no-cause-for-alarm.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2589): No Cause for Alarm rules and immunity`.
+- [x] **Step 1 (live gate, worker, read-only):** (skipped: live gate, left to the ops-verifier) re-print the hash; print Herman Brightshield's feat item and a Frightened actor's condition item and `saves.will.dc.value`; check the roll object exposes the natural die; record on the ticket.
+- [x] **Step 2: Write the failing tests:** `isNoCauseForAlarm` true for the real text, false for a one-word change; `frightenedAfter` for each degree and values 1-4 (never below 0); `emanationTargets` includes a Frightened ally and enemy at 10 ft, excludes a creature at 15 ft, a non-frightened one, an already-immune one and the actor; `resolveNoCauseForAlarm` with one total against two different Will DCs (a critical success and a failure), frightened 2 reduced to 0 is removed, every compared creature (including the failure) gets the immunity once, and a second use skips them. Fixtures use live shapes (prepared actors, condition items) beside the pack shape.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/no-cause-for-alarm.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2589): No Cause for Alarm rules and immunity`.
 
 ---
 
@@ -74,12 +74,12 @@ Type branches: Frightened 1 vs 2 vs 3 against each degree; a creature already im
 - Consumes: Task 1.
 - Produces: `noCauseForAlarmOffer(...) => { ok, allies, enemies }` (needs a trained Diplomacy, the 3-action cost within the actions left, at least one eligible target); the player hook (acting client: author is the user, active turn, not agent-controlled; matcher mirrors `isDefensiveAdvanceMessage` with `origin:item:slug:no-cause-for-alarm` then the hash check) calls `resolveNoCauseForAlarm` and posts one card naming the roll, each creature with its Will DC and degree, the frightened change and the immunity; the AI candidate is offered only when `allies > enemies` and at least one frightened ally is not immune.
 
-- [ ] **Step 1: Write the failing tests:** not offered with no Frightened creature in range, only immune ones, or no Diplomacy training; offered with one; the player card on the acting client resolves once and posts one card; the AI is offered with 2 frightened allies and 1 enemy, not with 1 ally and 1 enemy, not with only enemies, not when every frightened ally is immune; an enemy in range is still compared and immunized when the feat is used. Fixtures use live shapes.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/no-cause-for-alarm-offer.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the hooks and the candidate.
-- [ ] **Step 4: Run to verify they pass,** then `npx vitest run tests/no-cause-for-alarm.test.mjs tests/no-cause-for-alarm-offer.test.mjs tests/module-manifests.test.mjs` plus the neighbours of the composite-feat vocabulary (`ls tests | grep -i "composite\|feat-action\|defensive-advance"`). PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; refresh `docs/architecture.md` if the import graph changed.
-- [ ] **Step 6: Commit** `feat(#2589): offer No Cause for Alarm to players and the AI (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2589, stays open").
+- [x] **Step 1: Write the failing tests:** not offered with no Frightened creature in range, only immune ones, or no Diplomacy training; offered with one; the player card on the acting client resolves once and posts one card; the AI is offered with 2 frightened allies and 1 enemy, not with 1 ally and 1 enemy, not with only enemies, not when every frightened ally is immune; an enemy in range is still compared and immunized when the feat is used. Fixtures use live shapes.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/no-cause-for-alarm-offer.test.mjs` FAIL.
+- [x] **Step 3: Implement** the hooks and the candidate.
+- [x] **Step 4: Run to verify they pass,** then `npx vitest run tests/no-cause-for-alarm.test.mjs tests/no-cause-for-alarm-offer.test.mjs tests/module-manifests.test.mjs` plus the neighbours of the composite-feat vocabulary (`ls tests | grep -i "composite\|feat-action\|defensive-advance"`). PASS; one full suite on the branch before the PR.
+- [x] (skipped: versions are assigned at merge, #2386; architecture refreshed) **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; refresh `docs/architecture.md` if the import graph changed.
+- [x] **Step 6: Commit** `feat(#2589): offer No Cause for Alarm to players and the AI (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2589, stays open").
 
 ---
 

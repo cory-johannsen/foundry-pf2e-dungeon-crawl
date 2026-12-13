@@ -217,6 +217,8 @@ decoded paths) and gains the GM-only "Import tags" (a picked `sound-tags.json`, 
 `tools/lib/sound-index.mjs` (Node only, no module import edge beyond reading `sound-slots.mjs`'s constants); it writes only to the
 gitignored `local/sound-index/`.
 
+#2589 adds No Cause for Alarm (general and skill feat, 3 actions). `no-cause-for-alarm.mjs` (never imports `dungeon-combat.mjs`, #2388; imports `npc-prose-table.mjs`'s `descriptionHash` for the pinned text, `npc-reactions.mjs`'s `degreeOfSuccess`, `combat-leaves.mjs`'s `pf2eDistanceFeet` and `rollSkillTotal`, `combat-primitives.mjs`'s `featActionCost` and `force-hostility.mjs`'s `areHostile`) holds the rules (`isNoCauseForAlarm`, `frightenedAfter`, `degreeAgainstDc`), the targets (`emanationTargets`: Frightened creatures not yet immune within 10 ft, allies and enemies alike), the flagged one-hour immunity effect (`buildImmunityEffect`, `applyImmunity`), the one-roll-many-DCs resolution (`resolveNoCauseForAlarm` rolls Diplomacy once; `applyNoCauseForAlarm` judges the total against each target's own Will DC, lowers Frightened and immunizes every creature compared), the player path (`onNoCauseForAlarmCard` rolls on the acting client and, on a player client, sends the roll to the active GM client over the module socket, `noCauseForAlarmRelay`, which `handleNoCauseForAlarmRelay` re-checks for owner, turn, feat and card and applies once per card) and the AI character (`noCauseForAlarmOffer`, `noCauseForAlarmEntries`: only when more allies than enemies are helped, `executeNoCauseForAlarm`). `module.mjs` calls `registerNoCauseForAlarmHooks` and registers `registerNoCauseForAlarmSocket` at ready. The AI path is a `noCauseForAlarm` feat kind: `dungeon-combat.mjs` passes `noCauseForAlarmEntries` into `buildFeatVocabulary` (`agent-candidates.mjs`) and `executeFeatCandidate` calls `executeNoCauseForAlarm`.
+
 #2588 adds Battle Medicine (general and skill feat). `battle-medicine.mjs` (never imports `dungeon-combat.mjs`, #2388; imports `npc-prose-table.mjs`'s `descriptionHash` for the pinned text, `combat-primitives.mjs`'s `featActionCost` and `rollSkillAgainstDc`, `force-hostility.mjs`'s `areHostile`, `npc-own-state-apply.mjs`'s `isLivingTarget` and `devoted-guardian.mjs`'s `tokensAdjacentDocs`) holds the rules (`isBattleMedicine`, `hasHealersToolkit`, `dcForRank`, `healingFor`, `BATTLE_MEDICINE_TABLE`, pinned in a test against the system's Treat Wounds macro constants), the per-healer 1-day immunity (`isImmuneToHealer`, `applyImmunity`: the pack's `Effect: Battle Medicine Immunity` flagged with the healer, never Treat Wounds immunity), the player path (`onBattleMedicineCard` checks the toolkit and the target's immunity and remembers the use; `onTreatWoundsResult` applies the immunity after the system's own Treat Wounds roll, on a GM client directly and from a player client through the active GM client over the module socket, `battleMedicineRelay`, which `handleBattleMedicineRelay` re-checks for owner, feat, turn and card) and the AI character (`chooseBattleMedicineTarget`, `battleMedicineOffer`, `battleMedicineEntries`, `executeBattleMedicine`). `module.mjs` calls `registerBattleMedicineHooks` (`createChatMessage`, twice) and registers `registerBattleMedicineSocket` at ready. The AI path is a `battleMedicine` feat kind: `dungeon-combat.mjs` passes `battleMedicineEntries` into `buildFeatVocabulary` (`agent-candidates.mjs`) and `executeFeatCandidate` calls `executeBattleMedicine`.
 
 #2586 adds Devoted Guardian (Champion or Fighter class feat). `devoted-guardian.mjs` (never imports `dungeon-combat.mjs`, #2388; imports `npc-prose-table.mjs`'s `descriptionHash` for the pinned text, `combat-primitives.mjs`'s `featActionCost` and `footprintGapSquares`, `force-hostility.mjs`'s `areHostile` and `creature-events.mjs`'s `getCreatureLog` / `lastActionWas`) holds the rules (`isDevotedGuardian`, `wardBonus`, `pickAiWard`), the module-managed ward effect (`buildWardEffect`: a circumstance `ac` FlatModifier with no duration, flagged with the guardian) with `applyWard` / `removeWard`, the offer (`devotedGuardianOffer`), the player card driver (`onDevotedGuardianCard`; a player client asks the active GM client over the module socket, `devotedGuardianRelay`, because it cannot write to the ward's actor) and `recheckWards`, which removes an effect when the shield is lowered, broken or no longer held, the ward is no longer adjacent, or a token or combatant has left the scene or combat. `module.mjs` calls `registerDevotedGuardianHooks`, which registers `createChatMessage`, `updateItem`, `deleteItem`, `updateToken`, `deleteToken`, `deleteCombatant`, `deleteCombat` and the socket receiver (once the world is ready); the re-check hooks run on the active GM client only. The AI path is a `devotedGuardian` feat kind: `dungeon-combat.mjs` passes `devotedGuardianEntries` into `buildFeatVocabulary` (`agent-candidates.mjs`) and `executeFeatCandidate` calls `executeDevotedGuardian`.
@@ -1274,6 +1276,7 @@ graph LR
     scripts_mount_mjs["mount.mjs"]
     scripts_mountain_stance_mjs["mountain-stance.mjs"]
     scripts_mythic_points_mjs["mythic-points.mjs"]
+    scripts_no_cause_for_alarm_mjs["no-cause-for-alarm.mjs"]
     scripts_npc_ability_immunity_record_mjs["npc-ability-immunity-record.mjs"]
     scripts_npc_ability_overrides_mjs["npc-ability-overrides.mjs"]
     scripts_npc_ability_parse_mjs["npc-ability-parse.mjs"]
@@ -1991,6 +1994,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_sustaining_steel_mjs
   scripts_dungeon_combat_mjs --> scripts_devoted_guardian_mjs
   scripts_dungeon_combat_mjs --> scripts_battle_medicine_mjs
+  scripts_dungeon_combat_mjs --> scripts_no_cause_for_alarm_mjs
   scripts_dungeon_combat_mjs --> scripts_mountain_stance_mjs
   scripts_dungeon_combat_mjs --> scripts_toss_move_mjs
   scripts_dungeon_combat_mjs --> scripts_maelstrom_flow_mjs
@@ -2320,6 +2324,7 @@ graph LR
   scripts_module_mjs --> scripts_dungeon_combat_mjs
   scripts_module_mjs --> scripts_devoted_guardian_mjs
   scripts_module_mjs --> scripts_battle_medicine_mjs
+  scripts_module_mjs --> scripts_no_cause_for_alarm_mjs
   scripts_module_mjs --> scripts_sustained_effects_dialog_mjs
   scripts_module_mjs --> scripts_aura_linked_save_mjs
   scripts_module_mjs --> scripts_npc_check_heal_mjs
@@ -2373,6 +2378,11 @@ graph LR
   scripts_mount_mjs --> scripts_pathfinding_mjs
   scripts_mount_mjs --> scripts_npc_summon_mjs
   scripts_mountain_stance_mjs --> scripts_npc_prose_table_mjs
+  scripts_no_cause_for_alarm_mjs --> scripts_npc_prose_table_mjs
+  scripts_no_cause_for_alarm_mjs --> scripts_npc_reactions_mjs
+  scripts_no_cause_for_alarm_mjs --> scripts_combat_leaves_mjs
+  scripts_no_cause_for_alarm_mjs --> scripts_combat_primitives_mjs
+  scripts_no_cause_for_alarm_mjs --> scripts_force_hostility_mjs
   scripts_npc_ability_overrides_mjs --> scripts_npc_save_overrides_table_mjs
   scripts_npc_ability_parse_mjs --> scripts_agent_candidates_mjs
   scripts_npc_ability_parse_mjs --> scripts_liquid_items_mjs
