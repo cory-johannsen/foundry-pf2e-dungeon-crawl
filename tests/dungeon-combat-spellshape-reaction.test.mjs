@@ -45,7 +45,7 @@ describe("resolveReactions and a pending spellshape (#2190)", () => {
     combat.combatant = other;
     const spy = vi.spyOn(combat, "setFlag");
     await resolveReactions(combat, event(caster, other), async () => ({}));
-    expect(spy).not.toHaveBeenCalled();
+    expect(spy.mock.calls.filter((c) => c[1] === "agentTurnState")).toEqual([]); // #2143: the offered-options log writes agentLog, not the turn state
     expect(getAgentTurnState(combat, "caster").pendingSpellshape).toEqual(RECORD);
   });
   it("a free option does not waste it", async () => {
@@ -68,6 +68,6 @@ describe("resolveReactions and a pending spellshape (#2190)", () => {
     await setAgentTurnState(combat, "caster", { ...getAgentTurnState(combat, "caster"), pendingSpellshape: null });
     const spy = vi.spyOn(combat, "setFlag");
     await resolveReactions(combat, event(caster, other), async () => ({}));
-    expect(spy).not.toHaveBeenCalled();
+    expect(spy.mock.calls.filter((c) => c[1] === "agentTurnState")).toEqual([]); // #2143: the offered-options log writes agentLog, not the turn state
   });
 });

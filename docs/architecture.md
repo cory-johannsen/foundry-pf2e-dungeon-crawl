@@ -602,6 +602,8 @@ real item text with `descriptionHashes` (Retract Body, Shell Block, the archons)
 `npc-prose-table.mjs`'s `descriptionHash`.
 `gm-ai-control.mjs` (#2321) is the GM control that marks a party member AI-controlled for the run and back: pure guards (`aiControlGuard`, `ownerUserIds`) and the Foundry-facing `setPartyMemberAiControlled`, which writes the run list through `dungeon-runner.mjs`'s `setActorAiControlled` (the list `isAgentEligible`, `playerReactionOwners` and `effectiveMarchingOrder` already read), sets or releases the `agentControlled` flag on the actor's combatants (a release during the character's own turn waits for `pf2e.endTurn`), and whispers the owning players. It imports `combat-primitives.mjs`, `combat-leaves.mjs` and `npc-reactions.mjs`, never the core; `module.mjs` registers its tracker entries, token HUD button and the end-of-turn release, passing the core's `autoPlayCombatantTurnIfDue` in.
 
+`offered-options-log.mjs` (#2143, pure; the writers are injected) is the offered-options log: for every decision `resolveReactions` (`combat-leaves-3.mjs`) reaches, one GM-only `agentLog` record (`type: "offeredOptions"`) says which options were offered, which was chosen and the decision's source, and `emitOwnEvent` (`npc-own-event.mjs`, through the `logNotOffered` dep `ownEventDeps()` supplies) records "not offered" when a creature has a free row for the trigger but no option passed its gates. The records never reach a non-GM (`visibleRecords`), and the turn card is refreshed only when it already exists, so a GM-only first record cannot whisper the whole card.
+
 `player-reactions.mjs` (#1386, pure) is the player side of the same dispatcher: who may be
 prompted for a reaction an AI action triggered (`playerReactionOwners`: a connected non-GM owner
 of a non-AI party actor), the pending-prompt registry (open / answer / timeout / cancel, injected
@@ -1415,6 +1417,7 @@ graph LR
     scripts_npc_trample_mjs["npc-trample.mjs"]
     scripts_npc_trigger_abilities_mjs["npc-trigger-abilities.mjs"]
     scripts_obscuring_zones_mjs["obscuring-zones.mjs"]
+    scripts_offered_options_log_mjs["offered-options-log.mjs"]
     scripts_ostovite_chariot_mjs["ostovite-chariot.mjs"]
     scripts_panic_the_dead_hooks_mjs["panic-the-dead-hooks.mjs"]
     scripts_panic_the_dead_mjs["panic-the-dead.mjs"]
@@ -1798,6 +1801,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_npc_check_heal_mjs
   scripts_combat_leaves_3_mjs --> scripts_stealth_detection_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_primitives_mjs
+  scripts_combat_leaves_3_mjs --> scripts_offered_options_log_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_2_mjs
   scripts_combat_leaves_4_mjs --> scripts_module_roll_marker_mjs
@@ -2078,6 +2082,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_unsettling_movement_hooks_mjs
   scripts_dungeon_combat_mjs --> scripts_panic_the_dead_hooks_mjs
   scripts_dungeon_combat_mjs --> scripts_grit_and_tenacity_mjs
+  scripts_dungeon_combat_mjs --> scripts_offered_options_log_mjs
   scripts_dungeon_combat_mjs --> scripts_corpselight_hooks_mjs
   scripts_dungeon_combat_mjs --> scripts_corpselight_mjs
   scripts_dungeon_combat_mjs --> scripts_warshard_weapon_mjs

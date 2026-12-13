@@ -212,6 +212,13 @@ function hasOwnEventRow(reactor, trigger) {
   return reactionItemsFor(reactor.actor).some(({ def }) => (def.free || (def.derived && def.shape === "tossMove")) && def.triggers.includes(trigger));
 }
 
+/** #2143: the names of the free rows `reactor` has for `trigger` (the item's name, else the registry label). */
+function ownEventRowLabels(reactor, trigger) {
+  return reactionItemsFor(reactor.actor)
+    .filter(({ def }) => (def.free || (def.derived && def.shape === "tossMove")) && def.triggers.includes(trigger))
+    .map(({ def, item }) => item?.name ?? def.label);
+}
+
 /**
  * Emits `trigger` for `reactor`: finds its matching reviewed rows and runs
  * them through `deps.resolveReactions` (free, no reaction spent). A no-op for
@@ -228,7 +235,11 @@ export async function emitOwnEvent(combat, reactor, trigger, ctx, deps) {
     const full = { ...ctx };
     if (full.distanceFeet === undefined && full.target?.token) full.distanceFeet = deps.distanceFeet?.(combat, reactor, full.target);
     const options = collectOwnEventOptions(combat, reactor, trigger, full);
-    if (!options.length) return [];
+    if (!options.length) {
+      // #2143: the creature has a free row for this trigger but nothing passed its gates: the log says "not offered".
+      try { await deps.logNotOffered?.(combat, reactor, trigger, ownEventRowLabels(reactor, trigger)); } catch { /* logging never blocks the emit */ }
+      return [];
+    }
     return await deps.resolveReactions(combat, { trigger, subject: full.target ?? reactor, options }, (chosen, decision) => deps.execute(combat, chosen, decision));
   } catch (err) {
     console.error(`${MODULE_ID} | #1699: ${trigger} reactions for ${reactor?.name} failed:`, err?.message ?? err);

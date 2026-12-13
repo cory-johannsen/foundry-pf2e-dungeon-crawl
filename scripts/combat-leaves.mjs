@@ -4523,7 +4523,8 @@ export async function renderAgentTurnCard(combat, combatantId, round) {
       return;
     }
     const combatant = combatantById(combat, combatantId);
-    const firstIsGmOnly = [...records].sort((a, b) => (a.index ?? 0) - (b.index ?? 0))[0]?.visibility === "gm";
+    // #2143: an offered-options record is always GM-only and may come first; it must not make the whole card a GM whisper.
+    const firstIsGmOnly = [...records].filter((r) => r?.type !== "offeredOptions").sort((a, b) => (a.index ?? 0) - (b.index ?? 0))[0]?.visibility === "gm";
     const speaker =
       typeof ChatMessage.getSpeaker === "function"
         ? ChatMessage.getSpeaker({ actor: combatant?.actor, token: combatant?.token })
