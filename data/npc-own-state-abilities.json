@@ -286,6 +286,7 @@
         "spendsCounter": {
           "key": "blood-berries",
           "rollFormula": "1d6+3",
+          "lifetimeSeconds": 86400,
           "sourceItem": {
             "name": "Blood Berries",
             "descriptionHash": "0e5e20e4e55b97"
@@ -293,7 +294,7 @@
         }
       },
       "parryTracked": false,
-      "reviewer": "#1935 worker, read against the real pf2e 8.7.2 item text (Drainberry Bush, Monster Core 2; 1 action, healing primal vitality): the bush draws nourishment from one cluster of blood berries, regaining 2d8+10 HP, and that cluster dies. Not a scene object: its own Blood Berries item (pinned by hash) says it typically has 1d6+3 clusters when encountered, so the module rolls 1d6+3 once per bush, stores it as an actor counter, spends one per use and offers nothing at zero. No requirement predicate: the counter is the gate. Left out and ticketed: berry growth from Drain Blood (a cluster grows for every creature damaged), the one-day expiry of a cluster, and players consuming berries (the Blood Berries ability's own healing property).",
+      "reviewer": "#1935 worker, read against the real pf2e 8.7.2 item text (Drainberry Bush, Monster Core 2; 1 action, healing primal vitality): the bush draws nourishment from one cluster of blood berries, regaining 2d8+10 HP, and that cluster dies. Not a scene object: its own Blood Berries item (pinned by hash) says it typically has 1d6+3 clusters when encountered, so the module rolls 1d6+3 once per bush, stores it as an actor counter, spends one per use and offers nothing at zero. No requirement predicate: the counter is the gate. #2151: each cluster is a world-time expiry and lasts one day (lifetimeSeconds), expired clusters drop on every read, a use takes the soonest-expiring one, and growBerries is ready for Drain Blood (#2369). Left out and ticketed: berry growth from Drain Blood itself (a cluster grows for every creature damaged) and players consuming berries (the Blood Berries ability's own healing property).",
       "fixture": {
         "name": "Consume Berries",
         "cost": 1,
