@@ -97,4 +97,12 @@ describe("the real decision path executes the pick", () => {
     expect(s.foes[0].actor.applyDamage).toHaveBeenCalledTimes(1);
     expect(s.weapons.map((w) => w.subitems[0].quantity)).toEqual([0, 0]);
   });
+  it("a first hit that alone would defeat the target still fires the second pistol through applyAgentDecision (no defeat-skip)", async () => {
+    const s = psSetup({ foes: [{ id: "orc", gx: 2, hp: 5 }], damage: [{ normal: [{ type: "piercing", total: 6, precision: 0 }] }, { normal: [{ type: "piercing", total: 6, precision: 0 }] }] });
+    await decide(s);
+    expect(s.rolled).toHaveLength(2);
+    expect(turnState(s.combat).mapIncrement).toBe(2);
+    expect(s.foes[0].actor.applyDamage).toHaveBeenCalledTimes(1);
+    expect(s.weapons.map((w) => w.subitems[0].quantity)).toEqual([0, 0]);
+  });
 });
