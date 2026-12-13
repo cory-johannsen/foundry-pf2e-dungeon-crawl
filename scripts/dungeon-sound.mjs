@@ -325,6 +325,11 @@ export async function playReactionSound(slotKey = "reactionUsed") {
   }
 }
 
+/** #2543: plays a slot a caller already resolved from a chat message (human-combat-sound-hook.mjs); overrides and missing files stay in playSlot. */
+export function playSlotKey(slotKey, opts) {
+  return playSlot(slotKey, opts);
+}
+
 export function playStrikeSound(outcome, context) {
   return playSlot(strikeSlotKey(outcome, context));
 }

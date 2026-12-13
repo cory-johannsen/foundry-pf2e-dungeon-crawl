@@ -14,6 +14,7 @@
  * module.mjs — the composition root that already imports from every one of
  * these files — is what stitches "combat resolved" to "advance the room."
  */
+import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { withUnsettlingMovement } from "./unsettling-movement.mjs"; // #2016
 import { makeUnsettlingDeps } from "./unsettling-movement-hooks.mjs"; // #2016
 import { panicAfterAiSave } from "./panic-the-dead-hooks.mjs"; // #2590
@@ -6690,7 +6691,8 @@ setTrapSaveCover(({ scene, hazardToken, target }, roll) => {
  * target.token}` as the roll target works with no dependency on which scene
  * is currently rendered on this client's canvas.
  */
-export async function rollAndApplyStrike(combat, combatant, target) {
+export function rollAndApplyStrike(...args) { return withModuleRoll(() => rollAndApplyStrikeMarked(...args)); } // #2543: the marker for the human-combat-sound hook
+async function rollAndApplyStrikeMarked(combat, combatant, target) {
   // #551: only a strike whose reach covers the current distance may roll;
   // out of reach after a short/blocked move is normal here, so stay silent.
   const gridSize = combat.scene?.grid?.size ?? 100;
@@ -10152,7 +10154,8 @@ export async function runDispellingStrikeRider(combat, combatant, target, outcom
  * #931: `extras` (reaction Strikes only) adds roll options / modifiers to
  * the attack roll (Twisting Tail's -2) and `extras.report.pushed` reports a
  * successful push rider (Wing Rebuff's disruption). */
-async function rollAndApplyStrikeAtVariant(
+function rollAndApplyStrikeAtVariant(...args) { return withModuleRoll(() => rollAndApplyStrikeAtVariantMarked(...args)); } // #2543: the marker for the human-combat-sound hook
+async function rollAndApplyStrikeAtVariantMarked(
   combat,
   combatant,
   target,
@@ -10437,7 +10440,8 @@ export async function applySpellshapeEffects({ cast, combatant, target, spell, o
  * redirected spell. Spellstrike calls it after its own single cast. The
  * caller owns the dialog suppression. Returns the save's outcome.
  */
-export async function applySaveSpellOutcome(combatant, target, spell, entry, save, castOptions = null) {
+export function applySaveSpellOutcome(...args) { return withModuleRoll(() => applySaveSpellOutcomeMarked(...args)); } // #2543: the marker for the human-combat-sound hook
+async function applySaveSpellOutcomeMarked(combatant, target, spell, entry, save, castOptions = null) {
   const targetRef = { document: target.token };
   const dc = entry.statistic?.dc?.value ?? 10;
   const intercepted = await interceptSpellCasting(combatant.combat, combatant, [target], spell, dc, { autoRedirect: true, tradition: entry.tradition }); // #1021
@@ -10529,7 +10533,8 @@ export async function castSpellAndApplySave(
  * on `criticalSuccess`) is applied per-target inside this loop, independent
  * of every other target's own outcome.
  */
-export async function castAreaSpellAndApplySaves(
+export function castAreaSpellAndApplySaves(...args) { return withModuleRoll(() => castAreaSpellAndApplySavesMarked(...args)); } // #2543: the marker for the human-combat-sound hook
+async function castAreaSpellAndApplySavesMarked(
   combatant,
   targets,
   spellId,
@@ -10597,7 +10602,8 @@ export async function castAreaSpellAndApplySaves(
  * with the roll's own `.alter(mult, 0)` for basic-save halving/doubling,
  * the same technique #123/#127 already use.
  */
-export async function castTierScalingAreaSpellAndApplySaves(
+export function castTierScalingAreaSpellAndApplySaves(...args) { return withModuleRoll(() => castTierScalingAreaSpellAndApplySavesMarked(...args)); } // #2543: the marker for the human-combat-sound hook
+async function castTierScalingAreaSpellAndApplySavesMarked(
   combatant,
   targets,
   spellId,
@@ -10756,7 +10762,8 @@ export async function applyAttackSpellOutcome(combatant, target, spell, outcome,
  * miss. `attackNumber` is always 1 — no spell-attack MAP tracking in v1,
  * matching #118/#119's spells (only a Strike bumps `mapIncrement`).
  */
-export async function castAttackSpellAndApplyRoll(
+export function castAttackSpellAndApplyRoll(...args) { return withModuleRoll(() => castAttackSpellAndApplyRollMarked(...args)); } // #2543: the marker for the human-combat-sound hook
+async function castAttackSpellAndApplyRollMarked(
   combatant,
   target,
   spellId,
@@ -10940,7 +10947,8 @@ export async function castChainSpellAndApplySaves(
  * own max, matching how any other HP update works) without needing to
  * disambiguate the roll's kind at all.
  */
-async function castHealSpellAndApply(combatant, target, spellId, entryId) {
+function castHealSpellAndApply(...args) { return withModuleRoll(() => castHealSpellAndApplyMarked(...args)); } // #2543: the marker for the human-combat-sound hook
+async function castHealSpellAndApplyMarked(combatant, target, spellId, entryId) {
   const entry = combatant.actor?.spellcasting?.contents?.find(
     (e) => e.id === entryId,
   );
@@ -11034,7 +11042,8 @@ async function castBuffSpellAndApply(combatant, target, spellId, entryId) {
  * confirmed live only ever attached to a single-target healing tier, never
  * the area tier) before negating.
  */
-async function castDualHealAndApply(
+function castDualHealAndApply(...args) { return withModuleRoll(() => castDualHealAndApplyMarked(...args)); } // #2543: the marker for the human-combat-sound hook
+async function castDualHealAndApplyMarked(
   combatant,
   target,
   spellId,
@@ -11092,7 +11101,8 @@ async function castDualHealAndApply(
  * use #132's manual negation technique, with no bonus (the tier's own
  * "+8" clause is confirmed live to never attach to the area tier).
  */
-export async function castDualAreaAndApply(
+export function castDualAreaAndApply(...args) { return withModuleRoll(() => castDualAreaAndApplyMarked(...args)); } // #2543: the marker for the human-combat-sound hook
+async function castDualAreaAndApplyMarked(
   combatant,
   harmTargets,
   healTargets,
@@ -11184,7 +11194,8 @@ export async function castDualAreaAndApply(
  * doesn't assume healing), mirroring #118/#127's standard save-and-apply
  * pattern, already IWR-correct via the real `DamageRoll` object.
  */
-export async function castTargetCountSpellAndApply(
+export function castTargetCountSpellAndApply(...args) { return withModuleRoll(() => castTargetCountSpellAndApplyMarked(...args)); } // #2543: the marker for the human-combat-sound hook
+async function castTargetCountSpellAndApplyMarked(
   combatant,
   targets,
   spellId,
@@ -11258,7 +11269,8 @@ export async function castTargetCountSpellAndApply(
  * fixed, non-dice amount) applied to every target with no save roll at
  * all, matching Force Rain's own "don't attempt a saving throw" text.
  */
-export async function castAutoHitAreaSpellAndApplyDamage(
+export function castAutoHitAreaSpellAndApplyDamage(...args) { return withModuleRoll(() => castAutoHitAreaSpellAndApplyDamageMarked(...args)); } // #2543: the marker for the human-combat-sound hook
+async function castAutoHitAreaSpellAndApplyDamageMarked(
   combatant,
   targets,
   spellId,
@@ -14351,7 +14363,8 @@ export async function applyDevastatingEmanation(combat, combatant, target, { spe
  *    a critical hit, of the spell's energy type. It has the attack trait, so it
  *    counts as one attack for the penalty afterwards.
  */
-export async function executeSpellstrikeSupport(combat, combatant, candidate) {
+export function executeSpellstrikeSupport(...args) { return withModuleRoll(() => executeSpellstrikeSupportMarked(...args)); } // #2543: the marker for the human-combat-sound hook
+async function executeSpellstrikeSupportMarked(combat, combatant, candidate) {
   const noop = { performed: false };
   const actor = combatant.actor;
   if (candidate.kind === "spellstrikeRecharge") {

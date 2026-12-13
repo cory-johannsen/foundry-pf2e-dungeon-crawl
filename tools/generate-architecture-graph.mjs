@@ -427,6 +427,9 @@ const GROUPS = [
         "scripts/sound-slots.mjs",
         "scripts/sound-tags.mjs",
         "scripts/condition-sounds.mjs",
+        "scripts/human-combat-sounds.mjs", // #2543
+        "scripts/human-combat-sound-hook.mjs",
+        "scripts/module-roll-marker.mjs",
         "scripts/audio.mjs",
       ].includes(p),
   },

@@ -3,6 +3,7 @@
  * core). Moved verbatim, in source order; every export is re-exported by dungeon-combat.mjs, which also imports what it still uses.
  * This module never imports dungeon-combat.mjs. The module-level `let` bindings stay in the core: their writers are above layer 0.
  */
+import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { areHostile, forcesWriteValue, isAlliedForceCombatant, readForces } from "./force-hostility.mjs";
 import { getRunState, ensureAiHistoryId } from "./dungeon-runner.mjs";
 import { archiveAiLogToJournals } from "./ai-history-journals.mjs";
@@ -2428,7 +2429,8 @@ export async function executeSelfDestructSetup(combat, reactor, ctx) {
  * persistent vitality and void damage with no check after a vitality or void spell, and otherwise rolls one flat check per
  * persistent void condition at that condition's own DC. The heal and the persistent step are independent.
  */
-export async function executeSustainingSteel(combat, { reactor, ctx }) {
+export function executeSustainingSteel(...args) { return withModuleRoll(() => executeSustainingSteelMarked(...args)); } // #2543: the marker for the human-combat-sound hook
+async function executeSustainingSteelMarked(combat, { reactor, ctx }) {
   const actor = reactor.actor;
   const plan = sustainingSteelPlan({ actor, item: ctx.item, spell: ctx.spell, rank: ctx.spellRank, slotCast: ctx.slotCast === true });
   if (!plan) return { performed: false };

@@ -319,8 +319,8 @@ describe("#1887 the allowlist is pinned: every resolveAllyProtection caller and 
       executeSaveDamageReaction: false,
       executeSaveEffectWithDamageReaction: false,
       applyManualStrikeDamage: true,
-      rollAndApplyStrike: true,
-      rollAndApplyStrikeAtVariant: true,
+      rollAndApplyStrikeMarked: true, // #2543: the body of rollAndApplyStrike, behind its withModuleRoll wrapper
+      rollAndApplyStrikeAtVariantMarked: true, // #2543: likewise
       executeTwoUnarmedStrikes: true,
       aegisAfterStep: false, // Archon's Aegis's own damage to the enemy: the enemy's protectors are champions only
     });

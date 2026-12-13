@@ -238,6 +238,15 @@ slot is silent). `dungeon-sound.mjs` adds `playConditionSound` and puts the cond
 The handler plays only on the active GM client, on first creation, for an actor with a token on the viewed scene, after
 `game.ready`, and at most once per condition per 500 ms.
 
+#2543 adds combat sounds for a player's own sheet rolls in a module combat. `module-roll-marker.mjs` (no imports) holds the
+module-roll depth counter, `withModuleRoll` and the `preCreateChatMessage` handler that sets `flags.pf2e-dungeon-crawl.moduleRolled`
+while the module rolls. `human-combat-sounds.mjs` (pure; imports `dungeon-sound.mjs`'s slot builders, `sound-slots.mjs`'s
+`spellDamageType` and `npc-own-event.mjs`'s `attackIsSneakAttack`) maps a chat message to a slot key. `human-combat-sound-hook.mjs`
+(imports those, plus `dungeon-sound.mjs`'s new `playSlotKey`) builds the active-GM `createChatMessage` handler and
+`registerHumanCombatSounds`, which `module.mjs` calls through `safeRegister` with `isModuleCombat`. `dungeon-combat.mjs`,
+`combat-primitives.mjs`, `combat-leaves.mjs` and `combat-leaves-4.mjs` import only `withModuleRoll`, wrapping each function that
+plays a Strike, spell or heal sound; `tests/module-roll-marker-sites.test.mjs` pins that list.
+
 #2088 adds Blood Soak and Bloodletting. `npc-own-event.mjs` imports `corpses.mjs` (`withDamager`) and, in
 `applyTrackedDamage`, records each attacker that removed HP in the combat's `damagers` flag (combatant ids only,
 never a dotted key); `corpses.mjs` copies the target's list into its corpse record as `helpedKillBy`, which the new
@@ -1520,6 +1529,9 @@ graph LR
     scripts_dungeon_scene_mjs["dungeon-scene.mjs"]
     scripts_dungeon_sound_mjs["dungeon-sound.mjs"]
     scripts_foundry_api_mjs["foundry-api.mjs"]
+    scripts_human_combat_sound_hook_mjs["human-combat-sound-hook.mjs"]
+    scripts_human_combat_sounds_mjs["human-combat-sounds.mjs"]
+    scripts_module_roll_marker_mjs["module-roll-marker.mjs"]
     scripts_placement_mjs["placement.mjs"]
     scripts_sound_slots_mjs["sound-slots.mjs"]
     scripts_sound_tags_mjs["sound-tags.mjs"]
@@ -1773,6 +1785,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_combat_primitives_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_3_mjs --> scripts_combat_leaves_2_mjs
+  scripts_combat_leaves_4_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_leaves_4_mjs --> scripts_foundry_api_mjs
   scripts_combat_leaves_4_mjs --> scripts_force_hostility_mjs
   scripts_combat_leaves_4_mjs --> scripts_player_initiative_mjs
@@ -1868,6 +1881,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_2_mjs
   scripts_combat_leaves_4_mjs --> scripts_combat_leaves_3_mjs
+  scripts_combat_leaves_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_leaves_mjs --> scripts_force_hostility_mjs
   scripts_combat_leaves_mjs --> scripts_dungeon_runner_mjs
   scripts_combat_leaves_mjs --> scripts_ai_history_journals_mjs
@@ -1952,6 +1966,7 @@ graph LR
   scripts_combat_leaves_mjs --> scripts_enemy_choice_mjs
   scripts_combat_leaves_mjs --> scripts_stealth_detection_mjs
   scripts_combat_leaves_mjs --> scripts_combat_primitives_mjs
+  scripts_combat_primitives_mjs --> scripts_module_roll_marker_mjs
   scripts_combat_primitives_mjs --> scripts_foundry_api_mjs
   scripts_combat_primitives_mjs --> scripts_force_hostility_mjs
   scripts_combat_primitives_mjs --> scripts_dungeon_runner_mjs
@@ -2036,6 +2051,7 @@ graph LR
   scripts_devoted_guardian_mjs --> scripts_combat_primitives_mjs
   scripts_devoted_guardian_mjs --> scripts_force_hostility_mjs
   scripts_devoted_guardian_mjs --> scripts_creature_events_mjs
+  scripts_dungeon_combat_mjs --> scripts_module_roll_marker_mjs
   scripts_dungeon_combat_mjs --> scripts_unsettling_movement_mjs
   scripts_dungeon_combat_mjs --> scripts_unsettling_movement_hooks_mjs
   scripts_dungeon_combat_mjs --> scripts_panic_the_dead_hooks_mjs
@@ -2452,6 +2468,13 @@ graph LR
   scripts_hazard_reactions_mjs --> scripts_npc_prose_table_mjs
   scripts_hazard_reactions_mjs --> scripts_trap_mechanics_mjs
   scripts_hear_and_understand_mjs --> scripts_condition_uuid_mjs
+  scripts_human_combat_sound_hook_mjs --> scripts_human_combat_sounds_mjs
+  scripts_human_combat_sound_hook_mjs --> scripts_module_roll_marker_mjs
+  scripts_human_combat_sound_hook_mjs --> scripts_dungeon_sound_mjs
+  scripts_human_combat_sound_hook_mjs --> scripts_sound_slots_mjs
+  scripts_human_combat_sounds_mjs --> scripts_dungeon_sound_mjs
+  scripts_human_combat_sounds_mjs --> scripts_sound_slots_mjs
+  scripts_human_combat_sounds_mjs --> scripts_npc_own_event_mjs
   scripts_immunity_effect_mjs --> scripts_save_outcome_effects_mjs
   scripts_immunity_effect_mjs --> scripts_npc_ability_immunity_record_mjs
   scripts_inhabit_body_mjs --> scripts_npc_prose_table_mjs
@@ -2574,6 +2597,7 @@ graph LR
   scripts_module_mjs --> scripts_cover_indicator_mjs
   scripts_module_mjs --> scripts_ui_ai_action_detail_mjs
   scripts_module_mjs --> scripts_safe_register_mjs
+  scripts_module_mjs --> scripts_human_combat_sound_hook_mjs
   scripts_module_mjs --> scripts_strategic_assessment_mjs
   scripts_module_mjs --> scripts_ui_trap_disable_dialog_mjs
   scripts_module_mjs --> scripts_ui_puzzle_stage_dialog_mjs
