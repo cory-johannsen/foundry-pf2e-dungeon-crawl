@@ -65,12 +65,12 @@ Type branches: a recorded effect has `counteractRank` (a marker) or only `counte
 - Produces: `resolvableFire(source) => boolean` (lit, finite `casterDc` and `spellRank`, magical); `recordedEffectsOn(actor, { sideIds = [] } = {}) => [{ effect, dc, rank, sourceActorUuid }]` for effects on `actor.itemTypes.effect` whose `saveOutcome` has a finite `counteractDC` and a finite `counteractRank` (or, for a curse, `counteractDC` and `counteractLevel` giving `counteractRank({ level })`), excluding any whose `sourceActorUuid` is in `sideIds`; `rollRecorded({ modifier, counteractorRank, dc, targetRank, rng }) => { total, degree, counteracted }` (`rollCounteract` plus the roll's degree); `npcCounteractRank(actor, statedRank) => number` (the stated rank, else `counteractRank({ level })`).
 - Unchanged: `counteractFireSource(combatant, item, source, rng)` returns what it returns today (Drench's tests pin it).
 
-- [ ] **Step 1 (live check, worker):** read-only: on a live actor with a recorded Charm marker and a curse, print the effect's `flags` and the item type collection class, and `actor.system.attributes.reach.base` for a Torcheater; record on the ticket. Differences from the table above go into this task's fixtures.
-- [ ] **Step 2: Write the failing tests.** `resolvableFire`: lit magical with both numbers true; missing `casterDc`, missing `spellRank`, unlit, non-magical false. `recordedEffectsOn`: a Charm marker (`counteractDC`, `counteractRank`) is returned with those numbers; a curse effect with only `counteractLevel` 5 returns rank 3; an effect with no record, a non-finite DC, or a `sourceActorUuid` in `sideIds` is not returned; the actor's `itemTypes.effect` as an Array and as a collection with `.contents` both work. `rollRecorded` with a stubbed `rng` returns `counteracted` per `counteractOutcome` for each degree; `npcCounteractRank(actor, 2)` is 2 and `(actor)` is half level up.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-counteract-targets.test.mjs` FAIL.
-- [ ] **Step 4: Implement** the module and point `counteractFireSource` at `rollRecorded`/`npcCounteractRank`.
-- [ ] **Step 5: Run to verify they pass,** plus the Drench tests. PASS.
-- [ ] **Step 6: Commit** `feat(#1956): shared recorded-counteract targets and roll`.
+- [x] **Step 1 (live check, worker):** read-only: on a live actor with a recorded Charm marker and a curse, print the effect's `flags` and the item type collection class, and `actor.system.attributes.reach.base` for a Torcheater; record on the ticket. Differences from the table above go into this task's fixtures.
+- [x] **Step 2: Write the failing tests.** `resolvableFire`: lit magical with both numbers true; missing `casterDc`, missing `spellRank`, unlit, non-magical false. `recordedEffectsOn`: a Charm marker (`counteractDC`, `counteractRank`) is returned with those numbers; a curse effect with only `counteractLevel` 5 returns rank 3; an effect with no record, a non-finite DC, or a `sourceActorUuid` in `sideIds` is not returned; the actor's `itemTypes.effect` as an Array and as a collection with `.contents` both work. `rollRecorded` with a stubbed `rng` returns `counteracted` per `counteractOutcome` for each degree; `npcCounteractRank(actor, 2)` is 2 and `(actor)` is half level up.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-counteract-targets.test.mjs` FAIL.
+- [x] **Step 4: Implement** the module and point `counteractFireSource` at `rollRecorded`/`npcCounteractRank`.
+- [x] **Step 5: Run to verify they pass,** plus the Drench tests. PASS.
+- [x] **Step 6: Commit** `feat(#1956): shared recorded-counteract targets and roll`.
 
 ---
 
@@ -85,11 +85,11 @@ Type branches: a recorded effect has `counteractRank` (a marker) or only `counte
 - Produces: step `{ op: "counteractLight", modifier: 8, rank: 2, reachFeet: <creature reach>, farFeet: 30, farCost: 2, riderEffect: "Compendium.pf2e.bestiary-effects.Item.ANZPiu3eb3byDRUk" }`; entry `{ key: "inhale-light|torcheater", name: "Inhale Light", cost: 1, requirements: [], steps: [that step], limitations, summary, reviewer, fixture: { name: "Inhale Light", cost: 1, descriptionHash: "12f5beb7831f5e" } }`; candidates one per lit registry fire the creature can reach: `cost` 1 when within its reach, 2 when within 30 ft and not in reach, `point` the source's position, only for a non-magical fire or a `resolvableFire` one; `applyBestiaryEffect(..., { durationRounds })` sets `system.duration = { value: durationRounds, unit: "rounds", expiry: "turn-end", sustained: false }`.
 - Execution: a non-magical flame is put out through `deps.extinguishFire`, no rider; a magical one rolls `rollRecorded({ modifier: 8, counteractorRank: 2, dc: source.casterDc, targetRank: source.spellRank })`, extinguishes on success and then grants the rider with `durationRounds = 1 + source.spellRank`; a failure reports the roll and spends the action; a source that is no longer lit or resolvable aborts the action unspent.
 
-- [ ] **Step 1: Write the failing tests.** Offered: a lit non-magical torch in reach (1 action), a magical fire with both numbers 20 ft away (2 actions); not offered: a magical fire without `casterDc`, a fire 40 ft away, an unlit fire, an oversized non-magical fire (`isOversizedFire`). Executed: a torch is extinguished and no effect is created; a magical fire with a stubbed counteract success is extinguished and the rider is created with `durationRounds` 1 + rank (rank 3 gives 4); a failed counteract extinguishes nothing and creates no rider; a text change (hash drift) drops the entry. Live-shape cases: the fire as a registry object and a creature reach read from `system.attributes.reach.base`.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-prose-inhale-light.test.mjs tests/npc-prose-table.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the op, candidates, deps and the entry. The rider uses `selfEffect`-style creation through `deps.createLinkedEffect` with the duration option.
-- [ ] **Step 4: Run to verify they pass.** PASS, plus `npx vitest run tests/npc-prose-abilities.test.mjs` (`ls tests | grep npc-prose-abilities`).
-- [ ] **Step 5: Commit** `feat(#1956): Inhale Light`.
+- [x] **Step 1: Write the failing tests.** Offered: a lit non-magical torch in reach (1 action), a magical fire with both numbers 20 ft away (2 actions); not offered: a magical fire without `casterDc`, a fire 40 ft away, an unlit fire, an oversized non-magical fire (`isOversizedFire`). Executed: a torch is extinguished and no effect is created; a magical fire with a stubbed counteract success is extinguished and the rider is created with `durationRounds` 1 + rank (rank 3 gives 4); a failed counteract extinguishes nothing and creates no rider; a text change (hash drift) drops the entry. Live-shape cases: the fire as a registry object and a creature reach read from `system.attributes.reach.base`.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-prose-inhale-light.test.mjs tests/npc-prose-table.test.mjs` FAIL.
+- [x] **Step 3: Implement** the op, candidates, deps and the entry. The rider uses `selfEffect`-style creation through `deps.createLinkedEffect` with the duration option.
+- [x] **Step 4: Run to verify they pass.** PASS, plus `npx vitest run tests/npc-prose-abilities.test.mjs` (`ls tests | grep npc-prose-abilities`).
+- [x] **Step 5: Commit** `feat(#1956): Inhale Light`.
 
 ---
 
@@ -103,11 +103,11 @@ Type branches: a recorded effect has `counteractRank` (a marker) or only `counte
 - Consumes: Task 1; the fire-in-range dep from Task 2 (`fireSourcesWithin`).
 - Produces: step `{ op: "drainLight", rangeFeet: 30, heal: "2d8+10", critHeal: "4d8+20" }`; entry `drain-light|shimmerthief` (cost 2, fixture hash `08bd99c393692e`); candidates one per magical, lit, `resolvableFire` registry source within 30 ft; execution rolls `rollRecorded` with `modifier = creatureSpellDc(actor) - 10` (an NPC's spell attack modifier is its spell DC minus 10, as `counteractFireSource` already assumes), `counteractorRank` `npcCounteractRank(actor)`; a counteracted source is extinguished and the creature heals `heal` (`critHeal` on a critical success) through the `heal` op's dep path (`rollTotal`, `healActor`, capped at max HP); a miss does nothing.
 
-- [ ] **Step 1: Write the failing tests.** Offered for a magical fire with both numbers in 30 ft; not offered for a non-magical flame, a missing DC or rank, or 31 ft; success heals the rolled `2d8+10` (stub `rollTotal`) and extinguishes; critical success rolls `4d8+20`; failure and critical failure change nothing; healing is capped at maximum HP; a text change drops the entry.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-prose-drain-light.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1956): Drain Light`.
+- [x] **Step 1: Write the failing tests.** Offered for a magical fire with both numbers in 30 ft; not offered for a non-magical flame, a missing DC or rank, or 31 ft; success heals the rolled `2d8+10` (stub `rollTotal`) and extinguishes; critical success rolls `4d8+20`; failure and critical failure change nothing; healing is capped at maximum HP; a text change drops the entry.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-prose-drain-light.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1956): Drain Light`.
 
 ---
 
@@ -121,11 +121,11 @@ Type branches: a recorded effect has `counteractRank` (a marker) or only `counte
 - Consumes: Task 1 (`recordedEffectsOn`, `rollRecorded`).
 - Produces: step `{ op: "consumeMagic", modifier: 16 | 11, heal: "2d8" }`; entries `arcane-consumption|hexmoth` (hash `0b960b3276c0e1`, +16) and `arcane-consumption|hexworm` (hash `1d8aaefa754361`, +11), cost 1, `limitations` naming the unattended magic item clause; `deps.adjacentRecordedEffects(combat, combatant)` returns `{ effect, holderCombatantId, dc, rank }` for each creature within 5 ft (any side) via `recordedEffectsOn(actor, { sideIds })` with `sideIds` the actor uuids of the consumer's own side (the helper at dungeon-combat.mjs ~21179); candidates one per resolvable effect (the highest rank first, at most three); execution rolls at the entry's modifier with `npcCounteractRank(actor)`, on success deletes the effect (the dep reports a failed delete as a note, never throws) and heals through the `heal` dep path.
 
-- [ ] **Step 1: Write the failing tests.** Offered for a Charm marker an opposing-side source applied to an adjacent creature; not offered for an effect with no record, one its own side applied (#1047's rule), a non-adjacent holder, or an effect already gone; a success deletes the effect and heals (stubbed `rollTotal`); a failure keeps it and heals nothing; hexmoth uses +16 and hexworm +11; a curse (level only) resolves to the right rank; a text change drops either entry.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-prose-arcane-consumption.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1956): Arcane Consumption`.
+- [x] **Step 1: Write the failing tests.** Offered for a Charm marker an opposing-side source applied to an adjacent creature; not offered for an effect with no record, one its own side applied (#1047's rule), a non-adjacent holder, or an effect already gone; a success deletes the effect and heals (stubbed `rollTotal`); a failure keeps it and heals nothing; hexmoth uses +16 and hexworm +11; a curse (level only) resolves to the right rank; a text change drops either entry.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-prose-arcane-consumption.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1956): Arcane Consumption`.
 
 ---
 
@@ -135,11 +135,11 @@ Type branches: a recorded effect has `counteractRank` (a marker) or only `counte
 - Modify: `tests/fixtures/npc-prose-audit.json` and any other audit listing these abilities (`grep -ln "Arcane Consumption\|Inhale Light\|Drain Light" tests/fixtures/*.json`), with their count constants; `module.json` (`version`, `download`)
 - Test: the audit tests those fixtures belong to, `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the Hexmoth, Hexworm, Torcheater and Shimmerthief rows (four entries) to offered, with the unattended magic item clause and the own-side rule in their notes, and changes nothing else.
-- [ ] **Step 2: Update the count constants.**
-- [ ] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
-- [ ] **Step 4: Run the neighbours.** `npx vitest run tests/npc-counteract-targets.test.mjs tests/npc-prose-inhale-light.test.mjs tests/npc-prose-drain-light.test.mjs tests/npc-prose-arcane-consumption.test.mjs tests/npc-prose-table.test.mjs tests/module-manifests.test.mjs` plus the Drench and prose-abilities tests PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#1956): counteracting abilities audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1956, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the Hexmoth, Hexworm, Torcheater and Shimmerthief rows (four entries) to offered, with the unattended magic item clause and the own-side rule in their notes, and changes nothing else.
+- [x] **Step 2: Update the count constants.**
+- [x] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
+- [x] **Step 4: Run the neighbours.** `npx vitest run tests/npc-counteract-targets.test.mjs tests/npc-prose-inhale-light.test.mjs tests/npc-prose-drain-light.test.mjs tests/npc-prose-arcane-consumption.test.mjs tests/npc-prose-table.test.mjs tests/module-manifests.test.mjs` plus the Drench and prose-abilities tests PASS; one full suite on the branch before the PR.
+- [x] **Step 5: Commit** `feat(#1956): counteracting abilities audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1956, stays open"); the ticket moves to `verification`.
 
 ---
 

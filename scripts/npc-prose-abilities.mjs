@@ -10,6 +10,8 @@ import { matchProseEntry } from "./npc-prose-table.mjs";
 import { rollOptionIsOn } from "./npc-prose-toggle.mjs";
 import { currentForm, formRequirementHolds } from "./form-state.mjs";
 import { expandForms } from "./form-strikes.mjs";
+import { isOversizedFire } from "./fire-sources.mjs";
+import { creatureReachFeet, resolvableFire } from "./npc-counteract-targets.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TOGGLES_FLAG = "activeToggles";
@@ -157,6 +159,78 @@ export function buildNpcProseVocabulary(combat, combatant, actionsRemaining, dep
         const fires = deps.fireSourcesNear?.(combatant, fireStep.radiusFeet) ?? [];
         if (!fires.length) continue;
         summary = `${item.name}: extinguish ${fires.length} ${fires.length === 1 ? "fire" : "fires"} within ${fireStep.radiusFeet} ft`;
+      }
+      // #1956: Inhale Light is offered once per light source it can reach (1 action) or perceive within the far distance (farCost actions).
+      const lightStep = on ? null : entry.steps.find((s) => s.op === "counteractLight");
+      if (lightStep) {
+        const reachIds = new Set((deps.fireSourcesNear?.(combatant, creatureReachFeet(actor)) ?? []).map((f) => f.id));
+        for (const source of deps.fireSourcesNear?.(combatant, lightStep.farFeet) ?? []) {
+          if (!source.lit || (source.magical ? !resolvableFire(source) : isOversizedFire(source))) continue;
+          const sourceCost = reachIds.has(source.id) ? cost : lightStep.farCost;
+          if (sourceCost > actionsRemaining) continue;
+          entries.push({
+            type: "npcSelf",
+            family: "prose",
+            itemId: item.id,
+            slug: `${slug}:on:${source.id}`,
+            name: item.name,
+            cost: sourceCost,
+            traits: [],
+            tier: 2,
+            entryKey: entry.key,
+            mode: "on",
+            fireId: source.id,
+            point: { x: source.position?.x ?? 0, y: source.position?.y ?? 0 },
+            summary: `${item.name}: ${source.magical ? "counteract" : "extinguish"} the ${source.kind ?? "light"} at ${source.position?.x ?? 0},${source.position?.y ?? 0}`,
+          });
+        }
+        continue;
+      }
+      // #1956: Drain Light is offered once per magical, lit fire (both numbers recorded) within its range.
+      const drainStep = on ? null : entry.steps.find((s) => s.op === "drainLight");
+      if (drainStep) {
+        for (const source of deps.fireSourcesNear?.(combatant, drainStep.rangeFeet) ?? []) {
+          if (!resolvableFire(source)) continue;
+          entries.push({
+            type: "npcSelf",
+            family: "prose",
+            itemId: item.id,
+            slug: `${slug}:on:${source.id}`,
+            name: item.name,
+            cost,
+            traits: [],
+            tier: 2,
+            entryKey: entry.key,
+            mode: "on",
+            fireId: source.id,
+            point: { x: source.position?.x ?? 0, y: source.position?.y ?? 0 },
+            summary: `${item.name}: counteract the ${source.kind ?? "light"} at ${source.position?.x ?? 0},${source.position?.y ?? 0} and heal`,
+          });
+        }
+        continue;
+      }
+      // #1956: Arcane Consumption is offered once per adjacent effect with a recorded DC and rank (highest rank first, at most three).
+      const consumeStep = on ? null : entry.steps.find((s) => s.op === "consumeMagic");
+      if (consumeStep) {
+        const rows = [...(deps.adjacentRecordedEffects?.(combat, combatant) ?? [])].sort((a, b) => b.rank - a.rank).slice(0, 3);
+        for (const r of rows) {
+          entries.push({
+            type: "npcSelf",
+            family: "prose",
+            itemId: item.id,
+            slug: `${slug}:on:${r.holderCombatantId}:${r.effect.id}`,
+            name: item.name,
+            cost,
+            traits: [],
+            tier: 2,
+            entryKey: entry.key,
+            mode: "on",
+            effectId: r.effect.id,
+            holderId: r.holderCombatantId,
+            summary: `${item.name}: consume ${r.effect.name ?? "an effect"} on ${r.holderName ?? "an adjacent creature"} (rank ${r.rank})`,
+          });
+        }
+        continue;
       }
       // #1931: a Change Shape style ability is offered once per form the creature can take
       // (a form already worn is not offered again; a form whose `when` flag is unset is not offered).

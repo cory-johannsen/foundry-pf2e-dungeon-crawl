@@ -1443,5 +1443,116 @@
       "cost": 1,
       "descriptionHash": "0c4e170e8dbd61"
     }
+  },
+  {
+    "key": "inhale-light|torcheater",
+    "name": "Inhale Light",
+    "source": "myth-speaker-bestiary",
+    "cost": 1,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "counteractLight",
+        "modifier": 8,
+        "rank": 2,
+        "farFeet": 30,
+        "farCost": 2,
+        "riderEffect": "Compendium.pf2e.bestiary-effects.Item.ANZPiu3eb3byDRUk"
+      }
+    ],
+    "limitations": [
+      "The source's size (the text's \"no larger than a human\") is not checked for a magical fire or light; a non-magical fire larger than one square is not offered",
+      "Whether the torcheater can perceive a source within 30 feet (the 2-action version) is not checked; distance is measured edge to edge in squares",
+      "Only fires in the scene fire registry (scripts/fire-sources.mjs) with a recorded caster DC and spell rank are counteracted; any other magical light stays counteract-by-hand and is not offered",
+      "The rider's duration is 1 + the counteracted effect's rank rounds, ending at the end of the torcheater's turn (the text: until the end of its next turn plus rounds equal to the effect's rank)"
+    ],
+    "summary": "Inhale Light: consume a light source (a non-magical flame goes out; a magical fire is counteracted at rank 2, +8); on a successful counteract gain reach 10 ft, +5 Speed, fast healing 2 and physical resistance 2",
+    "reviewer": "Text read against the real Torcheater item (pf2e 8.7.2 myth-speaker-bestiary/book-1-the-acropolis-pyre/torcheater.json): 1 action, a source within reach; 2 actions for a source it can perceive within 30 feet; automatically extinguishes a non-magical flame, counteracts a magical fire or light at 2nd rank with +8; on a successful counteract only, the rider is the system's own bestiary effect ANZPiu3eb3byDRUk (reach-10 AdjustStrike, +5 status land-speed, FastHealing 2, physical Resistance 2 with a bronze exception). The fire's DC and rank come from its registry record.",
+    "fixture": {
+      "name": "Inhale Light",
+      "cost": 1,
+      "descriptionHash": "12f5beb7831f5e"
+    }
+  },
+  {
+    "key": "drain-light|shimmerthief",
+    "name": "Drain Light",
+    "source": "season-of-ghosts-bestiary",
+    "cost": 2,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "drainLight",
+        "rangeFeet": 30,
+        "heal": "2d8+10",
+        "critHeal": "4d8+20"
+      }
+    ],
+    "limitations": [
+      "Only a magical fire in the scene fire registry (scripts/fire-sources.mjs) with a recorded caster DC and spell rank is offered; any other light source stays counteract-by-hand",
+      "The counteract rank is half the shimmerthief's level rounded up (Player Core, Counteracting; the text states none); the spell attack modifier is its spellcasting statistic's, else the stat block's stated attack bonus, else its spell DC minus 10",
+      "Whether the shimmerthief can perceive the source within 30 feet is not checked; distance is measured edge to edge in squares"
+    ],
+    "summary": "Drain Light: counteract a magical light source within 30 feet with a spell attack roll; a success heals 2d8+10, a critical success 4d8+20",
+    "reviewer": "Text read against the real Shimmerthief item (pf2e 8.7.2 season-of-ghosts-bestiary/book-3-no-breath-to-cry/shimmerthief.json): 2 actions; targets a light source within 30 feet and counteracts it with a spell attack roll (the stat block's innate entry states +17 against DC 25); a success heals 2d8+10 and a critical success 4d8+20 Hit Points. A failure or critical failure heals nothing. The source's DC and rank come from its registry record.",
+    "fixture": {
+      "name": "Drain Light",
+      "cost": 2,
+      "descriptionHash": "08bd99c393692e"
+    }
+  },
+  {
+    "key": "arcane-consumption|hexmoth",
+    "name": "Arcane Consumption",
+    "source": "howl-of-the-wild-bestiary",
+    "cost": 1,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "consumeMagic",
+        "modifier": 16,
+        "heal": "2d8"
+      }
+    ],
+    "limitations": [
+      "The unattended magic item clause (a magic item becomes mundane for 1 round) is not modeled (#2334); only an adjacent creature's magical effect is consumed",
+      "Only an effect whose counteract DC and rank the module recorded (a spell marker such as Charm or Sleep, or a curse) is offered, and never one applied by the creature's own side (the Dispel Magic rule, #1047); any other magical effect stays counteract-by-hand",
+      "The counteract rank is half the hexmoth's level rounded up (Player Core, Counteracting; the text states none)",
+      "The healing is applied only when the counteract succeeds"
+    ],
+    "summary": "Arcane Consumption: counteract an adjacent magical effect at +16; on a success it ends and the hexmoth regains 2d8 Hit Points",
+    "reviewer": "Text read against the real Hexmoth item (pf2e 8.7.2 howl-of-the-wild-bestiary/hexmoth.json, level 8): 1 action; an adjacent magical effect or unattended magic item; a counteract check with a +16 modifier; on a success the magical effect ends (a magic item becomes mundane for 1 round: not modeled) and the creature gains 2d8 healing Hit Points. The effect's DC and rank come from the module's own recorded marker or curse record.",
+    "fixture": {
+      "name": "Arcane Consumption",
+      "cost": 1,
+      "descriptionHash": "0b960b3276c0e1"
+    }
+  },
+  {
+    "key": "arcane-consumption|hexworm",
+    "name": "Arcane Consumption",
+    "source": "howl-of-the-wild-bestiary",
+    "cost": 1,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "consumeMagic",
+        "modifier": 11,
+        "heal": "2d8"
+      }
+    ],
+    "limitations": [
+      "The unattended magic item clause (a magic item becomes mundane for 1 round) is not modeled (#2334); only an adjacent creature's magical effect is consumed",
+      "Only an effect whose counteract DC and rank the module recorded (a spell marker such as Charm or Sleep, or a curse) is offered, and never one applied by the creature's own side (the Dispel Magic rule, #1047); any other magical effect stays counteract-by-hand",
+      "The counteract rank is half the hexworm's level rounded up (Player Core, Counteracting; the text states none)",
+      "The healing is applied only when the counteract succeeds"
+    ],
+    "summary": "Arcane Consumption: counteract an adjacent magical effect at +11; on a success it ends and the hexworm regains 2d8 Hit Points",
+    "reviewer": "Text read against the real Hexworm item (pf2e 8.7.2 howl-of-the-wild-bestiary/hexworm.json, level 4): 1 action; an adjacent magical effect or unattended magic item; a counteract check with a +11 modifier; on a success the magical effect ends (a magic item becomes mundane for 1 round: not modeled) and the creature gains 2d8 healing Hit Points. The effect's DC and rank come from the module's own recorded marker or curse record.",
+    "fixture": {
+      "name": "Arcane Consumption",
+      "cost": 1,
+      "descriptionHash": "1d8aaefa754361"
+    }
   }
 ]

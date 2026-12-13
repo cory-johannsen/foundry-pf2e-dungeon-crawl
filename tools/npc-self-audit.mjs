@@ -111,8 +111,6 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
     "Fickle Prophecy",
     "Kharnas's Blessing",
     "Hypnotic Stare",
-    "Arcane Consumption",
-    "Inhale Light",
   ]) }),
   E1: Object.freeze({ owner: 1685, abilities: Object.freeze([
     "Feast",
@@ -239,7 +237,6 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   "Ride the Moonbeams": 1743,
   "Swig": 1744,
   "Unbelievable Connection": 1744,
-  "Drain Light": 1744,
   "Wallow": 1744,
   "Jury-Rig": 1744,
   "Self-Repair": { neverOffered: "a hazard routine, not an NPC action: Aethusa's Prison heals, then the hazard deactivates and resets" },

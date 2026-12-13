@@ -936,6 +936,92 @@
               "pattern": "^[a-z0-9][a-z0-9-]*$"
             }
           }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "modifier",
+            "rank",
+            "farFeet",
+            "farCost",
+            "riderEffect"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "counteractLight"
+            },
+            "modifier": {
+              "type": "integer"
+            },
+            "rank": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "farFeet": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "farCost": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            },
+            "riderEffect": {
+              "type": "string",
+              "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "rangeFeet",
+            "heal",
+            "critHeal"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "drainLight"
+            },
+            "rangeFeet": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "heal": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]?d[1-9][0-9]?(\\+[1-9][0-9]?)?$"
+            },
+            "critHeal": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]?d[1-9][0-9]?(\\+[1-9][0-9]?)?$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "modifier",
+            "heal"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "consumeMagic"
+            },
+            "modifier": {
+              "type": "integer"
+            },
+            "heal": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]?d[1-9][0-9]?(\\+[1-9][0-9]?)?$"
+            }
+          }
         }
       ]
     },

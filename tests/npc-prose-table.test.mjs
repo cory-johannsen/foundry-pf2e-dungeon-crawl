@@ -383,3 +383,111 @@ describe("assumeForm suspends (#1556)", () => {
     }
   });
 });
+
+// #1956: the counteractLight step (Inhale Light), under both validators.
+describe("counteractLight op (#1956)", () => {
+  const both = (entry) => ({ hand: validateProseEntry(entry), schema: ajvValidate([entry]) });
+  const plain = () => {
+    const e = base();
+    delete e.toggleVia;
+    delete e.offSummary;
+    return e;
+  };
+  const RIDER = "Compendium.pf2e.bestiary-effects.Item.ANZPiu3eb3byDRUk";
+  const step = (over = {}) => ({ op: "counteractLight", modifier: 8, rank: 2, farFeet: 30, farCost: 2, riderEffect: RIDER, ...over });
+  const withStep = (s) => ({ ...plain(), steps: [s] });
+  it("accepts the shipped shape", () => {
+    const r = both(withStep(step()));
+    expect(r.hand).toEqual([]);
+    expect(r.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
+  });
+  for (const [label, over, re] of [
+    ["a non-integer modifier", { modifier: 8.5 }, /modifier/],
+    ["a rank above 10", { rank: 11 }, /rank/],
+    ["a zero far distance", { farFeet: 0 }, /farFeet/],
+    ["a far cost of 4", { farCost: 4 }, /farCost/],
+    ["a non-bestiary rider", { riderEffect: "Compendium.pf2e.spells-srd.Item.Fireball" }, /riderEffect/],
+  ]) {
+    it(`rejects ${label}`, () => {
+      const r = both(withStep(step(over)));
+      expect(r.hand.join()).toMatch(re);
+      expect(r.schema).toBe(false);
+    });
+  }
+  it("rejects a missing field and an extra field", () => {
+    const missing = step();
+    delete missing.riderEffect;
+    expect(both(withStep(missing)).hand.join()).toMatch(/riderEffect/);
+    expect(both(withStep(missing)).schema).toBe(false);
+    expect(both(withStep(step({ extra: 1 }))).schema).toBe(false);
+  });
+});
+
+// #1956: the drainLight step (Drain Light), under both validators.
+describe("drainLight op (#1956)", () => {
+  const both = (entry) => ({ hand: validateProseEntry(entry), schema: ajvValidate([entry]) });
+  const plain = () => {
+    const e = base();
+    delete e.toggleVia;
+    delete e.offSummary;
+    return e;
+  };
+  const step = (over = {}) => ({ op: "drainLight", rangeFeet: 30, heal: "2d8+10", critHeal: "4d8+20", ...over });
+  const withStep = (s) => ({ ...plain(), steps: [s] });
+  it("accepts the shipped shape, with or without a flat bonus", () => {
+    for (const s of [step(), step({ heal: "2d8", critHeal: "4d8" })]) {
+      const r = both(withStep(s));
+      expect(r.hand).toEqual([]);
+      expect(r.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
+    }
+  });
+  for (const [label, over, re] of [
+    ["a zero range", { rangeFeet: 0 }, /rangeFeet/],
+    ["a heal with spaces", { heal: "2d8 + 10" }, /heal must be/],
+    ["a heal that is not dice", { heal: "10" }, /heal must be/],
+    ["a bad critHeal", { critHeal: "x" }, /critHeal/],
+  ]) {
+    it(`rejects ${label}`, () => {
+      const r = both(withStep(step(over)));
+      expect(r.hand.join()).toMatch(re);
+      expect(r.schema).toBe(false);
+    });
+  }
+  it("rejects an extra field under the schema", () => {
+    expect(both(withStep(step({ extra: 1 }))).schema).toBe(false);
+  });
+});
+
+// #1956: the consumeMagic step (Arcane Consumption), under both validators.
+describe("consumeMagic op (#1956)", () => {
+  const both = (entry) => ({ hand: validateProseEntry(entry), schema: ajvValidate([entry]) });
+  const plain = () => {
+    const e = base();
+    delete e.toggleVia;
+    delete e.offSummary;
+    return e;
+  };
+  const step = (over = {}) => ({ op: "consumeMagic", modifier: 16, heal: "2d8", ...over });
+  const withStep = (s) => ({ ...plain(), steps: [s] });
+  it("accepts the shipped shapes", () => {
+    for (const s of [step(), step({ modifier: 11 })]) {
+      const r = both(withStep(s));
+      expect(r.hand).toEqual([]);
+      expect(r.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
+    }
+  });
+  for (const [label, over, re] of [
+    ["a non-integer modifier", { modifier: 1.5 }, /modifier/],
+    ["a bad heal formula", { heal: "2d8 + 1" }, /heal must be/],
+    ["a missing heal", { heal: undefined }, /heal must be/],
+  ]) {
+    it(`rejects ${label}`, () => {
+      const r = both(withStep(step(over)));
+      expect(r.hand.join()).toMatch(re);
+      expect(r.schema).toBe(false);
+    });
+  }
+  it("rejects an extra field under the schema", () => {
+    expect(both(withStep(step({ extra: 1 }))).schema).toBe(false);
+  });
+});
