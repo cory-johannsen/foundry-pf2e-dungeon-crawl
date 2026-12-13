@@ -130,6 +130,7 @@ describe("Treasure Dive is offered only beside a hoard Region (#2217)", () => {
     // a different combatant of the same combat is its own flag (a new combat's combatant starts unflagged)
     expect(isCoveredInRiches({ getFlag: () => undefined })).toBe(false);
     expect(isCoveredInRiches({})).toBe(false);
+    expect(isCoveredInRiches({ getFlag: () => false })).toBe(false); // a flag explicitly false is not covered
   });
 
   it("the live shapes read the same: Region collections with .contents, behaviors Collections, a 2x2 token", () => {
@@ -480,7 +481,7 @@ describe("finishHoardDive and applyHoardDive directly (#2217)", () => {
     expect(a.actor.saves.reflex.roll).not.toHaveBeenCalled();
     expect(b.dragonOf.d.setFlag).not.toHaveBeenCalled();
     expect(result.riders ?? []).toEqual([]);
-    expect(result.gmNote).toMatch(/disrupted before moving/);
+    expect(result.gmNote).toMatch(/disrupted before moving.*not covered in riches/);
     const stood = { walk: { start: { gx: 3, gy: 0 }, waypoint: { steps: [] } } };
     await finishHoardDive(b.combat, b.dragon, b.item, plan, stood, { disrupted: false }, { riders: [] }, { gridSize: G, gridDistanceFt: 5 }, core);
     expect(b.dragonOf.d.setFlag).not.toHaveBeenCalled();
@@ -506,5 +507,33 @@ describe("finishHoardDive and applyHoardDive directly (#2217)", () => {
     expect(out.lines.join(" ")).toMatch(/resolve by hand/);
     await expect(applyHoardDive(b.combat, b.dragon, plan, null, core)).resolves.toBeTruthy();
     await expect(applyHoardDive(b.combat, null, plan, cells(3, 4), core)).resolves.toBeTruthy();
+  });
+
+  it("only creatures whose squares the path crosses save: one beside the route (not overlapped) does not", async () => {
+    const dragon = dragonOf({ gx: 3, gy: 0 });
+    const beside = victim({ id: "beside", gx: 6, gy: 1, outcome: "failure" });
+    const on = victim({ id: "on", gx: 7, gy: 0, outcome: "failure" });
+    const b = board({ dragon, others: [beside, on], regions: [region({ gx0: 4, gy0: 0 })], rows: 3 });
+    await applyHoardDive(b.combat, b.dragon, plan, cells(3, 11, 0), core);
+    expect(beside.actor.saves.reflex.roll).not.toHaveBeenCalled();
+    expect(on.actor.saves.reflex.roll).toHaveBeenCalledTimes(1);
+  });
+
+  it("a save roller that returns nothing is a hand-resolve line and the creature is not pushed", async () => {
+    const a = victim({ id: "a", gx: 6, gy: 0, outcome: "failure" });
+    const b = setup({ others: [a] });
+    const out = await applyHoardDive(b.combat, b.dragon, plan, cells(3, 11, 0), { ...core, rollSaveWithReactions: async () => null });
+    expect(out.lines.join(" ")).toMatch(/a: no save result -- resolve by hand/);
+    expect(cellOf(a)).toEqual({ gx: 6, gy: 0 });
+    expect(out.results).toEqual([]);
+  });
+
+  it("rolls the saves with the check dialogs off and restores the setting", async () => {
+    const a = victim({ id: "a", gx: 6, gy: 0, outcome: "success" });
+    const b = setup({ others: [a] });
+    globalThis.game.user.flags.pf2e.settings.showCheckDialogs = true;
+    await applyHoardDive(b.combat, b.dragon, plan, cells(3, 11, 0), core);
+    const values = globalThis.game.user.update.mock.calls.map(([u]) => u["flags.pf2e.settings.showCheckDialogs"]);
+    expect(values).toEqual([false, true]);
   });
 });
