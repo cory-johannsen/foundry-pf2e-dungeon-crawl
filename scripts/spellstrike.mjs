@@ -499,6 +499,22 @@ export const MAGUS_FEATS = new Map([
     },
   ],
   [
+    // #2242: the level 10 1-action, once-per-hour activity: an improvised weapon gains a property rune for 1 minute, then it is destroyed.
+    // The effect, the destroy and the once-per-hour use are maelstrom-flow.mjs; the module's `improvised`/`unbreakable` flags and
+    // shatterOutcome are #2227's. Description hash recorded from the spec: 0a1757ed1da4fa.
+    "maelstrom-flow",
+    {
+      kind: "maelstromFlow",
+      verifiedText: [
+        "You're wielding an improvised weapon.",
+        "The overloaded energy grants your improvised weapon the effect of the astral, corrosive, extending, or frost rune for 1 minute, after which the item is destroyed.",
+        "it is not destroyed, and this ability only lasts until the end of your turn.",
+        "a given weapon can only have one application of Maelstrom Flow at a time.",
+      ],
+      reviewer: "#2242 worker, read against pf2e 8.7.2 maelstrom-flow (description hash 0a1757ed1da4fa)",
+    },
+  ],
+  [
     // #2227: the level 4 2-action activity (an `action`-type feat). A Spellstrike with an improvised weapon (the module's `improvised`
     // item flag) in Arcane Cascade stance; on a hit the weapon breaks for 2d6 force (+ the spell's rank unless a cantrip or focus spell).
     "shattering-spellstrike",
