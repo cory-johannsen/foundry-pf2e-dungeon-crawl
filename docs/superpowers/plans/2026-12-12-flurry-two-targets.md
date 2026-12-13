@@ -98,11 +98,11 @@ Type branches: eligible 0, 1, 2 and 3 targets; same target picked twice versus t
 - Consumes: Tasks 1 and 2.
 - Produces: in `onFlurryCard`, after the picks: `strikeFor(entry)` chooses `pickUnarmedStrike` with that entry's distance (either null: `NoStrike`, nothing rolled); `strikeOnce(variantIndex, strike, entry)` rolls at that target and its damage with `createMessage: false`; the skip rule runs only when both picks are the same creature; hits are grouped with `groupHitsByTarget`; per group `d.postDamage({ strike, mover, target, hits })` with that group's strike and target (same creature: one call, two hits, as today; two creatures: two calls, one hit each, creature of the first Strike first); one chat line (`Targets`) when the creatures differ. `postFlurryDamage`'s flavor names its target.
 
-- [ ] **Step 1: Write the failing tests:** two creatures, both hit: two `postDamage` calls, each with one hit and its own target and Strike, never combined; same creature twice: one call with two hits (the existing case unchanged); first Strike kills creature A (the `wouldDefeat` fake true), the second Strike at B is still rolled; the same creature with `wouldDefeat` true skips the second (existing); A hit and B miss: one `postDamage`; both miss: none; per-target reach: creature B out of reach (different `actionReachSquares`) posts `NoStrike` and rolls nothing; each Strike's `rollStrikeDamage` receives its own target; the variants rolled are `[v, v+1]`; the `Targets` line posts once for two creatures and not for one.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass:** `npx vitest run tests/flurry-of-blows.test.mjs tests/flurry-of-blows-logic.test.mjs tests/flurry-of-blows-contract.test.mjs`. PASS.
-- [ ] **Step 5: Commit** `feat(#1720): Flurry per-target Strikes and damage`.
+- [x] **Step 1: Write the failing tests:** two creatures, both hit: two `postDamage` calls, each with one hit and its own target and Strike, never combined; same creature twice: one call with two hits (the existing case unchanged); first Strike kills creature A (the `wouldDefeat` fake true), the second Strike at B is still rolled; the same creature with `wouldDefeat` true skips the second (existing); A hit and B miss: one `postDamage`; both miss: none; per-target reach: creature B out of reach (different `actionReachSquares`) posts `NoStrike` and rolls nothing; each Strike's `rollStrikeDamage` receives its own target; the variants rolled are `[v, v+1]`; the `Targets` line posts once for two creatures and not for one.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass:** `npx vitest run tests/flurry-of-blows.test.mjs tests/flurry-of-blows-logic.test.mjs tests/flurry-of-blows-contract.test.mjs`. PASS.
+- [x] **Step 5: Commit** `feat(#1720): Flurry per-target Strikes and damage`.
 
 ---
 

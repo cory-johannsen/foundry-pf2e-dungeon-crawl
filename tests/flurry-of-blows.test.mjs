@@ -1,20 +1,21 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { onFlurryCard, registerFlurryOfBlowsHooks, pickFlurryTargets } from "../scripts/flurry-of-blows.mjs";
+import { onFlurryCard, registerFlurryOfBlowsHooks, pickFlurryTargets, postFlurryDamage } from "../scripts/flurry-of-blows.mjs";
 import { TRACKER_NAMESPACE } from "../scripts/defensive-advance-logic.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-function makeStrike({ outcomes = [2, 2] } = {}) {
+function makeStrike({ outcomes = [2, 2], mod = 7, reach = 1, label = "fist", sharedRolls } = {}) {
   const rolls = [];
   const variants = [0, 1, 2].map((i) => ({
-    roll: vi.fn(async () => {
+    roll: vi.fn(async (args) => {
       rolls.push(i);
+      sharedRolls?.push({ label, variant: i, target: args?.target?.document?.id });
       return { degreeOfSuccess: outcomes[rolls.length - 1] ?? 0 };
     }),
   }));
   return {
-    type: "strike", ready: true, totalModifier: 7, variants, rolls,
+    type: "strike", ready: true, totalModifier: mod, reach, label, variants, rolls,
     item: { system: { category: "unarmed" }, isMelee: true },
   };
 }
@@ -29,7 +30,7 @@ class LiveCollection extends Map {
   get contents() { return [...this.values()]; }
 }
 
-function world({ strike = makeStrike(), agent = false, current = true, defeated = false, log = [{ msgId: "m1" }], targets, hostile = true, enemies = ["t2"], live = false } = {}) {
+function world({ strike = makeStrike(), extraStrikes = [], agent = false, current = true, defeated = false, log = [{ msgId: "m1" }], targets, hostile = true, enemies = ["t2"], live = false } = {}) {
   const enemyCombatants = enemies.map((tid) => ({
     id: `c${tid.slice(1)}`, tokenId: tid, name: `Enemy ${tid}`, isDefeated: false, token: { id: tid }, actor: { attributes: {} },
   }));
@@ -38,7 +39,7 @@ function world({ strike = makeStrike(), agent = false, current = true, defeated 
     id: "c1", tokenId: "t1", isDefeated: defeated,
     getFlag: (scope, key) => (scope === MODULE_ID && key === "agentControlled" ? agent : undefined),
     flags: { [TRACKER_NAMESPACE]: { log } },
-    actor: { system: { actions: [strike] } },
+    actor: { system: { actions: [strike, ...extraStrikes] } },
   };
   const all = [mover, ...enemyCombatants];
   const combatants = live
@@ -72,6 +73,7 @@ const mkDeps = (w, over = {}) => ({
   wouldDefeat: () => false,
   isFlourish: () => false,
   pickTargets: vi.fn(async (_eligible, defaults) => defaults),
+  announceTargets: vi.fn(async () => {}),
   ...over,
 });
 const NS = "PF2EDC.Dungeon.Combat.Flurry";
@@ -298,6 +300,151 @@ describe("Flurry language keys (#1720)", () => {
     expect(lang[`${NS}.NoTarget`]).not.toMatch(/exactly one/);
     expect(lang[`${NS}.PickFirst`]).toBe("First Strike at");
     expect(lang[`${NS}.PickSecond`]).toBe("Second Strike at");
+  });
+});
+
+describe.each([["plain Set", false], ["live UserTargets of Tokens", true]])("Flurry at two creatures (%s)", (_n, live) => {
+  // t2 is at 1 square, t3 at 2: the fist (mod 9, reach 1) reaches t2 only, the staff (mod 5, reach 3) is the best that reaches t3.
+  const DIST = { t2: 1, t3: 2 };
+  const setup = ({ outcomes = [2, 2], picks, ...over } = {}) => {
+    const sharedRolls = [];
+    const fist = makeStrike({ outcomes: [outcomes[0], outcomes[1]], mod: 9, reach: 1, label: "fist", sharedRolls });
+    const staff = makeStrike({ outcomes: [outcomes[1], outcomes[1]], mod: 5, reach: 3, label: "staff", sharedRolls });
+    const w = world({ live, strike: fist, extraStrikes: [staff], enemies: ["t2", "t3"] });
+    const by = (tid) => w.enemyCombatants.find((c) => c.tokenId === tid);
+    const deps = mkDeps(w, {
+      chebyshevSquares: (_a, b) => DIST[b.id],
+      actionReachSquares: (a) => a.reach,
+      pickTargets: vi.fn(async (eligible) => {
+        const e = (tid) => eligible.find((x) => x.combatant.tokenId === tid);
+        const [f, sc] = picks ?? ["t2", "t3"];
+        return { first: e(f), second: e(sc) };
+      }),
+      ...over,
+    });
+    return { w, deps, fist, staff, sharedRolls, by };
+  };
+
+  it("rolls each Strike at its own target at variants [v, v+1] and never combines the damage", async () => {
+    const { w, deps, fist, staff, sharedRolls, by } = setup();
+    await onFlurryCard(card(), deps);
+    expect(sharedRolls).toEqual([
+      { label: "fist", variant: 0, target: "t2" },
+      { label: "staff", variant: 1, target: "t3" },
+    ]);
+    expect(deps.postDamage).toHaveBeenCalledTimes(2);
+    const [a, b] = deps.postDamage.mock.calls.map((c) => c[0]);
+    expect(a.hits).toHaveLength(1); expect(b.hits).toHaveLength(1);
+    expect(a.target).toBe(by("t2")); expect(a.strike).toBe(fist);
+    expect(b.target).toBe(by("t3")); expect(b.strike).toBe(staff);
+    expect(w.strike.rolls).toEqual([0]);
+  });
+
+  it("each Strike's damage roll receives its own Strike and target", async () => {
+    const { deps, fist, staff, by } = setup();
+    await onFlurryCard(card(), deps);
+    const calls = deps.rollStrikeDamage.mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[0][0]).toBe(fist); expect(calls[0][1].target.document).toBe(by("t2").token);
+    expect(calls[1][0]).toBe(staff); expect(calls[1][1].target.document).toBe(by("t3").token);
+    for (const c of calls) expect(c[1].createMessage).toBe(false);
+  });
+
+  it("starts from the current MAP step for two creatures too", async () => {
+    const sharedRolls = [];
+    const fist = makeStrike({ outcomes: [2, 2], mod: 9, reach: 1, label: "fist", sharedRolls });
+    const staff = makeStrike({ outcomes: [2, 2], mod: 5, reach: 3, label: "staff", sharedRolls });
+    const w = world({ live, strike: fist, extraStrikes: [staff], enemies: ["t2", "t3"], log: [{ msgId: "m1" }, { msgId: "a", isMapRelevant: true, type: "attack" }] });
+    const deps = mkDeps(w, { chebyshevSquares: (_a, b) => DIST[b.id], actionReachSquares: (a) => a.reach });
+    await onFlurryCard(card(), deps);
+    expect(sharedRolls.map((r) => r.variant)).toEqual([1, 2]);
+  });
+
+  it("the first Strike killing creature A does not skip the second Strike at B", async () => {
+    const { deps, sharedRolls } = setup({ wouldDefeat: () => true });
+    await onFlurryCard(card(), deps);
+    expect(sharedRolls.map((r) => r.target)).toEqual(["t2", "t3"]);
+    expect(deps.postDamage).toHaveBeenCalledTimes(2);
+  });
+
+  it("A hit and B missed posts one damage message for A", async () => {
+    const { deps, by } = setup({ outcomes: [2, 0] });
+    await onFlurryCard(card(), deps);
+    expect(deps.postDamage).toHaveBeenCalledTimes(1);
+    expect(deps.postDamage.mock.calls[0][0].target).toBe(by("t2"));
+  });
+
+  it("A missed and B hit posts one damage message for B", async () => {
+    const { deps, by } = setup({ outcomes: [0, 3] });
+    await onFlurryCard(card(), deps);
+    expect(deps.postDamage).toHaveBeenCalledTimes(1);
+    expect(deps.postDamage.mock.calls[0][0].target).toBe(by("t3"));
+    expect(deps.postDamage.mock.calls[0][0].hits[0].outcome).toBe("criticalSuccess");
+  });
+
+  it("both Strikes missing posts no damage", async () => {
+    const { deps } = setup({ outcomes: [0, 0] });
+    await onFlurryCard(card(), deps);
+    expect(deps.postDamage).not.toHaveBeenCalled();
+  });
+
+  it("the creature of the first Strike gets its damage first when picked the other way round", async () => {
+    const { deps, by } = setup({ picks: ["t3", "t2"] });
+    await onFlurryCard(card(), deps);
+    expect(deps.postDamage.mock.calls.map((c) => c[0].target)).toEqual([by("t3"), by("t2")]);
+  });
+
+  it("a creature out of every Strike's reach posts NoStrike and rolls nothing", async () => {
+    const { deps, sharedRolls } = setup({ chebyshevSquares: (_a, b) => (b.id === "t3" ? 9 : 1) });
+    await onFlurryCard(card(), deps);
+    expect(deps.notify).toHaveBeenCalledWith(`${NS}.NoStrike`);
+    expect(sharedRolls).toEqual([]);
+    expect(deps.postDamage).not.toHaveBeenCalled();
+  });
+
+  it("announces both creatures once", async () => {
+    const { deps, by } = setup();
+    await onFlurryCard(card(), deps);
+    expect(deps.announceTargets).toHaveBeenCalledTimes(1);
+    const arg = deps.announceTargets.mock.calls[0][0];
+    expect(arg.first).toBe(by("t2")); expect(arg.second).toBe(by("t3"));
+  });
+
+  it("the same creature picked twice behaves as today: one combined message, no announcement", async () => {
+    const { deps, sharedRolls } = setup({
+      picks: ["t2", "t2"],
+    });
+    await onFlurryCard(card(), deps);
+    expect(sharedRolls.map((r) => r.target)).toEqual(["t2", "t2"]);
+    expect(deps.postDamage).toHaveBeenCalledTimes(1);
+    expect(deps.postDamage.mock.calls[0][0].hits).toHaveLength(2);
+    expect(deps.announceTargets).not.toHaveBeenCalled();
+  });
+
+  it("the same creature picked twice still skips the second Strike when the first would defeat it", async () => {
+    const { deps, sharedRolls } = setup({ picks: ["t2", "t2"], wouldDefeat: () => true });
+    await onFlurryCard(card(), deps);
+    expect(sharedRolls).toHaveLength(1);
+    expect(deps.postDamage).toHaveBeenCalledTimes(1);
+    expect(deps.postDamage.mock.calls[0][0].hits).toHaveLength(1);
+  });
+});
+
+describe("postFlurryDamage names its target", () => {
+  afterEach(() => { delete globalThis.CONFIG; delete globalThis.game; delete globalThis.ChatMessage; });
+  it("puts the target's name in the flavor", async () => {
+    const toMessage = vi.fn(async () => {});
+    globalThis.CONFIG = { Dice: { rolls: [] } };
+    globalThis.game = { userId: "u1", i18n: { localize: () => "Flurry of Blows damage" }, settings: { get: () => "roll" } };
+    globalThis.ChatMessage = { getSpeaker: () => ({}) };
+    await postFlurryDamage({
+      strike: { item: { type: "weapon" } }, mover: { actor: {}, token: {} },
+      target: { name: "Ogre <b>", actor: { uuid: "A" }, token: { uuid: "T" } },
+      hits: [{ roll: { toMessage }, outcome: "success" }],
+    });
+    const flavor = toMessage.mock.calls[0][0].flavor;
+    expect(flavor).toContain("Ogre &lt;b&gt;");
+    expect(flavor).toContain("Flurry of Blows damage");
   });
 });
 

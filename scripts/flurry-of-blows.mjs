@@ -34,7 +34,7 @@ import { degreeToOutcome, TRACKER_NAMESPACE } from "./defensive-advance-logic.mj
 import { defaultDeps as defensiveAdvanceDeps, waitForTrackerLog } from "./defensive-advance.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 import {
-  isFlurryMessage, eligibleFlurryTargets, defaultFlurryPicks, pickUnarmedStrike, flurryVariants, flourishAlreadyUsed,
+  isFlurryMessage, eligibleFlurryTargets, defaultFlurryPicks, groupHitsByTarget, pickUnarmedStrike, flurryVariants, flourishAlreadyUsed,
   logHasMessage, isUnarmedMeleeStrike, buildCombinedDamageRoll, wouldDefeatTarget,
 } from "./flurry-of-blows-logic.mjs";
 
@@ -43,6 +43,8 @@ import { resolveStunningBlows, stunningBlowsActive, totalHitPoints } from "./stu
 const MODULE_ID = "pf2e-dungeon-crawl";
 const LANG = "PF2EDC.Dungeon.Combat.Flurry";
 const TAG = `${MODULE_ID} | #1718:`;
+
+const escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 function isFlourishMessage(id) {
   const m = globalThis.game?.messages?.get?.(id);
@@ -69,9 +71,10 @@ export async function postFlurryDamage({ strike, mover, target, hits }) {
   const tokenDoc = mover.token;
   const targetRef = target.actor && target.token ? { actor: target.actor.uuid, token: target.token.uuid } : null;
   const title = g.game.i18n.localize(`${LANG}.DamageTitle`);
+  const targetName = escapeHtml(target.name ?? target.token?.name ?? "");
   await roll.toMessage({
     speaker: g.ChatMessage.getSpeaker({ actor: mover.actor, token: tokenDoc }),
-    flavor: `<h4 class="action"><strong>${title}</strong></h4>`,
+    flavor: `<h4 class="action"><strong>${title}</strong>${targetName ? `: ${targetName}` : ""}</h4>`,
     flags: {
       pf2e: {
         context: {
@@ -92,7 +95,6 @@ export async function postFlurryDamage({ strike, mover, target, hits }) {
   }, { create: true });
 }
 
-const escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 /**
  * #1720: asks the player which creature gets the first and which the second
@@ -128,6 +130,20 @@ export async function pickFlurryTargets(eligible, defaults) {
   }
 }
 
+/** #1720: one chat line naming both creatures when the Strikes go to different ones. */
+async function announceFlurryTargets({ mover, first, second }) {
+  const g = globalThis;
+  try {
+    const text = g.game.i18n.format(`${LANG}.Targets`, { first: escapeHtml(first.name), second: escapeHtml(second.name) });
+    await g.ChatMessage.create({
+      speaker: g.ChatMessage.getSpeaker({ actor: mover.actor, token: mover.token }),
+      content: `<p>${text}</p>`,
+    });
+  } catch (err) {
+    g.console?.warn?.(`${TAG} could not post the Flurry targets line:`, err?.message ?? err);
+  }
+}
+
 export function defaultDeps() {
   return {
     ...defensiveAdvanceDeps(),
@@ -137,6 +153,7 @@ export function defaultDeps() {
     wouldDefeat: wouldDefeatTarget,
     isFlourish: isFlourishMessage,
     pickTargets: pickFlurryTargets,
+    announceTargets: announceFlurryTargets,
   };
 }
 
@@ -190,25 +207,27 @@ export async function onFlurryCard(message, deps = {}) {
         return debug("target picker cancelled");
       }
     }
-    const target = picks.first.combatant;
-    const distance = distanceOf(picks.first);
-    const strike = pickUnarmedStrike(mover.actor?.system?.actions, distance, {
+    // #1720: each Strike is the best unarmed melee Strike in reach of its own target.
+    const strikeFor = (entry) => pickUnarmedStrike(mover.actor?.system?.actions, distanceOf(entry), {
       reachOf: (a) => d.actionReachSquares(a, gridDistanceFt),
       isUnarmedMelee: isUnarmedMeleeStrike,
     });
-    if (!strike) {
+    const firstStrike = strikeFor(picks.first);
+    const secondStrike = strikeFor(picks.second);
+    if (!firstStrike || !secondStrike) {
       d.notify(`${LANG}.NoStrike`);
       return debug("no ready unarmed melee Strike in reach");
     }
+    const sameCreature = picks.first.combatant.id === picks.second.combatant.id;
+    if (!sameCreature) await d.announceTargets({ mover, first: picks.first.combatant, second: picks.second.combatant });
 
     const log = trackerLogOf(mover);
     const [first, second] = Array.isArray(log) ? flurryVariants(log) : [0, 1];
-    const pickVariant = (i) => strike.variants[Math.min(i, strike.variants.length - 1)];
-    const targetRef = { document: target.token };
 
     await d.withDialogsSuppressed(d.game, async () => {
-      const hits = [];
-      const strikeOnce = async (variantIndex) => {
+      const strikeOnce = async (variantIndex, strike, entry) => {
+        const targetRef = { document: entry.combatant.token };
+        const pickVariant = (i) => strike.variants[Math.min(i, strike.variants.length - 1)];
         const roll = await pickVariant(variantIndex).roll({ target: targetRef, createMessage: true, skipDialog: true });
         const outcome = degreeToOutcome(roll?.degreeOfSuccess ?? roll?.options?.degreeOfSuccess);
         if (!outcome) return null;
@@ -216,19 +235,25 @@ export async function onFlurryCard(message, deps = {}) {
         return damage ? { roll: damage, outcome } : null;
       };
 
-      const one = await strikeOnce(first);
-      if (one) hits.push(one);
-      if (one && d.wouldDefeat(target.actor, one.roll)) {
+      const results = [];
+      const one = await strikeOnce(first, firstStrike, picks.first);
+      results.push({ combatantId: picks.first.combatant.id, hit: one });
+      // The second Strike is skipped only when it would go to the same creature the first alone defeats.
+      if (sameCreature && one && d.wouldDefeat(picks.first.combatant.actor, one.roll)) {
         d.log?.debug?.(`${TAG} first Strike alone defeats the target; skipping the second`);
       } else {
-        const two = await strikeOnce(second);
-        if (two) hits.push(two);
+        const two = await strikeOnce(second, secondStrike, picks.second);
+        results.push({ combatantId: picks.second.combatant.id, hit: two });
       }
-      if (hits.length) {
+      const groups = groupHitsByTarget(results);
+      for (const [i, group] of groups.entries()) {
+        const entry = group.combatantId === picks.first.combatant.id ? picks.first : picks.second;
+        const strike = entry === picks.first ? firstStrike : secondStrike;
+        const target = entry.combatant;
         const hpBefore = totalHitPoints(target.actor);
-        await d.postDamage({ strike, mover, target, hits });
-        // #1751: Stunning Blows. Its own failures never reach the Flurry.
-        await runStunningBlows({ combat, mover, target, outcomes: hits.map((h) => h.outcome), hpBefore, cardId: message.id }, d);
+        await d.postDamage({ strike, mover, target, hits: group.hits });
+        // #1751: Stunning Blows. Its own failures never reach the Flurry. (Task 4: per creature.)
+        if (i === 0) await runStunningBlows({ combat, mover, target, outcomes: group.hits.map((h) => h.outcome), hpBefore, cardId: message.id }, d);
       }
     });
   } catch (err) {
