@@ -36,7 +36,7 @@ export const FORM_SUSPENDS = Object.freeze(["fast-healing"]);
 export const LINKED_EFFECT_UUID_RE = /^Compendium\.pf2e\.bestiary-effects\.Item\.[A-Za-z0-9]{16}$/;
 export const PROSE_DURATION_KEYWORDS = Object.freeze(["untilStartOfNextTurn", "untilEndOfNextTurn", "untilToggledOff"]);
 /** #1762: who a zone's creature effect reaches (mirrors ZONE_EFFECT_WHO in prose-zones.mjs; a test keeps them equal). */
-export const PROSE_ZONE_EFFECT_WHO = Object.freeze(["any", "notSource", "foes", "allies"]);
+export const PROSE_ZONE_EFFECT_WHO = Object.freeze(["any", "notSource", "foes", "allies", "benefitsFromBlood"]);
 const ZONE_MODES = ["land", "fly", "swim", "burrow", "climb"];
 const ZONE_EXEMPT_SPEEDS = ["fly", "swim", "climb", "burrow"];
 const TERRAIN_KINDS = ["water", "lava", "chasm", "rubble", "stone", "climbable", "ceiling", "uneven"];
@@ -181,14 +181,20 @@ function validateStep(step, where, problems) {
       if (step.duration !== "untilToggledOff" && step.duration !== "untilEndOfNextTurn") validateDuration(step.duration, where, problems, { allowKeywords: false });
       if (step.replaceExisting !== undefined && typeof step.replaceExisting !== "boolean") problems.push(`${where}: replaceExisting must be boolean`);
       const t = step.terrain;
-      // #1774: a zone is either terrain or an obscuring cloud, never both.
-      if ((step.terrain === undefined) === (step.obscure === undefined)) problems.push(`${where}: exactly one of terrain and obscure is required`);
+      // #1774: a zone is either terrain or an obscuring cloud, never both. #1965: or a flag-only zone
+      // (concealsWithin / bleedLock, which must be `true`), which carries neither.
+      for (const flag of ["concealsWithin", "bleedLock"]) {
+        if (step[flag] !== undefined && step[flag] !== true) problems.push(`${where}: ${flag} must be true when present`);
+      }
+      const hasFlags = step.concealsWithin !== undefined || step.bleedLock !== undefined;
+      if (hasFlags && (step.terrain !== undefined || step.obscure !== undefined)) problems.push(`${where}: concealsWithin and bleedLock only apply to a zone with no terrain or obscure (exactly one kind of zone)`);
+      else if (!hasFlags && (step.terrain === undefined) === (step.obscure === undefined)) problems.push(`${where}: exactly one of terrain and obscure is required (or concealsWithin/bleedLock for a zone of flags only)`);
       if (step.obscure !== undefined) {
         if (!isObj(step.obscure) || typeof step.obscure.blocksSight !== "boolean") problems.push(`${where}: obscure.blocksSight must be boolean`);
       }
-      // #1762: a creature effect synced to the zone's occupants; only a terrain zone carries one.
+      // #1762: a creature effect synced to the zone's occupants; a terrain or flag-only zone carries one.
       if (step.effect !== undefined) {
-        if (step.terrain === undefined) problems.push(`${where}: effect only applies to a terrain zone`);
+        if (step.obscure !== undefined) problems.push(`${where}: effect does not apply to an obscuring cloud`);
         zoneEffectProblems(step.effect, where, problems);
       }
       if (step.terrain === undefined) break;

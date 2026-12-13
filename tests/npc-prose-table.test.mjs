@@ -2,8 +2,9 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import {
-  validateProseEntry, validateProseTable, matchProseEntry, descriptionHash, hashText, PROSE_IMMUNITY_TYPES, FORM_RESTRICTS, PROSE_OPS,
+  validateProseEntry, validateProseTable, matchProseEntry, descriptionHash, hashText, PROSE_IMMUNITY_TYPES, FORM_RESTRICTS, PROSE_OPS, PROSE_ZONE_EFFECT_WHO,
 } from "../scripts/npc-prose-table.mjs";
+import { ZONE_EFFECT_WHO } from "../scripts/prose-zones.mjs";
 import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 
 // #1909: a missing pf2e data directory skips; a present one at the wrong version fails.
@@ -629,4 +630,42 @@ describe("claimWealth op (#1979)", () => {
     expect(r.hand.join()).toMatch(/claimWealth/);
     expect(r.schema).toBe(false);
   });
+});
+
+describe("flag-only zones: concealsWithin, bleedLock and the benefitsFromBlood who (#1965)", () => {
+  const both = (entry) => ({ hand: validateProseEntry(entry), schema: ajvValidate([entry]) });
+  const FX = "Compendium.pf2e.bestiary-effects.Item.nP1KEogCiRdVq0UB";
+  const zone = (extra) => ({ op: "createZone", shape: "emanation", distanceFeet: 15, center: "self", duration: 60, followsSource: false, ...extra });
+  const withZone = (step) => ({ ...base(), steps: [step] });
+
+  it("the two who lists are equal and contain benefitsFromBlood", () => {
+    expect([...PROSE_ZONE_EFFECT_WHO]).toEqual(["any", "notSource", "foes", "allies", "benefitsFromBlood"]);
+    expect([...PROSE_ZONE_EFFECT_WHO]).toEqual([...ZONE_EFFECT_WHO]);
+  });
+  it("accepts a zone of flags only (with and without the effect), under both validators", () => {
+    for (const step of [
+      zone({ concealsWithin: true, bleedLock: true, effect: { uuid: FX, who: "benefitsFromBlood" } }),
+      zone({ concealsWithin: true }),
+      zone({ bleedLock: true }),
+    ]) {
+      const r = both(withZone(step));
+      expect(r.hand, JSON.stringify(step)).toEqual([]);
+      expect(r.schema, JSON.stringify(ajvValidate.errors)).toBe(true);
+    }
+  });
+  for (const [label, step, re] of [
+    ["a non-boolean concealsWithin", zone({ concealsWithin: "yes" }), /concealsWithin/],
+    ["a false concealsWithin alone", zone({ concealsWithin: false }), /concealsWithin|exactly one/],
+    ["a non-boolean bleedLock", zone({ bleedLock: 1 }), /bleedLock/],
+    ["concealsWithin beside terrain", zone({ concealsWithin: true, terrain: { kind: "uneven", balanceDC: 18 } }), /concealsWithin|exactly one/],
+    ["bleedLock beside an obscuring cloud", zone({ bleedLock: true, obscure: { blocksSight: false } }), /bleedLock|exactly one/],
+    ["an effect on a cloud", zone({ obscure: { blocksSight: false }, effect: { uuid: FX } }), /effect/],
+    ["an unknown who", zone({ concealsWithin: true, effect: { uuid: FX, who: "bloodseekers" } }), /effect\.who/],
+  ]) {
+    it(`rejects ${label}`, () => {
+      const r = both(withZone(step));
+      expect(r.hand.join(), label).toMatch(re);
+      expect(r.schema, label).toBe(false);
+    });
+  }
 });

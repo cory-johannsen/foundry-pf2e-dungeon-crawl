@@ -259,6 +259,42 @@ describe("visibilityBetween with Ink Cloud Regions (#1774)", () => {
   });
 });
 
+describe("visibilityBetween with Sanguine Rain zones (#1965)", () => {
+  const circle = (cx, cy, r) => ({ x, y }) => Math.hypot(x - cx, y - cy) <= r;
+  const rainRegion = (id, cx, cy, r) => ({
+    id, behaviors: [], testPoint: circle(cx, cy, r),
+    flags: { [FLAGS]: { zone: { concealsWithin: true } } },
+    getFlag: (ns, key) => (ns === FLAGS && key === "zone" ? { concealsWithin: true } : undefined),
+  });
+  const a = token("a", 200, 0, []);
+  const b = token("b", 300, 0, []);
+  const out = token("out", 3000, 0, []);
+
+  it("two tokens in one rain read concealed to each other", () => {
+    const sc = scene({ regions: [rainRegion("r1", 250, 50, 400)] });
+    expect(visibilityBetween(combatOf(sc), a, b)).toBe("concealed");
+    expect(visibilityBetween(combatOf(sc), b, a)).toBe("concealed");
+  });
+  it("a creature outside sees inside clear, and inside sees outside clear", () => {
+    const sc = scene({ regions: [rainRegion("r1", 250, 50, 400)] });
+    expect(visibilityBetween(combatOf(sc), out, a)).toBe("clear");
+    expect(visibilityBetween(combatOf(sc), a, out)).toBe("clear");
+  });
+  it("a precise non-visual observer inside is unaffected", () => {
+    const sc = scene({ regions: [rainRegion("r1", 250, 50, 400)] });
+    const tremor = token("tr", 200, 0, [{ type: "tremorsense", acuity: "precise" }]);
+    expect(visibilityBetween(combatOf(sc), tremor, b)).toBe("clear");
+  });
+  it("light that already reads hidden stays hidden", () => {
+    const sc = scene({ darkness: 1, regions: [rainRegion("r1", 250, 50, 400)] });
+    expect(visibilityBetween(combatOf(sc), a, b)).toBe("hidden");
+  });
+  it("a Region collection with .contents works", () => {
+    const sc = scene({ regions: { contents: [rainRegion("r1", 250, 50, 400)] } });
+    expect(visibilityBetween(combatOf(sc), a, b)).toBe("concealed");
+  });
+});
+
 describe("lightFactsFor", () => {
   it("reports the level and magical flag of the token's square", () => {
     const sc = scene({ lights: [ambient({ x: 50, y: 50, bright: 20, dim: 20, luminosity: -1, flags: flagged(true, 3) })] });

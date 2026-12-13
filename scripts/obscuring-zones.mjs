@@ -35,3 +35,25 @@ export function obscuringCloudsAt(scene, point, { terrainAt = defaultTerrainAt }
     return [];
   }
 }
+
+/**
+ * #1965: `[{ regionId }]` for every zone Region containing `point` whose zone
+ * flag has `concealsWithin === true` (Sanguine Rain). Unlike a cloud there is
+ * no terrain test. Unreadable Regions are skipped; never throws.
+ */
+export function concealingZonesAt(scene, point) {
+  try {
+    const zones = [];
+    for (const region of listOf(scene?.regions)) {
+      try {
+        if (zoneFlag(region)?.concealsWithin !== true || !region.testPoint(point)) continue;
+        zones.push({ regionId: region.id });
+      } catch {
+        // an unreadable Region is skipped
+      }
+    }
+    return zones;
+  } catch {
+    return [];
+  }
+}

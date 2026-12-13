@@ -19,8 +19,8 @@
  * {min,max}}` shape read below, and the AmbientLightConfig sheet markup the
  * flag fields are injected into.
  */
-import { lightAt, sensesOf, visibilityOf, normalizeLightFlags, obscuringVisibility, worseVisibility } from "./light-model.mjs";
-import { obscuringCloudsAt } from "./obscuring-zones.mjs";
+import { lightAt, sensesOf, visibilityOf, normalizeLightFlags, obscuringVisibility, mutualConcealment, worseVisibility } from "./light-model.mjs";
+import { obscuringCloudsAt, concealingZonesAt } from "./obscuring-zones.mjs";
 import { counteractRank } from "./counteract.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
@@ -202,7 +202,7 @@ export function visibilityBetween(combat, observerToken, targetToken) {
     if (!from || !to) return "clear";
     const sources = readLightSources(scene);
     const observerSenses = sensesOf(observerToken.actor);
-    const light = visibilityOf({
+    let light = visibilityOf({
       observerSenses,
       observerLight: lightAt(sources, from),
       targetLight: lightAt(sources, to),
@@ -215,9 +215,20 @@ export function visibilityBetween(combat, observerToken, targetToken) {
         observerClouds: obscuringCloudsAt(scene, from),
         targetClouds: obscuringCloudsAt(scene, to),
       });
-      return worseVisibility(light, cloud);
+      light = worseVisibility(light, cloud);
     } catch (err) {
       logOnce(`cloud:${err?.message}`, "could not read obscuring clouds, using the light result:", err?.message ?? err);
+    }
+    // #1965: Sanguine Rain conceals same-zone creatures from one another.
+    try {
+      const mutual = mutualConcealment({
+        observerPreciseNonVisual: observerSenses.preciseNonVisual,
+        observerZones: concealingZonesAt(scene, from),
+        targetZones: concealingZonesAt(scene, to),
+      });
+      return worseVisibility(light, mutual);
+    } catch (err) {
+      logOnce(`conceal:${err?.message}`, "could not read concealing zones, using the result so far:", err?.message ?? err);
       return light;
     }
   } catch (err) {

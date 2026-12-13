@@ -1,0 +1,183 @@
+{
+ "source": "pf2e 8.7.2 packs (read from ~/pf2e-data): the Vitalia Sanguine Rain item, Effect: Sanguine Rain, and the traits and blood actions of real blood drinkers (#1965)",
+ "item": {
+  "type": "action",
+  "name": "Sanguine Rain",
+  "system": {
+   "actionType": {
+    "value": "action"
+   },
+   "actions": {
+    "value": 2
+   },
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "occult"
+    ]
+   },
+   "frequency": {
+    "max": 1,
+    "per": "day",
+    "value": 1
+   },
+   "description": {
+    "value": "<p><strong>Frequency</strong> once per day</p>\n<hr />\n<p><strong>Effect</strong> The vitalia pumps copious amounts of blood into the air, creating a cascading rain of vital fluids in a @Template[emanation|distance:15].</p>\n<p>All creatures in the area are @UUID[Compendium.pf2e.conditionitems.Item.Concealed] from one another. A creature that benefits from consuming blood (such as bloodseekers or vampires) gains fast healing 10 while in the area. While in the area, a creature taking persistent bleed damage cannot end that condition, even if it spends actions to attempt a flat check to do so.</p>\n<p>The rain lasts for 1 minute.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Sanguine Rain]</p>"
+   }
+  }
+ },
+ "effect": {
+  "_id": "nP1KEogCiRdVq0UB",
+  "name": "Effect: Sanguine Rain",
+  "type": "effect",
+  "system": {
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FastHealing",
+     "value": 10
+    }
+   ],
+   "description": {
+    "value": "<p>A creature that benefits from consuming blood (such as bloodseekers or vampires) gains fast healing 10 while in the area.</p>"
+   },
+   "level": {
+    "value": 18
+   }
+  }
+ },
+ "actors": {
+  "vampire": {
+   "pack": "pathfinder-monster-core-2",
+   "file": "pathfinder-monster-core-2/nosferatu-malefactor.json",
+   "name": "Nosferatu Malefactor",
+   "system": {
+    "traits": {
+     "value": [
+      "undead",
+      "unholy",
+      "vampire"
+     ]
+    }
+   },
+   "items": [
+    {
+     "name": "Drink Blood",
+     "type": "action",
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 1
+      },
+      "traits": {
+       "value": [
+        "divine"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "leech": {
+   "pack": "pathfinder-monster-core-2",
+   "file": "pathfinder-monster-core-2/giant-leech.json",
+   "name": "Giant Leech",
+   "system": {
+    "traits": {
+     "value": [
+      "amphibious",
+      "animal"
+     ]
+    }
+   },
+   "items": [
+    {
+     "name": "Blood Drain",
+     "type": "action",
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 1
+      },
+      "traits": {
+       "value": []
+      }
+     }
+    }
+   ]
+  },
+  "chupacabra": {
+   "pack": "pathfinder-monster-core",
+   "file": "pathfinder-monster-core/chupacabra.json",
+   "name": "Chupacabra",
+   "system": {
+    "traits": {
+     "value": [
+      "beast"
+     ]
+    }
+   },
+   "items": [
+    {
+     "name": "Suck Blood",
+     "type": "action",
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 1
+      },
+      "traits": {
+       "rarity": "common",
+       "value": []
+      }
+     }
+    }
+   ]
+  },
+  "vitalia": {
+   "pack": "extinction-curse-bestiary",
+   "file": "extinction-curse-bestiary/book-5-lord-of-the-black-sands/vitalia.json",
+   "name": "Vitalia",
+   "system": {
+    "traits": {
+     "value": [
+      "aberration",
+      "aquatic",
+      "mindless"
+     ]
+    }
+   },
+   "items": [
+    {
+     "name": "Sanguine Rain",
+     "type": "action",
+     "system": {
+      "actionType": {
+       "value": "action"
+      },
+      "actions": {
+       "value": 2
+      },
+      "traits": {
+       "rarity": "common",
+       "value": [
+        "occult"
+       ]
+      }
+     }
+    }
+   ]
+  }
+ }
+}

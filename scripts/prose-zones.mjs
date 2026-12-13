@@ -16,6 +16,7 @@
 import { roundTurnReached } from "./aura-linked-save.mjs";
 import { TRIGGER_BEHAVIOR_TYPE } from "./trigger-rune.mjs";
 import { ZONE_EFFECT_BEHAVIOR_TYPE } from "./zone-effect-region-behavior.mjs"; // #1762
+import { benefitsFromBlood } from "./blood-drinkers.mjs"; // #1965
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const TERRAIN_BEHAVIOR_TYPE = `${MODULE_ID}.terrain`;
@@ -98,6 +99,10 @@ export function buildZoneRegionData({
   effect = null, zoneEffectRegistered = true,
   // #1702: a cone zone's facing (radians, 0 = east, y down); used when `shape` is "cone".
   facingRad = 0,
+  // #1965: Sanguine Rain. `concealsWithin`: creatures in the zone are Concealed from one another (read by
+  // obscuring-zones.mjs `concealingZonesAt`); `bleedLock`: a creature in it cannot end persistent bleed damage
+  // with a flat check (read by bleed-lock.mjs). Flag-only zones carry no terrain.
+  concealsWithin = false, bleedLock = false,
 }) {
   const trigger = behavior === "trigger";
   // #1774: an obscuring cloud (Ink Cloud) is a behavior-less Region; its zone
@@ -136,6 +141,8 @@ export function buildZoneRegionData({
           followsSource: !!followsSource,
           ...(trigger ? { rune, persistsWithoutSource: !!persistsWithoutSource } : obscuring ? { obscuring: { blocksSight: !!obscure.blocksSight } } : { terrain: system }),
           ...(hasEffect ? { effect: { uuid: effect.uuid, who: effect.who ?? "any" } } : {}),
+          ...(!trigger && concealsWithin ? { concealsWithin: true } : {}),
+          ...(!trigger && bleedLock ? { bleedLock: true } : {}),
         },
       },
     },
@@ -188,7 +195,7 @@ export async function removeZone(scene, regionId, deps = effectDeps) {
 /* ---- #1762: zone creature effects, synced on enter and exit ---- */
 
 /** The `who` predicate vocabulary, relative to the zone's source token. */
-export const ZONE_EFFECT_WHO = Object.freeze(["any", "notSource", "foes", "allies"]);
+export const ZONE_EFFECT_WHO = Object.freeze(["any", "notSource", "foes", "allies", "benefitsFromBlood"]);
 
 /** Injected by module.mjs (`configureZoneEffects`) so this file imports no combat code:
  * `{ fromUuid, createEffectOn(actor, source), holdsEffect(actor, regionId), removeEffectFrom(actor, regionId),
@@ -200,12 +207,14 @@ export function configureZoneEffects(deps) {
 
 /** Whether `tokenDocument` receives a zone effect with this `who`: any; notSource (not the zone's
  * source); foes (a different disposition from the source's); allies (the source's disposition, source
- * excluded). An unknown value matches nobody. */
+ * excluded); benefitsFromBlood (#1965: a vampire or a creature with a blood-drinking action, the source
+ * included). An unknown value matches nobody. */
 export function whoMatches(who, sourceTokenId, tokenDocument, dispositionOf) {
   const kind = who ?? "any";
   if (kind === "any") return true;
   const isSource = !!sourceTokenId && tokenDocument?.id === sourceTokenId;
   if (kind === "notSource") return !isSource;
+  if (kind === "benefitsFromBlood") return benefitsFromBlood(tokenDocument?.actor); // #1965
   if (kind !== "foes" && kind !== "allies") return false;
   if (isSource) return false;
   const scene = tokenDocument?.parent;

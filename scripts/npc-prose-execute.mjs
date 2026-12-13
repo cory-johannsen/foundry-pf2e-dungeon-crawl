@@ -394,6 +394,8 @@ async function runStep(step, ctx) {
         terrain: step.terrain,
         obscure: step.obscure,
         effect: step.effect,
+        concealsWithin: step.concealsWithin,
+        bleedLock: step.bleedLock,
         durationSeconds: step.duration === "untilToggledOff" || untilEndOfNextTurn ? null : step.duration,
         ...(untilEndOfNextTurn ? { expiresAtRoundTurn: deps.endOfNextTurn(combat, combatant.id) } : {}),
         facingRad,
@@ -402,7 +404,7 @@ async function runStep(step, ctx) {
         itemKey: entry.key,
       });
       report.regionIds.push(regionId);
-      report.applied.push(step.obscure ? `ink cloud ${step.distanceFeet} ft zone` : `${step.terrain.kind === "uneven" ? "uneven ground" : "terrain"} ${step.distanceFeet} ft zone`);
+      report.applied.push(step.obscure ? `ink cloud ${step.distanceFeet} ft zone` : !step.terrain ? `${step.distanceFeet} ft zone` : `${step.terrain.kind === "uneven" ? "uneven ground" : "terrain"} ${step.distanceFeet} ft zone`);
       return;
     }
     case "note":

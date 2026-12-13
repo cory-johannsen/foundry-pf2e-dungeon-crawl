@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   createZone, removeZone, removeAllZones, sweepExpiredZones, removeZonesOfDefeatedSource, buildZoneRegionData,
-  onZoneEffectEvent, whoMatches, ZONE_EFFECT_BEHAVIOR_TYPE, TERRAIN_BEHAVIOR_TYPE,
+  onZoneEffectEvent, whoMatches, ZONE_EFFECT_BEHAVIOR_TYPE, TERRAIN_BEHAVIOR_TYPE, ZONE_EFFECT_WHO,
 } from "../scripts/prose-zones.mjs";
 import { readFileSync } from "node:fs";
 
@@ -226,5 +226,57 @@ describe("module wiring (#1762)", () => {
     for (const f of ["scripts/prose-zones.mjs", "scripts/zone-effect-region-behavior.mjs"]) {
       expect(readFileSync(f, "utf8")).not.toMatch(/from "\.\/dungeon-combat\.mjs"/);
     }
+  });
+});
+
+// #1965: Sanguine Rain: a flag-only zone (no terrain), concealment and bleed lock flags, and the benefitsFromBlood who.
+describe("zone flags and the benefitsFromBlood who (#1965)", () => {
+  const rainParams = (extra = {}) => params({ name: "Sanguine Rain", terrain: undefined, concealsWithin: true, bleedLock: true, effect: { uuid: EFFECT_UUID, who: "benefitsFromBlood" }, itemKey: "sanguine-rain|vitalia", followsSource: false, ...extra });
+  const bloodActor = () => ({ id: "ba", items: [], system: { traits: { value: ["vampire"] } } });
+  const goblinActor = () => ({ id: "ga", items: [], system: { traits: { value: ["goblin"] } } });
+
+  it("the who vocabulary gains benefitsFromBlood", () => {
+    expect([...ZONE_EFFECT_WHO]).toEqual(["any", "notSource", "foes", "allies", "benefitsFromBlood"]);
+  });
+  it("concealsWithin and bleedLock reach the zone flag only when asked", () => {
+    const on = buildZoneRegionData({ ...rainParams(), behaviorRegistered: true }).flags[MODULE_ID].zone;
+    expect(on).toMatchObject({ concealsWithin: true, bleedLock: true, effect: { uuid: EFFECT_UUID, who: "benefitsFromBlood" } });
+    const off = buildZoneRegionData({ ...params(), behaviorRegistered: true }).flags[MODULE_ID].zone;
+    expect(off).not.toHaveProperty("concealsWithin");
+    expect(off).not.toHaveProperty("bleedLock");
+    const onlyLock = buildZoneRegionData({ ...rainParams({ concealsWithin: undefined }), behaviorRegistered: true }).flags[MODULE_ID].zone;
+    expect(onlyLock).toMatchObject({ bleedLock: true });
+    expect(onlyLock).not.toHaveProperty("concealsWithin");
+  });
+  it("a flag-only zone carries just the zone-effect behavior (no terrain)", () => {
+    expect(buildZoneRegionData({ ...rainParams(), behaviorRegistered: true }).behaviors.map((b) => b.type)).toEqual([ZONE_EFFECT_BEHAVIOR_TYPE]);
+  });
+  it("whoMatches: benefitsFromBlood matches a vampire token and not a goblin, plain or live-shaped (Set traits)", () => {
+    const disp = () => 0;
+    const tok = (actor) => ({ id: actor.id, actor, parent: {} });
+    expect(whoMatches("benefitsFromBlood", "src", tok(bloodActor()), disp)).toBe(true);
+    expect(whoMatches("benefitsFromBlood", "src", tok(goblinActor()), disp)).toBe(false);
+    const liveVamp = { id: "lv", traits: new Set(["vampire"]), items: { contents: [] }, system: { traits: { value: ["vampire"] } } };
+    expect(whoMatches("benefitsFromBlood", "src", tok(liveVamp), disp)).toBe(true);
+    expect(whoMatches("benefitsFromBlood", "src", { id: "x", actor: null, parent: {} }, disp)).toBe(false);
+  });
+  it("creation gives the effect to a vampire inside, not the goblin, and exit removes it", async () => {
+    const f = fakeScene([{ id: "src" }, { id: "v", actor: bloodActor() }, { id: "g", actor: goblinActor() }]);
+    f.inside.add("v"); f.inside.add("g");
+    const deps = makeDeps();
+    const { regionId } = await createZone(f.scene, rainParams(), opts(deps));
+    expect(f.tokens[1].actor.items.map((i) => i.flags[MODULE_ID].zoneEffect.regionId)).toEqual([regionId]);
+    expect(f.tokens[2].actor.items).toEqual([]);
+    await onZoneEffectEvent({ event: "exit", region: f.regions[0], tokenDocument: f.tokens[1] }, deps);
+    expect(f.tokens[1].actor.items).toEqual([]);
+  });
+  it("an enter event gives it to a vampire and not to a goblin", async () => {
+    const f = fakeScene([{ id: "src" }, { id: "v", actor: bloodActor() }, { id: "g", actor: goblinActor() }]);
+    const deps = makeDeps();
+    await createZone(f.scene, rainParams(), opts(deps));
+    await onZoneEffectEvent({ event: "enter", region: f.regions[0], tokenDocument: f.tokens[1] }, deps);
+    await onZoneEffectEvent({ event: "enter", region: f.regions[0], tokenDocument: f.tokens[2] }, deps);
+    expect(f.tokens[1].actor.items).toHaveLength(1);
+    expect(f.tokens[2].actor.items).toHaveLength(0);
   });
 });

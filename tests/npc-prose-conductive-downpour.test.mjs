@@ -204,13 +204,12 @@ describe("executing Conductive Downpour", () => {
   });
 });
 
-describe("the two abilities that stay out (#1762; Catchy Slogan left this list in #1966, Chaotic Spawning in #1967)", () => {
+describe("the ability that stays out (#1762; Catchy Slogan left this list in #1966, Chaotic Spawning in #1967)", () => {
   // The prose table has no LEFT_OUT list of its own; this constant is the reviewed record (what each text
   // asks for that no entry field or linked effect expresses). The self-ability audit (tools/npc-self-audit.mjs
   // group F, tickets #1965 #1966; #1967 modeled Chaotic Spawning in the ally-area table) keeps them as unmodeled. #1966 modeled Catchy Slogan (the buffHazards op,
   // tests/npc-prose-catchy-slogan.test.mjs): its four rows now match a table entry.
   const LEFT_OUT_1762 = Object.freeze({
-    "Sanguine Rain": { rows: 1, distinct: 1, missing: ["concealed from one another", "cannot end persistent bleed"], textMatch: [/Concealed\]? from one another/, /cannot end that condition/] },
     "Technology Control": { rows: 2, distinct: 2, missing: ["redirecting a construct or hazard's target"], textMatch: [/chooses the target of one technological construct or hazard/] },
   });
   it("each real text exists in 8.7.2 with the stated row and distinct-text counts, and none has a table entry", () => {
@@ -224,12 +223,10 @@ describe("the two abilities that stay out (#1762; Catchy Slogan left this list i
       expect(spec.missing.length, name).toBeGreaterThan(0);
     }
   });
+  it("Sanguine Rain left this list in #1965 (zone flags concealsWithin and bleedLock): it has its own table entry", () => {
+    expect(table.some((e) => e.key === "sanguine-rain|vitalia")).toBe(true);
+  });
   it("the reasons hold: the text states a part no step, terrain or effect field can say", () => {
-    // Sanguine Rain: concealment between creatures and a lock on ending persistent bleed are not in its linked effect.
-    const sanguine = slice.abilities["Sanguine Rain"][0].item.system.description.value;
-    expect(sanguine).toMatch(/fast healing 10/);
-    expect(sanguine).toMatch(/cannot end that condition/);
-    expect(plain(sanguine)).toMatch(/Concealed from one another/);
     // Technology Control names a recipient no zone effect can reach (Chaotic Spawning, #1967, is the ally-area table's).
     expect(plain(slice.abilities["Technology Control"][1].item.system.description.value)).toMatch(/technological construct or hazard/);
   });

@@ -676,5 +676,6 @@
   "PF2EDC.Warshard.ChatNote": "{name}'s warshard weapon is now {weapon}.",
   "PF2EDC.Warshard.DialogPrompt": "Choose the weapon that is this character's warshard weapon (expert proficiency or better).",
   "PF2EDC.Warshard.DialogTitle": "Set warshard weapon",
-  "PF2EDC.Warshard.HudButton": "Set warshard weapon"
+  "PF2EDC.Warshard.HudButton": "Set warshard weapon",
+  "PF2EDC.BleedLock.Cancelled": "Sanguine Rain: persistent bleed damage can't be ended while you are in the rain"
 }
