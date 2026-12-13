@@ -1,6 +1,6 @@
 # Reposition For Bonus Stride-And-Strike Entries Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Offer the `reposition` posture for plain Stride-and-Strike entries (`plan.strike`) that carry a `strikeDamageBonus`, against an opponent already in melee reach, when a real first Stride of at least one square ends in reach on a free cell; the Strike then applies the bonus.
 
@@ -61,12 +61,12 @@ Type branches: bonus vs no bonus; target in reach vs farther; a free 1+ square c
 - Produces: `planNpcMove(combat, combatant, descriptor, "reposition", target)` for a `plan.strike` plan with `strikeDamageBonus` returning the strike-kind result above; `buildNpcMoveEntries` adds `"reposition"` to `postures` when `plan.strikeDamageBonus` is set (`["approach", "reposition"]`, or with `hitAndRun` for `timing: "any"`).
 - Consumes: `planRepositionWalk(combat, combatant, target, speedSquares, { mode, inReach })`, `npcMoveStrikeFrom`, `npcMoveStrikeActions`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print a bonus creature's parsed descriptor `plan.strike` and `plan.strikeDamageBonus` (one of the pack horns creatures) to confirm both shapes; record on the ticket.
-- [ ] **Step 2: Write the failing tests** (the existing reposition test's fixtures, plus a compendium-shaped and a live-shaped descriptor): a bonus entry adjacent to the target with a free neighbouring cell in reach gets an `ok` strike-kind `reposition` plan with at least one step ending on a free cell still in reach and `retreatSquares: 0`; the same entry and a farther target gets `approach` and `reposition` returns `not-in-reach`; boxed in (every in-reach cell occupied or walled) gives `{ ok: false }`; `approach` against an adjacent target still returns `already-in-reach`; a no-bonus `plan.strike` entry returns `posture` for `reposition`; a chain entry still goes through `planChainReposition`; `buildNpcMoveEntries` lists a `reposition` strike option for the adjacent target of a bonus entry and none for a no-bonus entry.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/dungeon-combat-npc-reposition.test.mjs` FAIL.
-- [ ] **Step 4: Implement.** In the strike branch, handle `posture === "reposition"` before the `posture !== "approach"` check, only when `plan.strikeDamageBonus` is non-null.
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2159): reposition plan for bonus strides`.
+- [x] **Step 1 (live gate, worker, read-only):** on the live world print a bonus creature's parsed descriptor `plan.strike` and `plan.strikeDamageBonus` (one of the pack horns creatures) to confirm both shapes; record on the ticket.
+- [x] **Step 2: Write the failing tests** (the existing reposition test's fixtures, plus a compendium-shaped and a live-shaped descriptor): a bonus entry adjacent to the target with a free neighbouring cell in reach gets an `ok` strike-kind `reposition` plan with at least one step ending on a free cell still in reach and `retreatSquares: 0`; the same entry and a farther target gets `approach` and `reposition` returns `not-in-reach`; boxed in (every in-reach cell occupied or walled) gives `{ ok: false }`; `approach` against an adjacent target still returns `already-in-reach`; a no-bonus `plan.strike` entry returns `posture` for `reposition`; a chain entry still goes through `planChainReposition`; `buildNpcMoveEntries` lists a `reposition` strike option for the adjacent target of a bonus entry and none for a no-bonus entry.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/dungeon-combat-npc-reposition.test.mjs` FAIL.
+- [x] **Step 4: Implement.** In the strike branch, handle `posture === "reposition"` before the `posture !== "approach"` check, only when `plan.strikeDamageBonus` is non-null.
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2159): reposition plan for bonus strides`.
 
 ---
 
@@ -79,11 +79,11 @@ Type branches: bonus vs no bonus; target in reach vs farther; a free 1+ square c
 **Interfaces:**
 - Produces: `describeNpcMove` for `plan.strike` with posture `reposition` returns text containing "circles <target>" and "+<amount> circumstance damage"; `buildNpcMoveVocabulary` carries a `reposition` entry for a `strike` kind with that option.
 
-- [ ] **Step 1: Write the failing tests:** the description wording for a +4 and a +2 entry; `buildNpcMoveVocabulary` over a strike entry with `strikeOptions: [{ posture: "reposition", targetId }]` returns an `npcMove` entry whose posture is `reposition`; `executeNpcMoveCandidate` for such a candidate walks at least one step, then Strikes, and the Strike's damage includes the bonus (`applyStrikeDamageBonus` called with the entry's amount); a move disrupted during the Stride makes no Strike; `buildNpcMoveCandidates` with no `picks` returns `[]` (the fallback never selects it); the candidate id contains `:reposition:`.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass,** plus `tests/agent-candidates.test.mjs` and `tests/ai-action-hover-tooltip.test.mjs` (names the real files that cover the display). PASS.
-- [ ] **Step 5: Commit** `feat(#2159): reposition wording and execution`.
+- [x] **Step 1: Write the failing tests:** the description wording for a +4 and a +2 entry; `buildNpcMoveVocabulary` over a strike entry with `strikeOptions: [{ posture: "reposition", targetId }]` returns an `npcMove` entry whose posture is `reposition`; `executeNpcMoveCandidate` for such a candidate walks at least one step, then Strikes, and the Strike's damage includes the bonus (`applyStrikeDamageBonus` called with the entry's amount); a move disrupted during the Stride makes no Strike; `buildNpcMoveCandidates` with no `picks` returns `[]` (the fallback never selects it); the candidate id contains `:reposition:`.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass,** plus `tests/agent-candidates.test.mjs` and `tests/ai-action-hover-tooltip.test.mjs` (names the real files that cover the display). PASS.
+- [x] **Step 5: Commit** `feat(#2159): reposition wording and execution`.
 
 ---
 
@@ -93,7 +93,7 @@ Type branches: bonus vs no bonus; target in reach vs farther; a free 1+ square c
 - Modify: `module.json` (`version`, `download`)
 - Test: `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1:** Bump the version (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/dungeon-combat-npc-reposition.test.mjs tests/npc-move-parse.test.mjs tests/agent-candidates-npc-move.test.mjs`; PASS; one full suite on the branch before the PR. No `docs/architecture.md` change (no file or import added); confirm with `git diff --stat`.
+- [ ] **Step 1 (skipped, #2386: the assign-version job versions the merge; no hand bump):** Bump the version (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/dungeon-combat-npc-reposition.test.mjs tests/npc-move-parse.test.mjs tests/agent-candidates-npc-move.test.mjs`; PASS; one full suite on the branch before the PR. No `docs/architecture.md` change (no file or import added); confirm with `git diff --stat`.
 - [ ] **Step 2: Commit** `feat(#2159): reposition for bonus strides (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2159, stays open"); the ticket moves to `verification`.
 
 ---
