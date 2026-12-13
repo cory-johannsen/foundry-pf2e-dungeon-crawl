@@ -218,8 +218,8 @@ describe("the Strike and the pick's re-check", () => {
     s.foes[0].token.x = 60 * 100;
     expect(await executeGunslingerFeat(s.combat, s.gunslinger, c)).toEqual({ performed: false });
     ({ s, c } = await mk());
-    setMisfireRule({ pinned: false });
-    expect(await executeGunslingerFeat(s.combat, s.gunslinger, c)).toEqual({ performed: false });
+    setMisfireRule({ pinned: false }); // Called Shot's text has no misfire: an unpinned misfire rule does not stop it
+    expect((await executeGunslingerFeat(s.combat, s.gunslinger, c)).performed).toBe(true);
     setMisfireRule(null);
     ({ s, c } = await mk());
     s.foes[0].token.elevation = 0; // landed
@@ -230,3 +230,4 @@ describe("the Strike and the pick's re-check", () => {
     expect(s.rolled).toEqual([]);
   });
 });
+
