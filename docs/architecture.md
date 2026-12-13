@@ -1414,6 +1414,8 @@ graph LR
     scripts_trigger_rune_mjs["trigger-rune.mjs"]
     scripts_troop_segments_mjs["troop-segments.mjs"]
     scripts_undying_myth_mjs["undying-myth.mjs"]
+    scripts_unsettling_movement_hooks_mjs["unsettling-movement-hooks.mjs"]
+    scripts_unsettling_movement_mjs["unsettling-movement.mjs"]
     scripts_unveil_secret_mjs["unveil-secret.mjs"]
     scripts_vicious_swing_logic_mjs["vicious-swing-logic.mjs"]
     scripts_vicious_swing_mjs["vicious-swing.mjs"]
@@ -1834,6 +1836,8 @@ graph LR
   scripts_devoted_guardian_mjs --> scripts_combat_primitives_mjs
   scripts_devoted_guardian_mjs --> scripts_force_hostility_mjs
   scripts_devoted_guardian_mjs --> scripts_creature_events_mjs
+  scripts_dungeon_combat_mjs --> scripts_unsettling_movement_mjs
+  scripts_dungeon_combat_mjs --> scripts_unsettling_movement_hooks_mjs
   scripts_dungeon_combat_mjs --> scripts_panic_the_dead_hooks_mjs
   scripts_dungeon_combat_mjs --> scripts_warshard_weapon_mjs
   scripts_dungeon_combat_mjs --> scripts_foundry_api_mjs
@@ -2687,6 +2691,14 @@ graph LR
   scripts_ui_sound_preview_app_mjs --> scripts_sound_tags_mjs
   scripts_ui_sound_preview_app_mjs --> scripts_sound_slots_mjs
   scripts_undying_myth_mjs --> scripts_npc_prose_table_mjs
+  scripts_unsettling_movement_hooks_mjs --> scripts_unsettling_movement_mjs
+  scripts_unsettling_movement_hooks_mjs --> scripts_combat_primitives_mjs
+  scripts_unsettling_movement_hooks_mjs --> scripts_combat_leaves_mjs
+  scripts_unsettling_movement_hooks_mjs --> scripts_light_adapter_mjs
+  scripts_unsettling_movement_hooks_mjs --> scripts_npc_ability_immunity_record_mjs
+  scripts_unsettling_movement_hooks_mjs --> scripts_immunity_effect_mjs
+  scripts_unsettling_movement_mjs --> scripts_npc_prose_table_mjs
+  scripts_unsettling_movement_mjs --> scripts_npc_ability_immunity_record_mjs
   scripts_vicious_swing_mjs --> scripts_dungeon_combat_mjs
   scripts_vicious_swing_mjs --> scripts_force_hostility_mjs
   scripts_vicious_swing_mjs --> scripts_defensive_advance_logic_mjs

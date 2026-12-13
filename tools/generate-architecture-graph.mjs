@@ -202,6 +202,8 @@ const GROUPS = [
         "scripts/combatant-transform.mjs",
         "scripts/corpses.mjs",
         "scripts/inhabit-body.mjs",
+        "scripts/unsettling-movement.mjs",
+        "scripts/unsettling-movement-hooks.mjs",
         "scripts/npc-timed-self-state.mjs",
         "scripts/npc-suspended-effects.mjs",
         "scripts/npc-rage.mjs",

@@ -1,0 +1,149 @@
+{
+ "source": "pf2e 8.7.2 system data: every vermlek's Unsettling Movement item verbatim.",
+ "creatures": [
+  {
+   "actor": "Vermlek",
+   "pack": "pathfinder-monster-core-2/vermlek.json",
+   "item": {
+    "name": "Unsettling Movement",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>Whenever the vermlek Abandons a Body or Inhabits a Body, all creatures within @Template[emanation|distance:30]{30 feet} who can see the vermlek must succeed at a @Check[will|dc:19|options:inflicts:frightened,inflicts:sickened] save or become @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 1}. On a critical failure, the creature is frightened 1 and @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1}. Regardless of the result, creatures are immune to the same vermlek's unsettling movement for 24 hours.</p>"
+     },
+     "traits": {
+      "value": [
+       "emotion",
+       "fear",
+       "mental",
+       "visual"
+      ]
+     },
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "actor": "Vermlek Centaur (3-4)",
+   "pack": "pfs-season-2-bestiary/2-18/vermlek-centaur-3-4.json",
+   "item": {
+    "name": "Unsettling Movement",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>Whenever the vermlek Abandons a Body or Inhabits a Body, all creatures within @Template[emanation|distance:30]{30 feet} who can see the vermlek must succeed at a @Check[will|dc:20|options:inflicts:frightened,inflicts:sickened] save or become @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 1}. On a critical failure, the creature is frightened 1 and @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1}.</p>\n<p>Regardless of the result, creatures are immune to the same vermlek's unsettling movement for 24 hours.</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "emotion",
+       "fear",
+       "mental",
+       "visual"
+      ]
+     },
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "actor": "Vermlek Centaur (5-6)",
+   "pack": "pfs-season-2-bestiary/2-18/vermlek-centaur-5-6.json",
+   "item": {
+    "name": "Unsettling Movement",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>Whenever the vermlek Abandons a Body or Inhabits a Body, all creatures within @Template[emanation|distance:30]{30 feet} who can see the vermlek must succeed at a @Check[will|dc:23|options:inflicts:frightened,inflicts:sickened] save or become @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 1}. On a critical failure, the creature is frightened 1 and @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1}.</p>\n<p>Regardless of the result, creatures are immune to the same vermlek's unsettling movement for 24 hours.</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "emotion",
+       "fear",
+       "mental",
+       "visual"
+      ]
+     },
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "actor": "Festering Vermlek",
+   "pack": "pfs-season-4-bestiary/4-99/festering-vermlek.json",
+   "item": {
+    "name": "Unsettling Movement",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>Whenever the vermlek Abandons a Body or Inhabits a Body, all creatures within @Template[emanation|distance:30]{30 feet} who can see the vermlek must succeed at a @Check[will|dc:16|options:inflicts:frightened,inflicts:sickened] save or become @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 1}. On a critical failure, the creature is frightened 1 and @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1}. Regardless of the result, creatures are immune to the same vermlek's unsettling movement for 24 hours.</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "emotion",
+       "fear",
+       "mental",
+       "visual"
+      ]
+     },
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "rules": []
+    }
+   }
+  },
+  {
+   "actor": "Veteran Vermlek",
+   "pack": "pfs-season-4-bestiary/4-99/veteran-vermlek.json",
+   "item": {
+    "name": "Unsettling Movement",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>Whenever the vermlek Abandons a Body or Inhabits a Body, all creatures within @Template[emanation|distance:30]{30 feet} who can see the vermlek must succeed at a @Check[will|dc:20|options:inflicts:frightened,inflicts:sickened] save or become @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 1}. On a critical failure, the creature is frightened 1 and @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1}. Regardless of the result, creatures are immune to the same vermlek's unsettling movement for 24 hours.</p>"
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "emotion",
+       "fear",
+       "mental",
+       "visual"
+      ]
+     },
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "rules": []
+    }
+   }
+  }
+ ]
+}
