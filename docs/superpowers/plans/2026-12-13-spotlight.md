@@ -82,12 +82,12 @@ Type branches: light off vs on; prior light dark vs already set; creature inside
 **Interfaces:**
 - Produces: the `replacesPrevious: true` entry field (boolean only; validator rejects anything else); `previousSpotlightEffects(scene, effectUuid, sourceActorId) => [effect]` (pure over the scene's actors' effects).
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print a Theater Phantasm's `Spotlight` item (`actionType`, `actions`, `frequency`) and an ally's effects with `linkedEffectSourceOf`; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** the Phantasm entry is offered (free, cost 0) once per round to designate an ally within 50 ft and not one at 55 ft or itself; the effect grants +2 status Performance and resistance 10 mental for one minute; designating a new ally removes the old target's spotlight (only this phantasm's; another phantasm's is kept) and flags the new one; a changed hash disables it; the passive Spotlight is never offered by either table; other single-ally entries unchanged. Fixtures use live shapes.
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement.** Run `update-architecture-docs` (the new `scripts/blindheim-light.mjs` and its imports go into `docs/architecture.md` in the same PR).
-- [ ] **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/blindheim-light.test.mjs tests/dungeon-combat-blindheim-light.test.mjs tests/npc-ally-single-table.test.mjs tests/dungeon-combat-spotlight.test.mjs` plus the existing ally-single and fire-source tests (name the real files); PASS; one full suite on the branch before the PR.
-- [ ] **Step 6: Commit** `feat(#2271): Theater Phantasm spotlight (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2271, stays open"); the ticket moves to `verification`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** on the live world print a Theater Phantasm's `Spotlight` item (`actionType`, `actions`, `frequency`) and an ally's effects with `linkedEffectSourceOf`; record on the ticket.
+- [x] **Step 2: Write the failing tests:** the Phantasm entry is offered (free, cost 0) once per round to designate an ally within 50 ft and not one at 55 ft or itself; the effect grants +2 status Performance and resistance 10 mental for one minute; designating a new ally removes the old target's spotlight (only this phantasm's; another phantasm's is kept) and flags the new one; a changed hash disables it; the passive Spotlight is never offered by either table; other single-ally entries unchanged. Fixtures use live shapes.
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement.** Run `update-architecture-docs` (the new `scripts/blindheim-light.mjs` and its imports go into `docs/architecture.md` in the same PR).
+- [x] (skipped: versions are assigned at merge) **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/blindheim-light.test.mjs tests/dungeon-combat-blindheim-light.test.mjs tests/npc-ally-single-table.test.mjs tests/dungeon-combat-spotlight.test.mjs` plus the existing ally-single and fire-source tests (name the real files); PASS; one full suite on the branch before the PR.
+- [x] **Step 6: Commit** `feat(#2271): Theater Phantasm spotlight (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2271, stays open"); the ticket moves to `verification`.
 
 ---
 

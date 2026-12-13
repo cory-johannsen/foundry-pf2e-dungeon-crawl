@@ -496,6 +496,15 @@ injected deps) runs the use: re-check the gate, consume, create the `gatedSelfEf
 (not `agentSelfEffect`), heal or grant temp HP, record the immunity window. `dungeon-combat.mjs`
 reads the live facts (`readGateFacts`, `terrainKindsAround`) and offers the entries
 (`gatedSelfCandidate`). The audit tool counts a matched item as `handledElsewhere`.
+#2271 adds the Blindheim's Spotlight and the Theater Phantasm's Spotlight. `blindheim-light.mjs` (reviewed table `data/npc-blindheim-light.json`, schema
+`data/schema/npc-blindheim-light.schema.json`; imports only `npc-prose-table.mjs`'s `descriptionHash`; imported by `dungeon-combat.mjs`, `combat-leaves-3.mjs`
+and `module.mjs`, and never imports the core, #2388) holds the validator, loader, matcher, the pure light, immunity and degree rules, the offer
+(`blindheimEntries`, family `blindheimLight`), the executor (`executeBlindheimLight`) and the `updateToken` entry check (`checkLightEntry`,
+`registerBlindheimLightHook`, registered from one line in `module.mjs`); the core hands it its collaborators in the exported frozen `BLINDHEIM_CORE`
+(the save roll, the degree applier, `applyConditionWithReactions`, `pf2eDistanceFeet`). `combat-leaves-3.mjs`'s area-save reader skips the reviewed item. The
+Phantasm is a `ally-single|spotlight-theater-phantasm` entry with two new optional fields (`oncePerRound`, `replacesPrevious`) in
+`npc-ally-single-table.mjs`; `spotlight-designation.mjs` (imports `linked-effect.mjs`) finds and ends the designator's earlier effect, called from
+`applyNpcAllyEffectMarked` in `combat-leaves-4.mjs`.
 #2272 adds Irabel of Eiseth's Asp Stance and Flurry of Blows. Asp Stance is a `gated-self|asp-stance-irabel` entry with the new optional
 `stance: true` field: `npc-gated-self.mjs` now also imports `linked-effect.mjs` (`ownEffectLive`, the "already in this stance" fact
 `readGateFacts` reads), `npc-gated-self-apply.mjs` calls the injected `endOtherStance` before the effect is created (the module's own
@@ -1291,6 +1300,7 @@ graph LR
     scripts_aura_source_mjs["aura-source.mjs"]
     scripts_battle_medicine_mjs["battle-medicine.mjs"]
     scripts_bleed_lock_mjs["bleed-lock.mjs"]
+    scripts_blindheim_light_mjs["blindheim-light.mjs"]
     scripts_blood_drinkers_mjs["blood-drinkers.mjs"]
     scripts_bond_lifecycle_mjs["bond-lifecycle.mjs"]
     scripts_bond_mjs["bond.mjs"]
@@ -1518,6 +1528,7 @@ graph LR
     scripts_spellshape_pending_mjs["spellshape-pending.mjs"]
     scripts_spellshape_state_mjs["spellshape-state.mjs"]
     scripts_spellstrike_mjs["spellstrike.mjs"]
+    scripts_spotlight_designation_mjs["spotlight-designation.mjs"]
     scripts_steal_breath_mjs["steal-breath.mjs"]
     scripts_stealth_detection_mjs["stealth-detection.mjs"]
     scripts_stolen_items_mjs["stolen-items.mjs"]
@@ -1712,6 +1723,7 @@ graph LR
   scripts_battle_medicine_mjs --> scripts_devoted_guardian_mjs
   scripts_bleed_lock_mjs --> scripts_light_adapter_mjs
   scripts_bleed_lock_mjs --> scripts_check_roll_intercept_mjs
+  scripts_blindheim_light_mjs --> scripts_npc_prose_table_mjs
   scripts_bond_lifecycle_mjs --> scripts_npc_prose_table_mjs
   scripts_bond_lifecycle_mjs --> scripts_bond_mjs
   scripts_bond_lifecycle_mjs --> scripts_combat_leaves_mjs
@@ -1833,6 +1845,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_bond_mjs
   scripts_combat_leaves_3_mjs --> scripts_aura_linked_save_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_ability_parse_mjs
+  scripts_combat_leaves_3_mjs --> scripts_blindheim_light_mjs
   scripts_combat_leaves_3_mjs --> scripts_scene_marker_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_own_state_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_rage_mjs
@@ -1912,6 +1925,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_npc_spell_weapon_riders_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_ally_area_apply_mjs
   scripts_combat_leaves_4_mjs --> scripts_troop_defence_mjs
+  scripts_combat_leaves_4_mjs --> scripts_spotlight_designation_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_marked_target_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_check_abilities_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_fire_abilities_mjs
@@ -2409,6 +2423,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_gunslinger_ally_reactions_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_glide_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_two_strike_mjs
+  scripts_dungeon_combat_mjs --> scripts_blindheim_light_mjs
   scripts_dungeon_combat_mjs --> scripts_enemy_choice_mjs
   scripts_dungeon_combat_mjs --> scripts_condition_timers_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_aura_save_mjs
@@ -2788,6 +2803,7 @@ graph LR
   scripts_module_mjs --> scripts_cover_indicator_mjs
   scripts_module_mjs --> scripts_ui_ai_action_detail_mjs
   scripts_module_mjs --> scripts_safe_register_mjs
+  scripts_module_mjs --> scripts_blindheim_light_mjs
   scripts_module_mjs --> scripts_spell_region_mjs
   scripts_module_mjs --> scripts_human_combat_sound_hook_mjs
   scripts_module_mjs --> scripts_effect_start_stamp_mjs
@@ -3069,6 +3085,7 @@ graph LR
   scripts_spellshape_state_mjs --> scripts_npc_ability_parse_mjs
   scripts_spellshape_state_mjs --> scripts_spellshape_pending_mjs
   scripts_spellstrike_mjs --> scripts_npc_self_parse_mjs
+  scripts_spotlight_designation_mjs --> scripts_linked_effect_mjs
   scripts_stolen_items_mjs --> scripts_iwr_adjustments_mjs
   scripts_stolen_items_mjs --> scripts_treasure_mjs
   scripts_stolen_items_mjs --> scripts_module_actor_folder_mjs

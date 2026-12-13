@@ -1,9 +1,9 @@
 {
-  "offeredCount": 213,
-  "notOfferedCount": 498,
+  "offeredCount": 214,
+  "notOfferedCount": 497,
   "familyCounts": {
     "allyEffectArea": 19,
-    "allyEffectSingle": 20,
+    "allyEffectSingle": 21,
     "allyHeal": 5,
     "areaHeal": 4,
     "checkHeal": 4,
@@ -30,7 +30,7 @@
     "selfEffectOutsideGrammar": 7,
     "statefulResource": 1,
     "strikeRider": 45,
-    "unmodeledTarget": 73
+    "unmodeledTarget": 72
   },
   "remainder": {
     "ranked": [
@@ -1979,13 +1979,6 @@
         "blockedBy": null
       },
       {
-        "ability": "Spotlight",
-        "creatureCount": 1,
-        "shape": "unmodeledTarget",
-        "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
-        "ticket": 1759
-      },
-      {
         "ability": "Spray Blinding Musk",
         "creatureCount": 1,
         "shape": "handledElsewhere",
@@ -2480,7 +2473,6 @@
     },
     "Soul Gorge": 1685,
     "Soul Lock": 1685,
-    "Spotlight": 1759,
     "Stay in the Fight!": 1758,
     "Stoke the Fervent": 1758,
     "Subsume": 1685,
@@ -3228,10 +3220,8 @@
     {
       "creature": "Theater Phantasm",
       "ability": "Spotlight",
-      "family": null,
-      "summary": null,
-      "shape": "unmodeledTarget",
-      "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for"
+      "family": "allyEffectSingle",
+      "summary": "buffs a willing ally: effect"
     },
     {
       "creature": "Urbulinex",

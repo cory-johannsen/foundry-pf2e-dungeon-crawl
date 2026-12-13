@@ -496,6 +496,23 @@
         "cost": 1,
         "descriptionHash": "116bb38af6be10"
       }
+    },
+    {
+      "key": "ally-single|spotlight-theater-phantasm",
+      "name": "Spotlight",
+      "descriptionHash": "1f55a51ae5ee7d",
+      "cost": 0,
+      "rangeFeet": 50,
+      "targetFilter": "creature",
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.irSKPLF5oLfnqUNW",
+      "oncePerRound": true,
+      "replacesPrevious": true,
+      "reviewer": "#2271 worker, read against the real pf2e 8.7.2 item text (Theater Phantasm, blood-lords-bestiary; tests/fixtures/spotlight-real-items.json): a free action, frequency once per round (the module's one-round recharge: PF2e never restores a per-round counter), designates a target other than itself within 50 feet, giving +2 status to Performance checks and resistance 10 to mental damage for 1 minute; Effect: Spotlight (irSKPLF5oLfnqUNW) is FlatModifier performance status +2 and Resistance mental 10, 1 minute, expiry turn-start. replacesPrevious: if it uses this ability again on a new target the former creature loses its spotlight (the executor ends this creature's earlier Effect: Spotlight, flagged spotlightSource). The text allows any creature other than itself; the single-ally machinery targets allies only (owner-review point). The passive Spotlight of the Clockwork Handler and Gold Tank Broker (019ac7a6e278af) is a different text and never matches.",
+      "fixture": {
+        "name": "Spotlight",
+        "cost": 0,
+        "descriptionHash": "1f55a51ae5ee7d"
+      }
     }
   ]
 }

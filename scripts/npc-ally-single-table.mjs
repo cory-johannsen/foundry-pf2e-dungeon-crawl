@@ -43,7 +43,7 @@ const noExtra = (o, allowed, where, p) => {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "rangeFeet", "targetFilter", "filters", "effectUuid", "choices", "tempHp", "heal", "immunityWindow", "requirements", "includeSelf", "endsWhenNotAdjacent", "onceEachRound", "note", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "rangeFeet", "targetFilter", "filters", "effectUuid", "choices", "tempHp", "heal", "immunityWindow", "requirements", "oncePerRound", "replacesPrevious", "includeSelf", "endsWhenNotAdjacent", "onceEachRound", "note", "reviewer", "fixture"], "entry", p);
   // #2270: the infantry itself is a legal target (Raise Defenses: "the troop or an adjacent creature"); the effect ends when the pair is no longer adjacent.
   if (e.includeSelf !== undefined && e.includeSelf !== true) p.push("includeSelf must be true when present (omit it otherwise)");
   if (e.endsWhenNotAdjacent !== undefined && e.endsWhenNotAdjacent !== true) p.push("endsWhenNotAdjacent must be true when present (omit it otherwise)");
@@ -110,6 +110,11 @@ function entryProblems(e) {
       if (w.appliesTo !== "benefited") p.push('immunityWindow: appliesTo must be "benefited"');
     }
   }
+  // #2271: the Theater Phantasm's Spotlight. `oncePerRound`: the text's once-per-round frequency is the module's one-round recharge (PF2e never
+  // restores a per-round counter); `replacesPrevious`: using it again ends the designator's earlier effect (the executor deletes it first).
+  if (e.oncePerRound !== undefined && e.oncePerRound !== true) p.push("oncePerRound must be true when present");
+  if (e.replacesPrevious !== undefined && e.replacesPrevious !== true) p.push("replacesPrevious must be true when present");
+  if (e.replacesPrevious === true && e.effectUuid === undefined) p.push("replacesPrevious needs a linked effect (the one it deletes)");
   if (e.requirements !== undefined) {
     if (!Array.isArray(e.requirements)) p.push("requirements must be a list");
     else e.requirements.forEach((r, i) => {
@@ -209,12 +214,14 @@ export function descriptorFromSingleEntry(entry, item = null) {
   // #2270: a once-each-round entry (Raise Defenses) is also gated by the recharge flag ("once per round": back next round), as Wallow and Raise
   // Swords! are, on top of the item's own frequency counter.
   const perRound = entry.onceEachRound === true && item?.system?.frequency?.per === "round" && item.system.frequency.max === 1;
+  if (entry.replacesPrevious) params.replacesPrevious = true; // #2271
   return {
     family: "allyEffectSingle",
     cost: entry.cost,
-    frequency: normalFrequency(item?.system?.frequency),
+    // #2271: a once-per-round entry takes the module's one-round recharge instead of the counter (never restored for a per-round frequency)
+    frequency: entry.oncePerRound ? null : normalFrequency(item?.system?.frequency),
     requirements: (entry.requirements ?? []).map((r) => ({ ...r })),
-    rechargeFormula: perRound ? "1" : null,
+    rechargeFormula: perRound || entry.oncePerRound ? "1" : null,
     crossRecharge: null,
     glowRider: false,
     corpse: null,

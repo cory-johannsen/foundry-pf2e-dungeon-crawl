@@ -22,6 +22,7 @@ import { isApplicableOwnState, describeOwnState, recheckParry } from "./npc-own-
 import { loadRiderTable, matchRiderEntry, hasRiderEffect } from "./npc-spell-weapon-riders.mjs";
 import { applyAllyArea } from "./npc-ally-area-apply.mjs";
 import { withEndFlags } from "./troop-defence.mjs"; // #2270
+import { spotlightKeyOf, removePreviousSpotlight, withSpotlightSource, spotlightLossText } from "./spotlight-designation.mjs"; // #2271
 import { loadMarkedTable, markedEntryFor, legalFoes, markEffectsToRemove } from "./npc-marked-target.mjs";
 import { loadCheckTable, checkEntryFor, legalCheckTargets, targetCap, immuneToTraits } from "./npc-check-abilities.mjs";
 import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDamageType, readEruption, readAreaSave, findAttunement, currentAttunement, chooseAttunement, switchAttunement } from "./npc-fire-abilities.mjs";
@@ -4339,12 +4340,16 @@ async function applyNpcAllyEffectMarked(combat, combatant, item, descriptor, can
     // the pack's rules read the selection from flags.system as well (npc-prose-execute.mjs does the same)
     return { ...preset, flags: { ...preset.flags, system: { ...preset.flags?.system, rulesSelections: { ...preset.flags?.system?.rulesSelections, [choice.flag]: value } } } };
   };
+  // #2271: a replacesPrevious entry (the Theater Phantasm's Spotlight) first ends this designator's earlier effect and flags the new one.
+  const designator = params.replacesPrevious ? spotlightKeyOf(combatant) : null;
+  const lost = designator ? await removePreviousSpotlight(combat.scene, params.effectUuid, designator, effect?.name) : [];
+  const flagged = (source) => (designator ? withSpotlightSource(source, designator) : source);
   // #1758: the table's extras (Inspired Recitation's window, Healing Pulse's heal) run in npc-ally-area-apply.mjs.
-  return applyAllyArea(
+  const applied = await applyAllyArea(
     { item, params, effectName: effect ? (effect.name ?? item.name) : null, targets, self: combatant },
     {
       // #1967: Chaotic Spawning's effect carries the recurring named extra-action restriction.
-      createEffect: (target) => target.actor.createEmbeddedDocuments("Item", [withEndFlags(withRestrictedExtra(withChoice(agentSelfEffectSource(combatant, item, effect, target)), params.restrictedExtra), params, combatant, target)]), // #2270: the end-condition flags
+      createEffect: (target) => target.actor.createEmbeddedDocuments("Item", [flagged(withEndFlags(withRestrictedExtra(withChoice(agentSelfEffectSource(combatant, item, effect, target)), params.restrictedExtra), params, combatant, target))]), // #2270: the end-condition flags; #2271: the designator flag
       writeTempHp: (target, amount) => writeLargerTempHp(target.actor, amount),
       onHealed: () => playHealSound(), // #2120
       rollHeal: async (formula) => {
@@ -4376,6 +4381,8 @@ async function applyNpcAllyEffectMarked(combat, combatant, item, descriptor, can
       },
     },
   );
+  const lossText = designator && applied.performed ? spotlightLossText(lost, targets[0]?.actor?.id) : "";
+  return lossText ? { ...applied, text: `${applied.text}; ${lossText}` } : applied;
 }
 
 /** #1772: Bellowing Command. The targets are re-resolved from the live board
