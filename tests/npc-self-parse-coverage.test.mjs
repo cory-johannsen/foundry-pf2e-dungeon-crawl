@@ -120,10 +120,10 @@ describe('npc self-buff/heal parser coverage (#934)', () => {
     expect(entries).toHaveLength(711);
   });
 
-  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 63 selfHeal / 18 allyEffectArea / 19 allyEffectSingle / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 2 corpseSelfEffect / 1 dyingFeed / 24 timedSelfState / 11 ownState / 24 rage / 502 not offered', () => {
-    const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, corpseTempHp: 0, corpseExtractBones: 0, corpseSelfEffect: 0, dyingFeed: 0, timedSelfState: 0, ownState: 0, rage: 0, none: 0 };
+  it('classifies the slice as 26 selfEffectAction / 5 linkedEffectSelf / 63 selfHeal / 18 allyEffectArea / 19 allyEffectSingle / 5 allyHeal / 4 areaHeal / 1 corpseCollect / 4 checkHeal / 1 corpseTempHp / 1 corpseExtractBones / 2 corpseSelfEffect / 1 corpseClaim / 1 dyingFeed / 24 timedSelfState / 11 ownState / 24 rage / 501 not offered', () => {
+    const counts = { selfEffectAction: 0, linkedEffectSelf: 0, selfHeal: 0, allyEffectArea: 0, allyEffectSingle: 0, allyHeal: 0, areaHeal: 0, corpseCollect: 0, checkHeal: 0, corpseTempHp: 0, corpseExtractBones: 0, corpseSelfEffect: 0, corpseClaim: 0, dyingFeed: 0, timedSelfState: 0, ownState: 0, rage: 0, none: 0 };
     for (const entry of entries) counts[classify(entry) ?? 'none'] += 1;
-    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 63, allyEffectArea: 18, allyEffectSingle: 19, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, corpseSelfEffect: 2, dyingFeed: 1, timedSelfState: 24, ownState: 11, rage: 24, none: 502 });
+    expect(counts).toEqual({ selfEffectAction: 26, linkedEffectSelf: 5, selfHeal: 63, allyEffectArea: 18, allyEffectSingle: 19, allyHeal: 5, areaHeal: 4, corpseCollect: 1, checkHeal: 4, corpseTempHp: 1, corpseExtractBones: 1, corpseSelfEffect: 2, corpseClaim: 1, dyingFeed: 1, timedSelfState: 24, ownState: 11, rage: 24, none: 501 });
   });
 
   it("matches every entry's snapshot classification", () => {
@@ -227,7 +227,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
 
   it('the selfEffectOutsideGrammar abilities each name their owners (#1589)', () => {
     const abilities = [...new Set(golden.rows.filter((r) => r.shape === 'selfEffectOutsideGrammar').map((r) => r.ability))];
-    expect(abilities).toHaveLength(8); // #1935: Dunk in Wax, Consume Berries and Absorb the Bloom are modeled (own-state table); #1931: Change Shape (Greater Barghest), Fold Form and Metabolize Mutagen are modeled (prose table); // #1748: Don Mask and Telepathic Ballad are modeled (cast-with-ability table); #1744: Silver Sustenance, Rebuild and the Cultist Swig are modeled (gated table); // #1758: Enraging Whistle is modeled; #1743: Death Gasp, Shed Armor and Shadow Step are modeled; #1747: Harden Chitin, Crimson Shroud, Beseech the Spirits, Pray to the Rotting God, Recalibrate and Defensive Slam too
+    expect(abilities).toHaveLength(7); // #2301: Claim Corpse is modeled (corpse table); #1935: Dunk in Wax, Consume Berries and Absorb the Bloom are modeled (own-state table); #1931: Change Shape (Greater Barghest), Fold Form and Metabolize Mutagen are modeled (prose table); // #1748: Don Mask and Telepathic Ballad are modeled (cast-with-ability table); #1744: Silver Sustenance, Rebuild and the Cultist Swig are modeled (gated table); // #1758: Enraging Whistle is modeled; #1743: Death Gasp, Shed Armor and Shadow Step are modeled; #1747: Harden Chitin, Crimson Shroud, Beseech the Spirits, Pray to the Rotting God, Recalibrate and Defensive Slam too
     expect(abilities.filter((a) => !isOwned(golden.abilityTickets[a]))).toEqual([]);
     const t = golden.abilityTickets;
     expect(t['Death Gasp']).toBeUndefined(); // #1743: modeled (timedSelfState)
@@ -237,7 +237,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(t['All Are One']).toBe(1672);
     expect(t['Harden Chitin']).toBeUndefined(); // #1747: modeled (timedSelfState)
     expect(t['Don Mask']).toBe(1748);
-    expect(t['Claim Corpse']).toEqual([1674, 1685]);
+    expect(t['Claim Corpse']).toBeUndefined(); // #2301: modeled (corpse table)
     expect(t['Bully the Departed']).toEqual([1671, 1700]);
     expect(t['Telepathic Ballad']).toEqual([1748, 1758]);
     expect(t.Swig).toBe(1744);

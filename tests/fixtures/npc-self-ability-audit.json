@@ -1,12 +1,13 @@
 {
-  "offeredCount": 209,
-  "notOfferedCount": 502,
+  "offeredCount": 210,
+  "notOfferedCount": 501,
   "familyCounts": {
     "allyEffectArea": 18,
     "allyEffectSingle": 19,
     "allyHeal": 5,
     "areaHeal": 4,
     "checkHeal": 4,
+    "corpseClaim": 1,
     "corpseCollect": 1,
     "corpseExtractBones": 1,
     "corpseSelfEffect": 2,
@@ -26,7 +27,7 @@
     "multiStep": 6,
     "notSelfBuff": 97,
     "requirementPredicate": 47,
-    "selfEffectOutsideGrammar": 8,
+    "selfEffectOutsideGrammar": 7,
     "statefulResource": 1,
     "strikeRider": 45,
     "unmodeledTarget": 78
@@ -798,16 +799,6 @@
         "shape": "unmodeledTarget",
         "blockedBy": "an effect on a designated ally, enemy, or area the self-parse family has no target model for",
         "ticket": 1761
-      },
-      {
-        "ability": "Claim Corpse",
-        "creatureCount": 1,
-        "shape": "selfEffectOutsideGrammar",
-        "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express",
-        "tickets": [
-          1674,
-          1685
-        ]
       },
       {
         "ability": "Cleansing Earth",
@@ -2336,10 +2327,6 @@
       "neverOffered": "a unique, GM-narrated adventure-ending scene (destroys a hazard, becomes immune, vanishes)"
     },
     "Cite Precedent": 1761,
-    "Claim Corpse": [
-      1674,
-      1685
-    ],
     "Cleansing Earth": 1758,
     "Close Ranks": 1747,
     "Commanding Draw": {
@@ -2574,10 +2561,8 @@
     {
       "creature": "Corpselight",
       "ability": "Claim Corpse",
-      "family": null,
-      "summary": null,
-      "shape": "selfEffectOutsideGrammar",
-      "blockedBy": "a self effect (resistance, regeneration, speed, form, spell, reach, AC trade) the closed grammar's effect vocabulary does not express"
+      "family": "corpseClaim",
+      "summary": "merges with the adjacent corpse corpse and causes it to Stand, regains 3d6 HP and gains Claim Corpse - Fleshy or Skeletal"
     },
     {
       "creature": "Corpselight",

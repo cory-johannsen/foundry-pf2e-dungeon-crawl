@@ -18,6 +18,8 @@
       "properties": {
         "maxAgeSeconds": { "type": ["integer", "null"], "minimum": 1 },
         "minSize": { "enum": ["tiny", "sm", "med", "lg", "huge", "grg"] },
+        "maxSize": { "enum": ["tiny", "sm", "med", "lg", "huge", "grg"] },
+        "claimWindowSeconds": { "type": "integer", "minimum": 1 },
         "requireTraits": { "$ref": "#/definitions/traits" },
         "orNames": { "$ref": "#/definitions/traits" },
         "excludeTraits": { "$ref": "#/definitions/traits" },
@@ -41,6 +43,15 @@
             "amount": { "type": "integer", "minimum": 1 },
             "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$" },
             "durationSeconds": { "type": "integer", "minimum": 1 }
+          }
+        },
+        {
+          "type": "object", "required": ["kind", "heal", "fleshyUuid", "skeletalUuid"], "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "claim" },
+            "heal": { "type": "string", "pattern": "^[1-9]\\d?d[1-9]\\d?([+-]\\d+)?$" },
+            "fleshyUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$" },
+            "skeletalUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.bestiary-effects\\.Item\\.[A-Za-z0-9]{16}$" }
           }
         },
         {

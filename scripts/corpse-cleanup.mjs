@@ -7,6 +7,7 @@
 import { readCorpseRecord, isConsumedBy } from "./corpses.mjs";
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
 import { parseSelfAbility } from "./npc-self-parse.mjs";
+import { readMerge as mergeOf } from "./corpselight.mjs"; // #2301
 
 /** Window for Necro Puppeteer, which records none: the corpse-targeting
  * abilities' 24 hours (spec). */
@@ -72,6 +73,8 @@ export function isCorpseUsable(token, livingTokens, now) {
 export function isRemovableCorpse(token, livingTokens, now) {
   const record = readCorpseRecord(token);
   if (!record || record.pc) return false;
+  // #2301: a corpse a corpselight is merged with is hidden, not spent; it returns when the merge collapses.
+  if ((livingTokens ?? []).some((l) => token?.id && mergeOf(l.actor)?.corpseTokenId === token.id)) return false;
   if (!token.actor || !isLootEmpty(token.actor)) return false;
   return !isCorpseUsable(token, livingTokens, now);
 }

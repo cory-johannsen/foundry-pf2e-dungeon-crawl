@@ -560,6 +560,7 @@ owns the rolls (its `saveRerollFor` takes the row's reroll bonus) and the collec
 for saves the module rolls, `handleSaveRollForReactions` (a `createChatMessage`
 hook) for saves the system rolls, `applyConditionWithReactions` and a `createItem`
 hook for conditions.
+`corpselight.mjs` (#2301, pure) holds the Corpselight's state: wisp form is a corpselight (the pinned Wisp Form item) with no `corpselightMerge` flag on its actor, plus the claim-effect choice (Fleshy or Skeletal), the 24-hour claim window, the sunlight read of the scene's global light, the wisp-form action filter (`dropWispRestricted`) and the collapse outcome. `corpselight-hooks.mjs` (#2301) is its Foundry half and imports `combat-primitives.mjs`/`combat-leaves.mjs`, never the core: `applyNpcClaimCorpse` (Claim Corpse, a new `corpseClaim` family of the reviewed corpse table, with the `maxSize` and `claimWindowSeconds` corpse filters), `collapseMergedCorpselight` (called at the top of the defeat seam in `dungeon-combat.mjs`: a merged corpselight at 0 HP stays at 1 HP and the corpse returns) and the `pf2e.startTurn`/`pf2e.endTurn` wisp bookkeeping registered in `module.mjs`. `corpse-cleanup.mjs` never removes a corpse a corpselight is merged with.
 `magical-darkness.mjs` (#1422) finds a darkness-trait spell-area Region at a point (rank, caster DC, remove) for Overwhelming Light, and `rock-earth-terrain.mjs` (#1422) answers "atop rock or earth" for Crumble from `terrain.mjs`; both are imported by `dungeon-combat.mjs`'s Slink/Crumble/Overwhelming Light collectors and emitters.
 `light-model.mjs` (#1424, pure) is the light and visibility model: `lightAt(sources, point)` (bright / dim / dark plus whether it is magical and its rank, with Darkness suppressing non-magical light and magical light of equal or lower rank), `visibilityOf` (per observer: clear / concealed / hidden from darkvision, greater darkvision, low-light vision and precise non-visual senses), `sensesOf(actor)` and `flatCheckDcFor`. `light-adapter.mjs` is its thin Foundry adapter: it reads `scene.lights` (negative luminosity = darkness; module flags Magical and Rank on the sheet), the scene baseline darkness, token lights and darkness spell Regions into model sources, exposes the single `visibilityBetween(combat, observerToken, targetToken)` entry point and `movementLightFacts`, and injects the Magical/Rank fields into the ambient light sheet (hooked by `module.mjs`, which also registers the `lightAffectsVisibility` world setting). `magical-darkness.mjs` imports the adapter (rank logic and flagged-light darkness); `dungeon-combat.mjs` uses `visibilityBetween` in `detectableOpponents` (via `stealth-detection.mjs`'s `effectiveDetection`) and for the DC 5 / DC 11 flat checks on module-run Strikes, and attaches the facts to movement candidates through `agent-candidates.mjs`'s pure `withLightFacts`. Players' own rolls are never intercepted. `obscuring-zones.mjs` (#1774, imports `terrain.mjs`) reads the Ink Cloud Regions covering a point (a zone flag `obscuring: { blocksSight }` built by `prose-zones.mjs`, counted only on water terrain); `light-adapter.mjs` feeds them to `visibilityBetween`, where `light-model.mjs`'s pure `obscuringVisibility` turns a creature inside a cloud into "hidden" to observers outside it (an observer inside a sight-blocking cloud sees everyone as hidden) and the worse of that and the light result wins.
 `counteract.mjs` (#1021, pure) is the Counteract Table (rank, degree, roll);
@@ -1253,6 +1254,8 @@ graph LR
     scripts_condition_timers_mjs["condition-timers.mjs"]
     scripts_condition_uuid_mjs["condition-uuid.mjs"]
     scripts_corpse_cleanup_mjs["corpse-cleanup.mjs"]
+    scripts_corpselight_hooks_mjs["corpselight-hooks.mjs"]
+    scripts_corpselight_mjs["corpselight.mjs"]
     scripts_corpses_mjs["corpses.mjs"]
     scripts_counteract_mjs["counteract.mjs"]
     scripts_cover_calc_mjs["cover-calc.mjs"]
@@ -2030,6 +2033,11 @@ graph LR
   scripts_corpse_cleanup_mjs --> scripts_corpses_mjs
   scripts_corpse_cleanup_mjs --> scripts_treasure_mjs
   scripts_corpse_cleanup_mjs --> scripts_npc_self_parse_mjs
+  scripts_corpse_cleanup_mjs --> scripts_corpselight_mjs
+  scripts_corpselight_hooks_mjs --> scripts_combat_primitives_mjs
+  scripts_corpselight_hooks_mjs --> scripts_combat_leaves_mjs
+  scripts_corpselight_hooks_mjs --> scripts_corpselight_mjs
+  scripts_corpselight_mjs --> scripts_npc_prose_table_mjs
   scripts_counteract_mjs --> scripts_npc_reactions_mjs
   scripts_cover_calc_mjs --> scripts_cover_items_mjs
   scripts_cover_indicator_mjs --> scripts_placement_mjs
@@ -2060,6 +2068,8 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_unsettling_movement_hooks_mjs
   scripts_dungeon_combat_mjs --> scripts_panic_the_dead_hooks_mjs
   scripts_dungeon_combat_mjs --> scripts_grit_and_tenacity_mjs
+  scripts_dungeon_combat_mjs --> scripts_corpselight_hooks_mjs
+  scripts_dungeon_combat_mjs --> scripts_corpselight_mjs
   scripts_dungeon_combat_mjs --> scripts_warshard_weapon_mjs
   scripts_dungeon_combat_mjs --> scripts_foundry_api_mjs
   scripts_dungeon_combat_mjs --> scripts_force_hostility_mjs
@@ -2516,6 +2526,7 @@ graph LR
   scripts_marked_target_requirements_mjs --> scripts_npc_self_parse_mjs
   scripts_module_mjs --> scripts_remorseless_lash_hooks_mjs
   scripts_module_mjs --> scripts_panic_the_dead_hooks_mjs
+  scripts_module_mjs --> scripts_corpselight_hooks_mjs
   scripts_module_mjs --> scripts_mountain_stance_mjs
   scripts_module_mjs --> scripts_maelstrom_flow_mjs
   scripts_module_mjs --> scripts_troop_segments_mjs

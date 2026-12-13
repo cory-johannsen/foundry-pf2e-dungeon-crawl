@@ -20,6 +20,7 @@ describe("the shipped table", () => {
     expect(entries.map((e) => e.key).sort()).toEqual([
       "augrael-consume-flesh", "consume-living-metal", "consume-organ", "extract-bones", "ghoul-stalker-bb-consume-flesh", "leshy-ghoul-consume-flesh", "zeal-damned-consume-flesh",
       "blood-soak-its", "blood-soak-their", // #2088
+      "claim-corpse", // #2301
     ].sort());
   });
   it("conforms to its JSON schema", () => {
@@ -27,7 +28,7 @@ describe("the shipped table", () => {
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
   });
   it("every entry's hash equals a real item's and no accepted item has two entries", () => {
-    for (const e of entries.filter((x) => !x.key.startsWith("blood-soak-"))) { // #2088: Blood Soak is pinned against the real pack below
+    for (const e of entries.filter((x) => !x.key.startsWith("blood-soak-") && x.key !== "claim-corpse")) { // #2088: Blood Soak is pinned against the real pack below; #2301: Claim Corpse in corpselight.test.mjs
       const real = slice.entries.filter((f) => f.role === "accepted" && f.descriptionHash === e.descriptionHash);
       expect(real, e.key).toHaveLength(1);
       expect(descriptionHash(real[0].item.system.description.value)).toBe(e.descriptionHash);

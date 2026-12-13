@@ -213,6 +213,8 @@ const GROUPS = [
         "scripts/npc-rage-execute.mjs",
         "scripts/pc-corpses.mjs",
         "scripts/corpse-cleanup.mjs",
+        "scripts/corpselight.mjs",
+        "scripts/corpselight-hooks.mjs",
         "scripts/loot-to-stash.mjs",
         "scripts/npc-summon-parse.mjs",
         "scripts/npc-summon.mjs",
