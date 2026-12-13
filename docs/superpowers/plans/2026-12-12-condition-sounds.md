@@ -83,7 +83,7 @@ Type branches: system-applied versus module-applied condition (same `createItem`
 - [x] **Step 3: Run to verify they fail.** `npx vitest run tests/condition-sounds.test.mjs` FAIL.
 - [x] **Step 4: Implement.**
 - [x] **Step 5: Run to verify they pass,** plus the condition hooks' neighbours (`ls tests | grep -i "condition-created\|fold-form\|combat-auto-resolve"`, name them). PASS.
-- [ ] **Step 6: Commit** `feat(#2235): play a sound when a condition is applied`.
+- [x] **Step 6: Commit** `feat(#2235): play a sound when a condition is applied`.
 
 ---
 
