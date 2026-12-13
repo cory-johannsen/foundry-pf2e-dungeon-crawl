@@ -261,10 +261,29 @@ fey or a sorcerer (Mandragora family), only against a plant (Wraithvine Offshoot
 construct). A creature that holds several captives can drain any one of them.
 
 Not modelled: the 1-minute duration of the temporary Hit Points (they last until used), the abilities that need the drinker
-to be attached to the target (Bloodseeker, Glass River Midge, Giant Tick and the like), the last-action texts (Void Zombies,
-Giant Bloodseeker), the swarms' area bites, the Chupacabra's restricted Quickened, the Middenworm and the Mandragora Swarm.
+to be attached to the target (Bloodseeker, Glass River Midge, Giant Tick and the like), the swarms' area bites, the Chupacabra's restricted Quickened, the Middenworm and the Mandragora Swarm.
 Each is listed with its reason in `BLOOD_DRAIN_LEFT_OUT` (`scripts/npc-grab-save.mjs`). The reviewed table is
 `data/npc-grab-save-abilities.json`, each entry pinned to its text by hash, so a changed text drops the entry.
+
+#### Blood Drains that follow the creature's own Strike (#2368)
+
+The Void Zombie Adventurer, Explorer and Busoborn Void Zombie's Blood Drain and the Giant Bloodseeker's Blood Drain are offered
+only as the follow-up to the creature's own Strike: its previous action must be a Strike that hit, made with the feeding tendril
+(Void Zombies) or the proboscis (Giant Bloodseeker), and the only target offered is the creature that Strike hit (still in reach
+and standing). After a miss, a Strike with another limb, any other action (a Stride, a cast) or another Blood Drain, it is not
+offered, so a Blood Drain never follows itself; if the previous action cannot be read, it is not offered. The Void Zombie Blood
+Drain deals 2d4 bleed and a creature that took the damage is Drained 1 until healed (the #2367 effect: a target that resists or is
+immune to bleed takes 0 and is not drained). The Giant Bloodseeker deals 2d4 untyped, gains temporary Hit Points equal to the
+damage dealt and makes the target Drained 1: its text has no "until healed", so it is the plain Drained condition, which healing
+does not end, is raised to 1 and never lowers a higher Drained, and is applied even when the damage was fully resisted (then
+the bloodseeker gains no temporary Hit Points).
+
+The Bloodseeker needs "a target with blood". No rule defines that set, so the module reads it from the rules' own wording
+(Bloodsense: "creatures ... that have blood (this includes most creatures that aren't immune to bleed)"): a target with blood is
+a target that is not immune to bleed, read from the creature's own immunities the way the system reads them. Traits do not decide
+it, and a creature whose immunities cannot be read is treated as having no blood. This is the module's reading, not a rule
+(`BLEED_ROLL_OPTIONS` in `scripts/blood-target.mjs`). The Void Zombie texts have no blood requirement, so there is no blood test
+for them. The Void Zombie's Feed on Blood was already modelled (#1688, event history) and is not offered a second time here.
 
 ### Irabel of Eiseth: Asp Stance and Flurry of Blows (#2272)
 

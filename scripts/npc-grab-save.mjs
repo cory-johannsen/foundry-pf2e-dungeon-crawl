@@ -10,12 +10,14 @@ import { descriptionHash } from "./npc-prose-table.mjs";
 const MODULE_ID = "pf2e-dungeon-crawl";
 
 export const ABILITIES = Object.freeze(["takeRoot", "crushChitin", "suckInnards", "bloodDrain"]);
-export const REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling", "heldGrabbed"]);
+export const REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling", "heldGrabbed", "lastStrike"]);
 export const FAIL_CONDITIONS = Object.freeze(["drained", "enfeebled"]);
 /** #2367: how a Blood Drain entry gives the user temporary Hit Points. */
 export const TEMP_HP_WHEN = Object.freeze(["always", "targetTraits", "healExcess"]);
 /** #2367: the requirements a bloodDrain entry may carry (the held-target ones; never the wider Suck Innards list). */
-export const BLOOD_DRAIN_REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "heldGrabbed"]);
+export const BLOOD_DRAIN_REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "heldGrabbed", "lastStrike"]);
+/** #2368: when the Drained until healed lands: only on a creature that took damage (the Void Zombie Blood Drain), or always (Feed on Blood). */
+export const UNTIL_HEALED_WHEN = Object.freeze(["damaged", "always"]);
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v.length > 0;
@@ -29,7 +31,7 @@ const noExtra = (o, allowed, where, p) => {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "ability", "name", "descriptionHash", "requires", "save", "dc", "damage", "onFail", "healOnFail", "healAtDamage", "bypass", "acPenaltyOnFail", "tempHp", "untilHealed", "livingTarget", "limitations", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "ability", "name", "descriptionHash", "requires", "save", "dc", "damage", "onFail", "healOnFail", "healAtDamage", "bypass", "acPenaltyOnFail", "tempHp", "untilHealed", "livingTarget", "lastStrike", "bloodTarget", "selfHeal", "condition", "limitations", "reviewer", "fixture"], "entry", p);
   if (!/^grab-save\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be grab-save|<slug>");
   if (!ABILITIES.includes(e.ability)) p.push(`ability must be one of ${ABILITIES.join("/")}`);
   if (!isStr(e.name)) p.push("name required");
@@ -43,7 +45,9 @@ function entryProblems(e) {
     if (!posInt(e.dc)) p.push("dc must be a positive integer");
   }
   const d = e.damage;
-  if (!isObj(d) || !DAMAGE_RE.test(String(d.formula)) || !isStr(d.type)) p.push("damage must be { formula, type }");
+  // #2368: Feed on Blood deals no damage (it heals the user); only a bloodDrain with a selfHeal may leave damage out.
+  if (d === undefined && e.ability === "bloodDrain" && e.selfHeal !== undefined) { /* no damage by design */ }
+  else if (!isObj(d) || !DAMAGE_RE.test(String(d.formula)) || !isStr(d.type)) p.push("damage must be { formula, type }");
   else noExtra(d, ["formula", "type"], "damage", p);
   if (e.onFail !== undefined) {
     const f = e.onFail;
@@ -95,21 +99,43 @@ function entryProblems(e) {
     const u = e.untilHealed;
     if (!isObj(u)) p.push("untilHealed must be an object");
     else {
-      noExtra(u, ["conditionSlug", "value"], "untilHealed", p);
+      noExtra(u, ["conditionSlug", "value", "when"], "untilHealed", p);
+      if (u.when !== undefined && !UNTIL_HEALED_WHEN.includes(u.when)) p.push(`untilHealed.when must be one of ${UNTIL_HEALED_WHEN.join("/")}`);
       if (u.conditionSlug !== "drained") p.push("untilHealed.conditionSlug must be drained");
       if (u.value !== 1 && u.value !== 2) p.push("untilHealed.value must be 1 or 2");
     }
   }
   if (e.livingTarget !== undefined && e.livingTarget !== true) p.push("livingTarget must be true when present");
+  // #2368: the previous-action requirement and what hangs off it.
+  if (e.lastStrike !== undefined) {
+    if (!isObj(e.lastStrike) || !isStr(e.lastStrike.limb)) p.push("lastStrike must be { limb }");
+    else noExtra(e.lastStrike, ["limb"], "lastStrike", p);
+  }
+  if ((e.requires === "lastStrike") !== (e.lastStrike !== undefined)) p.push("lastStrike is required by, and only by, requires lastStrike");
+  if (e.bloodTarget !== undefined && (e.bloodTarget !== true || e.requires !== "lastStrike")) p.push("bloodTarget must be true and only on a lastStrike entry");
+  if (e.selfHeal !== undefined) {
+    if (!isObj(e.selfHeal) || !posInt(e.selfHeal.amount)) p.push("selfHeal must be { amount } with a positive integer");
+    else noExtra(e.selfHeal, ["amount"], "selfHeal", p);
+  }
+  if (e.condition !== undefined) {
+    const c = e.condition;
+    if (!isObj(c)) p.push("condition must be an object");
+    else {
+      noExtra(c, ["slug", "value"], "condition", p);
+      if (c.slug !== "drained") p.push("condition.slug must be drained");
+      if (c.value !== 1 && c.value !== 2) p.push("condition.value must be 1 or 2");
+    }
+  }
   if (e.limitations !== undefined && !(Array.isArray(e.limitations) && e.limitations.every(isStr))) p.push("limitations must be an array of non-empty strings");
   // Each ability has the riders its text gives, no more and no fewer.
   if (e.ability === "bloodDrain") {
-    if (e.untilHealed === undefined) p.push("bloodDrain needs untilHealed");
+    if ((e.untilHealed === undefined) === (e.condition === undefined)) p.push("bloodDrain needs exactly one of untilHealed (until healed) or condition (the plain condition)");
+    if (e.requires === "lastStrike" && e.save !== undefined) p.push("a lastStrike bloodDrain has no save");
     if (!BLOOD_DRAIN_REQUIRES.includes(e.requires)) p.push(`bloodDrain requires one of ${BLOOD_DRAIN_REQUIRES.join("/")}`);
     for (const k of ["onFail", "healOnFail", "healAtDamage", "bypass", "acPenaltyOnFail"]) if (e[k] !== undefined) p.push(`bloodDrain has no ${k}`);
   } else {
-    for (const k of ["tempHp", "untilHealed", "livingTarget"]) if (e[k] !== undefined) p.push(`${k} is only for bloodDrain`);
-    if (e.requires === "heldGrabbed") p.push("heldGrabbed is only for bloodDrain");
+    for (const k of ["tempHp", "untilHealed", "livingTarget", "selfHeal", "condition"]) if (e[k] !== undefined) p.push(`${k} is only for bloodDrain`);
+    if (e.requires === "heldGrabbed" || e.requires === "lastStrike") p.push(`${e.requires} is only for bloodDrain`);
   }
   if (e.ability === "takeRoot") {
     if (e.onFail === undefined || e.healOnFail === undefined) p.push("takeRoot needs onFail and healOnFail");
@@ -179,6 +205,7 @@ export function setGrabSaveTable(entries) {
 }
 
 const CHECK_RE = /@Check\[fortitude\|dc:(\d+)\|basic\]/;
+const HEAL_ENRICHER_RE = /@Damage\[(\d+)\[healing\]\]/;
 const DAMAGE_ENRICHER_RE = /@Damage\[\(?(\d+d\d+(?:\+\d+)?)\)?\[([a-z]+)\]\]/;
 
 /**
@@ -193,9 +220,15 @@ export function grabSaveEntryFor(item, table = getGrabSaveTable()) {
   if (!entry) return null;
   const dc = html.match(CHECK_RE);
   const dmg = html.match(DAMAGE_ENRICHER_RE);
+  // #2368: a damage-free entry (Feed on Blood) must carry no damage enricher, and its self heal must be the item's own `@Damage[N[healing]]`.
+  if (!entry.damage) {
+    if (dmg) return null;
+    const heal = html.match(HEAL_ENRICHER_RE);
+    if (!entry.selfHeal || !heal || Number(heal[1]) !== entry.selfHeal.amount) return null;
+  }
   // #2367: an entry with no save must carry no basic Fortitude check in its text either.
   if (entry.dc === undefined ? dc : !dc || Number(dc[1]) !== entry.dc) return null;
-  if (!dmg || dmg[1] !== entry.damage.formula || dmg[2] !== entry.damage.type) return null;
+  if (entry.damage && (!dmg || dmg[1] !== entry.damage.formula || dmg[2] !== entry.damage.type)) return null;
   return entry;
 }
 
@@ -218,9 +251,30 @@ export function grabSaveTargets({ combatant, entry, pool, deps }) {
   const heldRule = entry.requires === "heldGrabbedOrRestrained" || entry.requires === "heldGrabbed";
   // Per target, never "the" captive: a grabber may hold several creatures (#1865), so the set is every id this user holds.
   const held = new Set(heldRule ? (typeof deps.heldIds === "function" ? deps.heldIds(combatant) : null) ?? [] : []);
+  // #2368: "the previous action was a successful <limb> Strike against the target": the only candidate is the Strike's own target.
+  // An unreadable previous action (no reader, a throwing one) offers nothing.
+  let strikeTargetId = null;
+  if (entry.requires === "lastStrike") {
+    try {
+      strikeTargetId = typeof deps.lastStrikeTarget === "function" ? deps.lastStrikeTarget(combatant, entry) ?? null : null;
+    } catch {
+      strikeTargetId = null;
+    }
+    if (strikeTargetId === null) return [];
+  }
   return pool.filter((target) => {
     if (!target?.actor || target.isDefeated || target.id === combatant.id) return false;
-    if (heldRule) {
+    if (entry.requires === "lastStrike") {
+      if (target.id !== strikeTargetId) return false;
+      // "a target with blood" (the Giant Bloodseeker): a missing or throwing reader fails closed.
+      if (entry.bloodTarget) {
+        try {
+          if (!(typeof deps.hasBlood === "function" && deps.hasBlood(target.actor) === true)) return false;
+        } catch {
+          return false;
+        }
+      }
+    } else if (heldRule) {
       if (!held.has(target.id)) return false;
       const slugs = entry.requires === "heldGrabbed" ? ["grabbed"] : HELD_CONDITIONS; // #2367: some texts say Grabbed only
       if (!slugs.some((slug) => deps.hasCondition(target.actor, slug))) return false;
@@ -235,14 +289,20 @@ export function grabSaveTargets({ combatant, entry, pool, deps }) {
 
 /** The one-line summary the reasoning model sees for an offered grab-save ability. */
 export function describeGrabSaveOffer(entry, targetName) {
-  const dmg = `${entry.damage.formula} ${entry.damage.type} damage${entry.dc !== undefined ? ` (basic Fortitude DC ${entry.dc})` : ""}`;
+  const dmg = entry.damage ? `${entry.damage.formula} ${entry.damage.type} damage${entry.dc !== undefined ? ` (basic Fortitude DC ${entry.dc})` : ""}` : "";
   switch (entry.ability) {
     case "bloodDrain": {
       const t = entry.tempHp;
       const temp = !t ? "" : t.when === "always" ? "; the user gains temporary Hit Points equal to the damage"
         : t.when === "targetTraits" ? `; if the target is one of (${t.traits.join(", ")}) the user gains temporary Hit Points equal to the damage`
           : `; the user regains ${t.heal} HP, the excess as temporary Hit Points`;
-      return `${targetName} takes ${dmg}; if damaged it is Drained ${entry.untilHealed.value} until it is healed${temp}`;
+      const follows = entry.lastStrike ? ` (as the follow-up to its successful ${entry.lastStrike.limb} Strike)` : "";
+      const heal = entry.selfHeal ? `; the user regains ${entry.selfHeal.amount} HP` : "";
+      const head = entry.damage ? `${targetName} takes ${dmg}${follows}` : `${targetName} is drained of blood${follows}`;
+      const drained = entry.condition
+        ? `it becomes Drained ${entry.condition.value}`
+        : `${entry.untilHealed.when === "always" ? "" : "if damaged "}it is Drained ${entry.untilHealed.value} until it is healed`;
+      return `${head}; ${drained}${heal}${temp}`;
     }
     case "takeRoot": {
       const cond = entry.onFail.conditionSlug.charAt(0).toUpperCase() + entry.onFail.conditionSlug.slice(1);
@@ -261,7 +321,6 @@ export function describeGrabSaveOffer(entry, targetName) {
  * requires every Blood Drain / Vitality Drain / Blood Draining Bites in the packs to be an entry or listed here).
  */
 const ATTACHED = "an attached creature: the module has no attach model (the Attach action is text-only; the Strike's attack effect is `attach`), so the requirement cannot be read";
-const LAST_ACTION = "requires that the user's previous action was a successful Strike against the target: the last-action predicate is #2368";
 export const BLOOD_DRAIN_LEFT_OUT = Object.freeze([
   { hash: "0d578a2937b1f2", name: "Blood Drain", carriers: ["Bloodseeker"], reason: `Requires ${ATTACHED}.` },
   { hash: "1f1f468603ed4a", name: "Blood Drain", carriers: ["Barbed Bloodseeker"], reason: `Requires ${ATTACHED}.` },
@@ -271,10 +330,7 @@ export const BLOOD_DRAIN_LEFT_OUT = Object.freeze([
   { hash: "1a12f945ddfa27", name: "Blood Drain", carriers: ["Elite Glass River Midge"], reason: `Requires ${ATTACHED}.` },
   { hash: "1b9df8b0401331", name: "Drain Water", carriers: ["Hyacinth Lamprey"], reason: `Requires ${ATTACHED}.` },
   { hash: "1b9aa846b16296", name: "Drain Fat", carriers: ["Bee Borer"], reason: `Requires ${ATTACHED}.` },
-  { hash: "0a5b5654c12098", name: "Blood Drain", carriers: ["Busoborn Void Zombie"], reason: `The last-action text: ${LAST_ACTION}.` },
-  { hash: "1ed493e2c1ce14", name: "Blood Drain", carriers: ["Void Zombie Adventurer", "Void Zombie Explorer"], reason: `The last-action text: ${LAST_ACTION}.` },
-  { hash: "0a2e57272b2f16", name: "Feed on Blood", carriers: ["Void Zombie"], reason: `The last-action text: ${LAST_ACTION}.` },
-  { hash: "083bce9dc1bce0", name: "Blood Drain", carriers: ["Giant Bloodseeker"], reason: "Requires that the bloodseeker's last action was a successful Strike with its proboscis against a target with blood (the last-action predicate); and its text says only that the target becomes Drained 1, with no until-healed clause, so it is not this rule." },
+  { hash: "0a2e57272b2f16", name: "Feed on Blood", carriers: ["Void Zombie"], reason: "Already modeled by the event-history table (#1688: the previous action a successful feeding tendril Strike, the user regains 4 HP, the target Drained 1 until healed through the endsOnHealing flag); a second entry here would offer it twice (#2368 checked, and keeps the executor able to run such an entry)." },
   { hash: "1dee101cbaa912", name: "Vitality Drain", carriers: ["Skulltaker"], reason: "A Fortitude save (not a basic one) on a melee Strike hit that gives Drained 2 and a Doomed 1 rider, with no until-healed clause and no held target: a different ability." },
   { hash: "15ff33790249f8", name: "Blood Draining Bites", carriers: ["Brood Leech Swarm"], reason: "An area ability (every enemy in the swarm's space, a Reflex save) with venom, not a held-target drain." },
   { hash: "18c0590255cac0", name: "Blood Draining Bites", carriers: ["Bloodseeker Swarm"], reason: "An area ability (every creature in the swarm's space, a Reflex save) that gives Drained 1 with no until-healed clause." },

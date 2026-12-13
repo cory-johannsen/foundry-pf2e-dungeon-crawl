@@ -9,6 +9,7 @@
  */
 import { basicSaveMultiplier } from "./npc-grab-save-apply.mjs";
 
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
 
 /**
@@ -60,6 +61,8 @@ export async function applyBloodDrain(ctx, deps) {
   const notes = [];
   const parts = [];
 
+  let landed = false; // something the text gives actually happened (the card's tone)
+  const drainedText = entry.untilHealed ? `Drained ${entry.untilHealed.value} until healed` : `Drained ${entry.condition.value}`;
   let multiplier = 1;
   if (entry.save) {
     const saved = await deps.rollSave(entry.dc);
@@ -67,35 +70,85 @@ export async function applyBloodDrain(ctx, deps) {
     multiplier = basicSaveMultiplier(saved.outcome);
   }
 
+  // #2368: a last-action drain says which Strike it follows.
+  if (entry.lastStrike) parts.push(`following its successful ${entry.lastStrike.limb} Strike`);
+
   let dealt = null;
-  if (multiplier > 0) {
+  if (!entry.damage) {
+    dealt = null; // Feed on Blood deals no damage
+  } else if (multiplier > 0) {
     try {
       const roll = await deps.rollDamage(entry.damage.formula, entry.damage.type);
       const res = await deps.applyDamage(roll, target, { multiplier });
       dealt = Number.isFinite(res?.dealt) ? res.dealt : null;
       parts.push(`${victim} takes ${entry.damage.formula} ${entry.damage.type} damage${multiplier === 2 ? " (doubled)" : multiplier === 0.5 ? " (halved)" : ""}`);
     } catch (err) {
-      notes.push(`${victim}: ${item.name}'s damage could not be applied (${err?.message ?? err}); apply ${entry.damage.formula} ${entry.damage.type} damage by hand, then Drained ${entry.untilHealed.value} until healed and any temporary Hit Points.`);
+      notes.push(`${victim}: ${item.name}'s damage could not be applied (${err?.message ?? err}); apply ${entry.damage.formula} ${entry.damage.type} damage by hand, then ${drainedText} and any temporary Hit Points.`);
     }
   } else {
     dealt = 0;
     parts.push(`${victim} takes no damage`);
   }
 
-  // Drained only for a creature that actually took damage ("a creature that takes any damage ... is Drained").
-  const value = entry.untilHealed.value;
-  if (dealt === null) {
+  if (dealt !== null && dealt > 0) landed = true;
+  if (entry.damage && dealt === null && !entry.untilHealed && !notes.length) notes.push(`${victim}: the damage ${item.name} dealt could not be read; give ${user} any temporary Hit Points the text grants by hand.`);
+
+  // Drained until healed: only for a creature that actually took damage ("a creature that takes any damage ... is Drained"), or
+  // always when the text says so (#2368: Feed on Blood). `entry.condition` is the plain Drained, applied below.
+  const value = entry.untilHealed?.value;
+  const always = entry.untilHealed?.when === "always";
+  if (entry.untilHealed && dealt === null && !always) {
     if (!notes.length) notes.push(`${victim}: the damage ${item.name} dealt could not be read; if it was above 0, make ${victim} Drained ${value} until healed by hand, and give ${user} any temporary Hit Points the text grants.`);
-  } else if (dealt > 0) {
+  } else if (entry.untilHealed && (always || dealt > 0)) {
     let result = "failed";
     try {
       result = await deps.applyUntilHealed(target, value);
     } catch (err) {
       console.error("#2367: applying Drained until healed threw:", err?.message ?? err);
     }
-    if (result === "applied") parts.push(`${victim} is Drained ${value} until it is healed`);
+    if (result === "applied") { landed = true; parts.push(`${victim} is Drained ${value} until it is healed`); }
     else if (result === "present") parts.push(`${victim} is already Drained by ${user} (not raised)`);
     else notes.push(`${victim}: Drained ${value} until healed could not be applied; add it by hand (remove it when ${victim} receives any healing).`);
+  }
+
+  // #2368: the plain Drained ("The target becomes Drained 1"): the ordinary condition, raised to the value and never lowering a
+  // higher one (applyCondition's own rule), not ending on healing. It does not depend on the damage dealt.
+  if (entry.condition) {
+    const { slug, value: level } = entry.condition;
+    let took = false;
+    try {
+      took = await deps.applyCondition(target, slug, level);
+    } catch (err) {
+      console.error("#2368: applying the plain Drained threw:", err?.message ?? err);
+      took = null;
+    }
+    if (took === true) { landed = true; parts.push(`${victim} becomes ${cap(slug)} ${level}`); }
+    else if (took === false) parts.push(`${victim} is already ${cap(slug)} ${level} or more (not lowered)`);
+    else if (took === "negated") parts.push(`${victim} resists the drain`);
+    else notes.push(`${victim}: ${cap(slug)} ${level} could not be applied; add it by hand.`);
+  }
+
+  // #2368: the user's own healing (Feed on Blood's "regains 4 Hit Points"), capped by the room it has.
+  let selfHealed = null;
+  if (entry.selfHeal) {
+    const hp = combatant.actor?.system?.attributes?.hp ?? {};
+    if (!(typeof hp.value === "number" && typeof hp.max === "number")) {
+      notes.push(`${user}: its HP could not be read; apply ${item.name}'s healing (${entry.selfHeal.amount} HP) by hand.`);
+    } else {
+      const amount = Math.min(entry.selfHeal.amount, Math.max(0, hp.max - hp.value));
+      selfHealed = 0;
+      if (amount <= 0) parts.push(`${user} is already at full HP`);
+      else {
+        try {
+          const result = await deps.heal(amount);
+          if (result?.performed) selfHealed = result.healed ?? amount;
+          else notes.push(`${user}: could not apply ${item.name}'s healing; apply ${amount} HP by hand.`);
+        } catch (err) {
+          notes.push(`${user}: healing failed (${err?.message ?? err}); apply ${amount} HP by hand.`);
+        }
+        if (selfHealed > 0) { landed = true; parts.push(`${user} regains ${selfHealed} HP`); }
+      }
+    }
   }
 
   // The temporary Hit Points the text grants the user.
@@ -143,9 +196,9 @@ export async function applyBloodDrain(ctx, deps) {
 
   return {
     performed: true,
-    tone: dealt !== null && dealt > 0 ? "success" : "failure",
+    tone: landed ? "success" : "failure",
     target: { id: target.id, name: victim },
-    ...(healed ? { healed } : {}),
+    ...(healed || selfHealed ? { healed: (healed ?? 0) + (selfHealed ?? 0) } : {}),
     text: parts.join("; "),
     ...(notes.length ? { gmNote: notes.join("\n") } : {}),
   };

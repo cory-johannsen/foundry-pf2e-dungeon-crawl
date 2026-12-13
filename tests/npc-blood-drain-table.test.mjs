@@ -10,7 +10,7 @@ const load = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.u
 const raw = load("data/npc-grab-save-abilities.json");
 const schema = load("data/schema/npc-grab-save-abilities.schema.json");
 const { entries, problems } = validateGrabSaveTable(raw);
-const bloodEntries = entries.filter((e) => e.ability === "bloodDrain");
+const bloodEntries = entries.filter((e) => e.ability === "bloodDrain" && e.requires !== "lastStrike"); // #2368 owns the lastStrike ones (tests/npc-last-strike-blood-drain-table.test.mjs)
 const REAL = bloodDrainPackItems();
 const real = (hash) => { const r = REAL.find((x) => x.hash === hash); if (!r) throw new Error(`the packs have no item with hash ${hash}`); return r; };
 
@@ -80,7 +80,7 @@ describe("limitations", () => {
 describe("the left-out list", () => {
   const leftHashes = BLOOD_DRAIN_LEFT_OUT.map((x) => x.hash);
   it("every left-out item has a hash, a carrier list and a reason, no duplicates", () => {
-    expect(BLOOD_DRAIN_LEFT_OUT).toHaveLength(19);
+    expect(BLOOD_DRAIN_LEFT_OUT).toHaveLength(16);
     for (const x of BLOOD_DRAIN_LEFT_OUT) {
       expect(x.hash, JSON.stringify(x)).toMatch(/^[0-9a-f]{14}$/);
       expect(x.name.length).toBeGreaterThan(0);
@@ -109,14 +109,14 @@ describe("the left-out list", () => {
   });
   it("the named groups carry their own reasons", () => {
     const by = (hash) => BLOOD_DRAIN_LEFT_OUT.find((x) => x.hash === hash);
-    expect(by("083bce9dc1bce0").reason).toMatch(/last-action|last action/i); // Giant Bloodseeker
-    expect(by("083bce9dc1bce0").reason).toMatch(/until-healed|until it receives healing|no until/i);
+    // #2368 moved the Giant Bloodseeker and the two Void Zombie Blood Drain texts into the table (tests/npc-last-strike-blood-drain-table.test.mjs)
+    for (const h of ["083bce9dc1bce0", "0a5b5654c12098", "1ed493e2c1ce14"]) expect(by(h), h).toBeUndefined();
+    expect(by("0a2e57272b2f16").reason).toMatch(/event-history.*#1688/); // Feed on Blood: already modeled, so not a second entry here
     expect(by("1dee101cbaa912").reason).toMatch(/Doomed/); // Skulltaker Vitality Drain
     expect(by("15ff33790249f8").reason).toMatch(/area/i); // Brood Leech Swarm
     expect(by("18c0590255cac0").reason).toMatch(/area/i); // Bloodseeker Swarm
     expect(by("19783141553804").reason).toMatch(/#2370/); // Middenworm
     expect(by("0bdff90c779d95").reason).toMatch(/#2370/); // Mandragora Swarm
-    for (const h of ["0a5b5654c12098", "1ed493e2c1ce14", "0a2e57272b2f16"]) expect(by(h).reason).toMatch(/#2368/); // the void zombies
     for (const h of ["0d578a2937b1f2", "1f1f468603ed4a", "08eaf390997c12", "178e46afc24d21", "1a12f945ddfa27", "0c677fc206e35b", "1b9df8b0401331", "1b9aa846b16296"]) expect(by(h).reason).toMatch(/attached/i);
     expect(by("1213d56b4d56cd").reason).toMatch(/Quickened/);
     expect(by("068bdbfa36fbbb").reason).toMatch(/Quickened/);

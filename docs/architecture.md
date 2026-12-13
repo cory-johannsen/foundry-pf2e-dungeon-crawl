@@ -450,6 +450,11 @@ reads a target's traits and "living"; `until-healed.mjs` (imports `condition-uui
 `Effect: Drained until healed` and the `preUpdateActor`/`updateActor` pair that deletes it on any HP rise (registered by
 `module.mjs`). `dungeon-combat.mjs`'s `applyNpcGrabSave` dispatches `bloodDrain` entries to `applyBloodDrain`, and
 `combat-leaves-3.mjs`'s `grabSaveCandidates` passes the living and already-drained readers.
+#2368 adds the last-action Blood Drains to the same table (`requires: "lastStrike"`, `lastStrike.limb`, `bloodTarget`, `condition`, `selfHeal`,
+`untilHealed.when`; 3 entries: the Void Zombie Blood Drain texts and the Giant Bloodseeker's): `blood-target.mjs` (pure; imports
+`npc-strike-shapes.mjs`'s `lastActionSatisfies` only) answers "the Strike's target" (`lastStrikeTargetId`, from the turn state's `lastAction`)
+and "has blood" (`hasBlood`: not immune to bleed), and `grabSaveCandidates` passes both readers to `grabSaveTargets`;
+`npc-blood-drain-apply.mjs` gained the no-damage, `selfHeal` and plain-`condition` paths.
 #1758 adds the NPC ally-area buffs and heals: `npc-ally-area-table.mjs` (reviewed table
 `data/npc-ally-area-effects.json`, pinned per item by `descriptionHash`, schema
 `data/schema/npc-ally-area-effects.schema.json`, plus `LEFT_OUT`) maps the reviewed items
@@ -1315,6 +1320,7 @@ graph LR
     scripts_bleed_lock_mjs["bleed-lock.mjs"]
     scripts_blindheim_light_mjs["blindheim-light.mjs"]
     scripts_blood_drinkers_mjs["blood-drinkers.mjs"]
+    scripts_blood_target_mjs["blood-target.mjs"]
     scripts_bond_lifecycle_mjs["bond-lifecycle.mjs"]
     scripts_bond_mjs["bond.mjs"]
     scripts_breath_hooks_mjs["breath-hooks.mjs"]
@@ -1742,6 +1748,7 @@ graph LR
   scripts_bleed_lock_mjs --> scripts_light_adapter_mjs
   scripts_bleed_lock_mjs --> scripts_check_roll_intercept_mjs
   scripts_blindheim_light_mjs --> scripts_npc_prose_table_mjs
+  scripts_blood_target_mjs --> scripts_npc_strike_shapes_mjs
   scripts_bond_lifecycle_mjs --> scripts_npc_prose_table_mjs
   scripts_bond_lifecycle_mjs --> scripts_bond_mjs
   scripts_bond_lifecycle_mjs --> scripts_combat_leaves_mjs
@@ -1873,6 +1880,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_npc_grab_save_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_blood_drain_apply_mjs
   scripts_combat_leaves_3_mjs --> scripts_until_healed_mjs
+  scripts_combat_leaves_3_mjs --> scripts_blood_target_mjs
   scripts_combat_leaves_3_mjs --> scripts_bond_lifecycle_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_gated_self_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_gated_self_apply_mjs
