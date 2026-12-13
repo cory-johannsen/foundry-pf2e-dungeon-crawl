@@ -514,10 +514,9 @@ export const AURA_LINKED_ABILITIES = Object.freeze([
   // temporary HP on a failure or critical failure (`selfEffects`). Every Drained this entry creates is
   // flagged `sourceFamily: deathStealingGaze` and `sourceActorId` (the user's actor id): that flag pair is
   // what a later use reads, and what #1785 and #1795 reuse for their own "already affected by the gaze" check.
-  // LIMITATION: the gaze AURA's own Drained is applied by hand (the module does not automate the aura), so
-  // it carries no flag; an unflagged Drained of exactly 1 (the aura's value) counts as the gaze's and is
-  // flagged when this ability raises it (aura-linked-save.mjs isOwnRaisable); another source's unflagged
-  // Drained 1 is indistinguishable. The critical failure "+2" is the specifier's reading of "As failure, but
+  // The gaze AURA's own Drained is applied by the module's aura save (#2145) and carries the same flag, so it is
+  // raised like any other of this creature's; an unflagged Drained (a spell, a hand-applied one) is never the gaze's
+  // and is left alone (aura-linked-save.mjs isOwnRaisable). The critical failure "+2" is the specifier's reading of "As failure, but
   // the creature increases the amount of drain by 2" and is flagged for the owner to confirm.
   {
     name: "Consume Death",

@@ -26,16 +26,15 @@ export const sourceActorOf = (conditionItem) => conditionItem?.flags?.[MODULE_ID
 /**
  * #1784: whether an existing condition (`{ value, sourceFamily, sourceActorId }`) is "drained by this
  * creature's gaze". Flagged by this very creature (`sourceActorId`) and family: yes. Flagged by anyone
- * else, or by another family: no. Unflagged: the gaze AURA's own Drained is applied by hand (the module
- * does not automate the aura, so it cannot be tagged), so an unflagged condition of exactly the aura's
- * value (`raise.failure`, Drained 1) counts and any other unflagged value does not (a Drained 2 is not
- * the aura's). Recorded limitation: another source's unflagged Drained 1 is indistinguishable.
+ * else, or by another family: no. Unflagged: no, whatever its value. The gaze aura's own Drained is now
+ * applied by the module's aura save (#2145) and carries the flag, so an unflagged Drained is some other
+ * source's (a spell, a hand-applied one) and is never raised or claimed as the gaze's.
  */
 export function isOwnRaisable(existing, { sourceActorId, family, raise }) {
   if (!existing) return false;
-  const { sourceFamily = null, sourceActorId: by = null, value } = existing;
+  const { sourceFamily = null, sourceActorId: by = null } = existing;
   if (sourceFamily || by) return sourceFamily === family && !!sourceActorId && by === sourceActorId;
-  return value === raise.failure;
+  return false;
 }
 
 /**
