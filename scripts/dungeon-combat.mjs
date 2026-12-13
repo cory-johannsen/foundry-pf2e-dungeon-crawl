@@ -32,6 +32,7 @@ import { totalCombatXp } from "./combat-rewards.mjs";
 import { withActorFolder } from "./module-actor-folder.mjs"; // #1650
 import {
   initAgentTurnState,
+  vocabularyKeys,
   isExcluded,
   buildCandidateList,
   applyCandidateToTurnState,
@@ -2670,7 +2671,14 @@ export async function runAgentDecisionLoop(
       pending.npcSummonVocabulary?.length
     ) {
       const turnState = getAgentTurnState(combat, pending.combatantId);
-      if (turnState.maneuverPicks === null) {
+      // #2332: the picks are fetched once per turn, against the vocabulary of that moment. An entry that became eligible
+      // since (Haul Away after a grab is recorded, a feat after a condition lands) is new to the model: ask again.
+      const vocabularyNow = vocabularyKeys([
+        pending.maneuverVocabulary, pending.featVocabulary, pending.npcAbilityVocabulary, pending.npcMoveVocabulary,
+        pending.npcStrikeVocabulary, pending.npcSelfVocabulary, pending.npcSummonVocabulary,
+      ]);
+      const unseen = Array.isArray(turnState.offeredKeys) && vocabularyNow.some((k) => !turnState.offeredKeys.includes(k));
+      if (turnState.maneuverPicks === null || unseen) {
         let picks = [];
         const candidateVocabulary = [
           ...(pending.maneuverVocabulary ?? []),
@@ -2733,6 +2741,7 @@ export async function runAgentDecisionLoop(
         await setAgentTurnState(combat, pending.combatantId, {
           ...turnState,
           maneuverPicks: picks,
+          offeredKeys: [...new Set([...(turnState.offeredKeys ?? []), ...vocabularyNow])],
         });
         // That write bumped the turn-state counter, which invalidates the
         // fallback timer armed at turn start -- re-arm it (same as
@@ -12253,6 +12262,8 @@ export function getAgentTurnState(combat, combatantId) {
         usedOnTargets: stored.usedOnTargets ?? {},
         // #1686: state stored before this field existed reads false (no attack action yet).
         attackActionUsed: stored.attackActionUsed ?? false,
+        // #2332: what the turn's picks were fetched against; absent until the first picks are fetched, and for state stored before this field existed (no refetch).
+        ...(Array.isArray(stored.offeredKeys) ? { offeredKeys: stored.offeredKeys } : {}),
       }
     : seedRestrictedExtraActions(combat, combatantId, initAgentTurnState());
 }
@@ -12292,6 +12303,7 @@ export async function setAgentTurnState(combat, combatantId, turnState) {
     usedOnTargets: turnState.usedOnTargets ?? {},
     // #1686
     attackActionUsed: turnState.attackActionUsed ?? false,
+    ...(Array.isArray(turnState.offeredKeys) ? { offeredKeys: turnState.offeredKeys } : {}), // #2332
     counter,
   }));
 }
