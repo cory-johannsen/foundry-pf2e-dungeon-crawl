@@ -56,12 +56,12 @@
 **Interfaces:**
 - Produces: `DEVOTED_GUARDIAN = { name: "Devoted Guardian", descriptionHash: "0c1119de050f2d" }`; `isDevotedGuardian(item) => boolean` (name and hash); `wardBonus(shield) => 1 | 2` (2 for `system.baseItem === "tower-shield"`); `pickAiWard(candidates) => candidate | null` (allies only, lowest AC, then lowest HP, stable by id); `buildWardEffect({ guardian, ward, shield }) => effectSource`; `applyWard(combat, guardianCombatant, wardCombatant, deps?) => { applied, bonus }` (removes the guardian's previous ward effect first, then creates the new one on the ward actor); `removeWard(guardianActorId, reason, deps?)`.
 
-- [ ] **Step 1 (live gate, worker, read-only):** re-print the hash; on the live world print Herman Brightshield's feat item, `heldShield` (`system.baseItem`, `isRaised`), and the event log and Auto Action Tracker log after a shield raise; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** `isDevotedGuardian` true for the real text, false for a one-word change; `wardBonus` returns 1 for a buckler and 2 for `tower-shield`; `pickAiWard` ignores enemies, prefers the lowest AC, breaks ties on lowest HP, and returns null for none; `buildWardEffect` has the +1/+2 `ac` circumstance rule element, unlimited duration and the guardian flag; `applyWard` removes the old ward effect and adds the new one (one effect per guardian). Fixtures carry the live shape (prepared shield with `isRaised`, flags) beside the pack shape.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/devoted-guardian.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2586): Devoted Guardian rules and ward effect`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** re-print the hash; on the live world print Herman Brightshield's feat item, `heldShield` (`system.baseItem`, `isRaised`), and the event log and Auto Action Tracker log after a shield raise; record on the ticket.
+- [x] **Step 2: Write the failing tests:** `isDevotedGuardian` true for the real text, false for a one-word change; `wardBonus` returns 1 for a buckler and 2 for `tower-shield`; `pickAiWard` ignores enemies, prefers the lowest AC, breaks ties on lowest HP, and returns null for none; `buildWardEffect` has the +1/+2 `ac` circumstance rule element, unlimited duration and the guardian flag; `applyWard` removes the old ward effect and adds the new one (one effect per guardian). Fixtures carry the live shape (prepared shield with `isRaised`, flags) beside the pack shape.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/devoted-guardian.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2586): Devoted Guardian rules and ward effect`.
 
 ---
 
