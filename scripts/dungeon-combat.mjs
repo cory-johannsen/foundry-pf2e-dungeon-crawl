@@ -531,6 +531,7 @@ import { executeCalledShot } from "./called-shot.mjs"; // #2281
 import { executeOstentatiousReload } from "./ostentatious-reload.mjs"; // #2277
 import { executePickUpDroppedWeapon, pickUpEntries } from "./dropped-weapon.mjs"; // #2277
 import { installInstantBackup } from "./instant-backup.mjs"; // #2290
+import { applyAllyAssistReactions, installAllyReactions } from "./gunslinger-ally-reactions.mjs"; // #2288
 import { loadGlideTable, glideEntryFor, getGlideTable } from "./npc-glide.mjs"; // #2316
 import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
@@ -6766,7 +6767,7 @@ async function rollAndApplyStrikeMarked(combat, combatant, target) {
       );
       // #961: attack-triggered counter-Strikes (Tail Lash, Avenging Bite, ...)
       // -- a retroactive penalty may likewise turn the hit into a miss.
-      const outcome = await applyOtherTriggeredReactions(combat, combatant, target, attackMessage, acOutcome);
+      const outcome = await applyAllyAssistReactions(combat, combatant, target, attackMessage, await applyOtherTriggeredReactions(combat, combatant, target, attackMessage, acOutcome), strike); // #2288
       await maybeBreakStakePick(combatant.actor, strike.item, outcome); // #1249
       await maybeRevealGoDark(combatant.actor, strike.item); // #1394
       const natural = naturalD20(attackMessage?.rolls?.[0]);
@@ -10264,7 +10265,7 @@ async function rollAndApplyStrikeAtVariantMarked(
       );
       // #961: attack-triggered counter-Strikes (Tail Lash, Avenging Bite, ...)
       // -- a retroactive penalty may likewise turn the hit into a miss.
-      const reactedOutcome = await applyOtherTriggeredReactions(combat, combatant, target, attackMessage, acOutcome);
+      const reactedOutcome = await applyAllyAssistReactions(combat, combatant, target, attackMessage, await applyOtherTriggeredReactions(combat, combatant, target, attackMessage, acOutcome), strike); // #2288
       // #1876: Final Shot -- "If you roll a success, the attack is instead a critical success."
       const outcome = extras?.upgradeSuccessToCrit && reactedOutcome === "success" ? "criticalSuccess" : reactedOutcome;
       await maybeBreakStakePick(combatant.actor, strike.item, outcome); // #1249
@@ -13826,6 +13827,7 @@ const GLIDE_CORE = Object.freeze({
 });
 
 installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #2290: applyMisfire's reaction (it never imports this file, #2388)
+installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Strike (the module never imports this file, #2388)
 
 /** #2316: the end of `combatant`'s turn (module.mjs's `pf2e.endTurn` hook, active GM only): a Desmohund aloft that did not Glide falls. Never throws. */
 export async function runGlideFallAtEndOfTurn(combatant, combat = combatant?.combat) {
