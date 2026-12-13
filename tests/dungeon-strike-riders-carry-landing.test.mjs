@@ -1,6 +1,7 @@
 // tests/dungeon-strike-riders-carry-landing.test.mjs
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
+import { checkPf2eDataDir, requirePf2eDataDir } from "../tools/lib/pf2e-data-dir.mjs";
 import { recordGrab, clearGrab, setGrabCarry, setCarryFallApplier, setCarryLandingApplier } from "../scripts/dungeon-strike-riders.mjs";
 
 // #2220: landing rules in settleCarry, driven through the real release (clearGrab): water shortens the fall
@@ -180,13 +181,13 @@ describe("landing on a creature (#2220)", () => {
 });
 
 describe("with Cat Fall (#2592 seam) (#2220)", () => {
-  const PACKS = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
-  const pack = JSON.parse(readFileSync(`${PACKS}/feats/skill/level-1/cat-fall.json`, "utf8"));
+  const data = checkPf2eDataDir();
+  const pack = data.missing ? null : (requirePf2eDataDir(), JSON.parse(readFileSync(`${data.packsDir}/feats/skill/level-1/cat-fall.json`, "utf8")));
   // Live shape: prepared feat with a `slug` getter, Collection items, prepared skills.acrobatics.rank.
   class PairCollection extends Map { [Symbol.iterator]() { return this.values(); } }
   const catActor = (rank) => ({ items: new PairCollection([["f", { ...structuredClone(pack), slug: "cat-fall", system: { ...structuredClone(pack.system), slug: null } }]]), skills: { acrobatics: { rank } } });
 
-  it("the water reduction adds to Cat Fall's: trained (10) + water (20) turns 40 ft into 10 ft", async () => {
+  it.skipIf(data.missing)("the water reduction adds to Cat Fall's: trained (10) + water (20) turns 40 ft into 10 ft", async () => {
     const { combat, pc } = await aloft({ altitude: 40, regions: [waterRegion()] });
     Object.assign(pc.actor, catActor(1));
     const fallApplier = vi.fn(async () => {});
@@ -195,7 +196,7 @@ describe("with Cat Fall (#2592 seam) (#2220)", () => {
     expect(fallApplier.mock.calls[0][2]).toMatchObject({ damage: 5 });
   });
 
-  it("a legendary Acrobat lands on its feet over water too and lands on nobody", async () => {
+  it.skipIf(data.missing)("a legendary Acrobat lands on its feet over water too and lands on nobody", async () => {
     const { combat, pc } = await aloft({ altitude: 60, regions: [waterRegion()], others: [combatant("gob")] });
     Object.assign(pc.actor, catActor(4));
     const fallApplier = vi.fn(async () => {});
