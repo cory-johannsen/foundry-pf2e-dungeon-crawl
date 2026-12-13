@@ -17,17 +17,18 @@ const WISPS = {
   "go-dark|gloaming-will-o-wisp": ["Gloaming Will-o'-Wisp", "Gloaming Will-o'-Wisp", "agents-of-edgewatch-bestiary/book-4-assault-on-hunting-lodge-seven/gloaming-will-o-wisp.json", "shock"],
   "go-dark|sacuishu": ["Sacuishu", "Sacuishu", "abomination-vaults-bestiary/book-2-hands-of-the-devil/sacuishu.json", "shock"],
   "go-dark|dread-wisp": ["Dread Wisp", "Dread Wisp", "abomination-vaults-bestiary/book-3-eyes-of-empty-death/dread-wisp.json", "draining-touch"],
+  "go-dark|sicklight-wisp": ["Sicklight Wisp", "Sicklight Wisp", "vaultlines-bestiary/adventure-toolbox/sicklight-wisp.json", "touch"],
 };
 const byKey = (k) => table.find((e) => e.key === k);
 const sliceItem = (actor) => slice.find((c) => c.actor === actor).goDark;
 
 describe("Go Dark prose entries for four more wisps (#1890)", () => {
-  it("the table validates and holds the four new entries beside the will-o'-wisp", () => {
+  it("the table validates and holds the five new entries beside the will-o'-wisp", () => {
     const { entries, problems } = validateProseTable(table);
     expect(problems).toEqual([]);
     expect(entries).toHaveLength(table.length);
     for (const key of ["go-dark|will-o-wisp", ...Object.keys(WISPS)]) expect(byKey(key), key).toBeTruthy();
-    expect(table.filter((e) => e.name === "Go Dark")).toHaveLength(5);
+    expect(table.filter((e) => e.name === "Go Dark")).toHaveLength(6);
   });
 
   for (const [key, [creature, actor, , strike]] of Object.entries(WISPS)) {
@@ -43,7 +44,7 @@ describe("Go Dark prose entries for four more wisps (#1890)", () => {
 
       it("its limitation names this creature's own revealing Strike and the #1394 reveal", () => {
         expect(e().limitations).toHaveLength(1);
-        expect(e().limitations[0]).toContain(`${strike === "shock" ? "shock" : "draining touch"} `);
+        expect(e().limitations[0]).toContain(`${{ shock: "shock", "draining-touch": "draining touch", touch: "touch" }[strike]} `);
         expect(e().limitations[0]).toContain("#1394");
         expect(e().reviewer).toContain(".json");
       });
@@ -59,7 +60,8 @@ describe("Go Dark prose entries for four more wisps (#1890)", () => {
         const real = sliceItem(actor);
         expect(matchProseEntry(table, real).entry?.key).toBe(key);
         const drifted = structuredClone(real);
-        drifted.system.description.value = drifted.system.description.value.replace("extinguishes", "snuffs");
+        drifted.system.description.value = drifted.system.description.value.replace(/extinguishes|deactivates/, "snuffs");
+        expect(drifted.system.description.value).not.toBe(real.system.description.value);
         const r = matchProseEntry(table, drifted);
         expect(r.entry).toBeNull();
         expect(r.stale?.name).toBe("Go Dark");
@@ -77,11 +79,22 @@ describe("Go Dark prose entries for four more wisps (#1890)", () => {
     });
   }
 
-  it("Urkhas (3-4) and (5-6) share the one entry; the Sicklight Wisp's different text gets none", () => {
+  it("Urkhas (3-4) and (5-6) share the one entry; the Sicklight Wisp (#2310) matches its own, and Urkhas's text does not match it", () => {
     expect(matchProseEntry(table, sliceItem("Urkhas (5-6)")).entry?.key).toBe("go-dark|urkhas");
-    const sick = matchProseEntry(table, sliceItem("Sicklight Wisp"));
-    expect(sick.entry).toBeNull();
-    expect(table.some((e) => /sicklight/i.test(e.key))).toBe(false);
+    expect(matchProseEntry(table, sliceItem("Sicklight Wisp")).entry?.key).toBe("go-dark|sicklight-wisp");
+    const urkhasText = structuredClone(sliceItem("Urkhas (3-4)"));
+    expect(matchProseEntry([byKey("go-dark|sicklight-wisp")], urkhasText).entry).toBeNull();
+  });
+
+  it("Sicklight Wisp (#2310): text pins (hash, id, 1 action) and a limitation naming the touch reveal", () => {
+    const e = byKey("go-dark|sicklight-wisp");
+    expect(e.fixture.descriptionHash).toBe("0a4ccdeaa5cc16");
+    expect(e.source).toBe("vaultlines-bestiary");
+    expect(e.reviewer).toContain("sicklight-wisp.json");
+    expect(sliceItem("Sicklight Wisp")._id).toBe("OIB8c2iLciTwqWuV");
+    expect(sliceItem("Sicklight Wisp").system.actions.value).toBe(1);
+    expect(e.summary).toBe("Go Dark: deactivate its Sicklight Glow and become Invisible until it uses this action again");
+    expect(e.offSummary).toBe("Go Dark: relight its Sicklight Glow, ending Invisible");
   });
 
   it("summaries use each creature's own wording", () => {

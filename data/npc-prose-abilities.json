@@ -80,6 +80,22 @@
     "fixture": { "name": "Go Dark", "cost": 1, "descriptionHash": "13cd6329454432" }
   },
   {
+    "key": "go-dark|sicklight-wisp",
+    "name": "Go Dark",
+    "source": "vaultlines-bestiary",
+    "cost": 1,
+    "requirements": ["notHasCondition:invisible"],
+    "toggleVia": { "kind": "rollOption", "domain": "all", "option": "go-dark" },
+    "steps": [],
+    "limitations": [
+      "Touch reveal (only Hidden to all observers until it moves, when it makes its radioactive touch Strike while invisible) is not applied by this toggle; the #1394 reveal adds Hidden when the touch Strike is rolled and removes it when the wisp moves"
+    ],
+    "summary": "Go Dark: deactivate its Sicklight Glow and become Invisible until it uses this action again",
+    "offSummary": "Go Dark: relight its Sicklight Glow, ending Invisible",
+    "reviewer": "Native toggleable RollOption go-dark + in-memory GrantItem (Invisible); the system grants/revokes the condition. Verified against vaultlines-bestiary/adventure-toolbox/sicklight-wisp.json (pf2e 8.7.2).",
+    "fixture": { "name": "Go Dark", "cost": 1, "descriptionHash": "0a4ccdeaa5cc16" }
+  },
+  {
     "key": "belly-grease|slurk",
     "name": "Belly Grease",
     "source": "pathfinder-monster-core",
