@@ -373,7 +373,7 @@ describe("createEncounterScene outdoor time lighting (#1459)", () => {
 });
 
 // #1928: the encounter scene gets one forbidden Region per authored zone.
-import { createForbiddenRegions } from "../scripts/encounter-scene.mjs";
+import { createForbiddenRegions, createZoneWalls } from "../scripts/encounter-scene.mjs";
 import { parseCatalogue } from "../scripts/encounter-maps.mjs";
 
 describe("forbidden-zone Regions on the encounter scene (#1928)", () => {
@@ -392,7 +392,7 @@ describe("forbidden-zone Regions on the encounter scene (#1928)", () => {
   it("a map with two zones makes one Region creation call with both, the Terrain behavior at forbidden", async () => {
     const scene = await run(zoned(twoZones));
     expect(scene.id).toBe("new");
-    expect(created).toHaveLength(1);
+    expect(created.map((c) => c[0])).toEqual(["Region", "Wall"]);
     const [type, docs] = created[0];
     expect(type).toBe("Region");
     expect(docs).toHaveLength(2);
@@ -408,7 +408,7 @@ describe("forbidden-zone Regions on the encounter scene (#1928)", () => {
   it("the outdoor-lighting path creates the zones exactly once", async () => {
     await run(zoned(twoZones), { outdoorTimeLighting: true });
     expect(Scene.create).toHaveBeenCalledTimes(1);
-    expect(created).toHaveLength(1);
+    expect(created.map((c) => c[0])).toEqual(["Region", "Wall"]);
   });
   it("the retry path (the outdoor options are rejected) creates the zones exactly once, on the retried scene", async () => {
     let first = true;
@@ -417,7 +417,8 @@ describe("forbidden-zone Regions on the encounter scene (#1928)", () => {
     const scene = await run(zoned(twoZones), { outdoorTimeLighting: true });
     expect(scene.id).toBe("retried");
     expect(Scene.create).toHaveBeenCalledTimes(2);
-    expect(created).toHaveLength(1);
+    expect(created.map((c) => c[0])).toEqual(["Region", "Wall"]);
+    expect(created.every((c) => c[2] === "retried")).toBe(true);
   });
   it("a Region creation that throws is logged and the scene is still returned", async () => {
     globalThis.Scene = { create: vi.fn(async (d) => ({ ...d, id: "new", createEmbeddedDocuments: vi.fn(async () => { throw new Error("boom"); }) })) };
@@ -430,7 +431,7 @@ describe("forbidden-zone Regions on the encounter scene (#1928)", () => {
     globalThis.CONFIG = { RegionBehavior: { dataModels: {} } };
     const scene = await run(zoned(twoZones));
     expect(scene.id).toBe("new");
-    expect(created).toEqual([]);
+    expect(created.filter((c) => c[0] === "Region")).toEqual([]); // #2414: the walls are still made
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining("not registered"));
   });
   it("createForbiddenRegions returns the count and never throws", async () => {
@@ -439,5 +440,54 @@ describe("forbidden-zone Regions on the encounter scene (#1928)", () => {
     expect(await createForbiddenRegions(s, zoned(undefined))).toBe(0);
     expect(await createForbiddenRegions(null, zoned(twoZones), { behaviorRegistered: true })).toBe(0);
     expect(await createForbiddenRegions({}, zoned(twoZones), { behaviorRegistered: true })).toBe(0);
+  });
+
+  // #2414: walls beside the Regions.
+  describe("zone walls (#2414)", () => {
+    beforeEach(() => {
+      globalThis.CONST = { WALL_MOVEMENT_TYPES: { NORMAL: 20 }, WALL_SENSE_TYPES: { NORMAL: 20 }, WALL_DOOR_TYPES: { NONE: 0 }, WALL_DOOR_STATES: { CLOSED: 0 } };
+    });
+    it("a mixed map makes one Wall batch and one Region batch; walls: false adds none but keeps its Region", async () => {
+      await run(zoned([{ x: 2, y: 3, w: 4, h: 2 }, { points: [[1, 1], [5, 1], [3, 4]] }, { x: 9, y: 9, w: 2, h: 2, walls: false, note: "pond" }]));
+      const regions = created.filter((c) => c[0] === "Region");
+      const walls = created.filter((c) => c[0] === "Wall");
+      expect(regions).toHaveLength(1);
+      expect(regions[0][1]).toHaveLength(3);
+      expect(walls).toHaveLength(1);
+      expect(walls[0][1]).toHaveLength(7);
+      expect(walls[0][1].every((d) => d.flags["pf2e-dungeon-crawl"].encounterZoneWall.mapId === "m1")).toBe(true);
+      expect(walls[0][1].some((d) => d.flags["pf2e-dungeon-crawl"].encounterZoneWall.index === 2)).toBe(false);
+    });
+    it("a map whose zones all opt out makes no Wall call, still its Regions", async () => {
+      await run(zoned([{ x: 9, y: 9, w: 2, h: 2, walls: false }]));
+      expect(created.map((c) => c[0])).toEqual(["Region"]);
+    });
+    it("a throwing Wall creation is logged and the scene and the Regions are still made", async () => {
+      globalThis.Scene = { create: vi.fn(async (d) => ({ ...d, id: "new", createEmbeddedDocuments: vi.fn(async (type, docs) => { if (type === "Wall") throw new Error("boom"); created.push([type, docs]); return docs; }) })) };
+      const scene = await run(zoned(twoZones));
+      expect(scene.id).toBe("new");
+      expect(created.map((c) => c[0])).toEqual(["Region"]);
+      expect(console.error).toHaveBeenCalledWith(expect.stringContaining("#2414"), expect.anything());
+      expect(String(console.error.mock.calls.at(-1)[0])).toContain("m1");
+    });
+    it("a failing Region creation does not stop the walls", async () => {
+      globalThis.Scene = { create: vi.fn(async (d) => ({ ...d, id: "new", createEmbeddedDocuments: vi.fn(async (type, docs) => { if (type === "Region") throw new Error("boom"); created.push([type, docs]); return docs; }) })) };
+      await run(zoned(twoZones));
+      expect(created.map((c) => c[0])).toEqual(["Wall"]);
+    });
+    it("walls do not depend on the Terrain behavior being registered", async () => {
+      globalThis.CONFIG = { RegionBehavior: { dataModels: {} } };
+      await run(zoned(twoZones));
+      expect(created.map((c) => c[0])).toEqual(["Wall"]);
+    });
+    it("createZoneWalls returns the count (live: the call resolves to an Array of documents, or a Map-like collection with .contents) and never throws", async () => {
+      const arr = { createEmbeddedDocuments: vi.fn(async (_t, docs) => docs.map((d, i) => ({ id: `w${i}`, ...d }))) };
+      expect(await createZoneWalls(arr, zoned(twoZones))).toBe(7);
+      const coll = { createEmbeddedDocuments: vi.fn(async (_t, docs) => Object.assign(new Map(docs.map((d, i) => [`w${i}`, d])), { contents: docs })) };
+      expect(await createZoneWalls(coll, zoned(twoZones))).toBe(7);
+      expect(await createZoneWalls(arr, zoned(undefined))).toBe(0);
+      expect(await createZoneWalls(null, zoned(twoZones))).toBe(0);
+      expect(await createZoneWalls({}, zoned(twoZones))).toBe(0);
+    });
   });
 });

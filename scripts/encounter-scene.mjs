@@ -3,7 +3,7 @@
  * Foundry-bound; the pure map/edge helpers live in encounter-maps.mjs.
  */
 import { MODULE_ID } from "./cover-items.mjs";
-import { buildForbiddenRegionData } from "./encounter-maps.mjs";
+import { buildForbiddenRegionData, buildZoneWallData } from "./encounter-maps.mjs";
 import { isOutdoorMap } from "./environments.mjs";
 import { BASELINE_THRESHOLDS } from "./light-model.mjs";
 import { repairTokenLevels } from "./scene-level.mjs";
@@ -157,10 +157,27 @@ export async function createForbiddenRegions(scene, map, { behaviorRegistered } 
   }
 }
 
-/** Creates the temporary battle-map scene for an encounter and, when the map lists forbidden zones, their Regions (#1928). */
+/**
+ * #2414: real Foundry walls along each forbidden zone's outline (zones with `walls: false` make none), created in one call.
+ * Returns how many were created; never throws: a failure is logged and the scene and its Regions are used as before.
+ */
+export async function createZoneWalls(scene, map) {
+  try {
+    const data = buildZoneWallData(map, { gridSize: GRID, moduleId: MODULE_ID });
+    if (!data.length) return 0;
+    const made = await scene.createEmbeddedDocuments("Wall", data);
+    return Array.from(made ?? []).length;
+  } catch (err) {
+    console.error(`pf2e-dungeon-crawl | #2414: map ${map?.id}: the forbidden-zone walls could not be created`, err);
+    return 0;
+  }
+}
+
+/** Creates the temporary battle-map scene for an encounter and, when the map lists forbidden zones, their Regions (#1928) and walls (#2414). */
 export async function createEncounterScene(args = {}) {
   const scene = await createSceneDocument(args);
   await createForbiddenRegions(scene, args.map);
+  await createZoneWalls(scene, args.map);
   return scene;
 }
 

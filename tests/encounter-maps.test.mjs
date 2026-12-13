@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { parseCatalogue, mapsForEnvironment, environmentsWithMaps, chooseSceneMap, planForceEnvironments }
   from "../scripts/encounter-maps.mjs";
 
@@ -95,8 +95,8 @@ describe("forbidden zones (#1928)", () => {
     const r = parse([{ x: 2, y: 3, w: 4, h: 2, note: "the pillar" }, { points: [[1, 1], [5, 1], [3, 4]] }]);
     expect(r.problems).toEqual([]);
     expect(r.maps[0].forbiddenZones).toEqual([
-      { kind: "rect", x: 2, y: 3, w: 4, h: 2, note: "the pillar" },
-      { kind: "polygon", points: [[1, 1], [5, 1], [3, 4]] },
+      { kind: "rect", x: 2, y: 3, w: 4, h: 2, walls: true, note: "the pillar" },
+      { kind: "polygon", points: [[1, 1], [5, 1], [3, 4]], walls: true },
     ]);
   });
   it("a zone touching the far edge exactly is inside the grid", () => {
@@ -207,5 +207,82 @@ describe("buildForbiddenRegionData (#1928)", () => {
     const scene = { regions: { contents: [fakeRegion(data)] } };
     expect(terrainAt(scene, { x: 192, y: 130, elevation: 0 }).kinds.has("forbidden")).toBe(true);
     expect(terrainAt(scene, { x: 90, y: 230, elevation: 0 }).kinds.has("forbidden")).toBe(false);
+  });
+});
+
+// #2414: a zone also makes real walls along its outline; `walls: false` opts out.
+import { buildZoneWallData } from "../scripts/encounter-maps.mjs";
+import { readFileSync } from "node:fs";
+import Ajv from "ajv";
+
+describe("zone walls (#2414)", () => {
+  const MOD = "pf2e-dungeon-crawl";
+  // Live shape of CONST (numbers), as the repo's other suites stub it (Foundry core is not bundled locally; see the report).
+  const LIVE_CONST = { WALL_MOVEMENT_TYPES: { NONE: 0, NORMAL: 20 }, WALL_SENSE_TYPES: { NONE: 0, NORMAL: 20 }, WALL_DOOR_TYPES: { NONE: 0, DOOR: 1 }, WALL_DOOR_STATES: { CLOSED: 0, OPEN: 1 } };
+  const entry = (zones) => parseCatalogueWithProblems([{ id: "m", label: "Map M", file: "maps/m.webp", environments: ["forest"], forbiddenZones: zones }]);
+  beforeEach(() => { globalThis.CONST = LIVE_CONST; });
+  afterEach(() => { delete globalThis.CONST; });
+
+  it("a parsed zone keeps walls, true by default", () => {
+    const { maps } = entry([{ x: 1, y: 1, w: 1, h: 1 }, { x: 3, y: 1, w: 1, h: 1, walls: false }, { x: 5, y: 1, w: 1, h: 1, walls: true }]);
+    expect(maps[0].forbiddenZones.map((z) => z.walls)).toEqual([true, false, true]);
+  });
+  it("a non-boolean walls drops only that zone, with a problem naming the map and the zone", () => {
+    const { maps, problems } = entry([{ x: 1, y: 1, w: 1, h: 1 }, { x: 3, y: 1, w: 1, h: 1, walls: "no", note: "the lake" }, { x: 5, y: 1, w: 1, h: 1 }]);
+    expect(maps[0].forbiddenZones.map((z) => z.x)).toEqual([1, 5]);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/^map m: forbidden zone 1 \(the lake\): .*walls/);
+  });
+  it("a rectangle gives four walls tracing its outline at 64 px", () => {
+    const w = buildZoneWallData(entry([{ x: 2, y: 3, w: 4, h: 2 }]).maps[0]);
+    expect(w.map((d) => d.c)).toEqual([[128, 192, 384, 192], [384, 192, 384, 320], [384, 320, 128, 320], [128, 320, 128, 192]]);
+  });
+  it("a triangle gives three walls, closed", () => {
+    const w = buildZoneWallData(entry([{ points: [[1, 1], [5, 1], [3, 4]] }]).maps[0]);
+    expect(w.map((d) => d.c)).toEqual([[64, 64, 320, 64], [320, 64, 192, 256], [192, 256, 64, 64]]);
+  });
+  it("every wall has the live wall shape and is flagged with its map and zone index", () => {
+    const w = buildZoneWallData(entry([{ x: 0, y: 0, w: 1, h: 1 }, { points: [[1, 1], [5, 1], [3, 4]] }]).maps[0]);
+    expect(w).toHaveLength(7);
+    for (const d of w) {
+      expect(Object.keys(d).sort()).toEqual(["c", "door", "ds", "flags", "move", "sight"]);
+      expect(d.c).toHaveLength(4);
+      expect(d.c.every((n) => typeof n === "number")).toBe(true);
+      expect([d.move, d.sight, d.door, d.ds]).toEqual([20, 20, 0, 0]);
+    }
+    expect(w.slice(0, 4).every((d) => d.flags[MOD].encounterZoneWall.index === 0 && d.flags[MOD].encounterZoneWall.mapId === "m")).toBe(true);
+    expect(w.slice(4).every((d) => d.flags[MOD].encounterZoneWall.index === 1)).toBe(true);
+  });
+  it("walls: false makes none for that zone and the others still do", () => {
+    const w = buildZoneWallData(entry([{ x: 0, y: 0, w: 1, h: 1, walls: false }, { x: 3, y: 3, w: 1, h: 1 }]).maps[0]);
+    expect(w).toHaveLength(4);
+    expect(w.every((d) => d.flags[MOD].encounterZoneWall.index === 1)).toBe(true);
+  });
+  it("honours gridSize and moduleId, and reads the enums from CONST (not hard-coded)", () => {
+    globalThis.CONST = { WALL_MOVEMENT_TYPES: { NORMAL: 7 }, WALL_SENSE_TYPES: { NORMAL: 8 }, WALL_DOOR_TYPES: { NONE: 9 }, WALL_DOOR_STATES: { CLOSED: 6 } };
+    const [d] = buildZoneWallData(entry([{ x: 2, y: 3, w: 4, h: 2 }]).maps[0], { gridSize: 100, moduleId: "x" });
+    expect(d.c).toEqual([200, 300, 600, 300]);
+    expect([d.move, d.sight, d.door, d.ds]).toEqual([7, 8, 9, 6]);
+    expect(d.flags.x.encounterZoneWall).toEqual({ mapId: "m", index: 0 });
+  });
+  it("is [] for a map without zones, a null map or an old map object", () => {
+    expect(buildZoneWallData(entry(undefined).maps[0])).toEqual([]);
+    expect(buildZoneWallData(null)).toEqual([]);
+    expect(buildZoneWallData({ id: "old" })).toEqual([]);
+  });
+  it("the real schema accepts walls booleans on both zone shapes and rejects strings", () => {
+    const schema = JSON.parse(readFileSync(new URL("../data/schema/encounter-maps.schema.json", import.meta.url), "utf8"));
+    const real = JSON.parse(readFileSync(new URL("../data/encounter-maps.json", import.meta.url), "utf8"));
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+    const withZones = (forbiddenZones) => ({ version: 2, maps: [{ ...real.maps[0], forbiddenZones }] });
+    expect(validate(withZones([{ x: 1, y: 1, w: 1, h: 1, walls: false }, { points: [[1, 1], [5, 1], [3, 4]], walls: true }])), JSON.stringify(validate.errors)).toBe(true);
+    for (const bad of [{ x: 1, y: 1, w: 1, h: 1, walls: "no" }, { points: [[1, 1], [5, 1], [3, 4]], walls: 1 }]) expect(validate(withZones([bad])), JSON.stringify(bad)).toBe(false);
+  });
+  it("the REAL catalogue parses through parseCatalogueWithProblems with no problems and every map builds its walls", () => {
+    const real = JSON.parse(readFileSync(new URL("../data/encounter-maps.json", import.meta.url), "utf8"));
+    const r = parseCatalogueWithProblems(real.maps);
+    expect(r.problems).toEqual([]);
+    expect(r.maps).toHaveLength(real.maps.length);
+    for (const m of r.maps) for (const d of buildZoneWallData(m)) expect(d.c.every((n) => n >= 0 && n <= 1920)).toBe(true);
   });
 });
