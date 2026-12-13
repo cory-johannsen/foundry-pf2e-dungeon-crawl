@@ -62,11 +62,11 @@ Type branches: eligible 0, 1, 2 and 3 targets; same target picked twice versus t
 **Interfaces:**
 - Produces: `eligibleFlurryTargets({ targets, actorTokenId, combat, isHostile }) => [{ token, combatant }]` (`isHostile(combatant) => boolean`; in target-set order; skips the Monk's own token, tokens not in the combat, defeated combatants and non-hostiles; accepts a Set or an Array); `defaultFlurryPicks(eligible, distanceOf) => { first, second }` (`distanceOf(entry) => squares`; nearest first; with one entry both are it; ties keep set order); `groupHitsByTarget(strikes) => [{ combatantId, hits }]` where `strikes` is `[{ combatantId, hit | null }]` in Strike order (groups a creature's hits, drops misses, keeps first-Strike creature first). Remove `validateFlurryTarget` and its tests.
 
-- [ ] **Step 1: Write the failing tests:** one eligible (the live-shaped Token fixture and the plain-Set fixture give the same result); an ally, a defeated enemy, the Monk's own token, a token with no combatant and a non-hostile are all dropped; three eligible keep set order; `defaultFlurryPicks` returns the two nearest nearest-first, both the same entry for one, and keeps set order on equal distance; `groupHitsByTarget` for `[A hit, A hit]` gives one group of two, `[A hit, B hit]` two groups of one in that order, `[A miss, B hit]` one group, `[A hit, A miss]` one group of one.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/flurry-of-blows-logic.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1720): Flurry eligible targets and picks`.
+- [x] **Step 1: Write the failing tests:** one eligible (the live-shaped Token fixture and the plain-Set fixture give the same result); an ally, a defeated enemy, the Monk's own token, a token with no combatant and a non-hostile are all dropped; three eligible keep set order; `defaultFlurryPicks` returns the two nearest nearest-first, both the same entry for one, and keeps set order on equal distance; `groupHitsByTarget` for `[A hit, A hit]` gives one group of two, `[A hit, B hit]` two groups of one in that order, `[A miss, B hit]` one group, `[A hit, A miss]` one group of one.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/flurry-of-blows-logic.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1720): Flurry eligible targets and picks`.
 
 ---
 

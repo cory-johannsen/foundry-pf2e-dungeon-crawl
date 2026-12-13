@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  FLURRY_SLUG, isFlurryMessage, validateFlurryTarget, pickUnarmedStrike, flurryVariants,
+  FLURRY_SLUG, isFlurryMessage, eligibleFlurryTargets, defaultFlurryPicks, groupHitsByTarget, pickUnarmedStrike, flurryVariants,
   flourishAlreadyUsed, combineHits, applyResistancesOnce, isUnarmedMeleeStrike, damageFormulaFor,
   damageInstancesOf, wouldDefeatTarget, buildCombinedDamageRoll,
 } from "../scripts/flurry-of-blows-logic.mjs";
@@ -20,24 +20,93 @@ describe("isFlurryMessage", () => {
   });
 });
 
-describe("validateFlurryTarget", () => {
-  const combat = { combatants: { find: (fn) => [{ id: "c2", tokenId: "t2", isDefeated: false }, { id: "c3", tokenId: "t3", isDefeated: true }].find(fn) } };
-  const tok = (id) => ({ id, document: { id } });
-  const run = (targets, over = {}) => validateFlurryTarget({ targets, actorTokenId: "t1", combat, hostile: true, ...over });
-  it("accepts one hostile live combatant", () => {
-    const r = run(new Set([tok("t2")]));
-    expect(r.ok).toBe(true);
-    expect(r.token.id).toBe("t2");
+// #1720: shapes. Plain: a Set of { id, document: { id } } and an object with find/get.
+// Live: game.user.targets is a UserTargets (a Set subclass) of Token objects whose
+// id is a getter on the TokenDocument; combat.combatants is an EmbeddedCollection
+// (a Map subclass of Combatant documents with find/get/contents).
+class LiveToken { constructor(id) { this.document = { id }; } get id() { return this.document.id; } }
+class LiveUserTargets extends Set {}
+class LiveCollection extends Map {
+  find(fn) { for (const v of this.values()) if (fn(v)) return v; return undefined; }
+  get contents() { return [...this.values()]; }
+}
+const COMBATANTS = [
+  { id: "c2", tokenId: "t2", isDefeated: false }, { id: "c3", tokenId: "t3", isDefeated: true },
+  { id: "c4", tokenId: "t4", isDefeated: false }, { id: "c5", tokenId: "t5", isDefeated: false },
+  { id: "c6", tokenId: "t6", isDefeated: false },
+];
+const plainCombat = { combatants: { find: (fn) => COMBATANTS.find(fn), get: (id) => COMBATANTS.find((c) => c.id === id) } };
+const liveCombat = { combatants: new LiveCollection(COMBATANTS.map((c) => [c.id, c])) };
+const plainTok = (id) => ({ id, document: { id } });
+const SHAPES = [
+  ["plain Set", (ids) => new Set(ids.map(plainTok)), plainCombat],
+  ["live UserTargets of Tokens", (ids) => new LiveUserTargets(ids.map((i) => new LiveToken(i))), liveCombat],
+];
+
+describe.each(SHAPES)("eligibleFlurryTargets (%s)", (_n, mk, combat) => {
+  const run = (ids, over = {}) => eligibleFlurryTargets({
+    targets: mk(ids), actorTokenId: "t1", combat, isHostile: () => true, ...over,
+  });
+  it("one eligible target gives its token and combatant", () => {
+    const r = run(["t2"]);
+    expect(r).toHaveLength(1);
+    expect(r[0].token.id).toBe("t2");
+    expect(r[0].combatant.id).toBe("c2");
+  });
+  it("keeps set order for three eligible targets", () => {
+    expect(run(["t5", "t2", "t4"]).map((e) => e.combatant.id)).toEqual(["c5", "c2", "c4"]);
   });
   it.each([
-    ["none", new Set(), {}],
-    ["multiple", new Set([tok("t2"), tok("t3")]), {}],
-    ["self", new Set([tok("t1")]), {}],
-    ["notHostile", new Set([tok("t2")]), { hostile: false }],
-    ["notInCombat", new Set([tok("t9")]), {}],
-    ["defeated", new Set([tok("t3")]), {}],
-  ])("rejects %s", (reason, targets, over) => {
-    expect(run(targets, over)).toEqual({ ok: false, reason });
+    ["the Monk's own token", ["t1"], {}],
+    ["a token with no combatant", ["t9"], {}],
+    ["a defeated enemy", ["t3"], {}],
+    ["a non-hostile", ["t2"], { isHostile: () => false }],
+    ["nothing targeted", [], {}],
+  ])("drops %s", (_m, ids, over) => {
+    expect(run(ids, over)).toEqual([]);
+  });
+  it("ignores an ally next to two enemies", () => {
+    const r = run(["t2", "t4", "t5"], { isHostile: (c) => c.id !== "c5" });
+    expect(r.map((e) => e.combatant.id)).toEqual(["c2", "c4"]);
+  });
+  it("accepts an Array too", () => {
+    expect(eligibleFlurryTargets({ targets: [...mk(["t2", "t4"])], actorTokenId: "t1", combat, isHostile: () => true })).toHaveLength(2);
+  });
+});
+
+describe("defaultFlurryPicks", () => {
+  const e = (id) => ({ id });
+  const dist = { a: 4, b: 1, c: 2 };
+  const distanceOf = (x) => dist[x.id];
+  it("picks the two nearest, nearest first", () => {
+    expect(defaultFlurryPicks([e("a"), e("b"), e("c")], distanceOf)).toEqual({ first: e("b"), second: e("c") });
+  });
+  it("uses the one entry for both Strikes", () => {
+    expect(defaultFlurryPicks([e("a")], distanceOf)).toEqual({ first: e("a"), second: e("a") });
+  });
+  it("keeps set order on equal distance", () => {
+    const r = defaultFlurryPicks([e("x"), e("y"), e("z")], () => 3);
+    expect(r.first.id).toBe("x");
+    expect(r.second.id).toBe("y");
+  });
+});
+
+describe("groupHitsByTarget", () => {
+  const h = (n) => ({ roll: n, outcome: "success" });
+  it("groups two hits at one creature", () => {
+    expect(groupHitsByTarget([{ combatantId: "A", hit: h(1) }, { combatantId: "A", hit: h(2) }]))
+      .toEqual([{ combatantId: "A", hits: [h(1), h(2)] }]);
+  });
+  it("keeps two creatures apart, first Strike's first", () => {
+    expect(groupHitsByTarget([{ combatantId: "A", hit: h(1) }, { combatantId: "B", hit: h(2) }]))
+      .toEqual([{ combatantId: "A", hits: [h(1)] }, { combatantId: "B", hits: [h(2)] }]);
+  });
+  it("drops misses", () => {
+    expect(groupHitsByTarget([{ combatantId: "A", hit: null }, { combatantId: "B", hit: h(2) }]))
+      .toEqual([{ combatantId: "B", hits: [h(2)] }]);
+    expect(groupHitsByTarget([{ combatantId: "A", hit: h(1) }, { combatantId: "A", hit: null }]))
+      .toEqual([{ combatantId: "A", hits: [h(1)] }]);
+    expect(groupHitsByTarget([{ combatantId: "A", hit: null }, { combatantId: "B", hit: null }])).toEqual([]);
   });
 });
 
