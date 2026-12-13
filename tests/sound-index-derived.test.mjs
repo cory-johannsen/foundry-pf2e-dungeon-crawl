@@ -85,6 +85,42 @@ describe("derived marks from the module's own tables (end to end)", () => {
   });
 });
 
+describe("a shortlisted folder is offered the way the preview picker offers it (#2774: files directly in it, else its sub-folders)", () => {
+  it("a folder with direct files and a sub-folder: the direct files are marked, the nested ones are not", async () => {
+    touch(HEAL.id, `${HEAL.rest}/fake direct.ogg`);
+    touch(HEAL.id, `${HEAL.rest}/sub/fake nested.ogg`);
+    await run([HEAL.id]);
+    expect(line("fake direct.ogg")).toContain("shortlist: heal");
+    expect(line("fake nested.ogg")).not.toContain("shortlist:");
+  });
+  it("a folder with no direct files: its sub-folders' files are marked", async () => {
+    touch(HEAL.id, `${HEAL.rest}/sub/fake nested.ogg`);
+    touch(HEAL.id, `${HEAL.rest}/other/deeper/fake deep.ogg`);
+    await run([HEAL.id]);
+    expect(line("fake nested.ogg")).toContain("shortlist: heal");
+    expect(line("fake deep.ogg")).toContain("shortlist: heal"); // the first level holding no files is searched one level further
+  });
+  it("the search stops at the preview's depth limit: a file nested four levels below is marked, five is not", async () => {
+    touch(HEAL.id, `${HEAL.rest}/a/b/c/d/fake four.ogg`);
+    touch(HEAL.id, `${HEAL.rest}/e/f/g/h/i/fake five.ogg`);
+    await run([HEAL.id]);
+    expect(line("fake four.ogg")).toContain("shortlist: heal");
+    expect(line("fake five.ogg")).not.toContain("shortlist:");
+  });
+  it("the preview's per-folder candidate cap applies: files past it are not marked", async () => {
+    for (let i = 0; i < 62; i++) touch(HEAL.id, `${HEAL.rest}/fake clip ${String(i).padStart(2, "0")}.ogg`);
+    await run([HEAL.id]);
+    expect(md().split("\n").filter((l) => l.startsWith("- fake clip") && l.includes("shortlist: heal"))).toHaveLength(60);
+  });
+  it("the header says the shortlist and pattern marks are what the preview offers, and that play uses only the override pool then the defaults", async () => {
+    touch(HEAL.id, `${HEAL.rest}/fake clip.ogg`);
+    await run([HEAL.id]);
+    const head = md().split("\n## ")[0];
+    expect(head).toContain("preview");
+    expect(head).toMatch(/in game|at play time|played/i);
+  });
+});
+
 describe("derived marks stay apart from the owner's tags", () => {
   it("are never written into sound-tags.json, and a regenerate does not turn them into owner tags", async () => {
     touch(HEAL.id, `${HEAL.rest}/fake clip.ogg`);
@@ -159,7 +195,7 @@ describe("round trip and compatibility (#2774)", () => {
 });
 
 describe("derivedMarks (pure)", () => {
-  const tables = { defaults: { slotA: ["modules/fake-pack/d/one.ogg"] }, shortlist: { slotA: ["modules/fake-pack/d"], slotB: ["modules/fake-pack/d"] }, matches: () => true };
+  const tables = { defaults: { slotA: ["modules/fake-pack/d/one.ogg"] }, shortlist: { slotA: ["modules/fake-pack/d"], slotB: ["modules/fake-pack/d"] }, matches: () => true, offered: () => true };
   it("a path that is a slot default is marked `default`", () => {
     expect(derivedMarks("modules/fake-pack/d/one.ogg", { tables }).default).toEqual(["slotA"]);
     expect(derivedMarks("modules/fake-pack/d/two.ogg", { tables }).default).toEqual([]);

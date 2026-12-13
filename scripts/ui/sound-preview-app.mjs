@@ -1,13 +1,10 @@
 import { soundPreviewEntries, getSoundOverrides } from "../dungeon-sound.mjs";
 import { playSound } from "../audio.mjs";
 import { getSoundTags, validateTags, tagsOfPath, taggedFilesForSlot, SOUND_TAGS_SETTING } from "../sound-tags.mjs";
-import { SLOT_DEFAULTS, SHORTLIST, MAX_POOL_SIZE, isAllowedSoundPath, shortlistFileMatches, validateOverrides } from "../sound-slots.mjs";
+import { SLOT_DEFAULTS, SHORTLIST, MAX_POOL_SIZE, MAX_CANDIDATES_PER_FOLDER, MAX_BROWSE_DEPTH, isAllowedSoundPath, shortlistFileMatches, validateOverrides } from "../sound-slots.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
-
-/** Candidate files listed per shortlisted folder (#2120). */
-const MAX_CANDIDATES_PER_FOLDER = 60;
 
 /** Lists a folder's file and sub-folder paths (names only; no file is ever opened). */
 async function defaultBrowse(folder) {
@@ -20,9 +17,6 @@ let browseFn = defaultBrowse;
 export function setBrowseForTests(fn) {
   browseFn = fn ?? defaultBrowse;
 }
-
-/** Sub-folder levels below a shortlisted folder that are searched (the real PSFX nests audio up to 4 deep). */
-const MAX_BROWSE_DEPTH = 4;
 
 /**
  * Allowed audio file paths in `folder` and, while it holds none directly,

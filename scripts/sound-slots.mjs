@@ -12,6 +12,12 @@
 const MODULE_ID = "pf2e-dungeon-crawl";
 const SOUND_DIR = `modules/${MODULE_ID}/assets/sounds`;
 
+/** Candidate files listed per shortlisted folder in the preview picker (#2120). */
+export const MAX_CANDIDATES_PER_FOLDER = 60;
+
+/** Sub-folder levels below a shortlisted folder the preview picker searches (the real PSFX nests audio up to 4 deep). */
+export const MAX_BROWSE_DEPTH = 4;
+
 /** Longest pool a slot may hold. */
 export const MAX_POOL_SIZE = 40;
 

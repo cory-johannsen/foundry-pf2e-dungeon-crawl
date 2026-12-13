@@ -10,7 +10,7 @@ import { readFile, writeFile, mkdir, readdir, stat } from "node:fs/promises";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ALLOWED_PREFIXES, AUDIO_EXT, SLOT_DEFAULTS } from "../scripts/sound-slots.mjs";
-import { derivedMarks } from "./lib/sound-derived.mjs";
+import { derivedMarks, makeOffered, REAL_TABLES } from "./lib/sound-derived.mjs";
 import { normalizeTags, tagWarnings, renderIndex, parseIndex, mergeTags, splitMissing } from "./lib/sound-index.mjs";
 
 const OWN_MODULE = "pf2e-dungeon-crawl";
@@ -105,7 +105,8 @@ export async function runSoundIndex({ dataDir, outDir, modules, slotKeys = Objec
 
   await write(tagsPath, `${JSON.stringify({ version: 1, packs: merged }, null, 2)}\n`);
   await write(basePath, `${JSON.stringify({ version: 1, packs: merged })}\n`);
-  await write(mdPath, renderIndex({ packs, tags: present, overrides, missing, unparsed: parsed.problems.map((p) => p.text), derive: (gamePath) => derivedMarks(gamePath, { overrides }) }));
+  const offered = makeOffered(packs);
+  await write(mdPath, renderIndex({ packs, tags: present, overrides, missing, unparsed: parsed.problems.map((p) => p.text), derive: (gamePath) => derivedMarks(gamePath, { overrides, tables: { ...REAL_TABLES, offered } }) }));
   const count = (t) => Object.values(t).reduce((n, m) => n + Object.keys(m).length, 0);
   return { warnings, problems: parsed.problems, counts: { modules: Object.keys(packs).length, files, tagged: count(merged), missing: count(missing) } };
 }

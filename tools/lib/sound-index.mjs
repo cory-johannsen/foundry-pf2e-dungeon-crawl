@@ -89,8 +89,8 @@ const HEADER = [
   "The marks after a file (`· override:`, `· default:`, `· shortlist:`, `· pattern:`) show what is already configured. They are derived on every run and never read back, so edit only the tags:",
   "`override`: the file is in your saved sound pool for that slot. To include your saved overrides, use the preview window's \"Export overrides\" and save the file as `local/sound-index/sound-overrides.json`, then run the tool again.",
   "`default`: the file is in the slot's default pool.",
-  "`shortlist`: the file is in a folder the module offers for that slot.",
-  "`pattern`: the file is in a bundle folder and its name fits the slot's name pattern.",
+  "`shortlist`: the sound preview window offers the file for that slot (it is in one of the slot's shortlisted folders: files directly in the folder, or, while it holds none, in its sub-folders). In game only a slot's saved override pool, then its default pool, is played; the shortlist is only what you can audition.",
+  "`pattern`: as `shortlist`, for a bundle folder whose file name fits the slot's name pattern.",
   "`(replaced)`: you saved an override for that slot, so its pool is yours; the mark shows what the module would otherwise offer.",
   "",
 ];
