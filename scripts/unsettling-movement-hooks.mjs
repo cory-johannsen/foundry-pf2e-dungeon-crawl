@@ -4,7 +4,7 @@
  * never dungeon-combat.mjs (which imports this).
  */
 import { UNSETTLING_SLUG, loadUnsettlingTable } from "./unsettling-movement.mjs";
-import { combatantAllies, actorHasCondition } from "./combat-primitives.mjs";
+import { actorHasCondition } from "./combat-primitives.mjs";
 import { pf2eDistanceFeet } from "./combat-leaves.mjs";
 import { visibilityBetween } from "./light-adapter.mjs";
 import { immunitySourceKey, withImmunityEntry } from "./npc-ability-immunity-record.mjs";
@@ -25,7 +25,6 @@ export function makeUnsettlingDeps(combat, vermlek, core) {
     distanceFeet: (a, b) => pf2eDistanceFeet(a, b, gridSize, gridDistanceFt),
     visibility: (observer, target) => visibilityBetween(combat, observer, target),
     blinded: (actor) => actorHasCondition(actor, "blinded"),
-    allies: combatantAllies,
     rollSave: async (target, item, entry) =>
       (await core.rollSaveDetailed(vermlek, target, item, { save: "will", dc: entry.dc, traits: Array.from(item.system?.traits?.value ?? []), rollOptions: [], area: null }))?.outcome ?? null,
     applyDegree: (target, degree, item) => core.applyDegree(combat, vermlek, item, target, degree),
