@@ -15,8 +15,10 @@ const realItem = (name, id = "ab1") => {
   return Object.assign(item, { id, slug: null, update: vi.fn(async () => {}), toMessage: vi.fn(async () => {}) });
 };
 
-function strikeWithOutcome(slug, outcome = "success") {
+// `label` is the item's display name (live: action.label "Chin Blade" beside action.slug "chin-blade").
+function strikeWithOutcome(slug, outcome = "success", label = null) {
   const strike = makeStrike(makeWeapon({ id: `${slug}-w`, slug }));
+  if (label) strike.label = label;
   for (const variant of strike.variants) {
     variant.roll = vi.fn(async () => {
       globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome } } }, rolls: [] });
@@ -148,5 +150,272 @@ describe("move with up to N Strikes (#1408)", () => {
     expect(rolls(wing)).toEqual([2, 0, 0]);
     expect(lastText(combat)).toContain("2 Strikes at a, a");
     expect(turnState(combat).mapIncrement).toBe(2);
+  });
+});
+
+// #1898: Heads Will Roll! through the real parser and executor. The live item carries `frequency.value`
+// (pf2e's prepareBaseData sets `value ??= max`); the compendium shape has only `{ max, per }`.
+describe("Heads Will Roll! (#1898)", () => {
+  const liveHwr = (value = 1) => {
+    const item = realItem("Heads Will Roll!");
+    item.system.frequency = { max: 1, per: "PT1M", value };
+    return item;
+  };
+  const opts = (item, opponents, extra = {}) => setup({ item, opponents, strikes: [strikeWithOutcome("chin-blade", "success", "Chin Blade")], speeds: { fly: { value: 30 } }, ...extra });
+
+  it("two creatures in reach: two chin blade Strikes at two different creatures, MAP rising only after both", async () => {
+    const chin = strikeWithOutcome("chin-blade", "success", "Chin Blade");
+    const { combat } = setup({ item: liveHwr(), opponents: [foe("a", 3, 0), foe("b", 6, 2)], strikes: [chin], speeds: { fly: { value: 30 } }, targetId: "b" });
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:b", "r");
+    expect(rolls(chin)).toEqual([2, 0, 0]);
+    expect(lastText(combat)).toContain("2 Strikes at a, b");
+    expect(turnState(combat).mapIncrement).toBe(2);
+  });
+
+  it("one creature in reach: one Strike", async () => {
+    const chin = strikeWithOutcome("chin-blade", "success", "Chin Blade");
+    const { combat } = setup({ item: liveHwr(), opponents: [foe("a", 4)], strikes: [chin], speeds: { fly: { value: 30 } }, targetId: "a" });
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:a", "r");
+    expect(rolls(chin)).toEqual([1, 0, 0]);
+    expect(turnState(combat).mapIncrement).toBe(1);
+  });
+
+  it("the budget is twice the Fly Speed (Flies twice) in one movement", async () => {
+    const chin = strikeWithOutcome("chin-blade", "success", "Chin Blade");
+    const { combat, mover } = setup({ item: liveHwr(), opponents: [foe("far", 12)], strikes: [chin], speeds: { fly: { value: 30 } }, targetId: "far" });
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:far", "r");
+    expect(mover.token.x / G).toBe(11); // 12 squares of budget, ends adjacent
+    expect(rolls(chin)[0]).toBe(1);
+  });
+
+  it("using it spends the frequency, and a spent one is not offered again", async () => {
+    const item = liveHwr();
+    const { combat, mover } = opts(item, [foe("a", 4)], { targetId: "a" });
+    expect(computeNpcMoveEntries(combat, mover, [combat.combatants[1]], 3).map((e) => e.name)).toEqual(["Heads Will Roll!"]);
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:a", "r");
+    expect(item.update).toHaveBeenCalledWith({ "system.frequency.value": 0 });
+    const spent = opts(liveHwr(0), [foe("a", 4)], { targetId: "a" });
+    expect(computeNpcMoveEntries(spent.combat, spent.mover, [spent.combat.combatants[1]], 3)).toEqual([]);
+  });
+
+  it("a mover with no chin blade Strike is not offered it", () => {
+    const { combat, mover } = setup({ item: liveHwr(), opponents: [foe("a", 5)], strikes: [], speeds: { fly: { value: 30 } }, targetId: "a" });
+    expect(computeNpcMoveEntries(combat, mover, [combat.combatants[1]], 3)).toEqual([]);
+  });
+
+  it("a one-word-changed text is not offered", () => {
+    const item = liveHwr();
+    item.system.description.value = item.system.description.value.replace("two chin blade", "three chin blade");
+    const { combat, mover } = opts(item, [foe("a", 4)], { targetId: "a" });
+    expect(computeNpcMoveEntries(combat, mover, [combat.combatants[1]], 3)).toEqual([]);
+  });
+});
+
+// #1898: Flying Leap (Wereant Disciple) and Rocketing Strafe (Rocketeer) through the real parser and executor.
+// Live shapes: a TokenDocument's `elevation` is always a number (0 on the ground); a melee item's damage type is
+// `system.damageRolls[id].damageType`; a Strike action's `slug` is the item slug and `label` its display name.
+describe("bonusDamage riders (#1898)", () => {
+  class DamageRoll {
+    constructor(formula) { this.formula = formula; DamageRoll.log.push(formula); }
+    async evaluate() { this.total = 7; return this; }
+    async alter(mult) { DamageRoll.log.push(`x${mult}`); return { total: 14 }; }
+  }
+  DamageRoll.log = [];
+  const grounded = (c) => { c.token.elevation = 0; return c; };
+  const hitter = (slug, label, outcome = "success", damageType = "slashing") => {
+    const strike = strikeWithOutcome(slug, outcome, label);
+    strike.item.system.damageRolls = { a: { damage: "1d8", damageType } };
+    return strike;
+  };
+  beforeEach(() => {
+    DamageRoll.log = [];
+    globalThis.CONFIG.Dice.rolls = [DamageRoll];
+  });
+  // the fixture's first "Flying Leap" is the Desmohund's: take the Wereant Disciple's
+  const disciple = () => {
+    const entry = FIXTURE.entries.find((e) => e.actor === "Wereant Disciple" && e.name === "Flying Leap");
+    return Object.assign(JSON.parse(JSON.stringify(entry.item)), { id: "ab1", slug: null, update: vi.fn(async () => {}), toMessage: vi.fn(async () => {}) });
+  };
+  const strafe = () => {
+    const entry = FIXTURE.entries.find((e) => e.actor === "Rocketeer" && e.name === "Rocketing Strafe");
+    return Object.assign(JSON.parse(JSON.stringify(entry.item)), { id: "ab1", slug: null, update: vi.fn(async () => {}), toMessage: vi.fn(async () => {}) });
+  };
+
+  it("Flying Leap: two Strikes at different creatures, 2d6 precision on each hit because the flying disciple is above them", async () => {
+    const sword = hitter("sword", "Sword");
+    const a = grounded(foe("a", 3, 0));
+    const b = grounded(foe("b", 6, 2));
+    const { combat, mover } = setup({ item: disciple(), opponents: [a, b], strikes: [sword], speeds: { fly: { value: 30 } }, targetId: "b" });
+    mover.token.elevation = 0;
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:b", "r");
+    expect(mover.token.elevation).toBe(10);
+    expect(rolls(sword)).toEqual([2, 0, 0]); // both at the turn's MAP, none higher
+    expect(DamageRoll.log).toEqual(["(2d6[precision])[slashing]", "(2d6[precision])[slashing]"]);
+    expect(a.actor.applyDamage).toHaveBeenCalledTimes(1);
+    expect(b.actor.applyDamage).toHaveBeenCalledTimes(1);
+    expect(turnState(combat).mapIncrement).toBe(2);
+    expect(lastText(combat)).toContain("2 Strikes at a, b");
+  });
+
+  it("Flying Leap: a critical hit doubles the precision damage; a miss adds none", async () => {
+    const crit = hitter("sword", "Sword", "criticalSuccess");
+    const target = grounded(foe("a", 4));
+    const first = setup({ item: disciple(), opponents: [target], strikes: [crit], speeds: { fly: { value: 30 } }, targetId: "a" });
+    first.mover.token.elevation = 0;
+    await applyAgentDecision(first.combat, "npc", "npcMove:ab1:approach:a", "r");
+    expect(DamageRoll.log).toEqual(["(2d6[precision])[slashing]", "x2"]);
+    DamageRoll.log = [];
+    const miss = hitter("sword", "Sword", "failure");
+    const second = setup({ item: disciple(), opponents: [grounded(foe("a", 4))], strikes: [miss], speeds: { fly: { value: 30 } }, targetId: "a" });
+    second.mover.token.elevation = 0;
+    await applyAgentDecision(second.combat, "npc", "npcMove:ab1:approach:a", "r");
+    expect(DamageRoll.log).toEqual([]);
+  });
+
+  it("Flying Leap: a target that is not below the flying disciple (a flier at 10 ft) gets no bonus, with a GM note", async () => {
+    const sword = hitter("sword", "Sword");
+    const flier = foe("a", 4);
+    flier.token.elevation = 10;
+    const { combat, mover } = setup({ item: disciple(), opponents: [flier], strikes: [sword], speeds: { fly: { value: 30 } }, targetId: "a" });
+    mover.token.elevation = 0;
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:a", "r");
+    expect(rolls(sword)[0]).toBe(1);
+    expect(DamageRoll.log).toEqual([]);
+    expect(combat.getFlag("pf2e-dungeon-crawl", "agentLog").at(-1).gmNote).toContain("not above a by token elevation");
+  });
+
+  it("Flying Leap: an unreadable target elevation fails closed (no bonus) with the same note", async () => {
+    const sword = hitter("sword", "Sword");
+    const { combat, mover } = setup({ item: disciple(), opponents: [foe("a", 4)], strikes: [sword], speeds: { fly: { value: 30 } }, targetId: "a" });
+    mover.token.elevation = 0;
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:a", "r");
+    expect(DamageRoll.log).toEqual([]);
+    expect(combat.getFlag("pf2e-dungeon-crawl", "agentLog").at(-1).gmNote).toContain("add 2d6 precision damage by hand");
+  });
+
+  it("Flying Leap: a creature that began Hidden stays Hidden until after both Strikes, then the deferral is cleared", async () => {
+    const seen = [];
+    const sword = hitter("sword", "Sword");
+    const a = grounded(foe("a", 3, 0));
+    const b = grounded(foe("b", 6, 2));
+    const { combat, mover } = setup({ item: disciple(), opponents: [a, b], strikes: [sword], speeds: { fly: { value: 30 } }, targetId: "b" });
+    mover.token.elevation = 0;
+    const flags = { npc: { a: "hidden", b: "hidden" } };
+    const getFlag = combat.getFlag;
+    combat.getFlag = (m, key) => (key === "detection" ? flags : getFlag(m, key));
+    for (const variant of sword.variants) {
+      const roll = variant.roll;
+      variant.roll = vi.fn(async (...args) => {
+        seen.push(getFlag("pf2e-dungeon-crawl", "stealthBreakDeferred")?.combatantId ?? null);
+        return roll(...args);
+      });
+    }
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:b", "r");
+    expect(seen).toEqual(["npc", "npc"]);
+    expect(getFlag("pf2e-dungeon-crawl", "stealthBreakDeferred")).toBeNull();
+  });
+
+  it("Flying Leap is once per round: after use it is not offered again this round (a recharge of 1, not a spent use count)", async () => {
+    const sword = hitter("sword", "Sword");
+    const { combat, mover } = setup({ item: disciple(), opponents: [grounded(foe("a", 4))], strikes: [sword], speeds: { fly: { value: 30 } }, targetId: "a" });
+    mover.token.elevation = 0;
+    expect(computeNpcMoveEntries(combat, mover, [combat.combatants[1]], 3).map((e) => e.name)).toEqual(["Flying Leap"]);
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:a", "r");
+    expect(computeNpcMoveEntries(combat, mover, [combat.combatants[1]], 3)).toEqual([]);
+  });
+
+  it("the Desmohund's Flying Leap is not offered", () => {
+    const desmohund = realItem("Flying Leap");
+    const { combat, mover } = setup({ item: desmohund, opponents: [foe("a", 5)], strikes: [hitter("claw", "Claw")], speeds: { fly: { value: 30 } }, targetId: "a" });
+    expect(computeNpcMoveEntries(combat, mover, [combat.combatants[1]], 3)).toEqual([]);
+  });
+
+  it("Rocketing Strafe: two melee Strikes at different creatures, +2d6 on each hit (not on a miss), each at the normal MAP", async () => {
+    const fist = hitter("fist", "Fist", "success", "bludgeoning");
+    const { combat } = setup({ item: strafe(), opponents: [grounded(foe("a", 3, 0)), grounded(foe("b", 6, 2))], strikes: [fist], speeds: { fly: { value: 30 } }, targetId: "b" });
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:b", "r");
+    expect(rolls(fist)).toEqual([1, 1, 0]);
+    expect(DamageRoll.log).toEqual(["(2d6)[bludgeoning]", "(2d6)[bludgeoning]"]);
+    expect(turnState(combat).mapIncrement).toBe(2);
+    DamageRoll.log = [];
+    const miss = hitter("fist", "Fist", "failure", "bludgeoning");
+    const second = setup({ item: strafe(), opponents: [grounded(foe("a", 3, 0)), grounded(foe("b", 6, 2))], strikes: [miss], speeds: { fly: { value: 30 } }, targetId: "b" });
+    await applyAgentDecision(second.combat, "npc", "npcMove:ab1:approach:b", "r");
+    expect(DamageRoll.log).toEqual([]);
+  });
+
+  it("Rocketing Strafe: the slide-pistol option is never chosen; a rocketeer with only a ranged pistol is not offered it", () => {
+    const pistol = strikeWithOutcome("slide-pistol", "success", "Slide Pistol");
+    pistol.item.system.range = { increment: 30 };
+    const { combat, mover } = setup({ item: strafe(), opponents: [foe("a", 5)], strikes: [pistol], speeds: { fly: { value: 30 } }, targetId: "a" });
+    expect(computeNpcMoveEntries(combat, mover, [combat.combatants[1]], 3)).toEqual([]);
+  });
+});
+
+// #1898: Darting Flurry (the Rabbit Prince) through the real parser and executor. The Rabbit Prince's real Strike
+// items are "Blade of the Rabbit Prince" (melee, agile finesse) and "Harrow Card" (melee, thrown-20); a Strike
+// action's slug is the item slug and its label the display name (the match is by name, case-insensitive).
+describe("Darting Flurry named Strikes (#1898)", () => {
+  const flurry = () => {
+    const entry = FIXTURE.entries.find((e) => e.actor === "The Rabbit Prince" && e.name === "Darting Flurry");
+    return Object.assign(JSON.parse(JSON.stringify(entry.item)), { id: "ab1", slug: null, update: vi.fn(async () => {}), toMessage: vi.fn(async () => {}) });
+  };
+  const blade = (outcome) => strikeWithOutcome("blade-of-the-rabbit-prince", outcome, "Blade of the Rabbit Prince");
+  const card = (outcome) => strikeWithOutcome("harrow-card", outcome, "Harrow Card");
+  const run = (strikes, opponents, targetId) => setup({ item: flurry(), opponents, strikes, speeds: { land: { value: 30 } }, targetId });
+
+  it("two creatures in reach: the blade Strike at one and the harrow card Strike at the other, both at the turn's MAP, which rises after both", async () => {
+    const [b, c] = [blade(), card()];
+    const { combat } = run([b, c], [foe("a", 3, 0), foe("z", 6, 2)], "z");
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:z", "r");
+    expect(rolls(b)).toEqual([1, 0, 0]);
+    expect(rolls(c)).toEqual([1, 0, 0]);
+    expect(lastText(combat)).toContain("2 Strikes at a, z");
+    expect(turnState(combat).mapIncrement).toBe(2);
+  });
+
+  it("one creature in reach: only the first named Strike (the blade)", async () => {
+    const [b, c] = [blade(), card()];
+    const { combat } = run([b, c], [foe("a", 4)], "a");
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:a", "r");
+    expect(rolls(b)).toEqual([1, 0, 0]);
+    expect(rolls(c)).toEqual([0, 0, 0]);
+    expect(turnState(combat).mapIncrement).toBe(1);
+  });
+
+  it("starting MAP carries over: both Strikes roll at the pre-ability variant", async () => {
+    const [b, c] = [blade(), card()];
+    const { combat } = setup({ item: flurry(), opponents: [foe("a", 3, 0), foe("z", 6, 2)], strikes: [b, c], mapIncrement: 1, targetId: "z" });
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:z", "r");
+    expect(rolls(b)).toEqual([0, 1, 0]);
+    expect(rolls(c)).toEqual([0, 1, 0]);
+    expect(turnState(combat).mapIncrement).toBe(3);
+  });
+
+  it("matches the names case-insensitively and by label, not the item slug", async () => {
+    const [b, c] = [blade(), card()];
+    b.label = "BLADE OF THE RABBIT PRINCE";
+    const { combat } = run([b, c], [foe("a", 3, 0), foe("z", 6, 2)], "z");
+    await applyAgentDecision(combat, "npc", "npcMove:ab1:approach:z", "r");
+    expect(rolls(b)[0] + rolls(c)[0]).toBe(2);
+  });
+
+  it("a creature lacking the harrow card Strike (or the blade) is not offered it", () => {
+    for (const strikes of [[blade()], [card()], [strikeWithOutcome("claw", "success", "Claw")]]) {
+      const { combat, mover } = run(strikes, [foe("a", 5)], "a");
+      expect(computeNpcMoveEntries(combat, mover, [combat.combatants[1]], 3)).toEqual([]);
+    }
+  });
+
+  it("with both Strikes it is offered", () => {
+    const { combat, mover } = run([blade(), card()], [foe("a", 5)], "a");
+    expect(computeNpcMoveEntries(combat, mover, [combat.combatants[1]], 3).map((e) => e.name)).toEqual(["Darting Flurry"]);
+  });
+
+  it("a changed text is not offered", () => {
+    const item = flurry();
+    item.system.description.value = item.system.description.value.replace("increases only after both attacks", "increases after each attack");
+    const { combat, mover } = setup({ item, opponents: [foe("a", 5)], strikes: [blade(), card()], targetId: "a" });
+    expect(computeNpcMoveEntries(combat, mover, [combat.combatants[1]], 3)).toEqual([]);
   });
 });

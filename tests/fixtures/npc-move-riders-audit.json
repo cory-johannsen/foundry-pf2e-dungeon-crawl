@@ -1,0 +1,94 @@
+{
+ "generatedFrom": "pf2e 8.7.2 (tools/audit-move-riders.mjs)",
+ "offered": 10,
+ "rows": [
+  {
+   "creature": "The Rabbit Prince",
+   "pack": "agents-of-edgewatch-bestiary",
+   "name": "Darting Flurry",
+   "descriptionHash": "05ff4cff184d9a",
+   "offered": true,
+   "note": "the two named Strikes are made in order at different creatures; the harrow card is used within melee reach (its thrown range is not modeled)"
+  },
+  {
+   "creature": "Desmohund",
+   "pack": "shades-of-blood-bestiary",
+   "name": "Flying Leap",
+   "descriptionHash": "0e3d82b123f24a",
+   "offered": false,
+   "note": "a different ability with the same name (Leaps 10 feet into the air and then Glides)"
+  },
+  {
+   "creature": "Wereant Disciple",
+   "pack": "strength-of-thousands-bestiary",
+   "name": "Flying Leap",
+   "descriptionHash": "1af2132d3efdf2",
+   "offered": true,
+   "note": "the 2d6 precision applies only when the token elevations show the disciple above the target, else a GM note; any ready melee Strike is used (the text names none); once per round is a one-round recharge"
+  },
+  {
+   "creature": "Vorpal Archdragon",
+   "pack": "lost-omens-bestiary",
+   "name": "Heads Will Roll!",
+   "descriptionHash": "10e79d57d978f8",
+   "offered": true,
+   "note": "once per minute is the item's own frequency; a spent use is not restored within an encounter"
+  },
+  {
+   "creature": "Vorpal Archdragon (Spellcaster)",
+   "pack": "lost-omens-bestiary",
+   "name": "Heads Will Roll!",
+   "descriptionHash": "10e79d57d978f8",
+   "offered": true,
+   "note": "once per minute is the item's own frequency; a spent use is not restored within an encounter"
+  },
+  {
+   "creature": "Vorpal Dragon (Adult, Spellcaster)",
+   "pack": "lost-omens-bestiary",
+   "name": "Heads Will Roll!",
+   "descriptionHash": "10e79d57d978f8",
+   "offered": true,
+   "note": "once per minute is the item's own frequency; a spent use is not restored within an encounter"
+  },
+  {
+   "creature": "Vorpal Dragon (Adult)",
+   "pack": "lost-omens-bestiary",
+   "name": "Heads Will Roll!",
+   "descriptionHash": "10e79d57d978f8",
+   "offered": true,
+   "note": "once per minute is the item's own frequency; a spent use is not restored within an encounter"
+  },
+  {
+   "creature": "Vorpal Dragon (Ancient, Spellcaster)",
+   "pack": "lost-omens-bestiary",
+   "name": "Heads Will Roll!",
+   "descriptionHash": "10e79d57d978f8",
+   "offered": true,
+   "note": "once per minute is the item's own frequency; a spent use is not restored within an encounter"
+  },
+  {
+   "creature": "Vorpal Dragon (Ancient)",
+   "pack": "lost-omens-bestiary",
+   "name": "Heads Will Roll!",
+   "descriptionHash": "10e79d57d978f8",
+   "offered": true,
+   "note": "once per minute is the item's own frequency; a spent use is not restored within an encounter"
+  },
+  {
+   "creature": "Daemonic Rumormonger",
+   "pack": "agents-of-edgewatch-bestiary",
+   "name": "Opportune Dodge",
+   "descriptionHash": "14d3fa01f676c6",
+   "offered": true,
+   "note": "Strides toward or away from the triggering creature (a Strike is needed on the route); the Stride triggers reactions; the extra multiple attack penalty is an actor flag consumed at the first state write of the reactor's next turn"
+  },
+  {
+   "creature": "Rocketeer",
+   "pack": "pathfinder-npc-core",
+   "name": "Rocketing Strafe",
+   "descriptionHash": "0087e3f9ef1c19",
+   "offered": true,
+   "note": "the slide-pistol option is not modeled (#2317); the melee option is always chosen"
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 // tests/npc-move-trailing.test.mjs
 import { describe, it, expect, vi } from 'vitest';
-import { applyGrabOnHit, applyChargeExtraDamage, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain, applyPostHitSave, applyStrikeDamageBonus, doubleOnCrit } from '../scripts/npc-move-trailing.mjs';
+import { applyGrabOnHit, applyChargeExtraDamage, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain, applyPostHitSave, applyStrikeDamageBonus, doubleOnCrit, bonusDamageApplies, applyMoveBonusDamage, requireAllNamedStrikes } from '../scripts/npc-move-trailing.mjs';
 
 // #1038: Impaling Charge's grab and extra damage (real compendium text,
 // Narwhal), plus the grab's expiry at the start of the grabber's turn.
@@ -606,5 +606,107 @@ describe("releaseExpiredGrab with several entries (#1865)", () => {
     const done = await releaseExpiredGrab({ round: 3 }, { id: "g" }, { grabRecordOf: () => entries[0], releaseGrab, grabEntriesOf: () => entries });
     expect(done).toBe(true);
     expect(releaseGrab.mock.calls.map((c) => c[2])).toEqual([{ targetId: "a" }]);
+  });
+});
+
+// #1898: a movement Strike's `bonusDamage` rider (Flying Leap's 2d6 precision when above the target, Rocketing
+// Strafe's 2d6). Gate (plan Task 2 step 1): applyChargeExtraDamage already takes a `precision` term in its formula
+// -- the real compendium writes it `(2d6[precision])[untyped]` -- and doubles it on a critical hit, so it is unchanged.
+describe('bonusDamageApplies (#1898)', () => {
+  const leap = { dice: '2d6', precision: true, whenAbove: true };
+  const strafe = { dice: '2d6', precision: false, whenAbove: false };
+  it('an unconditional bonus always applies', () => {
+    expect(bonusDamageApplies(strafe, { moverElevation: 0, targetElevation: 0 })).toEqual({ apply: true, note: null });
+    expect(bonusDamageApplies(strafe, {})).toEqual({ apply: true, note: null });
+  });
+  it('whenAbove applies only with the mover strictly above the target', () => {
+    expect(bonusDamageApplies(leap, { moverElevation: 10, targetElevation: 0 })).toEqual({ apply: true, note: null });
+    expect(bonusDamageApplies(leap, { moverElevation: 10, targetElevation: 5 }).apply).toBe(true);
+  });
+  it.each([
+    ['equal', { moverElevation: 10, targetElevation: 10 }],
+    ['below', { moverElevation: 0, targetElevation: 10 }],
+    ['unknown mover', { targetElevation: 0 }],
+    ['unknown target', { moverElevation: 10 }],
+    ['not a number', { moverElevation: '10', targetElevation: NaN }],
+  ])('whenAbove does not apply when %s, and says what to add by hand', (_label, elevations) => {
+    const r = bonusDamageApplies(leap, { ...elevations, moverName: 'Disciple', targetName: 'Rogue' });
+    expect(r.apply).toBe(false);
+    expect(r.note).toBe('Disciple is not above Rogue by token elevation; add 2d6 precision damage by hand if it is');
+  });
+});
+
+describe('applyMoveBonusDamage (#1898)', () => {
+  const rollClass = (log) => class {
+    constructor(formula) { this.formula = formula; this.total = 7; log.push(formula); }
+    async evaluate() {}
+    async alter(mult) { log.push(`x${mult}`); return { total: 14 }; }
+  };
+  const mk = (elevation) => ({ name: 'Rogue', actor: { applyDamage: vi.fn().mockResolvedValue(undefined) }, token: { elevation }, isDefeated: false });
+  const mover = (elevation) => ({ name: 'Disciple', token: { elevation } });
+  const leap = { dice: '2d6', precision: true, whenAbove: true };
+  const strafe = { dice: '2d6', precision: false, whenAbove: false };
+
+  it('Flying Leap above the target rolls 2d6 precision in the Strike type, doubled on a critical', async () => {
+    const log = [];
+    const target = mk(0);
+    expect(await applyMoveBonusDamage(leap, { target, mover: mover(10), outcome: 'success', fallbackType: 'slashing' }, { DamageRoll: rollClass(log) })).toEqual({ note: '+7 bonus damage', gmNote: null });
+    expect(log).toEqual(['(2d6[precision])[slashing]']);
+    log.length = 0;
+    await applyMoveBonusDamage(leap, { target, mover: mover(10), outcome: 'criticalSuccess', fallbackType: 'slashing' }, { DamageRoll: rollClass(log) });
+    expect(log).toEqual(['(2d6[precision])[slashing]', 'x2']);
+  });
+  it('Flying Leap not above the target adds no damage and notes it (on a hit only)', async () => {
+    const target = mk(10);
+    const r = await applyMoveBonusDamage(leap, { target, mover: mover(10), outcome: 'success', fallbackType: 'slashing' }, { DamageRoll: rollClass([]) });
+    expect(r.note).toBeNull();
+    expect(r.gmNote).toContain('not above Rogue');
+    expect(target.actor.applyDamage).not.toHaveBeenCalled();
+    const miss = await applyMoveBonusDamage(leap, { target, mover: mover(10), outcome: 'failure', fallbackType: 'slashing' }, { DamageRoll: rollClass([]) });
+    expect(miss).toEqual({ note: null, gmNote: null });
+  });
+  it('Rocketing Strafe rolls plain 2d6 in the Strike type on a hit and nothing on a miss', async () => {
+    const log = [];
+    const target = mk(0);
+    expect((await applyMoveBonusDamage(strafe, { target, mover: mover(10), outcome: 'success', fallbackType: 'bludgeoning' }, { DamageRoll: rollClass(log) })).note).toBe('+7 bonus damage');
+    expect(log).toEqual(['(2d6)[bludgeoning]']);
+    for (const outcome of ['failure', 'criticalFailure', null]) {
+      expect(await applyMoveBonusDamage(strafe, { target, mover: mover(10), outcome, fallbackType: 'bludgeoning' }, { DamageRoll: rollClass([]) })).toEqual({ note: null, gmNote: null });
+    }
+    expect(target.actor.applyDamage).toHaveBeenCalledTimes(1);
+  });
+  it('no bonus means nothing', async () => {
+    expect(await applyMoveBonusDamage(null, { target: mk(0), mover: mover(10), outcome: 'success' }, {})).toEqual({ note: null, gmNote: null });
+  });
+});
+
+// #1898: Darting Flurry's named Strikes pick the action for each Strike by its position.
+describe('runMoveStrikes with named Strikes (#1898)', () => {
+  const opp = (id) => ({ id, isDefeated: false });
+  it('passes the number of Strikes already made to canStrikeFrom, so each Strike can use its own action', async () => {
+    const asked = [];
+    const run = await runMoveStrikes(
+      { steps: [{ gx: 1, gy: 0 }, { gx: 2, gy: 0 }], start: { gx: 0, gy: 0 }, opponents: [opp('a'), opp('b')], maxStrikes: 2 },
+      {
+        canStrikeFrom: (_cell, opponent, made) => { asked.push([opponent.id, made]); return { slug: made === 0 ? 'blade' : 'card' }; },
+        walk: async (_from, steps) => ({ disrupted: false, cell: steps.at(-1) }),
+        strike: async (_opponent, _action, made) => (made === 0 ? 'success' : 'failure'),
+        isDown: () => false,
+      },
+    );
+    expect(run.strikeRecords.map((r) => [r.slug, r.targetId])).toEqual([['blade', 'a'], ['card', 'b']]);
+    expect(asked.some(([, made]) => made === 1)).toBe(true);
+  });
+});
+
+describe('requireAllNamedStrikes (#1898)', () => {
+  const blade = { slug: 'blade' };
+  const card = { slug: 'card' };
+  it('a plan with named Strikes needs every one of them ready, in order; anything else passes through', () => {
+    expect(requireAllNamedStrikes({ strikes: ['blade', 'card'] }, [blade, card])).toEqual([blade, card]);
+    expect(requireAllNamedStrikes({ strikes: ['blade', 'card'] }, [blade])).toEqual([]);
+    expect(requireAllNamedStrikes({ strikes: ['blade', 'card'] }, [])).toEqual([]);
+    expect(requireAllNamedStrikes({ limb: 'fist' }, [blade])).toEqual([blade]);
+    expect(requireAllNamedStrikes(null, [blade])).toEqual([blade]);
   });
 });

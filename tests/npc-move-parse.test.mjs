@@ -620,10 +620,6 @@ describe('move with up to N Strikes (#1408)', () => {
     ['Spite-Screamer', 'Cleaving Rush', 'no different-target requirement, no MAP sentence'],
     ['Taljjae (The Wanderer)', 'Circling the Kingdom', 'no different-target requirement'],
     ['Grogrisant', 'Dual Pounce', 'two Strikes at the same creature at the end of the movement'],
-    ['Wereant Disciple', 'Flying Leap', '#1898 rider variant'],
-    ['Vorpal Dragon (Adult)', 'Heads Will Roll!', '#1898 rider variant'],
-    ['Rocketeer', 'Rocketing Strafe', '#1898 rider variant'],
-    ['The Rabbit Prince', 'Darting Flurry', '#1898 rider variant'],
     ['Daemonic Rumormonger', 'Opportune Dodge', 'a reaction'],
     ['Barrage Archdragon', 'Unstoppable Onslaught', 'extra damage and resistance riders'],
     ['Troll King', 'Unstoppable Charge', 'a Strike at the end as well'],
@@ -633,13 +629,13 @@ describe('move with up to N Strikes (#1408)', () => {
     expect(parseMovementAbility(real(actor, name))).toBeNull();
   });
 
-  it('every distinct plain-shape sentence set is offered: 11 abilities on 25 creatures', () => {
+  it('every distinct plain-shape sentence set is offered: 15 abilities on 34 creatures (#1898: Heads Will Roll! on its 6, Flying Leap, Rocketing Strafe, Darting Flurry)', () => {
     const offered = realEntries.filter((e) => parseMovementAbility(e.item)?.plan?.strideStrikes && !parseMovementAbility(e.item).plan.strideStrikes.perStride);
     expect([...new Set(offered.map((e) => e.name))].sort()).toEqual([
-      'Aerial Attack', 'Flying Fists', 'Flying Strafe', 'Lumbering Swings', 'Mauling Rush', 'Rampaging Strikes',
-      'Reap the Treacherous', 'Rolling Assault', 'Slashing Surge', 'Tear Them Down!', 'Whirling Slashes',
+      'Aerial Attack', 'Darting Flurry', 'Flying Fists', 'Flying Leap', 'Flying Strafe', 'Heads Will Roll!', 'Lumbering Swings', 'Mauling Rush', 'Rampaging Strikes',
+      'Reap the Treacherous', 'Rocketing Strafe', 'Rolling Assault', 'Slashing Surge', 'Tear Them Down!', 'Whirling Slashes',
     ]);
-    expect(new Set(offered.map((e) => e.actor)).size).toBe(25);
+    expect(new Set(offered.map((e) => e.actor)).size).toBe(34);
   });
 
   describe('all-or-nothing (#972)', () => {
@@ -712,6 +708,142 @@ describe('move with up to N Strikes (#1408)', () => {
     it('Skittering Assault keeps its per-Stride summary', () => {
       expect(describeNpcMove(strikes('Gogiteth', 'Skittering Assault'), { ...opts, mode: 'land' }))
         .toContain('up to one leg Strike per Stride, each at a different creature, MAP applied only after all of them; a critical failure ends it');
+    });
+  });
+});
+
+// #1898: the move-plus-multi-Strike riders. Every item is the real, unedited pf2e 8.7.2 item
+// (tests/fixtures/npc-move-multi-strike-8.7.2.json); an entry parses only when its text hash is reviewed.
+describe('move-plus-multi-Strike riders (#1898)', () => {
+  const { entries: riderEntries } = JSON.parse(
+    readFileSync(new URL('./fixtures/npc-move-multi-strike-8.7.2.json', import.meta.url), 'utf8'),
+  );
+  const real = (actor, name) => {
+    const entry = riderEntries.find((e) => e.actor === actor && e.name === name);
+    if (!entry) throw new Error(`8.7.2 fixture has no ${actor}: ${name}`);
+    return entry.item;
+  };
+  const reword = (actor, name, fn) => {
+    const base = real(actor, name);
+    return { ...base, system: { ...base.system, description: { value: fn(base.system.description.value) } } };
+  };
+
+  describe('Heads Will Roll!', () => {
+    const HWR = ['Vorpal Archdragon', 'Vorpal Archdragon (Spellcaster)', 'Vorpal Dragon (Adult)', 'Vorpal Dragon (Adult, Spellcaster)', 'Vorpal Dragon (Ancient)', 'Vorpal Dragon (Ancient, Spellcaster)'];
+    it.each(HWR)('%s: the real item is two Flies with two chin blade Strikes at different creatures and a deferred MAP', (actor) => {
+      const item = real(actor, 'Heads Will Roll!');
+      const d = parseMovementAbility(item);
+      expect(d, `${actor} should parse`).not.toBeNull();
+      expect(d.cost).toBe(2);
+      expect(d.frequency).toEqual({ max: 1, per: 'PT1M' });
+      expect(d.plan).toMatchObject({
+        kind: 'move', modes: ['fly'], repeat: 2, strike: null, pathDamage: null, postMoveSave: null,
+        strideStrikes: { limb: 'chin blade', maxStrikes: 2, mapRule: 'deferredIncrease', perStride: false, endsOnCritFailure: false },
+      });
+      expect(d.plan.strideStrikes.allowRepeatTarget).toBeUndefined();
+    });
+    it('a one-word change to the text turns it off', () => {
+      expect(parseMovementAbility(real('Vorpal Dragon (Adult)', 'Heads Will Roll!'))).not.toBeNull();
+      expect(parseMovementAbility(reword('Vorpal Dragon (Adult)', 'Heads Will Roll!', (h) => h.replace('up to two chin blade', 'up to three chin blade')))).toBeNull();
+      expect(parseMovementAbility(reword('Vorpal Dragon (Adult)', 'Heads Will Roll!', (h) => h.replace('each against a different creature', 'each against any creature')))).toBeNull();
+    });
+    it('the reviewed hash gates the sentences: the same sentences in an unreviewed text are not parsed', () => {
+      const other = reword('Vorpal Dragon (Adult)', 'Heads Will Roll!', (h) => h.replace('swoops across', 'glides across'));
+      expect(parseMovementAbility(other)).toBeNull();
+    });
+    it('a different action count than the reviewed one turns it off', () => {
+      const item = real('Vorpal Dragon (Adult)', 'Heads Will Roll!');
+      expect(parseMovementAbility({ ...item, system: { ...item.system, actions: { value: 3 } } })).toBeNull();
+    });
+  });
+
+  describe('bonusDamage riders: Flying Leap and Rocketing Strafe', () => {
+    it("the Wereant Disciple's Flying Leap: two Strikes at different targets, 2d6 precision when above, Hidden kept, deferred MAP, once per round", () => {
+      const d = parseMovementAbility(real('Wereant Disciple', 'Flying Leap'));
+      expect(d, 'Flying Leap should parse').not.toBeNull();
+      expect(d.cost).toBe(1);
+      // once per round is a one-round recharge here (a spent use count would never be restored).
+      expect(d.frequency).toBeNull();
+      expect(d.rechargeFormula).toBe('1');
+      expect(d.plan).toMatchObject({
+        kind: 'move', modes: ['fly'], repeat: 1, strike: null, pounceHidden: true,
+        strideStrikes: { limb: null, maxStrikes: 2, mapRule: 'deferredIncrease', perStride: false, bonusDamage: { dice: '2d6', precision: true, whenAbove: true } },
+      });
+      expect(d.plan.strideStrikes.allowRepeatTarget).toBeUndefined();
+    });
+    it("the Rocketeer's Rocketing Strafe: two melee Strikes at different creatures, +2d6 on each, the normal MAP; the pistol option is not modeled", () => {
+      const d = parseMovementAbility(real('Rocketeer', 'Rocketing Strafe'));
+      expect(d, 'Rocketing Strafe should parse').not.toBeNull();
+      expect(d.cost).toBe(2);
+      expect(d.plan).toMatchObject({
+        kind: 'move', modes: ['fly'], repeat: 1, strike: null, pounceHidden: false,
+        strideStrikes: { limb: null, maxStrikes: 2, mapRule: 'normal', perStride: false, bonusDamage: { dice: '2d6', precision: false, whenAbove: false } },
+      });
+      expect(d.plan.strideStrikes.allowRepeatTarget).toBeUndefined();
+    });
+    it("the Desmohund's Flying Leap (a different ability with the same name) never parses", () => {
+      expect(parseMovementAbility(real('Desmohund', 'Flying Leap'))).toBeNull();
+    });
+    it.each([
+      ['Wereant Disciple', 'Flying Leap', '2d6 precision', '3d6 precision'],
+      ['Wereant Disciple', 'Flying Leap', 'if the disciple is above the target', 'if the disciple is below the target'],
+      ['Wereant Disciple', 'Flying Leap', 'remain hidden until after', 'remain hidden until before'],
+      ['Rocketeer', 'Rocketing Strafe', 'additional 2d6 damage', 'additional 3d6 damage'],
+      ['Rocketeer', 'Rocketing Strafe', 'takes the normal multiple attack penalty', 'takes no multiple attack penalty'],
+    ])('%s %s: a changed text (%s -> %s) turns it off', (actor, name, from, to) => {
+      expect(parseMovementAbility(real(actor, name))).not.toBeNull();
+      const changed = reword(actor, name, (h) => h.replace(from, to));
+      expect(changed.system.description.value).not.toBe(real(actor, name).system.description.value);
+      expect(parseMovementAbility(changed)).toBeNull();
+    });
+    it('a wrong action count turns the reviewed text off', () => {
+      const item = real('Rocketeer', 'Rocketing Strafe');
+      expect(parseMovementAbility({ ...item, system: { ...item.system, actions: { value: 3 } } })).toBeNull();
+    });
+    it("the hidden clause with 'Strikes' (plural) on an unreviewed text is not accepted", () => {
+      const roc = reword('Roc', 'Flying Strafe', (h) => h.replace(/<\/p>/, ' If the roc began this action Hidden, it remains hidden until after this ability\'s Strikes.</p>'));
+      expect(parseMovementAbility(roc)).toBeNull();
+    });
+    it('describeNpcMove says what the bonus is', () => {
+      const leap = parseMovementAbility(real('Wereant Disciple', 'Flying Leap')).plan;
+      expect(describeNpcMove(leap, { mode: 'fly', feet: 30, posture: 'approach', targetName: 'Rogue' })).toContain('+2d6 precision damage when above the target');
+      const strafe = parseMovementAbility(real('Rocketeer', 'Rocketing Strafe')).plan;
+      expect(describeNpcMove(strafe, { mode: 'fly', feet: 30, posture: 'approach', targetName: 'Rogue' })).toContain('+2d6 damage on each Strike');
+    });
+  });
+
+  describe('Darting Flurry: two named Strikes', () => {
+    it("the Rabbit Prince's item is a Stride with a blade of the Rabbit Prince Strike and a harrow card Strike, MAP rising only after both", () => {
+      const d = parseMovementAbility(real('The Rabbit Prince', 'Darting Flurry'));
+      expect(d, 'Darting Flurry should parse').not.toBeNull();
+      expect(d.cost).toBe(2);
+      expect(d.plan).toMatchObject({
+        kind: 'move', modes: ['land'], repeat: 1, strike: null, pounceHidden: false,
+        strideStrikes: { strikes: ['blade of the Rabbit Prince', 'harrow card'], maxStrikes: 2, mapRule: 'deferredIncrease', perStride: false, endsOnCritFailure: false },
+      });
+      expect(d.plan.strideStrikes.limb ?? null).toBeNull();
+      expect(d.plan.strideStrikes.allowRepeatTarget).toBeUndefined();
+    });
+    it.each([
+      ['harrow card</em> Strike', 'harrow card</em> Strike and a third <em>card</em> Strike'],
+      ['increases only after both attacks', 'increases after each attack'],
+      ['at any point during the Stride', 'at the end of the Stride'],
+      ['Strides', 'Flies'],
+    ])('a changed text (%s -> %s) turns it off', (from, to) => {
+      expect(parseMovementAbility(real('The Rabbit Prince', 'Darting Flurry'))).not.toBeNull();
+      const changed = reword('The Rabbit Prince', 'Darting Flurry', (h) => h.replace(from, to));
+      expect(changed.system.description.value).not.toBe(real('The Rabbit Prince', 'Darting Flurry').system.description.value);
+      expect(parseMovementAbility(changed)).toBeNull();
+    });
+    it('names a plain Stride-and-Strike text that is not the reviewed one: not parsed (a hash-gated step)', () => {
+      const other = reword('The Rabbit Prince', 'Darting Flurry', (h) => h.replace('The Rabbit Prince Strides', 'The Rabbit Prince quickly Strides'));
+      expect(parseMovementAbility(other)).toBeNull();
+    });
+    it('describeNpcMove names both Strikes', () => {
+      const plan = parseMovementAbility(real('The Rabbit Prince', 'Darting Flurry')).plan;
+      const text = describeNpcMove(plan, { mode: 'land', feet: 25, posture: 'approach', targetName: 'Rogue' });
+      expect(text).toContain('Strike up to 2 targets with blade of the Rabbit Prince, then harrow card');
+      expect(text).toContain('MAP rises after all of them');
     });
   });
 });

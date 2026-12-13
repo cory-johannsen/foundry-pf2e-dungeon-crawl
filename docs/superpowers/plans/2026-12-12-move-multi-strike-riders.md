@@ -47,11 +47,11 @@
 **Interfaces:**
 - Produces: a movement plan for hash `10e79d57d978f8`: `{ kind: "move", modes: ["fly"], repeat: 2, strideStrikes: { limb: "chin blade", maxStrikes: 2, mapRule: "deferredIncrease", perStride: false, endsOnCritFailure: false } }` with `ctx.distinct` true (each Strike at a different creature); steps for "The dragon Flies twice;" and "...makes up to two chin blade Strikes, each against a different creature within reach." and "The dragon's multiple attack penalty doesn't increase until all Strikes are made."
 
-- [ ] **Step 1: Write the failing tests.** The real item (every stat block hash `10e79d57d978f8`) parses to the plan above with cost 2 and the item's own frequency; a one-word-changed text and an item with another hash do not; in the executor test two reachable creatures give two Strikes at different creatures at the turn's MAP variant, one creature gives one Strike, none gives the move alone, and a spent frequency is not offered.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-move-parse.test.mjs tests/dungeon-combat-move-multi-strike.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the three grammar steps and the hash gate.
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1898): Heads Will Roll! as a multi-Strike movement`.
+- [x] **Step 1: Write the failing tests.** The real item (every stat block hash `10e79d57d978f8`) parses to the plan above with cost 2 and the item's own frequency; a one-word-changed text and an item with another hash do not; in the executor test two reachable creatures give two Strikes at different creatures at the turn's MAP variant, one creature gives one Strike, none gives the move alone, and a spent frequency is not offered.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-move-parse.test.mjs tests/dungeon-combat-move-multi-strike.test.mjs` FAIL.
+- [x] **Step 3: Implement** the three grammar steps and the hash gate.
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1898): Heads Will Roll! as a multi-Strike movement`.
 
 ---
 
@@ -64,12 +64,12 @@
 **Interfaces:**
 - Produces: `plan.strideStrikes.bonusDamage?: { dice: "2d6", precision: boolean, whenAbove: boolean }`; Flying Leap `{ dice: "2d6", precision: true, whenAbove: true }` (plan: fly, `maxStrikes: 2`, deferred MAP, `distinct`, `pounceHidden: true`); Rocketing Strafe's melee option `{ dice: "2d6", precision: false, whenAbove: false }` (plan: fly, `maxStrikes: 2`, `mapRule: "normal"` because the text says the Strikes take the normal penalty, `distinct`, melee limbs); `bonusDamageApplies(bonus, { moverElevation, targetElevation }): { apply: boolean, note: string | null }` (pure: `whenAbove` needs both elevations finite and mover > target, else `{ apply: false, note: "elevation is not tracked; add <dice> precision damage by hand if <mover> is above <target>" }`); the executor rolls `bonusDamage` after each hitting Strike through `applyChargeExtraDamage` with type `precision` when `precision` (the Strike's own damage type otherwise) and adds the note to `result.gmNote`.
 
-- [ ] **Step 1 (gate): precision type.** Read `applyChargeExtraDamage` (`npc-move-trailing.mjs`) and confirm it can roll a `2d6[precision]` damage and double it on a critical hit; if it cannot take a `precision` type, extend it with the smallest change and record that in the test header.
-- [ ] **Step 2: Write the failing tests.** Parse: the Wereant Disciple's item gives `bonusDamage` precision/`whenAbove`, `pounceHidden`, two distinct Strikes and deferred MAP; the Rocketeer's item gives the melee option with `bonusDamage` (no `whenAbove`) and normal MAP; the Desmohund item parses to nothing; a changed text does not parse. `bonusDamageApplies`: above (3 vs 0) applies, equal and unknown do not and give the note. Executor: Flying Leap hits add 2d6 precision only when above; Rocketing Strafe adds 2d6 to each hit and not to a miss; a creature that began Hidden stays Hidden until after both Strikes.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-move-parse.test.mjs tests/dungeon-combat-move-multi-strike.test.mjs tests/npc-move-trailing.test.mjs` FAIL.
-- [ ] **Step 4: Implement** the grammar, the pure function, the executor use and the `pounceHidden` plural.
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#1898): bonus damage riders for Flying Leap and Rocketing Strafe`.
+- [x] **Step 1 (gate): precision type.** Read `applyChargeExtraDamage` (`npc-move-trailing.mjs`) and confirm it can roll a `2d6[precision]` damage and double it on a critical hit; if it cannot take a `precision` type, extend it with the smallest change and record that in the test header.
+- [x] **Step 2: Write the failing tests.** Parse: the Wereant Disciple's item gives `bonusDamage` precision/`whenAbove`, `pounceHidden`, two distinct Strikes and deferred MAP; the Rocketeer's item gives the melee option with `bonusDamage` (no `whenAbove`) and normal MAP; the Desmohund item parses to nothing; a changed text does not parse. `bonusDamageApplies`: above (3 vs 0) applies, equal and unknown do not and give the note. Executor: Flying Leap hits add 2d6 precision only when above; Rocketing Strafe adds 2d6 to each hit and not to a miss; a creature that began Hidden stays Hidden until after both Strikes.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-move-parse.test.mjs tests/dungeon-combat-move-multi-strike.test.mjs tests/npc-move-trailing.test.mjs` FAIL.
+- [x] **Step 4: Implement** the grammar, the pure function, the executor use and the `pounceHidden` plural.
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#1898): bonus damage riders for Flying Leap and Rocketing Strafe`.
 
 ---
 
@@ -82,11 +82,11 @@
 **Interfaces:**
 - Produces: `plan.strideStrikes.strikes?: string[]` (the item names the text lists, here `["blade of the Rabbit Prince", "harrow card"]`, each matched against the actor's Strike items by name, case-insensitively), replacing `limb`; `maxStrikes` is the list's length; MAP deferred (the text: "increases only after both attacks"); the entry is off when either named Strike is missing from the actor.
 
-- [ ] **Step 1: Write the failing tests.** The real item parses to the two names with deferred MAP and cost 2; the executor makes exactly those two Strikes, each at a different creature when two are in reach, one creature giving one Strike (the first named), no creature giving the move alone; a actor lacking "harrow card" is not offered; a changed text does not parse.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-move-parse.test.mjs tests/dungeon-combat-move-multi-strike.test.mjs` FAIL.
-- [ ] **Step 3: Implement** the grammar step and `strideStrikeLimbs` handling of `strikes`.
-- [ ] **Step 4: Run to verify they pass.** PASS.
-- [ ] **Step 5: Commit** `feat(#1898): Darting Flurry's two named Strikes`.
+- [x] **Step 1: Write the failing tests.** The real item parses to the two names with deferred MAP and cost 2; the executor makes exactly those two Strikes, each at a different creature when two are in reach, one creature giving one Strike (the first named), no creature giving the move alone; a actor lacking "harrow card" is not offered; a changed text does not parse.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-move-parse.test.mjs tests/dungeon-combat-move-multi-strike.test.mjs` FAIL.
+- [x] **Step 3: Implement** the grammar step and `strideStrikeLimbs` handling of `strikes`.
+- [x] **Step 4: Run to verify they pass.** PASS.
+- [x] **Step 5: Commit** `feat(#1898): Darting Flurry's two named Strikes`.
 
 ---
 
@@ -100,12 +100,12 @@
 - Consumes: #1888's `descriptionHash` pin on override elements and its `critFail` param on `attackedInReach`.
 - Produces: the override element `{ descriptionHash: "14d3fa01f676c6", trigger: { kind: "attackedInReach", params: { limb: null, melee: false, targetsReactor: true, rangeFeet: null, critFail: true } }, effect: { shape: "strideStrike", params: { maxFeet: 20, maxStrikes: 1, carryMap: true } } }`; `"strideStrike"` in `EXECUTABLE_SHAPES` and a derived def carrying `strideStrike`; `executeStrideStrikeReaction(combat, chosen, attacker, decision): Promise<{ performed: boolean }>` which spends the reaction, Strides up to `min(maxFeet, Speed)` with reactions suppressed through the movement plan the AI's Stride-and-Strike uses (`runMoveStrikes` with `maxStrikes: 1`, the attacker preferred as the first opponent), and writes the actor flag `moduleFlag.mapCarry = { combatId, round, increments: <Strikes made> }`; the turn-state seed adds `increments` to `mapIncrement` when the actor's next turn starts in the same combat, then clears the flag; with a failed seed the Strike has already used the normal MAP and the chat note says "the extra multiple attack penalty on its next turn could not be carried; apply it by hand".
 
-- [ ] **Step 1 (gate): the reaction can reuse the move loop.** Read `executeStrideStrikes` and its callers and confirm the loop can run from a reaction (no dependence on `planned` being built from a candidate); if it cannot, build a small `planned` from `planPostureWalk` with the reactor's 20-foot budget and record that in the test header. If the Stride cannot be walked from a reaction at all, the entry stays off with that reason in the audit.
-- [ ] **Step 2: Write the failing tests.** Triggers: the real item classifies as executable `strideStrike`; a changed text does not. Collector: a critically failed Strike (melee or ranged) against the reactor offers it; a failure, a success, a critical failure against another creature and a spent reaction do not. Executor: the Stride is at most 20 feet (and at most the reactor's Speed), one Strike at most, the reaction is spent once; the flag is written with the number of Strikes made; the reactor's next turn starts with that `mapIncrement` and the flag is cleared; with the seed unavailable the note is posted.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-reaction-triggers.test.mjs tests/dungeon-combat-opportune-dodge.test.mjs` FAIL.
-- [ ] **Step 4: Implement** the override, the shape, the executor, the flag write and the seed.
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#1898): Opportune Dodge's Stride and Strike with a carried MAP`.
+- [x] **Step 1 (gate): the reaction can reuse the move loop.** Read `executeStrideStrikes` and its callers and confirm the loop can run from a reaction (no dependence on `planned` being built from a candidate); if it cannot, build a small `planned` from `planPostureWalk` with the reactor's 20-foot budget and record that in the test header. If the Stride cannot be walked from a reaction at all, the entry stays off with that reason in the audit.
+- [x] **Step 2: Write the failing tests.** Triggers: the real item classifies as executable `strideStrike`; a changed text does not. Collector: a critically failed Strike (melee or ranged) against the reactor offers it; a failure, a success, a critical failure against another creature and a spent reaction do not. Executor: the Stride is at most 20 feet (and at most the reactor's Speed), one Strike at most, the reaction is spent once; the flag is written with the number of Strikes made; the reactor's next turn starts with that `mapIncrement` and the flag is cleared; with the seed unavailable the note is posted.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-reaction-triggers.test.mjs tests/dungeon-combat-opportune-dodge.test.mjs` FAIL.
+- [x] **Step 4: Implement** the override, the shape, the executor, the flag write and the seed.
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#1898): Opportune Dodge's Stride and Strike with a carried MAP`.
 
 ---
 
@@ -115,11 +115,11 @@
 - Modify: the audit fixtures for the movement family (`tests/fixtures/npc-move-audit.json` or the one `tests/npc-move-parse.test.mjs` names; `ls tests/fixtures | grep move`) and `tests/fixtures/npc-other-reaction-audit.json`, with their count constants; `module.json` (`version`, `download`)
 - Test: `tests/module-manifests.test.mjs` and the audit tests named above
 
-- [ ] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers. Confirm the diffs move every Heads Will Roll! row, the Wereant Disciple's Flying Leap, the Rocketeer's Rocketing Strafe, Darting Flurry and Opportune Dodge to offered, leave the Desmohund's Flying Leap not offered, and change nothing else; record each rider the module cannot apply in the row's note (the elevation comparison, the pistol option).
-- [ ] **Step 2: Update the count constants** to the regenerated values.
-- [ ] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
-- [ ] **Step 4: Run the neighbours.** `npx vitest run tests/npc-move-parse.test.mjs tests/dungeon-combat-move-multi-strike.test.mjs tests/dungeon-combat-opportune-dodge.test.mjs tests/npc-reaction-triggers.test.mjs tests/npc-reaction-other-coverage.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#1898): move-plus-multi-Strike riders, audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1898, stays open"); the ticket moves to `verification` for the live check.
+- [x] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers. Confirm the diffs move every Heads Will Roll! row, the Wereant Disciple's Flying Leap, the Rocketeer's Rocketing Strafe, Darting Flurry and Opportune Dodge to offered, leave the Desmohund's Flying Leap not offered, and change nothing else; record each rider the module cannot apply in the row's note (the elevation comparison, the pistol option).
+- [x] **Step 2: Update the count constants** to the regenerated values.
+- [x] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
+- [x] **Step 4: Run the neighbours.** `npx vitest run tests/npc-move-parse.test.mjs tests/dungeon-combat-move-multi-strike.test.mjs tests/dungeon-combat-opportune-dodge.test.mjs tests/npc-reaction-triggers.test.mjs tests/npc-reaction-other-coverage.test.mjs tests/module-manifests.test.mjs` PASS; one full suite on the branch before the PR.
+- [x] **Step 5: Commit** `feat(#1898): move-plus-multi-Strike riders, audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1898, stays open"); the ticket moves to `verification` for the live check.
 
 ---
 

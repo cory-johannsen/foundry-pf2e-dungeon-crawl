@@ -111,7 +111,7 @@ import { loadFireTable, fireEntryFor, foesInFireRange, attunementMet, breathDama
 import { loadSwallowTable, swallowEntryFor, swallowDecision, ruptureFrees, swallowedAttackLegal } from "./npc-swallow.mjs"; // #1421
 import { riderDegreeBlock, riderDamageFormula, conditionValueOf as riderConditionValueOf } from "./npc-carry-rider.mjs";
 import { getCarryTable, loadCarryTable, carryAllowance, carryForbidsFly, carryDestination, carryEntries } from "./npc-carry.mjs";
-import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain } from "./npc-move-trailing.mjs";
+import { immuneToCriticalHits, doubleOnCrit, applyGrabOnHit, applyChargeExtraDamage, applyStrikeDamageBonus, applyPostHitSave, releaseExpiredGrab, splitStrides, runStrideStrikes, runMoveStrikes, runStrideStrikeChain, withMoveBonusDamage, requireAllNamedStrikes } from "./npc-move-trailing.mjs";
 import { makeTerrainContext, terrainAt } from "./terrain.mjs";
 import { isAtopRockOrEarth } from "./rock-earth-terrain.mjs";
 import { findMagicalDarknessAreasAt } from "./magical-darkness.mjs";
@@ -421,6 +421,7 @@ import {
   runAegisRider,
 } from "./npc-reactions-ally.mjs"; // #962, #1887
 import { isMagicalSave, saveBonusOutcome } from "./character-reaction-feats.mjs";
+import { runStrideStrikeReaction, seedMapCarry, consumeMapCarry, writeMapCarry } from "./npc-opportune-dodge.mjs"; // #1898
 import { saveReactionApplies, runSaveReaction, saveTraits, isHarmfulCondition } from "./npc-reactions-saves.mjs";
 import { interceptAiCastSpell, collectSpellCastReactionOptions, NO_INTERCEPTION } from "./spell-intercept.mjs"; // #1021
 import { castRank } from "./npc-reactions-spells.mjs"; // #1021
@@ -5610,7 +5611,8 @@ export function collectOtherTriggeredOptions(combat, attacker, target, attackMes
       // #1402: a save-damage reaction (Boiling Blood, Hell's Sting) is not a Strike: the
       // attacker is already in contact (a critical MELEE hit), so no Strike of the reactor's is needed.
       // #1888: nor is a save-effect-with-damage reaction (Trip Up).
-      const matched = def.shape === "saveDamage" || def.shape === "saveEffectWithDamage" ? { slug: null } : strikeReactionAt(reactor, def.limb, attacker.token, gridSize, gridDistanceFt);
+      // #1898: nor is a stride-and-Strike reaction (Opportune Dodge): it needs only a ready melee Strike, the reach is checked on its route.
+      const matched = def.shape === "saveDamage" || def.shape === "saveEffectWithDamage" ? { slug: null } : def.shape === "strideStrike" ? (readyMeleeStrikeActions(reactor.actor).length ? { slug: null } : null) : strikeReactionAt(reactor, def.limb, attacker.token, gridSize, gridDistanceFt);
       if (!matched) continue;
       options.push({
         reactor,
@@ -5993,6 +5995,7 @@ export async function executeSaveConditionReaction(combat, chosen, target, decis
  * Hell's Sting) runs its own save; every other one is a counter-Strike. */
 function executeAttackTriggeredReaction(combat, chosen, attacker, decision) {
   if (chosen.def.shape === "saveEffectWithDamage") return executeSaveEffectWithDamageReaction(combat, chosen, attacker, decision); // #1888
+  if (chosen.def.shape === "strideStrike") return executeStrideStrikeReaction(combat, chosen, attacker, decision); // #1898
   return chosen.def.shape === "saveDamage"
     ? executeSaveDamageReaction(combat, chosen, attacker, decision)
     : executeCounterStrikeReaction(combat, chosen, attacker, decision);
@@ -6137,6 +6140,54 @@ export async function executeSaveEffectWithDamageReaction(combat, chosen, target
     return { performed: true, outcome };
   } catch (err) {
     console.error(`${MODULE_ID} | #1888: ${reactor?.name}'s ${def?.label} failed:`, err?.message ?? err);
+    return { performed: false };
+  }
+}
+
+/**
+ * #1898: executes a `strideStrike` reaction (Opportune Dodge): Strides up to 20 feet (or the reactor's Speed if
+ * less) and Strikes once at any point of it, the triggering creature first, at the normal multiple attack
+ * penalty; the Strike also counts toward the penalty on the reactor's next turn (npc-opportune-dodge.mjs's
+ * `mapCarry` flag). The Stride triggers reactions as any Stride does. The loop is npc-move-trailing.mjs's
+ * runMoveStrikes; the reaction is spent only when a Strike can be made. Never throws.
+ * Returns `{ performed }`.
+ */
+export async function executeStrideStrikeReaction(combat, chosen, attacker, decision) {
+  const { reactor, def } = chosen;
+  try {
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    let actions = [];
+    const result = await runStrideStrikeReaction(
+      { spec: def.strideStrike ?? {}, opponents: [attacker, ...detectableOpponents(combat, reactor).filter((c) => c.id !== attacker.id)] },
+      {
+        gridDistanceFt,
+        speedFeet: () => moverSpeedsOf(reactor.actor).land ?? 0,
+        strikeableActions: () => (actions = npcMoveStrikeActions(reactor.actor, [], gridDistanceFt)),
+        startReaches: (opponent) => !!npcMoveStrikeFrom(combat, reactor, opponent, tokenCell(reactor.token, gridSize), actions, gridSize),
+        planRoute: (posture, squares) => {
+          const walk = planPostureWalk(combat, reactor, posture, attacker, squares, { straightLine: false, mode: "land" });
+          return walk.status === "ok" ? { start: walk.start, steps: walk.waypoint.steps } : null;
+        },
+        canStrikeFrom: (cell, opponent) => npcMoveStrikeFrom(combat, reactor, opponent, cell, actions, gridSize),
+        walk: async (from, steps) => {
+          await setMoverElevation(reactor, "land");
+          const walked = await walkNpcMoveSteps(combat, reactor, from, steps, gridSize, { suppressReactions: false });
+          return { disrupted: walked.disrupted, cell: tokenCell(reactor.token, gridSize) };
+        },
+        strike: (opponent, action) => rollAndApplyStrikeAtVariant(combat, reactor, opponent, action.slug, 0),
+        isDown: () => reactor.isDefeated === true,
+        markUsed: () => markReactionUsed(combat, reactor.id, combat.round),
+        writeCarry: (increments) => writeMapCarry(combat, reactor, increments, MODULE_ID),
+      },
+    );
+    if (!result.performed) return { performed: false };
+    const names = (result.strikeRecords ?? []).map((r) => resolveCombatantName(combat, r.targetId));
+    const text = `${result.attacks ? `Strikes ${names.join(", ")} and ` : ""}Strides${result.moveStatus === "disrupted" ? " (disrupted)" : ""} up to ${def.strideStrike?.maxFeet ?? 20} feet.`;
+    await postSelfReactionChat(reactor, def, text, reactionDecisionNote(decision, result.note));
+    return { performed: true };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1898: ${reactor?.name}'s ${def?.label} failed:`, err?.message ?? err);
     return { performed: false };
   }
 }
@@ -12440,7 +12491,7 @@ export function getAgentTurnState(combat, combatantId) {
         // #2332: what the turn's picks were fetched against; absent until the first picks are fetched, and for state stored before this field existed (no refetch).
         ...(Array.isArray(stored.offeredKeys) ? { offeredKeys: stored.offeredKeys } : {}),
       }
-    : seedRestrictedExtraActions(combat, combatantId, initAgentTurnState());
+    : seedMapCarry(combat, combatantId, seedRestrictedExtraActions(combat, combatantId, initAgentTurnState()), MODULE_ID); // #1898
 }
 
 /** Writes the per-turn state back, tagged with the combat's current
@@ -12481,6 +12532,7 @@ export async function setAgentTurnState(combat, combatantId, turnState) {
     ...(Array.isArray(turnState.offeredKeys) ? { offeredKeys: turnState.offeredKeys } : {}), // #2332
     counter,
   }));
+  await consumeMapCarry(combat, combatantId, MODULE_ID); // #1898: Opportune Dodge's carried penalty was seeded into this turn's first state
 }
 
 /** The closest opposing combatant, or null if none remain. */
@@ -19613,7 +19665,13 @@ function npcMoveStrikeActions(actor, limbs, gridDistanceFt) {
 /** #1408: the limb(s) a plan.strideStrikes Strike uses; none named
  * (Rampaging Strikes: "melee Strikes") means any ready melee Strike. */
 function strideStrikeLimbs(spec) {
+  if (spec?.strikes) return spec.strikes; // #1898: Darting Flurry's named Strikes
   return spec?.limb ? [spec.limb] : [];
+}
+
+/** #1898: the ready Strikes of a plan.strideStrikes; named Strikes (Darting Flurry) need every one of them. */
+function strideStrikeActions(actor, spec, gridDistanceFt) {
+  return requireAllNamedStrikes(spec, npcMoveStrikeActions(actor, strideStrikeLimbs(spec), gridDistanceFt));
 }
 
 /** The first of `actions` that can hit `target` with `mover` standing on
@@ -19630,7 +19688,7 @@ function npcMoveStrikeFrom(combat, mover, target, cell, actions, gridSize) {
 /** #1564: planNpcMove's `reposition` for a Stride-and-Strike chain plan: the target must already be in reach, and
  * a real first Stride must keep it there. Returns planNpcMove's move result, flagged `reposition`. */
 function planChainReposition(combat, combatant, plan, target, budget, gridSize, gridDistanceFt) {
-  const actions = npcMoveStrikeActions(combatant.actor, plan.strideStrikeChain ? [] : strideStrikeLimbs(plan.strideStrikes), gridDistanceFt);
+  const actions = plan.strideStrikeChain ? npcMoveStrikeActions(combatant.actor, [], gridDistanceFt) : strideStrikeActions(combatant.actor, plan.strideStrikes, gridDistanceFt);
   if (!actions.length) return { ok: false, reason: "no-ready-strike" };
   if (!npcMoveStrikeFrom(combat, combatant, target, tokenCell(combatant.token, gridSize), actions, gridSize)) return { ok: false, reason: "not-in-reach" };
   const walk = planRepositionWalk(combat, combatant, target, budget.squares, { mode: budget.mode, inReach: (cell) => !!npcMoveStrikeFrom(combat, combatant, target, cell, actions, gridSize) });
@@ -19790,7 +19848,7 @@ export function planNpcMove(combat, combatant, descriptor, posture, target) {
     // #1038: Skittering Assault Strides toward the target, Striking on the way.
     if (plan.strideStrikes) {
       if (posture !== "approach") return { ok: false, reason: "posture" };
-      if (!npcMoveStrikeActions(combatant.actor, strideStrikeLimbs(plan.strideStrikes), gridDistanceFt).length) return { ok: false, reason: "no-ready-strike" };
+      if (!strideStrikeActions(combatant.actor, plan.strideStrikes, gridDistanceFt).length) return { ok: false, reason: "no-ready-strike" };
     }
     // #1388: Dance of Burning War -- the first Stride-and-Strike must be feasible.
     if (plan.strideStrikeChain) {
@@ -20661,7 +20719,13 @@ export async function executeNpcMoveCandidate(combat, combatant, candidate) {
     return executeStrideStrikeChain(combat, combatant, planned, plan, result, target, { gridSize, gridDistanceFt, suppressReactions });
   }
   if (planned.kind === "move" && plan.strideStrikes) {
-    return executeStrideStrikes(combat, combatant, planned, plan, result, target, { gridSize, gridDistanceFt, suppressReactions });
+    // #1898: Flying Leap's "remains hidden until after this ability's Strikes" (the Pounce deferral, cleared after the loop).
+    const pounce = plan.pounceHidden ? await applyPounceHidden(combat, combatant) : null;
+    try {
+      return await executeStrideStrikes(combat, combatant, planned, plan, result, target, { gridSize, gridDistanceFt, suppressReactions });
+    } finally {
+      if (pounce?.wasHidden) await clearPounceDeferral(combat, combatant);
+    }
   }
   if (planned.kind === "move") {
     const walk = await walkNpcMoveSteps(combat, combatant, planned.walk.start, planned.walk.waypoint.steps, gridSize, { suppressReactions });
@@ -20818,11 +20882,20 @@ async function applyTeleportExtras(combat, combatant, item, plan, candidate) {
  * npc-move-trailing.mjs's runStrideStrikes. */
 async function executeStrideStrikes(combat, combatant, planned, plan, result, target, { gridSize, gridDistanceFt, suppressReactions }) {
   const spec = plan.strideStrikes;
-  const actions = npcMoveStrikeActions(combatant.actor, strideStrikeLimbs(spec), gridDistanceFt);
+  const actions = strideStrikeActions(combatant.actor, spec, gridDistanceFt);
   const { mapIncrement } = getAgentTurnState(combat, combatant.id);
+  // #1898: a plan's `bonusDamage` follows each Strike (npc-move-trailing.mjs's withMoveBonusDamage).
+  const bonusSink = { notes: [], gm: [] };
+  const strikeAt = withMoveBonusDamage((opponent, action, variant) => rollAndApplyStrikeAtVariant(combat, combatant, opponent, action.slug, variant), spec.bonusDamage ?? null, {
+    mover: combatant,
+    strikeFor: (action) => (combatant.actor?.system?.actions ?? []).find((a) => a.type === "strike" && (a.item?.slug ?? a.slug ?? a.label) === action.slug),
+    damageTypeOf: strikeDamageType,
+    afterDamage: applyDefeatIfReducedToZero,
+  }, bonusSink);
   const opponents = [target, ...detectableOpponents(combat, combatant).filter((c) => c.id !== target.id)];
   const deps = {
-    canStrikeFrom: (cell, opponent) => npcMoveStrikeFrom(combat, combatant, opponent, cell, actions, gridSize),
+    // #1898: named Strikes (Darting Flurry) are made in order: the Nth Strike uses the Nth named action.
+    canStrikeFrom: (cell, opponent, made = 0) => npcMoveStrikeFrom(combat, combatant, opponent, cell, spec.strikes ? actions.slice(made, made + 1) : actions, gridSize),
     walk: async (from, steps) => {
       const walked = await walkNpcMoveSteps(combat, combatant, from, steps, gridSize, { suppressReactions });
       return { disrupted: walked.disrupted, cell: tokenCell(combatant.token, gridSize) };
@@ -20836,14 +20909,14 @@ async function executeStrideStrikes(combat, combatant, planned, plan, result, ta
     const segments = splitStrides(planned.walk.waypoint.steps, planned.budget.squares / (plan.repeat ?? 1), (cell) => (cellCost ? stepCostOf(cellCost, cell) : 1));
     run = await runStrideStrikes(
       { segments, start: planned.walk.start, opponents, endsOnCritFailure: spec.endsOnCritFailure },
-      { ...deps, strike: (opponent, action) => rollAndApplyStrikeAtVariant(combat, combatant, opponent, action.slug, mapIncrement) },
+      { ...deps, strike: (opponent, action) => strikeAt(opponent, action, mapIncrement) },
     );
   } else {
     // #1408: up to maxStrikes over the whole movement. deferredIncrease rolls
     // every Strike at the turn's MAP; normal climbs by the Strikes already made.
     run = await runMoveStrikes(
       { steps: planned.walk.waypoint.steps, start: planned.walk.start, opponents, maxStrikes: spec.maxStrikes, endsOnCritFailure: spec.endsOnCritFailure, allowRepeat: spec.allowRepeatTarget === true },
-      { ...deps, strike: (opponent, action, made) => rollAndApplyStrikeAtVariant(combat, combatant, opponent, action.slug, spec.mapRule === "normal" ? mapIncrement + made : mapIncrement) },
+      { ...deps, strike: (opponent, action, made) => strikeAt(opponent, action, spec.mapRule === "normal" ? mapIncrement + made : mapIncrement) },
     );
   }
   result.moveStatus = run.moveStatus;
@@ -20854,7 +20927,9 @@ async function executeStrideStrikes(combat, combatant, planned, plan, result, ta
     run.attacks
       ? `${run.attacks} Strike${run.attacks === 1 ? "" : "s"} at ${run.strikeRecords.map((r) => resolveCombatantName(combat, r.targetId)).join(", ")}${run.ended === "critical failure" ? "; a critical failure ended it" : ""}`
       : "no creature in reach during any Stride",
+    ...bonusSink.notes,
   ];
+  if (bonusSink.gm.length) result.gmNote = [result.gmNote, ...bonusSink.gm].filter(Boolean).join("\n");
   return result;
 }
 
