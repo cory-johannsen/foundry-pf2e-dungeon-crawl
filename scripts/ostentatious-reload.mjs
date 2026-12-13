@@ -9,7 +9,10 @@
  *
  * Not gated on the owner-pinned misfire rule: the text has no misfire, so there is nothing to pin.
  */
-import { ammoLoaded, ostentatiousPair } from "./firearm-state.mjs";
+import { ammoLoaded, hasEmptyChamber, ostentatiousPair } from "./firearm-state.mjs";
+import { reloadsWithOneInteract, rollSkillAgainstDc } from "./combat-primitives.mjs";
+import { dropPlan, dropWeaponsAt } from "./dropped-weapon.mjs";
+import { easyDcForLevel } from "./skill-challenge-mechanics.mjs";
 
 export const OSTENTATIOUS_RELOAD_KIND = "ostentatiousReload";
 
@@ -39,3 +42,50 @@ export function ostentatiousSummary({ itemName, weaponNames, bothLoaded = false 
 
 /** Whether every weapon of the pair holds a round (the vocabulary line then says the use only risks the drop). */
 export const bothLoaded = (weapons) => weapons.every((w) => ammoLoaded(w));
+
+const DEGREE_LABEL = { criticalSuccess: "critical success", success: "success", failure: "failure", criticalFailure: "critical failure" };
+const DEGREE_TONE = { criticalSuccess: "success", success: "success", failure: "failure", criticalFailure: "failure" };
+
+/**
+ * Executes an Ostentatious Reload pick: `candidate` carries `weaponId` and `secondWeaponId` (the pair the offer named) and the
+ * feat's cost; `now` is `{ item, feat }` from gunslingerFeatNow; `core` the collaborators from dungeon-combat.mjs:
+ * `{ reloadOneInteract }`. Everything is re-read now (the pair, the Performance skill); a pick that no longer holds, or a check
+ * that returns no result, is `{ performed: false }` and spends nothing. Performance is rolled against the easy DC for the
+ * Gunslinger's level; the degree decides the reloads and the drops (dropped-weapon.mjs dropPlan).
+ */
+export async function executeOstentatiousReload(combat, combatant, candidate, now, core) {
+  const noop = { performed: false };
+  const actor = combatant.actor;
+  const offer = ostentatiousOffer(actor, candidate.cost);
+  if (!offer || offer.weapons[0].id !== candidate.weaponId || offer.weapons[1].id !== candidate.secondWeaponId) return noop;
+  const level = Number(actor.system?.details?.level?.value ?? actor.level);
+  const dc = easyDcForLevel(level);
+  const rolled = await rollSkillAgainstDc(actor, "performance", dc);
+  if (!rolled?.degree) return noop;
+  const plan = dropPlan(rolled.degree, offer.weapons, { canReload: (w) => reloadsWithOneInteract(actor, w) });
+  const parts = [];
+  const notes = [];
+  const reloaded = [];
+  for (const id of plan.reload) {
+    const weapon = await core.reloadOneInteract(actor, id);
+    if (weapon) reloaded.push(weapon.name);
+  }
+  if (reloaded.length) parts.push(`reloaded the ${reloaded.join(" and the ")}`);
+  else if (plan.reload.length || (!plan.drop.length && offer.weapons.some((w) => hasEmptyChamber(w)))) parts.push("could not reload (no ammunition)");
+  else if (!plan.drop.length) parts.push("nothing needed reloading");
+  if (plan.drop.length) {
+    const result = await dropWeaponsAt(combat, combatant, plan.drop);
+    notes.push(...result.notes);
+    for (const d of result.dropped) {
+      parts.push(`dropped the ${d.weaponName}${d.rounds ? ` and ${d.rounds === 1 ? "a round" : `${d.rounds} rounds`}` : ""}; the token lies in ${combatant.name ?? actor.name}'s space`);
+    }
+    if (result.notes.some((n) => /could not drop it/.test(n))) parts.push("could not drop it; resolve by hand");
+  }
+  return {
+    performed: true,
+    attacks: 0,
+    text: `${now.item.name}: Performance ${rolled.total} against DC ${dc} (${DEGREE_LABEL[rolled.degree] ?? rolled.degree}): ${parts.join("; ")}`,
+    tone: DEGREE_TONE[rolled.degree] ?? "neutral",
+    ...(notes.length ? { gmNote: notes.join("\n") } : {}),
+  };
+}
