@@ -54,14 +54,14 @@ jobs:
           node-version: 20
           cache: npm
 
-      # #2064: a non-docs PR must bump module.json (and modules/art/module.json for art changes) to a version
-      # that is above main's and was never released or used before; a duplicate that reaches main is flagged.
+      # #2064/#2386: versions are assigned at merge by the assign-version job, so a PR must NOT change `version` or
+      # `download` in module.json or modules/art/module.json (--strict fails it); a duplicate that reaches main is flagged.
       # Node built-ins only, so it runs before npm ci. The nightly schedule run skips it.
       - name: Version check (PR)
         if: github.event_name == 'pull_request' && steps.classify.outputs.docs_only != 'true'
         run: |
           git fetch origin main --tags
-          node tools/check-version-bump.mjs --pr
+          node tools/check-version-bump.mjs --pr --strict
 
       - name: Version check (main)
         if: github.event_name == 'push'
