@@ -280,3 +280,42 @@ export function dropTroopImmune(candidates, combat) {
     return candidates;
   }
 }
+
+// --- the player-side note --------------------------------------------------------
+
+/** The GM whisper when a player aims Demoralize at a troop. */
+export function troopImmuneNote(name) {
+  return `<p><strong>Troop:</strong> ${escapeHtml(name ?? "The troop")} is immune to non-damaging effects that target a single creature (Demoralize, Charm): treat the effect as having no effect.</p>`;
+}
+
+/**
+ * createChatMessage: a skill check rolled with the `action:demoralize` option
+ * against a targeted token whose actor is a troop earns the active GM a note.
+ * The AI's own Demoralize carries no target (see dungeon-combat
+ * handleDemoralizeForAntagonize) and is filtered from its candidates instead.
+ * `context.target.token` is a token UUID. Note only: the roll and its effects
+ * are the GM's call. Never throws.
+ */
+export async function noteTroopDemoralize(message, deps = null) {
+  const none = { noted: false };
+  try {
+    const d = { ...defaultDeps(), resolveTokenActor: (uuid) => globalThis.fromUuidSync?.(uuid)?.actor ?? null, ...(deps ?? {}) };
+    if (!d.isActiveGM?.()) return none;
+    const context = message?.flags?.pf2e?.context;
+    if (context?.type !== "skill-check" || !context.options?.includes?.("action:demoralize")) return none;
+    const uuid = context.target?.token;
+    if (typeof uuid !== "string" || !uuid) return none;
+    const actor = d.resolveTokenActor(uuid);
+    if (!actor || !isTroop(actor)) return none;
+    await d.whisper(troopImmuneNote(actor.name));
+    return { noted: true };
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #2231: troop Demoralize note failed:`, err?.message ?? err);
+    return none;
+  }
+}
+
+/** Hook target for `createChatMessage` (module.mjs registers it; Foundry's second argument is the options object, not dependencies). */
+export function handleTroopDemoralizeMessage(message) {
+  return noteTroopDemoralize(message);
+}

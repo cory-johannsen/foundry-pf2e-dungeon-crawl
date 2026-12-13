@@ -1,5 +1,6 @@
 import { handleMaelstromFlowEffectDeleted } from "./maelstrom-flow.mjs"; // #2242
 import { handleTroopPreUpdate, handleTroopUpdate } from "./troop-segments.mjs";
+import { handleTroopPreUpdate, handleTroopUpdate, handleTroopDemoralizeMessage } from "./troop-segments.mjs";
 import { onPcDeadSignal, onPcReviveSignal } from "./pc-corpses.mjs";
 import { handlePreUpdateItem as handleUnveilPreUpdate, handlePreDeleteItem as handleUnveilPreDelete, registerUnveilSecretSocket } from "./unveil-secret.mjs";
 import { handleCorpseLootChange, cancelPendingCorpseRechecks } from "./corpse-cleanup.mjs";
@@ -1495,6 +1496,9 @@ safeRegister("registerAiActionDetail", () => registerAiActionDetail());
 
 /** #1109: Strategic Assessment reveals on a Devise-substituted Strike hit. */
 safeRegister("registerStrategicAssessment", () => registerStrategicAssessment());
+
+// #2231: a player's Demoralize aimed at a troop earns the GM a note (troops are immune to single-target non-damaging effects).
+Hooks.on("createChatMessage", handleTroopDemoralizeMessage);
 
 /** #202: reactive/triggered NPC abilities (ranged-Strike-triggered Reactive
  * Strike/Attack of Opportunity). */

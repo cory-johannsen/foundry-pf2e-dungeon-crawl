@@ -14,6 +14,9 @@ import {
   troopDispersalNote,
   onPreUpdateTroop,
   onUpdateTroop,
+  troopImmuneNote,
+  noteTroopDemoralize,
+  handleTroopDemoralizeMessage,
 } from "../scripts/troop-segments.mjs";
 
 const PACKS = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
@@ -449,5 +452,63 @@ describe("troop dispersal note (0 HP)", () => {
     const h = harness({ value: 0 });
     await onUpdateTroop(h.actor, { system: { attributes: { hp: { value: 0 } } } }, {}, h.deps);
     expect(h.whispers).toHaveLength(0);
+  });
+});
+
+// --- the player-side note: a player's Demoralize aimed at a troop -------------------
+
+/** The live message shape (pf2e skill-check with a target), as tests/dungeon-combat-antagonize.test.mjs builds it. */
+function demoralizeMessage({ outcome = "success", targetToken = "Scene.s1.Token.tAnts", options = ["action:demoralize"], type = "skill-check" } = {}) {
+  return {
+    speaker: { scene: "s1", token: "tSwash" },
+    flags: { pf2e: { context: { type, options, outcome, target: targetToken ? { actor: "Scene.s1.Token.tAnts.Actor.ants", token: targetToken } : null } } },
+  };
+}
+
+describe("troopImmuneNote / noteTroopDemoralize", () => {
+  const deps = (actor, gm = true) => ({
+    isActiveGM: () => gm,
+    resolveTokenActor: vi.fn((uuid) => (uuid === "Scene.s1.Token.tAnts" ? actor : null)),
+    whisper: vi.fn(async () => {}),
+  });
+  it("words the GM note and escapes the name", () => {
+    const n = troopImmuneNote("Ants <i>x</i>");
+    expect(n).toContain("immune to non-damaging effects that target a single creature");
+    expect(n).toContain("Demoralize");
+    expect(n).toContain("Ants &lt;i&gt;x&lt;/i&gt;");
+  });
+  it("whispers once when a Demoralize targets a troop", async () => {
+    const d = deps(liveTroop());
+    expect(await noteTroopDemoralize(demoralizeMessage(), d)).toEqual({ noted: true });
+    expect(d.whisper).toHaveBeenCalledTimes(1);
+  });
+  it("notes failures and successes alike (the troop is immune whatever the roll)", async () => {
+    const d = deps(liveTroop());
+    await noteTroopDemoralize(demoralizeMessage({ outcome: "failure" }), d);
+    expect(d.whisper).toHaveBeenCalledTimes(1);
+  });
+  it("is silent for a non-troop target, other skill checks, no target (the AI's own Demoralize), non-GM clients and other message types", async () => {
+    const plain = liveTroop({ traits: ["animal"], thresholds: null });
+    for (const [msg, d] of [
+      [demoralizeMessage(), deps(plain)],
+      [demoralizeMessage({ options: ["action:feint"] }), deps(liveTroop())],
+      [demoralizeMessage({ targetToken: null }), deps(liveTroop())],
+      [demoralizeMessage(), deps(liveTroop(), false)],
+      [demoralizeMessage({ type: "attack-roll" }), deps(liveTroop())],
+      [demoralizeMessage({ targetToken: "Scene.s1.Token.other" }), deps(liveTroop())],
+      [{}, deps(liveTroop())],
+    ]) {
+      expect(await noteTroopDemoralize(msg, d)).toEqual({ noted: false });
+      expect(d.whisper).not.toHaveBeenCalled();
+    }
+  });
+  it("the hook target ignores Foundry's second argument (options) as dependencies", async () => {
+    const whisper = vi.fn();
+    expect(await handleTroopDemoralizeMessage(demoralizeMessage(), { isActiveGM: () => true, whisper, resolveTokenActor: () => liveTroop() })).toEqual({ noted: false });
+    expect(whisper).not.toHaveBeenCalled();
+  });
+  it("never throws", async () => {
+    const d = { isActiveGM: () => true, resolveTokenActor: () => { throw new Error("x"); }, whisper: async () => {} };
+    await expect(noteTroopDemoralize(demoralizeMessage(), d)).resolves.toEqual({ noted: false });
   });
 });

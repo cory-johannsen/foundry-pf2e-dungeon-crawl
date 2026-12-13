@@ -33,6 +33,7 @@ describe("module.mjs troop hooks (#2231)", () => {
     await import("../scripts/module.mjs");
     const pre = hooks.on.preUpdateActor.filter((fn) => fn.name === "handleTroopPreUpdate");
     const post = hooks.on.updateActor.filter((fn) => fn.name === "handleTroopUpdate");
+    expect(hooks.on.createChatMessage.filter((fn) => fn.name === "handleTroopDemoralizeMessage")).toHaveLength(1);
     expect(pre).toHaveLength(1);
     expect(post).toHaveLength(1);
 
