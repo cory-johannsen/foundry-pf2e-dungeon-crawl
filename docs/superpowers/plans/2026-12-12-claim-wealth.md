@@ -64,12 +64,12 @@ Type branches: a flag present, expired, from another token, or absent; an item i
 **Interfaces:**
 - Produces: `readLightOfAvarice(item, { sourceTokenId, now }) => boolean` (true only for an object flag whose `sourceTokenId` matches and `expiresAtWorldTime > now`); `collectFlaggedItems(combat, combatant, { reachSquares, now, gridSize }) => Array<{ lootActor, tokenId, item }>` (scans `loot`-type tokens on `combat.scene` within `reachSquares` as `collectUnattendedMetalItems` does, skipping room-feature and web props, returning flagged physical items; a container is returned once with its `contents`); `readReachFeet(actor) => number` (greatest `reach-N` on its melee items, default 5); `claimItems(actor, entries) => Promise<{ claimed: string[], failed: string[] }>` (for each entry: append `{ item: item.toObject(), contents?, from: { actorId, tokenId, name }, claimedAt }` to `stolenItems`, then delete the item and its contents from the loot actor; on a deletion error remove that record again and report it in `failed`; never throws).
 
-- [ ] **Step 1 (live check, worker):** read-only: on a live corpse token print `token.actor.type`, `Array.from(actor.items).map((i) => [i.type, i.system.equipped?.carryType, i.system.containerId])` and a nalfeshnee's melee `system.traits.value`; record on the ticket.
-- [ ] **Step 2: Write the failing tests.** Flag: unexpired and matching passes; expired, another token, missing and a non-object fail. Collect: a flagged item on a loot token 2 squares away is returned with `reachSquares` 3 and not with 1; an item on a creature token's actor, a room-feature loot prop and a web prop are skipped; a flagged container returns once with its contents. Reach: `reach-15` melee gives 15; none gives 5. Claim: the item data lands in the record with its source and the loot actor loses it (and a container's contents); a deletion that throws leaves the loot actor intact, adds nothing to the record and reports `failed`; a second claim appends rather than replaces. Fixtures: the compendium shape (`items` array of plain objects) and the live shape (a Collection-like `items`, flags on `item.flags`).
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/stolen-items.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#1979): flagged items and the claim`.
+- [x] **Step 1 (live check, worker):** read-only: on a live corpse token print `token.actor.type`, `Array.from(actor.items).map((i) => [i.type, i.system.equipped?.carryType, i.system.containerId])` and a nalfeshnee's melee `system.traits.value`; record on the ticket.
+- [x] **Step 2: Write the failing tests.** Flag: unexpired and matching passes; expired, another token, missing and a non-object fail. Collect: a flagged item on a loot token 2 squares away is returned with `reachSquares` 3 and not with 1; an item on a creature token's actor, a room-feature loot prop and a web prop are skipped; a flagged container returns once with its contents. Reach: `reach-15` melee gives 15; none gives 5. Claim: the item data lands in the record with its source and the loot actor loses it (and a container's contents); a deletion that throws leaves the loot actor intact, adds nothing to the record and reports `failed`; a second claim appends rather than replaces. Fixtures: the compendium shape (`items` array of plain objects) and the live shape (a Collection-like `items`, flags on `item.flags`).
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/stolen-items.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#1979): flagged items and the claim`.
 
 ---
 
@@ -83,11 +83,11 @@ Type branches: a flag present, expired, from another token, or absent; an item i
 - Consumes: Task 1.
 - Produces: step `{ op: "claimWealth" }`; entry `{ key: "claim-wealth|nalfeshnee", name: "Claim Wealth", source, cost: 1, requirements: [], steps: [{ op: "claimWealth" }], limitations: ["the glow is a GM-set item flag until #2353; regurgitating by Interact and vomiting on consuming an extradimensional space are not modelled (#2354, #2355)"], summary, reviewer, fixture: { name: "Claim Wealth", cost: 1, descriptionHash: "0ecc70724abe1b" } }`; the candidate is offered only when `deps.flaggedItemsInReach(...)` is non-empty and carries the count; the executor re-reads the items live, claims them, and the card reads "claims N items: <names>" plus a GM whisper naming the loot actors they came from; zero items found at execution returns `{ performed: false }` before any spend.
 
-- [ ] **Step 1: Write the failing tests.** Offered with one flagged item in reach; not offered with none, with an expired flag, another demon's flag, an item on a creature's actor, or beyond reach; executing claims all flagged items in reach and the loot actors lose them; a failed item is named in the card and left in place; an item vanished between offer and execution is skipped, and if none remain `{ performed: false }`; a drifted text drops the entry; the entry validates against the table.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-prose-claim-wealth.test.mjs tests/npc-prose-table.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass,** plus `npx vitest run tests/npc-prose-abilities.test.mjs` (the real name via `ls tests | grep npc-prose-abilities`). PASS.
-- [ ] **Step 5: Commit** `feat(#1979): Claim Wealth`.
+- [x] **Step 1: Write the failing tests.** Offered with one flagged item in reach; not offered with none, with an expired flag, another demon's flag, an item on a creature's actor, or beyond reach; executing claims all flagged items in reach and the loot actors lose them; a failed item is named in the card and left in place; an item vanished between offer and execution is skipped, and if none remain `{ performed: false }`; a drifted text drops the entry; the entry validates against the table.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/npc-prose-claim-wealth.test.mjs tests/npc-prose-table.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass,** plus `npx vitest run tests/npc-prose-abilities.test.mjs` (the real name via `ls tests | grep npc-prose-abilities`). PASS.
+- [x] **Step 5: Commit** `feat(#1979): Claim Wealth`.
 
 ---
 
@@ -100,12 +100,12 @@ Type branches: a flag present, expired, from another token, or absent; an item i
 **Interfaces:**
 - Produces: `releaseStolenItems(actor, token, { reason }) => Promise<{ dropped: number, tokenId: string | null }>`: reads `stolenItems`; with none, returns `{ dropped: 0 }`; otherwise creates one `loot`-type actor `"<name>'s vomit"` (items restored from the stored `item` data unchanged, containers with their contents, ownership default Owner as #172) and a token for it at `token`'s square, then clears the record; a failure creating the actor or token leaves the record intact and returns the error in a field; one chat line and a GM whisper name the items and the reason (`"death"` or `"teleport"`); `handleStolenItemsOnDefeat(combatant, changes)`: GM-only (`game.users.activeGM.isSelf`), runs only for `changes.defeated === true` and calls `releaseStolenItems` with reason `death`, never throws.
 
-- [ ] **Step 1: The inventory.** Run `grep -n "teleport: true\|action: \"displace\"" scripts/dungeon-combat.mjs scripts/dungeon-follow.mjs scripts/mount.mjs` and write the table into the commit message: each site, whether it moves a creature by a teleportation effect (a return from banishment, a forced displacement) or is an ordinary stride, placement or re-snap. Add the `releaseStolenItems(..., { reason: "teleport" })` call only at the teleportation-effect sites (at least `placeReturningToken`); every other site is left unchanged. Everything else is the GM note (owner-review).
-- [ ] **Step 2: Write the failing tests.** Release: three stored items (one a container with contents) become a loot actor with the same item data (names, quantities, flags including `lightOfAvarice`) and a token on the nalfeshnee's square, the record is cleared, a second call drops 0; a failed actor creation leaves the record; the chat line names the reason. Defeat: `defeated: true` on the nalfeshnee drops; `defeated: false`, an unrelated change, and a creature with no record do nothing; a non-GM client does nothing; a throwing release does not escape the hook. Teleport: `placeReturningToken` for a creature with stolen items drops them at the new square once; one without drops nothing and its behaviour is unchanged (existing tests).
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/stolen-items.test.mjs tests/stolen-items-release.test.mjs` FAIL.
-- [ ] **Step 4: Implement** and register `Hooks.on("updateCombatant", (combatant, changes) => handleStolenItemsOnDefeat(combatant, changes ?? {}))` next to the #1421 hook.
-- [ ] **Step 5: Run to verify they pass,** plus the tests for the files touched (name them: `ls tests | grep -i "return\|placeReturning"`). PASS.
-- [ ] **Step 6: Commit** `feat(#1979): stolen items drop on death or teleport`.
+- [x] **Step 1: The inventory.** Run `grep -n "teleport: true\|action: \"displace\"" scripts/dungeon-combat.mjs scripts/dungeon-follow.mjs scripts/mount.mjs` and write the table into the commit message: each site, whether it moves a creature by a teleportation effect (a return from banishment, a forced displacement) or is an ordinary stride, placement or re-snap. Add the `releaseStolenItems(..., { reason: "teleport" })` call only at the teleportation-effect sites (at least `placeReturningToken`); every other site is left unchanged. Everything else is the GM note (owner-review).
+- [x] **Step 2: Write the failing tests.** Release: three stored items (one a container with contents) become a loot actor with the same item data (names, quantities, flags including `lightOfAvarice`) and a token on the nalfeshnee's square, the record is cleared, a second call drops 0; a failed actor creation leaves the record; the chat line names the reason. Defeat: `defeated: true` on the nalfeshnee drops; `defeated: false`, an unrelated change, and a creature with no record do nothing; a non-GM client does nothing; a throwing release does not escape the hook. Teleport: `placeReturningToken` for a creature with stolen items drops them at the new square once; one without drops nothing and its behaviour is unchanged (existing tests).
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/stolen-items.test.mjs tests/stolen-items-release.test.mjs` FAIL.
+- [x] **Step 4: Implement** and register `Hooks.on("updateCombatant", (combatant, changes) => handleStolenItemsOnDefeat(combatant, changes ?? {}))` next to the #1421 hook.
+- [x] **Step 5: Run to verify they pass,** plus the tests for the files touched (name them: `ls tests | grep -i "return\|placeReturning"`). PASS.
+- [x] **Step 6: Commit** `feat(#1979): stolen items drop on death or teleport`.
 
 ---
 
@@ -115,11 +115,11 @@ Type branches: a flag present, expired, from another token, or absent; an item i
 - Modify: the audit fixtures that list the Nalfeshnee row (`grep -ln "Claim Wealth" tests/fixtures/*.json`) and their count constants; `docs/architecture.md` (the new `stolen-items.mjs` and its importers); `module.json` (`version`, `download`)
 - Test: the audit tests those fixtures belong to, `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the Nalfeshnee's Claim Wealth row to offered (Light of Avarice stays report-only) and changes nothing else; update the count constants.
-- [ ] **Step 2: Run `update-architecture-docs`** (a new file under `scripts/` with new imports) and commit the refreshed `docs/architecture.md`.
-- [ ] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
-- [ ] **Step 4: Run the neighbours.** `npx vitest run tests/stolen-items.test.mjs tests/stolen-items-release.test.mjs tests/npc-prose-claim-wealth.test.mjs tests/npc-prose-table.test.mjs tests/module-manifests.test.mjs` plus the audit tests; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#1979): Claim Wealth audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1979, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the Nalfeshnee's Claim Wealth row to offered (Light of Avarice stays report-only) and changes nothing else; update the count constants.
+- [x] **Step 2: Run `update-architecture-docs`** (a new file under `scripts/` with new imports) and commit the refreshed `docs/architecture.md`.
+- [x] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
+- [x] **Step 4: Run the neighbours.** `npx vitest run tests/stolen-items.test.mjs tests/stolen-items-release.test.mjs tests/npc-prose-claim-wealth.test.mjs tests/npc-prose-table.test.mjs tests/module-manifests.test.mjs` plus the audit tests; one full suite on the branch before the PR.
+- [x] **Step 5: Commit** `feat(#1979): Claim Wealth audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #1979, stays open"); the ticket moves to `verification`.
 
 ---
 

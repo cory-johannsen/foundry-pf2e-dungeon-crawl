@@ -207,6 +207,7 @@ const GROUPS = [
         "scripts/npc-prose-toggle.mjs",
         "scripts/npc-prose-abilities.mjs",
         "scripts/npc-prose-execute.mjs",
+        "scripts/stolen-items.mjs",
         "scripts/go-dark-reveal.mjs",
         "scripts/form-state.mjs",
         "scripts/form-strikes.mjs",

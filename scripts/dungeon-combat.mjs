@@ -213,6 +213,7 @@ import {
 } from "./creature-events.mjs"; // #1688
 import { findBestiaryEntry } from "./linked-effect.mjs";
 import { applyHazardBuff, buffableHazardsInEmanation, opposingCanReach } from "./hazard-buffs.mjs";
+import { claimItems, collectFlaggedItems, readReachFeet, releaseStolenItems } from "./stolen-items.mjs"; // #1979
 import { executeNpcProseCandidate, endProseToggles, endForms, onFormEffectDeleted, onFormConditionCreated } from "./npc-prose-execute.mjs";
 import { loadRageTable } from "./npc-rage.mjs"; // #1668
 import { loadAllyAreaTable, actorMatchesNames } from "./npc-ally-area-table.mjs"; // #1758, #1967
@@ -17912,6 +17913,21 @@ export async function handleSwallowCombatantGone(combatant, changes, { deleted =
   }
 }
 
+/**
+ * #1979: updateCombatant hook body -- a defeated creature (Claim Wealth's nalfeshnee) vomits up every stolen item as a
+ * loot token on its square. Active GM only; a deleted combatant is not a death and drops nothing. Never throws.
+ */
+export async function handleStolenItemsOnDefeat(combatant, changes) {
+  try {
+    if (changes?.defeated !== true) return;
+    if (!(game.users?.activeGM?.isSelf ?? game.user?.isGM)) return;
+    const token = combatant?.token?.document ?? combatant?.token;
+    await releaseStolenItems(combatant?.actor, token, { reason: "death" });
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1979: dropping the stolen items on defeat failed:`, err?.message ?? err);
+  }
+}
+
 /** #1421: deleteToken hook body -- the token of a swallower is gone: free its victims where they stand (GM told). */
 export async function handleSwallowerTokenDeleted(tokenDoc) {
   try {
@@ -20148,6 +20164,7 @@ export async function executeNpcMoveCandidate(combat, combatant, candidate) {
     // #1743: Forest Step leaves the swallowed behind: they are released beside the starting square first.
     if (plan.extras?.leaveSwallowed) await endSwallowsHeldBy(combat, combatant.id, { reason: `left behind by ${item.name}` });
     await combatant.token.move({ x: planned.cell.gx * gridSize, y: planned.cell.gy * gridSize, action: "displace" });
+    await releaseStolenItems(combatant.actor, combatant.token, { reason: "teleport", at: { x: planned.cell.gx * gridSize, y: planned.cell.gy * gridSize } }); // #1979
     if (!plan.extras?.leaveSwallowed) await followSwallowed(combat, combatant); // #1421
     const extras = plan.extras ? await applyTeleportExtras(combat, combatant, item, plan, candidate) : null;
     return { ...result, moveStatus: "teleported", ...(extras?.gmNote ? { gmNote: [result.gmNote, extras.gmNote].filter(Boolean).join("\n") } : {}) };
@@ -22028,6 +22045,7 @@ async function executeCastThenStrike(combat, combatant, item, descriptor, target
     return { aborted: true, reason: "the destination is blocked" };
   }
   await releaseGrab(combat, combatant); // RAW: teleporting ends a grab the mover holds (#933)
+  await releaseStolenItems(combatant.actor, token, { reason: "teleport", at: { x: plan.cell.gx * gridSize, y: plan.cell.gy * gridSize } }); // #1979
   const actor = combatant.actor;
   const { mapIncrement } = getAgentTurnState(combat, combatant.id);
   let outcomes = [];
@@ -28101,6 +28119,13 @@ async function proseDeps() {
     },
     applyHazardBuff,
     worldTime: () => game.time?.worldTime,
+    // #1979: Claim Wealth -- the glowing, unattended items on loot tokens within the creature's own reach (the greatest reach-N of its
+    // Strikes), re-read live, and the claim into its stolenItems record at the world time.
+    flaggedItemsInReach: (combat, combatant) => {
+      const gridDistance = combat?.scene?.grid?.distance ?? 5;
+      return collectFlaggedItems(combat, combatant, { reachSquares: Math.floor(readReachFeet(combatant?.actor) / gridDistance), now: game.time?.worldTime, distanceSquares: chebyshevSquares });
+    },
+    claimItems: (actor, entries) => claimItems(actor, entries, { now: game.time?.worldTime }),
     // #1592: Drench on a single square -- the fire-bearing squares near the creature, and one square's fires re-read live.
     fireSquaresNear: (combatant) => {
       const scene = combatant?.parent?.scene ?? combatant?.combat?.scene ?? combatant?.token?.parent ?? null;
@@ -29568,6 +29593,8 @@ export async function placeReturningToken(token, space) {
   if (!destination) return { moved: false, note: `${token.name ?? "A creature"} returns in place: its original space is filled and there is no free space nearby. Move it by hand.` };
   if (destination.gx === mine.gx && destination.gy === mine.gy) return { moved: false };
   await token.update({ x: destination.gx * gridSize, y: destination.gy * gridSize }, { teleport: true });
+  // #1979: a creature carrying Claim Wealth's stolen items vomits them up when a teleportation effect moves it.
+  await releaseStolenItems(token.actor, token, { reason: "teleport", at: { x: destination.gx * gridSize, y: destination.gy * gridSize } });
   return { moved: true, ...(filled ? { note: `${token.name ?? "A creature"} returns to the nearest free space: its original space is now filled.` } : {}) };
 }
 

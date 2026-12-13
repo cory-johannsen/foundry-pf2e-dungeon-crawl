@@ -557,6 +557,8 @@ async function runStep(step, ctx) {
       return await runCounteractFire(step, ctx);
     case "buffHazards":
       return await runBuffHazards(step, ctx);
+    case "claimWealth":
+      return await runClaimWealth(step, ctx);
     default:
       throw new Error(`unknown op ${step.op}`);
   }
@@ -586,8 +588,29 @@ async function runBuffHazards(step, ctx) {
   report.text = `${item.name}: buffed ${buffed} ${buffed === 1 ? "hazard" : "hazards"}`;
 }
 
+/**
+ * #1979: Claim Wealth -- re-reads the flagged, unattended items in reach live and moves them into the creature's
+ * stolenItems record. An item that vanished since the offer is simply not there; one that cannot be taken stays on its
+ * loot actor and is named in a GM note. Nothing taken throws, so the action stays unspent.
+ */
+async function runClaimWealth(step, ctx) {
+  const { combat, combatant, item, deps, report } = ctx;
+  const entries = deps.flaggedItemsInReach?.(combat, combatant) ?? [];
+  if (!entries.length) throw new Error("no glowing unattended item in reach");
+  const result = await deps.claimItems?.(combatant.actor, entries);
+  if (!result) throw new Error("claiming unavailable");
+  const taken = entries.filter((e) => !Array.from(e.lootActor?.items ?? []).some((i) => i?.id === e.item?.id));
+  if (!result.claimed.length) throw new Error(`could not claim ${result.failed.join(", ") || "any item"}`);
+  const n = result.claimed.length;
+  report.applied.push(`claimed ${n}`);
+  report.text = `${item.name}: claims ${n} ${n === 1 ? "item" : "items"}: ${result.claimed.join(", ")}`;
+  const from = [...new Set(taken.map((e) => e.lootActor?.name).filter(Boolean))];
+  if (from.length) report.notes.push(`took the items from ${from.join(", ")}`);
+  for (const name of result.failed) report.notes.push(`could not claim ${name}; it stays where it is`);
+}
+
 /** Zones and forms are the steps whose failure leaves the action unspent. */
-const ABORTS_ACTION = new Set(["createZone", "assumeForm", "extinguishFires", "counteractLight", "drainLight", "consumeMagic", "counteractFire", "buffHazards"]);
+const ABORTS_ACTION = new Set(["createZone", "assumeForm", "extinguishFires", "counteractLight", "drainLight", "consumeMagic", "counteractFire", "buffHazards", "claimWealth"]);
 
 export async function executeNpcProseCandidate(combat, combatant, candidate, deps) {
   const actor = combatant?.actor;

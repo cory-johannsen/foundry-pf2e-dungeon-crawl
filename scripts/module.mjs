@@ -192,6 +192,7 @@ import {
   endProseTogglesAtCombatEnd,
   endSwallowsAtCombatEnd,
   handleSwallowCombatantGone,
+  handleStolenItemsOnDefeat,
   handleSwallowerTokenDeleted,
   handleFormEffectDeleted,
   handleFormConditionCreated,
@@ -1385,6 +1386,8 @@ Hooks.on("updateCombatant", (combatant, changes) => dismissSummonsOfDefeatedSumm
 /** #1421: a defeated or removed swallower frees what it swallowed; a deleted token too. */
 Hooks.on("updateCombatant", (combatant, changes) => handleSwallowCombatantGone(combatant, changes ?? {}));
 Hooks.on("deleteCombatant", (combatant) => handleSwallowCombatantGone(combatant, {}, { deleted: true }));
+/** #1979: a defeated creature vomits up what Claim Wealth stole, as a loot token on its square. */
+Hooks.on("updateCombatant", (combatant, changes) => handleStolenItemsOnDefeat(combatant, changes ?? {}));
 Hooks.on("deleteToken", (tokenDoc) => handleSwallowerTokenDeleted(tokenDoc));
 
 /** #1327: auto-start / Start now / stale-flag cleanup for player-rolled initiative. */
