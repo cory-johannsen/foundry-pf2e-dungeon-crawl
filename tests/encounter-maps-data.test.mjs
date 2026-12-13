@@ -116,7 +116,7 @@ describe("#2414 batch 1b: crystal-cavern-stream zones", () => {
     ["north-east dark arch", [27.0, 3.0], [27.0, 0.1]],
     ["west tunnel", [1.4, 7.2], [0.1, 7.2]],
     ["east tunnel", [28.4, 7.7], [29.9, 7.7]],
-    ["south door, west", [9.0, 12.6], [9.0, 15.9]],
+    ["south door, left side", [13.6, 12.6], [13.6, 15.9]],
     ["south door, middle", [14.0, 12.6], [14.0, 15.9]],
     ["south door, east", [16.4, 12.6], [16.4, 15.9]],
   ];
@@ -140,6 +140,16 @@ describe("#2414 batch 1b: crystal-cavern-stream zones", () => {
     for (const [name, a, b] of EXITS) {
       for (const pt of [a, b]) expect(wallZones().some((z) => inside(pt, zonePoly(z))), `${name} ${pt}`).toBe(false);
       expect(walls.filter(([p, q]) => segsCross(a, b, p, q)), name).toEqual([]);
+    }
+  });
+  it("walls the dark area south of the stalagmite cluster: only the lit floor right of it is the south door", () => {
+    const walls = buildZoneWallData(map).map((w) => [[w.c[0] / 64, w.c[1] / 64], [w.c[2] / 64, w.c[3] / 64]]);
+    for (const pt of [[8.0, 14.8], [9.0, 14.5], [10.0, 15.0], [11.0, 14.0], [11.5, 15.5], [12.0, 15.8]]) {
+      expect(wallZones().some((z) => inside(pt, zonePoly(z))), `dark area ${pt}`).toBe(true);
+    }
+    for (const x of [8.5, 9.5, 10.3, 11.7]) {
+      const a = [x, 12.4], b = [x, 15.9];
+      expect(walls.filter(([p, q]) => segsCross(a, b, p, q)).length, `room to edge at x ${x}`).toBeGreaterThan(0);
     }
   });
   it("every outline wall zone names its area", () => {
