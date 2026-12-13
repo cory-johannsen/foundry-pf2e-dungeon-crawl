@@ -124,11 +124,11 @@ Type branches: accept vs refuse vs timeout; player vs AI opponent; PC duelist vs
 **Interfaces:**
 - Produces: `runDuelClock(combat, worldTime) => Promise<void>` (active GM only; never throws): for each duel applies `doomedLevel` to both duelists (raising Doomed to that level, never lowering), ending the duel record when a duelist is defeated; `endDuelsFor(combat, combatantId)` removes the record.
 
-- [ ] **Step 1: Write the failing tests:** at 59 s nothing happens, at 60 s both gain Doomed 1, at 120 s Doomed 2, at 90 s still 1; a duelist already at a higher Doomed is not lowered; a defeated duelist ends the record; combat end clears every record; two clock ticks at the same time raise nothing twice; a non-GM client does nothing.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement,** then run `update-architecture-docs` (the new `scripts/fated-duel.mjs` imported by `dungeon-combat.mjs`) and commit the refreshed `docs/architecture.md`.
-- [ ] **Step 4: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/fated-duel.test.mjs tests/dungeon-combat-fated-duel.test.mjs tests/cover-fire.test.mjs`; PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#2175): Fated Duel (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2175, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Write the failing tests:** at 59 s nothing happens, at 60 s both gain Doomed 1, at 120 s Doomed 2, at 90 s still 1; a duelist already at a higher Doomed is not lowered; a defeated duelist ends the record; combat end clears every record; two clock ticks at the same time raise nothing twice; a non-GM client does nothing.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement,** then run `update-architecture-docs` (the new `scripts/fated-duel.mjs` imported by `dungeon-combat.mjs`) and commit the refreshed `docs/architecture.md`.
+- [ ] **Step 4: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/fated-duel.test.mjs tests/dungeon-combat-fated-duel.test.mjs tests/cover-fire.test.mjs`; PASS; one full suite on the branch before the PR. (SKIPPED on purpose: versions are assigned at merge time by the assign-version job (#2386); the targeted tests were run instead, no full suite locally.)
+- [ ] **Step 5: Commit** `feat(#2175): Fated Duel (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2175, stays open"); the ticket moves to `verification`. (Committed as separate commits without a version; no PR opened, per the dispatcher.)
 
 ---
 
