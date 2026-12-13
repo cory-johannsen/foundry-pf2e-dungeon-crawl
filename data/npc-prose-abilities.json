@@ -911,6 +911,40 @@
     }
   },
   {
+    "key": "sanguine-rain|vitalia",
+    "name": "Sanguine Rain",
+    "source": "extinction-curse-bestiary",
+    "cost": 2,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "createZone",
+        "shape": "emanation",
+        "distanceFeet": 15,
+        "center": "self",
+        "concealsWithin": true,
+        "bleedLock": true,
+        "effect": {
+          "uuid": "Compendium.pf2e.bestiary-effects.Item.nP1KEogCiRdVq0UB",
+          "who": "benefitsFromBlood"
+        },
+        "duration": 60,
+        "followsSource": false
+      }
+    ],
+    "limitations": [
+      "fast healing 10 reaches a creature with the vampire trait or a Drink Blood, Blood Drain or Suck Blood action; the text's list of blood drinkers is open-ended, so a GM adds Effect: Sanguine Rain by hand for any other creature that benefits from consuming blood",
+      "the bleed lock cancels the persistent-damage recovery flat check; healing, and any other removal of the bleed, still end it"
+    ],
+    "summary": "Sanguine Rain: a 15-foot rain of blood for 1 minute; creatures in it are Concealed from one another, blood drinkers gain fast healing 10, and persistent bleed damage cannot be ended with a flat check",
+    "reviewer": "Once per day (the item's own frequency). The zone is a 15-ft emanation from the Vitalia that does not follow her, 1 minute = 60 s. 'Concealed from one another' is modeled as the concealed visibility state between two creatures inside the same zone (a creature outside sees inside normally; an observer with a precise non-visual sense is unaffected). Fast healing 10 is the system's own Effect: Sanguine Rain, given on entering and removed on leaving, to a vampire or a creature with Drink Blood, Blood Drain or Suck Blood (the text's 'such as' list is open-ended: owner-review point). The bleed lock refuses the system's persistent-damage recovery flat check for a bleed condition while the creature is in the zone; it does not touch healing or any other removal.",
+    "fixture": {
+      "name": "Sanguine Rain",
+      "cost": 2,
+      "descriptionHash": "0e111ef8e043f6"
+    }
+  },
+  {
     "key": "grasping-tendrils|busoborn-akata",
     "name": "Grasping Tendrils",
     "source": "pfs-season-5-bestiary",

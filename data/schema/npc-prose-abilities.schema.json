@@ -157,18 +157,49 @@
             {
               "required": [
                 "terrain"
-              ]
+              ],
+              "not": {
+                "anyOf": [
+                  { "required": ["concealsWithin"] },
+                  { "required": ["bleedLock"] }
+                ]
+              }
             },
             {
               "required": [
                 "obscure"
-              ]
+              ],
+              "not": {
+                "anyOf": [
+                  { "required": ["concealsWithin"] },
+                  { "required": ["bleedLock"] },
+                  { "required": ["effect"] }
+                ]
+              }
+            },
+            {
+              "anyOf": [
+                { "required": ["concealsWithin"] },
+                { "required": ["bleedLock"] }
+              ],
+              "not": {
+                "anyOf": [
+                  { "required": ["terrain"] },
+                  { "required": ["obscure"] }
+                ]
+              }
             }
           ],
           "additionalProperties": false,
           "properties": {
             "op": {
               "const": "createZone"
+            },
+            "concealsWithin": {
+              "const": true
+            },
+            "bleedLock": {
+              "const": true
             },
             "shape": {
               "enum": [
@@ -299,7 +330,8 @@
                     "any",
                     "notSource",
                     "foes",
-                    "allies"
+                    "allies",
+                    "benefitsFromBlood"
                   ]
                 }
               }
@@ -895,7 +927,8 @@
                     "any",
                     "notSource",
                     "foes",
-                    "allies"
+                    "allies",
+                    "benefitsFromBlood"
                   ]
                 }
               }
