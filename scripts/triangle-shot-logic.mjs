@@ -44,6 +44,14 @@ export function inMonasticArcherStance(actor) {
   return false;
 }
 
+/** Whether the actor owns the Triangle Shot feat (items: an Array or an EmbeddedCollection; slug null falls back to the name). */
+export function hasTriangleShot(actor) {
+  const items = actor?.items;
+  if (!items) return false;
+  const list = Array.isArray(items) ? items : Array.isArray(items.contents) ? items.contents : [...items];
+  return list.some((i) => i?.type === "feat" && (i.slug ?? String(i.name ?? "").trim().toLowerCase().replace(/\s+/g, "-")) === TRIANGLE_SHOT_SLUG);
+}
+
 /** A ranged weapon Strike whose item is in the bow group. */
 export function isBowStrike(action) {
   const item = action?.item;

@@ -89,9 +89,17 @@ export function countMapAttacks(log) {
   const flat = (log ?? []).flatMap((entry) => {
     const state = entry?.ComplexActionState;
     if (!state) return [entry];
-    const children = (state.orderedActivityChildActions ?? []).flatMap((child) =>
-      child?.actionModifiers?.includes("mapIncrease2") ? [child, child] : [child],
-    );
+    // #1754: the tracker (main.js `Tt`) strips `deferMAP` from a COMPLETED activity's children
+    // (ComplexActionState.completedBy), so a finished Flurry / Triangle Shot counts its Strikes;
+    // an unfinished one still defers them.
+    const completed = !!state.completedBy;
+    const children = (state.orderedActivityChildActions ?? []).flatMap((child) => {
+      if (child?.actionModifiers?.includes("mapIncrease2")) return [child, child];
+      if (completed && child?.actionModifiers?.includes("deferMAP")) {
+        return [{ ...child, actionModifiers: child.actionModifiers.filter((m) => m !== "deferMAP") }];
+      }
+      return [child];
+    });
     return [...(entry.isMapRelevant ? [entry] : []), ...children];
   });
   return flat.filter(

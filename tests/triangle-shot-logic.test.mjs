@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   TRIANGLE_SHOT_SLUG, TRIANGLE_SHOT_OPTION, STANCE_SLUG, isTriangleShotMessage, inMonasticArcherStance, pickBowStrike,
-  triangleShotVariant, allThreeHit, bleedCondition, stunTriggers, wouldDefeatHeld,
+  triangleShotVariant, allThreeHit, hasTriangleShot, bleedCondition, stunTriggers, wouldDefeatHeld,
 } from "../scripts/triangle-shot-logic.mjs";
 import { wouldDefeatHeld as wouldDefeatHeldFlurry, wouldDefeatTarget } from "../scripts/flurry-of-blows-logic.mjs";
 
@@ -140,5 +140,21 @@ describe("wouldDefeatHeld", () => {
   it("agrees with wouldDefeatTarget for one roll and is the same function from both modules", () => {
     expect(wouldDefeatHeld(actor(8), [roll(8)])).toBe(wouldDefeatTarget(actor(8), roll(8)));
     expect(wouldDefeatHeldFlurry).toBe(wouldDefeatHeld);
+  });
+});
+
+describe("hasTriangleShot (#1754)", () => {
+  // actor.items is an EmbeddedCollection (a Map subclass of items; `contents` is an Array); the pack feat has slug null.
+  class LiveItems extends Map { get contents() { return [...this.values()]; } }
+  it("reads an Array, a collection of items, and a null slug by name", () => {
+    expect(hasTriangleShot({ items: [{ slug: "triangle-shot", type: "feat" }] })).toBe(true);
+    expect(hasTriangleShot({ items: new LiveItems([["a", { slug: "triangle-shot", type: "feat" }]]) })).toBe(true);
+    expect(hasTriangleShot({ items: [{ slug: null, name: "Triangle Shot", type: "feat" }] })).toBe(true);
+  });
+  it("is false for another feat, a non-feat item or nothing", () => {
+    expect(hasTriangleShot({ items: [{ slug: "stunning-blows", type: "feat" }] })).toBe(false);
+    expect(hasTriangleShot({ items: [{ slug: "triangle-shot", type: "effect" }] })).toBe(false);
+    expect(hasTriangleShot({})).toBe(false);
+    expect(hasTriangleShot(null)).toBe(false);
   });
 });

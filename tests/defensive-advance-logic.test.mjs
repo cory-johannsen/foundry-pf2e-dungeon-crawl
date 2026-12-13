@@ -121,6 +121,36 @@ describe("MAP from the tracker log", () => {
     const activity = { msgId: "f", isMapRelevant: false, ComplexActionState: { orderedActivityChildActions: [atk({ actionModifiers: ["mapIncrease2"] })] } };
     expect(countMapAttacks([activity])).toBe(2);
   });
+  // #1754: the tracker (pf2e-auto-action-tracker main.js, Tt) strips `deferMAP` from an activity's children once the
+  // activity is completed (ComplexActionState.completedBy), so a finished Flurry / Triangle Shot counts its Strikes.
+  // Child entries copy the activity leaf's `modifiers` into `actionModifiers` (main.js ~2896).
+  const child = (mods, over = {}) => ({ msgId: "c", isMapRelevant: true, type: "attack", actionModifiers: mods, ...over });
+  const activity = (slug, children, completedBy) => ({
+    msgId: "act", isMapRelevant: false,
+    ComplexActionState: { slug, orderedActivityChildActions: children, ...(completedBy ? { completedBy } : {}) },
+  });
+  it("counts a COMPLETED Flurry's two deferMAP Strikes, but not an unfinished one's", () => {
+    const strikes = [child(["deferMAP"]), child(["deferMAP"])];
+    expect(countMapAttacks([activity("flurry-of-blows", strikes)])).toBe(0);
+    expect(countMapAttacks([activity("flurry-of-blows", strikes, "msg2")])).toBe(2);
+    expect(mapVariantIndex([activity("flurry-of-blows", strikes, "msg2")])).toBe(2);
+  });
+  it("counts a COMPLETED Triangle Shot's three Strikes (fixedMAP2, deferMAP, combineDamage)", () => {
+    const mods = ["fixedMAP2", "deferMAP", "combineDamage"];
+    const strikes = [child(mods), child(mods), child(mods)];
+    expect(countMapAttacks([activity("triangle-shot", strikes)])).toBe(0);
+    expect(countMapAttacks([activity("triangle-shot", strikes, "msg3")])).toBe(3);
+    expect(mapVariantIndex([activity("triangle-shot", strikes, "msg3")])).toBe(2);
+  });
+  it("a completed activity adds to the attacks made before it, and keeps its other modifiers", () => {
+    const mods = ["fixedMAP2", "deferMAP", "combineDamage"];
+    const log = [atk(), activity("triangle-shot", [child(mods), child(mods), child(mods)], "m")];
+    expect(countMapAttacks(log)).toBe(4);
+    expect(mods).toEqual(["fixedMAP2", "deferMAP", "combineDamage"]); // the log entry is not mutated
+  });
+  it("a completed activity's non-deferMAP and mapIncrease2 children are unchanged", () => {
+    expect(countMapAttacks([activity("x", [child([]), child(["mapIncrease2"])], "m")])).toBe(3);
+  });
   it("clamps the variant index to 2", () => {
     expect(mapVariantIndex([atk(), atk(), atk(), atk()])).toBe(2);
     expect(mapVariantIndex([atk()])).toBe(1);
