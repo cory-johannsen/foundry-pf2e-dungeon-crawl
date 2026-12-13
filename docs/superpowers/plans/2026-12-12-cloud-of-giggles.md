@@ -98,12 +98,12 @@ Type branches: a form record with and without the new flags (an older record rea
 - Consumes: Task 1's `formSharesSpaces(actor)`.
 - Produces: `hostileFootprints` and `otherCombatantFootprints` return only the living cover footprints (`livingCoverFootprints`) when `formSharesSpaces(combatant.actor)`; no other helper changes; walls are untouched (`wallBlocked` is separate).
 
-- [ ] **Step 1: The inventory.** Run `grep -n "cellOccupied(\|hostileFootprints(\|otherCombatantFootprints(" scripts/dungeon-combat.mjs` and write the table into the commit message: each site, whether the mover is the dragon's own (skip creatures) or another creature (unchanged), and whether it reads the two helpers or builds its own list. A site that builds its own list (the spawn, return and surfacing sites) is changed only when the mover is the dragon; the others are left.
-- [ ] **Step 2: Write the failing tests.** The dragon's Stride ends on a square holding an ally, and on one holding an enemy; the same Stride for a goblin refuses both; a wall between still blocks the dragon; a living cover item still blocks the dragon; the dragon out of the form is blocked by creatures as before; another creature's path through the dragon's cloud squares is unchanged (the dragon still blocks them).
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/dungeon-combat-form-share-spaces.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass,** plus the movement tests (`ls tests | grep -i "stride\|dungeon-combat-move"`, name them). PASS.
-- [ ] **Step 6: Commit** `feat(#1972): a gas form shares other creatures' squares`.
+- [x] **Step 1: The inventory.** Run `grep -n "cellOccupied(\|hostileFootprints(\|otherCombatantFootprints(" scripts/dungeon-combat.mjs` and write the table into the commit message: each site, whether the mover is the dragon's own (skip creatures) or another creature (unchanged), and whether it reads the two helpers or builds its own list. A site that builds its own list (the spawn, return and surfacing sites) is changed only when the mover is the dragon; the others are left.
+- [x] **Step 2: Write the failing tests.** The dragon's Stride ends on a square holding an ally, and on one holding an enemy; the same Stride for a goblin refuses both; a wall between still blocks the dragon; a living cover item still blocks the dragon; the dragon out of the form is blocked by creatures as before; another creature's path through the dragon's cloud squares is unchanged (the dragon still blocks them).
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/dungeon-combat-form-share-spaces.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass,** plus the movement tests (`ls tests | grep -i "stride\|dungeon-combat-move"`, name them). PASS.
+- [x] **Step 6: Commit** `feat(#1972): a gas form shares other creatures' squares`.
 
 ---
 

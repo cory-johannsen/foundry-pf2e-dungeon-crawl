@@ -199,7 +199,7 @@ import {
 } from "./mount.mjs";
 import { loadProseAbilityTable, descriptionHash } from "./npc-prose-table.mjs";
 import { loadAfflictionTableCached, cleanupPendingExposures, findAfflictions, onAfflictionTurn, handleAfflictionMessage, classifyTreatMessage } from "./afflictions.mjs";
-import { currentForm, dropFormRestricted, effectiveMoveMode, effectiveMoveModes, formExecutionRefusal, formNote, formRestrictsStrike, isRangedStrike } from "./form-state.mjs";
+import { currentForm, dropFormRestricted, effectiveMoveMode, effectiveMoveModes, formExecutionRefusal, formNote, formSharesSpaces, formRestrictsStrike, isRangedStrike } from "./form-state.mjs";
 import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { rollOptionIsOn } from "./npc-prose-toggle.mjs"; // #1394
 import { getAbilityMemory, setAbilityMemory, clearAbilityMemory, clearAllAbilityMemory } from "./ability-memory.mjs";
@@ -12133,9 +12133,14 @@ export function hasLineOfSight(combat, attackerToken, targetToken) {
  * landing check (see otherCombatantFootprints below) already guarantees the
  * mover never actually ends up standing there. */
 function hostileFootprints(combat, combatant, gridSize, excludeCell = null) {
+  // #1972: a form that shares squares (Cloud of Giggles) is never blocked by a creature; living cover and walls still are.
+  if (formSharesSpaces(combatant?.actor)) return [];
   const partners = new Set(mountPartnerIds(combatant)); // #1069: never its own mount
+  // #1972: a mover standing inside such a form's space is not walled in by it (it shares the space, so it may leave).
+  const mine = combatant?.token ? footprint(combatant.token, gridSize) : null;
   return combatantOpponents(combat, combatant)
     .filter((c) => !partners.has(c.id))
+    .filter((c) => !(mine && c.token && formSharesSpaces(c.actor) && overlaps(mine, footprint(c.token, gridSize))))
     .map((c) => footprint(c.token, gridSize))
     .filter(
       (f) =>
@@ -12153,6 +12158,8 @@ function hostileFootprints(combat, combatant, gridSize, excludeCell = null) {
  * edge-blocking (which only cares about hostiles, via hostileFootprints
  * above). */
 function otherCombatantFootprints(combat, combatant, gridSize) {
+  // #1972: a form that shares squares may end a move on another creature; only living cover still blocks a landing.
+  if (formSharesSpaces(combatant?.actor)) return livingCoverFootprints(combat, gridSize);
   // #1069: a mounted rider is never blocked by its own mount (and vice versa);
   // every other creature still blocks. Empty for an unmounted combatant.
   const partners = new Set(mountPartnerIds(combatant));
@@ -12262,6 +12269,8 @@ export async function reportMoveOverlap({
   extra = null,
 }) {
   try {
+    // #1972: a form that shares squares ends its moves on other creatures on purpose; nothing to report.
+    if (formSharesSpaces(combatant?.actor)) return false;
     const grid = gridSize ?? combat.scene?.grid?.size ?? 100;
     const mine = footprint(combatant.token, grid);
     const partners = new Set(mountPartnerIds(combatant)); // #1069
