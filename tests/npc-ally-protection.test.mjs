@@ -15,6 +15,7 @@
  *   interceptDamage (reaction-intercept)                   human-driven Strike / spell / basic-save card  true  (#1392 (a)(b)(c): item.actor)
  *   executeSaveDamageReaction (dungeon-combat)             an NPC reaction's save damage to a creature    false (not characterized by #1392)
  *   executeSaveEffectWithDamageReaction (dungeon-combat)   an NPC reaction's save damage (Trip Up)        false (not characterized by #1392)
+ *   aegisAfterStep (dungeon-combat)                        Archon's Aegis's damage to the enemy           false (the enemy's own protectors: champions only)
  * No `resolveAllyProtection` call exists, so an NPC protector never acts, for: persistent-damage ticks (#1392 (d): no
  * attacker), trap/hazard damage (#1392 (e): not a combatant, resolved inline), HP-bar edits and calls with no `item`
  * (#1392 (f)(g)(h)): nothing identifies a source, so those stay unprotected on purpose.
@@ -321,6 +322,7 @@ describe("#1887 the allowlist is pinned: every resolveAllyProtection caller and 
       rollAndApplyStrike: true,
       rollAndApplyStrikeAtVariant: true,
       executeTwoUnarmedStrikes: true,
+      aegisAfterStep: false, // Archon's Aegis's own damage to the enemy: the enemy's protectors are champions only
     });
   });
   it("reaction-intercept: interceptDamage allows them", () => {

@@ -1347,16 +1347,16 @@
  },
  "beforeHitReactions": {
   "note": "#1887: every real pf2e 8.7.2 action item named Retract Body, Shell Block, Nimble Dodge, Archon's Protection, Archon's Aegis or Glimpse of Redemption, run through the real reactionItemsFor on its own. The derived rows above are unchanged (the parser never claimed these); offered here means the registry row that handles it, by description hash. tools/audit-before-hit-reactions.mjs regenerates this section and tests/fixtures/npc-before-hit-items.json.",
-  "offered": 82,
+  "offered": 84,
   "rows": [
    {
     "creature": "Archon Bastion",
     "reaction": "Archon's Aegis",
     "pack": "battlecry-bestiary",
     "descriptionHash": "1d2d8cf268d237",
-    "defId": null,
-    "offered": false,
-    "reason": "no registry row matches this text"
+    "defId": "archons-aegis",
+    "offered": true,
+    "reason": null
    },
    {
     "creature": "Aesra",
@@ -1462,9 +1462,9 @@
     "reaction": "Glimpse of Redemption",
     "pack": "pathfinder-bestiary-3",
     "descriptionHash": "06851ab732c7dd",
-    "defId": null,
-    "offered": false,
-    "reason": "no registry row matches this text"
+    "defId": "glimpse-of-redemption-npc",
+    "offered": true,
+    "reason": null
    },
    {
     "creature": "Acrobat",

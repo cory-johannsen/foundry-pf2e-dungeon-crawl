@@ -415,6 +415,9 @@ import {
   isEncumbered,
   allyResistanceEffectSource,
   readTextResistance,
+  readAegisRider,
+  readGlimpseNumbers,
+  runAegisRider,
 } from "./npc-reactions-ally.mjs"; // #962, #1887
 import { isMagicalSave, saveBonusOutcome } from "./character-reaction-feats.mjs";
 import { saveReactionApplies, runSaveReaction, saveTraits, isHarmfulCondition } from "./npc-reactions-saves.mjs";
@@ -6444,6 +6447,8 @@ function collectChampionOptions(combat, attacker, target, { allowPlayers = false
         ctx.resistance = readTextResistance(item);
         if (ctx.resistance == null) continue;
       }
+      if (def.aegis && !(ctx.aegis = readAegisRider(item))) continue; // #1887: Archon's Aegis's save and damage
+      if (def.glimpseFromText && !(ctx.glimpse = readGlimpseNumbers(item))) continue; // #1887: the Shabti's own numbers
       if (def.counterStrike && hasLineOfSight(combat, reactor.token, attacker.token)) {
         const matched = strikeReactionAt(reactor, null, attacker.token, gridSize, gridDistanceFt);
         if (matched) ctx.actionSlug = matched.slug;
@@ -6987,9 +6992,10 @@ async function executeAllyProtectionBody(combat, chosen, attacker, target, decis
     // what the ally could actually lose. `incomingDamage` is 0 on a seam that
     // cannot supply the damage total, which the policy treats as Repent.
     const forfeitedDamage = Number.isFinite(allyHp) ? Math.min(incoming, allyHp + (Number(hp?.temp) || 0)) : incoming;
+    const enfeebled = ctx.glimpse?.enfeebled ?? 2; // #1887: the item's own Enfeebled value (the champion's is 2)
     const choiceOutcome = await chooseEnemyOutcome({
       combat,
-      reaction: def.id,
+      reaction: def.enemyChoice === "glimpse" ? "glimpse-of-redemption" : def.id, // #1887: the NPC row shares the policy
       reactor,
       enemy: attacker,
       ally: target,
@@ -7007,10 +7013,10 @@ async function executeAllyProtectionBody(combat, chosen, attacker, target, decis
     } else {
       notes.length = 0;
       notes.push(
-        `${attacker.name} refuses (${choiceOutcome.source}): ${target.name} resists ${resistance} against the triggering damage; ${attacker.name} becomes Enfeebled 2 until the end of its next turn.`,
+        `${attacker.name} refuses (${choiceOutcome.source}): ${target.name} resists ${resistance} against the triggering damage; ${attacker.name} becomes Enfeebled ${enfeebled} until the end of its next turn.`,
       );
       after = async () => {
-        const applied = await applyNpcAbilityCondition(attacker.actor, { slug: "enfeebled", value: 2 });
+        const applied = await applyNpcAbilityCondition(attacker.actor, { slug: "enfeebled", value: enfeebled });
         // Only a condition this reaction raised is scheduled for removal; an
         // already-higher Enfeebled is left alone.
         if (applied) {
@@ -7025,6 +7031,7 @@ async function executeAllyProtectionBody(combat, chosen, attacker, target, decis
       };
     }
   }
+  if (def.aegis && ctx.aegis) after = aegisAfterStep(combat, reactor, attacker, ctx, def); // #1887
   if (def.counterStrike && ctx.actionSlug) {
     try {
       const variant = combat.combatant?.id === reactor.id ? getAgentTurnState(combat, reactor.id).mapIncrement : 0;
@@ -7046,6 +7053,32 @@ async function executeAllyProtectionBody(combat, chosen, attacker, target, decis
   });
   await ChatMessage.create({ content: content + reactionGmNoteHtml(reactionDecisionNote(decision, notes.join(" "))) });
   return { resistance, negate, after };
+}
+
+/**
+ * #1887: Archon's Aegis's post-damage step -- "the enemy takes 1d8+4 piercing damage (basic Reflex save)". The save is the
+ * enemy's own, the damage a PF2e damage roll scaled by the basic-save degree, applied through the module's damage funnel
+ * (the enemy's own allies' protection, then `applyDamage`); the logic is `runAegisRider` (npc-reactions-ally.mjs).
+ */
+function aegisAfterStep(combat, reactor, attacker, ctx, def) {
+  return async () => {
+    const item = ctx.item;
+    const result = await runAegisRider({
+      rider: ctx.aegis,
+      rollSave: ({ save, dc }) => rollNpcAbilitySaveDetailed(reactor, attacker, item, { save, dc, traits: [...(item?.system?.traits?.value ?? [])], rollOptions: [], area: false }),
+      rollDamage: async (formula, multiplier) => {
+        const DamageRollClass = CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll");
+        const base = await new DamageRollClass(formula).evaluate();
+        return multiplier === 1 ? base : await base.alter(multiplier, 0);
+      },
+      applyDamage: async (roll, outcome) => {
+        const protection = await resolveAllyProtection(combat, reactor, attacker, { incomingDamage: Number(roll?.total) || 0 });
+        await applyDamageWithProtection(attacker.actor, { damage: roll, token: attacker.token, outcome }, protection);
+        await applyDefeatIfReducedToZero(attacker);
+      },
+    });
+    await postReactionChat(reactor, attacker, def, `${attacker.name}: ${result.note}`);
+  };
 }
 
 /**

@@ -296,6 +296,40 @@ export const REACTION_DEFS = Object.freeze([
     priority: 6,
     policy: always,
   }),
+  // #1887: Archon's Aegis (Archon Bastion): the same trigger as Archon's Protection, resistance 20 from the text, and
+  // the enemy takes 1d8+4 piercing damage (basic Reflex save DC 34), read from the item (`aegis`, readAegisRider).
+  Object.freeze({
+    id: "archons-aegis",
+    label: "Archon's Aegis",
+    match: /^Archon's Aegis\b/i,
+    descriptionHashes: ["1d2d8cf268d237"],
+    triggers: ["enemyDamagesAlly"],
+    kind: "allyProtect",
+    npcReactor: true,
+    bothWithinFeet: 15,
+    resistanceFromText: true,
+    aegis: true,
+    priority: 6,
+    policy: always,
+  }),
+  // #1887: the Shabti Redeemer's Glimpse of Redemption: the champion's enemy choice (unharmed, or resistance and then
+  // Enfeebled until the end of its next turn) with the item's own numbers (`glimpseFromText`, readGlimpseNumbers).
+  // The Aasimar Redeemer's and Jahsi's texts have the same shape but are not reviewed rows (owner-review point).
+  Object.freeze({
+    id: "glimpse-of-redemption-npc",
+    label: "Glimpse of Redemption",
+    match: /^Glimpse of Redemption\b/i,
+    descriptionHashes: ["06851ab732c7dd"],
+    triggers: ["enemyDamagesAlly"],
+    kind: "allyProtectChoice",
+    enemyChoice: "glimpse",
+    npcReactor: true,
+    bothWithinFeet: 15,
+    resistanceFromText: true,
+    glimpseFromText: true,
+    priority: 7,
+    policy: always,
+  }),
   // #1030: champion reactions that hand the damaging enemy a choice, or free
   // a held ally. Glimpse of Redemption (Repent: the ally is unharmed; Refuse:
   // resistance 2 + level and the enemy is Enfeebled 2) and Liberating Step

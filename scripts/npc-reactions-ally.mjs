@@ -37,6 +37,62 @@ export function readTextResistance(item) {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
+/**
+ * #1887: Archon's Aegis's rider, read from the item's own enrichers: "the enemy takes @Damage[(1d8+4)[piercing]] damage
+ * (@Check[reflex|dc:34|basic] save)". `{ damage, damageType, dc }`, or null unless there is exactly one damage enricher
+ * of that shape and exactly one basic Reflex check (anything else is never offered).
+ */
+export function readAegisRider(item) {
+  const html = String(item?.system?.description?.value ?? "");
+  const damage = [...html.matchAll(/@Damage\[\((\d+d\d+(?:\+\d+)?)\)\[([a-z-]+)\]\]/gi)];
+  const checks = [...html.matchAll(/@Check\[([^\]]*)\]/gi)];
+  if (damage.length !== 1 || checks.length !== 1) return null;
+  const check = /^reflex\|dc:(\d+)\|basic$/i.exec(checks[0][1]);
+  if (!check) return null;
+  return { damage: damage[0][1], damageType: damage[0][2].toLowerCase(), dc: Number(check[1]) };
+}
+
+/**
+ * #1887: the Shabti's Glimpse of Redemption numbers from its own text: "resistance 6" and "Enfeebled 2 until the end of
+ * its next turn". `{ resistance, enfeebled }`, or null when either is unreadable or the duration is not the one the
+ * executor applies (until the end of the foe's next turn).
+ */
+export function readGlimpseNumbers(item) {
+  const resistance = readTextResistance(item);
+  if (resistance == null) return null;
+  const text = stripHtml(item?.system?.description?.value);
+  const enfeebled = [...text.matchAll(/\bEnfeebled (\d+)\b/gi)];
+  if (enfeebled.length !== 1 || !/until the end of its next turn/i.test(text)) return null;
+  return { resistance, enfeebled: Number(enfeebled[0][1]) };
+}
+
+/** The basic-save damage multiplier of a degree: critical failure doubles, failure is full, success halves, critical
+ * success is none. */
+const BASIC_SAVE_MULTIPLIER = { criticalFailure: 2, failure: 1, success: 0.5, criticalSuccess: 0 };
+
+/**
+ * #1887: Archon's Aegis's rider -- the enemy's basic Reflex save and the damage by degree -- with every Foundry call
+ * injected (`rollSave(descriptor) -> { outcome } | null`, `rollDamage(formula, multiplier) -> roll`,
+ * `applyDamage(roll, outcome)`), so this stays pure. Never throws: a save that cannot be rolled or a failing damage call
+ * reports `{ performed: false, note }` and the caller leaves the resistance in force.
+ */
+export async function runAegisRider({ rider, rollSave, rollDamage, applyDamage }) {
+  const formula = `(${rider.damage})[${rider.damageType}]`;
+  const byHand = (why) => ({ performed: false, note: `${why}: apply ${rider.damage} ${rider.damageType} damage (basic Reflex save DC ${rider.dc}) by hand.` });
+  try {
+    const rolled = await rollSave({ save: "reflex", dc: rider.dc });
+    const outcome = rolled?.outcome ?? null;
+    if (!outcome) return byHand("The enemy's Reflex save could not be rolled");
+    const multiplier = BASIC_SAVE_MULTIPLIER[outcome] ?? 0;
+    if (multiplier <= 0) return { performed: true, outcome, dealt: 0, note: `${outcome} on the Reflex save (DC ${rider.dc}): no damage.` };
+    const roll = await rollDamage(formula, multiplier);
+    await applyDamage(roll, outcome);
+    return { performed: true, outcome, dealt: roll?.total ?? null, note: `${outcome} on the Reflex save (DC ${rider.dc}): ${roll?.total ?? "?"} ${rider.damageType} damage (${formula} x${multiplier}) before resistances.` };
+  } catch (err) {
+    return byHand(`The Aegis damage failed (${err?.message ?? err})`);
+  }
+}
+
 /** A throwaway PF2e effect granting resistance to all damage, created on the
  * ally for the duration of ONE applyDamage call. PF2e then applies it with
  * the ally's own weaknesses and resistances (highest applicable resistance

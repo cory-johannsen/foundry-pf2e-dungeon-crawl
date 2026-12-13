@@ -249,4 +249,11 @@ describe("#1887 before-the-hit reactions over real 8.7.2 text", () => {
   it("Archon's Protection: all nine creatures are handled by archons-protection", () => {
     expect(verdicts("Archon's Protection")).toEqual({ "archons-protection": 9 });
   });
+
+  it("Archon's Aegis and the Shabti's Glimpse of Redemption are handled; the Aasimar Redeemer's and Jahsi's stay off with a reason", () => {
+    expect(verdicts("Archon's Aegis")).toEqual({ "archons-aegis": 1 });
+    expect(verdicts("Glimpse of Redemption")).toEqual({ "glimpse-of-redemption-npc": 1, off: 2 });
+    expect(section.rows.filter((r) => r.reaction === "Glimpse of Redemption" && !r.defId).map((r) => r.creature).sort()).toEqual(["Aasimar Redeemer", "Jahsi"]);
+    expect(section.rows.find((r) => r.creature === "Shabti Redeemer").defId).toBe("glimpse-of-redemption-npc");
+  });
 });
