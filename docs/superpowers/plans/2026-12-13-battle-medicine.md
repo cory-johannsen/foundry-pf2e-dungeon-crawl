@@ -57,12 +57,12 @@ Type branches: a healer holding vs stowing the toolkit; a target with this heale
 **Interfaces:**
 - Produces: `BATTLE_MEDICINE = { name: "Battle Medicine", descriptionHash: "0a50ad572830ee" }`; `isBattleMedicine(item)`; `hasHealersToolkit(actor)`; `dcForRank(rank) => { dc, bonus } | null` (rank 1 trained 15/+0, 2 expert 20/+10, 3 master 30/+30, 4 legendary 40/+50; rank 0 null); `healingFor(outcome, bonus, { magicHands = false }) => { formula, kind: "heal" | "damage" | null }`; `isImmuneToHealer(targetActor, healerActorId) => boolean`; `applyImmunity(targetActor, healerActor, deps?)` (the pack effect via its UUID, flagged with the healer id; falls back to a hand-built 1-day effect if the UUID will not resolve).
 
-- [ ] **Step 1 (live gate, worker, read-only):** re-print the hash; on the live world print the feat item on Griffith VanMercer, his toolkit's `carryType`, `skills.medicine.rank`, the pack effect, and one real Treat Wounds result card's buttons (does it offer a wounded removal?); read the macro's dice from `treatWoundsMacroCallback`; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** `isBattleMedicine` true for the real text, false for a one-word change; `dcForRank` for ranks 0-4; `healingFor` for each outcome (2d8, 4d8, 1d8 damage, none) with the +10/+30/+50 bonuses and with Magic Hands; `hasHealersToolkit` true for held or worn toolkit (either slug), false when stowed or absent; `isImmuneToHealer` true only for an effect flagged with that healer id (another healer's, and Treat Wounds immunity, do not count); `applyImmunity` adds the flagged effect once and never the Treat Wounds immunity. Fixtures use live shapes (prepared items, flags) beside the pack shape.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/battle-medicine.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2588): Battle Medicine rules and immunity`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** re-print the hash; on the live world print the feat item on Griffith VanMercer, his toolkit's `carryType`, `skills.medicine.rank`, the pack effect, and one real Treat Wounds result card's buttons (does it offer a wounded removal?); read the macro's dice from `treatWoundsMacroCallback`; record on the ticket.
+- [x] **Step 2: Write the failing tests:** `isBattleMedicine` true for the real text, false for a one-word change; `dcForRank` for ranks 0-4; `healingFor` for each outcome (2d8, 4d8, 1d8 damage, none) with the +10/+30/+50 bonuses and with Magic Hands; `hasHealersToolkit` true for held or worn toolkit (either slug), false when stowed or absent; `isImmuneToHealer` true only for an effect flagged with that healer id (another healer's, and Treat Wounds immunity, do not count); `applyImmunity` adds the flagged effect once and never the Treat Wounds immunity. Fixtures use live shapes (prepared items, flags) beside the pack shape.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/battle-medicine.test.mjs` FAIL.
+- [x] **Step 4: Implement.**$
+- [x] **Step 5: Run to verify they pass.** PASS.$
+- [x] **Step 6: Commit** `feat(#2588): Battle Medicine rules and immunity`.
 
 ---
 
