@@ -3,6 +3,7 @@
   "note": "Every export of scripts/dungeon-combat.mjs; the value is the combat-*.mjs module that now defines it, or null while it is defined in dungeon-combat.mjs. Regenerate with `node tools/check-combat-modules.mjs --write-fixture` when a cluster PR moves code.",
   "exports": {
     "AGENT_TIMEOUT_MS": "combat-primitives.mjs",
+    "BLINDHEIM_CORE": null,
     "CANDIDATES_TIMEOUT_MS": "combat-primitives.mjs",
     "COVER_EFFECT_UUID": "combat-primitives.mjs",
     "FLY_ELEVATION_FT": "combat-primitives.mjs",
