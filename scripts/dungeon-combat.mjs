@@ -420,6 +420,7 @@ import {
   runAegisRider,
 } from "./npc-reactions-ally.mjs"; // #962, #1887
 import { isMagicalSave, saveBonusOutcome } from "./character-reaction-feats.mjs";
+import { runStrideStrikeReaction, seedMapCarry, consumeMapCarry, writeMapCarry } from "./npc-opportune-dodge.mjs"; // #1898
 import { saveReactionApplies, runSaveReaction, saveTraits, isHarmfulCondition } from "./npc-reactions-saves.mjs";
 import { interceptAiCastSpell, collectSpellCastReactionOptions, NO_INTERCEPTION } from "./spell-intercept.mjs"; // #1021
 import { castRank } from "./npc-reactions-spells.mjs"; // #1021
@@ -5609,7 +5610,8 @@ export function collectOtherTriggeredOptions(combat, attacker, target, attackMes
       // #1402: a save-damage reaction (Boiling Blood, Hell's Sting) is not a Strike: the
       // attacker is already in contact (a critical MELEE hit), so no Strike of the reactor's is needed.
       // #1888: nor is a save-effect-with-damage reaction (Trip Up).
-      const matched = def.shape === "saveDamage" || def.shape === "saveEffectWithDamage" ? { slug: null } : strikeReactionAt(reactor, def.limb, attacker.token, gridSize, gridDistanceFt);
+      // #1898: nor is a stride-and-Strike reaction (Opportune Dodge): it needs only a ready melee Strike, the reach is checked on its route.
+      const matched = def.shape === "saveDamage" || def.shape === "saveEffectWithDamage" ? { slug: null } : def.shape === "strideStrike" ? (readyMeleeStrikeActions(reactor.actor).length ? { slug: null } : null) : strikeReactionAt(reactor, def.limb, attacker.token, gridSize, gridDistanceFt);
       if (!matched) continue;
       options.push({
         reactor,
@@ -5992,6 +5994,7 @@ export async function executeSaveConditionReaction(combat, chosen, target, decis
  * Hell's Sting) runs its own save; every other one is a counter-Strike. */
 function executeAttackTriggeredReaction(combat, chosen, attacker, decision) {
   if (chosen.def.shape === "saveEffectWithDamage") return executeSaveEffectWithDamageReaction(combat, chosen, attacker, decision); // #1888
+  if (chosen.def.shape === "strideStrike") return executeStrideStrikeReaction(combat, chosen, attacker, decision); // #1898
   return chosen.def.shape === "saveDamage"
     ? executeSaveDamageReaction(combat, chosen, attacker, decision)
     : executeCounterStrikeReaction(combat, chosen, attacker, decision);
@@ -6136,6 +6139,54 @@ export async function executeSaveEffectWithDamageReaction(combat, chosen, target
     return { performed: true, outcome };
   } catch (err) {
     console.error(`${MODULE_ID} | #1888: ${reactor?.name}'s ${def?.label} failed:`, err?.message ?? err);
+    return { performed: false };
+  }
+}
+
+/**
+ * #1898: executes a `strideStrike` reaction (Opportune Dodge): Strides up to 20 feet (or the reactor's Speed if
+ * less) and Strikes once at any point of it, the triggering creature first, at the normal multiple attack
+ * penalty; the Strike also counts toward the penalty on the reactor's next turn (npc-opportune-dodge.mjs's
+ * `mapCarry` flag). The Stride triggers reactions as any Stride does. The loop is npc-move-trailing.mjs's
+ * runMoveStrikes; the reaction is spent only when a Strike can be made. Never throws.
+ * Returns `{ performed }`.
+ */
+export async function executeStrideStrikeReaction(combat, chosen, attacker, decision) {
+  const { reactor, def } = chosen;
+  try {
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+    let actions = [];
+    const result = await runStrideStrikeReaction(
+      { spec: def.strideStrike ?? {}, opponents: [attacker, ...detectableOpponents(combat, reactor).filter((c) => c.id !== attacker.id)] },
+      {
+        gridDistanceFt,
+        speedFeet: () => moverSpeedsOf(reactor.actor).land ?? 0,
+        strikeableActions: () => (actions = npcMoveStrikeActions(reactor.actor, [], gridDistanceFt)),
+        startReaches: (opponent) => !!npcMoveStrikeFrom(combat, reactor, opponent, tokenCell(reactor.token, gridSize), actions, gridSize),
+        planRoute: (posture, squares) => {
+          const walk = planPostureWalk(combat, reactor, posture, attacker, squares, { straightLine: false, mode: "land" });
+          return walk.status === "ok" ? { start: walk.start, steps: walk.waypoint.steps } : null;
+        },
+        canStrikeFrom: (cell, opponent) => npcMoveStrikeFrom(combat, reactor, opponent, cell, actions, gridSize),
+        walk: async (from, steps) => {
+          await setMoverElevation(reactor, "land");
+          const walked = await walkNpcMoveSteps(combat, reactor, from, steps, gridSize, { suppressReactions: false });
+          return { disrupted: walked.disrupted, cell: tokenCell(reactor.token, gridSize) };
+        },
+        strike: (opponent, action) => rollAndApplyStrikeAtVariant(combat, reactor, opponent, action.slug, 0),
+        isDown: () => reactor.isDefeated === true,
+        markUsed: () => markReactionUsed(combat, reactor.id, combat.round),
+        writeCarry: (increments) => writeMapCarry(combat, reactor, increments, MODULE_ID),
+      },
+    );
+    if (!result.performed) return { performed: false };
+    const names = (result.strikeRecords ?? []).map((r) => resolveCombatantName(combat, r.targetId));
+    const text = `${result.attacks ? `Strikes ${names.join(", ")} and ` : ""}Strides${result.moveStatus === "disrupted" ? " (disrupted)" : ""} up to ${def.strideStrike?.maxFeet ?? 20} feet.`;
+    await postSelfReactionChat(reactor, def, text, reactionDecisionNote(decision, result.note));
+    return { performed: true };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #1898: ${reactor?.name}'s ${def?.label} failed:`, err?.message ?? err);
     return { performed: false };
   }
 }
@@ -12437,7 +12488,7 @@ export function getAgentTurnState(combat, combatantId) {
         // #2332: what the turn's picks were fetched against; absent until the first picks are fetched, and for state stored before this field existed (no refetch).
         ...(Array.isArray(stored.offeredKeys) ? { offeredKeys: stored.offeredKeys } : {}),
       }
-    : seedRestrictedExtraActions(combat, combatantId, initAgentTurnState());
+    : seedMapCarry(combat, combatantId, seedRestrictedExtraActions(combat, combatantId, initAgentTurnState()), MODULE_ID); // #1898
 }
 
 /** Writes the per-turn state back, tagged with the combat's current
@@ -12478,6 +12529,7 @@ export async function setAgentTurnState(combat, combatantId, turnState) {
     ...(Array.isArray(turnState.offeredKeys) ? { offeredKeys: turnState.offeredKeys } : {}), // #2332
     counter,
   }));
+  await consumeMapCarry(combat, combatantId, MODULE_ID); // #1898: Opportune Dodge's carried penalty was seeded into this turn's first state
 }
 
 /** The closest opposing combatant, or null if none remain. */

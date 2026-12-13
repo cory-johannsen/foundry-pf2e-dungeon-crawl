@@ -506,3 +506,44 @@ describe("#1893 escapeCritFail: Savage and Tear Flesh over the real items", () =
     expect([].concat(NPC_REACTION_OVERRIDES.get("savage")).map((e) => e.descriptionHash).sort()).toEqual(["049e55f869d466", "16d859475a3952", "180ba67c3b8ed1", "1898de4b39047a"]);
   });
 });
+
+// #1898: Opportune Dodge (Daemonic Rumormonger). The item is the real, unedited pf2e 8.7.2 item
+// (tests/fixtures/npc-move-multi-strike-8.7.2.json): type "action", actionType "reaction", an HTML description.
+describe("#1898 Opportune Dodge: a hash-pinned strideStrike override", () => {
+  const entry = JSON.parse(readFileSync(new URL("./fixtures/npc-move-multi-strike-8.7.2.json", import.meta.url), "utf8")).entries.find((e) => e.name === "Opportune Dodge");
+  const dodge = (html) => ({ id: "od1", name: "Opportune Dodge", type: entry.item.type, system: { ...structuredClone(entry.item.system), ...(html ? { description: { value: html } } : {}) } });
+
+  it("the real item is an executable strideStrike on a critical failure against the reactor", () => {
+    expect(EXECUTABLE_SHAPES).toContain("strideStrike");
+    expect(classifyReactionItem(dodge())).toMatchObject({
+      trigger: { kind: "attackedInReach", params: { limb: null, melee: false, targetsReactor: true, rangeFeet: null, critFail: true } },
+      effect: { shape: "strideStrike", params: { maxFeet: 20, maxStrikes: 1, carryMap: true } },
+      executable: true,
+      override: true,
+    });
+  });
+  it("the element is pinned by the description hash", () => {
+    const el = [].concat(NPC_REACTION_OVERRIDES.get("opportune dodge"));
+    expect(el).toHaveLength(1);
+    expect(el[0].descriptionHash).toBe("14d3fa01f676c6");
+  });
+  it("a one-word change, or a same-named item with other text, is not offered", () => {
+    const html = entry.item.system.description.value;
+    for (const changed of [html.replace("up to 20 feet", "up to 30 feet"), html.replace("critically fails", "fails"), html.replace("this Strike counts", "no Strike counts")]) {
+      expect(changed).not.toBe(html);
+      expect(classifyReactionItem(dodge(changed)), changed).toMatchObject({ executable: false });
+    }
+    expect(findReactionOverride(dodge("<p>unrelated</p>"))).toBeNull();
+  });
+  it("its derived def carries the strideStrike params and the critFail trigger", () => {
+    const defs = buildDerivedReactionDefs({ items: [dodge()] });
+    expect(defs).toHaveLength(1);
+    expect(defs[0]).toMatchObject({
+      shape: "strideStrike",
+      triggers: ["attackedInReach"],
+      limb: null,
+      strideStrike: { maxFeet: 20, maxStrikes: 1, carryMap: true },
+      triggerParams: { critFail: true, targetsReactor: true, melee: false },
+    });
+  });
+});

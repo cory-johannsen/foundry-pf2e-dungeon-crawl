@@ -18,6 +18,7 @@ CALLERS.push(
     ["executeSaveConditionReaction"],
     ["executeSaveDamageReaction"],
     ["executeSaveEffectWithDamageReaction"], // #1888 Trip Up
+    ["executeStrideStrikeReaction"], // #1898 Opportune Dodge
     ["executeEscapeMove"],
     ["executeCrumble"],
     ["executeOverwhelmingLight"],

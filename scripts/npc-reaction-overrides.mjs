@@ -111,6 +111,19 @@ export const NPC_REACTION_OVERRIDES = new Map([
       escapeEntry("049e55f869d466", "Bloodwing makes a stinger Strike against the triggering creature", "stinger", ["grabbed"]),
     ],
   ],
+  // #1898: Opportune Dodge (Daemonic Rumormonger): a creature critically fails a Strike against the reactor, which
+  // Strides up to 20 feet and can Strike at any point during it; "this Strike counts toward the multiple attack
+  // penalty on his next turn" is carried by an actor flag. Pinned by descriptionHash (reviewed against pf2e 8.7.2:
+  // one item, the Rumormonger's). The trigger covers any Strike (melee or ranged), so `melee` is false.
+  [
+    "opportune dodge",
+    {
+      descriptionHash: "14d3fa01f676c6",
+      verifiedAgainstSubstring: "Strides up to 20 feet and can Strike at any point during this movement; this Strike counts toward the multiple attack penalty on his next turn",
+      trigger: { kind: "attackedInReach", params: { limb: null, melee: false, targetsReactor: true, rangeFeet: null, critFail: true } },
+      effect: { shape: "strideStrike", params: { maxFeet: 20, maxStrikes: 1, carryMap: true } },
+    },
+  ],
   ["tear flesh", escapeEntry("198c6539078429", "The barnacle ghoul makes a claw Strike against the triggering creature", "claw", ["grabbed"])],
   [
     "petrifying glance",
