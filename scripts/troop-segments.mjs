@@ -95,3 +95,134 @@ export function troopSegments(actor) {
   const tier = thresholds.findLast((t) => t.hp >= hp);
   return tier ? tier.segments : thresholds[0].segments;
 }
+
+// --- the HP cap, healing clamp and 0 HP note ------------------------------------
+
+/**
+ * The troop's new cap after an HP change: "once the troop drops below the
+ * higher threshold ... setting the first threshold as the troop's new maximum
+ * Hit Points". The tier the new HP falls in (the system's own comparison,
+ * `findLast(hp >= value)`) names the threshold HP; the cap is the lower of
+ * that and any existing cap. No cap while the troop is still in its top tier
+ * or when HP did not fall. Returns the (possibly unchanged) cap, or null.
+ */
+export function troopCapAfterDamage({ thresholds, before, after, currentCap = null }) {
+  const keep = isNum(currentCap) ? currentCap : null;
+  if (!validThresholds(thresholds) || !isNum(before) || !isNum(after) || after >= before) return keep;
+  const tier = thresholds.findLast((t) => t.hp >= after);
+  const top = Math.max(...thresholds.map((t) => t.hp));
+  if (!tier || tier.hp >= top) return keep;
+  return keep === null ? tier.hp : Math.min(keep, tier.hp);
+}
+
+/**
+ * The HP an update may leave a troop at: a rise above its cap is held at the
+ * cap, unless the same update writes the cap flag (the GM restoring it).
+ * HP that already sits above the cap is never lowered by this, and a drop is
+ * never touched.
+ */
+export function clampTroopHealing({ cap, requestedHp, currentHp = null, flagWritten = false }) {
+  if (flagWritten || !isNum(cap) || !isNum(requestedHp)) return requestedHp;
+  if (isNum(currentHp) && requestedHp <= currentHp) return requestedHp;
+  if (requestedHp <= cap) return requestedHp;
+  return isNum(currentHp) ? Math.max(cap, currentHp) : cap;
+}
+
+const escapeHtml = (v) =>
+  String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+/** The GM whisper for a troop at 0 HP (the rule leaves the outcome to the GM). */
+export function troopDispersalNote(name) {
+  return `<p><strong>Troop:</strong> ${escapeHtml(name ?? "The troop")} disperses: the survivors surrender, flee or are easily dispatched (your call).</p>`;
+}
+
+const hpValueIn = (changes) => changes?.system?.attributes?.hp?.value;
+
+/** Whether this update itself writes (or clears) the cap flag, nested or dotted. */
+function writesCapFlag(changes) {
+  const nested = changes?.flags?.[MODULE_ID];
+  if (nested && typeof nested === "object" && (TROOP_HP_CAP_FLAG in nested || `-=${TROOP_HP_CAP_FLAG}` in nested)) return true;
+  if (!changes || typeof changes !== "object") return false;
+  return [`flags.${MODULE_ID}.${TROOP_HP_CAP_FLAG}`, `flags.${MODULE_ID}.-=${TROOP_HP_CAP_FLAG}`].some((k) => k in changes);
+}
+
+function capOf(actor) {
+  const flag = actor?.getFlag?.(MODULE_ID, TROOP_HP_CAP_FLAG) ?? actor?.flags?.[MODULE_ID]?.[TROOP_HP_CAP_FLAG];
+  return isNum(flag) ? flag : null;
+}
+
+function defaultDeps() {
+  const g = globalThis.game;
+  return {
+    isActiveGM: () => Boolean(g?.users?.activeGM?.isSelf),
+    whisper: async (content) => {
+      const gmIds = globalThis.ChatMessage.getWhisperRecipients("GM").map((u) => u.id);
+      await globalThis.ChatMessage.create({ content, whisper: gmIds });
+    },
+  };
+}
+
+/**
+ * preUpdateActor: for a troop NPC, holds a rise in HP at the troop's cap and
+ * records a new cap in the same update when HP falls into a lower tier. Also
+ * remembers the HP before the update for the 0 HP note. Mutates `changes`
+ * (Foundry applies it after the hook). Runs on whichever client issues the
+ * update, including a segment's `fromTroop` copy. Never throws.
+ */
+export function onPreUpdateTroop(actor, changes, options, deps = null) {
+  void deps;
+  const result = { clamped: false, capSet: null };
+  try {
+    const requested = hpValueIn(changes);
+    if (!isNum(requested)) return result;
+    const thresholds = troopThresholds(actor);
+    if (!thresholds) return result;
+    const current = actor.system?.attributes?.hp?.value;
+    if (!isNum(current)) return result;
+    if (options && typeof options === "object") options.pf2edcTroopHpBefore = current;
+    const cap = capOf(actor);
+    const flagWritten = writesCapFlag(changes);
+    if (requested > current) {
+      const held = clampTroopHealing({ cap, requestedHp: requested, currentHp: current, flagWritten });
+      if (held !== requested) {
+        changes.system.attributes.hp.value = held;
+        result.clamped = true;
+      }
+    } else if (requested < current && !flagWritten) {
+      const next = troopCapAfterDamage({ thresholds, before: current, after: requested, currentCap: cap });
+      if (next !== null && next !== cap) {
+        changes.flags ??= {};
+        changes.flags[MODULE_ID] ??= {};
+        changes.flags[MODULE_ID][TROOP_HP_CAP_FLAG] = next;
+        result.capSet = next;
+      }
+    }
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #2231: troop HP cap (preUpdateActor) failed:`, err?.message ?? err);
+  }
+  return result;
+}
+
+/**
+ * updateActor: a troop NPC that fell to 0 HP gets one GM whisper (the active
+ * GM's client only; a segment's `fromTroop` copy is skipped so a multi-token
+ * troop notes once). No condition is applied; the system's own defeat is
+ * untouched. Never throws.
+ */
+export async function onUpdateTroop(actor, changes, options, deps = null) {
+  const none = { noted: false };
+  try {
+    const d = deps ?? defaultDeps();
+    if (!d.isActiveGM?.()) return none;
+    if (!isNum(hpValueIn(changes)) || options?.fromTroop) return none;
+    if (!isTroop(actor) || !troopThresholds(actor)) return none;
+    const before = options?.pf2edcTroopHpBefore;
+    const after = actor.system?.attributes?.hp?.value;
+    if (!isNum(before) || !isNum(after) || before <= 0 || after > 0) return none;
+    await d.whisper(troopDispersalNote(actor.name));
+    return { noted: true };
+  } catch (err) {
+    console.warn(`${MODULE_ID} | #2231: troop dispersal note failed:`, err?.message ?? err);
+    return none;
+  }
+}

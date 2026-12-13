@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import {
@@ -7,6 +7,13 @@ import {
   troopThresholds,
   troopSegments,
   TROOP_DEFENSES_HASHES,
+  TROOP_HP_CAP_FLAG,
+  MODULE_ID,
+  troopCapAfterDamage,
+  clampTroopHealing,
+  troopDispersalNote,
+  onPreUpdateTroop,
+  onUpdateTroop,
 } from "../scripts/troop-segments.mjs";
 
 const PACKS = process.env.PF2E_DATA_PACKS_DIR ?? `${process.env.HOME}/pf2e-data/packs/pf2e`;
@@ -208,5 +215,239 @@ describe("every real pack troop", () => {
     for (const { file, d } of ants) expect(troopThresholds(d), file).not.toBe(null);
     const others = troops.filter(({ d }) => d.name !== "Giant Ant Army" && d.items.find((i) => i.name === "Troop Defenses") && !TROOP_DEFENSES_HASHES.has(descriptionHash(d.items.find((i) => i.name === "Troop Defenses").system.description.value)));
     for (const { file, d } of others) expect(troopThresholds(d), file).toBe(null);
+  });
+});
+
+// --- Task 2: the HP cap, healing clamp and 0 HP note ------------------------------
+
+const T = systemThresholds(120);
+
+describe("troopCapAfterDamage", () => {
+  const cap = (before, after, currentCap = null) => troopCapAfterDamage({ thresholds: T, before, after, currentCap });
+  it("sets the cap to the threshold the troop dropped to", () => {
+    expect(cap(120, 79)).toBe(80);
+    expect(cap(120, 80)).toBe(80); // 3 segments at exactly 80, the system's own count
+    expect(cap(100, 39)).toBe(40);
+  });
+  it("sets none while the troop stays in its top tier", () => {
+    expect(cap(120, 100)).toBe(null);
+    expect(cap(120, 81)).toBe(null);
+    expect(cap(120, 100, 80)).toBe(80);
+  });
+  it("keeps the lower of the existing cap and the new threshold", () => {
+    expect(cap(79, 39, 80)).toBe(40);
+    expect(cap(79, 60, 80)).toBe(80);
+    expect(cap(30, 10, 40)).toBe(40);
+  });
+  it("is the lowest threshold at 0 HP and below", () => {
+    expect(cap(50, 0, 80)).toBe(40);
+    expect(cap(50, -10, 80)).toBe(40);
+  });
+  it("never raises or sets a cap for a rise in HP", () => {
+    expect(cap(79, 100, 80)).toBe(80);
+    expect(cap(120, 120)).toBe(null);
+  });
+  it("is unchanged for unreadable input", () => {
+    expect(troopCapAfterDamage({ thresholds: null, before: 120, after: 10, currentCap: 80 })).toBe(80);
+    expect(troopCapAfterDamage({ thresholds: T, before: "x", after: 10, currentCap: null })).toBe(null);
+  });
+});
+
+describe("clampTroopHealing", () => {
+  it("clamps a rise above the cap to the cap", () => {
+    expect(clampTroopHealing({ cap: 80, requestedHp: 120, currentHp: 79, flagWritten: false })).toBe(80);
+    expect(clampTroopHealing({ cap: 80, requestedHp: 81, currentHp: 79, flagWritten: false })).toBe(80);
+  });
+  it("leaves healing within the cap alone", () => {
+    expect(clampTroopHealing({ cap: 80, requestedHp: 80, currentHp: 70, flagWritten: false })).toBe(80);
+    expect(clampTroopHealing({ cap: 80, requestedHp: 75, currentHp: 70, flagWritten: false })).toBe(75);
+  });
+  it("is not clamped when the same update writes the cap flag (the GM restoring it)", () => {
+    expect(clampTroopHealing({ cap: 80, requestedHp: 120, currentHp: 79, flagWritten: true })).toBe(120);
+  });
+  it("is not clamped without a cap, and a drop is never touched", () => {
+    expect(clampTroopHealing({ cap: null, requestedHp: 120, currentHp: 79, flagWritten: false })).toBe(120);
+    expect(clampTroopHealing({ cap: 80, requestedHp: 50, currentHp: 90, flagWritten: false })).toBe(50);
+  });
+  it("never lowers HP that already sits above the cap", () => {
+    expect(clampTroopHealing({ cap: 80, requestedHp: 100, currentHp: 110, flagWritten: false })).toBe(100);
+    expect(clampTroopHealing({ cap: 80, requestedHp: 115, currentHp: 110, flagWritten: false })).toBe(110);
+  });
+});
+
+describe("troopDispersalNote", () => {
+  it("says the troop disperses and leaves the call to the GM, escaping the name", () => {
+    const note = troopDispersalNote("Giant Ant <b>Army</b>");
+    expect(note).toContain("disperses");
+    expect(note).toContain("surrender, flee or are easily dispatched");
+    expect(note).toContain("your call");
+    expect(note).toContain("Giant Ant &lt;b&gt;Army&lt;/b&gt;");
+    expect(note).not.toContain("<b>Army");
+  });
+});
+
+/**
+ * A Foundry-shaped update loop for the hooks: preUpdateActor on `changes`
+ * (expanded, as Foundry hands them over), apply them to the stored actor,
+ * re-derive what pf2e derives (thresholds from max), then updateActor.
+ * The flag lives under actor.flags like a real actor's, read through getFlag.
+ */
+function harness({ value = 120, max = 120, flags = {}, gm = true, traits = ["animal", "troop"], name = "Giant Ant Army" } = {}) {
+  const store = { value, flags: structuredClone(flags) };
+  const actor = {
+    type: "npc",
+    name,
+    id: "A1",
+    get system() {
+      return { traits: { value: traits }, attributes: { hp: { value: store.value, max, thresholds: systemThresholds(max) } } };
+    },
+    items: new Set(),
+    getFlag: (scope, key) => store.flags?.[scope]?.[key],
+  };
+  const whispers = [];
+  const deps = { isActiveGM: () => gm, whisper: vi.fn(async (html) => whispers.push(html)) };
+  const apply = (changes) => {
+    const hp = changes?.system?.attributes?.hp?.value;
+    if (typeof hp === "number") store.value = hp;
+    const f = changes?.flags?.[MODULE_ID];
+    if (f) {
+      for (const [k, v] of Object.entries(f)) {
+        if (k.startsWith("-=")) delete (store.flags[MODULE_ID] ?? {})[k.slice(2)];
+        else (store.flags[MODULE_ID] ??= {})[k] = v;
+      }
+    }
+  };
+  async function update(changes, extraOptions = {}) {
+    const options = { ...extraOptions };
+    onPreUpdateTroop(actor, changes, options, deps);
+    apply(changes);
+    await onUpdateTroop(actor, changes, options, deps);
+    return { changes, options };
+  }
+  const hpUpdate = (v, extra = {}) => ({ system: { attributes: { hp: { value: v } } }, ...extra });
+  return { actor, store, update, hpUpdate, whispers, deps };
+}
+
+describe("troop HP cap hooks (real update order: preUpdate, apply, updateActor)", () => {
+  it("records the cap in the same update that crosses a threshold", async () => {
+    const h = harness();
+    const { changes } = await h.update(h.hpUpdate(79));
+    expect(changes.flags[MODULE_ID][TROOP_HP_CAP_FLAG]).toBe(80);
+    expect(h.store.flags[MODULE_ID][TROOP_HP_CAP_FLAG]).toBe(80);
+  });
+  it("records no cap while the troop stays in its top tier", async () => {
+    const h = harness();
+    const { changes } = await h.update(h.hpUpdate(100));
+    expect(changes.flags).toBeUndefined();
+  });
+  it("lowers the cap on the next threshold", async () => {
+    const h = harness();
+    await h.update(h.hpUpdate(79));
+    await h.update(h.hpUpdate(39));
+    expect(h.store.flags[MODULE_ID][TROOP_HP_CAP_FLAG]).toBe(40);
+  });
+  it("clamps healing to the cap: 79, heal to 120 gives 80", async () => {
+    const h = harness();
+    await h.update(h.hpUpdate(79));
+    await h.update(h.hpUpdate(120));
+    expect(h.store.value).toBe(80);
+  });
+  it("leaves healing within the cap alone", async () => {
+    const h = harness();
+    await h.update(h.hpUpdate(60));
+    await h.update(h.hpUpdate(75));
+    expect(h.store.value).toBe(75);
+  });
+  it("does not clamp an update that also writes the flag; clearing the flag restores healing", async () => {
+    const h = harness();
+    await h.update(h.hpUpdate(79));
+    await h.update(h.hpUpdate(120, { flags: { [MODULE_ID]: { [`-=${TROOP_HP_CAP_FLAG}`]: null } } }));
+    expect(h.store.value).toBe(120);
+    expect(h.store.flags[MODULE_ID][TROOP_HP_CAP_FLAG]).toBeUndefined();
+    await h.update(h.hpUpdate(70));
+    await h.update(h.hpUpdate(120));
+    expect(h.store.value).toBe(80);
+  });
+  it("clamps a dotted-key flag write the same way (flagWritten)", async () => {
+    const h = harness();
+    await h.update(h.hpUpdate(79));
+    const changes = h.hpUpdate(110);
+    changes[`flags.${MODULE_ID}.${TROOP_HP_CAP_FLAG}`] = 120;
+    await h.update(changes);
+    expect(h.store.value).toBe(110);
+  });
+  it("never overrides a cap the same damaging update writes (a GM setting both)", async () => {
+    const h = harness();
+    const { changes } = await h.update(h.hpUpdate(79, { flags: { [MODULE_ID]: { [TROOP_HP_CAP_FLAG]: 60 } } }));
+    expect(changes.flags[MODULE_ID][TROOP_HP_CAP_FLAG]).toBe(60);
+  });
+  it("applies to a segment's fromTroop copy of the HP update", async () => {
+    const h = harness({ flags: { [MODULE_ID]: { [TROOP_HP_CAP_FLAG]: 80 } }, value: 79 });
+    await h.update(h.hpUpdate(120), { fromTroop: true });
+    expect(h.store.value).toBe(80);
+  });
+  it("never touches a non-troop NPC, a character or an update without HP", async () => {
+    const npc = harness({ traits: ["animal"] });
+    npc.actor.system.attributes; // eslint-disable-line no-unused-expressions
+    const a = npc.actor;
+    Object.defineProperty(a, "system", { get: () => ({ traits: { value: ["animal"] }, attributes: { hp: { value: 50, max: 120, thresholds: null } } }) });
+    const c1 = { system: { attributes: { hp: { value: 10 } } } };
+    onPreUpdateTroop(a, c1, {}, npc.deps);
+    expect(c1).toEqual({ system: { attributes: { hp: { value: 10 } } } });
+    const h = harness();
+    const c2 = { name: "Renamed" };
+    onPreUpdateTroop(h.actor, c2, {}, h.deps);
+    expect(c2).toEqual({ name: "Renamed" });
+    const pc = { type: "character", system: { traits: { value: ["troop"] }, attributes: { hp: { value: 50, max: 100 } } }, getFlag: () => 40 };
+    const c3 = { system: { attributes: { hp: { value: 99 } } } };
+    onPreUpdateTroop(pc, c3, {}, h.deps);
+    expect(c3.system.attributes.hp.value).toBe(99);
+  });
+  it("a throwing actor is logged and does not break the update", async () => {
+    const err = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const boom = { type: "npc", get system() { throw new Error("boom"); } };
+    const changes = { system: { attributes: { hp: { value: 5 } } } };
+    expect(() => onPreUpdateTroop(boom, changes, {}, { isActiveGM: () => true })).not.toThrow();
+    await expect(onUpdateTroop(boom, changes, {}, { isActiveGM: () => true, whisper: async () => {} })).resolves.toBeDefined();
+    expect(changes.system.attributes.hp.value).toBe(5);
+    err.mockRestore();
+  });
+});
+
+describe("troop dispersal note (0 HP)", () => {
+  it("whispers once when the troop reaches 0 HP and applies no condition", async () => {
+    const h = harness({ value: 20 });
+    const createCondition = vi.fn();
+    h.actor.increaseCondition = createCondition;
+    h.actor.createEmbeddedDocuments = createCondition;
+    await h.update(h.hpUpdate(0));
+    expect(h.whispers).toHaveLength(1);
+    expect(h.whispers[0]).toContain("Giant Ant Army");
+    expect(h.whispers[0]).toContain("disperses");
+    expect(createCondition).not.toHaveBeenCalled();
+  });
+  it("does not repeat for a segment's fromTroop copy or for an update that stays at 0", async () => {
+    const h = harness({ value: 20 });
+    await h.update(h.hpUpdate(0), { fromTroop: true });
+    expect(h.whispers).toHaveLength(0);
+    await h.update(h.hpUpdate(0));
+    expect(h.whispers).toHaveLength(0);
+  });
+  it("is silent above 0 HP, off the active GM, and for a non-troop", async () => {
+    const h = harness({ value: 20 });
+    await h.update(h.hpUpdate(1));
+    expect(h.whispers).toHaveLength(0);
+    const g = harness({ value: 20, gm: false });
+    await g.update(g.hpUpdate(0));
+    expect(g.whispers).toHaveLength(0);
+    const n = harness({ value: 20, traits: ["animal"] });
+    Object.defineProperty(n.actor, "system", { get: () => ({ traits: { value: ["animal"] }, attributes: { hp: { value: 0, max: 20, thresholds: null } } }) });
+    await onUpdateTroop(n.actor, { system: { attributes: { hp: { value: 0 } } } }, { pf2edcTroopHpBefore: 5 }, n.deps);
+    expect(n.whispers).toHaveLength(0);
+  });
+  it("posts nothing when the HP before the update is unknown", async () => {
+    const h = harness({ value: 0 });
+    await onUpdateTroop(h.actor, { system: { attributes: { hp: { value: 0 } } } }, {}, h.deps);
+    expect(h.whispers).toHaveLength(0);
   });
 });
