@@ -279,6 +279,7 @@ const GROUPS = [
         "scripts/combat-glide.mjs", // #2316
         "scripts/stunning-blows.mjs",
         "scripts/npc-reactions.mjs",
+        "scripts/toss-move.mjs",
         "scripts/player-reactions.mjs",
         "scripts/enemy-choice.mjs",
         "scripts/npc-reactions-death.mjs",

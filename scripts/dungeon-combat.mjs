@@ -330,6 +330,7 @@ import { applyFeintOffGuard, endFeintOffGuard } from "./feint-off-guard-effect.m
 import { inArcaneCascade, persistentConditions, sustainingSteelPlan, isSlotCast } from "./sustaining-steel.mjs"; // #1872
 import { devotedGuardianEntries, executeDevotedGuardian } from "./devoted-guardian.mjs"; // #2586
 import { isMountainStance, mountainStanceNote, mountainStanceRequirement, tokenDocOf } from "./mountain-stance.mjs"; // #2587
+import { pickTossCell, tossCellsInReach } from "./toss-move.mjs"; // #2312
 import { MAELSTROM_RUNES, executeMaelstromFlow, maelstromWeapons } from "./maelstrom-flow.mjs"; // #2242
 import { arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, knowledgeSkillFor, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, chooseWhirlwindTargets, applyShatteringSpellstrike, isImprovisedWeapon, isUnbreakableWeapon, rechargesSpellstrike, spellCanDealDamage, spellMaxTargets, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach, spellstrikeSpellRank, splitAssignments } from "./spellstrike.mjs";
 import { leapDistanceFeet, leapReachFeet, pickLeapCell } from "./leap-move.mjs"; // #1880
@@ -3051,7 +3052,9 @@ export function collectProximityReactionOptions(combat, subject, event, gridSize
       } else {
         const squares = chebyshevSquares(reactor.token, subject.token, gridSize);
         if (event.trigger === "proximityEndTurn") {
-          if (!isAdjacentSquares(squares)) continue;
+          // #2312: a reach-based reaction (the Long-horned Bison's Toss) fires inside its limb's reach, not only adjacent; the limb's own
+          // reach is checked by strikeReactionAt below.
+          if (!params.reach && !isAdjacentSquares(squares)) continue;
         } else if (event.trigger === "proximityStartTurn") {
           if (!withinFeet(squares, params.rangeFeet, gridDistanceFt)) continue;
         } else {
@@ -3657,7 +3660,9 @@ export async function resolveProximityTurnReactions(combat, subject, { trigger, 
       combat,
       { trigger, mover: subject, options },
       (chosen, decision) =>
-        chosen.def.shape === "saveCondition"
+        chosen.def.shape === "shoveReaction"
+          ? executeShoveReaction(combat, chosen, subject, decision) // #2312
+          : chosen.def.shape === "saveCondition"
           ? executeSaveConditionReaction(combat, chosen, subject, decision)
           : chosen.def.shape === "saveDamage"
             ? executeSaveDamageReaction(combat, chosen, subject, decision)
@@ -4559,6 +4564,94 @@ export async function handleEscapeCritFail(message) {
     );
   } catch (err) {
     console.error(`${MODULE_ID} | #1893: escape-critical-failure reaction failed:`, err?.message ?? err);
+  }
+}
+
+/**
+ * #2312: executes the Long-horned Bison's Toss: the reactor Shoves the creature that ended its movement within reach of its horn, through
+ * the module's own maneuver check (Athletics against the target's Fortitude DC) and RAW Shove outcome. A reaction, not the bison's turn, so no
+ * multiple attack penalty; "can't Stride after the creature" is a card note. `deps.check(reactor, target)` -> degree | null and
+ * `deps.apply(reactor, target, degree)` -> text are test seams. Never throws. Returns `{ performed, outcome? }`.
+ */
+export async function executeShoveReaction(combat, chosen, target, decision, deps = {}) {
+  const { reactor, def } = chosen;
+  try {
+    if (getReactionUsed(combat, reactor.id, combat.round)) return { performed: false };
+    const check = deps.check ?? ((r, t) => withDialogsSuppressed(() => runManeuverCheck("shove", r, t, {})));
+    const apply = deps.apply ?? ((r, t, outcome) => applyManeuverOutcome("shove", combat, r, t, outcome));
+    await markReactionUsed(combat, reactor.id, combat.round);
+    const outcome = await check(reactor, target);
+    const text = outcome ? (await apply(reactor, target, outcome)) || "no effect" : "no result";
+    const hit = outcome === "success" || outcome === "criticalSuccess";
+    const stride = hit ? ` ${reactor.name} can't Stride after ${target.name}.` : "";
+    await postReactionChat(reactor, target, def, reactionDecisionNote(decision, `Shove ${target.name}: ${outcome ?? "no result"} (${text}).${stride}`));
+    return { performed: true, outcome };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2312: ${reactor?.name}'s ${def?.label} failed:`, err?.message ?? err);
+    return { performed: false };
+  }
+}
+
+/**
+ * #2312: the free squares within `reactor`'s horn reach that `target` could be tossed to: in the scene, unoccupied, not forbidden, and
+ * in the reactor's line of sight (a wall between them rules a square out). `reachSquares` is the horn's reach.
+ */
+function tossFreeCells(combat, reactor, target, reachSquares) {
+  const ctx = forcedMoveContext(combat, reactor, target);
+  const gridSize = ctx.gridSize;
+  const from = tokenCell(reactor.token, gridSize);
+  return tossCellsInReach(from, tokenCell(target.token, gridSize), reachSquares).filter((c) => {
+    const b = ctx.bounds;
+    if (b && (c.gx < b.gx0 || c.gx > b.gx1 || c.gy < b.gy0 || c.gy > b.gy1)) return false;
+    if (cellOccupied(c, ctx.occupants, ctx.moverFootprint)) return false;
+    if (ctx.isForbidden?.(c)) return false;
+    return hasLineOfSight(combat, reactor.token, { x: c.gx * gridSize, y: c.gy * gridSize, width: 1, height: 1 });
+  });
+}
+
+/**
+ * #2312: executes the Beheaded Bison's Toss after its own damaging horn Strike: Athletics against the target's Fortitude DC
+ * (`target.actor.saves.fortitude.dc.value`); a success or critical success moves the target to the cell `pickTossCell` chooses (flanked by the
+ * bison's allies when possible), as a forced move (the token is displaced, then the drop-offs and hazards of the new cell apply); a failure,
+ * a critical failure or no free cell leaves it. The reaction is spent once the roll is made. An unreadable DC runs nothing and spends nothing.
+ * `deps`: rollSkill(actor, skill, dc), freeCells(combat, reactor, target, reach), allies(combat, reactor), place(target, cell),
+ * hazards(combat, target, steps) are test seams. Never throws. Returns `{ performed, moved? }`.
+ */
+export async function executeTossMove(combat, chosen, decision, deps = {}) {
+  const { reactor, def, ctx } = chosen;
+  try {
+    const target = ctx.target;
+    const dc = Number(target?.actor?.saves?.fortitude?.dc?.value);
+    if (!target?.token || !Number.isFinite(dc)) return { performed: false };
+    if (getReactionUsed(combat, reactor.id, combat.round)) return { performed: false };
+    const gridSize = combat.scene?.grid?.size ?? 100;
+    const gridFeet = combat.scene?.grid?.distance ?? 5;
+    const horn = (reactor.actor?.system?.actions ?? []).find((a) => (a.item?.slug ?? a.slug) === (ctx.limb ?? def.limb));
+    const reach = horn ? actionReachSquares(horn, gridFeet) : 1;
+    const rollSkill = deps.rollSkill ?? rollSkillAgainstDc;
+    await markReactionUsed(combat, reactor.id, combat.round);
+    const rolled = await rollSkill(reactor.actor, "athletics", dc);
+    const moves = rolled?.degree === "success" || rolled?.degree === "criticalSuccess";
+    let cell = null;
+    if (moves) {
+      const free = (deps.freeCells ?? tossFreeCells)(combat, reactor, target, reach);
+      const allies = (deps.allies ?? ((c, r) => combatantAllies(c, r).map((a) => tokenCell(a.token, gridSize))))(combat, reactor);
+      cell = pickTossCell(free, { reactor: tokenCell(reactor.token, gridSize), target: tokenCell(target.token, gridSize), allies });
+    }
+    let line;
+    if (!rolled) line = `${reactor.name}'s Athletics check could not be rolled: ${target.name} stays.`;
+    else if (!moves) line = `Athletics ${rolled.total} vs Fortitude DC ${dc}: ${target.name} stays in place.`;
+    else if (!cell) line = `Athletics ${rolled.total} vs Fortitude DC ${dc}: no free space within reach, ${target.name} stays.`;
+    else {
+      await (deps.place ?? ((t, c) => walkTokenThroughSteps(t.token, [c], gridSize)))(target, cell);
+      const notes = await (deps.hazards ?? ((cb, t, steps) => resolveForcedMoveHazards(cb, t, steps, forcedMoveHazardDeps(cb))))(combat, target, [cell]);
+      line = `Athletics ${rolled.total} vs Fortitude DC ${dc}: ${target.name} is tossed to another space within reach.${notes.length ? ` ${notes.join(" ")}` : ""}`;
+    }
+    await postReactionChat(reactor, target, def, reactionDecisionNote(decision, line));
+    return { performed: true, moved: !!cell };
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2312: ${reactor?.name}'s ${def?.label} failed:`, err?.message ?? err);
+    return { performed: false };
   }
 }
 
@@ -10571,8 +10664,9 @@ async function executeFreeTriggerAbility(combat, chosen) {
 }
 
 /** The executors for the own-event kinds; a free ability spends no reaction and posts its own card. */
-export const executeOwnEventReaction = (combat, chosen) =>
-  chosen.def.kind === "frenzy" ? executeFrenzy(combat, chosen)
+export const executeOwnEventReaction = (combat, chosen, decision) =>
+  chosen.def.shape === "tossMove" ? executeTossMove(combat, chosen, decision) // #2312: a reaction, not a free ability
+  : chosen.def.kind === "frenzy" ? executeFrenzy(combat, chosen)
     : chosen.def.kind === "divineWeapon" ? executeDivineWeapon(combat, chosen)
       : chosen.def.kind === "sustainingSteel" ? executeSustainingSteel(combat, chosen)
       : chosen.def.kind === "debilitate" || chosen.def.kind === "chooseOneStrike" ? executeChooseOneStrike(combat, chosen)

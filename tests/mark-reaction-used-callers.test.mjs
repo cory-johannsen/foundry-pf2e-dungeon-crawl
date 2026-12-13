@@ -19,6 +19,8 @@ CALLERS.push(
     ["executeSaveDamageReaction"],
     ["executeSaveEffectWithDamageReaction"], // #1888 Trip Up
     ["executeStrideStrikeReaction"], // #1898 Opportune Dodge
+    ["executeShoveReaction"], // #2312 Long-horned Bison Toss
+    ["executeTossMove"], // #2312 Beheaded Bison Toss
     ["executeEscapeMove"],
     ["executeCrumble"],
     ["executeOverwhelmingLight"],

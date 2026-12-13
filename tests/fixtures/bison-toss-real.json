@@ -1,0 +1,55 @@
+{
+ "longHorned": {
+  "actor": "Long-horned Bison",
+  "toss": {
+   "name": "Toss",
+   "type": "action",
+   "system": {
+    "actionType": {
+     "value": "reaction"
+    },
+    "description": {
+     "value": "<p><strong>Trigger</strong> A creature ends its movement within reach of the bison's horn Strike</p><hr /><p><strong>Effect</strong> The bison attempts to Shove the triggering creature with its horns. The bison can't Stride after the triggering creature on a success or critical success.</p>"
+    },
+    "traits": {
+     "rarity": "common",
+     "value": []
+    }
+   }
+  },
+  "horn": {
+   "name": "Horn",
+   "type": "melee",
+   "traits": [
+    "reach-10",
+    "unarmed"
+   ]
+  }
+ },
+ "beheaded": {
+  "actor": "Long-horned Bison Beheaded",
+  "toss": {
+   "name": "Toss",
+   "type": "action",
+   "system": {
+    "actionType": {
+     "value": "reaction"
+    },
+    "description": {
+     "value": "<p><strong>Requirements</strong> The beheaded's previous action was a horn Strike that dealt damage to its target</p><hr />\n<p><strong>Effect</strong> The beheaded tosses its head, attempting to move the target creature into another space within reach of its horns. It rolls an @Check[athletics|defense:fortitude] check against the target's Fortitude DC. On a failure, the target remains in place.</p>"
+    },
+    "traits": {
+     "rarity": "common",
+     "value": []
+    }
+   }
+  },
+  "horn": {
+   "name": "Horn",
+   "type": "melee",
+   "traits": [
+    "unarmed"
+   ]
+  }
+ }
+}

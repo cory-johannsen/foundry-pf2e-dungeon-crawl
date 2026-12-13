@@ -1387,6 +1387,7 @@ graph LR
     scripts_terrain_region_behavior_mjs["terrain-region-behavior.mjs"]
     scripts_terrain_mjs["terrain.mjs"]
     scripts_text_hash_mjs["text-hash.mjs"]
+    scripts_toss_move_mjs["toss-move.mjs"]
     scripts_triangle_shot_logic_mjs["triangle-shot-logic.mjs"]
     scripts_triangle_shot_mjs["triangle-shot.mjs"]
     scripts_trigger_region_behavior_mjs["trigger-region-behavior.mjs"]
@@ -1888,6 +1889,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_sustaining_steel_mjs
   scripts_dungeon_combat_mjs --> scripts_devoted_guardian_mjs
   scripts_dungeon_combat_mjs --> scripts_mountain_stance_mjs
+  scripts_dungeon_combat_mjs --> scripts_toss_move_mjs
   scripts_dungeon_combat_mjs --> scripts_maelstrom_flow_mjs
   scripts_dungeon_combat_mjs --> scripts_spellstrike_mjs
   scripts_dungeon_combat_mjs --> scripts_leap_move_mjs

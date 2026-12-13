@@ -171,6 +171,14 @@ export function collectOwnEventOptions(combat, reactor, trigger, ctx = {}) {
   if (!reactor?.actor || reactor.isDefeated) return options;
   const table = getTriggerTable();
   for (const { def, item } of reactionItemsFor(reactor.actor)) {
+    // #2312: the Beheaded Bison's Toss is a derived reaction (it spends the reactor's reaction), offered after its own horn Strike that
+    // dealt damage; the limb is the Strike's slug.
+    if (def.derived && def.shape === "tossMove" && def.triggers.includes(trigger)) {
+      if (!isHit(ctx?.outcome) || !(ctx?.damaged > 0) || (def.limb && ctx?.limb !== def.limb)) continue;
+      if (combat?.getFlag?.(MODULE_ID, "reactionUsed")?.[reactor.id] === combat.round) continue;
+      options.push({ reactor, def, ctx: { ...ctx, trigger, item } });
+      continue;
+    }
     if (!def.free || !def.triggers.includes(trigger)) continue;
     if (def.kind === "frenzy") { // #1669: a reviewed rage-table entry, offered as a decision
       const frenzy = frenzyEntryFor(reactor.actor, item, ctx);
@@ -201,7 +209,7 @@ export function collectOwnEventOptions(combat, reactor, trigger, ctx = {}) {
 
 /** Whether `reactor` has any free row for `trigger` (so the table is worth loading). */
 function hasOwnEventRow(reactor, trigger) {
-  return reactionItemsFor(reactor.actor).some(({ def }) => def.free && def.triggers.includes(trigger));
+  return reactionItemsFor(reactor.actor).some(({ def }) => (def.free || (def.derived && def.shape === "tossMove")) && def.triggers.includes(trigger));
 }
 
 /**
