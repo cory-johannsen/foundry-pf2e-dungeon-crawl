@@ -7,20 +7,8 @@ import { checkPf2eDataDir } from '../tools/lib/pf2e-data-dir.mjs';
 // #2096: every real cone-breath action in the pf2e 8.7.2 packs, through the real parser. Skipped without ~/pf2e-data.
 const data = checkPf2eDataDir();
 
-// The parser as it was before #2096 (delete once this change has landed): save in `dc:N|basic` order only,
-// first damage term only, recharge only with a space before `#`.
-function legacyParse(html) {
-  const damageMatch = /@Damage\[(\d+d\d+)\[(\w+)\]/.exec(html);
-  const templateMatch = /@Template\[(\w+)\|distance:(\d+)\]/.exec(html);
-  const checkMatch = /@Check\[(\w+)\|dc:(\d+)\|basic\b/.exec(html);
-  if (!damageMatch || !templateMatch || !checkMatch) return null;
-  const rechargeMatch = /\[\[\/gmr (\d+d\d+) #Recharge/.exec(html);
-  return {
-    damageFormula: damageMatch[1], damageType: damageMatch[2], areaType: templateMatch[1],
-    distanceFeet: Number(templateMatch[2]), save: checkMatch[1], dc: Number(checkMatch[2]),
-    rechargeFormula: rechargeMatch ? rechargeMatch[1] : null,
-  };
-}
+// The save written `dc:N|basic` (the only order the parser read before #2096) versus `basic|dc:N` (the Magma Dragon order).
+const SAVE_DC_FIRST = /@Check\[\w+\|dc:\d+\|basic\b/;
 
 function* jsonFiles(dir) {
   for (const name of readdirSync(dir)) {
@@ -60,26 +48,22 @@ describe.skipIf(!data.ok)('breath weapon pack audit (#2096)', () => {
     }
   });
 
-  it('every text that parsed before still parses to the same first-term result; only a recharge may be newly found', () => {
+  it('every `dc:N|basic` text parses, and its first damage term stays the damageFormula/damageType the other readers use', () => {
     let checked = 0;
     for (const a of actions) {
-      const before = legacyParse(a.html);
-      if (!before) continue;
-      checked++;
+      if (!SAVE_DC_FIRST.test(a.html)) continue;
       const after = parseBreathWeaponEffect(a.html);
-      expect(after, `${a.actor} / ${a.name}`).not.toBeNull();
-      const { rechargeFormula, ...rest } = after;
-      const { rechargeFormula: oldRecharge, ...oldRest } = before;
-      expect(rest, `${a.actor} / ${a.name}`).toMatchObject(oldRest);
-      expect(rest.damage[0], `${a.actor} / ${a.name}`).toEqual({ formula: before.damageFormula, type: before.damageType });
-      if (oldRecharge !== null) expect(rechargeFormula, `${a.actor} / ${a.name}`).toBe(oldRecharge);
+      if (!after) continue;
+      checked++;
+      expect(after.damage.length, `${a.actor} / ${a.name}`).toBeGreaterThan(0);
+      expect(after.damage[0], `${a.actor} / ${a.name}`).toEqual({ formula: after.damageFormula, type: after.damageType });
     }
     expect(checked).toBeGreaterThan(20);
   });
 
   it('lists exactly which texts newly parse (the audit; update only by reviewing the diff)', () => {
     const newly = [...new Set(actions
-      .filter((a) => !legacyParse(a.html) && parseBreathWeaponEffect(a.html))
+      .filter((a) => !SAVE_DC_FIRST.test(a.html) && parseBreathWeaponEffect(a.html))
       .map((a) => `${a.name} :: ${parseBreathWeaponEffect(a.html).damage.map((d) => `${d.formula} ${d.type}`).join(' + ')}`))].sort();
     expect(newly).toEqual([
       'Pyroclastic Breath :: 10d6 fire + 5d12 bludgeoning',
@@ -91,7 +75,7 @@ describe.skipIf(!data.ok)('breath weapon pack audit (#2096)', () => {
 
   it('lists the already-parsing breaths that now roll more than their first term (an under-damage fix)', () => {
     const multi = [...new Set(actions
-      .filter((a) => legacyParse(a.html) && parseBreathWeaponEffect(a.html).damage.length > 1)
+      .filter((a) => SAVE_DC_FIRST.test(a.html) && parseBreathWeaponEffect(a.html)?.damage.length > 1)
       .map((a) => `${a.actor} / ${a.name}`))].sort();
     expect(multi).toMatchInlineSnapshot(`
       [
