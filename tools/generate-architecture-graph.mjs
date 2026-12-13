@@ -177,6 +177,8 @@ const GROUPS = [
         "scripts/npc-grab-save-apply.mjs",
         "scripts/npc-glide.mjs", // #2316
         "scripts/npc-two-strike.mjs", // #2272
+        "scripts/blindheim-light.mjs", // #2271
+        "scripts/spotlight-designation.mjs", // #2271
         "scripts/npc-cost-scaled-area-save.mjs",
         "scripts/mandible-frenzy.mjs",
         "scripts/mandible-frenzy-record.mjs",

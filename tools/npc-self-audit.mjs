@@ -80,7 +80,6 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
     "Gift of Hospitality",
     "Vitality of Hell",
     "Eat a Pickle",
-    "Spotlight",
     "Mend Soul",
     "Bound in Death",
     "Serve Tea",

@@ -1,0 +1,197 @@
+{
+ "source": "pf2e 8.7.2 packs (read once; the tests embed these real documents)",
+ "spotlight": [
+  {
+   "actor": "Theater Phantasm",
+   "pack": "blood-lords-bestiary",
+   "hash": "1f55a51ae5ee7d",
+   "item": {
+    "_id": "lr6GDeCvyL32Cupe",
+    "name": "Spotlight",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "emotion",
+       "light",
+       "occult"
+      ]
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     },
+     "rules": [],
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<hr />\n<p><strong>Effect</strong> The theater phantasm draws attention to a creature it admires. The phantasm designates a target other than itself within 50 feet with a subtle spotlight, giving the target a +2 status bonus to Performance checks and resistance 10 to mental damage for 1 minute. If it uses this ability again on a new target, the former creature loses its spotlight.</p>\n<p>@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Spotlight]</p>"
+     }
+    }
+   }
+  },
+  {
+   "actor": "Clockwork Handler",
+   "pack": "outlaws-of-alkenstar-bestiary",
+   "hash": "019ac7a6e278af",
+   "item": {
+    "_id": "x6layxpkhebv0imx",
+    "name": "Spotlight",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "rules": [],
+     "description": {
+      "value": "<p>The clockwork handler can use the <em>@UUID[Compendium.pf2e.equipment-srd.Item.Everlight Crystal]{Everburning Torch}</em> built into its helmet to illuminate areas it's examining. Whenever it Seeks in a @Template[cone|distance:30] and rolls a successful Perception check, the clockwork handler gets a critical success instead.</p>"
+     }
+    }
+   }
+  },
+  {
+   "actor": "Gold Tank Broker",
+   "pack": "outlaws-of-alkenstar-bestiary",
+   "hash": "019ac7a6e278af",
+   "item": {
+    "_id": "x6layxpkhebv0imx",
+    "name": "Spotlight",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "passive"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null,
+     "rules": [],
+     "description": {
+      "value": "<p>The clockwork handler can use the <em>@UUID[Compendium.pf2e.equipment-srd.Item.Everlight Crystal]{Everburning Torch}</em> built into its helmet to illuminate areas it's examining. Whenever it Seeks in a @Template[cone|distance:30] and rolls a successful Perception check, the clockwork handler gets a critical success instead.</p>"
+     }
+    }
+   }
+  },
+  {
+   "actor": "Blindheim",
+   "pack": "pathfinder-bestiary-2",
+   "hash": "0e4c2f92a78f30",
+   "item": {
+    "_id": "7MiqMH6uob5zPB4e",
+    "name": "Spotlight",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate",
+       "light"
+      ]
+     },
+     "frequency": null,
+     "rules": [],
+     "description": {
+      "value": "<p>Bright light shines from the blindheim's eyes in a @Template[emanation|distance:30] (also creating dim light to 60 feet). Each creature in the bright light when the blindheim uses this action, or who enters it while the light continues, must attempt a @Check[fortitude|dc:18] save. It is then temporarily immune for 1 hour. This light remains until the blindheim dims its eyes by using this action again.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Dazzled] for 1 round.</p>\n<p><strong>Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Blinded] for [[/gmr 1d4 #rounds]]{1d4 rounds}.</p>\n<p><strong>Critical Failure</strong> The creature is Blinded for 1 hour.</p>"
+     }
+    }
+   }
+  },
+  {
+   "actor": "Throttled Blindheim",
+   "pack": "quest-for-the-frozen-flame-bestiary",
+   "hash": "0e4c2f92a78f30",
+   "item": {
+    "_id": "7MiqMH6uob5zPB4e",
+    "name": "Spotlight",
+    "type": "action",
+    "system": {
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "concentrate",
+       "light"
+      ]
+     },
+     "frequency": null,
+     "rules": [],
+     "description": {
+      "value": "<p>Bright light shines from the blindheim's eyes in a @Template[emanation|distance:30] (also creating dim light to 60 feet). Each creature in the bright light when the blindheim uses this action, or who enters it while the light continues, must attempt a @Check[fortitude|dc:18] save. It is then temporarily immune for 1 hour. This light remains until the blindheim dims its eyes by using this action again.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected.</p>\n<p><strong>Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Dazzled] for 1 round.</p>\n<p><strong>Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Blinded] for [[/gmr 1d4 #rounds]]{1d4 rounds}.</p>\n<p><strong>Critical Failure</strong> The creature is Blinded for 1 hour.</p>"
+     }
+    }
+   }
+  }
+ ],
+ "effect": {
+  "_id": "irSKPLF5oLfnqUNW",
+  "name": "Effect: Spotlight",
+  "type": "effect",
+  "system": {
+   "description": {
+    "value": "<p>The target gains a +2 status bonus to Performance checks and resistance 10 to mental damage.</p>"
+   },
+   "duration": {
+    "expiry": "turn-start",
+    "sustained": false,
+    "unit": "minutes",
+    "value": 1
+   },
+   "rules": [
+    {
+     "key": "FlatModifier",
+     "selector": "performance",
+     "type": "status",
+     "value": 2
+    },
+    {
+     "key": "Resistance",
+     "type": "mental",
+     "value": 10
+    }
+   ],
+   "level": {
+    "value": 1
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "start": {
+    "initiative": null,
+    "value": 0
+   },
+   "tokenIcon": {
+    "show": true
+   }
+  }
+ }
+}

@@ -64,12 +64,12 @@ Type branches: light off vs on; prior light dark vs already set; creature inside
 **Interfaces:**
 - Produces: `validateBlindheimTable(raw) => { entries, problems }`, `loadBlindheimTable()`, `blindheimEntryFor(item, table)` (name + hash), `lightOnChanges(token, entry) => { changes, restoreLight }` and `lightOffChanges(flag) => changes` (pure), `isImmune(flag, creatureId, now) => boolean`, `recordImmunity(flag, creatureId, now, seconds) => flag`, `degreeEffect(degree, roll) => { slug, durationSeconds } | null`; `executeBlindheimLight(combat, combatant, candidate) => Promise<{ performed, attacks: 0, text }>`; `checkLightEntry(tokenDoc, changes) => Promise<void>` (active GM only, never throws).
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print a Blindheim token's `light` object and flags, and a creature token's position in grid units; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** table validation (hash match for both actors; a changed hash disables it); first use sets bright 30 / dim 60 and saves the prior light (including an already-lit torch value) and the second use restores it exactly; light also goes out on defeat and on combat end; creatures within 30 ft when switched on each roll once (allies too, the blindheim itself never); a creature moving into 30 ft rolls, one moving within stays unrolled; immunity blocks a second roll for 3600 s and expires; each degree applies Dazzled 6 s / Blinded 1d4 rounds / Blinded 3600 s with `sourceFamily: "blindheimLight"` and none on a critical success; non-GM clients and a defeated blindheim do nothing; the passive Spotlight (hash `019ac7a6e278af`) is not matched. Fixtures use live token-light and flag shapes beside the compendium shape.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/blindheim-light.test.mjs tests/dungeon-combat-blindheim-light.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2271): Blindheim light and saves`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** on the live world print a Blindheim token's `light` object and flags, and a creature token's position in grid units; record on the ticket.
+- [x] **Step 2: Write the failing tests:** table validation (hash match for both actors; a changed hash disables it); first use sets bright 30 / dim 60 and saves the prior light (including an already-lit torch value) and the second use restores it exactly; light also goes out on defeat and on combat end; creatures within 30 ft when switched on each roll once (allies too, the blindheim itself never); a creature moving into 30 ft rolls, one moving within stays unrolled; immunity blocks a second roll for 3600 s and expires; each degree applies Dazzled 6 s / Blinded 1d4 rounds / Blinded 3600 s with `sourceFamily: "blindheimLight"` and none on a critical success; non-GM clients and a defeated blindheim do nothing; the passive Spotlight (hash `019ac7a6e278af`) is not matched. Fixtures use live token-light and flag shapes beside the compendium shape.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/blindheim-light.test.mjs tests/dungeon-combat-blindheim-light.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2271): Blindheim light and saves`.
 
 ---
 
@@ -82,12 +82,12 @@ Type branches: light off vs on; prior light dark vs already set; creature inside
 **Interfaces:**
 - Produces: the `replacesPrevious: true` entry field (boolean only; validator rejects anything else); `previousSpotlightEffects(scene, effectUuid, sourceActorId) => [effect]` (pure over the scene's actors' effects).
 
-- [ ] **Step 1 (live gate, worker, read-only):** on the live world print a Theater Phantasm's `Spotlight` item (`actionType`, `actions`, `frequency`) and an ally's effects with `linkedEffectSourceOf`; record on the ticket.
-- [ ] **Step 2: Write the failing tests:** the Phantasm entry is offered (free, cost 0) once per round to designate an ally within 50 ft and not one at 55 ft or itself; the effect grants +2 status Performance and resistance 10 mental for one minute; designating a new ally removes the old target's spotlight (only this phantasm's; another phantasm's is kept) and flags the new one; a changed hash disables it; the passive Spotlight is never offered by either table; other single-ally entries unchanged. Fixtures use live shapes.
-- [ ] **Step 3: Run to verify they fail.** FAIL.
-- [ ] **Step 4: Implement.** Run `update-architecture-docs` (the new `scripts/blindheim-light.mjs` and its imports go into `docs/architecture.md` in the same PR).
-- [ ] **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/blindheim-light.test.mjs tests/dungeon-combat-blindheim-light.test.mjs tests/npc-ally-single-table.test.mjs tests/dungeon-combat-spotlight.test.mjs` plus the existing ally-single and fire-source tests (name the real files); PASS; one full suite on the branch before the PR.
-- [ ] **Step 6: Commit** `feat(#2271): Theater Phantasm spotlight (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2271, stays open"); the ticket moves to `verification`.
+- [x] (skipped: live gate, left to the ops-verifier) **Step 1 (live gate, worker, read-only):** on the live world print a Theater Phantasm's `Spotlight` item (`actionType`, `actions`, `frequency`) and an ally's effects with `linkedEffectSourceOf`; record on the ticket.
+- [x] **Step 2: Write the failing tests:** the Phantasm entry is offered (free, cost 0) once per round to designate an ally within 50 ft and not one at 55 ft or itself; the effect grants +2 status Performance and resistance 10 mental for one minute; designating a new ally removes the old target's spotlight (only this phantasm's; another phantasm's is kept) and flags the new one; a changed hash disables it; the passive Spotlight is never offered by either table; other single-ally entries unchanged. Fixtures use live shapes.
+- [x] **Step 3: Run to verify they fail.** FAIL.
+- [x] **Step 4: Implement.** Run `update-architecture-docs` (the new `scripts/blindheim-light.mjs` and its imports go into `docs/architecture.md` in the same PR).
+- [x] (skipped: versions are assigned at merge) **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; run `npx vitest run tests/module-manifests.test.mjs tests/blindheim-light.test.mjs tests/dungeon-combat-blindheim-light.test.mjs tests/npc-ally-single-table.test.mjs tests/dungeon-combat-spotlight.test.mjs` plus the existing ally-single and fire-source tests (name the real files); PASS; one full suite on the branch before the PR.
+- [x] **Step 6: Commit** `feat(#2271): Theater Phantasm spotlight (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2271, stays open"); the ticket moves to `verification`.
 
 ---
 

@@ -10,6 +10,7 @@ import { isRegenerationActive } from "./npc-regeneration.mjs";
 import { bondedWithHost, bondedOrAdjacentToWard, bondTargetToken } from "./bond.mjs";
 import { oncePerTurnGuard, roundGuard } from "./aura-linked-save.mjs";
 import { parseSaveAbility, describeNpcAbility, npcAbilityExcludesTarget } from "./npc-ability-parse.mjs";
+import { blindheimEntryFor, getBlindheimTable } from "./blindheim-light.mjs"; // #2271
 import { inMarkerHolds } from "./scene-marker.mjs";
 import { wieldingTwoMelee, oneHandedWeaponHandFree, onlyWielding, hpBelow } from "./npc-own-state.mjs";
 import { bleedingNearbyInCombat } from "./npc-rage.mjs"; // #2260
@@ -165,6 +166,7 @@ export function computeReadyNpcAbilities(combat, combatant, targets = []) {
   const readyAreaAbilities = [];
   const readySingleTargetAbilities = [];
   for (const item of actorActionItems(combatant.actor)) {
+    if (blindheimEntryFor(item, getBlindheimTable())) continue; // #2271: the Blindheim's Spotlight is the reviewed light switch, not a report-only area save
     const descriptor = parseSaveAbility(item);
     if (!descriptor) continue;
     // #1104: Hurricane Blast / Solidify Mist move or immobilize allies and

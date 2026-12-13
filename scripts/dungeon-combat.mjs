@@ -540,6 +540,7 @@ import { installInstantBackup } from "./instant-backup.mjs"; // #2290
 import { applyAllyAssistReactions, installAllyReactions, preAttackAssist, recordFakeOutDamage } from "./gunslinger-ally-reactions.mjs"; // #2288
 import { loadGlideTable, glideEntryFor, getGlideTable } from "./npc-glide.mjs"; // #2316
 import { loadTwoStrikeTable, twoStrikeEntryFor, getTwoStrikeTable, twoStrikeEntries, executeNpcTwoStrike } from "./npc-two-strike.mjs"; // #2272
+import { loadBlindheimTable, blindheimEntryFor, getBlindheimTable, blindheimEntries, executeBlindheimLight, BLINDHEIM_FAMILY } from "./blindheim-light.mjs"; // #2271
 import { unableToChoose, chooseEnemyOutcomeByPolicy, ironCommandDice, ironCommandExtraSpiritDamage } from "./enemy-choice.mjs"; // #1030
 import { scheduleConditionRemoval } from "./condition-timers.mjs"; // #1030
 import { runAuraEndTurnSaves, loadAuraSaveTable } from "./npc-aura-save.mjs"; // #2145
@@ -4915,6 +4916,7 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
   await loadGatedTable(); // #1744: gatedSelfCandidate matches items against the reviewed table
   await loadGlideTable(); // #2316: the Desmohund's Glide and Flying Leap
   await loadTwoStrikeTable(); // #2272: Irabel's Flurry of Blows
+  await loadBlindheimTable(); // #2271: the Blindheim's Spotlight
   await loadFireTable(); // #1591: fireAreaCandidate matches items against the reviewed table
   await loadCastTable(); // #1748: castWithAbilityCandidates matches items against the reviewed table
   const inhabitTable = await loadInhabitTable(); // #1674
@@ -5085,6 +5087,11 @@ export async function computeNpcSelfEntries(combat, combatant, actionsRemaining)
       // #2272: a reviewed two-Strike ability (Irabel's Flurry of Blows) is offered per foe in reach and never falls through to the parser.
       if (twoStrikeEntryFor(item, getTwoStrikeTable())) {
         entries.push(...twoStrikeEntries(combat, combatant, item, twoStrikeEntryFor(item, getTwoStrikeTable()), actionsRemaining, TWO_STRIKE_CORE));
+        continue;
+      }
+      // #2271: the Blindheim's Spotlight (the light switch; offered by its own rule, never the parser).
+      if (blindheimEntryFor(item, getBlindheimTable())) {
+        entries.push(...blindheimEntries(combat, combatant, item, blindheimEntryFor(item, getBlindheimTable()), actionsRemaining, BLINDHEIM_CORE));
         continue;
       }
       // #1744: a reviewed gated self ability (an item, coins or the scene) is offered only while its gate holds and never falls through.
@@ -7281,6 +7288,7 @@ async function buildPendingAgentTurn(combat, timer) {
 
   // #915: NPC save-based special abilities (Terrifying Display, Vanth's
   // Curse, ...), the third category sent to the same once-per-turn call.
+  await loadBlindheimTable(); // #2271: the area-save reader skips the reviewed Spotlight, so its table is read first
   const npcAbilityVocabulary = await timer.time("npcAbility", () =>
     computeNpcAbilityVocabulary(
       combat,
@@ -12617,6 +12625,11 @@ export async function executeNpcSelfCandidate(combat, combatant, candidate, deps
     await loadTwoStrikeTable();
     return executeNpcTwoStrike(combat, combatant, item, candidate, TWO_STRIKE_CORE);
   }
+  // #2271: the Blindheim's Spotlight (re-resolved live inside blindheim-light.mjs).
+  if (candidate.family === BLINDHEIM_FAMILY) {
+    await loadBlindheimTable();
+    return executeBlindheimLight(combat, combatant, item, candidate, BLINDHEIM_CORE);
+  }
   // #1421: Swallow Whole (a table family; re-resolved live inside the executor).
   if (candidate.family === "swallowWhole") {
     const live = await swallowCandidate(combat, combatant, item);
@@ -13870,6 +13883,9 @@ const OSTENTATIOUS_RELOAD_CORE = Object.freeze({ reloadOneInteract });
 
 /** #2272: the core collaborators npc-two-strike.mjs gets (it never imports this file, #2388). */
 const TWO_STRIKE_CORE = Object.freeze({ detectableOpponents, hasLineOfSight, chebyshevSquares, unarmedStrikeActionFor, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, executeTwoUnarmedStrikes, applyConditionWithReactions });
+
+/** #2271: the collaborators blindheim-light.mjs needs (exported: module.mjs registers its updateToken hook with them). */
+export const BLINDHEIM_CORE = Object.freeze({ rollSaveDetailed: rollNpcAbilitySaveDetailed, applyDegree: applyNpcAbilityDegree, applyConditionWithReactions, pf2eDistanceFeet, actionItemSlug, featGatingTraits, postUsage: postNpcSelfUsage, whisperGm: whisperGmContent, actionItems: actorActionItems });
 
 /** #2316: the core collaborators combat-glide.mjs gets (it never imports this file, #2388). */
 const GLIDE_CORE = Object.freeze({

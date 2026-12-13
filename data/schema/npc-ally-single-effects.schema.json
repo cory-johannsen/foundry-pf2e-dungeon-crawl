@@ -50,6 +50,8 @@
           "type": "object", "required": ["formula", "includeSelf", "ignoreImmunity"], "additionalProperties": false,
           "properties": { "formula": { "type": "string", "pattern": "^(\\d+|\\d+d\\d+(\\+\\d+)?)$" }, "includeSelf": { "const": false }, "ignoreImmunity": { "const": true } }
         },
+        "oncePerRound": { "const": true },
+        "replacesPrevious": { "const": true },
         "immunityWindow": {
           "type": "object", "required": ["seconds", "appliesTo"], "additionalProperties": false,
           "properties": { "seconds": { "type": "integer", "minimum": 1 }, "appliesTo": { "const": "benefited" } }

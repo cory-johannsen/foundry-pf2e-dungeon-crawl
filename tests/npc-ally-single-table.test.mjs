@@ -15,7 +15,8 @@ const raw = load("data/npc-ally-single-effects.json");
 const schema = load("data/schema/npc-ally-single-effects.schema.json");
 const { entries: allEntries, problems } = validateAllySingleTable(raw);
 // #1673: the Interpose entries (bond-target) are checked in tests/npc-interpose-table.test.mjs against their own slice.
-const entries = allEntries.filter((e) => e.targetFilter !== "bond-target");
+// #2271: the Theater Phantasm's Spotlight (a free action on its own bestiary) is checked in tests/dungeon-combat-spotlight.test.mjs against the real items.
+const entries = allEntries.filter((e) => e.targetFilter !== "bond-target" && e.key !== "ally-single|spotlight-theater-phantasm");
 
 const textOf = (f) => f.item.system.description.value;
 const plain = (f) => textOf(f).replace(/<[^>]+>/g, " ").replace(/@Damage\[\(?([^\[\]]*?)\)?\[[^\]]*\]\]/g, "$1").replace(/\s+/g, " ");
@@ -99,6 +100,24 @@ describe("the validator", () => {
     expect(check((e) => { e.rangeFeet = "far"; })).toMatch(/rangeFeet/);
     expect(check((e) => { e.requirements = [{ type: "lastActionWas", kind: "move" }]; })).toMatch(/reviewed requirement/);
     expect(check((e) => { e.heal.includeSelf = true; })).toMatch(/includeSelf/);
+  });
+  it("#2271: replacesPrevious and oncePerRound are booleans (true only), and replacesPrevious needs the linked effect it deletes", () => {
+    const phantasm = () => structuredClone(raw.entries.find((e) => e.key === "ally-single|spotlight-theater-phantasm"));
+    const problemsOf = (mutate) => { const e = phantasm(); mutate(e); return validateAllySingleTable({ entries: [e] }).problems.join("\n"); };
+    expect(problemsOf(() => {})).toBe("");
+    expect(problemsOf((e) => { e.replacesPrevious = "yes"; })).toMatch(/replacesPrevious must be true/);
+    expect(problemsOf((e) => { e.replacesPrevious = false; })).toMatch(/replacesPrevious must be true/);
+    expect(problemsOf((e) => { e.oncePerRound = 1; })).toMatch(/oncePerRound must be true/);
+    expect(problemsOf((e) => { delete e.effectUuid; e.heal = { formula: "2d6", includeSelf: false, ignoreImmunity: true }; })).toMatch(/replacesPrevious needs a linked effect/);
+    expect(check((e) => { e.replacesPrevious = true; })).toMatch(/replacesPrevious needs a linked effect/);
+  });
+  it("#2271: the JSON schema also accepts oncePerRound and replacesPrevious only as true", () => {
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+    const withField = (k, v) => { const t = structuredClone(raw); t.entries.find((e) => e.key === "ally-single|spotlight-theater-phantasm")[k] = v; return validate(t); };
+    expect(withField("oncePerRound", true)).toBe(true);
+    expect(withField("oncePerRound", false)).toBe(false);
+    expect(withField("replacesPrevious", true)).toBe(true);
+    expect(withField("replacesPrevious", "yes")).toBe(false);
   });
   it("drops a duplicate key or pin and keeps the rest", () => {
     const a = base();
