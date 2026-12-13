@@ -27,6 +27,7 @@ import { rageEntryFor } from "../scripts/npc-rage.mjs"; // #1668
 import { LEFT_OUT as NEARBY_LEFT_OUT } from "../scripts/npc-nearby-creature.mjs"; // #1687
 import { matchRiderEntry, LEFT_OUT as RIDER_LEFT_OUT } from "../scripts/npc-spell-weapon-riders.mjs"; // #1700
 import { matchChooseOneEntry } from "../scripts/npc-choose-one.mjs"; // #1701
+import { initiativeActionFor } from "../scripts/npc-initiative-actions.mjs"; // #2051
 
 const PARSERS = {
   summon: parseSummonAbility,
@@ -202,10 +203,8 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
   // table) are built; what is left of the ticket's three one-offs is reviewed and never offered, with its reason.
   "Grasping Tendrils": Object.freeze({ neverOffered: "the Busoborn Akata text is built; the remaining row is Mu Spore's different ability, a reaction Improved Grab on a creature that moves or attacks it, which belongs with the grab reactions (#1403)" }),
   "Restorative Familiar": Object.freeze({ neverOffered: "the familiar Runt gives up its actions to heal Suhko, and the module has no familiar tokens or 'familiar in my space' state" }),
-  // #1701: Wicked Bite, Debilitating Strike and Precise Debilitations are built (the choose-one table); Read the Cards
-  // and Warning Hoot (initiative-timing free actions) are the follow-up #2051, and Warning Hoot's ally buff stays #1758.
-  "Read the Cards": 2051,
-  "Warning Hoot": [1758, 2051], // #1699: its initiative-timing trigger never reaches resolveReactions; the ally buff is #1758 (pointer comment on #1590)
+  // #1701: Wicked Bite, Debilitating Strike and Precise Debilitations are built (the choose-one table); #2051: Read the
+  // Cards and Warning Hoot are built too (the initiative-actions table), so neither keeps a ticket here.
   // #1688: abilities the event-history table reviewed and left out, each with its reason.
   // #1686: own-state abilities reviewed and never offered (the others left out are re-pointed above).
   ...Object.fromEntries(OWN_STATE_LEFT_OUT.filter((x) => x.neverOffered || ['Commanding Draw', 'Black Cat Curse'].includes(x.name)).map(({ name, reason }) => [name, Object.freeze({ neverOffered: reason })])),
@@ -269,7 +268,7 @@ export const SCREEN_ABILITY_TICKETS = Object.freeze({
 
 /** Sorted names of the other NPC ability parsers that claim `item`. A parser
  * that throws counts as not matching. */
-export function handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable) {
+export function handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable) {
   const handlers = [];
   for (const [name, parse] of Object.entries(PARSERS)) {
     try {
@@ -373,6 +372,12 @@ export function handlersFor(item, proseEntries, undyingTable, eventTable, trigge
   } catch {
     // not matched
   }
+  // #2051: the reviewed initiative-actions table (Read the Cards, Warning Hoot) runs at combat start, not in a turn.
+  try {
+    if (initiativeActionFor(item, initiativeActionTable ?? [])) handlers.push("initiativeAction");
+  } catch {
+    // not matched
+  }
   // #1743: a reviewed teleport with extras (Ride the Moonbeams, Forest Step, Shadow Step) is the movement
   // parser's (scripts/npc-move-parse.mjs reads it through the timed self-state table).
   try {
@@ -442,8 +447,8 @@ const PATTERNS = [
 
 /** Why `parseSelfAbility` does not offer `item`. Ordered: handledElsewhere,
  * then the pattern table; `unclassified` only if nothing matched. */
-export function classifyRemainder(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable) {
-  const handlers = handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable);
+export function classifyRemainder(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable) {
+  const handlers = handlersFor(item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable);
   if (handlers.length) return { shape: "handledElsewhere", blockedBy: null, handlers };
   const html = String(item?.system?.description?.value ?? "");
   const text = renderPlain(html);
@@ -462,7 +467,7 @@ export function classifyRemainder(item, proseEntries, undyingTable, eventTable, 
 /** One golden-audit row for a slice entry. Offered rows carry the family and
  * the deterministic summary the reasoning model sees; not-offered rows carry
  * the classifier's shape (and handlers, when another parser claims them). */
-export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable) {
+export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable) {
   const descriptor = parseSelfAbility(entry.item);
   const base = { creature: entry.actor, ability: entry.name };
   if (descriptor) {
@@ -472,7 +477,7 @@ export function auditRow(entry, proseEntries, undyingTable, eventTable, triggerT
     const rageEntry = descriptor.family === "rage" ? rageEntryFor(entry.item) : null;
     return { ...base, family: descriptor.family, summary: describeNpcSelfAbility(descriptor, { ...(timedEntry ? { timedEntry } : {}), ...(rageEntry ? { rageEntry } : {}) }) };
   }
-  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable);
+  const { shape, blockedBy, handlers } = classifyRemainder(entry.item, proseEntries, undyingTable, eventTable, triggerTable, nearbyTable, riderTable, drainTable, chooseOneTable, markedTable, checkTable, possessionTable, gatedTable, castTable, grabSaveTable, initiativeActionTable);
   return { ...base, family: null, summary: null, shape, blockedBy, ...(handlers ? { handlers } : {}) };
 }
 

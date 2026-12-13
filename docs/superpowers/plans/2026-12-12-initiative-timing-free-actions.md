@@ -1,6 +1,6 @@
 # Initiative-Timing Free Actions Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** At combat start, every NPC harrowkin uses Read the Cards (the module rolls 1d6 publicly and applies the rolled suit's value for 1 minute, doubled when the rolled suit is the harrowkin's own), and a Stone-Breasted Owl or Aspect of Ruun that rolls Perception initiative uses Warning Hoot (+1 circumstance to each ally's initiative, never stacking over a larger circumstance bonus).
 
@@ -62,12 +62,12 @@ Type branches: a suit option present, absent or two present; the owl's initiativ
 **Interfaces:**
 - Produces: `validateInitiativeActionsTable(raw) => { entries, problems }` (entry `{ key, ability: "readTheCards" | "warningHoot", name, descriptionHash, reviewer, fixture: { name, descriptionHash } }`; duplicates and bad fields dropped); `loadInitiativeActionsTable()`, `getInitiativeActionsTable()`, `setInitiativeActionsTable(entries)`; `initiativeActionFor(item, table)` (name and hash); `SUITS` (the frozen six-suit table above: `{ roll, suit, kind, value, doubled }`); `readHarrowSuit(rollOptions) => "hammers" | ... | null` (exactly one `harrow-suit:<suit>` option from the six, else null); the shipped table holds the two entries.
 
-- [ ] **Step 1 (live gate, worker):** read-only, on a live harrowkin: print `actor.getRollOptions().filter((o) => o.startsWith("harrow-suit"))` and the `Read the Cards` item's rules; read the pack effect `8tCNgEE9OsQE9Xnh` (rules above). Record on the ticket whether the effect applies the rolled suit; the plan assumes it does not. Creating the effect on a live actor to test it is a Foundry write: do it only with the owner's explicit confirmation.
-- [ ] **Step 2: Write the failing tests.** Both real texts (a fixture slice of the pack items) match their entries; a changed text matches none; `SUITS` has six rows with the doubled values (4, 2, 10, 2, 2, Crown unchanged); `readHarrowSuit` reads the live Array form, returns null for none or for two suits, ignores `harrow-doll:harrow-suit:*`; the schema file parses.
-- [ ] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-initiative-actions-table.test.mjs` FAIL.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2051): initiative-action table and suit reader`.
+- [x] **Step 1 (live gate, worker):** (not run live; read from the pack and pf2e source, see the PR notes.) read-only, on a live harrowkin: print `actor.getRollOptions().filter((o) => o.startsWith("harrow-suit"))` and the `Read the Cards` item's rules; read the pack effect `8tCNgEE9OsQE9Xnh` (rules above). Record on the ticket whether the effect applies the rolled suit; the plan assumes it does not. Creating the effect on a live actor to test it is a Foundry write: do it only with the owner's explicit confirmation.
+- [x] **Step 2: Write the failing tests.** Both real texts (a fixture slice of the pack items) match their entries; a changed text matches none; `SUITS` has six rows with the doubled values (4, 2, 10, 2, 2, Crown unchanged); `readHarrowSuit` reads the live Array form, returns null for none or for two suits, ignores `harrow-doll:harrow-suit:*`; the schema file parses.
+- [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-initiative-actions-table.test.mjs` FAIL.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run to verify they pass.** PASS.
+- [x] **Step 6: Commit** `feat(#2051): initiative-action table and suit reader`.
 
 ---
 
@@ -81,11 +81,11 @@ Type branches: a suit option present, absent or two present; the owl's initiativ
 - Consumes: Task 1.
 - Produces: `suitEffectRules(suitRow, doubled) => rules[]` (Hammers `FlatModifier` `damage` status 2/4; Keys `ac` 1/2; Shields `FastHealing` 5/10; Books `skill-check` 1/2; Stars `saving-throw` 1/2; Crown `RollTwice` keep higher, `removeAfterRoll: true`); `useReadTheCards(combatant, item, deps) => Promise<{ performed, suit, roll, doubled }>`: reads the own suit (`readHarrowSuit(actor.getRollOptions())`, null: `{ performed: false }` before any roll), rolls 1d6 through `deps.rollD6()` (a public chat roll), creates the effect with `deps.createEffect(combatant, item, rules, 60, { name: "Read the Cards (<Suit>)", slug: "read-the-cards" })`, posts one chat line naming the roll and suit; `applyPreInitiativeActions(combat, combatants, deps) => Promise<{ used: string[] }>`: for each non-party combatant with a matching item, in a try per creature; an existing active Read the Cards effect on the creature (from the same combat start) is not duplicated.
 
-- [ ] **Step 1: Write the failing tests.** Each of the six rolls (1 to 6) creates exactly the stated rules for a harrowkin of another suit and the doubled values when the own suit equals the rolled suit; Crown creates one `RollTwice` keep-higher once-only effect and is not doubled when own suit is crowns; an unreadable or doubled own suit rolls nothing and creates nothing; the effect lasts 60 s; one creature's failing creation does not stop the next; a party-controlled harrowkin is skipped; a creature without the item is skipped; the rolled value in the chat line equals the rule used (rolled suit, not own suit). Fixtures: live-shaped actor (Array roll options) and the compendium item.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement,** wiring the pre-roll call so it runs once before `combat.rollInitiative` in both paths.
-- [ ] **Step 4: Run to verify they pass,** plus the existing initiative tests (`ls tests | grep -i "initiative\|ambush"`, name them). PASS.
-- [ ] **Step 5: Commit** `feat(#2051): Read the Cards`.
+- [x] **Step 1: Write the failing tests.** Each of the six rolls (1 to 6) creates exactly the stated rules for a harrowkin of another suit and the doubled values when the own suit equals the rolled suit; Crown creates one `RollTwice` keep-higher once-only effect and is not doubled when own suit is crowns; an unreadable or doubled own suit rolls nothing and creates nothing; the effect lasts 60 s; one creature's failing creation does not stop the next; a party-controlled harrowkin is skipped; a creature without the item is skipped; the rolled value in the chat line equals the rule used (rolled suit, not own suit). Fixtures: live-shaped actor (Array roll options) and the compendium item.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement,** wiring the pre-roll call so it runs once before `combat.rollInitiative` in both paths.
+- [x] **Step 4: Run to verify they pass,** plus the existing initiative tests (`ls tests | grep -i "initiative\|ambush"`, name them). PASS.
+- [x] **Step 5: Commit** `feat(#2051): Read the Cards`.
 
 ---
 
@@ -98,11 +98,11 @@ Type branches: a suit option present, absent or two present; the owl's initiativ
 **Interfaces:**
 - Produces: `planHoot({ owl, allies, anchoriteIds, statistic }) => { bonuses: [{ id, bonus: 1 }], skipped: [{ id, reason }] }` (none unless `statistic === "perception"`; never the owl; an ally in `anchoriteIds` is skipped with reason `larger-circumstance`; an ally already hooted is skipped); the step in `applyInitiativeReactions` reads each owl's statistic (a Warning Howl stealth roller is `stealth`: no hoot), computes the plan, sets each ally's initiative to `current + 1` via `combat.setInitiative`, records the hooted ids on the combat flag `hootBonus` (so a second pass adds nothing), and posts one public line; each owl in its own try.
 
-- [ ] **Step 1: Write the failing tests.** Three allies and the owl: allies +1, the owl unchanged; a Stealth-rolling owl: nothing; an anchorite ally: unchanged; two owls: each ally gets +1 only once (circumstance does not stack); a second call in the same combat adds nothing; the opponents are untouched; ties re-sort (`setInitiative` called with the new value); a throwing `setInitiative` for one ally does not stop the next. Live-shape cases: flag values as Arrays, the statistic as read from `combatant.flags.pf2e.initiativeStatistic`.
-- [ ] **Step 2: Run to verify they fail.** FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass,** plus the anchorite and #1026 tests (`ls tests | grep -i "ambush\|anchorite\|warning-howl"`). PASS.
-- [ ] **Step 5: Commit** `feat(#2051): Warning Hoot`.
+- [x] **Step 1: Write the failing tests.** Three allies and the owl: allies +1, the owl unchanged; a Stealth-rolling owl: nothing; an anchorite ally: unchanged; two owls: each ally gets +1 only once (circumstance does not stack); a second call in the same combat adds nothing; the opponents are untouched; ties re-sort (`setInitiative` called with the new value); a throwing `setInitiative` for one ally does not stop the next. Live-shape cases: flag values as Arrays, the statistic as read from `combatant.flags.pf2e.initiativeStatistic`.
+- [x] **Step 2: Run to verify they fail.** FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass,** plus the anchorite and #1026 tests (`ls tests | grep -i "ambush\|anchorite\|warning-howl"`). PASS.
+- [x] **Step 5: Commit** `feat(#2051): Warning Hoot`.
 
 ---
 
@@ -112,11 +112,11 @@ Type branches: a suit option present, absent or two present; the owl's initiativ
 - Modify: the audit fixtures listing the rows (`grep -ln "Read the Cards" tests/fixtures/*.json`) and their count constants; `docs/architecture.md`; `module.json` (`version`, `download`)
 - Test: the audit tests those fixtures belong to, `tests/module-manifests.test.mjs`
 
-- [ ] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the Read the Cards (17 creatures) and Warning Hoot (2) rows to offered and changes nothing else; update the count constants.
-- [ ] **Step 2: Run `update-architecture-docs`** (new file `npc-initiative-actions.mjs`, a new import in `npc-ambush.mjs`/`dungeon-combat.mjs`) and commit the refreshed `docs/architecture.md`.
-- [ ] **Step 3: Bump the version.** `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
-- [ ] **Step 4: Run the neighbours.** `npx vitest run tests/npc-initiative-actions-table.test.mjs tests/npc-read-the-cards.test.mjs tests/npc-warning-hoot.test.mjs tests/module-manifests.test.mjs` plus the initiative and audit tests; one full suite on the branch before the PR.
-- [ ] **Step 5: Commit** `feat(#2051): initiative free actions audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2051, stays open"); the ticket moves to `verification`.
+- [x] **Step 1: Regenerate the audit fixtures** with the commands named in their tests' headers; confirm the diff moves exactly the Read the Cards (17 creatures) and Warning Hoot (2) rows to offered and changes nothing else; update the count constants.
+- [x] **Step 2: Run `update-architecture-docs`** (new file `npc-initiative-actions.mjs`, a new import in `npc-ambush.mjs`/`dungeon-combat.mjs`) and commit the refreshed `docs/architecture.md`.
+- [x] **Step 3: Bump the version.** (SKIPPED by the dispatcher's instruction: module.json and its download URL untouched; the dispatcher decides who bumps.) `git fetch`; the next patch above `origin/main`'s `module.json` and any released tag, never reused; edit the `download` URL; `npx vitest run tests/module-manifests.test.mjs` PASS.
+- [x] **Step 4: Run the neighbours.** `npx vitest run tests/npc-initiative-actions-table.test.mjs tests/npc-read-the-cards.test.mjs tests/npc-warning-hoot.test.mjs tests/module-manifests.test.mjs` plus the initiative and audit tests; one full suite on the branch before the PR (skipped locally; CI runs it).
+- [x] **Step 5: Commit** `feat(#2051): initiative free actions audit and version (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2051, stays open"); the ticket moves to `verification`.
 
 ---
 
