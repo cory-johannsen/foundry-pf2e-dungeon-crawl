@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
+import { liveSaveCard } from "./helpers/save-card-live-shape.mjs";
 import {
   rollSaveWithReactions,
   applyConditionWithReactions,
@@ -11,6 +12,7 @@ import {
   answerReactionConfirm,
   commitSaveRerollReaction,
   commitUnveilSecretReveal,
+  commitSaveAdjustmentReaction,
   isModuleRollingSave,
 } from "../scripts/dungeon-combat.mjs";
 
@@ -569,5 +571,61 @@ describe("Unveil Secret reveal commit (#1612)", () => {
     await handleSaveRollForReactions(message);
     expect(getReactionUsed(combat, "dragon", 1)).toBe(false);
     expect(message.updates).toEqual([]);
+  });
+});
+
+// #1392: the GM-side commit of a save card the interception layer already corrected.
+describe("commitSaveAdjustmentReaction (#1392)", () => {
+  const record = (over = {}) => ({
+    kind: "save", commitId: "sv1", combatId: "x", reactorId: "dragon", defId: "golden-luck", saverId: "dragon",
+    round: 1, original: "failure", adjusted: "success", total: 12, natural: 6, dc: 20, saveSlug: "reflex", traits: [], ...over,
+  });
+  const setup = () => {
+    const dragon = creature({ id: "dragon", items: [reactionItem("Golden Luck")], saves: saves(saveStat([])) });
+    const combat = makeCombat([dragon]);
+    return { dragon, combat };
+  };
+
+  it("spends the reaction and posts exactly one public line, with no 'apply by hand' note (the card is already corrected)", async () => {
+    const { combat } = setup();
+    expect(await commitSaveAdjustmentReaction(combat, record())).toBe(true);
+    expect(getReactionUsed(combat, "dragon", 1)).toBe(true);
+    const lines = ChatMessage.calls.filter((c) => c.content.includes("SaveReactionChat"));
+    expect(lines).toHaveLength(1);
+    expect(ChatMessage.calls.every((c) => !c.content.includes("apply the adjusted one by hand"))).toBe(true);
+  });
+
+  it("is rejected without spending anything twice when the reaction is already used, the round is stale, or the reactor is gone", async () => {
+    const { combat } = setup();
+    expect(await commitSaveAdjustmentReaction(combat, record({ round: 3 }))).toBe(false);
+    expect(await commitSaveAdjustmentReaction(combat, record({ reactorId: "nobody" }))).toBe(false);
+    expect(await commitSaveAdjustmentReaction(combat, record())).toBe(true);
+    const callsAfterFirst = ChatMessage.calls.length;
+    expect(await commitSaveAdjustmentReaction(combat, record({ commitId: "sv2" }))).toBe(false);
+    expect(ChatMessage.calls.length).toBe(callsAfterFirst);
+  });
+
+  it("is rejected when the reaction no longer applies to the recorded save (a stale record)", async () => {
+    const { combat } = setup();
+    expect(await commitSaveAdjustmentReaction(combat, record({ original: "success", adjusted: "criticalSuccess" }))).toBe(false);
+    expect(getReactionUsed(combat, "dragon", 1)).toBe(false);
+  });
+
+  it("handleSaveRollForReactions skips a card the interception layer already corrected (no double adjustment)", async () => {
+    const { combat } = setup();
+    // The card was created corrected (critical failure -> failure) and the GM-side commit has not landed yet, so the
+    // reaction is still unspent and still applies to the corrected "failure": only the flag keeps the retroactive path out.
+    const card = liveSaveCard({ outcome: "failure", flags: { "pf2e-dungeon-crawl": { saveReactionIntercept: record({ original: "criticalFailure", adjusted: "failure" }) } } });
+    card.id = "corrected1";
+    card.update = async () => { throw new Error("must not be touched"); };
+    await handleSaveRollForReactions(card);
+    expect(getReactionUsed(combat, "dragon", 1)).toBe(false);
+    expect(ChatMessage.calls).toHaveLength(0);
+    // control: the same live-shaped card WITHOUT the flag is picked up by the retroactive path
+    const plain = liveSaveCard({ outcome: "failure" });
+    plain.id = "plain1";
+    plain.update = async () => {};
+    await handleSaveRollForReactions(plain);
+    expect(getReactionUsed(combat, "dragon", 1)).toBe(true);
   });
 });

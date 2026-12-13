@@ -535,6 +535,8 @@ message whose flag the active GM's `reaction-intercept.mjs` hook commits; held f
 `reactionHoldTimeoutMs` setting, with #960's after-the-fact path as the fallback.
 #1612 adds Unveil Secret's reveal to the same decider: `unveil-secret.mjs` (pure rules, the Frightened lock hooks and the Reveal/Hold prompt relay) lets a dragon spend its reaction so a marked creature's check is rolled twice and the lower result kept, committed by the GM like #1035. #1663 generalizes that lock to any condition a marker names in `lockedCondition` (`unveil-secret.mjs`'s `lockMarkerOf`/`isConditionLocked`, read from either marker flag) and adds `flash-web.mjs` (importing only `area-move.mjs`; `save-outcome-effects.mjs` creates its marker through an injected `createEffect`): Flash Web's `flashWeb` outcome leaves an untimed marker that locks Sickened, AI creatures Escape it with the mist's roll (`executeEscapeWeb`), and a GM-side `createChatMessage` handler frees a player whose system Escape action succeeds.
 
+#1392 adds deterministic save-outcome interception to `reaction-intercept.mjs`: `interceptSaveMessage` (the `preCreateChatMessage` hook, new phase `saveCard`) corrects a system-rolled `saving-throw` card of an agent-controlled saver before it exists when `reaction-intercept-core.mjs`'s `decideSaveAdjustment` finds a reaction that improves its degree (Golden Luck, Reality Twist, Abrogation of Consequences, Free Mind, a character's save-bonus feat -- the pure rules come from `npc-reactions-saves.mjs` and `character-reaction-feats.mjs`, the two new import edges of the core; the reroll reactions stay on #1035's path), and `commitInterceptedSave` (`createChatMessage`, active GM) runs `dungeon-combat.mjs`'s `commitSaveAdjustmentReaction` once per `saveReactionIntercept` commit record; `handleSaveRollForReactions` skips a card that carries the record. `reaction-intercept.mjs` also imports `saveTraits` from `npc-reactions-saves.mjs`.
+
 #1664 adds `steal-breath.mjs` (no Foundry imports; `save-outcome-effects.mjs` creates its marker through an injected `createEffect`): Steal Breath's `cantSpeak` outcome leaves a 60-second "Steal Breath" marker (description-only on a critical success). While it restricts speech, `dungeon-combat.mjs` drops an AI creature's auditory candidates at the candidate choke point beside #1554's `dropFormRestricted` (and refuses a stale one at execution), and `action-restriction-install.mjs` adds a speech gate to the #1094 `preCreateChatMessage` handler, independent of the #987 restriction, that blocks a player's auditory roll (`action-restriction.mjs`'s `classifyRoll` gains `speech`, plus `decideSpeech`). The rule is the `auditory` trait, since the pf2e packs carry no verbal-component data.
 `reaction-intercept.mjs` (#963) is the player-flow counterpart: `preCreateChatMessage` turns a
 player Strike's hit into a miss when an AC-bonus reaction applies (committed by the active GM's
@@ -2108,8 +2110,11 @@ graph LR
   scripts_puzzle_mechanics_mjs --> scripts_skill_challenge_mechanics_mjs
   scripts_puzzle_mjs --> scripts_skill_critical_failure_flavor_mjs
   scripts_reaction_intercept_core_mjs --> scripts_npc_reactions_mjs
+  scripts_reaction_intercept_core_mjs --> scripts_npc_reactions_saves_mjs
+  scripts_reaction_intercept_core_mjs --> scripts_character_reaction_feats_mjs
   scripts_reaction_intercept_mjs --> scripts_reaction_intercept_core_mjs
   scripts_reaction_intercept_mjs --> scripts_reaction_intercept_html_mjs
+  scripts_reaction_intercept_mjs --> scripts_npc_reactions_saves_mjs
   scripts_reaction_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_reaction_intercept_mjs --> scripts_spell_intercept_mjs
   scripts_reaction_intercept_mjs --> scripts_dungeon_combat_mjs

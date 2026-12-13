@@ -6,6 +6,8 @@
  * exactly the one the retroactive path would have made, minus any model call.
  */
 import { acBonusTurnsHitToMiss, degreeOfSuccess, fallbackReaction } from "./npc-reactions.mjs";
+import { adjustAbrogation, adjustFreeMind, adjustGoldenLuck, adjustRealityTwist, saveReactionApplies } from "./npc-reactions-saves.mjs";
+import { isMagicalSave, saveBonusOutcome } from "./character-reaction-feats.mjs";
 
 const PHYSICAL = Object.freeze(["bludgeoning", "piercing", "slashing"]);
 /** Item types whose damage is a physical *attack* (Shield Block's trigger). */
@@ -53,4 +55,58 @@ export function decideShieldBlock(options, event) {
 export function decideConditionNegation(options) {
   const rows = (options ?? []).filter((o) => o?.def?.kind === "conditionNegate");
   return fallbackReaction(rows);
+}
+
+const SAVE_ORDER = Object.freeze(["criticalFailure", "failure", "success", "criticalSuccess"]);
+
+/** #1392: the save reactions whose result is computed from the roll alone (no second roll,
+ * no counteract): improve one degree, soften a critical failure, a recomputed +4 / +bonus.
+ * Cat's Luck, Shift Fate and Distracting Frolic reroll (#1035's Check.roll path);
+ * Capture/Reflect Spell counteract. None of those is ever decided here. */
+const DETERMINISTIC_SAVE_DEFS = Object.freeze(["golden-luck", "reality-twist", "abrogation-of-consequences", "free-mind"]);
+
+/** `{ outcome, total?, natural?, note }` for one option, or null when it cannot apply. Pure. */
+function savePreview(option, event) {
+  const { def, ctx } = option;
+  if (def?.kind === "saveBonus") {
+    // #1031: the reactor's own magical save only; the circumstance bonus is recomputed against the DC.
+    if (!isMagicalSave(event)) return null;
+    return saveBonusOutcome(event, { bonus: def.bonus, type: def.bonusType });
+  }
+  if (!DETERMINISTIC_SAVE_DEFS.includes(def?.id)) return null;
+  if (!saveReactionApplies(def.id, event, ctx?.item ?? null)) return null;
+  switch (def.id) {
+    case "golden-luck": return adjustGoldenLuck(event);
+    case "reality-twist": return adjustRealityTwist(event);
+    case "abrogation-of-consequences": return adjustAbrogation(event);
+    case "free-mind": return adjustFreeMind(event);
+    default: return null;
+  }
+}
+
+/**
+ * #1392: the deterministic save-outcome reaction for a save the system rolled, decided BEFORE
+ * its chat card exists. `options` are `collectSaveReactionOptions` rows; `event` is
+ * `{ outcome, total, natural, dc, saveSlug, traits }`. Highest priority first, the first option
+ * whose result moves the degree in the saver's favour wins (an option that would not change the
+ * degree is skipped, never spent). Returns `{ option, newDegree, total, natural, note }` or null.
+ * Reroll and counteract defs are never chosen. A spent or out-of-reach reactor is the
+ * collector's / caller's filter, not decided here.
+ */
+export function decideSaveAdjustment(options, event) {
+  if (!Array.isArray(options) || !event?.outcome) return null;
+  const from = SAVE_ORDER.indexOf(event.outcome);
+  if (from < 0) return null;
+  const rows = [...options].sort((a, b) => (b?.def?.priority ?? 0) - (a?.def?.priority ?? 0));
+  for (const option of rows) {
+    try {
+      if (!option?.def) continue;
+      const result = savePreview(option, event);
+      const to = SAVE_ORDER.indexOf(result?.outcome);
+      if (to > from) return { option, newDegree: SAVE_ORDER[to], total: result.total ?? null, natural: result.natural ?? null, note: result.note ?? null };
+    } catch {
+      /* an option that throws is skipped */
+    }
+  }
+  return null;
 }
