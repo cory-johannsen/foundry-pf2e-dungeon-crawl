@@ -78,17 +78,33 @@ export function regionDoc({ id, name = "Alchemy Stores", gx, gy = 0, w = 1, h = 
  * (`{ id, gx, disposition, outcome }`: a combatant with a scripted basic Reflex save). Each Strike's attack roll is scripted from
  * `outcomes` (the last repeats) and, like the system's own roll, spends a round through consumeAmmo and posts a chat message.
  */
+/** Foundry's Collection keeps a cached `contents` array and REPLACES it on every change (live probe, #2251: the array read before a
+ * message is created never grows). `post` appends through the same path the system's own roll uses. */
+export function liveMessageCollection(initial = []) {
+  let cache = [...initial];
+  return { get contents() { return cache; }, get size() { return cache.length; }, add(m) { cache = [...cache, m]; } };
+}
+function postMessage(m) {
+  const msgs = globalThis.game.messages;
+  if (typeof msgs.add === "function") msgs.add(m); else msgs.contents.push(m);
+}
 export function tsSetup({
   weapons = [liveWeapon("flintlock-pistol", { handsHeld: 1, rounds: 1 })], outcomes = ["success"], actions = 3, mapIncrement = 0, level = 10,
-  covers = [{ id: "barrel1", gx: 4 }], regions = [], walls = [], foes = [{ id: "orc", gx: 12 }], withFeat = true, feat = featItem(), picks = [], liveRegions = true, classDc = 24, shooterSave = "failure",
+  covers = [{ id: "barrel1", gx: 4 }], regions = [], walls = [], foes = [{ id: "orc", gx: 12 }], withFeat = true, feat = featItem(), picks = [], liveRegions = true, classDc = 24, shooterSave = "failure", liveMessages = false, refuse = null, priorMessages = 0, foreignAfter = false,
 } = {}) {
+  if (liveMessages) globalThis.game.messages = liveMessageCollection();
+  for (let n = 0; n < priorMessages; n++) postMessage({ flags: { pf2e: { context: { outcome: "success" } } } }); // earlier chat history
   const rolled = [];
   const strikes = weapons.map((w, i) => {
     const st = { type: "strike", ready: true, slug: w.slug, label: w.slug, item: w, traits: [], variants: [0, 1, 2].map(() => ({ roll: null })), damage: vi.fn(async () => null), critical: vi.fn(async () => null) };
     st.variants.forEach((variant, v) => {
       variant.roll = vi.fn(async (args) => {
         rolled.push({ index: i, weaponId: w.id, variant: v, args });
-        globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome: outcomes[Math.min(rolled.length - 1, outcomes.length - 1)] } } }, rolls: [attackRoll()] });
+        if (refuse === "null") return null; // the system refused the roll (no ammunition, out of range): no message, no round
+        if (refuse === "silent") return {}; // resolved but posted nothing
+        if (refuse === "nullPosted") { postMessage({ flags: { pf2e: { context: { outcome: "success" } } } }); return null; } // posted a card, then reported a refusal
+        postMessage({ flags: { pf2e: { context: { outcome: outcomes[Math.min(rolled.length - 1, outcomes.length - 1)] } } }, rolls: [attackRoll()] });
+        if (foreignAfter) postMessage({ content: "another client's chat line" }); // lands after the Strike's card, carries no degree
         if (w.system.range) await w.consumeAmmo();
         return {};
       });
@@ -99,7 +115,7 @@ export function tsSetup({
     const c = makeCombatant({ id: f.id, gx: f.gx, gy: f.gy ?? 0, disposition: f.disposition ?? 1 });
     c.initiative = 5;
     c.isDefeated = f.defeated ?? false;
-    c.actor.saves = { reflex: { roll: vi.fn(async () => { globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome: f.outcome ?? "failure" } } } }); }) } };
+    c.actor.saves = { reflex: { roll: vi.fn(async () => { postMessage({ flags: { pf2e: { context: { outcome: f.outcome ?? "failure" } } } }); }) } };
     return c;
   });
   const { gunslinger, combat, actor } = gunslingerSetup({
@@ -110,7 +126,7 @@ export function tsSetup({
   actor.level = level;
   actor.system.details = { level: { value: level } };
   actor.classDC = { dc: { value: classDc } };
-  actor.saves = { reflex: { roll: vi.fn(async () => { globalThis.game.messages.contents.push({ flags: { pf2e: { context: { outcome: shooterSave } } } }); }) } };
+  actor.saves = { reflex: { roll: vi.fn(async () => { postMessage({ flags: { pf2e: { context: { outcome: shooterSave } } } }); }) } };
   gunslinger.initiative = 17;
   gunslinger.token.id = "tok-gs";
   const all = [gunslinger, ...foeCombatants];
