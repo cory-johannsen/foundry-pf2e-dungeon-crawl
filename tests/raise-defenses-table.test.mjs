@@ -57,14 +57,14 @@ describe("the Raise Defenses entry (#2270)", () => {
     changed.system.description.value = changed.system.description.value.replace("+2", "+3");
     expect(allySingleEntryFor(changed, entries)).toBeNull();
   });
-  it("its descriptor carries the extras, and the once-each-round entry is gated by the recharge flag as well as the item's counter; other per-round entries are unchanged", () => {
+  it("its descriptor carries the extras, and the once-each-round entry is gated by the recharge flag alone (#2725: the never-restored counter is dropped, as for every per-round entry)", () => {
     const d = descriptorFromSingleEntry(defenses(), item());
     expect(d.params).toMatchObject({ rangeFeet: 5, includeSelf: true, endsWhenNotAdjacent: true, effectUuid: DEFENSES_UUID });
     expect(d.params.note).toMatch(/no longer adjacent/);
-    expect(d.frequency).toEqual({ max: 1, per: "round", value: 1 });
+    expect(d.frequency).toBeNull();
     expect(d.rechargeFormula).toBe("1");
     const woh = entries.find((e) => e.name === "Word of Heroism");
-    expect(descriptorFromSingleEntry(woh, { system: { frequency: { max: 1, per: "round", value: 1 } } }).rechargeFormula).toBeNull();
+    expect(descriptorFromSingleEntry(woh, { system: { frequency: { max: 1, per: "round", value: 1 } } })).toMatchObject({ frequency: null, rechargeFormula: "1" });
     expect(parseSelfAbility(item())).toMatchObject({ family: "allyEffectSingle", allySingleEntryKey: defenses().key });
   });
 });

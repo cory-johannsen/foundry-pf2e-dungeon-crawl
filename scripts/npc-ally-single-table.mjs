@@ -211,17 +211,19 @@ export function descriptorFromSingleEntry(entry, item = null) {
   if (entry.includeSelf) params.includeSelf = true; // #2270
   if (entry.endsWhenNotAdjacent) params.endsWhenNotAdjacent = true; // #2270
   if (entry.note) params.note = entry.note; // #2270
-  // #2270: a once-each-round entry (Raise Defenses) is also gated by the recharge flag ("once per round": back next round), as Wallow and Raise
-  // Swords! are, on top of the item's own frequency counter.
-  const perRound = entry.onceEachRound === true && item?.system?.frequency?.per === "round" && item.system.frequency.max === 1;
+  // #2725: "once per round" is read from the item's own frequency, so no entry can be forgotten. PF2e never restores a per-round counter, so such an
+  // item takes the module's one-round recharge ("1": back next round, and not usable twice in a round) instead of the counter. `onceEachRound`
+  // (#2270, which also needs the item's per-round frequency) and `oncePerRound` (#2271, which needs no item) stay valid for existing rows.
+  const frequency = item?.system?.frequency;
+  const perRound = (frequency?.per === "round" && frequency.max === 1) || entry.oncePerRound === true;
   if (entry.replacesPrevious) params.replacesPrevious = true; // #2271
   return {
     family: "allyEffectSingle",
     cost: entry.cost,
-    // #2271: a once-per-round entry takes the module's one-round recharge instead of the counter (never restored for a per-round frequency)
-    frequency: entry.oncePerRound ? null : normalFrequency(item?.system?.frequency),
+    // #2271/#2725: a once-per-round entry takes the module's one-round recharge instead of the counter (never restored for a per-round frequency)
+    frequency: perRound ? null : normalFrequency(frequency),
     requirements: (entry.requirements ?? []).map((r) => ({ ...r })),
-    rechargeFormula: perRound || entry.oncePerRound ? "1" : null,
+    rechargeFormula: perRound ? "1" : null,
     crossRecharge: null,
     glowRider: false,
     corpse: null,

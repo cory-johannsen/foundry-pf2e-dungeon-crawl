@@ -57,6 +57,16 @@ describe("the offer (#2270)", () => {
     s.combat.round = 2;
     expect((await offers(s.combat)).map((v) => v.targetId)).toContain("inf");
   });
+  it("live shape (#2725): a prepared item's counter (value a Number, spent by item.update) is never restored by pf2e, yet it is offered again next round", async () => {
+    const s = scene();
+    s.item.system.frequency = { max: 1, per: "round", value: 1 };
+    s.item.update = vi.fn(async function (changes) { if ("system.frequency.value" in changes) this.system.frequency.value = changes["system.frequency.value"]; });
+    await getPendingAgentTurn(s.combat);
+    await applyAgentDecision(s.combat, "inf", "npcSelf:ab1:adj", "guard");
+    expect(await offers(s.combat)).toEqual([]);
+    s.combat.round = 2;
+    expect((await offers(s.combat)).map((v) => v.targetId)).toContain("inf");
+  });
   it("an ally that already has the effect is not offered it again", async () => {
     const s = scene();
     s.adj.actor.itemTypes.effect.push({ slug: "effect-raise-defenses", system: { context: { origin: { item: "x" } } } });

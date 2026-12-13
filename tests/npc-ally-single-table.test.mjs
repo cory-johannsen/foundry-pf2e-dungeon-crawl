@@ -250,11 +250,13 @@ describe("descriptorFromSingleEntry", () => {
     });
     expect(Object.keys(d.params).sort()).toEqual(["effectUuid", "filters", "rangeFeet", "targetFilter", "tempHp"]);
   });
-  it("a per-round frequency with no remaining value counts as unspent; one with a value is kept", () => {
+  it("a per-round frequency is replaced by the one-round recharge (#2725); a per-day frequency with no remaining value counts as unspent, one with a value is kept", () => {
     const woh = entryNamed("098353c29d9496");
-    expect(descriptorFromSingleEntry(woh, fixtureOf(woh).item).frequency).toEqual({ max: 1, per: "round", value: 1 });
+    expect(descriptorFromSingleEntry(woh, fixtureOf(woh).item)).toMatchObject({ frequency: null, rechargeFormula: "1" });
     const bosun = entryNamed("1028466d6d3999");
-    expect(descriptorFromSingleEntry(bosun, { system: { frequency: { max: 1, per: "round", value: 0 } } }).frequency).toEqual({ max: 1, per: "round", value: 0 });
+    expect(descriptorFromSingleEntry(bosun, { system: { frequency: { max: 1, per: "round", value: 0 } } })).toMatchObject({ frequency: null, rechargeFormula: "1" });
+    expect(descriptorFromSingleEntry(bosun, { system: { frequency: { max: 2, per: "day" } } }).frequency).toEqual({ max: 2, per: "day", value: 2 });
+    expect(descriptorFromSingleEntry(bosun, { system: { frequency: { max: 2, per: "day", value: 1 } } }).frequency).toEqual({ max: 2, per: "day", value: 1 });
   });
   it("carries choices, heal and window", () => {
     const d = descriptorFromSingleEntry(entryNamed("1028466d6d3999"));
