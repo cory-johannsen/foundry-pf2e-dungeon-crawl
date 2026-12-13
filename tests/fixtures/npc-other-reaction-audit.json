@@ -1348,6 +1348,48 @@
  "beforeHitReactions": {
   "note": "#1887: every real pf2e 8.7.2 action item named Retract Body, Shell Block, Nimble Dodge, Archon's Protection, Archon's Aegis or Glimpse of Redemption, run through the real reactionItemsFor on its own. The derived rows above are unchanged (the parser never claimed these); offered here means the registry row that handles it, by description hash. tools/audit-before-hit-reactions.mjs regenerates this section and tests/fixtures/npc-before-hit-items.json.",
   "offered": 84,
+  "seamLimits": [
+   {
+    "attackerKind": "AI attacker's Strike (rollAndApplyStrike, rollAndApplyStrikeAtVariant, executeTwoUnarmedStrikes)",
+    "protected": true,
+    "reason": "the protector is resolved before applyDamageWithProtection puts the one-call Resistance effect on the ally"
+   },
+   {
+    "attackerKind": "human-driven Strike damage through the module's manual path (applyManualStrikeDamage)",
+    "protected": true,
+    "reason": "resolved before the damage is applied, same funnel"
+   },
+   {
+    "attackerKind": "human-driven Strike, spell or basic-save damage card (interceptDamage)",
+    "protected": true,
+    "reason": "args.item.actor identifies the attacker (#1392 (a)(b)(c)); the wrapper applies the resistance before the original applyDamage"
+   },
+   {
+    "attackerKind": "an NPC reaction's save damage (executeSaveDamageReaction, executeSaveEffectWithDamageReaction)",
+    "protected": false,
+    "reason": "not characterized by #1392's seam table; left off (fail closed)"
+   },
+   {
+    "attackerKind": "Archon's Aegis's own damage to the enemy (aegisAfterStep)",
+    "protected": false,
+    "reason": "the enemy's protectors are champions only; an NPC protector is not consulted for the rider"
+   },
+   {
+    "attackerKind": "persistent damage ticks",
+    "protected": false,
+    "reason": "the damage item is the damaged creature's own condition, so there is no attacker (#1392 (d))"
+   },
+   {
+    "attackerKind": "trap and hazard damage",
+    "protected": false,
+    "reason": "the source is a hazard actor, not a combatant; AI sources resolve their reactions inline (#1392 (e))"
+   },
+   {
+    "attackerKind": "HP-bar edits, the module's own applyDamage calls and cards with no origin item",
+    "protected": false,
+    "reason": "no args.item, so nothing identifies a source (#1392 (f)(g)(h))"
+   }
+  ],
   "rows": [
    {
     "creature": "Archon Bastion",
@@ -1356,7 +1398,14 @@
     "descriptionHash": "1d2d8cf268d237",
     "defId": "archons-aegis",
     "offered": true,
-    "reason": null
+    "reason": null,
+    "unsupportedAttackerKinds": [
+     "an NPC reaction's save damage (executeSaveDamageReaction, executeSaveEffectWithDamageReaction)",
+     "Archon's Aegis's own damage to the enemy (aegisAfterStep)",
+     "persistent damage ticks",
+     "trap and hazard damage",
+     "HP-bar edits, the module's own applyDamage calls and cards with no origin item"
+    ]
    },
    {
     "creature": "Aesra",
@@ -1365,7 +1414,14 @@
     "descriptionHash": "0a7f2159f116a8",
     "defId": "archons-protection",
     "offered": true,
-    "reason": null
+    "reason": null,
+    "unsupportedAttackerKinds": [
+     "an NPC reaction's save damage (executeSaveDamageReaction, executeSaveEffectWithDamageReaction)",
+     "Archon's Aegis's own damage to the enemy (aegisAfterStep)",
+     "persistent damage ticks",
+     "trap and hazard damage",
+     "HP-bar edits, the module's own applyDamage calls and cards with no origin item"
+    ]
    },
    {
     "creature": "Exscinder",
@@ -1374,7 +1430,14 @@
     "descriptionHash": "14a6b204264120",
     "defId": "archons-protection",
     "offered": true,
-    "reason": null
+    "reason": null,
+    "unsupportedAttackerKinds": [
+     "an NPC reaction's save damage (executeSaveDamageReaction, executeSaveEffectWithDamageReaction)",
+     "Archon's Aegis's own damage to the enemy (aegisAfterStep)",
+     "persistent damage ticks",
+     "trap and hazard damage",
+     "HP-bar edits, the module's own applyDamage calls and cards with no origin item"
+    ]
    },
    {
     "creature": "Giylea",
@@ -1383,7 +1446,14 @@
     "descriptionHash": "0c7503b507ecef",
     "defId": "archons-protection",
     "offered": true,
-    "reason": null
+    "reason": null,
+    "unsupportedAttackerKinds": [
+     "an NPC reaction's save damage (executeSaveDamageReaction, executeSaveEffectWithDamageReaction)",
+     "Archon's Aegis's own damage to the enemy (aegisAfterStep)",
+     "persistent damage ticks",
+     "trap and hazard damage",
+     "HP-bar edits, the module's own applyDamage calls and cards with no origin item"
+    ]
    },
    {
     "creature": "Gnokesh",
@@ -1392,7 +1462,14 @@
     "descriptionHash": "00cc8751c98354",
     "defId": "archons-protection",
     "offered": true,
-    "reason": null
+    "reason": null,
+    "unsupportedAttackerKinds": [
+     "an NPC reaction's save damage (executeSaveDamageReaction, executeSaveEffectWithDamageReaction)",
+     "Archon's Aegis's own damage to the enemy (aegisAfterStep)",
+     "persistent damage ticks",
+     "trap and hazard damage",
+     "HP-bar edits, the module's own applyDamage calls and cards with no origin item"
+    ]
    },
    {
     "creature": "Kadamel",
@@ -1401,7 +1478,14 @@
     "descriptionHash": "006806b0c418ca",
     "defId": "archons-protection",
     "offered": true,
-    "reason": null
+    "reason": null,
+    "unsupportedAttackerKinds": [
+     "an NPC reaction's save damage (executeSaveDamageReaction, executeSaveEffectWithDamageReaction)",
+     "Archon's Aegis's own damage to the enemy (aegisAfterStep)",
+     "persistent damage ticks",
+     "trap and hazard damage",
+     "HP-bar edits, the module's own applyDamage calls and cards with no origin item"
+    ]
    },
    {
     "creature": "Okenevem",
@@ -1410,7 +1494,14 @@
     "descriptionHash": "14a6b204264120",
     "defId": "archons-protection",
     "offered": true,
-    "reason": null
+    "reason": null,
+    "unsupportedAttackerKinds": [
+     "an NPC reaction's save damage (executeSaveDamageReaction, executeSaveEffectWithDamageReaction)",
+     "Archon's Aegis's own damage to the enemy (aegisAfterStep)",
+     "persistent damage ticks",
+     "trap and hazard damage",
+     "HP-bar edits, the module's own applyDamage calls and cards with no origin item"
+    ]
    },
    {
     "creature": "Qarna",
@@ -1419,7 +1510,14 @@
     "descriptionHash": "13efdb97b9594c",
     "defId": "archons-protection",
     "offered": true,
-    "reason": null
+    "reason": null,
+    "unsupportedAttackerKinds": [
+     "an NPC reaction's save damage (executeSaveDamageReaction, executeSaveEffectWithDamageReaction)",
+     "Archon's Aegis's own damage to the enemy (aegisAfterStep)",
+     "persistent damage ticks",
+     "trap and hazard damage",
+     "HP-bar edits, the module's own applyDamage calls and cards with no origin item"
+    ]
    },
    {
     "creature": "Rekhep",
@@ -1428,7 +1526,14 @@
     "descriptionHash": "197da51f94f0c0",
     "defId": "archons-protection",
     "offered": true,
-    "reason": null
+    "reason": null,
+    "unsupportedAttackerKinds": [
+     "an NPC reaction's save damage (executeSaveDamageReaction, executeSaveEffectWithDamageReaction)",
+     "Archon's Aegis's own damage to the enemy (aegisAfterStep)",
+     "persistent damage ticks",
+     "trap and hazard damage",
+     "HP-bar edits, the module's own applyDamage calls and cards with no origin item"
+    ]
    },
    {
     "creature": "Zoaem",
@@ -1437,7 +1542,14 @@
     "descriptionHash": "1470cdd47022bd",
     "defId": "archons-protection",
     "offered": true,
-    "reason": null
+    "reason": null,
+    "unsupportedAttackerKinds": [
+     "an NPC reaction's save damage (executeSaveDamageReaction, executeSaveEffectWithDamageReaction)",
+     "Archon's Aegis's own damage to the enemy (aegisAfterStep)",
+     "persistent damage ticks",
+     "trap and hazard damage",
+     "HP-bar edits, the module's own applyDamage calls and cards with no origin item"
+    ]
    },
    {
     "creature": "Aasimar Redeemer",
@@ -1464,7 +1576,14 @@
     "descriptionHash": "06851ab732c7dd",
     "defId": "glimpse-of-redemption-npc",
     "offered": true,
-    "reason": null
+    "reason": null,
+    "unsupportedAttackerKinds": [
+     "an NPC reaction's save damage (executeSaveDamageReaction, executeSaveEffectWithDamageReaction)",
+     "Archon's Aegis's own damage to the enemy (aegisAfterStep)",
+     "persistent damage ticks",
+     "trap and hazard damage",
+     "HP-bar edits, the module's own applyDamage calls and cards with no origin item"
+    ]
    },
    {
     "creature": "Acrobat",

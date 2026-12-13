@@ -250,6 +250,22 @@ describe("#1887 before-the-hit reactions over real 8.7.2 text", () => {
     expect(verdicts("Archon's Protection")).toEqual({ "archons-protection": 9 });
   });
 
+  it("the seam record names every attacker kind an NPC protector is off for, with a reason, on each ally-protection row", () => {
+    const off = section.seamLimits.filter((l) => !l.protected);
+    expect(off.map((l) => l.attackerKind.split(" (")[0])).toEqual([
+      "an NPC reaction's save damage",
+      "Archon's Aegis's own damage to the enemy",
+      "persistent damage ticks",
+      "trap and hazard damage",
+      "HP-bar edits, the module's own applyDamage calls and cards with no origin item",
+    ]);
+    for (const l of section.seamLimits) expect(l.reason.length, l.attackerKind).toBeGreaterThan(20);
+    const protectors = section.rows.filter((r) => ["archons-protection", "archons-aegis", "glimpse-of-redemption-npc"].includes(r.defId));
+    expect(protectors).toHaveLength(11);
+    for (const r of protectors) expect(r.unsupportedAttackerKinds, `${r.creature}: ${r.reaction}`).toEqual(off.map((l) => l.attackerKind));
+    for (const r of section.rows.filter((x) => !protectors.includes(x))) expect(r.unsupportedAttackerKinds, r.creature).toBeUndefined();
+  });
+
   it("Archon's Aegis and the Shabti's Glimpse of Redemption are handled; the Aasimar Redeemer's and Jahsi's stay off with a reason", () => {
     expect(verdicts("Archon's Aegis")).toEqual({ "archons-aegis": 1 });
     expect(verdicts("Glimpse of Redemption")).toEqual({ "glimpse-of-redemption-npc": 1, off: 2 });
