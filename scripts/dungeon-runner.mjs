@@ -989,6 +989,34 @@ export async function setMarchingOrder(
 }
 
 /**
+ * #2321: marks one party actor AI-controlled (`on`) or returns it to its player (`!on`) for this run -- the only writer of
+ * `aiControlledActorIds` besides run creation. On appends the id (once) to the list and to the end of `marchingOrder`; off
+ * removes it from both, so the order stays a permutation `setMarchingOrder` accepts. A no-op returning null with no run; throws
+ * on a non-string id. A new run recomputes the list from who is logged in, so nothing outlives the run.
+ */
+export async function setActorAiControlled(
+  sceneId,
+  actorId,
+  on,
+  { settingsRef = defaultSettingsRef() } = {},
+) {
+  if (typeof actorId !== "string" || actorId === "") {
+    throw new Error("pf2e-dungeon-crawl | setActorAiControlled: actorId must be a non-empty string");
+  }
+  const state = getRunState(sceneId, { settingsRef });
+  if (!state) return null;
+  const ids = [...(state.aiControlledActorIds ?? [])];
+  const order = [...(state.marchingOrder ?? [])];
+  const aiControlledActorIds = on ? (ids.includes(actorId) ? ids : [...ids, actorId]) : ids.filter((id) => id !== actorId);
+  const marchingOrder = on
+    ? order.includes(actorId) ? order : [...order, actorId]
+    : order.filter((id) => id !== actorId);
+  const newState = { ...state, aiControlledActorIds, marchingOrder };
+  await persist(sceneId, newState, settingsRef);
+  return newState;
+}
+
+/**
  * Records one resolved skill-challenge attempt (#162) against `roomId`'s
  * own Victory Point state — a no-op if that room has no challenge attached
  * yet (`ensureSkillChallenge` never ran) or it's already resolved
