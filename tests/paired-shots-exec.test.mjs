@@ -34,6 +34,14 @@ describe.each([["live damage instances (componentTotal a method)", true], ["plai
     expect(result.strikeRecords.map((r) => r.targetId)).toEqual(["orc", "orc"]);
   });
 
+  it("two identical pistols that stay loaded after the first shot: each Strike is made by its own action, not by a slug lookup that finds the first twice", async () => {
+    const weapons = [liveWeapon("flintlock-pistol", { handsHeld: 1, rounds: 2 }), liveWeapon("flintlock-pistol", { handsHeld: 1, rounds: 2 })];
+    const s = psSetup({ live, weapons });
+    await run(s);
+    expect(s.rolled.map((r) => r.weaponId)).toEqual([weapons[0].id, weapons[1].id]);
+    expect(weapons.map((w) => w.subitems[0].quantity)).toEqual([1, 1]);
+  });
+
   it("both hit: the damage is combined into ONE application with one instance per type", async () => {
     const s = psSetup({ live, damage: [{ normal: [PIERCE(6), { type: "fire", total: 2 }] }, { normal: [PIERCE(5)] }] });
     await run(s);

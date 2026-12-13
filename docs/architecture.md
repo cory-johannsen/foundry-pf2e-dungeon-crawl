@@ -171,6 +171,8 @@ Away cell scoring, plus the idempotent transition and the `preUpdateActor`/
 `updateActor` damage detector that `dungeon-combat.mjs` wires (via `module.mjs`'s
 hooks, ahead of the defeat work) and that emits the `chariotDestroyed` trigger
 for the self-subject Scuttle Away row.
+#2276 adds `paired-shots.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; the core hands it its collaborators in the frozen `PAIRED_SHOTS_CORE`; it imports `firearm-state.mjs` (`twinShotPair`, `maxRangeFeet`, `misfireRulePinned`) and `flurry-of-blows-logic.mjs`), the Gunslinger's Paired Shots. `pairedShotsPair` names the two held weapons, each one's own Strike and the shorter range (read by the vocabulary branch in `combat-leaves-4.mjs`, which imports it); `executePairedShots` makes two Strikes through `rollAndApplyStrikeAtVariant`, each by its own action at the turn's current penalty, holds each hit's damage (`onDamage`), applies one combined roll through `buildCombinedDamageRoll` (resistances and weaknesses once, precision once via `keepPrecisionOnce`/`choosePrecisionHit` in `flurry-of-blows-logic.mjs`) and counts as two attacks (dispatched from `executeGunslingerFeat`). `gunslinger-shot-feats.mjs`'s `shotFeatRequirements` also bypasses the closed-set Requirements parse for it.
+
 #2283 adds `penetrating-fire.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; the core hands it its collaborators in the frozen `PENETRATING_FIRE_CORE`; it imports `firearm-state.mjs`, `cover-calc.mjs`, `npc-reactions.mjs` (`degreeOfSuccess`), `dungeon-critical-deck.mjs` (`naturalD20`), `npc-move-trailing.mjs` (`doubleOnCrit`) and `strike-damage.mjs`), the Gunslinger's Penetrating Fire. `firearm-state.mjs`'s `penetratingFirePairs` finds the (nearer, farther) foe pairs, with `lesserCoverFromNear` reading the cover input `coverInputFor` builds (the core hands the vocabulary a `coverInputFor` closure in the Gunslinger context); `executePenetratingFire` makes one Strike through `rollAndApplyStrikeAtVariant` at the nearer foe, compares that one attack roll with the farther foe's AC (plus the cover it keeps once the nearer foe's is ignored, `farCoverIgnoringNear`), applies the one damage roll the Strike made to each foe hit, and counts as two attacks (dispatched from `executeGunslingerFeat`).
 
 #2285 adds `gunslinger-shot-feats.mjs` (never imports `dungeon-combat.mjs` or the combat leaves, #2388; the core hands it its collaborators in the frozen `SHOT_FEAT_CORE`; it imports `firearm-state.mjs` and `condition-uuid.mjs`), the Gunslinger's Smoke Curtain and Alchemical Shot: `shotFeatWeapons` and `shotFeatSummary` for the offer (called from `combat-leaves-4.mjs`'s Gunslinger vocabulary), and `executeShotFeat` for the pick (dispatched from `executeGunslingerFeat`). Smoke Curtain creates a `prose-zones.mjs` zone carrying an inline Concealed effect (`effect.source`, new beside `effect.uuid`); Alchemical Shot consumes the bomb `firearm-state.mjs`'s `alchemicalBombOf` finds and applies persistent damage through `applyDamage`. Both misfire through `applyMisfire`, so a misfire still offers Instant Backup.
@@ -1424,6 +1426,7 @@ graph LR
     scripts_obscuring_zones_mjs["obscuring-zones.mjs"]
     scripts_offered_options_log_mjs["offered-options-log.mjs"]
     scripts_ostovite_chariot_mjs["ostovite-chariot.mjs"]
+    scripts_paired_shots_mjs["paired-shots.mjs"]
     scripts_panic_the_dead_hooks_mjs["panic-the-dead-hooks.mjs"]
     scripts_panic_the_dead_mjs["panic-the-dead.mjs"]
     scripts_pc_corpses_mjs["pc-corpses.mjs"]
@@ -1891,6 +1894,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_leap_move_mjs
   scripts_combat_leaves_4_mjs --> scripts_gunslinger_shot_feats_mjs
   scripts_combat_leaves_4_mjs --> scripts_penetrating_fire_mjs
+  scripts_combat_leaves_4_mjs --> scripts_paired_shots_mjs
   scripts_combat_leaves_4_mjs --> scripts_firearm_state_mjs
   scripts_combat_leaves_4_mjs --> scripts_agent_feature_state_mjs
   scripts_combat_leaves_4_mjs --> scripts_feat_effect_choices_mjs
@@ -2295,6 +2299,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_rocketing_strafe_pistol_mjs
   scripts_dungeon_combat_mjs --> scripts_gunslinger_shot_feats_mjs
   scripts_dungeon_combat_mjs --> scripts_penetrating_fire_mjs
+  scripts_dungeon_combat_mjs --> scripts_paired_shots_mjs
   scripts_dungeon_combat_mjs --> scripts_instant_backup_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_glide_mjs
   scripts_dungeon_combat_mjs --> scripts_enemy_choice_mjs
@@ -2845,6 +2850,8 @@ graph LR
   scripts_ostovite_chariot_mjs --> scripts_npc_prose_table_mjs
   scripts_ostovite_chariot_mjs --> scripts_art_module_mjs
   scripts_ostovite_chariot_mjs --> scripts_art_module_migration_mjs
+  scripts_paired_shots_mjs --> scripts_firearm_state_mjs
+  scripts_paired_shots_mjs --> scripts_flurry_of_blows_logic_mjs
   scripts_panic_the_dead_hooks_mjs --> scripts_panic_the_dead_mjs
   scripts_panic_the_dead_hooks_mjs --> scripts_combat_primitives_mjs
   scripts_panic_the_dead_hooks_mjs --> scripts_combat_leaves_mjs
