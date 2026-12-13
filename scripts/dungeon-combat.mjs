@@ -5387,6 +5387,9 @@ export function collectOtherTriggeredOptions(combat, attacker, target, attackMes
         // its params carry no targetsReactor/melee/rangeFeet, so only the limb-reach gate below applies.
         if (params.targetsReactor && target?.id !== reactor.id) continue;
         if (params.melee && isRanged) continue;
+        // #1888: Trip Up's crit-fail half fires only on the attacker's critical failure (its aura half
+        // is emitted from the Stride-end seams, resolveAuraEntryReactions).
+        if (params.critFail && outcome !== "criticalFailure") continue;
         if (params.rangeFeet != null) {
           const feet = chebyshevSquares(reactor.token, attacker.token, gridSize) * gridDistanceFt;
           if (feet > params.rangeFeet) continue;
@@ -5398,7 +5401,8 @@ export function collectOtherTriggeredOptions(combat, attacker, target, attackMes
       }
       // #1402: a save-damage reaction (Boiling Blood, Hell's Sting) is not a Strike: the
       // attacker is already in contact (a critical MELEE hit), so no Strike of the reactor's is needed.
-      const matched = def.shape === "saveDamage" ? { slug: null } : strikeReactionAt(reactor, def.limb, attacker.token, gridSize, gridDistanceFt);
+      // #1888: nor is a save-effect-with-damage reaction (Trip Up).
+      const matched = def.shape === "saveDamage" || def.shape === "saveEffectWithDamage" ? { slug: null } : strikeReactionAt(reactor, def.limb, attacker.token, gridSize, gridDistanceFt);
       if (!matched) continue;
       options.push({
         reactor,
@@ -5698,6 +5702,7 @@ export async function executeSaveConditionReaction(combat, chosen, target, decis
 /** #1402: one attack-triggered reaction's executor: a save-damage reaction (Boiling Blood,
  * Hell's Sting) runs its own save; every other one is a counter-Strike. */
 function executeAttackTriggeredReaction(combat, chosen, attacker, decision) {
+  if (chosen.def.shape === "saveEffectWithDamage") return executeSaveEffectWithDamageReaction(combat, chosen, attacker, decision); // #1888
   return chosen.def.shape === "saveDamage"
     ? executeSaveDamageReaction(combat, chosen, attacker, decision)
     : executeCounterStrikeReaction(combat, chosen, attacker, decision);

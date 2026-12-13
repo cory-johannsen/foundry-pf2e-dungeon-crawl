@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { executeSaveEffectWithDamageReaction } from "../scripts/dungeon-combat.mjs";
+import { executeSaveEffectWithDamageReaction, collectOtherTriggeredOptions, rollAndApplyStrike } from "../scripts/dungeon-combat.mjs";
 import { buildDerivedReactionDefs } from "../scripts/npc-reaction-triggers.mjs";
 
 // #1888: Trip Up (Gimmerling, Werendegar) -- the saveEffectWithDamage executor. The items are the REAL pf2e 8.7.2
@@ -252,5 +252,119 @@ describe("#1888 executeSaveEffectWithDamageReaction: each degree, both creatures
     expect(ChatMessage.calls[0].content).toContain("criticalFailure");
     expect(ChatMessage.calls[0].content).toContain("DC 44");
     expect(ChatMessage.calls[0].content).toContain("Prone");
+  });
+});
+
+// --- Task 2: the critical-failure trigger ---------------------------------------------------------
+// REAL SHAPES. `collectOtherTriggeredOptions(combat, attacker, target, attackMessage, outcome)` is called by
+// applyOtherTriggeredReactions (AI Strike, dungeon-combat.mjs: `acOutcome` = the attack ChatMessage's
+// `flags.pf2e.context.outcome`, possibly adjusted by applyTargetedByAttackReactions) and by
+// handleAttackRollForOtherReactions (a player's Strike: `context.outcome`). `outcome` is the PF2e degree string
+// ("criticalFailure"), `attacker`/`target` are Combatant documents, the message carries
+// `flags.pf2e.context.{type:"attack-roll", action:"strike", outcome, dc:{value}, options:[..."melee"|"ranged"]}` and
+// `rolls[0]` (the d20 roll). These tests feed exactly that, and also run the whole AI Strike seam.
+
+function strikeAction({ outcome = "criticalFailure", options = ["melee"] } = {}) {
+  return {
+    type: "strike",
+    ready: true,
+    slug: "claw",
+    label: "Claw",
+    traits: [],
+    item: { slug: "claw", isRanged: false, system: { attackEffects: { value: [] } } },
+    variants: [
+      {
+        roll: async () => {
+          game.messages.contents.push({
+            id: `atk${game.messages.contents.length}`,
+            flags: { pf2e: { context: { type: "attack-roll", action: "strike", outcome, dc: { value: 20 }, options } } },
+            rolls: [{ total: 5, dice: [{ faces: 20, results: [{ result: 1, active: true }] }] }],
+          });
+        },
+      },
+    ],
+    damage: async () => ({ total: 6 }),
+    critical: async () => ({ total: 12 }),
+  };
+}
+
+function attackMessage({ outcome, options = ["melee"] }) {
+  return {
+    id: "m1",
+    flags: { pf2e: { context: { type: "attack-roll", action: "strike", outcome, dc: { value: 20 }, options } } },
+    rolls: [{ total: 5, dice: [{ faces: 20, results: [{ result: 1, active: true }] }] }],
+  };
+}
+
+function tripUpScene({ creature = "Gimmerling", saveDegree = 1, strikes = [] } = {}) {
+  const item = realItem(creature);
+  const reactor = npc({ id: "gimmerling", gx: 1, disposition: 1, items: [item] });
+  const attacker = npc({ id: "gob", gx: 0, disposition: -1 });
+  attacker.actor.system.actions = strikes;
+  attacker.actor.saves = { reflex: { roll: async () => ({ degreeOfSuccess: saveDegree }) } };
+  const combat = makeCombat([attacker, reactor]);
+  game.combats.contents = [combat];
+  return { reactor, attacker, combat, item };
+}
+
+describe("#1888 the critical-failure trigger (collectOtherTriggeredOptions)", () => {
+  beforeEach(() => installFoundryStubs());
+
+  it("a critically failed melee attack on the reactor offers it, with the attacker as the save's target", () => {
+    const { reactor, attacker, combat } = tripUpScene();
+    const options = collectOtherTriggeredOptions(combat, attacker, reactor, attackMessage({ outcome: "criticalFailure" }), "criticalFailure");
+    expect(options).toHaveLength(1);
+    expect(options[0].reactor).toBe(reactor);
+    expect(options[0].def).toMatchObject({ shape: "saveEffectWithDamage", label: "Trip Up" });
+    expect(options[0].ctx).toMatchObject({ outcome: "criticalFailure", actionSlug: null });
+  });
+
+  it.each(["failure", "success", "criticalSuccess"])("a %s attack offers nothing", (outcome) => {
+    const { reactor, attacker, combat } = tripUpScene();
+    expect(collectOtherTriggeredOptions(combat, attacker, reactor, attackMessage({ outcome }), outcome)).toEqual([]);
+  });
+
+  it("a critically failed RANGED attack offers nothing", () => {
+    const { reactor, attacker, combat } = tripUpScene();
+    expect(collectOtherTriggeredOptions(combat, attacker, reactor, attackMessage({ outcome: "criticalFailure", options: ["ranged"] }), "criticalFailure")).toEqual([]);
+  });
+
+  it("a critical failure against someone else offers nothing", () => {
+    const { attacker, combat } = tripUpScene();
+    const ally = npc({ id: "ally", gx: 0, gy: 1, disposition: 1 });
+    combat.combatants.push(ally);
+    expect(collectOtherTriggeredOptions(combat, attacker, ally, attackMessage({ outcome: "criticalFailure" }), "criticalFailure")).toEqual([]);
+  });
+
+  it("a spent reaction, an unseen attacker and a non-agent reactor offer nothing (the existing gates)", () => {
+    {
+      const { reactor, attacker, combat } = tripUpScene();
+      combat.flags.reactionUsed = { gimmerling: combat.round };
+      expect(collectOtherTriggeredOptions(combat, attacker, reactor, attackMessage({ outcome: "criticalFailure" }), "criticalFailure")).toEqual([]);
+    }
+    {
+      const { reactor, attacker, combat } = tripUpScene();
+      reactor.getFlag = () => false;
+      reactor.actor.type = "character";
+      expect(collectOtherTriggeredOptions(combat, attacker, reactor, attackMessage({ outcome: "criticalFailure" }), "criticalFailure")).toEqual([]);
+    }
+  });
+
+  it("end to end through an AI Strike: a critical failure runs the save, damage and conditions; a plain miss does not", async () => {
+    {
+      const { reactor, attacker, combat } = tripUpScene({ saveDegree: 0, strikes: [strikeAction({ outcome: "criticalFailure" })] });
+      await rollAndApplyStrike(combat, attacker, reactor);
+      expect(attacker.applyDamageCalls.filter((c) => c.damage?.formula)).toHaveLength(1);
+      expect(attacker.applyDamageCalls.find((c) => c.damage?.formula).damage.formula).toBe("2d10[bludgeoning]");
+      expect(attacker.added.sort()).toEqual(["off-guard", "prone"]);
+      expect(combat.flags.reactionUsed).toEqual({ gimmerling: 3 });
+    }
+    {
+      installFoundryStubs();
+      const { reactor, attacker, combat } = tripUpScene({ saveDegree: 0, strikes: [strikeAction({ outcome: "failure" })] });
+      await rollAndApplyStrike(combat, attacker, reactor);
+      expect(attacker.added).toEqual([]);
+      expect(combat.flags.reactionUsed).toBeUndefined();
+    }
   });
 });
