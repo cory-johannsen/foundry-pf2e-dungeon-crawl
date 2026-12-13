@@ -102,15 +102,17 @@ describe("berry counter (#1935)", () => {
     const w = setup([item, berries()], { hp: 10, max: 60 });
     totals = [2]; // the counter roll
     expect(await offered(w, item)).toHaveLength(1);
-    expect(w.store.healCounters).toEqual({ "blood-berries": 2 });
+    // #2151: the counter is a list of cluster expiries (a cluster lasts a day)
+    const left = () => w.store.healCounters["blood-berries"].length;
+    expect(w.store.healCounters).toEqual({ "blood-berries": [86400 + game.time.worldTime, 86400 + game.time.worldTime] });
     expect(await offered(w, item)).toHaveLength(1); // not re-rolled
-    expect(w.store.healCounters["blood-berries"]).toBe(2);
+    expect(left()).toBe(2);
     totals = [20];
     expect((await use(w, item)).performed).toBe(true);
-    expect(w.store.healCounters["blood-berries"]).toBe(1);
+    expect(left()).toBe(1);
     totals = [20];
     expect((await use(w, item)).performed).toBe(true);
-    expect(w.store.healCounters["blood-berries"]).toBe(0);
+    expect(left()).toBe(0);
     expect(await offered(w, item)).toHaveLength(0);
     expect((await use(w, item)).performed).toBe(false);
   });
@@ -123,8 +125,8 @@ describe("berry counter (#1935)", () => {
     await offered(a, i1);
     totals = [5];
     await offered(b, i2);
-    expect(a.store.healCounters).toEqual({ "blood-berries": 3 });
-    expect(b.store.healCounters).toEqual({ "blood-berries": 5 });
+    expect(a.store.healCounters["blood-berries"]).toHaveLength(3);
+    expect(b.store.healCounters["blood-berries"]).toHaveLength(5);
   });
   it("a changed Blood Berries text, or a missing item, means counter 0 and no heal", async () => {
     const item = mkItem("i2", "Consume Test", TEXT);
@@ -146,6 +148,6 @@ describe("berry counter (#1935)", () => {
     await offered(w, item);
     totals = [20];
     expect(await use(w, item)).toMatchObject({ performed: true, healed: 0 });
-    expect(w.store.healCounters["blood-berries"]).toBe(3);
+    expect(w.store.healCounters["blood-berries"]).toHaveLength(3);
   });
 });

@@ -44,6 +44,7 @@
               "properties": {
                 "key": { "$ref": "#/definitions/slug" },
                 "rollFormula": { "type": "string", "pattern": "^\\d+d\\d+(\\+\\d+)?$" },
+                "lifetimeSeconds": { "type": "integer", "minimum": 1 },
                 "sourceItem": { "type": "object", "required": ["name", "descriptionHash"], "additionalProperties": false, "properties": { "name": { "type": "string", "minLength": 1 }, "descriptionHash": { "$ref": "#/definitions/descriptionHash" } } }
               }
             }

@@ -96,7 +96,8 @@ function effectProblems(e) {
         const c = e.spendsCounter;
         if (!isObj(c)) p.push("effect heal: spendsCounter must be an object");
         else {
-          noExtra(c, ["key", "rollFormula", "sourceItem"], "effect heal spendsCounter", p);
+          noExtra(c, ["key", "rollFormula", "sourceItem", "lifetimeSeconds"], "effect heal spendsCounter", p);
+          if (c.lifetimeSeconds !== undefined && !(Number.isInteger(c.lifetimeSeconds) && c.lifetimeSeconds > 0)) p.push("effect heal spendsCounter: lifetimeSeconds must be a positive integer");
           if (!isStr(c.key) || !/^[a-z0-9][a-z0-9-]*$/.test(c.key)) p.push("effect heal spendsCounter: key must be kebab-case");
           if (!/^\d+d\d+(?:\+\d+)?$/.test(String(c.rollFormula))) p.push("effect heal spendsCounter: rollFormula must be a dice formula");
           const src = c.sourceItem;

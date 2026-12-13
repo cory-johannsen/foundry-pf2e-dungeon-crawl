@@ -12895,7 +12895,7 @@ async function applyNpcOwnState(combat, combatant, item, entry) {
     heal: (formula) => applyNpcSelfHeal(combatant, item, { params: { formula } }),
     healBlocked: (e) => ownStateHealBlocked(actor, e, { roll: false }), // #1935
     recordLockout: (e, seconds) => recordHealLockout(actor, entrySlug(e), seconds, globalThis.game?.time?.worldTime ?? 0),
-    spendCounter: (spec) => spendCounter(actor, spec.key),
+    spendCounter: (spec) => spendCounter(actor, spec.key, globalThis.game?.time?.worldTime ?? 0, spec), // #2151: the soonest-expiring cluster
     grabbedLivingTarget: () => grabbedLivingTarget(combat, combatant),
     rollSave: (target, descriptor) => rollNpcAbilitySave(combatant, target, item, descriptor),
     kill: killCombatant,

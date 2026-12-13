@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { foundrySetFlag } from "./helpers/foundry-flag-store.mjs";
 import {
-  LOCKOUT_FLAG, COUNTER_FLAG, entrySlug, lockedOut, withLockout, recordLockout, readCounter, counterAfterRoll, ensureCounter, spendCounter, spendOne,
+  LOCKOUT_FLAG, COUNTER_FLAG, entrySlug, lockedOut, withLockout, recordLockout, readCounter, counterAfterRoll, ensureCounter, spendCounter,
 } from "../scripts/npc-heal-records.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 
@@ -97,28 +97,27 @@ describe("counters (#1935)", () => {
     expect(await ensureCounter(a, spec, { roll, itemText: "<p>text</p>" })).toBe(6);
     expect(await ensureCounter(b, spec, { roll, itemText: "<p>text</p>" })).toBe(4);
     expect(roll).toHaveBeenCalledTimes(2);
-    expect(a.store[COUNTER_FLAG]).toEqual({ "blood-berries": 6 });
-    expect(b.store[COUNTER_FLAG]).toEqual({ "blood-berries": 4 });
+    // #2151: the counter is a list of cluster expiries (the test clock is 0, so each expires at 86400)
+    expect(a.store[COUNTER_FLAG]).toEqual({ "blood-berries": Array(6).fill(86400) });
+    expect(b.store[COUNTER_FLAG]).toEqual({ "blood-berries": Array(4).fill(86400) });
   });
   it("a changed source item stores nothing and reads 0", async () => {
     const a = actorWithFlags();
     expect(await ensureCounter(a, spec, { roll: async () => 5, itemText: "<p>changed</p>" })).toBe(0);
     expect(a.store[COUNTER_FLAG]).toBeUndefined();
   });
-  it("spendCounter stores one fewer, floors at zero and keeps the zero", async () => {
-    const a = actorWithFlags({ [COUNTER_FLAG]: { "blood-berries": 2 } });
-    expect(await spendCounter(a, "blood-berries")).toBe(true);
-    expect(a.store[COUNTER_FLAG]["blood-berries"]).toBe(1);
-    await spendCounter(a, "blood-berries");
-    await spendCounter(a, "blood-berries");
-    expect(a.store[COUNTER_FLAG]["blood-berries"]).toBe(0);
-    expect(spendOne(0)).toBe(0);
-    expect(spendOne(3)).toBe(2);
+  it("spendCounter uses one cluster, stops at none and returns false then (#2151: the list form)", async () => {
+    const a = actorWithFlags({ [COUNTER_FLAG]: { "blood-berries": [900, 800] } });
+    expect(await spendCounter(a, "blood-berries", 0)).toBe(true);
+    expect(a.store[COUNTER_FLAG]["blood-berries"]).toEqual([900]);
+    expect(await spendCounter(a, "blood-berries", 0)).toBe(true);
+    expect(await spendCounter(a, "blood-berries", 0)).toBe(false);
+    expect(a.store[COUNTER_FLAG]["blood-berries"]).toEqual([]);
   });
   it("a failed counter write logs and does not throw", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
-    const a = actorWithFlags({ [COUNTER_FLAG]: { "blood-berries": 2 } }, { failWrites: true });
-    expect(await spendCounter(a, "blood-berries")).toBe(false);
+    const a = actorWithFlags({ [COUNTER_FLAG]: { "blood-berries": [9000, 9100] } }, { failWrites: true });
+    expect(await spendCounter(a, "blood-berries", 0)).toBe(false);
     err.mockRestore();
   });
 });
