@@ -65,7 +65,7 @@ Statuses are a first pass from the pack text, the item's own rule elements and a
 | Intimidating Glare | skill 1 | Griffith | passive | Not combat | no rules | the Demoralize use is the system's own action |
 | Intimidating Strike | class 2 | Griffith | action 2 | Module | feat-action-shapes.mjs, dungeon-combat.mjs |  |
 | Monster Hunter | class 1 | Renjiro | passive | Gap | no rules | passive with no rules; the audit decides whether it is combat or Recall Knowledge only |
-| Mountain Stance | class 1 | Badoink | action 1 | Gap | no rules | stance action; the module has no handling for it |
+| Mountain Stance | class 1 | Badoink | action 1 | System | selfEffect `Stance: Mountain Stance` (Strike, FlatModifier, DexterityModifierCap, AdjustModifier) | the system applies the effect; module additions (requirement, Reposition and forced-movement bonus, Flurry and Stunning Blows) are #2587 |
 | Natural Skill (Acrobatics) (Occultism) | ancestry 1 | Father | passive | System | ActiveEffectLike, ChoiceSet |  |
 | Natural Skill (Nature) (Deception) | ancestry 1 | Father | passive | System | ActiveEffectLike, ChoiceSet |  |
 | No Cause for Alarm | skill 1 | Herman | action 3 | Gap | no rules | 3-action aura-style calming action; unhandled |
@@ -90,11 +90,11 @@ Statuses are a first pass from the pack text, the item's own rule elements and a
 
 ## Result
 
-Of 51 distinct entries: 27 are done by the system's own rule elements, 10 by this module (37 automated), 6 are not combat, and 8 are gaps. (An earlier summary to the owner said 38, 7 and 7; the table is the authority.)
+Of 51 distinct entries: 28 are done by the system's own rule elements, 10 by this module (38 automated), 6 are not combat, and 7 are gaps. (An earlier summary to the owner said 38, 7 and 7 before an arithmetic slip, then 37, 6 and 8; Mountain Stance moved from Gap to System on #2587's finding. The table is the authority.)
 
 ## Gap tickets
 
-The reporter files one ticket per gap, each citing the pack text and its row: Devoted Guardian, Mountain Stance, Battle Medicine, No Cause for Alarm, Panic the Dead, Remorseless Lash, Cat Fall, Monster Hunter. Where one already has a ticket, the row links it.
+The reporter files one ticket per gap (Mountain Stance, #2587, is kept as a ticket for its module-side additions), each citing the pack text and its row: Devoted Guardian, Battle Medicine, No Cause for Alarm, Panic the Dead, Remorseless Lash, Cat Fall, Monster Hunter. Where one already has a ticket, the row links it.
 
 ## Re-running the audit
 
