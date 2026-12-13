@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
-  DOUBLE_SPELLSTRIKE_MAX_RANK, MAGUS_FEATS, arcaneCascadeBonus, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, isConfluxSpell, magusAuditRows, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach,
+  DOUBLE_SPELLSTRIKE_MAX_RANK, MAGUS_FEATS, arcaneCascadeBonus, overwhelmingAvailable, overwhelmingBypass, overwhelmingSafe, resistancesWithinLevel, devastatingDamage, doubleSpellstrikePairs, effectiveSpellRank, findMagusFeat, isConfluxSpell, magusAuditRows, rechargesSpellstrike, spellCanDealDamage, spellFirstDamageType, spellstrikeEligibleSpell, spellstrikeReach,
 } from "../scripts/spellstrike.mjs";
 
 // #1389: real item text from the pf2e 8.7.2 compendium packs (classfeatures, feats-srd, spells-srd).
@@ -70,7 +70,7 @@ describe("conflux spells and the recharge rule", () => {
 });
 
 describe("the reviewed Magus feat table", () => {
-  const SLICE_SLUGS = ["cascading-ray", "devastating-spellstrike", "distracting-spellstrike", "lunging-spellstrike", "rapid-recharge", "spell-swipe"];
+  const SLICE_SLUGS = ["cascading-ray", "devastating-spellstrike", "distracting-spellstrike", "lunging-spellstrike", "overwhelming-spellstrike", "rapid-recharge", "spell-swipe"];
   const SLUGS = [...SLICE_SLUGS, "double-spellstrike"].sort();
   it("holds exactly the first-slice feats, each pinned", () => {
     expect([...MAGUS_FEATS.keys()].sort()).toEqual(SLUGS);
@@ -90,6 +90,7 @@ describe("the reviewed Magus feat table", () => {
     expect(Object.fromEntries([...MAGUS_FEATS].map(([k, v]) => [k, v.kind]))).toEqual({
       "double-spellstrike": "doubleSpellstrike", "spell-swipe": "spellSwipe", "cascading-ray": "cascadingRay", "lunging-spellstrike": "lunging",
       "distracting-spellstrike": "distracting", "rapid-recharge": "rapidRecharge", "devastating-spellstrike": "devastating",
+      "overwhelming-spellstrike": "overwhelming",
     });
   });
   it("a one-word change in the item's text disables the entry and warns once", () => {
@@ -126,8 +127,24 @@ describe("the reviewed Magus feat table", () => {
     expect(findMagusFeat(item)).toBeNull();
     expect(warn).toHaveBeenCalledTimes(1);
   });
-  it("#1871: Overwhelming Spellstrike is not in the table (its resistance-ignore cannot be capped by the system)", () => {
-    expect(MAGUS_FEATS.has("overwhelming-spellstrike")).toBe(false);
+  it("#1871: Overwhelming Spellstrike is pinned to the real requirement, ignore and immunity sentences", () => {
+    const entry = MAGUS_FEATS.get("overwhelming-spellstrike");
+    expect(entry.kind).toBe("overwhelming");
+    expect(entry.reviewer).toContain("#1871");
+    expect(entry.itemType).toBeUndefined(); // the real 8.7.2 item is a feat, not an action
+    expect(real("overwhelming-spellstrike").type).toBe("feat");
+    const text = real("overwhelming-spellstrike").system.description.value;
+    for (const pin of entry.verifiedText) expect(text, pin).toContain(pin);
+    const joined = entry.verifiedText.join(" ");
+    expect(joined).toContain("acid, cold, electricity, fire, or sonic damage equal to your level");
+    expect(joined).toContain("A creature's immunities are unaffected.");
+  });
+  it("#1871: a changed Overwhelming Spellstrike ignore step disables it", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const item = real("overwhelming-spellstrike");
+    item.system.description.value = item.system.description.value.replace("equal to your level", "equal to half your level");
+    expect(findMagusFeat(item)).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
   });
   it("magusAuditRows is sorted by slug", () => {
     const rows = magusAuditRows();
@@ -190,6 +207,9 @@ describe("#1871: the magus-gunslinger audit fixture", () => {
   const row = (slug) => rows.find((r) => r.slug === slug);
   it("Devastating Spellstrike is an override of kind devastating", () => {
     expect(row("devastating-spellstrike")).toMatchObject({ outcome: "override", shape: "spellstrike:devastating", reason: null });
+  });
+  it("Overwhelming Spellstrike is an override of kind overwhelming", () => {
+    expect(row("overwhelming-spellstrike")).toMatchObject({ outcome: "override", shape: "spellstrike:overwhelming", reason: null });
   });
   it("Meteoric, Dispelling and Shattering Spellstrike are unsupported, with the filed ticket in the reason", () => {
     expect(row("meteoric-spellstrike")).toMatchObject({ outcome: "unsupported" });
@@ -345,5 +365,158 @@ describe("#1873 doubleSpellstrikePairs", () => {
     expect(doubleSpellstrikePairs([], opts())).toEqual([]);
     expect(doubleSpellstrikePairs([mk("a", 5)], opts())).toEqual([]);
     expect(doubleSpellstrikePairs(null, opts())).toEqual([]);
+  });
+});
+
+// #1871: Overwhelming Spellstrike. Read against pf2e 8.7.2 (pf2e.mjs): applyIWR (~32799) builds
+// `new Resistance({ type: ir.type, value: ir.max })` from `roll.options.bypass.resistance.ignore` and marks a
+// working resistance ignored when ANY such entry tests true against the damage's roll options -- the entry's `max` is
+// never compared with the target's resistance value, so the system ignores a matching resistance entirely.
+describe("#1871: overwhelmingBypass", () => {
+  it("lists exactly acid, cold, electricity, fire and sonic, as the system reads them, and nothing for immunities", () => {
+    const b = overwhelmingBypass(12);
+    expect(b.resistance.ignore.map((e) => e.type).sort()).toEqual(["acid", "cold", "electricity", "fire", "sonic"]);
+    for (const e of b.resistance.ignore) expect(e).toEqual({ type: e.type, max: 12 });
+    expect(b.resistance.redirect).toEqual([]);
+    expect(b.immunity).toEqual({ ignore: [], downgrade: [], redirect: [] });
+  });
+  it("is a fresh object on every call (the roll may be mutated)", () => {
+    expect(overwhelmingBypass(12)).not.toBe(overwhelmingBypass(12));
+    expect(overwhelmingBypass(12).resistance.ignore).not.toBe(overwhelmingBypass(12).resistance.ignore);
+  });
+});
+
+describe("#1871: overwhelmingSafe (persistent and ongoing damage fail closed)", () => {
+  // Live shape: a prepared spell's damage entry is { formula, type, category: "persistent" | "splash" | null,
+  // kinds: Set }, `system.duration` is { value: string, sustained: boolean } (pf2e.mjs 54765, 10159, 122458);
+  // the compendium JSON holds `kinds` as an Array.
+  const plain = (kinds = new Set(["damage"])) => ({ system: { damage: { 0: { formula: "2d4", type: "cold", category: null, kinds } }, duration: { value: "", sustained: false } } });
+  it("a plain damaging spell is safe, with Set or Array kinds", () => {
+    expect(overwhelmingSafe(plain())).toBe(true);
+    expect(overwhelmingSafe(plain(["damage"]))).toBe(true);
+    expect(overwhelmingSafe(real("ray-of-frost"))).toBe(true);
+  });
+  it("a splash entry is still safe", () => {
+    const s = plain();
+    s.system.damage[1] = { formula: "1", type: "acid", category: "splash", kinds: new Set(["damage"]) };
+    expect(overwhelmingSafe(s)).toBe(true);
+  });
+  it("a persistent damage entry is not safe", () => {
+    const s = plain();
+    s.system.damage[1] = { formula: "1d4", type: "fire", category: "persistent", kinds: new Set(["damage"]) };
+    expect(overwhelmingSafe(s)).toBe(false);
+  });
+  it("a sustained spell and an ongoing duration are not safe", () => {
+    const sustained = plain();
+    sustained.system.duration = { value: "", sustained: true };
+    expect(overwhelmingSafe(sustained)).toBe(false);
+    const ongoing = plain();
+    ongoing.system.duration = { value: "1 minute", sustained: false };
+    expect(overwhelmingSafe(ongoing)).toBe(false);
+    const rounds = plain();
+    rounds.system.duration = { value: "1 round", sustained: false };
+    expect(overwhelmingSafe(rounds)).toBe(false);
+  });
+  it("a spell that cannot deal damage, or has unreadable data, is not safe", () => {
+    expect(overwhelmingSafe(plain(new Set(["healing"])))).toBe(false);
+    expect(overwhelmingSafe({ system: {} })).toBe(false);
+    const noDuration = plain();
+    delete noDuration.system.duration; // every live spell has one: absent is unreadable
+    expect(overwhelmingSafe(noDuration)).toBe(false);
+    expect(overwhelmingSafe(null)).toBe(false);
+  });
+});
+
+describe("#1871: resistancesWithinLevel (the owner's option 1 gate)", () => {
+  // Live shape: `actor.system.attributes.resistances` is an Array of Resistance instances (pf2e.mjs 33726,
+  // `new Resistance(e)`): fields type, value (number), exceptions (Array), doubleVs (Array), definition, source;
+  // `label` is a getter. The compendium/source NPC JSON holds plain objects with the same type/value/exceptions.
+  class LiveResistance {
+    constructor({ type, value, exceptions = [], doubleVs = [] }) {
+      this.type = type; this.value = value; this.exceptions = exceptions; this.doubleVs = doubleVs; this.definition = null; this.source = null;
+    }
+    get label() { return `${this.type} ${this.value}`; }
+  }
+  const live = (...rs) => ({ system: { attributes: { resistances: rs.map((r) => new LiveResistance(r)) } } });
+  const plainActor = (...rs) => ({ system: { attributes: { resistances: rs } } });
+  const both = (...rs) => [live(...rs), plainActor(...rs)];
+
+  it("no resistances: allowed", () => {
+    for (const a of both()) expect(resistancesWithinLevel(a, 12)).toBe(true);
+  });
+  it("a resistance equal to the level is allowed; one above is not", () => {
+    for (const a of both({ type: "fire", value: 12 })) expect(resistancesWithinLevel(a, 12)).toBe(true);
+    for (const a of both({ type: "fire", value: 13 })) expect(resistancesWithinLevel(a, 12)).toBe(false);
+    for (const a of both({ type: "fire", value: 15 })) expect(resistancesWithinLevel(a, 12)).toBe(false);
+  });
+  it("each of the five types is judged", () => {
+    for (const type of ["acid", "cold", "electricity", "fire", "sonic"]) {
+      for (const a of both({ type, value: 13 })) expect(resistancesWithinLevel(a, 12), type).toBe(false);
+      for (const a of both({ type, value: 5 })) expect(resistancesWithinLevel(a, 12), type).toBe(true);
+    }
+  });
+  it("a resistance to a different damage type only is allowed whatever its size", () => {
+    for (const type of ["bludgeoning", "piercing", "slashing", "physical", "poison", "mental", "void", "vitality", "force", "bleed", "precision"]) {
+      for (const a of both({ type, value: 30 })) expect(resistancesWithinLevel(a, 12), type).toBe(true);
+    }
+  });
+  it("all-damage and energy resistances apply to the five types and are judged (the system ignores them too)", () => {
+    for (const a of both({ type: "all-damage", value: 15 })) expect(resistancesWithinLevel(a, 12)).toBe(false);
+    for (const a of both({ type: "energy", value: 15 })) expect(resistancesWithinLevel(a, 12)).toBe(false);
+    for (const a of both({ type: "all-damage", value: 10 }, { type: "energy", value: 12 })) expect(resistancesWithinLevel(a, 12)).toBe(true);
+  });
+  it("one resistance above the level among several fails the whole target", () => {
+    for (const a of both({ type: "fire", value: 5 }, { type: "cold", value: 20 }, { type: "physical", value: 5 })) expect(resistancesWithinLevel(a, 12)).toBe(false);
+  });
+  it("an exception does not lower the effective value: judged conservatively on the full value", () => {
+    for (const a of both({ type: "fire", value: 20, exceptions: ["magical"] })) expect(resistancesWithinLevel(a, 12)).toBe(false);
+    for (const a of both({ type: "all-damage", value: 20, exceptions: ["fire"] })) expect(resistancesWithinLevel(a, 12)).toBe(false);
+    for (const a of both({ type: "fire", value: 10, exceptions: ["magical"] })) expect(resistancesWithinLevel(a, 12)).toBe(true);
+  });
+  it("doubleVs doubles the value it is judged at", () => {
+    for (const a of both({ type: "fire", value: 7, doubleVs: ["magical"] })) expect(resistancesWithinLevel(a, 12)).toBe(false);
+    for (const a of both({ type: "fire", value: 6, doubleVs: ["magical"] })) expect(resistancesWithinLevel(a, 12)).toBe(true);
+  });
+  it("a resistance type this module does not know is judged (it could apply to spell damage)", () => {
+    for (const a of both({ type: "magical", value: 15 }, )) expect(resistancesWithinLevel(a, 12)).toBe(false);
+    for (const a of both({ type: "spells", value: 15 })) expect(resistancesWithinLevel(a, 12)).toBe(false);
+    for (const a of both({ type: "area-damage", value: 15 })) expect(resistancesWithinLevel(a, 12)).toBe(false);
+    for (const a of both({ type: "custom", value: 15 })) expect(resistancesWithinLevel(a, 12)).toBe(false);
+    for (const a of both({ type: "critical-hits", value: 15 })) expect(resistancesWithinLevel(a, 12)).toBe(false);
+  });
+  it("an immunity is not a resistance: still allowed, the system leaves it in force", () => {
+    // The immunity check precedes resistances in applyIWR (pf2e.mjs ~32816) and `bypass.immunity.ignore` stays empty.
+    const a = { system: { attributes: { immunities: [{ type: "fire" }], resistances: [] } } };
+    expect(resistancesWithinLevel(a, 12)).toBe(true);
+  });
+  it("unreadable resistances fail closed", () => {
+    expect(resistancesWithinLevel(null, 12)).toBe(false);
+    expect(resistancesWithinLevel({}, 12)).toBe(false);
+    expect(resistancesWithinLevel({ system: { attributes: {} } }, 12)).toBe(false);
+    expect(resistancesWithinLevel({ system: { attributes: { resistances: null } } }, 12)).toBe(false);
+    expect(resistancesWithinLevel({ system: { attributes: { resistances: "fire 5" } } }, 12)).toBe(false);
+    for (const a of both({ type: "fire", value: "ten" })) expect(resistancesWithinLevel(a, 12)).toBe(false);
+    for (const a of both({ type: "fire" })) expect(resistancesWithinLevel(a, 12)).toBe(false);
+    for (const a of both({ value: 5 })) expect(resistancesWithinLevel(a, 12)).toBe(false);
+    expect(resistancesWithinLevel({ system: { attributes: { resistances: [null] } } }, 12)).toBe(false);
+    expect(resistancesWithinLevel(live(), undefined)).toBe(false);
+    expect(resistancesWithinLevel(live(), Number.NaN)).toBe(false);
+  });
+  it("a numeric string value is read (older data), a Set of resistances is read", () => {
+    expect(resistancesWithinLevel(plainActor({ type: "fire", value: "5" }), 12)).toBe(true);
+    expect(resistancesWithinLevel({ system: { attributes: { resistances: new Set([new LiveResistance({ type: "fire", value: 20 })]) } } }, 12)).toBe(false);
+  });
+});
+
+describe("#1871: overwhelmingAvailable (spell and target together)", () => {
+  const ok = { system: { attributes: { resistances: [{ type: "fire", value: 12 }] } } };
+  const tough = { system: { attributes: { resistances: [{ type: "fire", value: 13 }] } } };
+  it("offered for a safe spell and a target within the level; not for either failing", () => {
+    expect(overwhelmingAvailable(real("ray-of-frost"), ok, 12)).toBe(true);
+    expect(overwhelmingAvailable(real("ray-of-frost"), tough, 12)).toBe(false);
+    expect(overwhelmingAvailable(real("ray-of-frost"), null, 12)).toBe(false);
+    const persistent = structuredClone(real("ray-of-frost"));
+    persistent.system.damage[0].category = "persistent";
+    expect(overwhelmingAvailable(persistent, ok, 12)).toBe(false);
   });
 });

@@ -236,6 +236,90 @@ describe("the Magus feats", () => {
     expect(bySlug(run(magus({ feats: [drifted], spells: [real("ray-of-frost")] })), "spellstrike:devastating-spellstrike")).toEqual([]);
   });
 
+  // #1871: Overwhelming Spellstrike is offered only against a target whose every resistance that could apply to
+  // acid/cold/electricity/fire/sonic damage is at or below the Magus's level (owner decision, option 1).
+  describe("Overwhelming Spellstrike", () => {
+    // Live: system.attributes.resistances is an Array of Resistance class instances (type, value, exceptions, doubleVs).
+    class LiveResistance {
+      constructor(r) { Object.assign(this, { exceptions: [], doubleVs: [], definition: null, source: null }, r); }
+      get label() { return `${this.type} ${this.value}`; }
+    }
+    const withRes = (id, resistances, over = {}) => foe(id, { actor: { system: { attributes: { hp: { value: 10 }, resistances } } }, ...over });
+    const liveFoe = (id, ...rs) => withRes(id, rs.map((r) => new LiveResistance(r)));
+    const plainFoe = (id, ...rs) => withRes(id, rs);
+    const level12 = (over = {}) => {
+      const actor = magus({ feats: withFeats("overwhelming-spellstrike"), spells: [real("ray-of-frost")], ...over });
+      actor.system.details = { level: { value: 12 } };
+      return actor;
+    };
+    const offered = (actor, foes, actions = 3, ctx = ctxOf()) => bySlug(run(actor, foes, actions, ctx), "spellstrike:overwhelming-spellstrike");
+
+    it("2 actions, charged: offered against a target with no resistances, either shape", () => {
+      const out = offered(level12(), [liveFoe("orc"), plainFoe("goblin")]);
+      expect(out.map((e) => e.targetId).sort()).toEqual(["goblin", "orc"]);
+      expect(out[0]).toMatchObject({ kind: "spellstrike", cost: 2, itemId: "id-overwhelming-spellstrike", weaponSlug: "longsword", spellId: "id-ray-of-frost" });
+      expect(out[0].summary).toContain("Overwhelming Spellstrike");
+    });
+    it("not when spent, with fewer than 2 actions, out of reach or without line of sight", () => {
+      const actor = level12();
+      expect(offered(actor, [liveFoe("orc")], 3, ctxOf({ featureCtx: { spellstrikeCharged: false } }))).toEqual([]);
+      expect(offered(actor, [liveFoe("orc")], 1)).toEqual([]);
+      expect(offered(actor, [{ ...liveFoe("far"), distanceSquares: 3 }])).toEqual([]);
+      expect(offered(actor, [{ ...liveFoe("hidden"), hasLineOfSight: false }])).toEqual([]);
+    });
+    it("a resistance equal to the level is offered, above it is not (per target)", () => {
+      const out = offered(level12(), [liveFoe("at", { type: "fire", value: 12 }), liveFoe("over", { type: "fire", value: 13 }), plainFoe("pover", { type: "cold", value: 15 }), plainFoe("pat", { type: "cold", value: 12 })]);
+      expect(out.map((e) => e.targetId).sort()).toEqual(["at", "pat"]);
+    });
+    it("a resistance to a different type only, or an immunity, is still offered", () => {
+      const out = offered(level12(), [liveFoe("phys", { type: "physical", value: 30 }, { type: "poison", value: 30 }), { ...liveFoe("imm"), actor: { system: { attributes: { hp: { value: 10 }, resistances: [], immunities: [{ type: "fire" }] } } } }]);
+      expect(out.map((e) => e.targetId).sort()).toEqual(["imm", "phys"]);
+    });
+    it("all-damage and energy resistances are judged like the five types", () => {
+      const out = offered(level12(), [liveFoe("all15", { type: "all-damage", value: 15 }), liveFoe("en15", { type: "energy", value: 15 }), liveFoe("all5", { type: "all-damage", value: 5 })]);
+      expect(out.map((e) => e.targetId)).toEqual(["all5"]);
+    });
+    it("a resistance with an exception is judged on its full value (fail closed)", () => {
+      const out = offered(level12(), [liveFoe("x", { type: "fire", value: 20, exceptions: ["magical"] }), liveFoe("y", { type: "fire", value: 10, exceptions: ["magical"] })]);
+      expect(out.map((e) => e.targetId)).toEqual(["y"]);
+    });
+    it("unreadable resistances are not offered", () => {
+      const noActor = foe("blind", { actor: undefined });
+      const noField = foe("nofield"); // the generic fixture actor carries no resistances field
+      const garbled = withRes("garbled", [{ type: "fire", value: "lots" }]);
+      expect(offered(level12(), [noActor, noField, garbled])).toEqual([]);
+    });
+    it("an unreadable Magus level is not offered", () => {
+      const actor = magus({ feats: withFeats("overwhelming-spellstrike"), spells: [real("ray-of-frost")] });
+      expect(offered(actor, [liveFoe("orc")])).toEqual([]);
+    });
+    it("the level is the Magus's: level 8 with resistance 10 is not offered, level 12 is", () => {
+      const actor = level12();
+      actor.system.details = { level: { value: 8 } };
+      expect(offered(actor, [liveFoe("orc", { type: "fire", value: 10 })])).toEqual([]);
+      expect(offered(level12(), [liveFoe("orc", { type: "fire", value: 10 })])).toHaveLength(1);
+    });
+    it("not for a spell with a persistent damage entry, a sustained spell or an ongoing duration; plain spells still are", () => {
+      const persistent = real("ray-of-frost", { id: "id-persist" });
+      persistent.system.damage[1] = { formula: "1d4", type: "cold", category: "persistent", kinds: ["damage"] };
+      const sustained = real("daze", { id: "id-sustain" });
+      sustained.system.duration = { value: "", sustained: true };
+      const ongoing = real("daze", { id: "id-ongoing" });
+      ongoing.system.duration = { value: "1 minute", sustained: false };
+      const plain = real("ray-of-frost", { id: "id-plain" });
+      const actor = level12({ spells: [persistent, sustained, ongoing, plain] });
+      expect(offered(actor, [liveFoe("orc")]).map((e) => e.spellId)).toEqual(["id-plain"]);
+      // the plain Spellstrike keeps all of them
+      expect(bySlug(run(actor, [liveFoe("orc")]), "spellstrike").length).toBeGreaterThanOrEqual(2); // (entries dedupe by weapon + spell slug)
+    });
+    it("a drifted text is not offered", () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      const drifted = real("overwhelming-spellstrike");
+      drifted.system.description.value = drifted.system.description.value.replace("equal to your level", "equal to half your level");
+      expect(offered(level12({ feats: [drifted] }), [liveFoe("orc")])).toEqual([]);
+    });
+  });
+
   it("a feat whose pinned text drifted is not offered, and warns once", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const drifted = real("spell-swipe");
