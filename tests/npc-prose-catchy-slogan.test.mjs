@@ -185,7 +185,7 @@ describe("Catchy Slogan execution", () => {
       expect(h.actor.itemTypes.effect).toHaveLength(1);
       const e = h.actor.itemTypes.effect[0];
       expect(e.system.rules).toEqual(EFFECT_SOURCE.system.rules);
-      expect(e.system.duration).toEqual({ value: 6, unit: "seconds", expiry: null, sustained: false });
+      expect(e.system.duration).toEqual({ value: 1, unit: "rounds", expiry: null, sustained: false });
       expect(e.flags[MID][HAZARD_BUFF_FLAG]).toMatchObject({ expiresAtWorldTime: 5006, sourceActorUuid: "Actor.crowd1" });
     }
     expect(s.deps.loadEffectSource).toHaveBeenCalledWith(EFFECT_UUID);
