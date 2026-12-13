@@ -59,7 +59,7 @@ Type branches: a loaded vs empty pistol; one target vs two vs none in reach; a t
 - [x] **Step 3: Run to verify they fail.** `npx vitest run tests/npc-move-parse.test.mjs tests/dungeon-combat-rocketing-strafe-pistol.test.mjs` FAIL.
 - [x] **Step 4: Implement.**
 - [x] **Step 5: Run to verify they pass.** PASS.
-- [ ] **Step 6: Commit** `feat(#2317): Rocketing Strafe pistol option candidate`.
+- [x] **Step 6: Commit** `feat(#2317): Rocketing Strafe pistol option candidate` (one combined commit 93182ac8; Tasks 1-2 implemented together).
 
 ---
 
@@ -73,12 +73,12 @@ Type branches: a loaded vs empty pistol; one target vs two vs none in reach; a t
 - Consumes: Task 1.
 - Produces: the pistol option's execution makes one Strike with `rollAndApplyStrikeAtVariant(combat, combatant, opponent, "slide-pistol", mapIncrement)` at the best point of the movement (the first cell from which `canStrikeFrom` holds, preferring the nearest target), adds `bonusDamage` through the #1898 path, posts the flight, target, result, extra damage, the round spent and the Interact note; the preference function chooses melee when two distinct targets are reachable from the movement, else pistol when it can shoot.
 
-- [ ] **Step 1: Write the failing tests:** the pistol option flies and makes exactly one ranged Strike with +2d6 on a hit (doubled on a critical hit, none on a miss) at the turn's normal MAP; one round is spent (the loaded count falls by one, not two); a misfire is handled as for any firearm Strike; the card carries the Interact note; with two reachable targets the AI picks melee and with one target beyond melee reach and a loaded pistol it picks the pistol; with an empty pistol it picks melee. Fixtures use live shapes.
-- [ ] **Step 2: Run to verify they fail.** `npx vitest run tests/dungeon-combat-rocketing-strafe-pistol.test.mjs` FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run to verify they pass,** then `npx vitest run tests/npc-move-parse.test.mjs tests/dungeon-combat-rocketing-strafe-pistol.test.mjs tests/dungeon-combat-move-multi-strike.test.mjs tests/module-manifests.test.mjs` plus the firearm neighbours (`ls tests | grep -i "firearm"`). PASS; one full suite on the branch before the PR.
-- [ ] **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; refresh `docs/architecture.md` if imports changed.
-- [ ] **Step 6: Commit** `feat(#2317): Rocketing Strafe pistol Strike and AI choice (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2317, stays open").
+- [x] **Step 1: Write the failing tests:** the pistol option flies and makes exactly one ranged Strike with +2d6 on a hit (doubled on a critical hit, none on a miss) at the turn's normal MAP; one round is spent (the loaded count falls by one, not two); a misfire is handled as for any firearm Strike; the card carries the Interact note; with two reachable targets the AI picks melee and with one target beyond melee reach and a loaded pistol it picks the pistol; with an empty pistol it picks melee. Fixtures use live shapes.
+- [x] **Step 2: Run to verify they fail.** `npx vitest run tests/dungeon-combat-rocketing-strafe-pistol.test.mjs` FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run to verify they pass,** then `npx vitest run tests/npc-move-parse.test.mjs tests/dungeon-combat-rocketing-strafe-pistol.test.mjs tests/dungeon-combat-move-multi-strike.test.mjs tests/module-manifests.test.mjs` plus the firearm neighbours (`ls tests | grep -i "firearm"`). PASS; one full suite on the branch before the PR.
+- [x] (skipped: versions are assigned at merge, #2386; architecture refreshed) **Step 5: Bump the version** (fetch first; never reuse a number; edit the `download` URL), unless #2386's job is live; refresh `docs/architecture.md` if imports changed.
+- [x] **Step 6: Commit** `feat(#2317): Rocketing Strafe pistol Strike and AI choice (v<version>)`. Open the PR with `--auto` and an explicit `--subject/--body` ("Refs #2317, stays open").
 
 ---
 

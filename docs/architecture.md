@@ -171,6 +171,7 @@ Away cell scoring, plus the idempotent transition and the `preUpdateActor`/
 `updateActor` damage detector that `dungeon-combat.mjs` wires (via `module.mjs`'s
 hooks, ahead of the defeat work) and that emits the `chariotDestroyed` trigger
 for the self-subject Scuttle Away row.
+#2317 adds `rocketing-strafe-pistol.mjs` (#2388: a combat module that never imports `dungeon-combat.mjs`; the core hands it its collaborators in the frozen `PISTOL_CORE`; it imports `firearm-state.mjs`), the Rocketeer's Rocketing Strafe slide-pistol option. `npc-move-parse.mjs` leaves it on the same plan as `strideStrikes.pistolOption`; `computeNpcMoveEntries` appends `pistolMoveEntries` (a second move entry, `variant: "pistol"`, offered only with a loaded, working slide pistol and when the melee option cannot Strike two different creatures), `executeNpcMoveCandidate` runs it through `descriptorForCandidate` and `executeStrideStrikes` through the existing loop with `combat-leaves-2.mjs`'s `npcMoveStrikeActions(..., { ranged: true })`; `pistolStrafe` spends the one round when the roll does not.
 #2231 adds `troop-segments.mjs` (Foundry-free rules plus hook handlers that take their dependencies as arguments; imports `npc-prose-table.mjs`'s `descriptionHash` for the pinned Troop Defenses fallback). It reads the pf2e system's own derived `hp.thresholds` for a `troop` NPC: `troopSegments`, a per-actor `troopHpCap` flag that holds healing at the threshold a troop dropped to (`preUpdateActor`), a GM note at 0 HP (`updateActor`), a GM note when a player Demoralizes a troop (`createChatMessage`), and `dropTroopImmune`, which `dungeon-combat.mjs`'s `buildPendingAgentTurn` applies to the AI's assembled candidate list so Demoralize and single-target non-damaging spells are never offered against a troop. `module.mjs` registers the three hooks.
 #1965 adds Sanguine Rain: `blood-drinkers.mjs` (pure, no imports; imported by `prose-zones.mjs`) holds `benefitsFromBlood`, the audience of the zone effect's new `who` value (the vampire trait, or a Drink Blood, Blood Drain or Suck Blood action). `prose-zones.mjs` gains the zone flags `concealsWithin` and `bleedLock` (a flag-only zone has no terrain behavior; `npc-prose-table.mjs`, `npc-prose-execute.mjs` and the table schema carry them). `obscuring-zones.mjs` gains `concealingZonesAt`, `light-model.mjs` gains `mutualConcealment`, and `light-adapter.mjs`'s `visibilityBetween` folds it in through `worseVisibility` beside the #1774 clouds. `bleed-lock.mjs` (read-only; imports `light-adapter.mjs`'s `tokenPoint` and `check-roll-intercept.mjs`'s cancel marker) cancels the system's persistent-bleed recovery flat check: `check-roll-install.mjs` installs `bleedLockIntercept` on every client (previously the non-GM intercept was empty) and runs it first on a GM client, and `dungeon-combat.mjs`'s `recoverFromPersistent` (Wallow) asks `bleedLockedRecovery` before rolling.
 #1754 adds Triangle Shot (Monk 18) for players and AI Monks. `triangle-shot-logic.mjs` (pure; imports `defensive-advance-logic.mjs`'s `mapVariantIndex` and `flurry-of-blows-logic.mjs`'s `wouldDefeatHeld`, the held-damage version of `wouldDefeatTarget`) holds the card predicate, the Monastic Archer Stance and bow-Strike reads, the all-three-hit test, the bleed formula and `applyBleedWith`. `triangle-shot.mjs` (Foundry glue, imported by `module.mjs`, which calls `registerTriangleShotHooks()`; imports `flurry-of-blows.mjs`, whose Stunning Blows runner it reuses, and `flurry-of-blows-logic.mjs`) is the player's card driver: three bow Strikes at one MAP step, each with the feat's own `triangle-shot` roll option (its -2), one combined damage message, a persistent-bleed `DamageRoll` applied through `actor.applyDamage` when all three hit (a player client relays it to the GM over the module socket, `triangleShotBleedRelay`), and Stunning Blows once with the three outcomes. The AI path is the `threeRangedStrikes` shape in `feat-action-shapes.mjs` and `executeThreeRangedStrikes` in `combat-three-ranged-strikes.mjs` (#2388: a combat module that never imports `dungeon-combat.mjs`; the core hands it its collaborators in one frozen object, and the module imports `triangle-shot-logic.mjs`, `flurry-of-blows-logic.mjs` and `stunning-blows.mjs`). `defensive-advance-logic.mjs`'s `countMapAttacks` now also counts the Strikes of a completed tracker activity (Flurry, Triangle Shot), as the tracker itself does.
@@ -1397,6 +1398,7 @@ graph LR
     scripts_remorseless_lash_hooks_mjs["remorseless-lash-hooks.mjs"]
     scripts_remorseless_lash_mjs["remorseless-lash.mjs"]
     scripts_rock_earth_terrain_mjs["rock-earth-terrain.mjs"]
+    scripts_rocketing_strafe_pistol_mjs["rocketing-strafe-pistol.mjs"]
     scripts_safe_register_mjs["safe-register.mjs"]
     scripts_save_outcome_effects_mjs["save-outcome-effects.mjs"]
     scripts_save_outcome_hooks_mjs["save-outcome-hooks.mjs"]
@@ -2226,6 +2228,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_stunning_blows_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_three_ranged_strikes_mjs
   scripts_dungeon_combat_mjs --> scripts_combat_glide_mjs
+  scripts_dungeon_combat_mjs --> scripts_rocketing_strafe_pistol_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_glide_mjs
   scripts_dungeon_combat_mjs --> scripts_enemy_choice_mjs
   scripts_dungeon_combat_mjs --> scripts_condition_timers_mjs
@@ -2787,6 +2790,7 @@ graph LR
   scripts_remorseless_lash_hooks_mjs --> scripts_force_hostility_mjs
   scripts_remorseless_lash_mjs --> scripts_npc_prose_table_mjs
   scripts_rock_earth_terrain_mjs --> scripts_terrain_mjs
+  scripts_rocketing_strafe_pistol_mjs --> scripts_firearm_state_mjs
   scripts_room_description_mjs --> scripts_agent_seat_mjs
   scripts_room_description_mjs --> scripts_player_choice_mjs
   scripts_room_description_mjs --> scripts_dungeon_runner_mjs
