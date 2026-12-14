@@ -8,7 +8,7 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 
 | Fact | Plan table (2026-12-13) | This report (scripts/dungeon-combat.mjs) |
 |---|---|---|
-| file size (lines) | 33,050 | 16,523 |
+| file size (lines) | 33,050 | 16,524 |
 | top-level symbols | 1,236 | 328 |
 | exported symbols (declaration lines starting `export`) | 437 | 144 |
 | module-level state bindings | 48 | 11 |
@@ -180,26 +180,26 @@ The setup-core band stays in `dungeon-combat.mjs`. Needs listed under "Upward ne
 
 | Binding | Kind | Home band | Lines | Referenced from bands |
 |---|---|---|---|---|
-| agentTimerGenerationSeq | let | damage-reactions | 2423 | damage-reactions |
-| inChampionReaction | let | self-entries | 4068 | self-entries |
-| kineticJunctionOverride | let | vocabulary-entries | 5485 | vocabulary-entries |
-| kineticJunctionRaw | let | vocabulary-entries | 5486 | vocabulary-entries |
-| ownEventDepsOverride | let | vocabulary-entries | 6020 | vocabulary-entries |
-| moduleSaveRollDepth | let | vocabulary-entries | 6097 | feat-executors, vocabulary-entries **(shared)** |
-| moduleConditionDepth | let | vocabulary-entries | 6098 | executors, vocabulary-entries **(shared)** |
-| coverFallbackLogged | let | vocabulary-entries | 6683 | vocabulary-entries |
-| spellshapeDeps | let | executors | 10581 | executors |
-| timedStrikeSeam | let | timed-self-effects | 11973 | timed-self-effects |
-| summonRemovalDepth | let | summoning-own-state | 13364 | summoning-own-state |
+| agentTimerGenerationSeq | let | damage-reactions | 2424 | damage-reactions |
+| inChampionReaction | let | self-entries | 4069 | self-entries |
+| kineticJunctionOverride | let | vocabulary-entries | 5486 | vocabulary-entries |
+| kineticJunctionRaw | let | vocabulary-entries | 5487 | vocabulary-entries |
+| ownEventDepsOverride | let | vocabulary-entries | 6021 | vocabulary-entries |
+| moduleSaveRollDepth | let | vocabulary-entries | 6098 | feat-executors, vocabulary-entries **(shared)** |
+| moduleConditionDepth | let | vocabulary-entries | 6099 | executors, vocabulary-entries **(shared)** |
+| coverFallbackLogged | let | vocabulary-entries | 6684 | vocabulary-entries |
+| spellshapeDeps | let | executors | 10582 | executors |
+| timedStrikeSeam | let | timed-self-effects | 11974 | timed-self-effects |
+| summonRemovalDepth | let | summoning-own-state | 13365 | summoning-own-state |
 
 ## Load-time statements (column-0 statements that are not declarations)
 
-- line 6034: `registerTurnStartFeatDeps(() => ({`
-- line 6789: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
-- line 14037: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
-- line 14038: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
+- line 6035: `registerTurnStartFeatDeps(() => ({`
+- line 6790: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
+- line 14038: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
+- line 14039: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
 
 ## Size target
 
-The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1861-line import block, plus 20 percent: **under 2,250 lines** (from 16,523 now). The foundation's 255 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
+The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1862-line import block, plus 20 percent: **under 2,250 lines** (from 16,524 now). The foundation's 255 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
 

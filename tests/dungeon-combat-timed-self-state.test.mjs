@@ -41,7 +41,7 @@ describe('Ectoplasmic Form', () => {
     expect(entries[0]).toMatchObject({ family: 'timedSelfState', cost: 1, name: 'Ectoplasmic Form', targetId: null });
     expect(await computeNpcSelfEntries(combat, combatant, 0)).toEqual([]);
   });
-  it('sets both flags before the effect exists, applies it for the rolled rounds, and is not agentSelfEffect', async () => {
+  it('applies it for the rolled rounds, and is not agentSelfEffect', async () => {
     const item = ecto();
     const { combat, combatant, actor } = scene([item]);
     state.rolls = [3];
@@ -52,8 +52,9 @@ describe('Ectoplasmic Form', () => {
     for (const call of actor.setFlag.mock.invocationCallOrder) order.push(['flag', call]);
     for (const call of actor.createEmbeddedDocuments.mock.invocationCallOrder) order.push(['create', call]);
     order.sort((a, b) => a[1] - b[1]);
-    expect(order.map((o) => o[0])).toEqual(['flag', 'flag', 'create']);
-    expect(actor.flags.pf2e).toEqual({ ectoplasmicFormAC: 43, ectoplasmicFormTempHP: 100 });
+    expect(order.map((o) => o[0])).toEqual(['create']);
+    // #1743: the item's own ActiveEffectLike rules supply the flags; writing them again doubled AC and temporary HP
+    expect(actor.flags.pf2e).toBeUndefined();
     const effect = effectOf(actor);
     expect(effect.system.duration).toMatchObject({ unit: 'rounds', value: 3 });
     expect(effect.flags[MODULE].timedSelfState).toEqual({ entryKey: 'ectoplasmic-form-wyrmwraith', endsAtRound: combat.round + 3 });
@@ -65,7 +66,7 @@ describe('Ectoplasmic Form', () => {
     const item = realItem('Elder Wyrmwraith', 'Ectoplasmic Form');
     const { combat, combatant, actor } = scene([item]);
     await executeNpcSelfCandidate(combat, combatant, cand(item));
-    expect(actor.flags.pf2e).toEqual({ ectoplasmicFormAC: 52, ectoplasmicFormTempHP: 125 });
+    expect(actor.flags.pf2e).toBeUndefined();
   });
   it('is not offered while active or while recharging, and the second use is refused', async () => {
     const item = ecto();
@@ -89,7 +90,7 @@ describe('Ectoplasmic Form', () => {
     const result = await endTimedSelfState(combat, combatant, { reason: 'earlyEnd' });
     expect(result.performed).toBe(true);
     expect(effectOf(actor)).toBeUndefined();
-    expect(actor.flags.pf2e).toEqual({});
+    expect(actor.flags.pf2e).toBeUndefined();
     expect(rechargeAt(combat, combatant, 'ectoplasmic-form')).toBe(combat.round + 2);
     expect(timedSelfStateCandidates(combat, combatant)).toEqual([]);
     expect(await computeNpcSelfEntries(combat, combatant, 3)).toEqual([]);
@@ -105,7 +106,7 @@ describe('Ectoplasmic Form', () => {
     await effect.delete();
     state.rolls = [3];
     await handleTimedSelfStateEffectDeleted(effect);
-    expect(actor.flags.pf2e).toEqual({});
+    expect(actor.flags.pf2e).toBeUndefined();
     expect(rechargeAt(combat, combatant, 'ectoplasmic-form')).toBe(combat.round + 3);
     state.rolls = [4];
     await handleTimedSelfStateEffectDeleted(effect);
@@ -128,7 +129,7 @@ describe('Ectoplasmic Form', () => {
     await executeNpcSelfCandidate(combat, combatant, cand(item));
     await endTimedSelfStatesAtCombatEnd(combat);
     expect(effectOf(actor)).toBeUndefined();
-    expect(actor.flags.pf2e).toEqual({});
+    expect(actor.flags.pf2e).toBeUndefined();
     expect(rechargeAt(combat, combatant, 'ectoplasmic-form')).toBeNull();
   });
   it('a stale effect past its round is swept; one still inside its duration is left', async () => {
@@ -142,7 +143,7 @@ describe('Ectoplasmic Form', () => {
     state.rolls = [2];
     await sweepExpiredTimedSelfStates(combat);
     expect(effectOf(actor)).toBeUndefined();
-    expect(actor.flags.pf2e).toEqual({});
+    expect(actor.flags.pf2e).toBeUndefined();
     expect(rechargeAt(combat, combatant, 'ectoplasmic-form')).toBe(combat.round + 2);
   });
   it('a failed effect creation leaves no flags and spends nothing', async () => {
@@ -150,7 +151,7 @@ describe('Ectoplasmic Form', () => {
     const { combat, combatant, actor } = scene([item]);
     actor.createEmbeddedDocuments.mockRejectedValueOnce(new Error('boom'));
     expect(await executeNpcSelfCandidate(combat, combatant, cand(item))).toEqual({ performed: false });
-    expect(actor.flags.pf2e).toEqual({});
+    expect(actor.flags.pf2e).toBeUndefined();
     expect(item.toMessage).not.toHaveBeenCalled();
   });
   it('the combat-end sweep of agent self-effects leaves it alone', async () => {
