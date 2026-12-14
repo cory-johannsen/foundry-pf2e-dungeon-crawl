@@ -110,7 +110,7 @@ describe("Dispelling Spellstrike on the AI-turn card", () => {
 });
 
 // Only a performed Spellstrike renders its results; every other feat keeps the default "done" (the pin).
-describe("other feats with a results array are unchanged", () => {
+describe("other feats with a results array render them too (#2802; was pinned as 'done' under #2226)", () => {
   const featCard = (candidate, result) => describeAgentAction({ type: "feat", cost: 2, targetId: "orc", ...candidate }, result, { nameOf: (id) => id }).result;
   const results = [{ targetId: "orc", text: "Sneaky: 5 damage", tone: "success" }];
   it.each([
@@ -118,8 +118,8 @@ describe("other feats with a results array are unchanged", () => {
     ["a feat of another kind", { kind: "shattering", slug: "shattering-strike" }],
     ["a split feat", { kind: "split", slug: "split-shot" }],
     ["a whirlwind feat", { kind: "whirlwind", slug: "whirlwind-strike" }],
-  ])("%s still reads done", (_n, candidate) => {
-    expect(featCard(candidate, { performed: true, results })).toEqual({ text: "done", tone: "neutral" });
+  ])("%s lists its results", (_n, candidate) => {
+    expect(featCard(candidate, { performed: true, results })).toEqual({ text: "orc: Sneaky: 5 damage", tone: "success" });
   });
   it("a spellstrike with an empty results array still reads done", () => {
     expect(featCard({ kind: "spellstrike" }, { performed: true, results: [] })).toEqual({ text: "done", tone: "neutral" });
