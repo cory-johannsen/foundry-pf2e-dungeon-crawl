@@ -21,11 +21,11 @@ const MODULE_ID = "pf2e-dungeon-crawl";
 /** The flag key (under this module's scope) on a stripped item: `{ originalTraits, restoreAtWorldTime }`. */
 export const MUNDANE_ITEM_FLAG = "mundaneItem";
 /**
- * How long "for 1 round" lasts on the world clock. OWNER APPROVAL NEEDED: the text says only "1 round"; 6 seconds per round
- * is the module's existing convention (hazard-buffs.mjs `hazardBuffSource` `seconds = 6`: "whole rounds (6 seconds each)").
+ * How long "for 1 round" lasts on the world clock. RAW: a round is 6 seconds in PF2e (dispatcher ruling), so "for 1 round" is 6 s of
+ * world time; the same convention as hazard-buffs.mjs `hazardBuffSource` `seconds = 6`.
  * The restore also fires on the combat's round change or the combat ending, whichever comes first.
  */
-export const MUNDANE_ITEM_SECONDS = 6; // OWNER APPROVAL NEEDED
+export const MUNDANE_ITEM_SECONDS = 6; // RAW: one round = 6 seconds
 
 /** A Foundry Collection (values, `.contents`) or an Array, as an array. */
 const asArray = (c) => Array.from(c?.contents ?? c ?? []);

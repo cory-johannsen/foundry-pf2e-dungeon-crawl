@@ -32,6 +32,13 @@
 
 Type branches: Set vs Array traits (both fixtures); a loot actor with no items, only mundane items, an item already mundane (flag present); an item with no `level` (treated as level 0); a token on another scene or beyond adjacency; both pack entries (+16, +11).
 
+## Corrections found while implementing (#2334, PR)
+
+- The candidate is `mode: "on"` plus two new fields `lootTokenId` and `itemRefId`, not `mode: "item"`: `executeNpcProseCandidate` treats any mode other than `"on"` as a toggle-off. `runConsumeMagic` branches on `candidate.itemRefId`.
+- A fifth file: `scripts/agent-candidates.mjs` (`NPC_SELF_TARGET_FIELDS` gains `lootTokenId` and `itemRefId`, and the candidate id gains an `:item:<token>:<item>` suffix), or `buildNpcSelfCandidates` drops the candidate.
+- The finder `adjacentMagicalItem` and the offer gate `consumableItemRow` live in the new `scripts/arcane-consumption-item.mjs`, not `combat-leaves-2.mjs`; `nearbyDroppedTokens` handles only dropped weapons, so adjacency uses `footprintGapSquares` and `REACH_EPSILON` from `combat-primitives.mjs`.
+- Dispatcher rulings (RAW): the 2d8 heal applies on every counteract outcome for both halves (the text's heal sentence has no "on a success"), the effect removal and the item strip stay success-only; the item DC is GM-adjudicated in RAW, so the level-based reading is stated in the entries' `limitations`; "for 1 round" = 6 seconds of world time (a round is 6 seconds), the round change or the combat ending, whichever comes first.
+
 ## Review Focus
 
 - A magical item whose counteract rank exceeds the creature's rank by too much fails on a success degree (rank rules from `counteractOutcome`), and a critical failure never strips (Task 1).
