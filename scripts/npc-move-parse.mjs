@@ -1113,6 +1113,23 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
     }
     riders.push(rider);
   }
+  if (plan.moveSave) {
+    // #2380: a reviewed move-through-save row: the save, who it reaches and what a failure risks.
+    const e = plan.moveSave.entry;
+    const reach = { path: "every creature whose space it enters", adjacent: "every creature adjacent at any point", seen: "every living creature that sees it move", near: `every creature within ${e.setParams?.feet} ft at the end` }[e.set] ?? "each creature it touches";
+    const phrase = (c) => `${c.slug[0].toUpperCase()}${c.slug.slice(1)}${c.value ? ` ${c.value}` : ""}`;
+    const list = (d) => (d?.conditions ?? []).map(phrase).join(" and ");
+    const fail = list(e.degrees.failure);
+    const crit = list(e.degrees.criticalFailure);
+    const risk = e.strikeDamage ? `damage of its ${e.strikeDamage.limb} Strike (basic)` : fail && crit && fail !== crit ? `${fail} (${crit} on a critical failure)` : fail || (crit ? `${crit} on a critical failure` : "no effect");
+    let rider = `${e.save.type[0].toUpperCase()}${e.save.type.slice(1)} DC ${e.save.dc} save for ${reach}: ${risk}`;
+    if (hits) {
+      const enemies = hits.enemies ? `${hits.enemies} ${hits.enemies === 1 ? "enemy" : "enemies"}` : "no enemies";
+      const allies = hits.allies ? `, ${hits.allies} ${hits.allies === 1 ? "ally" : "allies"}` : "";
+      rider += `; ≈${enemies}${allies}`;
+    }
+    riders.push(rider);
+  }
   if (plan.postMoveSave) riders.push(`${plan.postMoveSave.save} DC ${plan.postMoveSave.dc} save for adjacent creatures at the end`);
   if (plan.carryVia?.dropAtEnd) riders.push("drops the creature at the end of the movement"); // #1864
   if (plan.thenUse) riders.push(`then uses ${String(plan.thenUse.itemSlug).replace(/-/g, " ")} for free`); // #1591

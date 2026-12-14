@@ -91,12 +91,14 @@ export function parseTrample(item) {
   }
 }
 
-/** The Trample Stride's budget in squares: double land Speed. */
+/** The Trample Stride's budget in squares: double the Speed of `plan.mode` ("land" by default; #2380: Keelhaul swims and
+ * Flying Wheel flies "as Trample"). Null when the creature has no such Speed. */
 export function trampleBudget(plan, speeds, gridDistanceFt = 5) {
-  const speed = Number(speeds?.land ?? 0);
+  const mode = plan?.mode ?? "land";
+  const speed = Number(speeds?.[mode] ?? 0);
   if (!(speed > 0)) return null;
   const squares = Math.floor((speed * (plan?.speedFactor ?? 2)) / gridDistanceFt);
-  return squares > 0 ? { mode: "land", squares, feet: squares * gridDistanceFt } : null;
+  return squares > 0 ? { mode, squares, feet: squares * gridDistanceFt } : null;
 }
 
 const overlapsRect = (a, b) =>

@@ -75,6 +75,11 @@ describe("trample set and ranking (#986)", () => {
   it("budgets double land Speed in squares", () => {
     expect(trampleBudget({ speedFactor: 2 }, { land: 25 })).toEqual({ mode: "land", squares: 10, feet: 50 });
     expect(trampleBudget({ speedFactor: 2 }, { fly: 60 })).toBeNull();
+    // #2380: Keelhaul swims and Flying Wheel flies "as Trample"; the plan's mode picks the Speed, land stays the default
+    expect(trampleBudget({ speedFactor: 2, mode: "swim" }, { land: 25, swim: 40 })).toEqual({ mode: "swim", squares: 16, feet: 80 });
+    expect(trampleBudget({ speedFactor: 2, mode: "fly" }, { land: 25, fly: 60 })).toEqual({ mode: "fly", squares: 24, feet: 120 });
+    expect(trampleBudget({ speedFactor: 2, mode: "swim" }, { land: 25 })).toBeNull();
+    expect(trampleBudget({ speedFactor: 2, mode: "land" }, { land: 25, swim: 40 })).toEqual({ mode: "land", squares: 10, feet: 50 });
   });
 });
 

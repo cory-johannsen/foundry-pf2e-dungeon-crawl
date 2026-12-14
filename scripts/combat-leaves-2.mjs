@@ -1503,7 +1503,7 @@ export async function setAgentTurnState(combat, combatantId, turnState) {
  * permanently unreachable to findPath, even though walkPath's own
  * landing check (see otherCombatantFootprints below) already guarantees the
  * mover never actually ends up standing there. */
-export function hostileFootprints(combat, combatant, gridSize, excludeCell = null) {
+export function hostileFootprints(combat, combatant, gridSize, excludeCell = null, { passThroughMaxSize = null } = {}) {
   // #1972: a form that shares squares (Cloud of Giggles) is never blocked by a creature; living cover and walls still are.
   if (formSharesSpaces(combatant?.actor)) return [];
   const partners = new Set(mountPartnerIds(combatant)); // #1069: never its own mount
@@ -1511,6 +1511,7 @@ export function hostileFootprints(combat, combatant, gridSize, excludeCell = nul
   const mine = combatant?.token ? footprint(combatant.token, gridSize) : null;
   return combatantOpponents(combat, combatant)
     .filter((c) => !partners.has(c.id))
+    .filter((c) => !(passThroughMaxSize && sizeAtMost(c.actor?.system?.traits?.size?.value, passThroughMaxSize))) // #2380: a creature this small is passed through
     .filter((c) => !(mine && c.token && formSharesSpaces(c.actor) && overlaps(mine, footprint(c.token, gridSize))))
     .map((c) => footprint(c.token, gridSize))
     .filter(

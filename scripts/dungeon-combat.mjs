@@ -86,7 +86,7 @@ import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-t
 import { raiseDyingCapped, isRegenerationActive, applyHealing as applyNpcHealing } from "./npc-regeneration.mjs"; // #1671, #1931
 import { bondedWithHost, bondedOrAdjacentToWard, bondTargetToken } from "./bond.mjs"; // #1673
 import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp, evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, roundGuard, requiresHolds, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
-import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
+import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck, actorDoesNotBreathe } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
 import { initiativeActionItemFor, loadInitiativeActionsTable, useReadTheCards, useWarningHoot, HOOT_FLAG } from "./npc-initiative-actions.mjs"; // #2051
@@ -110,6 +110,8 @@ import {
 import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs"; // #1684
 import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
 import { loadStrikeSaveTable } from "./npc-strike-save.mjs"; // #2379
+import { loadMoveSaveTable } from "./npc-move-save.mjs"; // #2380
+import { finishMoveSave } from "./npc-move-save-execute.mjs"; // #2380
 import { executeStrikeThenSave } from "./npc-strike-save-execute.mjs"; // #2379
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
 import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
@@ -1494,6 +1496,7 @@ import {
   runSwallowCut,
   handleSwallowCorpseHud,
   npcMoveDescriptorFor,
+  moveSaveSetOpts,
   finishCarry,
   planPostureWalk,
   planNpcMove,
@@ -7342,6 +7345,7 @@ async function buildPendingAgentTurn(combat, timer) {
   await ensureCarryTable(combat, combatant); // #1385: the Speed fraction shows in the planned distance
   await ensureImpaleTable(combatant); // #1863
   await loadFireTable(); // #1591: fireMoveDescriptor matches items against the reviewed table
+  await loadMoveSaveTable(); // #2380
   await loadTimedTable(); // #1743: parseMovementAbility reads the reviewed teleports through a lookup
   const npcMoveVocabulary = buildNpcMoveVocabulary({
     npcMoveEntries: timer.time("npcMove", () => {
@@ -8601,6 +8605,7 @@ async function executeNpcTrample(combat, combatant, item, descriptor, target, gr
   } finally {
     await game.user.update({ "flags.pf2e.settings.showCheckDialogs": prevShowCheck });
   }
+  if (plan.moveSave && result.results.some((r) => r.outcome === "failure" || r.outcome === "criticalFailure")) lines.push(...(plan.moveSave.entry.gmNotes ?? [])); // #2380: Keelhaul's drag
   result.riders = [`trampled ${trampled.length}: ${result.results.map((r) => describeTrampleResult({ name: resolveCombatantName(combat, r.targetId), outcome: r.outcome, amount: r.amount })).join(", ")}`];
   if (lines.length) result.gmNote = lines.join("\n");
   return result;
@@ -8664,6 +8669,28 @@ export async function executePostMoveSave(combat, combatant, item, descriptor) {
     }
   }
   return { results, lines, adjacentCount: adjacent.length };
+}
+
+/** #2380: the collaborators applyMoveSave reads (the sets' line-of-sight, living and breathing checks, #915's roller and applier). */
+function moveSaveDeps(combat, combatant, gridSize, gridDistanceFt) {
+  return {
+    setOpts: moveSaveSetOpts(gridSize, gridDistanceFt),
+    rollSave: rollNpcAbilitySave,
+    applyDegree: applyNpcAbilityDegree,
+    getImmunityUntil: getNpcAbilityImmunityUntil,
+    worldTime: globalThis.game?.time?.worldTime ?? 0,
+    nameOf: (id) => resolveCombatantName(combat, id),
+    // Whilring Slice, Ravenous Void: the Strike's damage shared by the path's creatures, each scaled by its own basic Reflex (as Trample).
+    findStrike: (limb) => {
+      const action = npcMoveStrikeActions(combatant.actor, [limb], gridDistanceFt)[0];
+      return action ? (combatant.actor?.system?.actions ?? []).find((a) => strikeUsable(a) && (a.item?.slug ?? a.slug ?? a.label) === action.slug) ?? null : null;
+    },
+    rollDamage: (strike, target) => rollStrikeDamage(strike, { target: { document: target.token }, outcome: "success", createMessage: true }),
+    rollBasicSave: (mover, target, type, dc) => rollSaveWithReactions(combat, mover, target, type, dc),
+    applyDamage: (target, scaled, outcome) => target.actor.applyDamage({ damage: scaled, token: target.token, outcome }),
+    applyDefeat: applyDefeatIfReducedToZero,
+    quiet: withDialogsSuppressed,
+  };
 }
 
 /**
@@ -8832,6 +8859,7 @@ export async function executeNpcMoveCandidate(combat, combatant, candidate) {
   await loadTimedTable(); // #1743
   const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
   await loadFireTable(); // #1591
+  await loadMoveSaveTable(); // #2380
   const descriptor = item ? descriptorForCandidate(candidate, npcMoveDescriptorFor(combat, combatant, item), combatant.actor) : null; // #2317
   if (!descriptor) return { performed: false };
   // #1743: Shadow Step's 2-action heal variant must match its entry; anything else is stale.
@@ -8960,6 +8988,8 @@ export async function executeNpcMoveCandidate(combat, combatant, candidate) {
         if (tow.notes.length) result.gmNote = [result.gmNote, ...tow.notes].filter(Boolean).join("\n");
       }
     }
+    // #2380: a move-through-save ability (Heavy Stride, Burning Rush, Awful Approach, ...): the save of every creature the walk touched.
+    if (plan.moveSave) await finishMoveSave(combat, combatant, item, plan, planned, walk, result, tokenCell(combatant.token, gridSize), moveSaveDeps(combat, combatant, gridSize, gridDistanceFt));
     if (plan.hoardDive) await finishHoardDive(combat, combatant, item, plan, planned, walk, result, { gridSize, gridDistanceFt }, HOARD_DIVE_CORE); // #2217
     // #972: Intimidating Display-style save for creatures the move ends beside.
     if (plan.postMoveSave && !walk.disrupted && !combatant.isDefeated) {

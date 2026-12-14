@@ -1,0 +1,114 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-move-save-abilities.json (#2380)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "posInt": { "type": "integer", "minimum": 1 },
+    "size": { "enum": ["tiny", "sm", "med", "lg", "huge", "grg"] },
+    "condition": {
+      "type": "object",
+      "required": ["slug"],
+      "additionalProperties": false,
+      "properties": {
+        "slug": { "type": "string", "pattern": "^[a-z-]+$" },
+        "value": { "$ref": "#/definitions/posInt" },
+        "durationSeconds": { "oneOf": [{ "$ref": "#/definitions/posInt" }, { "enum": ["untilNextTurn", "actorNextTurnEnd"] }] }
+      }
+    },
+    "degree": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "none": { "const": true },
+        "conditions": { "type": "array", "items": { "$ref": "#/definitions/condition" } },
+        "immuneSeconds": { "$ref": "#/definitions/posInt" }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "required": ["key", "name", "descriptionHash", "cost", "set", "move", "save", "degrees", "aiOffered", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^move-save\\|[a-z0-9-]+\\|[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "cost": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "set": { "enum": ["path", "adjacent", "seen", "near", "trample"] },
+        "setParams": {
+          "type": "object",
+          "required": ["feet"],
+          "additionalProperties": false,
+          "properties": { "feet": { "$ref": "#/definitions/posInt" } }
+        },
+        "requires": { "enum": ["living", "breathing"] },
+        "move": {
+          "type": "object",
+          "required": ["modes", "speedFactor", "repeat", "straightLine", "suppressReactions"],
+          "additionalProperties": false,
+          "properties": {
+            "modes": { "type": "array", "minItems": 1, "items": { "enum": ["land", "fly", "swim"] } },
+            "speedFactor": { "type": "number", "exclusiveMinimum": 0 },
+            "repeat": { "$ref": "#/definitions/posInt" },
+            "straightLine": { "type": "boolean" },
+            "suppressReactions": { "type": "boolean" },
+            "passThroughMaxSize": { "$ref": "#/definitions/size" }
+          }
+        },
+        "save": {
+          "type": "object",
+          "required": ["type", "dc", "traits"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "enum": ["fortitude", "reflex", "will"] },
+            "dc": { "$ref": "#/definitions/posInt" },
+            "traits": { "type": "array", "items": { "type": "string", "pattern": "^[a-z-]+$" } }
+          }
+        },
+        "degrees": {
+          "type": "object",
+          "required": ["criticalSuccess", "success", "failure", "criticalFailure"],
+          "additionalProperties": false,
+          "properties": {
+            "criticalSuccess": { "$ref": "#/definitions/degree" },
+            "success": { "$ref": "#/definitions/degree" },
+            "failure": { "$ref": "#/definitions/degree" },
+            "criticalFailure": { "$ref": "#/definitions/degree" }
+          }
+        },
+        "strikeDamage": {
+          "type": "object",
+          "required": ["limb"],
+          "additionalProperties": false,
+          "properties": { "limb": { "type": "string", "pattern": "^[a-z-]+$" } }
+        },
+        "trample": {
+          "type": "object",
+          "required": ["maxSize", "limb", "mode"],
+          "additionalProperties": false,
+          "properties": {
+            "maxSize": { "$ref": "#/definitions/size" },
+            "limb": { "type": "string", "pattern": "^[a-z-]+$" },
+            "mode": { "enum": ["land", "fly", "swim"] }
+          }
+        },
+        "rechargeFormula": { "type": "string", "pattern": "^\\d+d\\d+$" },
+        "gmNotes": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "aiOffered": { "type": "boolean" },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "cost", "descriptionHash"],
+          "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "cost": { "type": "integer", "minimum": 1, "maximum": 3 }, "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" } }
+        }
+      }
+    }
+  }
+}

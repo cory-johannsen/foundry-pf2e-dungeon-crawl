@@ -1,0 +1,465 @@
+{
+ "source": "pf2e 8.7.2 NPC packs: every carrier of the twelve move-through-save abilities of #2380 (18 items, hash-pinned in the plan), trimmed to the fields the readers use",
+ "entries": [
+  {
+   "actor": "The Disciples",
+   "name": "Awful Approach",
+   "descriptionHash": "11c4e9c987dd51",
+   "item": {
+    "name": "Awful Approach",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The unrisen reshapes its grotesque form to move swiftly. It Strides twice. Any living creature that can see the unrisen during this movement must succeed at a @Check[fortitude|dc:22|traits:mental,visual|options:inflicts:sickened] save or be @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (@UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 2} on a critical failure). This is a mental and visual effect. The unrisen can't use Awful Approach again for [[/gmr 1d4 #Recharge Awful Approach]]{1d4 rounds}.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "The Mistake",
+   "name": "Awful Approach",
+   "descriptionHash": "1dc8171909e858",
+   "item": {
+    "name": "Awful Approach",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per 10 minutes</p><hr /><p><strong>Effect</strong> The unrisen reshapes its grotesque form to move swiftly. It Strides twice. Any living creature that can see the unrisen during this movement must succeed at a @Check[fortitude|dc:29] save or be @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (or @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 2} on a critical failure); this is a mental and visual effect.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "PT10M"
+     }
+    }
+   }
+  },
+  {
+   "actor": "Unrisen",
+   "name": "Awful Approach",
+   "descriptionHash": "1e062d2879040a",
+   "item": {
+    "name": "Awful Approach",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per 10 minutes</p><hr /><p><strong>Effect</strong> The unrisen reshapes its grotesque form to move swiftly. It Strides twice. Any living creature that can see the unrisen during this movement must succeed at a @Check[fortitude|dc:28|options:area-effect,inflicts:sickened|traits:mental,visual] save or be @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (or @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 2} on a critical failure); this is a mental and visual effect.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "PT10M"
+     }
+    }
+   }
+  },
+  {
+   "actor": "Unrisen Slithermaw",
+   "name": "Awful Approach",
+   "descriptionHash": "1d9129a6f0ed47",
+   "item": {
+    "name": "Awful Approach",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The unrisen reshapes its grotesque form to move swiftly. It Strides twice. Any living creature that can see the unrisen during this movement must succeed at a @Check[fortitude|dc:37|options:area-effect,inflicts:sickened|traits:mental,visual] save or be @UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 1} (@UUID[Compendium.pf2e.conditionitems.Item.Sickened]{Sickened 2} on a critical failure). This is a mental and visual effect. The unrisen can't use Awful Approach again for [[/gmr 1d4 #Recharge Awful Approach]]{1d4 rounds}.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Striding Fire",
+   "name": "Burning Rush",
+   "descriptionHash": "09d97e556897ae",
+   "item": {
+    "name": "Burning Rush",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The striding fire stretches out its legs to an impossible length, propelling it forward. The striding fire Strides up to double its Speed in a straight line. Its movement during this Stride doesn't trigger reactions. Any creature the striding fire was adjacent to at any point during this Stride must attempt a @Check[reflex|dc:24|basic] save. If it critically fails, it's knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone] by a wave of heated air. The striding fire can't use Burning Rush for [[/gmr 1d4 #rounds]]{1d4 rounds}.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "fire",
+       "primal"
+      ]
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Baobhan Sith",
+   "name": "Captivating Dance",
+   "descriptionHash": "1cfe8b5b5cbf65",
+   "item": {
+    "name": "Captivating Dance",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The baobhan sith sways rhythmically and Strides up to their Speed. Each creature within 30 feet of the baobhan sith at the end of their movement must attempt a @Check[will|dc:25] save.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected and is temporarily immune to Captivating Dance for 24 hours.</p>\n<p><strong>Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 round and is temporarily immune to Captivating Dance for 24 hours.</p>\n<p><strong>Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Fascinated], and it must spend at least 1 of its actions on each of its turns to move closer to the baobhan sith as expediently as possible, while avoiding obvious dangers. If the creature ends its movement or turn adjacent to the fey, it is @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} until the end of its next turn.</p>\n<p><strong>Critical Failure</strong> As failure, but the creature must spend each of its actions moving closer to the baobhan sith, and if it ends its movement or turn adjacent to the fey, it is @UUID[Compendium.pf2e.conditionitems.Item.Paralyzed] until the end of its next turn.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "incapacitation",
+       "mental",
+       "primal",
+       "visual"
+      ]
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "The Dancing Lady",
+   "name": "Captivating Dance",
+   "descriptionHash": "0bf22660066473",
+   "item": {
+    "name": "Captivating Dance",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The baobhan sith sways rhythmically and Strides up to their Speed. Each creature within 30 feet of the baobhan sith at the end of their movement must attempt a @Check[will|dc:26] save.</p>\n<hr />\n<p><strong>Critical Success</strong> The creature is unaffected and is temporarily immune to Captivating Dance for 24 hours.</p>\n<p><strong>Success</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 round and is temporarily immune to Captivating Dance for 24 hours.</p>\n<p><strong>Failure</strong> The creature is @UUID[Compendium.pf2e.conditionitems.Item.Fascinated], and it must spend at least 1 of its actions on each of its turns to move closer to the baobhan sith as expediently as possible, while avoiding obvious dangers. If the creature ends its movement or turn adjacent to the fey, it is @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} until the end of its next turn.</p>\n<p><strong>Critical Failure</strong> As failure, but the creature must spend each of its actions moving closer to the baobhan sith, and if it ends its movement or turn adjacent to the fey, it is @UUID[Compendium.pf2e.conditionitems.Item.Paralyzed] until the end of its next turn.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "incapacitation",
+       "mental",
+       "primal",
+       "visual"
+      ]
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Smoke Creeper",
+   "name": "Choking Swoop",
+   "descriptionHash": "1f0f67de88f90c",
+   "item": {
+    "name": "Choking Swoop",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The smoke creeper Flies up to its Speed, moving through the spaces of other creatures and leaving traces of itself behind. Each breathing creature it passes through must attempt a @Check[fortitude|dc:23] save. On a failure, the creature inhales part of the elemental and is @UUID[Compendium.pf2e.conditionitems.Item.Immobilized] for 1 minute by the pain of the smoke rasping in its throat and lungs. A creature can attempt to end this condition by spending an action coughing and succeeding at a @Check[fortitude|dc:23] save.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Damned Vescavor Swarm",
+   "name": "Devour All",
+   "descriptionHash": "07e99fd976c345",
+   "item": {
+    "name": "Devour All",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The swarm eat away the very earth beneath their feet. The swarms Strides. All squares they occupy during their movement becomes difficult terrain. Any creatures they move through must succeed a @Check[reflex|dc:23] save or fall @UUID[Compendium.pf2e.conditionitems.Item.Prone].</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Vescavor Swarm",
+   "name": "Devour All",
+   "descriptionHash": "065811d756f270",
+   "item": {
+    "name": "Devour All",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The swarm eat away the very earth beneath their feet. The swarms Strides. All squares they occupy during their movement becomes difficult terrain. Any creatures they move through must succeed a @Check[reflex|dc:21] save or fall @UUID[Compendium.pf2e.conditionitems.Item.Prone].</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Ouroboros",
+   "name": "Flying Wheel",
+   "descriptionHash": "1e5bcc0adc2cd5",
+   "item": {
+    "name": "Flying Wheel",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Requirements</strong> The ouroboros is eating its own tail (see Devour Tail)</p>\n<hr />\n<p><strong>Effect</strong> As Trample, except the ouroboros can Fly up to double its Speed instead of Striding.</p>\n<p>Huge or smaller, body, @Check[reflex|dc:45|basic]</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Clay Effigy",
+   "name": "Heavy Stride",
+   "descriptionHash": "0d3f871c774d6f",
+   "item": {
+    "name": "Heavy Stride",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The clay effigy Strides and can move through the spaces of Medium and smaller creatures. Each creature it moves through must succeed at a @Check[reflex|dc:29] save or be knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone].</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Bone Ship",
+   "name": "Keelhaul",
+   "descriptionHash": "1d4863517a8ec0",
+   "item": {
+    "name": "Keelhaul",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>As Trample (Huge or smaller, hull, @Check[reflex|dc:43|basic]), but the bone ship Swims up to double its swim Speed instead of Striding, and each creature that fails its save is also dragged under the ship. The GM places each creature dragged along in an underwater space adjacent to the bone ship at the end of the ship's movement.</p><hr /><p>@Localize[PF2E.NPC.Abilities.Glossary.Trample]</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Larabay",
+   "name": "Rainbow Flight",
+   "descriptionHash": "03b161fa285405",
+   "item": {
+    "name": "Rainbow Flight",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The larabay Flies up to its fly Speed, creating a stunning rainbow in its wake. This movement doesn't provoke reactions. Any creature adjacent to the larabay at any point during this movement must attempt a @Check[will|dc:30] saving throw to resist staring at the magnificent rainbow. The larabay cannot use Rainbow Flight again for [[/gmr 1d4 #Recharge Rainbow Flight]]{1d4 rounds}.</p><hr /><p><strong>Critical Success</strong> The target is unaffected.</p>\n<p><strong>Success</strong> The target is @UUID[Compendium.pf2e.conditionitems.Item.Dazzled] for 1 round.</p>\n<p><strong>Failure</strong> The target is dazzled for 1 round and @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1}.</p>\n<p><strong>Critical Failure</strong> The target is dazzled for 1 minute and @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 2}.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "illusion",
+       "mental",
+       "occult"
+      ]
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Nasurgeth",
+   "name": "Ravenous Void",
+   "descriptionHash": "0ad9c1e4f5a633",
+   "item": {
+    "name": "Ravenous Void",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The nasurgeth barrels forward with their mouth open, Swimming twice in a straight line and moving through the spaces of Huge or smaller creatures. The nasurgeth deals the damage of their jaws Strike to each creature whose space they enter (@Check[reflex|dc:45|basic]). Any creature that critically fails is automatically Swallowed Whole.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 3
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Kongamato",
+   "name": "Wailing Dive",
+   "descriptionHash": "0d209b26a2d71c",
+   "item": {
+    "name": "Wailing Dive",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The kongamato Flies while emitting a terrifying screech. Each creature the kongamato flies over must succeed at a @Check[will|dc:30] save or become @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 1} (@UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 2} on a critical failure).</p>\n<p>After attempting their saves, the creatures are temporarily immune for 1 hour. At the end of their movement, the kongamato can make a beak Strike.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Tamikan",
+   "name": "Wailing Dive",
+   "descriptionHash": "127c2c9f4e39be",
+   "item": {
+    "name": "Wailing Dive",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The kongamato Flies while emitting a terrifying screech. Each creature the kongamato flies over must succeed at a @Check[will|dc:37] save or become @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 1} (@UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 2} on a critical failure).</p>\n<p>After attempting their saves, the creatures are temporarily immune for 1 hour. At the end of their movement, the kongamato can make a beak Strike.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Augur",
+   "name": "Whilring Slice",
+   "descriptionHash": "1534de18fa1b40",
+   "item": {
+    "name": "Whilring Slice",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The augur Flies or Strides, whirling as they move. The augur deals the damage of their blade Strike to each creature whose space they enter (@Check[reflex|dc:16|basic] save). Each creature is affected only once, even if the augur moves through its space multiple times.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  }
+ ]
+}

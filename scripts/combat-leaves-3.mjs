@@ -1663,7 +1663,8 @@ export function movementBlockedEdges(combat, combatant, excludeCell = null, { pa
   const gridSize = combat.scene?.grid?.size ?? 100;
   const wallBlocked = sceneWallBlockedEdges(combat);
   // #1864: Shoving Shield Wall passes through enemies' squares; walls and living cover still block.
-  const hostiles = passThroughHostiles ? [] : hostileFootprints(combat, combatant, gridSize, excludeCell);
+  // #2380: a size ("med") passes through hostiles at or below it only; true passes through every hostile.
+  const hostiles = passThroughHostiles === true ? [] : hostileFootprints(combat, combatant, gridSize, excludeCell, { passThroughMaxSize: passThroughHostiles || null });
   // #567: living cover is never subject to the excludeCell exemption.
   const cover = livingCoverFootprints(combat, gridSize);
   return (a, b) =>
