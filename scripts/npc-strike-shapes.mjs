@@ -49,6 +49,7 @@
 
 import { parseDegreeBlock, resolveDegreeReferences, extractTargetFilter, KNOWN_CONDITION_SLUGS } from "./npc-ability-parse.mjs";
 import { findSpellRider, cachedSpellRiderTable } from "./npc-spell-riders.mjs";
+import { strikeSaveEntryFor, describeStrikeSave } from "./npc-strike-save.mjs"; // #2379
 
 const NUMBER_WORDS = Object.freeze({ two: 2, three: 3, four: 4, five: 5 });
 const SIZE_WORDS = Object.freeze({ tiny: "tiny", small: "sm", medium: "med", large: "lg", huge: "huge", gargantuan: "grg" });
@@ -1136,6 +1137,14 @@ function parseUnsafe(item) {
   const raw = item?.system?.description?.value;
   if (!raw || typeof raw !== "string") return null;
 
+  // #2379: a reviewed Strike that carries a save on a hit (Calculated Blow, Stunning Strike, ...) is its own shape; the two
+  // own-Strike-hit triggers in the same table are riders, never candidates.
+  const strikeSave = strikeSaveEntryFor(item);
+  if (strikeSave) {
+    if (strikeSave.family !== "strike") return null;
+    return { shape: "strikeThenSave", cost, frequency: item.system?.frequency ?? null, requirement: { grabbed: false, grabLimb: null, item: null }, params: { entry: strikeSave } };
+  }
+
   // #1047: a reviewed spell rider (Dimensional Ambush, Drain Magic) is
   // consulted before the grammar; a Dispelling Strike is a post-hit rider
   // inside the Strike seam, never a candidate.
@@ -1348,6 +1357,8 @@ export function describeStrikePlus(descriptor, targetNames = []) {
     // #1047
     case "castThenStrike":
       return `Teleports next to ${who} and Strikes with +${p.extraDice} dice (counts as ${p.mapCount} attacks)`;
+    case "strikeThenSave":
+      return describeStrikeSave(p.entry, who); // #2379
     case "lastActionDispel":
       return `After a ${p.limb} Strike: Dispel Magic on ${who}; a counteract grants temp HP equal to ${p.tempHpMultiplier}x its rank`;
     default:

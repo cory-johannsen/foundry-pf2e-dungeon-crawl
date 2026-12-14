@@ -22,8 +22,8 @@ describe("the reviewed table", () => {
     expect(validate(RAW), JSON.stringify(validate.errors)).toBe(true);
     const { entries, problems } = validateTwoStrikeTable(RAW);
     expect(problems).toEqual([]);
-    expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({
+    expect(entries).toHaveLength(8); // Irabel's Flurry, then #2379's six Stunning Flurry hashes and Aging Strikes (tests/npc-two-strike-save.test.mjs)
+    expect(entries.find((e) => e.key === KEY)).toMatchObject({
       key: KEY, name: "Flurry of Blows", descriptionHash: PIN, cost: 1, strikes: 2, strikeFilter: "unarmed-melee", combineDamage: true,
       stanceRider: { effectUuid: ASP_EFFECT_UUID, effectName: ASP_EFFECT.name, condition: "sickened", value: 1 }, heldBy: ["Irabel of Eiseth"],
       fixture: { name: "Flurry of Blows", cost: 1, descriptionHash: PIN },

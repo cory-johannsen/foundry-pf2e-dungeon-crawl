@@ -83,6 +83,8 @@ const VERB = "(?:Strides|Flies|Swims|Burrows|Climbs|jumps|Leaps)";
 const VERB_LIST = `${VERB}(?:(?:,\\s*${VERB})*,?\\s+or\\s+${VERB})?`;
 
 const MODE_WORDS = new Set(["land", "fly", "swim", "burrow", "climb"]);
+// #2379: the valued conditions a post-hit save may name (the texts: Slowed, Stunned).
+const POST_HIT_CONDITIONS = Object.freeze(["Slowed", "Stunned", "Clumsy", "Enfeebled", "Frightened", "Sickened", "Drained", "Stupefied"]);
 const FACTOR_WORDS = Object.freeze({ half: 0.5, double: 2, twice: 2 });
 const REPEAT_WORDS = Object.freeze({ twice: 2, "three times": 3 });
 
@@ -309,14 +311,26 @@ const RIDER_TABLE = Object.freeze([
     // #1345: Daeodon / Rhinoceros Charge -- a save after a hit, with an
     // optional shove, ending in Prone; capped by the target's size.
     id: "post-hit-save",
-    re: /^An? (Tiny|Small|Medium|Large|Huge|Gargantuan) or smaller creature struck by this attack must succeed at an? @Check\[(reflex|fortitude|will)\|dc:(\d+)[^\]]*\] save or be (?:automatically Shoved back (\d+) feet and )?knocked Prone(?: by the force of the blow)?\.?$/i,
+    // #2379: "struck" / "hit" (the save follows a hit) or "damaged" (Thundering Charge: only a Strike that dealt damage); the effect is
+    // Prone (with an optional shove) or a valued condition with an optional duration (Slowed 1 for 1 round, Stunned 1).
+    re: new RegExp(
+      "^An? (Tiny|Small|Medium|Large|Huge|Gargantuan) or smaller creature (struck|hit|damaged) by this attack must succeed at an? @Check\\[(reflex|fortitude|will)\\|dc:(\\d+)[^\\]]*\\] save or be " +
+        "(?:automatically Shoved back (\\d+) feet and )?" +
+        `(?:knocked Prone(?: by the force of the blow)?|(${POST_HIT_CONDITIONS.join("|")}) (\\d+)(?: for (\\d+) (round|minute)s?)?)\\.?$`,
+      "i",
+    ),
     apply: (plan, match) => {
+      const slug = match[6] ? match[6].toLowerCase() : "prone";
+      const condition = { slug };
+      if (match[7]) condition.value = Number(match[7]);
+      if (match[8]) condition.durationSeconds = Number(match[8]) * (match[9].toLowerCase() === "minute" ? 60 : 6);
       plan.postHitSave = {
-        save: match[2].toLowerCase(),
-        dc: Number(match[3]),
+        save: match[3].toLowerCase(),
+        dc: Number(match[4]),
         maxSize: SIZE_WORDS[match[1].toLowerCase()],
-        shoveFeet: match[4] ? Number(match[4]) : null,
-        conditions: ["prone"],
+        shoveFeet: match[5] ? Number(match[5]) : null,
+        conditions: [condition],
+        when: match[2].toLowerCase() === "damaged" ? "damaged" : "hit",
       };
     },
   },
@@ -1081,8 +1095,10 @@ export function describeNpcMove(plan, { mode = null, feet = null, posture = null
     riders.push(b.whenAbove ? `+${b.dice}${b.precision ? " precision" : ""} damage when above the target` : `+${b.dice}${b.precision ? " precision" : ""} damage on each Strike`);
   }
   if (plan.postHitSave) {
-    const { save, dc, shoveFeet } = plan.postHitSave;
-    riders.push(`${save[0].toUpperCase()}${save.slice(1)} DC ${dc} save on a hit or ${shoveFeet ? `shoved ${shoveFeet} ft and ` : ""}Prone`);
+    const { save, dc, shoveFeet, conditions, when } = plan.postHitSave;
+    // #2379: the conditions the save risks (Prone; Slowed 1 for 1 round; Stunned 1), and whether the Strike must have dealt damage.
+    const risk = (conditions ?? []).map((c) => `${c.slug[0].toUpperCase()}${c.slug.slice(1)}${c.value ? ` ${c.value}` : ""}${c.durationSeconds ? ` for ${c.durationSeconds / 6} round${c.durationSeconds / 6 === 1 ? "" : "s"}` : ""}`).join(" and ");
+    riders.push(`${save[0].toUpperCase()}${save.slice(1)} DC ${dc} save on ${when === "damaged" ? "a damaging hit" : "a hit"} or ${shoveFeet ? `shoved ${shoveFeet} ft and ` : ""}${risk}`);
   }
   if (plan.pounceHidden) riders.push("stays hidden until the Strike");
   if (plan.pathDamage) {

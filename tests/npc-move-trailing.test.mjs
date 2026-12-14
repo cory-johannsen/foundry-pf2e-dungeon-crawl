@@ -225,17 +225,18 @@ describe('runStrideStrikes (#1038, Skittering Assault)', () => {
 });
 
 describe('applyPostHitSave (#1345)', () => {
-  const rhino = { postHitSave: { save: 'reflex', dc: 21, maxSize: 'med', shoveFeet: 5, conditions: ['prone'] } };
-  const daeodon = { postHitSave: { save: 'reflex', dc: 19, maxSize: 'med', shoveFeet: null, conditions: ['prone'] } };
+  const rhino = { postHitSave: { save: 'reflex', dc: 21, maxSize: 'med', shoveFeet: 5, conditions: [{ slug: 'prone' }], when: 'hit' } };
+  const daeodon = { postHitSave: { save: 'reflex', dc: 19, maxSize: 'med', shoveFeet: null, conditions: [{ slug: 'prone' }], when: 'hit' } };
   const target = { name: 'Rogue', actor: {}, token: {} };
-  function mkDeps(degree, size = 'med') {
+  function mkDeps(degree, size = 'med', damaged = 5) {
     const calls = [];
     return {
       calls,
       deps: {
         rollSave: vi.fn(async () => degree),
         shove: vi.fn(async (n) => { calls.push(['shove', n]); }),
-        applyProne: vi.fn(async () => { calls.push(['prone']); return 'Prone'; }),
+        applyConditions: vi.fn(async (list) => { for (const c of list) calls.push([c.slug]); return list.map((c) => c.slug).join(', '); }),
+        damagedBy: vi.fn(() => damaged),
         targetSize: () => size,
       },
     };
@@ -710,3 +711,54 @@ describe('requireAllNamedStrikes (#1898)', () => {
     expect(requireAllNamedStrikes(null, [blade])).toEqual([blade]);
   });
 });
+
+describe('applyPostHitSave: conditions and the "damaged" gate (#2379)', () => {
+  const target = { name: 'Rogue', actor: {}, token: {} };
+  const thunder = { postHitSave: { save: 'fortitude', dc: 18, maxSize: 'med', shoveFeet: null, conditions: [{ slug: 'stunned', value: 1 }], when: 'damaged' } };
+  const ram = { postHitSave: { save: 'fortitude', dc: 16, maxSize: 'lg', shoveFeet: null, conditions: [{ slug: 'slowed', value: 1, durationSeconds: 6 }], when: 'hit' } };
+  const mk = (degree, { size = 'med', damaged = 5 } = {}) => ({
+    rollSave: vi.fn(async () => degree),
+    shove: vi.fn(async () => {}),
+    applyConditions: vi.fn(async (list) => list.map((c) => (c.value ? `${c.slug} ${c.value}` : c.slug)).join(', ')),
+    damagedBy: vi.fn(() => damaged),
+    targetSize: () => size,
+  });
+  it('Thundering Charge: a hit that dealt damage and a failed save applies Stunned 1', async () => {
+    const deps = mk('failure');
+    const { note } = await applyPostHitSave({}, {}, target, 'success', thunder, 5, deps);
+    expect(deps.applyConditions).toHaveBeenCalledWith([{ slug: 'stunned', value: 1 }]);
+    expect(note).toContain('Fortitude DC 18');
+    expect(note).toContain('stunned 1');
+    expect(deps.rollSave).toHaveBeenCalledWith({ save: 'fortitude', dc: 18, traits: [], rollOptions: [] });
+  });
+  it('Thundering Charge: a hit that dealt no damage makes no save', async () => {
+    const deps = mk('failure', { damaged: 0 });
+    const { note } = await applyPostHitSave({}, {}, target, 'success', thunder, 5, deps);
+    expect(deps.rollSave).not.toHaveBeenCalled();
+    expect(deps.applyConditions).not.toHaveBeenCalled();
+    expect(note).toMatch(/no damage/);
+  });
+  it('Ramming Speed: a hit that dealt no damage still saves (the text says "hit")', async () => {
+    const deps = mk('criticalFailure', { damaged: 0 });
+    await applyPostHitSave({}, {}, target, 'success', ram, 5, deps);
+    expect(deps.rollSave).toHaveBeenCalledTimes(1);
+    expect(deps.applyConditions).toHaveBeenCalledWith([{ slug: 'slowed', value: 1, durationSeconds: 6 }]);
+  });
+  it('Ramming Speed: Huge targets get no save, Large ones do; a success applies nothing', async () => {
+    const huge = mk('failure', { size: 'huge' });
+    expect((await applyPostHitSave({}, {}, target, 'success', ram, 5, huge)).note).toContain('too large');
+    expect(huge.rollSave).not.toHaveBeenCalled();
+    const lg = mk('success', { size: 'lg' });
+    const { note } = await applyPostHitSave({}, {}, target, 'success', ram, 5, lg);
+    expect(lg.rollSave).toHaveBeenCalledTimes(1);
+    expect(lg.applyConditions).not.toHaveBeenCalled();
+    expect(note).toContain('resisted');
+  });
+  it('a throwing applyConditions is reported in the note, not thrown', async () => {
+    const deps = mk('failure');
+    deps.applyConditions = vi.fn(async () => { throw new Error('boom'); });
+    const { note } = await applyPostHitSave({}, {}, target, 'success', thunder, 5, deps);
+    expect(note).toMatch(/could not be applied/);
+  });
+});
+

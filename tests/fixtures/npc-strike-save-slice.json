@@ -1,0 +1,716 @@
+{
+ "source": "pf2e 8.7.2 NPC packs: every carrier of the twelve Strike-with-a-save abilities of #2379 (hash-pinned in the plan), trimmed to the fields the readers use",
+ "entries": [
+  {
+   "actor": "Bythos",
+   "name": "Aging Strikes",
+   "descriptionHash": "110c67baa7a58c",
+   "item": {
+    "name": "Aging Strikes",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The bythos make two fist Strikes against a single target. If both Strikes hit, the target attempts a @Check[fortitude|dc:37|options:inflicts:clumsy,inflicts:drained,inflicts:enfeebled] save. Creatures that don't get weaker with age or don't age are immune (GM's discretion).</p>\n<p>If a creature becomes clumsy 4, drained 4, and enfeebled 4 due to Aging Strikes, it dies of old age.</p>\n<hr />\n<p><strong>Success</strong> The creature is unaffected.</p>\n<p><strong>Failure</strong> The creature becomes @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 1}, @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 1}, and @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 1}, or increases each of these conditions by 1. This effect is cumulative with other aging strikes from bythoses, to a maximum of clumsy 4, drained 4, and enfeebled 4.</p>\n<p><strong>Critical Failure</strong> As failure, but the creature becomes @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 2}, @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 2}, and @UUID[Compendium.pf2e.conditionitems.Item.Enfeebled]{Enfeebled 2}, or increases these conditions by 2.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "divine"
+      ]
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Gurgist Mauler",
+   "name": "Calculated Blow",
+   "descriptionHash": "1b77a1eba70b48",
+   "item": {
+    "name": "Calculated Blow",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The gurgist makes a melee Strike, aiming for their target's weak points and taking their time to line up a precise blow. If this Strike hits, the gurgist deals an additional 1d8 precision damage, and the target must succeed at a @Check[fortitude|dc:23] save or become @UUID[Compendium.pf2e.conditionitems.Item.Clumsy]{Clumsy 2} for 1 minute.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Harmona",
+   "name": "Concussive Blow",
+   "descriptionHash": "1e61147a6dbddd",
+   "item": {
+    "name": "Concussive Blow",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The harmona makes a beak Strike, channeling disruptive sound waves into the blow. On a hit, the target must succeed at a @Check[fortitude|dc:30] save or become @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1} (@UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 2} on a critical failure).</p>\n<p>After this Strike, the harmona can Fly up to half their fly Speed.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "primal",
+       "sonic"
+      ]
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Fetch Behemoth",
+   "name": "Create Boulder",
+   "descriptionHash": "0009b6516362b5",
+   "item": {
+    "name": "Create Boulder",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The fetch behemoth molds a boulder from primal earth and throws it as a rock Strike. A creature hit by the Strike must succeed at a @Check[reflex|dc:26] save or be knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone].</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "earth",
+       "primal"
+      ]
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Stone Giant",
+   "name": "Create Boulder",
+   "descriptionHash": "045125379d61d1",
+   "item": {
+    "name": "Create Boulder",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The stone giant molds a boulder from primal earth and throws it as a rock Strike. A creature hit by the Strike must succeed at a @Check[reflex|dc:26] save or be knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone].</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": [
+       "earth",
+       "primal"
+      ]
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Daeodon",
+   "name": "Daeodon Charge",
+   "descriptionHash": "1ef38fa3843511",
+   "item": {
+    "name": "Daeodon Charge",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The daeodon Strides twice and then makes a tusk Strike. As long as it moved at least 20 feet, it gains a +2 circumstance bonus to its attack roll. A Medium or smaller creature struck by this attack must succeed at a @Check[reflex|dc:19] save or be knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone] by the force of the blow.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Empowered Daeodon",
+   "name": "Daeodon Charge",
+   "descriptionHash": "12375914bbb9f2",
+   "item": {
+    "name": "Daeodon Charge",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The daeodon Strides twice then makes a tusk Strike. As long as it moved at least 20 feet, it gains a +2 circumstance bonus to its attack roll. A Medium or smaller creature struck by this attack must succeed at a @Check[reflex|dc:22] save or be knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone] by the force of the blow.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Kayajima Daeodon",
+   "name": "Daeodon Charge",
+   "descriptionHash": "11cbfdd7391eb8",
+   "item": {
+    "name": "Daeodon Charge",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The daeodon Strides twice and then makes a tusk Strike. As long as it moved at least 20 feet, it gains a +2 circumstance bonus to its attack roll. A Medium or smaller creature struck by this attack must succeed at a @Check[reflex|dc:21] save or be knocked @UUID[Compendium.pf2e.conditionitems.Item.Prone] by the force of the blow.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Eremite",
+   "name": "Exquisite Pain",
+   "descriptionHash": "0d64d0aa03b62d",
+   "item": {
+    "name": "Exquisite Pain",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>An eremite's knowledge of pressure points and pain centers is unsurpassed. A creature hit by an eremite's melee Strikes must succeed at a @Check[fortitude|dc:40|options:inflicts:stunned] save or be @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 2} (@UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 4} on a critical failure). A creature that critically succeeds is temporarily immune for 24 hours.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Hamatula",
+   "name": "Frightful Strike",
+   "descriptionHash": "1beb07f569a2f1",
+   "item": {
+    "name": "Frightful Strike",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Trigger</strong> The hamatula hits a creature with a barb Strike</p>\n<hr />\n<p><strong>Effect</strong> The creature struck must succeed at a @Check[will|dc:27] save or become @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 2} (or @UUID[Compendium.pf2e.conditionitems.Item.Frightened]{Frightened 3} on a critical failure). Regardless of the result of its saving throw, the creature is then temporarily immune to Frightful Strike for 24 hours.</p>"
+     },
+     "actionType": {
+      "value": "free"
+     },
+     "actions": {
+      "value": null
+     },
+     "traits": {
+      "rarity": "common",
+      "value": [
+       "divine",
+       "emotion",
+       "fear",
+       "mental"
+      ]
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Bottlenose Dolphin",
+   "name": "Ramming Speed",
+   "descriptionHash": "0ce1224184c2e4",
+   "item": {
+    "name": "Ramming Speed",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The bottlenose dolphin @UUID[Compendium.pf2e.actionspf2e.Item.Swim]{Swims} twice and then makes a snout Strike. As long as it moved at least 20 feet, it gains a +1 circumstance bonus to its attack roll.</p>\n<p>A Large or smaller creature hit by this attack must succeed at a @Check[fortitude|dc:16] save or be @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 round.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Demonbred Bottlenose Dolphin",
+   "name": "Ramming Speed",
+   "descriptionHash": "1ed453578b072e",
+   "item": {
+    "name": "Ramming Speed",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The bottlenose dolphin @UUID[Compendium.pf2e.actionspf2e.Item.Swim]{Swims} twice and then makes a snout Strike. As long as it moved at least 20 feet, it gains a +1 circumstance bonus to its attack roll.</p>\n<p>A Large or smaller creature hit by this attack must succeed at a @Check[fortitude|dc:17] save or be @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 round.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Weak Bottlenose Dolphin",
+   "name": "Ramming Speed",
+   "descriptionHash": "08142dd380bbd9",
+   "item": {
+    "name": "Ramming Speed",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The bottlenose dolphin @UUID[Compendium.pf2e.actionspf2e.Item.Swim]{Swims} twice and then makes a snout Strike. As long as it moved at least 20 feet, it gains a +1 circumstance bonus to its attack roll.</p>\n<p>A Large or smaller creature hit by this attack must succeed at a @Check[fortitude|dc:14] save or be @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 round.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Whalesteed",
+   "name": "Ramming Speed",
+   "descriptionHash": "0ca0fdd6668044",
+   "item": {
+    "name": "Ramming Speed",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The whalesteed @UUID[Compendium.pf2e.actionspf2e.Item.Swim]{Swims} twice and then makes a snout Strike. As long as it moved at least 20 feet, it gains a +1 circumstance bonus to its attack roll. A Large or smaller creature hit by this attack must succeed at a @Check[fortitude|dc:16] save or be @UUID[Compendium.pf2e.conditionitems.Item.Slowed]{Slowed 1} for 1 round.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Caligni Vanguard",
+   "name": "Shadowed Blade",
+   "descriptionHash": "0a2420eaf39194",
+   "item": {
+    "name": "Shadowed Blade",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The vanguard makes a melee Strike, channeling shadowy essence into their weapon or unarmed attack to envelop the target. If the Strike hits, the target must succeed at a @Check[fortitude|dc:19] save or become @UUID[Compendium.pf2e.conditionitems.Item.Blinded] until the end of its next turn.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": [
+       "darkness"
+      ]
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Abbot Tsujon",
+   "name": "Stunning Flurry",
+   "descriptionHash": "164c0c4932557c",
+   "item": {
+    "name": "Stunning Flurry",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> Abbot Tsujon makes two Strikes, each of which must be an unarmed Strike or crying temple bell Strike. If both hit the same creature, combine their damage for the purpose of resistances and weaknesses. If either Strike hits and deals damage, the target must succeed at a @Check[fortitude|dc:39|options:inflicts:stunned|traits:incapacitation] save or be @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1} (or @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 3} on a critical failure); this save has the incapacitation trait.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     }
+    }
+   }
+  },
+  {
+   "actor": "Ghessa",
+   "name": "Stunning Flurry",
+   "descriptionHash": "0ef1cbb85505ee",
+   "item": {
+    "name": "Stunning Flurry",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<hr />\n<p><strong>Effect</strong> The kurobozu makes two unarmed Strikes. If both hit the same creature, combine their damage for the purpose of resistances and weaknesses, and the target must succeed at a @Check[fortitude|dc:19|options:inflicts:stunned|traits:incapacitation] save or be @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1} (or @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 3} on a critical failure); this save has the incapacitation trait.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     }
+    }
+   }
+  },
+  {
+   "actor": "Ghessa (5-6)",
+   "name": "Stunning Flurry",
+   "descriptionHash": "18794266f8047c",
+   "item": {
+    "name": "Stunning Flurry",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<hr />\n<p><strong>Effect</strong> The kurobozu makes two unarmed Strikes. If both hit the same creature, combine their damage for the purpose of resistances and weaknesses, and the target must succeed at a @Check[fortitude|dc:23|options:inflicts:stunned|traits:incapacitation] save or be @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1} (or @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 3} on a critical failure); this save has the incapacitation trait.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     }
+    }
+   }
+  },
+  {
+   "actor": "Iroran Mummy",
+   "name": "Stunning Flurry",
+   "descriptionHash": "1d621929d76d11",
+   "item": {
+    "name": "Stunning Flurry",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<hr />\n<p><strong>Effect</strong> The Iroran mummy makes two unarmed Strikes. If both hit the same creature, combine their damage for the purpose of resistances and weaknesses, and the target must succeed at a @Check[fortitude|dc:29|options:inflicts:stunned|traits:incapacitation] save or be @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1} (or stunned 3 on a critical failure); this save has the incapacitation trait.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     }
+    }
+   }
+  },
+  {
+   "actor": "Kurobozu",
+   "name": "Stunning Flurry",
+   "descriptionHash": "1074613ea63eca",
+   "item": {
+    "name": "Stunning Flurry",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p>\n<hr />\n<p><strong>Effect</strong> The kurobozu makes two unarmed Strikes. If both hit the same creature, combine their damage for the purpose of resistances and weaknesses, and the target must succeed at a @Check[fortitude|dc:22|options:inflicts:stunned|traits:incapacitation] save or be @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1} (or @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 3} on a critical failure); this save has the incapacitation trait.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     }
+    }
+   }
+  },
+  {
+   "actor": "Monk of Kugaptee",
+   "name": "Stunning Flurry",
+   "descriptionHash": "154cf4a7a2170d",
+   "item": {
+    "name": "Stunning Flurry",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The monk of Kugaptee makes two fist Strikes. If both hit the same creature, combine their damage for the purposes of resistances and weaknesses, and the target must succeed at a @Check[fortitude|dc:22|options:inflicts:stunned|traits:incapacitation] save or be @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1} (or @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 3} on a critical failure); this save has the incapacitation trait.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     }
+    }
+   }
+  },
+  {
+   "actor": "The Chewer",
+   "name": "Stunning Flurry",
+   "descriptionHash": "154cf4a7a2170d",
+   "item": {
+    "name": "Stunning Flurry",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The monk of Kugaptee makes two fist Strikes. If both hit the same creature, combine their damage for the purposes of resistances and weaknesses, and the target must succeed at a @Check[fortitude|dc:22|options:inflicts:stunned|traits:incapacitation] save or be @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1} (or @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 3} on a critical failure); this save has the incapacitation trait.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": {
+      "max": 1,
+      "per": "round",
+      "value": 1
+     }
+    }
+   }
+  },
+  {
+   "actor": "Operatic Emissary",
+   "name": "Stunning Strike",
+   "descriptionHash": "1f3bc2144b09dd",
+   "item": {
+    "name": "Stunning Strike",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Requirements</strong> The tabellia hit a foe earlier this turn with a weapon Strike</p>\n<hr />\n<p><strong>Effect</strong> The tabellia makes a weapon Strike against the foe. On a success, the foe must also succeed at a @Check[fortitude|dc:34] save or become @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1} (or @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 2} on a critical failure).</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Tabellia",
+   "name": "Stunning Strike",
+   "descriptionHash": "1f3bc2144b09dd",
+   "item": {
+    "name": "Stunning Strike",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Requirements</strong> The tabellia hit a foe earlier this turn with a weapon Strike</p>\n<hr />\n<p><strong>Effect</strong> The tabellia makes a weapon Strike against the foe. On a success, the foe must also succeed at a @Check[fortitude|dc:34] save or become @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1} (or @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 2} on a critical failure).</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Ulressia The Blessed",
+   "name": "Stunning Strike",
+   "descriptionHash": "1f897e71e0ec6c",
+   "item": {
+    "name": "Stunning Strike",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p><strong>Requirements</strong> Ulressia hit a foe earlier this turn with a weapon Strike</p>\n<hr />\n<p><strong>Effect</strong> Ulressia makes a weapon Strike against the foe. On a success, the foe must succeed at a @Check[fortitude|dc:41] save or become @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1}. On a critical failure, the foe is @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 2} instead.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 1
+     },
+     "traits": {
+      "rarity": "common",
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Moose",
+   "name": "Thundering Charge",
+   "descriptionHash": "1f6340e513db2c",
+   "item": {
+    "name": "Thundering Charge",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The moose Strides twice and then makes an antler Strike. A Medium or smaller creature damaged by this attack must succeed at a @Check[fortitude|dc:18] save or be @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1}.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  },
+  {
+   "actor": "Weremoose",
+   "name": "Thundering Charge",
+   "descriptionHash": "09ab4aad79bee8",
+   "item": {
+    "name": "Thundering Charge",
+    "type": "action",
+    "system": {
+     "description": {
+      "value": "<p>The weremoose Strides twice and then makes an antler Strike. A Medium or smaller creature damaged by this attack must succeed at a @Check[fortitude|dc:17] save or be @UUID[Compendium.pf2e.conditionitems.Item.Stunned]{Stunned 1}.</p>"
+     },
+     "actionType": {
+      "value": "action"
+     },
+     "actions": {
+      "value": 2
+     },
+     "traits": {
+      "value": []
+     },
+     "frequency": null
+    }
+   }
+  }
+ ]
+}

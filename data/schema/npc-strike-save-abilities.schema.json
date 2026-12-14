@@ -1,0 +1,90 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "npc-strike-save-abilities.json (#2379)",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "note": { "type": "string" },
+    "entries": { "type": "array", "items": { "$ref": "#/definitions/entry" } }
+  },
+  "definitions": {
+    "posInt": { "type": "integer", "minimum": 1 },
+    "condition": {
+      "type": "object",
+      "required": ["slug"],
+      "additionalProperties": false,
+      "properties": {
+        "slug": { "type": "string", "pattern": "^[a-z-]+$" },
+        "value": { "$ref": "#/definitions/posInt" },
+        "durationSeconds": { "oneOf": [{ "$ref": "#/definitions/posInt" }, { "enum": ["untilNextTurn", "actorNextTurnEnd"] }] }
+      }
+    },
+    "degree": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "none": { "const": true },
+        "conditions": { "type": "array", "items": { "$ref": "#/definitions/condition" } },
+        "immuneSeconds": { "$ref": "#/definitions/posInt" }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "required": ["key", "name", "descriptionHash", "family", "save", "degrees", "reviewer", "fixture"],
+      "additionalProperties": false,
+      "properties": {
+        "key": { "type": "string", "pattern": "^strike-save\\|[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
+        "family": { "enum": ["strike", "trigger"] },
+        "trigger": { "const": "ownStrikeHit" },
+        "limb": { "type": "string", "pattern": "^[a-z-]+$" },
+        "meleeOnly": { "const": true },
+        "requiresEarlierHit": { "const": true },
+        "bonusDamage": {
+          "type": "object",
+          "required": ["formula", "type"],
+          "additionalProperties": false,
+          "properties": { "formula": { "type": "string", "pattern": "^\\d+d\\d+$" }, "type": { "type": "string", "minLength": 1 } }
+        },
+        "trailingFly": {
+          "type": "object",
+          "required": ["fraction"],
+          "additionalProperties": false,
+          "properties": { "fraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 } }
+        },
+        "save": {
+          "type": "object",
+          "required": ["type", "dc", "traits"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "enum": ["fortitude", "reflex", "will"] },
+            "dc": { "$ref": "#/definitions/posInt" },
+            "traits": { "type": "array", "items": { "type": "string", "pattern": "^[a-z-]+$" } }
+          }
+        },
+        "degrees": {
+          "type": "object",
+          "required": ["criticalSuccess", "success", "failure", "criticalFailure"],
+          "additionalProperties": false,
+          "properties": {
+            "criticalSuccess": { "$ref": "#/definitions/degree" },
+            "success": { "$ref": "#/definitions/degree" },
+            "failure": { "$ref": "#/definitions/degree" },
+            "criticalFailure": { "$ref": "#/definitions/degree" }
+          }
+        },
+        "reviewer": { "type": "string", "minLength": 1 },
+        "fixture": {
+          "type": "object",
+          "required": ["name", "cost", "descriptionHash"],
+          "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "cost": { "type": "integer", "minimum": 0, "maximum": 3 }, "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" } }
+        },
+        "limitations": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    }
+  }
+}

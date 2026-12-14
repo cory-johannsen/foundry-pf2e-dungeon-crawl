@@ -25,6 +25,320 @@
         "cost": 1,
         "descriptionHash": "00434f8096beaf"
       }
+    },
+    {
+      "key": "two-strike|stunning-flurry-164c0c",
+      "name": "Stunning Flurry",
+      "descriptionHash": "164c0c4932557c",
+      "cost": 1,
+      "strikes": 2,
+      "strikeFilter": "unarmed-melee",
+      "combineDamage": true,
+      "save": {
+        "type": "fortitude",
+        "dc": 39,
+        "traits": [
+          "incapacitation"
+        ]
+      },
+      "when": "eitherHitDamaged",
+      "degrees": {
+        "criticalSuccess": {
+          "conditions": []
+        },
+        "success": {
+          "conditions": []
+        },
+        "failure": {
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 1
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 3
+            }
+          ]
+        }
+      },
+      "limitations": [
+        "The text allows a crying temple bell Strike as well as an unarmed Strike; the module makes two unarmed Strikes only."
+      ],
+      "reviewer": "#2379 worker, read against pf2e 8.7.2 Abbot Tsujon: Stunning Flurry, 1 action, once per round; two Strikes, damage combined; Fortitude DC 39 with the incapacitation trait, Stunned 1 (Stunned 3 on a critical failure). The Abbot's text: 'If either Strike hits and deals damage' (a hit that deals damage to the target, read from the combined damage dealt).",
+      "fixture": {
+        "name": "Stunning Flurry",
+        "cost": 1,
+        "descriptionHash": "164c0c4932557c"
+      }
+    },
+    {
+      "key": "two-strike|stunning-flurry-0ef1cb",
+      "name": "Stunning Flurry",
+      "descriptionHash": "0ef1cbb85505ee",
+      "cost": 1,
+      "strikes": 2,
+      "strikeFilter": "unarmed-melee",
+      "combineDamage": true,
+      "save": {
+        "type": "fortitude",
+        "dc": 19,
+        "traits": [
+          "incapacitation"
+        ]
+      },
+      "when": "bothHit",
+      "degrees": {
+        "criticalSuccess": {
+          "conditions": []
+        },
+        "success": {
+          "conditions": []
+        },
+        "failure": {
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 1
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 3
+            }
+          ]
+        }
+      },
+      "reviewer": "#2379 worker, read against pf2e 8.7.2 Ghessa: Stunning Flurry, 1 action, once per round; two Strikes, damage combined; Fortitude DC 19 with the incapacitation trait, Stunned 1 (Stunned 3 on a critical failure). The save follows 'if both hit the same creature'.",
+      "fixture": {
+        "name": "Stunning Flurry",
+        "cost": 1,
+        "descriptionHash": "0ef1cbb85505ee"
+      }
+    },
+    {
+      "key": "two-strike|stunning-flurry-187942",
+      "name": "Stunning Flurry",
+      "descriptionHash": "18794266f8047c",
+      "cost": 1,
+      "strikes": 2,
+      "strikeFilter": "unarmed-melee",
+      "combineDamage": true,
+      "save": {
+        "type": "fortitude",
+        "dc": 23,
+        "traits": [
+          "incapacitation"
+        ]
+      },
+      "when": "bothHit",
+      "degrees": {
+        "criticalSuccess": {
+          "conditions": []
+        },
+        "success": {
+          "conditions": []
+        },
+        "failure": {
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 1
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 3
+            }
+          ]
+        }
+      },
+      "reviewer": "#2379 worker, read against pf2e 8.7.2 Ghessa (5-6): Stunning Flurry, 1 action, once per round; two Strikes, damage combined; Fortitude DC 23 with the incapacitation trait, Stunned 1 (Stunned 3 on a critical failure). The save follows 'if both hit the same creature'.",
+      "fixture": {
+        "name": "Stunning Flurry",
+        "cost": 1,
+        "descriptionHash": "18794266f8047c"
+      }
+    },
+    {
+      "key": "two-strike|stunning-flurry-1d6219",
+      "name": "Stunning Flurry",
+      "descriptionHash": "1d621929d76d11",
+      "cost": 1,
+      "strikes": 2,
+      "strikeFilter": "unarmed-melee",
+      "combineDamage": true,
+      "save": {
+        "type": "fortitude",
+        "dc": 29,
+        "traits": [
+          "incapacitation"
+        ]
+      },
+      "when": "bothHit",
+      "degrees": {
+        "criticalSuccess": {
+          "conditions": []
+        },
+        "success": {
+          "conditions": []
+        },
+        "failure": {
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 1
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 3
+            }
+          ]
+        }
+      },
+      "reviewer": "#2379 worker, read against pf2e 8.7.2 Iroran Mummy: Stunning Flurry, 1 action, once per round; two Strikes, damage combined; Fortitude DC 29 with the incapacitation trait, Stunned 1 (Stunned 3 on a critical failure). The save follows 'if both hit the same creature'.",
+      "fixture": {
+        "name": "Stunning Flurry",
+        "cost": 1,
+        "descriptionHash": "1d621929d76d11"
+      }
+    },
+    {
+      "key": "two-strike|stunning-flurry-107461",
+      "name": "Stunning Flurry",
+      "descriptionHash": "1074613ea63eca",
+      "cost": 1,
+      "strikes": 2,
+      "strikeFilter": "unarmed-melee",
+      "combineDamage": true,
+      "save": {
+        "type": "fortitude",
+        "dc": 22,
+        "traits": [
+          "incapacitation"
+        ]
+      },
+      "when": "bothHit",
+      "degrees": {
+        "criticalSuccess": {
+          "conditions": []
+        },
+        "success": {
+          "conditions": []
+        },
+        "failure": {
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 1
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 3
+            }
+          ]
+        }
+      },
+      "reviewer": "#2379 worker, read against pf2e 8.7.2 Kurobozu: Stunning Flurry, 1 action, once per round; two Strikes, damage combined; Fortitude DC 22 with the incapacitation trait, Stunned 1 (Stunned 3 on a critical failure). The save follows 'if both hit the same creature'.",
+      "fixture": {
+        "name": "Stunning Flurry",
+        "cost": 1,
+        "descriptionHash": "1074613ea63eca"
+      }
+    },
+    {
+      "key": "two-strike|stunning-flurry-154cf4",
+      "name": "Stunning Flurry",
+      "descriptionHash": "154cf4a7a2170d",
+      "cost": 1,
+      "strikes": 2,
+      "strikeFilter": "unarmed-melee",
+      "combineDamage": true,
+      "save": {
+        "type": "fortitude",
+        "dc": 22,
+        "traits": [
+          "incapacitation"
+        ]
+      },
+      "when": "bothHit",
+      "degrees": {
+        "criticalSuccess": {
+          "conditions": []
+        },
+        "success": {
+          "conditions": []
+        },
+        "failure": {
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 1
+            }
+          ]
+        },
+        "criticalFailure": {
+          "conditions": [
+            {
+              "slug": "stunned",
+              "value": 3
+            }
+          ]
+        }
+      },
+      "reviewer": "#2379 worker, read against pf2e 8.7.2 Monk of Kugaptee: Stunning Flurry, 1 action, once per round; two Strikes, damage combined; Fortitude DC 22 with the incapacitation trait, Stunned 1 (Stunned 3 on a critical failure). The save follows 'if both hit the same creature'.",
+      "fixture": {
+        "name": "Stunning Flurry",
+        "cost": 1,
+        "descriptionHash": "154cf4a7a2170d"
+      }
+    },
+    {
+      "key": "two-strike|aging-strikes-110c67",
+      "name": "Aging Strikes",
+      "descriptionHash": "110c67baa7a58c",
+      "cost": 2,
+      "strikes": 2,
+      "strikeFilter": "unarmed-melee",
+      "combineDamage": false,
+      "save": {
+        "type": "fortitude",
+        "dc": 37,
+        "traits": []
+      },
+      "when": "bothHit",
+      "agingStacks": {
+        "failure": 1,
+        "criticalFailure": 2,
+        "max": 4
+      },
+      "limitations": [
+        "Creatures that do not age or get weaker with age are immune (the text leaves it to the GM); the module does not decide this."
+      ],
+      "reviewer": "#2379 worker, read against pf2e 8.7.2 Bythos (level 16): two fist Strikes against a single target, no combined damage (each Strike's damage is its own); if both hit, Fortitude DC 37: failure Clumsy 1, Drained 1, Enfeebled 1 or +1 each, critical failure 2 / +2, cumulative to a maximum of 4; all three at 4 dies of old age. Success: unaffected.",
+      "fixture": {
+        "name": "Aging Strikes",
+        "cost": 2,
+        "descriptionHash": "110c67baa7a58c"
+      }
     }
   ]
 }

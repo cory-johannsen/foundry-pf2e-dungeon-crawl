@@ -15,6 +15,7 @@
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { effectIsLinked } from "./linked-effect.mjs";
+import { runTwoStrikeSave, SAVE_GATES } from "./npc-two-strike-save.mjs"; // #2379
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -36,18 +37,46 @@ function riderProblems(r) {
   return p;
 }
 
+/** #2379: the optional save block (Stunning Flurry, Aging Strikes): `save`, `when` and exactly one of `degrees` / `agingStacks`. */
+function saveProblems(e) {
+  const p = [];
+  const has = ["save", "degrees", "when", "agingStacks"].filter((k) => e[k] !== undefined);
+  if (!has.length) return p;
+  if (e.save === undefined || e.when === undefined) return ["save and when go together with degrees or agingStacks"];
+  if (!isObj(e.save) || !["fortitude", "reflex", "will"].includes(e.save.type) || !(Number.isInteger(e.save.dc) && e.save.dc > 0) || !Array.isArray(e.save.traits) || !e.save.traits.every(isStr)) p.push("save must be { type, dc, traits }");
+  else noExtra(e.save, ["type", "dc", "traits"], "save", p);
+  if (!SAVE_GATES.includes(e.when)) p.push(`when must be one of ${SAVE_GATES.join("/")}`);
+  if ((e.degrees === undefined) === (e.agingStacks === undefined)) p.push("exactly one of degrees and agingStacks");
+  if (e.degrees !== undefined) {
+    if (!isObj(e.degrees) || !["criticalSuccess", "success", "failure", "criticalFailure"].every((d) => isObj(e.degrees[d]))) p.push("degrees must hold all four degrees");
+    else for (const d of Object.keys(e.degrees)) {
+      noExtra(e.degrees[d], ["none", "conditions", "immuneSeconds"], `degrees.${d}`, p);
+      if (!Array.isArray(e.degrees[d].conditions)) p.push(`degrees.${d}.conditions must be a list`);
+    }
+  }
+  if (e.agingStacks !== undefined) {
+    const a = e.agingStacks;
+    if (!isObj(a) || a.failure !== 1 || a.criticalFailure !== 2 || !(Number.isInteger(a.max) && a.max > 0)) p.push("agingStacks must be { failure: 1, criticalFailure: 2, max }");
+    else noExtra(a, ["failure", "criticalFailure", "max"], "agingStacks", p);
+  }
+  return p;
+}
+
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "strikes", "strikeFilter", "combineDamage", "stanceRider", "heldBy", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "strikes", "strikeFilter", "combineDamage", "stanceRider", "heldBy", "save", "degrees", "when", "agingStacks", "limitations", "reviewer", "fixture"], "entry", p);
   if (!/^two-strike\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be two-strike|<slug>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
   if (!(Number.isInteger(e.cost) && e.cost >= 1 && e.cost <= 3)) p.push("cost must be an integer 1-3");
   if (e.strikes !== 2) p.push("strikes must be 2 (the text makes two Strikes)");
   if (e.strikeFilter !== "unarmed-melee") p.push("strikeFilter must be unarmed-melee");
-  if (e.combineDamage !== true) p.push("combineDamage must be true (the text combines the damage)");
+  if (typeof e.combineDamage !== "boolean") p.push("combineDamage must be true or false (does the text combine the damage?)");
   if (e.stanceRider !== undefined) p.push(...riderProblems(e.stanceRider));
+  if (e.stanceRider !== undefined && e.combineDamage !== true) p.push("a stanceRider entry combines the damage (combineDamage true)");
+  p.push(...saveProblems(e));
+  if (e.limitations !== undefined && !(Array.isArray(e.limitations) && e.limitations.length && e.limitations.every(isStr))) p.push("limitations must be a non-empty list of strings");
   if (e.heldBy !== undefined && !(Array.isArray(e.heldBy) && e.heldBy.length && e.heldBy.every(isStr))) p.push("heldBy must be a non-empty list of actor names");
   if (!isStr(e.reviewer)) p.push("reviewer required");
   const f = e.fixture;
@@ -178,12 +207,16 @@ export async function executeNpcTwoStrike(combat, combatant, item, candidate, co
   if (!entry || !usableNow(combat, combatant, item, core)) return noop;
   const target = targetsInReach(combat, combatant, core).find((foe) => foe.id === candidate?.targetId);
   if (!target) return noop;
-  const result = await core.executeTwoUnarmedStrikes(combat, combatant, item, { shape: "twoUnarmedStrikes", params: { count: entry.strikes } }, target);
+  const result = await core.executeTwoUnarmedStrikes(combat, combatant, item, { shape: "twoUnarmedStrikes", params: { count: entry.strikes, combine: entry.combineDamage } }, target);
   if (!result?.performed) return result ?? noop;
   try {
     await core.setAbilityRecharge(combat, combatant.id, core.actionItemSlug(item), "1"); // once per round: back next round
   } catch (err) {
     console.warn(`${MODULE_ID} | #2272: recording ${item.name}'s recharge failed:`, err?.message ?? err);
+  }
+  if (entry.save) { // #2379: Stunning Flurry, Aging Strikes
+    const saved = await runTwoStrikeSave({ combat, combatant, item, entry, target, result }, core);
+    return { ...result, ...(saved.text ? { text: `${result.text}; ${saved.text}` } : {}), ...(saved.gmNote ? { gmNote: [result.gmNote, saved.gmNote].filter(Boolean).join("\n") } : {}) };
   }
   const rider = entry.stanceRider;
   if (!rider || !bothHitSameTarget(result.strikeOutcomes) || target.isDefeated || !stanceRiderLive(combatant.actor?.itemTypes?.effect, rider)) return result;

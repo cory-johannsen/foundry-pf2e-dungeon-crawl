@@ -109,6 +109,8 @@ import {
 } from "./npc-spell-weapon-riders.mjs"; // #1700
 import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs"; // #1684
 import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
+import { loadStrikeSaveTable } from "./npc-strike-save.mjs"; // #2379
+import { executeStrikeThenSave } from "./npc-strike-save-execute.mjs"; // #2379
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
 import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
 import { smotheringGraspDeps } from "./smothering-grasp-live.mjs"; // #2371
@@ -5961,6 +5963,9 @@ function triggerAbilityDeps() {
     effectSource: agentSelfEffectSource,
     createEffectItem: (actor, source) => actor.createEmbeddedDocuments("Item", [source]),
     grantTempHp: writeLargerTempHp,
+    applyDegree: applyNpcAbilityDegree, // #2379
+    getImmunityUntil: getNpcAbilityImmunityUntil,
+    get worldTime() { return globalThis.game?.time?.worldTime ?? 0; },
     postUsage: postNpcSelfUsage,
     emanation: resolveAreaHealRecipients,
     distanceFeet: (combat, a, b) => pf2eDistanceFeet(a.token, b.token, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5),
@@ -6014,7 +6019,7 @@ export function setOwnEventDeps(overrides) {
 const ownEventDeps = () => ({
   resolveReactions,
   execute: executeOwnEventReaction,
-  loadTriggerTable: async () => { await loadTriggerTable(); await loadRageTable(); await loadRiderTable(); await loadChooseOneTable(); }, // #1669: the frenzy rows read the rage table; #1700: Divine Weapon the rider table; #1701: the choose-one table
+  loadTriggerTable: async () => { await loadTriggerTable(); await loadRageTable(); await loadRiderTable(); await loadChooseOneTable(); await loadStrikeSaveTable(); }, // #2379, #1669: the frenzy rows read the rage table; #1700: Divine Weapon the rider table; #1701: the choose-one table
   distanceFeet: (combat, a, b) => pf2eDistanceFeet(a.token, b.token, combat.scene?.grid?.size ?? 100, combat.scene?.grid?.distance ?? 5),
   logNotOffered: (combat, reactor, trigger, labels) => logNotOffered({ combat, reactor, trigger, labels }, { append: appendAgentActionRecord, render: renderAgentTurnCard }), // #2143
   ...(ownEventDepsOverride ?? {}),
@@ -6896,7 +6901,7 @@ async function rollAndApplyStrikeMarked(combat, combatant, target) {
           const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
           shieldBlocked = !!shieldBlock;
           const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0, allowNpc: true }); // #962/#1386/#1030, #1887 (AI attacker, awaitable)
-          const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage, limb: strike.slug }); // #1699, #1701
+          const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage, limb: strike.slug, melee: isMeleeStrikeAction(strike) }); // #1699, #1701, #2379
           await withOwnDamage(tracked, async () => { // #1699: a throw drops the damage-source note
             await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, {
               damage: finalRoll,
@@ -7356,6 +7361,7 @@ async function buildPendingAgentTurn(combat, timer) {
   // #1047: the reviewed spell-rider table (Dimensional Ambush, Drain Magic) is read
   // synchronously by parseStrikePlusAbility; load it (cached) before the vocabulary.
   await loadSpellRiderTable();
+  await loadStrikeSaveTable(); // #2379: parseStrikePlusAbility reads the reviewed Strike-with-a-save table synchronously
   const npcStrikeVocabulary = buildNpcStrikeVocabulary({
     npcStrikeEntries: timer.time("npcStrike", () =>
       computeNpcStrikeEntries(combat, combatant, rawOpponents, turnState.actionsRemaining),
@@ -9171,6 +9177,7 @@ async function executeNpcMoveStrike(combat, combatant, candidate, planned, plan,
       : 0,
   );
   if (charge.note) riders.push(charge.note);
+  const hpBeforeStrike = totalHitPoints(target.actor); // #2379
   const outcome = await rollAndApplyStrikeAtVariant(
     combat, combatant, target, action.slug, mapIncrement,
     charge.applied ? charge.extras : null,
@@ -9213,9 +9220,10 @@ async function executeNpcMoveStrike(combat, combatant, candidate, planned, plan,
     }
     if (plan.postHitSave) {
       const saved = await applyPostHitSave(combat, combatant, target, outcome, plan, gridDistanceFt, {
-        rollSave: (descriptor) => rollNpcAbilitySave(combatant, target, candidate.item, descriptor),
+        rollSave: (descriptor) => rollNpcAbilitySave(combatant, target, abilityItem, descriptor),
         shove: (squares) => pushTokenAway(combat, combatant, target, Math.max(1, Math.round(squares))),
-        applyProne: () => applyNpcAbilityDegree(combat, combatant, candidate.item, target, { conditions: [{ slug: "prone" }] }),
+        applyConditions: (conditions) => applyNpcAbilityDegree(combat, combatant, abilityItem, target, { conditions }), // #2379: Prone, Slowed, Stunned
+        damagedBy: () => Math.max(0, hpBeforeStrike - totalHitPoints(target.actor)), // #2379: Thundering Charge needs damage dealt
         targetSize: (t) => t.actor?.system?.traits?.size?.value,
       });
       if (saved.note) riders.push(saved.note);
@@ -10124,7 +10132,29 @@ async function executeStrikeWithBleedOnDamage(combat, combatant, item, descripto
   };
 }
 
+/** #2379: what npc-strike-save-execute.mjs takes from this file (it imports nothing from the combat modules). */
+async function npcFlyAfterStrike(combat, combatant, target, fraction) {
+  const fly = moverSpeedsOf(combatant.actor).fly ?? 0;
+  const gridDistanceFt = combat.scene?.grid?.distance ?? 5;
+  const squares = Math.floor((fly * fraction) / gridDistanceFt);
+  if (!(squares >= 1) || !target?.token) return null;
+  const away = planPostureWalk(combat, combatant, "retreat", target, squares, { mode: "fly" });
+  if (away.status !== "ok") return null;
+  const walk = await walkNpcMoveSteps(combat, combatant, away.start, away.waypoint.steps, combat.scene?.grid?.size ?? 100, { suppressReactions: false });
+  return walk.disrupted ? "Fly disrupted" : `Flies ${away.waypoint.steps.length * gridDistanceFt} ft`;
+}
+function strikeSaveCore() {
+  return {
+    npcStrikeActions, inStrikeReach, npcStrikeSeries, isHitOutcome, strikeResultText, strikeTone, getAgentTurnState,
+    rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, getImmunityUntil: getNpcAbilityImmunityUntil,
+    worldTime: globalThis.game?.time?.worldTime ?? 0, doubleOnCrit,
+    DamageRoll: CONFIG.Dice.rolls.find((c) => c.name === "DamageRoll") ?? CONFIG.Dice.rolls[0], applyDefeat: applyDefeatIfReducedToZero,
+    flyAfter: npcFlyAfterStrike, creatureLog: (c, who) => getCreatureLog(c, who.id),
+  };
+}
+
 const NPC_STRIKE_EXECUTORS = Object.freeze({
+  strikeThenSave: (combat, combatant, item, descriptor, target) => executeStrikeThenSave(combat, combatant, item, descriptor, target, strikeSaveCore()), // #2379
   strikeAgainstGrabbed: executeStrikeAgainstGrabbed,
   equipmentStrike: executeEquipmentStrike,
   constrictLike: executeConstrictLike,
@@ -10157,6 +10187,7 @@ const NPC_STRIKE_EXECUTORS = Object.freeze({
 async function executeNpcStrikeCandidate(combat, combatant, candidate) {
   const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
   await loadFireTable(); // #1980
+  await loadStrikeSaveTable(); // #2379
   const descriptor = item ? strikeDescriptorFor(combatant, item) : null;
   if (!descriptor || descriptor.shape !== candidate.shape) return { performed: false };
   const targets = (candidate.targetIds ?? []).map((id) => resolveOpponentForTurn(combat, combatant, id));
@@ -10407,7 +10438,7 @@ async function rollAndApplyStrikeAtVariantMarked(
             const shieldBlock = await resolveShieldBlockForHit(combat, combatant, target, finalRoll);
             shieldBlocked = !!shieldBlock;
             const protection = await resolveAllyProtection(combat, combatant, target, { allowPlayers: true, incomingDamage: Number(finalRoll.total) || 0, allowNpc: true }); // #962/#1386/#1030, #1887 (AI attacker, awaitable)
-            const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage, limb: strike.slug }); // #1699, #1701
+            const tracked = beginDamageBy(combatant, target, finalRoll, "strike", { offGuardBefore, attackMessage, limb: strike.slug, melee: isMeleeStrikeAction(strike) }); // #1699, #1701, #2379
             await withOwnDamage(tracked, async () => { // #1699: a throw drops the damage-source note
               await applyTrackedDamage(tracked, () => applyDamageWithProtection(target.actor, {
                 damage: finalRoll,
@@ -13865,7 +13896,9 @@ async function executeTwoUnarmedStrikes(combat, combatant, item, descriptor, tar
   const actionSlug = action.item?.slug ?? action.slug ?? action.label;
   const mapIncrement = getAgentTurnState(combat, combatant.id).mapIncrement;
   const held = [];
-  const extras = { onDamage: async (roll, outcome) => { held.push({ roll, outcome }); return true; } };
+  // #2379: Aging Strikes does not combine the damage (`combine: false`): each Strike applies its own.
+  const extras = descriptor.params.combine === false ? null : { onDamage: async (roll, outcome) => { held.push({ roll, outcome }); return true; } };
+  const hpStart = totalHitPoints(target.actor);
   const outcomes = [];
   for (let i = 0; i < descriptor.params.count; i++) {
     if (target.isDefeated || combatant.isDefeated) break;
@@ -13912,6 +13945,7 @@ async function executeTwoUnarmedStrikes(combat, combatant, item, descriptor, tar
     performed: true,
     attacks: outcomes.length,
     strikeOutcomes: outcomes,
+    damageDealt: Math.max(0, hpStart - totalHitPoints(target.actor)), // #2379
     text: stun.fired ? `${strikeResultText(outcomes)}; ${stun.text}` : strikeResultText(outcomes),
     tone: strikeTone(outcomes),
     ...(gmLines.length ? { gmNote: gmLines.join("\n") } : {}),
@@ -13953,7 +13987,7 @@ const HOARD_DIVE_CORE = Object.freeze({ rollSaveWithReactions, pushTokenStraight
 const OSTENTATIOUS_RELOAD_CORE = Object.freeze({ reloadOneInteract });
 
 /** #2272: the core collaborators npc-two-strike.mjs gets (it never imports this file, #2388). */
-const TWO_STRIKE_CORE = Object.freeze({ detectableOpponents, hasLineOfSight, chebyshevSquares, unarmedStrikeActionFor, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, executeTwoUnarmedStrikes, applyConditionWithReactions });
+const TWO_STRIKE_CORE = Object.freeze({ detectableOpponents, hasLineOfSight, chebyshevSquares, unarmedStrikeActionFor, isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, executeTwoUnarmedStrikes, applyConditionWithReactions, rollSave: rollNpcAbilitySave, applyDegree: applyNpcAbilityDegree, applyCondition: applyConditionWithReactions, conditionValue: (actor, slug) => actor?.getCondition?.(slug)?.value ?? 0, kill: killCombatant });
 
 /** #2130: the core collaborators change-characters.mjs gets (it never imports this file, #2388). */
 const CHANGE_CHARACTERS_CORE = Object.freeze({ isAbilityRecharged, setAbilityRecharge, actionItemSlug, featGatingTraits, getAgentTurnState, maxActions: MAX_ACTIONS_PER_TURN, postPublicChat, whisperGmContent });

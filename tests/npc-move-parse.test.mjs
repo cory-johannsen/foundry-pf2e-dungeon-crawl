@@ -495,14 +495,14 @@ describe('movement rider variants (#1345)', () => {
 
   it('parses a post-hit save with shove (Rhinoceros, Woolly Rhinoceros)', () => {
     const plan = parse('Rhinoceros', 'Rhinoceros Charge').plan;
-    expect(plan.postHitSave).toEqual({ save: 'reflex', dc: 21, maxSize: 'med', shoveFeet: 5, conditions: ['prone'] });
+    expect(plan.postHitSave).toEqual({ save: 'reflex', dc: 21, maxSize: 'med', shoveFeet: 5, conditions: [{ slug: 'prone' }], when: 'hit' });
     expect(plan.charge.damageOverride).toEqual({ formula: '3d8+6', type: 'piercing' });
     expect(parse('Woolly Rhinoceros', 'Rhinoceros Charge').plan.postHitSave.dc).toBe(24);
   });
 
   it('parses a post-hit save without shove (Daeodon)', () => {
     const plan = parse('Daeodon', 'Daeodon Charge').plan;
-    expect(plan.postHitSave).toEqual({ save: 'reflex', dc: 19, maxSize: 'med', shoveFeet: null, conditions: ['prone'] });
+    expect(plan.postHitSave).toEqual({ save: 'reflex', dc: 19, maxSize: 'med', shoveFeet: null, conditions: [{ slug: 'prone' }], when: 'hit' });
     expect(plan.charge.attackBonus).toBe(2);
   });
 
@@ -867,5 +867,50 @@ describe('move-plus-multi-Strike riders (#1898)', () => {
       expect(text).toContain('Strike up to 2 targets with blade of the Rabbit Prince, then harrow card');
       expect(text).toContain('MAP rises after all of them');
     });
+  });
+});
+
+// #2379 Task 5: Ramming Speed (four hashes) and Thundering Charge (two), the generalised post-hit save. Real pf2e 8.7.2 item text from the
+// Strike-with-a-save slice.
+const sliceStrike = JSON.parse(readFileSync(new URL('./fixtures/npc-strike-save-slice.json', import.meta.url), 'utf8')).entries;
+const real = (actor, name) => sliceStrike.find((e) => e.actor === actor && e.name === name).item;
+
+describe('the generalised post-hit save (#2379)', () => {
+  it.each([
+    ['Weak Bottlenose Dolphin', 14], ['Bottlenose Dolphin', 16], ['Whalesteed', 16], ['Demonbred Bottlenose Dolphin', 17],
+  ])("Ramming Speed (%s): Swims twice, a snout Strike with +1 circumstance after 20 feet, Large or smaller save Fortitude %i or Slowed 1 for 1 round", (actor, dc) => {
+    const d = parseMovementAbility(real(actor, 'Ramming Speed'));
+    expect(d).not.toBeNull();
+    expect(d.cost).toBe(2);
+    expect(d.plan).toMatchObject({ kind: 'move', modes: ['swim'], repeat: 2, strike: { limbs: ['snout'] } });
+    expect(d.plan.charge).toMatchObject({ minFeet: 20, attackBonus: 1 });
+    expect(d.plan.postHitSave).toEqual({ save: 'fortitude', dc, maxSize: 'lg', shoveFeet: null, conditions: [{ slug: 'slowed', value: 1, durationSeconds: 6 }], when: 'hit' });
+  });
+  it.each([['Moose', 18], ['Weremoose', 17]])("Thundering Charge (%s): Strides twice, an antler Strike, a Medium or smaller creature DAMAGED by it saves Fortitude %i or is Stunned 1", (actor, dc) => {
+    const d = parseMovementAbility(real(actor, 'Thundering Charge'));
+    expect(d).not.toBeNull();
+    expect(d.plan).toMatchObject({ kind: 'move', modes: ['land'], repeat: 2, strike: { limbs: ['antler'] }, charge: null });
+    expect(d.plan.postHitSave).toEqual({ save: 'fortitude', dc, maxSize: 'med', shoveFeet: null, conditions: [{ slug: 'stunned', value: 1 }], when: 'damaged' });
+  });
+  it('the three Daeodon Charge texts keep their DC, size and Prone, now with when: hit', () => {
+    for (const [actor, dc] of [['Daeodon', 19], ['Empowered Daeodon', 22], ['Kayajima Daeodon', 21]]) {
+      expect(parseMovementAbility(real(actor, 'Daeodon Charge')).plan.postHitSave).toEqual({ save: 'reflex', dc, maxSize: 'med', shoveFeet: null, conditions: [{ slug: 'prone' }], when: 'hit' });
+    }
+  });
+  it('a changed or extra sentence still rejects the ability', () => {
+    const base = structuredClone(real('Moose', 'Thundering Charge'));
+    base.system.description.value = base.system.description.value.replace('</p>', ' It also sings.</p>');
+    expect(parseMovementAbility(base)).toBeNull();
+  });
+  it('an unknown condition in the save sentence rejects the ability', () => {
+    const base = structuredClone(real('Moose', 'Thundering Charge'));
+    base.system.description.value = base.system.description.value.replace(/Stunned 1/, 'Befuddled 1');
+    expect(parseMovementAbility(base)).toBeNull();
+  });
+  it('describeNpcMove names the new rider', () => {
+    const d = parseMovementAbility(real('Moose', 'Thundering Charge'));
+    expect(describeNpcMove(d.plan, { mode: 'land', feet: 60, posture: 'approach', targetName: 'Rogue' })).toMatch(/Fortitude DC 18.*Stunned 1/);
+    const r = parseMovementAbility(real('Bottlenose Dolphin', 'Ramming Speed'));
+    expect(describeNpcMove(r.plan, { mode: 'swim', feet: 60, posture: 'approach', targetName: 'Rogue' })).toMatch(/Fortitude DC 16.*Slowed 1/);
   });
 });

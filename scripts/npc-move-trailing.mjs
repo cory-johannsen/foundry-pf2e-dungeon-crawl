@@ -223,8 +223,10 @@ export function withMoveBonusDamage(roll, bonus, { mover, strikeFor, damageTypeO
  * (success or critical success), never above the size cap (no save, noted).
  * The text does not separate failure from critical failure, so both get the
  * effect. Order: shove, then Prone. A throwing shove never blocks Prone.
+ * #2379: the effect is `rider.conditions` (`[{ slug, value?, durationSeconds? }]`: Prone, Slowed 1 for 1 round, Stunned 1), and
+ * `rider.when === "damaged"` (Thundering Charge) needs the Strike to have dealt damage: a hit that dealt none makes no save.
  * Deps (all injectable): rollSave(descriptor) -> degree|null, shove(squares),
- * applyProne() -> string, targetSize(target) -> size slug.
+ * applyConditions(conditions) -> string, damagedBy(target) -> number (only for "damaged"), targetSize(target) -> size slug.
  * Returns `{ note }` (null when the rider did not come into play).
  */
 export async function applyPostHitSave(combat, combatant, target, outcome, plan, gridDistanceFt, deps) {
@@ -233,6 +235,9 @@ export async function applyPostHitSave(combat, combatant, target, outcome, plan,
   const label = `${rider.save[0].toUpperCase()}${rider.save.slice(1)} DC ${rider.dc}`;
   if (!sizeAtMost(deps.targetSize(target), rider.maxSize)) {
     return { note: `${target.name ?? "target"} is too large for the ${label} save` };
+  }
+  if (rider.when === "damaged" && !(Number(deps.damagedBy?.(target)) > 0)) {
+    return { note: `${target.name ?? "target"} took no damage: no ${label} save` };
   }
   const degree = await deps.rollSave({ save: rider.save, dc: rider.dc, traits: [], rollOptions: [] });
   if (!degree) return { note: null };
@@ -247,8 +252,13 @@ export async function applyPostHitSave(combat, combatant, target, outcome, plan,
       effects.push("shove failed");
     }
   }
-  await deps.applyProne();
-  effects.push("knocked Prone");
+  try {
+    const applied = await deps.applyConditions(rider.conditions);
+    effects.push(rider.conditions.length === 1 && rider.conditions[0].slug === "prone" ? "knocked Prone" : String(applied || "no effect"));
+  } catch (err) {
+    console.error("pf2e-dungeon-crawl | #2379: post-hit save conditions failed:", err?.message);
+    effects.push("the condition could not be applied; apply it by hand");
+  }
   return { note: `${label}: failed — ${effects.join(" and ")}` };
 }
 
