@@ -88,11 +88,12 @@ describe("onDefensiveAdviceCard", () => {
   it("waits for the tracker to log the feat card before raising", async () => {
     const w = world({ trackerLog: [] });
     let calls = 0;
+    const raised = { msgId: "m1", ComplexActionState: { leaves: { r: { type: "action", subtype: "raise-a-shield", childActions: [{ msgId: "r1" }] } } } };
     const deps = mkDeps(w, {
-      sleepFn: vi.fn(async () => { if (++calls === 3) w.mover.flags[TRACKER_NAMESPACE].log = [{ msgId: "m1" }]; }),
+      sleepFn: vi.fn(async () => { if (++calls === 3) w.mover.flags[TRACKER_NAMESPACE].log = [raised]; }),
     });
     await onDefensiveAdviceCard(card(), deps);
-    expect(deps.sleepFn).toHaveBeenCalledTimes(4); // 3 polls + the 750 ms #1278 diagnostics wait
+    expect(deps.sleepFn).toHaveBeenCalledTimes(3); // 3 polls for the feat entry; the raise child is already claimed
     expect(deps.raiseAShield).toHaveBeenCalledTimes(1);
   });
 

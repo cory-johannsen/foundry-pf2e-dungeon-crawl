@@ -126,6 +126,26 @@ export function activityHasMoveChild(log, featMsgId) {
   return Object.values(leaves).some((l) => l?.type === "move" && (l.childActions ?? []).length > 0);
 }
 
+/** Whether the tracker has claimed a Raise a Shield for the feat's open activity (its first leaf). */
+export function activityHasRaiseChild(log, featMsgId) {
+  const entry = (log ?? []).find((e) => e?.msgId === featMsgId);
+  const leaves = entry?.ComplexActionState?.leaves;
+  if (!leaves) return false;
+  return Object.values(leaves).some((l) => l?.subtype === "raise-a-shield" && (l.childActions ?? []).length > 0);
+}
+
+/**
+ * #1278: did pf2e itself post a Raise a Shield card for this creature? `described` is a
+ * describeChatMessage row. pf2e posts one (an emote with the action glyph and a "Raise a Shield"
+ * title) only when `game.combat` is set on the raising client; the tracker claims that card, so
+ * the module posts its own only when none was seen.
+ */
+export function isShieldRaiseCard(described, { tokenId, actorId } = {}) {
+  if (!described?.hasGlyph || described.whisper) return false;
+  const mine = (tokenId && described.speakerToken === tokenId) || (actorId && !described.speakerToken && described.speakerActor === actorId);
+  return !!mine && /raise[\s-]+a[\s-]+shield/i.test(String(described.flavor ?? ""));
+}
+
 /** PF2e check degree of success (0-3) to the outcome string Strike damage takes. */
 export function degreeToOutcome(degree) {
   if (degree === 3) return "criticalSuccess";

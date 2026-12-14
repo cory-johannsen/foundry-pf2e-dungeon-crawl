@@ -21,7 +21,8 @@ import { areHostile } from "./force-hostility.mjs";
 import {
   TRACKER_NAMESPACE, isDefensiveAdvanceMessage, createPendingStore, armPending,
   peekPending, consumePending, resolveTargetToken, validateTarget, pickMeleeStrike,
-  mapVariantIndex, clearPendingWhere, logHasMessage, activityHasMoveChild, degreeToOutcome, summarizeTrackerLog, describeChatMessage,
+  mapVariantIndex, clearPendingWhere, logHasMessage, activityHasMoveChild, activityHasRaiseChild, isShieldRaiseCard,
+  degreeToOutcome, summarizeTrackerLog, describeChatMessage,
 } from "./defensive-advance-logic.mjs";
 import { rollStrikeDamage } from "./strike-damage.mjs";
 
@@ -59,6 +60,11 @@ export function defaultDeps() {
     log: console,
     notify: (key) => globalThis.ui?.notifications?.warn(globalThis.game.i18n.localize(key)),
     raiseAShield: (args) => globalThis.game.pf2e.actions.raiseAShield(args),
+    renderTemplate: (path, data) => globalThis.foundry.applications.handlebars.renderTemplate(path, data),
+    localize: (key) => globalThis.game.i18n.localize(key),
+    format: (key, data) => globalThis.game.i18n.format(key, data),
+    speakerFor: (actor, token) => globalThis.ChatMessage.getSpeaker({ actor, token }),
+    createChatMessage: (data) => globalThis.ChatMessage.create(data),
     sleepFn: defaultSleep,
     hooks: globalThis.Hooks,
     strideFeet,
@@ -69,6 +75,32 @@ export function defaultDeps() {
     areHostile,
     withDialogsSuppressed: (g, fn) => withDialogsSuppressed(g, fn),
   };
+}
+
+// pf2e 8.7.2's own chat/action templates (the ones its Raise a Shield card is built from).
+const ACTION_FLAVOR_TEMPLATE = "systems/pf2e/templates/chat/action/flavor.hbs";
+const ACTION_CONTENT_TEMPLATE = "systems/pf2e/templates/chat/action/content.hbs";
+const EMOTE_STYLE = () => globalThis.CONST?.CHAT_MESSAGE_STYLES?.EMOTE ?? 2;
+
+/**
+ * #1278: posts the Raise a Shield card pf2e leaves out. pf2e's raiseAShield creates the effect
+ * but posts its card only when `game.combat` is set on the raising client, and the tracker claims
+ * the activity's first step only from a chat message: a plain emote with no origin / item /
+ * context, an `h4.action` title and the action glyph (GenericActionDetector). Built from pf2e's
+ * own templates so the shape is the one the tracker already recognises.
+ */
+export async function postRaiseShieldCard(mover, shield, d) {
+  const actor = mover.actor;
+  const flavor = await d.renderTemplate(ACTION_FLAVOR_TEMPLATE, {
+    action: { title: d.localize("PF2E.Actions.RaiseAShield.Title"), glyph: "1" }, traits: [],
+  });
+  const content = await d.renderTemplate(ACTION_CONTENT_TEMPLATE, {
+    imgPath: shield.img,
+    message: d.format("PF2E.Actions.RaiseAShield.Content", { actor: actor.name, weapon: shield.name, shield: shield.name }),
+  });
+  return d.createChatMessage({
+    style: EMOTE_STYLE(), speaker: d.speakerFor(actor, mover.token), flavor, content,
+  });
 }
 
 const trackerLogOf = (combatant) => combatant?.flags?.[TRACKER_NAMESPACE]?.log;
@@ -119,19 +151,27 @@ export async function onDefensiveAdviceCard(message, deps = {}) {
     if (!shield) return d.notify(`${LANG}.NoShield`);
     // raiseAShield is a toggle: with the effect present it LOWERS the shield.
     if (shield.isRaised) return d.notify(`${LANG}.ShieldAlreadyRaised`);
-    // #1278 diagnostics: which chat messages does the shield raise create?
+    // #1278: which chat messages does the shield raise create? pf2e may create none.
     const seen = [];
     const hookId = d.hooks?.on?.("createChatMessage", (m) => seen.push(describeChatMessage(m)));
+    let posted = false;
     try {
       await d.raiseAShield({ actors: [mover.actor] });
-      // ...and did the tracker absorb the raise as the activity's first step?
-      await d.sleepFn(750);
+      const who = { tokenId: mover.tokenId, actorId: mover.actor?.id };
+      // The tracker's chain is raise THEN stride: with no raise card from pf2e it would never see
+      // the raise and every later step would be charged again, so post the card pf2e did not.
+      if (mover.actor?.heldShield?.isRaised && !seen.some((m) => isShieldRaiseCard(m, who))) {
+        await postRaiseShieldCard(mover, shield, d);
+        posted = true;
+      }
+      // ...and let the tracker absorb the raise as the activity's first step before any Stride.
+      await waitForTrackerLog(mover, (log) => activityHasRaiseChild(log, message.id), { sleepFn: d.sleepFn });
     } finally {
       d.hooks?.off?.("createChatMessage", hookId);
     }
     d.log.info?.(`${TAG} chat messages created by the shield raise`, {
       combatId: d.game.combat?.id ?? null, started: d.game.combat?.started ?? null, sameCombat: d.game.combat?.id === combat.id,
-      raised: !!mover.actor?.heldShield?.isRaised, messages: seen,
+      raised: !!mover.actor?.heldShield?.isRaised, postedRaiseCard: posted, messages: seen,
     });
     d.log.info?.(`${TAG} tracker log after the shield raise`, summarizeTrackerLog(trackerLogOf(mover)));
   } catch (err) {
