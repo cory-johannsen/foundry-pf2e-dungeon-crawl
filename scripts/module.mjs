@@ -247,6 +247,7 @@ import { handleRepairForTinker, clearTinkerLimit } from "./npc-check-heal.mjs"; 
 import { registerProseZoneHooks, configureZoneEffects, onZoneEffectEvent } from "./prose-zones.mjs";
 import { registerHazardBuffHooks } from "./hazard-buffs.mjs";
 import { registerMundaneItemHooks } from "./mundane-item-restore.mjs"; // #2334
+import { registerLightOfAvariceHooks } from "./light-of-avarice-conditions.mjs"; // #2353
 import { registerAreaMoveHooks } from "./area-move.mjs";
 import { onEscapeMessage as onFlashWebEscapeMessage } from "./flash-web.mjs";
 import { onFastHealingCard, applyHealing as applyRegenerationHealing, advanceDeactivation, clearRegenerationAtCombatEnd } from "./npc-regeneration.mjs"; // #1671
@@ -1490,6 +1491,7 @@ registerPlayerInitiativeHooks(Hooks);
 registerProseZoneHooks(Hooks);
 registerHazardBuffHooks(Hooks); // #1966: Catchy Slogan's hazard buffs end on their own world-time clock
 registerMundaneItemHooks(Hooks); // #2334: an item Arcane Consumption made mundane gets its magical trait back
+registerLightOfAvariceHooks(Hooks); // #2353: the conditions of a glowing item, and the glow's three clocks
 {
   // #1762: zone creature effects. The deps keep prose-zones.mjs free of combat code; each effect is
   // flagged with its region id (never agentSelfEffect) and found again by that flag.

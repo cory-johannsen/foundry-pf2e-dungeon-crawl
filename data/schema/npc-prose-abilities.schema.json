@@ -1130,6 +1130,38 @@
               "const": "claimWealth"
             }
           }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "rangeFeet",
+            "maxItems",
+            "glowSeconds",
+            "saveDc"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "lightOfAvarice"
+            },
+            "rangeFeet": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "maxItems": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "glowSeconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "saveDc": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
         }
       ]
     },

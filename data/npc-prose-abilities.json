@@ -1869,5 +1869,36 @@
       "cost": 1,
       "descriptionHash": "0ecc70724abe1b"
     }
+  },
+  {
+    "key": "light-of-avarice|nalfeshnee",
+    "name": "Light of Avarice",
+    "source": "pathfinder-bestiary-2",
+    "cost": 2,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "lightOfAvarice",
+        "rangeFeet": 60,
+        "maxItems": 4,
+        "glowSeconds": 60,
+        "saveDc": 34
+      }
+    ],
+    "limitations": [
+      "\"Four items\" is read as up to four (a spell cannot target items that are not there). The AI picks items held or worn by an opposing non-demon first, then unattended items on loot tokens (the ones Claim Wealth can take), ties by item level (higher first) then name; it never picks an item that already glows, a demon's or an immune creature's item, an ally's item, or an item inside a container",
+      "Each targeted item rolls its own holder's Reflex DC 34 (the text keeps \"it\" from being affected); a success leaves that item unaffected and unflagged. A demon holder (or a creature still immune from a retch) rolls nothing and is not sickened, but the item still glows; an unattended item takes no save",
+      "The glow is the item flag Claim Wealth reads (#1979): 1 minute of world time, the same span in rounds of the combat that cast it, or the combat ending, whichever comes first. When it ends the conditions end with no immunity",
+      "\"Holds, wears, or touches\": a held or worn glowing item gives Sickened 2 and Slowed 1 (one effect per creature and item); \"touches\" is modelled only as an item just moved onto the creature's actor (that lasts until the item's equipped state changes). Any other contact (a hand on a stowed item, a creature touching a dropped one on the floor) is a GM note: nothing detects it",
+      "Dropping, stowing, unequipping or removing the item ends both conditions at once and grants no immunity",
+      "Recovering: an AI creature may spend 1 action to retch with a Will DC 29 save in place of Fortitude (a success reduces Sickened by 1, a critical success by 2). \"Ending the sickness\" is read as Sickened reaching 0 this way: then the Slowed ends and a 24-hour immunity starts. Players retch by hand (the GM resolves it); a creature with two glowing items has one sickness, which one retch lowers together"
+    ],
+    "summary": "Light of Avarice: up to four items within 60 feet glow for 1 minute (a holder's Reflex DC 34 save keeps one unaffected); a non-demon holding or wearing a glowing item is Sickened 2 and Slowed 1 until it lets go of it, the glow ends or it retches the sickness away with a Will DC 29 save",
+    "reviewer": "Text read against the real Nalfeshnee item (pathfinder-bestiary-2/nalfeshnee.json, pf2e 8.7.2, level 14): 2 actions (divine, light, mental), frequency once per hour (PT1H), \"Beams of unholy light shoot from the nalfeshnee toward four items within 60 feet. If someone is holding or wearing a targeted item, they can keep it from being affected with a successful Reflex DC 34 save. For 1 minute, the affected items glow in nauseating colors. Any non-demon is Sickened 2 and Slowed 1 as long as it holds, wears, or touches a glowing item. Recovering from the sickness requires a successful Will DC 29 save instead of a Fortitude save. Ending the sickness this way ends the slowed condition and makes the creature temporarily immune to Light of Avarice for 24 hours. If the creature removes or drops the item, both conditions end immediately but the creature doesn't become immune to Light of Avarice.\" Every number is read from that text (60 feet, four, Reflex DC 34, 1 minute, Sickened 2, Slowed 1, Will DC 29, 24 hours); a round is 6 seconds (PF2e), so 1 minute is 10 rounds. The hourly use is the item's own frequency, refilled by the module's PT1H refill (#2289). The item preference and the one-effect-per-item model are the module's own calls (owner review).",
+    "fixture": {
+      "name": "Light of Avarice",
+      "cost": 2,
+      "descriptionHash": "185da1ff8a8ae6"
+    }
   }
 ]

@@ -14,7 +14,7 @@ export { hashText };
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource", "selfEffect", "heal", "endEffect", "counteractLight", "drainLight", "consumeMagic", "counteractFire", "buffHazards", "claimWealth"]);
+export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource", "selfEffect", "heal", "endEffect", "counteractLight", "drainLight", "consumeMagic", "counteractFire", "buffHazards", "claimWealth", "lightOfAvarice"]);
 /** #1077: BaseSpeed/CreatureSize/ActorTraits/Weakness let a form effect change
  * speed, size, traits and weaknesses; the set stays closed (BattleForm, which
  * replaces the whole stat block, is never allowed). */
@@ -308,6 +308,13 @@ function validateStep(step, where, problems) {
       break;
     case "claimWealth": // #1979: Claim Wealth -- no parameters: the glow flag, the reach and the record are the module's own
       if (Object.keys(step).some((k) => k !== "op")) problems.push(`${where}: claimWealth takes no fields`);
+      break;
+    case "lightOfAvarice": // #2353: Light of Avarice -- every number is read from the reviewed text; the table step carries them
+      if (Object.keys(step).some((k) => !["op", "rangeFeet", "maxItems", "glowSeconds", "saveDc"].includes(k))) problems.push(`${where}: lightOfAvarice takes only rangeFeet, maxItems, glowSeconds and saveDc`);
+      if (!(isNum(step.rangeFeet) && step.rangeFeet > 0)) problems.push(`${where}: rangeFeet must be a positive number`);
+      if (!(Number.isInteger(step.maxItems) && step.maxItems > 0)) problems.push(`${where}: maxItems must be a positive integer`);
+      if (!(Number.isInteger(step.glowSeconds) && step.glowSeconds > 0)) problems.push(`${where}: glowSeconds must be a positive integer`);
+      if (!(Number.isInteger(step.saveDc) && step.saveDc > 0)) problems.push(`${where}: saveDc must be a positive integer`);
       break;
     case "buffHazards": // #1966: Catchy Slogan -- the pack's effect on every buffable hazard in an emanation, on a world-time clock
       if (!(isNum(step.radiusFeet) && step.radiusFeet > 0)) problems.push(`${where}: radiusFeet must be a positive number`);

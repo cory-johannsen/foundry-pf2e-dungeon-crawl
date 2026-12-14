@@ -259,6 +259,10 @@ const GROUPS = [
         "scripts/stolen-items.mjs",
         "scripts/arcane-consumption-item.mjs", // #2334
         "scripts/mundane-item-restore.mjs", // #2334
+        "scripts/light-of-avarice.mjs", // #2353
+        "scripts/light-of-avarice-cast.mjs", // #2353
+        "scripts/light-of-avarice-conditions.mjs", // #2353
+        "scripts/light-of-avarice-retch.mjs", // #2353
         "scripts/go-dark-reveal.mjs",
         "scripts/cat-fall.mjs", // #2592
         "scripts/carry-landing.mjs", // #2220

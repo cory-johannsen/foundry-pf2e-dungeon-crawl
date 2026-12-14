@@ -564,12 +564,61 @@ touch:
   ends when the creature cannot act, or when its turn passes without taking it
   again.
 
+#### Light of Avarice (#2353)
+
+The Nalfeshnee's Light of Avarice (2 actions, once per hour) is automatic. "Beams of unholy
+light shoot from the nalfeshnee toward four items within 60 feet. If someone is holding or
+wearing a targeted item, they can keep it from being affected with a successful Reflex DC 34
+save. For 1 minute, the affected items glow in nauseating colors. Any non-demon is Sickened 2
+and Slowed 1 as long as it holds, wears, or touches a glowing item. Recovering from the
+sickness requires a successful Will DC 29 save instead of a Fortitude save. Ending the
+sickness this way ends the slowed condition and makes the creature temporarily immune to Light
+of Avarice for 24 hours. If the creature removes or drops the item, both conditions end
+immediately but the creature doesn't become immune."
+
+How the module reads it (the rules rulings are the dispatcher's; the AI's preferences are this
+module's):
+
+- **Four items** is up to four: fewer are affected when fewer are in range, and the ability is
+  not offered with none in range. The hourly use is the item's own frequency (once per hour,
+  refilled by the module's hourly refill).
+- **The AI's choice**: items held or worn by an opposing non-demon first, then unattended
+  items on loot tokens (the ones Claim Wealth can take), ties by item level (higher first)
+  then name. It never picks an item that already glows, an ally's item, a demon's or an
+  immune creature's item, or an item inside a container.
+- **The save**: each targeted item has its own holder's Reflex DC 34 (the text lets the
+  holder keep "it" from being affected). A critical success or success leaves the item
+  unaffected; a failure or critical failure makes it glow. A demon holder rolls nothing and is
+  never sickened, but its item still glows. An unattended item takes no save.
+- **The glow** is the item flag `lightOfAvarice` (what Claim Wealth reads), for 60 seconds of
+  world time, 10 rounds of the combat that cast it (a round is 6 seconds) or the combat
+  ending, whichever comes first. When it ends, the conditions end with no immunity.
+- **The conditions**: a non-demon that holds or wears a glowing item (held with a free hand, or
+  worn; not stowed or dropped) carries one module effect per item granting Sickened 2 and
+  Slowed 1. "Touches" is only read as an item just moved onto the creature's actor (for
+  example picked up from a loot token): that counts until the item's equipped state changes.
+  Any other contact (a hand on a stowed item, stepping on a dropped one) is not detected: a GM
+  note. Removing, dropping, stowing, deleting or unequipping the item ends both conditions at
+  once, with no immunity.
+- **Retching**: an AI creature may spend 1 action to Retch: a Will DC 29 save in place of
+  Fortitude, under the Sickened rule (a success reduces Sickened by 1, a critical success by
+  2; a failure changes nothing and still costs the action). "Ending the sickness" is read as
+  Sickened reaching 0 this way: then the Slowed ends and a 24-hour immunity effect
+  (`lightOfAvariceImmune`) starts, and a later cast does not sicken it. A creature with two
+  glowing items has one sickness: one retch lowers every one of its effects together.
+  **Players retch by hand**: spend a single action, roll Will DC 29 and, if it succeeds, lower the
+  Sickened value on the "Effect: Light of Avarice" effect by 1 (2 on a critical success); the
+  card says so. At Sickened 0 delete those effects and add the 24-hour immunity by hand.
+- The Sickened value of an effect is rewritten by creating a new effect and deleting the old
+  one (a rewritten `badge-value` alteration is not a verified way to change the prepared
+  condition).
+
 #### GM inputs for Claim Wealth (#1979)
 
 The Nalfeshnee's Claim Wealth steals every item "glowing with its Light of Avarice". The
-module does not yet make items glow (Light of Avarice is #2353), so you mark them by hand:
-set the item flag `lightOfAvarice` (module scope `pf2e-dungeon-crawl`) on an item that lies
-in a loot actor (a corpse or loot token) on the scene, for example
+module makes items glow itself now (Light of Avarice, #2353, see below); a GM can still mark
+one by hand: set the item flag `lightOfAvarice` (module scope `pf2e-dungeon-crawl`) on an item
+that lies in a loot actor (a corpse or loot token) on the scene, for example
 
 ```js
 await item.setFlag("pf2e-dungeon-crawl", "lightOfAvarice", {
