@@ -57,6 +57,7 @@ import { getCreatureLog, clearCreatureEvents, struckAndHitThisTurn } from "./cre
 import { strikeThenSaveTargets } from "./npc-strike-save-execute.mjs"; // #2379
 import { moveSaveDescriptor, setFor as moveSaveSetFor } from "./npc-move-save.mjs"; // #2380
 import { takeSpellControl } from "./spells-in-play-turn.mjs"; // #2346
+import { controlPairs as technologyControlPairs, TECHNOLOGY_CONTROL_FLAG } from "./technology-control.mjs"; // #2340
 import { findBestiaryEntry } from "./linked-effect.mjs";
 import { applyHazardBuff, buffableHazardsInEmanation, opposingCanReach } from "./hazard-buffs.mjs";
 import { claimItems, collectFlaggedItems, readReachFeet, releaseStolenItems } from "./stolen-items.mjs";
@@ -4701,6 +4702,9 @@ export async function proseDeps() {
     },
     applyHazardBuff,
     worldTime: () => game.time?.worldTime,
+    // #2340: Technology Control -- the (target, chosen creature) pairs within range (opponents as the module reads them) and the marker write.
+    controlPairs: (combat, combatant, rangeFeet) => technologyControlPairs(combat, combatant, { rangeFeet, opponentsOf: combatantOpponents }),
+    writeControlMarker: (actor, marker) => actor.setFlag(MODULE_ID, TECHNOLOGY_CONTROL_FLAG, marker),
     // #1979: Claim Wealth -- the glowing, unattended items on loot tokens within the creature's own reach (the greatest reach-N of its
     // Strikes), re-read live, and the claim into its stolenItems record at the world time.
     flaggedItemsInReach: (combat, combatant) => {

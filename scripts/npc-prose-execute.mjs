@@ -27,6 +27,7 @@ import { parseCounteractStats } from "./counteract.mjs";
 import { creatureReachFeet, creatureSpellAttack, fireOutcomeFor, fireSideOf, fireTakenFromEnemy, npcCounteractRank, resolvableFire, rollRecorded } from "./npc-counteract-targets.mjs";
 import { runConsumeItem } from "./arcane-consumption-item.mjs"; // #2334
 import { runLightOfAvarice } from "./light-of-avarice-cast.mjs"; // #2353
+import { controlMarker } from "./technology-control.mjs"; // #2340
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -571,6 +572,8 @@ async function runStep(step, ctx) {
       return await runClaimWealth(step, ctx);
     case "lightOfAvarice":
       return await runLightOfAvarice(step, ctx); // #2353
+    case "chooseControlTarget":
+      return await runChooseControlTarget(step, ctx);
     default:
       throw new Error(`unknown op ${step.op}`);
   }
@@ -632,8 +635,28 @@ async function runClaimWealth(step, ctx) {
   }
 }
 
+/**
+ * #2340: Technology Control -- the (target, chosen creature) pair is re-read live and must still be one Khismar can set up; the
+ * marker goes on the construct's or hazard's actor (a new pick replaces the old). A stale pair or a failed write throws, so the
+ * free action stays unspent.
+ */
+async function runChooseControlTarget(step, ctx) {
+  const { combat, combatant, item, deps, report, candidate } = ctx;
+  const pair = (deps.controlPairs?.(combat, combatant, step.rangeFeet) ?? []).find((p) => p.target.tokenId === candidate?.targetTokenId && p.chosen.tokenId === candidate?.chosenTokenId);
+  if (!pair) throw new Error("that target or creature is no longer a valid pick");
+  const { target, chosen } = pair;
+  const marker = controlMarker({
+    sourceActorUuid: combatant.actor?.uuid ?? null, chosen, combatId: combat.id ?? null, round: combat.round ?? null, worldTime: Number(deps.worldTime?.()),
+    until: target.kind === "construct" ? deps.endOfNextTurn?.(combat, target.combatantId) ?? null : null, kind: target.kind,
+  });
+  if (target.kind === "hazard" && !Number.isFinite(marker.expiresWorldTime)) throw new Error("world time unavailable");
+  await deps.writeControlMarker(target.actor, marker);
+  report.applied.push(`${target.name} will attack ${chosen.name}`);
+  report.text = `${item.name}: ${target.name} will attack ${chosen.name}, taking a -2 circumstance penalty to its attack rolls and DCs against them`;
+}
+
 /** Zones and forms are the steps whose failure leaves the action unspent. */
-const ABORTS_ACTION = new Set(["createZone", "assumeForm", "extinguishFires", "counteractLight", "drainLight", "consumeMagic", "counteractFire", "buffHazards", "claimWealth", "lightOfAvarice"]);
+const ABORTS_ACTION = new Set(["createZone", "assumeForm", "extinguishFires", "counteractLight", "drainLight", "consumeMagic", "counteractFire", "buffHazards", "claimWealth", "lightOfAvarice", "chooseControlTarget"]);
 
 export async function executeNpcProseCandidate(combat, combatant, candidate, deps) {
   const actor = combatant?.actor;

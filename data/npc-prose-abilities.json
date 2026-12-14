@@ -1900,5 +1900,60 @@
       "cost": 2,
       "descriptionHash": "185da1ff8a8ae6"
     }
+  },
+
+  {
+    "key": "technology-control|synthetic-khismar-5-6",
+    "name": "Technology Control",
+    "source": "pfs-season-1-bestiary",
+    "cost": 0,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "chooseControlTarget",
+        "rangeFeet": 100
+      }
+    ],
+    "limitations": [
+      "Only a creature or hazard with the technological trait is a target; in pf2e 8.7.2 no creature carries it (only the hazards Jury-Rigged Annihilator and Malfunctioning Annihilator do), so a technological construct needs the trait added by the GM",
+      "The AI picks one technological construct hostile to Khismar, or a technological hazard, and one of Khismar's opponents the construct would not normally attack (not among its own opponents; the proxy for \"would not normally attack\"), within the construct's reach (Speed plus 5 feet) or, for a hazard, within 100 feet of it; the hazard's own range is not checked",
+      "The -2 circumstance penalty is applied to the construct's Strike attack rolls and to the save DCs it hands to rollSaveWithReactions against the chosen creature only; spell attack rolls and DCs rolled through other paths are not adjusted",
+      "A construct holds the pick until the end of its next turn; a hazard takes no turns, so its pick is 6 seconds of world time inside the round it was chosen and applies only when it fires at a triggering creature in that window",
+      "The pack's Effect: Technology Control (a blanket -2 on every roll) is never used"
+    ],
+    "summary": "Technology Control: Synthetic Khismar chooses the target of one technological construct or hazard; against a creature it would not normally attack, it takes a -2 circumstance penalty to its attack rolls and DCs",
+    "reviewer": "Text read against the real Synthetic Khismar item (pfs-season-1-bestiary/1-24/synthetic-khismar-5-6.json): free action, frequency once per turn, range 100 feet, \"chooses the target of one technological construct or hazard; if this would cause the technological construct or hazard to attack a creature it would not normally attack, it takes a -2 circumstance penalty to its attack rolls and DCs against that creature.\" The pack effect (bestiary-effects, FlatModifier -2 circumstance on every selector, expiry turn-start, 1 round) is not used: it would penalise every roll, so the module keeps a per-creature marker and applies the -2 only against the chosen creature.",
+    "fixture": {
+      "name": "Technology Control",
+      "cost": 0,
+      "descriptionHash": "0d35d65a621710"
+    }
+  },
+  {
+    "key": "technology-control|synthetic-khismar-7-8",
+    "name": "Technology Control",
+    "source": "pfs-season-1-bestiary",
+    "cost": 0,
+    "requirements": [],
+    "steps": [
+      {
+        "op": "chooseControlTarget",
+        "rangeFeet": 100
+      }
+    ],
+    "limitations": [
+      "Only a creature or hazard with the technological trait is a target; in pf2e 8.7.2 no creature carries it (only the hazards Jury-Rigged Annihilator and Malfunctioning Annihilator do), so a technological construct needs the trait added by the GM",
+      "The AI picks one technological construct hostile to Khismar, or a technological hazard, and one of Khismar's opponents the construct would not normally attack (not among its own opponents; the proxy for \"would not normally attack\"), within the construct's reach (Speed plus 5 feet) or, for a hazard, within 100 feet of it; the hazard's own range is not checked",
+      "The -2 circumstance penalty is applied to the construct's Strike attack rolls and to the save DCs it hands to rollSaveWithReactions against the chosen creature only; spell attack rolls and DCs rolled through other paths are not adjusted",
+      "A construct holds the pick until the end of its next turn; a hazard takes no turns, so its pick is 6 seconds of world time inside the round it was chosen and applies only when it fires at a triggering creature in that window",
+      "The pack's Effect: Technology Control (a blanket -2 on every roll) is never used"
+    ],
+    "summary": "Technology Control: Synthetic Khismar chooses the target of one technological construct or hazard; against a creature it would not normally attack, it takes a -2 circumstance penalty to its attack rolls and DCs",
+    "reviewer": "Text read against the real Synthetic Khismar item (pfs-season-1-bestiary/1-24/synthetic-khismar-7-8.json): free action, frequency once per turn, range 100 feet, \"chooses the target of one technological construct or hazard; if this would cause the technological construct or hazard to attack a creature it would not normally attack, it takes a -2 circumstance penalty to its attack rolls and DCs against that creature.\" The pack effect (bestiary-effects, FlatModifier -2 circumstance on every selector, expiry turn-start, 1 round) is not used: it would penalise every roll, so the module keeps a per-creature marker and applies the -2 only against the chosen creature.",
+    "fixture": {
+      "name": "Technology Control",
+      "cost": 0,
+      "descriptionHash": "1db7e449a8ad59"
+    }
   }
 ]

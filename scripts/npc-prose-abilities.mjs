@@ -14,6 +14,7 @@ import { isOversizedFire } from "./fire-sources.mjs";
 import { creatureReachFeet, fireOutcomeFor, fireSideOf, resolvableFire } from "./npc-counteract-targets.mjs";
 import { consumableItemRow } from "./arcane-consumption-item.mjs"; // #2334
 import { lightOfAvariceOffer, lightOfAvariceSummary } from "./light-of-avarice-cast.mjs"; // #2353
+import { pickControlPair } from "./technology-control.mjs"; // #2340
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TOGGLES_FLAG = "activeToggles";
@@ -176,6 +177,18 @@ export function buildNpcProseVocabulary(combat, combatant, actionsRemaining, dep
         const hazards = deps.buffableHazardsNear?.(combatant, buffStep.radiusFeet) ?? [];
         if (!hazards.length || !deps.opposingCanReach?.(combat, combatant, hazards)) continue;
         summary = `${item.name}: ${hazards.length} ${hazards.length === 1 ? "hazard" : "hazards"} within ${buffStep.radiusFeet} ft gain a +1 status bonus to attack and damage rolls for 1 round`;
+      }
+      // #2340: Technology Control is offered once, for the best (technological target, creature to attack) pair within range.
+      const controlStep = on ? null : entry.steps.find((s) => s.op === "chooseControlTarget");
+      if (controlStep) {
+        const pair = pickControlPair(deps.controlPairs?.(combat, combatant, controlStep.rangeFeet) ?? []);
+        if (!pair) continue;
+        entries.push({
+          type: "npcSelf", family: "prose", itemId: item.id, slug: `${slug}:on`, name: item.name, cost, traits: [], tier: 2, entryKey: entry.key, mode: "on",
+          targetTokenId: pair.target.tokenId, chosenTokenId: pair.chosen.tokenId,
+          summary: `${item.name}: ${pair.target.name} (${pair.target.kind}) attacks ${pair.chosen.name} instead, taking a -2 circumstance penalty to its attack rolls and DCs against them`,
+        });
+        continue;
       }
       // #1979: Claim Wealth is offered only while a glowing, unattended item is in reach (the count and names are read live).
       const claimStep = on ? null : entry.steps.find((s) => s.op === "claimWealth");
