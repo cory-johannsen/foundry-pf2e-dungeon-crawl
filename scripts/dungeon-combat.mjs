@@ -110,7 +110,8 @@ import {
 import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs"; // #1684
 import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
 import { loadStrikeSaveTable } from "./npc-strike-save.mjs"; // #2379
-import { loadMoveSaveTable } from "./npc-move-save.mjs"; // #2380
+import { loadMoveSaveTable } from "./npc-move-save.mjs";
+import { executeSpellSustain } from "./spells-in-play-turn.mjs"; // #2346 // #2380
 import { finishMoveSave } from "./npc-move-save-execute.mjs"; // #2380
 import { executeStrikeThenSave } from "./npc-strike-save-execute.mjs"; // #2379
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
@@ -16344,7 +16345,9 @@ export async function applyAgentDecision(
   } else if (candidate.type === "sustain") {
     // #1102: Sustain a live save-ability effect (1 action); nothing left to
     // sustain spends nothing.
-    const result = await executeSustain(combatant, candidate, sustainDepsFor(combat, combatant));
+    const result = candidate.spellSourceId
+      ? await executeSpellSustain(combat, combatant, candidate) // #2346: a spell in play, not an ability record
+      : await executeSustain(combatant, candidate, sustainDepsFor(combat, combatant));
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     executionResult = result;
   } else if (candidate.type === "dismissMark") {

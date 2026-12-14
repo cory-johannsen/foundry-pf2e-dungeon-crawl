@@ -45,6 +45,16 @@ export function fireOutcomeFor(source, controller, { sideActorUuids = [], tokenI
   return sideActorUuids.includes(owner) ? null : "end";
 }
 
+/**
+ * #2346: whether taking the fire from its previous owner is taking it from an enemy: the owner is the recorded controller if
+ * there is one, else the recorded caster (as `fireOutcomeFor` reads it), and it is an enemy when it is not on the taker's
+ * own side. An unowned fire, or one with no readable owner, is not.
+ */
+export function fireTakenFromEnemy(source, controller, { sideActorUuids = [] } = {}) {
+  const owner = controller?.controllerActorUuid ?? source?.casterActorUuid ?? null;
+  return !!owner && !sideActorUuids.includes(owner);
+}
+
 /** The #1105 marker record of an effect: a plain `flags` object, else `getFlag` (a live Item has both). */
 function markerOf(effect) {
   return effect?.flags?.[MODULE_ID]?.saveOutcome ?? effect?.getFlag?.(MODULE_ID, "saveOutcome") ?? null;

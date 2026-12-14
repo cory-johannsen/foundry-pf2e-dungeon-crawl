@@ -22,6 +22,7 @@
  * `update`, `setFlag` and `deleteEmbeddedDocuments`.
  */
 import { resolveSpellOrigin } from "./magical-darkness.mjs";
+import { recordOf, writeRecord, dropRecord } from "./spells-in-play.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const FLAG = "fireSource";
@@ -152,6 +153,32 @@ function regionPixelBounds(region) {
 }
 
 /**
+ * #1594: the grid squares of a Region: `{ gx0, gy0, gx1, gy1, boxW, boxH, cells }` over its bounding box, `cells` being the
+ * squares whose center `region.testPoint` contains (null when the box holds over REGION_CELL_CAP squares or the Region cannot
+ * test a point; the box is then used whole). Null when the Region's extent is unreadable. #2346: shared with the spells in play.
+ */
+export function regionGridCells(region, gridSize = 100) {
+  const box = regionPixelBounds(region);
+  if (!box) return null;
+  const gx0 = Math.floor(box.x0 / gridSize + REACH_EPSILON);
+  const gy0 = Math.floor(box.y0 / gridSize + REACH_EPSILON);
+  const gx1 = Math.max(gx0, Math.ceil(box.x1 / gridSize - REACH_EPSILON) - 1);
+  const gy1 = Math.max(gy0, Math.ceil(box.y1 / gridSize - REACH_EPSILON) - 1);
+  const boxW = gx1 - gx0 + 1;
+  const boxH = gy1 - gy0 + 1;
+  let cells = null;
+  if (boxW * boxH <= REGION_CELL_CAP && typeof region.testPoint === "function") {
+    cells = [];
+    for (let gy = gy0; gy <= gy1; gy += 1) {
+      for (let gx = gx0; gx <= gx1; gx += 1) {
+        if (region.testPoint({ x: (gx + 0.5) * gridSize, y: (gy + 0.5) * gridSize, elevation: 0 })) cells.push({ gx, gy });
+      }
+    }
+  }
+  return { gx0, gy0, gx1, gy1, boxW, boxH, cells };
+}
+
+/**
  * #1594: one `spellFire` source per scene Region that PF2e placed for a
  * fire-trait spell area (`flags.pf2e.origin.type === "spell"`, traits include
  * "fire"; unlike darkness an absent type is not accepted). Rank and caster DC
@@ -172,23 +199,9 @@ export function spellFireRegionSources(scene, { gridSize = scene?.grid?.size ?? 
     try {
       const origin = region?.flags?.pf2e?.origin;
       if (!origin || origin.type !== "spell" || !Array.isArray(origin.traits) || !origin.traits.includes("fire")) continue;
-      const box = regionPixelBounds(region);
-      if (!box) continue;
-      const gx0 = Math.floor(box.x0 / gridSize + REACH_EPSILON);
-      const gy0 = Math.floor(box.y0 / gridSize + REACH_EPSILON);
-      const gx1 = Math.max(gx0, Math.ceil(box.x1 / gridSize - REACH_EPSILON) - 1);
-      const gy1 = Math.max(gy0, Math.ceil(box.y1 / gridSize - REACH_EPSILON) - 1);
-      const boxW = gx1 - gx0 + 1;
-      const boxH = gy1 - gy0 + 1;
-      let cells = null;
-      if (boxW * boxH <= REGION_CELL_CAP && typeof region.testPoint === "function") {
-        cells = [];
-        for (let gy = gy0; gy <= gy1; gy += 1) {
-          for (let gx = gx0; gx <= gx1; gx += 1) {
-            if (region.testPoint({ x: (gx + 0.5) * gridSize, y: (gy + 0.5) * gridSize, elevation: 0 })) cells.push({ gx, gy });
-          }
-        }
-      }
+      const area = regionGridCells(region, gridSize);
+      if (!area) continue;
+      const { gx0, gy0, boxW, boxH, cells } = area;
       const resolved = resolveSpellOrigin(region);
       const source = {
         id: `region:${region.id}`, kind: "spellFire", sceneId: scene.id ?? null, regionId: region.id,
@@ -330,24 +343,34 @@ export async function extinguish(scene, source) {
 }
 
 /**
- * #1978: who controls a source -- `{ controllerTokenId, controllerActorUuid, since }` from the scene flag
- * `fireControllers` (a plain object keyed by source id), or null.
+ * #1978: who controls a source -- `{ controllerTokenId, controllerActorUuid, since }`, or null. #2346: read from the
+ * source's spell-in-play record; a world that still has the older scene flag `fireControllers` (a plain object keyed by
+ * source id) is read as a fallback until a record exists (no migration write).
  */
 export function fireControllerOf(scene, sourceId) {
+  const record = recordOf(scene, sourceId);
+  if (record) return { controllerTokenId: record.controllerTokenId ?? null, controllerActorUuid: record.controllerActorUuid ?? null, since: record.since ?? null };
   const all = scene?.getFlag?.(MODULE_ID, CONTROLLERS_FLAG);
-  const record = all && typeof all === "object" && !Array.isArray(all) ? all[sourceId] : null;
-  return record && typeof record === "object" ? record : null;
+  const legacy = all && typeof all === "object" && !Array.isArray(all) ? all[sourceId] : null;
+  return legacy && typeof legacy === "object" ? legacy : null;
 }
 
-/** #1978: records `record` as the controller of `sourceId` (Foundry merges the object into the flag, so other sources keep theirs). */
+/** #1978: records `record` ({ controllerTokenId, controllerActorUuid, since }) as the controller of `sourceId`; #2346: into its spell-in-play record, whose other fields stay. */
 export async function setFireController(scene, sourceId, record) {
-  await scene.setFlag(MODULE_ID, CONTROLLERS_FLAG, { [sourceId]: record });
+  const base = recordOf(scene, sourceId) ?? {
+    sourceId, regionId: sourceId.startsWith("region:") ? sourceId.slice("region:".length) : null, name: null, rank: null, sustained: false, maxRounds: null,
+    beganRound: record?.since ?? null, sustainedRound: null, until: null, takenFromEnemy: false,
+  };
+  await writeRecord(scene, { ...base, controllerTokenId: record?.controllerTokenId ?? null, controllerActorUuid: record?.controllerActorUuid ?? null, since: record?.since ?? null });
 }
 
-/** #1978: drops the controller record of `sourceId`. A merge cannot delete a key, so this uses Foundry's `-=` path; nothing is written when there is no record. */
+/** #1978: drops the controller record of `sourceId` (its spell-in-play record, and any older `fireControllers` entry); nothing is written when there is none. */
 export async function clearFireController(scene, sourceId) {
-  if (!fireControllerOf(scene, sourceId)) return;
-  await scene.update({ [`flags.${MODULE_ID}.${CONTROLLERS_FLAG}.-=${sourceId}`]: null });
+  await dropRecord(scene, sourceId);
+  const all = scene?.getFlag?.(MODULE_ID, CONTROLLERS_FLAG);
+  if (all && typeof all === "object" && !Array.isArray(all) && all[sourceId] && typeof all[sourceId] === "object") {
+    await scene.update({ [`flags.${MODULE_ID}.${CONTROLLERS_FLAG}.-=${sourceId}`]: null });
+  }
 }
 
 async function extinguishSource(scene, source) {

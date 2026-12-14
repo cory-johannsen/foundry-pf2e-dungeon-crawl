@@ -69,7 +69,11 @@ describe("Manipulate Flames wiring in dungeon-combat (#1978)", () => {
     const [candidate] = await combatApi.computeNpcProseEntries(s.combat, s.combatant, 3);
     const out = await combatApi.executeNpcSelfCandidate(s.combat, s.combatant, candidate);
     expect(out.performed).toBe(true);
-    expect(s.scene.getFlag(MID, "fireControllers")).toEqual({ "token:bz": { controllerTokenId: "dragonTok", controllerActorUuid: "Actor.dragon1", since: 3 } });
+    // #2346: the controller is a spell-in-play record now (the older fireControllers flag is only read, never written).
+    expect(s.scene.getFlag(MID, "fireControllers")).toBeUndefined();
+    expect(s.scene.getFlag(MID, "spellsInPlay")["token:bz"]).toMatchObject({
+      sourceId: "token:bz", controllerTokenId: "dragonTok", controllerActorUuid: "Actor.dragon1", sustainedRound: 3, until: { round: 4, turn: 1 }, takenFromEnemy: false, since: 3,
+    });
     expect(whispers).toHaveLength(1);
     expect(whispers[0]).toMatchObject({ whisper: ["gm1"], content: expect.stringContaining("Red Dragon now controls brazier") });
     // the next turn no longer offers the controlled fire

@@ -263,6 +263,8 @@ const GROUPS = [
         "scripts/form-state.mjs",
         "scripts/form-strikes.mjs",
         "scripts/fire-sources.mjs",
+        "scripts/spells-in-play.mjs", // #2346
+        "scripts/spells-in-play-turn.mjs", // #2346
         "scripts/spell-region.mjs", // #2115
         "scripts/aura-source.mjs",
         "scripts/prose-zones.mjs",

@@ -56,6 +56,7 @@ import { getAbilityMemory, clearAllAbilityMemory } from "./ability-memory.mjs";
 import { getCreatureLog, clearCreatureEvents, struckAndHitThisTurn } from "./creature-events.mjs";
 import { strikeThenSaveTargets } from "./npc-strike-save-execute.mjs"; // #2379
 import { moveSaveDescriptor, setFor as moveSaveSetFor } from "./npc-move-save.mjs"; // #2380
+import { takeSpellControl } from "./spells-in-play-turn.mjs"; // #2346
 import { findBestiaryEntry } from "./linked-effect.mjs";
 import { applyHazardBuff, buffableHazardsInEmanation, opposingCanReach } from "./hazard-buffs.mjs";
 import { claimItems, collectFlaggedItems, readReachFeet, releaseStolenItems } from "./stolen-items.mjs";
@@ -4737,6 +4738,7 @@ export async function proseDeps() {
     alliesOf: combatantAllies,
     fireControllerOf: (combat, source) => fireControllerOf(combat?.scene, source.id),
     setFireController,
+    transferControl: takeSpellControl, // #2346
     whisperGm: (text) => whisperGmContent(`<p>${foundry.utils.escapeHTML(text)}</p>`),
     // #1956: Arcane Consumption -- the recorded effects next to the creature, and ending one (a failed delete is a note).
     adjacentRecordedEffects,

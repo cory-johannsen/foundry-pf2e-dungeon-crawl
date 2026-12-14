@@ -8,6 +8,9 @@ import {
   fireSourcesOnScene, fireSourcesInEmanation, fireControllerOf, setFireController, extinguish,
 } from "../scripts/fire-sources.mjs";
 import { parseCounteractStats } from "../scripts/counteract.mjs";
+import { fireTakenFromEnemy, fireSideOf } from "../scripts/npc-counteract-targets.mjs";
+import { takeSpellControl } from "../scripts/spells-in-play-turn.mjs";
+import { recordOf } from "../scripts/spells-in-play.mjs";
 import { spellAreaRegion, installCaster } from "./helpers/reaction-wiring-stubs.mjs";
 
 // #1978: Manipulate Flames (Red Dragon, Ancient, both variants): a counteract (rank 10, +32, read from the item's
@@ -163,7 +166,7 @@ describe("Manipulate Flames execution", () => {
     expect(s.deps.setFireController).toHaveBeenCalledTimes(1);
     expect(s.deps.setFireController).toHaveBeenCalledWith(s.combat.scene, "spell:s1", { controllerTokenId: "dragonTok", controllerActorUuid: "Actor.dragon1", since: 4 });
     expect(s.deps.whisperGm).toHaveBeenCalledTimes(1);
-    expect(s.deps.whisperGm.mock.calls[0][0]).toBe("Red Dragon now controls spellFire (it counts as Sustaining the spell; nothing models what that does each turn)");
+    expect(s.deps.whisperGm.mock.calls[0][0]).toBe("Red Dragon now controls spellFire (it counts as Sustaining the spell)");
   });
   it("the outcome follows the live fire, not the stale candidate: an owned fire is ended even if the candidate said control", async () => {
     const s = setup({ near: [enemyFire], rng: win });
@@ -243,6 +246,68 @@ describe("Manipulate Flames execution", () => {
   });
 });
 
+describe("taking control goes through the spell-in-play record (#2346)", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => vi.restoreAllMocks());
+  const win = () => 0.5;
+  const side = { sideActorUuids: ["Actor.dragon1", "Actor.ally1"], tokenId: "dragonTok" };
+
+  it("fireTakenFromEnemy: true when the previous owner (recorded controller, else recorded caster) is not on the taker's side", () => {
+    expect(fireTakenFromEnemy(fire({ casterActorUuid: "Actor.mage1" }), null, side)).toBe(true);
+    expect(fireTakenFromEnemy(fire({ casterActorUuid: "Actor.ally1" }), { controllerActorUuid: "Actor.mage1" }, side)).toBe(true);
+    expect(fireTakenFromEnemy(fire({ casterActorUuid: "Actor.mage1" }), { controllerActorUuid: "Actor.ally1" }, side)).toBe(false);
+  });
+  it("fireTakenFromEnemy: false for an unowned fire and for one on the taker's own side", () => {
+    expect(fireTakenFromEnemy(fire(), null, side)).toBe(false);
+    expect(fireTakenFromEnemy(fire({ casterActorUuid: "Actor.dragon1" }), null, side)).toBe(false);
+    expect(fireTakenFromEnemy(fire(), {}, side)).toBe(false);
+  });
+  it("control calls deps.transferControl once with the combat, the source, the dragon and takenFromEnemy, and not the legacy dep", async () => {
+    const source = fire();
+    const s = setup({ near: [source], rng: win });
+    s.deps.transferControl = vi.fn(async () => {});
+    const res = await run(s, source, "control");
+    expect(res.performed).toBe(true);
+    expect(s.deps.transferControl).toHaveBeenCalledTimes(1);
+    expect(s.deps.transferControl).toHaveBeenCalledWith(s.combat, expect.objectContaining({ id: "spell:s1" }), s.combatant, { takenFromEnemy: false });
+    expect(s.deps.setFireController).not.toHaveBeenCalled();
+    expect(s.deps.whisperGm).toHaveBeenCalledTimes(1);
+  });
+  it("an ended fire (an enemy's) never calls transferControl", async () => {
+    const s = setup({ near: [enemyFire], rng: win });
+    s.deps.transferControl = vi.fn(async () => {});
+    await run(s, enemyFire, "end");
+    expect(s.deps.transferControl).not.toHaveBeenCalled();
+  });
+  it("a failed transferControl is reported like a failed write: the GM is not told the dragon controls it", async () => {
+    const source = fire();
+    const s = setup({ near: [source], rng: win });
+    s.deps.transferControl = vi.fn(async () => { throw new Error("locked"); });
+    const res = await run(s, source, "control");
+    expect(res.performed).toBe(true);
+    expect(s.deps.whisperGm).not.toHaveBeenCalled();
+    expect(res.gmNote).toMatch(/locked/);
+  });
+  it("the real dependency writes the record: controller, the round it counts as sustained, until the end of the dragon's next turn", async () => {
+    const source = fire({ id: "token:bz", kind: "brazier" });
+    const s = setup({ near: [source], rng: win });
+    const { makeScene } = await import("./helpers/spells-in-play-scene.mjs");
+    const scene = makeScene();
+    const other = { id: "c2", name: "Goblin", actor: { uuid: "Actor.gob1" }, token: { id: "gobTok" } };
+    s.combat = { id: "cb", round: 4, turn: 0, scene, turns: [s.combatant, other], combatants: [s.combatant, other] };
+    s.deps.transferControl = takeSpellControl;
+    s.deps.fireControllerOf = (combat, src) => fireControllerOf(combat.scene, src.id);
+    await run(s, source, "control");
+    expect(recordOf(scene, "token:bz")).toMatchObject({
+      controllerTokenId: "dragonTok", controllerActorUuid: "Actor.dragon1", sustainedRound: 4, until: { round: 5, turn: 1 }, takenFromEnemy: false, since: 4,
+    });
+    expect(fireControllerOf(scene, "token:bz")).toEqual({ controllerTokenId: "dragonTok", controllerActorUuid: "Actor.dragon1", since: 4 });
+  });
+});
+
 describe("Manipulate Flames with the live registry shapes", () => {
   // The registry as the module builds it from a live scene: a placed fire spell Region whose origin.actor is an
   // actor uuid string (PF2e writes item.actor.uuid, so an unlinked token's caster is "Scene.<id>.Token.<id>.Actor.<id>"),
@@ -302,7 +367,7 @@ describe("Manipulate Flames with the live registry shapes", () => {
     s.combat.scene = scene;
     s.deps.fireSourcesNear = vi.fn(within(scene));
     s.deps.fireControllerOf = (combat, source) => fireControllerOf(combat.scene, source.id);
-    s.deps.setFireController = (sc, id, rec) => setFireController(sc, id, rec);
+    s.deps.transferControl = takeSpellControl;
     const bz = vocab(s).find((c) => c.fireId === "token:bz");
     expect((await executeNpcProseCandidate(s.combat, s.combatant, bz, s.deps)).performed).toBe(true);
     expect(fireControllerOf(scene, "token:bz")).toEqual({ controllerTokenId: "dragonTok", controllerActorUuid: "Actor.dragon1", since: 4 });
@@ -311,6 +376,6 @@ describe("Manipulate Flames with the live registry shapes", () => {
     const [source] = fireSourcesOnScene(scene).filter((f) => f.id === "region:reg1");
     await setFireController(scene, source.id, { controllerTokenId: "dragonTok", controllerActorUuid: "Actor.dragon1", since: 5 });
     expect((await extinguish(scene, source)).extinguished).toBe(true);
-    expect(scene.update).toHaveBeenCalledWith({ [`flags.${MID}.fireControllers.-=region:reg1`]: null });
+    expect(scene.update).toHaveBeenCalledWith({ [`flags.${MID}.spellsInPlay.-=region:reg1`]: null });
   });
 });
