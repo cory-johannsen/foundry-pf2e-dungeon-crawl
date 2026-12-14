@@ -1749,13 +1749,14 @@
       }
     ],
     "limitations": [
-      "The unattended magic item clause (a magic item becomes mundane for 1 round) is not modeled (#2334); only an adjacent creature's magical effect is consumed",
+      "An unattended magic item is a magical item on an adjacent loot token (a corpse's loot, a room prop, a dropped weapon); the creature picks the highest-level one, and only when it is hurt and no recorded effect is in range (the effect half is preferred). On a success the item loses its magical trait for 1 round (restored on 6 seconds of world time, the combat's round change or the combat ending, whichever comes first); runes and the effects an item grants are not touched",
+      "RAW gives no DC for counteracting an unattended item (GM-adjudicated), so the closest modelable reading is used: the standard DC for the item's level and a counteract rank of half the item's level rounded up",
       "Only an effect whose counteract DC and rank the module recorded (a spell marker such as Charm or Sleep, or a curse) is offered, and never one applied by the creature's own side (the Dispel Magic rule, #1047); any other magical effect stays counteract-by-hand",
       "The counteract rank is half the hexmoth's level rounded up (Player Core, Counteracting; the text states none)",
-      "The healing is applied only when the counteract succeeds"
+      "The healing is applied on every outcome (rules as written: \"The hexmoth gains 2d8 healing Hit Points\" is its own sentence, not tied to the counteract succeeding); the effect ends, or the item turns mundane, only on a success"
     ],
-    "summary": "Arcane Consumption: counteract an adjacent magical effect at +16; on a success it ends and the hexmoth regains 2d8 Hit Points",
-    "reviewer": "Text read against the real Hexmoth item (pf2e 8.7.2 howl-of-the-wild-bestiary/hexmoth.json, level 8): 1 action; an adjacent magical effect or unattended magic item; a counteract check with a +16 modifier; on a success the magical effect ends (a magic item becomes mundane for 1 round: not modeled) and the creature gains 2d8 healing Hit Points. The effect's DC and rank come from the module's own recorded marker or curse record.",
+    "summary": "Arcane Consumption: counteract an adjacent magical effect or an unattended magic item at +16; on a success the effect ends (the item is mundane for 1 round), and the hexmoth regains 2d8 Hit Points whatever the outcome",
+    "reviewer": "Text read against the real Hexmoth item (pf2e 8.7.2 howl-of-the-wild-bestiary/hexmoth.json, level 8): 1 action; an adjacent magical effect or unattended magic item; a counteract check with a +16 modifier; on a success the magical effect ends (a magic item instead becomes mundane for 1 round: modeled by stripping its magical trait, #2334) and the creature gains 2d8 healing Hit Points (its own sentence: on every outcome). The effect's DC and rank come from the module's own recorded marker or curse record; an item's from its level.",
     "fixture": {
       "name": "Arcane Consumption",
       "cost": 1,
@@ -1776,13 +1777,14 @@
       }
     ],
     "limitations": [
-      "The unattended magic item clause (a magic item becomes mundane for 1 round) is not modeled (#2334); only an adjacent creature's magical effect is consumed",
+      "An unattended magic item is a magical item on an adjacent loot token (a corpse's loot, a room prop, a dropped weapon); the creature picks the highest-level one, and only when it is hurt and no recorded effect is in range (the effect half is preferred). On a success the item loses its magical trait for 1 round (restored on 6 seconds of world time, the combat's round change or the combat ending, whichever comes first); runes and the effects an item grants are not touched",
+      "RAW gives no DC for counteracting an unattended item (GM-adjudicated), so the closest modelable reading is used: the standard DC for the item's level and a counteract rank of half the item's level rounded up",
       "Only an effect whose counteract DC and rank the module recorded (a spell marker such as Charm or Sleep, or a curse) is offered, and never one applied by the creature's own side (the Dispel Magic rule, #1047); any other magical effect stays counteract-by-hand",
       "The counteract rank is half the hexworm's level rounded up (Player Core, Counteracting; the text states none)",
-      "The healing is applied only when the counteract succeeds"
+      "The healing is applied on every outcome (rules as written: \"The hexworm gains 2d8 healing Hit Points\" is its own sentence, not tied to the counteract succeeding); the effect ends, or the item turns mundane, only on a success"
     ],
-    "summary": "Arcane Consumption: counteract an adjacent magical effect at +11; on a success it ends and the hexworm regains 2d8 Hit Points",
-    "reviewer": "Text read against the real Hexworm item (pf2e 8.7.2 howl-of-the-wild-bestiary/hexworm.json, level 4): 1 action; an adjacent magical effect or unattended magic item; a counteract check with a +11 modifier; on a success the magical effect ends (a magic item becomes mundane for 1 round: not modeled) and the creature gains 2d8 healing Hit Points. The effect's DC and rank come from the module's own recorded marker or curse record.",
+    "summary": "Arcane Consumption: counteract an adjacent magical effect or an unattended magic item at +11; on a success the effect ends (the item is mundane for 1 round), and the hexworm regains 2d8 Hit Points whatever the outcome",
+    "reviewer": "Text read against the real Hexworm item (pf2e 8.7.2 howl-of-the-wild-bestiary/hexworm.json, level 4): 1 action; an adjacent magical effect or unattended magic item; a counteract check with a +11 modifier; on a success the magical effect ends (a magic item instead becomes mundane for 1 round: modeled by stripping its magical trait, #2334) and the creature gains 2d8 healing Hit Points (its own sentence: on every outcome). The effect's DC and rank come from the module's own recorded marker or curse record; an item's from its level.",
     "fixture": {
       "name": "Arcane Consumption",
       "cost": 1,

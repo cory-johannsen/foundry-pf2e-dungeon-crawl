@@ -12,6 +12,7 @@ import { currentForm, formRequirementHolds } from "./form-state.mjs";
 import { expandForms } from "./form-strikes.mjs";
 import { isOversizedFire } from "./fire-sources.mjs";
 import { creatureReachFeet, fireOutcomeFor, fireSideOf, resolvableFire } from "./npc-counteract-targets.mjs";
+import { consumableItemRow } from "./arcane-consumption-item.mjs"; // #2334
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 const TOGGLES_FLAG = "activeToggles";
@@ -280,6 +281,9 @@ export function buildNpcProseVocabulary(combat, combatant, actionsRemaining, dep
             summary: `${item.name}: consume ${r.effect.name ?? "an effect"} on ${r.holderName ?? "an adjacent creature"} (rank ${r.rank})`,
           });
         }
+        // #2334: with no effect in range, a hurt creature may consume an unattended magical item on an adjacent loot token instead.
+        const itemRow = consumableItemRow(combat, combatant, deps, rows);
+        if (itemRow) entries.push({ type: "npcSelf", family: "prose", itemId: item.id, slug: `${slug}:on:item:${itemRow.item.id}`, name: item.name, cost, traits: [], tier: 2, entryKey: entry.key, mode: "on", lootTokenId: itemRow.token.id, itemRefId: itemRow.item.id, summary: `${item.name}: consume the magic of ${itemRow.item.name} on ${itemRow.holderName ?? "an adjacent loot token"}` });
         continue;
       }
       // #1931: a Change Shape style ability is offered once per form the creature can take

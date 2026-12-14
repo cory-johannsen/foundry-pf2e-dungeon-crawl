@@ -25,6 +25,7 @@ import { isOversizedFire } from "./fire-sources.mjs";
 import { auraRadiusFeet } from "./npc-area-heal.mjs";
 import { parseCounteractStats } from "./counteract.mjs";
 import { creatureReachFeet, creatureSpellAttack, fireOutcomeFor, fireSideOf, fireTakenFromEnemy, npcCounteractRank, resolvableFire, rollRecorded } from "./npc-counteract-targets.mjs";
+import { runConsumeItem } from "./arcane-consumption-item.mjs"; // #2334
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -301,6 +302,7 @@ async function runDrainLight(step, ctx) {
  */
 async function runConsumeMagic(step, ctx) {
   const { combat, combatant, item, deps, report, candidate } = ctx;
+  if (candidate?.itemRefId) return await runConsumeItem(step, ctx, healSelf); // #2334: the unattended magic item half
   const row = (deps.adjacentRecordedEffects?.(combat, combatant) ?? []).find((r) => r.effect?.id === candidate?.effectId && r.holderCombatantId === candidate?.holderId);
   if (!row) throw new Error("that effect is gone, no longer adjacent or has no recorded DC and rank");
   const name = row.effect.name ?? "the effect";
@@ -309,6 +311,7 @@ async function runConsumeMagic(step, ctx) {
   if (!roll.counteracted) {
     report.applied.push(`${name} holds`);
     report.text = `${item.name}: ${name} holds`;
+    await healSelf(step.heal, ctx); // #2334: RAW, the 2d8 is its own sentence: it heals on every outcome
     return;
   }
   const result = await deps.endRecordedEffect(row.effect);
