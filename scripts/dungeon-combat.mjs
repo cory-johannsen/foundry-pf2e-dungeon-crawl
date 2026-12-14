@@ -8604,6 +8604,7 @@ async function executeNpcTrample(combat, combatant, item, descriptor, target, gr
   } finally {
     await game.user.update({ "flags.pf2e.settings.showCheckDialogs": prevShowCheck });
   }
+  if (plan.moveSave && result.results.some((r) => r.outcome === "failure" || r.outcome === "criticalFailure")) lines.push(...(plan.moveSave.entry.gmNotes ?? [])); // #2380: Keelhaul's drag
   result.riders = [`trampled ${trampled.length}: ${result.results.map((r) => describeTrampleResult({ name: resolveCombatantName(combat, r.targetId), outcome: r.outcome, amount: r.amount })).join(", ")}`];
   if (lines.length) result.gmNote = lines.join("\n");
   return result;
@@ -8670,7 +8671,7 @@ export async function executePostMoveSave(combat, combatant, item, descriptor) {
 }
 
 /** #2380: the collaborators applyMoveSave reads (the sets' line-of-sight, living and breathing checks, #915's roller and applier). */
-function moveSaveDeps(combat, gridSize, gridDistanceFt) {
+function moveSaveDeps(combat, combatant, gridSize, gridDistanceFt) {
   return {
     setOpts: { gridSize, gridDistanceFt, hasLineOfSight, isLiving: isLivingActor, doesNotBreathe: actorDoesNotBreathe },
     rollSave: rollNpcAbilitySave,
@@ -8678,6 +8679,16 @@ function moveSaveDeps(combat, gridSize, gridDistanceFt) {
     getImmunityUntil: getNpcAbilityImmunityUntil,
     worldTime: globalThis.game?.time?.worldTime ?? 0,
     nameOf: (id) => resolveCombatantName(combat, id),
+    // Whilring Slice, Ravenous Void: the Strike's damage shared by the path's creatures, each scaled by its own basic Reflex (as Trample).
+    findStrike: (limb) => {
+      const action = npcMoveStrikeActions(combatant.actor, [limb], gridDistanceFt)[0];
+      return action ? (combatant.actor?.system?.actions ?? []).find((a) => strikeUsable(a) && (a.item?.slug ?? a.slug ?? a.label) === action.slug) ?? null : null;
+    },
+    rollDamage: (strike, target) => rollStrikeDamage(strike, { target: { document: target.token }, outcome: "success", createMessage: true }),
+    rollBasicSave: (mover, target, type, dc) => rollSaveWithReactions(combat, mover, target, type, dc),
+    applyDamage: (target, scaled, outcome) => target.actor.applyDamage({ damage: scaled, token: target.token, outcome }),
+    applyDefeat: applyDefeatIfReducedToZero,
+    quiet: withDialogsSuppressed,
   };
 }
 
@@ -8977,7 +8988,7 @@ export async function executeNpcMoveCandidate(combat, combatant, candidate) {
       }
     }
     // #2380: a move-through-save ability (Heavy Stride, Burning Rush, Awful Approach, ...): the save of every creature the walk touched.
-    if (plan.moveSave) await finishMoveSave(combat, combatant, item, plan, planned, walk, result, tokenCell(combatant.token, gridSize), moveSaveDeps(combat, gridSize, gridDistanceFt));
+    if (plan.moveSave) await finishMoveSave(combat, combatant, item, plan, planned, walk, result, tokenCell(combatant.token, gridSize), moveSaveDeps(combat, combatant, gridSize, gridDistanceFt));
     if (plan.hoardDive) await finishHoardDive(combat, combatant, item, plan, planned, walk, result, { gridSize, gridDistanceFt }, HOARD_DIVE_CORE); // #2217
     // #972: Intimidating Display-style save for creatures the move ends beside.
     if (plan.postMoveSave && !walk.disrupted && !combatant.isDefeated) {

@@ -3056,6 +3056,7 @@ graph LR
   scripts_npc_move_parse_mjs --> scripts_npc_trample_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_move_save_execute_mjs --> scripts_npc_move_save_mjs
+  scripts_npc_move_save_execute_mjs --> scripts_npc_trample_mjs
   scripts_npc_move_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_move_save_mjs --> scripts_npc_move_parse_mjs
   scripts_npc_move_save_mjs --> scripts_npc_trample_mjs

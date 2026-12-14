@@ -9,6 +9,7 @@
  * text, getImmunityUntil(combat, itemId, targetId), worldTime, nameOf(id) }.
  */
 import { setFor } from "./npc-move-save.mjs";
+import { trampleMultiplier, describeTrampleResult, TRAMPLE_OUTCOME_TEXT } from "./npc-trample.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -72,9 +73,70 @@ export async function applyMoveSave(combat, mover, item, entry, path, deps) {
  * when `walk.disrupted`), rolls the entry's set and puts the outcome on `result` (`results`, `riders`, `gmNote`). A defeated mover
  * rolls nothing. Mutates and returns `result`.
  */
+/**
+ * Whilring Slice and Ravenous Void: the damage of the creature's own Strike (`entry.strikeDamage.limb`) to every creature whose
+ * space the walk entered. ONE damage roll is shared by all of them; each creature's basic save (`entry.save`) scales it as Trample
+ * does (a critical success none, a success half, a failure full, a critical failure double). Returns `{ results: [{ targetId,
+ * outcome, text, amount }], riders, gmNote }` like applyMoveSave. `deps` adds: findStrike(limb) -> the ready Strike or null,
+ * rollDamage(strike, firstTarget) -> the damage roll or null, rollBasicSave(mover, target, type, dc) -> outcome|null,
+ * applyDamage(target, scaledRoll, outcome), applyDefeat(target), quiet(fn) (runs the saves with the check dialogs suppressed).
+ */
+export async function applyMoveStrikeDamage(combat, mover, item, entry, path, deps) {
+  if (!entry?.strikeDamage) return { results: [], riders: [], gmNote: null };
+  const targets = setFor(entry, combat, mover, path, deps.setOpts ?? {});
+  const limb = entry.strikeDamage.limb;
+  if (!targets.length) return { results: [], riders: ["no creature affected"], gmNote: null };
+  const names = targets.map((t) => t.name ?? t.id).join(", ");
+  const strike = deps.findStrike(limb);
+  if (!strike) {
+    return { results: [], riders: [`${limb} Strike not ready, no damage`], gmNote: `${item.name}: no ready ${limb} Strike -- apply its damage and the ${entry.save.type} saves by hand for ${names}` };
+  }
+  let damageRoll = null;
+  try {
+    damageRoll = await deps.rollDamage(strike, targets[0]);
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2380: rolling ${item.name}'s ${limb} damage failed:`, err?.message ?? err);
+  }
+  if (!damageRoll) {
+    return { results: [], riders: [`${targets.length} in the path, damage not rolled`], gmNote: `${item.name}: the ${limb} damage roll failed; resolve the damage and the ${entry.save.type} saves by hand for ${names}` };
+  }
+  const results = [];
+  const lines = [];
+  await deps.quiet(async () => {
+    for (const target of targets) {
+      const who = target.name ?? target.id;
+      try {
+        const outcome = await deps.rollBasicSave(mover, target, entry.save.type, entry.save.dc);
+        if (!outcome) {
+          results.push({ targetId: target.id, text: `no ${entry.save.type} save` });
+          lines.push(`${who}: no ${entry.save.type} save -- resolve by hand`);
+          continue;
+        }
+        const multiplier = trampleMultiplier(outcome);
+        let amount = 0;
+        if (multiplier > 0) {
+          const scaled = multiplier === 1 ? damageRoll : await damageRoll.alter(multiplier, 0);
+          if (Number.isFinite(scaled?.total)) amount = scaled.total;
+          await deps.applyDamage(target, scaled, outcome);
+          await deps.applyDefeat(target);
+        }
+        results.push({ targetId: target.id, outcome, text: TRAMPLE_OUTCOME_TEXT[outcome] ?? "full damage", amount });
+        if (outcome === "criticalFailure") lines.push(...(entry.gmNotes ?? []).filter((n) => /Swallowed Whole/.test(n)).map((n) => `${who}: ${n}`));
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2380: ${item.name} against ${who} failed:`, err?.message ?? err);
+        results.push({ targetId: target.id, text: "not resolved" });
+        lines.push(`${who}: failed (${err?.message}) -- resolve by hand`);
+      }
+    }
+  });
+  const riders = [`${entry.save.type} save: ${results.map((r) => describeTrampleResult({ name: deps.nameOf(r.targetId), outcome: r.outcome, amount: r.amount })).join(", ")}`];
+  return { results, riders, gmNote: lines.join("\n") || null };
+}
+
 export async function finishMoveSave(combat, mover, item, plan, planned, walk, result, here, deps) {
   if (!plan?.moveSave || mover.isDefeated) return result;
-  const done = await applyMoveSave(combat, mover, item, plan.moveSave.entry, walkedPath(planned.walk.start, planned.walk.waypoint.steps, walk.disrupted, here), deps);
+  const apply = plan.moveSave.entry.strikeDamage ? applyMoveStrikeDamage : applyMoveSave;
+  const done = await apply(combat, mover, item, plan.moveSave.entry, walkedPath(planned.walk.start, planned.walk.waypoint.steps, walk.disrupted, here), deps);
   result.results = done.results;
   result.riders = [...(result.riders ?? []), ...done.riders];
   if (done.gmNote) result.gmNote = [result.gmNote, done.gmNote].filter(Boolean).join("\n");
