@@ -601,6 +601,9 @@ held when a hand is free (a two-handed item needs both). Limits:
   module's reading of "Interact", the demon's own action).
 - Unchosen items stay in `stolenItems`. The AI never regurgitates; death and teleport still
   vomit everything.
+  A death or teleport that lands while a regurgitate is still being created waits for it, then
+  vomits whatever the record holds at that moment (items already regurgitated are not vomited
+  twice; one whose creation failed is still in the record and is vomited).
 
 ### The generator interface
 
