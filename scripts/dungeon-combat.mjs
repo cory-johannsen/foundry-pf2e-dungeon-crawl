@@ -1496,6 +1496,7 @@ import {
   runSwallowCut,
   handleSwallowCorpseHud,
   npcMoveDescriptorFor,
+  moveSaveSetOpts,
   finishCarry,
   planPostureWalk,
   planNpcMove,
@@ -8673,7 +8674,7 @@ export async function executePostMoveSave(combat, combatant, item, descriptor) {
 /** #2380: the collaborators applyMoveSave reads (the sets' line-of-sight, living and breathing checks, #915's roller and applier). */
 function moveSaveDeps(combat, combatant, gridSize, gridDistanceFt) {
   return {
-    setOpts: { gridSize, gridDistanceFt, hasLineOfSight, isLiving: isLivingActor, doesNotBreathe: actorDoesNotBreathe },
+    setOpts: moveSaveSetOpts(gridSize, gridDistanceFt),
     rollSave: rollNpcAbilitySave,
     applyDegree: applyNpcAbilityDegree,
     getImmunityUntil: getNpcAbilityImmunityUntil,

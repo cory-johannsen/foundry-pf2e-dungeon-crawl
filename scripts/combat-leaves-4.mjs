@@ -11,7 +11,7 @@ import { pendingInitiativeIds } from "./player-initiative.mjs";
 import { hasSpellUsesRemaining, hasSpellSlotRemaining, parseBreathWeaponEffect, buildNpcAbilityVocabulary } from "./agent-candidates.mjs";
 import { applyHealing as applyNpcHealing } from "./npc-regeneration.mjs";
 import { dismissCandidates } from "./aura-linked-save.mjs";
-import { parseSaveAbility } from "./npc-ability-parse.mjs";
+import { parseSaveAbility, actorDoesNotBreathe } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hoardDiveDescriptor, planHoardDiveMove } from "./treasure-dive.mjs"; // #2217
 import { isBonusStridePlan, bonusStridePostures, planBonusStrideReposition } from "./reposition-bonus-strides.mjs"; // #2159
@@ -55,7 +55,7 @@ import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { getAbilityMemory, clearAllAbilityMemory } from "./ability-memory.mjs";
 import { getCreatureLog, clearCreatureEvents, struckAndHitThisTurn } from "./creature-events.mjs";
 import { strikeThenSaveTargets } from "./npc-strike-save-execute.mjs"; // #2379
-import { moveSaveDescriptor } from "./npc-move-save.mjs"; // #2380
+import { moveSaveDescriptor, setFor as moveSaveSetFor } from "./npc-move-save.mjs"; // #2380
 import { findBestiaryEntry } from "./linked-effect.mjs";
 import { applyHazardBuff, buffableHazardsInEmanation, opposingCanReach } from "./hazard-buffs.mjs";
 import { claimItems, collectFlaggedItems, readReachFeet } from "./stolen-items.mjs";
@@ -103,7 +103,7 @@ import { CHOICE_EFFECT_ALLOWLIST, legalChoices, applyChoice } from "./feat-effec
 import { resolveFeatDC } from "./feat-action-sequences.mjs";
 import { isHostileCheckContext } from "./antagonize.mjs";
 import { reactionItemsFor, withinFeet, isHitOutcome, defensiveReactionMode, reactionGmNoteHtml, degreeOfSuccess, COORDINATED_CHARGE_REACTION_DEF } from "./npc-reactions.mjs";
-import { ferocityOffered, parseDelayedBlast } from "./npc-reactions-death.mjs";
+import { ferocityOffered, parseDelayedBlast, isLivingActor } from "./npc-reactions-death.mjs";
 import { damageTypesInclude } from "./npc-reactions-bespoke.mjs";
 import { isEncumbered } from "./npc-reactions-ally.mjs";
 import { messageTargets, CRITICAL_HINT_TTL_MS, scuttleCandidates, scoreScuttleCell, pickScuttleCell } from "./ostovite-chariot.mjs";
@@ -3739,6 +3739,11 @@ export function computeNpcTrampleEntry(combat, combatant, descriptor, base, targ
   };
 }
 
+/** #2380: the injected checks the move-save sets read (line of sight, living, breathing), shared by the offer and the executor. */
+export function moveSaveSetOpts(gridSize, gridDistanceFt) {
+  return { gridSize, gridDistanceFt, hasLineOfSight, isLiving: isLivingActor, doesNotBreathe: actorDoesNotBreathe };
+}
+
 /**
  * #932: the movement abilities `combatant` (an NPC) can use right now, as
  * buildNpcMoveVocabulary's entries: parsed (npc-move-parse.mjs), affordable
@@ -3760,6 +3765,7 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
     const descriptor = npcMoveDescriptorFor(combat, combatant, item, actor);
     if (!descriptor) continue;
     if (descriptor.cost > actionsRemaining) continue;
+    if (descriptor.plan.moveSave?.entry.aiOffered === false) continue; // #2380: reviewed, but not offered (Flying Wheel needs Devour Tail)
     const uses = descriptor.frequency?.value;
     if (descriptor.frequency && !(typeof uses === "number" && uses > 0)) continue;
     const slug = actionItemSlug(item);
@@ -3808,10 +3814,10 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
       // without water, no fly move under a ceiling); a terrain-free scene keeps
       // the unconditional entry.
       let validPostures;
-      if (plan.strideStrikes || plan.pathDamage || plan.hoardDive || plan.strideStrikeChain || makeTerrainContext(combat.scene, combat.scene?.grid?.size ?? 100)) {
+      if (plan.strideStrikes || plan.pathDamage || plan.moveSave || plan.hoardDive || plan.strideStrikeChain || makeTerrainContext(combat.scene, combat.scene?.grid?.size ?? 100)) {
         validPostures = [];
         const gridSize = combat.scene?.grid?.size ?? 100;
-        const enemyIds = plan.pathDamage ? new Set(combatantOpponents(combat, combatant).map((c) => c.id)) : null;
+        const enemyIds = plan.pathDamage || plan.moveSave ? new Set(combatantOpponents(combat, combatant).map((c) => c.id)) : null;
         for (const t of targets) {
           // #1564: a chain plan may also take a first Stride that stays in reach of an adjacent opponent.
           for (const posture of chain ? ["approach", "retreat", "reposition"] : ["approach", "retreat"]) {
@@ -3824,6 +3830,12 @@ export function computeNpcMoveEntries(combat, combatant, targets, actionsRemaini
               const affected = affectedCreaturesAlongPath(combat, combatant, path, { feet: plan.pathDamage.feet, gridSize, gridDistanceFt })
                 .filter((c) => !plan.pathDamage.enemiesOnly || enemyIds.has(c.id)); // #1864
               option.hits = scorePathHits(affected, (c) => enemyIds.has(c.id));
+            }
+            if (plan.moveSave) {
+              // #2380: the creatures the planned path would roll (allies too: "each creature"); an option that catches no enemy is dropped.
+              const path = [planned.walk.start, ...planned.walk.waypoint.steps];
+              option.hits = scorePathHits(moveSaveSetFor(plan.moveSave.entry, combat, combatant, path, moveSaveSetOpts(gridSize, gridDistanceFt)), (c) => enemyIds.has(c.id));
+              if (!option.hits.enemies) continue;
             }
             validPostures.push(option);
           }
