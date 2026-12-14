@@ -458,7 +458,7 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
       if (typeof g.neverOffered === 'string') { expect(g).not.toHaveProperty('ticket'); never.push(g.ability); } else (owners[g.ticket] ??= []).push(g.ability);
     }
     expect(Object.keys(owners).sort()).toEqual(['1684', '1685', '1758', '1759', '1760']);
-    expect(owners[1684]).toHaveLength(4); // #2371: Smothering Grasp is modeled (grab-save table, smotheringGrasp); #2367: the Bloodsiphon's Blood Drain is modeled (grab-save table, bloodDrain); #1684: Drink Blood, Drink Essence, Slurp Blood and the Blood Hag's Drain Blood are modeled (drain family); #2023: Take Root, Crush Chitin and Suck Innards are modeled (grab-save table); the other save-and-damage rows remain
+    expect(owners[1684]).toHaveLength(3); // #2372: Mortal Reflection is modeled (grab-save table, mortalReflection); #2371: Smothering Grasp is modeled (grab-save table, smotheringGrasp); #2367: the Bloodsiphon's Blood Drain is modeled (grab-save table, bloodDrain); #1684: Drink Blood, Drink Essence, Slurp Blood and the Blood Hag's Drain Blood are modeled (drain family); #2023: Take Root, Crush Chitin and Suck Innards are modeled (grab-save table); the other save-and-damage rows remain
     expect(owners[1685]).toHaveLength(2); // #1685: Consume Flesh and Absorb Memories remain (the left-out variants)
     expect(owners[1686]).toBeUndefined(); // #1686: six built (own-state family), two re-pointed, four never offered
     expect(owners[1758]).toEqual(['One for All']);
@@ -467,11 +467,11 @@ describe('npc self-parse golden audit ratchet (#1024)', () => {
     expect(owners[1688]).toBeUndefined(); // #1688 built two and left five out as never offered
     expect(owners[1760]).toEqual(["Hunter's Onslaught"]);
     expect(never).toHaveLength(25);
-    expect(ranked).toHaveLength(34); // #2371: Smothering Grasp is modeled (grab-save table); #2367: the Bloodsiphon's Blood Drain is modeled; #2023: Take Root, Crush Chitin and Suck Innards are modeled (grab-save table)
+    expect(ranked).toHaveLength(33); // #2372: Mortal Reflection is modeled (grab-save table); #2371: Smothering Grasp is modeled (grab-save table); #2367: the Bloodsiphon's Blood Drain is modeled; #2023: Take Root, Crush Chitin and Suck Innards are modeled (grab-save table)
     const by = (a) => ranked.find((g) => g.ability === a);
     expect(by('Drink Blood')).toBeUndefined(); // #1684: modeled (drain family); the left-out texts surface under conditionalRider
     expect(by('Drain Qi').ticket).toBe(1684);
-    for (const a of ['Take Root', 'Crush Chitin', 'Suck Innards', 'Smothering Grasp']) expect(by(a), a).toBeUndefined(); // #2023, #2371: modeled (grabSave family)
+    for (const a of ['Take Root', 'Crush Chitin', 'Suck Innards', 'Smothering Grasp', 'Mortal Reflection']) expect(by(a), a).toBeUndefined(); // #2023, #2371, #2372: modeled (grabSave family)
     expect(by('Consume Flesh').ticket).toBe(1685);
     expect(by('Twin Parry')).toBeUndefined(); // #1686: modeled (ownState family)
     expect(by('Consume Stone').neverOffered).toMatch(/Cling/);

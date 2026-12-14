@@ -8,10 +8,11 @@
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { VARIANT_ABILITIES, variantProblems, variantMatches, variantTargets, describeVariantOffer } from "./npc-drain-variants.mjs"; // #2369
 import { GRASP_ABILITY, graspProblems, graspMatches, graspTargets, describeGraspOffer } from "./smothering-grasp.mjs"; // #2371
+import { REFLECTION_ABILITY, reflectionProblems, reflectionMatches, reflectionTargets, describeReflectionOffer } from "./mortal-reflection.mjs"; // #2372
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const ABILITIES = Object.freeze(["takeRoot", "crushChitin", "suckInnards", "bloodDrain", GRASP_ABILITY]);
+export const ABILITIES = Object.freeze(["takeRoot", "crushChitin", "suckInnards", "bloodDrain", GRASP_ABILITY, REFLECTION_ABILITY]);
 export const REQUIRES = Object.freeze(["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling", "heldGrabbed", "lastStrike"]);
 export const FAIL_CONDITIONS = Object.freeze(["drained", "enfeebled"]);
 /** #2367: how a Blood Drain entry gives the user temporary Hit Points. */
@@ -34,6 +35,7 @@ function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
   if (e.ability === GRASP_ABILITY) return graspProblems(e); // #2371
+  if (e.ability === REFLECTION_ABILITY) return reflectionProblems(e); // #2372
   if (VARIANT_ABILITIES.includes(e.ability)) return variantProblems(e); // #2369
   noExtra(e, ["key", "ability", "name", "descriptionHash", "requires", "save", "dc", "damage", "onFail", "healOnFail", "healAtDamage", "bypass", "acPenaltyOnFail", "tempHp", "untilHealed", "livingTarget", "lastStrike", "bloodTarget", "selfHeal", "condition", "limitations", "reviewer", "fixture"], "entry", p);
   if (!/^grab-save\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be grab-save|<slug>");
@@ -223,6 +225,7 @@ export function grabSaveEntryFor(item, table = getGrabSaveTable()) {
   const entry = table.find((e) => e.name === item.name && e.descriptionHash === hash);
   if (!entry) return null;
   if (entry.ability === GRASP_ABILITY) return graspMatches(item, entry) ? entry : null; // #2371
+  if (entry.ability === REFLECTION_ABILITY) return reflectionMatches(item, entry) ? entry : null; // #2372
   if (VARIANT_ABILITIES.includes(entry.ability)) return variantMatches(item, entry) ? entry : null; // #2369
   const dc = html.match(CHECK_RE);
   const dmg = html.match(DAMAGE_ENRICHER_RE);
@@ -255,6 +258,7 @@ const WIDE_CONDITIONS = Object.freeze(["grabbed", "paralyzed", "restrained", "un
 export function grabSaveTargets({ combatant, entry, pool, deps }) {
   if (!entry || !combatant || !Array.isArray(pool)) return [];
   if (entry.ability === GRASP_ABILITY) return graspTargets({ combatant, entry, pool, deps }); // #2371
+  if (entry.ability === REFLECTION_ABILITY) return reflectionTargets({ combatant, entry, pool, deps }); // #2372
   if (VARIANT_ABILITIES.includes(entry.ability)) return variantTargets({ combatant, entry, pool, deps }); // #2369
   const heldRule = entry.requires === "heldGrabbedOrRestrained" || entry.requires === "heldGrabbed";
   // Per target, never "the" captive: a grabber may hold several creatures (#1865), so the set is every id this user holds.
@@ -298,6 +302,7 @@ export function grabSaveTargets({ combatant, entry, pool, deps }) {
 /** The one-line summary the reasoning model sees for an offered grab-save ability. */
 export function describeGrabSaveOffer(entry, targetName) {
   if (entry.ability === GRASP_ABILITY) return describeGraspOffer(entry, targetName); // #2371
+  if (entry.ability === REFLECTION_ABILITY) return describeReflectionOffer(entry, targetName); // #2372
   if (VARIANT_ABILITIES.includes(entry.ability)) return describeVariantOffer(entry, targetName); // #2369
   const dmg = entry.damage ? `${entry.damage.formula} ${entry.damage.type} damage${entry.dc !== undefined ? ` (basic Fortitude DC ${entry.dc})` : ""}` : "";
   switch (entry.ability) {

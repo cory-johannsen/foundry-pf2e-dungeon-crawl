@@ -473,6 +473,13 @@ effect, `createRemainingAir` flagged `whileGrabbed`, "breathes", "already Blinde
 `saveOutcome.whileGrabbed` effect when the last Grabbed or Restrained condition is deleted (a `deleteItem` listener registered by `module.mjs`),
 and `save-outcome-hooks.mjs`'s turn-end air tick calls the same sweep; `breath-hooks.mjs`'s `dropToZero` flags the suffocation marker it starts
 from flagged air.
+#2372 adds the Imperfect Automaton's Mortal Reflection to the same table (`ability: "mortalReflection"`, `effectUuid` and a `copy` block):
+`mortal-reflection.mjs` (pure; imports `npc-drain-variants.mjs`'s matcher, `npc-counteract-targets.mjs`'s `recordedEffectsOn` and
+`save-outcome-effects.mjs`'s `timedEffectDuration`) holds its validator, matcher, offer rule (a target carrying a copyable effect listed first),
+offer text, `copyableEffects`, the copy source and `applyMortalReflection`, and `npc-grab-save.mjs` and `npc-grab-save-apply.mjs` delegate to it
+in one line each; `mortal-reflection-live.mjs` (imports only `mortal-reflection.mjs`; `agentSelfEffectSource` is injected) builds its live deps
+(the system's `Effect: Mortal Reflection` refreshed on the automaton, the copy, the origin-item traits through `fromUuidSync`), spread into
+`applyNpcGrabSave`'s deps in `dungeon-combat.mjs` and read by `combat-leaves-3.mjs`'s `grabSaveCandidates`.
 #1758 adds the NPC ally-area buffs and heals: `npc-ally-area-table.mjs` (reviewed table
 `data/npc-ally-area-effects.json`, pinned per item by `descriptionHash`, schema
 `data/schema/npc-ally-area-effects.schema.json`, plus `LEFT_OUT`) maps the reviewed items
@@ -1456,6 +1463,8 @@ graph LR
     scripts_mist_escape_runtime_mjs["mist-escape-runtime.mjs"]
     scripts_mist_escape_mjs["mist-escape.mjs"]
     scripts_monster_hunter_mjs["monster-hunter.mjs"]
+    scripts_mortal_reflection_live_mjs["mortal-reflection-live.mjs"]
+    scripts_mortal_reflection_mjs["mortal-reflection.mjs"]
     scripts_mount_mjs["mount.mjs"]
     scripts_mountain_stance_mjs["mountain-stance.mjs"]
     scripts_mythic_points_mjs["mythic-points.mjs"]
@@ -1922,6 +1931,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_npc_drain_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_grab_save_mjs
   scripts_combat_leaves_3_mjs --> scripts_smothering_grasp_live_mjs
+  scripts_combat_leaves_3_mjs --> scripts_mortal_reflection_live_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_blood_drain_apply_mjs
   scripts_combat_leaves_3_mjs --> scripts_until_healed_mjs
   scripts_combat_leaves_3_mjs --> scripts_blood_target_mjs
@@ -2334,6 +2344,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_smothering_grasp_live_mjs
+  scripts_dungeon_combat_mjs --> scripts_mortal_reflection_live_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_blood_drain_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_drain_variants_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_drain_variants_mjs
@@ -2941,6 +2952,10 @@ graph LR
   scripts_monster_hunter_mjs --> scripts_spellstrike_mjs
   scripts_monster_hunter_mjs --> scripts_targeted_feat_actions_mjs
   scripts_monster_hunter_mjs --> scripts_force_hostility_mjs
+  scripts_mortal_reflection_live_mjs --> scripts_mortal_reflection_mjs
+  scripts_mortal_reflection_mjs --> scripts_npc_drain_variants_mjs
+  scripts_mortal_reflection_mjs --> scripts_npc_counteract_targets_mjs
+  scripts_mortal_reflection_mjs --> scripts_save_outcome_effects_mjs
   scripts_mount_mjs --> scripts_placement_mjs
   scripts_mount_mjs --> scripts_pathfinding_mjs
   scripts_mount_mjs --> scripts_npc_summon_mjs
@@ -3004,9 +3019,11 @@ graph LR
   scripts_npc_glide_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_npc_drain_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_smothering_grasp_mjs
+  scripts_npc_grab_save_apply_mjs --> scripts_mortal_reflection_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_drain_variants_mjs
   scripts_npc_grab_save_mjs --> scripts_smothering_grasp_mjs
+  scripts_npc_grab_save_mjs --> scripts_mortal_reflection_mjs
   scripts_npc_heal_records_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_initiative_actions_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_initiative_spells_mjs --> scripts_npc_prose_table_mjs

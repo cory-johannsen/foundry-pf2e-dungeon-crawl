@@ -19,6 +19,7 @@ import { getRiderTable, divineWeaponEntryFor } from "./npc-spell-weapon-riders.m
 import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs";
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets } from "./npc-grab-save.mjs";
 import { hasSmotheringBlind } from "./smothering-grasp-live.mjs"; // #2371
+import { reflectionCopyableCount } from "./mortal-reflection-live.mjs"; // #2372
 import { isLivingActor } from "./npc-blood-drain-apply.mjs"; // #2367
 import { alreadyDrainedBy } from "./until-healed.mjs"; // #2367
 import { hasBlood, lastStrikeTargetId } from "./blood-target.mjs"; // #2368
@@ -2117,6 +2118,7 @@ export async function grabSaveCandidates(combat, combatant, item) {
       lastStrikeTarget: (user, e) => lastStrikeTargetId(getAgentTurnState(combat, user.id).lastAction, e.lastStrike.limb),
       hasBlood, // #2368: "a target with blood" = not immune to bleed
       hasBlindEffect: hasSmotheringBlind, // #2371: Smothering Grasp is not offered again on a creature it already blinded
+      copyableCount: reflectionCopyableCount, // #2372: Mortal Reflection lists a target carrying a copyable effect first
     },
   }).map((target) => ({ entry, target, dc: entry.dc ?? null }));
 }
