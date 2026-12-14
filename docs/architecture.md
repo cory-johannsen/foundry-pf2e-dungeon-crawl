@@ -1621,6 +1621,7 @@ graph LR
     scripts_soul_confirm_mjs["soul-confirm.mjs"]
     scripts_spell_intercept_mjs["spell-intercept.mjs"]
     scripts_spell_region_mjs["spell-region.mjs"]
+    scripts_spells_in_play_mjs["spells-in-play.mjs"]
     scripts_spellshape_pending_mjs["spellshape-pending.mjs"]
     scripts_spellshape_state_mjs["spellshape-state.mjs"]
     scripts_spellstrike_mjs["spellstrike.mjs"]
@@ -2735,6 +2736,7 @@ graph LR
   scripts_feat_action_shapes_mjs --> scripts_spellshape_state_mjs
   scripts_feat_action_shapes_mjs --> scripts_feat_action_allowlist_mjs
   scripts_fire_sources_mjs --> scripts_magical_darkness_mjs
+  scripts_fire_sources_mjs --> scripts_spells_in_play_mjs
   scripts_firearm_state_mjs --> scripts_npc_self_parse_mjs
   scripts_flanking_indicator_mjs --> scripts_placement_mjs
   scripts_flash_web_mjs --> scripts_area_move_mjs
@@ -3269,6 +3271,7 @@ graph LR
   scripts_spell_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_spell_intercept_mjs --> scripts_counteract_mjs
   scripts_spell_intercept_mjs --> scripts_npc_reactions_spells_mjs
+  scripts_spells_in_play_mjs --> scripts_magical_darkness_mjs
   scripts_spellshape_state_mjs --> scripts_npc_self_parse_mjs
   scripts_spellshape_state_mjs --> scripts_npc_ability_parse_mjs
   scripts_spellshape_state_mjs --> scripts_spellshape_pending_mjs
