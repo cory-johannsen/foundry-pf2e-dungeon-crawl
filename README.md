@@ -584,8 +584,23 @@ while such an item is within the Nalfeshnee's reach (the greatest `reach-N` of i
 actor's `stolenItems` flag. When it is defeated, or the module teleports it (an NPC
 teleport, Dimensional Ambush, a return from removal), they appear unchanged as a loot token
 "<name>'s vomit" on its square. A teleport the module does not perform is not detected: drop
-the items yourself. Regurgitating by Interact (#2354) and vomiting on consuming an
-extradimensional space (#2355) are not modelled.
+the items yourself. Vomiting on consuming an extradimensional space (#2355) is not modelled.
+
+The demon can also "Interact to regurgitate any number of these items into their hand or
+onto the ground" (#2354). Select the Nalfeshnee's token: while its actor holds stolen items,
+the GM sees a hand-holding button on the token HUD (players never do). It lists the stored
+items; tick the items and pick "Into hand" or "Onto the ground" for each, or tick "Regurgitate
+all". Onto the ground makes the "<name>'s vomit" loot token on its square with the stored data
+unchanged; into hand puts the item (a container with its contents) on the demon's sheet,
+held when a hand is free (a two-handed item needs both). Limits:
+
+- An item that cannot be held (armor, worn gear, treasure), or has no free hand, is added
+  carried or goes to the ground, and the chat card says which.
+- In a module combat on the demon's own turn it costs 1 action and is refused with nothing
+  released when none is left. Out of combat, or on another creature's turn, it is free (the
+  module's reading of "Interact", the demon's own action).
+- Unchosen items stay in `stolenItems`. The AI never regurgitates; death and teleport still
+  vomit everything.
 
 ### The generator interface
 

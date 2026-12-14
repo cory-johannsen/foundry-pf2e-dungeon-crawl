@@ -236,10 +236,11 @@ describe("releaseSelected: into hand", () => {
     expect(created.onActor[0].docs[0].system.containerId).toBeNull();
   });
   it("the stored record entry is not mutated by the equip", async () => {
-    const d = makeDemon([sword("a")], []);
-    const before = structuredClone(store.stolenItems);
+    const entry = sword("a");
+    const d = makeDemon([entry], []);
     await releaseSelected(d.actor, d.token, [{ itemId: "a", to: "hand" }]);
-    expect(before[0].item.system.equipped).toEqual({ carryType: "carried", invested: null });
+    expect(entry.item.system.equipped).toEqual({ carryType: "carried", invested: null });
+    expect(created.onActor[0].docs[0]).not.toBe(entry.item);
   });
   it("a failed hand creation leaves that entry in the record, and the ground entries still go", async () => {
     const d = makeDemon([sword("a"), shield("b")], []);

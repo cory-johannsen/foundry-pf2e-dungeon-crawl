@@ -962,7 +962,7 @@ Surgical Rend's wound (#1763) is the pure `surgical-wound.mjs` (`parseDamageCard
 (`pf2e.hazards`, `pf2e.rollable-tables`) rather than inventing new game
 data.
 
-`stolen-items.mjs` (#1979; imports `iwr-adjustments.mjs`'s `gapSquares`, `treasure.mjs`'s `LOOTABLE_ITEM_TYPES` and `module-actor-folder.mjs`; imported by `dungeon-combat.mjs`) is the Nalfeshnee's Claim Wealth: it reads the hand-set `lightOfAvarice` item flag, finds the glowing physical items on loot actors within the creature's own reach, moves them into the `stolenItems` flag record on the creature (its "extradimensional space"), and `releaseStolenItems` vomits the stored item data, unchanged, as a loot actor and token on its square. `dungeon-combat.mjs` calls the release from `handleStolenItemsOnDefeat` (registered in `module.mjs`) and from the module's own teleportation placements (an NPC teleport, Dimensional Ambush, `placeReturningToken`).
+`stolen-items.mjs` (#1979; imports `iwr-adjustments.mjs`'s `gapSquares`, `treasure.mjs`'s `LOOTABLE_ITEM_TYPES`, `module-actor-folder.mjs` and `firearm-state.mjs`'s `handsHeldOf`; imported by `dungeon-combat.mjs`) is the Nalfeshnee's Claim Wealth: it reads the hand-set `lightOfAvarice` item flag, finds the glowing physical items on loot actors within the creature's own reach, moves them into the `stolenItems` flag record on the creature (its "extradimensional space"), and `releaseStolenItems` vomits the stored item data, unchanged, as a loot actor and token on its square. `dungeon-combat.mjs` calls the release from `handleStolenItemsOnDefeat` (registered in `module.mjs`) and from the module's own teleportation placements (an NPC teleport, Dimensional Ambush, `placeReturningToken`). `releaseSelected` (#2354) is the partial release: the chosen entries go into the demon's hand or onto the ground and the rest stay in the record. Its control is `regurgitate-hud.mjs` (imports `stolen-items.mjs`, `combat-leaves.mjs`'s `isModuleCombat` and `combat-leaves-2.mjs`'s `getAgentTurnState`/`setAgentTurnState`; `module.mjs` registers its GM-only `renderTokenHUD` button): a `DialogV2` list, the 1-action cost on the demon's own turn in a module combat, and the chat card. The AI never calls it.
 
 `hazard-buffs.mjs` (#1966; imports `trap-combat.mjs`'s `classifyTrap`, `trap-mechanics.mjs`'s `footprintDistanceFeet` and `placement.mjs`; imported by `npc-prose-execute.mjs`, `dungeon-combat.mjs` and `module.mjs`) is the hazard side of Catchy Slogan: it finds the unfired Strike traps in an emanation, builds the pack's Effect: Catchy Slogan on a 6-second world-time clock, and sweeps expired ones on `updateWorldTime`, `updateCombat` and `deleteCombat` (hazards take no turns). Basic-save traps are skipped: their damage roll ignores actor modifiers.
 
@@ -1589,6 +1589,7 @@ graph LR
     scripts_reaction_intercept_core_mjs["reaction-intercept-core.mjs"]
     scripts_reaction_intercept_html_mjs["reaction-intercept-html.mjs"]
     scripts_reaction_intercept_mjs["reaction-intercept.mjs"]
+    scripts_regurgitate_hud_mjs["regurgitate-hud.mjs"]
     scripts_remorseless_lash_hooks_mjs["remorseless-lash-hooks.mjs"]
     scripts_remorseless_lash_mjs["remorseless-lash.mjs"]
     scripts_reposition_bonus_strides_mjs["reposition-bonus-strides.mjs"]
@@ -2841,6 +2842,7 @@ graph LR
   scripts_mist_escape_mjs --> scripts_npc_trigger_abilities_mjs
   scripts_module_mjs --> scripts_remorseless_lash_hooks_mjs
   scripts_module_mjs --> scripts_gm_ai_control_mjs
+  scripts_module_mjs --> scripts_regurgitate_hud_mjs
   scripts_module_mjs --> scripts_mist_escape_runtime_mjs
   scripts_module_mjs --> scripts_arcane_shroud_mjs
   scripts_module_mjs --> scripts_arcane_cascade_type_mjs
@@ -3204,6 +3206,9 @@ graph LR
   scripts_reaction_intercept_mjs --> scripts_dungeon_critical_deck_mjs
   scripts_reaction_intercept_mjs --> scripts_npc_regeneration_mjs
   scripts_reaction_intercept_mjs --> scripts_iwr_adjustments_mjs
+  scripts_regurgitate_hud_mjs --> scripts_combat_leaves_2_mjs
+  scripts_regurgitate_hud_mjs --> scripts_combat_leaves_mjs
+  scripts_regurgitate_hud_mjs --> scripts_stolen_items_mjs
   scripts_remorseless_lash_hooks_mjs --> scripts_remorseless_lash_mjs
   scripts_remorseless_lash_hooks_mjs --> scripts_combat_primitives_mjs
   scripts_remorseless_lash_hooks_mjs --> scripts_force_hostility_mjs
@@ -3252,6 +3257,7 @@ graph LR
   scripts_stolen_items_mjs --> scripts_iwr_adjustments_mjs
   scripts_stolen_items_mjs --> scripts_treasure_mjs
   scripts_stolen_items_mjs --> scripts_module_actor_folder_mjs
+  scripts_stolen_items_mjs --> scripts_firearm_state_mjs
   scripts_strategic_assessment_mjs --> scripts_dungeon_runner_mjs
   scripts_strike_equipment_riders_mjs --> scripts_equipment_damage_mjs
   scripts_strike_equipment_riders_mjs --> scripts_metal_items_mjs

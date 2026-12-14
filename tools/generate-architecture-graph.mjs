@@ -353,6 +353,7 @@ const GROUPS = [
         "scripts/player-reactions.mjs",
         "scripts/offered-options-log.mjs",
         "scripts/gm-ai-control.mjs",
+        "scripts/regurgitate-hud.mjs", // #2354
         "scripts/enemy-choice.mjs",
         "scripts/npc-reactions-death.mjs",
         "scripts/npc-reactions-other-death.mjs",
