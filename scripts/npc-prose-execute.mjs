@@ -609,6 +609,17 @@ async function runClaimWealth(step, ctx) {
   const from = [...new Set(taken.map((e) => e.lootActor?.name).filter(Boolean))];
   if (from.length) report.notes.push(`took the items from ${from.join(", ")}`);
   for (const name of result.failed) report.notes.push(`could not claim ${name}; it stays where it is`);
+  // #2355: "consumes an extradimensional space" -- swallowing an extradimensional item (one claim, one vomit, naming the first).
+  if (result.extradimensional?.length) {
+    const trigger = result.extradimensional[0];
+    const released = await deps.releaseStolenItems?.(combatant.actor, combatant.token, { reason: "extradimensional", triggeredBy: trigger });
+    if (released && !released.error && released.dropped > 0) {
+      report.applied.push("vomited");
+      report.text += `; consumes ${trigger}, an extradimensional space, and vomits up everything it stole`;
+    } else {
+      report.notes.push(`could not vomit after claiming ${trigger}${released?.error ? ` (${released.error})` : ""}; use Regurgitate all`);
+    }
+  }
 }
 
 /** Zones and forms are the steps whose failure leaves the action unspent. */

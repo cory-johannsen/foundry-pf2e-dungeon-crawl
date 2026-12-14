@@ -136,13 +136,28 @@ const readRecord = (actor) => {
 export const readStolenRecord = readRecord;
 
 /**
+ * #2355: true when an item carries the `extradimensional` trait. A live item's `traits` is a Set; a plain or stored
+ * item has only the `system.traits.value` Array. Never throws.
+ */
+export function isExtradimensional(itemLike) {
+  try {
+    if (typeof itemLike?.traits?.has === "function" && itemLike.traits.has("extradimensional")) return true;
+  } catch {
+    // fall through to the Array
+  }
+  const list = itemLike?.system?.traits?.value;
+  return Array.isArray(list) && list.includes("extradimensional");
+}
+
+/**
  * Moves each entry into `actor`'s `stolenItems` record (item data, contents, where it came from, when) and
  * deletes it, with its contents, from the loot actor. All-or-nothing per item: a failed record write deletes
  * nothing; a failed deletion takes the record back. One item failing never stops the next; never throws.
- * Returns the claimed and failed item names.
+ * Returns the claimed and failed item names, and (#2355) `extradimensional`: the names of the claimed items, or of items
+ * inside a claimed container, that carry the `extradimensional` trait (in claim order, each once).
  */
 export async function claimItems(actor, entries, { now } = {}) {
-  const out = { claimed: [], failed: [] };
+  const out = { claimed: [], failed: [], extradimensional: [] };
   if (!actor) return out;
   for (const entry of asArray(entries)) {
     if (!entry?.item || !entry.lootActor) continue;
@@ -169,6 +184,7 @@ export async function claimItems(actor, entries, { now } = {}) {
         continue;
       }
       out.claimed.push(name);
+      for (const it of [entry.item, ...asArray(entry.contents)]) if (isExtradimensional(it)) out.extradimensional.push(it.name ?? "an item");
     } catch (err) {
       console.error(`${MODULE_ID} | #1979: claiming ${name} failed:`, err?.message ?? err);
       out.failed.push(name);
@@ -186,7 +202,7 @@ const releasing = new Set();
  * waits on this promise instead of being refused by it.
  */
 const regurgitating = new Map();
-const REASON_TEXT = { death: "dies", teleport: "is teleported" };
+const REASON_TEXT = { death: "dies", teleport: "is teleported", extradimensional: "consumes an extradimensional space" };
 
 /**
  * #1979 / #2354: the loot actor "<name>'s vomit" holding `items` (stored item data, unchanged; owner default Owner as
@@ -216,9 +232,10 @@ async function buildVomitToken(actor, token, items, at = null) {
  * (containers with their contents, owner default Owner as the corpse loot actors of #172) and a token for it on
  * `token`'s square (or `at`, `{ x, y }`, the destination of a teleport), then clears the record. With no record it
  * does nothing. A failed actor or token creation leaves the record intact (the actor made so far is removed) and
- * returns the error. One chat line and a GM whisper name the items. Never throws.
+ * returns the error. One chat line and a GM whisper name the items (#2355: `triggeredBy` is the item whose claim set an
+ * extradimensional release off, named in the whisper). Never throws.
  */
-export async function releaseStolenItems(actor, token, { reason = "death", at = null } = {}) {
+export async function releaseStolenItems(actor, token, { reason = "death", at = null, triggeredBy = null } = {}) {
   const none = { dropped: 0, tokenId: null };
   const key = token?.id ?? actor?.id;
   // A regurgitate in flight finishes first (it never rejects): what it released is out of the record by then, what it
@@ -237,7 +254,7 @@ export async function releaseStolenItems(actor, token, { reason = "death", at = 
     } catch (err) {
       console.error(`${MODULE_ID} | #1979: clearing ${name}'s stolen-items record failed (the items are on the ground):`, err?.message ?? err);
     }
-    await announceRelease(name, record, reason);
+    await announceRelease(name, record, reason, triggeredBy);
     return { dropped: items.length, tokenId: placed?.id ?? null };
   } catch (err) {
     console.error(`${MODULE_ID} | #1979: vomiting up the stolen items failed:`, err?.message ?? err);
@@ -372,7 +389,8 @@ async function regurgitateChosen(actor, token, selections, createOnActor, out) {
       }
     }
     if (released.size) {
-      const rest = record.filter((r) => !released.has(r?.item?._id));
+      // #2355: re-read: a Claim Wealth claim may have added to the record while a creation above was awaited.
+      const rest = readRecord(actor).filter((r) => !released.has(r?.item?._id));
       try {
         if (rest.length) await actor.setFlag(MODULE_ID, STOLEN_ITEMS_FLAG, rest);
         else await actor.unsetFlag(MODULE_ID, STOLEN_ITEMS_FLAG);
@@ -388,13 +406,13 @@ async function regurgitateChosen(actor, token, selections, createOnActor, out) {
   }
 }
 
-async function announceRelease(name, record, reason) {
+async function announceRelease(name, record, reason, triggeredBy = null) {
   try {
     const names = record.map((r) => r.item?.name ?? "an item");
     await ChatMessage.create({ content: `<p><strong>${esc(name)}</strong> ${REASON_TEXT[reason] ?? "loses its hold"} and vomits up everything it stole: ${esc(names.join(", "))}.</p>` });
     const ids = globalThis.ChatMessage?.getWhisperRecipients?.("GM")?.map((u) => u.id) ?? [];
     const lines = record.map((r) => `${esc(r.item?.name ?? "an item")} (from ${esc(r.from?.name ?? "unknown")})`);
-    await ChatMessage.create({ content: `<p>${esc(name)}'s Claim Wealth (${esc(reason)}): ${lines.join(", ")}.</p>`, whisper: ids });
+    await ChatMessage.create({ content: `<p>${esc(name)}'s Claim Wealth (${esc(reason)}${triggeredBy ? `, triggered by ${esc(triggeredBy)}` : ""}): ${lines.join(", ")}.</p>`, whisper: ids });
   } catch (err) {
     console.error(`${MODULE_ID} | #1979: announcing the vomited items failed:`, err?.message ?? err);
   }

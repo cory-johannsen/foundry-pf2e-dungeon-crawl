@@ -189,7 +189,7 @@ describe("claimItems", () => {
   it("stores the item data with its source and removes it from the loot actor", async () => {
     const { demon, loot, entry } = demonSetup([["i1", "Ring", { flag: glow() }], ["i2", "Dagger"]]);
     const r = await claimItems(demon.actor, [entry("i1")], { now: NOW });
-    expect(r).toEqual({ claimed: ["Ring"], failed: [] });
+    expect(r).toEqual({ claimed: ["Ring"], failed: [], extradimensional: [] });
     expect(demon.store.stolenItems).toHaveLength(1);
     expect(demon.store.stolenItems[0]).toMatchObject({ item: { _id: "i1", name: "Ring" }, from: { actorId: "L1", tokenId: "t1", name: "Corpse of Gorn" }, claimedAt: NOW });
     expect(loot.items.has("i1")).toBe(false);
@@ -215,7 +215,7 @@ describe("claimItems", () => {
     loot.deleteEmbeddedDocuments.mockRejectedValueOnce(new Error("nope"));
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     const r = await claimItems(demon.actor, [entry("i1")], { now: NOW });
-    expect(r).toEqual({ claimed: [], failed: ["Ring"] });
+    expect(r).toEqual({ claimed: [], failed: ["Ring"], extradimensional: [] });
     expect(loot.items.has("i1")).toBe(true);
     expect(demon.store.stolenItems ?? []).toEqual([]);
     spy.mockRestore();
@@ -226,7 +226,7 @@ describe("claimItems", () => {
     demon.actor.setFlag.mockRejectedValueOnce(new Error("flag"));
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     const r = await claimItems(demon.actor, [entry("i1")], { now: NOW });
-    expect(r).toEqual({ claimed: [], failed: ["Ring"] });
+    expect(r).toEqual({ claimed: [], failed: ["Ring"], extradimensional: [] });
     expect(loot.deleteEmbeddedDocuments).not.toHaveBeenCalled();
     spy.mockRestore();
   });
@@ -236,7 +236,7 @@ describe("claimItems", () => {
     loot.deleteEmbeddedDocuments.mockRejectedValueOnce(new Error("nope"));
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     const r = await claimItems(demon.actor, [entry("a"), entry("b")], { now: NOW });
-    expect(r).toEqual({ claimed: ["B"], failed: ["A"] });
+    expect(r).toEqual({ claimed: ["B"], failed: ["A"], extradimensional: [] });
     expect(demon.store.stolenItems.map((s) => s.item._id)).toEqual(["b"]);
     spy.mockRestore();
   });
@@ -250,7 +250,7 @@ describe("claimItems", () => {
   });
 
   it("never throws on bad input", async () => {
-    expect(await claimItems(null, [])).toEqual({ claimed: [], failed: [] });
-    expect(await claimItems(makeDemon().actor, [null, {}])).toEqual({ claimed: [], failed: [] });
+    expect(await claimItems(null, [])).toEqual({ claimed: [], failed: [], extradimensional: [] });
+    expect(await claimItems(makeDemon().actor, [null, {}])).toEqual({ claimed: [], failed: [], extradimensional: [] });
   });
 });

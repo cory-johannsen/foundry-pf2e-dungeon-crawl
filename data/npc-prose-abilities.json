@@ -1857,7 +1857,7 @@
     "limitations": [
       "The glow is a GM-set item flag until Light of Avarice is modelled (#2353): only an item whose flag names this nalfeshnee's token and has not expired is claimed (README: the lightOfAvarice flag)",
       "Only unattended items count: physical items on a loot actor's token on the scene within the nalfeshnee's reach (the greatest reach-N of its Strikes, 15 feet); an item a creature holds or wears is never taken",
-      "Regurgitating items by Interact into its hand or onto the ground (#2354) and vomiting up the items on consuming an extradimensional space (#2355) are not modelled",
+      "Regurgitating items by Interact into its hand or onto the ground (#2354) are not modelled. Vomiting up the items on consuming an extradimensional space (#2355) is modelled only as claiming an item with the extradimensional trait through Claim Wealth (or one inside a claimed container): any other way of consuming an extradimensional space is not modelled",
       "The items are vomited up, unchanged, as a loot token on its square when it is defeated or when the module itself teleports it; a teleportation effect the module does not perform is not detected (the GM drops the items by hand)"
     ],
     "summary": "Claim Wealth: steal every item glowing with its Light of Avarice within reach into its extradimensional space",

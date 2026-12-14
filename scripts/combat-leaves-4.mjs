@@ -57,7 +57,7 @@ import { getCreatureLog, clearCreatureEvents, struckAndHitThisTurn } from "./cre
 import { strikeThenSaveTargets } from "./npc-strike-save-execute.mjs"; // #2379
 import { findBestiaryEntry } from "./linked-effect.mjs";
 import { applyHazardBuff, buffableHazardsInEmanation, opposingCanReach } from "./hazard-buffs.mjs";
-import { claimItems, collectFlaggedItems, readReachFeet } from "./stolen-items.mjs";
+import { claimItems, collectFlaggedItems, readReachFeet, releaseStolenItems } from "./stolen-items.mjs";
 import { endProseToggles, endForms, onFormEffectDeleted, onFormConditionCreated } from "./npc-prose-execute.mjs";
 import { startRage, frenzyEntryFor, endRage, checkRageEnds as checkRageEndsWith, onRageEffectDeleted, endRages } from "./npc-rage-execute.mjs";
 import { applyFatiguedAfter } from "./timed-fatigued.mjs"; // #2703
@@ -4694,6 +4694,8 @@ export async function proseDeps() {
       return collectFlaggedItems(combat, combatant, { reachSquares: Math.floor(readReachFeet(combatant?.actor) / gridDistance), now: game.time?.worldTime, distanceSquares: chebyshevSquares });
     },
     claimItems: (actor, entries) => claimItems(actor, entries, { now: game.time?.worldTime }),
+    // #2355: claiming an extradimensional item makes the demon vomit everything it holds.
+    releaseStolenItems: (actor, token, opts) => releaseStolenItems(actor, token, opts),
     // #1592: Drench on a single square -- the fire-bearing squares near the creature, and one square's fires re-read live.
     fireSquaresNear: (combatant) => {
       const scene = combatant?.parent?.scene ?? combatant?.combat?.scene ?? combatant?.token?.parent ?? null;
