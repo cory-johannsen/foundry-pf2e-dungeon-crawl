@@ -198,7 +198,7 @@ describe("applyDerivedStats (#1069)", () => {
       "system.attributes.speed.value": 80,
       "system.attributes.speed.otherSpeeds": [{ type: "fly", value: 80 }],
       [`flags.${MODULE_ID}.walkOnWater`]: true,
-    });
+    }, { allowHPOverage: true });
   });
 
   it("clears other speeds when there is no fly Speed and no walkOnWater flag change", async () => {
@@ -312,5 +312,46 @@ describe("applyMountSummon via executeNpcSummonCandidate (#1069)", () => {
     const ctx = withToken(setup({ flags: { mountLockoutUntil: 99999 } }));
     await run(ctx);
     expect(ctx.combat.setFlag).toHaveBeenCalledWith(MODULE_ID, "mountClockWaived", true);
+  });
+});
+
+// #1069 live (0.134.248): the steed's only HP update was `{max: 58, value: 58}` going in and
+// `{max: 58, value: 36}` coming out. pf2e's ActorPF2e._preUpdate clamps an incoming hp.value to
+// the CURRENT max (36, the stock War Horse's) unless the update option allowHPOverage is set
+// (pf2e.mjs ~36220: `allowHPOverage ? Math.max(0, v) : Math.clamp(v, 0, max - unrecoverable)`).
+describe("applyDerivedStats against pf2e's hp.value clamp (#1069)", () => {
+  function pf2eLikeActor(hp) {
+    const source = { max: hp.max, value: hp.value };
+    return {
+      _source: { system: { attributes: { hp: source } } },
+      system: { traits: { value: ["animal"] } },
+      async update(changes, options = {}) {
+        const out = { ...changes };
+        if (typeof out["system.attributes.hp.value"] === "number") {
+          const v = out["system.attributes.hp.value"];
+          out["system.attributes.hp.value"] = options.allowHPOverage ? Math.max(0, v) : Math.min(Math.max(0, v), source.max);
+        }
+        if (typeof out["system.attributes.hp.max"] === "number") source.max = out["system.attributes.hp.max"];
+        if (typeof out["system.attributes.hp.value"] === "number") source.value = out["system.attributes.hp.value"];
+      },
+    };
+  }
+  const stats = (max) => ({
+    size: "lg", hp: { max }, ac: 27, saves: { fortitude: 17, reflex: 15, will: 14 },
+    speeds: { land: 80, fly: 80 }, walkOnWater: true, traits: ["summoned", "minion"],
+  });
+
+  it.each([[58], [133]])("a War Horse (36/36) made a %i-HP steed is at full HP", async (max) => {
+    const actor = pf2eLikeActor({ max: 36, value: 36 });
+    globalThis.game.actors = { get: () => actor };
+    await applyDerivedStats("a1", stats(max), { name: "Steed" });
+    expect(actor._source.system.attributes.hp).toEqual({ max, value: max });
+  });
+
+  it("a steed with a LOWER max than the stock horse is full too (value is not left above max)", async () => {
+    const actor = pf2eLikeActor({ max: 36, value: 36 });
+    globalThis.game.actors = { get: () => actor };
+    await applyDerivedStats("a1", stats(20), { name: "Steed" });
+    expect(actor._source.system.attributes.hp).toEqual({ max: 20, value: 20 });
   });
 });
