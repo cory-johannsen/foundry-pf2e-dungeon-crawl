@@ -1092,6 +1092,16 @@ export function reactionDefById(id) {
   return REACTION_DEFS.find((d) => d.id === id) ?? null;
 }
 
+/** #1031: the def a STORED `defId` (a pending confirm record) names, for `actor` (the reactor). The static registry
+ * first; an actor-derived id (`character-derived-<itemId>`, #961's `derived-<itemId>`) lives only in what
+ * `reactionItemsFor` builds fresh from the reactor's own items, so it is looked up there. `null` when neither knows it
+ * (the item was deleted or its setting turned off since the card was posted, or the id is unknown). */
+export function resolveReactionDef(defId, actor) {
+  const registered = reactionDefById(defId);
+  if (registered || !actor) return registered;
+  return reactionItemsFor(actor).find((f) => f.def.id === defId)?.def ?? null;
+}
+
 /** Whether `item` is a reaction: an NPC action (`type: "action"`) or, since
  * #962, a character's `feat` (Shield Block, Nimble Dodge and the class-feat
  * form of Reactive Strike are feats), with `actionType: reaction`. */
