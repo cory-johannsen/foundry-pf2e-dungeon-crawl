@@ -1,5 +1,6 @@
 import { onLashStrikeMessage, sweepLashFloors } from "./remorseless-lash-hooks.mjs"; // #2591
 import { aiControlMenuItems, handleAiControlHud, onAiControlTurnEnd } from "./gm-ai-control.mjs"; // #2321
+import { handleRegurgitateHud } from "./regurgitate-hud.mjs"; // #2354
 import { registerMistEscapeHooks } from "./mist-escape-runtime.mjs"; // #2127
 import { registerArcaneShroudHooks } from "./arcane-shroud.mjs"; // #2240
 import { registerArcaneCascadeTypeHooks } from "./arcane-cascade-type.mjs"; // #2225
@@ -1274,6 +1275,7 @@ Hooks.on("renderTokenHUD", (app, element) => handleWarshardHud(app, element)); /
 // #1421: GM-only "Cut free" action on a dead swallower that still holds a creature.
 Hooks.on("renderTokenHUD", (app, element) => handleSwallowCorpseHud(app, element));
 Hooks.on("renderTokenHUD", (app, element) => handleAiControlHud(app, element, { autoPlay: autoPlayCombatantTurnIfDue })); // #2321
+Hooks.on("renderTokenHUD", (app, element) => handleRegurgitateHud(app, element)); // #2354: GM-only, Nalfeshnee Claim Wealth
 Hooks.on("updateActor", async (actor, changes, options) => {
   // #1156: a destroyed bone chariot lands its transition before the defeat.
   await handleOstoviteActorUpdate(actor, changes, options);

@@ -11,6 +11,7 @@
 import { gapSquares } from "./iwr-adjustments.mjs";
 import { LOOTABLE_ITEM_TYPES } from "./treasure.mjs";
 import { withActorFolder } from "./module-actor-folder.mjs";
+import { handsHeldOf } from "./firearm-state.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 export const STOLEN_ITEMS_FLAG = "stolenItems";
@@ -131,6 +132,8 @@ const readRecord = (actor) => {
   const v = readFlag(actor, STOLEN_ITEMS_FLAG);
   return Array.isArray(v) ? v : [];
 };
+/** #2354: the actor's stored record as an Array (a missing or non-array flag reads as empty). */
+export const readStolenRecord = readRecord;
 
 /**
  * Moves each entry into `actor`'s `stolenItems` record (item data, contents, where it came from, when) and
@@ -177,7 +180,36 @@ export async function claimItems(actor, entries, { now } = {}) {
 const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 /** Creatures whose items are being released right now (a death and a teleport can land together): one drop only. */
 const releasing = new Set();
+/**
+ * #2354: creatures with a regurgitate (`releaseSelected`) in flight, key -> promise that settles when it is done. Its own
+ * guard, apart from `releasing`: a death or teleport landing mid-regurgitate must still vomit everything (RAW), so it
+ * waits on this promise instead of being refused by it.
+ */
+const regurgitating = new Map();
 const REASON_TEXT = { death: "dies", teleport: "is teleported" };
+
+/**
+ * #1979 / #2354: the loot actor "<name>'s vomit" holding `items` (stored item data, unchanged; owner default Owner as
+ * the corpse loot actors of #172) and a token for it on `token`'s square (or `at`, `{ x, y }`). Throws on a failure,
+ * after taking the actor made so far back; the caller decides what the record does. Returns `{ lootActor, placed }`.
+ */
+async function buildVomitToken(actor, token, items, at = null) {
+  const scene = token?.parent;
+  if (!scene) throw new Error("the creature's token is not on a scene");
+  const name = actor.name ?? token.name ?? "The creature";
+  let lootActor = null;
+  try {
+    [lootActor] = await Actor.createDocuments([
+      await withActorFolder({ name: `${name}'s vomit`, type: "loot", items, ownership: { default: 3 }, prototypeToken: { actorLink: true } }),
+    ]);
+    const td = await lootActor.getTokenDocument({ x: at?.x ?? token.x, y: at?.y ?? token.y, elevation: Number(token.elevation) || 0 });
+    const [placed] = await scene.createEmbeddedDocuments("Token", [td.toObject()]);
+    return { lootActor, placed };
+  } catch (err) {
+    if (lootActor) await lootActor.delete?.().catch?.(() => {});
+    throw err;
+  }
+}
 
 /**
  * Vomits every stored item up: one `loot`-type actor "<name>'s vomit" holding the stored item data unchanged
@@ -189,21 +221,17 @@ const REASON_TEXT = { death: "dies", teleport: "is teleported" };
 export async function releaseStolenItems(actor, token, { reason = "death", at = null } = {}) {
   const none = { dropped: 0, tokenId: null };
   const key = token?.id ?? actor?.id;
+  // A regurgitate in flight finishes first (it never rejects): what it released is out of the record by then, what it
+  // failed to release is still in it, so reading the record afterwards vomits exactly what is left, nothing twice, nothing lost.
+  if (key && regurgitating.has(key)) await regurgitating.get(key);
   if (!actor || !key || releasing.has(key)) return none;
-  let lootActor = null;
   try {
     const record = readRecord(actor);
     if (!record.length) return none;
     releasing.add(key);
-    const scene = token?.parent;
-    if (!scene) throw new Error("the creature's token is not on a scene");
-    const name = actor.name ?? token.name ?? "The creature";
     const items = record.flatMap((r) => [r.item, ...asArray(r.contents)]).filter(Boolean);
-    [lootActor] = await Actor.createDocuments([
-      await withActorFolder({ name: `${name}'s vomit`, type: "loot", items, ownership: { default: 3 }, prototypeToken: { actorLink: true } }),
-    ]);
-    const td = await lootActor.getTokenDocument({ x: at?.x ?? token.x, y: at?.y ?? token.y, elevation: Number(token.elevation) || 0 });
-    const [placed] = await scene.createEmbeddedDocuments("Token", [td.toObject()]);
+    const { placed } = await buildVomitToken(actor, token, items, at);
+    const name = actor.name ?? token.name ?? "The creature";
     try {
       await actor.unsetFlag(MODULE_ID, STOLEN_ITEMS_FLAG);
     } catch (err) {
@@ -213,10 +241,150 @@ export async function releaseStolenItems(actor, token, { reason = "death", at = 
     return { dropped: items.length, tokenId: placed?.id ?? null };
   } catch (err) {
     console.error(`${MODULE_ID} | #1979: vomiting up the stolen items failed:`, err?.message ?? err);
-    if (lootActor) await lootActor.delete?.().catch?.(() => {});
     return { ...none, error: String(err?.message ?? err) };
   } finally {
     releasing.delete(key);
+  }
+}
+
+// ---- #2354: regurgitate chosen items (the demon's Interact) ----
+
+const HELD_TYPES = new Set(["weapon", "shield", "equipment"]);
+
+/**
+ * True when stored item data can be held in a hand: a shield (always held, one hand), a weapon or a piece of equipment
+ * whose `system.usage.value` is a `held-...` value (a weapon with no usage is held). Armor, worn gear and treasure cannot.
+ * The compendium shield has no `usage` and the live one derives `held-in-one-hand`, so a shield needs none.
+ */
+export function canHold(itemData) {
+  const type = itemData?.type;
+  if (type === "shield") return true;
+  if (!HELD_TYPES.has(type)) return false;
+  const usage = itemData?.system?.usage?.value;
+  if (usage === undefined || usage === null) return type === "weapon";
+  return String(usage).startsWith("held");
+}
+
+/** Hands a holdable item needs: 2 for `held-in-two-hands`, else 1 (as firearm-state's `handsOf`, but on stored data). */
+export function handsNeeded(itemData) {
+  return itemData?.system?.usage?.value === "held-in-two-hands" ? 2 : 1;
+}
+
+const HANDS = 2;
+/** Hands the actor's held items already occupy (`system.equipped` carryType "held": firearm-state's `handsHeldOf`). */
+const heldHands = (actor) => asArray(actor?.items).reduce((n, i) => n + handsHeldOf(i), 0);
+
+/** Fresh copies of the entry (item first, then its contents): `held` hands held (1 or 2), or 0 for carried; the item's own containerId cleared. */
+function handData(entry, held) {
+  const item = structuredClone(entry.item);
+  item.system = item.system ?? {};
+  // The top-level item may have been taken out of a container that stayed behind: that id means nothing on the demon.
+  item.system.containerId = null;
+  if (held) {
+    item.system.equipped = { ...(item.system.equipped ?? {}), carryType: "held", handsHeld: held };
+  } else {
+    item.system.equipped = { ...(item.system.equipped ?? {}), carryType: "carried", handsHeld: 0 };
+  }
+  return [item, ...asArray(entry.contents).map((c) => structuredClone(c))];
+}
+
+/**
+ * The demon's Interact: releases the chosen entries of the `stolenItems` record, each `{ itemId, to: "hand" | "ground" }`
+ * (`itemId` the stored item's `_id`). The rest stay in the record (the flag is rewritten, or unset when none remain).
+ * Ground entries become one loot actor "<name>'s vomit" with a token on the demon's square, made before the record is
+ * touched (a failed creation leaves it intact). Hand entries are created on the demon's actor with their ids kept (a
+ * container keeps its contents' `containerId`s): a holdable item with enough free hands is held (`handsHeld` 1 or 2),
+ * one without goes to the ground and is named in `fellToGround`; an item that cannot be held is added carried. A failed
+ * hand creation leaves that entry in the record. A death or teleport (`releaseStolenItems`) during the call waits for it,
+ * then vomits what the record holds then. Never throws; every list holds item names, `skipped` the unknown ids.
+ * Returns `{ ground, hand, fellToGround, skipped, failed, tokenId, error? }`.
+ */
+export async function releaseSelected(actor, token, selections, { createOnActor } = {}) {
+  const out = { ground: [], hand: [], fellToGround: [], skipped: [], failed: [], tokenId: null };
+  const key = token?.id ?? actor?.id;
+  if (!actor || !key) return out;
+  // Refused while another regurgitate or a death / teleport vomit-all of this creature is running.
+  if (releasing.has(key) || regurgitating.has(key)) return { ...out, error: "already releasing this creature's items" };
+  const run = regurgitateChosen(actor, token, selections, createOnActor, out);
+  regurgitating.set(key, run);
+  try {
+    return await run;
+  } finally {
+    regurgitating.delete(key);
+  }
+}
+
+/** The body of `releaseSelected` (`out` the empty result). Never rejects. */
+async function regurgitateChosen(actor, token, selections, createOnActor, out) {
+  try {
+    const record = readRecord(actor);
+    const chosen = new Map();
+    for (const sel of asArray(selections)) {
+      const id = sel?.itemId;
+      if (id === undefined || id === null || chosen.has(id)) continue;
+      const entry = record.find((r) => r?.item?._id === id);
+      if (!entry) {
+        out.skipped.push(String(id));
+        continue;
+      }
+      chosen.set(id, { entry, to: sel.to === "hand" ? "hand" : "ground" });
+    }
+    if (!chosen.size) return out;
+    const create = createOnActor ?? ((a, data) => a.createEmbeddedDocuments("Item", data, { keepId: true }));
+    let free = HANDS - heldHands(actor);
+    const toGround = [];
+    const toHand = [];
+    for (const { entry, to } of chosen.values()) {
+      const name = entry.item.name ?? "an item";
+      if (to === "ground") toGround.push(entry);
+      else if (!canHold(entry.item)) toHand.push({ entry, name, held: 0 });
+      else if (handsNeeded(entry.item) <= free) {
+        free -= handsNeeded(entry.item);
+        toHand.push({ entry, name, held: handsNeeded(entry.item) });
+      } else {
+        out.fellToGround.push(name);
+        toGround.push(entry);
+      }
+    }
+    const released = new Set();
+    if (toGround.length) {
+      try {
+        const items = toGround.flatMap((e) => [e.item, ...asArray(e.contents)]).filter(Boolean);
+        const { placed } = await buildVomitToken(actor, token, items, null);
+        out.tokenId = placed?.id ?? null;
+        for (const e of toGround) {
+          released.add(e.item._id);
+          out.ground.push(e.item.name ?? "an item");
+        }
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2354: regurgitating onto the ground failed:`, err?.message ?? err);
+        return { ...out, fellToGround: [], error: String(err?.message ?? err) };
+      }
+    }
+    for (const { entry, name, held } of toHand) {
+      try {
+        await create(actor, handData(entry, held));
+        released.add(entry.item._id);
+        out.hand.push(name);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2354: regurgitating ${name} into hand failed:`, err?.message ?? err);
+        out.failed.push(name);
+      }
+    }
+    if (released.size) {
+      const rest = record.filter((r) => !released.has(r?.item?._id));
+      try {
+        if (rest.length) await actor.setFlag(MODULE_ID, STOLEN_ITEMS_FLAG, rest);
+        else await actor.unsetFlag(MODULE_ID, STOLEN_ITEMS_FLAG);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #2354: rewriting the stolen-items record failed (the items are out):`, err?.message ?? err);
+        out.error = `the stolen-items record could not be rewritten: ${err?.message ?? err}`;
+      }
+    }
+    return out;
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2354: regurgitating failed:`, err?.message ?? err);
+    return { ...out, error: String(err?.message ?? err) };
   }
 }
 
