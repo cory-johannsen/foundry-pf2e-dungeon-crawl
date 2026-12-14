@@ -427,6 +427,7 @@ import {
   reactionGmNoteHtml,
   escapeReactionHtml,
   reactionDefById,
+  resolveReactionDef,
   reactionCandidateId,
   degreeOfSuccess,
   parseCrumbleDepthFeet,
@@ -4583,11 +4584,11 @@ export async function answerReactionConfirm(combatId, confirmId, accept, { cardM
   if (!combat) return null;
   const pending = (combat.getFlag(MODULE_ID, "pendingReactions") ?? {})[confirmId];
   if (!pending || pending.status !== "pending") return null;
-  const def = reactionDefById(pending.defId);
   const reactor = combatantById(combat, pending.reactorId);
+  const def = resolveReactionDef(pending.defId, reactor?.actor); // #1031: an actor-derived id is not in the static registry
   const attacker = pending.attackerId ? combatantById(combat, pending.attackerId) : null;
   let use = !!accept && !!def;
-  let reason = use ? null : "declined by the GM";
+  let reason = use ? null : accept && !def ? "that reaction is no longer available to the creature" : "declined by the GM";
   if (use && combat.round !== pending.round) {
     use = false;
     reason = "the round it was triggered in has ended";
