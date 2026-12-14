@@ -838,7 +838,8 @@ weapons). `strike-equipment-riders.mjs` applies one candidate per hit and
 hosts the passive riders; Rust falls back to unattended items in reach and
 auto-breaks a metal shield that Shield Blocked the hit (`dungeon-combat.mjs`
 passes `shieldBlocked`, reach and its distance function in the rider context).
-No import edges changed.
+`rust-ability.mjs` (pure, no imports) reads a creature's own Rust text for the
+Strike limb(s), dice and crit rule (#1051); the rider imports it.
 
 **Hosted agent service** (`scripts/agent-service-client.mjs`,
 `scripts/dungeon-customization-fulfillment.mjs`,
@@ -1627,6 +1628,7 @@ graph LR
     scripts_reposition_bonus_strides_mjs["reposition-bonus-strides.mjs"]
     scripts_rock_earth_terrain_mjs["rock-earth-terrain.mjs"]
     scripts_rocketing_strafe_pistol_mjs["rocketing-strafe-pistol.mjs"]
+    scripts_rust_ability_mjs["rust-ability.mjs"]
     scripts_safe_register_mjs["safe-register.mjs"]
     scripts_save_outcome_effects_mjs["save-outcome-effects.mjs"]
     scripts_save_outcome_hooks_mjs["save-outcome-hooks.mjs"]
@@ -3336,6 +3338,7 @@ graph LR
   scripts_strategic_assessment_mjs --> scripts_dungeon_runner_mjs
   scripts_strike_equipment_riders_mjs --> scripts_equipment_damage_mjs
   scripts_strike_equipment_riders_mjs --> scripts_metal_items_mjs
+  scripts_strike_equipment_riders_mjs --> scripts_rust_ability_mjs
   scripts_strike_equipment_riders_mjs --> scripts_iwr_adjustments_mjs
   scripts_stunning_blows_mjs --> scripts_feat_action_sequences_mjs
   scripts_submerged_regions_mjs --> scripts_terrain_mjs

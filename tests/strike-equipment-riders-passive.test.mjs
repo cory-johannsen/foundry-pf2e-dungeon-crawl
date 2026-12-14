@@ -31,7 +31,9 @@ function live({ hp = 18, hardness = 5, name = "Item", baseItem = null, raised, b
   const system = { hp: { value: hp, max: 20, brokenThreshold: 10 }, hardness, baseItem, material: { type: null } };
   return { name, system, isBroken: broken, isDestroyed: false, isRaised: raised, update: vi.fn(async (d) => (system.hp.value = d["system.hp.value"])) };
 }
-const npc = (...names) => ({ actor: { name: "NPC", itemTypes: { action: names.map((name) => ({ name })) } }, name: "NPC" });
+// #1051: Rust reads its Strike, dice and crit rule from the creature's own text (the vloriak's, pf2e 8.7.2).
+const RUST_TEXT = "A vloriak's saliva causes metal to rust rapidly. If it succeeds at a tongue Strike or Disarm attempt, the vloriak deals 2d6[untyped] damage (doubled on a critical hit) to a metal item the target is wearing or holding, ignoring its Hardness. If the vloriak hits an unattended metal item, the item takes this damage automatically. If a creature uses the Shield Block reaction with a metal shield against a tongue attack, the shield is automatically broken, but no other item is rusted on that attack.";
+const npc = (...names) => ({ actor: { name: "NPC", itemTypes: { action: names.map((name) => ({ name, system: { description: { value: name === "Rust" ? RUST_TEXT : "" } } })) } }, name: "NPC" });
 const meleeStrike = { item: { isMelee: true }, label: "Fist" };
 const rangedStrike = { item: { isMelee: false, isRanged: true }, label: "Bow" };
 const dmg = (total) => ({ total });

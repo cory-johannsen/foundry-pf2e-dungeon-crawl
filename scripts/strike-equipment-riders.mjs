@@ -16,6 +16,7 @@ import {
   unattendedCandidates,
 } from "./equipment-damage.mjs";
 import { isMetalItem } from "./metal-items.mjs";
+import { rustAbilityOf, strikeMatchesLimbs } from "./rust-ability.mjs";
 import {
   EROSION_AURA,
   EROSION_AURA_HARDNESS_REDUCTION,
@@ -137,9 +138,9 @@ export function collectUnattendedMetalItems(combat, attacker, { reachSquares = 1
 
 // --- passive equipment riders ------------------------------------------------
 
-function actorHasAbility(actor, name) {
+function abilityItemOf(actor, name) {
   const items = actor?.itemTypes?.action ?? Array.from(actor?.items ?? []);
-  return Array.from(items).some((i) => i?.name === name);
+  return Array.from(items).find((i) => i?.name === name) ?? null;
 }
 
 const isCritical = (outcome) => outcome === "criticalSuccess";
@@ -150,11 +151,6 @@ function strikeIsMelee(strike) {
   if (typeof item?.isMelee === "boolean") return item.isMelee;
   if (typeof item?.isRanged === "boolean") return !item.isRanged;
   return false;
-}
-
-function strikeIsTongue(strike) {
-  const text = [strike?.label, strike?.slug, strike?.item?.slug, strike?.item?.name].filter(Boolean).join(" ");
-  return /\btongue\b/i.test(text);
 }
 
 async function rollPlain(formula) {
@@ -219,14 +215,21 @@ export const PASSIVE_EQUIPMENT_RIDERS = Object.freeze({
       return [`Sunder Objects: +${roll.total} damage to ${target.name ?? "the object"}`];
     },
   }),
-  // "If it succeeds at a tongue Strike or Disarm attempt, the vloriak deals
-  // 2d6 untyped damage (doubled on a critical hit) to a metal item the
-  // target is wearing or holding, ignoring its Hardness"; an unattended
-  // metal item takes it automatically; a metal shield used to Shield Block
-  // the tongue attack is automatically broken instead (#1051). One item per
-  // hit: armor > shield > held weapon > other worn/held metal, then loot.
+  // "If it succeeds at an antenna Strike or Disarm attempt with its antenna,
+  // the rust monster deals 2d6 untyped damage (doubled on a critical hit) to
+  // a metal item the target is wearing or holding, ignoring its Hardness"; an
+  // unattended metal item takes it automatically; a metal shield used to
+  // Shield Block the antenna attack is automatically broken instead (#1051).
+  // The Strike (antenna, tongue, claws, ...), dice and crit rule come from the
+  // creature's OWN Rust text (ctx.ability, rust-ability.mjs), not a fixed limb.
+  // One item per hit: armor > shield > held weapon > other worn/held metal, then loot.
   Rust: Object.freeze({
-    applies: (outcome, ctx) => isHit(outcome) && (ctx.trigger === "disarm" || (ctx.trigger === "strike" && strikeIsTongue(ctx.strike))),
+    applies(outcome, ctx) {
+      const rust = rustAbilityOf(ctx.ability);
+      if (!rust?.dice || !isHit(outcome) || (rust.critOnly && !isCritical(outcome))) return false;
+      if (ctx.trigger === "disarm") return rust.disarm;
+      return ctx.trigger === "strike" && strikeMatchesLimbs(ctx.strike, rust.limbs);
+    },
     async run(combat, combatant, target, outcome, ctx = {}) {
       const candidates = resolveEquipmentTargets(target.actor);
       if (ctx.shieldBlocked) {
@@ -245,8 +248,9 @@ export const PASSIVE_EQUIPMENT_RIDERS = Object.freeze({
         chosen = chooseEquipmentTarget(unattended, { targeting: "metalItem", isMetal: () => true });
       }
       if (!chosen) return ["Rust: no metal item"];
-      const base = await rollPlain("2d6");
-      const amount = isCritical(outcome) ? base.total * 2 : base.total;
+      const rust = rustAbilityOf(ctx.ability);
+      const base = await rollPlain(rust.dice);
+      const amount = isCritical(outcome) && rust.doubleOnCrit ? base.total * 2 : base.total;
       const r = await applyEquipmentDamage(combat, combatant, target, { kind: "damage", candidate: chosen, amount, bypassHardness: true, source: "Rust" });
       return [`Rust: ${r.report}`];
     },
@@ -264,7 +268,9 @@ export async function applyPassiveEquipmentRiders(combat, combatant, target, out
   const lines = [];
   for (const [name, rider] of Object.entries(PASSIVE_EQUIPMENT_RIDERS)) {
     try {
-      if (!actorHasAbility(combatant.actor, name) || !rider.applies(outcome, context)) continue;
+      const ability = abilityItemOf(combatant.actor, name);
+      context.ability = ability;
+      if (!ability || !rider.applies(outcome, context)) continue;
       lines.push(...(await rider.run(combat, combatant, target, outcome, context)));
     } catch (err) {
       console.error(`${MODULE_ID} | #979: ${name} failed:`, err?.message);
