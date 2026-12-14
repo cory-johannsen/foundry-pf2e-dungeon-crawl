@@ -729,6 +729,17 @@ Exquisite Pain) are `strikeSaveRider` rows in `npc-reactions.mjs`; `collectOwnEv
 save half of Stunning Flurry and Aging Strikes (`saveGateHolds`, `agingStep`, `runTwoStrikeSave`); the post-hit save of the charges
 (Ramming Speed, Thundering Charge) generalised `post-hit-save` in `npc-move-parse.mjs` and `applyPostHitSave` in `npc-move-trailing.mjs`.
 
+#2380 adds the move-through-save abilities (Heavy Stride, Devour All, Choking Swoop, Wailing Dive, Burning Rush, Rainbow Flight, Awful Approach,
+Captivating Dance, Whilring Slice, Ravenous Void, Keelhaul, Flying Wheel) in two files that never import `dungeon-combat.mjs` (#2388).
+`npc-move-save.mjs` (reviewed table `data/npc-move-save-abilities.json`, 18 entries pinned per item by `descriptionHash`; schema
+`data/schema/npc-move-save-abilities.schema.json`; imports `npc-prose-table.mjs`, `npc-move-parse.mjs` and `npc-trample.mjs`) holds the
+validator, loader, matcher, `moveSaveDescriptor` (a parse-shaped move descriptor, like `shieldWallDescriptor`; `npcMoveDescriptorFor` in
+`combat-leaves-4.mjs` reads it) and the four sets of affected creatures (`pathSet`, `adjacentSet`, `seenSet`, `nearSet`; `setFor` dispatches).
+`npc-move-save-execute.mjs` holds `applyMoveSave` (one save per creature, #915's roller and applier), `applyMoveStrikeDamage` (Whilring Slice,
+Ravenous Void: one shared Strike roll scaled by each basic Reflex) and `finishMoveSave`, the move executor's one-line rider call in
+`dungeon-combat.mjs`, whose `moveSaveDeps` hands in the core's steps. `movementBlockedEdges` takes a size for `passThroughHostiles`, and
+`trampleBudget` a plan `mode`, so Keelhaul and Flying Wheel Trample at the swim and fly Speed.
+
 `player-reactions.mjs` (#1386, pure) is the player side of the same dispatcher: who may be
 prompted for a reaction an AI action triggered (`playerReactionOwners`: a connected non-GM owner
 of a non-AI party actor), the pending-prompt registry (open / answer / timeout / cancel, injected
