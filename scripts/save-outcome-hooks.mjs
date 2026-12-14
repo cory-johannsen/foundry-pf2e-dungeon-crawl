@@ -14,6 +14,7 @@
 
 import { findSaveOutcomeEffects } from "./save-outcome-effects.mjs";
 import { dropToZero, buildSuffocationCard, markModuleDeletion } from "./breath-hooks.mjs";
+import { sweepWhileGrabbed } from "./while-grabbed.mjs"; // #2371
 import { suffocationDc, suffocationDamageFormula, subtractAir, endOfTurnLoss } from "./breath-math.mjs";
 
 export { suffocationDc, suffocationDamageFormula };
@@ -272,7 +273,7 @@ async function tickAir(combat, combatant, effect, deps, name) {
   const actor = combatant.actor;
   // whileGrabbed: the effect lives only as long as the grab/restraint.
   if (stateOf(effect).whileGrabbed && !actor.getCondition?.("grabbed") && !actor.getCondition?.("restrained")) {
-    await deleteEffects(actor, [effect]);
+    await sweepWhileGrabbed(actor); // #2371: every whileGrabbed effect goes with the hold, not just this air
     return;
   }
   const next = subtractAir(effect.system?.badge?.value ?? 0, endOfTurnLoss(deps.attackedOrCast(combat, combatant)));

@@ -23,10 +23,10 @@
   "shapeCounts": {
     "characterLinkedEffect": 7,
     "conditionalRider": 22,
-    "handledElsewhere": 196,
+    "handledElsewhere": 197,
     "multiStep": 6,
     "notSelfBuff": 97,
-    "requirementPredicate": 46,
+    "requirementPredicate": 45,
     "selfEffectOutsideGrammar": 6,
     "statefulResource": 1,
     "strikeRider": 45,
@@ -1927,8 +1927,8 @@
       {
         "ability": "Smothering Grasp",
         "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1684
       },
       {
@@ -3062,8 +3062,11 @@
       "ability": "Smothering Grasp",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "grabSave"
+      ]
     },
     {
       "creature": "Qadiran Camel Corps",

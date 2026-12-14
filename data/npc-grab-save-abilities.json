@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#2023: reviewed grabbed-creature save-and-damage abilities (#2367 adds the Blood Drain family, #2369 the five Drain Blood variants, #2370 the Middenworm's Blood Drain), pinned to each item's text by descriptionHash (a changed text drops its entry). Edit by hand only through a reviewed PR.",
+  "note": "#2023: reviewed grabbed-creature save-and-damage abilities (#2367 adds the Blood Drain family, #2369 the five Drain Blood variants, #2370 the Middenworm's Blood Drain, #2371 the Omox Slime Pool's Smothering Grasp), pinned to each item's text by descriptionHash (a changed text drops its entry). Edit by hand only through a reviewed PR.",
   "entries": [
     {
       "key": "grab-save|take-root-1d11a3",
@@ -740,6 +740,33 @@
       "fixture": {
         "name": "Blood Drain",
         "descriptionHash": "19783141553804"
+      }
+    },
+    {
+      "key": "grab-save|smothering-grasp-17e8dc",
+      "ability": "smotheringGrasp",
+      "name": "Smothering Grasp",
+      "descriptionHash": "17e8dc22e85cf2",
+      "requires": "heldGrabbedOrRestrained",
+      "save": "fortitude",
+      "dc": 38,
+      "blinded": {
+        "whileGrabbed": true
+      },
+      "holdBreath": {
+        "whileGrabbed": true
+      },
+      "limitations": [
+        "The plural \"omoxes\" (the effects last while ANY omox holds the creature) is not modelled: the hold is any Grabbed or Restrained condition on the creature, and several captives per grabber are #1917's model.",
+        "A critical failure is read as a failure: the text has no worse degree.",
+        "\"Hold its breath or begin suffocating\" is read as holding first (the system's Effect: Remaining Air, 5 + Constitution modifier rounds), suffocating when the air runs out; a creature that does not breathe is Blinded only; a creature already tracking its air keeps its counter.",
+        "When the hold ends the Blinded, the Remaining Air and a suffocation marker that began from this air end at once; the Unconscious that suffocation caused stays (the GM wakes it).",
+        "A grabber's death only forgets the module's grab record and leaves the Grabbed condition on the victim (existing behaviour), so the effects wait for the condition to go."
+      ],
+      "reviewer": "#2371 worker, read against the real pf2e 8.7.2 item text (Omox Slime Pool, battlecry-bestiary, level 17, 1 action): requires a creature Grabbed or Restrained; Fortitude DC 38 (not a basic save); on a failure the creature becomes Blinded and must hold its breath or begin suffocating (the linked Effect: Remaining Air); these effects last as long as the omoxes have the creature grabbed or restrained. Carried by: Omox Slime Pool.",
+      "fixture": {
+        "name": "Smothering Grasp",
+        "descriptionHash": "17e8dc22e85cf2"
       }
     }
   ]
