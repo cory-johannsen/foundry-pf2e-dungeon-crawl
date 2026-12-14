@@ -235,6 +235,7 @@ const GROUPS = [
         "scripts/unsettling-movement.mjs",
         "scripts/unsettling-movement-hooks.mjs",
         "scripts/npc-timed-self-state.mjs",
+        "scripts/timed-setup-flags.mjs",
         "scripts/npc-suspended-effects.mjs",
         "scripts/npc-rage.mjs",
         "scripts/npc-rage-execute.mjs",
