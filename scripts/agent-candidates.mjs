@@ -1970,7 +1970,7 @@ export const NPC_SELF_VOCABULARY_CAP = 8;
 /** #1956: the per-target fields the prose executors match their live target on (Arcane Consumption's effect and its
  * holder, the light/fire abilities' fire). buildNpcSelfVocabulary projects them onto the served entry and
  * buildNpcSelfCandidates copies them onto the candidate, both from this one list, so the two cannot disagree. */
-export const NPC_SELF_TARGET_FIELDS = Object.freeze(['effectId', 'holderId', 'fireId', 'lootTokenId', 'itemRefId']);
+export const NPC_SELF_TARGET_FIELDS = Object.freeze(['effectId', 'holderId', 'fireId', 'lootTokenId', 'itemRefId', 'targetTokenId', 'chosenTokenId']); // #2340: Technology Control's pair
 const pickTargetFields = (source) => Object.fromEntries(NPC_SELF_TARGET_FIELDS.filter((k) => source[k]).map((k) => [k, source[k]]));
 
 /**

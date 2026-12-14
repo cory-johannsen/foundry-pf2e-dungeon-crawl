@@ -334,3 +334,10 @@ describe("the offer and the execution", () => {
     });
   });
 });
+
+describe("the pair survives the candidate builder (CI caught the fields being dropped)", () => {
+  it("targetTokenId and chosenTokenId are carried from the served entry onto the candidate", async () => {
+    const { NPC_SELF_TARGET_FIELDS } = await import("../scripts/agent-candidates.mjs");
+    expect(NPC_SELF_TARGET_FIELDS).toEqual(expect.arrayContaining(["targetTokenId", "chosenTokenId"]));
+  });
+});
