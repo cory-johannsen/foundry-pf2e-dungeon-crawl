@@ -584,7 +584,19 @@ while such an item is within the Nalfeshnee's reach (the greatest `reach-N` of i
 actor's `stolenItems` flag. When it is defeated, or the module teleports it (an NPC
 teleport, Dimensional Ambush, a return from removal), they appear unchanged as a loot token
 "<name>'s vomit" on its square. A teleport the module does not perform is not detected: drop
-the items yourself. Vomiting on consuming an extradimensional space (#2355) is not modelled.
+the items yourself.
+
+"If the demon ... consumes an extradimensional space (such as a bag of holding), they vomit up
+all the items" (#2355). The module reads this as: Claim Wealth swallows what it claims, so
+claiming an item with the `extradimensional` trait (a bag of holding, a Spacious Pouch, ...),
+or one inside a claimed container, makes the demon vomit everything it holds, the new item
+included, as one "<name>'s vomit" token on its square. One claim, one vomit: with several
+such items the GM whisper names the first as the trigger. An item without the trait (even a
+container whose text mentions extradimensional space) is simply stored, and the AI's choice
+of items is unchanged: it does not avoid them. If the vomit fails, the items stay in the
+record and a GM note says to use Regurgitate all. Limitation: any other way of consuming an
+extradimensional space (for example the demon using or entering a bag it already holds) is
+NOT modelled.
 
 The demon can also "Interact to regurgitate any number of these items into their hand or
 onto the ground" (#2354). Select the Nalfeshnee's token: while its actor holds stolen items,
