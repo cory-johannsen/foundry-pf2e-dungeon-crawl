@@ -740,6 +740,15 @@ Ravenous Void: one shared Strike roll scaled by each basic Reflex) and `finishMo
 `dungeon-combat.mjs`, whose `moveSaveDeps` hands in the core's steps. `movementBlockedEdges` takes a size for `passThroughHostiles`, and
 `trampleBudget` a plan `mode`, so Keelhaul and Flying Wheel Trample at the swim and fly Speed.
 
+#2346 adds a model of the spells in play in two files that never import `dungeon-combat.mjs` (#2388). `spells-in-play.mjs` (imports
+`magical-darkness.mjs` only; `fire-sources.mjs` imports it) is a pure store over the scene flag `spellsInPlay`: one record per spell
+(controller, `sustained` and `maxRounds` read from the spell item's duration, `until`, `takenFromEnemy`), `transferControl`, and the
+`fireControllerOf`/`setFireController`/`clearFireController` facades in `fire-sources.mjs`, which read the record and fall back to the older
+`fireControllers` flag. `spells-in-play-turn.mjs` (imports `combat-primitives.mjs`, `fire-sources.mjs`, `sustained-effects.mjs` and the store)
+holds `takeSpellControl` (Manipulate Flames' `transferControl` dependency in `combat-leaves-4.mjs`), the AI controller's Sustain candidate
+(`spellSustainCandidates`, appended by `withSustainCandidates` in `combat-leaves-3.mjs`; executed by the `sustain` branch of
+`applyAgentDecision`) and `sweepSpellsInPlay`, which `module.mjs` runs on the `updateCombat` hook beside `sweepSustainedEffects`.
+
 `player-reactions.mjs` (#1386, pure) is the player side of the same dispatcher: who may be
 prompted for a reaction an AI action triggered (`playerReactionOwners`: a connected non-GM owner
 of a non-AI party actor), the pending-prompt registry (open / answer / timeout / cancel, injected
@@ -1621,6 +1630,7 @@ graph LR
     scripts_soul_confirm_mjs["soul-confirm.mjs"]
     scripts_spell_intercept_mjs["spell-intercept.mjs"]
     scripts_spell_region_mjs["spell-region.mjs"]
+    scripts_spells_in_play_turn_mjs["spells-in-play-turn.mjs"]
     scripts_spells_in_play_mjs["spells-in-play.mjs"]
     scripts_spellshape_pending_mjs["spellshape-pending.mjs"]
     scripts_spellshape_state_mjs["spellshape-state.mjs"]
@@ -1987,6 +1997,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_flash_web_mjs
   scripts_combat_leaves_3_mjs --> scripts_immunity_effect_mjs
   scripts_combat_leaves_3_mjs --> scripts_sustained_effects_mjs
+  scripts_combat_leaves_3_mjs --> scripts_spells_in_play_turn_mjs
   scripts_combat_leaves_3_mjs --> scripts_summon_derive_mjs
   scripts_combat_leaves_3_mjs --> scripts_mount_mjs
   scripts_combat_leaves_3_mjs --> scripts_form_state_mjs
@@ -2070,6 +2081,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_creature_events_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_strike_save_execute_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_move_save_mjs
+  scripts_combat_leaves_4_mjs --> scripts_spells_in_play_turn_mjs
   scripts_combat_leaves_4_mjs --> scripts_linked_effect_mjs
   scripts_combat_leaves_4_mjs --> scripts_hazard_buffs_mjs
   scripts_combat_leaves_4_mjs --> scripts_stolen_items_mjs
@@ -2374,6 +2386,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_drain_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_strike_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_move_save_mjs
+  scripts_dungeon_combat_mjs --> scripts_spells_in_play_turn_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_move_save_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_strike_save_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_mjs
@@ -2920,6 +2933,7 @@ graph LR
   scripts_module_mjs --> scripts_room_feature_tokens_mjs
   scripts_module_mjs --> scripts_dungeon_scene_mjs
   scripts_module_mjs --> scripts_dungeon_combat_mjs
+  scripts_module_mjs --> scripts_spells_in_play_turn_mjs
   scripts_module_mjs --> scripts_devoted_guardian_mjs
   scripts_module_mjs --> scripts_fated_duel_hooks_mjs
   scripts_module_mjs --> scripts_until_healed_mjs
@@ -3271,6 +3285,10 @@ graph LR
   scripts_spell_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_spell_intercept_mjs --> scripts_counteract_mjs
   scripts_spell_intercept_mjs --> scripts_npc_reactions_spells_mjs
+  scripts_spells_in_play_turn_mjs --> scripts_combat_primitives_mjs
+  scripts_spells_in_play_turn_mjs --> scripts_fire_sources_mjs
+  scripts_spells_in_play_turn_mjs --> scripts_sustained_effects_mjs
+  scripts_spells_in_play_turn_mjs --> scripts_spells_in_play_mjs
   scripts_spells_in_play_mjs --> scripts_magical_darkness_mjs
   scripts_spellshape_state_mjs --> scripts_npc_self_parse_mjs
   scripts_spellshape_state_mjs --> scripts_npc_ability_parse_mjs

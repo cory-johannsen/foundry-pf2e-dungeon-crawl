@@ -233,6 +233,7 @@ import {
   mistEscapeDeps, // #2127
   BLINDHEIM_CORE, // #2271
 } from "./dungeon-combat.mjs";
+import { sweepSpellsInPlay } from "./spells-in-play-turn.mjs"; // #2346
 import { registerDevotedGuardianHooks, registerDevotedGuardianSocket } from "./devoted-guardian.mjs"; // #2586
 import { registerFatedDuelHooks } from "./fated-duel-hooks.mjs"; // #2175
 import { registerUntilHealedHooks } from "./until-healed.mjs"; // #2367
@@ -1400,6 +1401,10 @@ Hooks.on("updateCombat", async (combat, changes) => {
   // #1102: sustained save effects lapse when their source does not Sustain.
   await sweepSustainedEffects(combat).catch((err) =>
     console.error("pf2e-dungeon-crawl | #1102: sustained-effect sweep failed:", err.message),
+  );
+  // #2346: a spell in play lapses when its AI controller does not Sustain it (or is gone).
+  await sweepSpellsInPlay(combat).catch((err) =>
+    console.error("pf2e-dungeon-crawl | #2346: spells-in-play sweep failed:", err?.message),
   );
   // #920: Antagonize floors end after a full round without sensing the
   // antagonizer (sampled here, at turn changes) or once Frightened is gone.

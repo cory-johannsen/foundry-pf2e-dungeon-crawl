@@ -46,6 +46,7 @@ import { isUnlimitedCurse } from "./curse.mjs";
 import { flashWebMarkerOf, freeFromWeb, escapeDegreeFromRoll } from "./flash-web.mjs";
 import { mirrorImmunity, secondsWindow } from "./immunity-effect.mjs";
 import { readSustaining, recordSustaining, isImmuneToAbility, buildSustainCandidates, buildDismissCandidates, lapseReason } from "./sustained-effects.mjs";
+import { spellSustainCandidates } from "./spells-in-play-turn.mjs"; // #2346
 import { deriveMountStats, summonerStatsOf } from "./summon-derive.mjs";
 import { MOUNT_BLOCKING_CONDITIONS, mountLockoutActive, activeMountOf, findMountSpot, mountPartnerIds } from "./mount.mjs";
 import { currentForm, formSharesSpaces } from "./form-state.mjs";
@@ -2860,7 +2861,7 @@ export function withSustainCandidates(list, combat, combatant, actionsRemaining,
       isHostileAlive: (t) => opponentIds.has(t.id),
       alliesAvailable: (entry) => sustainAlliesInView(combat, combatant, entry).filter((c) => !c.trusted).length,
     };
-    const extra = [...buildSustainCandidates(combatant.actor, ctx), ...buildDismissCandidates(combatant.actor, ctx)];
+    const extra = [...buildSustainCandidates(combatant.actor, ctx), ...buildDismissCandidates(combatant.actor, ctx), ...spellSustainCandidates(combat, combatant, actionsRemaining, rawOpponents)]; // #2346
     if (!extra.length) return list;
     const end = list.findIndex((c) => c.type === "endTurn");
     return end < 0 ? [...list, ...extra] : [...list.slice(0, end), ...extra, ...list.slice(end)];

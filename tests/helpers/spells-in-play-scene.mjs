@@ -8,6 +8,11 @@ export class FoundryCollection extends Map {
   constructor(docs = []) { super(docs.map((d) => [d.id, d])); }
   [Symbol.iterator]() { return this.values(); }
   get contents() { return [...this.values()]; }
+  // the live EmbeddedCollection also has the array-style helpers
+  filter(fn) { return this.contents.filter(fn); }
+  find(fn) { return this.contents.find(fn); }
+  some(fn) { return this.contents.some(fn); }
+  map(fn) { return this.contents.map(fn); }
 }
 const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
 export function deepMerge(a, b) {

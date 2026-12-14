@@ -153,6 +153,32 @@ function regionPixelBounds(region) {
 }
 
 /**
+ * #1594: the grid squares of a Region: `{ gx0, gy0, gx1, gy1, boxW, boxH, cells }` over its bounding box, `cells` being the
+ * squares whose center `region.testPoint` contains (null when the box holds over REGION_CELL_CAP squares or the Region cannot
+ * test a point; the box is then used whole). Null when the Region's extent is unreadable. #2346: shared with the spells in play.
+ */
+export function regionGridCells(region, gridSize = 100) {
+  const box = regionPixelBounds(region);
+  if (!box) return null;
+  const gx0 = Math.floor(box.x0 / gridSize + REACH_EPSILON);
+  const gy0 = Math.floor(box.y0 / gridSize + REACH_EPSILON);
+  const gx1 = Math.max(gx0, Math.ceil(box.x1 / gridSize - REACH_EPSILON) - 1);
+  const gy1 = Math.max(gy0, Math.ceil(box.y1 / gridSize - REACH_EPSILON) - 1);
+  const boxW = gx1 - gx0 + 1;
+  const boxH = gy1 - gy0 + 1;
+  let cells = null;
+  if (boxW * boxH <= REGION_CELL_CAP && typeof region.testPoint === "function") {
+    cells = [];
+    for (let gy = gy0; gy <= gy1; gy += 1) {
+      for (let gx = gx0; gx <= gx1; gx += 1) {
+        if (region.testPoint({ x: (gx + 0.5) * gridSize, y: (gy + 0.5) * gridSize, elevation: 0 })) cells.push({ gx, gy });
+      }
+    }
+  }
+  return { gx0, gy0, gx1, gy1, boxW, boxH, cells };
+}
+
+/**
  * #1594: one `spellFire` source per scene Region that PF2e placed for a
  * fire-trait spell area (`flags.pf2e.origin.type === "spell"`, traits include
  * "fire"; unlike darkness an absent type is not accepted). Rank and caster DC
@@ -173,23 +199,9 @@ export function spellFireRegionSources(scene, { gridSize = scene?.grid?.size ?? 
     try {
       const origin = region?.flags?.pf2e?.origin;
       if (!origin || origin.type !== "spell" || !Array.isArray(origin.traits) || !origin.traits.includes("fire")) continue;
-      const box = regionPixelBounds(region);
-      if (!box) continue;
-      const gx0 = Math.floor(box.x0 / gridSize + REACH_EPSILON);
-      const gy0 = Math.floor(box.y0 / gridSize + REACH_EPSILON);
-      const gx1 = Math.max(gx0, Math.ceil(box.x1 / gridSize - REACH_EPSILON) - 1);
-      const gy1 = Math.max(gy0, Math.ceil(box.y1 / gridSize - REACH_EPSILON) - 1);
-      const boxW = gx1 - gx0 + 1;
-      const boxH = gy1 - gy0 + 1;
-      let cells = null;
-      if (boxW * boxH <= REGION_CELL_CAP && typeof region.testPoint === "function") {
-        cells = [];
-        for (let gy = gy0; gy <= gy1; gy += 1) {
-          for (let gx = gx0; gx <= gx1; gx += 1) {
-            if (region.testPoint({ x: (gx + 0.5) * gridSize, y: (gy + 0.5) * gridSize, elevation: 0 })) cells.push({ gx, gy });
-          }
-        }
-      }
+      const area = regionGridCells(region, gridSize);
+      if (!area) continue;
+      const { gx0, gy0, boxW, boxH, cells } = area;
       const resolved = resolveSpellOrigin(region);
       const source = {
         id: `region:${region.id}`, kind: "spellFire", sceneId: scene.id ?? null, regionId: region.id,
