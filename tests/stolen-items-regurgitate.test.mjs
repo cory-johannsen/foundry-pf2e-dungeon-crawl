@@ -304,3 +304,78 @@ describe("releaseSelected: guards, and death / teleport unchanged", () => {
     expect(store.stolenItems).toHaveLength(1);
   });
 });
+
+// Interleaving (dispatcher review of #2354): RAW "If the demon dies, is affected by a teleportation effect, or consumes
+// an extradimensional space, they vomit up all the items" holds even mid-regurgitate. Semantics under test: a death or
+// teleport that lands while a regurgitate is awaiting a creation waits for it to settle, then vomits whatever is left in
+// the record at that moment. Entries the regurgitate released are out of the record by then (never released twice);
+// entries it failed to release are still in it (so they are vomited, not lost).
+describe("death / teleport while a regurgitate is awaiting a creation", () => {
+  const deferred = () => {
+    let resolve;
+    let reject;
+    const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+    return { promise, resolve, reject };
+  };
+  const vomitedIds = () => created.actors.flatMap((a) => a.items.map((i) => i._id));
+
+  it("a hand creation in flight: death still vomits every other item, the chosen one is not released twice, the record ends empty", async () => {
+    const d = makeDemon([sword("a"), shield("b"), armor("c")]);
+    const gate = deferred();
+    const first = releaseSelected(d.actor, d.token, [{ itemId: "a", to: "hand" }], { createOnActor: async (_a, docs) => { await gate.promise; return docs; } });
+    await Promise.resolve();
+    const death = releaseStolenItems(d.actor, d.token, { reason: "death" });
+    gate.resolve();
+    const [res, dead] = await Promise.all([first, death]);
+    expect(res.hand).toEqual(["Longsword"]);
+    expect(dead.dropped).toBe(2);
+    expect(vomitedIds().sort()).toEqual(["b", "c"]);
+    expect(store.stolenItems).toBeUndefined();
+  });
+  it("a ground creation in flight: the chosen item is in the first vomit pile, death vomits only the rest", async () => {
+    const d = makeDemon([sword("a"), shield("b")]);
+    const gate = deferred();
+    const realCreate = globalThis.Actor.createDocuments;
+    globalThis.Actor.createDocuments = vi.fn(async (docs) => { if (created.actors.length === 0) await gate.promise; return realCreate(docs); });
+    const first = releaseSelected(d.actor, d.token, [{ itemId: "a", to: "ground" }]);
+    await Promise.resolve();
+    const death = releaseStolenItems(d.actor, d.token, { reason: "death" });
+    gate.resolve();
+    await Promise.all([first, death]);
+    expect(created.actors.map((a) => a.items.map((i) => i._id))).toEqual([["a"], ["b"]]);
+    expect(store.stolenItems).toBeUndefined();
+  });
+  it("a teleport in flight vomits the rest at the destination", async () => {
+    const d = makeDemon([sword("a"), shield("b")]);
+    const gate = deferred();
+    const first = releaseSelected(d.actor, d.token, [{ itemId: "a", to: "hand" }], { createOnActor: async (_a, docs) => { await gate.promise; return docs; } });
+    await Promise.resolve();
+    const tp = releaseStolenItems(d.actor, d.token, { reason: "teleport", at: { x: 1200, y: 400 } });
+    gate.resolve();
+    await Promise.all([first, tp]);
+    expect(created.tokenDocs).toEqual([expect.objectContaining({ x: 1200, y: 400 })]);
+    expect(vomitedIds()).toEqual(["b"]);
+  });
+  it("a regurgitate whose creation fails leaves its entry in the record, and the waiting death vomits it too (nothing lost)", async () => {
+    const d = makeDemon([sword("a"), shield("b")]);
+    const gate = deferred();
+    const first = releaseSelected(d.actor, d.token, [{ itemId: "a", to: "hand" }], { createOnActor: async () => { await gate.promise; throw new Error("nope"); } });
+    await Promise.resolve();
+    const death = releaseStolenItems(d.actor, d.token, { reason: "death" });
+    gate.resolve();
+    const [res] = await Promise.all([first, death]);
+    expect(res.failed).toEqual(["Longsword"]);
+    expect(vomitedIds().sort()).toEqual(["a", "b"]);
+    expect(store.stolenItems).toBeUndefined();
+  });
+  it("a regurgitate started after a death is in progress is still refused, and two deaths still drop once", async () => {
+    const d = makeDemon([sword("a"), shield("b")]);
+    const death = releaseStolenItems(d.actor, d.token, { reason: "death" });
+    const late = await releaseSelected(d.actor, d.token, [{ itemId: "a", to: "ground" }]);
+    const again = await releaseStolenItems(d.actor, d.token, { reason: "teleport" });
+    await death;
+    expect(late.error).toBeTruthy();
+    expect(again.dropped).toBe(0);
+    expect(created.actors).toHaveLength(1);
+  });
+});

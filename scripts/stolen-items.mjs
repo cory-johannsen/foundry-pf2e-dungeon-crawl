@@ -180,6 +180,12 @@ export async function claimItems(actor, entries, { now } = {}) {
 const esc = (v) => globalThis.foundry?.utils?.escapeHTML?.(String(v)) ?? String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 /** Creatures whose items are being released right now (a death and a teleport can land together): one drop only. */
 const releasing = new Set();
+/**
+ * #2354: creatures with a regurgitate (`releaseSelected`) in flight, key -> promise that settles when it is done. Its own
+ * guard, apart from `releasing`: a death or teleport landing mid-regurgitate must still vomit everything (RAW), so it
+ * waits on this promise instead of being refused by it.
+ */
+const regurgitating = new Map();
 const REASON_TEXT = { death: "dies", teleport: "is teleported" };
 
 /**
@@ -215,6 +221,9 @@ async function buildVomitToken(actor, token, items, at = null) {
 export async function releaseStolenItems(actor, token, { reason = "death", at = null } = {}) {
   const none = { dropped: 0, tokenId: null };
   const key = token?.id ?? actor?.id;
+  // A regurgitate in flight finishes first (it never rejects): what it released is out of the record by then, what it
+  // failed to release is still in it, so reading the record afterwards vomits exactly what is left, nothing twice, nothing lost.
+  if (key && regurgitating.has(key)) await regurgitating.get(key);
   if (!actor || !key || releasing.has(key)) return none;
   try {
     const record = readRecord(actor);
@@ -286,15 +295,27 @@ function handData(entry, held) {
  * touched (a failed creation leaves it intact). Hand entries are created on the demon's actor with their ids kept (a
  * container keeps its contents' `containerId`s): a holdable item with enough free hands is held (`handsHeld` 1 or 2),
  * one without goes to the ground and is named in `fellToGround`; an item that cannot be held is added carried. A failed
- * hand creation leaves that entry in the record. Never throws; every list holds item names, `skipped` the unknown ids.
+ * hand creation leaves that entry in the record. A death or teleport (`releaseStolenItems`) during the call waits for it,
+ * then vomits what the record holds then. Never throws; every list holds item names, `skipped` the unknown ids.
  * Returns `{ ground, hand, fellToGround, skipped, failed, tokenId, error? }`.
  */
 export async function releaseSelected(actor, token, selections, { createOnActor } = {}) {
   const out = { ground: [], hand: [], fellToGround: [], skipped: [], failed: [], tokenId: null };
   const key = token?.id ?? actor?.id;
   if (!actor || !key) return out;
-  if (releasing.has(key)) return { ...out, error: "already releasing this creature's items" };
-  releasing.add(key);
+  // Refused while another regurgitate or a death / teleport vomit-all of this creature is running.
+  if (releasing.has(key) || regurgitating.has(key)) return { ...out, error: "already releasing this creature's items" };
+  const run = regurgitateChosen(actor, token, selections, createOnActor, out);
+  regurgitating.set(key, run);
+  try {
+    return await run;
+  } finally {
+    regurgitating.delete(key);
+  }
+}
+
+/** The body of `releaseSelected` (`out` the empty result). Never rejects. */
+async function regurgitateChosen(actor, token, selections, createOnActor, out) {
   try {
     const record = readRecord(actor);
     const chosen = new Map();
@@ -364,8 +385,6 @@ export async function releaseSelected(actor, token, selections, { createOnActor 
   } catch (err) {
     console.error(`${MODULE_ID} | #2354: regurgitating failed:`, err?.message ?? err);
     return { ...out, error: String(err?.message ?? err) };
-  } finally {
-    releasing.delete(key);
   }
 }
 
