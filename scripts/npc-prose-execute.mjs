@@ -24,7 +24,7 @@ import { applyHazardBuff, hazardBuffSource } from "./hazard-buffs.mjs";
 import { isOversizedFire } from "./fire-sources.mjs";
 import { auraRadiusFeet } from "./npc-area-heal.mjs";
 import { parseCounteractStats } from "./counteract.mjs";
-import { creatureReachFeet, creatureSpellAttack, fireOutcomeFor, fireSideOf, npcCounteractRank, resolvableFire, rollRecorded } from "./npc-counteract-targets.mjs";
+import { creatureReachFeet, creatureSpellAttack, fireOutcomeFor, fireSideOf, fireTakenFromEnemy, npcCounteractRank, resolvableFire, rollRecorded } from "./npc-counteract-targets.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -208,8 +208,7 @@ async function runCounteractLight(step, ctx) {
 /**
  * #1978: Manipulate Flames. The fire is re-read live (within the step's radius, lit, resolvable, not its own side's and
  * not already under this creature's control) and the outcome follows the live record: a fire an enemy owns is ended,
- * an unowned one is taken under control (a scene-flag record plus a GM note; nothing models what a controlled fire
- * does each turn, #2346). The counteract rank and modifier are read from the item's own text, never defaulted: a
+ * an unowned one is taken under control (a spell-in-play record, #2346, plus a GM note). The counteract rank and modifier are read from the item's own text, never defaulted: a
  * text without them aborts the action unspent. A failed counteract changes nothing and spends the action.
  */
 async function runCounteractFire(step, ctx) {
@@ -217,7 +216,9 @@ async function runCounteractFire(step, ctx) {
   const actor = combatant.actor;
   const source = (deps.fireSourcesNear?.(combatant, step.radiusFeet) ?? []).find((s) => s.id === candidate?.fireId);
   if (!source) throw new Error("that fire is gone or out of range");
-  const outcome = fireOutcomeFor(source, deps.fireControllerOf?.(combat, source) ?? null, fireSideOf(combatant, deps.alliesOf?.(combat, combatant)));
+  const controller = deps.fireControllerOf?.(combat, source) ?? null;
+  const side = fireSideOf(combatant, deps.alliesOf?.(combat, combatant));
+  const outcome = fireOutcomeFor(source, controller, side);
   if (!outcome) throw new Error("that fire cannot be counteracted");
   const stats = parseCounteractStats(item?.system?.description?.value);
   if (!Number.isFinite(stats.rank) || !Number.isFinite(stats.modifier)) throw new Error("the ability's text states no counteract rank and modifier");
@@ -238,7 +239,10 @@ async function runCounteractFire(step, ctx) {
   }
   report.text = `${item.name}: takes control of the ${kind}`;
   try {
-    await deps.setFireController(combat.scene, source.id, { controllerTokenId: combatant.token?.id ?? null, controllerActorUuid: actor?.uuid ?? null, since: combat.round ?? null });
+    // #2346: through the spell-in-play record (the original caster loses control, it counts as sustained this round); the
+    // older dependency stays for callers that only know the controller flag.
+    if (deps.transferControl) await deps.transferControl(combat, source, combatant, { takenFromEnemy: fireTakenFromEnemy(source, controller, side) });
+    else await deps.setFireController(combat.scene, source.id, { controllerTokenId: combatant.token?.id ?? null, controllerActorUuid: actor?.uuid ?? null, since: combat.round ?? null });
   } catch (err) {
     report.applied.push(`counteracted the ${kind}`);
     report.notes.push(`counteracted the ${kind} but could not record the control (${err?.message ?? err}); note it by hand`);
@@ -246,7 +250,7 @@ async function runCounteractFire(step, ctx) {
   }
   report.applied.push(`took control of the ${kind}`);
   try {
-    await deps.whisperGm?.(`${combatant.name ?? actor?.name ?? "The creature"} now controls ${kind} (it counts as Sustaining the spell; nothing models what that does each turn)`);
+    await deps.whisperGm?.(`${combatant.name ?? actor?.name ?? "The creature"} now controls ${kind} (it counts as Sustaining the spell)`);
   } catch (err) {
     console.warn(`${MODULE_ID} | #1978: whispering the GM about the controlled ${kind} failed:`, err?.message);
   }
