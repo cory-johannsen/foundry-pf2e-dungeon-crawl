@@ -1970,7 +1970,7 @@ export const NPC_SELF_VOCABULARY_CAP = 8;
 /** #1956: the per-target fields the prose executors match their live target on (Arcane Consumption's effect and its
  * holder, the light/fire abilities' fire). buildNpcSelfVocabulary projects them onto the served entry and
  * buildNpcSelfCandidates copies them onto the candidate, both from this one list, so the two cannot disagree. */
-export const NPC_SELF_TARGET_FIELDS = Object.freeze(['effectId', 'holderId', 'fireId']);
+export const NPC_SELF_TARGET_FIELDS = Object.freeze(['effectId', 'holderId', 'fireId', 'lootTokenId', 'itemRefId']);
 const pickTargetFields = (source) => Object.fromEntries(NPC_SELF_TARGET_FIELDS.filter((k) => source[k]).map((k) => [k, source[k]]));
 
 /**
@@ -2062,7 +2062,7 @@ export function buildNpcSelfCandidates({ npcSelfVocabulary = [], picks = null })
     // single-ally buff only the pick naming that ally.
     for (const match of npcSelfVocabulary.filter((v) => v.slug === pick.slug && (v.targetId == null || v.targetId === pick.targetId))) {
       if (pick.itemId !== undefined && pick.itemId !== match.itemId) continue;
-      const id = `npcSelf:${match.itemId}${match.effect ? `:${match.effect}` : ''}${match.targetId ? `:${match.targetId}` : ''}${match.point ? `:${match.point.x},${match.point.y}` : ''}${match.formSlug ? `:form:${match.formSlug}` : ''}${match.holderId ? `:holder:${match.holderId}` : ''}${match.effectId ? `:effectId:${match.effectId}` : ''}${match.fireId ? `:fire:${match.fireId}` : ''}`;
+      const id = `npcSelf:${match.itemId}${match.effect ? `:${match.effect}` : ''}${match.targetId ? `:${match.targetId}` : ''}${match.point ? `:${match.point.x},${match.point.y}` : ''}${match.formSlug ? `:form:${match.formSlug}` : ''}${match.holderId ? `:holder:${match.holderId}` : ''}${match.effectId ? `:effectId:${match.effectId}` : ''}${match.fireId ? `:fire:${match.fireId}` : ''}${match.itemRefId ? `:item:${match.lootTokenId}:${match.itemRefId}` : ''}`;
       if (seen.has(id)) continue;
       seen.add(id);
       const label = `${match.name}: ${match.summary}`;

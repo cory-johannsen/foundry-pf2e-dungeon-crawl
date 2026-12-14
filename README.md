@@ -617,6 +617,33 @@ held when a hand is free (a two-handed item needs both). Limits:
   vomits whatever the record holds at that moment (items already regurgitated are not vomited
   twice; one whose creation failed is still in the record and is vomited).
 
+### Arcane Consumption on an unattended magic item (#2334)
+
+The Hexmoth (+16) and Hexworm (+11) have Arcane Consumption: "attempts to consume the magic of an
+adjacent magical effect or unattended magic item. It attempts a counteract check against the target
+... On a success, the magical effect ends. A magic item instead becomes a mundane item for 1 round.
+The hexmoth gains 2d8 healing Hit Points." The effect half is #1956; the item half works like this:
+
+- **Offered** only to a creature that has taken damage, when no recorded effect is in range (the
+  effect half is preferred) and a magical item lies on a loot token within one square (a corpse's
+  loot, a room prop, a dropped weapon). One option: the highest-level magical item (ties by name).
+- **Check.** RAW gives no DC for counteracting an unattended item (GM-adjudicated), so the module
+  uses the closest modelable reading: the standard DC for the item's level, and a counteract rank
+  of half the item's level rounded up.
+- **Success.** The item loses its `magical` trait (only that; runes and the effects an item
+  grants are untouched). The flag `flags.pf2e-dungeon-crawl.mundaneItem` on the item records
+  `originalTraits` and `restoreAtWorldTime` (6 seconds after the check, the module's one round of
+  world time, as for Catchy Slogan). The trait is written back exactly once, on the first of: that
+  world time, the combat's round changing, or the combat ending. If you put the trait back by hand
+  first, only the leftover flag is cleared. An item a character picked up in the meantime is
+  restored too. An item that is already mundane this way is not offered again.
+- **Healing.** The 2d8 is its own sentence in the text with no "on a success", so the creature
+  gains it on every outcome (a critical failure included), capped at its maximum Hit Points, for
+  the item half and the effect half alike. The effect ends, or the item turns mundane, only on a
+  success.
+- Nothing reads an item's `magical` trait in combat or loot today, so "mundane" changes the data
+  only; the chat card names the item and the round it is mundane until.
+
 ### The generator interface
 
 Room sequencing and encounter rosters are produced by whatever generator

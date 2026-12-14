@@ -24,6 +24,15 @@ describe("Arcane Consumption entries", () => {
     expect(worm.steps).toEqual([{ op: "consumeMagic", modifier: 11, heal: "2d8" }]);
     expect(moth.limitations.join(" ")).toMatch(/unattended magic item/);
   });
+  it("the limitations state the item half, the unrulable DC and the heal reading (#2334)", () => {
+    for (const e of [moth, worm]) {
+      const text = e.limitations.join(" ");
+      expect(text).not.toMatch(/not modeled \(#2334\)/);
+      expect(text).toMatch(/GM-adjudicated/);
+      expect(text).toMatch(/every outcome/);
+      expect(e.summary).toMatch(/unattended magic item/);
+    }
+  });
   it("hash the real pack items (pf2e 8.7.2)", () => {
     expect(descriptionHash(realItem("hexmoth").system.description.value)).toBe(moth.fixture.descriptionHash);
     expect(descriptionHash(realItem("hexworm").system.description.value)).toBe(worm.fixture.descriptionHash);
@@ -105,13 +114,31 @@ describe("Arcane Consumption execution", () => {
     expect(s.deps.rollTotal).toHaveBeenCalledWith("2d8");
     expect(s.deps.healActor).toHaveBeenCalledWith(s.combatant, 9);
   });
-  it("a failure keeps the effect, heals nothing, reports the roll and spends the action", async () => {
-    const s = setup({ rows: [row(eff)], rng: () => 0 }); // natural 1: critical failure
+  // #2334 (dispatcher ruling, RAW-literal): "The hexmoth gains 2d8 healing Hit Points" is its own sentence with no
+  // "on a success", so the creature heals on every outcome; only the effect's removal is success-only.
+  it("a failure keeps the effect, still heals 2d8, reports the roll and spends the action", async () => {
+    const s = setup({ rows: [row(eff)], rng: () => 0, rolls: { "2d8": 9 } }); // natural 1: critical failure
     const res = await run(s);
     expect(res.performed).toBe(true);
     expect(s.deps.endRecordedEffect).not.toHaveBeenCalled();
-    expect(s.deps.healActor).not.toHaveBeenCalled();
+    expect(s.deps.healActor).toHaveBeenCalledWith(s.combatant, 9);
     expect(res.gmNote).toMatch(/counteract 17 vs DC 21/);
+  });
+  for (const [name, rngv, degree, ends] of [["critical failure", 0 / 20, "criticalFailure", false], ["failure", 4 / 20, "failure", false], ["success", 9 / 20, "success", true], ["critical success", 0.99, "criticalSuccess", true]]) {
+    it(`${name}: heals 2d8 and ${ends ? "ends" : "keeps"} the effect`, async () => {
+      // DC 22, Hexmoth +16: natural 1 = 17 (failure, downgraded to critical failure), natural 5 = 21 (failure), natural 10 = 26, natural 20 = 36
+      const hard = charm("h", { counteractDC: 22, counteractRank: 4 }); // rank 4 = the Hexmoth's own: a plain failure cannot counteract it
+      const s = setup({ rows: [row(hard, 4, 22)], rng: () => rngv, rolls: { "2d8": 9 } });
+      const res = await executeNpcProseCandidate(s.combat, s.combatant, cand(row(hard)), s.deps);
+      expect(res.gmNote).toMatch(new RegExp(`\\(${degree}\\)`));
+      expect(s.deps.healActor).toHaveBeenCalledWith(s.combatant, 9);
+      expect(s.deps.endRecordedEffect).toHaveBeenCalledTimes(ends ? 1 : 0);
+    });
+  }
+  it("a failure's heal is capped at maximum Hit Points", async () => {
+    const s = setup({ rows: [row(eff)], rng: () => 0, rolls: { "2d8": 12 }, hp: { value: 55, max: 60 } });
+    await run(s);
+    expect(s.deps.healActor).toHaveBeenCalledWith(s.combatant, 5);
   });
   it("the Hexmoth rolls +16 and the Hexworm +11", async () => {
     // natural 10: Hexmoth 26 vs 21 (success), Hexworm 21 vs 21 (success)... use DC 30 to split them: 26 failure, 21 critical failure
