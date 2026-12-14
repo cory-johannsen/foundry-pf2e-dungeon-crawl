@@ -150,7 +150,12 @@ function makeCombat({ combatants, round = 1, sceneId = "scene1", combatant = nul
 const AVENGING_BITE =
   "<p><strong>Trigger</strong> A creature within reach of the witchwarg's jaws attacks one of the witchwarg's allies.</p><hr /><p><strong>Effect</strong> The witchwarg makes a jaws Strike against the triggering creature.</p>";
 
-const passive = (name) => ({ id: `p-${name}`, type: "action", name, system: { actionType: { value: "passive" }, rules: [], description: { value: "" } } });
+// #1051: Rust takes its Strike, dice and crit rule from the creature's own pf2e 8.7.2 text.
+const RUST_TEXTS = {
+  vloriak: "A vloriak's saliva causes metal to rust rapidly. If it succeeds at a tongue Strike or Disarm attempt, the vloriak deals 2d6[untyped] damage (doubled on a critical hit) to a metal item the target is wearing or holding, ignoring its Hardness. If the vloriak hits an unattended metal item, the item takes this damage automatically. If a creature uses the Shield Block reaction with a metal shield against a tongue attack, the shield is automatically broken, but no other item is rusted on that attack.",
+  rustMonster: "A rust monster's antenna causes metal to rapidly rust and corrode. If it succeeds at an antenna Strike or Disarm attempt with its antenna, the rust monster deals 2d6[untyped] damage (doubled on a critical hit) to a metal item the target is wearing or holding, ignoring its Hardness. If the rust monster hits an unattended metal item, the item takes this damage automatically. If a creature uses the Shield Block reaction with a metal shield against an antenna attack, the shield is automatically broken, but no other item is rusted on that attack.",
+};
+const passive = (name, text = name === "Rust" ? RUST_TEXTS.vloriak : "") => ({ id: `p-${name}`, type: "action", name, system: { actionType: { value: "passive" }, rules: [], description: { value: text } } });
 const reaction = (id, name, html) => ({ id, type: "action", name, system: { actionType: { value: "reaction" }, rules: [], description: { value: html } } });
 
 function armorItem({ hp = 18, hardness = 5 } = {}) {
@@ -242,6 +247,26 @@ describe("#1051 Rust and Shield Block at the Strike seam", () => {
 
     expect(guard.applyDamageCalls[0].shieldBlockRequest).toBe(true);
     expect(guard.actor.heldShield.system.hp.value).toBe(10);
+    expect(guard.actor.wornArmor.system.hp.value).toBe(20);
+  });
+  it("the Rust Monster's antenna Strike (live name Antenna) rusts the armor at the seam (#1051)", async () => {
+    const monster = npc({ id: "rm", x: 0, y: 0, disposition: -1, items: [passive("Rust", RUST_TEXTS.rustMonster)], strikes: [strikeAction({ slug: "antenna", label: "Antenna", damageTotal: 9 })] });
+    const guard = npc({ id: "guard", x: 100, y: 0, disposition: 1 });
+    guard.actor.wornArmor = steelPiece("Chain Mail", "chain-mail", { type: "armor", carryType: "worn" });
+    const combat = makeCombat({ combatants: [monster, guard] });
+
+    await rollAndApplyStrike(combat, monster, guard);
+
+    expect(guard.actor.wornArmor.system.hp.value).toBe(13);
+  });
+  it("the Rust Monster's mandibles Strike does not rust the armor (#1051)", async () => {
+    const monster = npc({ id: "rm", x: 0, y: 0, disposition: -1, items: [passive("Rust", RUST_TEXTS.rustMonster)], strikes: [strikeAction({ slug: "mandibles", label: "Mandibles", damageTotal: 9 })] });
+    const guard = npc({ id: "guard", x: 100, y: 0, disposition: 1 });
+    guard.actor.wornArmor = steelPiece("Chain Mail", "chain-mail", { type: "armor", carryType: "worn" });
+    const combat = makeCombat({ combatants: [monster, guard] });
+
+    await rollAndApplyStrike(combat, monster, guard);
+
     expect(guard.actor.wornArmor.system.hp.value).toBe(20);
   });
   it("without a Shield Block the armor takes the 2d6 instead", async () => {

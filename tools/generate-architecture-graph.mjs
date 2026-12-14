@@ -152,6 +152,7 @@ const GROUPS = [
         "scripts/npc-innate-cast.mjs",
         "scripts/equipment-damage.mjs",
         "scripts/strike-equipment-riders.mjs",
+        "scripts/rust-ability.mjs",
         "scripts/iwr-adjustments.mjs",
         "scripts/metal-items.mjs",
         "scripts/npc-self-parse.mjs",
