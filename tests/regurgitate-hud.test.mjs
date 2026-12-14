@@ -447,3 +447,65 @@ describe("the AI never regurgitates, and the module wiring", () => {
     for (const k of ["Button", "Title", "Hand", "Ground", "All", "Confirm", "NoAction", "Nothing", "Failed"]) expect(lang[`PF2EDC.Regurgitate.${k}`], k).toBeTruthy();
   });
 });
+
+// Real registration: load the real scripts/module.mjs with a capturing Hooks (as module-load-safety.test.mjs does) and
+// drive every renderTokenHUD handler it registered. Fails by assertion (no button) when the registration line is gone.
+describe("module.mjs registers the HUD button through the real renderTokenHUD hook", () => {
+  let hooks;
+  const realHooks = globalThis.Hooks;
+  const realFoundry = globalThis.foundry;
+  beforeEach(async () => {
+    vi.resetModules();
+    installButtonDom();
+    hooks = { on: {}, once: {} };
+    globalThis.Hooks = {
+      on: (n, fn) => ((hooks.on[n] ??= []).push(fn), 1),
+      once: (n, fn) => ((hooks.once[n] ??= []).push(fn), 1),
+      callAll: () => {},
+      call: () => {},
+    };
+    globalThis.foundry = {
+      applications: { api: { ApplicationV2: class { render() {} }, HandlebarsApplicationMixin: (B) => B, DialogV2: class {} }, apps: {}, ux: {}, sheets: {}, instances: new Map() },
+      utils: {}, data: { fields: {} }, documents: {},
+    };
+    const saved = globalThis.game;
+    delete globalThis.game; // module.mjs evaluates before `init`: no game yet
+    await import("../scripts/module.mjs");
+    globalThis.game = saved;
+  }, 60_000);
+  afterEach(() => {
+    globalThis.Hooks = realHooks;
+    globalThis.foundry = realFoundry;
+  });
+  /** Fires every registered renderTokenHUD handler (each is independent; a failing neighbour must not matter) and returns our buttons. */
+  function render(token) {
+    const { root, children } = fakeHud();
+    for (const fn of hooks.on.renderTokenHUD ?? []) {
+      try { fn({ object: { document: token } }, root, {}); } catch { /* another module's handler */ }
+    }
+    return children.filter((c) => !c.removed && c.dataset.action === REGURGITATE_ACTION);
+  }
+
+  it("the GM sees one button on a token whose actor holds stolen items, with the hand-holding icon, our action and the lang label", () => {
+    const w = makeWorld();
+    const [button] = render(w.token);
+    expect(render(w.token)).toHaveLength(1);
+    expect(button.innerHTML).toContain("fa-hand-holding");
+    expect(button.dataset.action).toBe("pf2edc-regurgitate");
+    expect(button.attrs.title).toBe(lang["PF2EDC.Regurgitate.Button"]);
+    expect(button.attrs["aria-label"]).toBe(lang["PF2EDC.Regurgitate.Button"]);
+    expect(button.className).toBe("control-icon");
+  });
+  it("no button for a token whose actor has no stolenItems record, or an empty one", () => {
+    const w = makeWorld();
+    delete store.stolenItems; // the flag was never set
+    expect(render(w.token)).toHaveLength(0);
+    const e = makeWorld({ records: [] });
+    expect(render(e.token)).toHaveLength(0);
+  });
+  it("no button for a player user (written after the code, mutation survivor check)", () => {
+    const w = makeWorld();
+    game.user.isGM = false;
+    expect(render(w.token)).toHaveLength(0);
+  });
+});
