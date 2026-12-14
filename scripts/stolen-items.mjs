@@ -150,6 +150,27 @@ export function isExtradimensional(itemLike) {
 }
 
 /**
+ * #2355: one per-actor lock for every writer of the `stolenItems` flag (a claim, a regurgitate, a vomit-all). A Foundry
+ * `setFlag` applies its local data only after the server roundtrip, so a write that is issued but not yet resolved is
+ * invisible to a re-read: without this, a claim and a regurgitate could each rewrite the record from a stale copy and lose
+ * the other's change. A promise chain per actor: each section starts when the previous one settled. A section never rejects
+ * (the chain survives a throw) and never takes the lock again, so it cannot deadlock.
+ */
+const recordLocks = new Map();
+function withRecordLock(actor, section) {
+  const key = actor?.uuid ?? actor?.id;
+  if (!key) return section();
+  const prev = recordLocks.get(key) ?? Promise.resolve();
+  const run = prev.then(section);
+  const tail = run.then(() => {}, () => {});
+  recordLocks.set(key, tail);
+  tail.then(() => {
+    if (recordLocks.get(key) === tail) recordLocks.delete(key);
+  });
+  return run;
+}
+
+/**
  * Moves each entry into `actor`'s `stolenItems` record (item data, contents, where it came from, when) and
  * deletes it, with its contents, from the loot actor. All-or-nothing per item: a failed record write deletes
  * nothing; a failed deletion takes the record back. One item failing never stops the next; never throws.
@@ -162,33 +183,35 @@ export async function claimItems(actor, entries, { now } = {}) {
   for (const entry of asArray(entries)) {
     if (!entry?.item || !entry.lootActor) continue;
     const name = entry.item.name ?? "an item";
-    const before = readRecord(actor);
-    try {
-      const record = {
-        item: toData(entry.item),
-        contents: asArray(entry.contents).map(toData),
-        from: { actorId: entry.lootActor.id ?? null, tokenId: entry.tokenId ?? null, name: entry.lootActor.name ?? null },
-        claimedAt: now ?? null,
-      };
-      await actor.setFlag(MODULE_ID, STOLEN_ITEMS_FLAG, [...before, record]);
+    await withRecordLock(actor, async () => {
+      const before = readRecord(actor);
       try {
-        await entry.lootActor.deleteEmbeddedDocuments("Item", [entry.item.id, ...asArray(entry.contents).map((c) => c.id)]);
-      } catch (err) {
-        console.error(`${MODULE_ID} | #1979: removing ${name} from ${record.from.name} failed:`, err?.message ?? err);
+        const record = {
+          item: toData(entry.item),
+          contents: asArray(entry.contents).map(toData),
+          from: { actorId: entry.lootActor.id ?? null, tokenId: entry.tokenId ?? null, name: entry.lootActor.name ?? null },
+          claimedAt: now ?? null,
+        };
+        await actor.setFlag(MODULE_ID, STOLEN_ITEMS_FLAG, [...before, record]);
         try {
-          await actor.setFlag(MODULE_ID, STOLEN_ITEMS_FLAG, before);
-        } catch (err2) {
-          console.error(`${MODULE_ID} | #1979: taking back the ${name} record failed:`, err2?.message ?? err2);
+          await entry.lootActor.deleteEmbeddedDocuments("Item", [entry.item.id, ...asArray(entry.contents).map((c) => c.id)]);
+        } catch (err) {
+          console.error(`${MODULE_ID} | #1979: removing ${name} from ${record.from.name} failed:`, err?.message ?? err);
+          try {
+            await actor.setFlag(MODULE_ID, STOLEN_ITEMS_FLAG, before);
+          } catch (err2) {
+            console.error(`${MODULE_ID} | #1979: taking back the ${name} record failed:`, err2?.message ?? err2);
+          }
+          out.failed.push(name);
+          return;
         }
+        out.claimed.push(name);
+        for (const it of [entry.item, ...asArray(entry.contents)]) if (isExtradimensional(it)) out.extradimensional.push(it.name ?? "an item");
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1979: claiming ${name} failed:`, err?.message ?? err);
         out.failed.push(name);
-        continue;
       }
-      out.claimed.push(name);
-      for (const it of [entry.item, ...asArray(entry.contents)]) if (isExtradimensional(it)) out.extradimensional.push(it.name ?? "an item");
-    } catch (err) {
-      console.error(`${MODULE_ID} | #1979: claiming ${name} failed:`, err?.message ?? err);
-      out.failed.push(name);
-    }
+    });
   }
   return out;
 }
@@ -242,26 +265,31 @@ export async function releaseStolenItems(actor, token, { reason = "death", at = 
   // failed to release is still in it, so reading the record afterwards vomits exactly what is left, nothing twice, nothing lost.
   if (key && regurgitating.has(key)) await regurgitating.get(key);
   if (!actor || !key || releasing.has(key)) return none;
-  try {
-    const record = readRecord(actor);
-    if (!record.length) return none;
-    releasing.add(key);
-    const items = record.flatMap((r) => [r.item, ...asArray(r.contents)]).filter(Boolean);
-    const { placed } = await buildVomitToken(actor, token, items, at);
-    const name = actor.name ?? token.name ?? "The creature";
+  // The record section runs under the record lock, so a claim whose write is still in flight has landed before it is read.
+  // Taken only after the regurgitate wait above (that regurgitate holds the lock itself), and a claim has released it by the
+  // time runClaimWealth calls this, so it never waits on its own caller.
+  releasing.add(key); // at once, not when the lock is won: a regurgitate or a second vomit-all arriving meanwhile is refused
+  return withRecordLock(actor, async () => {
     try {
-      await actor.unsetFlag(MODULE_ID, STOLEN_ITEMS_FLAG);
+      const record = readRecord(actor);
+      if (!record.length) return none;
+      const items = record.flatMap((r) => [r.item, ...asArray(r.contents)]).filter(Boolean);
+      const { placed } = await buildVomitToken(actor, token, items, at);
+      const name = actor.name ?? token.name ?? "The creature";
+      try {
+        await actor.unsetFlag(MODULE_ID, STOLEN_ITEMS_FLAG);
+      } catch (err) {
+        console.error(`${MODULE_ID} | #1979: clearing ${name}'s stolen-items record failed (the items are on the ground):`, err?.message ?? err);
+      }
+      await announceRelease(name, record, reason, triggeredBy);
+      return { dropped: items.length, tokenId: placed?.id ?? null };
     } catch (err) {
-      console.error(`${MODULE_ID} | #1979: clearing ${name}'s stolen-items record failed (the items are on the ground):`, err?.message ?? err);
+      console.error(`${MODULE_ID} | #1979: vomiting up the stolen items failed:`, err?.message ?? err);
+      return { ...none, error: String(err?.message ?? err) };
+    } finally {
+      releasing.delete(key);
     }
-    await announceRelease(name, record, reason, triggeredBy);
-    return { dropped: items.length, tokenId: placed?.id ?? null };
-  } catch (err) {
-    console.error(`${MODULE_ID} | #1979: vomiting up the stolen items failed:`, err?.message ?? err);
-    return { ...none, error: String(err?.message ?? err) };
-  } finally {
-    releasing.delete(key);
-  }
+  });
 }
 
 // ---- #2354: regurgitate chosen items (the demon's Interact) ----
@@ -322,7 +350,7 @@ export async function releaseSelected(actor, token, selections, { createOnActor 
   if (!actor || !key) return out;
   // Refused while another regurgitate or a death / teleport vomit-all of this creature is running.
   if (releasing.has(key) || regurgitating.has(key)) return { ...out, error: "already releasing this creature's items" };
-  const run = regurgitateChosen(actor, token, selections, createOnActor, out);
+  const run = withRecordLock(actor, () => regurgitateChosen(actor, token, selections, createOnActor, out));
   regurgitating.set(key, run);
   try {
     return await run;
@@ -389,7 +417,8 @@ async function regurgitateChosen(actor, token, selections, createOnActor, out) {
       }
     }
     if (released.size) {
-      // #2355: re-read: a Claim Wealth claim may have added to the record while a creation above was awaited.
+      // #2355: re-read the record at the write. The record lock already keeps a claim out of this body, so this is a cheap
+      // second guard (a writer outside the lock) and costs nothing; the lock, not this read, is what makes the write safe.
       const rest = readRecord(actor).filter((r) => !released.has(r?.item?._id));
       try {
         if (rest.length) await actor.setFlag(MODULE_ID, STOLEN_ITEMS_FLAG, rest);
