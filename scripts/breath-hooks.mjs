@@ -107,12 +107,27 @@ export async function dropToZero(subject, deps) {
     const ids = air.map((e) => e.id).filter(Boolean);
     markModuleDeletion(ids);
     if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids);
+    const heldAir = air.some((e) => e.flags?.[MODULE_ID]?.saveOutcome?.whileGrabbed === true); // #2371: air that lasts while grabbed
+    const markersBefore = new Set(findSaveOutcomeEffects(actor, "suffocating").map((e) => e.id));
     await deps.startSuffocating(subject);
+    if (heldAir) await flagHeldSuffocation(actor, markersBefore);
     const name = esc(subject.name ?? actor.name ?? "The creature");
     await deps.announce(`<p><strong>${name}</strong> runs out of air, falls unconscious and begins suffocating.</p>`);
     return true;
   } finally {
     dropping.delete(actor);
+  }
+}
+
+/** #2371: the suffocation marker `dropToZero` just started (one that was not there before) inherits `whileGrabbed`, so releasing the creature ends it
+ * with the rest of the hold (while-grabbed.mjs). A marker that already existed, from any other source, is never touched. Never throws. */
+async function flagHeldSuffocation(actor, before) {
+  try {
+    for (const marker of findSaveOutcomeEffects(actor, "suffocating")) {
+      if (!before.has(marker.id)) await marker.update({ [`flags.${MODULE_ID}.saveOutcome.whileGrabbed`]: true });
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | #2371: flagging the suffocation marker failed:`, err?.message);
   }
 }
 
