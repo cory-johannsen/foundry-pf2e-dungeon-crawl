@@ -240,12 +240,22 @@ describe("#1278 raise card before the Stride", () => {
     expect(w.tracker.spent()).toBe(2);
   });
 
-  it("posts no card when the shield was already raised (nothing is raised, the toggle is not touched)", async () => {
+  it("an already-raised shield is not toggled, but the card is still posted: the feat costs 2 whether or not the shield was up (RAW)", async () => {
     const w = world({ shieldRaised: true });
     await w.playFeat();
     expect(w.deps.raiseAShield).not.toHaveBeenCalled();
-    expect(w.deps.createChatMessage).not.toHaveBeenCalled();
-    expect(raiseCards(w)).toHaveLength(0);
+    expect(raiseCards(w)).toHaveLength(1);
+    expect(w.tracker.log[0].ComplexActionState.leaves["0"].satisfied).toBe(true);
+    stride(w);
+    w.tracker.attack("atk1");
+    expect(w.tracker.alerts).toEqual([]);
+    expect(w.tracker.spent()).toBe(2);
+  });
+
+  it("an already-raised shield with pf2e's own card never posts a second one", async () => {
+    const w = world({ shieldRaised: true, pf2ePostsCard: true });
+    await w.playFeat();
+    expect(raiseCards(w).length).toBeLessThanOrEqual(1);
   });
 
   it("posts no card with no shield", async () => {

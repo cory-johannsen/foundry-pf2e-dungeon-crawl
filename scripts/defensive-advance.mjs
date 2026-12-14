@@ -149,8 +149,19 @@ export async function onDefensiveAdviceCard(message, deps = {}) {
 
     const shield = mover.actor?.heldShield;
     if (!shield) return d.notify(`${LANG}.NoShield`);
-    // raiseAShield is a toggle: with the effect present it LOWERS the shield.
-    if (shield.isRaised) return d.notify(`${LANG}.ShieldAlreadyRaised`);
+    // raiseAShield is a toggle: with the effect present it LOWERS the shield, so an already-raised
+    // shield is left alone. The feat still costs 2 actions (RAW), so the tracker still needs its
+    // raise step (a bookkeeping card; pf2e posts none when the raise is not performed).
+    if (shield.isRaised) {
+      d.notify(`${LANG}.ShieldAlreadyRaised`);
+      try {
+        await postRaiseShieldCard(mover, shield, d);
+        await waitForTrackerLog(mover, (log) => activityHasRaiseChild(log, message.id), { sleepFn: d.sleepFn });
+      } catch (err) {
+        d.log.error?.(`${TAG} Defensive Advance raise card (shield already raised) failed:`, err?.message ?? err);
+      }
+      return;
+    }
     // #1278: which chat messages does the shield raise create? pf2e may create none.
     const seen = [];
     const hookId = d.hooks?.on?.("createChatMessage", (m) => seen.push(describeChatMessage(m)));
