@@ -8,7 +8,7 @@ import { dropToZero, resetBreathState } from "../scripts/breath-hooks.mjs";
 import { startSuffocating } from "../scripts/save-outcome-effects.mjs";
 import { conditionItemUuid } from "../scripts/condition-uuid.mjs";
 import { installGlobals } from "./helpers/feat-execution-fixture.mjs";
-import { realSmotheringGrasp, remainingAirPack, SMOTHERING_HASH } from "./helpers/smothering-pack.mjs";
+import { realSmotheringGrasp, liveFormSmotheringGrasp, remainingAirPack, SMOTHERING_HASH } from "./helpers/smothering-pack.mjs";
 
 // #2371 wiring: the REAL pf2e 8.7.2 Omox Slime Pool Smothering Grasp through the real offer (computeNpcSelfEntries / grabSaveCandidates),
 // the real executor (executeNpcSelfCandidate -> applyGrabSave), the real Remaining Air creation from the system's own effect, the real
@@ -143,6 +143,13 @@ describe("offer", () => {
     expect(entries.map((e) => e.targetId).sort()).toEqual(["g", "r"]);
     expect(entries[0]).toMatchObject({ cost: 1, name: "Smothering Grasp" });
     expect(entries[0].summary).toMatch(/Fortitude DC 38 \(not basic\).*Blinded.*breath/s);
+  });
+  it("the LIVE-processed form of the item is offered and resolved the same way (guard)", async () => {
+    const item = { ...realItem(), system: liveFormSmotheringGrasp().system };
+    const v = pc();
+    const w = world(item, { victims: [v] });
+    await run(w, item);
+    expect(blindEffects(v.actor)).toHaveLength(1);
   });
   it("is not offered against a Grabbed creature this user does not hold, nor with no actions left", async () => {
     const item = realItem();

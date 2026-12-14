@@ -27,3 +27,15 @@ export function remainingAirPack() {
     getDocument: async () => ({ toObject: () => structuredClone(raw) }),
   };
 }
+
+/**
+ * The LIVE-processed form of the same item (UUIDs by document id with `{Grabbed}` style labels), as the world serves it and as
+ * tests/fixtures/npc-self-ability-slice.json holds it (confirmed against the live world 2026-12-13 with a read-only query). The module's
+ * `descriptionHash` normalises both forms to the same text, so one entry pins both.
+ */
+export function liveFormSmotheringGrasp() {
+  const line = readFileSync(new URL("../fixtures/npc-self-ability-slice.json", import.meta.url), "utf8").split("\n").find((l) => l.includes('"name":"Smothering Grasp"'));
+  if (!line) throw new Error("the slice fixture has no Smothering Grasp");
+  const row = JSON.parse(line.trim().replace(/,$/, ""));
+  return { type: row.item.type, name: row.item.name, system: structuredClone(row.item.system) };
+}

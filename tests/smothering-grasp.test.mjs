@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi } from "vitest";
 import Ajv from "ajv";
-import { validateGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "../scripts/npc-grab-save.mjs";
+import { ABILITIES, validateGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "../scripts/npc-grab-save.mjs";
 import { graspProblems, graspMatches, graspTargets, describeGraspOffer, applySmotheringGrasp, smotheringBlindSource, GRASP_ABILITY } from "../scripts/smothering-grasp.mjs";
 import { applyGrabSave } from "../scripts/npc-grab-save-apply.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { conditionItemUuid } from "../scripts/condition-uuid.mjs";
-import { realSmotheringGrasp, SMOTHERING_HASH } from "./helpers/smothering-pack.mjs";
+import { realSmotheringGrasp, liveFormSmotheringGrasp, SMOTHERING_HASH } from "./helpers/smothering-pack.mjs";
 
 // #2371: the Smothering Grasp entry, its matcher and offer rule, and its resolution (pure, deps-injected), against the REAL pf2e 8.7.2 item
 // and the real schema. The wiring through the real executor is tests/smothering-grasp-wiring.test.mjs.
@@ -29,8 +29,18 @@ describe("the entry", () => {
     expect(entry.limitations.join(" ")).toMatch(/omoxes/);
     expect(real.hash).toBe(SMOTHERING_HASH);
   });
+  it("the ability is in the table's ABILITIES list (written after the code: the per-hunk pass found it unguarded)", () => {
+    expect(ABILITIES).toContain(GRASP_ABILITY);
+  });
   it("the real item matches exactly this entry through grabSaveEntryFor", () => {
     expect(grabSaveEntryFor(real.item, entries)).toBe(entry);
+  });
+  it("the LIVE-processed form of the item (ids and labels in the UUIDs) matches the same entry (guard: the hash normalises both)", () => {
+    const live = liveFormSmotheringGrasp();
+    expect(live.system.description.value).toMatch(/Item\.kWc1fhmv9LBiTuei\]\{Grabbed\}/);
+    expect(real.item.system.description.value).not.toMatch(/\{Grabbed\}/);
+    expect(grabSaveEntryFor(live, entries)).toBe(entry);
+    expect(graspMatches(live, entry)).toBe(true);
   });
   it("graspProblems rejects each wrong field", () => {
     const bad = (patch) => graspProblems({ ...structuredClone(entry), ...patch });
