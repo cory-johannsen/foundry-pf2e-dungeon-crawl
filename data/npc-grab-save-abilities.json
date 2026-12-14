@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "#2023: reviewed grabbed-creature save-and-damage abilities (#2367 adds the Blood Drain family, #2369 the five Drain Blood variants, #2370 the Middenworm's Blood Drain, #2371 the Omox Slime Pool's Smothering Grasp), pinned to each item's text by descriptionHash (a changed text drops its entry). Edit by hand only through a reviewed PR.",
+  "note": "#2023: reviewed grabbed-creature save-and-damage abilities (#2367 adds the Blood Drain family, #2369 the five Drain Blood variants, #2370 the Middenworm's Blood Drain, #2371 the Omox Slime Pool's Smothering Grasp, #2372 the Imperfect Automaton's Mortal Reflection), pinned to each item's text by descriptionHash (a changed text drops its entry). Edit by hand only through a reviewed PR.",
   "entries": [
     {
       "key": "grab-save|take-root-1d11a3",
@@ -767,6 +767,34 @@
       "fixture": {
         "name": "Smothering Grasp",
         "descriptionHash": "17e8dc22e85cf2"
+      }
+    },
+    {
+      "key": "grab-save|mortal-reflection-02feee",
+      "ability": "mortalReflection",
+      "name": "Mortal Reflection",
+      "descriptionHash": "02feeedad03c79",
+      "requires": "heldGrabbedOrRestrained",
+      "effectUuid": "Compendium.pf2e.bestiary-effects.Item.vUFIbQ74jz22rOXw",
+      "copy": {
+        "traits": [
+          "mental",
+          "emotion"
+        ],
+        "maxRank": 4,
+        "durationSeconds": 60
+      },
+      "limitations": [
+        "Only counteract ranks the module recorded (#1105, #1956) are read: a mental or emotion effect whose rank was not recorded (an effect the module did not apply) is never copied and the card names it for the GM.",
+        "\"Can gain a copy\" is read as the AI always taking the copy when one exists, the highest rank first (ties: the first by name).",
+        "An effect counts as mental or emotion when its own traits say so, else when its origin item's (the spell or ability that applied it) do, because effects the module creates carry no traits of their own.",
+        "The copy keeps the original's rules and counteract record (so a counteract against it uses the original's DC and rank); its duration is 1 minute; the target keeps its own effect; a copy is never copied again, and a repeat use refreshes the earlier copy and the Speed bonus.",
+        "The Speed bonus is the system's own Effect: Mortal Reflection (+5-foot status bonus to Speed, 1 minute), counted from the automaton's turn like other module-applied effects."
+      ],
+      "reviewer": "#2372 worker, read against the real pf2e 8.7.2 item text (Imperfect Automaton, lost-omens-bestiary monsters-of-myth, level 6, 1 action, emotion trait): requires a creature Grabbed or Restrained; a +5-foot status bonus to Speed for 1 minute (the linked Effect: Mortal Reflection); an ongoing emotion or mental effect with a counteract rank of 4 or lower can be copied for 1 minute. Carried by: Imperfect Automaton.",
+      "fixture": {
+        "name": "Mortal Reflection",
+        "descriptionHash": "02feeedad03c79"
       }
     }
   ]

@@ -184,6 +184,8 @@ const GROUPS = [
         "scripts/while-grabbed.mjs", // #2371
         "scripts/smothering-grasp.mjs", // #2371
         "scripts/smothering-grasp-live.mjs", // #2371
+        "scripts/mortal-reflection.mjs", // #2372
+        "scripts/mortal-reflection-live.mjs", // #2372
         "scripts/npc-glide.mjs", // #2316
         "scripts/npc-two-strike.mjs", // #2272
         "scripts/change-characters-logic.mjs", // #2130

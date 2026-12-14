@@ -758,3 +758,29 @@ Limits (recorded in the entry's `limitations`):
    every grab), so the effects wait until the condition is removed.
 3. **Readings for the owner:** holding the breath first and suffocating when the air runs out ("hold its breath or begin suffocating");
    a critical failure read as a failure; the Unconscious staying after the hold ends.
+
+### The Imperfect Automaton's Mortal Reflection (#2372)
+
+The **Imperfect Automaton** (level 6, Mortal Reflection, 1 action, no frequency) is offered against a creature it holds Grabbed or
+Restrained (the live grab record plus a still-present condition) within reach. There is no save and no damage. The automaton gains the
+system's own `Effect: Mortal Reflection` (+5-foot status bonus to Speed, 1 minute, counted from its turn); a repeat use deletes the earlier
+one and creates a fresh one, so it refreshes and never stacks. If the held creature has an ongoing mental or emotion effect with a counteract
+rank of 4 or lower, the automaton also gains a copy of it for 1 minute: a clone of the effect on the automaton (the original's rules, the
+automaton as holder, 1 minute), flagged `mortalReflectionCopy`. The held creature keeps its own effect. The copy keeps the original's
+counteract record, so a counteract against it uses the original's DC and rank. The entry is pinned to the item's text by hash, so a changed
+text drops it. The AI lists a target carrying a copyable effect first and always takes the copy when one exists.
+
+Which effect is copied: among the effects with a **recorded** counteract rank (the DC and rank the module stores on effects its own abilities
+apply, #1105 and #1956), the highest rank of 4 or lower; ties go to the first by name. A rank-5 effect is never copied. An effect counts as
+mental or emotion by its own traits, else by the traits of its origin item (the spell or ability that applied it, read through the effect's
+`system.context.origin.item` uuid), because effects the module creates carry no traits of their own. A copy is never copied again, and the
+automaton never holds two copies of the same source effect (a repeat refreshes the first).
+
+Limits (recorded in the entry's `limitations`):
+
+1. **Only recorded ranks are read.** A mental or emotion effect the module did not apply, or whose rank was not recorded, is never copied;
+   the card and a GM note name it so the GM can rule on it (rank 4 or lower) by hand.
+2. **The origin lookup** needs the origin item to resolve in the world; when it does not, the effect counts as mental only by its own traits.
+3. **Readings for the owner:** "can gain a copy" read as the AI always taking the copy when one exists, highest rank first, ties by name; the
+   origin-item trait fallback; the copy keeping the original's counteract record; the offer requiring the held creature within reach (the
+   pattern of the other grab-save abilities).

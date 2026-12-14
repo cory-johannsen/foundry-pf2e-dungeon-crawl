@@ -112,6 +112,7 @@ import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
 import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
 import { smotheringGraspDeps } from "./smothering-grasp-live.mjs"; // #2371
+import { mortalReflectionDeps } from "./mortal-reflection-live.mjs"; // #2372
 import { applyBloodDrain, targetHasTrait } from "./npc-blood-drain-apply.mjs"; // #2367
 import { applyDrainVariant } from "./npc-drain-variants-apply.mjs"; // #2369
 import { VARIANT_ABILITIES } from "./npc-drain-variants.mjs"; // #2369
@@ -13274,6 +13275,7 @@ async function applyNpcGrabSave(combat, combatant, item, { entry, target }) {
     round: () => combat.round,
     hasRestrictedQuickened: (round) => (combatant.actor?.itemTypes?.effect ?? []).some((e) => e?.flags?.[MODULE_ID]?.restrictedQuickened?.round === round),
     createEffect: (actor, source) => actor.createEmbeddedDocuments("Item", [source]),
+    ...mortalReflectionDeps({ combatant, item, effectSource: agentSelfEffectSource }), // #2372: Mortal Reflection (mortal-reflection.mjs): the Speed effect, the copy, the origin traits
     ...smotheringGraspDeps(), // #2371: Smothering Grasp (smothering-grasp.mjs): the Blinded effect, the Remaining Air, the breathes and already-Blinded reads
   };
   if (VARIANT_ABILITIES.includes(entry.ability)) return applyDrainVariant({ combatant, item, entry, target }, deps); // #2369

@@ -23,10 +23,10 @@
   "shapeCounts": {
     "characterLinkedEffect": 7,
     "conditionalRider": 22,
-    "handledElsewhere": 197,
+    "handledElsewhere": 198,
     "multiStep": 6,
     "notSelfBuff": 97,
-    "requirementPredicate": 45,
+    "requirementPredicate": 44,
     "selfEffectOutsideGrammar": 6,
     "statefulResource": 1,
     "strikeRider": 45,
@@ -1494,8 +1494,8 @@
       {
         "ability": "Mortal Reflection",
         "creatureCount": 1,
-        "shape": "requirementPredicate",
-        "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)",
+        "shape": "handledElsewhere",
+        "blockedBy": null,
         "ticket": 1684
       },
       {
@@ -4429,8 +4429,11 @@
       "ability": "Mortal Reflection",
       "family": null,
       "summary": null,
-      "shape": "requirementPredicate",
-      "blockedBy": "a Requirements clause outside the closed predicate set (Grabbed/Paralyzed target in reach, corpse, adjacent object, held item)"
+      "shape": "handledElsewhere",
+      "blockedBy": null,
+      "handlers": [
+        "grabSave"
+      ]
     },
     {
       "creature": "Lamp Blighter",

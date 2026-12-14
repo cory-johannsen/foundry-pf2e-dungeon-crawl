@@ -31,6 +31,13 @@
             "not": { "anyOf": [{ "required": ["damage"] }, { "required": ["onFail"] }, { "required": ["healOnFail"] }, { "required": ["healAtDamage"] }, { "required": ["bypass"] }, { "required": ["acPenaltyOnFail"] }, { "required": ["tempHp"] }, { "required": ["untilHealed"] }, { "required": ["livingTarget"] }, { "required": ["selfHeal"] }, { "required": ["condition"] }, { "required": ["variant"] }] }
           },
           "else": {
+            "if": { "properties": { "ability": { "const": "mortalReflection" } } },
+            "then": {
+              "required": ["effectUuid", "copy"],
+              "properties": { "requires": { "const": "heldGrabbedOrRestrained" } },
+              "not": { "anyOf": [{ "required": ["save"] }, { "required": ["dc"] }, { "required": ["damage"] }, { "required": ["onFail"] }, { "required": ["healOnFail"] }, { "required": ["healAtDamage"] }, { "required": ["bypass"] }, { "required": ["acPenaltyOnFail"] }, { "required": ["tempHp"] }, { "required": ["untilHealed"] }, { "required": ["livingTarget"] }, { "required": ["selfHeal"] }, { "required": ["condition"] }, { "required": ["variant"] }, { "required": ["blinded"] }, { "required": ["holdBreath"] }] }
+            },
+            "else": {
             "if": { "properties": { "ability": { "const": "bloodDrain" } } },
             "then": {
             "oneOf": [{ "required": ["untilHealed"], "not": { "required": ["condition"] } }, { "required": ["condition"], "not": { "required": ["untilHealed"] } }],
@@ -48,6 +55,7 @@
             }
           }
           }
+          }
         },
         {
           "if": { "properties": { "requires": { "const": "lastStrike" } }, "required": ["requires"] },
@@ -57,7 +65,7 @@
       ],
       "properties": {
         "key": { "type": "string", "pattern": "^grab-save\\|[a-z0-9-]+$" },
-        "ability": { "enum": ["takeRoot", "crushChitin", "suckInnards", "bloodDrain", "sabosanDrain", "drainberryDrain", "strangleDrain", "fulthrethuDrain", "anophilexDrain", "middenwormDrain", "smotheringGrasp"] },
+        "ability": { "enum": ["takeRoot", "crushChitin", "suckInnards", "bloodDrain", "sabosanDrain", "drainberryDrain", "strangleDrain", "fulthrethuDrain", "anophilexDrain", "middenwormDrain", "smotheringGrasp", "mortalReflection"] },
         "name": { "type": "string", "minLength": 1 },
         "descriptionHash": { "type": "string", "pattern": "^[0-9a-f]{14}$" },
         "requires": { "enum": ["heldGrabbedOrRestrained", "grabbedParalyzedRestrainedUnconsciousOrWilling", "heldGrabbed", "lastStrike", "heldRestrained", "adjacentRestrainedOrUnconscious", "strikeRider", "grabbedParalyzedRestrainedOrUnconscious"] },
@@ -143,6 +151,17 @@
         },
         "blinded": { "type": "object", "required": ["whileGrabbed"], "additionalProperties": false, "properties": { "whileGrabbed": { "const": true } } },
         "holdBreath": { "type": "object", "required": ["whileGrabbed"], "additionalProperties": false, "properties": { "whileGrabbed": { "const": true } } },
+        "effectUuid": { "type": "string", "pattern": "^Compendium\\.pf2e\\.[a-z0-9-]+\\.Item\\.[A-Za-z0-9]{16}$" },
+        "copy": {
+          "type": "object",
+          "required": ["traits", "maxRank", "durationSeconds"],
+          "additionalProperties": false,
+          "properties": {
+            "traits": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["mental", "emotion"] } },
+            "maxRank": { "type": "integer", "minimum": 1, "maximum": 10 },
+            "durationSeconds": { "const": 60 }
+          }
+        },
         "limitations": { "type": "array", "items": { "type": "string", "minLength": 1 } },
         "reviewer": { "type": "string", "minLength": 1 },
         "fixture": {
