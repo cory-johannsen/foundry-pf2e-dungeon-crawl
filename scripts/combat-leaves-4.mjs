@@ -55,6 +55,7 @@ import { buildNpcProseVocabulary } from "./npc-prose-abilities.mjs";
 import { getAbilityMemory, clearAllAbilityMemory } from "./ability-memory.mjs";
 import { getCreatureLog, clearCreatureEvents, struckAndHitThisTurn } from "./creature-events.mjs";
 import { strikeThenSaveTargets } from "./npc-strike-save-execute.mjs"; // #2379
+import { moveSaveDescriptor } from "./npc-move-save.mjs"; // #2380
 import { findBestiaryEntry } from "./linked-effect.mjs";
 import { applyHazardBuff, buffableHazardsInEmanation, opposingCanReach } from "./hazard-buffs.mjs";
 import { claimItems, collectFlaggedItems, readReachFeet } from "./stolen-items.mjs";
@@ -3230,7 +3231,7 @@ export function carryRowGates(combat, combatant, entry) {
  * the generic parse, which would drop the impale), else the parsed, carry-table and fire-table chain. */
 export function npcMoveDescriptorFor(combat, combatant, item, actor = combatant?.actor) {
   if (impaleActionEntry(combatant, item)) return impaleActionDescriptor(combat, combatant, item);
-  return parseMovementAbility(item, timedMoveLookup(actor)) ?? shieldWallDescriptor(combatant, item) ?? hoardDiveDescriptor(combat, combatant, item, carryRowGates) ?? carryActionDescriptor(combat, combatant, item) ?? fireMoveDescriptor(combat, combatant, item);
+  return parseMovementAbility(item, timedMoveLookup(actor)) ?? shieldWallDescriptor(combatant, item) ?? moveSaveDescriptor(combatant, item) ?? hoardDiveDescriptor(combat, combatant, item, carryRowGates) ?? carryActionDescriptor(combat, combatant, item) ?? fireMoveDescriptor(combat, combatant, item);
 }
 
 /**

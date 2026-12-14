@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Twelve movement abilities (19 texts) whose Stride, Fly or Swim forces a save on the creatures it touches (Heavy Stride, Devour All, Choking Swoop, Wailing Dive, Burning Rush, Rainbow Flight, Awful Approach, Captivating Dance, Whilring Slice, Ravenous Void, Keelhaul, Flying Wheel) resolve as the text says, and the AI plans the path to catch the most enemies and no allies.
+**Goal:** Twelve movement abilities (18 texts) whose Stride, Fly or Swim forces a save on the creatures it touches (Heavy Stride, Devour All, Choking Swoop, Wailing Dive, Burning Rush, Rainbow Flight, Awful Approach, Captivating Dance, Whilring Slice, Ravenous Void, Keelhaul, Flying Wheel) resolve as the text says, and the AI plans the path to catch the most enemies and no allies.
 
 **Architecture:** One reviewed table (`data/npc-move-save-abilities.json`, pinned by `descriptionHash`) whose entry becomes a parse-shaped move descriptor, the way `shieldWallDescriptor` does for Shoving Shield Wall. The entry names one of four sets of affected creatures (path, adjacent, seen, near); a pure module builds each set from the walked path, and a small executor rolls each creature once with #915's save and degree engine. Two Strike-damage entries and the two Trample entries reuse the shared-damage and Trample bodies. No new movement or save engine.
 
@@ -65,6 +65,7 @@ Type branches: each of the four sets; a creature that is an ally or an enemy; ea
 
 ## Planner findings
 
+- **Count: 18 texts, not 19.** The table has always had 18 rows (Awful Approach 4, Captivating Dance 2, Devour All 2, Wailing Dive 2, one each for the other eight); the "19" in the first draft was a miscount. The worker re-scanned every pf2e 8.7.2 NPC item with these names and found exactly these 18, so no text was dropped.
 - **The Whilring Slice name typo** (above) is in the real data; without pinning it the entry would never match.
 - **Devour All has two texts** (DC 21 Vescavor Swarm, DC 23 Damned Vescavor Swarm); the spec lists DC 23 only. Both are entries.
 - **Wailing Dive's "optional beak Strike"** reuses the move-plan `strike: { limbs, timing: "end" }` shape; a Strike with no foe in reach is skipped through the existing `strikeSkipped` result, so nothing new is optional.
@@ -79,7 +80,7 @@ Type branches: each of the four sets; a creature that is an ally or an enemy; ea
 ### Task 1: The table, the descriptor and the four sets
 
 **Files:**
-- Create: `scripts/npc-move-save.mjs` (`validateMoveSaveTable`, `loadMoveSaveTable`, `getMoveSaveTable`, `setMoveSaveTable`, `moveSaveEntryFor(item, table)`, `moveSaveDescriptor(combatant, item)`, `pathSet(combat, mover, path, opts)`, `adjacentSet(...)`, `seenSet(...)`, `nearSet(...)`, `setFor(entry, combat, mover, path, opts)`), `data/npc-move-save-abilities.json` (19 entries), `data/schema/npc-move-save-abilities.schema.json`
+- Create: `scripts/npc-move-save.mjs` (`validateMoveSaveTable`, `loadMoveSaveTable`, `getMoveSaveTable`, `setMoveSaveTable`, `moveSaveEntryFor(item, table)`, `moveSaveDescriptor(combatant, item)`, `pathSet(combat, mover, path, opts)`, `adjacentSet(...)`, `seenSet(...)`, `nearSet(...)`, `setFor(entry, combat, mover, path, opts)`), `data/npc-move-save-abilities.json` (18 entries), `data/schema/npc-move-save-abilities.schema.json`
 - Modify: `scripts/combat-leaves-4.mjs` (`npcMoveDescriptorFor` ~3226: add `?? moveSaveDescriptor(combatant, item)` after `shieldWallDescriptor`), `scripts/dungeon-combat.mjs` (one `await loadMoveSaveTable()` beside the other table loads)
 - Test: `tests/npc-move-save-table.test.mjs`, `tests/npc-move-save-sets.test.mjs` (new)
 
@@ -88,7 +89,7 @@ Type branches: each of the four sets; a creature that is an ally or an enemy; ea
 
 - [ ] **Step 1 (live gate, worker, read-only):** read the 12 abilities from the world and confirm each name (note `Whilring Slice`), hash and DC in the table above; print `combatant.token` `x, y, width, height` for a Large and a Medium creature and one path from `planNpcMove` to confirm the cell and footprint shapes. Record on the ticket.
 - [ ] **Step 2: Write the failing tests.**
-  - Table: the 19 entries load with no problems; each matches its real item; a changed text, DC, name (including the corrected `Whirling Slice` spelling) or an unknown field drops it; `aiOffered: false` only on Flying Wheel; the validator rejects a `set` outside `path|adjacent|seen|near`, a `near` entry without `setParams.feet`, a `degrees` entry missing `failure`.
+  - Table: the 18 entries load with no problems; each matches its real item; a changed text, DC, name (including the corrected `Whirling Slice` spelling) or an unknown field drops it; `aiOffered: false` only on Flying Wheel; the validator rejects a `set` outside `path|adjacent|seen|near`, a `near` entry without `setParams.feet`, a `degrees` entry missing `failure`.
   - Sets, with live-shape fixtures (token `x/y` in pixels, `width/height` in cells) and the compendium-shaped cell paths: `pathSet` returns each creature whose footprint the mover's footprint overlaps at any path cell, once each, in the order first entered; `adjacentSet` returns a creature adjacent at **any** cell (Burning Rush: adjacent at cell 3 only) and not one that is only two squares away; `seenSet` returns a living creature with line of sight from **any** path cell, not one blocked from every cell, and drops an undead one; `nearSet` measures only from the last cell, 30 ft by PF2e RAW diagonals (every second diagonal counts double); `pathSet` with `passThroughMaxSize: "med"` leaves a Large creature out of the set (it blocks); the mover and defeated creatures are never included; an empty or malformed path gives `[]`.
   Run `npx vitest run tests/npc-move-save-table.test.mjs tests/npc-move-save-sets.test.mjs`: FAIL.
 - [ ] **Step 3: Implement** the module, schema and data (copy each entry's `reviewer` and `fixture { name, cost, descriptionHash }` as the other tables do; `degrees` in #915's shape; `gmNotes` for the left-out texts).
@@ -151,7 +152,7 @@ Type branches: each of the four sets; a creature that is an ally or an enemy; ea
 ### Task 5: Audit, architecture and the live check
 
 **Files:**
-- Modify: `tests/fixtures/npc-self-ability-audit.json` and its coverage test (the 19 texts' rows move to offered, Flying Wheel to "reviewed, not offered"; `grep -n "Heavy Stride\|Devour All\|Choking Swoop\|Wailing Dive\|Burning Rush\|Rainbow Flight\|Awful Approach\|Captivating Dance\|Whilring Slice\|Ravenous Void\|Keelhaul\|Flying Wheel" tests/fixtures/*.json`), `docs/architecture.md` (via `update-architecture-docs`: the two new `scripts/` files and their importers)
+- Modify: `tests/fixtures/npc-self-ability-audit.json` and its coverage test (the 18 texts' rows move to offered, Flying Wheel to "reviewed, not offered"; `grep -n "Heavy Stride\|Devour All\|Choking Swoop\|Wailing Dive\|Burning Rush\|Rainbow Flight\|Awful Approach\|Captivating Dance\|Whilring Slice\|Ravenous Void\|Keelhaul\|Flying Wheel" tests/fixtures/*.json`), `docs/architecture.md` (via `update-architecture-docs`: the two new `scripts/` files and their importers)
 - Test: the coverage tests that grep names
 
 - [ ] **Step 1: Update the audit rows and counts**; run the coverage tests the grep names. PASS.

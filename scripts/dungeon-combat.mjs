@@ -110,6 +110,7 @@ import {
 import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs"; // #1684
 import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
 import { loadStrikeSaveTable } from "./npc-strike-save.mjs"; // #2379
+import { loadMoveSaveTable } from "./npc-move-save.mjs"; // #2380
 import { executeStrikeThenSave } from "./npc-strike-save-execute.mjs"; // #2379
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
 import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
@@ -7342,6 +7343,7 @@ async function buildPendingAgentTurn(combat, timer) {
   await ensureCarryTable(combat, combatant); // #1385: the Speed fraction shows in the planned distance
   await ensureImpaleTable(combatant); // #1863
   await loadFireTable(); // #1591: fireMoveDescriptor matches items against the reviewed table
+  await loadMoveSaveTable(); // #2380
   await loadTimedTable(); // #1743: parseMovementAbility reads the reviewed teleports through a lookup
   const npcMoveVocabulary = buildNpcMoveVocabulary({
     npcMoveEntries: timer.time("npcMove", () => {
@@ -8832,6 +8834,7 @@ export async function executeNpcMoveCandidate(combat, combatant, candidate) {
   await loadTimedTable(); // #1743
   const item = actorActionItems(combatant.actor).find((i) => i.id === candidate.itemId);
   await loadFireTable(); // #1591
+  await loadMoveSaveTable(); // #2380
   const descriptor = item ? descriptorForCandidate(candidate, npcMoveDescriptorFor(combat, combatant, item), combatant.actor) : null; // #2317
   if (!descriptor) return { performed: false };
   // #1743: Shadow Step's 2-action heal variant must match its entry; anything else is stale.

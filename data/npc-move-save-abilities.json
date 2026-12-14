@@ -1,0 +1,1011 @@
+{
+ "version": 1,
+ "note": "#2380: reviewed NPC movement abilities whose Stride, Fly or Swim forces a save on the creatures it touches (18 texts, 12 abilities), each pinned to its item's text by descriptionHash (a changed text, DC or name drops its entry). Edit by hand only through a reviewed PR.",
+ "entries": [
+  {
+   "key": "move-save|heavy-stride|clay-effigy",
+   "name": "Heavy Stride",
+   "descriptionHash": "0d3f871c774d6f",
+   "cost": 2,
+   "set": "path",
+   "move": {
+    "modes": [
+     "land"
+    ],
+    "speedFactor": 1,
+    "repeat": 1,
+    "straightLine": false,
+    "suppressReactions": false,
+    "passThroughMaxSize": "med"
+   },
+   "save": {
+    "type": "reflex",
+    "dc": 29,
+    "traits": []
+   },
+   "degrees": {
+    "criticalSuccess": {
+     "none": true
+    },
+    "success": {
+     "none": true
+    },
+    "failure": {
+     "conditions": [
+      {
+       "slug": "prone"
+      }
+     ]
+    },
+    "criticalFailure": {
+     "conditions": [
+      {
+       "slug": "prone"
+      }
+     ]
+    }
+   },
+   "aiOffered": true,
+   "reviewer": "#2380 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), Clay Effigy: Stride through Medium and smaller spaces; each creature moved through, Reflex DC 29 or Prone (failure or critical failure).",
+   "fixture": {
+    "name": "Heavy Stride",
+    "cost": 2,
+    "descriptionHash": "0d3f871c774d6f"
+   }
+  },
+  {
+   "key": "move-save|devour-all|vescavor-swarm",
+   "name": "Devour All",
+   "descriptionHash": "065811d756f270",
+   "cost": 2,
+   "set": "path",
+   "move": {
+    "modes": [
+     "land"
+    ],
+    "speedFactor": 1,
+    "repeat": 1,
+    "straightLine": false,
+    "suppressReactions": false
+   },
+   "save": {
+    "type": "reflex",
+    "dc": 21,
+    "traits": []
+   },
+   "degrees": {
+    "criticalSuccess": {
+     "none": true
+    },
+    "success": {
+     "none": true
+    },
+    "failure": {
+     "conditions": [
+      {
+       "slug": "prone"
+      }
+     ]
+    },
+    "criticalFailure": {
+     "conditions": [
+      {
+       "slug": "prone"
+      }
+     ]
+    }
+   },
+   "gmNotes": [
+    "Devour All: every square the swarm occupies during the Stride becomes difficult terrain; the module cannot make squares difficult, so the GM marks them."
+   ],
+   "aiOffered": true,
+   "reviewer": "#2380 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), Vescavor Swarm: Stride; each creature moved through, Reflex DC 21 or Prone. The difficult-terrain squares are a GM note.",
+   "fixture": {
+    "name": "Devour All",
+    "cost": 2,
+    "descriptionHash": "065811d756f270"
+   }
+  },
+  {
+   "key": "move-save|devour-all|damned-vescavor-swarm",
+   "name": "Devour All",
+   "descriptionHash": "07e99fd976c345",
+   "cost": 2,
+   "set": "path",
+   "move": {
+    "modes": [
+     "land"
+    ],
+    "speedFactor": 1,
+    "repeat": 1,
+    "straightLine": false,
+    "suppressReactions": false
+   },
+   "save": {
+    "type": "reflex",
+    "dc": 23,
+    "traits": []
+   },
+   "degrees": {
+    "criticalSuccess": {
+     "none": true
+    },
+    "success": {
+     "none": true
+    },
+    "failure": {
+     "conditions": [
+      {
+       "slug": "prone"
+      }
+     ]
+    },
+    "criticalFailure": {
+     "conditions": [
+      {
+       "slug": "prone"
+      }
+     ]
+    }
+   },
+   "gmNotes": [
+    "Devour All: every square the swarm occupies during the Stride becomes difficult terrain; the module cannot make squares difficult, so the GM marks them."
+   ],
+   "aiOffered": true,
+   "reviewer": "#2380 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), Damned Vescavor Swarm: As the Vescavor Swarm text at Reflex DC 23 (its own item text).",
+   "fixture": {
+    "name": "Devour All",
+    "cost": 2,
+    "descriptionHash": "07e99fd976c345"
+   }
+  },
+  {
+   "key": "move-save|choking-swoop|smoke-creeper",
+   "name": "Choking Swoop",
+   "descriptionHash": "1f0f67de88f90c",
+   "cost": 3,
+   "set": "path",
+   "requires": "breathing",
+   "move": {
+    "modes": [
+     "fly"
+    ],
+    "speedFactor": 1,
+    "repeat": 1,
+    "straightLine": false,
+    "suppressReactions": false
+   },
+   "save": {
+    "type": "fortitude",
+    "dc": 23,
+    "traits": []
+   },
+   "degrees": {
+    "criticalSuccess": {
+     "none": true
+    },
+    "success": {
+     "none": true
+    },
+    "failure": {
+     "conditions": [
+      {
+       "slug": "immobilized",
+       "durationSeconds": 60
+      }
+     ]
+    },
+    "criticalFailure": {
+     "conditions": [
+      {
+       "slug": "immobilized",
+       "durationSeconds": 60
+      }
+     ]
+    }
+   },
+   "gmNotes": [
+    "Choking Swoop: a creature can end Immobilized by spending an action coughing and succeeding at a Fortitude DC 23 save; the GM runs the cough (class F)."
+   ],
+   "aiOffered": true,
+   "reviewer": "#2380 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), Smoke Creeper: Fly up to its Speed through creatures' spaces; each breathing creature passed through, Fortitude DC 23 or Immobilized for 1 minute (the text says On a failure, so a critical failure is a failure and both apply).",
+   "fixture": {
+    "name": "Choking Swoop",
+    "cost": 3,
+    "descriptionHash": "1f0f67de88f90c"
+   }
+  },
+  {
+   "key": "move-save|wailing-dive|kongamato",
+   "name": "Wailing Dive",
+   "descriptionHash": "0d209b26a2d71c",
+   "cost": 2,
+   "set": "path",
+   "move": {
+    "modes": [
+     "fly"
+    ],
+    "speedFactor": 1,
+    "repeat": 1,
+    "straightLine": false,
+    "suppressReactions": false
+   },
+   "save": {
+    "type": "will",
+    "dc": 30,
+    "traits": []
+   },
+   "degrees": {
+    "criticalSuccess": {
+     "none": true,
+     "immuneSeconds": 3600
+    },
+    "success": {
+     "none": true,
+     "immuneSeconds": 3600
+    },
+    "failure": {
+     "conditions": [
+      {
+       "slug": "frightened",
+       "value": 1
+      }
+     ],
+     "immuneSeconds": 3600
+    },
+    "criticalFailure": {
+     "conditions": [
+      {
+       "slug": "frightened",
+       "value": 2
+      }
+     ],
+     "immuneSeconds": 3600
+    }
+   },
+   "strike": {
+    "limb": "beak",
+    "timing": "end"
+   },
+   "aiOffered": true,
+   "reviewer": "#2380 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), Kongamato: Fly; each creature flown over, Will DC 30 or Frightened 1 (2 on a critical failure); every creature that attempted the save is immune for 1 hour whatever the result; then an optional beak Strike at the end.",
+   "fixture": {
+    "name": "Wailing Dive",
+    "cost": 2,
+    "descriptionHash": "0d209b26a2d71c"
+   }
+  },
+  {
+   "key": "move-save|wailing-dive|tamikan",
+   "name": "Wailing Dive",
+   "descriptionHash": "127c2c9f4e39be",
+   "cost": 2,
+   "set": "path",
+   "move": {
+    "modes": [
+     "fly"
+    ],
+    "speedFactor": 1,
+    "repeat": 1,
+    "straightLine": false,
+    "suppressReactions": false
+   },
+   "save": {
+    "type": "will",
+    "dc": 37,
+    "traits": []
+   },
+   "degrees": {
+    "criticalSuccess": {
+     "none": true,
+     "immuneSeconds": 3600
+    },
+    "success": {
+     "none": true,
+     "immuneSeconds": 3600
+    },
+    "failure": {
+     "conditions": [
+      {
+       "slug": "frightened",
+       "value": 1
+      }
+     ],
+     "immuneSeconds": 3600
+    },
+    "criticalFailure": {
+     "conditions": [
+      {
+       "slug": "frightened",
+       "value": 2
+      }
+     ],
+     "immuneSeconds": 3600
+    }
+   },
+   "strike": {
+    "limb": "beak",
+    "timing": "end"
+   },
+   "aiOffered": true,
+   "reviewer": "#2380 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), Tamikan: Fly; each creature flown over, Will DC 37 or Frightened 1 (2 on a critical failure); every creature that attempted the save is immune for 1 hour whatever the result; then an optional beak Strike at the end.",
+   "fixture": {
+    "name": "Wailing Dive",
+    "cost": 2,
+    "descriptionHash": "127c2c9f4e39be"
+   }
+  },
+  {
+   "key": "move-save|burning-rush|striding-fire",
+   "name": "Burning Rush",
+   "descriptionHash": "09d97e556897ae",
+   "cost": 2,
+   "set": "adjacent",
+   "move": {
+    "modes": [
+     "land"
+    ],
+    "speedFactor": 2,
+    "repeat": 1,
+    "straightLine": true,
+    "suppressReactions": true
+   },
+   "save": {
+    "type": "reflex",
+    "dc": 24,
+    "traits": []
+   },
+   "degrees": {
+    "criticalSuccess": {
+     "none": true
+    },
+    "success": {
+     "none": true
+    },
+    "failure": {
+     "none": true
+    },
+    "criticalFailure": {
+     "conditions": [
+      {
+       "slug": "prone"
+      }
+     ]
+    }
+   },
+   "rechargeFormula": "1d4",
+   "aiOffered": true,
+   "reviewer": "#2380 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), Striding Fire: Stride up to double its Speed in a straight line, no reactions; each creature adjacent at any point, basic Reflex DC 24: only a critical failure matters, Prone. Cannot use it for 1d4 rounds.",
+   "fixture": {
+    "name": "Burning Rush",
+    "cost": 2,
+    "descriptionHash": "09d97e556897ae"
+   }
+  },
+  {
+   "key": "move-save|rainbow-flight|larabay",
+   "name": "Rainbow Flight",
+   "descriptionHash": "03b161fa285405",
+   "cost": 2,
+   "set": "adjacent",
+   "move": {
+    "modes": [
+     "fly"
+    ],
+    "speedFactor": 1,
+    "repeat": 1,
+    "straightLine": false,
+    "suppressReactions": true
+   },
+   "save": {
+    "type": "will",
+    "dc": 30,
+    "traits": []
+   },
+   "degrees": {
+    "criticalSuccess": {
+     "none": true
+    },
+    "success": {
+     "conditions": [
+      {
+       "slug": "dazzled",
+       "durationSeconds": 6
+      }
+     ]
+    },
+    "failure": {
+     "conditions": [
+      {
+       "slug": "dazzled",
+       "durationSeconds": 6
+      },
+      {
+       "slug": "slowed",
+       "value": 1,
+       "durationSeconds": 6
+      }
+     ]
+    },
+    "criticalFailure": {
+     "conditions": [
+      {
+       "slug": "dazzled",
+       "durationSeconds": 60
+      },
+      {
+       "slug": "slowed",
+       "value": 2,
+       "durationSeconds": 60
+      }
+     ]
+    }
+   },
+   "rechargeFormula": "1d4",
+   "aiOffered": true,
+   "reviewer": "#2380 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), Larabay: Fly up to its Fly Speed, no reactions; each creature adjacent at any point, Will DC 30. Slowed has no stated duration: read as the Dazzled duration it accompanies (1 round on a failure, 1 minute on a critical failure). Owner-review point.",
+   "fixture": {
+    "name": "Rainbow Flight",
+    "cost": 2,
+    "descriptionHash": "03b161fa285405"
+   }
+  },
+  {
+   "key": "move-save|awful-approach|the-disciples",
+   "name": "Awful Approach",
+   "descriptionHash": "11c4e9c987dd51",
+   "cost": 1,
+   "set": "seen",
+   "requires": "living",
+   "move": {
+    "modes": [
+     "land"
+    ],
+    "speedFactor": 1,
+    "repeat": 2,
+    "straightLine": false,
+    "suppressReactions": false
+   },
+   "save": {
+    "type": "fortitude",
+    "dc": 22,
+    "traits": [
+     "mental",
+     "visual"
+    ]
+   },
+   "degrees": {
+    "criticalSuccess": {
+     "none": true
+    },
+    "success": {
+     "none": true
+    },
+    "failure": {
+     "conditions": [
+      {
+       "slug": "sickened",
+       "value": 1
+      }
+     ]
+    },
+    "criticalFailure": {
+     "conditions": [
+      {
+       "slug": "sickened",
+       "value": 2
+      }
+     ]
+    }
+   },
+   "rechargeFormula": "1d4",
+   "aiOffered": true,
+   "reviewer": "#2380 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), The Disciples: Stride twice; each living creature that can see it during the movement, Fortitude DC 22 (mental, visual) or Sickened 1 (2 on a critical failure). Cannot use it again for 1d4 rounds.",
+   "fixture": {
+    "name": "Awful Approach",
+    "cost": 1,
+    "descriptionHash": "11c4e9c987dd51"
+   }
+  },
+  {
+   "key": "move-save|awful-approach|unrisen-slithermaw",
+   "name": "Awful Approach",
+   "descriptionHash": "1d9129a6f0ed47",
+   "cost": 1,
+   "set": "seen",
+   "requires": "living",
+   "move": {
+    "modes": [
+     "land"
+    ],
+    "speedFactor": 1,
+    "repeat": 2,
+    "straightLine": false,
+    "suppressReactions": false
+   },
+   "save": {
+    "type": "fortitude",
+    "dc": 37,
+    "traits": [
+     "mental",
+     "visual"
+    ]
+   },
+   "degrees": {
+    "criticalSuccess": {
+     "none": true
+    },
+    "success": {
+     "none": true
+    },
+    "failure": {
+     "conditions": [
+      {
+       "slug": "sickened",
+       "value": 1
+      }
+     ]
+    },
+    "criticalFailure": {
+     "conditions": [
+      {
+       "slug": "sickened",
+       "value": 2
+      }
+     ]
+    }
+   },
+   "rechargeFormula": "1d4",
+   "aiOffered": true,
+   "reviewer": "#2380 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), Unrisen Slithermaw: Stride twice; each living creature that can see it during the movement, Fortitude DC 37 (mental, visual) or Sickened 1 (2 on a critical failure). Cannot use it again for 1d4 rounds.",
+   "fixture": {
+    "name": "Awful Approach",
+    "cost": 1,
+    "descriptionHash": "1d9129a6f0ed47"
+   }
+  },
+  {
+   "key": "move-save|awful-approach|the-mistake",
+   "name": "Awful Approach",
+   "descriptionHash": "1dc8171909e858",
+   "cost": 1,
+   "set": "seen",
+   "requires": "living",
+   "move": {
+    "modes": [
+     "land"
+    ],
+    "speedFactor": 1,
+    "repeat": 2,
+    "straightLine": false,
+    "suppressReactions": false
+   },
+   "save": {
+    "type": "fortitude",
+    "dc": 29,
+    "traits": [
+     "mental",
+     "visual"
+    ]
+   },
+   "degrees": {
+    "criticalSuccess": {
+     "none": true
+    },
+    "success": {
+     "none": true
+    },
+    "failure": {
+     "conditions": [
+      {
+       "slug": "sickened",
+       "value": 1
+      }
+     ]
+    },
+    "criticalFailure": {
+     "conditions": [
+      {
+       "slug": "sickened",
+       "value": 2
+      }
+     ]
+    }
+   },
+   "aiOffered": true,
+   "reviewer": "#2380 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), The Mistake: Stride twice; each living creature that can see it during the movement, Fortitude DC 29 (mental, visual) or Sickened 1 (2 on a critical failure). Once per 10 minutes (the item's own frequency).",
+   "fixture": {
+    "name": "Awful Approach",
+    "cost": 1,
+    "descriptionHash": "1dc8171909e858"
+   }
+  },
+  {
+   "key": "move-save|awful-approach|unrisen",
+   "name": "Awful Approach",
+   "descriptionHash": "1e062d2879040a",
+   "cost": 1,
+   "set": "seen",
+   "requires": "living",
+   "move": {
+    "modes": [
+     "land"
+    ],
+    "speedFactor": 1,
+    "repeat": 2,
+    "straightLine": false,
+    "suppressReactions": false
+   },
+   "save": {
+    "type": "fortitude",
+    "dc": 28,
+    "traits": [
+     "mental",
+     "visual"
+    ]
+   },
+   "degrees": {
+    "criticalSuccess": {
+     "none": true
+    },
+    "success": {
+     "none": true
+    },
+    "failure": {
+     "conditions": [
+      {
+       "slug": "sickened",
+       "value": 1
+      }
+     ]
+    },
+    "criticalFailure": {
+     "conditions": [
+      {
+       "slug": "sickened",
+       "value": 2
+      }
+     ]
+    }
+   },
+   "aiOffered": true,
+   "reviewer": "#2380 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), Unrisen: Stride twice; each living creature that can see it during the movement, Fortitude DC 28 (mental, visual) or Sickened 1 (2 on a critical failure). Once per 10 minutes (the item's own frequency).",
+   "fixture": {
+    "name": "Awful Approach",
+    "cost": 1,
+    "descriptionHash": "1e062d2879040a"
+   }
+  },
+  {
+   "key": "move-save|captivating-dance|the-dancing-lady",
+   "name": "Captivating Dance",
+   "descriptionHash": "0bf22660066473",
+   "cost": 2,
+   "set": "near",
+   "setParams": {
+    "feet": 30
+   },
+   "move": {
+    "modes": [
+     "land"
+    ],
+    "speedFactor": 1,
+    "repeat": 1,
+    "straightLine": false,
+    "suppressReactions": false
+   },
+   "save": {
+    "type": "will",
+    "dc": 26,
+    "traits": [
+     "incapacitation",
+     "mental",
+     "visual"
+    ]
+   },
+   "degrees": {
+    "criticalSuccess": {
+     "none": true,
+     "immuneSeconds": 86400
+    },
+    "success": {
+     "conditions": [
+      {
+       "slug": "slowed",
+       "value": 1,
+       "durationSeconds": 6
+      }
+     ],
+     "immuneSeconds": 86400
+    },
+    "failure": {
+     "conditions": [
+      {
+       "slug": "fascinated"
+      }
+     ]
+    },
+    "criticalFailure": {
+     "conditions": [
+      {
+       "slug": "fascinated"
+      }
+     ]
+    }
+   },
+   "gmNotes": [
+    "Captivating Dance: a Fascinated creature must spend an action each turn moving toward the dancer (all of its actions on a critical failure); ending adjacent to it, it is Slowed 1 until the end of its next turn (Paralyzed on a critical failure). The GM runs those."
+   ],
+   "aiOffered": true,
+   "reviewer": "#2380 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), The Dancing Lady: Stride up to its Speed; each creature within 30 feet at the end, Will DC 26: critical success unaffected and immune for 24 hours, success Slowed 1 for 1 round and immune for 24 hours, failure and critical failure Fascinated. The move-toward duty and the adjacent Slowed/Paralyzed riders are GM notes.",
+   "fixture": {
+    "name": "Captivating Dance",
+    "cost": 2,
+    "descriptionHash": "0bf22660066473"
+   }
+  },
+  {
+   "key": "move-save|captivating-dance|baobhan-sith",
+   "name": "Captivating Dance",
+   "descriptionHash": "1cfe8b5b5cbf65",
+   "cost": 2,
+   "set": "near",
+   "setParams": {
+    "feet": 30
+   },
+   "move": {
+    "modes": [
+     "land"
+    ],
+    "speedFactor": 1,
+    "repeat": 1,
+    "straightLine": false,
+    "suppressReactions": false
+   },
+   "save": {
+    "type": "will",
+    "dc": 25,
+    "traits": [
+     "incapacitation",
+     "mental",
+     "visual"
+    ]
+   },
+   "degrees": {
+    "criticalSuccess": {
+     "none": true,
+     "immuneSeconds": 86400
+    },
+    "success": {
+     "conditions": [
+      {
+       "slug": "slowed",
+       "value": 1,
+       "durationSeconds": 6
+      }
+     ],
+     "immuneSeconds": 86400
+    },
+    "failure": {
+     "conditions": [
+      {
+       "slug": "fascinated"
+      }
+     ]
+    },
+    "criticalFailure": {
+     "conditions": [
+      {
+       "slug": "fascinated"
+      }
+     ]
+    }
+   },
+   "gmNotes": [
+    "Captivating Dance: a Fascinated creature must spend an action each turn moving toward the dancer (all of its actions on a critical failure); ending adjacent to it, it is Slowed 1 until the end of its next turn (Paralyzed on a critical failure). The GM runs those."
+   ],
+   "aiOffered": true,
+   "reviewer": "#2380 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), Baobhan Sith: Stride up to its Speed; each creature within 30 feet at the end, Will DC 25: critical success unaffected and immune for 24 hours, success Slowed 1 for 1 round and immune for 24 hours, failure and critical failure Fascinated. The move-toward duty and the adjacent Slowed/Paralyzed riders are GM notes.",
+   "fixture": {
+    "name": "Captivating Dance",
+    "cost": 2,
+    "descriptionHash": "1cfe8b5b5cbf65"
+   }
+  },
+  {
+   "key": "move-save|whilring-slice|augur",
+   "name": "Whilring Slice",
+   "descriptionHash": "1534de18fa1b40",
+   "cost": 2,
+   "set": "path",
+   "move": {
+    "modes": [
+     "land",
+     "fly"
+    ],
+    "speedFactor": 1,
+    "repeat": 1,
+    "straightLine": false,
+    "suppressReactions": false
+   },
+   "save": {
+    "type": "reflex",
+    "dc": 16,
+    "traits": []
+   },
+   "degrees": {
+    "criticalSuccess": {
+     "none": true
+    },
+    "success": {
+     "none": true
+    },
+    "failure": {
+     "none": true
+    },
+    "criticalFailure": {
+     "none": true
+    }
+   },
+   "strikeDamage": {
+    "limb": "blade"
+   },
+   "aiOffered": true,
+   "reviewer": "#2380 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), Augur: Fly or Stride; the damage of its blade Strike to each creature whose space it enters, basic Reflex DC 16 (the parenthesised reflex DC 16 save read as basic, like Ravenous Void: owner-review point); each creature once. The pack names the item Whilring Slice.",
+   "fixture": {
+    "name": "Whilring Slice",
+    "cost": 2,
+    "descriptionHash": "1534de18fa1b40"
+   }
+  },
+  {
+   "key": "move-save|ravenous-void|nasurgeth",
+   "name": "Ravenous Void",
+   "descriptionHash": "0ad9c1e4f5a633",
+   "cost": 3,
+   "set": "path",
+   "move": {
+    "modes": [
+     "swim"
+    ],
+    "speedFactor": 1,
+    "repeat": 2,
+    "straightLine": true,
+    "suppressReactions": false,
+    "passThroughMaxSize": "huge"
+   },
+   "save": {
+    "type": "reflex",
+    "dc": 45,
+    "traits": []
+   },
+   "degrees": {
+    "criticalSuccess": {
+     "none": true
+    },
+    "success": {
+     "none": true
+    },
+    "failure": {
+     "none": true
+    },
+    "criticalFailure": {
+     "none": true
+    }
+   },
+   "strikeDamage": {
+    "limb": "jaws"
+   },
+   "gmNotes": [
+    "Ravenous Void: a creature that critically fails is automatically Swallowed Whole; the module has no automatic swallow, so the GM resolves it."
+   ],
+   "aiOffered": true,
+   "reviewer": "#2380 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), Nasurgeth: Swim twice in a straight line through the spaces of Huge or smaller creatures; the damage of its jaws Strike to each creature whose space it enters, basic Reflex DC 45; a critical failure is Swallowed Whole as a GM note.",
+   "fixture": {
+    "name": "Ravenous Void",
+    "cost": 3,
+    "descriptionHash": "0ad9c1e4f5a633"
+   }
+  },
+  {
+   "key": "move-save|keelhaul|bone-ship",
+   "name": "Keelhaul",
+   "descriptionHash": "1d4863517a8ec0",
+   "cost": 3,
+   "set": "trample",
+   "move": {
+    "modes": [
+     "swim"
+    ],
+    "speedFactor": 2,
+    "repeat": 1,
+    "straightLine": false,
+    "suppressReactions": false
+   },
+   "save": {
+    "type": "reflex",
+    "dc": 43,
+    "traits": []
+   },
+   "degrees": {
+    "criticalSuccess": {
+     "none": true
+    },
+    "success": {
+     "none": true
+    },
+    "failure": {
+     "none": true
+    },
+    "criticalFailure": {
+     "none": true
+    }
+   },
+   "trample": {
+    "maxSize": "huge",
+    "limb": "hull",
+    "mode": "swim"
+   },
+   "gmNotes": [
+    "Keelhaul: each creature that fails its save is dragged under the ship; the GM places each in an underwater space adjacent to the ship at the end of its movement."
+   ],
+   "aiOffered": true,
+   "reviewer": "#2380 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), Bone Ship: As Trample (Huge or smaller, hull, Reflex DC 43 basic) swimming up to double its swim Speed; a creature that fails is dragged under, placed by the GM.",
+   "fixture": {
+    "name": "Keelhaul",
+    "cost": 3,
+    "descriptionHash": "1d4863517a8ec0"
+   }
+  },
+  {
+   "key": "move-save|flying-wheel|ouroboros",
+   "name": "Flying Wheel",
+   "descriptionHash": "1e5bcc0adc2cd5",
+   "cost": 2,
+   "set": "trample",
+   "move": {
+    "modes": [
+     "fly"
+    ],
+    "speedFactor": 2,
+    "repeat": 1,
+    "straightLine": false,
+    "suppressReactions": false
+   },
+   "save": {
+    "type": "reflex",
+    "dc": 45,
+    "traits": []
+   },
+   "degrees": {
+    "criticalSuccess": {
+     "none": true
+    },
+    "success": {
+     "none": true
+    },
+    "failure": {
+     "none": true
+    },
+    "criticalFailure": {
+     "none": true
+    }
+   },
+   "trample": {
+    "maxSize": "huge",
+    "limb": "body",
+    "mode": "fly"
+   },
+   "gmNotes": [
+    "Flying Wheel needs the ouroboros to be eating its own tail (Devour Tail); the module does not track it, so the AI never offers this and the GM runs it."
+   ],
+   "aiOffered": false,
+   "reviewer": "#2380 worker, read against the real pf2e 8.7.2 item text (tests/fixtures/npc-move-save-slice.json), Ouroboros: As Trample (Huge or smaller, body, Reflex DC 45 basic), flying up to double its Speed. Requires Devour Tail, which the module does not track, so it is not offered to the AI.",
+   "fixture": {
+    "name": "Flying Wheel",
+    "cost": 2,
+    "descriptionHash": "1e5bcc0adc2cd5"
+   }
+  }
+ ]
+}
