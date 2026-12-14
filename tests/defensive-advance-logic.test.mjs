@@ -213,3 +213,25 @@ describe("describeChatMessage (#1278 diagnostics)", () => {
     expect(describeChatMessage(null)).toBeNull();
   });
 });
+
+import { activityHasRaiseChild, isShieldRaiseCard } from "../scripts/defensive-advance-logic.mjs";
+describe("activityHasRaiseChild / isShieldRaiseCard (#1278)", () => {
+  const log = (children) => [{ msgId: "m1", ComplexActionState: { leaves: { "0": { type: "action", subtype: "raise-a-shield", childActions: children }, "2": { type: "move", subtype: "stride", childActions: [{}] } } } }];
+  it("sees a claimed Raise a Shield on the feat's activity only", () => {
+    expect(activityHasRaiseChild(log([{ msgId: "r1" }]), "m1")).toBe(true);
+    expect(activityHasRaiseChild(log([]), "m1")).toBe(false);
+    expect(activityHasRaiseChild(log([{ msgId: "r1" }]), "other")).toBe(false);
+    expect(activityHasRaiseChild(undefined, "m1")).toBe(false);
+  });
+  const row = (o = {}) => ({ hasGlyph: true, whisper: 0, speakerToken: "t1", speakerActor: "a1", flavor: '<h4 class="action"><strong>Raise a Shield</strong>', ...o });
+  it("recognises pf2e's own card by token (or by actor when no token) and rejects the rest", () => {
+    const who = { tokenId: "t1", actorId: "a1" };
+    expect(isShieldRaiseCard(row(), who)).toBe(true);
+    expect(isShieldRaiseCard(row({ speakerToken: null }), who)).toBe(true);
+    expect(isShieldRaiseCard(row({ speakerToken: "t9" }), who)).toBe(false);
+    expect(isShieldRaiseCard(row({ hasGlyph: false }), who)).toBe(false);
+    expect(isShieldRaiseCard(row({ whisper: 1 }), who)).toBe(false);
+    expect(isShieldRaiseCard(row({ flavor: "<h4 class=\"action\"><strong>Stride</strong>" }), who)).toBe(false);
+    expect(isShieldRaiseCard(null, who)).toBe(false);
+  });
+});
