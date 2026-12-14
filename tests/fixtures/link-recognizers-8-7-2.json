@@ -1,0 +1,70 @@
+{
+ "_comment": "#2819: real pf2e 8.7.2 COMPILED compendium items (id-form links with labels) read from the live install LevelDB: Mortic Ferocity (Lifeleecher Brawler, pathfinder-bestiary-3), Topple (Apple Turnover, pfs-season-6-bestiary), Draxie Dust (Draxie, pathfinder-monster-core).",
+ "morticFerocity": {
+  "name": "Mortic Ferocity",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "actions": {
+    "value": null
+   },
+   "description": {
+    "value": "<p>The lifeleecher is also surrounded by visibly flickering fragments of the souls they've consumed, becoming @UUID[Compendium.pf2e.conditionitems.Item.DmAIPqOBomZ7H95W]{Concealed} until the end of their next turn.</p>\n<hr />\n<p>@Localize[PF2E.NPC.Abilities.Glossary.Ferocity]</p>"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": []
+   },
+   "rules": []
+  },
+  "flags": {}
+ },
+ "topple": {
+  "name": "Topple",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "reaction"
+   },
+   "actions": {
+    "value": null
+   },
+   "description": {
+    "value": "<p><strong>Trigger</strong> A PC passes by the cart without succeeding on the Perception check against its Stealth DC</p><hr /><p><strong>Effect</strong> The cart tips, causing an avalanche of apples that pour over the PCs and onto the street. PCs who failed the Perception check against the hazard's Stealth DC are caught in the hazard must make their choice of a Reflex or Fortitude save, DC 19. On a successful save, they dodge the worst of the applefall and come away unscathed; on a failed save, they're battered by the falling apples and walk away @UUID[Compendium.pf2e.conditionitems.Item.i3OJZU2nk64Df3xm]{Clumsy 1} for the rest of the adventure.</p>\n<p>Triggering this hazard also accrues 1 AP for the party.</p>"
+   },
+   "traits": {
+    "value": []
+   },
+   "rules": []
+  },
+  "flags": {}
+ },
+ "draxieDust": {
+  "name": "Draxie Dust",
+  "type": "action",
+  "system": {
+   "actionType": {
+    "value": "action"
+   },
+   "actions": {
+    "value": 2
+   },
+   "description": {
+    "value": "<p>The draxie breathes magical dust in a @Template[cone|distance:15]. Roll [[/r 1d4]] to determine the effect. Each creature in the area must succeed at a @Check[will|dc:17] save or be affected.</p>\n<p>The draxie can't use Draxie Dust again for [[/gmr 1d4 #Recharge Draxie Dust]]{1d4 rounds}.</p>\n<ol>\n<li>The target takes the effects of the @UUID[Compendium.pf2e.spells-srd.Item.vLA0q0WOK2YPuJs6]{Charm} spell.</li>\n<li>The target loses its last 5 minutes of memory. </li>\n<li>The target takes the effects of a @UUID[Compendium.pf2e.spells-srd.Item.o4lRVTwSxnOOn5vl]{Sleep} spell. </li>\n<li>For 1 minute, the target is in a state of euphoria that makes it @UUID[Compendium.pf2e.conditionitems.Item.e1XGnhKNSQIm5IXg]{Stupefied 2} and @UUID[Compendium.pf2e.conditionitems.Item.xYTAsEpcJE1Ccni3]{Slowed 1}.</li>\n</ol>"
+   },
+   "traits": {
+    "rarity": "common",
+    "value": [
+     "emotion",
+     "incapacitation",
+     "mental",
+     "primal"
+    ]
+   },
+   "rules": []
+  },
+  "flags": {}
+ }
+}
