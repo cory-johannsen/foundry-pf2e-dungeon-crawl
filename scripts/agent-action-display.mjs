@@ -161,7 +161,9 @@ function describeTargetEntry(entry, nameOf) {
     return { text: `${name}: ${save.text}${rolled}${applied}`, tone: save.tone };
   }
   if (typeof entry?.text === "string" && entry.text) {
-    return { text: `${name}: ${entry.text}`, tone: entry.tone ?? "neutral" };
+    // #2802: some executors already lead their line with the target's name; do not say it twice.
+    const named = entry.text.startsWith(`${name}:`) || entry.text.startsWith(`${name} `);
+    return { text: named ? entry.text : `${name}: ${entry.text}`, tone: entry.tone ?? "neutral" };
   }
   if ((entry && Object.hasOwn(entry, "healed")) || entry?.effect === "heal") {
     return typeof entry.healed === "number"
@@ -263,8 +265,9 @@ function resultFor(candidate, executionResult, nameOf) {
   if (type === "feat") {
     if (!r || typeof r !== "object") return null;
     if (typeof r.text === "string" && r.text) return { text: r.text, tone: r.tone ?? "success" };
-    // #2226: a performed Spellstrike reports its hit / miss / dispel / holds lines as {results}; other feats keep their own shapes.
-    if (candidate.kind === "spellstrike" && Array.isArray(r.results) && r.results.length) return describePerTarget(r.results, nameOf);
+    // #2226/#2802: a feat executor with no text of its own reports per-target lines as {results} (Spellstrike, Paired Shots,
+    // Penetrating Fire, Trick Shot, Twin Shot, ...); other feats keep their own shapes.
+    if (Array.isArray(r.results) && r.results.length) return describePerTarget(r.results, nameOf);
     if (Array.isArray(r.strikeOutcomes) && r.strikeOutcomes.length) return describeAttackList(r.strikeOutcomes);
     if (typeof r.effectName === "string" && r.effectName) return { text: `gained ${r.effectName}`, tone: "success" };
     if (Array.isArray(r.strikeOutcomes)) return { text: "no Strike made", tone: "neutral" };
