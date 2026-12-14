@@ -263,6 +263,8 @@ function resultFor(candidate, executionResult, nameOf) {
   if (type === "feat") {
     if (!r || typeof r !== "object") return null;
     if (typeof r.text === "string" && r.text) return { text: r.text, tone: r.tone ?? "success" };
+    // #2226: a performed Spellstrike reports its hit / miss / dispel / holds lines as {results}; other feats keep their own shapes.
+    if (candidate.kind === "spellstrike" && Array.isArray(r.results) && r.results.length) return describePerTarget(r.results, nameOf);
     if (Array.isArray(r.strikeOutcomes) && r.strikeOutcomes.length) return describeAttackList(r.strikeOutcomes);
     if (typeof r.effectName === "string" && r.effectName) return { text: `gained ${r.effectName}`, tone: "success" };
     if (Array.isArray(r.strikeOutcomes)) return { text: "no Strike made", tone: "neutral" };
