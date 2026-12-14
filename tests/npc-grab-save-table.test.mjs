@@ -31,11 +31,11 @@ describe("the shipped table", () => {
     const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     expect(validate(raw), JSON.stringify(validate.errors)).toBe(true);
     expect(problems).toEqual([]);
-    const older = entries.filter((e) => e.ability !== "bloodDrain" && !VARIANT_ABILITIES.includes(e.ability)); // #2369: the five Drain Blood variants are pinned in npc-drain-variants-table.test.mjs; #2367: the eleven Blood Drain entries are pinned in npc-blood-drain-table.test.mjs
+    const older = entries.filter((e) => e.ability !== "bloodDrain" && e.ability !== "smotheringGrasp" && !VARIANT_ABILITIES.includes(e.ability)); // #2371: the Smothering Grasp is pinned in smothering-grasp.test.mjs; #2369: the five Drain Blood variants are pinned in npc-drain-variants-table.test.mjs; #2367: the eleven Blood Drain entries are pinned in npc-blood-drain-table.test.mjs
     expect(older).toHaveLength(5);
-    expect(entries).toHaveLength(25); // #2368: +3 lastStrike entries; #2369: +5 Drain Blood variants; #2370: +1 Middenworm
+    expect(entries).toHaveLength(26); // #2368: +3 lastStrike entries; #2369: +5 Drain Blood variants; #2370: +1 Middenworm; #2371: +1 Smothering Grasp
     expect(older.map((e) => e.descriptionHash).sort()).toEqual(Object.values(SHIPPED).sort());
-    expect(new Set(entries.map((e) => e.key)).size).toBe(25);
+    expect(new Set(entries.map((e) => e.key)).size).toBe(26);
     for (const e of entries) expect(e.fixture).toEqual({ name: e.name, descriptionHash: e.descriptionHash });
   });
   it("Take Root: Drained for the sugi and the corpseroot, Enfeebled for the Blood-Pear Tree, kill at 5, heal on every failure", () => {

@@ -7,6 +7,7 @@
  * injected (`deps`), so this imports only the pure drain module.
  */
 import { drainStep } from "./npc-drain.mjs";
+import { GRASP_ABILITY, applySmotheringGrasp } from "./smothering-grasp.mjs"; // #2371
 
 const nameOf = (c) => c?.name ?? c?.actor?.name ?? c?.id ?? "a creature";
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -31,6 +32,7 @@ export function basicSaveMultiplier(outcome) {
  * Never throws: a failing step is a GM note and the earlier steps stand.
  */
 export async function applyGrabSave(ctx, deps) {
+  if (ctx.entry?.ability === GRASP_ABILITY) return applySmotheringGrasp(ctx, deps); // #2371
   const { combatant, item, entry, target } = ctx;
   const victim = nameOf(target);
   const base = { target: { id: target.id, name: victim } };

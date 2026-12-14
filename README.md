@@ -730,3 +730,31 @@ own browser). See [`tools/agent-service/README.md`](tools/agent-service/README.m
 for deployment (Docker), Foundry configuration, and troubleshooting, and
 `docs/superpowers/specs/2026-09-22-hosted-agent-service-design.md` for the
 full design.
+
+### The Omox Slime Pool's Smothering Grasp (#2371)
+
+The **Omox Slime Pool** (level 17, Smothering Grasp, 1 action) is offered against a creature it holds Grabbed or Restrained (the live
+grab record plus a still-present condition) within reach that is not already Blinded by this ability. The creature rolls Fortitude
+DC 38 (not a basic save, no damage). On a success nothing changes. On a failure or critical failure (the text has no worse degree, so a
+critical failure is read as a failure) it becomes Blinded and must hold its breath or begin suffocating: the module gives it the
+system's own `Effect: Remaining Air` (`5 + its Constitution modifier` rounds, the existing breath rules; a creature already tracking its
+air keeps its counter), and when the air runs out the usual suffocation starts. A creature the module knows does not breathe (the
+`No Breath` ability or a suffocation immunity) is only Blinded. The entry is pinned to the item's text by hash (and its own `@Check` DC,
+which must not be basic), so a changed text drops it. The module's own Blinded is an effect named `Effect: Smothering Grasp (Blinded)`,
+so another source's Blinded is never touched.
+
+All of it lasts "as long as the omoxes have the creature grabbed or restrained": the moment the creature has neither Grabbed nor
+Restrained (it escapes, the grabber moves or lets go, the GM removes the condition) the Blinded effect, the Remaining Air and a
+suffocation marker that began from that air end together, not at the creature's next turn end. A Grabbed swapped for a Restrained is not a
+release. The **Unconscious** that suffocation caused is a condition, not part of the effect, so it stays (the GM wakes the creature); the
+end-of-hold card says so. Effects not made by the hold (another Blinded, a Drown air effect, a suffocation from other air) are never
+touched.
+
+Limits (recorded in the entry's `limitations`):
+
+1. **The plural "omoxes"** is not modelled: the hold is any Grabbed or Restrained condition on the creature, not specifically this
+   omox's grab (several captives per grabber are #1917's model).
+2. **A grabber's death** only forgets the module's grab record and leaves the Grabbed condition on the victim (existing behaviour for
+   every grab), so the effects wait until the condition is removed.
+3. **Readings for the owner:** holding the breath first and suffocating when the air runs out ("hold its breath or begin suffocating");
+   a critical failure read as a failure; the Unconscious staying after the hold ends.

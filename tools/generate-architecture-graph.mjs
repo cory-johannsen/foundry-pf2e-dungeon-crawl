@@ -181,6 +181,9 @@ const GROUPS = [
         "scripts/npc-drain-variants.mjs", // #2369
         "scripts/npc-drain-variants-apply.mjs", // #2369
         "scripts/drain-blood-rider.mjs", // #2369
+        "scripts/while-grabbed.mjs", // #2371
+        "scripts/smothering-grasp.mjs", // #2371
+        "scripts/smothering-grasp-live.mjs", // #2371
         "scripts/npc-glide.mjs", // #2316
         "scripts/npc-two-strike.mjs", // #2272
         "scripts/change-characters-logic.mjs", // #2130

@@ -464,6 +464,15 @@ module, and `hear-and-understand.mjs`'s `restrictedQuickenedSource`, #2370) runs
 `drain-blood-rider.mjs` (imports `npc-grab-save.mjs`, `npc-drain-variants.mjs` and `hear-and-understand.mjs`) runs after its jaws
 Strike hits a bleeding creature, from the two rider call sites in `dungeon-combat.mjs`, and `dungeon-strike-riders.mjs` no longer posts
 the GM reminder for it.
+#2371 adds the Omox Slime Pool's Smothering Grasp to the same table (`ability: "smotheringGrasp"`, `blinded` and `holdBreath` objects):
+`smothering-grasp.mjs` (pure; imports `npc-drain-variants.mjs`'s matcher and `condition-uuid.mjs`) holds its validator, matcher, offer rule,
+offer text, the Blinded effect source and `applySmotheringGrasp`, and `npc-grab-save.mjs` and `npc-grab-save-apply.mjs` delegate to it in one
+line each; `smothering-grasp-live.mjs` (imports `save-outcome-effects.mjs` and `npc-ability-parse.mjs`) builds its live deps (the Blinded
+effect, `createRemainingAir` flagged `whileGrabbed`, "breathes", "already Blinded by it"), spread into `applyNpcGrabSave`'s deps in
+`dungeon-combat.mjs` and read by `combat-leaves-3.mjs`'s `grabSaveCandidates`. `while-grabbed.mjs` (imports `breath-hooks.mjs`) ends every
+`saveOutcome.whileGrabbed` effect when the last Grabbed or Restrained condition is deleted (a `deleteItem` listener registered by `module.mjs`),
+and `save-outcome-hooks.mjs`'s turn-end air tick calls the same sweep; `breath-hooks.mjs`'s `dropToZero` flags the suffocation marker it starts
+from flagged air.
 #1758 adds the NPC ally-area buffs and heals: `npc-ally-area-table.mjs` (reviewed table
 `data/npc-ally-area-effects.json`, pinned per item by `descriptionHash`, schema
 `data/schema/npc-ally-area-effects.schema.json`, plus `LEFT_OUT`) maps the reviewed items
@@ -1570,6 +1579,8 @@ graph LR
     scripts_self_effect_denylist_mjs["self-effect-denylist.mjs"]
     scripts_self_effect_summary_mjs["self-effect-summary.mjs"]
     scripts_setup_timing_mjs["setup-timing.mjs"]
+    scripts_smothering_grasp_live_mjs["smothering-grasp-live.mjs"]
+    scripts_smothering_grasp_mjs["smothering-grasp.mjs"]
     scripts_soul_confirm_mjs["soul-confirm.mjs"]
     scripts_spell_intercept_mjs["spell-intercept.mjs"]
     scripts_spell_region_mjs["spell-region.mjs"]
@@ -1618,6 +1629,7 @@ graph LR
     scripts_vicious_swing_mjs["vicious-swing.mjs"]
     scripts_vool_stake_pick_mjs["vool-stake-pick.mjs"]
     scripts_warshard_weapon_mjs["warshard-weapon.mjs"]
+    scripts_while_grabbed_mjs["while-grabbed.mjs"]
     scripts_zone_effect_region_behavior_mjs["zone-effect-region-behavior.mjs"]
   end
   subgraph "Puzzle / trap / skill-challenge / treasure mechanics"
@@ -1909,6 +1921,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_npc_spell_weapon_riders_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_drain_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_grab_save_mjs
+  scripts_combat_leaves_3_mjs --> scripts_smothering_grasp_live_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_blood_drain_apply_mjs
   scripts_combat_leaves_3_mjs --> scripts_until_healed_mjs
   scripts_combat_leaves_3_mjs --> scripts_blood_target_mjs
@@ -2320,6 +2333,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_drain_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_apply_mjs
+  scripts_dungeon_combat_mjs --> scripts_smothering_grasp_live_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_blood_drain_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_drain_variants_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_drain_variants_mjs
@@ -2861,6 +2875,7 @@ graph LR
   scripts_module_mjs --> scripts_devoted_guardian_mjs
   scripts_module_mjs --> scripts_fated_duel_hooks_mjs
   scripts_module_mjs --> scripts_until_healed_mjs
+  scripts_module_mjs --> scripts_while_grabbed_mjs
   scripts_module_mjs --> scripts_battle_medicine_mjs
   scripts_module_mjs --> scripts_no_cause_for_alarm_mjs
   scripts_module_mjs --> scripts_monster_hunter_mjs
@@ -2988,8 +3003,10 @@ graph LR
   scripts_npc_gated_self_mjs --> scripts_linked_effect_mjs
   scripts_npc_glide_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_grab_save_apply_mjs --> scripts_npc_drain_mjs
+  scripts_npc_grab_save_apply_mjs --> scripts_smothering_grasp_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_grab_save_mjs --> scripts_npc_drain_variants_mjs
+  scripts_npc_grab_save_mjs --> scripts_smothering_grasp_mjs
   scripts_npc_heal_records_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_initiative_actions_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_initiative_spells_mjs --> scripts_npc_prose_table_mjs
@@ -3169,6 +3186,7 @@ graph LR
   scripts_save_outcome_effects_mjs --> scripts_feat_effect_choices_mjs
   scripts_save_outcome_hooks_mjs --> scripts_save_outcome_effects_mjs
   scripts_save_outcome_hooks_mjs --> scripts_breath_hooks_mjs
+  scripts_save_outcome_hooks_mjs --> scripts_while_grabbed_mjs
   scripts_save_outcome_hooks_mjs --> scripts_breath_math_mjs
   scripts_save_outcome_hooks_mjs --> scripts_npc_spell_outcome_mjs
   scripts_save_outcome_hooks_mjs --> scripts_curse_mjs
@@ -3176,6 +3194,11 @@ graph LR
   scripts_skill_challenge_mechanics_mjs --> scripts_prng_mjs
   scripts_skill_challenge_mechanics_mjs --> scripts_dungeon_deck_mjs
   scripts_skill_challenge_mjs --> scripts_skill_critical_failure_flavor_mjs
+  scripts_smothering_grasp_live_mjs --> scripts_save_outcome_effects_mjs
+  scripts_smothering_grasp_live_mjs --> scripts_npc_ability_parse_mjs
+  scripts_smothering_grasp_live_mjs --> scripts_smothering_grasp_mjs
+  scripts_smothering_grasp_mjs --> scripts_npc_drain_variants_mjs
+  scripts_smothering_grasp_mjs --> scripts_condition_uuid_mjs
   scripts_sound_tags_mjs --> scripts_sound_slots_mjs
   scripts_spell_intercept_mjs --> scripts_npc_reactions_mjs
   scripts_spell_intercept_mjs --> scripts_counteract_mjs
@@ -3313,6 +3336,7 @@ graph LR
   scripts_vicious_swing_mjs --> scripts_vicious_swing_logic_mjs
   scripts_vool_stake_pick_mjs --> scripts_npc_prose_table_mjs
   scripts_warshard_weapon_mjs --> scripts_firearm_state_mjs
+  scripts_while_grabbed_mjs --> scripts_breath_hooks_mjs
   tools_agent_service_candidate_generator_mjs --> tools_agent_service_node_fetch_mjs
   tools_agent_service_candidate_generator_mjs --> tools_agent_service_env_mjs
   tools_agent_service_candidate_generator_mjs --> tools_agent_service_providers_decision_meta_mjs
