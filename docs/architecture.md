@@ -749,6 +749,8 @@ holds `takeSpellControl` (Manipulate Flames' `transferControl` dependency in `co
 (`spellSustainCandidates`, appended by `withSustainCandidates` in `combat-leaves-3.mjs`; executed by the `sustain` branch of
 `applyAgentDecision`) and `sweepSpellsInPlay`, which `module.mjs` runs on the `updateCombat` hook beside `sweepSustainedEffects`.
 
+`technology-control.mjs` (#2340, pure; imports `placement.mjs`'s `footprint` and `trap-mechanics.mjs`'s `footprintDistanceFeet`; imported by `npc-prose-abilities.mjs` and `npc-prose-execute.mjs`) holds Technology Control's rules: the technological constructs and hazards in range, the (target, chosen creature) pairs, the marker and its clock. `technology-control-combat.mjs` (#2340; imports `technology-control.mjs`; imported by `dungeon-combat.mjs`, `trap-combat.mjs` and `module.mjs`) reads the marker flag off a construct or hazard: the -2 Strike modifier, the lowered save DC, the candidate narrowing, and the sweep hooks beside `registerHazardBuffHooks`.
+
 `player-reactions.mjs` (#1386, pure) is the player side of the same dispatcher: who may be
 prompted for a reaction an AI action triggered (`playerReactionOwners`: a connected non-GM owner
 of a non-AI party actor), the pending-prompt registry (open / answer / timeout / cancel, injected
@@ -1709,6 +1711,8 @@ graph LR
     scripts_skill_challenge_mechanics_mjs["skill-challenge-mechanics.mjs"]
     scripts_skill_challenge_mjs["skill-challenge.mjs"]
     scripts_skill_critical_failure_flavor_mjs["skill-critical-failure-flavor.mjs"]
+    scripts_technology_control_combat_mjs["technology-control-combat.mjs"]
+    scripts_technology_control_mjs["technology-control.mjs"]
     scripts_trap_combat_mjs["trap-combat.mjs"]
     scripts_trap_library_mjs["trap-library.mjs"]
     scripts_trap_mechanics_mjs["trap-mechanics.mjs"]
@@ -2101,6 +2105,7 @@ graph LR
   scripts_combat_leaves_4_mjs --> scripts_npc_strike_save_execute_mjs
   scripts_combat_leaves_4_mjs --> scripts_npc_move_save_mjs
   scripts_combat_leaves_4_mjs --> scripts_spells_in_play_turn_mjs
+  scripts_combat_leaves_4_mjs --> scripts_technology_control_mjs
   scripts_combat_leaves_4_mjs --> scripts_linked_effect_mjs
   scripts_combat_leaves_4_mjs --> scripts_hazard_buffs_mjs
   scripts_combat_leaves_4_mjs --> scripts_stolen_items_mjs
@@ -2353,6 +2358,7 @@ graph LR
   scripts_dropped_weapon_mjs --> scripts_firearm_state_mjs
   scripts_dropped_weapon_mjs --> scripts_module_actor_folder_mjs
   scripts_dropped_weapon_mjs --> scripts_scene_level_mjs
+  scripts_dungeon_combat_mjs --> scripts_technology_control_combat_mjs
   scripts_dungeon_combat_mjs --> scripts_breath_multi_damage_mjs
   scripts_dungeon_combat_mjs --> scripts_module_roll_marker_mjs
   scripts_dungeon_combat_mjs --> scripts_unsettling_movement_mjs
@@ -2980,6 +2986,7 @@ graph LR
   scripts_module_mjs --> scripts_hazard_buffs_mjs
   scripts_module_mjs --> scripts_mundane_item_restore_mjs
   scripts_module_mjs --> scripts_light_of_avarice_conditions_mjs
+  scripts_module_mjs --> scripts_technology_control_combat_mjs
   scripts_module_mjs --> scripts_area_move_mjs
   scripts_module_mjs --> scripts_flash_web_mjs
   scripts_module_mjs --> scripts_npc_regeneration_mjs
@@ -3151,6 +3158,7 @@ graph LR
   scripts_npc_prose_abilities_mjs --> scripts_npc_counteract_targets_mjs
   scripts_npc_prose_abilities_mjs --> scripts_arcane_consumption_item_mjs
   scripts_npc_prose_abilities_mjs --> scripts_light_of_avarice_cast_mjs
+  scripts_npc_prose_abilities_mjs --> scripts_technology_control_mjs
   scripts_npc_prose_execute_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_prose_execute_mjs --> scripts_linked_effect_mjs
   scripts_npc_prose_execute_mjs --> scripts_npc_prose_toggle_mjs
@@ -3167,6 +3175,7 @@ graph LR
   scripts_npc_prose_execute_mjs --> scripts_npc_counteract_targets_mjs
   scripts_npc_prose_execute_mjs --> scripts_arcane_consumption_item_mjs
   scripts_npc_prose_execute_mjs --> scripts_light_of_avarice_cast_mjs
+  scripts_npc_prose_execute_mjs --> scripts_technology_control_mjs
   scripts_npc_prose_table_mjs --> scripts_npc_self_parse_mjs
   scripts_npc_prose_table_mjs --> scripts_text_hash_mjs
   scripts_npc_rage_execute_mjs --> scripts_npc_rage_mjs
@@ -3356,11 +3365,15 @@ graph LR
   scripts_sustaining_steel_mjs --> scripts_spellstrike_mjs
   scripts_targeted_feat_actions_mjs --> scripts_marked_target_requirements_mjs
   scripts_targeted_feat_actions_mjs --> scripts_marked_toggle_effects_mjs
+  scripts_technology_control_combat_mjs --> scripts_technology_control_mjs
+  scripts_technology_control_mjs --> scripts_placement_mjs
+  scripts_technology_control_mjs --> scripts_trap_mechanics_mjs
   scripts_terrain_region_behavior_mjs --> scripts_terrain_mjs
   scripts_time_of_day_chip_mjs --> scripts_time_of_day_mjs
   scripts_timed_fatigued_mjs --> scripts_condition_uuid_mjs
   scripts_timed_fatigued_mjs --> scripts_save_outcome_effects_mjs
   scripts_trait_picker_mjs --> scripts_agent_seat_mjs
+  scripts_trap_combat_mjs --> scripts_technology_control_combat_mjs
   scripts_trap_combat_mjs --> scripts_trap_mechanics_mjs
   scripts_trap_combat_mjs --> scripts_stealth_detection_mjs
   scripts_trap_combat_mjs --> scripts_dungeon_runner_mjs

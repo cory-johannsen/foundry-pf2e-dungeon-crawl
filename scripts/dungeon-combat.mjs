@@ -14,6 +14,7 @@
  * module.mjs — the composition root that already imports from every one of
  * these files — is what stitches "combat resolved" to "advance the room."
  */
+import { controlDc, withControlExtras, withTechnologyControl } from "./technology-control-combat.mjs"; // #2340
 import { breathDamageRollFormula } from "./breath-multi-damage.mjs"; // #2096
 import { withModuleRoll } from "./module-roll-marker.mjs"; // #2543
 import { withUnsettlingMovement } from "./unsettling-movement.mjs"; // #2016
@@ -6173,6 +6174,7 @@ export async function applySaveReactions(combat, saver, info) {
  * `combat` may be omitted (derived from the target).
  */
 export async function rollSaveWithReactions(combat, caster, target, saveSlug, dc, options = {}) {
+  dc = controlDc(combat, caster, target, dc); // #2340
   const saveStat = target.actor?.saves?.[saveSlug];
   if (!saveStat) return null;
   // #1021: a spell the module cast is offered to the spell-counteracting
@@ -6834,7 +6836,7 @@ async function rollAndApplyStrikeMarked(combat, combatant, target) {
     return await withZoneTargetToggle(combat, combatant, target, () => withCoverBonus(combat, combatant, target, async () => {
       const targetRef = { document: target.token };
       const offGuardBefore = hasOffGuard(target.actor); // #1699: read before the roll and its riders
-      await strike.variants[0].roll({ target: targetRef, createMessage: true, ...(await preAttackAssist(combat, combatant, target)) }); // #2288
+      await strike.variants[0].roll({ target: targetRef, createMessage: true, ...(await preAttackAssist(combat, combatant, target, withControlExtras(combat, combatant, target, null))) }); // #2288, #2340
       // #976: capture the attack message itself right here -- the rider
       // resolution below can post further chat messages before the card
       // draw, so a later `.at(-1)` would no longer be the attack roll.
@@ -8015,7 +8017,7 @@ async function buildPendingAgentTurn(combat, timer) {
   // #1424: information only -- the light of the mover's square and each target's.
   const lightFacts = movementLightFacts(combat, combatant, rawOpponents);
   // #1102: Sustain / Dismiss join the list; a compelled creature is narrowed to moving toward its source.
-  const withSustained = (list) => withCompulsion(withRetchCandidates(withSustainCandidates(list, combat, combatant, turnState.actionsRemaining, rawOpponents, rawAllies), combat, combatant, turnState.actionsRemaining), combat, combatant); // #2353: Retch joins
+  const withSustained = (list) => withTechnologyControl(withCompulsion(withRetchCandidates(withSustainCandidates(list, combat, combatant, turnState.actionsRemaining, rawOpponents, rawAllies), combat, combatant, turnState.actionsRemaining), combat, combatant), combat, combatant); // #2340, #2353: Retch joins
   const candidates = mistEscapeCandidates(dropWispRestricted(bondedCandidateFilter(withLightFacts(dropTroopImmune(dropRageRestricted(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(calmCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
     seekTargets,
     opponents,
@@ -10389,7 +10391,7 @@ async function rollAndApplyStrikeAtVariantMarked(
         target: targetRef,
         createMessage: true,
         ...(extras?.rollOptions?.length ? { options: [...extras.rollOptions] } : {}),
-        ...(await preAttackAssist(combat, combatant, target, extras)), // #2288: extras.modifiers plus Fake Out's
+        ...(await preAttackAssist(combat, combatant, target, withControlExtras(combat, combatant, target, extras))), // #2288, #2340: extras.modifiers plus Fake Out's
       });
       // #976: see rollAndApplyStrike -- capture the attack message before
       // any rider can post a newer one.

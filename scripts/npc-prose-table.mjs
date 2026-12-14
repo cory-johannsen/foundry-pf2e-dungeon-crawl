@@ -14,7 +14,7 @@ export { hashText };
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
-export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource", "selfEffect", "heal", "endEffect", "counteractLight", "drainLight", "consumeMagic", "counteractFire", "buffHazards", "claimWealth", "lightOfAvarice"]);
+export const PROSE_OPS = Object.freeze(["applyCondition", "removeCondition", "applyEffect", "createZone", "note", "assumeForm", "leaveForm", "grantLinkedEffect", "extinguishFires", "deployAuraSource", "recallAuraSource", "selfEffect", "heal", "endEffect", "counteractLight", "drainLight", "consumeMagic", "counteractFire", "buffHazards", "claimWealth", "lightOfAvarice", "chooseControlTarget"]);
 /** #1077: BaseSpeed/CreatureSize/ActorTraits/Weakness let a form effect change
  * speed, size, traits and weaknesses; the set stays closed (BattleForm, which
  * replaces the whole stat block, is never allowed). */
@@ -305,6 +305,9 @@ function validateStep(step, where, problems) {
       break;
     case "counteractFire": // #1978: Manipulate Flames -- the counteract rank and modifier are read from the item's own text
       if (!(isNum(step.radiusFeet) && step.radiusFeet > 0)) problems.push(`${where}: radiusFeet must be a positive number`);
+      break;
+    case "chooseControlTarget": // #2340: Technology Control -- which target, which creature and the -2 are the module's own
+      if (!(isNum(step.rangeFeet) && step.rangeFeet > 0)) problems.push(`${where}: rangeFeet must be a positive number`);
       break;
     case "claimWealth": // #1979: Claim Wealth -- no parameters: the glow flag, the reach and the record are the module's own
       if (Object.keys(step).some((k) => k !== "op")) problems.push(`${where}: claimWealth takes no fields`);

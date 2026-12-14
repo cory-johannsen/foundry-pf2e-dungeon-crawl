@@ -6,6 +6,7 @@
  * reveal or a party member simply walking somewhere), so it has no `combat`
  * object to thread through the way every function in that file does.
  */
+import { controlDc, withControlExtras } from "./technology-control-combat.mjs"; // #2340
 import {
   parseDisableChecks,
   trapDetectionDC,
@@ -222,7 +223,7 @@ export async function triggerTrap(hazardActor, target, deps = {}) {
   if (strike) {
     return withDialogsSuppressed(async () => {
       const targetRef = { document: target.token };
-      await strike.variants[0].roll({ target: targetRef, createMessage: true });
+      await strike.variants[0].roll({ target: targetRef, createMessage: true, ...(withControlExtras(deps.combat ?? game.combat, hazardActor, target, null) ?? {}) }); // #2340
       const outcome =
         game.messages.contents.at(-1)?.flags?.pf2e?.context?.outcome ?? null;
       if (outcome === "success" || outcome === "criticalSuccess") {
@@ -283,7 +284,7 @@ export async function triggerTrap(hazardActor, target, deps = {}) {
         const areaSave = !!parsed.areaFeet && parsed.save === "reflex";
         const doSave = () =>
           saveStat.roll({
-            dc: { value: parsed.dc },
+            dc: { value: controlDc(deps.combat ?? game.combat, hazardActor, { actor, token }, parsed.dc) }, // #2340
             origin: hazardActor,
             item: actionItem,
             token,

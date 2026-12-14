@@ -204,14 +204,11 @@ describe("executing Conductive Downpour", () => {
   });
 });
 
-describe("the ability that stays out (#1762; Catchy Slogan left this list in #1966, Chaotic Spawning in #1967)", () => {
+describe("the ability that stays out (#1762; Catchy Slogan left this list in #1966, Chaotic Spawning in #1967, Technology Control in #2340)", () => {
   // The prose table has no LEFT_OUT list of its own; this constant is the reviewed record (what each text
-  // asks for that no entry field or linked effect expresses). The self-ability audit (tools/npc-self-audit.mjs
-  // group F, tickets #1965 #1966; #1967 modeled Chaotic Spawning in the ally-area table) keeps them as unmodeled. #1966 modeled Catchy Slogan (the buffHazards op,
-  // tests/npc-prose-catchy-slogan.test.mjs): its four rows now match a table entry.
-  const LEFT_OUT_1762 = Object.freeze({
-    "Technology Control": { rows: 2, distinct: 2, missing: ["redirecting a construct or hazard's target"], textMatch: [/chooses the target of one technological construct or hazard/] },
-  });
+  // asks for that no entry field or linked effect expresses). It is empty: #2340 modeled Technology Control (the chooseControlTarget op,
+  // tests/technology-control.test.mjs), so its two rows now match a table entry.
+  const LEFT_OUT_1762 = Object.freeze({});
   it("each real text exists in 8.7.2 with the stated row and distinct-text counts, and none has a table entry", () => {
     for (const [name, spec] of Object.entries(LEFT_OUT_1762)) {
       const rows = slice.abilities[name];
@@ -223,11 +220,12 @@ describe("the ability that stays out (#1762; Catchy Slogan left this list in #19
       expect(spec.missing.length, name).toBeGreaterThan(0);
     }
   });
+  it("Technology Control left this list in #2340: both rows match their table entry", () => {
+    const rows = slice.abilities["Technology Control"];
+    expect(rows).toHaveLength(2);
+    expect(rows.map((r) => matchProseEntry(table, r.item).entry?.key).sort()).toEqual(["technology-control|synthetic-khismar-5-6", "technology-control|synthetic-khismar-7-8"]);
+  });
   it("Sanguine Rain left this list in #1965 (zone flags concealsWithin and bleedLock): it has its own table entry", () => {
     expect(table.some((e) => e.key === "sanguine-rain|vitalia")).toBe(true);
-  });
-  it("the reasons hold: the text states a part no step, terrain or effect field can say", () => {
-    // Technology Control names a recipient no zone effect can reach (Chaotic Spawning, #1967, is the ally-area table's).
-    expect(plain(slice.abilities["Technology Control"][1].item.system.description.value)).toMatch(/technological construct or hazard/);
   });
 });

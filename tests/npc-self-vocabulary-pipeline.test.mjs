@@ -181,7 +181,7 @@ describe("guard: every candidate field the prose executor reads survives the voc
     expect(read.length).toBeGreaterThan(5); // the scan itself works
     const maximal = {
       type: "npcSelf", family: "prose", itemId: "i1", slug: "x:on:y", name: "X", cost: 1, targetId: null, traits: [], tier: 2, summary: "s",
-      entryKey: "k|v", mode: "on", point: { x: 1, y: 2 }, formSlug: "f", effectId: "e1", holderId: "h1", fireId: "spell:s1", lootTokenId: "l1", itemRefId: "it1",
+      entryKey: "k|v", mode: "on", point: { x: 1, y: 2 }, formSlug: "f", effectId: "e1", holderId: "h1", fireId: "spell:s1", lootTokenId: "l1", itemRefId: "it1", targetTokenId: "tt1", chosenTokenId: "ct1",
     };
     const { candidates } = chain([maximal]);
     expect(candidates).toHaveLength(1);

@@ -8,7 +8,7 @@ Approximations: a reference is an identifier match inside a symbol's line range 
 
 | Fact | Plan table (2026-12-13) | This report (scripts/dungeon-combat.mjs) |
 |---|---|---|
-| file size (lines) | 33,050 | 16,524 |
+| file size (lines) | 33,050 | 16,526 |
 | top-level symbols | 1,236 | 328 |
 | exported symbols (declaration lines starting `export`) | 437 | 144 |
 | module-level state bindings | 48 | 11 |
@@ -62,17 +62,17 @@ A symbol in layer N depends only on layers below N (or on its own component), so
 | 4 | 46 | 871 | 23 | 10 | 14% |
 | 5 | 55 | 1058 | 29 | 10 | 17% |
 | 6 | 59 | 1188 | 30 | 10 | 18% |
-| 7 | 128 | 3273 | 59 | 10 | 39% |
-| 8 | 218 | 6141 | 84 | 10 | 66% |
-| 9 | 276 | 8021 | 106 | 11 | 84% |
-| 10 | 301 | 8749 | 124 | 11 | 92% |
-| 11 | 312 | 9973 | 132 | 11 | 95% |
-| 12 | 316 | 11272 | 135 | 11 | 96% |
-| 13 | 318 | 11300 | 136 | 11 | 97% |
-| 14 | 326 | 12369 | 142 | 11 | 99% |
-| 15 | 328 | 12434 | 144 | 11 | 100% |
+| 7 | 128 | 3274 | 59 | 10 | 39% |
+| 8 | 218 | 6142 | 84 | 10 | 66% |
+| 9 | 276 | 8022 | 106 | 11 | 84% |
+| 10 | 301 | 8750 | 124 | 11 | 92% |
+| 11 | 312 | 9974 | 132 | 11 | 95% |
+| 12 | 316 | 11273 | 135 | 11 | 96% |
+| 13 | 318 | 11301 | 136 | 11 | 97% |
+| 14 | 326 | 12370 | 142 | 11 | 99% |
+| 15 | 328 | 12435 | 144 | 11 | 100% |
 
-The largest component (68 symbols) sits in layer 7. Layers 0-6 hold **59 symbols (18%) and 1188 lines** and depend on nothing above them; layer 7 upward holds 269 symbols and 11246 lines, the orchestration the component ties together.
+The largest component (68 symbols) sits in layer 7. Layers 0-6 hold **59 symbols (18%) and 1188 lines** and depend on nothing above them; layer 7 upward holds 269 symbols and 11247 lines, the orchestration the component ties together.
 
 ## Bands (the ticket's 13 clusters mapped onto symbols)
 
@@ -82,7 +82,7 @@ The largest component (68 symbols) sits in layer 7. Layers 0-6 hold **59 symbols
 | turn-automation | non-player turn automation, spell scope, area and range helpers | 12 | 377 | 8 | 0 | 3 | 1 |
 | damage-reactions | reactions to damage, strike and attack execution | 37 | 1213 | 28 | 1 | 20 | 12 |
 | self-entries | soul abilities, self/heal/area entries, corpses, maneuvers, feats | 26 | 1281 | 16 | 1 | 22 | 6 |
-| vocabulary-entries | vocabulary and candidate entries, runes, kinetic, movement walk state | 62 | 1074 | 30 | 6 | 18 | 26 |
+| vocabulary-entries | vocabulary and candidate entries, runes, kinetic, movement walk state | 62 | 1075 | 30 | 6 | 18 | 26 |
 | other-reactions | death-triggered and other-creature reactions, own-event triggers, save/condition reactions | 7 | 1225 | 5 | 0 | 18 | 3 |
 | agent-turns | external agent-controlled turn decisions, Swallow Whole | 27 | 1032 | 8 | 0 | 17 | 14 |
 | strike-move-planning | strike and move planning, carry, stride, trample, posture | 31 | 1099 | 3 | 0 | 12 | 7 |
@@ -94,7 +94,7 @@ The largest component (68 symbols) sits in layer 7. Layers 0-6 hold **59 symbols
 
 ## Foundation list
 
-Symbols used from two or more other bands, plus everything those need (the set is closed downward), grouped by the band that defines them (at most 8 groups). **255 symbols, 10969 lines** (78% of the symbols).
+Symbols used from two or more other bands, plus everything those need (the set is closed downward), grouped by the band that defines them (at most 8 groups). **255 symbols, 10970 lines** (78% of the symbols).
 
 | Group | Symbols | Lines | Layer range | State bindings |
 |---|---|---|---|---|
@@ -105,7 +105,7 @@ Symbols used from two or more other bands, plus everything those need (the set i
 | foundation-agent-turns | 25 | 1013 | 5-10 | 0 |
 | foundation-summoning-own-state | 40 | 999 | 0-14 | 1 |
 | foundation-executors | 30 | 932 | 0-11 | 1 |
-| foundation-other | 86 | 3422 | 0-14 | 8 |
+| foundation-other | 86 | 3423 | 0-14 | 8 |
 
 <details><summary>foundation-timed-self-effects</summary>
 
@@ -180,26 +180,26 @@ The setup-core band stays in `dungeon-combat.mjs`. Needs listed under "Upward ne
 
 | Binding | Kind | Home band | Lines | Referenced from bands |
 |---|---|---|---|---|
-| agentTimerGenerationSeq | let | damage-reactions | 2424 | damage-reactions |
-| inChampionReaction | let | self-entries | 4069 | self-entries |
-| kineticJunctionOverride | let | vocabulary-entries | 5486 | vocabulary-entries |
-| kineticJunctionRaw | let | vocabulary-entries | 5487 | vocabulary-entries |
-| ownEventDepsOverride | let | vocabulary-entries | 6021 | vocabulary-entries |
-| moduleSaveRollDepth | let | vocabulary-entries | 6098 | feat-executors, vocabulary-entries **(shared)** |
-| moduleConditionDepth | let | vocabulary-entries | 6099 | executors, vocabulary-entries **(shared)** |
-| coverFallbackLogged | let | vocabulary-entries | 6684 | vocabulary-entries |
-| spellshapeDeps | let | executors | 10582 | executors |
-| timedStrikeSeam | let | timed-self-effects | 11974 | timed-self-effects |
-| summonRemovalDepth | let | summoning-own-state | 13365 | summoning-own-state |
+| agentTimerGenerationSeq | let | damage-reactions | 2425 | damage-reactions |
+| inChampionReaction | let | self-entries | 4070 | self-entries |
+| kineticJunctionOverride | let | vocabulary-entries | 5487 | vocabulary-entries |
+| kineticJunctionRaw | let | vocabulary-entries | 5488 | vocabulary-entries |
+| ownEventDepsOverride | let | vocabulary-entries | 6022 | vocabulary-entries |
+| moduleSaveRollDepth | let | vocabulary-entries | 6099 | feat-executors, vocabulary-entries **(shared)** |
+| moduleConditionDepth | let | vocabulary-entries | 6100 | executors, vocabulary-entries **(shared)** |
+| coverFallbackLogged | let | vocabulary-entries | 6686 | vocabulary-entries |
+| spellshapeDeps | let | executors | 10584 | executors |
+| timedStrikeSeam | let | timed-self-effects | 11976 | timed-self-effects |
+| summonRemovalDepth | let | summoning-own-state | 13367 | summoning-own-state |
 
 ## Load-time statements (column-0 statements that are not declarations)
 
-- line 6035: `registerTurnStartFeatDeps(() => ({`
-- line 6790: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
-- line 14038: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
-- line 14039: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
+- line 6036: `registerTurnStartFeatDeps(() => ({`
+- line 6792: `setTrapSaveCover(({ scene, hazardToken, target }, roll) => {`
+- line 14040: `installInstantBackup(Object.freeze({ getReactionUsed, resolveReactions, markReactionUsed })); // #22`
+- line 14041: `installAllyReactions(Object.freeze({ rollAndApplyStrikeAtVariant })); // #2288: Instant Return's Str`
 
 ## Size target
 
-The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1862-line import block, plus 20 percent: **under 2,250 lines** (from 16,524 now). The foundation's 255 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
+The core is the setup-core band (0 symbols, 0 lines) scaled by the file's comment-and-blank density (x1.18), plus the 1863-line import block, plus 20 percent: **under 2,250 lines** (from 16,526 now). The foundation's 255 symbols and the 11 state bindings leave the core only through the clusters above; if the owner wants setup-core to shrink further, that is a later decision.
 

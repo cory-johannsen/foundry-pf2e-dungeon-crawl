@@ -125,9 +125,7 @@ export const UNMODELED_TARGET_GROUPS = Object.freeze({
   // #1966: Catchy Slogan is modeled (the prose table's buffHazards op); its abilityTickets echo stays in the golden.
   // #1967: Chaotic Spawning is modeled (the ally-area table: nameMatches filter, restrictedExtra).
   // #1965: Sanguine Rain is modeled (the prose table: concealsWithin and bleedLock zone flags, the blood-drinker effect).
-  F: Object.freeze({ owner: 1762, abilities: Object.freeze([
-    "Technology Control",
-  ]) }),
+  // #2340: group F (Technology Control) is gone: it is a reviewed prose entry now (the chooseControlTarget op); its abilityTickets echo stays in the golden.
   // #1747: Hunter's Precision, Imbue Righteousness, Monologue and Hobgoblin Phalanx are modeled (timedSelfState).
   // #2272: Asp Stance (Irabel) is modeled (the gated self table: stance true); its abilityTickets echo stays in the golden.
   G: Object.freeze({ owner: 1747, abilities: Object.freeze([
