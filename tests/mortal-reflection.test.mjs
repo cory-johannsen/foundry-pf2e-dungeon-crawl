@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import Ajv from "ajv";
 import { ABILITIES, validateGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "../scripts/npc-grab-save.mjs";
 import { REFLECTION_ABILITY, reflectionProblems, reflectionMatches, reflectionTargets, describeReflectionOffer, copyableEffects, copySource, applyMortalReflection, COPY_FLAG } from "../scripts/mortal-reflection.mjs";
-import { originTraitsOf, reflectionCopyableCount } from "../scripts/mortal-reflection-live.mjs";
+import { originTraitsOf, reflectionCopyableCount, mortalReflectionDeps } from "../scripts/mortal-reflection-live.mjs";
 import { applyGrabSave } from "../scripts/npc-grab-save-apply.mjs";
 import { descriptionHash } from "../scripts/npc-prose-table.mjs";
 import { realMortalReflection, liveFormMortalReflection, MORTAL_HASH, MORTAL_EFFECT_UUID } from "./helpers/mortal-pack.mjs";
@@ -257,5 +257,17 @@ describe("applyMortalReflection", () => {
   it("is reached through applyGrabSave (the delegation)", async () => {
     const r = await applyGrabSave(ctx, mkDeps());
     expect(r.text).toMatch(/copies Effect: Charm/);
+  });
+});
+
+describe("mortalReflectionDeps.existingCopy (written after the code: the per-hunk pass found the source-actor match unguarded)", () => {
+  const mk = (copies) => ({ itemTypes: { effect: copies } });
+  const copyOf = (id, sourceEffectId, sourceActorUuid) => ({ id, flags: { [MOD]: { [COPY_FLAG]: { sourceEffectId, sourceActorUuid } } } });
+  it("finds the earlier copy of the SAME source effect on the SAME source creature only (an equal effect id on another creature is not it)", () => {
+    const deps = mortalReflectionDeps({ combatant: { actor: mk([copyOf("c1", "e1", "Actor.x"), copyOf("c2", "e1", "Actor.y"), { id: "plain", flags: {} }]) }, item: {}, effectSource: () => ({}) });
+    const effect = { id: "e1", parent: { uuid: "Actor.y" } };
+    expect(deps.existingCopy(mk([copyOf("c1", "e1", "Actor.x"), copyOf("c2", "e1", "Actor.y")]), effect)?.id).toBe("c2");
+    expect(deps.existingCopy(mk([copyOf("c1", "e1", "Actor.x")]), effect)).toBeNull();
+    expect(deps.existingCopy(mk([copyOf("c3", "e2", "Actor.y")]), effect)).toBeNull();
   });
 });
