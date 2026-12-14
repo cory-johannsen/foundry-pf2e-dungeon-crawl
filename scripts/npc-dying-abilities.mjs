@@ -1,9 +1,11 @@
 // scripts/npc-dying-abilities.mjs
 // #1064: pure recognition of the two dying-creature NPC abilities -- the soul
 // eater's Drain Soul and the demilich's Trap Soul -- their deterministic
-// summaries and stakes text. Imports nothing; the npc-self-parse helpers are
+// summaries and stakes text. Imports only the pure pack-links patterns; the npc-self-parse helpers are
 // injected so this module never forms a cycle with npc-self-parse.mjs.
 // Later tasks add the gem bookkeeping and the soul-return filter.
+
+import { itemLink, countedLink } from "./pack-links.mjs";
 
 const strip = (html) =>
   String(html ?? "")
@@ -13,16 +15,7 @@ const strip = (html) =>
     .replace(/\s+/g, " ")
     .trim();
 
-// #1680: pf2e 8.7.2 ships id-form links (`Item.yZRUzMqrMmfLu0V1]{Dying}`); earlier
-// text used name-form (`Item.Dying]`). A name-form link may omit its label; an
-// id-form link must carry the label, which is what pins it to the right item
-// (the id itself is not compared, so a future re-keyed pack keeps working).
-const ID = "[A-Za-z0-9]{16}";
-const itemLink = (pack, name) =>
-  String.raw`@UUID\[Compendium\.pf2e\.${pack}\.Item\.(?:${name}\](?:\{${name}\})?|${ID}\]\{${name}\})`;
-/** A counted condition link: the braced label (`{Doomed 2}`) is present in both forms. */
-const countedLink = (pack, name, n) =>
-  String.raw`@UUID\[Compendium\.pf2e\.${pack}\.Item\.(?:${name}|${ID})\]\{${name} (${n})\}`;
+// #1680 / #2819: the id-form-aware link patterns (`itemLink`, `countedLink`) live in pack-links.mjs.
 
 const DYING_LINK = itemLink("conditionitems", "Dying");
 const UNCONSCIOUS_LINK = itemLink("conditionitems", "Unconscious");

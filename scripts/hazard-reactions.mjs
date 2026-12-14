@@ -8,6 +8,7 @@
  */
 import { descriptionHash } from "./npc-prose-table.mjs";
 import { parseDamageTerms } from "./trap-mechanics.mjs";
+import { countedLink } from "./pack-links.mjs";
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -126,6 +127,8 @@ export function hazardTriggerKinds(hazardActor, table = getHazardReactionTable()
 }
 
 const SAVE_NAMES = "reflex|fortitude|will";
+/** A counted condition link (`{Clumsy 1}`) in either pf2e link form (#2819): groups are the label's name, then its value. */
+const CONDITION_COUNTED_RE = new RegExp(countedLink("conditionitems", "[A-Za-z-]+", "\\d+", true));
 
 /**
  * "their choice of a Reflex or Fortitude save, DC 19 ... Clumsy 1": the two saves the creature chooses between, the
@@ -134,7 +137,7 @@ const SAVE_NAMES = "reflex|fortitude|will";
 export function parseChoiceSaveAction(html) {
   if (typeof html !== "string") return null;
   const save = new RegExp(`\\b(${SAVE_NAMES})\\s+or\\s+(${SAVE_NAMES})\\s+save,?\\s*DC\\s*(\\d+)`, "i").exec(html);
-  const cond = /@UUID\[Compendium\.pf2e\.conditionitems\.Item\.[A-Za-z-]+\]\{([A-Za-z-]+)\s+(\d+)\}/.exec(html);
+  const cond = CONDITION_COUNTED_RE.exec(html);
   if (!save || !cond) return null;
   return { saves: [save[1].toLowerCase(), save[2].toLowerCase()], dc: Number(save[3]), condition: { slug: cond[1].toLowerCase(), value: Number(cond[2]) } };
 }

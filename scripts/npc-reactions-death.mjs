@@ -6,9 +6,18 @@
  * dungeon-combat.mjs next to the machinery they drive.
  */
 
+import { itemLink } from "./pack-links.mjs";
+
 /** The only riders a Ferocity variant may carry (all-or-nothing: a variant
  * with any sentence this grammar cannot consume is not offered). */
 const RIDER_CONDITIONS = new Set(["concealed", "frightened", "stunned", "slowed", "sickened"]);
+const RIDER_TAIL = String.raw` until the end of (?:their|its) next turn\b`;
+/** One matcher per rider condition: its link in either form (#2819: pf2e 8.7.2 text uses id links with labels). */
+const RIDER_LINK_RES = [...RIDER_CONDITIONS].map((slug) => [
+  slug,
+  new RegExp(String.raw`\bbecoming ${itemLink("conditionitems", slug[0].toUpperCase() + slug.slice(1))}${RIDER_TAIL}`, "i"),
+]);
+const RIDER_WORD_RE = new RegExp(String.raw`\bbecoming ([A-Za-z]+)${RIDER_TAIL}`, "i");
 const GLOSSARY_RE = /@Localize\[PF2E\.NPC\.Abilities\.Glossary\.Ferocity\]/i;
 
 function stripHtml(html) {
@@ -37,13 +46,8 @@ export function parseFerocityRider(item) {
   const before = html.split(GLOSSARY_RE)[0];
   const plain = stripHtml(before);
   if (!plain) return null;
-  const match =
-    /\bbecoming (?:@UUID\[Compendium\.pf2e\.conditionitems\.Item\.([A-Za-z-]+)\](?:\{[^}]*\})?|([A-Za-z]+)) until the end of (?:their|its) next turn\b/i.exec(
-      before,
-    );
-  if (!match) return undefined;
-  const slug = (match[2] ?? match[1] ?? "").toLowerCase();
-  if (!RIDER_CONDITIONS.has(slug)) return undefined;
+  const slug = RIDER_WORD_RE.exec(before)?.[1].toLowerCase() ?? RIDER_LINK_RES.find(([, re]) => re.test(before))?.[0];
+  if (!slug || !RIDER_CONDITIONS.has(slug)) return undefined;
   return { slug, duration: "untilNextTurn" };
 }
 
