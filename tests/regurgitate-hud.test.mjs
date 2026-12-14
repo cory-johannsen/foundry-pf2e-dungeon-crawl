@@ -298,6 +298,62 @@ describe("spendInteract", () => {
   });
 });
 
+describe("failure paths", () => {
+  it("an empty record warns and does nothing", async () => {
+    const w = makeWorld({ records: [] });
+    await expect(runRegurgitate(w.token, { prompt: vi.fn() })).resolves.toEqual({ performed: false, reason: "empty" });
+    expect(sink.warn).toEqual([lang["PF2EDC.Regurgitate.Nothing"]]);
+  });
+  it("a token with no actor is the same", async () => {
+    await expect(runRegurgitate({ id: "x", actor: null }, { prompt: vi.fn() })).resolves.toEqual({ performed: false, reason: "empty" });
+  });
+  it("a partly failed release still posts the card and spends the action, and warns about the failure", async () => {
+    const w = makeWorld({ actions: 2 });
+    w.actor.createEmbeddedDocuments = vi.fn(async () => { throw new Error("no item"); });
+    const r = await runRegurgitate(w.token, { prompt: async () => [{ itemId: "sword", to: "hand" }, { itemId: "shield", to: "ground" }] });
+    expect(r).toEqual({ performed: true });
+    expect(sink.warn.join(" ")).toMatch(/Longsword|no item/);
+    expect(getAgentTurnState(w.combat, "cDemon").actionsRemaining).toBe(1);
+    expect(store.stolenItems.map((e) => e.item._id)).toEqual(["sword", "armor"]);
+  });
+  it("spendInteract never throws when the write fails and reports false", async () => {
+    const w = makeWorld({ actions: 2 });
+    w.combat.setFlag = vi.fn(async () => { throw new Error("write"); });
+    await expect(spendInteract(w.combat, w.demon)).resolves.toBe(false);
+  });
+  it("runRegurgitate never throws when releasing explodes", async () => {
+    const w = makeWorld();
+    await expect(runRegurgitate(w.token, { prompt: async () => { throw new Error("dialog"); } })).resolves.toEqual({ performed: false, reason: "error" });
+  });
+  it("a release that returns nothing released warns with the error and spends nothing", async () => {
+    const w = makeWorld({ actions: 2 });
+    const r = await runRegurgitate(w.token, { prompt: async () => [{ itemId: "ghost", to: "ground" }] });
+    expect(r).toEqual({ performed: false, reason: "failed" });
+    expect(w.combat.setFlag).not.toHaveBeenCalled();
+  });
+});
+
+describe("HUD button details", () => {
+  beforeEach(installButtonDom);
+  it("falls back to the root when there is no right column, and labels the button for assistive tech", () => {
+    const w = makeWorld();
+    const kids = [];
+    const root = { querySelector: () => null, append: (el) => kids.push(el) };
+    handleRegurgitateHud({ object: { document: w.token } }, root);
+    expect(kids).toHaveLength(1);
+    expect(kids[0].attrs["aria-label"]).toBe(lang["PF2EDC.Regurgitate.Button"]);
+  });
+  it("the default click runs runRegurgitate on the token (dialog seam via deps)", async () => {
+    const w = makeWorld();
+    const { root, children } = fakeHud();
+    const prompt = vi.fn(async () => null);
+    handleRegurgitateHud({ object: { document: w.token } }, root, { deps: { prompt } });
+    click(children[0]);
+    await settle();
+    expect(prompt).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("an empty or cancelled dialog", () => {
   it("an empty pick resolves cancelled with no failure notice and nothing spent", async () => {
     const w = makeWorld();
@@ -309,6 +365,27 @@ describe("an empty or cancelled dialog", () => {
     const w = makeWorld({ moduleCombat: false, actions: 0 });
     await expect(spendInteract(w.combat, w.demon)).resolves.toBe(true);
     expect(w.combat.setFlag).not.toHaveBeenCalled();
+  });
+});
+
+describe("the real dialog (DialogV2.prompt)", () => {
+  it("opens a titled prompt whose OK callback reads the form into selections, and runRegurgitate uses them", async () => {
+    const w = makeWorld({ records: [sword(), shield()] });
+    let config;
+    globalThis.foundry = { applications: { api: { DialogV2: { prompt: vi.fn(async (c) => { config = c; return c.ok.callback(null, { form: { elements: { all: { checked: false }, "take-0": { checked: false }, "to-0": { value: "ground" }, "take-1": { checked: true }, "to-1": { value: "ground" } } } }); }) } } } };
+    await expect(runRegurgitate(w.token)).resolves.toEqual({ performed: true });
+    expect(config.window.title).toBe(lang["PF2EDC.Regurgitate.Title"]);
+    expect(config.ok.label).toBe(lang["PF2EDC.Regurgitate.Confirm"]);
+    expect(config.rejectClose).toBe(false);
+    expect(config.content).toContain("Longsword");
+    expect(store.stolenItems.map((e) => e.item._id)).toEqual(["sword"]);
+    delete globalThis.foundry;
+  });
+  it("a closed dialog (null) is a cancel", async () => {
+    const w = makeWorld();
+    globalThis.foundry = { applications: { api: { DialogV2: { prompt: vi.fn(async () => null) } } } };
+    await expect(runRegurgitate(w.token)).resolves.toEqual({ performed: false, reason: "cancelled" });
+    delete globalThis.foundry;
   });
 });
 
@@ -362,7 +439,8 @@ describe("the AI never regurgitates, and the module wiring", () => {
     const users = scripts.filter((f) => /releaseSelected/.test(read(f)));
     expect(users.sort()).toEqual(["regurgitate-hud.mjs", "stolen-items.mjs"]);
   });
-  it("module.mjs registers the renderTokenHUD handler", () => {
+  it("module.mjs imports the handler and registers the renderTokenHUD hook", () => {
+    expect(read("module.mjs")).toMatch(/import \{ handleRegurgitateHud \} from "\.\/regurgitate-hud\.mjs"/);
     expect(read("module.mjs")).toMatch(/Hooks\.on\("renderTokenHUD",[^\n]*handleRegurgitateHud/);
   });
   it("defines every lang key it uses", () => {

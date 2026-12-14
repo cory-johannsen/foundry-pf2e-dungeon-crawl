@@ -72,6 +72,11 @@ describe("canHold / handsNeeded", () => {
     expect(canHold(stored("g", "Gem", { type: "treasure" }).item)).toBe(false);
     expect(canHold(stored("e", "Cloak", { system: { usage: { value: "worn-cloak" } } }).item)).toBe(false);
   });
+  it("a weapon with no usage is held; equipment with no usage is not", () => {
+    expect(canHold({ type: "weapon", system: {} })).toBe(true);
+    expect(canHold({ type: "equipment", system: {} })).toBe(false);
+    expect(canHold(null)).toBe(false);
+  });
   it("a two-hands usage needs 2, everything else holdable needs 1", () => {
     expect(handsNeeded(greatsword().item)).toBe(2);
     expect(handsNeeded(sword().item)).toBe(1);
@@ -250,6 +255,16 @@ describe("releaseSelected: into hand", () => {
     expect(r.failed).toEqual(["Longsword"]);
     expect(r.ground).toEqual(["Steel Shield"]);
     expect(store.stolenItems.map((e) => e.item._id)).toEqual(["a"]);
+  });
+});
+
+describe("releaseSelected: a failed record rewrite", () => {
+  it("the items are out; the error is returned and the lists still name them", async () => {
+    const d = makeDemon([sword("a"), shield("b")]);
+    d.actor.setFlag = vi.fn(async () => { throw new Error("flag write"); });
+    const r = await releaseSelected(d.actor, d.token, [{ itemId: "a", to: "ground" }]);
+    expect(r.ground).toEqual(["Longsword"]);
+    expect(r.error).toMatch(/could not be rewritten.*flag write/);
   });
 });
 
