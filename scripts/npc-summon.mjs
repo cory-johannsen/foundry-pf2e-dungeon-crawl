@@ -202,7 +202,9 @@ export async function applyDerivedStats(actorId, stats, { name = null } = {}) {
     "system.attributes.speed.otherSpeeds": stats.speeds.fly ? [{ type: "fly", value: stats.speeds.fly }] : [],
     [`flags.${MODULE_ID}.walkOnWater`]: !!stats.walkOnWater,
   };
-  await actor.update(update);
+  // pf2e's ActorPF2e._preUpdate clamps an incoming hp.value to the CURRENT max (the stock
+  // creature's) unless allowHPOverage is set, so without it the steed came out 36/58 (live, #1069).
+  await actor.update(update, { allowHPOverage: true });
 }
 
 // --- live-minion lookups ---------------------------------------------------
