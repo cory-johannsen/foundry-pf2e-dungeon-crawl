@@ -20,7 +20,7 @@ across the module rather than being a one-off pattern:
   functions over plain data, fully unit-testable without a live world.
   `dungeon-deck.mjs`, `trap-mechanics.mjs`, `puzzle-mechanics.mjs`,
   `skill-challenge-mechanics.mjs`, `treasure.mjs`, `room-feature-tokens.mjs`, `agent-candidates.mjs`, `setup-timing.mjs`,
-  `maneuver-feat-modifiers.mjs`, `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-overrides-table.mjs`, `npc-aura-linked-abilities.mjs`, `aura-linked-save.mjs`, `npc-aura-save.mjs`, `npc-sustained-abilities.mjs`, `sustained-effects.mjs`, `sustained-effects-dialog.mjs`, `liquid-items.mjs`, `item-destruction-dialog.mjs`, `npc-area-move-abilities.mjs`, `area-move.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `npc-spell-outcome.mjs`, `text-hash.mjs`, `condition-uuid.mjs`, `save-outcome-hooks.mjs`, `breath-math.mjs`, `breath-hooks.mjs`, `submerged-regions.mjs`, `curse.mjs`, `curse-panel.mjs`, `afflictions.mjs`, `npc-move-parse.mjs`, `npc-move-trailing.mjs`, `npc-opportune-dodge.mjs`, `npc-trample.mjs`, `npc-carry.mjs`, `npc-carry-rider.mjs`, `npc-swallow.mjs`, `npc-fire-abilities.mjs`, `npc-fungal-possession.mjs`, `npc-corpse-table.mjs`, `surgical-wound.mjs`, `npc-strike-shapes.mjs`, `npc-spell-riders.mjs`, `npc-dispel.mjs`, `npc-innate-cast.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `iwr-adjustments.mjs`, `form-state.mjs`, `form-strikes.mjs`, `fire-sources.mjs`, `aura-source.mjs`, `npc-self-parse.mjs`, `npc-ally-heal-parse.mjs`, `npc-hear-command-parse.mjs`, `hear-and-understand.mjs`, `npc-check-heal.mjs`, `npc-area-heal.mjs`, `npc-brain-collect.mjs`, `npc-corpse-targeting-parse.mjs`, `npc-dying-abilities.mjs`, `soul-confirm.mjs`, `combatant-transform.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `summon-derive.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `stolen-items.mjs`, `arcane-consumption-item.mjs`, `mundane-item-restore.mjs`, `npc-counteract-targets.mjs`, `go-dark-reveal.mjs`, `prose-zones.mjs`, `terrain.mjs`, `terrain-modes.mjs`, `terrain-balance.mjs`, `terrain-region-behavior.mjs`, `trigger-rune.mjs`, `trigger-region-behavior.mjs`, `corpses.mjs`, `inhabit-body.mjs`, `npc-timed-self-state.mjs`, `npc-suspended-effects.mjs`, `npc-rage.mjs`, `npc-rage-execute.mjs`, `corpse-cleanup.mjs`, `loot-to-stash.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
+  `maneuver-feat-modifiers.mjs`, `npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-overrides-table.mjs`, `npc-aura-linked-abilities.mjs`, `aura-linked-save.mjs`, `npc-aura-save.mjs`, `npc-sustained-abilities.mjs`, `sustained-effects.mjs`, `sustained-effects-dialog.mjs`, `liquid-items.mjs`, `item-destruction-dialog.mjs`, `npc-area-move-abilities.mjs`, `area-move.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `npc-spell-outcome.mjs`, `text-hash.mjs`, `condition-uuid.mjs`, `save-outcome-hooks.mjs`, `breath-math.mjs`, `breath-hooks.mjs`, `submerged-regions.mjs`, `curse.mjs`, `curse-panel.mjs`, `afflictions.mjs`, `npc-move-parse.mjs`, `npc-move-trailing.mjs`, `npc-opportune-dodge.mjs`, `npc-trample.mjs`, `npc-carry.mjs`, `npc-carry-rider.mjs`, `npc-swallow.mjs`, `npc-fire-abilities.mjs`, `npc-fungal-possession.mjs`, `npc-corpse-table.mjs`, `surgical-wound.mjs`, `npc-strike-shapes.mjs`, `npc-spell-riders.mjs`, `npc-dispel.mjs`, `npc-innate-cast.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `iwr-adjustments.mjs`, `form-state.mjs`, `form-strikes.mjs`, `fire-sources.mjs`, `aura-source.mjs`, `npc-self-parse.mjs`, `npc-ally-heal-parse.mjs`, `npc-hear-command-parse.mjs`, `hear-and-understand.mjs`, `npc-check-heal.mjs`, `npc-area-heal.mjs`, `npc-brain-collect.mjs`, `npc-corpse-targeting-parse.mjs`, `npc-dying-abilities.mjs`, `soul-confirm.mjs`, `combatant-transform.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `summon-derive.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `stolen-items.mjs`, `arcane-consumption-item.mjs`, `mundane-item-restore.mjs`, `light-of-avarice.mjs`, `light-of-avarice-cast.mjs`, `light-of-avarice-conditions.mjs`, `light-of-avarice-retch.mjs`, `npc-counteract-targets.mjs`, `go-dark-reveal.mjs`, `prose-zones.mjs`, `terrain.mjs`, `terrain-modes.mjs`, `terrain-balance.mjs`, `terrain-region-behavior.mjs`, `trigger-rune.mjs`, `trigger-region-behavior.mjs`, `corpses.mjs`, `inhabit-body.mjs`, `npc-timed-self-state.mjs`, `npc-suspended-effects.mjs`, `npc-rage.mjs`, `npc-rage-execute.mjs`, `corpse-cleanup.mjs`, `loot-to-stash.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
   `targeted-feat-actions.mjs`, `strategic-assessment.mjs`, `safe-register.mjs`, `magical-darkness.mjs`, `light-model.mjs`, `light-adapter.mjs`, `obscuring-zones.mjs`, `rock-earth-terrain.mjs`, `marked-target-requirements.mjs`, `marked-toggle-effects.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `spellstrike.mjs`, `firearm-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `feat-action-sequences.mjs`, `imprison-turn.mjs`, `feat-action-allowlist.mjs`, `mythic-points.mjs`, `kinetic-requires.mjs`, `kinetic-state.mjs`, `spellshape-pending.mjs`, `spellshape-state.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `player-reactions.mjs`, `player-initiative.mjs`, `player-initiative-hooks.mjs`, `npc-reactions-death.mjs`, `npc-reactions-other-death.mjs`, `ostovite-chariot.mjs`, `vool-stake-pick.mjs`, `npc-ambush.mjs`, `npc-reactions-bespoke.mjs`, `npc-reactions-saves.mjs`, `grit-and-tenacity.mjs`, `frequency-refill.mjs`, `npc-reactions-spells.mjs`, `npc-reactions-ally.mjs`, `spell-intercept.mjs`, `counteract.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `npc-skill-reactions.mjs`, `npc-skill-reaction-rolls.mjs`, `combat-rewards.mjs`, `dungeon-follow-mechanics.mjs`, `cover-items.mjs`,
   `encounter-deck.mjs`, `dungeon-layout.mjs`, and `dungeon-retreat.mjs` are all this shape.
 - A **Foundry-glue** file that touches `game`/`Actor`/`ChatMessage`/`Scene`
@@ -118,7 +118,7 @@ and `module.mjs` registers the `timeOfDayAffectsEncounters` world setting.
 
 **Combat automation** (`dungeon-combat.mjs`, `stealth-detection.mjs`,
 `combat-rewards.mjs`, `agent-candidates.mjs`, `setup-timing.mjs`, `agent-action-display.mjs`, `maneuver-feat-modifiers.mjs`,
-`npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-overrides-table.mjs`, `npc-aura-linked-abilities.mjs`, `aura-linked-save.mjs`, `npc-aura-save.mjs`, `npc-sustained-abilities.mjs`, `sustained-effects.mjs`, `sustained-effects-dialog.mjs`, `liquid-items.mjs`, `item-destruction-dialog.mjs`, `npc-area-move-abilities.mjs`, `area-move.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `npc-spell-outcome.mjs`, `text-hash.mjs`, `condition-uuid.mjs`, `save-outcome-hooks.mjs`, `breath-math.mjs`, `breath-hooks.mjs`, `submerged-regions.mjs`, `curse.mjs`, `curse-panel.mjs`, `afflictions.mjs`, `npc-move-parse.mjs`, `npc-move-trailing.mjs`, `npc-opportune-dodge.mjs`, `npc-trample.mjs`, `npc-carry.mjs`, `npc-carry-rider.mjs`, `npc-swallow.mjs`, `npc-fire-abilities.mjs`, `npc-fungal-possession.mjs`, `npc-corpse-table.mjs`, `surgical-wound.mjs`, `npc-strike-shapes.mjs`, `npc-spell-riders.mjs`, `npc-dispel.mjs`, `npc-innate-cast.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `iwr-adjustments.mjs`, `form-state.mjs`, `form-strikes.mjs`, `fire-sources.mjs`, `aura-source.mjs`, `npc-self-parse.mjs`, `npc-ally-heal-parse.mjs`, `npc-hear-command-parse.mjs`, `hear-and-understand.mjs`, `npc-check-heal.mjs`, `npc-area-heal.mjs`, `npc-brain-collect.mjs`, `npc-corpse-targeting-parse.mjs`, `npc-dying-abilities.mjs`, `soul-confirm.mjs`, `combatant-transform.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `summon-derive.mjs`, `mount.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `stolen-items.mjs`, `arcane-consumption-item.mjs`, `mundane-item-restore.mjs`, `npc-counteract-targets.mjs`, `go-dark-reveal.mjs`, `prose-zones.mjs`, `terrain.mjs`, `terrain-modes.mjs`, `terrain-balance.mjs`, `terrain-region-behavior.mjs`, `trigger-rune.mjs`, `trigger-region-behavior.mjs`, `corpses.mjs`, `inhabit-body.mjs`, `npc-timed-self-state.mjs`, `npc-suspended-effects.mjs`, `npc-rage.mjs`, `npc-rage-execute.mjs`, `corpse-cleanup.mjs`, `loot-to-stash.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
+`npc-ability-parse.mjs`, `npc-ability-overrides.mjs`, `npc-save-overrides-table.mjs`, `npc-aura-linked-abilities.mjs`, `aura-linked-save.mjs`, `npc-aura-save.mjs`, `npc-sustained-abilities.mjs`, `sustained-effects.mjs`, `sustained-effects-dialog.mjs`, `liquid-items.mjs`, `item-destruction-dialog.mjs`, `npc-area-move-abilities.mjs`, `area-move.mjs`, `npc-save-outcome-parse.mjs`, `npc-random-table.mjs`, `npc-spell-outcome.mjs`, `text-hash.mjs`, `condition-uuid.mjs`, `save-outcome-hooks.mjs`, `breath-math.mjs`, `breath-hooks.mjs`, `submerged-regions.mjs`, `curse.mjs`, `curse-panel.mjs`, `afflictions.mjs`, `npc-move-parse.mjs`, `npc-move-trailing.mjs`, `npc-opportune-dodge.mjs`, `npc-trample.mjs`, `npc-carry.mjs`, `npc-carry-rider.mjs`, `npc-swallow.mjs`, `npc-fire-abilities.mjs`, `npc-fungal-possession.mjs`, `npc-corpse-table.mjs`, `surgical-wound.mjs`, `npc-strike-shapes.mjs`, `npc-spell-riders.mjs`, `npc-dispel.mjs`, `npc-innate-cast.mjs`, `equipment-damage.mjs`, `metal-items.mjs`, `strike-equipment-riders.mjs`, `iwr-adjustments.mjs`, `form-state.mjs`, `form-strikes.mjs`, `fire-sources.mjs`, `aura-source.mjs`, `npc-self-parse.mjs`, `npc-ally-heal-parse.mjs`, `npc-hear-command-parse.mjs`, `hear-and-understand.mjs`, `npc-check-heal.mjs`, `npc-area-heal.mjs`, `npc-brain-collect.mjs`, `npc-corpse-targeting-parse.mjs`, `npc-dying-abilities.mjs`, `soul-confirm.mjs`, `combatant-transform.mjs`, `npc-summon-parse.mjs`, `npc-summon.mjs`, `npc-summon-vocabulary.mjs`, `summon-derive.mjs`, `mount.mjs`, `condition-timers.mjs`, `npc-prose-table.mjs`, `npc-prose-toggle.mjs`, `npc-prose-abilities.mjs`, `npc-prose-execute.mjs`, `stolen-items.mjs`, `arcane-consumption-item.mjs`, `mundane-item-restore.mjs`, `light-of-avarice.mjs`, `light-of-avarice-cast.mjs`, `light-of-avarice-conditions.mjs`, `light-of-avarice-retch.mjs`, `npc-counteract-targets.mjs`, `go-dark-reveal.mjs`, `prose-zones.mjs`, `terrain.mjs`, `terrain-modes.mjs`, `terrain-balance.mjs`, `terrain-region-behavior.mjs`, `trigger-rune.mjs`, `trigger-region-behavior.mjs`, `corpses.mjs`, `inhabit-body.mjs`, `npc-timed-self-state.mjs`, `npc-suspended-effects.mjs`, `npc-rage.mjs`, `npc-rage-execute.mjs`, `corpse-cleanup.mjs`, `loot-to-stash.mjs`, `self-effect-denylist.mjs`, `self-effect-summary.mjs`, `feat-effect-choices.mjs`,
 `targeted-feat-actions.mjs`, `strategic-assessment.mjs`, `magical-darkness.mjs`, `obscuring-zones.mjs`, `rock-earth-terrain.mjs`, `marked-target-requirements.mjs`, `marked-toggle-effects.mjs`, `feat-requirement-predicates.mjs`, `agent-feature-state.mjs`, `spellstrike.mjs`, `firearm-state.mjs`, `feat-action-shapes.mjs`, `feat-action-overrides.mjs`, `feat-action-sequences.mjs`, `imprison-turn.mjs`, `feat-action-allowlist.mjs`, `mythic-points.mjs`, `kinetic-requires.mjs`, `kinetic-state.mjs`, `spellshape-pending.mjs`, `spellshape-state.mjs`, `antagonize.mjs`, `combatant-flag-guard.mjs`, `npc-reactions.mjs`, `player-reactions.mjs`, `player-initiative.mjs`, `player-initiative-hooks.mjs`, `npc-reactions-death.mjs`, `npc-reactions-other-death.mjs`, `ostovite-chariot.mjs`, `vool-stake-pick.mjs`, `npc-ambush.mjs`, `npc-reactions-bespoke.mjs`, `npc-reactions-saves.mjs`, `npc-reactions-spells.mjs`, `npc-reactions-ally.mjs`, `spell-intercept.mjs`, `counteract.mjs`, `npc-reaction-triggers.mjs`, `npc-reaction-overrides.mjs`, `npc-reaction-text.mjs`, `dungeon-strike-riders.mjs`, `dungeon-critical-deck.mjs`,
 `flanking-indicator.mjs`, `aura-overlay.mjs`, `dungeon-leveling.mjs`) — wires a spawned encounter into a real PF2e
 `Combat`, and auto-applies whatever Critical Hit/Fumble Deck directives
@@ -988,6 +988,8 @@ data.
 
 `arcane-consumption-item.mjs` (#2334; imports `counteract.mjs`, `skill-challenge-mechanics.mjs`'s `simpleDcForLevel`, `npc-counteract-targets.mjs` and `combat-primitives.mjs`'s `footprintGapSquares`; imported by `npc-prose-abilities.mjs`, `npc-prose-execute.mjs` and `mundane-item-restore.mjs`) is the item half of Arcane Consumption: it finds the highest-level magical item on an adjacent loot token, computes the counteract numbers (the standard DC for the item's level, rank = half its level rounded up), builds the strip patch (`magical` removed, the originals and a restore time recorded in the `mundaneItem` flag) and runs the executor branch `runConsumeItem`. The offer carries `lootTokenId`/`itemRefId`, which `agent-candidates.mjs` projects through `NPC_SELF_TARGET_FIELDS`. `mundane-item-restore.mjs` (imported by `module.mjs`) writes the traits back exactly once on `updateWorldTime` (+6 s), a combat round change or `deleteCombat`, like `hazard-buffs.mjs`'s sweep. The 2d8 healing of both Arcane Consumption halves is applied on every outcome (rules as written).
 
+`light-of-avarice.mjs`, `light-of-avarice-cast.mjs`, `light-of-avarice-conditions.mjs` and `light-of-avarice-retch.mjs` (#2353) are the Nalfeshnee's Light of Avarice. `light-of-avarice.mjs` is the leaf of rules (the numbers of the ability's text, `isHolding`/`isDemon`/`isGlowing`, the glow flag, the two effect sources; imports `stolen-items.mjs`, `treasure.mjs`, `condition-uuid.mjs` and `npc-prose-table.mjs`'s hash). `light-of-avarice-cast.mjs` (imports `combat-primitives.mjs`'s `footprintGapSquares` and `sameSideAs`; imported by `npc-prose-abilities.mjs` and `npc-prose-execute.mjs`) finds the items in range, chooses up to four, rolls each holder's Reflex save through the injected `rollSaveWithReactions` and writes the `lightOfAvarice` flag that Claim Wealth reads. `light-of-avarice-conditions.mjs` (imported by `module.mjs`) reconciles one module effect per (creature, glowing item) under a per-actor lock and sweeps the glow on `updateWorldTime`, a combat round change and `deleteCombat`. `light-of-avarice-retch.mjs` (imported by `dungeon-combat.mjs`, one candidate hook and one dispatch branch) is the AI's 1-action Retch with a Will DC 29 save. None of them imports `dungeon-combat.mjs`.
+
 `trap-combat.mjs` also resolves a no-strike hazard whose action is a basic
 save plus structured damage (#839): `trap-mechanics.mjs` parses it, and
 `trap-combat.mjs` finds every creature in the hazard's area using
@@ -1483,6 +1485,10 @@ graph LR
     scripts_leap_move_mjs["leap-move.mjs"]
     scripts_light_adapter_mjs["light-adapter.mjs"]
     scripts_light_model_mjs["light-model.mjs"]
+    scripts_light_of_avarice_cast_mjs["light-of-avarice-cast.mjs"]
+    scripts_light_of_avarice_conditions_mjs["light-of-avarice-conditions.mjs"]
+    scripts_light_of_avarice_retch_mjs["light-of-avarice-retch.mjs"]
+    scripts_light_of_avarice_mjs["light-of-avarice.mjs"]
     scripts_liquid_items_mjs["liquid-items.mjs"]
     scripts_loot_to_stash_mjs["loot-to-stash.mjs"]
     scripts_maelstrom_flow_mjs["maelstrom-flow.mjs"]
@@ -1970,6 +1976,7 @@ graph LR
   scripts_combat_leaves_3_mjs --> scripts_aura_linked_save_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_ability_parse_mjs
   scripts_combat_leaves_3_mjs --> scripts_blindheim_light_mjs
+  scripts_combat_leaves_3_mjs --> scripts_light_of_avarice_mjs
   scripts_combat_leaves_3_mjs --> scripts_scene_marker_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_own_state_mjs
   scripts_combat_leaves_3_mjs --> scripts_npc_rage_mjs
@@ -2483,6 +2490,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_linked_effect_mjs
   scripts_dungeon_combat_mjs --> scripts_hazard_buffs_mjs
   scripts_dungeon_combat_mjs --> scripts_stolen_items_mjs
+  scripts_dungeon_combat_mjs --> scripts_light_of_avarice_retch_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_prose_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_rage_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_ally_area_table_mjs
@@ -2862,6 +2870,16 @@ graph LR
   scripts_light_adapter_mjs --> scripts_light_model_mjs
   scripts_light_adapter_mjs --> scripts_obscuring_zones_mjs
   scripts_light_adapter_mjs --> scripts_counteract_mjs
+  scripts_light_of_avarice_cast_mjs --> scripts_combat_primitives_mjs
+  scripts_light_of_avarice_cast_mjs --> scripts_light_of_avarice_mjs
+  scripts_light_of_avarice_cast_mjs --> scripts_light_of_avarice_conditions_mjs
+  scripts_light_of_avarice_conditions_mjs --> scripts_light_of_avarice_mjs
+  scripts_light_of_avarice_retch_mjs --> scripts_light_of_avarice_mjs
+  scripts_light_of_avarice_retch_mjs --> scripts_light_of_avarice_conditions_mjs
+  scripts_light_of_avarice_mjs --> scripts_stolen_items_mjs
+  scripts_light_of_avarice_mjs --> scripts_treasure_mjs
+  scripts_light_of_avarice_mjs --> scripts_condition_uuid_mjs
+  scripts_light_of_avarice_mjs --> scripts_npc_prose_table_mjs
   scripts_loot_to_stash_mjs --> scripts_dungeon_combat_mjs
   scripts_loot_to_stash_mjs --> scripts_corpses_mjs
   scripts_loot_to_stash_mjs --> scripts_corpse_cleanup_mjs
@@ -2955,6 +2973,7 @@ graph LR
   scripts_module_mjs --> scripts_prose_zones_mjs
   scripts_module_mjs --> scripts_hazard_buffs_mjs
   scripts_module_mjs --> scripts_mundane_item_restore_mjs
+  scripts_module_mjs --> scripts_light_of_avarice_conditions_mjs
   scripts_module_mjs --> scripts_area_move_mjs
   scripts_module_mjs --> scripts_flash_web_mjs
   scripts_module_mjs --> scripts_npc_regeneration_mjs
@@ -3124,6 +3143,7 @@ graph LR
   scripts_npc_prose_abilities_mjs --> scripts_fire_sources_mjs
   scripts_npc_prose_abilities_mjs --> scripts_npc_counteract_targets_mjs
   scripts_npc_prose_abilities_mjs --> scripts_arcane_consumption_item_mjs
+  scripts_npc_prose_abilities_mjs --> scripts_light_of_avarice_cast_mjs
   scripts_npc_prose_execute_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_prose_execute_mjs --> scripts_linked_effect_mjs
   scripts_npc_prose_execute_mjs --> scripts_npc_prose_toggle_mjs
@@ -3139,6 +3159,7 @@ graph LR
   scripts_npc_prose_execute_mjs --> scripts_counteract_mjs
   scripts_npc_prose_execute_mjs --> scripts_npc_counteract_targets_mjs
   scripts_npc_prose_execute_mjs --> scripts_arcane_consumption_item_mjs
+  scripts_npc_prose_execute_mjs --> scripts_light_of_avarice_cast_mjs
   scripts_npc_prose_table_mjs --> scripts_npc_self_parse_mjs
   scripts_npc_prose_table_mjs --> scripts_text_hash_mjs
   scripts_npc_rage_execute_mjs --> scripts_npc_rage_mjs

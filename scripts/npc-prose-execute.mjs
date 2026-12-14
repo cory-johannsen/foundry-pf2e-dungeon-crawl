@@ -26,6 +26,7 @@ import { auraRadiusFeet } from "./npc-area-heal.mjs";
 import { parseCounteractStats } from "./counteract.mjs";
 import { creatureReachFeet, creatureSpellAttack, fireOutcomeFor, fireSideOf, fireTakenFromEnemy, npcCounteractRank, resolvableFire, rollRecorded } from "./npc-counteract-targets.mjs";
 import { runConsumeItem } from "./arcane-consumption-item.mjs"; // #2334
+import { runLightOfAvarice } from "./light-of-avarice-cast.mjs"; // #2353
 
 const MODULE_ID = "pf2e-dungeon-crawl";
 
@@ -568,6 +569,8 @@ async function runStep(step, ctx) {
       return await runBuffHazards(step, ctx);
     case "claimWealth":
       return await runClaimWealth(step, ctx);
+    case "lightOfAvarice":
+      return await runLightOfAvarice(step, ctx); // #2353
     default:
       throw new Error(`unknown op ${step.op}`);
   }
@@ -630,7 +633,7 @@ async function runClaimWealth(step, ctx) {
 }
 
 /** Zones and forms are the steps whose failure leaves the action unspent. */
-const ABORTS_ACTION = new Set(["createZone", "assumeForm", "extinguishFires", "counteractLight", "drainLight", "consumeMagic", "counteractFire", "buffHazards", "claimWealth"]);
+const ABORTS_ACTION = new Set(["createZone", "assumeForm", "extinguishFires", "counteractLight", "drainLight", "consumeMagic", "counteractFire", "buffHazards", "claimWealth", "lightOfAvarice"]);
 
 export async function executeNpcProseCandidate(combat, combatant, candidate, deps) {
   const actor = combatant?.actor;

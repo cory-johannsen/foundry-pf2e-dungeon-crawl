@@ -283,7 +283,7 @@ export const CANDIDATE_TYPE_CLASS = Object.freeze({
   breathWeapon: "other", npcAbility: "other", npcMove: "other", npcStrike: "other", npcSelf: "other",
   npcSummon: "other", commandMinion: "other", dismissSummon: "other", dismissBeauty: "other", areaMove: "other",
   solidifyMist: "other", escapeMist: "other", entanglingRune: "other", escapeRune: "other", escapeWeb: "other", escapeSwallow: "other", endTimedSelfState: "other", swirlTimedSelfState: "other",
-  sustain: "other", dismissMark: "other", suppressCurse: "other", saveOutcomeEscape: "other",
+  sustain: "other", dismissMark: "other", suppressCurse: "other", saveOutcomeEscape: "other", retch: "other",
 });
 
 /** #1554: a `feat` candidate's `kind`, classified the same way. */

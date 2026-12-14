@@ -247,6 +247,7 @@ import {
 import { findBestiaryEntry } from "./linked-effect.mjs";
 import { applyHazardBuff, buffableHazardsInEmanation, opposingCanReach } from "./hazard-buffs.mjs";
 import { claimItems, collectFlaggedItems, readReachFeet, releaseStolenItems } from "./stolen-items.mjs"; // #1979
+import { withRetchCandidates, executeRetch } from "./light-of-avarice-retch.mjs"; // #2353
 import { executeNpcProseCandidate, endForm, endProseToggles, endForms, onFormEffectDeleted, onFormConditionCreated } from "./npc-prose-execute.mjs";
 import { loadRageTable } from "./npc-rage.mjs"; // #1668
 import { loadAllyAreaTable, actorMatchesNames } from "./npc-ally-area-table.mjs"; // #1758, #1967
@@ -8012,7 +8013,7 @@ async function buildPendingAgentTurn(combat, timer) {
   // #1424: information only -- the light of the mover's square and each target's.
   const lightFacts = movementLightFacts(combat, combatant, rawOpponents);
   // #1102: Sustain / Dismiss join the list; a compelled creature is narrowed to moving toward its source.
-  const withSustained = (list) => withCompulsion(withSustainCandidates(list, combat, combatant, turnState.actionsRemaining, rawOpponents, rawAllies), combat, combatant);
+  const withSustained = (list) => withCompulsion(withRetchCandidates(withSustainCandidates(list, combat, combatant, turnState.actionsRemaining, rawOpponents, rawAllies), combat, combatant, turnState.actionsRemaining), combat, combatant); // #2353: Retch joins
   const candidates = mistEscapeCandidates(dropWispRestricted(bondedCandidateFilter(withLightFacts(dropTroopImmune(dropRageRestricted(dropSpeechRestricted(dropInhabitRestricted(dropFormRestricted(restrictCandidates(calmCandidates(charmCandidates(withSustained(withCurseCandidates(dropRestrictedStrikes(buildCandidateList({
     seekTargets,
     opponents,
@@ -12683,7 +12684,7 @@ async function applyNpcTrapSoul(combat, combatant, item, descriptor, candidate) 
  * recorded in the same shared store every NPC category checks. */
 export async function executeNpcSelfCandidate(combat, combatant, candidate, deps = {}) {
   // #984: a prose-table ability has its own executor (npc-prose-execute.mjs).
-  if (candidate.family === "prose") return executeNpcProseCandidate(combat, combatant, candidate, await proseDeps());
+  if (candidate.family === "prose") return executeNpcProseCandidate(combat, combatant, candidate, { ...(await proseDeps()), rollSaveWithReactions }); // #2353: Light of Avarice's Reflex saves
   const actor = combatant?.actor;
   const item = actorActionItems(actor).find((i) => i.id === candidate.itemId);
   if (!item) return { performed: false };
@@ -16348,6 +16349,11 @@ export async function applyAgentDecision(
     const result = candidate.spellSourceId
       ? await executeSpellSustain(combat, combatant, candidate) // #2346: a spell in play, not an ability record
       : await executeSustain(combatant, candidate, sustainDepsFor(combat, combatant));
+    if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
+    executionResult = result;
+  } else if (candidate.type === "retch") {
+    // #2353: the 1-action Retch (Will DC 29) from Light of Avarice's sickness; a failed save still spends the action.
+    const result = await executeRetch(combat, combatant, { rollSaveWithReactions, worldTime: () => globalThis.game?.time?.worldTime });
     if (!result.performed) return skipUnperformedFeat(combat, combatant, candidate, rationale);
     executionResult = result;
   } else if (candidate.type === "dismissMark") {
