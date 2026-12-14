@@ -400,7 +400,7 @@ export function collectProximityReactionOptions(combat, subject, event, gridSize
         options.push({ reactor, def, ctx: { item, actionSlug: null, triggerIndex: null, point } });
         continue;
       }
-      const matched = strikeReactionAt(reactor, def.limb, point, gridSize, gridDistanceFt);
+      const matched = strikeReactionAt(reactor, def.limb, point, gridSize, gridDistanceFt, { namedStrike: true });
       if (!matched) continue;
       options.push({ reactor, def, ctx: { item, actionSlug: matched.slug, triggerIndex, point } });
     }

@@ -448,10 +448,15 @@ export function isAbilityRecharged(combat, combatantId, itemSlug) {
  * (an "(Jaws Only)" item suffix, or a registry reaction's own limb such as
  * Twisting Tail's tail). A ranged action's range increment never counts
  * (#21: these are melee Strikes).
+ * #1344: `namedStrike` (a derived proximity reaction whose own text names the
+ * Strike, e.g. Telekinetic Defense's "makes a telekinetic object Strike") also
+ * accepts that named Strike when it is ranged (the Poltergeist's is a melee
+ * item with `range.increment 60`, so `isRanged` is true); the range increment
+ * still has to cover the position. Needs a `restriction`; no other caller sets it.
  */
-export function strikeReactionAt(reactor, restriction, position, gridSize, gridDistanceFt) {
+export function strikeReactionAt(reactor, restriction, position, gridSize, gridDistanceFt, { namedStrike = false } = {}) {
   const readyActions = (reactor.actor?.system?.actions ?? [])
-    .filter((a) => strikeUsable(a) && !a.item?.isRanged)
+    .filter((a) => strikeUsable(a) && (!a.item?.isRanged || (namedStrike && !!restriction)))
     .map((a) => ({
       slug: a.item?.slug ?? a.slug ?? a.label,
       label: a.label,
