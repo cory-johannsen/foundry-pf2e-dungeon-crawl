@@ -86,7 +86,7 @@ import { evaluateRandomTableRoll, announceRandomTableRoll } from "./npc-random-t
 import { raiseDyingCapped, isRegenerationActive, applyHealing as applyNpcHealing } from "./npc-regeneration.mjs"; // #1671, #1931
 import { bondedWithHost, bondedOrAdjacentToWard, bondTargetToken } from "./bond.mjs"; // #1673
 import { sourceActorOf, sourceFamilyOf, raisedValue, isOwnRaisable, largerTempHp, evaluatePriorState, pickBlock, collectGmNotes, resolveBlockDurations, oncePerTurnGuard, roundGuard, requiresHolds, recordUse, resolveImmuneUntil, roundTurnReached, runCounteractStep, dismissCandidates, executeDismiss, postDismissCard } from "./aura-linked-save.mjs";
-import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck } from "./npc-ability-parse.mjs";
+import { parseSaveAbility, describeNpcAbility, describeNpcPenalty, npcAbilityExcludesTarget, pickAlternativeCheck, actorDoesNotBreathe } from "./npc-ability-parse.mjs";
 import { parseMovementAbility, npcMoveBudget, describeNpcMove, affectedCreaturesAlongPath, scorePathHits } from "./npc-move-parse.mjs";
 import { hasUndyingMythItem, loadUndyingMythTable, undyingMythOffer, useUndyingMyth } from "./undying-myth.mjs"; // #1675
 import { initiativeActionItemFor, loadInitiativeActionsTable, useReadTheCards, useWarningHoot, HOOT_FLAG } from "./npc-initiative-actions.mjs"; // #2051
@@ -111,6 +111,7 @@ import { loadDrainTable, drainEntryFor, drainCheckNeeded } from "./npc-drain.mjs
 import { applyDrain, describeDrainOffer } from "./npc-drain-apply.mjs"; // #1684
 import { loadStrikeSaveTable } from "./npc-strike-save.mjs"; // #2379
 import { loadMoveSaveTable } from "./npc-move-save.mjs"; // #2380
+import { finishMoveSave } from "./npc-move-save-execute.mjs"; // #2380
 import { executeStrikeThenSave } from "./npc-strike-save-execute.mjs"; // #2379
 import { loadGrabSaveTable, grabSaveEntryFor, grabSaveTargets, describeGrabSaveOffer } from "./npc-grab-save.mjs"; // #2023
 import { applyGrabSave } from "./npc-grab-save-apply.mjs"; // #2023
@@ -8668,6 +8669,18 @@ export async function executePostMoveSave(combat, combatant, item, descriptor) {
   return { results, lines, adjacentCount: adjacent.length };
 }
 
+/** #2380: the collaborators applyMoveSave reads (the sets' line-of-sight, living and breathing checks, #915's roller and applier). */
+function moveSaveDeps(combat, gridSize, gridDistanceFt) {
+  return {
+    setOpts: { gridSize, gridDistanceFt, hasLineOfSight, isLiving: isLivingActor, doesNotBreathe: actorDoesNotBreathe },
+    rollSave: rollNpcAbilitySave,
+    applyDegree: applyNpcAbilityDegree,
+    getImmunityUntil: getNpcAbilityImmunityUntil,
+    worldTime: globalThis.game?.time?.worldTime ?? 0,
+    nameOf: (id) => resolveCombatantName(combat, id),
+  };
+}
+
 /**
  * #1037: a path-damage movement ability's damage (Flaming Strafe, Spine
  * Rake). The affected creatures are every creature, ally or not (the text
@@ -8963,6 +8976,8 @@ export async function executeNpcMoveCandidate(combat, combatant, candidate) {
         if (tow.notes.length) result.gmNote = [result.gmNote, ...tow.notes].filter(Boolean).join("\n");
       }
     }
+    // #2380: a move-through-save ability (Heavy Stride, Burning Rush, Awful Approach, ...): the save of every creature the walk touched.
+    if (plan.moveSave) await finishMoveSave(combat, combatant, item, plan, planned, walk, result, tokenCell(combatant.token, gridSize), moveSaveDeps(combat, gridSize, gridDistanceFt));
     if (plan.hoardDive) await finishHoardDive(combat, combatant, item, plan, planned, walk, result, { gridSize, gridDistanceFt }, HOARD_DIVE_CORE); // #2217
     // #972: Intimidating Display-style save for creatures the move ends beside.
     if (plan.postMoveSave && !walk.disrupted && !combatant.isDefeated) {

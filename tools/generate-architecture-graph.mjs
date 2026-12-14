@@ -194,6 +194,7 @@ const GROUPS = [
         "scripts/npc-strike-save.mjs", // #2379
         "scripts/npc-strike-save-execute.mjs", // #2379
         "scripts/npc-move-save.mjs", // #2380
+        "scripts/npc-move-save-execute.mjs", // #2380
         "scripts/blindheim-light.mjs", // #2271
         "scripts/spotlight-designation.mjs", // #2271
         "scripts/npc-cost-scaled-area-save.mjs",

@@ -126,14 +126,23 @@ describe("the shipped table", () => {
   it("the move shape of each row", () => {
     const mv = (hash) => entries.find((e) => e.descriptionHash === hash).move;
     expect(mv("0d3f871c774d6f")).toMatchObject({ modes: ["land"], speedFactor: 1, repeat: 1, passThroughMaxSize: "med" });
-    expect(mv("1f0f67de88f90c")).toMatchObject({ modes: ["fly"] });
+    // the texts that say the move goes THROUGH creatures with no size limit pass through any size ("grg" is the largest)
+    for (const hash of ["065811d756f270", "07e99fd976c345"]) expect(mv(hash)).toMatchObject({ modes: ["land"], passThroughMaxSize: "grg" });
+    expect(mv("1f0f67de88f90c")).toMatchObject({ modes: ["fly"], passThroughMaxSize: "grg" });
+    for (const hash of ["0d209b26a2d71c", "127c2c9f4e39be"]) expect(mv(hash)).toMatchObject({ modes: ["fly"], passThroughMaxSize: "grg" });
+    expect(mv("1534de18fa1b40").passThroughMaxSize).toBe("grg");
+    // the texts that move normally never pass through creatures
+    for (const hash of ["09d97e556897ae", "03b161fa285405", "11c4e9c987dd51", "0bf22660066473"]) expect(mv(hash).passThroughMaxSize, hash).toBeUndefined();
     expect(mv("09d97e556897ae")).toMatchObject({ modes: ["land"], speedFactor: 2, straightLine: true, suppressReactions: true });
     expect(mv("03b161fa285405")).toMatchObject({ modes: ["fly"], speedFactor: 1, suppressReactions: true });
     expect(mv("11c4e9c987dd51")).toMatchObject({ modes: ["land"], repeat: 2 });
     expect(mv("1534de18fa1b40").modes.sort()).toEqual(["fly", "land"]);
     expect(mv("0ad9c1e4f5a633")).toMatchObject({ modes: ["swim"], repeat: 2, straightLine: true, passThroughMaxSize: "huge" });
     expect(entries.find((e) => e.descriptionHash === "0bf22660066473").setParams).toEqual({ feet: 30 });
-    expect(entries.find((e) => e.descriptionHash === "0d209b26a2d71c").strike).toEqual({ limb: "beak", timing: "end" });
+    // the optional end-of-move beak Strike is a GM note: a planned Strike would make the whole dive unplannable without one (it is optional in the text)
+    const dive = entries.find((e) => e.descriptionHash === "0d209b26a2d71c");
+    expect(dive.strike).toBeUndefined();
+    expect(dive.gmNotes.join(" ")).toMatch(/beak Strike/);
   });
 
   it("recharge and frequency come from the row, matching the item's own text", () => {
@@ -215,8 +224,8 @@ describe("moveSaveDescriptor", () => {
     expect(desc("0d3f871c774d6f").plan).toMatchObject({ passThroughMaxSize: "med" });
     expect(desc("0ad9c1e4f5a633").plan).toMatchObject({ passThroughMaxSize: "huge", straightLine: true, repeat: 2, modes: ["swim"] });
   });
-  it("Wailing Dive carries its end-of-move beak Strike", () => {
-    expect(desc("0d209b26a2d71c").plan.strike).toEqual({ limbs: ["beak"], timing: "end" });
+  it("Wailing Dive plans as a plain move: its end-of-move beak Strike is optional, so it never gates the dive", () => {
+    expect(desc("0d209b26a2d71c").plan.strike).toBeNull();
   });
   it("a trample row returns plan.kind trample at the entry's Speed, the way parseTrample does", () => {
     expect(desc("1d4863517a8ec0").plan).toMatchObject({ kind: "trample", speedFactor: 2, maxSize: "huge", limb: "hull", save: "reflex", dc: 43, suppressReactions: false, mode: "swim" });

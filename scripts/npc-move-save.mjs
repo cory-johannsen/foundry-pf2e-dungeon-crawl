@@ -59,7 +59,7 @@ function moveProblems(m) {
 function entryProblems(e) {
   const p = [];
   if (!isObj(e)) return ["entry must be an object"];
-  noExtra(e, ["key", "name", "descriptionHash", "cost", "set", "setParams", "requires", "move", "save", "degrees", "strikeDamage", "trample", "strike", "rechargeFormula", "gmNotes", "aiOffered", "reviewer", "fixture"], "entry", p);
+  noExtra(e, ["key", "name", "descriptionHash", "cost", "set", "setParams", "requires", "move", "save", "degrees", "strikeDamage", "trample", "rechargeFormula", "gmNotes", "aiOffered", "reviewer", "fixture"], "entry", p);
   if (!/^move-save\|[a-z0-9-]+\|[a-z0-9-]+$/.test(String(e.key))) p.push("key must be move-save|<ability>|<creature>");
   if (!isStr(e.name)) p.push("name required");
   if (!/^[0-9a-f]{14}$/.test(String(e.descriptionHash))) p.push("descriptionHash must be 14 hex digits");
@@ -95,10 +95,6 @@ function entryProblems(e) {
     if (!isObj(t) || !SIZES.includes(t.maxSize) || !SLUG.test(String(t.limb)) || !MODES.includes(t.mode)) p.push("a trample entry needs trample { maxSize, limb, mode }");
     else noExtra(t, ["maxSize", "limb", "mode"], "trample", p);
   } else if (e.trample !== undefined) p.push("trample is only for a trample entry");
-  if (e.strike !== undefined) {
-    if (!isObj(e.strike) || !SLUG.test(String(e.strike.limb)) || e.strike.timing !== "end") p.push("strike must be { limb, timing: end }");
-    else noExtra(e.strike, ["limb", "timing"], "strike", p);
-  }
   if (e.rechargeFormula !== undefined && !/^\d+d\d+$/.test(String(e.rechargeFormula))) p.push("rechargeFormula must look like 1d4");
   if (e.gmNotes !== undefined && !(Array.isArray(e.gmNotes) && e.gmNotes.every(isStr))) p.push("gmNotes must be an array of non-empty strings");
   if (typeof e.aiOffered !== "boolean") p.push("aiOffered must be a boolean");
@@ -200,7 +196,7 @@ export function moveSaveDescriptor(combatant, item) {
     ...base,
     plan: {
       kind: "move", modes: [...m.modes], speedFactor: m.speedFactor, repeat: m.repeat, fixedFeet: null, bonusFeet: 0, bonusType: null, straightLine: m.straightLine,
-      elevationNote: null, strike: entry.strike ? { limbs: [entry.strike.limb], timing: entry.strike.timing } : null, jump: false, suppressReactions: m.suppressReactions,
+      elevationNote: null, strike: null, jump: false, suppressReactions: m.suppressReactions,
       charge: null, pushOnHit: null, pounceHidden: false, postMoveSave: null, pathDamage: null, grabOnHit: null, strideStrikes: null, postHitSave: null,
       strikeDamageBonus: null, passThroughEnemies: false, passThroughMaxSize: m.passThroughMaxSize ?? null, moveSave: { entry },
     },

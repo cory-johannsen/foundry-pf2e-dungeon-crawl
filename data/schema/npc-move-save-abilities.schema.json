@@ -98,12 +98,6 @@
             "mode": { "enum": ["land", "fly", "swim"] }
           }
         },
-        "strike": {
-          "type": "object",
-          "required": ["limb", "timing"],
-          "additionalProperties": false,
-          "properties": { "limb": { "type": "string", "pattern": "^[a-z-]+$" }, "timing": { "const": "end" } }
-        },
         "rechargeFormula": { "type": "string", "pattern": "^\\d+d\\d+$" },
         "gmNotes": { "type": "array", "items": { "type": "string", "minLength": 1 } },
         "aiOffered": { "type": "boolean" },

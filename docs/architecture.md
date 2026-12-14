@@ -1527,6 +1527,7 @@ graph LR
     scripts_npc_marked_target_apply_mjs["npc-marked-target-apply.mjs"]
     scripts_npc_marked_target_mjs["npc-marked-target.mjs"]
     scripts_npc_move_parse_mjs["npc-move-parse.mjs"]
+    scripts_npc_move_save_execute_mjs["npc-move-save-execute.mjs"]
     scripts_npc_move_save_mjs["npc-move-save.mjs"]
     scripts_npc_move_trailing_mjs["npc-move-trailing.mjs"]
     scripts_npc_nearby_creature_apply_mjs["npc-nearby-creature-apply.mjs"]
@@ -2361,6 +2362,7 @@ graph LR
   scripts_dungeon_combat_mjs --> scripts_npc_drain_apply_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_strike_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_move_save_mjs
+  scripts_dungeon_combat_mjs --> scripts_npc_move_save_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_strike_save_execute_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_mjs
   scripts_dungeon_combat_mjs --> scripts_npc_grab_save_apply_mjs
@@ -3053,6 +3055,7 @@ graph LR
   scripts_npc_move_parse_mjs --> scripts_npc_ability_parse_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_trample_mjs
   scripts_npc_move_parse_mjs --> scripts_npc_prose_table_mjs
+  scripts_npc_move_save_execute_mjs --> scripts_npc_move_save_mjs
   scripts_npc_move_save_mjs --> scripts_npc_prose_table_mjs
   scripts_npc_move_save_mjs --> scripts_npc_move_parse_mjs
   scripts_npc_move_save_mjs --> scripts_npc_trample_mjs
