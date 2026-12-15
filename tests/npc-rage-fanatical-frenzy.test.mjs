@@ -92,6 +92,7 @@ describe('the rows carry the numbers of the text', () => {
     for (const bad of [{ type: 'damageTaken', slug: 'x' }, { type: 'damageTaken', sense: 'scent' }]) {
       const out = validateRageTable({ version: 1, entries: [{ ...base, requirements: [bad] }] });
       expect(out.entries, JSON.stringify(bad)).toEqual([]);
+      expect(out.problems.join(' '), JSON.stringify(bad)).toMatch(/damageTaken alone/); // the problem names the new type
     }
     expect(validateRageTable({ version: 1, entries: [{ ...base, requirements: [{ type: 'damageTaken' }] }] }).entries).toHaveLength(1);
   });
