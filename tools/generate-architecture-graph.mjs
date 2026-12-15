@@ -212,6 +212,7 @@ const GROUPS = [
         "scripts/npc-ally-single-table.mjs",
         "scripts/bond.mjs",
         "scripts/bond-lifecycle.mjs", // #2011
+        "scripts/share-life.mjs", // #2359
         "scripts/troop-defence.mjs", // #2270
         "scripts/troop-defence-hooks.mjs", // #2270
         "scripts/inline-dc-bonus.mjs", // #2270

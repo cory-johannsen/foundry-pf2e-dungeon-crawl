@@ -23,6 +23,10 @@ Bond with Host and Bond with Ward: while worn, the guardian "establishes a const
 6. **Display.** A chat line names the host, the guardian and the amounts, whispered to the GM.
 7. **Left out.** The higher AC or saving throw of guardian and host and area effects applying to both (#2360), and any hook into the system's own damage application.
 
+## Limits
+
+- Recorded deviation D1 (owner decision on #2359, 2026-12-14, option c): the split is of the damage that LANDED on the host after its own immunities, weaknesses and resistances (`options.damageTaken`, else the stashed net drop). RAW (Share Life: "The target takes half damage from all effects that deal Hit Point damage, and you take the remainder of the damage. When you take damage through this link, you don't apply any resistances, weaknesses, or other abilities you have to that damage") and the pf2e order is halve FIRST, then the host's IWR. Example: the host has resistance 5 to fire and takes 20 fire damage. RAW: the host takes 10, resists 5 and loses 5; the guardian takes 10. This plan: 15 lands, the host loses 7 and the guardian 8. The two agree when no host IWR applies. A follow-up ticket covers the RAW order.
+
 ## Owner-review points
 
 Applying the split to the damage that landed after the host's own resistances is this spec's reading of "takes half damage". Using the net HP drop per update is also this spec's call, because the pair sees only the HP change.
